@@ -1,5 +1,7 @@
 # SnowboardAnywhere
 
+> **Unity port in progress (EPIC-19).** This repo is the C# / Unity 6.3 port of SnowboardAnywhere. The playable game is still the TS version at https://github.com/drewkeriazes-personal/SnowboardAnywhere; the text below describes that game until the port reaches parity. Plan: `docs/unity-port-plan.md`.
+
 A browser snowboarding game set on real mountains, rebuilt at 1:1 from public data: lidar terrain,
 real trees, and the actual lifts, runs and buildings from OpenStreetMap. Ride Vail top to bottom,
 take the chairs back up, race your own ghost, or outrun the snow monster.
