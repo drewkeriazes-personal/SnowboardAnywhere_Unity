@@ -16,8 +16,8 @@ namespace SnowboardAnywhere.Game.UI
         public readonly VisualElement el = new VisualElement { name = "hud-root", pickingMode = PickingMode.Ignore };
         public readonly InputDisplay input = new InputDisplay();
         /// <summary>the conditions readout's hold (TS keeps one in module state)</summary>
-        public readonly Conditions conditions = new Conditions();
-        public readonly TrialText trialText = new TrialText();
+        readonly Conditions conditions = new Conditions();
+        readonly TrialText trialText = new TrialText();
         /// <summary>the Outrun card's buttons</summary>
         public Action onRetry, onExit;
 
@@ -166,7 +166,6 @@ namespace SnowboardAnywhere.Game.UI
             toastLeft = ms / 1000.0;
         }
 
-        public string toastText => toastLeft > 0 ? toast.text : "";
         public string lineText { get; private set; } = "";
 
         /// <summary>FEAT-055: the after-run card for 10 s (or until clicked)</summary>

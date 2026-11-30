@@ -79,7 +79,6 @@ namespace SnowboardAnywhere.Game.UI
     public sealed class OutrunCardFields
     {
         public string title, sub;
-        public bool eaten;
         /// <summary>the last row's value gets the " new!" badge when `isBest`</summary>
         public List<CardRow> rows;
         public bool isBest;
@@ -205,6 +204,8 @@ namespace SnowboardAnywhere.Game.UI
             metric ? (m >= 1000 ? Units.F(m / 1000) + " km" : Units.F(m, 0) + " m") : (m >= 1609 ? Units.F(m / 1609.34) + " mi" : Units.F(m * 3.28084, 0) + " ft");
 
         public const string Ahead = "#4ade80", Behind = "#f87171";
+        /// <summary>the panels' dim text (TS #trial .dim and #outrun .dim: 13px at .7)</summary>
+        internal static string PanelDim(string s) => $"<size=13><color=#FFFFFFB3>{s}</color></size>";
     }
 
     /// <summary>
@@ -216,13 +217,13 @@ namespace SnowboardAnywhere.Game.UI
         string splitMsg = "";
         double splitTimer;
 
-        static string Dim(string s) => $"<size=13><color=#FFFFFFB3>{s}</color></size>";
+        static string Dim(string s) => HudText.PanelDim(s);
         static string Col(string c, string s) => $"<color={c}>{s}</color>";
 
         /// <summary>the split line for a trial event; `candidates` is how many courses start at the armed gate</summary>
         public void OnEvent(TrialEvent e, int candidates)
         {
-            var fmt = (Func<double, string>)HudText.TrialTime;
+            Func<double, string> fmt = HudText.TrialTime;
             switch (e.kind)
             {
                 case TrialEventKind.armed:
@@ -269,7 +270,7 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>TS OutrunUI's text: the countdown, head start and chase panel, and the EATEN / ESCAPED card.</summary>
     public static class OutrunText
     {
-        static string Dim(string s) => $"<size=13><color=#FFFFFFB3>{s}</color></size>";
+        static string Dim(string s) => HudText.PanelDim(s);
 
         static string Fmt(double t, string unit = "")
         {
@@ -314,7 +315,6 @@ namespace SnowboardAnywhere.Game.UI
         {
             title = eaten ? "EATEN" : "ESCAPED",
             sub = eaten ? "Burp." : "It gave up at the treeline.",
-            eaten = eaten,
             isBest = o.isBest,
             rows = new List<CardRow>
             {
