@@ -53,10 +53,12 @@ namespace SnowboardAnywhere.Game.App
         public Course course { get; private set; }
         readonly List<Course> courses;
         readonly Func<bool> tuck;
+        readonly double runUp;
 
-        /// <summary><paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps)</summary>
-        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news, Func<bool> tuck)
+        /// <summary><paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps); <paramref name="runUp"/>: metres back up the course from its start gate</summary>
+        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news, Func<bool> tuck, double runUp)
         {
+            this.runUp = runUp;
             this.courses = courses;
             this.tuck = tuck;
             course = courses.Find(c => c.name == run) ?? (courses.Count > 0 ? courses[0] : null);
@@ -77,7 +79,7 @@ namespace SnowboardAnywhere.Game.App
         public override void Begin(RideSession ride, StartPoint start)
         {
             if (course == null) { Place(ride, start); return; }
-            double x = course.start[0] - course.dir[0] * 6, y = course.start[1] - course.dir[1] * 6;
+            double x = course.start[0] - course.dir[0] * runUp, y = course.start[1] - course.dir[1] * runUp;
             ride.Place(x, y, System.Math.Atan2(course.dir[0], course.dir[1]), start.groomed);
             ride.Rider.onStep = () => trial.step(ride.Rider, tuck());
         }
@@ -108,9 +110,12 @@ namespace SnowboardAnywhere.Game.App
 
         readonly Action<OutrunEvent> news;
         readonly Func<OutrunConfig> config;
+        readonly double escapedCardAfter;
 
-        public OutrunMode(RideSession ride, string slug, ISaveStore store, Action<OutrunEvent> news, Func<OutrunConfig> config, uint? seed)
+        /// <summary><paramref name="escapedCardAfter"/>: seconds after the escape before the end card</summary>
+        public OutrunMode(RideSession ride, string slug, ISaveStore store, Action<OutrunEvent> news, Func<OutrunConfig> config, uint? seed, double escapedCardAfter)
         {
+            this.escapedCardAfter = escapedCardAfter;
             ground = ride.Ground;
             this.config = config;
             this.news = news;
@@ -145,7 +150,7 @@ namespace SnowboardAnywhere.Game.App
             monsters.Update(outrun, ride.Ground, (float)dt, eat.active ? eat.monster : -1);
             if (card != null) return;
             if (eat.done) Card("EATEN");
-            else if (outrun.phase == OutrunPhase.escaped && outrun.t > 2.5) Card("ESCAPED");
+            else if (outrun.phase == OutrunPhase.escaped && outrun.t > escapedCardAfter) Card("ESCAPED");
         }
 
         void Card(string what)

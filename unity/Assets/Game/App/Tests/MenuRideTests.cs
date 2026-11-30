@@ -29,51 +29,51 @@ namespace SnowboardAnywhere.Game.App.Tests
             var app = Object.FindAnyObjectByType<App>();
             Assert.NotNull(app, "Main.unity has an App");
             float t0 = Time.realtimeSinceStartup;
-            while (app.menu == null || !app.menu.ready)
+            while (app.Menu == null || !app.Menu.ready)
             {
                 Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
                 yield return null;
             }
-            Assert.AreEqual(App.State.Menu, app.state);
-            Assert.Greater(app.ghosts.count, 0, "the menu has ghosts");
+            Assert.AreEqual(AppState.Menu, app.State);
+            Assert.Greater(app.Ghosts.count, 0, "the menu has ghosts");
             // the ghosts ride in over the first seconds
             int most = 0;
-            for (float s = Time.realtimeSinceStartup; Time.realtimeSinceStartup - s < 10;) { most = Mathf.Max(most, app.ghosts.shown); yield return null; }
+            for (float s = Time.realtimeSinceStartup; Time.realtimeSinceStartup - s < 10;) { most = Mathf.Max(most, app.Ghosts.shown); yield return null; }
             Assert.Greater(most, 0, "a ghost rides through the shot");
 
-            var ride = app.menu.el.Q<Button>("ride");
+            var ride = app.Menu.el.Q<Button>("ride");
             foreach (var m in new[] { Mode.free, Mode.trial, Mode.outrun })
             {
-                app.menu.Pick(m);
+                app.Menu.Pick(m);
                 Submit(ride);
                 yield return null;
-                Assert.AreEqual(App.State.Ride, app.state, $"RIDE on {m} rides");
-                Assert.False(app.menu.shown, "the menu is away");
-                double x = app.ride.Rider.x, y = app.ride.Rider.y;
+                Assert.AreEqual(AppState.Ride, app.State, $"RIDE on {m} rides");
+                Assert.False(app.Menu.shown, "the menu is away");
+                double x = app.Rides.Session.Rider.x, y = app.Rides.Session.Rider.y;
                 // a second of game time, not a frame count: the ride steps on Time.deltaTime, and once the tiles are in a
                 // batchmode frame can take about 1 ms (120 frames were 0.13 s, 1.5 cm from a standing start)
                 for (float s = Time.time; Time.time - s < 1;) yield return null;
-                double moved = System.Math.Abs(app.ride.Rider.x - x) + System.Math.Abs(app.ride.Rider.y - y);
+                double moved = System.Math.Abs(app.Rides.Session.Rider.x - x) + System.Math.Abs(app.Rides.Session.Rider.y - y);
                 Assert.Greater(moved, 0.1, $"{m}: the rider moves off the start");
-                if (m == Mode.trial) Assert.AreNotEqual(TrialState.idle, app.trial.state, "the trial arms at its start gate");
-                if (m == Mode.outrun) Assert.True(app.outrun.active, "Outrun runs");
-                StringAssert.Contains("slope", app.hud.lineText, $"{m}: the HUD line");
-                TestContext.WriteLine($"{m}: HUD line {app.hud.lineText.Replace('\n', '|')}");
-                Assert.AreEqual(m == Mode.trial, app.hud.el.Q("trial").style.display.value == DisplayStyle.Flex, $"{m}: the trial panel");
-                Assert.AreEqual(m == Mode.outrun, app.hud.el.Q("outrun").style.display.value == DisplayStyle.Flex, $"{m}: the Outrun panel");
+                if (m == Mode.trial) Assert.AreNotEqual(TrialState.idle, app.Rides.Trial.state, "the trial arms at its start gate");
+                if (m == Mode.outrun) Assert.True(app.Rides.Outrun.active, "Outrun runs");
+                StringAssert.Contains("slope", app.Hud.lineText, $"{m}: the HUD line");
+                TestContext.WriteLine($"{m}: HUD line {app.Hud.lineText.Replace('\n', '|')}");
+                Assert.AreEqual(m == Mode.trial, app.Hud.el.Q("trial").style.display.value == DisplayStyle.Flex, $"{m}: the trial panel");
+                Assert.AreEqual(m == Mode.outrun, app.Hud.el.Q("outrun").style.display.value == DisplayStyle.Flex, $"{m}: the Outrun panel");
                 // FEAT-455 (U-72): the pause menu stands the ride still; Quit's way back closes it
-                app.OpenPause();
+                app.Rides.OpenPause();
                 yield return null;
-                Assert.True(app.paused, $"{m}: paused");
-                double px = app.ride.Rider.x, py = app.ride.Rider.y;
+                Assert.True(app.Rides.Paused, $"{m}: paused");
+                double px = app.Rides.Session.Rider.x, py = app.Rides.Session.Rider.y;
                 for (int i = 0; i < 30; i++) yield return null;
-                Assert.AreEqual((px, py), (app.ride.Rider.x, app.ride.Rider.y), $"{m}: the ride stands still while paused");
+                Assert.AreEqual((px, py), (app.Rides.Session.Rider.x, app.Rides.Session.Rider.y), $"{m}: the ride stands still while paused");
                 app.BackToMenu();
                 yield return null;
-                Assert.AreEqual(App.State.Menu, app.state, "back on the menu");
-                Assert.False(app.paused, "the pause menu closes with the ride");
-                Assert.True(app.menu.shown);
-                Assert.AreEqual("", app.hud.lineText, "the HUD is away on the menu");
+                Assert.AreEqual(AppState.Menu, app.State, "back on the menu");
+                Assert.False(app.Rides.Paused, "the pause menu closes with the ride");
+                Assert.True(app.Menu.shown);
+                Assert.AreEqual("", app.Hud.lineText, "the HUD is away on the menu");
             }
         }
 

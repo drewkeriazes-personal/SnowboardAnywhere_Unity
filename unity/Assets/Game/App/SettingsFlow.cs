@@ -1,0 +1,70 @@
+using SnowboardAnywhere.Game.Riding;
+using SnowboardAnywhere.Game.UI;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.App
+{
+    /// <summary>
+    /// The player settings, opened over the menu or the pause menu, saved in the profile and applied live
+    /// (TS Session applySettings): UI scale, the ride's half (<see cref="RideFlow.ApplySettings"/>), the menu's
+    /// discipline, the ride scene's share (cameras, lens, trees, weather, sun, snow, music) and the graphics. Units, the
+    /// input display, Outrun's options and the volumes are read where they are used.
+    /// </summary>
+    sealed class SettingsFlow
+    {
+        readonly Settings _settings;
+        readonly UserProfile _profile;
+        readonly UiPanel _panel;
+        readonly RideScene _scene;
+        readonly MainMenu _menu;
+        readonly SettingsScreen _screen;
+        readonly PauseMenu _pause;
+        readonly RideFlow _rides;
+
+        public SettingsFlow(Settings settings, UserProfile profile, UiPanel panel, RideScene scene, MainMenu menu, AppScreens screens, RideFlow rides)
+        {
+            _rides = rides;
+            _settings = settings;
+            _profile = profile;
+            _panel = panel;
+            _scene = scene;
+            _menu = menu;
+            _screen = screens.SettingsScreen;
+            _pause = screens.Pause;
+            _pause.openSettings = () => OpenOverGame();
+            menu.OpenSettings += OpenOverMenu;
+            menu.DisciplineChanged += d => { settings["discipline"] = d; Changed("save"); Changed("discipline"); };
+        }
+
+        /// <summary>a setting changed (TS onChange): "save" writes them, anything else applies them</summary>
+        public void Changed(string what)
+        {
+            if (what == "save") _profile.SaveSettings(_settings);
+            else Apply(what);
+        }
+
+        /// <summary>"init" once, "ride" on each ride, then the name of each setting that changed</summary>
+        public void Apply(string what)
+        {
+            _panel.SetUiScale(_settings.uiScale);
+            _rides.ApplySettings(what);
+            if (what == "init" || what == "discipline" || what == "reset") _menu.SetDiscipline(_settings.str("discipline"));
+            _scene.ApplySettings(_settings, what);
+            GraphicsApply.Apply(_settings, _scene.Sky.Sun);
+        }
+
+        void OpenOverMenu(string cat)
+        {
+            // TS blurs the menu behind the screen; UI Toolkit has no blur, so the menu steps out while it is open
+            _menu.el.style.visibility = Visibility.Hidden;
+            _screen.Open(new SettingsOpen { overGame = false, onChange = Changed, cat = cat, onClose = () => _menu.el.style.visibility = Visibility.Visible });
+        }
+
+        /// <summary>Settings from the pause menu: over the live game, with the frame rate and Peek</summary>
+        public void OpenOverGame(string cat = null)
+        {
+            _pause.Behind(true);
+            _screen.Open(new SettingsOpen { overGame = true, onChange = Changed, fps = () => _rides.Fps, cat = cat, onClose = () => { _pause.Behind(false); _pause.Refresh(); } });
+        }
+    }
+}

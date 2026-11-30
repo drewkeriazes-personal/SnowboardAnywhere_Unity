@@ -43,25 +43,25 @@ namespace SnowboardAnywhere.Game.App.Tests
             var app = UnityEngine.Object.FindAnyObjectByType<App>();
             Assert.NotNull(app, "Main.unity has an App");
             float t0 = Time.realtimeSinceStartup;
-            while (app.menu == null || !app.menu.ready)
+            while (app.Menu == null || !app.Menu.ready)
             {
                 Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
                 yield return null;
             }
-            app.outrunSeed = (uint)D(want["seed"]);
+            app.Rides.OutrunSeed = (uint)D(want["seed"]);
             app.enabled = false; // the test runs the ride frames itself
-            app.menu.Pick(Mode.outrun);
-            var ride = app.menu.el.Q<Button>("ride");
+            app.Menu.Pick(Mode.outrun);
+            var ride = app.Menu.el.Q<Button>("ride");
             ride.Focus();
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
-            Assert.AreEqual(App.State.Ride, app.state, "RIDE on Outrun rides");
-            Assert.True(app.outrun.active, "the run is on");
+            Assert.AreEqual(AppState.Ride, app.State, "RIDE on Outrun rides");
+            Assert.True(app.Rides.Outrun.active, "the run is on");
             var start = (Dictionary<string, object>)want["start"];
-            Assert.That(app.ride.Rider.x, Is.EqualTo(D(start["x"])).Within(1e-9), "starts where TS does");
-            Assert.That(app.ride.Rider.y, Is.EqualTo(D(start["y"])).Within(1e-9), "starts where TS does");
+            Assert.That(app.Rides.Session.Rider.x, Is.EqualTo(D(start["x"])).Within(1e-9), "starts where TS does");
+            Assert.That(app.Rides.Session.Rider.y, Is.EqualTo(D(start["y"])).Within(1e-9), "starts where TS does");
 
             // the tiles TS had in: the fine heights, mask and moguls within fineR of the start
-            Preload(app.ride.Pack, D(start["x"]), D(start["y"]), D(want["fineR"]));
+            Preload(app.Rides.Session.Pack, D(start["x"]), D(start["y"]), D(want["fineR"]));
 
             var rows = L(want["rows"]);
             var events = L(want["events"]);
@@ -78,18 +78,18 @@ namespace SnowboardAnywhere.Game.App.Tests
             double dt = D(want["dt"]), worst = 0;
             for (int frame = 0; frame <= endFrame; frame++)
             {
-                app.Step(dt, Script(frame * dt));
-                if (frame == endFrame - 60 && !string.IsNullOrEmpty(StillsTests.Dir) && app.outrun.nearest != null)
+                app.Rides.Step(dt, Script(frame * dt));
+                if (frame == endFrame - 60 && !string.IsNullOrEmpty(StillsTests.Dir) && app.Rides.Outrun.nearest != null)
                 {
                     // mid chase, a second before the catch: the eye camera at the rider (eye 2.5 m, pitch -5, fov 60) turned to the
                     // monster, as the TS still in U-63's PR frames it
                     var cam = Camera.main;
-                    var m = app.outrun.nearest;
-                    double rx = app.ride.Rider.x, ry = app.ride.Rider.y;
-                    World.EyeCamera.Place(cam, new World.EyePose { x = rx, y = ry, h = Math.Atan2(m.x - rx, m.y - ry) * 180 / Math.PI, pitch = -5, fov = 60, eye = 2.5 }, app.ride.Stream.GroundNow);
+                    var m = app.Rides.Outrun.nearest;
+                    double rx = app.Rides.Session.Rider.x, ry = app.Rides.Session.Rider.y;
+                    World.EyeCamera.Place(cam, new World.EyePose { x = rx, y = ry, h = Math.Atan2(m.x - rx, m.y - ry) * 180 / Math.PI, pitch = -5, fov = 60, eye = 2.5 }, app.Rides.Session.Stream.GroundNow);
                     StillsTests.Shot(cam, "unity-monster-chase");
                 }
-                var o = app.outrun;
+                var o = app.Rides.Outrun;
                 if (frame % 30 == 0)
                 {
                     var w = L(rows[row++]);
@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                     Assert.That(o.t, Is.EqualTo(D(w[2])).Within(1e-5), $"{at}: t");
                     Assert.That(o.time, Is.EqualTo(D(w[3])).Within(1e-5), $"{at}: time");
                     Assert.That(o.closeCalls, Is.EqualTo((int)D(w[5])), $"{at}: close calls");
-                    var s = app.ride.Rider;
+                    var s = app.Rides.Session.Rider;
                     foreach (var (name, v, k) in new[] { ("score", o.score, 4), ("x", s.x, 7), ("y", s.y, 8), ("z", s.z, 9), ("speed", s.speed, 10) })
                     {
                         worst = Math.Max(worst, Math.Abs(v - D(w[k])));
@@ -114,11 +114,11 @@ namespace SnowboardAnywhere.Game.App.Tests
                         Assert.That(o.monsters[i].y, Is.EqualTo(D(q[3])).Within(1e-3), $"{at}: monster y");
                         worst = Math.Max(worst, Math.Max(Math.Abs(o.monsters[i].x - D(q[2])), Math.Abs(o.monsters[i].y - D(q[3]))));
                     }
-                    if (ms.Count > 0) seenMonster = Math.Max(seenMonster, app.monsters.Shown);
+                    if (ms.Count > 0) seenMonster = Math.Max(seenMonster, app.Rides.Monsters.Shown);
                     yield return null; // draw a frame now and then
                 }
             }
-            var or = app.outrun;
+            var or = app.Rides.Outrun;
             Assert.That(or.phase.ToString(), Is.EqualTo(end["phase"]), "ends as TS");
             Assert.That(or.time, Is.EqualTo(D(end["time"])).Within(1e-5), "at TS's time");
             Assert.That(or.score, Is.EqualTo(D(end["score"])).Within(1e-3), "with TS's score");
@@ -131,19 +131,19 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.That(got[i].time, Is.EqualTo(D(e[3])).Within(0.006), $"event {i} ({e[1]}) time"); // logged to 0.01 s
             }
             Assert.Greater(seenMonster, 0, "the monster is drawn in the chase");
-            Assert.Greater(app.monsters.Prints, 0, "its big prints are on the snow");
+            Assert.Greater(app.Rides.Monsters.Prints, 0, "its big prints are on the snow");
             // caught: the eat sequence, then the EATEN card
-            Assert.True(app.eat.active, "caught starts the eat sequence");
-            for (int i = 0; i < 60 * 8 && app.outrunCard == null; i++) {
-                app.Step(dt, Script(99));
+            Assert.True(app.Rides.Eat.active, "caught starts the eat sequence");
+            for (int i = 0; i < 60 * 8 && app.Rides.OutrunCard == null; i++) {
+                app.Rides.Step(dt, Script(99));
                 if (i == 90 && !string.IsNullOrEmpty(StillsTests.Dir)) StillsTests.Shot(Camera.main, "unity-monster-eat");
                 if (i % 10 == 0) yield return null;
             }
-            StringAssert.StartsWith("Outrun: EATEN", app.outrunCard, "the end card");
-            TestContext.WriteLine($"{or.phase} at {or.time:F3} s (TS {D(end["time"]):F3}), score {or.score:F3} (TS {D(end["score"]):F3}); worst position or score difference {worst:E2}; people placed {app.people.Placed}; {app.outrunCard}");
+            StringAssert.StartsWith("Outrun: EATEN", app.Rides.OutrunCard, "the end card");
+            TestContext.WriteLine($"{or.phase} at {or.time:F3} s (TS {D(end["time"]):F3}), score {or.score:F3} (TS {D(end["score"]):F3}); worst position or score difference {worst:E2}; people placed {app.Rides.People.Placed}; {app.Rides.OutrunCard}");
             app.BackToMenu();
             yield return null;
-            Assert.AreEqual(App.State.Menu, app.state, "back on the menu");
+            Assert.AreEqual(AppState.Menu, app.State, "back on the menu");
         }
 
         internal static void Preload(PackReader pack, double x, double y, double r)

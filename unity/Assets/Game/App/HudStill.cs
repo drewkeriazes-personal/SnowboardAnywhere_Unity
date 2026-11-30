@@ -40,13 +40,13 @@ namespace SnowboardAnywhere.Game.App
         public void Drive(Sim.Input i) { i.tuck = true; i.steer = 0; }
 
         /// <summary>once a ride frame, after the HUD</summary>
-        public void Frame(App app, double dt)
+        public void Frame(Hud hud, bool metric, double dt)
         {
             t += dt;
             // a capture takes the frame's end: the card goes up the frame after
-            if (step == 0 && t >= at) { Shot(path, app); step = 1; t = 0; }
-            else if (step == 1) { app.hud.ShowRunCard(Sample(), app.metric); step = 2; t = 0; }
-            else if (step == 2 && t >= 1) { Shot(path.Insert(path.Length - System.IO.Path.GetExtension(path).Length, "-card"), app); step = 3; t = 0; }
+            if (step == 0 && t >= at) { Shot(path, hud); step = 1; t = 0; }
+            else if (step == 1) { hud.ShowRunCard(Sample(), metric); step = 2; t = 0; }
+            else if (step == 2 && t >= 1) { Shot(path.Insert(path.Length - System.IO.Path.GetExtension(path).Length, "-card"), hud); step = 3; t = 0; }
             else if (step == 3 && t >= 0.5) Application.Quit();
         }
 
@@ -63,10 +63,10 @@ namespace SnowboardAnywhere.Game.App
             };
         }
 
-        static void Shot(string p, App app)
+        static void Shot(string p, Hud hud)
         {
             ScreenCapture.CaptureScreenshot(p);
-            Debug.Log($"App: HUD still {p}, run card {(app.hud.runCardShown ? "shown" : "not shown")}, line: {app.hud.lineText.Replace('\n', '|')}");
+            Debug.Log($"App: HUD still {p}, run card {(hud.runCardShown ? "shown" : "not shown")}, line: {hud.lineText.Replace('\n', '|')}");
         }
     }
 }
