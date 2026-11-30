@@ -19,7 +19,9 @@ namespace SnowboardAnywhere.Game.App
     /// from Menu to Ride; Esc comes back (a stand-in for the pause menu's Quit to main menu, U-72). The resort is the U-11
     /// spike terrain until U-41; the rider and the ghosts are stand-in figures until U-61; the camera a plain chase until U-59.
     /// Command line (a player or the Editor): `-menuStill &lt;png&gt; [-menuStillAt &lt;s&gt;]` saves the screen once the menu has
-    /// been live that long (default 8 s) and quits.
+    /// been live that long (default 8 s) and quits; `-mapStill &lt;dir&gt;` (U-70) opens the map from the menu once it is live and
+    /// saves `unity-map2d.png` and, once the terrain has settled under it, the mountain view `unity-mountain.png`, then quits.
+    /// Map (U-70): the full map and the mountain view over the ride (MapScreen), the rider held still.
     /// </summary>
     public sealed class App : MonoBehaviour
     {
@@ -69,6 +71,7 @@ namespace SnowboardAnywhere.Game.App
         string stillPath;
         float stillAt = 8;
         int stillFrames = -1;
+        string mapStillDir;
 
         void Start()
         {
@@ -115,6 +118,8 @@ namespace SnowboardAnywhere.Game.App
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-menuStill");
             if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
+            i = Array.IndexOf(args, "-mapStill");
+            if (i >= 0 && i + 1 < args.Length) mapStillDir = args[i + 1];
             i = Array.IndexOf(args, "-menuStillAt");
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
 
@@ -244,10 +249,14 @@ namespace SnowboardAnywhere.Game.App
             return DropZones.Spot(z, dropSpots);
         }
 
-        /// <summary>TS pickHandler: the 2D map's drop faces downhill there</summary>
+        /// <summary>
+        /// TS pickHandler: the 2D map's drop faces downhill there. The fine ground there is read in first, so the heading is
+        /// the fine ground's (TS reads whatever set is loaded at the click, often a coarser one, and fetches fine after)
+        /// </summary>
         double Downhill(double x, double y)
         {
-            var n = stream.Reader.GroundNormal(x, y, new double[3]);
+            ride.Surround(x, y);
+            var n = ride.ground.groundNormal(x, y, new double[3]);
             return Js.hypot(n[0], n[1]) > 0.02 ? Math.Atan2(n[0], n[1]) : 0;
         }
 
@@ -297,6 +306,22 @@ namespace SnowboardAnywhere.Game.App
             rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
         }
 
+        /// <summary>`-mapStill dir`: the 2D map from the menu's link, then the mountain view's overview once the terrain has settled</summary>
+        System.Collections.IEnumerator MapStills()
+        {
+            OnMenuMap(Mode.free);
+            yield return new WaitForSeconds(2);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(mapStillDir, "unity-map2d.png"));
+            for (int i = 0; i < 3; i++) yield return null;
+            map.Toggle3d();
+            for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 2 || (!terrain.Settled && Time.realtimeSinceStartup - t0 < 120);) yield return null;
+            yield return new WaitForSeconds(2);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(mapStillDir, "unity-mountain.png"));
+            Debug.Log($"App: map stills in {mapStillDir}");
+            for (int i = 0; i < 3; i++) yield return null;
+            Application.Quit();
+        }
+
         void OnMapClosed()
         {
             state = State.Ride;
@@ -324,6 +349,7 @@ namespace SnowboardAnywhere.Game.App
                 PlaceEye();
                 ghosts.Restart(cam);
                 menu.SetReady();
+                if (mapStillDir != null) StartCoroutine(MapStills());
                 return;
             }
             t += dt;

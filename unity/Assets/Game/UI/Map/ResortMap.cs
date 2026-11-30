@@ -258,13 +258,13 @@ namespace SnowboardAnywhere.Game.UI.Map
                     float x0 = align == 0 ? ax : align == 1 ? ax - w : ax - w / 2;
                     var box = new Rect(x0, ay - h / 2, w, h);
                     if (!labels.Free(box) || !Inside(box.xMin, box.yMin) || !Inside(box.xMax, box.yMax)) continue;
-                    labels.Put(c.name, box, size, MapDraw.Color(c.lift ? 0x5a0a14 : 0x1f2937), false, new Color(1, 1, 1, 0.85f));
+                    labels.Put(c.name, box, size, MapRaster.Hex(c.lift ? 0x5a0a14 : 0x1f2937), false, new Color(1, 1, 1, 0.85f));
                     break;
                 }
             }
             // the trial flags' names from 1.5x (TS draws them over the rest, unchecked)
             if (zoom >= 1.5)
-                foreach (var cs in courseStarts) { var q = ToScreen(cs.x, cs.y); labels.Put(cs.name, new Rect(q.x + 12, q.y - 16, LabelLayer.Width(cs.name, 11) + 4, 14), 11, MapDraw.Color(0x111111), false, Color.clear); }
+                foreach (var cs in courseStarts) { var q = ToScreen(cs.x, cs.y); labels.Put(cs.name, new Rect(q.x + 12, q.y - 16, LabelLayer.Width(cs.name, 11) + 4, 14), 11, MapRaster.Hex(0x111111), false, Color.clear); }
             labels.End();
         }
 
@@ -273,11 +273,11 @@ namespace SnowboardAnywhere.Game.UI.Map
             var p = mgc.painter2D;
             foreach (var cs in courseStarts) MapDraw.Flag(p, ToScreen(cs.x, cs.y), 14, 10);
             var white = Color.white;
-            if (spawnPos != null) MapDraw.Dot(p, ToScreen(spawnPos[0], spawnPos[1]), 6, MapDraw.Color(0x22c55e), white);
-            MapDraw.Dot(p, ToScreen(riderX, riderY), 7, MapDraw.Color(0xff3b30), white);
+            if (spawnPos != null) MapDraw.Dot(p, ToScreen(spawnPos[0], spawnPos[1]), 6, MapRaster.Hex(0x22c55e), white);
+            MapDraw.Dot(p, ToScreen(riderX, riderY), 7, MapRaster.Hex(0xff3b30), white);
             if (padHelp != null)
             {
-                var c = Size / 2; var gold = MapDraw.Color(0xffd166);
+                var c = Size / 2; var gold = MapRaster.Hex(0xffd166);
                 MapDraw.Line(p, c + new Vector2(-14, 0), c + new Vector2(-4, 0), gold, 2); MapDraw.Line(p, c + new Vector2(4, 0), c + new Vector2(14, 0), gold, 2);
                 MapDraw.Line(p, c + new Vector2(0, -14), c + new Vector2(0, -4), gold, 2); MapDraw.Line(p, c + new Vector2(0, 4), c + new Vector2(0, 14), gold, 2);
             }

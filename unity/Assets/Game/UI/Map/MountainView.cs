@@ -351,7 +351,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             var target = flight?.zone ?? (focus >= 0 ? p.zones[focus] : hover);
             labels.Begin();
             var rv = p.rider();
-            if (Project(rv.x, rv.y, rv.z + 2, out var rs)) Label("You", rs.x, rs.y - 8, MapDraw.Color(0xffd0cc), 13, true, true);
+            if (Project(rv.x, rv.y, rv.z + 2, out var rs)) Label("You", rs.x, rs.y - 8, MapRaster.Hex(0xffd0cc), 13, true, true);
             int Rank(Mark m) => (int)m.kind * 10 + (m.zone != null ? (int)m.zone.kind : 0);
             double Near(Mark m) => Js.hypot(m.x - cp.x, m.y - cp.y);
             bool Hot(Mark m) => m.zone != null && m.zone == target;
@@ -373,7 +373,7 @@ namespace SnowboardAnywhere.Game.UI.Map
                 drawn.Add((m, hot));
                 string alt = m.kind == MarkKind.zone || m.kind == MarkKind.peak ? $" {Height(m.z)}" : "";
                 int color = m.kind == MarkKind.zone ? (hot ? 0xffe08a : 0xffffff) : m.kind == MarkKind.peak ? 0xf5dd8c : m.kind == MarkKind.lift ? 0xffb3bd : m.kind == MarkKind.lodge ? 0xf1d2ab : 0xcfe0ff;
-                Label(m.name + alt, m.sx, m.sy - 8, MapDraw.Color(color), hot ? 15 : m.kind == MarkKind.run ? 11 : 12, hot || m.kind != MarkKind.run, hot);
+                Label(m.name + alt, m.sx, m.sy - 8, MapRaster.Hex(color), hot ? 15 : m.kind == MarkKind.run ? 11 : 12, hot || m.kind != MarkKind.run, hot);
             }
             labels.End();
             riderAt = Project(rv.x, rv.y, rv.z + 2, out rs) ? rs : (Vector2?)null;
@@ -397,8 +397,8 @@ namespace SnowboardAnywhere.Game.UI.Map
             // lifts: red lines station to station
             foreach (var l in lifts)
                 if (Project(l.bottom[0], l.bottom[1], l.bottom[2] + 10, out var a) && Project(l.top[0], l.top[1], l.top[2] + 10, out var b))
-                    MapDraw.Line(g, a, b, MapDraw.Color(0xd7263d, 0.95f), 2.5f);
-            if (riderAt != null) MapDraw.Dot(g, riderAt.Value, 7, MapDraw.Color(0xff3b30), Color.white);
+                    MapDraw.Line(g, a, b, MapRaster.Hex(0xd7263d, 0.95f), 2.5f);
+            if (riderAt != null) MapDraw.Dot(g, riderAt.Value, 7, MapRaster.Hex(0xff3b30), Color.white);
             float pulse = 14 + 2 * Mathf.Sin(Time.realtimeSinceStartup * 1000 / 160);
             foreach (var (m, hot) in drawn)
             {
@@ -406,18 +406,18 @@ namespace SnowboardAnywhere.Game.UI.Map
                 if (m.zone != null)
                 {
                     if (m.zone.kind == DropKind.trial) MapDraw.Flag(g, at, 16, 11);
-                    else MapDraw.Dot(g, at, hot ? 8 : 5.5f, MapDraw.Color(m.zone.kind == DropKind.lift ? 0x38bdf8 : m.zone.kind == DropKind.peak ? 0xe8b931 : 0xa78bfa), Color.white);
-                    if (hot) MapDraw.Ring(g, at, pulse, MapDraw.Color(0xffe08a), 2.5f);
+                    else MapDraw.Dot(g, at, hot ? 8 : 5.5f, MapRaster.Hex(m.zone.kind == DropKind.lift ? 0x38bdf8 : m.zone.kind == DropKind.peak ? 0xe8b931 : 0xa78bfa), Color.white);
+                    if (hot) MapDraw.Ring(g, at, pulse, MapRaster.Hex(0xffe08a), 2.5f);
                 }
                 else if (m.kind == MarkKind.peak)
                 {
                     g.BeginPath(); g.MoveTo(at + new Vector2(0, -7)); g.LineTo(at + new Vector2(6, 3)); g.LineTo(at + new Vector2(-6, 3)); g.ClosePath();
-                    g.fillColor = MapDraw.Color(0xe8b931); g.Fill();
+                    g.fillColor = MapRaster.Hex(0xe8b931); g.Fill();
                 }
                 else if (m.kind == MarkKind.lodge)
                 {
                     g.BeginPath(); g.MoveTo(at + new Vector2(-4, -4)); g.LineTo(at + new Vector2(4, -4)); g.LineTo(at + new Vector2(4, 4)); g.LineTo(at + new Vector2(-4, 4)); g.ClosePath();
-                    g.fillColor = MapDraw.Color(0xc08a4b); g.Fill();
+                    g.fillColor = MapRaster.Hex(0xc08a4b); g.Fill();
                 }
             }
         }

@@ -52,14 +52,13 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// <summary>a trial start's flag on a pole, the pole's foot at `at` (TS: pole `h` px, flag `w` px)</summary>
         public static void Flag(Painter2D p, Vector2 at, float h, float w)
         {
-            Line(p, at, at + new Vector2(0, -h), Color(0x111111), 1.5f);
+            Line(p, at, at + new Vector2(0, -h), MapRaster.Hex(0x111111), 1.5f);
             p.BeginPath();
             p.MoveTo(at + new Vector2(0, -h)); p.LineTo(at + new Vector2(w, -h + 3.5f * w / 10)); p.LineTo(at + new Vector2(0, -h + 7 * w / 10)); p.ClosePath();
-            p.fillColor = Color(0xfacc15);
+            p.fillColor = MapRaster.Hex(0xfacc15);
             p.Fill();
         }
 
-        public static Color Color(int rgb, float a = 1) => MapRaster.Hex(rgb, a);
     }
 
     /// <summary>the text over a map, a pool of absolute labels reused frame to frame, placed so none overlap</summary>

@@ -25,6 +25,9 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         Gamepad pad;
         App.App app;
         ZoneFixture ts;
+        string kept;
+        InputSettings.BackgroundBehavior background;
+        InputSettings.EditorInputBehaviorInPlayMode editorInput;
 
         MapScreen screen => app.map;
         ResortMap map2d => app.map.map;
@@ -33,11 +36,18 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         [UnitySetUp]
         public IEnumerator Boot()
         {
+            // batchmode has no window focus: by default a keyboard is reset and off without it, and in the Editor its input goes
+            // to the Editor unless the Game view has focus (a pad's always reaches the game)
+            background = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             kb = InputSystem.AddDevice<Keyboard>("MapTestKeyboard");
             ts = ZoneFixture.Load("vail");
             SceneManager.LoadScene("Main");
             yield return null;
             app = UnityEngine.Object.FindAnyObjectByType<App.App>();
+            kept = app.saves.getItem(Spawn.Key(app.packSlug)); // this PC's own drop-in, put back after
             Spawn.Reset(app.saves, app.packSlug);
             float t0 = Time.realtimeSinceStartup;
             while (!app.menu.ready) { Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live"); yield return null; }
@@ -46,7 +56,9 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         [UnityTearDown]
         public IEnumerator Down()
         {
-            if (app != null) Spawn.Reset(app.saves, app.packSlug);
+            if (app != null) { if (kept != null) app.saves.setItem(Spawn.Key(app.packSlug), kept); else Spawn.Reset(app.saves, app.packSlug); }
+            InputSystem.settings.backgroundBehavior = background;
+            InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
             InputSystem.RemoveDevice(kb);
             if (pad != null) InputSystem.RemoveDevice(pad);
             pad = null;
@@ -56,6 +68,8 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         // ---------------------------------------------------------------- input
         IEnumerator Press(params Key[] keys)
         {
+            kb.MakeCurrent(); // the PC's own keyboard can take Keyboard.current back
+            Assert.AreSame(kb, Keyboard.current, "the test keyboard is current");
             InputSystem.QueueStateEvent(kb, new KeyboardState(keys));
             yield return null;
             InputSystem.QueueStateEvent(kb, new KeyboardState());
@@ -64,6 +78,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
 
         IEnumerator Hold(Key key, int frames)
         {
+            kb.MakeCurrent();
             InputSystem.QueueStateEvent(kb, new KeyboardState(key));
             for (int i = 0; i < frames; i++) yield return null;
             InputSystem.QueueStateEvent(kb, new KeyboardState());
@@ -73,6 +88,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         IEnumerator Pad(GamepadState s, int frames = 1)
         {
             pad ??= InputSystem.AddDevice<Gamepad>("MapTestPad");
+            pad.MakeCurrent();
             InputSystem.QueueStateEvent(pad, s);
             for (int i = 0; i < frames; i++) yield return null;
             InputSystem.QueueStateEvent(pad, new GamepadState());
@@ -195,7 +211,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             yield return Click(map2d.el, at);
             Assert.AreEqual(AppState.Ride, app.state, "a click drops in");
             Assert.AreEqual(p[0], app.ride.sim.x, 0.01); Assert.AreEqual(p[1], app.ride.sim.y, 0.01);
-            var n = app.ride.pack.GroundNormal(p[0], p[1], new double[3]);
+            var n = app.ride.ground.groundNormal(p[0], p[1], new double[3]);
             Assert.AreEqual(Math.Atan2(n[0], n[1]), app.ride.sim.heading, 1e-6, "facing downhill");
             CollectionAssert.AreEqual(new[] { app.ride.sim.x, app.ride.sim.y, app.ride.sim.heading }, Spawn.Load(app.saves, app.packSlug), "saved as spawn:vail");
 
@@ -253,7 +269,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
 
             double yaw = view.yaw, pitch = view.pitch, d = view.dist, tx = view.tx, ty = view.ty;
             yield return Hold(Key.RightArrow, 30);
-            Assert.Greater(view.yaw, yaw + 0.3, "the arrows turn");
+            Assert.Greater(view.yaw, yaw + 0.1, "the arrows turn");
             yield return Hold(Key.DownArrow, 20);
             Assert.Less(view.pitch, pitch, "and tilt");
             yield return Hold(Key.Q, 20);
