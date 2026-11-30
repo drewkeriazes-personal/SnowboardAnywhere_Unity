@@ -209,6 +209,20 @@ Every "matches" means a Unity still from the same `spot.json` camera, judged bes
 | T-04 | (TS repo) Decide the TS game's future: maintained or archived | S | Decision recorded; if archived, README points to Unity, releases stay downloadable, Build it lives in the companion service |
 | U-100 | Handoff: HANDOFF.md, BOARD.md, CLAUDE.md in both games, project docs | S | A new session can pick up any open card from the docs alone |
 
+### Phase 8: Clean C# (added Nov 30, cards under SnowboardAnywhere#906; runs now, beside Phases 4 to 7)
+
+The goal, from Drew (Nov 30): the Unity game plays as close as possible to the latest TS game, and the code is clean, well-architected C# that a senior reviewer would approve. The first ports translated TS line for line and kept TS names, which is a side effect of how they were ported, not the target. Fidelity lives in the golden traces and parity tests, so the code is free to be idiomatic. New ports follow the conventions from FEAT-494 on. These cards convert what already landed. Each conversion lands when no open PR touches the folder it renames, and must pass the traces and parity tests with no tolerance change.
+
+| ID | Story | Size | Done when |
+| --- | --- | --- | --- |
+| FEAT-494 (#152) | C# conventions in `CLAUDE.md`, the developer guide and the `lean` skill; this phase in the plan | S | The docs and the skill state one rule |
+| FEAT-495 (#153) | The trace harness maps TS names to C# members explicitly | S | Traces pass unchanged; a rename needs only a map entry |
+| FEAT-496 (#154) | Sim rename pass: PascalCase, properties, events with args structs, enums (split per folder) | M | Traces, `dotnet test` and Unity tests pass with no tolerance change; a ride feels the same |
+| FEAT-497 (#155) | `Js` becomes `DetMath`, used only by RNG, hashes and seeded placement | S | `DetMath` appears only at the allowed call sites |
+| FEAT-498 (#156) | Typed JSON on Newtonsoft; `Json.cs` and `Dictionary<string, object>` deleted | M | None left outside tests; sign-in still works |
+| FEAT-499 (#157) | `App.cs` split into a composition root; tuning moved into ScriptableObjects; prefabs where scenes are no longer contested | M | `App.cs` under 200 lines; a ride plays the same |
+| FEAT-500 (#158) | Delete `Assets/Spike/` once Phase 4 replaces it | S | No Spike assembly or reference left |
+
 **Estimated calendar at 5 agents in parallel** (active working days; Drew's review, GPU checks and playtests set the pace):
 
 | Phase | Stories (S / M / L) | Estimate | What sets the pace |
@@ -271,7 +285,7 @@ The first-pass table, refined by the code audits. About 40,000 lines of game TS 
 
 | Area | Lines | What it takes | Stories | Sizes |
 | --- | --- | --- | --- | --- |
-| Physics, modes, rules (`sim/`, `modes/`) | 5,600 + 470 | Translate line for line to plain C# in double precision; no three.js in `sim/`. Input files (`Controls`, `Pad`, `DualSense`, `PadFeedback`) are rewritten on the Input System | U-13, U-20, U-23 to U-29 | 3 S, 6 M |
+| Physics, modes, rules (`sim/`, `modes/`) | 5,600 + 470 | Port the behaviour exactly (every constant, update order, edge case and design note) to clean, idiomatic plain C# in double precision, proven by the golden traces; no three.js in `sim/`. The first ports kept TS names; Phase 8 converts them. Input files (`Controls`, `Pad`, `DualSense`, `PadFeedback`) are rewritten on the Input System | U-13, U-20, U-23 to U-29 | 3 S, 6 M |
 | Pack loading (`pack/`) | 2,300 | Translate; the format is fine for C# (stored zip, PNG, little-endian float `.bin`, JSON). Decode PNGs with a managed decoder off the main thread, raw bytes, no colour conversion | U-10, U-21 | 2 S |
 | Terrain and shaders (`terrain/` + 30 shader hooks) | 2,800 | Rewrite as a custom LOD mesh and URP HLSL; physics-side files (Moguls, exposure, rockCover) translate instead | U-11, U-22, U-41 to U-43 | 2 M, 3 L |
 | World: trees, lifts, snow, camera, rig (`world/`) | 17,700 | Rewrite on Unity systems: indirect instancing, VFX Graph, Cinemachine, Animation Rigging. Render modules also feed colliders, so U-29 wires them | U-12, U-40, U-44 to U-63 | 4 S, 12 M, 6 L |

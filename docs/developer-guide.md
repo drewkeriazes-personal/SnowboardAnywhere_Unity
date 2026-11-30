@@ -35,6 +35,18 @@ Open and build:
   ```
 - Unity's Claude Code plugin: `claude plugin install unity@claude-plugins-official --scope local`; its skills need the Editor open. See `CLAUDE.md` > Setup, Editor, builds.
 
+### C# conventions (FEAT-494)
+
+Port the behaviour exactly and write clean C#. A port carries every constant, the update order, edge cases, clamps and the design notes that explain why. It does not carry TS idioms. The golden traces (`fixtures/traces/`) and the parity tests prove fidelity, so names and structure are free to be idiomatic. The first ports (`sim/`, seeded placement in `Game/Trees/Generation/` and `Game/People/`, the accounts JSON) kept TS names. The Phase 8 cards (`docs/unity-port-plan.md`, #152 to #158) convert them; until a file's card lands, a small fix there keeps that file's style.
+
+Every new or converted file:
+  - PascalCase types, methods, properties and public fields; `_camelCase` private fields; camelCase locals and parameters.
+  - Properties over public mutable fields on types other code holds; `[SerializeField] private` over public fields on MonoBehaviours.
+  - An event or a small args struct over an `Action<>` with more than two parameters.
+  - An enum over a string for any closed set (modes, trick names, end reasons).
+  - Typed classes for JSON, not `Dictionary<string, object>`; `Pack.Json` serves existing callers until FEAT-498.
+  - `System.Math` and `Mathf`; `Sim.Js` only where a result must match TS bit for bit (RNG, hashes, seeded placement).
+
 ### Unity tests and the CI license (FEAT-464, U-90; decision D7)
 
 **Run them on Drew's PC:** with the Editor closed on this checkout (`unity close unity`) and a license active (`unity license status`), from the repo root:
