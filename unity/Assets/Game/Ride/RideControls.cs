@@ -2,11 +2,11 @@ using System;
 using SnowboardAnywhere.Sim;
 using UnityEngine.InputSystem;
 
-namespace SnowboardAnywhere.Spike.Ride
+namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
     /// Keyboard and pad to the sim's Input, as TS game/src/sim/Controls.ts update() builds it with the default keymap
-    /// (ui/Settings.ts DEFAULT_KEYS) and pad map (sim/Pad.ts DEFAULT_PAD). The bindings are in SpikeRide.inputactions;
+    /// (ui/Settings.ts DEFAULT_KEYS) and pad map (sim/Pad.ts DEFAULT_PAD). The bindings are in Ride.inputactions;
     /// the stick's per-axis dead zone and the trigger travel are TS padCfg's (dead 0.18, trigDead 0.3).
     /// Not here: rebinding, invert steer, touch, the riding keys that are not Input (lift, board, camera, map...).
     /// </summary>
