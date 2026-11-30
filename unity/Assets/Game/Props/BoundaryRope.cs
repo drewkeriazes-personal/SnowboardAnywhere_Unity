@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace SnowboardAnywhere.Game.Props
+{
+    /// <summary>
+    /// U-55: FEAT-305's orange boundary rope (TS world/BoundaryRope.ts) on the posts of the sim's <see cref="Boundary"/>
+    /// (U-25), the same posts its crossings are rolled against: a post wherever a span beside it has rope, and one rope
+    /// per span, sagging and lifted CLEAR m over any ground that rises under it. Two meshes (posts, rope; TS two
+    /// InstancedMeshes), no shadows, nothing past DRAW m, refilled round the rider when it has moved REFILL m and every
+    /// REHEIGHT s while it stands, so the posts settle onto the fine terrain. Not a collider: you can duck it.
+    /// </summary>
+    public sealed class BoundaryRope
+    {
+        const double DRAW = 700, REFILL = 30, REHEIGHT = 1.5;
+        const int MAX_POSTS = 1400, SUB = 4;
+        const double POST_H = 1.25, ROPE_H = 1.05, SAG = 0.22, CLEAR = 0.3;
+        const float POST_R = 0.035f, ROPE_R = 0.03f;
+
+        public readonly GameObject root = new GameObject("boundary rope");
+        public readonly Boundary boundary;
+        /// <summary>after a fill: each post's base (pack x, y, z), and each rope piece from a to b (pack metres)</summary>
+        public readonly List<Vector3d> posts = new List<Vector3d>();
+        public readonly List<(Vector3d a, Vector3d b)> pieces = new List<(Vector3d, Vector3d)>();
+        readonly IPropGround ground;
+        readonly Mesh postMesh = new Mesh { name = "boundary posts", indexFormat = IndexFormat.UInt32 };
+        readonly Mesh ropeMesh = new Mesh { name = "boundary rope", indexFormat = IndexFormat.UInt32 };
+        readonly Geo postGeo = Geo.Cylinder(POST_R, POST_R * 1.2f, 1, 6).Translate(0, 0.5f, 0);
+        readonly Geo ropeGeo = Geo.Cylinder(ROPE_R, ROPE_R, 1, 5, true).Translate(0, 0.5f, 0);
+        readonly List<Vector3> pv = new List<Vector3>(), pn = new List<Vector3>();
+        readonly List<int> pi = new List<int>(); // Draw's buffers, kept between refills
+        double fx = double.PositiveInfinity, fy = double.PositiveInfinity, t;
+        bool on = true;
+
+        public struct Vector3d { public double x, y, z; public Vector3d(double x, double y, double z) { this.x = x; this.y = y; this.z = z; } }
+
+        public BoundaryRope(Boundary boundary, IPropGround ground)
+        {
+            this.boundary = boundary; this.ground = ground;
+            // the bright orange of boundary rope, a touch of its own glow so it still reads in the shade
+            var ropeMat = PropMaterial.Lit("boundary rope", "#ff6a00", 0.7f, 0, null, "#ff5200", null, 0.35f);
+            var postMat = PropMaterial.Lit("boundary posts", "#e8681a", 0.6f);
+            PropMaterial.Part(root.transform, "boundary posts", postMesh, false, postMat);
+            PropMaterial.Part(root.transform, "boundary rope", ropeMesh, false, ropeMat);
+        }
+
+        public bool Visible
+        {
+            get => on && boundary != null;
+            set { on = value; root.SetActive(value); if (value) fx = double.PositiveInfinity; }
+        }
+
+        /// <summary>per frame from the streaming step: refill round (x, y) when it has moved, or now and then for the heights</summary>
+        public void Update(double dt, double x, double y)
+        {
+            if (!on || boundary == null) return;
+            t += dt;
+            if (Math.Sqrt((x - fx) * (x - fx) + (y - fy) * (y - fy)) < REFILL && t < REHEIGHT) return;
+            fx = x; fy = y; t = 0;
+            Fill(x, y);
+            Draw();
+        }
+
+        /// <summary>the posts within DRAW m of (x, y) and the rope on the spans between them (the first MAX_POSTS)</summary>
+        public void Fill(double x, double y)
+        {
+            posts.Clear(); pieces.Clear();
+            double R2 = DRAW * DRAW;
+            for (int ri = 0; ri < boundary.rings.Length; ri++)
+            {
+                double[] r = boundary.rings[ri];
+                byte[] open = boundary.open[ri];
+                int n = r.Length / 2;
+                for (int i = 0; i < n; i++)
+                {
+                    double px = r[2 * i], py = r[2 * i + 1];
+                    if ((px - x) * (px - x) + (py - y) * (py - y) > R2) continue;
+                    int j = (i + 1) % n;
+                    double qx = r[2 * j], qy = r[2 * j + 1];
+                    double gp = ground.Height(px, py);
+                    if (double.IsNaN(gp)) continue;
+                    if ((open[i] == 0 || open[(i + n - 1) % n] == 0) && posts.Count < MAX_POSTS) posts.Add(new Vector3d(px, py, gp - 0.05));
+                    if (open[i] != 0 || pieces.Count + SUB > MAX_POSTS * SUB) continue;
+                    double gq = ground.Height(qx, qy);
+                    if (double.IsNaN(gq)) continue;
+                    // the span: a sagging line from post top to post top, kept CLEAR m over the snow under it
+                    var prev = new Vector3d(px, py, gp + ROPE_H);
+                    for (int k = 1; k <= SUB; k++)
+                    {
+                        double u = (double)k / SUB, sx = px + (qx - px) * u, sy = py + (qy - py) * u;
+                        double z = gp + (gq - gp) * u + ROPE_H - SAG * 4 * u * (1 - u);
+                        if (k < SUB) { double g = ground.Height(sx, sy); if (!double.IsNaN(g)) z = Math.Max(z, g + CLEAR); }
+                        var next = new Vector3d(sx, sy, z);
+                        pieces.Add((prev, next));
+                        prev = next;
+                    }
+                }
+            }
+        }
+
+        static Vector3 U(Vector3d p) => WorldFrame.ToUnity(p.x, p.y, p.z);
+
+        void Draw()
+        {
+            pv.Clear(); pn.Clear(); pi.Clear();
+            foreach (var p in posts) Add(postGeo, U(p), Quaternion.identity, (float)POST_H, pv, pn, pi);
+            Set(postMesh, pv, pn, pi);
+            pv.Clear(); pn.Clear(); pi.Clear();
+            foreach (var (a, b) in pieces)
+            {
+                Vector3 ua = U(a), d = U(b) - ua;
+                float L = d.magnitude;
+                Add(ropeGeo, ua, Quaternion.FromToRotation(Vector3.up, L > 0 ? d / L : Vector3.up), L, pv, pn, pi);
+            }
+            Set(ropeMesh, pv, pn, pi);
+        }
+
+        /// <summary>a unit piece (along +y, base at the origin) at `at`, turned by q, stretched to `len` along its axis</summary>
+        static void Add(Geo g, Vector3 at, Quaternion q, float len, List<Vector3> v, List<Vector3> n, List<int> idx)
+        {
+            int o = v.Count;
+            for (int k = 0; k < g.Count; k++)
+            {
+                var p = g.pos[k];
+                v.Add(at + q * new Vector3(p.x, p.y * len, -p.z));
+                n.Add(q * new Vector3(g.nrm[k].x, g.nrm[k].y, -g.nrm[k].z));
+            }
+            g.Tris(offset: o, into: idx);
+        }
+
+        static void Set(Mesh m, List<Vector3> v, List<Vector3> n, List<int> idx)
+        {
+            m.Clear();
+            m.SetVertices(v); m.SetNormals(n); m.SetTriangles(idx, 0);
+            m.RecalculateBounds();
+        }
+    }
+}
