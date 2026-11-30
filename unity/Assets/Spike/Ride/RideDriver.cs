@@ -23,6 +23,7 @@ namespace SnowboardAnywhere.Spike.Ride
         public Transform rider;
         [Tooltip("Child of the rider: turned by the board's yaw and rolled by the edge")]
         public Transform board;
+        [Tooltip("The stand-in ground; empty when another terrain draws the ground (SpikeAll, U-14)")]
         public GroundPatch ground;
 
         public PackReader pack { get; private set; }
@@ -58,7 +59,7 @@ namespace SnowboardAnywhere.Spike.Ride
             dem = new DemGround(pack);
             sim = new Rider(dem, null);
             Restart();
-            ground.Init(pack);
+            if (ground != null) ground.Init(pack);
             Draw();
             Debug.Log($"RideDriver: {pack.Meta.Name} from {dir}, {runName} starts at ({start.x:F1}, {start.y:F1}) heading {start.heading * 180 / Math.PI:F1} deg, {start.points.Count} points, groomed {start.groomed}; {pack.Fine.LoadedCount} fine tiles loaded");
         }
@@ -86,7 +87,7 @@ namespace SnowboardAnywhere.Spike.Ride
                 var fwd = Quaternion.Euler(0, PackFrame.Yaw(sim.heading), 0) * Vector3.forward;
                 rider.SetPositionAndRotation(PackFrame.ToUnity(sim.x, sim.y, sim.z), Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, up), up));
                 board.localRotation = Quaternion.Euler(0, PackFrame.Yaw(sim.boardYaw - sim.heading), (float)(-sim.edge * 180 / Math.PI));
-                ground.Follow(sim.x, sim.y);
+                if (ground != null) ground.Follow(sim.x, sim.y);
             }
             finally { sim.restoreSimPose(); }
         }

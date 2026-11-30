@@ -1,0 +1,6 @@
+[
+ {"id":"vail-start", "note":"The TS game's Vail start: pack meta.start, the Back Bowls gateway landmark (heading 162); eye camera as FEAT-236's gpu_ab start view (pitch -8, fov 75)", "x":-722.64, "y":510.17, "h":162, "pitch":-8, "fov":75, "eye":1.7},
+ {"id":"born-free", "note":"U-13's Born Free start (RunStart, the TS time trial's way), looking down the run", "x":-3245.3, "y":2220.8, "h":-2.7, "pitch":-8, "fov":75, "eye":1.7},
+ {"id":"slot-corner", "note":"docs/compare/vail/the-slot-corner/spot.json, view sun-up", "x":-640, "y":368, "h":112, "pitch":-4, "fov":50, "eye":1.7},
+ {"id":"aerial", "note":"TS game/tools/canopy-views.json aerial (FEAT-154), 700 m over the Back Bowls; the gpu_ab.mjs default views file", "x":-727, "y":524, "h":160, "pitch":-18, "fov":50, "eye":700}
+]
