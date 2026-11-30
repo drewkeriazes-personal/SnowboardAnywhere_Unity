@@ -45,7 +45,7 @@ namespace SnowboardAnywhere.Game.Vfx
 
             var cam = camData.camera;
             var desc = graph.GetTextureDesc(res.activeColorTexture);
-            var vp = camData.GetGPUProjectionMatrix(true) * camData.GetViewMatrix();
+            var vp = GL.GetGPUProjectionMatrix(camData.GetProjectionMatrix(), true) * camData.GetViewMatrix(); // always an intermediate texture here
             var view = new Vector4(desc.width, desc.height, cam.projectionMatrix.m11, 0);
             var pos = cam.transform.position;
             Vector4 fwd = cam.transform.forward;

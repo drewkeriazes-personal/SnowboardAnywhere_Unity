@@ -8,7 +8,9 @@
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Pack",
-        "SnowboardAnywhere.Sim"
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Spike.Terrain",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [
         "Editor"
