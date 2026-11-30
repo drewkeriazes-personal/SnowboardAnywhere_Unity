@@ -40,11 +40,12 @@ namespace SnowboardAnywhere.Game.Ride
         }
 
         /// <summary>
-        /// This frame's input. `balancing` is what TS main sets: on the board, on the snow, Press balance not Off, so a held
-        /// press key turns W / S and the stick's fore-aft into balance.
+        /// This frame's input for rider `r`. Balancing is what TS main sets: on the board, on the snow, Press balance not
+        /// Off, so a held press key turns W / S and the stick's fore-aft into balance.
         /// </summary>
-        public Input Read(bool balancing)
+        public Input Read(Rider r)
         {
+            bool balancing = !r.onFoot && r.onGround && r.pressMode != PressMode.off;
             var i = input;
             double steer = (held(right) ? 1 : 0) - (held(left) ? 1 : 0);
             bool tk = held(tuck), br = held(brake), jp = held(jump);

@@ -20,9 +20,9 @@ namespace SnowboardAnywhere.Game.Ride
         readonly ColliderFeed feed;
         readonly InstancesMeta inst;
         readonly HashSet<string> listed;
-        /// <summary>the cells in, by key, with their centres</summary>
-        readonly Dictionary<string, (double x, double y)> loaded = new Dictionary<string, (double x, double y)>();
-        readonly List<string> leaving = new List<string>();
+        /// <summary>the cells in, by index: their key (the feed owner) and centre</summary>
+        readonly Dictionary<(int, int), (string key, double x, double y)> loaded = new Dictionary<(int, int), (string, double, double)>();
+        readonly List<(int, int)> leaving = new List<(int, int)>();
 
         public TreeColliders(PackReader pack, ColliderFeed feed)
         {
@@ -39,18 +39,18 @@ namespace SnowboardAnywhere.Game.Ride
             if (inst == null) return;
             double cs = inst.CellSize, r = Reach + cs * 0.71;
             leaving.Clear();
-            foreach (var c in loaded) if (!Near(c.Value, x, y, r)) leaving.Add(c.Key);
-            foreach (var key in leaving) { feed.Drop(key); loaded.Remove(key); }
+            foreach (var c in loaded) if (!Near(c.Value.x, c.Value.y, x, y, r)) leaving.Add(c.Key);
+            foreach (var c in leaving) { feed.Drop(loaded[c].key); loaded.Remove(c); }
             int cx0 = Math.Max(0, (int)Math.Floor((x - r - inst.MinX) / cs)), cx1 = Math.Min(inst.CellsX - 1, (int)Math.Floor((x + r - inst.MinX) / cs));
             int cy0 = Math.Max(0, (int)Math.Floor((y - r - inst.MinY) / cs)), cy1 = Math.Min(inst.CellsY - 1, (int)Math.Floor((y + r - inst.MinY) / cs));
             for (int cy = cy0; cy <= cy1; cy++)
                 for (int cx = cx0; cx <= cx1; cx++)
                 {
-                    var centre = (inst.MinX + (cx + 0.5) * cs, inst.MinY + (cy + 0.5) * cs);
-                    if (!Near(centre, x, y, r)) continue;
+                    double ccx = inst.MinX + (cx + 0.5) * cs, ccy = inst.MinY + (cy + 0.5) * cs;
+                    if (loaded.ContainsKey((cx, cy)) || !Near(ccx, ccy, x, y, r)) continue;
                     string key = $"{cx}_{cy}";
-                    if (loaded.ContainsKey(key) || (listed != null && !listed.Contains(key))) continue;
-                    loaded.Add(key, centre);
+                    if (listed != null && !listed.Contains(key)) continue;
+                    loaded.Add((cx, cy), (key, ccx, ccy));
                     var d = pack.ReadRecords("trees", key);
                     for (int i = 0; i < d.Length; i += PackReader.RecordFloats)
                     {
@@ -60,6 +60,6 @@ namespace SnowboardAnywhere.Game.Ride
                 }
         }
 
-        static bool Near((double x, double y) c, double x, double y, double r) => Math.Sqrt((c.x - x) * (c.x - x) + (c.y - y) * (c.y - y)) <= r;
+        static bool Near(double cx, double cy, double x, double y, double r) => Math.Sqrt((cx - x) * (cx - x) + (cy - y) * (cy - y)) <= r;
     }
 }

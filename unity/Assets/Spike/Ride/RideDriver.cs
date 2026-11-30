@@ -45,8 +45,7 @@ namespace SnowboardAnywhere.Spike.Ride
         void Update()
         {
             if (controls.restartPressed) Restart();
-            bool balancing = !sim.onFoot && sim.onGround && sim.pressMode != PressMode.off;
-            Tick(Time.deltaTime, controls.Read(balancing));
+            Tick(Time.deltaTime, controls.Read(sim));
         }
 
         /// <summary>Load the pack and put the rider at the run's start (Start calls it; the batchmode check calls it in edit mode).</summary>

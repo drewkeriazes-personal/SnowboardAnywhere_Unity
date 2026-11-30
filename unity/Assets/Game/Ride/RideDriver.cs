@@ -41,8 +41,7 @@ namespace SnowboardAnywhere.Game.Ride
         void Update()
         {
             if (controls.restartPressed) Restart();
-            var r = session.sim;
-            Tick(Time.deltaTime, controls.Read(!r.onFoot && r.onGround && r.pressMode != PressMode.off));
+            Tick(Time.deltaTime, controls.Read(session.sim));
         }
 
         /// <summary>ride this pack (Start calls it; a test calls it with its own pack)</summary>

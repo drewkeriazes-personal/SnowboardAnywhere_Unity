@@ -55,8 +55,6 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>a building, counter-clockwise, for the session</summary>
         public void Footprint(double[][] pts, double zBase, double zTop) => collider.addFootprint(pts, zBase, zTop);
 
-        public bool Holds(object owner) => cylinders.ContainsKey(owner) || brush.ContainsKey(owner);
-
         /// <summary>take out everything `owner` added, and only that</summary>
         public void Drop(object owner)
         {
