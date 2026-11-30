@@ -6,6 +6,8 @@
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Trees.Generation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

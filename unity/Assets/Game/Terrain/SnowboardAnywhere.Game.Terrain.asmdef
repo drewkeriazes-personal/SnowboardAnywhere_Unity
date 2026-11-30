@@ -4,7 +4,8 @@
     "references": [
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Pack",
-        "SnowboardAnywhere.Sim"
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Trees.Generation"
     ],
     "autoReferenced": true
 }

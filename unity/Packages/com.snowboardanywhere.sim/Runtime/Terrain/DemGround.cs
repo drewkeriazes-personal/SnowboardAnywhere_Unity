@@ -7,10 +7,11 @@ namespace SnowboardAnywhere.Sim
     /// A pack's ground as the physics reads it (TS Pack.groundHeight, terrainHeight, height, mogulAmp, groundNormal): the
     /// DEM from the finest loaded set, plus the baked tree lines' trench (FEAT-333) and the mogul bumps (FEAT-059, the
     /// moguls set and the worn lines), normals by central differences of that at the finest resolution, the surface mask
-    /// and the exposure the terrain draws. Not yet: tree wells and bridge decks (registered by render modules, U-29), and
-    /// the coarse-fallback counts.
+    /// and the exposure the terrain draws. Not yet: bridge decks (registered by render modules, U-29), and
+    /// the coarse-fallback counts. Tree wells (FEAT-216): <see cref="wells"/>, when set, sinks the ground as TS
+    /// Pack.wells does, and the ground is the wells' <see cref="IWellGround"/> (fall line and groomed share).
     /// </summary>
-    public sealed class DemGround : IGround
+    public sealed class DemGround : IGround, IWellGround
     {
         /// <summary>chunks at this resolution or finer carry the trench and bumps in their geometry</summary>
         public const double MOGUL_MAX_RES = 2;
@@ -20,8 +21,10 @@ namespace SnowboardAnywhere.Sim
         public readonly TreeLines treeLines;
         /// <summary>amplitude multiplier (new snow softens the bumps) and uphill creep in metres (season date)</summary>
         public double mogulScale = 1, mogulCreep = 0;
+        /// <summary>FEAT-216: the tree wells near the rider (m, &lt;= 0, added to terrainHeight); null: none</summary>
+        public TreeWells wells;
 
-        readonly double[] mogTmp = new double[4], fallTmp = new double[2], lineTmp = new double[1], coverTmp = new double[4];
+        readonly double[] mogTmp = new double[4], fallTmp = new double[2], lineTmp = new double[1], coverTmp = new double[4], maskTmp = new double[4];
         readonly Func<double, double, double> baseFn;
         ExposureSampler exposure;
 
@@ -99,8 +102,11 @@ namespace SnowboardAnywhere.Sim
             return bumps ? g + bumpAt(x, y) : g;
         }
 
-        /// <summary>DEM plus the trench and the bumps, ignoring bridges; independent of render LOD (tree wells: U-29)</summary>
-        public double terrainHeight(double x, double y) => pack.DemHeight(x, y) + trenchAt(x, y) + bumpAt(x, y);
+        /// <summary>DEM plus the trench, the bumps and the tree wells, ignoring bridges; independent of render LOD</summary>
+        public double terrainHeight(double x, double y) => pack.DemHeight(x, y) + trenchAt(x, y) + bumpAt(x, y) + (wells != null ? wells.at(x, y) : 0);
+
+        /// <summary>the mask's groomed share (TS pack.mask.sample's channel 2), 0 without a mask</summary>
+        public double groomedAt(double x, double y) => pack.Mask != null ? pack.Mask.Sample(x, y, maskTmp)[2] : 0;
 
         public double groundHeight(double x, double y, double z = double.NaN) => terrainHeight(x, y);
 

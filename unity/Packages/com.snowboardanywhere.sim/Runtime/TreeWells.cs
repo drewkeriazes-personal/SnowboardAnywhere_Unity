@@ -24,11 +24,14 @@ namespace SnowboardAnywhere.Sim
     /// <summary>
     /// FEAT-216: tree wells, the CPU half of world/TreeWells.ts line for line (the design notes are there): the wells near
     /// the rider stamped into a SIZE m square of RES texels, read back bilinearly by `at`, which the ground adds to its
-    /// height. The DataTexture and WELL_GLSL stay with the renderer (U-29 feeds the trees, the terrain shader reads `data`).
+    /// height (DemGround.wells). The renderer half is U-48's Game/Terrain/TerrainWells: it feeds the trees from the tree
+    /// stream and builds a copy of `data` into the near terrain chunks' heights, in place of TS's DataTexture and WELL_GLSL.
     /// </summary>
     public sealed class TreeWells
     {
-        const int SIZE = 128, RES = 512, SNAP = 16, EDGE = 8;
+        /// <summary>the window's side (m)</summary>
+        public const int SIZE = 128;
+        const int RES = 512, SNAP = 16, EDGE = 8;
         const double TEXEL = (double)SIZE / RES;
         /// <summary>the deepest well (m): 255 in `data`</summary>
         public const double WELL_MAX = 1;
@@ -81,12 +84,12 @@ namespace SnowboardAnywhere.Sim
             return Math.Min(WELL_MAX, WELL_K * Snowpack.snowpackDepth(snow, z, a[0], a[1])) * (1 - groomed) * (spring ? SPRING_K : 1);
         }
 
-        /// <summary>follow the rider (pack x, y): restamp when the window moves, or when the trees or the snow in it changed</summary>
-        public void update(double x, double y)
+        /// <summary>follow the rider (pack x, y): restamp when the window moves, or when the trees or the snow in it changed; true when it restamped</summary>
+        public bool update(double x, double y)
         {
             double ox = Math.Floor((x - SIZE / 2) / SNAP) * SNAP, oy = Math.Floor((y - SIZE / 2) / SNAP) * SNAP;
             bool moved = ox != x0 || oy != y0;
-            if (!moved && --wait > 0) return;
+            if (!moved && --wait > 0) return false;
             wait = RECHECK;
             var s = stamps;
             s.Clear();
@@ -100,11 +103,12 @@ namespace SnowboardAnywhere.Sim
                 s.Add(tx); s.Add(ty); s.Add(r); s.Add(dep);
                 sg += tx * 0.37 + ty * 0.73 + dep * 101 + r;
             });
-            if (!moved && sg == sig) return;
+            if (!moved && sg == sig) return false;
             sig = sg; x0 = ox; y0 = oy;
             Array.Clear(data, 0, data.Length);
             for (int k = 0; k < s.Count; k += 4) stamp(s[k] - ox, s[k + 1] - oy, s[k + 2], s[k + 3]);
             count = s.Count / 4;
+            return true;
         }
 
         /// <summary>one well at window-local (lx, ly): (1 - (d / r)^2)^2 of `dep`, the deepest one kept where two overlap</summary>
