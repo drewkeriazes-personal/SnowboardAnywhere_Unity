@@ -98,7 +98,7 @@ unity\Builds\TerrainBench\TerrainBench.exe -packs <packs> -screen-width 1920 -sc
 - Moguls (U-43): `frag` calls `Moguls.hlsl`'s `MogulShade` on the snow colour and the geometric normal (its tilt is added to the detail normal; its strength eases the wrap light and the flat-light pull, as TS) and `MogulDebug`.
 - Left to their cards: sag, tree wells and old tracks (U-49), the drawn trees' shade map and far canopy lift (U-45), plants through a thin snowpack far off (BUG-081).
 
-GPU time at the Vail start (U-14's vail-start view, uncapped, under U-56's sky), with and without the terrain, written to JSON:
+GPU time at the Vail start (U-14's vail-start view, uncapped, under U-56's sky): the terrain, the terrain with the mogul shading off, and no terrain, written to JSON:
 
 ```
 "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Terrain.Bench.TerrainGpuBench.BuildPlayer -logFile -
