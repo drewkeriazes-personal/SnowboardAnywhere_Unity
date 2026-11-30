@@ -30,6 +30,8 @@ namespace SnowboardAnywhere.Game.App
         [Tooltip("The run RIDE starts at (RunStart, the TS time trial's way)")]
         public string startRun = "Born Free";
         public Material terrainMaterial;
+        [Tooltip("A URP Lit material for the stand-in rider and ghosts (their colours come from a property block)")]
+        public Material figureMaterial;
         public InputActionAsset actions;
 
         public State state { get; private set; }
@@ -74,8 +76,8 @@ namespace SnowboardAnywhere.Game.App
 
             var content = AttractContent.Load(pack);
             shot = content.Shot(pack.Meta.Name ?? packSlug, start.x, start.y, start.heading);
-            ghosts = new AttractGhosts(content.takes);
-            rider = new Figure("Rider", "Classic red", 0, null);
+            ghosts = new AttractGhosts(content.takes, figureMaterial);
+            rider = new Figure("Rider", "Classic red", 0, null, figureMaterial);
             rider.visible = false;
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
 

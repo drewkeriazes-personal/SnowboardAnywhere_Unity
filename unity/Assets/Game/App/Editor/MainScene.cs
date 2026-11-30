@@ -19,6 +19,7 @@ namespace SnowboardAnywhere.Game.App.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var app = new GameObject("App").AddComponent<App>();
             app.terrainMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Spike/Terrain/SpikeTerrain.mat");
+            app.figureMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Spike/Ride/Materials/Rider.mat");
             app.actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Game/Ride/Ride.inputactions");
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log($"MainScene: saved {ScenePath}");

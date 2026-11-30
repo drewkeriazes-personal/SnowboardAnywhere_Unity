@@ -20,15 +20,15 @@ namespace SnowboardAnywhere.Game.UI
         public readonly Transform root, board;
 
         /// <summary>an outfit by name; an unknown one picks a preset by <paramref name="index"/>, as TS AttractGhosts.build</summary>
-        public Figure(string name, string outfit, int index, Transform parent)
+        public Figure(string name, string outfit, int index, Transform parent, Material material)
         {
             root = new GameObject(name).transform;
             root.SetParent(parent, false);
             board = new GameObject("Board").transform;
             board.SetParent(root, false);
             if (!Outfits.TryGetValue(outfit ?? "", out var o)) o = Outfits[Names[index % Names.Length]];
-            Part(PrimitiveType.Cube, board, new Vector3(0, 0.03f, 0), new Vector3(0.28f, 0.03f, 1.55f), o.board);
-            Part(PrimitiveType.Capsule, board, new Vector3(0, 0.9f, 0), new Vector3(0.45f, 0.85f, 0.45f), o.jacket);
+            Part(PrimitiveType.Cube, board, new Vector3(0, 0.03f, 0), new Vector3(0.28f, 0.03f, 1.55f), o.board, material);
+            Part(PrimitiveType.Capsule, board, new Vector3(0, 0.9f, 0), new Vector3(0.45f, 0.85f, 0.45f), o.jacket, material);
         }
 
         public void Pose(Vector3 position, Quaternion rotation, Quaternion boardLocal)
@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Game.UI
 
         public bool visible { get => root.gameObject.activeSelf; set { if (root.gameObject.activeSelf != value) root.gameObject.SetActive(value); } }
 
-        static void Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, string hex)
+        static void Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, string hex, Material material)
         {
             var go = GameObject.CreatePrimitive(type);
             Object.Destroy(go.GetComponent<Collider>());
@@ -49,7 +49,9 @@ namespace SnowboardAnywhere.Game.UI
             ColorUtility.TryParseHtmlString(hex, out var c);
             var mpb = new MaterialPropertyBlock();
             mpb.SetColor("_BaseColor", c);
-            go.GetComponent<MeshRenderer>().SetPropertyBlock(mpb);
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = material; // a URP Lit asset: a player build has no shader for the primitives' default material
+            mr.SetPropertyBlock(mpb);
         }
     }
 }

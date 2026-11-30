@@ -24,11 +24,11 @@ namespace SnowboardAnywhere.Game.UI
         readonly Plane[] planes = new Plane[6];
         double t;
 
-        public AttractGhosts(IReadOnlyList<AttractTake> takes)
+        public AttractGhosts(IReadOnlyList<AttractTake> takes, Material material)
         {
             root = new GameObject("Attract ghosts").transform;
             for (int i = 0; i < takes.Count; i++)
-                ghosts.Add(new Ghost { take = takes[i], fig = new Figure($"Ghost {i}", takes[i].outfit, i, root), to = takes[i].end });
+                ghosts.Add(new Ghost { take = takes[i], fig = new Figure($"Ghost {i}", takes[i].outfit, i, root, material), to = takes[i].end });
         }
 
         public int count => ghosts.Count;
