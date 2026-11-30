@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Spike.Measure
     /// rider at the Born Free start with the terrain settled and the trees loaded. With -measure: then each view of
     /// views.json with the eye camera (the rider hidden), settled, warmed up, held; per view the GPU and CPU frame times
     /// from FrameTimingManager, draw calls and triangles where the player has the counters, memory; written as JSON to
-    /// -out (default measure-unity-&lt;time&gt;.json beside the exe), then the player quits. While it runs, -status gets the
+    /// -out (default measure-unity-&lt;time&gt;.json beside the exe), with -shots &lt;dir&gt; a still per view, then the player quits. While it runs, -status gets the
     /// current phase, for tools/spike_measure's memory sampler. Packs: -packs, else SBA_PACKS, else packs/ beside the exe.
     /// Two passes: "spike" (the spike as merged, sun shadows off) and, with -tslike, "tslike": the TS High shadow and tree
     /// settings (TS world/Sky.ts: one 4096 map over a 520 m box round the rider, so one cascade to TsShadowDistance; near
@@ -53,7 +53,8 @@ namespace SnowboardAnywhere.Spike.Measure
             // -1 where the player has no such counter
             public long drawCalls = -1, batches = -1, setPassCalls = -1, triangles = -1;
             public long terrainTriangles, treesNear, treesImpostor;
-            public double totalUsedMB = -1, totalReservedMB = -1, gfxUsedMB = -1, gcUsedMB = -1, systemUsedMB = -1, privateMB, workingSetMB;
+            public double totalUsedMB = -1, totalReservedMB = -1, gfxUsedMB = -1, gcUsedMB = -1, systemUsedMB = -1;
+            // process private bytes and GPU memory: sampled from outside by tools/spike_measure (Mono reports no private bytes)
         }
 
         [Serializable]
@@ -153,6 +154,13 @@ namespace SnowboardAnywhere.Spike.Measure
                 for (var t = Stopwatch.StartNew(); t.Elapsed.TotalSeconds < warmup;) yield return null;
                 Status($"hold {v.id}");
                 yield return Hold(vr);
+                if (Arg("-shots") is string shots)
+                {
+                    Directory.CreateDirectory(shots);
+                    ScreenCapture.CaptureScreenshot(Path.Combine(shots, $"unity-{r.pass}-{v.id}.png"));
+                    yield return null;
+                    yield return null;
+                }
                 results.Add(vr);
                 Debug.Log($"[measure] {v.id}: GPU {vr.gpuMs.median:F2} ms (p15 {vr.gpuMs.p15:F2}), CPU {vr.cpuMs.median:F2} ms, {vr.drawCalls} draws, {vr.triangles} tris, settled {vr.settled} in {vr.settleMs:F0} ms");
             }
@@ -207,7 +215,6 @@ namespace SnowboardAnywhere.Spike.Measure
             vr.drawCalls = Med("Draw Calls Count"); vr.batches = Med("Batches Count"); vr.setPassCalls = Med("SetPass Calls Count"); vr.triangles = Med("Triangles Count");
             vr.totalUsedMB = Mb("Total Used Memory"); vr.totalReservedMB = Mb("Total Reserved Memory"); vr.gfxUsedMB = Mb("Gfx Used Memory");
             vr.gcUsedMB = Mb("GC Used Memory"); vr.systemUsedMB = Mb("System Used Memory");
-            using (var p = Process.GetCurrentProcess()) { vr.privateMB = p.PrivateMemorySize64 / 1048576.0; vr.workingSetMB = p.WorkingSet64 / 1048576.0; }
             vr.terrainTriangles = terrain.Triangles;
             var drawn = trees.DrawnCounts();
             vr.treesImpostor = drawn[drawn.Length - 1];
