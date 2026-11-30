@@ -1,0 +1,168 @@
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+
+namespace SnowboardAnywhere.Game.Cameras.Tests
+{
+    /// <summary>
+    /// FEAT-448 (U-59): every camera key and button of the README controls table, pressed on virtual devices (the Input
+    /// System's test fixture), read by CameraControls and, for the mode keys, run through the rig.
+    /// </summary>
+    public sealed class CameraKeyTests : InputTestFixture
+    {
+        const float DT = 1 / 60f;
+        Keyboard kb;
+        Mouse mouse;
+        Gamepad pad;
+        CameraControls controls;
+
+        public override void Setup()
+        {
+            base.Setup();
+            kb = InputSystem.AddDevice<Keyboard>();
+            mouse = InputSystem.AddDevice<Mouse>();
+            pad = InputSystem.AddDevice<Gamepad>();
+            controls = new CameraControls();
+        }
+
+        public override void TearDown()
+        {
+            controls.Dispose();
+            base.TearDown();
+        }
+
+        CameraInput Read(bool locked = false) => controls.Read(DT, locked);
+
+        CameraInput Tap(ButtonControl b)
+        {
+            Press(b);
+            var i = Read();
+            Release(b);
+            return i;
+        }
+
+        [Test]
+        public void CAndDpadUpChangeCamera()
+        {
+            Assert.IsFalse(Read().cycle);
+            Assert.IsTrue(Tap(kb.cKey).cycle, "C");
+            Assert.IsFalse(Read().cycle, "once per press");
+            Assert.IsTrue(Tap(pad.dpad.up).cycle, "D-pad up");
+        }
+
+        [Test]
+        public void BackquoteTogglesFreeFly()
+        {
+            Assert.IsTrue(Tap(kb.backquoteKey).fly);
+            Assert.IsFalse(Tap(kb.fKey).fly, "F is Outrun's boost, not fly");
+        }
+
+        [Test]
+        public void GAndR3HeldLookBehind()
+        {
+            Press(kb.gKey);
+            Assert.IsTrue(Read().glance, "G held");
+            Assert.IsTrue(Read().glance, "still held");
+            Release(kb.gKey);
+            Assert.IsFalse(Read().glance);
+            Press(pad.rightStickButton);
+            Assert.IsTrue(Read().glance, "R3");
+        }
+
+        [TestCase("leftAlt")]
+        [TestCase("rightAlt")]
+        public void AltHeldLooksAroundWithTheMouse(string key)
+        {
+            var k = (ButtonControl)kb[key];
+            Set(mouse.delta, new Vector2(12, 5));
+            Assert.IsFalse(Read().looking);
+            Assert.AreEqual(0, Read().lookDx, "the mouse does not look unless held or locked");
+            Press(k);
+            Set(mouse.delta, new Vector2(12, 5));
+            var i = Read();
+            Assert.IsTrue(i.looking);
+            Assert.AreEqual(12, i.lookDx, 1e-4);
+            Assert.AreEqual(-5, i.lookDy, 1e-4, "TS mouse y is down");
+        }
+
+        [Test]
+        public void RightMouseButtonHeldLooksAround()
+        {
+            Press(mouse.rightButton);
+            Assert.IsTrue(Read().looking);
+        }
+
+        [Test]
+        public void LockedCursorLooksWithoutAHeldKey()
+        {
+            Set(mouse.delta, new Vector2(7, 0));
+            Assert.AreEqual(7, Read(locked: true).lookDx, 1e-4);
+        }
+
+        [Test]
+        public void RightStickLooksAroundPastTheDeadZone()
+        {
+            Set(pad.rightStick, new Vector2(0.1f, 0));
+            Assert.IsFalse(Read().looking, "inside the 0.18 dead zone");
+            Set(pad.rightStick, new Vector2(1, -1));
+            var i = Read();
+            Assert.IsTrue(i.looking);
+            Assert.AreEqual(840 * DT, i.lookDx, 1e-3, "TS 840 px a second across");
+            Assert.AreEqual(600 * DT, i.lookDy, 1e-3, "stick down looks down");
+        }
+
+        [Test]
+        public void FreeFlyKeys()
+        {
+            Press(kb.wKey);
+            Press(kb.dKey);
+            Press(kb.eKey);
+            Press(kb.leftShiftKey);
+            var i = Read();
+            Assert.AreEqual((1, 1, 1, true), (i.flyForward, i.flySide, i.flyRise, i.flyFast));
+            Release(kb.wKey); Release(kb.dKey); Release(kb.eKey); Release(kb.leftShiftKey);
+            Press(kb.downArrowKey);
+            Press(kb.leftArrowKey);
+            Press(kb.qKey);
+            i = Read();
+            Assert.AreEqual((-1, -1, -1, false), (i.flyForward, i.flySide, i.flyRise, i.flyFast));
+            Press(kb.upArrowKey);
+            Press(kb.rightArrowKey);
+            Press(kb.eKey);
+            i = Read();
+            Assert.AreEqual((0, 0, 0), (i.flyForward, i.flySide, i.flyRise), "opposite keys cancel");
+        }
+
+        /// <summary>the keys end to end: pressed on the keyboard, read, and run through a rig on a riding rider</summary>
+        [Test]
+        public void KeysDriveTheRig()
+        {
+            var go = new GameObject("camera", typeof(Camera));
+            try
+            {
+                var target = new PlaneTarget();
+                var rig = new CameraRig(go.GetComponent<Camera>(), target);
+                rig.Snap();
+                void Frame()
+                {
+                    target.Tick(DT);
+                    rig.Frame(DT, Read());
+                }
+                for (int i = 0; i < 240; i++) Frame();
+                Press(kb.cKey); Frame(); Release(kb.cKey); Frame();
+                Assert.AreEqual(CameraMode.close, rig.mode, "C");
+                Press(kb.backquoteKey); Frame(); Release(kb.backquoteKey); Frame();
+                Assert.AreEqual(CameraMode.free, rig.mode, "`");
+                Press(kb.backquoteKey); Frame(); Release(kb.backquoteKey); Frame();
+                Assert.AreEqual(CameraMode.close, rig.mode, "` again: back to close");
+                Press(kb.gKey);
+                for (int i = 0; i < 72; i++) Frame();
+                var f = rig.camera.transform.forward;
+                var travel = new Vector3((float)target.Rider.vx, 0, (float)target.Rider.vy).normalized;
+                Assert.Less(Vector3.Dot(new Vector3(f.x, 0, f.z).normalized, travel), -0.7f, "G held looks behind");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+    }
+}
