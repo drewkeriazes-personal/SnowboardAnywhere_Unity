@@ -4,27 +4,33 @@ using UnityEngine.Rendering;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// U-55: three's MeshStandardMaterial as URP Lit, cloned from the pipeline's default material (so the Lit shader is
-    /// in every build). Colours are sRGB hex as in TS; roughness becomes smoothness 1 - r.
+    /// three's MeshStandardMaterial as URP Lit, cloned from Resources/PropLit.mat or PropLitEmission.mat. Those assets put
+    /// URP Lit and its emission variant in a player build: the pipeline's default material is Editor only, and a player
+    /// strips the variants no built material uses. Colours are sRGB hex as in TS; roughness becomes smoothness 1 - r.
     /// </summary>
     static class PropMaterial
     {
+        static Material _plain, _emission;
+
         public static Material Lit(string name, string color, float roughness, float metalness = 0, Texture map = null, string emissive = null, Texture emissiveMap = null, float emissiveIntensity = 1)
         {
-            var m = new Material(GraphicsSettings.currentRenderPipeline.defaultMaterial) { name = name };
+            var source = emissive == null ? Base(ref _plain, "PropLit") : Base(ref _emission, "PropLitEmission");
+            var m = new Material(source) { name = name };
             m.SetColor("_BaseColor", Canvas2D.Hex(color));
             if (map != null) m.SetTexture("_BaseMap", map);
             m.SetFloat("_Smoothness", 1 - roughness);
             m.SetFloat("_Metallic", metalness);
             if (emissive != null)
             {
-                m.EnableKeyword("_EMISSION");
-                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
                 m.SetColor("_EmissionColor", (Color)Canvas2D.Hex(emissive) * emissiveIntensity);
                 if (emissiveMap != null) m.SetTexture("_EmissionMap", emissiveMap);
             }
             return m;
         }
+
+        static Material Base(ref Material cached, string path) =>
+            cached != null ? cached
+            : cached = Resources.Load<Material>(path) ?? throw new MissingReferenceException($"Resources/{path}.mat is missing");
 
         /// <summary>Destroy in play mode, DestroyImmediate in edit mode (tests, StillCapture)</summary>
         public static void Destroy(Object o) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
