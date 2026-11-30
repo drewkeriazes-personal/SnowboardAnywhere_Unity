@@ -1,0 +1,47 @@
+// Per-cell frustum and distance culling (D5): one dispatch per 1 km cell the CPU found in view. Each kept tree goes into
+// its draw's bucket of _Visible (near: one per species, then one impostor bucket) and bumps that draw's instance count.
+#pragma kernel Cull
+#pragma kernel Clamp
+
+#include "Trees.hlsl"
+
+StructuredBuffer<TreeGpu> _Trees;
+StructuredBuffer<uint2> _Buckets; // per draw: first slot in _Visible, capacity
+RWStructuredBuffer<uint> _Visible;
+RWByteAddressBuffer _Args;        // per draw IndirectDrawIndexedArgs (5 uints): instanceCount at +4
+
+uint _Offset, _Count, _Draws, _ImpostorDraw;
+float3 _CamPos;
+float4 _Planes[6];
+float _NearDist;
+
+[numthreads(256, 1, 1)]
+void Cull(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Count) return;
+    uint i = _Offset + id.x;
+    Tree t = Unpack(_Trees[i]);
+    float d = distance(t.pos.xz, _CamPos.xz);
+    if (TreeHash(t.pos.xz) >= TreeKeep(d)) return;
+
+    float size = TreeSize(d), h = t.h * size, w = t.r * size * TreeWiden(d, t.grow);
+    float3 c = t.pos + float3(0, h * 0.5, 0);
+    float rad = max(h * 0.5, w);
+    [unroll] for (int p = 0; p < 6; p++)
+        if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
+
+    uint b = d < _NearDist ? t.species : _ImpostorDraw;
+    uint slot;
+    _Args.InterlockedAdd(b * 20 + 4, 1, slot);
+    uint2 bucket = _Buckets[b];
+    if (slot < bucket.y) _Visible[bucket.x + slot] = i;
+}
+
+// a bucket that overflowed draws only what it holds
+[numthreads(16, 1, 1)]
+void Clamp(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Draws) return;
+    uint n = _Args.Load(id.x * 20 + 4);
+    _Args.Store(id.x * 20 + 4, min(n, _Buckets[id.x].y));
+}

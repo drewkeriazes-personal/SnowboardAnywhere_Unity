@@ -1,0 +1,7 @@
+{
+    "name": "SnowboardAnywhere.Spike.Trees.Editor",
+    "rootNamespace": "SnowboardAnywhere.Spike.Trees.EditorTools",
+    "references": ["SnowboardAnywhere.Spike.Trees", "SnowboardAnywhere.Pack"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
