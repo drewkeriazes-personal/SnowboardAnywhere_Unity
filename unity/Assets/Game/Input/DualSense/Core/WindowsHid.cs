@@ -103,8 +103,12 @@ namespace SnowboardAnywhere.Game.DualSense
             return HidD_GetFeature(write, buf, buf.Length) ? buf : null;
         }
 
-        /// <summary>Closes both handles (a blocked Read returns when the next report or an unplug ends it).</summary>
-        public void Dispose() { read.Dispose(); write.Dispose(); }
+        /// <summary>Cancels a blocked Read (CancelIoEx: closing the handle waits for ReadFile to return), then closes both handles.</summary>
+        public void Dispose()
+        {
+            if (!read.IsClosed) CancelIoEx(read, IntPtr.Zero);
+            read.Dispose(); write.Dispose();
+        }
 
         // ---- Win32
         const int DIGCF_PRESENT = 0x2, DIGCF_DEVICEINTERFACE = 0x10;
@@ -138,6 +142,7 @@ namespace SnowboardAnywhere.Game.DualSense
         [DllImport("setupapi.dll")] static extern bool SetupDiDestroyDeviceInfoList(IntPtr set);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern SafeFileHandle CreateFile(string path, uint access, int share, IntPtr security, int disposition, int flags, IntPtr template);
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool ReadFile(SafeFileHandle h, byte[] buf, int len, out int read, IntPtr overlapped);
+        [DllImport("kernel32.dll")] static extern bool CancelIoEx(SafeFileHandle h, IntPtr overlapped);
         [DllImport("kernel32.dll", SetLastError = true)] static extern bool WriteFile(SafeFileHandle h, byte[] buf, int len, out int written, IntPtr overlapped);
     }
 }

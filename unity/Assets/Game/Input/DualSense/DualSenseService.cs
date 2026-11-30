@@ -62,7 +62,8 @@ namespace SnowboardAnywhere.Game.DualSense
                         var hid = WindowsHid.Find();
                         if (hid == null) return null;
                         var d = new DualSenseDevice(hid);
-                        d.Open();
+                        try { d.Open(); }
+                        catch { hid.Dispose(); throw; }
                         return d;
                     });
                 }

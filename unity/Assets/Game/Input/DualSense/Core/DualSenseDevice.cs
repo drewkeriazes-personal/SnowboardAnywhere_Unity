@@ -52,7 +52,8 @@ namespace SnowboardAnywhere.Game.DualSense
         Thread reader;
         volatile bool open;
         double lastReport = double.NegativeInfinity, lastSend = double.NegativeInfinity;
-        bool dirty, needSetup;
+        volatile bool dirty;
+        bool needSetup;
         volatile bool sending;
         int seq;
 
@@ -184,7 +185,7 @@ namespace SnowboardAnywhere.Game.DualSense
             if (dirty) Send();
             for (int i = 0; i < 20 && sending; i++) Thread.Sleep(5);
             open = false;
-            hid.Dispose(); // ends a blocked Read
+            hid.Dispose(); // cancels a blocked Read
             reader?.Join(200);
         }
     }
