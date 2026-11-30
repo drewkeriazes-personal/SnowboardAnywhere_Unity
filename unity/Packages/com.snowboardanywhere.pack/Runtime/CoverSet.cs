@@ -134,7 +134,7 @@ namespace SnowboardAnywhere.Pack
         public readonly CoverMeta Meta;
         public readonly CoverLevel[] Levels;
         readonly string packDir;
-        readonly double[] tmp = new double[4];
+        [System.ThreadStatic] static double[] tmp; // per-thread scratch: Sample is safe off the main thread, with no allocation per call
 
         public CoverSet(string packDir, CoverMeta meta)
         {
@@ -156,7 +156,7 @@ namespace SnowboardAnywhere.Pack
         {
             o[0] = o[1] = o[2] = o[3] = 0;
             double cov = 0;
-            var s = tmp;
+            var s = tmp ??= new double[4];
             foreach (var l in Levels)
             {
                 double w = l.Weight(x, y, Meta.Blend);
