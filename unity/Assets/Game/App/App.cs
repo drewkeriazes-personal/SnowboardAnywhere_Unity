@@ -232,6 +232,7 @@ namespace SnowboardAnywhere.Game.App
             state = State.FirstRun;
             new GameObject("Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>().clearFlags = CameraClearFlags.SolidColor;
             firstRun = new FirstRun(packs, saves, SwitchResort, error);
+            // first run ignores Settings > UI scale, as TS Game.ts shows it before applyUiScale
             Panel().Add(firstRun.el);
             firstRun.Load();
         }
