@@ -57,7 +57,9 @@ namespace SnowboardAnywhere.Game.UI.Map
         public enum Phase { fly, wait, land, wait2 }
         public sealed class Flight { public DropZone zone; public Phase phase; public double t, dur; public Pose from, to; public int quiet; public double[] spot; }
         enum MarkKind { zone, peak, lift, lodge, run }
-        sealed class Mark { public string name; public MarkKind kind; public double x, y, z; public DropZone zone; public bool seen = true, shown; public float sx = float.NaN, sy; }
+        sealed class Mark { public string name; public MarkKind kind; public double x, y, z; public DropZone zone; public bool seen = true, shown; public float sx = float.NaN, sy;
+            // Draw's sort keys, set each frame
+            public bool hot; public int rank, order; public double near; }
 
         public readonly VisualElement el;
         public bool on { get; private set; }
@@ -190,8 +192,15 @@ namespace SnowboardAnywhere.Game.UI.Map
         {
             var pad = MapDraw.pad;
             if (pad != null && (pad.wasUpdatedThisFrame && (pad.leftStick.ReadValue().magnitude > 0.18f || pad.rightStick.ReadValue().magnitude > 0.18f || MapDraw.Trig() != 0
-                || pad.allControls.Any(c => c is UnityEngine.InputSystem.Controls.ButtonControl b && b.wasPressedThisFrame)))) usingPad = true;
+                || AnyPressed(pad)))) usingPad = true;
             if ((Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) || (Mouse.current != null && Mouse.current.delta.ReadValue().sqrMagnitude > 0)) usingPad = false;
+        }
+
+        static bool AnyPressed(Gamepad pad)
+        {
+            foreach (var c in pad.allControls)
+                if (c is UnityEngine.InputSystem.Controls.ButtonControl b && b.wasPressedThisFrame) return true;
+            return false;
         }
 
         /// <summary>fly down to a zone (a click on it, Enter or Cross on the picked one)</summary>
@@ -352,22 +361,28 @@ namespace SnowboardAnywhere.Game.UI.Map
             labels.Begin();
             var rv = p.rider();
             if (Project(rv.x, rv.y, rv.z + 2, out var rs)) Label("You", rs.x, rs.y - 8, MapRaster.Hex(0xffd0cc), 13, true, true);
-            int Rank(Mark m) => (int)m.kind * 10 + (m.zone != null ? (int)m.zone.kind : 0);
-            double Near(Mark m) => Js.hypot(m.x - cp.x, m.y - cp.y);
-            bool Hot(Mark m) => m.zone != null && m.zone == target;
-            var ranked = marks.Where(m => !float.IsNaN(m.sx) && m.seen && (m.kind != MarkKind.run || dist < RUN_NAMES_DIST))
-                .OrderBy(m => Hot(m) ? 0 : 1).ThenBy(Rank).ThenBy(Near).ToList();
-            var dots = new List<Vector2>(); var flags = new List<Vector2>();
-            foreach (var m in marks) m.shown = false;
+            ranked.Clear();
+            foreach (var m in marks)
+            {
+                m.shown = false;
+                if (float.IsNaN(m.sx) || !m.seen || (m.kind == MarkKind.run && dist >= RUN_NAMES_DIST)) continue;
+                m.hot = m.zone != null && m.zone == target;
+                m.rank = (int)m.kind * 10 + (m.zone != null ? (int)m.zone.kind : 0);
+                m.near = Js.hypot(m.x - cp.x, m.y - cp.y);
+                m.order = ranked.Count;
+                ranked.Add(m);
+            }
+            ranked.Sort(ByRank);
+            dots.Clear(); flags.Clear();
             drawn.Clear();
             foreach (var m in ranked)
             {
-                bool hot = Hot(m);
+                bool hot = m.hot;
                 var at = new Vector2(m.sx, m.sy);
                 if (m.kind == MarkKind.zone || m.kind == MarkKind.peak || m.kind == MarkKind.lodge)
                 {
                     var mine = m.zone?.kind == DropKind.trial ? flags : dots;
-                    if (!hot && mine.Any(d => (d - at).magnitude < MARK_PX)) continue;
+                    if (!hot && Crowded(mine, at)) continue;
                     mine.Add(at); m.shown = true;
                 }
                 drawn.Add((m, hot));
@@ -381,6 +396,18 @@ namespace SnowboardAnywhere.Game.UI.Map
         }
 
         readonly List<(Mark m, bool hot)> drawn = new List<(Mark, bool)>();
+        // Draw's buffers, reused each frame
+        readonly List<Mark> ranked = new List<Mark>();
+        readonly List<Vector2> dots = new List<Vector2>(), flags = new List<Vector2>();
+        /// <summary>the hot mark first, then by kind, then nearest; ties keep the marks' order (a stable sort, as LINQ OrderBy)</summary>
+        static readonly Comparison<Mark> ByRank = (a, b) => a.hot != b.hot ? (a.hot ? -1 : 1) : a.rank != b.rank ? a.rank.CompareTo(b.rank)
+            : a.near != b.near ? a.near.CompareTo(b.near) : a.order.CompareTo(b.order);
+
+        static bool Crowded(List<Vector2> at, Vector2 p)
+        {
+            foreach (var d in at) if ((d - p).magnitude < MARK_PX) return true;
+            return false;
+        }
         Vector2? riderAt;
 
         void Label(string text, float x, float y, Color color, float size, bool bold, bool force)
