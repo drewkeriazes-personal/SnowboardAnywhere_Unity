@@ -264,6 +264,7 @@ namespace SnowboardAnywhere.Spike.Trees
 
         void Release()
         {
+            reloading = null; // a stem reload still running is from the old buffers: ignore it when it finishes
             foreach (var b in new[] { trees, visible, buckets, args }) b?.Release();
             trees = visible = buckets = args = null;
             if (atlas != null) { atlas.Release(); DestroyImmediate(atlas); atlas = null; }
