@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.Editor",
     "rootNamespace": "SnowboardAnywhere.Game.EditorTools",
     "references": [
+        "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Spike.Terrain",
