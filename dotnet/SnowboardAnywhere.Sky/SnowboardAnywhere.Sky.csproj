@@ -9,4 +9,7 @@
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/Sky/Model/**/*.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+  </ItemGroup>
 </Project>

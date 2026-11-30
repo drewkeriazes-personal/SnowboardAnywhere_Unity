@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var stream = PackStream.Open("vail", StillCapture.Arg("-packs"));
-            var cam = StillCapture.MakeScene(stream, out var terrain);
+            var cam = StillCapture.MakeScene(stream, out var terrain, out _);
             cam.aspect = (float)w / h;
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
             var sim = new Rider(new DemGround(stream.Reader), null);

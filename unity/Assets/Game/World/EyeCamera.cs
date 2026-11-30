@@ -14,13 +14,15 @@ namespace SnowboardAnywhere.Game.World
     {
         public string id;
         public double x, y, h, pitch, fov, eye;
+        /// <summary>the view's weather, else the spot's (a TS ?weather= value), or null</summary>
+        public string weather;
 
         public override string ToString() => $"x {x} y {y} h {h} pitch {pitch} fov {fov} eye {eye}";
 
         /// <summary>
         /// A view of a compare spot (docs/compare/&lt;pack&gt;/&lt;spot&gt;/spot.json), as TS game/tools/shoot_spots.mjs reads
         /// it: the view's saved `eye` pose, else the view's x, y, h, pitch, fov, else the spot's game x, y and the view's
-        /// Street View heading; pitch 0, fov 75 and eye 1.7 when absent.
+        /// Street View heading; pitch 0, fov 75 and eye 1.7 when absent. The weather is the view's, else the spot's.
         /// </summary>
         public static List<EyePose> FromSpot(string spotJson)
         {
@@ -40,6 +42,7 @@ namespace SnowboardAnywhere.Game.World
                     pitch = Num(e, "pitch") ?? Num(v, "pitch") ?? 0,
                     fov = Num(e, "fov") ?? Num(v, "fov") ?? 75,
                     eye = Num(e, "eye") ?? 1.7,
+                    weather = (v.TryGetValue("weather", out var w) ? w : spec.TryGetValue("weather", out w) ? w : null) as string,
                 });
             }
             return poses;

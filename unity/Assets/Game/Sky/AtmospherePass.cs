@@ -1,5 +1,6 @@
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
@@ -13,17 +14,22 @@ namespace SnowboardAnywhere.Game.Sky
     /// does (ACES filmic at the sky's exposure, then sRGB), so the camera must have URP post-processing off. Enqueued per
     /// camera by <see cref="SkyRig"/>, so no renderer asset carries it. It reads the camera's depth attachment, not
     /// _CameraDepthTexture: with the U-11 spike terrain the copy came back empty (not chased; see the PR).
+    /// U-57: when <see cref="Clouds"/> is set, it first ray marches the cumulus at half resolution (TS Clouds.render), and
+    /// the atmosphere pass composites them over the sky pixels.
     /// </summary>
     public sealed class AtmospherePass : ScriptableRenderPass
     {
         public readonly Material Material;
+        /// <summary>the cumulus march (SkyClouds.shader), or null when the weather has none</summary>
+        public Material Clouds;
         static readonly int FrustumId = Shader.PropertyToID("_SA_Frustum"), DepthId = Shader.PropertyToID("_SA_Depth"),
+            CloudsId = Shader.PropertyToID("_SA_Clouds"), CloudCamId = Shader.PropertyToID("_SA_CloudCam"),
             ParamsId = Shader.PropertyToID("_SA_AtmoParams");
         readonly Vector4[] frustum = new Vector4[3];
 
         class PassData
         {
-            public TextureHandle src, depth;
+            public TextureHandle src, depth, clouds;
             public Material mat;
         }
 
@@ -52,6 +58,29 @@ namespace SnowboardAnywhere.Game.Sky
             Material.SetVector(ParamsId, new Vector4((float)WorldFrame.Origin.z, 0, 0, 0));
 
             var src = res.activeColorTexture;
+            var clouds = TextureHandle.nullHandle;
+            if (Clouds != null)
+            {
+                // TS: half the drawing buffer, half float, bilinear; the camera in three.js world (pack x, z, -y)
+                var p = WorldFrame.ToPack(t.position);
+                Clouds.SetVectorArray(FrustumId, frustum);
+                Clouds.SetVector(CloudCamId, new Vector4((float)p.x, (float)p.z, (float)-p.y, 0));
+                var full = graph.GetTextureDesc(src);
+                clouds = graph.CreateTexture(new TextureDesc(Mathf.Max(1, full.width / 2), Mathf.Max(1, full.height / 2))
+                {
+                    name = "_SA_Clouds", colorFormat = GraphicsFormat.R16G16B16A16_SFloat, filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp, clearBuffer = false,
+                });
+                using (var b = graph.AddRasterRenderPass<PassData>("SA Clouds", out var data))
+                {
+                    data.src = src;
+                    data.mat = Clouds;
+                    b.UseTexture(src);
+                    b.SetRenderAttachment(clouds, 0);
+                    b.SetRenderFunc((PassData d, RasterGraphContext ctx) => Blitter.BlitTexture(ctx.cmd, d.src, new Vector4(1, 1, 0, 0), d.mat, 0));
+                }
+            }
+
             var desc = graph.GetTextureDesc(src);
             desc.name = "_SA_Atmosphere";
             desc.clearBuffer = false;
@@ -61,12 +90,15 @@ namespace SnowboardAnywhere.Game.Sky
                 data.src = src;
                 data.depth = res.activeDepthTexture;
                 data.mat = Material;
+                data.clouds = clouds;
                 b.UseTexture(src);
                 b.UseTexture(res.activeDepthTexture);
+                if (clouds.IsValid()) b.UseTexture(clouds);
                 b.SetRenderAttachment(dst, 0);
                 b.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
                 {
                     d.mat.SetTexture(DepthId, d.depth);
+                    if (d.clouds.IsValid()) d.mat.SetTexture(CloudsId, d.clouds);
                     Blitter.BlitTexture(ctx.cmd, d.src, new Vector4(1, 1, 0, 0), d.mat, 0);
                 });
             }
