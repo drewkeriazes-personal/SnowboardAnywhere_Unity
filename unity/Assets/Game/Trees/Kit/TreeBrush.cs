@@ -74,12 +74,14 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         /// <summary>
         /// FEAT-217: the load on a tree based at (x, y, z) (pack metres), 0..1, as the shader gives it (TreeKit.hlsl
-        /// TreeSnowLoad): the day's load +-15 % by the tree, or the snow-ghost load in the ghost band
+        /// TreeSnowLoad): the day's load +-15 % by the tree, or the snow-ghost load in the ghost band. The tree's share
+        /// is <see cref="Hash.position01"/>, not TS's sin hash (#77), so it is the same on every platform and on the GPU.
         /// </summary>
-        public double LoadAt(double x, double y, double z)
+        public double LoadAt(double x, double y, double z) => LoadFor(Hash.position01(x, y), z);
+
+        /// <summary>the load of a tree based at height z whose hash share is h (0..1): TS treeSnowLoadAt after its hash</summary>
+        public double LoadFor(double h, double z)
         {
-            static double M(double v) => (v % 4096 + 4096) % 4096; // GLSL mod of the three.js x and z (= -north)
-            double s = Math.Sin(M(x) * 12.9898 + M(-y) * 78.233) * 43758.5453, h = s - Math.Floor(s);
             double g = Ghost * TreeBrush.Smooth(GhostLo, GhostHi, z + (h - 0.5) * 50);
             return Math.Max(TreeBrush.Clamp01(Load * (0.85 + 0.3 * h)), g);
         }

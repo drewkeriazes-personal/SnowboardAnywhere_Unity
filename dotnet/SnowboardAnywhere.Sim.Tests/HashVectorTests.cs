@@ -93,24 +93,58 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>
-        /// The sin hash (Rocks.ts) is the one that can't be exact: V8's Math.sin is fdlibm, .NET calls the C runtime's sin
-        /// (Windows CRT here, Apple's libm on a Mac), and about 1 in 40 arguments differ in the last bit, which the
-        /// * 43758.5453 and fract lift to about 1e-11. The rock variant (`rockIndex`) still matches; it only splits when
-        /// a value sits within about 1e-7 of a step.
+        /// FEAT-475 (#77): the position hash that replaces TS's sin hash (Rocks.ts, trees/snow.ts). TS's values can't be
+        /// the expectation: V8's Math.sin is fdlibm and .NET's is the platform's libm, so they split in the last bit, and
+        /// the new hash differs from TS by design (port-decisions.md). These vectors were printed from position01 once and
+        /// pin it bit for bit, since TreeKit.hlsl repeats it on the GPU and a pack must look the same on every machine.
         /// </summary>
         [Test]
-        public void SinHash()
+        public void PositionHash()
         {
-            int exact = 0, rows = 0;
-            foreach (var r in Section("sinHash").Select(Row))
+            var vectors = new (double x, double y, double h, double rock)[]
             {
-                double got = Hash.sin01(D(r[0]) * 0.37 + D(r[1]) * 0.11), want = D(r[2]);
-                Assert.That(got, Is.EqualTo(want).Within(1e-9), $"sin01 at {r[0]}, {r[1]}");
-                Assert.That(Hash.rockIndex(D(r[0]), D(r[1])), Is.EqualTo(D(r[3])), $"rockIndex at {r[0]}, {r[1]}");
-                if (got == want) exact++;
-                rows++;
+                (0, 0, 0.8845467567443848, 8845),
+                (30, 0, 0.35731619596481323, 3573),
+                (-30, 0, 0.6116836071014404, 6116),
+                (-652, 1809, 0.11733347177505493, 1173),
+                (1, 1, 0.9612578749656677, 9612),
+                (-1, -1, 0.08410906791687012, 841),
+                (0.5, -0.25, 0.6520575284957886, 6520),
+                (12.75, -3400.5, 0.05954635143280029, 595),
+                (-8123.25, 7650.125, 0.5403615832328796, 5403),
+                (4095.5, -4096.75, 0.34831446409225464, 3483),
+                (-18454.125, 13819.9375, 0.8501470685005188, 8501),
+                (3007.8370310366154, 1052.5, 0.2753763198852539, 2753)
+            };
+            foreach (var (x, y, h, rock) in vectors)
+            {
+                Assert.That(Hash.position01(x, y), Is.EqualTo(h), $"position01 at {x}, {y}");
+                Assert.That(Hash.rockIndex(x, y), Is.EqualTo(rock), $"rockIndex at {x}, {y}");
             }
-            TestContext.Out.WriteLine($"sin01 exact on {exact} of {rows}");
+        }
+
+        /// <summary>
+        /// position01 is uniform enough: 20 buckets each within 10 % of their share, on scattered float32 positions
+        /// across a 16 km pack and on a whole-metre grid (float bits with long runs of zeros)
+        /// </summary>
+        [Test]
+        public void PositionHashIsUniform()
+        {
+            var rng = new Rng(77);
+            AssertUniform(Enumerable.Range(0, 100_000).Select(_ => Hash.position01((float)((rng.next() - 0.5) * 16000), (float)((rng.next() - 0.5) * 16000))));
+            AssertUniform(Enumerable.Range(0, 100_000).Select(i => Hash.position01(i % 400 - 200, i / 400 - 125)));
+        }
+
+        static void AssertUniform(IEnumerable<double> draws)
+        {
+            var counts = new int[20];
+            foreach (double h in draws)
+            {
+                Assert.That(h, Is.GreaterThanOrEqualTo(0).And.LessThan(1));
+                counts[(int)(h * counts.Length)]++;
+            }
+            double share = counts.Sum() / (double)counts.Length;
+            Assert.That(counts.All(c => Math.Abs(c - share) < share * 0.1), string.Join(", ", counts));
         }
 
         [Test]
