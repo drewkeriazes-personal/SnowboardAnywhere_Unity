@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
@@ -48,11 +49,16 @@ namespace SnowboardAnywhere.Game.App
         Course course;
         bool tuck;
 
-        public TrialMode(string slug, SnowboardAnywhere.Pack.Features features, string run, ISaveStore store)
+        public TrialMode(string slug, SnowboardAnywhere.Pack.Features features, string run, ISaveStore store, Action<TrialEvent, int> news)
         {
             courses = Courses.buildCourses(features);
             course = courses.Find(c => c.name == run) ?? (courses.Count > 0 ? courses[0] : null);
-            trial = new TimeTrial(slug, courses, store) { onEvent = e => Debug.Log($"Time trial: {e.kind} {e.course?.name} {e.time:F2} s{(e.isBest ? " (best)" : "")}") };
+            trial = new TimeTrial(slug, courses, store);
+            trial.onEvent = e =>
+            {
+                Debug.Log($"Time trial: {e.kind} {e.course?.name} {e.time:F2} s{(e.isBest ? " (best)" : "")}");
+                news(e, trial.candidates.Count);
+            };
         }
 
         public string courseName => course?.name;
@@ -92,10 +98,13 @@ namespace SnowboardAnywhere.Game.App
         readonly Material material;
         readonly List<Figure> monsters = new List<Figure>();
 
-        public OutrunMode(RideSession ride, string slug, ISaveStore store, Material material)
+        readonly Action<OutrunEvent> news;
+
+        public OutrunMode(RideSession ride, string slug, ISaveStore store, Material material, Action<OutrunEvent> news)
         {
             outrun = new Outrun(ride.ground, ride.pack.Features, slug, this, store);
             this.material = material;
+            this.news = news;
         }
 
         public override void Begin(RideSession ride, StartPoint start)
@@ -110,7 +119,7 @@ namespace SnowboardAnywhere.Game.App
         public override void Frame(RideSession ride, double dt, bool tuck)
         {
             outrun.update(dt, ride.sim, this);
-            foreach (var e in outrun.events) Debug.Log($"Outrun: {e.kind}");
+            foreach (var e in outrun.events) news(e);
             outrun.events.Clear();
             for (int i = 0; i < outrun.monsters.Count; i++)
             {

@@ -21,7 +21,10 @@ namespace SnowboardAnywhere.Game.App
     /// Command line (a player or the Editor): `-menuStill &lt;png&gt; [-menuStillAt &lt;s&gt;]` saves the screen once the menu has
     /// been live that long (default 8 s) and quits; `-mapStill &lt;dir&gt;` (U-70) opens the map from the menu once it is live and
     /// saves `unity-map2d.png` and, once the terrain has settled under it, the mountain view `unity-mountain.png`, then quits.
-    /// Map (U-70): the full map and the mountain view over the ride (MapScreen), the rider held still.
+    /// Map (U-70): the full map and the mountain view over the ride (MapScreen), the rider held still. FEAT-456 (U-73): the
+    /// HUD (Game/UI/Hud) rides over the Ride state, fed by RunStats, the rider's tricks and presses and the modes' news;
+    /// `-inputView` turns the input display on (the TS setting, off by default, until U-72's Settings). Units are imperial,
+    /// the TS default.
     /// </summary>
     public sealed class App : MonoBehaviour
     {
@@ -41,6 +44,11 @@ namespace SnowboardAnywhere.Game.App
         public State state { get; private set; }
         public MainMenu menu { get; private set; }
         public AttractGhosts ghosts { get; private set; }
+        public Hud hud { get; private set; }
+        /// <summary>FEAT-055: the run so far and the run card's summary (made on the first RIDE)</summary>
+        public RunStats runStats { get; private set; }
+        public bool metric = false;
+        public bool inputView;
         /// <summary>made on the first RIDE, kept for the next</summary>
         public RideSession ride { get; private set; }
         /// <summary>the mode sims, made on their first RIDE (null before)</summary>
@@ -72,6 +80,9 @@ namespace SnowboardAnywhere.Game.App
         float stillAt = 8;
         int stillFrames = -1;
         string mapStillDir;
+        /// <summary>the ride's clock (s, the conditions hold) and the smoothed frame rate</summary>
+        double rideT, fps = 60;
+        HudStill hudStill;
         PanelSettings panel;
 
         void Start()
@@ -114,18 +125,22 @@ namespace SnowboardAnywhere.Game.App
             if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
             i = Array.IndexOf(args, "-mapStill");
             if (i >= 0 && i + 1 < args.Length) mapStillDir = args[i + 1];
+            hudStill = HudStill.FromArgs(args);
 
             panel = ScriptableObject.CreateInstance<PanelSettings>();
             panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
             // CSS px times the device pixel ratio, as the TS menu: Screen.dpi / 96 (Windows display scaling, Retina);
-            // 1 for the menu and map stills, which compare against TS at a ratio of 1. U-72's UI scale multiplies this.
+            // 1 for the menu, map and HUD stills, which compare against TS at a ratio of 1. U-72's UI scale multiplies this.
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
-            panel.scale = stillPath == null && mapStillDir == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
+            panel.scale = stillPath == null && mapStillDir == null && hudStill == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
             doc.panelSettings = panel;
+            hud = new Hud { onRetry = () => { mode.End(ride); Place(); }, onExit = () => { mode.End(ride); mode = new FreeRide(); } };
+            doc.rootVisualElement.Add(hud.el);
             doc.rootVisualElement.Add(menu.el);
             doc.rootVisualElement.Add(map.el);
             i = Array.IndexOf(args, "-menuStillAt");
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            inputView = Array.IndexOf(args, "-inputView") >= 0;
 
             EnterMenu();
         }
@@ -162,19 +177,37 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>RIDE: the ride in the mode on the cards</summary>
         void OnRide(Mode m)
         {
-            ride ??= new RideSession(stream);
-            mode = m == Mode.trial ? trialMode ??= new TrialMode(packSlug, stream.Reader.Features, startRun, saves)
-                : m == Mode.outrun ? outrunMode ??= new OutrunMode(ride, packSlug, saves, figureMaterial)
+            Ride();
+            mode = m == Mode.trial ? Trials() : m == Mode.outrun ? Outruns()
                 : (RideMode)new FreeRide();
             EnterRide();
         }
 
+        /// <summary>the ride, made on the first one, with the HUD's side of the news (TS HudEvents): toasts and the after-run card</summary>
+        RideSession Ride()
+        {
+            if (ride != null) return ride;
+            ride = new RideSession(stream);
+            var r = ride.sim;
+            r.onTrick = n => hud.Toast(n, HudText.TrickMs);
+            r.onWashout = side => hud.Toast(HudText.Washout(side), HudText.TrickMs);
+            r.onPress = (how, dir, time, dist, sw, from) => hud.Toast(HudText.PressToast(how, dir, time, dist, sw, from, metric, saves, packSlug), HudText.PressMs);
+            runStats = new RunStats(stream.Reader.Features, saves) { onRunEnd = s => hud.ShowRunCard(s, metric) };
+            return ride;
+        }
+
+        TrialMode Trials() => trialMode ??= new TrialMode(packSlug, stream.Reader.Features, startRun, saves, hud.OnTrialEvent);
+
+        OutrunMode Outruns() => outrunMode ??= new OutrunMode(Ride(), packSlug, saves, figureMaterial, e => { if (e.kind == OutrunEventKind.second) hud.Toast(HudText.Second, HudText.SecondMs); });
+
+        /// <summary>TS OutrunMode.start's toast</summary>
+        void OutrunToast() => hud.Toast(outrun.baseMissing ? "Outrun: no base on this pack, so it is endless" : outrun.cfg.escape == Escape.@base ? "Outrun: reach the base" : "Outrun: survive", 3000);
+
         /// <summary>"or drop in from the map": the ride in that mode with the map open over it; an Outrun starts once it closes</summary>
         void OnMenuMap(Mode m)
         {
-            ride ??= new RideSession(stream);
             outrunAfterMap = m == Mode.outrun;
-            if (outrunAfterMap) outrunMode ??= new OutrunMode(ride, packSlug, saves, figureMaterial);
+            if (outrunAfterMap) Outruns();
             OnRide(outrunAfterMap ? Mode.free : m);
             OpenMap();
         }
@@ -186,6 +219,7 @@ namespace SnowboardAnywhere.Game.App
             map.Close();
             mode?.End(ride);
             mode = null;
+            runStats?.end();
             EnterMenu();
         }
 
@@ -196,6 +230,7 @@ namespace SnowboardAnywhere.Game.App
             controls = null;
             rider.visible = false;
             ghosts.visible = true;
+            hud.Hide();
             menu.Show();
             t = 0;
             PlaceEye();
@@ -217,8 +252,11 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the rider at the ride's start: the map drop-in if there is one, else the top of the start run</summary>
         void Place()
         {
+            runStats.end(); // a restart closes the run (it counts if it was a real one)
+            hud.HideOutrunCard();
             var at = spawn != null ? new StartPoint { x = spawn[0], y = spawn[1], heading = spawn[2] } : new StartPoint { x = start.x, y = start.y, heading = start.heading, groomed = start.groomed };
             mode.Begin(ride, at);
+            if (mode is OutrunMode) OutrunToast();
             rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
         }
 
@@ -252,7 +290,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>where a zone drops the rider: the ground and the trees there brought in, then TS LiftRide's spot</summary>
         double[] DropSpot(DropZone z)
         {
-            ride ??= new RideSession(stream);
+            Ride();
             dropSpots ??= new LiftRide(ride.ground, stream.Reader.Features.Buildings, null, ride.colliders.collider.blocked);
             ride.Surround(z.x, z.y);
             return DropZones.Spot(z, dropSpots);
@@ -305,8 +343,7 @@ namespace SnowboardAnywhere.Game.App
                 // once the map closes (TS Modes.rideCourse ends the Outrun before it starts the trial)
                 outrunAfterMap = false;
                 mode.End(ride);
-                trialMode ??= new TrialMode(packSlug, stream.Reader.Features, startRun, saves);
-                trialMode.Use(z.course.id);
+                Trials().Use(z.course.id);
                 mode = trialMode;
                 mode.Begin(ride, new StartPoint { x = x, y = y, heading = h });
             }
@@ -342,6 +379,7 @@ namespace SnowboardAnywhere.Game.App
             outrunAfterMap = false;
             outrunMode.StartHere(ride);
             mode = outrunMode;
+            OutrunToast();
         }
 
         void SetSpawn(double[] s)
@@ -362,6 +400,7 @@ namespace SnowboardAnywhere.Game.App
                 ghosts.Restart(cam);
                 menu.SetReady();
                 if (mapStillDir != null) StartCoroutine(MapStills());
+                if (hudStill != null) { menu.Pick(hudStill.mode); OnRide(hudStill.mode); }
                 return;
             }
             t += dt;
@@ -388,11 +427,33 @@ namespace SnowboardAnywhere.Game.App
             else
             {
                 var input = controls.Read(ride.sim);
+                hudStill?.Drive(input);
                 ride.Tick(dt, input);
                 mode.Frame(ride, dt, input.tuck);
+                if (!(mode is OutrunMode)) runStats.update(dt, ride.sim, false); // TS Modes.countsRunStats
                 rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
             }
             Chase(dt);
+            HudFrame(dt);
+            hudStill?.Frame(this, dt);
+        }
+
+        /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>
+        void HudFrame(float dt)
+        {
+            rideT += dt;
+            if (dt > 0) fps += (1 / dt - fps) * Math.Min(1, dt * 2);
+            hud.Tick(dt);
+            hud.Line(ride.sim, runStats, metric, rideT, new HudStats { fps = fps, chunks = terrain.Selected, triangles = terrain.Triangles, trees = 0, camMode = "chase" });
+            var trial = mode is TrialMode ? trialMode.trial : null;
+            var f = trial?.course?.finish;
+            hud.Trial(dt, trial, metric, cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], ride.ground.groundHeight(f[0], f[1]) + 6));
+            var o = mode is OutrunMode ? outrunMode.outrun : null;
+            hud.Outrun(o, metric, "F");
+            // the end card: TS shows EATEN once the eat sequence is done (not ported: 1.5 s caught), ESCAPED 2.5 s in
+            if (o != null && !hud.outrunCardOpen && (o.phase == OutrunPhase.caught && o.t > 1.5 || o.phase == OutrunPhase.escaped && o.t > 2.5))
+                hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
+            hud.input.Update(inputView, controls.input, Gamepad.current);
         }
 
         /// <summary>a plain chase camera behind the rider, swung to the direction of travel (the spike's; U-59 replaces it)</summary>

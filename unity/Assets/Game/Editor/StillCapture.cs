@@ -140,7 +140,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         }
 
         /// <summary>the same under U-56's sky, which sets the sun, the ambient probe the terrain shader reads, and the haze</summary>
-        static Camera MakeScene(PackStream stream, out TerrainLod terrain, out SkyRig sky)
+        public static Camera MakeScene(PackStream stream, out TerrainLod terrain, out SkyRig sky)
         {
             var cam = Eye();
             sky = SkyRig.Create(stream.Reader.Meta, Arg("-time"), (int)Num("-month", 2)); // U-56
@@ -214,9 +214,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
         }
 
-        static bool Flag(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
+        public static bool Flag(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
 
-        static double Num(string name, double? fallback)
+        public static double Num(string name, double? fallback)
         {
             string s = Arg(name);
             if (s != null) return double.Parse(s, CultureInfo.InvariantCulture);
