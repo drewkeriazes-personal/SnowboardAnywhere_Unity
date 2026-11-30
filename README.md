@@ -1,6 +1,8 @@
 # SnowboardAnywhere
 
 > **Unity port in progress (EPIC-19).** This repo is the C# / Unity 6.3 port of SnowboardAnywhere. The playable game is still the TS version at https://github.com/drewkeriazes-personal/SnowboardAnywhere; the text below describes that game until the port reaches parity. Plan: `docs/unity-port-plan.md`.
+>
+> In the Unity build so far, `Main.unity` opens on the main menu over Vail's back bowls with the attract ghosts riding through. Enter / Space or a click on RIDE starts the mode on the cards: Free ride drops you at the top of Born Free (A / D steer, W tuck, S brake, Space jump, R restart, Esc back to the menu), Time trial just above the Born Free course's start gate, and Outrun at the top of Born Free with the monster on your tail (normal, reach the base). There is no HUD yet: the trial's splits and Outrun's news go to the log. B or the resort card switches Snowboard / Skis.
 
 A browser snowboarding game set on real mountains, rebuilt at 1:1 from public data: lidar terrain,
 real trees, and the actual lifts, runs and buildings from OpenStreetMap. Ride Vail top to bottom,
