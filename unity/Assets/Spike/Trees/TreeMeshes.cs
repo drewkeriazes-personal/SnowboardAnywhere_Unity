@@ -91,13 +91,16 @@ namespace SnowboardAnywhere.Spike.Trees
             switch (s.Form)
             {
                 case TreeKit.Form.Cone: // spruce, Douglas-fir, hemlock: three tiers, widest at the bottom
-                    b.Cone(cb, cb + (1 - cb) * 0.55f, 1f, 0.45f, crown);
-                    b.Cone(cb + (1 - cb) * 0.35f, cb + (1 - cb) * 0.8f, 0.72f, 0.2f, crown);
-                    b.Cone(cb + (1 - cb) * 0.65f, 1f, 0.45f, 0f, crown);
+                    b.Cone(cb, cb + (1 - cb) * 0.55f, 0.8f, 0.35f, crown);
+                    b.Cone(cb + (1 - cb) * 0.35f, cb + (1 - cb) * 0.8f, 0.6f, 0.15f, crown);
+                    b.Cone(cb + (1 - cb) * 0.65f, 1f, 0.38f, 0f, crown);
                     break;
-                case TreeKit.Form.Spire: // subalpine fir, lodgepole: narrow, two tiers
-                    b.Cone(cb, cb + (1 - cb) * 0.65f, 1f, 0.5f, crown);
-                    b.Cone(cb + (1 - cb) * 0.45f, 1f, 0.7f, 0f, crown);
+                case TreeKit.Form.Spire: // subalpine fir: narrow, two tiers
+                    b.Cone(cb, cb + (1 - cb) * 0.65f, 0.8f, 0.4f, crown);
+                    b.Cone(cb + (1 - cb) * 0.45f, 1f, 0.55f, 0f, crown);
+                    break;
+                case TreeKit.Form.Tuft: // lodgepole: a narrow crown on top of a bare stem
+                    b.Ellipsoid(cb, 1f, 0.7f, crown);
                     break;
                 case TreeKit.Form.Mound: // krummholz: a low wide mat
                     b.Ellipsoid(-0.2f, 1f, 1f, crown);
@@ -106,7 +109,7 @@ namespace SnowboardAnywhere.Spike.Trees
                     b.Ellipsoid(cb, 1f, 1f, crown);
                     break;
                 case TreeKit.Form.Bare: // aspen, bare hardwood: a thin grey twig crown
-                    b.Ellipsoid(cb, 1f, 0.75f, crown);
+                    b.Ellipsoid(cb - 0.1f, 1f, 0.45f, crown);
                     break;
             }
             return b.Mesh(s.Name);

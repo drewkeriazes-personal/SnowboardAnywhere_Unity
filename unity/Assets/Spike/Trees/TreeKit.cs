@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Spike.Trees
     /// </summary>
     public static class TreeKit
     {
-        public enum Form { Cone, Spire, Mound, Round, Bare, Snag }
+        public enum Form { Cone, Spire, Tuft, Mound, Round, Bare, Snag }
 
         public struct Species
         {
@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Spike.Trees
             new Species { Name = "aspen", Form = Form.Bare, Radius = 0.17f, CrownBase = 0.62f, Trunk = 0.012f, Needles = 0x5f5a55, Bark = 0xd9d8cf },
             new Species { Name = "krummholz", Form = Form.Mound, Radius = 1.1f, CrownBase = 0f, Trunk = 0.09f, Needles = 0x29402f, Bark = 0x4e4038 },
             new Species { Name = "subalpine fir", Form = Form.Spire, Radius = 0.1f, CrownBase = 0.03f, Trunk = 0.012f, Needles = 0x2c4a33, Bark = 0x8a8c86 },
-            new Species { Name = "lodgepole pine", Form = Form.Spire, Radius = 0.09f, CrownBase = 0.64f, Trunk = 0.011f, Needles = 0x55613a, Bark = 0x6b5a44 },
+            new Species { Name = "lodgepole pine", Form = Form.Tuft, Radius = 0.09f, CrownBase = 0.64f, Trunk = 0.011f, Needles = 0x55613a, Bark = 0x6b5a44 },
             new Species { Name = "Douglas-fir", Form = Form.Cone, Radius = 0.17f, CrownBase = 0.04f, Trunk = 0.016f, Needles = 0x34503e, Bark = 0x5d4637 },
             new Species { Name = "limber pine", Form = Form.Round, Radius = 0.35f, CrownBase = 0.14f, Trunk = 0.022f, Needles = 0x34503a, Bark = 0x8a8278 },
             new Species { Name = "snag", Form = Form.Snag, Radius = 0.05f, CrownBase = 0.3f, Trunk = 0.013f, Needles = 0x8f8a83, Bark = 0x8f8a83 },
