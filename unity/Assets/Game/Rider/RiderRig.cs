@@ -116,18 +116,18 @@ namespace SnowboardAnywhere.Game.RiderBody
                 }, 10, 1));
             }
             // legs: baggy pants from inside the pelvis to the boot cuff; boots rigid on the feet, toe toward three.js -z
-            foreach (var (U, L, Ft) in new[] { (B.LeftUpLeg, B.LeftLeg, B.LeftFoot), (B.RightUpLeg, B.RightLeg, B.RightFoot) })
+            foreach (var (U, Kn, Ft) in new[] { (B.LeftUpLeg, B.LeftLeg, B.LeftFoot), (B.RightUpLeg, B.RightLeg, B.RightFoot) })
             {
-                float u = Y(U), k = Y(L), an = Y(Ft), x = X(U);
+                float u = Y(U), k = Y(Kn), an = Y(Ft), x = X(U);
                 limbsM.Add((int)M.Pants, RigMesh.Tube(new[] {
                     R(u + 0.07f, 0.09f, 0.09f, x, (B.Hips, 1)),
                     R(u, 0.098f, 0.098f, x, (B.Hips, 0.45f), (U, 0.55f)),
                     R(u - 0.12f, 0.092f, 0.092f, x, (U, 1)),
                     R(k + 0.1f, 0.077f, 0.077f, x, (U, 1)),
-                    R(k, 0.072f, 0.074f, x, (U, 0.5f), (L, 0.5f)),
-                    R(k - 0.09f, 0.075f, 0.075f, x, (L, 1)),
-                    R(an + 0.16f, 0.074f, 0.074f, x, (L, 1)),
-                    R(an + 0.08f, 0.078f, 0.078f, x, (L, 0.6f), (Ft, 0.4f)),
+                    R(k, 0.072f, 0.074f, x, (U, 0.5f), (Kn, 0.5f)),
+                    R(k - 0.09f, 0.075f, 0.075f, x, (Kn, 1)),
+                    R(an + 0.16f, 0.074f, 0.074f, x, (Kn, 1)),
+                    R(an + 0.08f, 0.078f, 0.078f, x, (Kn, 0.6f), (Ft, 0.4f)),
                 }));
                 limbsM.Add((int)M.Boots, RigMesh.Box(0.13f, 0.12f, 0.3f).Rigid((int)Ft, new Vector3(x, an - ANKLE_H + 0.06f, -0.06f)));
                 limbsM.Add((int)M.Boots, RigMesh.Cylinder(0.075f, 0.07f, 0.14f, 10).Rigid((int)Ft, new Vector3(x, an + 0.04f, 0.005f)));
@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             parts.Add(0, Moved(RigMesh.Box(0.2f, 0.04f, 0.03f), 0.02f, 0.1f, 0.07f)); // ankle strap
             var bindingMesh = parts.Build("binding");
             var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
-            var an = new Transform[2];
+            var anchor = new Transform[2];
             for (int i = 0; i < 2; i++)
             {
                 var (z, ang, which) = stance[i];
@@ -171,11 +171,11 @@ namespace SnowboardAnywhere.Game.RiderBody
                 b.localRotation = Euler(0, ang * D2R, 0);
                 Rigid("binding", b, bindingMesh, bootMat);
                 // ankle above the baseplate; the boot's toe (three.js -z in the bind pose) turned to the toe edge (+x)
-                an[i] = New($"ankle anchor {which}", b);
-                an[i].localPosition = V(-0.04f, 0.01f + ANKLE_H, 0);
-                an[i].localRotation = Euler(0, -Mathf.PI / 2, 0);
+                anchor[i] = New($"ankle anchor {which}", b);
+                anchor[i].localPosition = V(-0.04f, 0.01f + ANKLE_H, 0);
+                anchor[i].localRotation = Euler(0, -Mathf.PI / 2, 0);
             }
-            ankleL = an[0]; ankleR = an[1];
+            ankleL = anchor[0]; ankleR = anchor[1];
         }
 
         static RigMesh.Piece Moved(RigMesh.Piece p, float x, float y, float z) { p.Translate(new Vector3(x, y, z)); return p; }
