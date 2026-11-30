@@ -114,7 +114,7 @@ function shootTs() {
     for (const s of spots) {
       const d = path.join(tsCompare, s);
       fs.mkdirSync(path.join(outDir, s), { recursive: true });
-      for (const f of fs.readdirSync(d).filter((f) => /^eye-.*\.(jpg|png)$/.test(f))) fs.copyFileSync(path.join(d, f), path.join(outDir, s, 'ts-' + f));
+      for (const f of fs.readdirSync(d).filter((f) => /^eye-.*\.(jpg|png)$/.test(f) && fs.statSync(path.join(d, f)).mtimeMs >= t)) fs.copyFileSync(path.join(d, f), path.join(outDir, s, 'ts-' + f));
     }
   } finally {
     for (const s of spots) {
