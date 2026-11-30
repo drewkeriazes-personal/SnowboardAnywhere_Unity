@@ -66,6 +66,32 @@ set SBA_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
 
 `-view <id>` shoots one view; `-pack vail -x -620 -y 93.9 -h 99.7 [-pitch] [-fov] [-eye]` shoots a pose instead of a spot; `-out <dir>` and `-packs <dir>` override the defaults. It writes `eye-<view>.png` and `eye-<view>.jpg` into `docs/compare/unity/<pack>/<spot>/` (only the JPEG is committed), logs `StillCapture:` lines with the pose asked for and the pose the camera is at (read back through `WorldFrame`), and exits 1 if they differ by more than 1 mm or 0.001 degrees. The ground is the U-11 spike terrain until U-41. Edit mode tests for the frame and the eye camera: `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Editor.Tests -testResults <file>`.
 
+### Spot stills, side stacks and the ride check (FEAT-465, U-91)
+
+One command shoots every compare spot of a resort in Unity, on the GPU, with the project closed in the Editor:
+
+```
+node tools/unity_spots.mjs vail [spot ...] [--size 1919x910] [--ts-shoot] [--ts <dir>]
+```
+
+- Spots: every `<spot>/spot.json` under `--compare <dir>`, else MapPacker's `resorts/<pack>/compare/` when `SBA_MAPPACKER` names the MapPacker checkout and that folder exists (M-6), else `docs/compare/<pack>/`. Packs: `--packs`, else `SBA_PACKS`, else `packs/` beside the checkout.
+- It starts the Editor once: `StillCapture.Run` takes the whole list (`-spot vail/a,vail/b,...`, each spot in a fresh scene, one after another) and `-compare <dir>` for where the `spot.json` files are. Stills land in `docs/compare/unity/<pack>/<spot>/eye-<view>.jpg` (and the gitignored `.png`). The console gets the `StillCapture:` lines and the time per spot; the whole Editor log is `unity/Logs/unity_spots-<pack>.log`.
+- `--ts-shoot` also runs the TS game's `game/tools/shoot_spots.mjs <pack> <spots> --gpu --size <same>` in the TS checkout (`--ts-repo` or `SBA_TS_REPO`; `--ts-build` runs `npx vite build` there first, else it prints how old `dist/` is), with `SHOT_PACKS` at the same packs and this run's `spot.json` files copied in. Its stills come back as `ts-eye-<view>.jpg` (and the gitignored `.png`) beside the Unity ones, and every file it overwrote in the TS checkout is put back; the run fails if the TS `git status` differs from before.
+- `--ts <dir>` (or `--ts-shoot`) then runs `python tools/side_stacks.py docs/compare/unity/<pack> <dir>` (Pillow): `side-<view>.jpg` per view, TS above and Unity below, each at half the TS size, and `diff.json` with the mean absolute RGB difference (0 to 255) of the two half-size stills. It is a number to see which views moved between runs, not a likeness score. `--no-unity` re-stacks without shooting.
+- Commit stills at milestones, as with the TS ones: a whole vail re-shoot is about 60 views of JPEGs.
+
+The ride check is the Unity side of MapPacker's ride stage. It needs no GPU:
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -nographics -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.RideCheck.Run -logFile - -pack vail -out <raw>/shots/ride-unity.json [-packs <dir>] [-trace fixtures/traces/carve-synth.json]
+```
+
+`Game/Ride/Editor/RideCheck.cs` rides the pack from `meta.start` through `RideSession` (the production ride's frame loop) on `shoot.mjs`'s inputs (settle, tuck 4 s, carve right, carve left, charge, jump, ride on, at 60 fps), or on a FEAT-398 trace's per-frame dt and input (and its start, when the trace was recorded on that pack). It logs a `RideCheck:` line per stage, as `shoot.mjs` logs its stills, and passes when the pack loads, every pose is finite and the rider moves 5 m or more. On a pass it writes `-out` in the shape of MapPacker's `ride.json` (`build`, `at`) plus `engine: "unity"`, the Unity version, the input, the start, frame and step counts, timings and the stages, and exits 0; on a failure it writes nothing and exits 1. Not in it yet, against `shoot.mjs`: stills (main draws no rider and has no chase camera: U-59, U-61), the camera modes and free fly views, and a page error count (an exception in the log is the nearest thing).
+
+For MapPacker (M-5, M-7), call the game checkout's commands, never its classes:
+- M-7 `--engine unity`: run the ride check above from the Unity checkout's root with `-pack <slug> -packs <dir holding the pack> -out <raw>/shots/ride-unity.json`. Exit 0 and the file mean a pass; its `build` is the pack build ridden (skip a re-run while it matches, as `ride.json` does). No Unity checkout or no `Unity.exe`: skip with that reason.
+- M-5 (stills per engine): `node tools/unity_spots.mjs <slug> --packs <dir> --compare <dir with the spot folders> --size <WxH>`, then read `docs/compare/unity/<slug>/<spot>/eye-<view>.jpg`. For one menu camera, StillCapture's pose form (`-pack <slug> -x -y -h -pitch -fov -eye -size <WxH> -out <dir>`) writes `eye-<x>_<y>_<h>.jpg` into `-out`.
+
 ### The ride driver and collider feed (FEAT-419, U-29)
 
 `unity/Assets/Game/Ride/` (`SnowboardAnywhere.Game.Ride`) runs a ride on a pack the way TS main does:

@@ -35,8 +35,8 @@ const outDir = path.join(REPO, 'docs', 'compare', 'unity', pack);
 const spots = fs.existsSync(compare) ? fs.readdirSync(compare).filter((s) => fs.existsSync(path.join(compare, s, 'spot.json'))
   && (positional.length < 2 || positional.slice(1).includes(s))) : [];
 if (spots.length === 0) { console.log(`no spots under ${compare}`); process.exit(1); }
-const views = Object.fromEntries(spots.map((s) => [s, JSON.parse(fs.readFileSync(path.join(compare, s, 'spot.json'), 'utf8')).views.length]));
-console.log(`${pack}: ${spots.length} spots, ${Object.values(views).reduce((a, b) => a + b, 0)} views from ${compare}, ${size}, packs ${packs}`);
+const views = spots.reduce((n, s) => n + JSON.parse(fs.readFileSync(path.join(compare, s, 'spot.json'), 'utf8')).views.length, 0);
+console.log(`${pack}: ${spots.length} spots, ${views} views from ${compare}, ${size}, packs ${packs}`);
 const t0 = Date.now();
 const secs = (t) => ((Date.now() - t) / 1000).toFixed(1);
 let failed = false;

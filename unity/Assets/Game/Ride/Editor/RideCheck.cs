@@ -104,7 +104,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 session.Tick(frames[i].dt, frames[i].input);
                 simT += frames[i].dt;
                 if (!(Finite(r.x) && Finite(r.y) && Finite(r.z) && Finite(r.speed))) { problems.Add($"pose not finite at frame {i}"); break; }
-                moved = Math.Max(moved, Js.hypot(r.x - sx, r.y - sy));
+                moved = Math.Max(moved, Math.Sqrt((r.x - sx) * (r.x - sx) + (r.y - sy) * (r.y - sy)));
                 if (frames[i].stage == null) continue;
                 string line = F("{{\"label\": \"{0}\", \"frame\": {1}, \"x\": {2:F2}, \"y\": {3:F2}, \"z\": {4:F2}, \"speed\": {5:F2}, \"onGround\": {6}, \"crashed\": {7}}}",
                     frames[i].stage, i + 1, r.x, r.y, r.z, r.speed, r.onGround ? "true" : "false", r.crashed > 0 ? "true" : "false");
