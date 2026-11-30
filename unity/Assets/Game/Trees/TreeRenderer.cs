@@ -118,9 +118,14 @@ namespace SnowboardAnywhere.Game.Trees
             Cover.Poll();
             var (px, py, _) = WorldFrame.ToPack(cam);
             canopy.Update(Pack.CanopyAt(px, py), Time.deltaTime, px, py);
-            if (Kit == null && kitTask != null && kitTask.IsCompleted) MakeGpu(kitTask.Result);
+            if (Kit == null && kitTask != null && kitTask.IsCompleted)
+            {
+                if (kitTask.Status == TaskStatus.RanToCompletion) MakeGpu(kitTask.Result);
+                else { Debug.LogException(kitTask.Exception); kitTask = null; }
+            }
             if (Stream == null && genTask != null && genTask.IsCompleted)
             {
+                if (genTask.Status != TaskStatus.RanToCompletion) { Debug.LogException(genTask.Exception); genTask = null; return; }
                 Stream = new TreeStream(genTask.Result);
                 Stream.CellReady += OnReady;
                 Stream.CellDropped += OnDropped;

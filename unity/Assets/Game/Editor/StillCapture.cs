@@ -16,8 +16,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
-using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Props;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Spike.Terrain;
 using UnityEditor;
@@ -83,10 +83,10 @@ namespace SnowboardAnywhere.Game.EditorTools
                 double ground = EyeCamera.Place(cam, pose, stream.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
-                if (trees != null) SettleTrees(trees, cam);
-                if (trees != null && Arg("-treedump") is string dump) { trees.Kit.Dump(dump); trees.Clumps?.Dump(dump); }
                 LoadMask(stream.Reader.Mask, pose.x, pose.y);
                 props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
+                if (trees != null) SettleTrees(trees, cam);
+                if (trees != null && Arg("-treedump") is string dump) { trees.Kit.Dump(dump); trees.Clumps?.Dump(dump); }
                 var tex = Render(cam, rt);
                 if (trees != null)
                 {
