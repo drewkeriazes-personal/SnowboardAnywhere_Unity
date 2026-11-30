@@ -25,6 +25,8 @@ namespace SnowboardAnywhere.Game.Ride
         public RunStart start { get; private set; }
         /// <summary>after every frame (and a Place), with the pose to draw</summary>
         public event Action<RidePose> Posed;
+        /// <summary>the input of the last Tick (null before the first), for what the sim does not keep: the rider view's tuck and grab</summary>
+        public Sim.Input input { get; private set; }
         RideControls controls;
 
         /// <summary>U-47: the rider at the render pose with this frame's collision (lastHit, hitSpeed: cleared at each Tick); pack (0, 0) before a ride opens</summary>
@@ -67,6 +69,7 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>one frame: real time dt with this frame's input</summary>
         public void Tick(double dt, Sim.Input input)
         {
+            this.input = input;
             session.Tick(dt, input);
             Posed?.Invoke(session.pose);
         }
