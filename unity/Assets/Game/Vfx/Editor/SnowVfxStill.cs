@@ -4,8 +4,8 @@
 //     -ride <ride.json> [-out <dir>] [-pack synth] [-size 1280x720] [-time 12] [-weather off] [-bench 300]
 // The ride file holds every frame's rider state and the shot cameras of a scripted TS ride (written by a TS tool, see the
 // developer guide). Each frame's state goes into a Rider, through BoardSnow.FromRider and SnowVfx.Ride, at the frame's
-// dt; at each shot the camera takes TS's pose and writes unity-<day>-<label>.png and .jpg into -out (default the ride
-// file's folder). -bench N then renders the last shot N times with the effects off and N times on, and logs the GPU time
+// dt, and each frame's spawn count is checked against TS's (the counts do not depend on the random draws). At each shot
+// the camera takes TS's pose and writes unity-<day>-<label>.png and .jpg into -out (default the ride file's folder). -bench N then renders the last shot N times with the effects off and N times on, and logs the GPU time
 // of the frame (FrameTimingManager, which needs a presented frame: run without -batchmode), of the effects' pass (its
 // profiling sampler) and the wall clock of a render and read back; -benchat <label> benches at that shot instead.
 using System;
@@ -31,6 +31,7 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
         {
             public double x, y, z, vx, vy, vz, speed, edge, boardYaw, landingShock, skid, scrape, hardCarve, lean;
             public double powder, slush, chop, ice, depth, rock, scree, crashed;
+            public int spawned;
             public bool sw, goofy, onGround, onFoot;
             public double[] normal, surf;
         }
@@ -68,7 +69,7 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
 
             var r = new Rider(null, null);
             float dt = (float)ride.dt;
-            int next = 0;
+            int next = 0, same = 0;
             for (int i = 0; i < ride.frames.Length; i++)
             {
                 var f = ride.frames[i];
@@ -76,6 +77,8 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
                 // TS RiderView.surf is three.js (x, z up, -y)
                 vfx.Ride(BoardSnow.FromRider(r, WorldFrame.ToUnity(f.surf[0], -f.surf[2], f.surf[1])), dt);
                 vfx.Advance(dt);
+                if (vfx.Spray.Spawned == f.spawned) same++;
+                else Debug.Log($"SnowVfxStill: frame {i} spawned {vfx.Spray.Spawned}, TS {f.spawned}");
                 if (next >= ride.shots.Length || ride.shots[next].frame != i) continue;
                 var s = ride.shots[next++];
                 Place(cam, s.cam);
@@ -89,6 +92,7 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
                     s.label, i, f.speed, f.edge * 180 / Math.PI, f.depth, f.powder, f.onGround, f.landingShock, vfx.Spray.Spawned, png, vfx.SprayColor));
                 if (s.label == StillCapture.Arg("-benchat")) break;
             }
+            Debug.Log($"SnowVfxStill: particles spawned the same as TS on {same} of {ride.frames.Length} frames");
             int bench = (int)StillCapture.Num("-bench", 0);
             if (bench <= 0) { rt.Release(); EditorApplication.Exit(0); return; }
             Bench(cam, rt, vfx, bench);
