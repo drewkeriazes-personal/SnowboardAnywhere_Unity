@@ -26,6 +26,7 @@ Open and build:
   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.EditorTools.Build.Windows -logFile -
   ```
 - Plain C# tests (no Unity): `dotnet test dotnet/<Project>.Tests`.
+- Spike terrain (FEAT-403, U-11): `unity/Assets/Spike/Terrain/` is a chunked LOD terrain over the pack's four height sets. `-executeMethod SnowboardAnywhere.Spike.Terrain.Editor.SpikeTerrainTools.Capture` (batchmode without `-quit` or `-nographics`, so the real GPU draws) shoots a compare spot's eye camera (`-spot vail/china-bowl-north-rim -view southwest -size 1280x720`) and a far-ring view into `docs/compare/unity/<spot>/` and logs build and frame times; `...BuildScene` rewrites `Assets/Scenes/SpikeTerrain.unity`. Packs come from `-packs`, `SBA_PACKS` or `../packs` beside the repo.
 - Unity's Claude Code plugin: `claude plugin install unity@claude-plugins-official --scope local`; its skills need the Editor open. See `CLAUDE.md` > Setup, Editor, builds.
 
 ### The spike ride (FEAT-405, U-13)
