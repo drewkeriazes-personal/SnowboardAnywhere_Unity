@@ -45,7 +45,12 @@ Port the behaviour exactly and write clean C#. A port carries every constant, th
 - canvas emulation can give way to Unity textures or compute;
 - single-threaded workarounds can give way to jobs or worker threads where they fit.
 
-Stable, deterministic ordering is still good on its own merits. Today's canvas emulators (`Trees/Kit/GreyCanvas`, `Props/Canvas2D`, `UI/Map/MapRaster`) run once at load, not per frame. They stay unless a profile shows them, or a card replaces them with baked or GPU textures that pass the compare stills.
+Stable, deterministic ordering is still good on its own merits.
+
+**Parity is a floor, not a ceiling.** Matching the TS game is how we make sure nothing regresses. Improvements that use what Unity offers are welcome when they fit the game and the compare stills show them as at least as good: baking in the Editor, GPU work, real lighting, shipped fonts. The canvas emulators are being replaced on that basis:
+- the tree atlas becomes an Editor bake with normal and translucency maps (#169);
+- sign and landmark text moves to TextMeshPro with a shipped font (#170);
+- the map base image becomes a GPU hillshade (#171).
 
 Every new or converted file:
   - PascalCase types, methods, properties, public fields and constants (`SampleSteps`, not `SAMPLE_STEPS`); `_camelCase` private fields; camelCase locals and parameters.
