@@ -24,6 +24,7 @@ namespace SnowboardAnywhere.Game.Buildings
 
         ColliderFeed feed;
         readonly List<(MeshRenderer r, double minX, double minY)> waiting = new List<(MeshRenderer, double, double)>();
+        readonly List<Mesh> meshes = new List<Mesh>();
 
         public void Build(Features features, ColliderFeed colliders = null)
         {
@@ -33,7 +34,9 @@ namespace SnowboardAnywhere.Game.Buildings
             {
                 var go = new GameObject($"buildings {k.x}_{k.y}", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(transform, false);
-                go.GetComponent<MeshFilter>().sharedMesh = ToMesh(m, go.name);
+                var mesh = ToMesh(m, go.name);
+                meshes.Add(mesh);
+                go.GetComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.GetComponent<MeshRenderer>();
                 r.sharedMaterial = material;
                 r.shadowCastingMode = ShadowCastingMode.On;
@@ -80,7 +83,12 @@ namespace SnowboardAnywhere.Game.Buildings
             });
         }
 
-        void OnDestroy() => feed?.Drop(this);
+        /// <summary>drops the colliders and frees the cell meshes (a GameObject's destruction leaves them); DestroyImmediate outside play mode (StillCapture, tests)</summary>
+        void OnDestroy()
+        {
+            feed?.Drop(this);
+            foreach (var m in meshes) if (Application.isPlaying) Destroy(m); else DestroyImmediate(m);
+        }
 
         void IBuildingColliders.Post(double x, double y, double radius, double zBase, double zTop) => feed.Cylinder(this, x, y, radius, zBase, zTop);
 
