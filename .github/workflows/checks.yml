@@ -4,6 +4,7 @@
 #
 #   job          runs                                                                  when
 #   dotnet-test  `dotnet test` on every dotnet/*.Tests/*.csproj (net8.0, NUnit 3.x),   always
+#                with the synth/v5 pack in packs/synth for the PackReader parity tests
 #                so a new test project in that pattern is picked up with no edit here
 #   repo-rules   tools/ci/repo_rules.py on the PR's diff and commits (no em dashes in  PRs and manual runs
 #                added Markdown, plain commit messages), then the tools/ Python tests
@@ -46,6 +47,20 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('dotnet/**/*.csproj', 'dotnet/**/*.props', 'dotnet/**/*.targets') }}
           restore-keys: nuget-${{ runner.os }}-
+      # The PackReader parity tests (FEAT-402) read the synthetic mountain; without it they are skipped, not failed.
+      # Pinned to synth/v5 because fixtures/pack/synth.json was exported from that build; bump both together.
+      - uses: actions/cache@v4
+        id: synth
+        with:
+          path: packs/synth
+          key: synth-v5
+      - name: Synth pack (MapPacker release synth/v5)
+        if: steps.synth.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download synth/v5 -R drewkeriazes-personal/MapPacker-SnowboardAnywhere -p synth.zip -D "$RUNNER_TEMP"
+          mkdir -p packs/synth && unzip -q "$RUNNER_TEMP/synth.zip" -d packs/synth
       - name: dotnet test
         run: |
           shopt -s nullglob
