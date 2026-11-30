@@ -34,8 +34,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         public readonly RagdollBody body = new RagdollBody();
         /// <summary>TS Math.random for the tumble; a still or a check pins it</summary>
-        public Func<double> random;
-        readonly System.Random rng = new System.Random();
+        public Func<double> random = new System.Random().NextDouble;
         readonly double[] joints = new double[RagdollBody.N * 3];
         readonly Vector3[] p = new Vector3[RagdollBody.N];
         /// <summary>each aimed bone's direction to its child particle in the bone's own frame, at the start</summary>
@@ -44,8 +43,6 @@ namespace SnowboardAnywhere.Game.RiderBody
         Vector3 recoverHips;
         /// <summary>s left of the blend back to the animated pose</summary>
         public float recoverT;
-
-        public RiderRagdoll() => random = rng.NextDouble;
 
         public bool active => body.active;
 

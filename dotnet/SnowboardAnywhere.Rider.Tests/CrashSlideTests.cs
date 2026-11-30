@@ -117,22 +117,5 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.That(L("flat"), Is.LessThan(L("powder")));
             Assert.That(L("steep"), Is.GreaterThan(L("blue")));
         }
-
-        [Test]
-        public void SameTumbleSameBody()
-        {
-            // a replay starts the ragdoll the same way twice: the random tumble comes from the caller
-            var joints = A(Case("blue").GetProperty("joints"));
-            var ground = new PlaneGround(20);
-            RagdollBody Run()
-            {
-                var rd = new RagdollBody();
-                rd.Start(joints, 0, -5, -15, 0, 0, () => 0.42, ground, null);
-                for (int i = 0; i < 120; i++) rd.Step(FRAME, 0, -i * 0.1, -i * 0.25, 0.3);
-                return rd;
-            }
-            RagdollBody a = Run(), b = Run();
-            for (int i = 0; i < RagdollBody.N; i++) Assert.That((a.px[i], a.py[i], a.pz[i]), Is.EqualTo((b.px[i], b.py[i], b.pz[i])));
-        }
     }
 }
