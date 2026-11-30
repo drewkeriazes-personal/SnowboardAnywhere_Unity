@@ -1,0 +1,20 @@
+// FEAT-449 (U-60): the trees' see-through fade (Trees/Shaders/TreeFade.hlsl, the near shader's own function) read back
+// for a list of trees, so SeeThroughStills can put the GPU's numbers beside TS's. The view matrix stands in for URP's.
+#pragma kernel Probe
+
+float4x4 _ProbeView;
+float3 TransformWorldToView(float3 p) { return mul(_ProbeView, float4(p, 1.0)).xyz; }
+#include "../../Trees/Shaders/TreeFade.hlsl"
+
+StructuredBuffer<float4> _Trees; // base (Unity world), height
+StructuredBuffer<float> _Crowns;
+RWStructuredBuffer<float2> _Fades; // at the crown (local y 1) and the trunk (0)
+uint _Count;
+
+[numthreads(64, 1, 1)]
+void Probe(uint id : SV_DispatchThreadID)
+{
+    if (id >= _Count) return;
+    float4 t = _Trees[id];
+    _Fades[id] = float2(TreeFade(t.xyz, t.w, _Crowns[id], 1.0), TreeFade(t.xyz, t.w, _Crowns[id], 0.0));
+}

@@ -73,6 +73,23 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>krummholz flags stream downwind: the prevailing westerlies blow toward +x (TS Vegetation FLAG_YAW)</summary>
         public const double FlagYaw = 0;
 
+        /// <summary>TS rng (mulberry32), bit for bit</summary>
+        public static Func<double> Rng(double seed)
+        {
+            uint a = Js.toUint32(seed);
+            return () =>
+            {
+                unchecked
+                {
+                    a += 0x6d2b79f5;
+                    int t = Js.imul((int)(a ^ (a >> 15)), (int)(1 | a));
+                    t = (t + Js.imul(t ^ (int)((uint)t >> 7), 61 | t)) ^ t;
+                    uint u = (uint)t;
+                    return (u ^ (u >> 14)) / 4294967296.0;
+                }
+            };
+        }
+
         /// <summary>TS hash01: a stable 0..1 hash of a position (pack metres) with a salt for independent draws</summary>
         public static double Hash01(double x, double y, int salt = 0)
         {

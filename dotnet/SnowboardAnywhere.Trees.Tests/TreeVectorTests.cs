@@ -25,14 +25,14 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             throw new DirectoryNotFoundException("no fixtures/trees above the test directory");
         }
 
-        static Dictionary<string, object> Fixture(string name) =>
+        internal static Dictionary<string, object> Fixture(string name) =>
             (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.Combine(Root(), "fixtures", "trees", name + ".json")));
 
-        static Dictionary<string, object> O(object v) => (Dictionary<string, object>)v;
-        static List<object> A(object v) => (List<object>)v;
-        static double D(object v) => (double)v;
+        internal static Dictionary<string, object> O(object v) => (Dictionary<string, object>)v;
+        internal static List<object> A(object v) => (List<object>)v;
+        internal static double D(object v) => (double)v;
 
-        static string PackDir(string slug)
+        internal static string PackDir(string slug)
         {
             if (slug == "synth" && Environment.GetEnvironmentVariable("SBA_SYNTH_PACK") is string s && s.Length > 0) return s;
             string packs = Environment.GetEnvironmentVariable("SBA_PACKS");
@@ -59,14 +59,14 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             return h.ToString("x8");
         }
 
-        static string Fnv(float[] a)
+        internal static string Fnv(float[] a)
         {
             var b = new byte[a.Length * 4];
             Buffer.BlockCopy(a, 0, b, 0, b.Length);
             return Fnv(b);
         }
 
-        static void Same(double want, double got, string what)
+        internal static void Same(double want, double got, string what)
         {
             if (BitConverter.DoubleToInt64Bits(want) != BitConverter.DoubleToInt64Bits(got) && !(want == 0 && got == 0))
                 Assert.Fail($"{what}: TS {want:R}, C# {got:R}");
