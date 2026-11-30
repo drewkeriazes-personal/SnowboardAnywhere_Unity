@@ -415,9 +415,9 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>move m straight at (tx, ty) by up to speed * dt on the snow</summary>
-        static void stepToward(MonsterState m, double tx, double ty, double dt, out double L)
+        static void stepToward(MonsterState m, double tx, double ty, double dt)
         {
-            double dx = tx - m.x, dy = ty - m.y; L = Js.orElse(Js.hypot(dx, dy), 1);
+            double dx = tx - m.x, dy = ty - m.y, L = Js.orElse(Js.hypot(dx, dy), 1);
             double step = Math.Min(L, m.speed * dt);
             m.x += dx / L * step; m.y += dy / L * step;
         }
@@ -434,7 +434,7 @@ namespace SnowboardAnywhere.Sim
             {
                 if (m.mode == MonsterMode.trail) m.mode = MonsterMode.direct;
                 double dx = rider.x - m.x, dy = rider.y - m.y;
-                stepToward(m, rider.x, rider.y, dt, out _);
+                stepToward(m, rider.x, rider.y, dt);
                 m.heading = Math.Atan2(dx, dy);
                 m.z = ground(m.x, m.y, m.z);
                 return;
@@ -443,7 +443,7 @@ namespace SnowboardAnywhere.Sim
             {
                 // back onto the trail at the nearest point behind the rider
                 if (m.sightLost > 1) { m.mode = MonsterMode.trail; m.along = nearestAlong(m.x, m.y); }
-                else { stepToward(m, rider.x, rider.y, dt, out _); m.z = ground(m.x, m.y, m.z); return; }
+                else { stepToward(m, rider.x, rider.y, dt); m.z = ground(m.x, m.y, m.z); return; }
             }
             m.along = Math.Min(sLast, m.along + m.speed * dt);
             trailAt(m.along, p);
