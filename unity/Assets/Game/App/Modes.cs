@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
@@ -31,23 +32,32 @@ namespace SnowboardAnywhere.Game.App
 
     /// <summary>
     /// Time trial: the course on the start run (else the first), a few metres above its start gate on its line, facing down
-    /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.onStep, BUG-187). The course
-    /// picker is U-72's panel.
+    /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.onStep, BUG-187). The pause
+    /// menu's Mode picks another course (<see cref="Pick"/>, U-72).
     /// </summary>
     sealed class TrialMode : RideMode
     {
         public readonly TimeTrial trial;
-        readonly Course course;
+        public Course course { get; private set; }
+        readonly List<Course> courses;
         bool tuck;
 
-        public TrialMode(string slug, SnowboardAnywhere.Pack.Features features, string run, ISaveStore store)
+        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news)
         {
-            var courses = Courses.buildCourses(features);
+            this.courses = courses;
             course = courses.Find(c => c.name == run) ?? (courses.Count > 0 ? courses[0] : null);
-            trial = new TimeTrial(slug, courses, store) { onEvent = e => Debug.Log($"Time trial: {e.kind} {e.course?.name} {e.time:F2} s{(e.isBest ? " (best)" : "")}") };
+            trial = new TimeTrial(slug, courses, store);
+            trial.onEvent = e =>
+            {
+                Debug.Log($"Time trial: {e.kind} {e.course?.name} {e.time:F2} s{(e.isBest ? " (best)" : "")}");
+                news(e, trial.candidates.Count);
+            };
         }
 
         public string courseName => course?.name;
+
+        /// <summary>the course the next Begin starts above</summary>
+        public void Pick(string id) => course = courses.Find(c => c.id == id) ?? course;
 
         public override void Begin(RideSession ride, RunStart start)
         {
@@ -71,7 +81,7 @@ namespace SnowboardAnywhere.Game.App
     }
 
     /// <summary>
-    /// Outrun: from the top of the start run with the TS default options (normal, reach the base); the monster drawn as a
+    /// Outrun: from the top of the start run with the settings' options (Gameplay > Modes, TS defaults normal and reach the base); the monster drawn as a
     /// big dark stand-in. No lifts in the Unity ride yet, so the monster never follows a chair.
     /// </summary>
     sealed class OutrunMode : RideMode, ILiftNetwork, IRideState
@@ -80,22 +90,27 @@ namespace SnowboardAnywhere.Game.App
         readonly Material material;
         readonly List<Figure> monsters = new List<Figure>();
 
-        public OutrunMode(RideSession ride, string slug, ISaveStore store, Material material)
+        readonly Action<OutrunEvent> news;
+        readonly Func<OutrunConfig> config;
+
+        public OutrunMode(RideSession ride, string slug, ISaveStore store, Material material, Action<OutrunEvent> news, Func<OutrunConfig> config)
         {
+            this.config = config;
             outrun = new Outrun(ride.ground, ride.pack.Features, slug, this, store);
             this.material = material;
+            this.news = news;
         }
 
         public override void Begin(RideSession ride, RunStart start)
         {
             Place(ride, start);
-            outrun.start(new OutrunConfig(), ride.sim);
+            outrun.start(config(), ride.sim);
         }
 
         public override void Frame(RideSession ride, double dt, bool tuck)
         {
             outrun.update(dt, ride.sim, this);
-            foreach (var e in outrun.events) Debug.Log($"Outrun: {e.kind}");
+            foreach (var e in outrun.events) news(e);
             outrun.events.Clear();
             for (int i = 0; i < outrun.monsters.Count; i++)
             {
