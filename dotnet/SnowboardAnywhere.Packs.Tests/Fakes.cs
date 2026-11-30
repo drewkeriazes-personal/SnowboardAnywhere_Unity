@@ -30,11 +30,12 @@ namespace SnowboardAnywhere.Packs.Tests
         }
     }
 
-    /// <summary>a stream that gives `head` bytes, then waits until released (a slow download to cancel)</summary>
+    /// <summary>a stream that gives `head` bytes, then waits until released (a slow download to cancel); `lingerMs`: it notices a cancel that late</summary>
     sealed class SlowStream : Stream
     {
         readonly byte[] data;
         readonly int head;
+        public int lingerMs;
         int pos;
         public readonly TaskCompletionSource<bool> reached = new TaskCompletionSource<bool>(), release = new TaskCompletionSource<bool>();
         public SlowStream(byte[] data, int head) { this.data = data; this.head = head; }
@@ -44,6 +45,7 @@ namespace SnowboardAnywhere.Packs.Tests
             {
                 reached.TrySetResult(true);
                 await Task.WhenAny(release.Task, Task.Delay(Timeout.Infinite, ct));
+                if (ct.IsCancellationRequested) await Task.Delay(lingerMs);
                 ct.ThrowIfCancellationRequested();
             }
             int k = Math.Min(n, data.Length - pos);

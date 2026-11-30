@@ -84,6 +84,7 @@ namespace SnowboardAnywhere.Game.App
         bool stillPicker;
         float stillAt = 8;
         int stillFrames = -1;
+        PanelSettings panel;
 
         void Start()
         {
@@ -163,10 +164,13 @@ namespace SnowboardAnywhere.Game.App
         VisualElement Panel()
         {
             var doc = gameObject.AddComponent<UIDocument>();
-            var ps = ScriptableObject.CreateInstance<PanelSettings>();
-            ps.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
-            ps.scaleMode = PanelScaleMode.ConstantPixelSize; // CSS px, as the TS menu at a device pixel ratio of 1
-            doc.panelSettings = ps;
+            panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
+            // CSS px times the device pixel ratio, as the TS menu: Screen.dpi / 96 (Windows display scaling, Retina);
+            // 1 for the menu still, which compares against the TS menu at a ratio of 1. U-72's UI scale multiplies this.
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            panel.scale = stillPath == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
+            doc.panelSettings = panel;
             return doc.rootVisualElement;
         }
 
@@ -202,7 +206,15 @@ namespace SnowboardAnywhere.Game.App
             };
         }
 
-        void OnDestroy() => controls?.Dispose();
+        void OnDestroy()
+        {
+            controls?.Dispose();
+            menu?.Dispose();
+            if (panel != null) Destroy(panel);
+            // a scene reload (SwitchResort) builds a new library and toasts: the old ones must not install or ride on
+            releases?.Stop();
+            packs?.CancelAll();
+        }
 
         /// <summary>the named run whose top is highest, or null</summary>
         static string TopRun(SnowboardAnywhere.Pack.Features f) => f.Runs
