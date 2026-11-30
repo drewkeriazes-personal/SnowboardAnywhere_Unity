@@ -127,6 +127,12 @@ namespace SnowboardAnywhere.Pack
             return r;
         }
 
+        internal static double[] NumsOrNull(this Dictionary<string, object> o, string k)
+        {
+            var a = o.Arr(k);
+            return a == null ? null : Nums(a);
+        }
+
         /// <summary>an array of number arrays (points), empty when absent</summary>
         internal static double[][] Points(this Dictionary<string, object> o, string k)
         {
