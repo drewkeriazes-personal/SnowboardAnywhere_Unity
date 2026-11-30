@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>the ground height (m) from the grid's 4 m samples: bilinear, else the nearest sample, else NaN</summary>
-        public static double GroundAt(StandGrid g, double x, double y)
+        static double GroundAt(StandGrid g, double x, double y)
         {
             int n = g.Size;
             double top = g.MinY + n * g.Res, fj = (x - g.MinX) / g.Res - 0.5, fi = (top - y) / g.Res - 0.5;

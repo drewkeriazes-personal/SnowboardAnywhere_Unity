@@ -61,16 +61,10 @@ namespace SnowboardAnywhere.Spike.Trees
                 var c = gen.Build(cx, cy, Math.Sqrt(ddx * ddx + ddy * ddy) < stemReach ? 1 : 0, trim: false);
                 var d = c.Records;
                 var outp = new TreeGpu[c.Count];
-                float zMin = float.MaxValue, zMax = float.MinValue;
-                for (int i = 0; i < c.Count; i++)
-                {
-                    int o = i * PackReader.RecordFloats;
-                    double x = d[o], y = d[o + 1], z = d[o + 2], h = d[o + 3];
-                    outp[i] = new TreeGpu { X = (float)x, Y = (float)z, Z = (float)y, Bits = TreeGpu.Pack(h, c.Crown[i], c.Species[i], c.Yaw[i], c.Grow[i]) };
-                    zMin = Math.Min(zMin, (float)z); zMax = Math.Max(zMax, (float)(z + h));
-                }
+                for (int i = 0, o = 0; i < c.Count; i++, o += PackReader.RecordFloats)
+                    outp[i] = new TreeGpu { X = d[o], Y = d[o + 2], Z = d[o + 1], Bits = TreeGpu.Pack(d[o + 3], c.Crown[i], c.Species[i], c.Yaw[i], c.Grow[i]) };
                 parts[k] = outp;
-                cells[k] = new Cell { Count = outp.Length, Stems = c.StemCount, MinX = (float)minX, MinY = (float)minY, Size = (float)cs, ZMin = zMin, ZMax = zMax };
+                cells[k] = new Cell { Count = outp.Length, Stems = c.StemCount, MinX = (float)minX, MinY = (float)minY, Size = (float)cs, ZMin = c.ZMin, ZMax = c.ZMax };
             });
 
             var f = new Forest { Trees = new TreeGpu[parts.Sum(p => p.Length)] };
