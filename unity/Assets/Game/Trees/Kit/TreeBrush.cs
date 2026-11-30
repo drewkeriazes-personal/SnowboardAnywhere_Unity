@@ -336,8 +336,6 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
         }
 
-        double Rnd() => random();
-
         /// <summary>n particles off the near side of the crown, from the contact height up</summary>
         void Puff(in BrushRider r, CrownHit h, int n)
         {
@@ -347,28 +345,28 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             double bse = s.CrownBase, top = h.Z + h.H;
             for (int i = 0; i < n; i++)
             {
-                double pz = Math.Min(top - 0.1, h.At - 0.2 + 1.8 * Rnd());
+                double pz = Math.Min(top - 0.1, h.At - 0.2 + 1.8 * random());
                 double t = Clamp01(((pz - h.Z) / h.H - bse) / (1 - bse));
-                double rr = h.Cr * TreeShapes.CrownProfile(s.Form, t) * (0.55 + 0.45 * Rnd());
-                double side = (Rnd() - 0.5) * 1.6;
+                double rr = h.Cr * TreeShapes.CrownProfile(s.Form, t) * (0.55 + 0.45 * random());
+                double side = (random() - 0.5) * 1.6;
                 double px = h.X + ux * rr - uy * side, py = h.Y + uy * rr + ux * side;
-                double outk = Rnd();
-                if (Rnd() < CLUMPS)
+                double outk = random();
+                if (random() < CLUMPS)
                 {
                     // a clump: knocked out toward the rider and along with them, then falls
-                    double keep = 0.2 + 0.2 * Rnd(), o = 0.3 + 0.9 * outk;
-                    double vx = ux * o + r.Vx * keep, vz = -0.6 + 1.2 * Rnd() + r.Vz * keep * 0.5, vy = uy * o + r.Vy * keep;
-                    double life = 0.9 + 0.7 * Rnd(), size = 0.16 + 0.12 * Rnd();
-                    size += Rnd() < 0.15 ? 0.12 : 0;
+                    double keep = 0.2 + 0.2 * random(), o = 0.3 + 0.9 * outk;
+                    double vx = ux * o + r.Vx * keep, vz = -0.6 + 1.2 * random() + r.Vz * keep * 0.5, vy = uy * o + r.Vy * keep;
+                    double life = 0.9 + 0.7 * random(), size = 0.16 + 0.12 * random();
+                    size += random() < 0.15 ? 0.12 : 0;
                     sink.Emit(px, py, pz, vx, vy, vz, life, size, 0);
                 }
                 else
                 {
                     // the fine cloud: slow, hangs and drifts on the wind
-                    double keep = 0.08 + 0.1 * Rnd();
-                    double vx = ux * 0.4 * outk + r.Vx * keep + (Rnd() - 0.5) * 0.6, vz = 0.2 + 0.6 * Rnd();
-                    double vy = uy * 0.4 * outk + r.Vy * keep - (Rnd() - 0.5) * 0.6;
-                    double life = 2 + 1.5 * Rnd(), size = 0.35 + 0.25 * Rnd();
+                    double keep = 0.08 + 0.1 * random();
+                    double vx = ux * 0.4 * outk + r.Vx * keep + (random() - 0.5) * 0.6, vz = 0.2 + 0.6 * random();
+                    double vy = uy * 0.4 * outk + r.Vy * keep - (random() - 0.5) * 0.6;
+                    double life = 2 + 1.5 * random(), size = 0.35 + 0.25 * random();
                     sink.Emit(px, py, pz, vx, vy, vz, life, size, 1);
                 }
             }
@@ -382,24 +380,24 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             double bse = s.CrownBase;
             for (int i = 0; i < n; i++)
             {
-                double t = Math.Pow(Rnd(), 0.8); // a little more low down, where the crown is wide
+                double t = Math.Pow(random(), 0.8); // a little more low down, where the crown is wide
                 double pz = h.Z + h.H * (bse + (1 - bse) * t);
-                double rr = h.Cr * TreeShapes.CrownProfile(s.Form, t) * (0.5 + 0.5 * Rnd());
-                double a = Rnd() * Math.PI * 2, ux = Math.Cos(a), uy = Math.Sin(a);
-                double px = h.X + ux * rr, py = h.Y + uy * rr, outk = Rnd(), fall = pz - h.Z;
-                if (Rnd() < CLUMPS)
+                double rr = h.Cr * TreeShapes.CrownProfile(s.Form, t) * (0.5 + 0.5 * random());
+                double a = random() * Math.PI * 2, ux = Math.Cos(a), uy = Math.Sin(a);
+                double px = h.X + ux * rr, py = h.Y + uy * rr, outk = random(), fall = pz - h.Z;
+                if (random() < CLUMPS)
                 {
                     // a clump: shaken out, then falls the whole way (the wisp settles at 3.5 m/s)
-                    double o = 0.3 + 1.2 * outk, vz = -0.5 + 1.0 * Rnd();
-                    double life = Math.Min(6, 0.8 + fall / 3.5) * (0.85 + 0.3 * Rnd()), size = 0.18 + 0.14 * Rnd();
-                    size += Rnd() < 0.2 ? 0.15 : 0;
+                    double o = 0.3 + 1.2 * outk, vz = -0.5 + 1.0 * random();
+                    double life = Math.Min(6, 0.8 + fall / 3.5) * (0.85 + 0.3 * random()), size = 0.18 + 0.14 * random();
+                    size += random() < 0.2 ? 0.15 : 0;
                     sink.Emit(px, py, pz, ux * o, uy * o, vz, life, size, 0);
                 }
                 else
                 {
                     // the cloud the tree stands in for a while
-                    double vx = ux * 0.5 * outk + (Rnd() - 0.5) * 0.6, vz = 0.1 + 0.5 * Rnd(), vy = uy * 0.5 * outk - (Rnd() - 0.5) * 0.6;
-                    double life = 2.5 + 2 * Rnd(), size = 0.45 + 0.35 * Rnd();
+                    double vx = ux * 0.5 * outk + (random() - 0.5) * 0.6, vz = 0.1 + 0.5 * random(), vy = uy * 0.5 * outk - (random() - 0.5) * 0.6;
+                    double life = 2.5 + 2 * random(), size = 0.45 + 0.35 * random();
                     sink.Emit(px, py, pz, vx, vy, vz, life, size, 1);
                 }
             }
