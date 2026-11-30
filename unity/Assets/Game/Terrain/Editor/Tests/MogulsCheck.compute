@@ -1,0 +1,14 @@
+// FEAT-432 (U-43): runs Moguls.hlsl's mogulHG on the GPU for TerrainMogulTests.ShaderFieldMatchesTheSim
+#pragma kernel Field
+#include "../../Moguls.hlsl"
+
+StructuredBuffer<float4> In0;  // x, y, amp, creep
+StructuredBuffer<float4> In1;  // fallX, fallY, line, 0
+RWStructuredBuffer<float4> Out; // h, dh/dx, dh/dy, mogulSize(|fall|)
+
+[numthreads(64, 1, 1)]
+void Field(uint3 id : SV_DispatchThreadID)
+{
+    float4 a = In0[id.x], b = In1[id.x];
+    Out[id.x] = float4(mogulHG(a.xy, b.xy, a.z, a.w, b.z), mogulSize(length(b.xy)));
+}
