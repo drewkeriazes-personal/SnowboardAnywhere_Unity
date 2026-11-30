@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 pack = pack, cam = cam, lifts = lifts, zones = DropZones.Build(pack, lifts, Courses.buildCourses(pack.Features)), ground = Ground,
                 busy = () => !scene.Terrain.Settled, metric = () => settings.metric, // Settings > Units
-                rider = () => rides.Session == null ? Vector3.zero : new Vector3((float)rides.Session.Rider.x, (float)rides.Session.Rider.y, (float)rides.Session.Rider.z),
+                rider = () => rides.Session?.Rider is { } r ? new Vector3((float)r.x, (float)r.y, (float)r.z) : Vector3.zero,
                 spot = DropSpot,
             };
             var b = pack.Meta.Bounds;
@@ -58,7 +58,7 @@ namespace SnowboardAnywhere.Game.App
         {
             _outrunAfterMap = m == Mode.outrun;
             if (!_outrunAfterMap) return m;
-            _rides.PrepareOutrun();
+            _rides.OutrunFor();
             return Mode.free;
         }
 
@@ -126,7 +126,10 @@ namespace SnowboardAnywhere.Game.App
             return Js.hypot(n[0], n[1]) > 0.02 ? Math.Atan2(n[0], n[1]) : 0;
         }
 
-        /// <summary>`-mapStill dir`: the 2D map from the menu's link (<paramref name="openFromMenu"/>), then the mountain view's overview once the terrain has settled</summary>
+        /// <summary>
+        /// `-mapStill dir`: the 2D map from the menu's link (<paramref name="openFromMenu"/>), then the mountain view's
+        /// overview once the terrain has settled
+        /// </summary>
         public IEnumerator Stills(string dir, Action openFromMenu)
         {
             openFromMenu();
@@ -134,7 +137,8 @@ namespace SnowboardAnywhere.Game.App
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "unity-map2d.png"));
             for (int i = 0; i < 3; i++) yield return null;
             Screen.Toggle3d();
-            for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 2 || (!_scene.Terrain.Settled && Time.realtimeSinceStartup - t0 < 120);) yield return null;
+            float t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - t0 < 2 || (!_scene.Terrain.Settled && Time.realtimeSinceStartup - t0 < 120)) yield return null;
             yield return new WaitForSeconds(2);
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "unity-mountain.png"));
             Debug.Log($"App: map stills in {dir}");

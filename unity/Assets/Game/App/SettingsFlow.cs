@@ -64,7 +64,11 @@ namespace SnowboardAnywhere.Game.App
         public void OpenOverGame(string cat = null)
         {
             _pause.Behind(true);
-            _screen.Open(new SettingsOpen { overGame = true, onChange = Changed, fps = () => _rides.Fps, cat = cat, onClose = () => { _pause.Behind(false); _pause.Refresh(); } });
+            _screen.Open(new SettingsOpen
+            {
+                overGame = true, onChange = Changed, fps = () => _rides.Fps, cat = cat,
+                onClose = () => { _pause.Behind(false); _pause.Refresh(); },
+            });
         }
     }
 }

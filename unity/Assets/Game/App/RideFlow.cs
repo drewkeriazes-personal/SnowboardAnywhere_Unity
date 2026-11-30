@@ -73,7 +73,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the ride's clock (s, the conditions hold)</summary>
         double _rideT;
 
-        internal RideFlow(Resort resort, RideScene scene, Camera cam, FileSaveStore saves, Settings settings, AppScreens screens, InputActionAsset actions, GameConfig config, AppArgs args)
+        internal RideFlow(Resort resort, RideScene scene, Camera cam, FileSaveStore saves, Settings settings, AppScreens screens,
+            InputActionAsset actions, GameConfig config, AppArgs args)
         {
             _resort = resort;
             _scene = scene;
@@ -120,7 +121,8 @@ namespace SnowboardAnywhere.Game.App
             var r = Session.Rider;
             r.onTrick = n => _hud.Toast(n, HudText.TrickMs);
             r.onWashout = side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
-            r.onPress = (how, dir, time, dist, sw, from) => _hud.Toast(HudText.PressToast(how, dir, time, dist, sw, from, Metric, _saves, _resort.Slug), HudText.PressMs);
+            r.onPress = (how, dir, time, dist, sw, from) =>
+                _hud.Toast(HudText.PressToast(how, dir, time, dist, sw, from, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
             return Session;
         }
@@ -159,7 +161,9 @@ namespace SnowboardAnywhere.Game.App
             RunStats.end(); // a restart closes the run (it counts if it was a real one)
             _hud.HideOutrunCard();
             var s = _resort.Start;
-            var at = SpawnPoint != null ? new StartPoint { x = SpawnPoint[0], y = SpawnPoint[1], heading = SpawnPoint[2] } : new StartPoint { x = s.X, y = s.Y, heading = s.Heading, groomed = s.Groomed };
+            var at = SpawnPoint != null
+                ? new StartPoint { x = SpawnPoint[0], y = SpawnPoint[1], heading = SpawnPoint[2] }
+                : new StartPoint { x = s.X, y = s.Y, heading = s.Heading, groomed = s.Groomed };
             _mode.Begin(Session, at);
             if (_mode is OutrunMode) OutrunToast();
             _scene.OnPlaced();
@@ -171,7 +175,7 @@ namespace SnowboardAnywhere.Game.App
             Place();
         }
 
-        /// <summary>a map drop-in: the rider there, the new start saved (spawn:&lt;slug&gt;); a trial start (<paramref name="course"/>) rides that course</summary>
+        /// <summary>a map drop-in: the rider there, the new start saved; a trial start (<paramref name="course"/>) rides that course</summary>
         internal void DropIn(double x, double y, double h, Course course)
         {
             SetSpawn(new[] { x, y, h });
@@ -190,9 +194,6 @@ namespace SnowboardAnywhere.Game.App
             }
             _scene.OnPlaced();
         }
-
-        /// <summary>Outrun made ahead of a ride that starts it later (picked with "or drop in from the map")</summary>
-        internal void PrepareOutrun() => OutrunFor();
 
         /// <summary>the prepared Outrun from where the rider is (the map has closed)</summary>
         internal void StartOutrunHere()
@@ -215,7 +216,12 @@ namespace SnowboardAnywhere.Game.App
                 r.discipline = _settings.str("discipline") == "ski" ? Discipline.ski : Discipline.board;
             }
             _trialMode?.trial.setMode(JumpMode);
-            if (_controls != null) { _controls.Dead = (float)_settings.num("padDead"); _controls.TrigDead = (float)_settings.num("padTrigDead"); _controls.InvertSteer = _settings.on("invertSteer"); }
+            if (_controls != null)
+            {
+                _controls.Dead = (float)_settings.num("padDead");
+                _controls.TrigDead = (float)_settings.num("padTrigDead");
+                _controls.InvertSteer = _settings.on("invertSteer");
+            }
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
         }
 
@@ -250,9 +256,17 @@ namespace SnowboardAnywhere.Game.App
             }
         }
 
-        TrialMode TrialFor() => _trialMode ??= new TrialMode(_resort.Slug, _courses ??= Courses.buildCourses(_resort.Pack.Features), _resort.StartRun, _saves, _hud.OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp);
+        TrialMode TrialFor() => _trialMode ??= new TrialMode(_resort.Slug, _courses ??= Courses.buildCourses(_resort.Pack.Features),
+            _resort.StartRun, _saves, _hud.OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp);
 
-        OutrunMode OutrunFor() => _outrunMode ??= new OutrunMode(EnsureSession(), _resort.Slug, _saves, e => { if (e.kind == OutrunEventKind.second) _hud.Toast(HudText.Second, HudText.SecondMs); }, OutrunOptions, OutrunSeed, _config.EscapedCardAfter);
+        /// <summary>Outrun, made on its first ride (or ahead of one that starts once the map closes)</summary>
+        internal OutrunMode OutrunFor() => _outrunMode ??= new OutrunMode(EnsureSession(), _resort.Slug, _saves, OnOutrunEvent, OutrunOptions,
+            OutrunSeed, _config.EscapedCardAfter);
+
+        void OnOutrunEvent(OutrunEvent e)
+        {
+            if (e.kind == OutrunEventKind.second) _hud.Toast(HudText.Second, HudText.SecondMs);
+        }
 
         OutrunConfig OutrunOptions()
         {
@@ -266,7 +280,8 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>TS OutrunMode.start's toast</summary>
-        void OutrunToast() => _hud.Toast(Outrun.baseMissing ? "Outrun: no base on this pack, so it is endless" : Outrun.cfg.escape == Escape.@base ? "Outrun: reach the base" : "Outrun: survive", _config.OutrunToastMs);
+        void OutrunToast() => _hud.Toast(Outrun.baseMissing ? "Outrun: no base on this pack, so it is endless"
+            : Outrun.cfg.escape == Escape.@base ? "Outrun: reach the base" : "Outrun: survive", _config.OutrunToastMs);
 
         /// <summary>one frame riding: the pause and map keys, a restart or the ride frame with the devices' input, then the HUD</summary>
         internal void Frame(float dt)
@@ -279,9 +294,10 @@ namespace SnowboardAnywhere.Game.App
                 if (start && !_settingsScreen.isOpen) { _pause.Hide(); _unpausedFrame = Time.frameCount; }
                 return; // the ride stands still behind the menu
             }
-            if ((start || Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) && Time.frameCount != _unpausedFrame) { OpenPause(); return; }
+            var keys = Keyboard.current;
+            if ((start || keys != null && keys.escapeKey.wasPressedThisFrame) && Time.frameCount != _unpausedFrame) { OpenPause(); return; }
             // M, or D-pad right on a pad (README), opens the map
-            if ((Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame)) { MapPressed?.Invoke(); return; }
+            if ((keys != null && keys.mKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame)) { MapPressed?.Invoke(); return; }
             if (_controls.RestartPressed) Restart();
             else
             {
@@ -319,7 +335,12 @@ namespace SnowboardAnywhere.Game.App
             if (dt > 0) Fps += (1 / dt - Fps) * Math.Min(1, dt * 2);
             _hud.Tick(dt);
             var terrain = _scene.Terrain;
-            _hud.Line(Session.Rider, RunStats, Metric, _rideT, new HudStats { fps = Fps, chunks = terrain.Built, triangles = terrain.Triangles, trees = (int)_scene.Trees.LiveTrees, camMode = _scene.Rig?.mode.ToString() ?? "chase" });
+            var stats = new HudStats
+            {
+                fps = Fps, chunks = terrain.Built, triangles = terrain.Triangles, trees = (int)_scene.Trees.LiveTrees,
+                camMode = _scene.Rig?.mode.ToString() ?? "chase",
+            };
+            _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);
             var trial = _mode is TrialMode ? _trialMode.trial : null;
             var f = trial?.course?.finish;
             _hud.Trial(dt, trial, Metric, _cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], Session.Ground.groundHeight(f[0], f[1]) + 6));

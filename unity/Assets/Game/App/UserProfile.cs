@@ -23,14 +23,15 @@ namespace SnowboardAnywhere.Game.App
 
         public PackLibrary Packs { get; }
         public FileSaveStore Saves { get; }
-        public bool IsTest { get; }
+        bool IsTest { get; }
         readonly string _tempDir;
 
         public UserProfile(bool test, string packsDir, HttpClient http)
         {
             IsTest = test;
             string user = Environment.GetEnvironmentVariable("SBA_USER_DIR");
-            if (string.IsNullOrEmpty(user) && test) user = _tempDir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "SnowboardAnywhere-test-" + Guid.NewGuid().ToString("N"))).FullName;
+            if (string.IsNullOrEmpty(user) && test)
+                user = _tempDir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "SnowboardAnywhere-test-" + Guid.NewGuid().ToString("N"))).FullName;
             if (string.IsNullOrEmpty(user)) user = Application.persistentDataPath;
             string dev = string.IsNullOrEmpty(packsDir) ? PackStream.DefaultPacksDir() : packsDir;
             Packs = new PackLibrary(Path.Combine(user, "packs"), new[] { dev }, http, Environment.GetEnvironmentVariable("SBA_CATALOG"));
@@ -48,7 +49,7 @@ namespace SnowboardAnywhere.Game.App
 
         public void Ridden(string slug) => Saves.setItem(LastPack, slug);
 
-        /// <summary>the saved settings (the TS defaults in a test profile) with the command line laid over them, as TS Game.ts lays ?rider, ?lens, ?stance and ?lowgfx</summary>
+        /// <summary>the saved settings (the TS defaults in a test profile) with the command line over them, as TS Game.ts</summary>
         public Settings LoadSettings(GameOptions opt)
         {
             var s = IsTest ? Settings.Defaults() : Settings.Load(Saves);

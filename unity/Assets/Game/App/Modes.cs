@@ -55,7 +55,10 @@ namespace SnowboardAnywhere.Game.App
         readonly Func<bool> tuck;
         readonly double runUp;
 
-        /// <summary><paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps); <paramref name="runUp"/>: metres back up the course from its start gate</summary>
+        /// <summary>
+        /// <paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps);
+        /// <paramref name="runUp"/>: metres back up the course from its start gate
+        /// </summary>
         public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news, Func<bool> tuck, double runUp)
         {
             this.runUp = runUp;
