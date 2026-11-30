@@ -1,0 +1,16 @@
+{
+    "name": "SnowboardAnywhere.Game.Snow.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Snow.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.Snow",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
