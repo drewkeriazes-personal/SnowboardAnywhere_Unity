@@ -301,8 +301,8 @@ namespace SnowboardAnywhere.Game.App
             Spawn.Save(saves, packSlug, x, y, h);
             if (z?.course != null)
             {
-                // a flag drop is a trial: an Outrun picked from the menu no longer starts once the map closes
-                // (TS starts it anyway, with the trial still on)
+                // a flag drop wins: the trial for that course, and an Outrun picked from the menu no longer starts
+                // once the map closes (TS Modes.rideCourse ends the Outrun before it starts the trial)
                 outrunAfterMap = false;
                 mode.End(ride);
                 trialMode ??= new TrialMode(packSlug, stream.Reader.Features, startRun, saves);
