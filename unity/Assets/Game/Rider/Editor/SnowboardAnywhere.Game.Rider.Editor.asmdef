@@ -1,0 +1,13 @@
+{
+    "name": "SnowboardAnywhere.Game.Rider.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.RiderBody.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.World"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

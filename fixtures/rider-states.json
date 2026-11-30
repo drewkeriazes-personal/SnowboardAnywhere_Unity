@@ -1,0 +1,27 @@
+{
+  "about": "FEAT-450 (U-61): fixed sim states for the rider stills. Both engines reset the rider at heading 0 (north), set these fields (vy = speed, edgeTarget = edge so the steer holds, leanTarget = lean, pressDir = the sign of lean while pressing; the rest as named, 0 or false when left out), run the rider view 60 frames of 1/60 s without stepping the sim, then shoot it from the toe side and the heel side (TS tools/rider.mjs's camera: 3.2 m out, 0.8 m ahead, 1.2 m up, looking at 0.9 m, vertical FOV 70, 960x720). flipAt: at that frame `switch` turns over, so the still is that many frames short of 60 into the ease after a 180. popAt: from that frame the rider is off the snow (the pop). The toe side and heel side are the rig's own, so riding switch or goofy the camera stays on the same side of the body. crash (FEAT-451, U-62): these step the sim instead, a fresh rider on an exact plane of `deg` degrees falling north (no collider, groomed, fall line 1) with a white slope drawn under it: 30 frames riding straight down at `speed` (vy = speed, on the surface), then Rider.crash(1.3) and `frames` frames of sim and view, with Math.random pinned to `tumble` from the crash on. The camera is placed and aimed as above from the sim position, aimed 0.5 m up instead of 0.9.",
+  "states": [
+    { "name": "stand", "speed": 0, "edge": 0, "lateralG": 0, "turnRate": 0, "tuck": false },
+    { "name": "tuck", "speed": 15, "edge": 0, "lateralG": 0, "turnRate": 0, "tuck": true },
+    { "name": "carve-toe", "speed": 12, "edge": 0.75, "lateralG": 0.9, "turnRate": 0.6, "tuck": false },
+    { "name": "carve-heel", "speed": 12, "edge": -0.75, "lateralG": -0.9, "turnRate": -0.6, "tuck": false },
+    { "name": "tuck-deep", "speed": 18, "edge": 0, "lateralG": 0, "turnRate": 0, "tuck": true, "jumpCharge": 0.5 },
+    { "name": "carve-toe-deep", "speed": 14, "edge": 1.0, "lateralG": 1.8, "turnRate": 0.9 },
+    { "name": "carve-heel-deep", "speed": 14, "edge": -1.0, "lateralG": -1.8, "turnRate": -0.9 },
+    { "name": "hard-carve-toe", "speed": 14, "edge": 1.04, "lateralG": 3.4, "turnRate": 1.2, "hardCarve": 1 },
+    { "name": "hard-carve-heel", "speed": 14, "edge": -1.04, "lateralG": -3.4, "turnRate": -1.2, "hardCarve": 1 },
+    { "name": "press-tail", "speed": 8, "lean": -0.9, "pressing": true, "pressBalance": -0.4 },
+    { "name": "press-nose", "speed": 8, "lean": 0.9, "pressing": true, "pressBalance": 0.4 },
+    { "name": "pop", "speed": 10, "lean": -0.6, "jumpCharge": 1, "popAt": 54 },
+    { "name": "switch", "speed": 10, "switch": true },
+    { "name": "switch-ease", "speed": 10, "switch": true, "flipAt": 54 },
+    { "name": "goofy", "speed": 10, "goofy": true },
+    { "name": "goofy-carve-toe", "speed": 12, "edge": -0.75, "lateralG": -0.9, "turnRate": -0.6, "goofy": true },
+    { "name": "crash-steep-0.5s", "crash": true, "deg": 30, "speed": 20, "tumble": 0.3, "frames": 30 },
+    { "name": "crash-steep-1.5s", "crash": true, "deg": 30, "speed": 20, "tumble": 0.3, "frames": 90 },
+    { "name": "crash-steep-4s", "crash": true, "deg": 30, "speed": 20, "tumble": 0.3, "frames": 240 },
+    { "name": "crash-flat-0.5s", "crash": true, "deg": 0, "speed": 20, "tumble": 0.3, "frames": 30 },
+    { "name": "crash-flat-1.5s", "crash": true, "deg": 0, "speed": 20, "tumble": 0.3, "frames": 90 },
+    { "name": "crash-flat-up", "crash": true, "deg": 0, "speed": 20, "tumble": 0.3, "frames": 170 }
+  ]
+}
