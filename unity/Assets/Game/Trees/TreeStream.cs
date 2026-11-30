@@ -27,6 +27,8 @@ namespace SnowboardAnywhere.Game.Trees
         public event Action<TreeCell> CellDropped;
 
         public IReadOnlyDictionary<(int, int), TreeCell> Cells => cells;
+        /// <summary>cells building on the thread pool</summary>
+        public int Building => building.Count;
 
         readonly Dictionary<(int, int), TreeCell> cells = new Dictionary<(int, int), TreeCell>();
         readonly Dictionary<(int, int), (double density, Task<TreeCell> task)> building = new Dictionary<(int, int), (double, Task<TreeCell>)>();

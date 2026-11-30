@@ -8,11 +8,13 @@
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
 // Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41.
+// Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Spike.Terrain;
 using UnityEditor;
@@ -69,6 +71,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             var stream = PackStream.Open(slug, Arg("-packs"));
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
             var cam = MakeScene(stream, out var terrain);
+            var trees = Array.IndexOf(Environment.GetCommandLineArgs(), "-notrees") >= 0 ? null : MakeTrees(stream.Reader, cam);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             foreach (var pose in poses)
@@ -76,7 +79,13 @@ namespace SnowboardAnywhere.Game.EditorTools
                 double ground = EyeCamera.Place(cam, pose, stream.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
+                if (trees != null) SettleTrees(trees, cam);
                 var tex = Render(cam, rt);
+                if (trees != null)
+                {
+                    var n = trees.DrawnPerLod();
+                    Debug.Log($"StillCapture: {pose.id} trees: {trees.LiveTrees} in {trees.LiveCells} cells, drawn lod0 {n[0]} lod1 {n[1]} lod2 {n[2]} impostors {n[3]}, buffers {trees.BufferBytes / 1048576.0:F1} MB");
+                }
                 string png = Path.Combine(outDir, $"eye-{pose.id}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());
                 File.WriteAllBytes(Path.ChangeExtension(png, ".jpg"), tex.EncodeToJPG(90));
@@ -117,6 +126,36 @@ namespace SnowboardAnywhere.Game.EditorTools
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
             return cam;
+        }
+
+        const string TreesDir = "Assets/Game/Trees/Shaders/";
+
+        /// <summary>U-45's forest for this pack, drawn for the eye camera</summary>
+        public static TreeRenderer MakeTrees(SnowboardAnywhere.Pack.PackReader pack, Camera cam)
+        {
+            var t = new GameObject("Trees").AddComponent<TreeRenderer>();
+            t.cull = AssetDatabase.LoadAssetAtPath<ComputeShader>(TreesDir + "TreeCull.compute");
+            t.nearShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeNear.shader");
+            t.farShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeFar.shader");
+            t.bakeShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeBake.shader");
+            t.targetCamera = cam;
+            t.uploadBudget = 0;
+            t.wind = 0;
+            t.Init(pack);
+            return t;
+        }
+
+        /// <summary>stream, build and upload every tree cell in reach of the camera</summary>
+        public static void SettleTrees(TreeRenderer trees, Camera cam)
+        {
+            var t0 = DateTime.UtcNow;
+            do
+            {
+                trees.Tick(cam.transform.position);
+                if ((DateTime.UtcNow - t0).TotalSeconds > 600) throw new TimeoutException("trees not settled after 600 s");
+                Thread.Sleep(2);
+            } while (!trees.Settled);
+            Debug.Log($"StillCapture: trees settled in {(DateTime.UtcNow - t0).TotalMilliseconds:F0} ms");
         }
 
         static void Settle(ChunkTerrain terrain, Camera cam)
