@@ -1,0 +1,21 @@
+{
+    "name": "SnowboardAnywhere.Spike.Ride.Editor",
+    "rootNamespace": "SnowboardAnywhere.Spike.Ride.Editor",
+    "references": [
+        "SnowboardAnywhere.Spike.Ride",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

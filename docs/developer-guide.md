@@ -26,12 +26,22 @@ Open and build:
   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.EditorTools.Build.Windows -logFile -
   ```
 - Plain C# tests (no Unity): `dotnet test dotnet/<Project>.Tests`.
+- Spike terrain (FEAT-403, U-11): `unity/Assets/Spike/Terrain/` is a chunked LOD terrain over the pack's four height sets. `-executeMethod SnowboardAnywhere.Spike.Terrain.Editor.SpikeTerrainTools.Capture` (batchmode without `-quit` or `-nographics`, so the real GPU draws) shoots a compare spot's eye camera (`-spot vail/china-bowl-north-rim -view southwest -size 1280x720`) and a far-ring view into `docs/compare/unity/<spot>/` and logs build and frame times; `...BuildScene` rewrites `Assets/Scenes/SpikeTerrain.unity`. Packs come from `-packs`, `SBA_PACKS` or `../packs` beside the repo.
 - Tree spike (U-12, FEAT-404; `unity/Assets/Spike/Trees/`, scene `Assets/Scenes/SpikeTrees.unity`): every tree of a pack drawn with `Graphics.RenderMeshIndirect` after per-1 km-cell compute culling. Packs come from `SBA_PACKS` (else the repo's `packs/`). Compare stills of a spot, on the GPU (no `-nographics`; add `-spot <slug>` for another spot), written to `docs/compare/unity/<pack>/<spot>/` with `stats.json` (frame ms, instances drawn, buffer MB):
   ```
   set SBA_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Spike.Trees.EditorTools.SpikeTreesCapture.Run -logFile -
   ```
 - Unity's Claude Code plugin: `claude plugin install unity@claude-plugins-official --scope local`; its skills need the Editor open. See `CLAUDE.md` > Setup, Editor, builds.
+
+### The spike ride (FEAT-405, U-13)
+
+`unity/Assets/Scenes/SpikeRide.unity` rides Born Free on Vail with the ported sim (`com.snowboardanywhere.sim`) on the bare DEM: no trees, rocks or colliders, a capsule and a board for the rider, one 1.2 km grid of DEM heights for the ground (U-14 moves it onto U-11's terrain). The code is in `unity/Assets/Spike/Ride/`: `RideDriver` (pack, start, `Rider.update` from `Update`, the render pose), `RideControls` and `SpikeRide.inputactions` (keyboard and pad to the sim's `Input`, as TS `Controls.ts`), `RunStart` (a run's start the TS time trial's way), `GroundPatch`, `ChaseCamera`.
+
+- Packs: the scene reads `<SBA_PACKS>/vail/` (`SBA_PACKS` an environment variable), else `packs/` beside the checkout's folder (`C:\Users\Drew\Projects\SA_Unity\packs`), or the RideDriver's Packs Dir field. Never copy or junction packs into a worktree.
+- Play: open `SpikeRide.unity`, press Play. Keys as the TS game's defaults: A / D (or the arrows) steer, W tuck, S brake, hold and let go of Space to jump (W / S while holding lean), Shift squat and grab, Q / Z nose and tail press, X skate, R back to the start. Pad: left stick steers (up / down tuck and brake), RT tuck, LT brake, A / Cross jump, X / Square grab, RB / LB press, B / Circle skate, View / Create back to the start.
+- Rebuild the scene from code: SnowboardAnywhere > Spike > Build SpikeRide scene, or `-executeMethod SnowboardAnywhere.Spike.Ride.Editor.SpikeRideScene.Build`.
+- Scripted ride (exit 0 on pass, stills in `unity/Logs/SpikeRide/`): `-batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Spike.Ride.Editor.SpikeRideCheck.Run -logFile -`. `SpikeRideCheck.Play` (without `-quit`) enters Play mode for 5 s instead.
 
 ## Features in detail
 
