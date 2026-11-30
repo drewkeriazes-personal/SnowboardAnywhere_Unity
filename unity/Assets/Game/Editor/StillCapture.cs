@@ -1,0 +1,162 @@
+// FEAT-429 (U-40): a still from the eye camera, from the command line. From the repo root, on the GPU (batchmode without
+// -quit or -nographics; the project must not be open in the Editor):
+//   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.StillCapture.Run -logFile -
+//     -spot vail/back-bowls-campbells [-view east]            every view of docs/compare/<pack>/<spot>/spot.json, or one
+//     | -pack vail -x -620 -y 93.9 -h 99.7 [-pitch -9.6] [-fov 75] [-eye 1.7]   or one pose
+//     [-size 1280x720] [-out <dir>] [-packs <dir>]
+// Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
+// docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
+// asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
+// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Threading;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Spike.Terrain;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+
+namespace SnowboardAnywhere.Game.EditorTools
+{
+    public static class StillCapture
+    {
+        const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat";
+        /// <summary>the most a read-back pose may differ from the asked one: metres (float steps at a few km) and degrees</summary>
+        const double TolM = 1e-3, TolDeg = 1e-3;
+
+        public static void Run()
+        {
+            int code = 1;
+            try { code = Capture(); } catch (Exception e) { Debug.LogException(e); }
+            if (Application.isBatchMode) EditorApplication.Exit(code);
+        }
+
+        static int Capture()
+        {
+            string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            string spot = Arg("-spot"), view = Arg("-view"), slug;
+            List<EyePose> poses;
+            string outDir;
+            if (spot != null)
+            {
+                slug = spot.Split('/')[0];
+                poses = EyePose.FromSpot(Path.Combine(repo, "docs", "compare", spot, "spot.json"));
+                if (view != null) poses = poses.FindAll(p => p.id == view);
+                if (poses.Count == 0) throw new ArgumentException($"{spot} has no view {view}");
+                outDir = Path.Combine("docs", "compare", "unity", spot);
+            }
+            else
+            {
+                slug = Arg("-pack") ?? throw new ArgumentException("give -spot <pack>/<spot> or -pack <slug> -x -y -h");
+                var p = new EyePose { x = Num("-x", null), y = Num("-y", null), h = Num("-h", null), pitch = Num("-pitch", 0), fov = Num("-fov", 75), eye = Num("-eye", 1.7) };
+                p.id = string.Format(CultureInfo.InvariantCulture, "{0}_{1}_{2}", p.x, p.y, p.h);
+                poses = new List<EyePose> { p };
+                outDir = Path.Combine("docs", "compare", "unity", slug);
+            }
+            outDir = Path.GetFullPath(Path.Combine(repo, Arg("-out") ?? outDir));
+            Directory.CreateDirectory(outDir);
+            string[] wh = (Arg("-size") ?? "1280x720").Split('x');
+            int w = int.Parse(wh[0]), h = int.Parse(wh[1]);
+
+            ShaderUtil.allowAsyncCompilation = false; // no placeholder shaders in the still
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var stream = PackStream.Open(slug, Arg("-packs"));
+            Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
+            var cam = MakeScene(stream, out var terrain);
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            int code = 0;
+            foreach (var pose in poses)
+            {
+                double ground = EyeCamera.Place(cam, pose, stream.GroundNow);
+                if (!Check(pose, cam, ground, w, h)) code = 1;
+                Settle(terrain, cam);
+                var tex = Render(cam, rt);
+                string png = Path.Combine(outDir, $"eye-{pose.id}.png");
+                File.WriteAllBytes(png, tex.EncodeToPNG());
+                File.WriteAllBytes(Path.ChangeExtension(png, ".jpg"), tex.EncodeToJPG(90));
+                Object.DestroyImmediate(tex);
+                Debug.Log($"StillCapture: wrote {png} and .jpg ({w}x{h})");
+            }
+            rt.Release();
+            return code;
+        }
+
+        /// <summary>log the pose asked for beside the pose the camera is at, read back through the frame; false if they differ</summary>
+        static bool Check(EyePose want, Camera cam, double ground, int w, int h)
+        {
+            var (got, roll) = EyeCamera.Measure(cam, ground);
+            double dh = Math.Abs(((got.h - want.h) % 360 + 540) % 360 - 180);
+            double dm = Math.Max(Math.Abs(got.x - want.x), Math.Max(Math.Abs(got.y - want.y), Math.Abs(got.eye - Math.Max(EyeCamera.MinEye, want.eye))));
+            double dd = Math.Max(dh, Math.Max(Math.Abs(got.pitch - want.pitch), Math.Max(Math.Abs(got.fov - want.fov), Math.Abs(roll))));
+            bool ok = dm <= TolM && dd <= TolDeg;
+            Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                "StillCapture: {0} asked {1}; camera x {2:F4} y {3:F4} eye {4:F4} m over ground {5:F3} m, h {6:F4} pitch {7:F4} roll {8:F4} vfov {9:F4} " +
+                "(hfov {10:F2} at {11}x{12}), near {13} far {14}; worst error {15:G3} m, {16:G3} deg: {17}",
+                want.id, want, got.x, got.y, got.eye, ground, got.h, got.pitch, roll, got.fov,
+                Camera.VerticalToHorizontalFieldOfView(cam.fieldOfView, (float)w / h), w, h, cam.nearClipPlane, cam.farClipPlane, dm, dd, ok ? "pose ok" : "POSE MISMATCH"));
+            return ok;
+        }
+
+        static Camera MakeScene(PackStream stream, out ChunkTerrain terrain)
+        {
+            var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.42f, 0.62f, 0.88f);
+            var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1, 0.97f, 0.92f);
+            sun.transform.rotation = Quaternion.Euler(32, 330, 0);
+            terrain = new GameObject("Terrain (U-11 spike)").AddComponent<ChunkTerrain>();
+            terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
+            terrain.maxBuilds = int.MaxValue;
+            terrain.Init(stream);
+            return cam;
+        }
+
+        static void Settle(ChunkTerrain terrain, Camera cam)
+        {
+            var t0 = DateTime.UtcNow;
+            while (true)
+            {
+                terrain.Tick(cam.transform.position);
+                if (terrain.Settled) return;
+                if ((DateTime.UtcNow - t0).TotalSeconds > 600) throw new TimeoutException("terrain not settled after 600 s");
+                if (terrain.Tiles.Pending > 0) Thread.Sleep(2);
+            }
+        }
+
+        static Texture2D Render(Camera cam, RenderTexture rt)
+        {
+            var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
+            if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
+            else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            return tex;
+        }
+
+        static string Arg(string name)
+        {
+            var a = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(a, name);
+            return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
+        }
+
+        static double Num(string name, double? fallback)
+        {
+            string s = Arg(name);
+            if (s != null) return double.Parse(s, CultureInfo.InvariantCulture);
+            return fallback ?? throw new ArgumentException($"{name} is required");
+        }
+    }
+}

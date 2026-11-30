@@ -1,0 +1,14 @@
+{
+    "name": "SnowboardAnywhere.Game.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Spike.Terrain",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

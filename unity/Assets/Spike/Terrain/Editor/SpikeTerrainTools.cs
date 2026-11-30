@@ -6,11 +6,10 @@
 //   ...SpikeTerrainTools.BuildScene writes Assets/Scenes/SpikeTerrain.unity (also Tools > Spike > Build terrain scene).
 // Packs come from -packs, else SBA_PACKS, else ../packs beside the repo (read only).
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
-using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Game.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -24,17 +23,13 @@ namespace SnowboardAnywhere.Spike.Terrain.Editor
     {
         const string ScenePath = "Assets/Scenes/SpikeTerrain.unity";
         const string MaterialPath = "Assets/Spike/Terrain/SpikeTerrain.mat";
-        const float EyeHeight = 1.7f; // TS ChaseCamera.setEye default
-
-        /// <summary>a spot view's eye pose: pack metres, heading clockwise from north, pitch up, vertical FOV (degrees)</summary>
-        struct Pose { public string id; public double x, y, h, pitch, fov; }
 
         [MenuItem("Tools/Spike/Build terrain scene")]
         public static void BuildScene()
         {
             var (terrain, cam) = MakeScene("", "vail"); // the scene keeps no machine path
             terrain.Init();
-            Place(cam, terrain.Pack, ReadPose(Path.Combine(RepoRoot(), "docs", "compare", "vail", "china-bowl-north-rim", "spot.json"), null));
+            Place(cam, terrain.Tiles, ReadPose(Path.Combine(RepoRoot(), "docs", "compare", "vail", "china-bowl-north-rim", "spot.json"), null));
             EditorSceneManager.SaveScene(terrain.gameObject.scene, ScenePath);
             Debug.Log($"SpikeTerrain: wrote {ScenePath}");
         }
@@ -62,7 +57,7 @@ namespace SnowboardAnywhere.Spike.Terrain.Editor
             terrain.maxBuilds = int.MaxValue;
             terrain.Init();
             Debug.Log($"SpikeTerrain: pack {terrain.Pack.Dir} build {terrain.Pack.Meta.Build}");
-            Place(cam, terrain.Pack, pose);
+            Place(cam, terrain.Tiles, pose);
             var settle = Stopwatch.StartNew();
             int ticks = 0;
             while (true)
@@ -128,39 +123,18 @@ namespace SnowboardAnywhere.Spike.Terrain.Editor
             return (terrain, cam);
         }
 
-        /// <summary>TS ChaseCamera.placeEye: the ground under the spot plus the eye height; heading clockwise from north</summary>
-        static void Place(Camera cam, PackReader pack, Pose p)
+        /// <summary>the eye camera (U-40's EyeCamera) over the finest ground under the spot</summary>
+        static void Place(Camera cam, PackStream stream, EyePose p)
         {
-            foreach (var s in pack.Sets)
-            {
-                int tx = (int)Math.Floor((p.x - s.Meta.MinX) / s.Size), ty = (int)Math.Floor((p.y - s.Meta.MinY) / s.Size);
-                if (s.Contains(p.x, p.y) && !s.IsLoaded(tx, ty)) s.LoadTile(tx, ty);
-            }
-            double ground = pack.DemHeight(p.x, p.y);
-            cam.transform.SetPositionAndRotation(new Vector3((float)p.x, (float)(ground + EyeHeight), (float)p.y), Quaternion.Euler((float)-p.pitch, (float)p.h, 0));
-            cam.fieldOfView = (float)p.fov;
+            double ground = EyeCamera.Place(cam, p, stream.GroundNow);
             Debug.Log($"SpikeTerrain: eye at x {p.x} y {p.y} ground {ground:F2} m, heading {p.h}, pitch {p.pitch}, fov {p.fov}");
         }
 
-        /// <summary>shoot_spots.mjs's pose: the view's x, y, h, pitch, fov, else the spot's game x, y and the heading</summary>
-        static Pose ReadPose(string spotJson, string view)
+        static EyePose ReadPose(string spotJson, string view)
         {
-            var spec = (Dictionary<string, object>)Json.Parse(File.ReadAllText(spotJson));
-            var game = spec.TryGetValue("game", out var g) ? g as Dictionary<string, object> : null;
-            Dictionary<string, object> v = null;
-            foreach (var o in (List<object>)spec["views"])
-            {
-                var d = (Dictionary<string, object>)o;
-                if (view == null || (string)d["id"] == view) { v = d; break; }
-            }
-            if (v == null) throw new ArgumentException($"{spotJson} has no view {view}");
-            double Num(Dictionary<string, object> d, string k, double fb) => d != null && d.TryGetValue(k, out var x) && x is double n ? n : fb;
-            return new Pose
-            {
-                id = (string)v["id"],
-                x = Num(v, "x", Num(game, "x", 0)), y = Num(v, "y", Num(game, "y", 0)),
-                h = Num(v, "h", Num(v, "heading", 0)), pitch = Num(v, "pitch", 0), fov = Num(v, "fov", 75),
-            };
+            var pose = EyePose.FromSpot(spotJson).Find(v => view == null || v.id == view);
+            if (pose.id == null) throw new ArgumentException($"{spotJson} has no view {view}");
+            return pose;
         }
 
         static void Submit(Camera cam, RenderTexture rt)
