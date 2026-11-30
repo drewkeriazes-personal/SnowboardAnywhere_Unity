@@ -23,10 +23,10 @@ namespace SnowboardAnywhere.Game.UI
 
         readonly VisualElement line = Box("hud");
         readonly Label toast = Text("toast");
-        readonly VisualElement trial = Box("trial"), arrow = Box("finish-arrow"), arrowHead = Box("arrow");
+        readonly VisualElement trial = Box("trial"), arrow = Box("finish-arrow"), arrowHead = Part("arrow");
         readonly Label trialTop = Text(), trialBottom = Text(), arrowDist = Text();
-        readonly VisualElement trialBar = Box("bar"), trialFill = new VisualElement();
-        readonly VisualElement outrun = Box("outrun"), orBar = Box("bar"), orFill = new VisualElement(), adr = Box("adr"), adrFill = new VisualElement();
+        readonly VisualElement trialBar = Part("bar"), trialFill = new VisualElement();
+        readonly VisualElement outrun = Box("outrun"), orBar = Part("bar"), orFill = new VisualElement(), adr = Part("adr"), adrFill = new VisualElement();
         readonly Label orTop = Text(), orBottom = Text();
         readonly VisualElement vignette = Box("outrun-vignette"), outrunCard = Box("outrun-card"), runCard = Box("run-card");
         double toastLeft, cardLeft;
@@ -58,6 +58,13 @@ namespace SnowboardAnywhere.Game.UI
 
         static Label Text(string name = null) => new Label { name = name, pickingMode = PickingMode.Ignore, enableRichText = true };
         static VisualElement Box(string name) => new VisualElement { name = name, pickingMode = PickingMode.Ignore };
+        /// <summary>a part inside a panel, styled by class (Hud.uss `.bar`, `.adr`, `.arrow`)</summary>
+        static VisualElement Part(string cls)
+        {
+            var e = new VisualElement { pickingMode = PickingMode.Ignore };
+            e.AddToClassList(cls);
+            return e;
+        }
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
 
         /// <summary>the ride is over (back to the menu): everything off, the hold forgotten</summary>
