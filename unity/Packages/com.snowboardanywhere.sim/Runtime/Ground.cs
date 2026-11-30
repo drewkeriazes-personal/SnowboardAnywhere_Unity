@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Sim
         public double h, gx, gy, H, cx, cy, r;
     }
 
-    /// <summary>What the rider asks of TS Collider (trees, rocks, walls, decks, brush). The spatial hash is U-23.</summary>
+    /// <summary>What the rider asks of TS Collider (trees, rocks, walls, decks, brush); `Collider` (U-23) is the spatial hash.</summary>
     public interface ICollider
     {
         RockDome rockDome(double x, double y, double span, RockDome @out);

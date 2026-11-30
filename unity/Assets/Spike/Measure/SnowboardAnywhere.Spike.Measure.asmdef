@@ -1,0 +1,14 @@
+{
+    "name": "SnowboardAnywhere.Spike.Measure",
+    "rootNamespace": "SnowboardAnywhere.Spike.Measure",
+    "references": [
+        "SnowboardAnywhere.Spike.Terrain",
+        "SnowboardAnywhere.Spike.Trees",
+        "SnowboardAnywhere.Spike.Ride",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": false
+}

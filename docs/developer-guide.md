@@ -43,6 +43,12 @@ Open and build:
 - Rebuild the scene from code: SnowboardAnywhere > Spike > Build SpikeRide scene, or `-executeMethod SnowboardAnywhere.Spike.Ride.Editor.SpikeRideScene.Build`.
 - Scripted ride (exit 0 on pass, stills in `unity/Logs/SpikeRide/`): `-batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Spike.Ride.Editor.SpikeRideCheck.Run -logFile -`. `SpikeRideCheck.Play` (without `-quit`) enters Play mode for 5 s instead.
 
+### The whole spike and its baseline (FEAT-406, U-14)
+
+`unity/Assets/Scenes/SpikeAll.unity` is the ride scene with U-11's terrain and U-12's trees in place of the stand-in grounds, built from code by `unity/Assets/Spike/Measure/Editor/SpikeAllScene.cs`. `-executeMethod SnowboardAnywhere.Spike.Measure.Editor.SpikeAllScene.BuildPlayer` (batchmode, `-quit`) rebuilds it and writes the Windows player `unity/Builds/SpikeMeasure/SpikeMeasure.exe`. The player rides Born Free like the ride scene; with `-measure` it records time to first ride, then holds the four views of `unity/Assets/Spike/Measure/views.json` with the eye camera and writes JSON (FrameTimingManager GPU and CPU times, render counters, memory; `SpikeMeasure.cs`). `-tslike` adds the TS High shadow and tree settings. Packs: `-packs`, `SBA_PACKS`, or `packs/` beside the exe.
+
+`tools/spike_measure/` runs both games at those views and tabulates them: `unity.mjs` (the player, both passes, with the process tree's memory and GPU memory sampled from outside by `procmem.ps1`), `ts.mjs --dist <TS vite build>` (the TS game in real Chrome with gpu_ab.mjs's timer-query method; `--chromium` for Playwright's), `report.mjs <results dir>` (the markdown table) and `kit.mjs --ts-dist <dir>` (the laptop zip, `unity/Builds/SpikeMeasureKit.zip`, with `README-laptop.txt`). Results and method: `docs/research/unity-spike-measure.md`.
+
 ### World frame, pack streaming and still capture (FEAT-429, U-40)
 
 Production code lives in `unity/Assets/Game/<Area>/`, one asmdef per area. `Game/World/` (`SnowboardAnywhere.Game.World`) is what every Phase 4 card builds on:
