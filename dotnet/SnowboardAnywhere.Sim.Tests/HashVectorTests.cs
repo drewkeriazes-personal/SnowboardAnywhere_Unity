@@ -34,22 +34,14 @@ namespace SnowboardAnywhere.Sim.Tests
         static double D(object o) => (double)o;
         static List<object> Row(object o) => (List<object>)o;
 
-        /// <summary>a section of [inputs..., want...] rows, each want compared bit for bit</summary>
-        static int Rows(string name, Func<List<object>, double[]> got, int wants)
+        /// <summary>a section of [inputs..., want] rows, each compared exactly (`==`, since the JSON has no -0)</summary>
+        static void Rows(string name, Func<List<object>, double> got)
         {
-            int n = 0;
             foreach (var row in Section(name).Select(Row))
             {
-                double[] g = got(row);
-                for (int k = 0; k < wants; k++)
-                {
-                    double want = D(row[row.Count - wants + k]);
-                    // exact, `==` so the JSON's 0 (it has no -0) matches either zero
-                    Assert.That(g[k] == want, $"{name} {string.Join(", ", row.Take(row.Count - wants))}: {g[k]:R} vs TS {want:R}");
-                    n++;
-                }
+                double g = got(row), want = D(row[row.Count - 1]);
+                Assert.That(g == want, $"{name} {string.Join(", ", row.Take(row.Count - 1))}: {g:R} vs TS {want:R}");
             }
-            return n;
         }
 
         [Test]
@@ -82,11 +74,11 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void IntegerHashes()
         {
-            Rows("treeLine01", r => new[] { Hash.treeLine01(D(r[0]), D(r[1]), D(r[2])) }, 1);
-            Rows("mogul", r => new[] { Hash.mogul(D(r[0]), D(r[1]), D(r[2])) }, 1);
-            Rows("terrainVhash", r => new[] { Hash.terrain01(D(r[0]), D(r[1])) }, 1);
-            Rows("species", r => new[] { Hash.species01(D(r[0]), D(r[1]), (int)D(r[2])) }, 1);
-            Rows("rock3", r => new double[] { Hash.rock3(D(r[0]), D(r[1]), D(r[2])) }, 1);
+            Rows("treeLine01", r => Hash.treeLine01(D(r[0]), D(r[1]), D(r[2])));
+            Rows("mogul", r => Hash.mogul(D(r[0]), D(r[1]), D(r[2])));
+            Rows("terrainVhash", r => Hash.terrain01(D(r[0]), D(r[1])));
+            Rows("species", r => Hash.species01(D(r[0]), D(r[1]), (int)D(r[2])));
+            Rows("rock3", r => Hash.rock3(D(r[0]), D(r[1]), D(r[2])));
         }
 
         [Test]
@@ -122,7 +114,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void JsRound() => Rows("round", r => new[] { Js.round(D(r[0])) }, 1);
+        public void JsRound() => Rows("round", r => Js.round(D(r[0])));
 
         [Test]
         public void FreshSeedsDiffer()
