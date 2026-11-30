@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'The draft release to publish, X.Y.Z (bundleVersion; the Unity line starts at 0.1.0)'
+        description: 'The draft release to publish, X.Y.Z (bundleVersion; the Unity line starts at 0.2.0, above the copied TS tags)'
         type: string
         required: true
       notes:
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! "$VER" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::version is '$VER', not X.Y.Z (like 0.1.0, no v)"; exit 1
+            echo "::error::version is '$VER', not X.Y.Z (like 0.2.0, no v)"; exit 1
           fi
           if git ls-remote --exit-code --tags "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO" "refs/tags/$VER" > /dev/null; then
             echo "::error::Tag $VER already exists, and a release is never overwritten. Bump bundleVersion and build again."; exit 1
