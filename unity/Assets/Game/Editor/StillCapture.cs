@@ -262,7 +262,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 
         public static bool Flag(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
 
-        static double Num(string name, double? fallback)
+        public static double Num(string name, double? fallback)
         {
             string s = Arg(name);
             if (s != null) return double.Parse(s, CultureInfo.InvariantCulture);
