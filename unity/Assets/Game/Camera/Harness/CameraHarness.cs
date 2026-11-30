@@ -21,7 +21,9 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
             var terrain = new GameObject("Terrain (U-11 spike)").AddComponent<ChunkTerrain>();
             terrain.material = terrainMaterial;
 
-            var body = Part(PrimitiveType.Capsule, "Rider", null, new Vector3(0, 0.9f, 0), new Vector3(0.45f, 0.9f, 0.45f), new Color(0.75f, 0.12f, 0.1f));
+            // pivots at the board, where the ride places them on the snow
+            var body = new GameObject("Rider").transform;
+            Part(PrimitiveType.Capsule, "Body", body, new Vector3(0, 0.9f, 0), new Vector3(0.45f, 0.9f, 0.45f), new Color(0.75f, 0.12f, 0.1f));
             var board = new GameObject("Board").transform;
             board.SetParent(body, false);
             Part(PrimitiveType.Cube, "Deck", board, new Vector3(0, 0.03f, 0), new Vector3(0.28f, 0.03f, 1.55f), new Color(0.1f, 0.1f, 0.12f));
@@ -43,23 +45,16 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
             return ride;
         }
 
-        static Transform Part(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Color color)
+        static void Part(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Color color)
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
             Object.DestroyImmediate(go.GetComponent<Collider>());
-            var t = go.transform;
-            if (parent != null) t.SetParent(parent, false);
-            t.localPosition = pos;
-            t.localScale = scale;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scale;
             var r = go.GetComponent<Renderer>();
             r.sharedMaterial = new Material(r.sharedMaterial) { name = name, color = color };
-            if (parent != null) return t;
-            // the capsule's pivot at the board, so the ride places it on the snow
-            var root = new GameObject(name).transform;
-            t.SetParent(root, false);
-            go.name = name + " mesh";
-            return root;
         }
     }
 }
