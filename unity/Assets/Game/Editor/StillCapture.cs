@@ -31,8 +31,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class StillCapture
     {
-        public const string TerrainMaterial = "Assets/Game/Terrain/Terrain.mat";
-        const string BuildingsMaterial = "Assets/Game/Buildings/Buildings.mat";
+        public const string TerrainMaterial = "Assets/Game/Terrain/Terrain.mat", BuildingsMaterial = "Assets/Game/Buildings/Buildings.mat";
         /// <summary>the most a read-back pose may differ from the asked one: metres (float steps at a few km) and degrees</summary>
         const double TolM = 1e-3, TolDeg = 1e-3;
 
@@ -74,13 +73,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var stream = PackStream.Open(slug, Arg("-packs"));
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
-            var sky = SkyRig.Create(stream.Reader.Meta, Arg("-time"), (int)Num("-month", 2)); // U-56
-            Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
-                sky.Light.Azimuth, sky.Light.Elevation, Arg("-time") ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
-            var cam = MakeScene(stream, out var terrain, sky);
-            var buildings = new GameObject("Buildings").AddComponent<Buildings.Buildings>(); // U-53
-            buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
-            buildings.Build(stream.Reader.Features);
+            var cam = MakeScene(stream, out var terrain, out var sky);
             var props = new WorldProps(stream.Reader, null); // U-55: signs, rope, landmarks (trial gates stay off, as in TS)
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
@@ -123,32 +116,52 @@ namespace SnowboardAnywhere.Game.EditorTools
             return ok;
         }
 
-        /// <summary>
-        /// The eye camera and the terrain. With a sky (U-56, StillCapture) the sky lights them; without one (TerrainTools'
-        /// seam check and Terrain scene, which read the solid background) U-11's flat sun and ambient probe do.
-        /// </summary>
-        public static Camera MakeScene(PackStream stream, out TerrainLod terrain, SkyRig sky = null)
+        /// <summary>the eye camera, terrain and buildings under U-11's flat sun and fill (the snow, boot and terrain tools' stills)</summary>
+        public static Camera MakeScene(PackStream stream, out TerrainLod terrain)
+        {
+            var cam = Eye();
+            cam.backgroundColor = new Color(0.42f, 0.62f, 0.88f);
+            var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1, 0.97f, 0.92f);
+            sun.transform.rotation = Quaternion.Euler(32, 330, 0);
+            // ambient: U-11's flat sky fill as the ambient probe, which the terrain shader reads (SampleSH)
+            var sh = new SphericalHarmonicsL2();
+            sh.AddAmbientLight(new Color(0.42f, 0.48f, 0.6f) * 0.8f);
+            RenderSettings.ambientMode = AmbientMode.Custom;
+            RenderSettings.ambientProbe = sh;
+            terrain = Ground(stream);
+            return cam;
+        }
+
+        /// <summary>the same under U-56's sky, which sets the sun, the ambient probe the terrain shader reads, and the haze</summary>
+        static Camera MakeScene(PackStream stream, out TerrainLod terrain, out SkyRig sky)
+        {
+            var cam = Eye();
+            sky = SkyRig.Create(stream.Reader.Meta, Arg("-time"), (int)Num("-month", 2)); // U-56
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
+                sky.Light.Azimuth, sky.Light.Elevation, Arg("-time") ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
+            terrain = Ground(stream);
+            return cam;
+        }
+
+        static Camera Eye()
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            if (sky == null)
-            {
-                cam.backgroundColor = new Color(0.42f, 0.62f, 0.88f);
-                var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
-                sun.type = LightType.Directional;
-                sun.color = new Color(1, 0.97f, 0.92f);
-                sun.transform.rotation = Quaternion.Euler(32, 330, 0);
-                // ambient: U-11's flat sky fill as the ambient probe, which the terrain shader reads (SampleSH)
-                var sh = new SphericalHarmonicsL2();
-                sh.AddAmbientLight(new Color(0.42f, 0.48f, 0.6f) * 0.8f);
-                RenderSettings.ambientMode = AmbientMode.Custom;
-                RenderSettings.ambientProbe = sh;
-            }
-            terrain = new GameObject("Terrain").AddComponent<TerrainLod>();
+            return cam;
+        }
+
+        static TerrainLod Ground(PackStream stream)
+        {
+            var terrain = new GameObject("Terrain").AddComponent<TerrainLod>();
             terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
-            return cam;
+            var buildings = new GameObject("Buildings").AddComponent<Buildings.Buildings>(); // U-53
+            buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
+            buildings.Build(stream.Reader.Features);
+            return terrain;
         }
 
         public static void Settle(TerrainLod terrain, Camera cam)
