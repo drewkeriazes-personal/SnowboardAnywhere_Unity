@@ -33,6 +33,7 @@ namespace SnowboardAnywhere.Game.Cameras
                 if (!(target is ICameraTarget t) || t.Rider == null) return;
                 rig = new CameraRig(GetComponent<Camera>(), t) { mode = startMode, home = startMode == CameraMode.free ? CameraMode.chase : startMode };
                 rig.Snap();
+                if (startMode == CameraMode.free) rig.EnterFree(); // the free pose starts at the snapped camera, as on every other way into free
             }
             float dt = Time.deltaTime;
             var i = controls.Read(dt, Cursor.lockState == CursorLockMode.Locked);
