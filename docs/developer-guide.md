@@ -85,6 +85,28 @@ unity\Builds\TerrainBench\TerrainBench.exe -packs <packs> -screen-width 1920 -sc
 
 `SeamCheck` settles the terrain at each view of `Assets/Spike/Measure/views.json` (the 700 m aerial among them), checks the drawn height on both sides of every chunk edge, and renders `eye-<view>` and `lod-<view>` (levels tinted, grid drawn, skirts hidden, magenta clear colour) into `docs/compare/unity/vail/terrain-lod/`, counting magenta pixels under the skyline; it exits 1 on any hole or step. `BuildPlayer` writes `Assets/Scenes/Terrain.unity` (camera, sun, terrain, `TerrainRide`) and the player; the player rides the Vail start and Born Free with a scripted eye camera and logs every frame (unscaled delta, FrameTimingManager CPU and GPU times, the frames over 16.7 ms) to JSON. Edit mode tests: `-runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Terrain.Editor.Tests`.
 
+### Roads, bridges and the piste overlay (FEAT-443, U-54)
+
+`unity/Assets/Game/Roads/` (`SnowboardAnywhere.Game.Roads`, referencing Game.World, Game.Terrain, Game.Ride, the pack and sim packages) ports TS `Roads.ts`, `Bridges.ts` and `RunsOverlay.ts`:
+
+- `Roads` (component; `Init(terrain, onSnow)`, then `Tick(focus)` after the terrain's, or let `LateUpdate` do it): the network as two meshes (major and minor kinds, two draw calls) from `RoadNetwork`, the TS ribbon builder (densified to about 12 m, widths and colours by kind, a colour jitter per road). On the mountain (within 40 m of a run, or 60 m above the lowest run point) a road is a snow catwalk drawn only with `onSnow` (the "Roads and trails on snow" setting, default off, BUG-042), and never for summer kinds (track, path, footway, cycleway, steps, bridleway). Town roads always draw. The minor roads hide 2 km outside the pack bounds. Normals are the pack's ground normal, a bridge deck's plane where a road crosses one (`decks`).
+- `Drape`: keeps a mesh on `TerrainLod.SurfaceHeight` (what is drawn, stitched edges included) plus a lift (0.25 m for roads). Vertices sit in 128 m buckets; each frame only the buckets under chunks that came into or left `Shown` (grown by one grid step for a neighbour's stitched edge) are draped again. TS draped against the finest loaded heights.
+- `Bridges` (component; set `feed` to the ride's `ColliderFeed`, then `Init(pack)`): OSM-tagged bridges become decks at once; creek-bed dips on runs (BUG-013, BUG-022) are tested every half second within 600 m of `focus` once their fine tiles are in (`Maintain(dt, x, y)`); `guess` adds TS's `?bridgeguess` chords. Each deck goes into `Decks` (`BridgeDecks`, TS `Pack.addDeck` / `deckHeight` in a 32 m grid) and its railings into the collider as `ColliderFeed.Wall` spans of 5 m (also kept in `Walls`). All bridges are one mesh with vertex colours (snow deck, steel girders, wooden railings), so one draw call per pass however many there are.
+- `DeckGround(inner, decks)`: an `IGround` with the decks on it (TS `Pack.groundHeight` / `groundNormal`): a deck above the terrain is the ground for a rider no more than 2.5 m below it, with the deck's plane as the normal. For the sim to ride the decks, the ride session wraps its ground in it: `new Rider(new DeckGround(ground, bridges.Decks), colliders.collider)`.
+- `RunsOverlay` (component; `Init(terrain)`, `Toggle()` for P and the mountain view): every run's centre line 0.6 m over the higher of its own z and the drawn terrain, coloured by difficulty, one draw call of lines (`RunLines.shader`: 0.85 opacity, FEAT-054's depth pull). It is its own mesh; the terrain shader (U-42) samples nothing for it.
+- `Roads.shader`: vertex colour lit like `Terrain.shader` (main light with shadows, `SampleSH`, linear out), with ShadowCaster, DepthNormals and DepthOnly passes; roads are double sided and pulled toward the camera (offset -2, -2 in every pass but the shadow caster), bridges cull back faces with no offset. Components take the shader by reference (`shader`) so a player build keeps it, else find it by name.
+- `StillCapture` adds roads and bridges to every still (`-roadsOnSnow` for the setting).
+
+Checks, from the repo root with `SBA_PACKS` set (the project closed in the Editor):
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Roads.Editor.Tests -testResults <file>
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Roads.EditorTools.RoadsTools.BuildBench -logFile -
+unity\Builds\BridgeBench\BridgeBench.exe -packs <packs> -out <dir> -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile bench.log
+```
+
+`RoadsVectorTests` compares against `fixtures/roads/vail-roads-bridges.json`, made in Node from the TS checkout by `node tools/roads_vectors.mjs <TS game dir> <packs dir> fixtures/roads/vail-roads-bridges.json <ts commit>` (the same height tiles loaded on both sides): every Vail deck and railing wall, the deck ground, and the ribbons of 40 roads in both settings (positions, heights, colours, normals, triangles). `BuildBench` writes `Assets/Game/Roads/Bench/BridgeBench.unity` and a development player that logs `BridgeBench:` lines: the draw calls with the bridges shown and hidden at two views (URP's render counters read 0 in batchmode, so this needs a player).
+
 ### The ride driver and collider feed (FEAT-419, U-29)
 
 `unity/Assets/Game/Ride/` (`SnowboardAnywhere.Game.Ride`) runs a ride on a pack the way TS main does:
