@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -24,6 +25,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
         readonly ISaveStore store;
         readonly string current;
         readonly Action<string> go;
+        readonly bool pinned;
         readonly TextField find;
         readonly VisualElement list;
         /// <summary>the rows drawn now, by slug: the button and its note</summary>
@@ -34,10 +36,10 @@ namespace SnowboardAnywhere.Game.UI.Picker
 
         public bool open => el.style.display == DisplayStyle.Flex;
 
-        /// <summary>`go(slug)`: ride that resort (App reloads into it)</summary>
-        public ResortPicker(PackLibrary lib, ISaveStore store, string current, Action<string> go)
+        /// <summary>`go(slug)`: ride that resort (App reloads into it). `pinned`: Esc leaves it open (the first-run screen, FEAT-487)</summary>
+        public ResortPicker(PackLibrary lib, ISaveStore store, string current, Action<string> go, bool pinned = false)
         {
-            this.lib = lib; this.store = store; this.current = current; this.go = go;
+            this.lib = lib; this.store = store; this.current = current; this.go = go; this.pinned = pinned;
             el = new VisualElement { name = "resort-picker" };
             el.AddToClassList("pop");
             el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/Picker"));
@@ -48,13 +50,14 @@ namespace SnowboardAnywhere.Game.UI.Picker
             el.Add(find);
             list = new ScrollView(ScrollViewMode.Vertical) { name = "courses", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             el.Add(list);
-            el.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Escape) { Close(); e.StopPropagation(); } });
+            el.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Escape && !pinned) { Close(); e.StopPropagation(); } });
             el.style.display = DisplayStyle.None;
         }
 
         public void Toggle() { if (open) Close(); else Open(); }
 
-        public async void Open()
+        /// <summary>show the panel; the task ends when the catalog answers, with it (null offline)</summary>
+        public async Task<Catalog> Open()
         {
             el.style.display = DisplayStyle.Flex;
             started.Clear();
@@ -62,8 +65,17 @@ namespace SnowboardAnywhere.Game.UI.Picker
             tick ??= el.schedule.Execute(Tick).Every(200);
             tick.Resume();
             (shown.Values.FirstOrDefault(s => s.row.on).b ?? shown.Values.FirstOrDefault().b)?.Focus();
-            await lib.ReadCatalog();
+            var cat = await lib.ReadCatalog();
             if (open) Draw();
+            return cat;
+        }
+
+        /// <summary>focus the row of `slug` if it is listed (the first-run screen's suggestion)</summary>
+        public bool Focus(string slug)
+        {
+            if (!shown.TryGetValue(slug, out var s)) return false;
+            s.b.Focus();
+            return true;
         }
 
         public void Close()
