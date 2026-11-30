@@ -27,19 +27,29 @@ namespace SnowboardAnywhere.Sim
         public void removeItem(string key) => items.Remove(key);
     }
 
-    /// <summary>JSON.stringify for the saves: numbers as JS writes them, non-finite as null.</summary>
+    /// <summary>JSON.stringify for the saves: numbers as JS writes them (Number::toString), non-finite as null.</summary>
     static class JsonOut
     {
         public static string num(double v)
         {
             if (double.IsNaN(v) || double.IsInfinity(v)) return "null";
             if (v == 0) return "0";
-            string s = v.ToString("R", CultureInfo.InvariantCulture);
-            int e = s.IndexOf('E');
-            if (e < 0) return s;
-            // JS: 1e+21, 1.5e-7 (no exponent padding, always a sign)
-            int exp = int.Parse(s.Substring(e + 1), CultureInfo.InvariantCulture);
-            return s.Substring(0, e) + "e" + (exp < 0 ? "-" : "+") + Math.Abs(exp).ToString(CultureInfo.InvariantCulture);
+            // ECMAScript Number::toString: the shortest round-trip digits (R gives them), placed by JS's rules
+            string r = Math.Abs(v).ToString("R", CultureInfo.InvariantCulture);
+            int e = r.IndexOf('E');
+            string mant = e < 0 ? r : r.Substring(0, e);
+            int exp = e < 0 ? 0 : int.Parse(r.Substring(e + 1), CultureInfo.InvariantCulture);
+            int dot = mant.IndexOf('.');
+            string all = dot < 0 ? mant : mant.Remove(dot, 1), digits = all.TrimStart('0');
+            int n = (dot < 0 ? mant.Length : dot) + exp - (all.Length - digits.Length); // the decimal point sits after n digits
+            digits = digits.TrimEnd('0');
+            int k = digits.Length;
+            string sign = v < 0 ? "-" : "";
+            if (k <= n && n <= 21) return sign + digits + new string('0', n - k);
+            if (0 < n && n <= 21) return sign + digits.Substring(0, n) + "." + digits.Substring(n);
+            if (-6 < n && n <= 0) return sign + "0." + new string('0', -n) + digits;
+            string m = k == 1 ? digits : digits.Substring(0, 1) + "." + digits.Substring(1);
+            return sign + m + "e" + (n - 1 < 0 ? "-" : "+") + Math.Abs(n - 1).ToString(CultureInfo.InvariantCulture);
         }
 
         public static string str(string v)
