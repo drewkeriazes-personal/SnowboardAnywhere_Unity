@@ -1,0 +1,12 @@
+{
+    "name": "SnowboardAnywhere.Game.Sky",
+    "rootNamespace": "SnowboardAnywhere.Game.Sky",
+    "references": [
+        "SnowboardAnywhere.Game.Sky.Model",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Pack",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true
+}
