@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.UI.Map;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using SnowboardAnywhere.Spike.Terrain;
@@ -22,7 +23,8 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     public sealed class App : MonoBehaviour
     {
-        public enum State { Menu, Ride }
+        /// <summary>Map: the full map over the ride (U-70, TS MapState), the rider held still</summary>
+        public enum State { Menu, Ride, Map }
 
         [Tooltip("Folder holding the packs (packs/<slug>/meta.json). Blank: the SBA_PACKS variable, else <repo>/../packs")]
         public string packsDir = "";
@@ -42,6 +44,11 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the mode sims, made on their first RIDE (null before)</summary>
         public TimeTrial trial => trialMode?.trial;
         public Outrun outrun => outrunMode?.outrun;
+        /// <summary>U-70: the full map and the mountain view</summary>
+        public MapScreen map { get; private set; }
+        /// <summary>U-70: the map drop-in the next ride starts at (`spawn:&lt;slug&gt;`), [x, y, heading], or null</summary>
+        public double[] spawn { get; private set; }
+        public ISaveStore saves { get; private set; }
 
         PackStream stream;
         ChunkTerrain terrain;
@@ -52,7 +59,9 @@ namespace SnowboardAnywhere.Game.App
         RideMode mode;
         TrialMode trialMode;
         OutrunMode outrunMode;
-        ISaveStore saves;
+        LiftRide dropSpots;
+        /// <summary>TS outrun.afterMap: Outrun picked with "or drop in from the map" starts once the map has closed</summary>
+        bool outrunAfterMap;
         Figure rider;
         float chaseYaw;
         /// <summary>seconds on the shot (from the menu going live)</summary>
@@ -90,12 +99,18 @@ namespace SnowboardAnywhere.Game.App
 
             menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}"));
             menu.Ride += OnRide;
+            menu.Map += OnMenuMap;
+            menu.ResetStart += () => { Spawn.Reset(saves, packSlug); SetSpawn(null); };
+            saves = FileSaveStore.inFolder(Application.persistentDataPath);
+            SetSpawn(Spawn.Load(saves, packSlug));
+            map = BuildMap(pack);
             var doc = gameObject.AddComponent<UIDocument>();
             var ps = ScriptableObject.CreateInstance<PanelSettings>();
             ps.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
             ps.scaleMode = PanelScaleMode.ConstantPixelSize; // CSS px, as the TS menu at a device pixel ratio of 1
             doc.panelSettings = ps;
             doc.rootVisualElement.Add(menu.el);
+            doc.rootVisualElement.Add(map.el);
 
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-menuStill");
@@ -134,16 +149,27 @@ namespace SnowboardAnywhere.Game.App
         void OnRide(Mode m)
         {
             ride ??= new RideSession(stream);
-            saves ??= FileSaveStore.inFolder(Application.persistentDataPath);
             mode = m == Mode.trial ? trialMode ??= new TrialMode(packSlug, stream.Reader.Features, startRun, saves)
                 : m == Mode.outrun ? outrunMode ??= new OutrunMode(ride, packSlug, saves, figureMaterial)
                 : (RideMode)new FreeRide();
             EnterRide();
         }
 
+        /// <summary>"or drop in from the map": the ride in that mode with the map open over it; an Outrun starts once it closes</summary>
+        void OnMenuMap(Mode m)
+        {
+            ride ??= new RideSession(stream);
+            outrunAfterMap = m == Mode.outrun;
+            if (outrunAfterMap) outrunMode ??= new OutrunMode(ride, packSlug, saves, figureMaterial);
+            OnRide(outrunAfterMap ? Mode.free : m);
+            OpenMap();
+        }
+
         /// <summary>Esc while riding (and the play mode test): end the mode and go back to the menu</summary>
         public void BackToMenu()
         {
+            outrunAfterMap = false;
+            map.Close();
             mode?.End(ride);
             mode = null;
             EnterMenu();
@@ -174,9 +200,11 @@ namespace SnowboardAnywhere.Game.App
             Chase(0);
         }
 
+        /// <summary>the rider at the ride's start: the map drop-in if there is one, else the top of the start run</summary>
         void Place()
         {
-            mode.Begin(ride, start);
+            var at = spawn != null ? new StartPoint { x = spawn[0], y = spawn[1], heading = spawn[2] } : new StartPoint { x = start.x, y = start.y, heading = start.heading, groomed = start.groomed };
+            mode.Begin(ride, at);
             rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
         }
 
@@ -184,7 +212,105 @@ namespace SnowboardAnywhere.Game.App
         {
             float dt = Time.deltaTime;
             if (state == State.Menu) MenuFrame(dt);
+            else if (state == State.Map) MapFrame(dt);
             else RideFrame(dt);
+        }
+
+        // ---------------------------------------------------------------- U-70: the map
+        MapScreen BuildMap(SnowboardAnywhere.Pack.PackReader pack)
+        {
+            var lifts = DropZones.Lifts(pack.Features);
+            double Ground(double x, double y) => pack.DemHeight(x, y);
+            var parts = new MountainParts
+            {
+                pack = pack, cam = cam, lifts = lifts, zones = DropZones.Build(pack, lifts, Courses.buildCourses(pack.Features)), ground = Ground,
+                busy = () => !terrain.Settled, metric = () => false, // imperial, the TS default, until U-72's Units setting
+                rider = () => ride == null ? Vector3.zero : new Vector3((float)ride.sim.x, (float)ride.sim.y, (float)ride.sim.z),
+                spot = DropSpot,
+            };
+            var screen = new MapScreen(new ResortMap(pack, Ground, s => stream.Request(s, pack.Meta.Bounds.MinX, pack.Meta.Bounds.MinY, pack.Meta.Bounds.MaxX, pack.Meta.Bounds.MaxY)), parts, Downhill);
+            screen.Dropped += OnDrop;
+            screen.Closed += OnMapClosed;
+            screen.blocked = () => mode is OutrunMode && outrun.active ? "during Outrun" : null;
+            return screen;
+        }
+
+        /// <summary>where a zone drops the rider: the ground and the trees there brought in, then TS LiftRide's spot</summary>
+        double[] DropSpot(DropZone z)
+        {
+            ride ??= new RideSession(stream);
+            dropSpots ??= new LiftRide(ride.ground, stream.Reader.Features.Buildings, null, ride.colliders.collider.blocked);
+            ride.Surround(z.x, z.y);
+            return DropZones.Spot(z, dropSpots);
+        }
+
+        /// <summary>TS pickHandler: the 2D map's drop faces downhill there</summary>
+        double Downhill(double x, double y)
+        {
+            var n = stream.Reader.GroundNormal(x, y, new double[3]);
+            return Js.hypot(n[0], n[1]) > 0.02 ? Math.Atan2(n[0], n[1]) : 0;
+        }
+
+        /// <summary>M while riding, or "or drop in from the map" on the menu (which rides first, as TS Modes.fromMenu)</summary>
+        public void OpenMap()
+        {
+            if (state != State.Ride) return;
+            state = State.Map;
+            var m = map.map;
+            m.riderX = ride.sim.x; m.riderY = ride.sim.y;
+            m.spawnPos = spawn != null ? new[] { spawn[0], spawn[1] } : new[] { start.x, start.y };
+            m.courseStarts.Clear();
+            if (mode is TrialMode tm) foreach (var c in tm.all) m.courseStarts.Add((c.start[0], c.start[1], c.name));
+            map.Open();
+            justOpened = true;
+        }
+
+        bool justOpened;
+
+        void MapFrame(float dt)
+        {
+            // the key that opened the map is not its close key this frame
+            if (justOpened) justOpened = false;
+            else map.Update(dt);
+            // the 2D map hides the world under its dark wash; the chase camera stays put behind the rider (held still)
+            if (state == State.Map && !map.mountain.on) Chase(0);
+        }
+
+        /// <summary>a drop-in: the rider there, the new start saved (spawn:&lt;slug&gt;); a trial start rides that course</summary>
+        void OnDrop(double x, double y, double h, DropZone z)
+        {
+            SetSpawn(new[] { x, y, h });
+            Spawn.Save(saves, packSlug, x, y, h);
+            if (z?.course != null)
+            {
+                mode.End(ride);
+                trialMode ??= new TrialMode(packSlug, stream.Reader.Features, startRun, saves);
+                trialMode.Use(z.course.id);
+                mode = trialMode;
+                mode.Begin(ride, new StartPoint { x = x, y = y, heading = h });
+            }
+            else
+            {
+                if (mode is TrialMode tm && tm.trial.state != TrialState.idle) tm.trial.cancel("Moved"); // TS modes.interrupt
+                ride.Place(x, y, h, false);
+            }
+            rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
+        }
+
+        void OnMapClosed()
+        {
+            state = State.Ride;
+            Chase(0);
+            if (!outrunAfterMap) return;
+            outrunAfterMap = false;
+            outrunMode.StartHere(ride);
+            mode = outrunMode;
+        }
+
+        void SetSpawn(double[] s)
+        {
+            spawn = s;
+            menu.SetStart($"Starts at {startRun}", s != null);
         }
 
         void MenuFrame(float dt)
@@ -218,6 +344,8 @@ namespace SnowboardAnywhere.Game.App
         void RideFrame(float dt)
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { BackToMenu(); return; }
+            // U-70: M, or D-pad right on a pad (README), opens the map
+            if ((Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame) || (Gamepad.current != null && Gamepad.current.dpad.right.wasPressedThisFrame)) { OpenMap(); return; }
             if (controls.restartPressed) { mode.End(ride); Place(); }
             else
             {

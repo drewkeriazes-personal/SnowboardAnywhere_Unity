@@ -58,7 +58,8 @@ namespace SnowboardAnywhere.Game.Ride
             Pose();
         }
 
-        void Surround(double x, double y)
+        /// <summary>the ground, masks and tree trunks round (x, y) brought in now (U-70: a map drop finds its spot after this)</summary>
+        public void Surround(double x, double y)
         {
             var f = pack.Fine;
             stream.Apply();

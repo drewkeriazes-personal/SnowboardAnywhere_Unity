@@ -1,0 +1,23 @@
+/* FEAT-453 (U-70): the full map and the mountain view (TS ui/ResortMap.ts and MountainView.ts inline styles, theme.css .map-view-toggle) */
+.map-fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.map-full { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(8, 12, 24, 0.88); overflow: hidden; }
+.map-image { position: absolute; }
+.map-info {
+    position: absolute; left: 16px; top: 12px; margin: 0; padding: 0;
+    color: #ffffff; font-size: 14px; white-space: normal;
+    -unity-font-definition: url("../../../Fonts/barlow-500.ttf");
+    -unity-text-outline-width: 0.5px; -unity-text-outline-color: rgba(0, 0, 0, 0.8);
+}
+.map-label {
+    margin: 0; padding: 0 2px; white-space: nowrap; -unity-text-align: middle-left;
+    -unity-font-definition: url("../../../Fonts/barlow-600.ttf");
+    -unity-text-outline-width: 1.5px;
+}
+.map-view-toggle {
+    position: absolute; top: 12px; right: 16px; min-height: 36px; margin: 0; padding: 6px 14px;
+    -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: 13px; letter-spacing: 0.65px;
+    border-width: 1px; border-color: rgba(255, 255, 255, 0.32);
+    border-top-left-radius: 10px; border-top-right-radius: 10px; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;
+    background-color: #060a14; color: #ffffff;
+}
+.map-view-toggle:hover { background-color: #1a2236; }

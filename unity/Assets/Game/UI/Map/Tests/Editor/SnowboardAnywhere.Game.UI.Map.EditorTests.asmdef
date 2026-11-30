@@ -1,0 +1,25 @@
+{
+    "name": "SnowboardAnywhere.Game.UI.Map.EditorTests",
+    "rootNamespace": "SnowboardAnywhere.Game.UI.Map.Tests",
+    "references": [
+        "SnowboardAnywhere.Game.UI.Map",
+        "SnowboardAnywhere.Game.UI.Map.PlayTests",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
