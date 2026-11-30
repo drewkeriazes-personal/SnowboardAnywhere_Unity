@@ -2,6 +2,7 @@
 // -quit or -nographics; the project must not be open in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.StillCapture.Run -logFile -
 //     -spot vail/back-bowls-campbells [-view east]            every view of docs/compare/<pack>/<spot>/spot.json, or one
+//       (U-91: a comma list of spots of one pack, shot one after another in this Editor; -compare <dir> reads <dir>/<spot>/spot.json)
 //     | -pack vail -x -620 -y 93.9 -h 99.7 [-pitch -9.6] [-fov 75] [-eye 1.7]   or one pose
 //     [-size 1280x720] [-out <dir>] [-packs <dir>]
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
@@ -32,21 +33,22 @@ namespace SnowboardAnywhere.Game.EditorTools
 
         public static void Run()
         {
-            int code = 1;
-            try { code = Capture(); } catch (Exception e) { Debug.LogException(e); }
+            int code = 0;
+            foreach (string spot in (Arg("-spot") ?? "").Split(','))
+                try { code |= Capture(spot.Length > 0 ? spot : null); } catch (Exception e) { Debug.LogException(e); code = 1; }
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
 
-        static int Capture()
+        static int Capture(string spot)
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            string spot = Arg("-spot"), view = Arg("-view"), slug;
+            string view = Arg("-view"), slug;
             List<EyePose> poses;
             string outDir;
             if (spot != null)
             {
                 slug = spot.Split('/')[0];
-                poses = EyePose.FromSpot(Path.Combine(repo, "docs", "compare", spot, "spot.json"));
+                poses = EyePose.FromSpot(Path.Combine(Arg("-compare") ?? Path.Combine(repo, "docs", "compare", slug), spot.Substring(slug.Length + 1), "spot.json"));
                 if (view != null) poses = poses.FindAll(p => p.id == view);
                 if (poses.Count == 0) throw new ArgumentException($"{spot} has no view {view}");
                 outDir = Path.Combine("docs", "compare", "unity", spot);
