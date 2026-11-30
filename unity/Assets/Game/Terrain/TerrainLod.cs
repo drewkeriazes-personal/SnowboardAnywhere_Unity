@@ -24,6 +24,7 @@ namespace SnowboardAnywhere.Game.Terrain
         internal State state;
         internal int lastUsed, shownFrame = -1;
         internal bool on, failed, stale, rebuilding; // stale: built with an older mogul season or tree wells, rebuilt (rebuilding) while it stays drawn
+        internal int season; // the TerrainMoguls.Season its last build started with
         internal double dist;
         internal readonly ChunkMesh.Output built = new ChunkMesh.Output();
         internal Mesh mesh;
@@ -321,6 +322,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 bool rebuild = c.stale && c.state == TerrainChunk.State.Built;
                 if ((c.state != TerrainChunk.State.None && !rebuild) || !TilesIn(c)) continue;
                 if (rebuild) c.rebuilding = true; else c.state = TerrainChunk.State.Building;
+                c.season = Moguls.Season;
                 batch.Add(c);
             }
             if (batch.Count == 0) return;
@@ -375,7 +377,8 @@ namespace SnowboardAnywhere.Game.Terrain
             o.verts = null;
             c.stitch = OwnStitch(c.Level);
             restitch |= c.rebuilding;
-            c.stale = c.rebuilding = false;
+            c.stale = c.Res <= DemGround.MOGUL_MAX_RES && c.season != Moguls.Season; // the season changed mid-build: build again
+            c.rebuilding = false;
             c.go.transform.localPosition = WorldFrame.ToUnity(c.MinX, c.MinY, 0);
             c.state = TerrainChunk.State.Built;
             ChunkBuilt?.Invoke(c);
