@@ -14,7 +14,7 @@
 // Globals others set (weather ones default 0, TS's clear day): _TerrainFlat (flat light, U-57), _TerrainSnowCover and
 // _TerrainSnowLee (new snow, FEAT-105), _TerrainSkied (0 fresh corduroy .. 1 tracked out), and from the trees (U-45)
 // _TerrainTreeRect (pack rect holding drawn trees; outside it the ground carries the forest, as TS outside uTreeRect),
-// _TerrainTreeReach (TS uLiftNear) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's High defaults for those.
+// _TerrainTreeReach (TS uLiftNear; 0, TerrainLook's default: no trees drawn) and _TerrainStemReach (TS uStemReach).
 // Left to their cards: moguls (U-43, the marked spot in frag), sag, tree wells and old tracks (U-49), the drawn trees'
 // shade map and the far canopy lift (U-45), the far vegetation through thin snowpack (BUG-081).
 // Debug: _LevelTint 1 tints LOD levels and draws the quad grid and chunk borders; _HideSkirts 1 drops the skirts (seam check).
