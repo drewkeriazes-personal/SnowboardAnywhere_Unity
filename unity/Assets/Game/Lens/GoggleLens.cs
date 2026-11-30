@@ -7,8 +7,8 @@ namespace SnowboardAnywhere.Game.Lens
     /// <summary>
     /// U-58: the goggle lens on a camera (TS FEAT-130, world/Lens.ts and RideFrame's lens lines). Put it on the camera that
     /// can look through the goggles; it enqueues <see cref="LensPass"/> for that camera only, and only while
-    /// <see cref="ThroughGoggles"/> is set and the lens worn is not off or clear. The camera rig clears ThroughGoggles in
-    /// third person and the helmet cam (a GoPro: untinted, as in TS) and sets it in first person.
+    /// <see cref="ThroughGoggles"/> is set and the lens worn is not off or clear. ThroughGoggles is set by the ride camera in
+    /// first person (fp mode only, not helmet: the helmet cam is a GoPro, untinted, as in TS); that wiring lands with #91.
     /// </summary>
     [ExecuteAlways, RequireComponent(typeof(Camera))]
     public sealed class GoggleLens : MonoBehaviour
@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Game.Lens
         [Range(0, 1)] public float Strength = 1;
         /// <summary>the cloud cover Auto reads (TS sky.weather; TS's default is scattered)</summary>
         public string Weather = "scattered";
-        /// <summary>the view is through the goggles: first person. False for third person and the helmet cam.</summary>
+        /// <summary>the view is through the goggles: first person (fp) only, false for third person and the helmet cam (the ride camera sets it once #91 lands)</summary>
         public bool ThroughGoggles = true;
 
         /// <summary>the lens the setting resolves to this frame (for the rider's goggles and the frame tint)</summary>
