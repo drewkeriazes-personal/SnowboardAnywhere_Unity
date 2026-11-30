@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.Snow",
+    "rootNamespace": "SnowboardAnywhere.Game.Snow",
+    "references": [
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim"
+    ],
+    "autoReferenced": true
+}
