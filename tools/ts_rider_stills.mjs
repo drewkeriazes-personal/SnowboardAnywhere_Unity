@@ -105,7 +105,11 @@ for (const s of states) {
     scene.background = bg; scene.fog = fog;
     if (slope) { scene.remove(slope); slope.geometry.dispose(); slope.material.dispose(); }
     Math.random = random;
-    if (ragdoll) { rv.ragdoll.stop(); rv.ragdoll = ragdoll; rv.restart(); }
+    if (ragdoll) {
+      // restart() leaves the board where the ragdoll hung it from the foot, so put it back under the bindings first
+      for (const c of rv.rig.carriers) c.rest.decompose(c.obj.position, c.obj.quaternion, c.obj.scale);
+      rv.ragdoll.stop(); rv.ragdoll = ragdoll; rv.restart();
+    }
     return { out, gap: rv.footGap, lean: rv.leanAngle, flex: rv.flex, tip: rv.tipF.x, note };
   }, s);
   for (const o of shots.out) for (const ext of ['png', 'jpg']) fs.writeFileSync(path.join(outDir, `ts-${s.name}-${o.label}.${ext}`), Buffer.from(o[ext].split(',')[1], 'base64'));

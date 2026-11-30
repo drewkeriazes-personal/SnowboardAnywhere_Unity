@@ -84,7 +84,7 @@ set SBA_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
 - `Poses`: the TS snowboard pose table. `RiderIK`: the analytic two-bone IK and `PinFeet` (pelvis nudged into reach, then each boot on its binding). It is code rather than Animation Rigging constraints because the riding pass re-solves inside a loop that raises the hips until the knees and seat clear the snow and the deck.
 - `RiderView` (plain C#): `Update(sim, dt, tuck, grab)` reads only the sim's fields: board yaw (drawn `boardLag` behind) on the ground normal, inclination into the turn, the board rolled onto the sim's edge about the engaged edge, the pose blend (stance, carve, deep carve, tuck, charge, squat, air, landing, brake bite, crash), the physical layer (turn load, balance arms, slip twist, the shoulders' lead), FK, then the feet pinned and the snow and deck clearance, the head kept level on a press, and the inside hand dragging in a hard carve (FEAT-148). `RiderPress.cs` (the same class) is the press: the board bent under the lean and tipped up on its loaded end, the press pose and pelvis roll, the hips over the loaded end and the far leg reaching, the balance arms (wobble, correction swing, the pop). `footGap` is the worst boot-to-binding gap, `flex` and `tip` the board's bend and tip.
 - `RiderDrawer` (MonoBehaviour beside a `RideDriver`): on every `Posed` it applies the sim's render pose, updates the view with `Time.deltaTime` and the driver's last `input` (tuck, grab), and restores the sim pose, as TS RideFrame does.
-- Not ported: one-footed skating (BUG-054), flips (FEAT-110), the powder set-down (U-49), mogul bump absorb (U-43), on foot, seated, skis, first person (U-60), the ragdoll (U-62).
+- Not ported: one-footed skating (BUG-054), flips (FEAT-110), the powder set-down (U-49), mogul bump absorb (U-43), on foot, seated, skis, first person (U-60). The ragdoll is in the next section (U-62).
 
 Rider stills at fixed sim states (`fixtures/rider-states.json`: stand, tuck and deep tuck, toe and heel carve, deep carve and hard carve, tail and nose press, the pop, switch, the ease after a 180, goofy), both on the GPU. Unity (`Game/Rider/Editor/RiderStills.cs`, the project closed in the Editor) writes `unity-<state>-<toe|heel>.jpg`, the TS tool (`tools/ts_rider_stills.mjs`, read-only on the TS checkout, serving its built `game/dist`) writes `ts-<state>-<toe|heel>.jpg`, both into `docs/compare/unity/rider/` and both log each state's foot gap, lean, flex and tip:
 
@@ -93,6 +93,16 @@ Rider stills at fixed sim states (`fixtures/rider-states.json`: stand, tuck and 
 set SHOT_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
 node tools/ts_rider_stills.mjs C:\Users\Drew\git\SnowboardAnywhere --gpu
 ```
+
+### The crash ragdoll (FEAT-451, U-62)
+
+The crash slide is the sim's (`Crash.cs`, #13 and #82): where the body goes, how fast, and when the rider gets up. The ragdoll only draws the body on it, as in TS (`world/Ragdoll.ts`, FEAT-046): a Verlet particle body of its own, not PhysX.
+
+- `RagdollBody` (plain C#, no UnityEngine, double precision in three.js's frame so the TS numbers carry over): one particle per joint plus the head top, held by the bone lengths, rigid braces across the pelvis and chest, and fold limits on the knees and elbows. It is seeded from the posed joints and the sim's velocity with a random tumble (or toppling the way the sim's `crashFall` or `crashSide` says), stepped at 120 Hz, pulled toward the sim's crash position, lands on the sim's ground with the sim's body-on-snow friction (`crashMu`), and the pelvis, chest, head and feet are pushed out of the sim's collider. Allocation-free per step. The tumble's random comes from the caller (`RiderRagdoll.random`), so a still or a check can pin it.
+- `RiderRagdoll` (Unity): starts the body from the rig on the first crashed frame, then each frame turns every bone to point along its particles (parents first; the pelvis and chest also twist to the hip and shoulder lines), puts the pelvis on its particle and hangs the board from the front foot. When the sim is up it eases the last ragdoll pose back into the animated one over 0.4 s.
+- `RiderView` hooks: the crash branch after the board's roll (start, step, return), `Stop` on the first frame after, `Recover` at the end of `Settle`, and `Reset` when the rig is rebuilt.
+
+Checks: `dotnet test dotnet/SnowboardAnywhere.Rider.Tests` (it compiles `RagdollBody.cs` from the Unity folder) replays the TS slide and ragdoll in `fixtures/crash-slides.json` on a 30 degree steep, a 20 degree blue, the flat, ice and powder. The slide's length, time and end speed equal TS; the ragdoll's pelvis follows TS's to under a millimetre, stays with the sim (crashcheck's limits) and never ends a frame under the snow. Regenerate the fixture with `node tools/ts_crash_slides.mjs C:\Users\Drew\git\SnowboardAnywhere` (read-only on the TS checkout). The rider stills have six crash states (steep and flat at 0.5 s and 1.5 s, steep at 4 s, flat after getting up) that step the sim on a plane with the slope drawn; `side-crash-toe.jpg` and `side-crash-heel.jpg` put TS and Unity side by side.
 
 ## Features in detail
 
