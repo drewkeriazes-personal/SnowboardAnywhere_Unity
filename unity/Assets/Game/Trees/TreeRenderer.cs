@@ -27,6 +27,7 @@ namespace SnowboardAnywhere.Game.Trees
         [Range(0.25f, 1)] public float density = 1;
         [Tooltip("the Forest setting: the share of the stand density drawn as stems")]
         [Range(0, 1)] public float forest = 1;
+        [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]
         public bool castShadows = true;
         [Tooltip("trees uploaded per frame (28 B each); 0 uploads everything at once")]
         public int uploadBudget = 131072;
@@ -38,8 +39,10 @@ namespace SnowboardAnywhere.Game.Trees
         [Tooltip("off: queue no draws (a measure's trees-off pass)")]
         public bool drawTrees = true;
 
-        public const int Page = 1024, Draws = 82, NearKits = 40;
+        public const int Page = 1024, Draws = 162, NearKits = 40, ShadowDraws = 82;
+        /// <summary>bucket capacity per LOD (0..3), and per shadow caster draw</summary>
         static readonly int[] Caps = { 32768, 32768, 262144, 1048576 };
+        const int ShadowCap = 8192;
 
         public TreeStream Stream { get; private set; }
         public TreeKitGpu Kit { get; private set; }
@@ -114,7 +117,7 @@ namespace SnowboardAnywhere.Game.Trees
             if (Stream == null || Kit == null) return;
             SetBands();
             Stream.Forest = forest;
-            Stream.StemReach = vegetationNear + 1000;
+            Stream.StemReach = nearRadius + 1000;
             Stream.Reach = edges[3] + 250;
             var (px, py, _) = WorldFrame.ToPack(cam);
             Stream.Update(px, py);
@@ -144,14 +147,17 @@ namespace SnowboardAnywhere.Game.Trees
                 var bounds = new Bounds((a + b) / 2, b - a);
                 return new Slot { Key = key, Cell = c, Data = TreeGpu.Stage(c), Bounds = bounds };
             });
-            queue.RemoveAll(s => { if (!s.Key.Equals(key)) return false; FreePages(s); return true; });
+            Unqueue(key);
         }
+
+        /// <summary>a cell waiting for upload under key gives its pages back</summary>
+        void Unqueue((int, int) key) => queue.RemoveAll(s => { if (!s.Key.Equals(key)) return false; FreePages(s); return true; });
 
         void OnDropped(TreeCell c)
         {
             var key = (c.Cx, c.Cy);
             staging.Remove(key);
-            queue.RemoveAll(s => { if (!s.Key.Equals(key)) return false; FreePages(s); return true; });
+            Unqueue(key);
             if (live.TryGetValue(key, out var old)) { FreePages(old); live.Remove(key); }
         }
 
@@ -210,13 +216,14 @@ namespace SnowboardAnywhere.Game.Trees
             mats[1].SetFloat("_WindK", 0); mats[1].SetFloat("_SnowK", 0.6f); // FEAT-157 LOD1_SNOW: a cone's whole top stands in for some boughs
             meshes = new Mesh[Draws];
             Array.Copy(Kit.Lod0, 0, meshes, 0, NearKits); Array.Copy(Kit.Lod1, 0, meshes, NearKits, NearKits);
+            Array.Copy(Kit.Lod0, 0, meshes, ShadowDraws, NearKits); Array.Copy(Kit.Lod1, 0, meshes, ShadowDraws + NearKits, NearKits);
             meshes[80] = Kit.Crossed; meshes[81] = Kit.Billboard;
             var bucketData = new uint[Draws * 2];
             argsInit = new uint[Draws * 5];
             uint slot = 0;
             for (int d = 0; d < Draws; d++)
             {
-                uint cap = (uint)Caps[DrawLod(d)];
+                uint cap = (uint)(d >= ShadowDraws ? ShadowCap : Caps[DrawLod(d)]);
                 bucketData[d * 2] = slot; bucketData[d * 2 + 1] = cap;
                 slot += cap;
                 argsInit[d * 5] = meshes[d].GetIndexCount(0);
@@ -241,9 +248,11 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloatArray(Id("_TreeHalfW"), hw);
         }
 
-        static int DrawLod(int d) => d < NearKits ? 0 : d < 2 * NearKits ? 1 : d - 78;
+        /// <summary>the LOD of draw d: 0..39 LOD0, 40..79 LOD1, 80 LOD2, 81 impostors, then the shadow casters: 82..121 LOD0, 122..161 LOD1</summary>
+        static int DrawLod(int d) => d >= ShadowDraws ? (d - ShadowDraws) / NearKits : d < NearKits ? 0 : d < 2 * NearKits ? 1 : d - 2 * NearKits + 2;
 
-        float vegetationNear;
+        /// <summary>TS NEAR_RADIUS for the setting: the stems reach 1000 m past it</summary>
+        float nearRadius;
 
         static float FadeWidth(float e) => Mathf.Max(10, e * 0.05f);
         static float FarFadeWidth(float e) => Mathf.Max(60, e * 0.2f);
@@ -255,7 +264,7 @@ namespace SnowboardAnywhere.Game.Trees
             float lod0 = k >= 0.6f ? 400 + (k - 0.6f) / 0.4f * 400 : 200 + Mathf.Max(0, k - 0.3f) / 0.3f * 200;
             float b2 = near, b0 = Mathf.Min(lod0, b2 * 0.8f), b1 = Mathf.Min(Mathf.Max(400 * lodK, b0), b2 * 0.8f), b3 = far + 700;
             edges[0] = b0; edges[1] = b1; edges[2] = b2; edges[3] = b3;
-            vegetationNear = near;
+            nearRadius = near;
             float f0 = FadeWidth(b0) / 2, f1 = FadeWidth(b1) / 2, f2 = FadeWidth(b2) / 2, f3 = FarFadeWidth(b3);
             Shader.SetGlobalVector(Id("_TreeBand0"), new Vector4(-2, -1, b0 - f0, b0 + f0));
             Shader.SetGlobalVector(Id("_TreeBand1"), new Vector4(b0 - f0, b0 + f0, b1 - f1, b1 + f1));
@@ -296,6 +305,8 @@ namespace SnowboardAnywhere.Game.Trees
             for (int p = 0; p < 6; p++) planeVecs[p] = new Vector4(planes[p].normal.x, planes[p].normal.y, planes[p].normal.z, planes[p].distance);
             pageList.Clear();
             float far = edges[3];
+            // the near trees cast within the main light's shadow distance (and a crown's reach past it), in view or not
+            float shadowDist = castShadows && urp != null && urp.supportsMainLightShadows ? urp.shadowDistance + 20 : -1;
             foreach (var s in live.Values)
             {
                 var b = s.Bounds;
@@ -304,7 +315,7 @@ namespace SnowboardAnywhere.Game.Trees
                 // far crowns grow, thin and widen: pad by what the farthest impostor can reach past its cell
                 float d = Mathf.Sqrt(dx * dx + dz * dz), pad = 30 + d * 0.02f;
                 b.Expand(new Vector3(pad * 2, pad * 6, pad * 2));
-                if (!GeometryUtility.TestPlanesAABB(planes, b)) continue;
+                if (d > shadowDist && !GeometryUtility.TestPlanesAABB(planes, b)) continue;
                 for (int i = 0; i < s.Pages.Length; i++) pageList.Add(new Vector2Int(s.Pages[i] * Page, Math.Min(Page, s.Count - i * Page)));
             }
             if (pageList.Count == 0) return;
@@ -316,18 +327,19 @@ namespace SnowboardAnywhere.Game.Trees
             cull.SetBuffer(k, Id("_Visible"), visible); cull.SetBuffer(k, Id("_Args"), args);
             cull.SetVectorArray(Id("_Planes"), planeVecs);
             cull.SetFloat(Id("_HalfWMax"), Kit.HalfWMax);
+            cull.SetFloat(Id("_TreeShadowDist"), shadowDist);
             cull.Dispatch(k, pageList.Count * 4, 1, 1);
             int c = cull.FindKernel("Clamp");
             cull.SetBuffer(c, Id("_Buckets"), buckets); cull.SetBuffer(c, Id("_Args"), args); cull.SetInt(Id("_Draws"), Draws);
-            cull.Dispatch(c, 2, 1, 1);
+            cull.Dispatch(c, (Draws + 63) / 64, 1, 1);
             var bounds = new Bounds(pos, Vector3.one * far * 2.5f);
-            for (int d = 0; d < Draws; d++)
+            for (int d = 0; d < (shadowDist > 0 ? Draws : ShadowDraws); d++)
             {
                 int lod = DrawLod(d);
                 var rp = new RenderParams(mats[lod])
                 {
                     worldBounds = bounds, matProps = props[d], camera = cam, receiveShadows = true,
-                    shadowCastingMode = castShadows && lod < 2 ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                    shadowCastingMode = d >= ShadowDraws ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.Off,
                 };
                 Graphics.RenderMeshIndirect(rp, meshes[d], args, 1, d);
             }
@@ -339,7 +351,7 @@ namespace SnowboardAnywhere.Game.Trees
             var a = new uint[Draws * 5];
             args.GetData(a);
             var n = new long[4];
-            for (int d = 0; d < Draws; d++) n[DrawLod(d)] += a[d * 5 + 1];
+            for (int d = 0; d < ShadowDraws; d++) n[DrawLod(d)] += a[d * 5 + 1];
             return n;
         }
 
