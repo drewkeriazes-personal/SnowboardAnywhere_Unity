@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.UI
+{
+    /// <summary>the modes on the menu's cards (TS PauseMode kind)</summary>
+    public enum Mode { free, trial, outrun }
+
+    /// <summary>what the menu names: counted from the pack and the shot, never typed (TS MainMenuOpts)</summary>
+    public struct MenuInfo
+    {
+        public string place, region, facts, resortName, resortMeta, start;
+        public int built;
+    }
+
+    /// <summary>
+    /// FEAT-454 (U-71): the TS FEAT-128 main menu (ui/MainMenu.ts, layout B) in UI Toolkit, built from code and styled by
+    /// Theme.uss (TS theme.css): the place as the title over the live resort, one big RIDE naming the mode, the card row
+    /// (the resort with Snowboard / Skis, Free ride, Time trial, Outrun, Change resort), Settings, Controls and Credits in
+    /// the corner, the hint bar and a slim load bar. RIDE pressed while loading waits for <see cref="SetReady"/>.
+    /// What is not ported yet says so on the line under RIDE (<see cref="Note"/>): the map (U-70), Settings and Controls
+    /// (U-72), Change resort (U-74), and the course list and Outrun options panels (U-72).
+    /// </summary>
+    public sealed class MainMenu
+    {
+        public readonly VisualElement el;
+        /// <summary>RIDE with the mode on the cards, once the resort is ready</summary>
+        public event Action<Mode> Ride;
+        public Mode mode { get; private set; } = Mode.free;
+        public string discipline { get; private set; } = "board";
+        public bool ready { get; private set; }
+        public string note => noteEl.text;
+
+        readonly Button ride;
+        readonly Label rideMode, noteEl, loadLabel;
+        readonly VisualElement loadFill, seg;
+        bool waiting;
+        readonly List<Texture2D> textures = new List<Texture2D>();
+
+        static readonly string[] ModeLabel = { "Free ride", "Time trial", "Outrun" };
+
+        public MainMenu(MenuInfo o)
+        {
+            el = new VisualElement { name = "menu" };
+            el.Add(Shade("shade-left", true, textures));
+            el.Add(Shade("shade-bottom", false, textures));
+
+            var top = Add(el, "top");
+            var title = Add(top, "title");
+            if (!string.IsNullOrEmpty(o.region)) Text(title, "region", o.region.ToUpperInvariant());
+            Text(title, "h1", o.place.ToUpperInvariant());
+            if (!string.IsNullOrEmpty(o.facts)) Text(title, "facts", o.facts);
+            var corner = Add(top, "corner");
+            foreach (var (label, card) in new[] { ("Settings", "U-72"), ("Controls", "U-72"), ("Credits", "U-72") })
+                Link(corner, label.ToUpperInvariant(), () => Note($"{label} is not ported yet ({card})."));
+
+            var go = Add(el, "go");
+            var row = Add(go, "ride-row");
+            ride = new Button(PressRide) { name = "ride" };
+            ride.AddToClassList("ride");
+            ride.Add(new Label("RIDE") { name = "ride-label" });
+            rideMode = new Label { name = "ride-mode" };
+            ride.Add(rideMode);
+            row.Add(ride);
+            Link(row, "or drop in from the map", () => Note("The map is not ported yet (U-70)."));
+            Text(Add(go, "start"), "where", o.start);
+            noteEl = Text(go, "note", "");
+
+            Add(el, "spacer");
+            var cards = Add(el, "cards");
+            var resort = Add(cards, "card");
+            resort.AddToClassList("resort");
+            Text(resort, "cname", o.resortName.ToUpperInvariant());
+            Text(resort, "cmeta", o.resortMeta);
+            seg = Add(resort, "seg");
+            foreach (var (d, label) in new[] { ("board", "SNOWBOARD"), ("ski", "SKIS") })
+                seg.Add(new Button(() => SetDiscipline(d)) { text = label, name = d });
+            Add(cards, "gap");
+            Card(cards, Mode.free, "Ride anywhere on the mountain.");
+            Card(cards, Mode.trial, "Race a real run against your best.");
+            Card(cards, Mode.outrun, "A snow monster chases you down.");
+            var change = Card(cards, null, $"{o.built} built", "Change resort", () => Note("Change resort is not ported yet (U-74)."));
+            change.AddToClassList("change");
+
+            var foot = Add(el, "foot");
+            var hints = Add(foot, "hintbar");
+            foreach (var (k, what) in new[] { ("Enter / Space", "Select"), ("↑↓", "Move"), ("B", "Snowboard / Skis") })
+            {
+                var h = Add(hints, "hint");
+                Text(h, "kbd", k);
+                Text(h, "hint-text", what);
+            }
+            Text(foot, "version", "dev build");
+
+            var load = Add(el, "loadbar");
+            loadFill = Add(Add(load, "track"), "fill");
+            loadLabel = Text(load, "label", "Loading");
+
+            el.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.B) SetDiscipline(discipline == "board" ? "ski" : "board"); });
+            SetDiscipline("board");
+            DrawModes();
+        }
+
+        /// <summary>the load behind the menu, 0..1</summary>
+        public void SetProgress(float f, string label)
+        {
+            loadFill.style.width = Length.Percent(Mathf.Clamp01(f) * 100);
+            loadLabel.text = label;
+        }
+
+        /// <summary>the resort is ready: the live view shows through and a RIDE pressed early goes now</summary>
+        public void SetReady()
+        {
+            ready = true;
+            el.AddToClassList("live");
+            ride.Q<Label>("ride-label").text = "RIDE";
+            if (waiting) { waiting = false; PressRide(); }
+        }
+
+        /// <summary>a line under RIDE (what is not ported yet); "" clears it</summary>
+        public void Note(string text) => noteEl.text = text;
+
+        public bool shown => el.style.display != DisplayStyle.None;
+
+        public void Show()
+        {
+            el.style.display = DisplayStyle.Flex;
+            Note("");
+            ride.Focus();
+        }
+
+        public void Hide() => el.style.display = DisplayStyle.None;
+
+        /// <summary>RIDE: says Loading and waits while the resort loads (TS choose)</summary>
+        public void PressRide()
+        {
+            if (!ready) { waiting = true; ride.Q<Label>("ride-label").text = "LOADING..."; return; }
+            Ride?.Invoke(mode);
+        }
+
+        /// <summary>a mode card (TS pickMode; the course list and the Outrun options are U-72's panels)</summary>
+        public void Pick(Mode m)
+        {
+            mode = m;
+            Note("");
+            DrawModes();
+        }
+
+        void SetDiscipline(string d)
+        {
+            discipline = d;
+            foreach (var b in seg.Children()) b.EnableInClassList("on", b.name == d);
+        }
+
+        void DrawModes()
+        {
+            el.Query(className: "mode").ForEach(c => c.EnableInClassList("on", c.name == mode.ToString()));
+            rideMode.text = ModeLabel[(int)mode].ToUpperInvariant();
+        }
+
+        VisualElement Card(VisualElement parent, Mode? m, string meta, string name = null, Action click = null)
+        {
+            var b = new Button(click ?? (() => Pick(m.Value))) { name = m?.ToString() ?? "change" };
+            b.AddToClassList("card");
+            if (m != null) b.AddToClassList("mode");
+            Text(b, "cname", (name ?? ModeLabel[(int)m.Value]).ToUpperInvariant());
+            Text(b, "cmeta", meta);
+            parent.Add(b);
+            return b;
+        }
+
+        static VisualElement Add(VisualElement parent, string cls)
+        {
+            var e = new VisualElement();
+            e.AddToClassList(cls);
+            parent.Add(e);
+            return e;
+        }
+
+        static Label Text(VisualElement parent, string cls, string text)
+        {
+            var l = new Label(text);
+            l.AddToClassList(cls);
+            parent.Add(l);
+            return l;
+        }
+
+        static void Link(VisualElement parent, string text, Action click)
+        {
+            var b = new Button(click) { text = text };
+            b.AddToClassList("link");
+            parent.Add(b);
+        }
+
+        /// <summary>
+        /// TS #menu .shade: a dark wash from the left (to clear at 68% of the width) and from the bottom (to clear at
+        /// half the height) behind the text. USS has no gradients, so each is a 1-pixel-wide ramp stretched over the menu.
+        /// </summary>
+        static VisualElement Shade(string cls, bool fromLeft, List<Texture2D> made)
+        {
+            // TS stops: left .72 at 0, .3 at 42%, 0 at 68%; bottom .88 at 0, .35 at 28%, 0 at 50%
+            float[] at = fromLeft ? new[] { 0f, 0.42f, 0.68f } : new[] { 0f, 0.28f, 0.5f };
+            float[] a = fromLeft ? new[] { 0.72f, 0.3f, 0f } : new[] { 0.88f, 0.35f, 0f };
+            const int n = 256;
+            var tex = new Texture2D(fromLeft ? n : 1, fromLeft ? 1 : n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = cls };
+            var px = new Color32[n];
+            for (int i = 0; i < n; i++)
+            {
+                // the distance from the dark edge, 0..1 (a texture's row 0 is its bottom)
+                float d = (i + 0.5f) / n, v = 0;
+                for (int k = 1; k < at.Length; k++)
+                    if (d <= at[k]) { v = Mathf.Lerp(a[k - 1], a[k], (d - at[k - 1]) / (at[k] - at[k - 1])); break; }
+                px[i] = new Color(6 / 255f, 10 / 255f, 20 / 255f, v);
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            made.Add(tex);
+            var e = new VisualElement { pickingMode = PickingMode.Ignore };
+            e.AddToClassList("shade");
+            e.AddToClassList(cls);
+            e.style.backgroundImage = tex;
+            return e;
+        }
+
+        /// <summary>frees the shade textures (the menu's owner calls it when it goes)</summary>
+        public void Dispose()
+        {
+            foreach (var tex in textures) UnityEngine.Object.Destroy(tex);
+            textures.Clear();
+        }
+    }
+}
