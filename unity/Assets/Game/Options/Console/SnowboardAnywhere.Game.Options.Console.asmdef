@@ -1,0 +1,9 @@
+{
+    "name": "SnowboardAnywhere.Game.Options.Console",
+    "rootNamespace": "SnowboardAnywhere.Game.Options",
+    "references": [
+        "SnowboardAnywhere.Game.Options",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}

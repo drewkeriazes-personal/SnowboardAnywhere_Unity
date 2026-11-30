@@ -277,6 +277,17 @@ unity\Builds\BridgeBench\BridgeBench.exe -packs <packs> -out <dir> -screen-width
 - `ColliderFeed`: the one `Collider`, and the calls the world modules make as they stream: `Cylinder` and `Brush` per owner (dropped together with `Drop(owner)`, BUG-082), `Wall` and `SetWall`, `Footprint`. `TreeColliders` feeds the pack's trees (`trees/<cx>_<cy>.bin`, r = max(0.15, 0.02 h), from z - 1 to z + h) for the 1 km cells within 600 m plus a half-diagonal of the rider. The doc comment on `ColliderFeed` lists which TS module calls what; rocks, shrubs, buildings, bridges, lift lines, signs, landmarks and generated stems are hooks for their render ports.
 - Trace test (edit mode, needs `packs/synth`): `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Ride.Tests -testResults <file>`. It rides each FEAT-398 synth trace through `RideDriver.Tick` with the trace's per-frame dt and input and fails on any step count or position that differs from TS. moguls-synth is skipped until U-22 brings the mogul field and the surface mask.
 
+### DualSense extras (FEAT-462, U-79)
+
+Unity's Input System reads a DualSense's buttons and sticks, but gives only rumble and the lightbar, over USB only: no adaptive triggers, gyro or touch, and nothing over Bluetooth. `unity/Assets/Game/Input/DualSense/` (`SnowboardAnywhere.Game.DualSense`) adds them on Windows, ported from TS `sim/DualSense.ts` and `sim/PadFeedback.ts`:
+
+- `Core/` is UnityEngine-free and built by `dotnet/SnowboardAnywhere.DualSense`: `DualSenseReports` (the USB 0x02 and Bluetooth 0x31 output reports with the Bluetooth CRC-32, the trigger effects `TriggerFeedback` and `TriggerWeapon`, input parsing for buttons, sticks, gyro, accelerometer, touchpad and battery), `DualSenseDevice` (TS `DualSenseHID`: set what you want, `Flush` sends it at most every 25 ms when it changed, the lightbar reset first, the firmware check for the rumble style, a reader thread), `WindowsHid` (P/Invoke to `hid.dll`, `setupapi.dll` and `kernel32.dll`, no plugin binary) and `PadFeedback` (what rumbles when, the lightbar, L2 resistance by edge dig and the R2 click).
+- Safety: `WindowsHid.Find` opens every HID interface with no access rights to read its ids, and opens for reading and writing only 054C:0CE6 (DualSense) and 054C:0DF2 (DualSense Edge).
+- `DualSenseService` starts with the player (not in batchmode): it looks for a DualSense every 2 s, keeps it open, and holds `Feedback`, the ride's `PadFeedback`. The ride session feeds it `Feedback.Update(dt, new PadFxFrame { rider, riding, monsterDist, lens })` each frame, `Idle()` in menus and `Stop()` at the end; its rumble falls back to the Input System's `Gamepad.current.SetMotorSpeeds` for any other pad. Not wired into `RideDriver` yet (FEAT-485, #117).
+- macOS: `MacDualSense` is a stub with the same interface (never connects); its doc comment has the GameController plan (`GCDualSenseAdaptiveTrigger`, `GCDeviceLight`, `CHHapticEngine`, `GCMotion`).
+- Hardware test: `SnowboardAnywhere.exe -dualsenseTest`, or SnowboardAnywhere > DualSense hardware test in the Editor (edit mode; it opens the controller only while the window is open). Buttons for each motor, lightbar colours and each trigger effect, and a readout of transport, gyro, accelerometer, touch, sticks, buttons and battery.
+- Tests: `dotnet test dotnet/SnowboardAnywhere.DualSense.Tests` checks the CRCs, trigger effects, output reports and parsed input reports byte for byte against the TS functions, and 600 frames of a scripted ride through PadFeedback, from `fixtures/dualsense/ts-vectors.json`. Regenerate it with `node tools/dualsense_vectors.mjs <TS game dir> fixtures/dualsense/ts-vectors.json <ts commit>`. `DeviceTests` covers the pacing, the Bluetooth sequence, padding and CRC, the firmware check and input routing on a fake HID handle.
+
 ### Ride sounds (FEAT-459, U-76)
 
 `unity/Assets/Game/Audio/` ports the TS synthesized ride sounds (`game/src/audio/Audio.ts`, GameAudio): no sample files, everything from noise and oscillators.
@@ -474,6 +485,8 @@ The plain C# is `unity/Assets/Game/Packs/` (`SnowboardAnywhere.Game.Packs`, no e
 
 The UI is `unity/Assets/Game/UI/Picker/` (`SnowboardAnywhere.Game.UI.Picker`): `ResortPicker` (the `.pop` panel over the cards, with Find a resort, tiers and stars; a Download row shows its job's progress every 200 ms, cancels when picked again, and goes to the resort when done; while open it is the top `MenuNav` screen, so the keys and the pad move through its rows and Esc / B closes only the picker) and `ToastStack` (the toasts on the right; their buttons are not focusable), styled by `Resources/SnowboardAnywhere/Picker.uss` over `Theme.uss`'s tokens. `MainMenu.ChangeResort` opens the picker; picking a resort calls `App.SwitchResort`, which sets `App.nextPack` and reloads the scene (TS reloads the page with `?pack=`). A resort without Born Free starts at its highest named run. Not ported: the maintainer's OpenSkiData search and Build it, and build progress on rows (U-75); the no-packs first-run screen.
 
+First run (FEAT-487, TS BUG-105 `ui/FirstRun.ts`): `App.Start` picks the resort as TS `Game.ts` does: `App.nextPack` (a pick), else the `lastPack` save (written on every load), else `packSlug` (vail), else any pack on disk with synth last. With none, or a picked pack that is missing or throws while loading, it opens `FirstRun` (`Game/UI/Picker/FirstRun.cs`, state `FirstRun`) instead of the menu: the title ("No resorts yet", or "Resort not found" with the error), a pinned `ResortPicker` with current `""` (its MenuNav screen; Esc / B does not close it, and App closes it on a scene reload), a note, and Retry when the catalog read fails. Vail's row takes the focus, as the TS launcher fetches Vail first. A finished download calls `App.SwitchResort`, which reloads the scene into it. `SBA_USER_DIR` replaces `Application.persistentDataPath` (packs and saves) for tests and empty-folder runs; `-menuStill` also shoots the first-run screen. Play mode test `FirstRunTests` (no packs or network: SBA_USER_DIR and SBA_PACKS on empty temp folders, `App.http` on a fake handler, a generated 64 px one-tile pack): offline then Retry, Vail focused, the download into the live menu, the next start on the last resort, and a missing pick.
+
 Tests: `dotnet test dotnet/SnowboardAnywhere.Packs.Tests` runs the states over a fake HTTP handler and small fake pack zips (download, update from a newer release and from an older format, needs rebuild, needs a newer game, a corrupt zip, a truncated download, a wrong format or slug in the zip, a pack built here, a dev pack shadowed, cancel, the raw catalog fallback, favorites, the toasts), and one real download of `synth` into a temp folder, skipped when the catalog can't be read. Play mode: `PickerNavTests` (`SnowboardAnywhere.Game.UI.Picker.Tests`, a virtual keyboard, two packs in a temp folder) opens Change resort over the menu and checks that the arrows and Enter stay in the picker, never pressing RIDE, and that Esc gives the keys back to the menu. Still on the GPU: the player with `-menuStill <png> -menuPicker` opens Change resort once the menu is live.
 
 ### Static people and the Outrun monster (FEAT-452, U-63)
@@ -547,6 +560,83 @@ The same Firebase project, accounts, uids and claims as the TS game (Accounts, b
 - Storage: only the refresh token is kept, in `Application.persistentDataPath/account/refresh-token` (per OS user: `%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\` on Windows, `~/Library/Application Support/SnowboardAnywhere/SnowboardAnywhere/` on macOS). On Windows it is DPAPI-encrypted for the current user (`CryptProtectData`); on macOS it is plain text in that user-only folder (the Keychain is a follow-up). Sign out deletes it; nothing is revoked server side, as with the JS SDK. No connection at start keeps it for the next run; a token Firebase refuses (revoked by `set_role.mjs`'s demotion, disabled, deleted) is deleted.
 - Not ported yet: adding a second sign-in method from a signed-in account (TS's Add GitHub and Add email and password).
 - Tests: `dotnet test dotnet/SnowboardAnywhere.Accounts.Tests`, offline over a fake `HttpMessageHandler`: request bodies and URLs, the claims of a fake JWT with a maintainer claim, error mapping, refresh timing, the device flow's polling, restore, sign-out and the DPAPI file (Windows only).
+
+### Command-line options and the dev console (FEAT-463, U-80)
+
+`unity/Assets/Game/Options/` (`SnowboardAnywhere.Game.Options`, plain C# with no UnityEngine, so `dotnet test dotnet/SnowboardAnywhere.Options.Tests` covers it on CI) is the port of TS `params.ts`: every URL parameter is a command-line option with the same name and meaning, for the player and for batchmode tools alike. `?pack=vail&spot=china-bowl-north-rim/southwest&weather=cirrus&time=16&debug=moguls` is
+
+```
+SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather cirrus -time 16 -debug moguls
+```
+
+- `GameOptions.Current` is the run's options, parsed once from the process's command line; read the typed properties (`Pack`, `Spot`, `Weather`, `Cover`, `Hour`, `TimeNow`, `Debug`, `DebugHud`, `NoMoguls`, `X`, `Pitch`, ...), never `Environment.GetCommandLineArgs()`. A new option goes in `GameOptions.Specs` and in the table below.
+- Spellings: `-name value`, `--name value`, `-name=value`, names in any case. A number takes the next word even when it starts with `-` (`-pitch -9.6`); bare `-debug` does not swallow a following option. The last of a repeated option wins.
+- As in TS, a value that does not parse (a word not in the list, a number out of range, a time that is not `now` or 0 to 24) is left out; here each one, and each unknown option, also adds a line to `GameOptions.Warnings`, which the game logs at boot (`GameOptions:` lines in the player log). Unity's own flags (`-batchmode`, `-logFile`, `-screen-*`, `-force-*`, ...) and other tools' flags (`-out`, `-size`, `-month`, `-cloudtime`, `-helmet`, `-notrees`, `-nowells`, `-hidetrees`, `-treedump`, `-density`, the see-through still's `-trace` and `-tsground`, StillCapture's `-compare`, the tree measurer's `-views` and `-spots`, the Editor stills' and benches' `-t`, `-ride`, `-walk`, `-bench`, `-benchat`, `-speed`, `-seconds`, `-vsync`, SpikeMeasure's) pass through quietly.
+- A release player (scripting define `SBA_RELEASE`, for U-93's packaging; no build sets it yet) is TS's hosted build: `-account` reads null, `-debug` gives no debug HUD (`DebugHud`), and there is no dev console.
+- `-spot`: `SpotAt(docs/compare)` resolves `<spot>/<view>` of `-pack` (the TS form), `<pack>/<spot>` with `-view` (StillCapture's form, every view without it), or `<pack>/<spot>/<view>`. StillCapture reads it, so `-pack vail -spot china-bowl-north-rim/southwest` shoots that view; for its comma list (U-91) it resolves each piece the same way with the static `GameOptions.SpotAt(spot, pack, view, isSpot)`, where `isSpot` looks under `-compare` when given. Until a scene places the eye camera, the player only parses it. `App` lays `-rider`, `-lens`, `-stance` and `-lowgfx` over the loaded settings at boot, as TS `Game.ts` does.
+- The options other cards still parse themselves (`-nomoguls`, `-debugMoguls`, `-roadsOnSnow`, `-menuStill`, `-menuPicker`, `-menuStillAt`, `-hudStill`, `-hudStillAt`, `-hudStillMode`, `-inputView`, `-accounts`, `-uiStill`, `-outrunSeed`, StillCapture's `-weather`, `-time`, `-view`, `-x`, `-y`, `-h`, `-pitch`, `-fov`, `-eye`, `-packs`) are in the table with the same spellings, so moving them onto `GameOptions` changes nothing on the command line.
+
+**Dev console** (`Options/Console/DevConsole.cs`, made at boot from code in every scene of the player and the Editor's play mode, not in batchmode or a release player): **F1** opens and closes it (TS has no console; Backquote is free fly). A line is the same words as the command line, the first dash optional: `weather storm`, `time 16.5 -debug moguls`; `help` lists the live options, `show` the options set now, `reset weather` puts one back to its default; Up and Down walk the lines typed before, Escape closes it. Only the options marked live below can change mid-game (the rest are read at boot or when the world is built, and the console says so); whatever reads a live option reads it each frame or listens to `GameOptions.Changed`. `DevConsole.IsOpen` tells input code the keyboard is the console's.
+
+| Option | Takes | Console | What |
+| --- | --- | --- | --- |
+| `-pack` | a slug | boot | resort pack to load (vail, breckenridge, bigsky, synth); none: the last played |
+| `-headless` | flag | boot | test tools drive the loop |
+| `-menuframe` | flag | boot | keep the live frame at the main menu's crossfade (FEAT-177) |
+| `-account` | guest, player, maintainer, rider, unconfigured | boot | a fake account for the tools; ignored on a release build (FEAT-273) |
+| `-debug` | flag, or moguls, pad | live | bare: the debug HUD lines and tuning panels (not on a release build); moguls: tint the terrain by mogul amplitude (BUG-062); pad: the controller overlay (FEAT-137) |
+| `-rider` | ski, board | live | ski or board |
+| `-lens` | auto, rose, orange, yellow, green, blue, purple, clear, off | live | goggle lens, over Settings > Camera (FEAT-130) |
+| `-stance` | regular, goofy | live | over Settings > Gameplay > Stance (FEAT-139) |
+| `-lowgfx` | flag | boot | the low preset, no shadows, sparse trees |
+| `-cam` | eye, fp | live | fp: start in first person; eye: the still camera at eye height over x, y (DATA-008) |
+| `-pitch` | number -90 to 90 | live | eye camera degrees up (negative is down); default 0 |
+| `-fov` | number 1 to 179 | live | eye camera vertical degrees; default 75 |
+| `-eye` | number >= 0 | live | eye camera metres above the ground; default 1.7 (no cap, BUG-126) |
+| `-spot` | `<spot>/<view>` | live | the compare spot `<spot>/<view>` under `docs/compare/<pack>/` (TS: where P saves); StillCapture shoots that view's pose. `<pack>/<spot>[/<view>]` works too (StillCapture's form), and StillCapture takes a comma list of them |
+| `-time` | now, or 0 to 24 | live | now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting |
+| `-weather` | clear, off, cirrus, few, scattered, broken, overcast, flurries, storm | live | the cloud cover, over the setting (FEAT-078) |
+| `-touch` | flag | boot | force the touch controls (TS only: the Unity port has none, so it does nothing) |
+| `-bridgeguess` | flag | boot | add the segment-chord bridge detector |
+| `-noimpostors` | flag | boot | no tree impostors (LOD2 crossed quads to the far edge instead) |
+| `-nodeform` | flag | live | no snow deformation (FEAT-044) |
+| `-valleyfog` | flag | live | force valley fog on |
+| `-csm` | flag | boot | force cascaded shadows on |
+| `-nocsm` | flag | boot | force cascaded shadows off |
+| `-nomoguls` | flag | boot | flatten the mogul fields (FEAT-059) |
+| `-notreelines` | flag | boot | no worn tree lines and no glade trim (FEAT-333, FEAT-303) |
+| `-treelines` | runs | boot | runs: plan the tree lines from the runs even when the pack has baked ones (FEAT-334) |
+| `-notrim` | flag | boot | the glade trees keep their low branches (FEAT-303) |
+| `-evenstems` | flag | boot | the generated stems scatter evenly, without clumps (FEAT-337) |
+| `-snowdepth` | number >= 0 | boot | one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159) |
+| `-noclumps` | flag | boot | no clump impostors in the far forest (FEAT-292) |
+| `-clumpfar` | number >= 0 | boot | metres the clump impostors reach at least; default 9000 (FEAT-292) |
+| `-lod0` | number >= 0 | live | metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low) |
+| `-shadowahead` | number 0 to 250 (clamped) | live | metres ahead along the view the sun's shadow box is centred; default 200, 0 on the rider, at most 250 (FEAT-304) |
+| `-shadowtype` | basic, pcf, soft, off | live | the sun shadow filter; off: no sun shadows (FEAT-237) |
+| `-shadowsize` | number >= 1 | live | the sun shadow map's side in texels; default 4096 High, 2048 otherwise (FEAT-237) |
+| `-yetiodds` | number 0 to 1 (clamped) | live | the chance a boundary rope crossing wakes the yeti, 0 to 1; default 1/30 (FEAT-305) |
+| `-people` | center, sitters, off | boot | center: a skier pair across every static-people spot; sitters: a sitting snowboarder; off: none (FEAT-307) |
+| `-boardRange` | number > 0 | live | the lift boarding zone radius, metres; default 28 (FEAT-323) |
+| `-x` | number | live | spawn (or eye camera) pack metres east |
+| `-y` | number | live | spawn (or eye camera) pack metres north |
+| `-h` | number | live | spawn (or eye camera) heading, degrees clockwise from north |
+| `-view` | a view id | live | the view of a `<pack>/<spot>` given to -spot (StillCapture's spelling) |
+| `-packs` | a path | boot | the folder holding the packs; default `SBA_PACKS`, else `packs/` beside the checkout |
+| `-debugMoguls` | flag | live | the same as `-debug moguls` (U-43's spelling) |
+| `-roadsOnSnow` | flag | boot | the Roads and trails on snow setting on (U-54's StillCapture flag) |
+| `-menuStill` | a path | boot | save the main menu's screen to this PNG (U-71) |
+| `-menuPicker` | flag | boot | -menuStill shoots the menu with the resort picker open (U-74) |
+| `-menuStillAt` | number >= 0 | boot | seconds the menu is live before `-menuStill` saves; default 8 (U-71) |
+| `-hudStill` | a path | boot | save a HUD still to this PNG (U-73) |
+| `-hudStillAt` | number >= 0 | boot | seconds before `-hudStill` saves (U-73) |
+| `-hudStillMode` | a mode | boot | the mode -hudStill rides (U-73) |
+| `-inputView` | flag | live | the input display on (U-73) |
+| `-accounts` | flag | boot | open the account panel at boot (U-78) |
+| `-uiStill` | a path | boot | save the settings and pause stills into this folder (U-72) |
+| `-outrunSeed` | number 0 to 4294967295 | boot | fix every Outrun run's seed (tests); none: a fresh seed each run (U-63) |
+
+Not ported: `touch` is read but does nothing (the port has no touch controls). TS `hosted` is not an option: it is the build type.
 
 ## Features in detail
 
@@ -896,7 +986,7 @@ A test or check here that needs a real pack uses one from `npm run get`, or one 
 
 ## URL parameters
 
-Parsed once in `game/src/core/params.ts` (FEAT-160); a new parameter goes there and in this list. The spawn (`x`, `y`, `h`) is read in `spawn.ts` when a ride starts, because the map and the menu rewrite it; `debug=pad` is read in `ui/PadNav.ts`.
+In the Unity port these are command-line options with the same names (FEAT-463, U-80: Command-line options and the dev console, above). TS: parsed once in `game/src/core/params.ts` (FEAT-160); a new parameter goes there and in this list. The spawn (`x`, `y`, `h`) is read in `spawn.ts` when a ride starts, because the map and the menu rewrite it; `debug=pad` is read in `ui/PadNav.ts`.
 
 - `pack=<slug>` resort pack to load (`vail`, `breckenridge`, `bigsky`, `synth`)
 - `account=guest|player|maintainer|rider|unconfigured` (FEAT-273, dev only, ignored on hosted builds) a fake account for the tools and for looking at the main menu's corner line and account panel without Firebase. The signed-in and guest fakes share one in-memory project (FEAT-274): the maintainer is player 1 on GitHub with `player1@example.test`, the player is player 0 on GitHub, the rider is a verified password account (`rider@example.test`, password `rider-password`); a sign-up makes an unverified account that never signs in (the fake has no inbox). With `rider` the GitHub "popup" returns a GitHub identity no account has, so Add GitHub works; with the others it returns that fake's own
