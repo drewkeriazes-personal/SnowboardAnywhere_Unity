@@ -77,11 +77,11 @@ namespace SnowboardAnywhere.Game.EditorTools
             sky.CloudTime = Num("-cloudtime", 0);
             foreach (var pose in poses)
             {
-                string w = Arg("-weather") ?? pose.weather ?? "scattered";
-                var cover = Weather.Parse(w) ?? throw new ArgumentException($"unknown weather {w}");
+                string weather = Arg("-weather") ?? pose.weather ?? "scattered";
+                var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
                 sky.SetWeather(cover, Array.IndexOf(Environment.GetCommandLineArgs(), "-valleyfog") >= 0);
                 terrain.material.SetColor("_Fill", RenderSettings.ambientSkyColor); // the weather changes the fill
-                Debug.Log($"StillCapture: weather {w}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
+                Debug.Log($"StillCapture: weather {weather}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
                 double ground = EyeCamera.Place(cam, pose, stream.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
