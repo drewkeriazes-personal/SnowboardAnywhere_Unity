@@ -27,8 +27,8 @@ namespace SnowboardAnywhere.Game.Ride
         public event Action<RidePose> Posed;
         RideControls controls;
 
-        /// <summary>U-47: the rider at the render pose with this frame's collision (lastHit, hitSpeed: cleared at each Tick)</summary>
-        public BrushRider Brush => BrushRider.Of(session.sim);
+        /// <summary>U-47: the rider at the render pose with this frame's collision (lastHit, hitSpeed: cleared at each Tick); pack (0, 0) before a ride opens</summary>
+        public BrushRider Brush => session != null ? BrushRider.Of(session.sim) : new BrushRider { LastHit = "" };
         /// <summary>U-47: whether the rider can brush a tree; false until a ride is open (lifts and a detached camera come later)</summary>
         public bool Brushing => session != null && enabled;
 

@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
     /// <summary>
     /// U-47: what the ride tells the trees each frame (U-29's RideDriver implements it): the rider after the frame's steps
-    /// and whether it can brush anything (false on a lift or with the camera detached: only the regrowth clock runs).
+    /// (read every frame, so Brush must not throw) and whether it can brush anything (false on a lift or with the camera detached: only the regrowth clock runs).
     /// </summary>
     public interface ITreeSnowRide
     {

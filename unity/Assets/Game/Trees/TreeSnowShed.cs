@@ -32,9 +32,9 @@ namespace SnowboardAnywhere.Game.Trees
 
         void LateUpdate()
         {
-            var idle = new BrushRider { LastHit = "" };
-            bool on = Ride != null && Ride.Brushing;
-            Step(on ? Ride.Brush : idle, Time.deltaTime, on);
+            // the rider even when it can't brush (TS RideFrame): the shaken trees shown are the ones nearest it
+            if (Ride == null) Step(new BrushRider { LastHit = "" }, Time.deltaTime, false);
+            else Step(Ride.Brush, Time.deltaTime, Ride.Brushing);
         }
 
         /// <summary>one frame of dt s with the rider at r (pack); active false only runs the regrowth clock</summary>
