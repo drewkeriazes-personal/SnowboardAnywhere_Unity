@@ -1,0 +1,253 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace SnowboardAnywhere.Game.RiderBody
+{
+    /// <summary>
+    /// Mesh pieces for the procedural rider (TS RiderRig.ts tube and rigid, and the three.js Sphere, Box and Cylinder
+    /// geometries it uses), written in three.js's frame. Add stores them mirrored into Unity's frame: z negated, the
+    /// triangle order kept (three.js's counter-clockwise front faces are clockwise once mirrored, Unity's front).
+    /// </summary>
+    public sealed class RigMesh
+    {
+        /// <summary>a ring of a tube: height, radii across (x) and through (z), centre offset, bone weights</summary>
+        public struct Ring
+        {
+            public float y, rx, rz, x, z;
+            public (int bone, float w)[] w;
+        }
+
+        /// <summary>one piece in three.js's frame, before it is mirrored in</summary>
+        public sealed class Piece
+        {
+            public readonly List<Vector3> pos = new List<Vector3>(), nrm = new List<Vector3>();
+            public readonly List<int> idx = new List<int>();
+            public readonly List<BoneWeight> w = new List<BoneWeight>();
+
+            public void Translate(Vector3 d) { for (int i = 0; i < pos.Count; i++) pos[i] += d; }
+
+            /// <summary>area-weighted vertex normals (three.js computeVertexNormals)</summary>
+            public void Normals()
+            {
+                var n = new Vector3[pos.Count];
+                for (int i = 0; i < idx.Count; i += 3)
+                {
+                    int a = idx[i], b = idx[i + 1], c = idx[i + 2];
+                    var f = Vector3.Cross(pos[c] - pos[b], pos[a] - pos[b]);
+                    n[a] += f; n[b] += f; n[c] += f;
+                }
+                nrm.Clear();
+                nrm.AddRange(n.Select(v => v.normalized));
+            }
+
+            /// <summary>skin every vertex fully to one bone</summary>
+            public Piece Rigid(int bone, Vector3 at)
+            {
+                Translate(at);
+                w.Clear();
+                for (int i = 0; i < pos.Count; i++) w.Add(new BoneWeight { boneIndex0 = bone, weight0 = 1 });
+                return this;
+            }
+        }
+
+        // ---- the mesh being built: vertices in Unity's frame, one triangle list per submesh
+        readonly List<Vector3> pos = new List<Vector3>(), nrm = new List<Vector3>();
+        readonly List<BoneWeight> w = new List<BoneWeight>();
+        readonly List<List<int>> subs = new List<List<int>>();
+
+        public void Add(int sub, Piece p)
+        {
+            while (subs.Count <= sub) subs.Add(new List<int>());
+            int b = pos.Count;
+            foreach (var v in p.pos) pos.Add(new Vector3(v.x, v.y, -v.z));
+            foreach (var v in p.nrm) nrm.Add(new Vector3(v.x, v.y, -v.z));
+            if (p.w.Count > 0) w.AddRange(p.w);
+            subs[sub].AddRange(p.idx.Select(i => i + b));
+        }
+
+        public Mesh Build(string name)
+        {
+            var m = new Mesh { name = name };
+            m.SetVertices(pos);
+            m.SetNormals(nrm);
+            if (w.Count == pos.Count) m.boneWeights = w.ToArray();
+            m.subMeshCount = subs.Count;
+            for (int i = 0; i < subs.Count; i++) m.SetTriangles(subs[i], i);
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // ---- pieces (three.js frame)
+
+        /// <summary>
+        /// TS tube: rings stacked along y (every bone segment is vertical in the bind pose), `sub` rows between rings with
+        /// the radii and weights blended, both ends capped. Weights: the four largest per vertex, normalised.
+        /// </summary>
+        public static Piece Tube(Ring[] rings, int radial = 12, int sub = 2)
+        {
+            var all = new List<Ring>();
+            for (int i = 0; i < rings.Length - 1; i++)
+            {
+                Ring a = rings[i], b = rings[i + 1];
+                for (int s = 0; s < sub; s++)
+                {
+                    float t = (float)s / sub;
+                    all.Add(new Ring
+                    {
+                        y = a.y + (b.y - a.y) * t, rx = a.rx + (b.rx - a.rx) * t, rz = a.rz + (b.rz - a.rz) * t,
+                        x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t,
+                        w = a.w.Select(e => (e.bone, e.w * (1 - t))).Concat(b.w.Select(e => (e.bone, e.w * t))).ToArray(),
+                    });
+                }
+            }
+            all.Add(rings[rings.Length - 1]);
+            var p = new Piece();
+            foreach (var r in all)
+                for (int k = 0; k < radial; k++)
+                {
+                    float a = (float)k / radial * Mathf.PI * 2;
+                    p.pos.Add(new Vector3(r.x + Mathf.Cos(a) * r.rx, r.y, r.z + Mathf.Sin(a) * r.rz));
+                    p.w.Add(Weights(r.w));
+                }
+            for (int i = 0; i < all.Count - 1; i++)
+                for (int k = 0; k < radial; k++)
+                {
+                    int a = i * radial + k, b = i * radial + (k + 1) % radial, c = a + radial, d = b + radial;
+                    p.idx.AddRange(new[] { a, b, c, b, d, c });
+                }
+            foreach (var (ri, last) in new[] { (0, false), (all.Count - 1, true) })
+            {
+                var r = all[ri];
+                int ci = p.pos.Count;
+                p.pos.Add(new Vector3(r.x, r.y, r.z)); p.w.Add(Weights(r.w));
+                for (int k = 0; k < radial; k++)
+                {
+                    int a = ri * radial + k, b = ri * radial + (k + 1) % radial;
+                    if (last) p.idx.AddRange(new[] { ci, a, b }); else p.idx.AddRange(new[] { ci, b, a });
+                }
+            }
+            // rings must go downward for outward faces with this winding; flip otherwise
+            if (all[0].y < all[all.Count - 1].y)
+                for (int i = 0; i < p.idx.Count; i += 3) (p.idx[i + 1], p.idx[i + 2]) = (p.idx[i + 2], p.idx[i + 1]);
+            p.Normals();
+            return p;
+        }
+
+        static BoneWeight Weights((int bone, float w)[] ws)
+        {
+            var e = ws.GroupBy(x => x.bone).Select(g => (bone: g.Key, w: g.Sum(x => x.w))).OrderByDescending(x => x.w).Take(4).ToArray();
+            float s = e.Sum(x => x.w);
+            if (s == 0) s = 1;
+            (int bone, float w) At(int k) => k < e.Length ? (e[k].bone, e[k].w / s) : (0, 0);
+            return new BoneWeight
+            {
+                boneIndex0 = At(0).bone, weight0 = At(0).w, boneIndex1 = At(1).bone, weight1 = At(1).w,
+                boneIndex2 = At(2).bone, weight2 = At(2).w, boneIndex3 = At(3).bone, weight3 = At(3).w,
+            };
+        }
+
+        /// <summary>three.js SphereGeometry (theta from the top; a theta length under PI leaves the bottom open)</summary>
+        public static Piece Sphere(float r, int ws, int hs, float thetaLength = Mathf.PI)
+        {
+            var p = new Piece();
+            float thetaEnd = Mathf.Min(thetaLength, Mathf.PI);
+            for (int iy = 0; iy <= hs; iy++)
+                for (int ix = 0; ix <= ws; ix++)
+                {
+                    float u = (float)ix / ws * Mathf.PI * 2, v = (float)iy / hs * thetaLength;
+                    var n = new Vector3(-Mathf.Cos(u) * Mathf.Sin(v), Mathf.Cos(v), Mathf.Sin(u) * Mathf.Sin(v));
+                    p.pos.Add(n * r); p.nrm.Add(n);
+                }
+            int G(int iy, int ix) => iy * (ws + 1) + ix;
+            for (int iy = 0; iy < hs; iy++)
+                for (int ix = 0; ix < ws; ix++)
+                {
+                    int a = G(iy, ix + 1), b = G(iy, ix), c = G(iy + 1, ix), d = G(iy + 1, ix + 1);
+                    if (iy != 0) p.idx.AddRange(new[] { a, b, d });
+                    if (iy != hs - 1 || thetaEnd < Mathf.PI) p.idx.AddRange(new[] { b, c, d });
+                }
+            return p;
+        }
+
+        /// <summary>a box (w, h, d) about its centre, flat faces</summary>
+        public static Piece Box(float wx, float hy, float dz)
+        {
+            var p = new Piece();
+            var half = new Vector3(wx, hy, dz) / 2;
+            foreach (var n in new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back })
+            {
+                var v = Mathf.Abs(n.y) > 0 ? Vector3.forward : Vector3.up;
+                var u = Vector3.Cross(v, n); // u x v = n (counter-clockwise seen from outside)
+                Vector3 c = Vector3.Scale(n, half), U = Vector3.Scale(u, half), Vv = Vector3.Scale(v, half);
+                int b = p.pos.Count;
+                p.pos.AddRange(new[] { c - U - Vv, c + U - Vv, c + U + Vv, c - U + Vv });
+                p.nrm.AddRange(new[] { n, n, n, n });
+                p.idx.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+            }
+            return p;
+        }
+
+        /// <summary>three.js CylinderGeometry: a capped frustum along y about its centre</summary>
+        public static Piece Cylinder(float rTop, float rBottom, float h, int radial)
+        {
+            var p = new Piece();
+            float slope = (rBottom - rTop) / h;
+            for (int row = 0; row <= 1; row++)
+                for (int x = 0; x <= radial; x++)
+                {
+                    float th = (float)x / radial * Mathf.PI * 2, r = row == 0 ? rTop : rBottom;
+                    p.pos.Add(new Vector3(r * Mathf.Sin(th), h / 2 - row * h, r * Mathf.Cos(th)));
+                    p.nrm.Add(new Vector3(Mathf.Sin(th), slope, Mathf.Cos(th)).normalized);
+                }
+            for (int x = 0; x < radial; x++)
+            {
+                int a = x, b = radial + 1 + x, c = radial + 2 + x, d = x + 1;
+                p.idx.AddRange(new[] { a, b, d, b, c, d });
+            }
+            foreach (bool top in new[] { true, false })
+            {
+                float s = top ? 1 : -1, r = top ? rTop : rBottom;
+                int centre = p.pos.Count;
+                p.pos.Add(new Vector3(0, s * h / 2, 0)); p.nrm.Add(new Vector3(0, s, 0));
+                for (int x = 0; x <= radial; x++)
+                {
+                    float th = (float)x / radial * Mathf.PI * 2;
+                    p.pos.Add(new Vector3(r * Mathf.Sin(th), s * h / 2, r * Mathf.Cos(th))); p.nrm.Add(new Vector3(0, s, 0));
+                }
+                for (int x = 0; x < radial; x++)
+                {
+                    int i = centre + 1 + x;
+                    if (top) p.idx.AddRange(new[] { i, i + 1, centre }); else p.idx.AddRange(new[] { i + 1, i, centre });
+                }
+            }
+            return p;
+        }
+
+        /// <summary>
+        /// FEAT-118 flexStrip: a closed strip along the board (top, base, both edges), one row of vertices per station,
+        /// so a later story can bend it. Half-width w(z), from y0 to y1, over z in [z0, z1].
+        /// </summary>
+        public static Piece Strip(System.Func<float, float> w, float y0, float y1, float z0, float z1, int rows)
+        {
+            var p = new Piece();
+            void Face(float x0, float ya, float x1, float yb, Vector3 n, bool flip)
+            {
+                int b = p.pos.Count;
+                for (int i = 0; i < rows; i++)
+                {
+                    float z = z0 + (z1 - z0) * i / (rows - 1), ww = w(z);
+                    p.pos.Add(new Vector3(x0 * ww, ya, z)); p.pos.Add(new Vector3(x1 * ww, yb, z)); p.nrm.Add(n); p.nrm.Add(n);
+                    if (i == 0) continue;
+                    int a = b + 2 * (i - 1), bb = a + 1, c = a + 2, d = a + 3;
+                    p.idx.AddRange(flip ? new[] { a, bb, c, bb, d, c } : new[] { a, c, bb, bb, c, d });
+                }
+            }
+            Face(-1, y1, 1, y1, Vector3.up, false);
+            Face(-1, y0, 1, y0, Vector3.down, true);
+            Face(1, y0, 1, y1, Vector3.right, true);
+            Face(-1, y0, -1, y1, Vector3.left, false);
+            return p;
+        }
+    }
+}
