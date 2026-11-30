@@ -45,7 +45,7 @@ Every new or converted file:
   - An event or a small args struct over an `Action<>` with more than two parameters.
   - An enum over a string for any closed set (modes, trick names, end reasons).
   - Typed classes for JSON, not `Dictionary<string, object>`; `Pack.Json` serves existing callers until FEAT-498.
-  - `System.Math` and `Mathf`; `Sim.Js` only where a result must match TS bit for bit (RNG, hashes, seeded placement).
+  - `System.Math` in package `Runtime/` code (UnityEngine-free, double, D6); `Mathf` only in `Assets/` code that already uses UnityEngine. `Sim.Js` only where a result must match TS bit for bit (RNG, hashes, seeded placement).
   - A serialized MonoBehaviour field that gets renamed carries `[FormerlySerializedAs("old")]`.
 
 **Fold-in rule.** A card converts TS-style code it finds only when all of these hold. Otherwise it leaves the code for the Phase 8 card that lists the file.
