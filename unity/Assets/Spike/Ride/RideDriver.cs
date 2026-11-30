@@ -46,6 +46,7 @@ namespace SnowboardAnywhere.Spike.Ride
             controls = new RideControls(actions);
             sounds = new RiderSounds(sim);
             gameObject.AddComponent<RideSounds>().sounds = sounds;
+            gameObject.AddComponent<MusicPlayer>();
         }
 
         void OnDestroy() => controls?.Dispose();
