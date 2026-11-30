@@ -1,0 +1,84 @@
+/*
+ * FEAT-457 (U-74): TS theme.css's #menu .pop panel and resort rows, and #release-toasts, in USS over Theme.uss's tokens.
+ * As Theme.uss: no calc() (PanelSettings.scale), no grid (flex rows), no gap (margins), no backdrop-filter or box-shadow.
+ */
+#resort-picker {
+    position: absolute;
+    left: var(--sp-6); bottom: 206px;
+    width: 440px; max-height: 52%;
+    padding: var(--sp-4) var(--sp-5);
+    border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-lg);
+    background-color: var(--panel-strong);
+}
+#resort-picker #ph { -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 0.7px; }
+#resort-picker #find { margin: var(--sp-2) 0; }
+#resort-picker #find > .unity-base-text-field__input {
+    min-height: var(--row-h); padding: 0 var(--sp-3);
+    border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md);
+    background-color: var(--fill); color: var(--text);
+    -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-md);
+}
+#resort-picker #find:focus > .unity-base-text-field__input { border-color: var(--accent); }
+#resort-picker #find .unity-text-element--placeholder { color: var(--dim); }
+#resort-picker #courses { flex-shrink: 1; }
+#resort-picker .rrow { flex-direction: row; align-items: stretch; margin-bottom: var(--sp-1); }
+#resort-picker Button.course {
+    flex-grow: 1; flex-direction: row; align-items: center;
+    min-height: var(--row-h); padding: 0 var(--sp-3);
+    border-width: 1px; border-color: var(--line); border-radius: var(--r-md);
+    background-color: var(--fill);
+}
+#resort-picker Button.course:hover { background-color: var(--fill-hi); }
+#resort-picker Button.course:focus { border-color: var(--accent); }
+#resort-picker Button.course.on { border-color: var(--accent); }
+#resort-picker Button.course:disabled { opacity: 0.55; }
+#resort-picker .cn { flex-grow: 1; flex-shrink: 1; flex-direction: row; align-items: center; overflow: hidden; }
+#resort-picker .cn > Label { -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); white-space: nowrap; text-overflow: ellipsis; }
+#resort-picker .cl { margin-left: var(--sp-3); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); }
+#resort-picker Button.course.get .cl { color: var(--accent); }
+#resort-picker Button.star {
+    width: 44px; margin-left: var(--sp-1);
+    border-width: 1px; border-color: var(--line); border-radius: var(--r-md);
+    background-color: var(--fill); color: var(--dim);
+    font-size: var(--fs-lg); -unity-text-align: middle-center;
+}
+#resort-picker Button.star.on { color: var(--accent); border-color: var(--accent); }
+#resort-picker Button.star:focus { border-color: var(--accent); }
+#resort-picker .tier { margin: var(--sp-2) 0 var(--sp-1) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-xs); letter-spacing: 1.5px; color: var(--dim); }
+#resort-picker .tier.first { margin-top: 0; }
+.badge-preview {
+    margin-left: var(--sp-2); padding: 1px var(--sp-1);
+    border-width: 1px; border-color: var(--accent); border-radius: 4px;
+    color: var(--accent); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 0.9px;
+}
+
+/* ---------------------------------------------------------------- the release toasts, over the menu and the ride */
+#release-toasts { position: absolute; right: var(--sp-4); top: 24%; width: 320px; color: var(--text); }
+#release-toasts Button, #release-toasts Label { margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--text); white-space: normal; -unity-text-align: middle-left; }
+#release-toasts .rt {
+    flex-direction: row; align-items: center; margin-bottom: var(--sp-2);
+    padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+    border-width: 1px; border-left-width: 3px; border-color: var(--line-strong); border-left-color: var(--accent); border-radius: var(--r-md);
+    background-color: var(--panel-strong);
+}
+#release-toasts .rt.failed, #release-toasts .rt.blocked { border-left-color: var(--danger); }
+#release-toasts .rt.noChange { border-left-color: var(--line-strong); }
+#release-toasts .rt-text { flex-grow: 1; flex-shrink: 1; }
+#release-toasts .rt-title-row { flex-direction: row; align-items: center; flex-wrap: wrap; }
+#release-toasts .rt-title { -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); }
+#release-toasts .rt-detail { margin-top: 2px; -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); }
+#release-toasts Button.rt-link { margin-top: 2px; font-size: var(--fs-xs); color: var(--link); }
+#release-toasts Button.rt-go {
+    min-height: 36px; padding: 0 var(--sp-3); margin-left: var(--sp-2); border-radius: var(--r-sm);
+    background-color: var(--accent); color: var(--accent-ink);
+    -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-md); letter-spacing: 0.9px; -unity-text-align: middle-center;
+}
+#release-toasts .rt-acts { flex-direction: row; flex-wrap: wrap; margin-top: var(--sp-2); }
+#release-toasts .rt-acts Button.rt-go { margin-left: 0; margin-right: var(--sp-2); }
+#release-toasts Button.rt-alt {
+    min-height: 36px; padding: 0 var(--sp-3); border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-sm);
+    -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-md); letter-spacing: 0.9px; -unity-text-align: middle-center;
+}
+#release-toasts Button.rt-alt:hover { background-color: var(--fill); }
+#release-toasts Button.rt-x { align-self: flex-start; width: 28px; height: 28px; margin-left: var(--sp-1); border-radius: var(--r-sm); color: var(--dim); font-size: var(--fs-lg); -unity-text-align: middle-center; }
+#release-toasts Button.rt-x:hover { color: var(--text); background-color: var(--fill); }

@@ -1,0 +1,9 @@
+{
+    "name": "SnowboardAnywhere.Game.UI.Picker",
+    "rootNamespace": "SnowboardAnywhere.Game.UI.Picker",
+    "references": [
+        "SnowboardAnywhere.Game.Packs",
+        "SnowboardAnywhere.Sim"
+    ],
+    "autoReferenced": true
+}

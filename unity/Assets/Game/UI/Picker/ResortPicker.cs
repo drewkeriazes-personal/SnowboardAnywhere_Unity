@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using SnowboardAnywhere.Game.Packs;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.UI.Picker
+{
+    /// <summary>
+    /// FEAT-457 (U-74): the TS "Change resort" panel (ui/ResortPicker.ts, FEAT-222/246/302) in UI Toolkit, over the card row.
+    /// A Find a resort field, then the rows of <see cref="ResortRows"/>: the packs on disk (Ride; "needs rebuild"; Update)
+    /// and the catalog's resorts to download, favorites first under their own heading with a star beside each row.
+    /// A Download or Update row shows its download's progress (it runs off the main thread in <see cref="PackLibrary"/>)
+    /// and, done, goes to the resort; picked again while it runs, it cancels. The panel shows the packs on disk at once
+    /// and adds the catalog when it answers (offline: the packs on disk only). Not ported: the maintainer's search of
+    /// OpenSkiData and Build it, and the build progress on rows (U-75).
+    /// </summary>
+    public sealed class ResortPicker
+    {
+        public readonly VisualElement el;
+        readonly PackLibrary lib;
+        readonly ISaveStore store;
+        readonly string current;
+        readonly Action<string> go;
+        readonly TextField find;
+        readonly VisualElement list;
+        /// <summary>the rows drawn now, by slug: the button and its note</summary>
+        readonly Dictionary<string, (Button b, Label note, Row row)> shown = new Dictionary<string, (Button, Label, Row)>();
+        /// <summary>downloads started from this panel: it goes to the resort when one is done</summary>
+        readonly HashSet<string> started = new HashSet<string>();
+        IVisualElementScheduledItem tick;
+
+        public bool open => el.style.display == DisplayStyle.Flex;
+
+        /// <summary>`go(slug)`: ride that resort (App reloads into it)</summary>
+        public ResortPicker(PackLibrary lib, ISaveStore store, string current, Action<string> go)
+        {
+            this.lib = lib; this.store = store; this.current = current; this.go = go;
+            el = new VisualElement { name = "resort-picker" };
+            el.AddToClassList("pop");
+            el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/Picker"));
+            el.Add(new Label("CHANGE RESORT") { name = "ph" });
+            find = new TextField { name = "find", maxLength = 100 };
+            find.textEdition.placeholder = "Find a resort";
+            find.RegisterValueChangedCallback(_ => Draw());
+            el.Add(find);
+            list = new ScrollView { name = "courses" };
+            el.Add(list);
+            el.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Escape) { Close(); e.StopPropagation(); } });
+            el.style.display = DisplayStyle.None;
+        }
+
+        public void Toggle() { if (open) Close(); else Open(); }
+
+        public async void Open()
+        {
+            el.style.display = DisplayStyle.Flex;
+            started.Clear();
+            Draw();
+            tick ??= el.schedule.Execute(Tick).Every(200);
+            tick.Resume();
+            (shown.Values.FirstOrDefault(s => s.row.on).b ?? shown.Values.FirstOrDefault().b)?.Focus();
+            await lib.ReadCatalog();
+            if (open) Draw();
+        }
+
+        public void Close()
+        {
+            el.style.display = DisplayStyle.None;
+            tick?.Pause();
+        }
+
+        void Draw()
+        {
+            var focused = el.focusController?.focusedElement as VisualElement;
+            string focusSlug = focused?.userData as string, focusStar = focused?.name == "star" ? focusSlug : null;
+            list.Clear();
+            shown.Clear();
+            string q = find.value?.Trim() ?? "";
+            var rows = ResortRows.FavoritesFirst(ResortRows.Rows(current, lib.Local(), lib.catalog), ResortRows.Favorites(store))
+                .Where(r => q == "" || ResortRows.NameMatches(q, r.name, r.slug)).ToList();
+            bool tiers = rows.Any(r => r.fav);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                if (tiers && (i == 0 || rows[i - 1].fav != rows[i].fav)) Tier(rows[i].fav ? "FAVORITES" : "ALL RESORTS", i == 0);
+                AddRow(rows[i]);
+            }
+            if (rows.Count == 0) Tier(q == "" ? "NO RESORTS YET: CONNECT TO DOWNLOAD ONE" : "NO RESORT BY THAT NAME", true);
+            Tick();
+            if (focusSlug == null) return;
+            var again = list.Query<Button>().Where(b => (string)b.userData == focusSlug && (focusStar != null) == (b.name == "star")).First();
+            again?.Focus();
+        }
+
+        void Tier(string text, bool first)
+        {
+            var t = new Label(text);
+            t.AddToClassList("tier");
+            if (first) t.AddToClassList("first");
+            list.Add(t);
+        }
+
+        void AddRow(Row r)
+        {
+            var line = new VisualElement();
+            line.AddToClassList("rrow");
+            var b = new Button(() => Pick(r)) { userData = r.slug };
+            b.AddToClassList("course");
+            b.EnableInClassList("on", r.on);
+            b.EnableInClassList("get", r.act == RowAct.get);
+            b.SetEnabled(r.act != RowAct.none);
+            var name = new VisualElement();
+            name.AddToClassList("cn");
+            name.Add(new Label(r.name));
+            if (r.preview) { var p = new Label("PREVIEW") { tooltip = "Did not pass the resort quality gate yet" }; p.AddToClassList("badge-preview"); name.Add(p); }
+            b.Add(name);
+            var note = new Label(r.note);
+            note.AddToClassList("cl");
+            b.Add(note);
+            line.Add(b);
+            string what = r.fav ? $"Remove {r.name} from favorites" : $"Add {r.name} to favorites";
+            var star = new Button(() => { ResortRows.ToggleFavorite(store, r.slug); Draw(); }) { name = "star", text = r.fav ? "★" : "☆", tooltip = what, userData = r.slug };
+            star.AddToClassList("star");
+            star.EnableInClassList("on", r.fav);
+            line.Add(star);
+            list.Add(line);
+            shown[r.slug] = (b, note, r);
+        }
+
+        void Pick(Row r)
+        {
+            if (r.act == RowAct.get)
+            {
+                var j = lib.Job(r.slug);
+                if (j != null && j.running) { lib.Cancel(r.slug); started.Remove(r.slug); Draw(); return; }
+                lib.Download(r.slug);
+                started.Add(r.slug);
+                Tick();
+                return;
+            }
+            if (r.slug == current) Close();
+            else go(r.slug);
+        }
+
+        /// <summary>each Download / Update row's line from its download, as TS polls the job</summary>
+        void Tick()
+        {
+            foreach (var (slug, (b, note, row)) in shown)
+            {
+                if (row.act != RowAct.get) continue;
+                var j = lib.Job(slug);
+                if (j == null) { note.text = row.note; b.tooltip = ""; continue; }
+                if (j.running) { note.text = j.Line(); b.tooltip = "Pick again to cancel"; }
+                else if (j.phase == "error") { note.text = "Download failed"; b.tooltip = j.error; }
+                else if (j.phase == "done" && started.Remove(slug)) { note.text = "Ready"; go(slug); }
+                else note.text = row.note;
+            }
+        }
+    }
+}

@@ -20,13 +20,15 @@ namespace SnowboardAnywhere.Game.UI
     /// (the resort with Snowboard / Skis, Free ride, Time trial, Outrun, Change resort), Settings, Controls and Credits in
     /// the corner, the hint bar and a slim load bar. RIDE pressed while loading waits for <see cref="SetReady"/>.
     /// What is not ported yet says so on the line under RIDE (<see cref="Note"/>): the map (U-70), Settings and Controls
-    /// (U-72), Change resort (U-74), and the course list and Outrun options panels (U-72).
+    /// (U-72), and the course list and Outrun options panels (U-72). Change resort fires <see cref="ChangeResort"/> (U-74's picker).
     /// </summary>
     public sealed class MainMenu
     {
         public readonly VisualElement el;
         /// <summary>RIDE with the mode on the cards, once the resort is ready</summary>
         public event Action<Mode> Ride;
+        /// <summary>the Change resort card (the app opens the resort picker over the cards)</summary>
+        public event Action ChangeResort;
         public Mode mode { get; private set; } = Mode.free;
         public string discipline { get; private set; } = "board";
         public bool ready { get; private set; }
@@ -79,7 +81,7 @@ namespace SnowboardAnywhere.Game.UI
             Card(cards, Mode.free, "Ride anywhere on the mountain.");
             Card(cards, Mode.trial, "Race a real run against your best.");
             Card(cards, Mode.outrun, "A snow monster chases you down.");
-            var change = Card(cards, null, $"{o.built} built", "Change resort", () => Note("Change resort is not ported yet (U-74)."));
+            var change = Card(cards, null, $"{o.built} built", "Change resort", () => ChangeResort?.Invoke());
             change.AddToClassList("change");
 
             var foot = Add(el, "foot");
