@@ -9,7 +9,7 @@
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
-        "SnowboardAnywhere.Spike.Terrain",
+        "SnowboardAnywhere.Game.Terrain",
         "Unity.RenderPipelines.Core.Runtime"
     ],
     "includePlatforms": [

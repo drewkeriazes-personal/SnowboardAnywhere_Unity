@@ -62,7 +62,6 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
             sky.CloudTime = 0;
             string weather = StillCapture.Arg("-weather") ?? "off";
             sky.SetWeather(Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}"), false);
-            terrain.material.SetColor("_Fill", RenderSettings.ambientSkyColor);
             cam.nearClipPlane = 0.1f;
             var vfx = SnowVfx.Create(sky, stream.GroundNow, seed: 1);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };

@@ -35,10 +35,10 @@ namespace SnowboardAnywhere.Sim.Tests
             return r;
         }
 
-        /// <summary>the TS check's line: printed, then asserted</summary>
+        /// <summary>the TS check's line: printed (no colon after an empty detail), then asserted</summary>
         public static void check(string label, bool ok, string detail)
         {
-            TestContext.WriteLine($"{(ok ? "ok  " : "FAIL")} {label}: {detail}");
+            TestContext.WriteLine($"{(ok ? "ok  " : "FAIL")} {label}{(detail != "" ? ": " + detail : "")}");
             Assert.That(ok, label + ": " + detail);
         }
 
