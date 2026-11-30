@@ -20,7 +20,7 @@
 | --- | --- |
 | `unity/` | The Unity project: `Assets/`, `Packages/manifest.json` and `packages-lock.json`, `ProjectSettings/`, and `unity/.gitignore` (github/gitignore `Unity.gitignore`; it ignores `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Builds/` and the generated `*.csproj`, `*.sln`, `*.slnx`) |
 | `unity/Assets/Scenes/Main.unity` | The one scene in Build Settings |
-| `unity/Assets/Editor/Build.cs` | Batchmode player builds (`SnowboardAnywhere.EditorTools.Build.Windows` and `.Mac`) into `unity/Builds/<platform>/` |
+| `unity/Assets/Editor/Build.cs` | Batchmode player builds (`SnowboardAnywhere.EditorTools.Build.Windows`, `.Mac`, and `.Release` for both) into `unity/Builds/<platform>/`; release zips: `tools/release/package.mjs` (`docs/developer-guide.md` > Releases) |
 | `unity/Packages/com.snowboardanywhere.<area>/` | Embedded packages of plain C# (`Runtime/` with an asmdef that sets `"noEngineReferences": true`): `pack` (U-10), `sim` (U-13). Unity picks up an embedded package with no `manifest.json` entry |
 | `dotnet/SnowboardAnywhere.<Area>/` | A hand-written SDK-style `.csproj` over that package's `Runtime/**/*.cs`: `netstandard2.1`, `LangVersion` 9, `EnableDefaultCompileItems=false` |
 | `dotnet/SnowboardAnywhere.<Area>.Tests/` | `net8.0`, NUnit 3.x (so the tests port into Unity's test runner), referencing the project above |
