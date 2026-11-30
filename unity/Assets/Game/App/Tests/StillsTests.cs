@@ -21,6 +21,10 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// </summary>
     public sealed class StillsTests
     {
+        // the TS defaults, not this machine's saved settings (stance, jump mode, Outrun options...), and nothing saved
+        [SetUp] public void DefaultSettings() => App.defaultSettings = true;
+        [TearDown] public void SavedSettings() => App.defaultSettings = false;
+
         public static string Dir => Environment.GetEnvironmentVariable("SBA_STILLS");
 
         /// <summary>render `cam` at 1280x720 into dir/name.png</summary>

@@ -64,6 +64,8 @@ namespace SnowboardAnywhere.Game.App
         public string outrunCard => outrunMode?.card;
         /// <summary>fixes every Outrun run's seed (tests, `-outrunSeed n`); null: a fresh seed each run, as TS</summary>
         public uint? outrunSeed;
+        /// <summary>tests: the TS default settings in place of the saved ones, and none saved (set before Main.unity loads)</summary>
+        public static bool defaultSettings;
         /// <summary>U-63: the static people, made with the ride (null before the first RIDE)</summary>
         public StaticPeople people { get; private set; }
 
@@ -125,7 +127,7 @@ namespace SnowboardAnywhere.Game.App
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
 
             saves = FileSaveStore.inFolder(Application.persistentDataPath);
-            settings = Settings.Load(saves);
+            settings = defaultSettings ? Settings.Defaults() : Settings.Load(saves);
             rideActions = Instantiate(actions);
             menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}"));
             menu.Ride += OnRide;
@@ -211,7 +213,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a setting changed (TS onChange): "save" writes them, anything else applies them</summary>
         void OnSetting(string what)
         {
-            if (what == "save") settings.Save(saves);
+            if (what == "save") { if (!defaultSettings) settings.Save(saves); }
             else ApplySettings(what);
         }
 

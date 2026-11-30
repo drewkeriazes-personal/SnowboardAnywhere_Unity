@@ -22,6 +22,10 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// </summary>
     public sealed class OutrunRunTests
     {
+        // the TS defaults, not this machine's saved settings (stance, jump mode, Outrun options...), and nothing saved
+        [SetUp] public void DefaultSettings() => App.defaultSettings = true;
+        [TearDown] public void SavedSettings() => App.defaultSettings = false;
+
         static Sim.Input Script(double t) => new Sim.Input
         {
             steer = t >= 6 && t < 16 ? 0.35 * Math.Sin((t - 6) * 0.9) : 0, tuck = t >= 3 && t < 12, brake = t >= 16,
