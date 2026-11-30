@@ -14,7 +14,7 @@
 
 - Unity **6000.3.29f1** (6.3 LTS, pinned because it has GameCI images `unityci/editor:ubuntu-6000.3.29f1-windows-mono-4` and `-mac-mono-4`; some patches have none, so check Docker Hub before moving the pin). URP with a Forward+ renderer, Mono scripting backend, API compatibility .NET Standard 2.1, the Input System package (Active Input Handling: Input System Package), Asset Serialization Force Text, Visible Meta Files. Targets: Windows and Apple Silicon (D3).
 - **This repo plays resort packs; it does not build them** (EPIC-16): the pipeline lives in `C:\Users\Drew\git\MapPacker-SnowboardAnywhere` (drewkeriazes-personal/MapPacker-SnowboardAnywhere), which publishes packs as releases (`gh release download synth/v5 -R drewkeriazes-personal/MapPacker-SnowboardAnywhere -p synth.zip`, unzipped into `packs/synth/`). Pipeline work is a MapPacker card and PR. The pack layout is MapPacker's [`docs/pack-format.md`](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/blob/main/docs/pack-format.md). Never junction or symlink a folder into a worktree's `packs/`: `git worktree remove` follows it and empties the target.
-- Coordinates are local metres: pack x east, y north, z up. The Unity frame is set in U-40. Never put lat/lon in the renderer or physics.
+- Coordinates are local metres: pack x east, y north, z up. Unity is x east, y up, z north, and every conversion goes through `WorldFrame` (`unity/Assets/Game/World/`, U-40). Never put lat/lon in the renderer or physics.
 
 | Path | What |
 | --- | --- |
