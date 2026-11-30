@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         static Plan MakePlan(Species sp, int variant)
         {
             int seed = sp.Id * 1000 + variant * 17 + 5;
-            var r = TreeAtlas.Rng(seed);
+            var r = TreeSpecies.Rng(seed);
             var plan = new Plan { Sp = sp, Variant = variant, Seed = seed };
             plan.Lean = r() * 4 * Math.PI / 180; plan.LeanAz = r() * Math.PI * 2;
             double R = sp.Radius;
@@ -185,7 +185,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         static List<Pt> TrunkPath(Plan plan, int segs, double top, double taperTo = 0.15)
         {
             var sp = plan.Sp;
-            var r = TreeAtlas.Rng(plan.Seed + 99);
+            var r = TreeSpecies.Rng(plan.Seed + 99);
             var pts = new List<Pt>();
             for (int i = 0; i <= segs; i++)
             {
@@ -208,7 +208,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         static KitBuilder Lod0(Plan plan, double[] cellMean, double[] barkMean)
         {
             var sp = plan.Sp; var form = sp.Form; double R = sp.Radius;
-            var r = TreeAtlas.Rng(plan.Seed + 1);
+            var r = TreeSpecies.Rng(plan.Seed + 1);
             var tn = TintsOf(sp, plan.Variant, cellMean, barkMean, r);
             var b = new KitBuilder { NormR = R, NormY = NormY(form) };
             var bark = TreeAtlas.BarkRect(sp.BarkSwatch);
@@ -366,7 +366,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         static KitBuilder Lod1(Plan plan, double[] cellMean, double[] barkMean)
         {
             var sp = plan.Sp; var form = sp.Form; double R = sp.Radius;
-            var r = TreeAtlas.Rng(plan.Seed + 1);
+            var r = TreeSpecies.Rng(plan.Seed + 1);
             var tn = TintsOf(sp, plan.Variant, cellMean, barkMean, r);
             var b = new KitBuilder { NormR = R, NormY = NormY(form) };
             UvRect bark = TreeAtlas.BarkRect(sp.BarkSwatch), dense = TreeAtlas.CellRect(TreeSpecies.Dense);
