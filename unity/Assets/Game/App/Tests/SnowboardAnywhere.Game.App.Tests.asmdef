@@ -4,6 +4,8 @@
     "references": [
         "SnowboardAnywhere.Game.App",
         "SnowboardAnywhere.Game.UI",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Sim",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
