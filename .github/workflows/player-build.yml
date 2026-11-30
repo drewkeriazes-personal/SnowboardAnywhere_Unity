@@ -1,0 +1,60 @@
+# FEAT-512: a Windows player of main, built on Drew's PC (sba-pc-unity, docs/pc-runner.md): Actions > Player build >
+# Run workflow, or `gh workflow run player-build.yml`. Runs Build.Windows in batchmode and uploads
+# unity/Builds/Windows as the artifact SnowboardAnywhere-win-<commit> (a zip when downloaded). Not a release: that is
+# release-build.yml.
+
+name: Player build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: sba-pc-unity
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, sba-pc-unity]
+    environment:
+      name: sba-pc-unity
+      deployment: false
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+        working-directory: trusted
+    steps:
+      # trusted/: main only, never a PR's code, so its unity/Library (kept between runs) is only main's
+      # (docs/pc-runner.md > The workspaces)
+      - uses: actions/checkout@v6
+        with:
+          path: trusted
+          clean: false
+          lfs: true
+          persist-credentials: false
+      - name: Maintainer, Unity license, Editor closed
+        shell: powershell
+        run: tools/pc-runner/preflight.ps1
+      - name: Clean the tree, keep unity/Library
+        run: git clean -ffdq
+      - name: Build.Windows
+        run: |
+          rm -rf unity/Builds/Windows    # Unity writes over a player folder without clearing it
+          "$UNITY_EDITOR" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.EditorTools.Build.Windows -logFile "$RUNNER_TEMP/build.log" \
+            || { tail -60 "$RUNNER_TEMP/build.log"; echo "::error::Build.Windows failed"; exit 1; }
+          test -f unity/Builds/Windows/SnowboardAnywhere.exe || { echo "::error::No SnowboardAnywhere.exe"; exit 1; }
+          echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SnowboardAnywhere-win-${{ env.SHORT_SHA }}
+          path: |
+            trusted/unity/Builds/Windows
+            !trusted/unity/Builds/Windows/*DoNotShip*
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: ${{ runner.temp }}/build.log

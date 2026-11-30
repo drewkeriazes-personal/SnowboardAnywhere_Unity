@@ -53,19 +53,19 @@ namespace SnowboardAnywhere.Game.App.Tests
             SceneManager.LoadScene("Main");
             yield return null;
             var app = UnityEngine.Object.FindAnyObjectByType<App>();
-            while (app.menu == null || !app.menu.ready) yield return null;
+            while (app.Menu == null || !app.Menu.ready) yield return null;
             app.enabled = false;
-            app.menu.Pick(Mode.free);
-            var ride = app.menu.el.Q<Button>("ride");
+            app.Menu.Pick(Mode.free);
+            var ride = app.Menu.el.Q<Button>("ride");
             ride.Focus();
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
             var cam = Camera.main;
-            var pack = app.ride.Pack;
+            var pack = app.Rides.Session.Pack;
             foreach (var (id, label) in new[] { ("1.1", "pair-centre"), ("12.1", "pair-side"), ("1.0", "sitter") })
             {
-                var s = app.people.spots.Find(q => q.plan.id == id);
+                var s = app.Rides.People.spots.Find(q => q.plan.id == id);
                 OutrunRunTests.Preload(pack, s.plan.x, s.plan.y, 200);
-                for (int i = 0; i < 20 && s.mesh == null; i++) app.people.Maintain(s.plan.x, s.plan.y);
+                for (int i = 0; i < 20 && s.mesh == null; i++) app.Rides.People.Maintain(s.plan.x, s.plan.y);
                 Assert.AreEqual(StaticPeople.State.placed, s.state, $"{label} {id} settles");
                 Assert.NotNull(s.mesh, $"{label} {id} is drawn");
                 // near: the chase camera with the rider uphill of it on the fall line, a little aside, facing down the fall line
@@ -73,14 +73,14 @@ namespace SnowboardAnywhere.Game.App.Tests
                 double x = s.x - s.fx * 7 + nx * 3, y = s.y - s.fy * 7 + ny * 3;
                 for (int f = 0; f < 90; f++)
                 {
-                    app.ride.Place(x, y, h, true);
-                    app.Step(1.0 / 60, new Sim.Input { brake = true });
+                    app.Rides.Session.Place(x, y, h, true);
+                    app.Rides.Step(1.0 / 60, new Sim.Input { brake = true });
                     yield return null;
                 }
                 Shot(cam, $"unity-{label}-near");
                 // close side: the eye camera 6 m to its side, looking at it
                 double ex = s.x - s.fy * 6, ey = s.y + s.fx * 6;
-                EyeCamera.Place(cam, new EyePose { x = ex, y = ey, h = Math.Atan2(s.x - ex, s.y - ey) * 180 / Math.PI, pitch = -4, fov = 45, eye = 1.3 }, app.ride.Stream.GroundNow);
+                EyeCamera.Place(cam, new EyePose { x = ex, y = ey, h = Math.Atan2(s.x - ex, s.y - ey) * 180 / Math.PI, pitch = -4, fov = 45, eye = 1.3 }, app.Rides.Session.Stream.GroundNow);
                 for (int f = 0; f < 60; f++) yield return null;
                 Shot(cam, $"unity-{label}-close-side");
             }

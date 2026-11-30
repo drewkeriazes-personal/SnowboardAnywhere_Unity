@@ -42,16 +42,16 @@ namespace SnowboardAnywhere.Game.App.Tests
                 env[k] = Environment.GetEnvironmentVariable(k);
                 Environment.SetEnvironmentVariable(k, v);
             }
-            App.http = new HttpClient(http = new Fake());
-            App.nextPack = null;
+            App.Http = new HttpClient(http = new Fake());
+            App.NextPack = null;
         }
 
         [TearDown]
         public void TearDown()
         {
             foreach (var kv in env) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
-            App.http = new HttpClient();
-            App.nextPack = null;
+            App.Http = new HttpClient();
+            App.NextPack = null;
             try { Directory.Delete(tmp, true); } catch (IOException) { }
         }
 
@@ -60,9 +60,9 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             App app = null;
             yield return Boot(a => app = a);
-            Assert.AreEqual(App.State.FirstRun, app.state, "no pack: the first-run screen");
-            Assert.Null(app.menu, "no menu without a resort");
-            var fr = app.firstRun;
+            Assert.AreEqual(AppState.FirstRun, app.State, "no pack: the first-run screen");
+            Assert.Null(app.Menu, "no menu without a resort");
+            var fr = app.FirstRun;
             Assert.AreEqual("NO RESORTS YET", fr.el.Q<Label>(className: "h1").text);
             yield return Until(() => fr.retry.resolvedStyle.display == DisplayStyle.Flex, "offline: Retry shows");
             StringAssert.Contains("Could not reach", fr.note.text);
@@ -72,33 +72,33 @@ namespace SnowboardAnywhere.Game.App.Tests
             http.routes[ZIP] = zip;
             Submit(fr.retry);
             yield return Until(() => fr.note.text.StartsWith("Pick one"), "Retry lists the catalog");
-            Assert.AreEqual("vail", app.firstRun.picker.nav.focused?.userData, "Vail's row has the focus");
+            Assert.AreEqual("vail", app.FirstRun.picker.nav.focused?.userData, "Vail's row has the focus");
 
             var row = fr.el.Query<Button>(className: "course").Where(b => (string)b.userData == "tinyhill").First();
             Assert.NotNull(row, "the tiny pack is listed to download");
             Submit(row);
-            yield return Until(() => Object.FindAnyObjectByType<App>() is App a && a != app && a.menu != null && a.menu.ready, "the download reloads into the live menu");
+            yield return Until(() => Object.FindAnyObjectByType<App>() is App a && a != app && a.Menu != null && a.Menu.ready, "the download reloads into the live menu");
             app = Object.FindAnyObjectByType<App>();
-            Assert.AreEqual(App.State.Menu, app.state);
-            Assert.AreEqual("tinyhill", app.packSlug);
+            Assert.AreEqual(AppState.Menu, app.State);
+            Assert.AreEqual("tinyhill", app.PackSlug);
             Assert.True(File.Exists(Path.Combine(tmp, "user", "packs", "tinyhill", "meta.json")), "installed in the user folder");
 
             // the next start (no pick) opens the last resort ridden
-            App.nextPack = null;
+            App.NextPack = null;
             yield return Boot(a => app = a);
-            yield return Until(() => app.menu != null && app.menu.ready, "the menu over the last resort");
-            Assert.AreEqual("tinyhill", app.packSlug);
+            yield return Until(() => app.Menu != null && app.Menu.ready, "the menu over the last resort");
+            Assert.AreEqual("tinyhill", app.PackSlug);
         }
 
         [UnityTest, Timeout(120000)]
         public IEnumerator PickedResortMissing()
         {
-            App.nextPack = "nowhere";
+            App.NextPack = "nowhere";
             App app = null;
             yield return Boot(a => app = a);
-            Assert.AreEqual(App.State.FirstRun, app.state);
-            Assert.AreEqual("RESORT NOT FOUND", app.firstRun.el.Q<Label>(className: "h1").text);
-            StringAssert.Contains("nowhere is not on this PC", app.firstRun.el.Q<Label>(className: "facts").text);
+            Assert.AreEqual(AppState.FirstRun, app.State);
+            Assert.AreEqual("RESORT NOT FOUND", app.FirstRun.el.Q<Label>(className: "h1").text);
+            StringAssert.Contains("nowhere is not on this PC", app.FirstRun.el.Q<Label>(className: "facts").text);
         }
 
         static IEnumerator Boot(Action<App> got)

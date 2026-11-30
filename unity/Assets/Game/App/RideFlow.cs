@@ -1,0 +1,361 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Game.Monster;
+using SnowboardAnywhere.Game.People;
+using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Riding;
+using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.UI.Map;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.App
+{
+    /// <summary>
+    /// The ride (TS RideState and the app's half of RideFrame): the session on the ride scene, the mode on the cards
+    /// (Modes.cs), the run stats, the static people round the rider, the HUD and the pause menu. Each ride frame is
+    /// <see cref="Step"/>, in TS RideFrame.update's order.
+    /// </summary>
+    public sealed class RideFlow : IDisposable
+    {
+        /// <summary>made on the first ride (or map drop), kept for the next</summary>
+        public RideSession Session { get; private set; }
+        /// <summary>the static people round the rider, made with the session</summary>
+        public StaticPeople People { get; private set; }
+        /// <summary>the run so far and the run card's summary, made with the session</summary>
+        public RunStats RunStats { get; private set; }
+        /// <summary>the map drop-in the next ride starts at (`spawn:&lt;slug&gt;`), [x, y, heading], or null</summary>
+        public double[] SpawnPoint { get; private set; }
+        /// <summary>the mode sims, made on their first ride (null before)</summary>
+        public TimeTrial Trial => _trialMode?.trial;
+        public Outrun Outrun => _outrunMode?.outrun;
+        /// <summary>Outrun's monsters, its eat sequence and the end card's line (the card null until the end)</summary>
+        public Monsters Monsters => _outrunMode?.monsters;
+        public MonsterEat Eat => _outrunMode?.eat;
+        public string OutrunCard => _outrunMode?.card;
+        /// <summary>fixes every Outrun run's seed (tests, `-outrunSeed n`); null: a fresh seed each run, as TS</summary>
+        public uint? OutrunSeed { get; set; }
+        public bool Paused => _pause.open;
+        internal bool OutrunRunning => _mode is OutrunMode && Outrun.active;
+        /// <summary>the trial's courses while riding one (the map's course flags), else null</summary>
+        internal IReadOnlyList<Course> TrialCourses => (_mode as TrialMode)?.all;
+        /// <summary>the smoothed frame rate (Settings over the game shows it)</summary>
+        public double Fps { get; private set; } = 60;
+
+        /// <summary>M, or D-pad right on a pad: open the map</summary>
+        internal event Action MapPressed;
+        /// <summary>the pause menu's Quit</summary>
+        internal event Action Quit;
+        internal event Action<double[]> SpawnChanged;
+
+        readonly RideScene _scene;
+        readonly Camera _cam;
+        readonly Resort _resort;
+        readonly FileSaveStore _saves;
+        readonly Settings _settings;
+        readonly Hud _hud;
+        readonly PauseMenu _pause;
+        readonly SettingsScreen _settingsScreen;
+        readonly GameConfig _config;
+        readonly HudStill _hudStill;
+        readonly bool _inputViewArg;
+        /// <summary>the ride bindings: a copy of the committed asset, rebound from the settings</summary>
+        readonly InputActionAsset _actions;
+        RideControls _controls;
+        RideMode _mode;
+        TrialMode _trialMode;
+        OutrunMode _outrunMode;
+        List<Course> _courses;
+        int _unpausedFrame = -1;
+        /// <summary>the ride's clock (s, the conditions hold)</summary>
+        double _rideT;
+
+        internal RideFlow(Resort resort, RideScene scene, Camera cam, FileSaveStore saves, Settings settings, AppScreens screens,
+            InputActionAsset actions, GameConfig config, AppArgs args)
+        {
+            _resort = resort;
+            _scene = scene;
+            _cam = cam;
+            _saves = saves;
+            _settings = settings;
+            _hud = screens.Hud;
+            _pause = screens.Pause;
+            _settingsScreen = screens.SettingsScreen;
+            _actions = UnityEngine.Object.Instantiate(actions);
+            _config = config;
+            _hudStill = args.HudStill;
+            _inputViewArg = args.InputView;
+            OutrunSeed = args.OutrunSeed;
+            _hud.onRetry = Restart;
+            _hud.onExit = () => { _mode.End(Session); _mode = new FreeRide(); };
+            _pause.onAction = OnPause;
+        }
+
+        bool Metric => _settings.metric;
+        JumpMode JumpMode => _settings.str("jumpMode") == "arcade" ? JumpMode.arcade : JumpMode.real;
+
+        /// <summary>the drop-in saved for this resort, if any</summary>
+        internal void LoadSpawn() => SetSpawn(Spawn.Load(_saves, _resort.Slug));
+
+        internal void ResetSpawn()
+        {
+            Spawn.Reset(_saves, _resort.Slug);
+            SetSpawn(null);
+        }
+
+        void SetSpawn(double[] s)
+        {
+            SpawnPoint = s;
+            SpawnChanged?.Invoke(s);
+        }
+
+        /// <summary>the session, made on the first ride, with the HUD's side of the news (TS HudEvents): toasts and the after-run card</summary>
+        internal RideSession EnsureSession()
+        {
+            if (Session != null) return Session;
+            Session = _scene.Session;
+            People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders);
+            var r = Session.Rider;
+            r.onTrick = n => _hud.Toast(n, HudText.TrickMs);
+            r.onWashout = side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
+            r.onPress = (how, dir, time, dist, sw, from) =>
+                _hud.Toast(HudText.PressToast(how, dir, time, dist, sw, from, Metric, _saves, _resort.Slug), HudText.PressMs);
+            RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
+            return Session;
+        }
+
+        /// <summary>the mode RIDE rides in (the session made first)</summary>
+        internal void Pick(Mode m)
+        {
+            EnsureSession();
+            _mode = m == Mode.trial ? TrialFor() : m == Mode.outrun ? OutrunFor() : (RideMode)new FreeRide();
+        }
+
+        /// <summary>riding: the devices read from here on</summary>
+        internal void Enter() => _controls = new RideControls(_actions);
+
+        /// <summary>the mode ended (the pause menu's Quit, Esc to the menu)</summary>
+        internal void End()
+        {
+            _pause.Hide();
+            _mode?.End(Session);
+            _mode = null;
+            RunStats?.end();
+        }
+
+        /// <summary>back on the menu: the devices let go, the HUD away</summary>
+        internal void Leave()
+        {
+            _controls?.Dispose();
+            _controls = null;
+            _hud.Hide();
+            UnityEngine.Cursor.lockState = CursorLockMode.None; // the ride camera's mouse look let go
+        }
+
+        /// <summary>the rider at the ride's start: the map drop-in if there is one, else the top of the start run</summary>
+        internal void Place()
+        {
+            RunStats.end(); // a restart closes the run (it counts if it was a real one)
+            _hud.HideOutrunCard();
+            var s = _resort.Start;
+            var at = SpawnPoint != null
+                ? new StartPoint { x = SpawnPoint[0], y = SpawnPoint[1], heading = SpawnPoint[2] }
+                : new StartPoint { x = s.X, y = s.Y, heading = s.Heading, groomed = s.Groomed };
+            _mode.Begin(Session, at);
+            if (_mode is OutrunMode) OutrunToast();
+            _scene.OnPlaced();
+        }
+
+        void Restart()
+        {
+            _mode.End(Session);
+            Place();
+        }
+
+        /// <summary>a map drop-in: the rider there, the new start saved; a trial start (<paramref name="course"/>) rides that course</summary>
+        internal void DropIn(double x, double y, double h, Course course)
+        {
+            SetSpawn(new[] { x, y, h });
+            Spawn.Save(_saves, _resort.Slug, x, y, h);
+            if (course != null)
+            {
+                _mode.End(Session);
+                _mode = TrialFor();
+                _trialMode.Pick(course.id);
+                _mode.Begin(Session, new StartPoint { x = x, y = y, heading = h });
+            }
+            else
+            {
+                if (_mode is TrialMode tm && tm.trial.state != TrialState.idle) tm.trial.cancel("Moved"); // TS modes.interrupt
+                Session.Place(x, y, h, false);
+            }
+            _scene.OnPlaced();
+        }
+
+        /// <summary>the prepared Outrun from where the rider is (the map has closed)</summary>
+        internal void StartOutrunHere()
+        {
+            _outrunMode.StartHere(Session);
+            _mode = _outrunMode;
+            OutrunToast();
+        }
+
+        /// <summary>the settings' ride half (TS applySettings): the rider's feel and stance, the trial's jump mode, the controls and their bindings</summary>
+        internal void ApplySettings(string what)
+        {
+            if (Session != null)
+            {
+                var r = Session.Rider;
+                r.pressMode = (PressMode)Enum.Parse(typeof(PressMode), _settings.str("pressBalance") ?? "on");
+                r.goofy = _settings.str("stance") == "goofy";
+                r.fallLine = Settings.FALL_LINE(_settings.str("fallLine"));
+                r.jumpMode = JumpMode;
+                r.discipline = _settings.str("discipline") == "ski" ? Discipline.ski : Discipline.board;
+            }
+            _trialMode?.trial.setMode(JumpMode);
+            if (_controls != null)
+            {
+                _controls.Dead = (float)_settings.num("padDead");
+                _controls.TrigDead = (float)_settings.num("padTrigDead");
+                _controls.InvertSteer = _settings.on("invertSteer");
+            }
+            if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
+        }
+
+        /// <summary>Esc or Options / Start while riding: the pause menu over the ride, which stands still (TS PauseInfo)</summary>
+        public void OpenPause()
+        {
+            var s = Session.Rider;
+            var info = new PauseInfo
+            {
+                resort = _resort.Name, place = RunStats.placeAt(s.x, s.y), metric = Metric,
+                run = RunStats.active ? (RunStats.time, RunStats.distance, RunStats.vertical, RunStats.topSpeed) : ((double, double, double, double)?)null,
+                dayRuns = RunStats.day?.runs ?? 0, dayVertical = RunStats.day?.vertical ?? 0,
+                mode = _mode is TrialMode ? Mode.trial : _mode is OutrunMode ? Mode.outrun : Mode.free, course = (_mode as TrialMode)?.course?.id,
+                replayBlocked = "Not ported yet",
+            };
+            var trial = TrialFor().trial;
+            trial.setMode(JumpMode);
+            foreach (var c in _courses) info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time });
+            _pause.Show(info);
+        }
+
+        void OnPause(PauseAction a, string arg)
+        {
+            _unpausedFrame = Time.frameCount;
+            switch (a)
+            {
+                case PauseAction.restart: Restart(); break;
+                case PauseAction.quit: Quit?.Invoke(); break;
+                case PauseAction.freeride: case PauseAction.outrunStop: _mode.End(Session); _mode = new FreeRide(); break;
+                case PauseAction.trial: _mode.End(Session); _mode = TrialFor(); _trialMode.Pick(arg); Place(); break;
+                case PauseAction.outrunStart: _mode.End(Session); _mode = OutrunFor(); Place(); break;
+            }
+        }
+
+        TrialMode TrialFor() => _trialMode ??= new TrialMode(_resort.Slug, _courses ??= Courses.buildCourses(_resort.Pack.Features),
+            _resort.StartRun, _saves, _hud.OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp);
+
+        /// <summary>Outrun, made on its first ride (or ahead of one that starts once the map closes)</summary>
+        internal OutrunMode OutrunFor() => _outrunMode ??= new OutrunMode(EnsureSession(), _resort.Slug, _saves, OnOutrunEvent, OutrunOptions,
+            OutrunSeed, _config.EscapedCardAfter);
+
+        void OnOutrunEvent(OutrunEvent e)
+        {
+            if (e.kind == OutrunEventKind.second) _hud.Toast(HudText.Second, HudText.SecondMs);
+        }
+
+        OutrunConfig OutrunOptions()
+        {
+            var o = _settings.obj("outrun");
+            return new OutrunConfig
+            {
+                difficulty = (OutrunDifficulty)Enum.Parse(typeof(OutrunDifficulty), o["difficulty"] as string ?? "normal"),
+                escape = o["escape"] as string == "endless" ? Escape.endless : Escape.@base,
+                gentle = o["gentle"] is bool g && g,
+            };
+        }
+
+        /// <summary>TS OutrunMode.start's toast</summary>
+        void OutrunToast() => _hud.Toast(Outrun.baseMissing ? "Outrun: no base on this pack, so it is endless"
+            : Outrun.cfg.escape == Escape.@base ? "Outrun: reach the base" : "Outrun: survive", _config.OutrunToastMs);
+
+        /// <summary>one frame riding: the pause and map keys, a restart or the ride frame with the devices' input, then the HUD</summary>
+        internal void Frame(float dt)
+        {
+            var pad = Gamepad.current;
+            bool start = pad != null && pad.startButton.wasPressedThisFrame;
+            _hud.el.style.visibility = Paused ? Visibility.Hidden : Visibility.Visible; // the HUD steps back behind the menu (TS body.paused)
+            if (Paused)
+            {
+                if (start && !_settingsScreen.isOpen) { _pause.Hide(); _unpausedFrame = Time.frameCount; }
+                return; // the ride stands still behind the menu
+            }
+            var keys = Keyboard.current;
+            if ((start || keys != null && keys.escapeKey.wasPressedThisFrame) && Time.frameCount != _unpausedFrame) { OpenPause(); return; }
+            // M, or D-pad right on a pad (README), opens the map
+            if ((keys != null && keys.mKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame)) { MapPressed?.Invoke(); return; }
+            if (_controls.RestartPressed) Restart();
+            else
+            {
+                var input = _controls.Read(Session.Rider);
+                _hudStill?.Drive(input);
+                Step(dt, input);
+            }
+            HudFrame(dt);
+            _hudStill?.Frame(_hud, Metric, dt);
+        }
+
+        /// <summary>
+        /// One ride frame with this input (the play mode tests call it with scripted input), in TS RideFrame.update's order:
+        /// unless the mode holds the rider (Outrun caught), the ride scene's frame (the rider's steps and what follows the
+        /// rider) and the run stats; then the mode's frame and the rider it holds; then the end of the frame (the sounds hear
+        /// the hits, which are then cleared) and the people round the rider (TS people.maintain). LateUpdate runs the camera.
+        /// </summary>
+        public void Step(double dt, Sim.Input input)
+        {
+            if (!_mode.HoldsRider)
+            {
+                _scene.Ride(dt, input);
+                if (!(_mode is OutrunMode)) RunStats.update(dt, Session.Rider, false); // TS Modes.countsRunStats
+            }
+            _mode.Frame(Session, dt, input.tuck);
+            _mode.DrawHeld(_scene.RiderBody, _cam, (float)dt);
+            _scene.EndFrame(dt);
+            People.Maintain(Session.Rider.x, Session.Rider.y);
+        }
+
+        /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>
+        void HudFrame(float dt)
+        {
+            _rideT += dt;
+            if (dt > 0) Fps += (1 / dt - Fps) * Math.Min(1, dt * 2);
+            _hud.Tick(dt);
+            var terrain = _scene.Terrain;
+            var stats = new HudStats
+            {
+                fps = Fps, chunks = terrain.Built, triangles = terrain.Triangles, trees = (int)_scene.Trees.LiveTrees,
+                camMode = _scene.Rig?.mode.ToString() ?? "chase",
+            };
+            _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);
+            var trial = _mode is TrialMode ? _trialMode.trial : null;
+            var f = trial?.course?.finish;
+            _hud.Trial(dt, trial, Metric, _cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], Session.Ground.groundHeight(f[0], f[1]) + 6));
+            var o = _mode is OutrunMode ? _outrunMode.outrun : null;
+            _hud.Outrun(o, Metric, "F");
+            // the end card: TS shows EATEN once the eat sequence is done, ESCAPED a moment in (OutrunMode.card)
+            if (o != null && !_hud.outrunCardOpen && _outrunMode.card != null)
+                _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
+            _hud.input.Update(_inputViewArg || _settings.inputView, _controls.Input, Gamepad.current);
+        }
+
+        public void Dispose()
+        {
+            _controls?.Dispose();
+            UnityEngine.Object.Destroy(_actions);
+        }
+    }
+}
