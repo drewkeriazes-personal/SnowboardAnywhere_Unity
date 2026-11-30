@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Game.Vfx
             var res = frame.Get<UniversalResourceData>();
             var camData = frame.Get<UniversalCameraData>();
             if (res.isActiveTargetBackBuffer || !res.activeDepthTexture.IsValid()) return;
-            int sprayN = vfx.Spray.Count, snowN = vfx.Snow.Count;
+            int sprayN = Spray.Max, snowN = vfx.Snow.Count;
 
             var cam = camData.camera;
             var desc = graph.GetTextureDesc(res.activeColorTexture);

@@ -140,7 +140,7 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
                     EditorApplication.update -= Step;
                     Debug.Log(string.Format(CultureInfo.InvariantCulture,
                         "SnowVfxStill: bench {0} renders at {1}x{2}: frame GPU median {3:F3} ms off, {4:F3} ms on (FrameTimingManager, {5} and {6} samples); the pass's GPU median {7:F3} ms ({8} samples, {9} spray slots, {10} flakes); render and read back wall clock median {12:F2} ms off, {13:F2} ms on; GPU {11}",
-                        n, rt.width, rt.height, Median(gpu[0]), Median(gpu[1]), gpu[0].Count, gpu[1].Count, Median(pass), pass.Count, vfx.Spray.Count, vfx.Snow.Count, SystemInfo.graphicsDeviceName,
+                        n, rt.width, rt.height, Median(gpu[0]), Median(gpu[1]), gpu[0].Count, gpu[1].Count, Median(pass), pass.Count, Spray.Max, vfx.Snow.Count, SystemInfo.graphicsDeviceName,
                         Median(wall[0]), Median(wall[1])));
                     rt.Release();
                     EditorApplication.Exit(0);

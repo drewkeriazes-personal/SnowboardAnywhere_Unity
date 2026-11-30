@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>the particles' light (rgb linear, TS units) and the exposure (w), as the pass reads them</summary>
         public Vector4 SprayColor { get; private set; } = new Vector4(1, 1, 1, 1);
         public Vector4 SnowColor { get; private set; } = new Vector4(0.95f, 0.96f, 1, 1);
-        public readonly ParticleLight Light = new ParticleLight();
+        readonly ParticleLight light = new ParticleLight();
 
         SnowVfxPass pass;
         RideDriver followed;
@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.Vfx
             Spray.Update(b, dt);
             if (Sky == null) return;
             var (x, y, z) = WorldFrame.ToPack(b.Surface);
-            var c = Light.Update(dt, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z);
+            var c = light.Update(dt, Sky.Light, Ground ?? ((_, __) => double.NaN), x, y, z);
             SprayColor = new Vector4((float)c[0], (float)c[1], (float)c[2], (float)Sky.Light.Exposure);
         }
 

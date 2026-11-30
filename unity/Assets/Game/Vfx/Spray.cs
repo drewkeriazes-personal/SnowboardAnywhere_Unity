@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Game.Vfx
         public readonly GraphicsBuffer Buffer;
         readonly Record[] ring = new Record[Max];
         readonly System.Random rnd;
-        int n = Max, head, start = -1, written;
+        int head, start = -1, written;
         double acc, deepAcc;
         bool prevGround = true;
         /// <summary>seconds since the ring was cleared: the shader's clock</summary>
@@ -48,8 +48,6 @@ namespace SnowboardAnywhere.Game.Vfx
         public int Spawned;
         /// <summary>the wind the clouds drift on (Unity world x, z; m/s), set from the weather</summary>
         public Vector2 Wind = new Vector2(0.6f, -0.2f);
-        /// <summary>how many particles the ring holds (TS quality: high 8192, medium 4096, low 2048)</summary>
-        public int Count => n;
 
         public Spray(int seed = 0)
         {
@@ -58,16 +56,14 @@ namespace SnowboardAnywhere.Game.Vfx
             Buffer.SetData(ring);
         }
 
-        public void SetCount(int count) { n = Math.Max(64, Math.Min(Max, count)); if (head >= n) head = 0; }
-
         float R => (float)rnd.NextDouble();
 
         void Spawn(Vector3 p, Vector3 v, float life, float size, float kind)
         {
             int i = head;
-            head = (i + 1) % n;
+            head = (i + 1) % Max;
             if (start < 0) start = i;
-            written = Math.Min(n, written + 1);
+            written = Math.Min(Max, written + 1);
             ring[i] = new Record { p0 = p, v0 = v, t = new Vector4(Time, life, size, kind), seed = R };
             Spawned++;
         }
@@ -88,7 +84,7 @@ namespace SnowboardAnywhere.Game.Vfx
             return cloud ? (1, 1.5f + R * 1.5f, 0.14f + R * 0.12f) : (0, 0.3f + R * 0.3f, 0.1f + R * 0.08f);
         }
 
-        static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
+        static double Clamp01(double v) => Math.Clamp(v, 0, 1);
 
         /// <summary>per frame, after the sim step and the rider pose (TS Spray.update)</summary>
         public void Update(in BoardSnow b, float dt)
@@ -219,17 +215,9 @@ namespace SnowboardAnywhere.Game.Vfx
         {
             if (start < 0) return;
             int end = start + written;
-            if (end <= n) Buffer.SetData(ring, start, start, written);
-            else { Buffer.SetData(ring, start, start, n - start); Buffer.SetData(ring, 0, 0, end - n); }
+            if (end <= Max) Buffer.SetData(ring, start, start, written);
+            else { Buffer.SetData(ring, start, start, Max - start); Buffer.SetData(ring, 0, 0, end - Max); }
             start = -1; written = 0;
-        }
-
-        /// <summary>every particle gone and the clock back to 0 (TS BUG-147, a restart)</summary>
-        public void Clear()
-        {
-            Array.Clear(ring, 0, ring.Length);
-            Buffer.SetData(ring);
-            head = 0; Time = 0; acc = 0; deepAcc = 0; prevGround = true; start = -1; written = 0;
         }
 
         public void Dispose() => Buffer.Release();

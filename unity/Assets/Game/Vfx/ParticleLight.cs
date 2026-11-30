@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.Vfx
     {
         const double SnowAlbedo = 0.9, ShadeEase = 0.35;
         /// <summary>1 in the sun, 0 in a ridge's shadow, eased</summary>
-        public double Sunlit = 1;
+        double sunlit = 1;
 
         /// <summary>
         /// The colour (linear, TS units, before tone mapping). <paramref name="ground"/> is the terrain height in pack
@@ -22,11 +22,11 @@ namespace SnowboardAnywhere.Game.Vfx
         {
             var d = L.SunDirPack;
             double target = InSun(d, ground, x, y, z) ? 1 : 0;
-            Sunlit = dt <= 0 ? target : Sunlit + (target - Sunlit) * Math.Min(1, dt / ShadeEase);
+            sunlit = dt <= 0 ? target : sunlit + (target - sunlit) * Math.Min(1, dt / ShadeEase);
             double nDotL = Math.Max(0, d[2]); // flat snow, normal straight up
             var c = new double[3];
             for (int i = 0; i < 3; i++)
-                c[i] = (L.HemiColor[i] * L.HemiIntensity + L.SunColor[i] * L.SunIntensity * nDotL * Sunlit) * SnowAlbedo / Math.PI;
+                c[i] = (L.HemiColor[i] * L.HemiIntensity + L.SunColor[i] * L.SunIntensity * nDotL * sunlit) * SnowAlbedo / Math.PI;
             return c;
         }
 
