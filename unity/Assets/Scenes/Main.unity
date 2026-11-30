@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1989324765
+--- !u!1 &708369117
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1989324767}
-  - component: {fileID: 1989324766}
+  - component: {fileID: 708369119}
+  - component: {fileID: 708369118}
   m_Layer: 0
   m_Name: App
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1989324766
+--- !u!114 &708369118
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1989324765}
+  m_GameObject: {fileID: 708369117}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2ee86c64ac0748046898e5e331ca721a, type: 3}
@@ -151,16 +151,29 @@ MonoBehaviour:
   packsDir: 
   packSlug: vail
   startRun: Born Free
-  terrainMaterial: {fileID: 2100000, guid: 8da842a31078cc542b1ab670fd6d888c, type: 2}
+  _rideAssets:
+    _terrain: {fileID: 2100000, guid: 01d729844c7d4d91b7cdbe987d32b109, type: 2}
+    _buildings: {fileID: 2100000, guid: 65ad9acd6eed49a4809f189e8c82715d, type: 2}
+    _treeCull: {fileID: 7200000, guid: fbd4be228da60dd4691e777eb23c364a, type: 3}
+    _treeNear: {fileID: 4800000, guid: c85b2df1f6746dd4b8a802ec2da96e24, type: 3}
+    _treeFar: {fileID: 4800000, guid: 699720420b265694c98ed16064db2967, type: 3}
+    _treeBake: {fileID: 4800000, guid: 70820492d1197aa4cb9eb3ff9796008d, type: 3}
+    _clumps: {fileID: 4800000, guid: 35df21918ac6b4b4e818cc67c9662cd2, type: 3}
+    _clumpBake: {fileID: 4800000, guid: dd3d511c90f289a4c9438d1667e6405b, type: 3}
+    _roads: {fileID: 4800000, guid: 54e8efa31d26a364680bbf3e89fac8c7, type: 3}
+    _tracks: {fileID: 4800000, guid: a7c748ce9920e044b87458ebc6e92dd4, type: 3}
+    _trackStamp: {fileID: 4800000, guid: 5d3758891dde8994c8a74c877a117274, type: 3}
+    _bootprints: {fileID: 4800000, guid: 33272a15beaa28548b306159ef97dd4c, type: 3}
+    _printStamp: {fileID: 4800000, guid: eaa758fd6466c2f46975abc7c5488acb, type: 3}
   figureMaterial: {fileID: 2100000, guid: 1cb605adf56913a448d02fa39d1df941, type: 2}
   actions: {fileID: -944628639613478452, guid: 7313548ca78a55645a7ffb5554690101, type: 3}
---- !u!4 &1989324767
+--- !u!4 &708369119
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1989324765}
+  m_GameObject: {fileID: 708369117}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -173,4 +186,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1989324767}
+  - {fileID: 708369119}

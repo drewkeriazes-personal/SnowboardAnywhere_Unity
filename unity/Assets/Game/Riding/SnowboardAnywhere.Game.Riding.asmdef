@@ -1,0 +1,32 @@
+{
+    "name": "SnowboardAnywhere.Game.Riding",
+    "rootNamespace": "SnowboardAnywhere.Game.Riding",
+    "references": [
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Cameras",
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Trees.Kit",
+        "SnowboardAnywhere.Game.Trees.Generation",
+        "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Game.Sky.Model",
+        "SnowboardAnywhere.Game.Lifts",
+        "SnowboardAnywhere.Game.Props",
+        "SnowboardAnywhere.Game.Buildings",
+        "SnowboardAnywhere.Game.Roads",
+        "SnowboardAnywhere.Game.Snow",
+        "SnowboardAnywhere.Game.Vfx",
+        "SnowboardAnywhere.Game.Audio",
+        "SnowboardAnywhere.Game.Audio.Dsp",
+        "SnowboardAnywhere.Game.Lens",
+        "SnowboardAnywhere.Game.UI",
+        "SnowboardAnywhere.Game.Options",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true
+}

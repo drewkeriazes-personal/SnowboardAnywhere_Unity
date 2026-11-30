@@ -28,8 +28,8 @@ namespace SnowboardAnywhere.Game.App
         public virtual void Frame(RideSession ride, double dt, bool tuck) { }
         /// <summary>leaving the ride (Esc to the menu)</summary>
         public virtual void End(RideSession ride) { }
-        /// <summary>after Frame: true when the mode holds the rider this frame (no ride step) and draws it and the camera itself</summary>
-        public virtual bool Holds(Figure rider, Camera cam, float dt) => false;
+        /// <summary>after Frame: true when the mode holds the rider this frame (no ride step) and draws it (its body's root) and the camera itself</summary>
+        public virtual bool Holds(Transform rider, Camera cam, float dt) => false;
 
         protected static void Place(RideSession ride, StartPoint start) => ride.Place(start.x, start.y, start.heading, start.groomed);
     }
@@ -154,14 +154,14 @@ namespace SnowboardAnywhere.Game.App
             Debug.Log(card);
         }
 
-        public override bool Holds(Figure rider, Camera cam, float dt)
+        public override bool Holds(Transform rider, Camera cam, float dt)
         {
             if (!eat.active) return false;
             var v = monsters.View(eat.monster);
             if (v == null) return false;
             eat.Update(v, ground, cam, dt);
-            rider.visible = eat.riderShown;
-            rider.Pose(eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0), Quaternion.identity);
+            if (rider.gameObject.activeSelf != eat.riderShown) rider.gameObject.SetActive(eat.riderShown);
+            rider.SetPositionAndRotation(eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0));
             return true;
         }
 

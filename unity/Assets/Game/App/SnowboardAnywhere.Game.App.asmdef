@@ -13,7 +13,11 @@
         "SnowboardAnywhere.Game.Monster",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
-        "SnowboardAnywhere.Spike.Terrain",
+        "SnowboardAnywhere.Game.Riding",
+        "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Cameras",
         "Unity.InputSystem"
     ],
     "autoReferenced": true
