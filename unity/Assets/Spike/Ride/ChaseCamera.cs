@@ -19,6 +19,7 @@ namespace SnowboardAnywhere.Spike.Ride
         public void Follow(float dt)
         {
             var s = driver.sim;
+            if (s == null) return; // the driver failed to start and logged why
             var target = driver.rider.position;
             float want = s.speed > 1.5 ? Mathf.Atan2((float)s.vx, (float)s.vy) * Mathf.Rad2Deg : PackFrame.Yaw(s.heading);
             yaw = placed && dt > 0 ? Mathf.LerpAngle(yaw, want, 1 - Mathf.Exp(-follow * dt)) : want;

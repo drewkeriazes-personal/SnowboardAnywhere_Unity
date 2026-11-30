@@ -33,7 +33,9 @@ namespace SnowboardAnywhere.Spike.Ride
 
         void Start()
         {
-            Init();
+            // a missing pack or run name throws in Init: log it once and stop, instead of a null error every frame
+            try { Init(); }
+            catch (Exception e) { Debug.LogException(e, this); enabled = false; return; }
             controls = new RideControls(actions);
         }
 
