@@ -5,6 +5,8 @@
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Trees.Measure",
+        "SnowboardAnywhere.Game.Props",
+        "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Spike.Terrain",
         "Unity.RenderPipelines.Core.Runtime",
