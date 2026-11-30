@@ -33,10 +33,14 @@ namespace SnowboardAnywhere.Game.App
     /// FEAT-457 (U-74): Change resort opens the resort picker over the cards (`PackLibrary`: packs install in
     /// `persistentDataPath/packs`, and SBA_PACKS or the checkout's packs/ are read too); picking a resort reloads the scene
     /// into it (<see cref="nextPack"/>, as TS reloads the page with ?pack=). The release toasts sit over the menu and the ride.
+    /// FEAT-487: with no pack given, Start opens the last resort ridden (the `lastPack` save), else <see cref="packSlug"/>,
+    /// else any pack on disk (synth last). With none, or a picked one that is missing or does not load, it opens the
+    /// first-run screen (State.FirstRun, TS BUG-105) instead; its download reloads into the resort. SBA_USER_DIR stands in
+    /// for persistentDataPath (the packs and saves folder) for tests and empty-folder runs.
     /// </summary>
     public sealed class App : MonoBehaviour
     {
-        public enum State { Menu, Ride }
+        public enum State { FirstRun, Menu, Ride }
 
         [Tooltip("A folder of packs (packs/<slug>/meta.json) read after the installed ones. Blank: the SBA_PACKS variable, else <repo>/../packs")]
         public string packsDir = "";
@@ -49,7 +53,9 @@ namespace SnowboardAnywhere.Game.App
         public InputActionAsset actions;
         /// <summary>the resort the picker chose: Start loads it instead of <see cref="packSlug"/></summary>
         public static string nextPack;
-        static readonly HttpClient http = new HttpClient();
+        /// <summary>the catalog and downloads' client (the play mode tests swap in a fake)</summary>
+        public static HttpClient http = new HttpClient();
+        const string LastPack = "lastPack";
 
         public State state { get; private set; }
         public MainMenu menu { get; private set; }
@@ -70,6 +76,8 @@ namespace SnowboardAnywhere.Game.App
         public PackLibrary packs { get; private set; }
         public ResortPicker picker { get; private set; }
         public ReleaseToasts releases { get; private set; }
+        /// <summary>the first-run screen, when there was no resort to load (else null)</summary>
+        public FirstRun firstRun { get; private set; }
         /// <summary>the mode sims, made on their first RIDE (null before)</summary>
         public TimeTrial trial => trialMode?.trial;
         public Outrun outrun => outrunMode?.outrun;
@@ -117,15 +125,46 @@ namespace SnowboardAnywhere.Game.App
 
         void Start()
         {
-            if (nextPack != null) packSlug = nextPack;
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-menuStill");
+            if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
+            i = Array.IndexOf(args, "-menuStillAt");
+            if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            stillPicker = args.Contains("-menuPicker");
+            i = Array.IndexOf(args, "-outrunSeed");
+            if (i >= 0 && i + 1 < args.Length) outrunSeed = uint.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            hudStill = HudStill.FromArgs(args);
+            inputViewArg = Array.IndexOf(args, "-inputView") >= 0;
+            uiStill = UiStill.FromArgs(args);
+
+            string user = Environment.GetEnvironmentVariable("SBA_USER_DIR");
+            if (string.IsNullOrEmpty(user)) user = Application.persistentDataPath;
             string dev = string.IsNullOrEmpty(packsDir) ? PackStream.DefaultPacksDir() : packsDir;
-            packs = new PackLibrary(Path.Combine(Application.persistentDataPath, "packs"), new[] { dev }, http, Environment.GetEnvironmentVariable("SBA_CATALOG"));
-            stream = PackStream.Open(packSlug, packs.Find(packSlug) ?? dev);
+            packs = new PackLibrary(Path.Combine(user, "packs"), new[] { dev }, http, Environment.GetEnvironmentVariable("SBA_CATALOG"));
+            saves = FileSaveStore.inFolder(user);
+            var local = packs.Local();
+            string slug = nextPack ?? new[] { saves.getItem(LastPack), packSlug }
+                .Concat(local.Keys.OrderBy(k => k == "synth").ThenBy(k => k, StringComparer.Ordinal))
+                .FirstOrDefault(k => k != null && local.ContainsKey(k));
+            if (slug == null) { OpenFirstRun(null); return; }
+            packSlug = slug;
+            try
+            {
+                if (packs.Find(slug) is not string dir) throw new DirectoryNotFoundException($"{slug} is not on this PC: download it below");
+                stream = PackStream.Open(slug, dir);
+                var f = stream.Reader.Features;
+                // another resort has no Born Free: its highest named run
+                if (RunStart.Find(f, startRun) == null) startRun = TopRun(f) ?? startRun;
+                start = RunStart.Find(f, startRun) ?? throw new InvalidDataException($"{slug} has no named run to start at");
+            }
+            catch (Exception e) // TS: any load error opens the first-run screen with it
+            {
+                Debug.LogWarning($"App: {slug} did not load: {e.Message}");
+                OpenFirstRun(e.Message);
+                return;
+            }
             var pack = stream.Reader;
-            // another resort has no Born Free: its highest named run
-            if (RunStart.Find(pack.Features, startRun) == null) startRun = TopRun(pack.Features) ?? startRun;
-            start = RunStart.Find(pack.Features, startRun) ?? throw new InvalidOperationException($"{packSlug} has no run named {startRun}");
-            saves = FileSaveStore.inFolder(Application.persistentDataPath);
+            saves.setItem(LastPack, slug);
 
             cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -162,27 +201,7 @@ namespace SnowboardAnywhere.Game.App
                 settingsScreen.Open(new SettingsOpen { overGame = false, onChange = OnSetting, cat = cat, onClose = () => menu.el.style.visibility = Visibility.Visible });
             };
             menu.DisciplineChanged += d => { settings["discipline"] = d; OnSetting("save"); OnSetting("discipline"); };
-            var doc = gameObject.AddComponent<UIDocument>();
-            var args = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(args, "-menuStill");
-            if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
-            i = Array.IndexOf(args, "-menuStillAt");
-            if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
-            i = Array.IndexOf(args, "-outrunSeed");
-            if (i >= 0 && i + 1 < args.Length) outrunSeed = uint.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
-            inputViewArg = Array.IndexOf(args, "-inputView") >= 0;
-            stillPicker = args.Contains("-menuPicker");
-            hudStill = HudStill.FromArgs(args);
-            uiStill = UiStill.FromArgs(args);
-
-            panel = ScriptableObject.CreateInstance<PanelSettings>();
-            panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
-            // CSS px times the device pixel ratio, as the TS menu: Screen.dpi / 96 (Windows display scaling, Retina);
-            // 1 for the menu, HUD and UI stills, which compare against the TS menu at a ratio of 1. Settings > UI scale multiplies this.
-            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
-            dpr = stillPath == null && hudStill == null && uiStill == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
-            panel.scale = dpr;
-            doc.panelSettings = panel;
+            var root = Panel();
             hud = new Hud { onRetry = () => { mode.End(ride); Place(); }, onExit = () => { mode.End(ride); mode = new FreeRide(); } };
             settingsScreen = new SettingsScreen(settings)
             {
@@ -193,17 +212,43 @@ namespace SnowboardAnywhere.Game.App
             pause = new PauseMenu(settings, OnSetting, () => Time.realtimeSinceStartup) { onAction = OnPause };
             pause.openSettings = () => OpenSettingsOverGame();
             settingsScreen.peeked += on => pause.el.style.opacity = on ? 0 : 1;
-            doc.rootVisualElement.Add(hud.el);
-            doc.rootVisualElement.Add(menu.el);
-            doc.rootVisualElement.Add(pause.el);
-            doc.rootVisualElement.Add(settingsScreen.el);
+            root.Add(hud.el);
+            root.Add(menu.el);
+            root.Add(pause.el);
+            root.Add(settingsScreen.el);
             var toasts = new ToastStack();
-            doc.rootVisualElement.Add(toasts.el);
+            root.Add(toasts.el);
             releases = new ReleaseToasts(packs, toasts, saves, () => packSlug, SwitchResort);
             _ = releases.CheckStale();
             ApplySettings("init");
 
             EnterMenu();
+        }
+
+        /// <summary>the UI root, styled by Theme.uss</summary>
+        VisualElement Panel()
+        {
+            var doc = gameObject.AddComponent<UIDocument>();
+            panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
+            // CSS px times the device pixel ratio, as the TS menu: Screen.dpi / 96 (Windows display scaling, Retina);
+            // 1 for the menu, HUD and UI stills, which compare against the TS menu at a ratio of 1. Settings > UI scale multiplies this.
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            dpr = stillPath == null && hudStill == null && uiStill == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
+            panel.scale = dpr;
+            doc.panelSettings = panel;
+            return doc.rootVisualElement;
+        }
+
+        /// <summary>FEAT-487: no resort to load (`error` says why a picked one did not): the first-run screen over the plain background</summary>
+        void OpenFirstRun(string error)
+        {
+            state = State.FirstRun;
+            new GameObject("Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>().clearFlags = CameraClearFlags.SolidColor;
+            firstRun = new FirstRun(packs, saves, SwitchResort, error);
+            // first run ignores Settings > UI scale, as TS Game.ts shows it before applyUiScale
+            Panel().Add(firstRun.el);
+            firstRun.Load();
         }
 
         /// <summary>the title, facts and the resort card's line, as TS MainMenu builds them (imperial, the TS default)</summary>
@@ -232,6 +277,7 @@ namespace SnowboardAnywhere.Game.App
         {
             controls?.Dispose();
             menu?.Dispose();
+            firstRun?.picker.Close(); // its MenuNav screen must not outlive the scene
             if (panel != null) Destroy(panel);
             GraphicsApply.Restore();
             if (rideActions != null) Destroy(rideActions);
@@ -413,7 +459,8 @@ namespace SnowboardAnywhere.Game.App
         void Update()
         {
             float dt = Time.deltaTime;
-            MenuNav.Frame(Time.unscaledDeltaTime);
+            MenuNav.Frame(Time.unscaledDeltaTime); // first run too: its picker is the top screen
+            if (state == State.FirstRun) { t += dt; Still(); return; } // none of the menu, settings or ride exist
             settingsScreen.Tick(Time.unscaledDeltaTime);
             if (uiStill != null && menu.ready) uiStill.Frame(this, Time.unscaledDeltaTime);
             if (state == State.Menu) MenuFrame(dt);
@@ -438,11 +485,17 @@ namespace SnowboardAnywhere.Game.App
             t += dt;
             PlaceEye();
             ghosts.Update(dt);
+            Still();
+        }
+
+        /// <summary>-menuStill: the screen once the menu (or the first-run screen) has been up `stillAt` seconds, then quit</summary>
+        void Still()
+        {
             if (stillPath == null) return;
             if (stillFrames < 0 && t >= stillAt)
             {
                 ScreenCapture.CaptureScreenshot(stillPath);
-                Debug.Log($"App: menu still {stillPath} at {t:F1} s, {ghosts.shown} of {ghosts.count} ghosts out");
+                Debug.Log($"App: {state} still {stillPath} at {t:F1} s" + (ghosts != null ? $", {ghosts.shown} of {ghosts.count} ghosts out" : ""));
                 stillFrames = 0;
             }
             else if (stillFrames >= 0 && ++stillFrames > 3) Application.Quit();
