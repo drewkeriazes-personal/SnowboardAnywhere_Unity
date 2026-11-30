@@ -29,6 +29,8 @@ namespace SnowboardAnywhere.Game.Terrain
         internal GameObject go;
         // the perimeter and skirt vertices as uploaded (stitched); the grid heights in built.grid are the chunk's own
         internal TerrainVertex[] ring;
+        // the perimeter heights at their grid places on the drawn surface (SurfaceHeight; stitched vertices snap on the GPU)
+        internal float[] ringH;
         internal uint stitch;
 
         internal TerrainChunk(int level, int x, int y, double minX, double minY, double size)
@@ -330,6 +332,8 @@ namespace SnowboardAnywhere.Game.Terrain
             m.bounds = bounds;
             c.ring ??= new TerrainVertex[2 * Ring];
             Array.Copy(o.verts, c.ring, 2 * Ring);
+            c.ringH ??= new float[Ring];
+            for (int k = 0; k < Ring; k++) c.ringH[k] = c.ring[k].pos.y;
             ChunkMesh.Return(o.verts);
             o.verts = null;
             c.stitch = OwnStitch(c.Level);
@@ -423,8 +427,33 @@ namespace SnowboardAnywhere.Game.Terrain
         static double Lerp(double a, double b, double t) => a + (b - a) * t;
 
         /// <summary>
+        /// Where a boundary point's vertex goes on the GPU: onto the nearest grid vertex of the coarsest drawn chunk
+        /// touching it (and on from there if that vertex sits on an even coarser chunk's edge). A finer edge then runs
+        /// along exactly the coarser chunk's edge segments, with the same end points, plus zero-area triangles; no
+        /// T-junction is left for the rasteriser to leave a pinhole in.
+        /// </summary>
+        (double x, double y, int level) Snap(double x, double y, int level)
+        {
+            for (int guard = 0; guard <= MaxLevel; guard++)
+            {
+                double r = sizeAt[level] / N;
+                double gx = (x - rootMinX) / r, gy = (y - rootMinY) / r;
+                bool ax = Math.Abs(gx - Math.Round(gx)) < 1e-9, ay = Math.Abs(gy - Math.Round(gy)) < 1e-9;
+                if (ax && ay) break;
+                if (!ax) x = rootMinX + Math.Floor(gx + 0.5) * r;
+                else y = rootMinY + Math.Floor(gy + 0.5) * r;
+                int l = CoarsestAt(x, y);
+                if (l >= level) break;
+                level = l;
+            }
+            return (x, y, level);
+        }
+
+        /// <summary>
         /// Move a chunk's edge vertices onto its coarser neighbours' edges. The key is the coarsest drawn level across each
-        /// side (at its middle) and at each corner; when it changes, the perimeter and skirt are written again.
+        /// side (at its middle) and at each corner; when it changes, the perimeter and skirt are written again. On the GPU
+        /// a stitched vertex snaps to a coarser vertex (<see cref="Snap"/>); for <see cref="SurfaceHeight"/> it keeps its
+        /// grid place at the height of the coarser edge line there.
         /// </summary>
         void Stitch(TerrainChunk c)
         {
@@ -447,10 +476,18 @@ namespace SnowboardAnywhere.Game.Terrain
             {
                 var (i, j) = ChunkMesh.Perimeter(k);
                 int lv = k % N == 0 ? corner[k / N] : side[k / N];
-                float h = lv < c.Level ? (float)DrawnHeight(c.MinX + i * c.Res, c.MinY + j * c.Res, lv) : g[j * ChunkMesh.GridSide + i];
-                c.ring[k].pos.y = h;
-                c.ring[Ring + k].pos.y = h - skirt;
-                lo = Math.Min(lo, h); hi = Math.Max(hi, h);
+                double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
+                var p = new Vector3((float)(i * c.Res), g[j * ChunkMesh.GridSide + i], (float)(j * c.Res));
+                c.ringH[k] = p.y;
+                if (lv < c.Level)
+                {
+                    c.ringH[k] = (float)DrawnHeight(x, y, lv);
+                    var (sx, sy, sl) = Snap(x, y, lv);
+                    p = new Vector3((float)(sx - c.MinX), (float)ChunkMesh.Height(setsAt[sl], Pack.Meta.ZMin, sx, sy), (float)(sy - c.MinY));
+                }
+                c.ring[k].pos = p;
+                c.ring[Ring + k].pos = new Vector3(p.x, p.y - skirt, p.z);
+                lo = Math.Min(lo, p.y); hi = Math.Max(hi, p.y);
             }
             c.mesh.SetVertexBufferData(c.ring, 0, 0, 2 * Ring, 0, Quiet);
             var bb = c.mesh.bounds;
@@ -488,7 +525,7 @@ namespace SnowboardAnywhere.Game.Terrain
         static double VertexHeight(TerrainChunk c, int i, int j)
         {
             int vi = ChunkMesh.Vi(i, j);
-            return vi < Ring ? c.ring[vi].pos.y : c.built.grid[j * ChunkMesh.GridSide + i];
+            return vi < Ring ? c.ringH[vi] : c.built.grid[j * ChunkMesh.GridSide + i];
         }
 
         /// <summary>
