@@ -8,11 +8,13 @@
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
 // Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41.
+// Lifts (U-52): built on the ground a rider at the eye would get, carriers at time 0, no markers (as TS's eye camera).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Spike.Terrain;
 using UnityEditor;
@@ -69,6 +71,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             var stream = PackStream.Open(slug, Arg("-packs"));
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
             var cam = MakeScene(stream, out var terrain);
+            var lifts = new LiftNetwork(stream) { CarrierTime = 0 };
+            lifts.Markers.SetActive(false);
+            var lines = new LiftLines(stream, lifts.All, null);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             foreach (var pose in poses)
@@ -76,6 +81,8 @@ namespace SnowboardAnywhere.Game.EditorTools
                 double ground = EyeCamera.Place(cam, pose, stream.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
+                lifts.Settle(pose.x, pose.y);
+                while (lines.Maintain(pose.x, pose.y)) { stream.Apply(); Thread.Sleep(2); }
                 var tex = Render(cam, rt);
                 string png = Path.Combine(outDir, $"eye-{pose.id}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());

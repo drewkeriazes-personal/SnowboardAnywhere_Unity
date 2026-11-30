@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.EditorTools",
     "references": [
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Lifts",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Spike.Terrain",
         "Unity.RenderPipelines.Core.Runtime",
