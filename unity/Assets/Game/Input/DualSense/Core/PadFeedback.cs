@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Game.DualSense
+{
+    /// <summary>One frame of the ride for PadFeedback (TS PadFxFrame).</summary>
+    public struct PadFxFrame
+    {
+        public Rider rider;
+        /// <summary>the rider is on the board on the snow (not on a lift, unstrapped, frozen or in a menu)</summary>
+        public bool riding;
+        /// <summary>metres to the nearest Outrun monster while a chase runs, else +Infinity</summary>
+        public double monsterDist;
+        /// <summary>goggle lens colour, 0xRRGGBB</summary>
+        public int lens;
+    }
+
+    /// <summary>
+    /// U-79: what the controller does back, ported from TS sim/PadFeedback.ts (FEAT-137). A thump on landings (by
+    /// landingShock), a buzz on a crash, a texture on rock or scree, bumps at speed (the board's vertical jolt), a press
+    /// being balanced (a hum that beats faster and harder toward either end), a tick at each time-trial checkpoint, the
+    /// Outrun monster's footfalls. Lightbar: the goggle lens colour, pulsing red as the monster closes, flashing green on a
+    /// time-trial best. Triggers: L2 (brake) resists harder the more the edge digs, R2 (tuck) clicks near the top.
+    /// The ride feeds it Update each frame (Idle in menus, Stop at the end); rumble goes to the DualSense when it is live,
+    /// else to `fallbackRumble` (the Input System's motors for any other pad).
+    /// </summary>
+    public sealed class PadFeedback
+    {
+        sealed class Effect { public double t, dur, strong, weak; }
+
+        /// <summary>bumps: the board's vertical jolt (m/s^2, smoothed) where the rumble starts, and how much more is full</summary>
+        public const double BUMP_A0 = 7, BUMP_A1 = 30;
+        /// <summary>regular riding (bumps, chop, rock) is a background texture: this share of full</summary>
+        public const double RIDE_RUMBLE = 0.35;
+        /// <summary>press: the share of the balance range where the warning starts</summary>
+        const double PRESS_WARN = 0.35;
+        static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+        static readonly byte[] RIGHT_CLICK = DualSenseReports.TriggerWeapon(2, 4, 3), OFF = DualSenseReports.TriggerOff();
+        static readonly byte[][] LEFT_FX = BuildLeft();
+        static byte[][] BuildLeft() { var a = new byte[8][]; for (int i = 0; i < 8; i++) a[i] = DualSenseReports.TriggerFeedback(1, 1 + i); return a; }
+
+        /// <summary>0 (off) .. 1</summary>
+        public double strength = 0.8;
+        public bool triggers, lightbar = true;
+        /// <summary>the DualSense extras, or null</summary>
+        public IPadOutput pad;
+        /// <summary>rumble for any other pad (strong, weak), sent when it changes</summary>
+        public Action<double, double> fallbackRumble;
+        /// <summary>the rock texture's grit (TS Math.random)</summary>
+        public Func<double> random = new Random().NextDouble;
+
+        /// <summary>the motors this frame before the strength setting, 0..1</summary>
+        public double strongNow, weakNow;
+        public double jolt;
+
+        readonly List<Effect> pulses = new List<Effect>();
+        double prevShock, prevCrash, vzPrev = double.NaN, bumpEnv, prevChop, pressPhase, flashT, t;
+        bool prevPressing;
+        double lastStrong = -1, lastWeak = -1;
+        readonly byte[] rgb = new byte[3];
+
+        /// <summary>One-shot effect, magnitudes 0..1.</summary>
+        public void Pulse(double durS, double strong, double weak)
+        {
+            if (pulses.Count > 8) pulses.RemoveAt(0);
+            pulses.Add(new Effect { dur = durS, strong = strong, weak = weak });
+        }
+
+        /// <summary>a time-trial start or checkpoint (a tick), or the finish (a best flashes the lightbar green)</summary>
+        public void TrialEvent(bool finish, bool isBest = false)
+        {
+            if (!finish) Pulse(0.05, 0, 0.55);
+            else { Pulse(0.09, 0.2, 0.7); if (isBest) flashT = 2.5; }
+        }
+
+        /// <summary>Outrun: a monster's foot came down `dist` m away</summary>
+        public void Footfall(double dist)
+        {
+            double k = Math.Max(0, 1 - dist / 120);
+            if (k > 0) Pulse(0.1 + 0.08 * k, 0.15 + 0.85 * k * k, 0.1 * k);
+        }
+
+        /// <summary>Per frame while the game runs.</summary>
+        public void Update(double dt, PadFxFrame f)
+        {
+            t += dt;
+            var r = f.rider;
+            // landings: a real landing thumps in full; the small touchdowns between bumps and rollers are riding texture
+            if (r.landingShock > prevShock + 0.05)
+            {
+                double s = Math.Min(1, r.landingShock), k = RIDE_RUMBLE + (1 - RIDE_RUMBLE) * Smooth(0.25, 0.6, s);
+                Pulse(0.08 + 0.16 * s, k * (0.25 + 0.75 * s), k * (0.2 + 0.4 * s));
+            }
+            prevShock = r.landingShock;
+            if (r.crashed > 0 && prevCrash <= 0) Pulse(0.35, 1, 0.8);
+            prevCrash = r.crashed;
+            // textures: rock and scree under the board (a gritty high buzz)
+            double ts = 0, tw = 0;
+            bool onSnow = f.riding && r.onGround && !r.onFoot;
+            if (onSnow && r.speed > 1)
+            {
+                double v = Math.Min(1, r.speed / 18), rock = Math.Min(1, r.surface.rock + 0.6 * r.surface.scree);
+                if (rock > 0.05) { tw += RIDE_RUMBLE * rock * v * (0.35 + 0.35 * random()); ts += RIDE_RUMBLE * 0.25 * rock * v; }
+            }
+            // bumps at speed: the rate of change of the surface's vertical speed, smoothed over about 70 ms
+            if (onSnow && dt > 0)
+            {
+                if (!double.IsNaN(vzPrev)) jolt += (Math.Abs(r.vz - vzPrev) / dt - jolt) * Math.Min(1, dt * 15);
+                vzPrev = r.vz;
+            }
+            else { vzPrev = double.NaN; jolt *= Math.Exp(-dt * 15); }
+            // none on groomed snow (the elevation model's own undulation under a groomer read as bumps at speed)
+            double rough = 1 - Smooth(0.3, 0.7, r.surface.groomed);
+            double bump = onSnow ? Math.Pow(Math.Max(0, Math.Min(1, (jolt - BUMP_A0) / BUMP_A1)), 0.7) * Math.Min(1, r.speed / 8) * rough : 0;
+            bumpEnv = Math.Max(bumpEnv * Math.Exp(-dt * 10), bump);
+            double be = bumpEnv * rough;
+            ts += RIDE_RUMBLE * 0.8 * be; tw += RIDE_RUMBLE * 0.25 * be;
+            // chop: each rattle of the board in tracked-out snow
+            if (onSnow && r.chop > prevChop + 0.05) { double c = Math.Min(1, (r.chop - prevChop) * 2); Pulse(0.06, RIDE_RUMBLE * 0.25 * c, RIDE_RUMBLE * 0.45 * c); }
+            prevChop = r.chop;
+            // a press being balanced: a hum, then a beat that quickens and hardens toward either end; the heavy motor toward
+            // the loaded end catching (a slam), the light one toward the board dropping flat
+            if (onSnow && r.pressing)
+            {
+                if (!prevPressing) Pulse(0.06, 0.15, 0.3);
+                double over = r.pressBalance * r.pressDir, warn = Smooth(PRESS_WARN, 1, Math.Abs(over));
+                pressPhase += dt * (1.5 + 8.5 * warn);
+                double beat = Math.Pow(0.5 + 0.5 * Math.Sin(pressPhase * Math.PI * 2), 2);
+                tw += 0.07;
+                if (over > 0) ts += warn * (0.25 + 0.6 * beat); else tw += warn * (0.25 + 0.6 * beat);
+            }
+            else if (prevPressing && r.crashed <= 0) Pulse(0.08, 0.1, 0.35); // the board settles back flat
+            prevPressing = onSnow && r.pressing;
+            // combine
+            double sm = ts, wm = tw;
+            for (int i = pulses.Count - 1; i >= 0; i--)
+            {
+                var p = pulses[i];
+                p.t += dt;
+                if (p.t >= p.dur) { pulses.RemoveAt(i); continue; }
+                sm = Math.Max(sm, p.strong); wm = Math.Max(wm, p.weak);
+            }
+            strongNow = sm; weakNow = wm;
+            Output(Math.Min(1, sm * strength), Math.Min(1, wm * strength));
+            Extras(dt, f);
+        }
+
+        /// <summary>Paused or in a menu: no rumble, triggers off.</summary>
+        public void Idle()
+        {
+            pulses.Clear();
+            Output(0, 0);
+            if (pad != null && pad.Connected) { pad.SetTriggers(OFF, OFF); pad.Flush(); }
+        }
+
+        /// <summary>Session over.</summary>
+        public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0; prevPressing = false; prevChop = 0; }
+
+        void Output(double strong, double weak)
+        {
+            if (pad != null && pad.Live) { pad.SetRumble(strong, weak); return; }
+            if (fallbackRumble == null) return;
+            bool off = strong < 0.02 && weak < 0.02;
+            if (off) { if (lastStrong > 0 || lastWeak > 0) { fallbackRumble(0, 0); lastStrong = lastWeak = 0; } return; }
+            if (Math.Abs(strong - lastStrong) <= 0.08 && Math.Abs(weak - lastWeak) <= 0.08) return;
+            lastStrong = strong; lastWeak = weak;
+            fallbackRumble(strong, weak);
+        }
+
+        void Extras(double dt, PadFxFrame f)
+        {
+            if (pad == null || !pad.Connected) return;
+            var r = f.rider;
+            if (!lightbar) { rgb[0] = rgb[1] = rgb[2] = 0; pad.SetLight(rgb); }
+            else
+            {
+                const double dim = 0.55;
+                double cr = ((f.lens >> 16) & 0xff) * dim, cg = ((f.lens >> 8) & 0xff) * dim, cb = (f.lens & 0xff) * dim;
+                if (f.monsterDist < 90)
+                {
+                    double c = 1 - f.monsterDist / 90, rate = 1 + 5 * c, k = c * (0.55 + 0.45 * Math.Sin(t * rate * Math.PI * 2));
+                    cr += (255 - cr) * k; cg *= 1 - k; cb *= 1 - k;
+                }
+                if (flashT > 0)
+                {
+                    flashT -= dt;
+                    if ((int)Math.Floor(flashT * 8) % 2 == 0) { cr = 20; cg = 255; cb = 60; }
+                }
+                rgb[0] = (byte)DualSenseReports.JsRound(cr); rgb[1] = (byte)DualSenseReports.JsRound(cg); rgb[2] = (byte)DualSenseReports.JsRound(cb);
+                pad.SetLight(rgb); // SetLight copies the values
+            }
+            // adaptive triggers: quantised so a report goes out only when the feel changes
+            if (!triggers || !f.riding || r.onFoot) pad.SetTriggers(OFF, OFF);
+            else
+            {
+                double dig = r.onGround ? Math.Min(1, Math.Max(r.scrape * 1.4, r.brakeAmt * 0.35)) : 0;
+                pad.SetTriggers(LEFT_FX[(int)DualSenseReports.JsRound(7 * dig)], RIGHT_CLICK);
+            }
+            pad.Flush();
+        }
+    }
+}

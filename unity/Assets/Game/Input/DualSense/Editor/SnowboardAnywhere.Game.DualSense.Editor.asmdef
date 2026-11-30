@@ -1,0 +1,10 @@
+{
+    "name": "SnowboardAnywhere.Game.DualSense.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.DualSense.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.DualSense"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
