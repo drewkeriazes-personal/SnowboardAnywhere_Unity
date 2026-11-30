@@ -203,7 +203,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         }
 
         /// <summary>a copy of the target as a picture: depression red, lip green, packed blue, each stretched to its maximum</summary>
-        static void SaveImage(Color32[] px, int res, string path)
+        internal static void SaveImage(Color32[] px, int res, string path)
         {
             byte mr = 1, mg = 1;
             foreach (var c in px) { mr = Math.Max(mr, c.r); mg = Math.Max(mg, c.g); }
@@ -216,7 +216,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         }
 
         /// <summary>the target's texels, row 0 at the window's south edge</summary>
-        static Color32[] Read(SnowDeform d)
+        internal static Color32[] Read(SnowDeform d)
         {
             var prev = RenderTexture.active;
             RenderTexture.active = d.Texture;
