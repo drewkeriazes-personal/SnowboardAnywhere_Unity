@@ -39,7 +39,7 @@ function asmdefs(dir) {
 
 const platforms = { EditMode: [], PlayMode: [] };
 for (const file of [...asmdefs(path.join(project, 'Assets')), ...asmdefs(path.join(project, 'Packages'))]) {
-  const a = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const a = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); // Unity accepts a UTF-8 BOM (BUG-196)
   const isTest = (a.references ?? []).includes('UnityEngine.TestRunner') || (a.optionalUnityReferences ?? []).includes('TestAssemblies');
   if (!isTest) continue;
   const editor = a.includePlatforms?.length === 1 && a.includePlatforms[0] === 'Editor';
