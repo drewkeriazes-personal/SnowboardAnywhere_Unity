@@ -337,10 +337,13 @@ namespace SnowboardAnywhere.Game.Terrain
             }
             var o = c.built;
             var m = c.mesh;
-            m.SetVertexBufferParams(ChunkMesh.VertexCount, ChunkMesh.Layout);
+            if (m.vertexCount != ChunkMesh.VertexCount) // a new mesh; a pooled one keeps its buffers and indices
+            {
+                m.SetVertexBufferParams(ChunkMesh.VertexCount, ChunkMesh.Layout);
+                m.SetIndexBufferParams(ChunkMesh.IndexCount, IndexFormat.UInt16);
+                m.SetIndexBufferData(ChunkMesh.Indices, 0, 0, ChunkMesh.IndexCount, Quiet);
+            }
             m.SetVertexBufferData(o.verts, 0, 0, ChunkMesh.VertexCount, 0, Quiet);
-            m.SetIndexBufferParams(ChunkMesh.IndexCount, IndexFormat.UInt16);
-            m.SetIndexBufferData(ChunkMesh.Indices, 0, 0, ChunkMesh.IndexCount, Quiet);
             var bounds = Bounds(c, o.minY, o.maxY);
             m.SetSubMesh(0, new SubMeshDescriptor(0, ChunkMesh.IndexCount) { bounds = bounds, vertexCount = ChunkMesh.VertexCount }, Quiet);
             m.bounds = bounds;

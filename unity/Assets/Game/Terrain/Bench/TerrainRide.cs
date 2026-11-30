@@ -18,7 +18,8 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
     /// polyline (RunStart). The camera sits eye metres over the drawn surface and looks down the path. Every frame of the
     /// ride: the frame time (unscaled delta), and from FrameTimingManager the main thread's CPU time and the GPU time.
     /// Arguments (player or Play mode): -packs dir, -speed m/s (default 15), -seconds per leg at most (default 120), -out file.json (default terrain-ride-&lt;time&gt;.json
-    /// beside the exe, or in the project folder in the Editor); the player quits when done.
+    /// beside the exe, or in the project folder in the Editor), -vsync to cap at the display rate as a game would (else uncapped);
+    /// the player quits when done.
     /// </summary>
     public sealed class TerrainRide : MonoBehaviour
     {
@@ -43,7 +44,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
         public sealed class Hitch { public double atMetres, ms, cpuMainMs, tickMs; public int uploads, stitches, gcs; }
 
         [Serializable]
-        sealed class Log { public string mode, gpu, api, cpu, size, packBuild; public float speed; public Leg[] legs; }
+        sealed class Log { public string mode, gpu, api, cpu, size, packBuild; public bool vsync; public double refreshHz; public float speed; public Leg[] legs; }
 
         readonly FrameTiming[] timing = new FrameTiming[1];
 
@@ -63,7 +64,8 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
 
         IEnumerator Start()
         {
-            QualitySettings.vSyncCount = 0;
+            bool vsync = Environment.GetCommandLineArgs().Contains("-vsync");
+            QualitySettings.vSyncCount = vsync ? 1 : 0;
             Application.targetFrameRate = -1;
             if (float.TryParse(Arg("-speed"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sp)) speed = sp;
             if (float.TryParse(Arg("-seconds"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms)) maxSeconds = ms;
@@ -83,7 +85,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
             var log = new Log
             {
                 mode = Application.isEditor ? "play mode (Editor)" : "player", gpu = SystemInfo.graphicsDeviceName, api = SystemInfo.graphicsDeviceType.ToString(),
-                cpu = SystemInfo.processorType, size = $"{Screen.width}x{Screen.height}", packBuild = p.Meta.Build, speed = speed, legs = legs.ToArray(),
+                cpu = SystemInfo.processorType, size = $"{Screen.width}x{Screen.height}", packBuild = p.Meta.Build, speed = speed, vsync = vsync, refreshHz = Screen.currentResolution.refreshRateRatio.value, legs = legs.ToArray(),
             };
             string outPath = Arg("-out") ?? Path.Combine(Path.GetDirectoryName(Application.dataPath), $"terrain-ride-{DateTime.Now:yyyyMMdd-HHmmss}.json");
             File.WriteAllText(outPath, JsonUtility.ToJson(log, true));
