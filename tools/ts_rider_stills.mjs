@@ -39,12 +39,18 @@ for (const s of states) {
     const sim = window.__sim, r = sim.rider, rv = sim.riderView, scene = sim.scene, renderer = sim.renderer;
     rv.absorb.update = () => {}; rv.absorb.reset(); // no mogul absorb: the Unity view has none yet
     r.reset(0, 0, 0);
-    r.goofy = false; r.switch = false; r.onGround = true;
+    r.goofy = !!s.goofy; r.switch = !!s.switch; r.onGround = true;
     r.normal[0] = 0; r.normal[1] = 0; r.normal[2] = 1;
     r.snow.depth = 0; // no set-down into powder
-    r.vx = 0; r.vy = r.speed = s.speed; r.edge = r.edgeTarget = s.edge; r.lateralG = s.lateralG; r.turnRate = s.turnRate;
+    r.vx = 0; r.vy = r.speed = s.speed; r.edge = r.edgeTarget = s.edge ?? 0; r.lateralG = s.lateralG ?? 0; r.turnRate = s.turnRate ?? 0;
+    r.hardCarve = s.hardCarve ?? 0; r.jumpCharge = s.jumpCharge ?? 0; r.lean = r.leanTarget = s.lean ?? 0;
+    r.pressing = !!s.pressing; r.pressBalance = s.pressBalance ?? 0; r.pressDir = s.pressing ? Math.sign(s.lean) : 0;
     rv.restart();
-    for (let i = 0; i < 60; i++) rv.update(r, 1 / 60, s.tuck, false, false);
+    for (let i = 0; i < 60; i++) {
+      if (i === s.flipAt) r.switch = !r.switch; // the ease after a 180
+      if (i === s.popAt) r.onGround = false; // the pop
+      rv.update(r, 1 / 60, !!s.tuck, false, false);
+    }
     // only the rider: hide everything that is not on its path from the scene (lights stay)
     const hidden = [];
     for (let o = rv.group; o.parent; o = o.parent) for (const c of o.parent.children) if (c !== o && !c.isLight && c.visible) { c.visible = false; hidden.push(c); }
@@ -56,17 +62,18 @@ for (const s of states) {
     const g = rv.group.position, out = [];
     for (const [side, label] of [[1, 'toe'], [-1, 'heel']]) {
       // tools/rider.mjs's side view at heading 0: right is +x, ahead is -z (three.js)
-      cam.position.set(g.x + side * 3.2, r.z + 1.2, g.z - 0.8);
+      // the rig's own toe or heel side: drawn turned round (switch or goofy) that is the heading's other side
+      cam.position.set(g.x + side * rv.fl * 3.2, r.z + 1.2, g.z - 0.8);
       cam.lookAt(g.x, r.z + 0.9, g.z);
       renderer.render(scene, cam);
       out.push({ label, png: renderer.domElement.toDataURL('image/png'), jpg: renderer.domElement.toDataURL('image/jpeg', 0.9) });
     }
     for (const c of hidden) c.visible = true;
     scene.background = bg; scene.fog = fog;
-    return { out, gap: rv.footGap, lean: rv.leanAngle };
+    return { out, gap: rv.footGap, lean: rv.leanAngle, flex: rv.flex, tip: rv.tipF.x };
   }, s);
   for (const o of shots.out) for (const ext of ['png', 'jpg']) fs.writeFileSync(path.join(outDir, `ts-${s.name}-${o.label}.${ext}`), Buffer.from(o[ext].split(',')[1], 'base64'));
-  console.log(`${s.name}: foot gap ${shots.gap.toFixed(4)} m, lean ${shots.lean.toFixed(3)} rad`);
+  console.log(`${s.name}: foot gap ${shots.gap.toFixed(4)} m, lean ${shots.lean.toFixed(3)} rad, flex ${shots.flex.toFixed(3)}, tip ${shots.tip.toFixed(3)} rad`);
 }
 await browser.close();
 server.close();
