@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Roads
@@ -57,6 +58,22 @@ namespace SnowboardAnywhere.Game.Roads
         }
 
         public double Height(double x, double y) => Height(x, y, out _);
+
+        /// <summary>TS Pack.groundNormal on the pack's DEM: a deck's own plane where it is above the ground (what roads read)</summary>
+        public double[] GroundNormal(PackReader pack, double x, double y, double[] o)
+        {
+            double dz = Height(x, y, out var k);
+            return k != null && dz > pack.DemHeight(x, y) ? Plane(k, o) : pack.GroundNormal(x, y, o);
+        }
+
+        /// <summary>a deck's normal (pack frame) into o</summary>
+        public static double[] Plane(Deck k, double[] o)
+        {
+            double ex = k.bx - k.ax, ey = k.by - k.ay, l2 = ex * ex + ey * ey, g = (k.bz - k.az) / l2;
+            double nx = -g * ex, ny = -g * ey, len = Js.hypot(nx, ny, 1);
+            o[0] = nx / len; o[1] = ny / len; o[2] = 1 / len;
+            return o;
+        }
     }
 
     /// <summary>
@@ -84,14 +101,7 @@ namespace SnowboardAnywhere.Game.Roads
             if (decks.all.Count > 0)
             {
                 double dz = decks.Height(x, y, out var k);
-                if (k != null && dz > inner.groundHeight(x, y) && (double.IsNaN(z) || z > dz - 2.5))
-                {
-                    o ??= new double[3];
-                    double ex = k.bx - k.ax, ey = k.by - k.ay, l2 = ex * ex + ey * ey, g = (k.bz - k.az) / l2;
-                    double nx = -g * ex, ny = -g * ey, len = Js.hypot(nx, ny, 1);
-                    o[0] = nx / len; o[1] = ny / len; o[2] = 1 / len;
-                    return o;
-                }
+                if (k != null && dz > inner.groundHeight(x, y) && (double.IsNaN(z) || z > dz - 2.5)) return BridgeDecks.Plane(k, o ?? new double[3]);
             }
             return inner.groundNormal(x, y, o);
         }

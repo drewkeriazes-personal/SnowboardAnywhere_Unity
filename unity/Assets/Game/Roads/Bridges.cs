@@ -38,8 +38,10 @@ namespace SnowboardAnywhere.Game.Roads
         public int Count => Decks.all.Count;
         public Mesh Mesh { get; private set; }
 
+        /// <summary>the collider the railings go into (set before Init); none: drawn only</summary>
+        public ColliderFeed feed;
+
         PackReader pack;
-        ColliderFeed feed;
         readonly List<Candidate> pending = new List<Candidate>();
         readonly HashSet<string> seen = new HashSet<string>();
         readonly List<Vector3> verts = new List<Vector3>(), nors = new List<Vector3>();
@@ -51,9 +53,9 @@ namespace SnowboardAnywhere.Game.Roads
         static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f).linear;
 
         /// <summary>the tagged bridges now, the dips and (with `guess`) chords queued for when their fine tiles are in</summary>
-        public void Init(PackReader pack, ColliderFeed feed, bool guess = false)
+        public void Init(PackReader pack, bool guess = false)
         {
-            this.pack = pack; this.feed = feed;
+            this.pack = pack;
             if (material == null)
             {
                 material = new Material(Shader.Find(Roads.ShaderName)) { name = "Bridges" };

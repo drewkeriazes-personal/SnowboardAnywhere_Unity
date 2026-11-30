@@ -44,10 +44,11 @@ namespace SnowboardAnywhere.Game.Roads.EditorTools
             UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
             var stream = PackStream.Open("vail", Arg("-packs"));
             var cam = StillCapture.MakeScene(stream, out var terrain);
-            var roads = new GameObject("Roads").AddComponent<Roads>();
-            roads.Init(terrain);
             var bridges = new GameObject("Bridges").AddComponent<Bridges>();
-            bridges.Init(stream.Reader, null);
+            bridges.Init(stream.Reader);
+            var roads = new GameObject("Roads").AddComponent<Roads>();
+            roads.decks = bridges.Decks;
+            roads.Init(terrain);
             var rt = new RenderTexture(int.Parse(wh[0]), int.Parse(wh[1]), 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             foreach (var v in Views)

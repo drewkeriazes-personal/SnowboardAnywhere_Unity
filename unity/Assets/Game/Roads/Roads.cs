@@ -20,6 +20,8 @@ namespace SnowboardAnywhere.Game.Roads
         public Material material;
         [Tooltip("The transform whose position hides the minor roads; empty: the main camera")]
         public Transform focus;
+        /// <summary>the bridge decks, whose plane is the normal of a road on a bridge (TS reads the pack's, which has them)</summary>
+        public BridgeDecks decks;
 
         public bool OnSnow { get; private set; }
         Drape major, minor;
@@ -76,12 +78,14 @@ namespace SnowboardAnywhere.Game.Roads
         public void Tick(Vector3 focusUnity)
         {
             transform.position = Drape.Anchor;
-            major.Update(terrain, pack.GroundNormal);
-            minor.Update(terrain, pack.GroundNormal);
+            major.Update(terrain, Normal);
+            minor.Update(terrain, Normal);
             var (x, y, _) = World.WorldFrame.ToPack(focusUnity);
             var b = pack.Meta.Bounds;
             minorGo.SetActive(x > b.MinX - 2000 && x < b.MaxX + 2000 && y > b.MinY - 2000 && y < b.MaxY + 2000);
         }
+
+        double[] Normal(double x, double y, double[] o) => decks != null ? decks.GroundNormal(pack, x, y, o) : pack.GroundNormal(x, y, o);
 
         static void Destroy(Object o) { if (Application.isPlaying) Object.Destroy(o); else DestroyImmediate(o); }
     }

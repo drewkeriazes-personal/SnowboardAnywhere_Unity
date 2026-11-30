@@ -18,6 +18,8 @@ namespace SnowboardAnywhere.Game.Roads.EditorTests
     {
         Dictionary<string, object> fx;
         PackReader pack;
+        GameObject go;
+        Bridges b;
 
         [OneTimeSetUp]
         public void Load()
@@ -29,7 +31,17 @@ namespace SnowboardAnywhere.Game.Roads.EditorTests
             Assume.That(pack.Meta.Build, Is.EqualTo((string)fx["build"]), "the fixture was made on another build of the vail pack");
             pack.Coarse.LoadAll(); pack.Mid.LoadAll(); pack.Far.LoadAll();
             foreach (var t in List("fineTiles")) { var a = (List<object>)t; pack.Fine.LoadTile(I(a[0]), I(a[1])); }
+            // the bridges as the TS script makes them: the rider sweeps the pack on a grid; the roads then read their decks
+            go = new GameObject("bridges test");
+            b = go.AddComponent<Bridges>();
+            b.Init(pack);
+            var s = List("sweep").Select(D).ToArray();
+            for (double y = s[0]; y <= s[1]; y += s[2])
+                for (double x = s[0]; x <= s[1]; x += s[2]) b.Maintain(1, x, y);
         }
+
+        [OneTimeTearDown]
+        public void Close() { if (go != null) Object.DestroyImmediate(go); }
 
         List<object> List(string k, Dictionary<string, object> o = null) => (List<object>)(o ?? fx)[k];
         static int I(object v) => (int)(double)v;
@@ -38,36 +50,36 @@ namespace SnowboardAnywhere.Game.Roads.EditorTests
         [Test]
         public void BridgeDecksAndRailingsMatchTs()
         {
-            var go = new GameObject("bridges test");
-            try
+            var decks = List("decks");
+            Assert.AreEqual(decks.Count, b.Decks.all.Count, "decks");
+            for (int i = 0; i < decks.Count; i++)
             {
-                var b = go.AddComponent<Bridges>();
-                b.Init(pack, null);
-                var s = List("sweep").Select(D).ToArray();
-                for (double y = s[0]; y <= s[1]; y += s[2])
-                    for (double x = s[0]; x <= s[1]; x += s[2]) b.Maintain(1, x, y);
-                var decks = List("decks");
-                Assert.AreEqual(decks.Count, b.Decks.all.Count, "decks");
-                for (int i = 0; i < decks.Count; i++)
-                {
-                    var want = ((List<object>)decks[i]).Select(D).ToArray();
-                    var d = b.Decks.all[i];
-                    var got = new[] { d.ax, d.ay, d.az, d.bx, d.by, d.bz, d.hw };
-                    for (int k = 0; k < 7; k++) Assert.AreEqual(want[k], got[k], 1e-9, $"deck {i} field {k}");
-                }
-                var walls = List("walls");
-                Assert.AreEqual(walls.Count, b.Walls.Count, "walls");
-                double worst = 0;
-                for (int i = 0; i < walls.Count; i++)
-                {
-                    var want = ((List<object>)walls[i]).Select(D).ToArray();
-                    for (int k = 0; k < 6; k++) worst = Math.Max(worst, Math.Abs(want[k] - b.Walls[i][k]));
-                }
-                Assert.Less(worst, 1e-9, "railing walls");
-                // the vectors' own numbers, for the PR
-                Debug.Log($"RoadsVectorTests: {decks.Count} decks and {walls.Count} railing walls as TS, worst wall error {worst:G3} m, decks at z {b.Decks.all.Min(d => Math.Min(d.az, d.bz)):F2} to {b.Decks.all.Max(d => Math.Max(d.az, d.bz)):F2} m");
+                var want = ((List<object>)decks[i]).Select(D).ToArray();
+                var d = b.Decks.all[i];
+                var got = new[] { d.ax, d.ay, d.az, d.bx, d.by, d.bz, d.hw };
+                for (int k = 0; k < 7; k++) Assert.AreEqual(want[k], got[k], 1e-9, $"deck {i} field {k}");
             }
-            finally { Object.DestroyImmediate(go); }
+            var walls = List("walls");
+            Assert.AreEqual(walls.Count, b.Walls.Count, "walls");
+            double worst = 0;
+            for (int i = 0; i < walls.Count; i++)
+            {
+                var want = ((List<object>)walls[i]).Select(D).ToArray();
+                for (int k = 0; k < 6; k++) worst = Math.Max(worst, Math.Abs(want[k] - b.Walls[i][k]));
+            }
+            Assert.Less(worst, 1e-9, "railing walls");
+            // the sim rides them: over each deck's middle the deck is the ground (a plane far below stands for the gully)
+            var ground = new DeckGround(new Sim.PlaneGround(0), b.Decks);
+            var n = new double[3];
+            foreach (var d in b.Decks.all)
+            {
+                double mx = (d.ax + d.bx) / 2, my = (d.ay + d.by) / 2;
+                Assert.AreEqual((d.az + d.bz) / 2, ground.groundHeight(mx, my), 1e-9, "deck height");
+                Assert.AreEqual(0, ground.groundHeight(mx, my, (d.az + d.bz) / 2 - 3), "well below a deck: the terrain");
+                ground.groundNormal(mx, my, n);
+                Assert.AreEqual(0, n[0] * (d.bx - d.ax) + n[1] * (d.by - d.ay) + n[2] * (d.bz - d.az), 1e-9, "the deck's plane");
+            }
+            Debug.Log($"RoadsVectorTests: {decks.Count} decks and {walls.Count} railing walls as TS, worst wall error {worst:G3} m, decks at z {b.Decks.all.Min(d => Math.Min(d.az, d.bz)):F2} to {b.Decks.all.Max(d => Math.Max(d.az, d.bz)):F2} m");
         }
 
         /// <summary>TS Roads.height: the first set with data at (x, y), else the way's own z</summary>
@@ -100,7 +112,7 @@ namespace SnowboardAnywhere.Game.Roads.EditorTests
                     worstZ = Math.Max(worstZ, Math.Abs(TsHeight(r.x[i], r.y[i], r.z[i]) + RoadNetwork.LIFT - D(List("z", want)[i])));
                     var c = r.color[i];
                     worstC = Math.Max(worstC, Math.Max(Math.Abs(c.r - D(List("r", want)[i])), Math.Max(Math.Abs(c.g - D(List("g", want)[i])), Math.Abs(c.b - D(List("b", want)[i])))));
-                    pack.GroundNormal(r.x[i], r.y[i], n3);
+                    b.Decks.GroundNormal(pack, r.x[i], r.y[i], n3);
                     worstN = Math.Max(worstN, Math.Max(Math.Abs(n3[0] - D(List("nx", want)[i])), Math.Max(Math.Abs(n3[1] - D(List("ny", want)[i])), Math.Abs(n3[2] - D(List("nz", want)[i])))));
                 }
             }

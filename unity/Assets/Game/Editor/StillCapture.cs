@@ -71,10 +71,11 @@ namespace SnowboardAnywhere.Game.EditorTools
             var stream = PackStream.Open(slug, Arg("-packs"));
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
             var cam = MakeScene(stream, out var terrain);
-            var roads = new GameObject("Roads").AddComponent<Roads.Roads>();
-            roads.Init(terrain, Array.IndexOf(Environment.GetCommandLineArgs(), "-roadsOnSnow") >= 0);
             var bridges = new GameObject("Bridges").AddComponent<Bridges>();
-            bridges.Init(stream.Reader, null);
+            bridges.Init(stream.Reader);
+            var roads = new GameObject("Roads").AddComponent<Roads.Roads>();
+            roads.decks = bridges.Decks;
+            roads.Init(terrain, Array.IndexOf(Environment.GetCommandLineArgs(), "-roadsOnSnow") >= 0);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             foreach (var pose in poses)
