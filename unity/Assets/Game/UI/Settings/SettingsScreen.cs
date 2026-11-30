@@ -427,7 +427,7 @@ namespace SnowboardAnywhere.Game.UI
             }
             if (r.kind == RowKind.slider)
             {
-                double n = Sim.Js.round(Math.Max(r.min, Math.Min(r.max, (v is double x ? x : 0) + d * r.step)) / r.step) * r.step;
+                double n = Math.Round(Math.Max(r.min, Math.Min(r.max, (v is double x ? x : 0) + d * r.step)) / r.step, MidpointRounding.AwayFromZero) * r.step;
                 double f = double.Parse(Units.F(n, 4), System.Globalization.CultureInfo.InvariantCulture);
                 if (SettingsRows.Str(f) != SettingsRows.Str(v)) Change(r, f);
                 return true;

@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.Trees
         public readonly TreeLineIndex Lines;
         /// <summary>FEAT-337: stems in clumps (TS default); false scatters them evenly (`?evenstems`)</summary>
         public readonly bool Clumps;
-        readonly HashSet<string> standCells;
+        readonly HashSet<(int, int)> standCells;
 
         public TreeGenerator(PackReader pack, bool treeLines = true, bool clumps = true)
         {
@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.Trees
             Legacy = !pack.Meta.Raw.ContainsKey("treeSpecies");
             Lines = treeLines ? TreeLineIndex.Of(pack) : null;
             Clumps = clumps;
-            standCells = new HashSet<string>(pack.Meta.Stands?.Cells ?? new string[0]);
+            standCells = new HashSet<(int, int)>(ParseCells(pack.Meta.Stands?.Cells));
         }
 
         InstancesMeta Inst => Pack.Meta.Instances;
@@ -77,11 +77,21 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>every cell that has trees to draw: detected crowns, the far ring's, or a stand</summary>
         public IEnumerable<(int cx, int cy)> Cells()
         {
-            var seen = new HashSet<string>();
+            var seen = new HashSet<(int, int)>();
             foreach (var list in new[] { Inst.TreeCells, Inst.FarTreeCells, Pack.Meta.Stands?.Cells })
-                if (list != null)
-                    foreach (var k in list)
-                        if (seen.Add(k)) { var p = k.Split('_'); yield return (int.Parse(p[0], CultureInfo.InvariantCulture), int.Parse(p[1], CultureInfo.InvariantCulture)); }
+                foreach (var c in ParseCells(list))
+                    if (seen.Add(c)) yield return c;
+        }
+
+        /// <summary>a pack cell list as cells: meta.json spells a cell "x_y" (the stands/ file names too)</summary>
+        static IEnumerable<(int cx, int cy)> ParseCells(string[] keys)
+        {
+            if (keys == null) yield break;
+            foreach (var k in keys)
+            {
+                int u = k.IndexOf('_');
+                yield return (int.Parse(k.Substring(0, u), CultureInfo.InvariantCulture), int.Parse(k.Substring(u + 1), CultureInfo.InvariantCulture));
+            }
         }
 
         /// <summary>the cell's stand image, decoded (null: none)</summary>
@@ -89,7 +99,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             var st = Pack.Meta.Stands;
             string path = Path.Combine(Pack.Dir, "stands", $"{cx}_{cy}.png");
-            if (st == null || !standCells.Contains($"{cx}_{cy}") || !File.Exists(path)) return null;
+            if (st == null || !standCells.Contains((cx, cy)) || !File.Exists(path)) return null;
             return StandGrid.From(st, Png.DecodeRgba(File.ReadAllBytes(path), out _, out _), Inst.MinX + cx * Inst.CellSize, Inst.MinY + cy * Inst.CellSize);
         }
 
