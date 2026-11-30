@@ -28,8 +28,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>
         /// `treeLines` false: none (TS `?notreelines`). The lines are gated by the forest share of the pack's cover levels,
         /// fixed from load (BUG-158), so this loads the cover levels when none is loaded yet, as TS Pack.load waits for them;
-        /// without a cover level the lines stay off (BUG-159). A pack with no baked lines gets none here: planning them from
-        /// the runs is not ported.
+        /// without a cover level the lines stay off (BUG-159). A pack with no baked lines gets none here (shortcut: TS plans
+        /// them from the runs; every current pack bakes them, FEAT-476).
         /// </summary>
         public DemGround(PackReader pack, bool treeLines = true)
         {
