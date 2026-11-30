@@ -101,8 +101,14 @@ namespace SnowboardAnywhere.Game.App
         public string outrunCard => outrunMode?.card;
         /// <summary>fixes every Outrun run's seed (tests, `-outrunSeed n`); null: a fresh seed each run, as TS</summary>
         public uint? outrunSeed;
-        /// <summary>tests: the TS default settings in place of the saved ones, and none saved (set before Main.unity loads)</summary>
-        public static bool defaultSettings;
+        /// <summary>
+        /// BUG-202, tests (set before Main.unity loads): the App runs in a profile of its own, so no test reads or writes the
+        /// player's settings, saves or installed packs: the TS default settings, none saved, and a fresh user folder in the
+        /// temp folder, deleted with the App. SBA_USER_DIR, when set, is the user folder instead.
+        /// </summary>
+        public static bool TestProfile { get; set; }
+        /// <summary>the test profile's user folder (null outside one)</summary>
+        string _testUserDir;
         /// <summary>U-63: the static people, made with the ride (null before the first RIDE)</summary>
         public StaticPeople people { get; private set; }
 
@@ -155,6 +161,7 @@ namespace SnowboardAnywhere.Game.App
             uiStill = UiStill.FromArgs(args);
 
             string user = Environment.GetEnvironmentVariable("SBA_USER_DIR");
+            if (string.IsNullOrEmpty(user) && TestProfile) user = _testUserDir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "SnowboardAnywhere-test-" + Guid.NewGuid().ToString("N"))).FullName;
             if (string.IsNullOrEmpty(user)) user = Application.persistentDataPath;
             string dev = string.IsNullOrEmpty(packsDir) ? PackStream.DefaultPacksDir() : packsDir;
             packs = new PackLibrary(Path.Combine(user, "packs"), new[] { dev }, http, Environment.GetEnvironmentVariable("SBA_CATALOG"));
@@ -191,7 +198,7 @@ namespace SnowboardAnywhere.Game.App
             ghosts = new AttractGhosts(content.ghosts, figureMaterial);
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
 
-            settings = defaultSettings ? Settings.Defaults() : Settings.Load(saves);
+            settings = TestProfile ? Settings.Defaults() : Settings.Load(saves);
             var opt = GameOptions.Current; // U-80: TS Game.ts lays ?rider, ?lens, ?stance and ?lowgfx over the loaded settings
             if (opt.Rider != null) settings["discipline"] = opt.Rider;
             if (opt.Lens != null) settings["goggleLens"] = opt.Lens;
@@ -298,6 +305,9 @@ namespace SnowboardAnywhere.Game.App
             // a scene reload (SwitchResort) builds a new library and toasts: the old ones must not install or ride on
             releases?.Stop();
             packs?.CancelAll();
+            if (_testUserDir != null)
+                try { Directory.Delete(_testUserDir, true); }
+                catch (IOException e) { Debug.LogWarning($"App: test profile {_testUserDir} not deleted: {e.Message}"); } // a temp folder; the OS clears it later
         }
 
         /// <summary>the named run whose top is highest, or null</summary>
@@ -317,7 +327,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a setting changed (TS onChange): "save" writes them, anything else applies them</summary>
         void OnSetting(string what)
         {
-            if (what == "save") { if (!defaultSettings) settings.Save(saves); }
+            if (what == "save") { if (!TestProfile) settings.Save(saves); }
             else ApplySettings(what);
         }
 

@@ -21,9 +21,9 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// </summary>
     public sealed class StillsTests
     {
-        // the TS defaults, not this machine's saved settings (stance, jump mode, Outrun options...), and nothing saved
-        [SetUp] public void DefaultSettings() => App.defaultSettings = true;
-        [TearDown] public void SavedSettings() => App.defaultSettings = false;
+        // the TS default settings and a fresh saves folder, not this machine's (stance, jump mode, a map drop-in...), and nothing saved (BUG-202)
+        [SetUp] public void TestProfile() => App.TestProfile = true;
+        [TearDown] public void PlayerProfile() => App.TestProfile = false;
 
         public static string Dir => Environment.GetEnvironmentVariable("SBA_STILLS");
 
