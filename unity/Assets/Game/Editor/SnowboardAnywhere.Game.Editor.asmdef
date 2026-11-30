@@ -7,6 +7,8 @@
         "SnowboardAnywhere.Game.Trees.Measure",
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Props",
+        "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Spike.Terrain",
         "SnowboardAnywhere.Game.Terrain",
