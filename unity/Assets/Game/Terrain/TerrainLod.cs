@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Game.Terrain
 
         internal enum State { None, Building, Ready, Built }
         internal State state;
-        internal int lastUsed, shownFrame = -1;
+        internal int lastUsed, shownFrame = -1, retryAfter;
         internal bool on, failed, stale, rebuilding; // stale: built with an older mogul season, rebuilt (rebuilding) while it stays drawn
         internal double dist;
         internal readonly ChunkMesh.Output built = new ChunkMesh.Output();
@@ -212,9 +212,12 @@ namespace SnowboardAnywhere.Game.Terrain
             if (!Busy) StartBatch();
             if (frame % 30 == 0) Evict();
             Look.Poll();
-            Shader.SetGlobalVector("_TerrainPackOrigin", new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
+            Shader.SetGlobalVector(PackOriginId, new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
             LastTickMs = (Stopwatch.GetTimestamp() - tick0) * 1000.0 / Stopwatch.Frequency;
         }
+
+        // per frame, not in Init: WorldFrame.SetOrigin may move the origin at runtime
+        static readonly int PackOriginId = Shader.PropertyToID("_TerrainPackOrigin");
 
         static long Key(int level, int x, int y) => ((long)level << 56) | ((long)x << 28) | (long)y;
 
@@ -319,7 +322,7 @@ namespace SnowboardAnywhere.Game.Terrain
             {
                 if (batch.Count >= maxBuilds) break;
                 bool rebuild = c.stale && c.state == TerrainChunk.State.Built;
-                if ((c.state != TerrainChunk.State.None && !rebuild) || !TilesIn(c)) continue;
+                if ((c.state != TerrainChunk.State.None && !rebuild) || frame < c.retryAfter || !TilesIn(c)) continue;
                 if (rebuild) c.rebuilding = true; else c.state = TerrainChunk.State.Building;
                 batch.Add(c);
             }
@@ -328,7 +331,7 @@ namespace SnowboardAnywhere.Game.Terrain
             foreach (var c in batch) Workers.Run(() => BuildOn(c));
         }
 
-        /// <summary>a worker thread: one chunk's mesh (a failed build is logged and tried again)</summary>
+        /// <summary>a worker thread: one chunk's mesh (a failed build is logged and tried again after RetryFrames)</summary>
         void BuildOn(TerrainChunk c)
         {
             long t0 = Stopwatch.GetTimestamp();
@@ -344,9 +347,11 @@ namespace SnowboardAnywhere.Game.Terrain
 
         const MeshUpdateFlags Quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers;
 
+        const int RetryFrames = 120;
+
         void Upload(TerrainChunk c)
         {
-            if (c.failed) { c.state = TerrainChunk.State.None; return; }
+            if (c.failed) { c.state = TerrainChunk.State.None; c.retryAfter = frame + RetryFrames; return; }
             if (c.go == null)
             {
                 c.go = pool.Count > 0 ? pool.Pop() : NewChunkObject();
@@ -503,17 +508,16 @@ namespace SnowboardAnywhere.Game.Terrain
         void Stitch(TerrainChunk c)
         {
             double x0 = c.MinX, y0 = c.MinY, x1 = c.MinX + c.Size, y1 = c.MinY + c.Size, xm = x0 + c.Size / 2, ym = y0 + c.Size / 2;
-            // nothing drawn there (-1, int.MaxValue) or a finer chunk: this chunk's own level, so its own heights
-            int L(int l) => l < 0 || l > c.Level ? c.Level : l;
-            int s = L(ShownLevelAt(xm, y0 - eps)), e = L(ShownLevelAt(x1 + eps, ym)), n = L(ShownLevelAt(xm, y1 + eps)), w = L(ShownLevelAt(x0 - eps, ym));
-            int sw = L(CoarsestAt(x0, y0)), se = L(CoarsestAt(x1, y0)), ne = L(CoarsestAt(x1, y1)), nw = L(CoarsestAt(x0, y1));
+            int cl = c.Level;
+            int s = Own(ShownLevelAt(xm, y0 - eps), cl), e = Own(ShownLevelAt(x1 + eps, ym), cl), n = Own(ShownLevelAt(xm, y1 + eps), cl), w = Own(ShownLevelAt(x0 - eps, ym), cl);
+            int sw = Own(CoarsestAt(x0, y0), cl), se = Own(CoarsestAt(x1, y0), cl), ne = Own(CoarsestAt(x1, y1), cl), nw = Own(CoarsestAt(x0, y1), cl);
             uint key = (uint)(s | e << 4 | n << 8 | w << 12 | sw << 16 | se << 20 | ne << 24 | nw << 28);
             if (key == c.stitch) return;
             c.stitch = key;
             StitchesLastFrame++;
 
-            int[] side = { s, e, n, w };
-            int[] corner = { sw, se, ne, nw };
+            side[0] = s; side[1] = e; side[2] = n; side[3] = w;
+            corner[0] = sw; corner[1] = se; corner[2] = ne; corner[3] = nw;
             var g = c.built.grid;
             for (int k = 0; k < Ring; k++)
             {
@@ -562,6 +566,10 @@ namespace SnowboardAnywhere.Game.Terrain
             c.mesh.bounds = b2;
         }
 
+        // nothing drawn there (-1, int.MaxValue) or a finer chunk: the chunk's own level, so its own heights
+        static int Own(int l, int level) => l < 0 || l > level ? level : l;
+
+        readonly int[] side = new int[4], corner = new int[4];
         readonly double[] sideH = new double[N + 1];
         readonly Vector3[] sideP = new Vector3[N + 1];
 
