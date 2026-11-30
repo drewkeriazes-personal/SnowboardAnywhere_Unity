@@ -1,0 +1,89 @@
+using System;
+
+namespace SnowboardAnywhere.Sim
+{
+    /// <summary>
+    /// U-20: the TS game's stateless hashes, bit for bit (fixtures/sim/rng-hash-vectors.json). Each takes doubles where
+    /// the TS one takes a number, so a caller passes what the TS caller passes and gets JS's ToInt32 on it.
+    /// </summary>
+    public static class Hash
+    {
+        /// <summary>the integer mix pack/treeLines.ts `h01` and terrain/Moguls.ts `hash` share</summary>
+        static uint mix(double a, double b, double c)
+        {
+            unchecked
+            {
+                uint h = (uint)(Js.imul(Js.toInt32(a), 374761393) + Js.imul(Js.toInt32(b), 668265263) + Js.imul(Js.toInt32(c), 1442695041));
+                h = (uint)Js.imul((int)(h ^ (h >> 13)), 1274126177);
+                return h ^ (h >> 16);
+            }
+        }
+
+        /// <summary>pack/treeLines.ts `h01`: 0..1 in 2^-24 steps</summary>
+        public static double treeLine01(double a, double b, double c) => (mix(a, b, c) & 0xffffff) / 16777216.0;
+
+        /// <summary>terrain/Moguls.ts `hash`: -1..1 (MOGUL_GLSL's uint hash)</summary>
+        public static double mogul(double ix, double iy, double salt) => (mix(ix, iy, salt) & 0xffff) / 32767.5 - 1;
+
+        /// <summary>
+        /// terrain/Terrain.ts `vhash`, 0..1. Its second multiply is a double one, not imul, so it rounds past 2^53
+        /// before the bits are taken; this keeps that rounding.
+        /// </summary>
+        public static double terrain01(double ix, double iy)
+        {
+            int h = Js.toInt32(ix * 374761393 + iy * 668265263);
+            double m = (h ^ (int)((uint)h >> 13)) * 1274126177.0;
+            uint u = Js.toUint32(m);
+            return (u ^ (u >> 16)) / 4294967296.0;
+        }
+
+        /// <summary>world/trees/species.ts `hash01`: a stable 0..1 of a position (pack metres, rounded to 10 cm) and a salt</summary>
+        public static double species01(double x, double y, int salt = 0)
+        {
+            unchecked
+            {
+                int h = Js.imul(Js.toInt32(Js.round(x * 10)), 0x27d4eb2d) ^ Js.imul(Js.toInt32(Js.round(y * 10)), 0x165667b1) ^ Js.imul(salt + 1, (int)0x9e3779b9);
+                h = Js.imul(h ^ (int)((uint)h >> 15), (int)0x85ebca6b);
+                h = Js.imul(h ^ (int)((uint)h >> 13), (int)0xc2b2ae35);
+                return (uint)(h ^ (int)((uint)h >> 16)) / 4294967296.0;
+            }
+        }
+
+        /// <summary>FNV-1a over UTF-16 code units (world/people/plan.ts `hashString`)</summary>
+        public static uint fnv1a(string s)
+        {
+            uint h = 0x811c9dc5;
+            foreach (char c in s) unchecked { h = (h ^ c) * 0x01000193; }
+            return h;
+        }
+
+        /// <summary>world/slowSignSites.ts `hash01`: FNV-1a as 0..1 (lift and sign keys)</summary>
+        public static double fnv01(string s) => fnv1a(s) / 4294967296.0;
+
+        /// <summary>world/Rocks.ts `hash01`: fract(sin(v) * 43758.5453)</summary>
+        public static double sin01(double v)
+        {
+            double s = Math.Sin(v) * 43758.5453;
+            return s - Math.Floor(s);
+        }
+
+        /// <summary>world/Rocks.ts `hashIndex`: a rock's variant draw, 0..9999</summary>
+        public static double rockIndex(double x, double y) => Math.Floor(sin01(x * 12.9898 + y * 78.233) * 1e4);
+
+        /// <summary>
+        /// terrain/rockCover.ts `hash3` (rockShader.ts NOISE_GLSL's hash) in float32 steps, each op rounded to float as
+        /// TS's Math.fround does. Done in double then cast, which rounds the same as float math (53 >= 2 * 24 + 2 bits).
+        /// </summary>
+        public static float rock3(double x, double y, double z)
+        {
+            float px = f32(fract(f32(f32(x * 0.3183099f) + (double)0.1f)));
+            float py = f32(fract(f32(f32(y * 0.3183099f) + (double)0.2f)));
+            float pz = f32(fract(f32(f32(z * 0.3183099f) + (double)0.3f)));
+            px = f32(px * 17.0); py = f32(py * 17.0); pz = f32(pz * 17.0);
+            return f32(fract(f32(f32(f32((double)px * py) * pz) * f32(f32((double)px + py) + pz))));
+        }
+
+        static float f32(double v) => (float)v;
+        static double fract(double v) => v - Math.Floor(v);
+    }
+}
