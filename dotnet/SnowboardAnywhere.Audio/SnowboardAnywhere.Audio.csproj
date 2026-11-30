@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- U-76: the ride sounds' plain C# DSP (unity/Assets/Game/Audio/Dsp), built outside unity/ so bin/ and obj/ never reach the Unity import -->
+  <!-- U-76: the ride sounds' plain C# DSP (unity/Assets/Game/Audio/Dsp), and U-77's music (Jukebox/Core), built outside unity/ so bin/ and obj/ never reach the Unity import -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -8,8 +8,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/Audio/Dsp/**/*.cs" />
+    <Compile Include="../../unity/Assets/Game/Audio/Jukebox/Core/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
   </ItemGroup>
 </Project>
