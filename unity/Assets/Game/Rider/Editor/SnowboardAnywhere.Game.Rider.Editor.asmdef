@@ -4,7 +4,8 @@
     "references": [
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Editor",
-        "SnowboardAnywhere.Sim"
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.World"
     ],
     "includePlatforms": [
         "Editor"

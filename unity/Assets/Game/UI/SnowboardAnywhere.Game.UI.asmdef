@@ -4,7 +4,10 @@
     "references": [
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
-        "SnowboardAnywhere.Game.World"
+        "SnowboardAnywhere.Game.World",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
     ],
     "autoReferenced": true
 }

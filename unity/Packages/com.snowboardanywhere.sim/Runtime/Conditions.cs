@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Sim
         public static double mogulHeightAt(Rider r) => Math.Min(1, r.surface.moguls) * Moguls.mogulSize(Math.Tan(r.slopeDeg * Math.PI / 180));
 
         /// <summary>TS snowLabel</summary>
-        static string snowLabel(SnowKind k)
+        public static string snowLabel(SnowKind k)
         {
             string s = k.ToString();
             return char.ToUpperInvariant(s[0]) + s.Substring(1);

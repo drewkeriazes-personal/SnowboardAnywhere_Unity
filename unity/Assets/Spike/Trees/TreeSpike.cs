@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -33,6 +34,7 @@ namespace SnowboardAnywhere.Spike.Trees
         public const int NearCap = 131072, ImpostorCap = 1572864, AtlasCell = 128;
 
         public PackReader Pack { get; private set; }
+        public TreeGenerator Generator { get; private set; }
         public Forest Forest { get; private set; }
         public int Draws => meshes.Length;
         /// <summary>a stem rebuild for a new camera spot is still running</summary>
@@ -66,7 +68,8 @@ namespace SnowboardAnywhere.Spike.Trees
             Release();
             Pack = PackReader.Load(Path.Combine(PacksDir, slug));
             stemsAt = start;
-            Forest = Forest.Load(Pack, start.x, start.y, stemReach);
+            Generator = new TreeGenerator(Pack);
+            Forest = Forest.Load(Generator, start.x, start.y, stemReach);
             Debug.Log($"[trees] {slug}: {Forest.Crowns} crowns + {Forest.StemCount} stems in {Forest.Cells.Length} cells");
 
             treeMat = new Material(treeShader) { hideFlags = HideFlags.DontSave };
@@ -195,7 +198,7 @@ namespace SnowboardAnywhere.Spike.Trees
             if (reloading == null && Vector2.Distance(at, stemsAt) > stemReload)
             {
                 stemsAt = at;
-                reloading = Task.Run(() => Forest.Load(Pack, at.x, at.y, stemReach));
+                reloading = Task.Run(() => Forest.Load(Generator, at.x, at.y, stemReach));
             }
             if (reloading != null && reloading.IsCompleted)
             {
