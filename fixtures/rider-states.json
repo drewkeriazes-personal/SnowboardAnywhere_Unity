@@ -1,0 +1,9 @@
+{
+  "about": "FEAT-450 (U-61): fixed sim states for the rider stills. Both engines reset the rider at heading 0 (north), set these fields (vy = speed, edgeTarget = edge, so the steer holds), run the rider view 60 frames of 1/60 s without stepping the sim, then shoot it from the toe side and the heel side (TS tools/rider.mjs's camera: 3.2 m out, 0.8 m ahead, 1.2 m up, looking at 0.9 m, vertical FOV 70, 960x720).",
+  "states": [
+    { "name": "stand", "speed": 0, "edge": 0, "lateralG": 0, "turnRate": 0, "tuck": false },
+    { "name": "tuck", "speed": 15, "edge": 0, "lateralG": 0, "turnRate": 0, "tuck": true },
+    { "name": "carve-toe", "speed": 12, "edge": 0.75, "lateralG": 0.9, "turnRate": 0.6, "tuck": false },
+    { "name": "carve-heel", "speed": 12, "edge": -0.75, "lateralG": -0.9, "turnRate": -0.6, "tuck": false }
+  ]
+}
