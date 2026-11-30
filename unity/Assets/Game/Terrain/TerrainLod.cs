@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Threading.Tasks;
+using System.Threading;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Game.Terrain
         internal enum State { None, Building, Ready, Built }
         internal State state;
         internal int lastUsed, shownFrame = -1;
-        internal bool on;
+        internal bool on, failed;
         internal double dist;
         internal readonly ChunkMesh.Output built = new ChunkMesh.Output();
         internal Mesh mesh;
@@ -89,12 +89,13 @@ namespace SnowboardAnywhere.Game.Terrain
         readonly List<TerrainChunk> wanted = new List<TerrainChunk>();
         List<TerrainChunk> shown = new List<TerrainChunk>(), shownBefore = new List<TerrainChunk>();
         readonly HashSet<long> shownKeys = new HashSet<long>();
+        readonly HashSet<long> aboveShown = new HashSet<long>(); // every ancestor of a drawn chunk
         readonly List<TerrainChunk> batch = new List<TerrainChunk>();
         readonly Queue<TerrainChunk> ready = new Queue<TerrainChunk>();
         readonly Stack<GameObject> pool = new Stack<GameObject>();
         readonly List<long> evict = new List<long>();
         static readonly Comparison<TerrainChunk> Nearest = (a, b) => a.dist.CompareTo(b.dist);
-        Task running;
+        int inFlight; // chunks of the batch still on the workers
         double rootMinX, rootMinY, rootSize, eps;
         readonly double[] sizeAt = new double[MaxLevel + 1];
         HeightSet[][] setsAt;
@@ -115,9 +116,9 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>main thread time uploading chunks and stitching edges, ms</summary>
         public double UploadMs => uploadTicks * 1000.0 / Stopwatch.Frequency;
         public double StitchMs => stitchTicks * 1000.0 / Stopwatch.Frequency;
-        public bool Busy => running != null;
+        public bool Busy => Volatile.Read(ref inFlight) > 0 || batch.Count > 0;
         /// <summary>every wanted chunk built, uploaded and stitched, no tile on its way</summary>
-        public bool Settled => Pack != null && running == null && ready.Count == 0 && Unbuilt == 0 && Tiles.Pending == 0;
+        public bool Settled => Pack != null && !Busy && ready.Count == 0 && Unbuilt == 0 && Tiles.Pending == 0;
 
         /// <summary>stream the given pack, else open packsDir / slug</summary>
         public void Init(PackStream stream = null)
@@ -149,14 +150,12 @@ namespace SnowboardAnywhere.Game.Terrain
         {
             long tick0 = Stopwatch.GetTimestamp();
             frame++;
-            if (running != null && running.IsCompleted)
+            if (batch.Count > 0 && Volatile.Read(ref inFlight) == 0)
             {
-                if (running.Exception != null) Debug.LogException(running.Exception);
                 foreach (var c in batch) { c.state = TerrainChunk.State.Ready; ready.Enqueue(c); }
                 batch.Clear();
-                running = null;
             }
-            if (running == null) Tiles.Apply();
+            if (!Busy) Tiles.Apply();
 
             long t0 = Stopwatch.GetTimestamp();
             int uploads = 0;
@@ -185,6 +184,9 @@ namespace SnowboardAnywhere.Game.Terrain
             if (hash != cutHash)
             {
                 cutHash = hash;
+                aboveShown.Clear();
+                foreach (var c in shown)
+                    for (int l = c.Level - 1, x = c.X >> 1, y = c.Y >> 1; l >= 0 && aboveShown.Add(Key(l, x, y)); l--, x >>= 1, y >>= 1) { }
                 long s0 = Stopwatch.GetTimestamp();
                 foreach (var c in shown) Stitch(c);
                 stitchTicks += Stopwatch.GetTimestamp() - s0;
@@ -196,7 +198,7 @@ namespace SnowboardAnywhere.Game.Terrain
             int unbuilt = 0;
             foreach (var c in wanted) if (c.state != TerrainChunk.State.Built) unbuilt++;
             Unbuilt = unbuilt;
-            if (running == null) StartBatch();
+            if (!Busy) StartBatch();
             if (frame % 30 == 0) Evict();
             Shader.SetGlobalVector("_TerrainPackOrigin", new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
             LastTickMs = (Stopwatch.GetTimestamp() - tick0) * 1000.0 / Stopwatch.Frequency;
@@ -302,21 +304,29 @@ namespace SnowboardAnywhere.Game.Terrain
                 batch.Add(c);
             }
             if (batch.Count == 0) return;
-            var list = batch.ToArray();
-            double zMin = Pack.Meta.ZMin;
-            running = Task.Run(() => Parallel.For(0, list.Length, i =>
+            inFlight = batch.Count;
+            foreach (var c in batch) Workers.Run(() => BuildOn(c));
+        }
+
+        /// <summary>a worker thread: one chunk's mesh (a failed build is logged and tried again)</summary>
+        void BuildOn(TerrainChunk c)
+        {
+            long t0 = Stopwatch.GetTimestamp();
+            try
             {
-                long t0 = Stopwatch.GetTimestamp();
-                var c = list[i];
-                ChunkMesh.Build(c.built, setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, zMin, c.MinX, c.MinY, c.Res, c.Level);
-                System.Threading.Interlocked.Add(ref buildTicks, Stopwatch.GetTimestamp() - t0);
-            }));
+                ChunkMesh.Build(c.built, setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, Pack.Meta.ZMin, c.MinX, c.MinY, c.Res, c.Level);
+                c.failed = false;
+            }
+            catch (Exception e) { c.failed = true; Debug.LogException(e); }
+            Interlocked.Add(ref buildTicks, Stopwatch.GetTimestamp() - t0);
+            Interlocked.Decrement(ref inFlight);
         }
 
         const MeshUpdateFlags Quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers;
 
         void Upload(TerrainChunk c)
         {
+            if (c.failed) { c.state = TerrainChunk.State.None; return; }
             if (c.go == null)
             {
                 c.go = pool.Count > 0 ? pool.Pop() : NewChunkObject();
@@ -376,12 +386,15 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>the level of the drawn chunk holding (x, y), coarsest first; -1 where nothing is drawn</summary>
         int ShownLevelAt(double x, double y)
         {
-            for (int l = 0; l <= MaxLevel; l++)
+            double gx = Math.Floor((x - rootMinX) / sizeAt[MaxLevel]), gy = Math.Floor((y - rootMinY) / sizeAt[MaxLevel]);
+            if (gx < 0 || gy < 0 || gx >= 1L << MaxLevel || gy >= 1L << MaxLevel) return -1;
+            int ix = (int)gx, iy = (int)gy, lo = 0, hi = MaxLevel;
+            while (lo <= hi) // a binary search: above the drawn level the node is an ancestor of it, below it is nothing
             {
-                double s = sizeAt[l];
-                double gx = Math.Floor((x - rootMinX) / s), gy = Math.Floor((y - rootMinY) / s);
-                if (gx < 0 || gy < 0 || gx >= 1L << l || gy >= 1L << l) return -1;
-                if (shownKeys.Contains(Key(l, (int)gx, (int)gy))) return l;
+                int l = (lo + hi) >> 1;
+                long k = Key(l, ix >> (MaxLevel - l), iy >> (MaxLevel - l));
+                if (shownKeys.Contains(k)) return l;
+                if (aboveShown.Contains(k)) lo = l + 1; else hi = l - 1;
             }
             return -1;
         }
@@ -564,7 +577,7 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>wait for the batch on its way (a camera jump, a capture); then the sets may take tiles again</summary>
-        public void Finish() { running?.Wait(); }
+        public void Finish() { while (Volatile.Read(ref inFlight) > 0) Thread.Sleep(1); }
 
         void Evict()
         {
