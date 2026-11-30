@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text.RegularExpressions;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -70,9 +69,6 @@ namespace SnowboardAnywhere.Game.People
             return (avoid, signs);
         }
 
-        /// <summary>JS's String(n) for an integral id (OSM way ids are)</summary>
-        internal static string Num(double v) => v == Math.Floor(v) && Math.Abs(v) < 1e15 ? ((long)v).ToString(CultureInfo.InvariantCulture) : v.ToString("R", CultureInfo.InvariantCulture);
-
         static double SegDist(double px, double py, double ax, double ay, double bx, double by)
         {
             double ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
@@ -122,7 +118,7 @@ namespace SnowboardAnywhere.Game.People
                 var cum = new double[p.Length];
                 for (int i = 1; i < p.Length; i++) cum[i] = cum[i - 1] + Js.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
                 double len = cum[p.Length - 1];
-                string key = run.OsmId.HasValue ? Num(run.OsmId.Value) : $"{ri}:{run.Name ?? ""}";
+                string key = run.OsmId ?? $"{ri}:{run.Name ?? ""}";
                 var rand = new Rng(Hash.fnv1a($"{slug}:{key}"));
                 int n = CountFor(len, rand.next());
                 for (int k = 0; k < n; k++)

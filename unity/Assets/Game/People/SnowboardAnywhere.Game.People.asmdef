@@ -6,7 +6,8 @@
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Ride",
-        "SnowboardAnywhere.Game.Rider"
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Game.Props"
     ],
     "autoReferenced": true
 }

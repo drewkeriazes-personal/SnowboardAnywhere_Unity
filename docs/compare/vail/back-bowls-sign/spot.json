@@ -22,6 +22,18 @@
       "y": 470.0,
       "h": 150.0,
       "game": "http://localhost:5173/?pack=vail&x=-690&y=470&h=150&pitch=-5.0&fov=50.0&cam=eye&spot=back-bowls-sign/over-yonder&weather=clear"
+    },
+    {
+      "id": "arch",
+      "heading": 162.0,
+      "pitch": -2.0,
+      "fov": 60.0,
+      "streetview": "",
+      "x": -725.7,
+      "y": 519.7,
+      "h": 162.0,
+      "note": "U-55: the Back Bowls gateway (meta.landmarks back-bowls-gateway) from 25 m uphill, riding through it",
+      "game": "http://localhost:5173/?pack=vail&x=-725.7&y=519.7&h=162&pitch=-2.0&fov=60.0&cam=eye&spot=back-bowls-sign/arch&weather=clear"
     }
   ]
 }
