@@ -1,0 +1,221 @@
+using System;
+using System.IO;
+using SnowboardAnywhere.Game.Audio.Music;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Networking;
+
+namespace SnowboardAnywhere.Game.Audio
+{
+    /// <summary>
+    /// U-77: the music. Plays the playlists of the music folder (Playlists.FromFolder) through the MusicQueue, file
+    /// tracks as AudioClips streamed from disk and stations with no files as the procedural Jukebox, rendered on the
+    /// audio thread. One AudioSource into the GameAudio mixer's Music group; the music bus low-pass (MusicBus) runs over
+    /// both in OnAudioFilterRead, and the volume goes to the mixer's MusicVolume. N (or the pad's D-pad down, TS's
+    /// track action) skips to the next track, and each new track shows TS's now-playing toast for 4 s.
+    /// Files: .ogg, .wav, .mp3 and .aif / .aiff (Unity's decoders on Windows and macOS).
+    /// </summary>
+    [RequireComponent(typeof(AudioSource))]
+    public sealed class MusicPlayer : MonoBehaviour, IMusicOut
+    {
+        /// <summary>the music folder: SBA_MUSIC, else &lt;persistentDataPath&gt;/music</summary>
+        public static string Folder
+        {
+            get
+            {
+                var env = Environment.GetEnvironmentVariable("SBA_MUSIC");
+                return !string.IsNullOrEmpty(env) ? env : Path.Combine(Application.persistentDataPath, "music");
+            }
+        }
+
+        /// <summary>a folder other than Folder (the tests)</summary>
+        public string folder;
+        public MusicQueue queue;
+        /// <summary>the now-playing text and until when it shows (unscaled time)</summary>
+        public string toast;
+        float toastUntil;
+        GUIStyle toastStyle;
+        Vector2 toastSize;
+
+        readonly object gate = new object();
+        AudioSource src;
+        AudioClip silent;
+        JukeSynth synth;
+        Jukebox jukebox;
+        MusicBus bus;
+        InputAction track;
+        UnityWebRequest loading;
+        float[] mono = new float[0];
+        volatile bool builtin;
+        bool filePlaying, failPending;
+
+        public bool builtinPlaying { get { lock (gate) return jukebox.playing; } }
+
+        void Awake() => Init();
+
+        /// <summary>build the player and start the music (Awake; an edit mode test calls it, Awake does not run there)</summary>
+        public void Init()
+        {
+            if (queue != null) return;
+            int sr = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
+            var rng = new Rng(Rng.freshSeed());
+            synth = new JukeSynth(sr, rng.next);
+            jukebox = new Jukebox(synth);
+            bus = new MusicBus(sr);
+            src = GetComponent<AudioSource>();
+            src.outputAudioMixerGroup = GameMixer.Group("Music");
+            src.spatialBlend = 0;
+            src.playOnAwake = false;
+            // the jukebox plays over a silent looping clip; OnAudioFilterRead writes over it
+            silent = AudioClip.Create("Jukebox", sr, 1, sr, false);
+            track = new InputAction("Track");
+            track.AddBinding("<Keyboard>/n");
+            track.AddBinding("<Gamepad>/dpad/down");
+            track.Enable();
+            queue = new MusicQueue(this, rng.next) { onTrack = Toast };
+            ApplyGain();
+            queue.Load(Playlists.FromFolder(folder ?? Folder));
+        }
+
+        /// <summary>
+        /// The settings (TS Session applySettings): music volume 0..1, mute, the source ("files", "builtin", "off")
+        /// and the playlist (a name or Playlists.SHUFFLE_ALL). Nothing calls it yet: U-72's settings (#127) read
+        /// `music`, `mute`, `musicSource` and `playlist` and call it once both are merged; until then TS's defaults
+        /// play (0.5, files, Lofi hip-hop).
+        /// </summary>
+        public void Apply(double music, bool mute, string source, string playlist)
+        {
+            bus.music = mute ? 0 : music;
+            ApplyGain();
+            queue.SetSource(source);
+            queue.SetPlaylist(playlist);
+        }
+
+        /// <summary>TS setMusicStage, for Outrun: a gain 0..1 and the low-pass cutoff (Hz); (1, MusicBus.OPEN) undoes it</summary>
+        public void SetMusicStage(double gain, double lowpass)
+        {
+            lock (gate) bus.Stage(gain, lowpass);
+            ApplyGain();
+        }
+
+        void ApplyGain() => GameMixer.Mixer?.SetFloat("MusicVolume", GameMixer.Db((float)bus.gain));
+
+        void Toast(string text)
+        {
+            toast = "♫ " + text;
+            toastUntil = Time.unscaledTime + 4;
+            toastSize = default;
+            Debug.Log($"[music] {text}");
+        }
+
+        public void PlayFile(TrackInfo t)
+        {
+            Stop();
+            var path = Path.Combine(folder ?? Folder, t.file);
+            var type = AudioTypeOf(path);
+            if (type == AudioType.UNKNOWN || !File.Exists(path)) { failPending = true; return; }
+            loading = UnityWebRequestMultimedia.GetAudioClip(new Uri(Path.GetFullPath(path)).AbsoluteUri, type);
+            ((DownloadHandlerAudioClip)loading.downloadHandler).compressed = true;
+            loading.SendWebRequest();
+        }
+
+        public static AudioType AudioTypeOf(string path)
+        {
+            switch (Path.GetExtension(path).ToLowerInvariant())
+            {
+                case ".ogg": return AudioType.OGGVORBIS;
+                case ".wav": return AudioType.WAV;
+                case ".mp3": return AudioType.MPEG;
+                case ".aif": case ".aiff": return AudioType.AIFF;
+                default: return AudioType.UNKNOWN;
+            }
+        }
+
+        public void PlayBuiltin(string style, int seed)
+        {
+            Stop();
+            lock (gate) jukebox.Play(seed, style);
+            src.clip = silent;
+            src.loop = true;
+            builtin = true;
+            src.Play();
+        }
+
+        public void Stop()
+        {
+            loading?.Dispose(); loading = null;
+            failPending = false;
+            filePlaying = false;
+            builtin = false;
+            src.Stop();
+            var old = src.clip;
+            src.clip = null;
+            if (old != null && old != silent) { if (Application.isPlaying) Destroy(old); else DestroyImmediate(old); }
+            lock (gate) jukebox.Stop();
+        }
+
+        void Update() => Tick();
+
+        /// <summary>one frame: N, a file loaded or failed or ended, the jukebox track ended (Update; an edit mode test calls it)</summary>
+        public void Tick()
+        {
+            if (track.WasPressedThisFrame()) queue.NextTrack();
+            if (loading != null && loading.isDone) Loaded();
+            if (failPending) { failPending = false; queue.TrackFailed(); }
+            else if (filePlaying && !src.isPlaying && src.clip != null) { filePlaying = false; queue.Advance(); }
+            bool ended;
+            lock (gate) ended = jukebox.TakeEnded();
+            if (ended) queue.Advance();
+        }
+
+        void Loaded()
+        {
+            var req = loading;
+            loading = null;
+            var clip = req.result == UnityWebRequest.Result.Success ? DownloadHandlerAudioClip.GetContent(req) : null;
+            req.Dispose();
+            if (clip == null || clip.loadState == AudioDataLoadState.Failed || clip.length <= 0) { failPending = true; return; }
+            src.clip = clip;
+            src.loop = false;
+            src.Play();
+            filePlaying = true;
+            queue.TrackPlaying();
+        }
+
+        void OnDestroy()
+        {
+            track?.Dispose();
+            loading?.Dispose();
+        }
+
+        /// <summary>the audio thread: the jukebox written over the silent clip (or mixed in while its last notes ring under a file), then the bus low-pass</summary>
+        void OnAudioFilterRead(float[] data, int channels) => Fill(data, channels);
+
+        public void Fill(float[] data, int channels)
+        {
+            int n = data.Length / channels;
+            lock (gate)
+            {
+                if (builtin || synth.voiceCount > 0)
+                {
+                    if (mono.Length < n) mono = new float[n];
+                    jukebox.Schedule();
+                    synth.Render(mono, 0, n);
+                    for (int i = 0, k = 0; i < n; i++)
+                        for (int c = 0; c < channels; c++, k++) data[k] = builtin ? mono[i] : data[k] + mono[i];
+                }
+                bus.Process(data, channels);
+            }
+        }
+
+        void OnGUI()
+        {
+            if (toast == null || Time.unscaledTime > toastUntil) return;
+            toastStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            if (toastSize.x == 0) toastSize = toastStyle.CalcSize(new GUIContent(toast)) + new Vector2(24, 12);
+            var size = toastSize;
+            GUI.Box(new Rect((Screen.width - size.x) / 2, Screen.height - size.y - 48, size.x, size.y), toast, toastStyle);
+        }
+    }
+}
