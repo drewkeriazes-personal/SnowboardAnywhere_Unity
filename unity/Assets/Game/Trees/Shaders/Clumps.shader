@@ -49,9 +49,14 @@ Shader "Game/Trees/Clumps"
         static const float FAR_GAIN = 2.1, SNOW_K = 0.9, THIN_FULL = 0.6, SPEC_K = 0.25 * 3.14159265;
         static const float CROWN_W = 5.0, CROWN_H = 16.0, CELL_PX = 2.4, TAPER = 0.8, GAP_TONE = 0.42, CROWN_UP = 0.27, TONE_VAR = 0.5, SNOW_VAR = 1.8, SNOW_PEAK = 0.6;
 
+        #ifdef CLUMP_CONSERVATIVE
+            #define CLUMP_POS noperspective centroid float4 // D3D: conservative depth needs a centroid position
+        #else
+            #define CLUMP_POS float4
+        #endif
         struct Varyings
         {
-            float4 positionCS : SV_POSITION;
+            CLUMP_POS positionCS : SV_POSITION;
             float2 card : TEXCOORD0;
             float4 tile : TEXCOORD1;   // i, t, row, hs
             float3 r : TEXCOORD2;
@@ -94,7 +99,7 @@ Shader "Game/Trees/Clumps"
             o.card = float2(u, v);
             o.tile = float4(i, t, row, hs);
             o.r = R; o.b = -Vh;
-            o.misc = float4(_ClumpShares[(int)row / SEEDS], g.misc.w, g.misc.z, frac(g.misc.w * 61.7 + g.pos.w * 0.37));
+            o.misc = float4(_ClumpShares[(uint)row / SEEDS], g.misc.w, g.misc.z, frac(g.misc.w * 61.7 + g.pos.w * 0.37));
             o.world = P;
             o.positionCS = TransformWorldToHClip(P);
             o.lod.z = ComputeFogFactor(o.positionCS.z);

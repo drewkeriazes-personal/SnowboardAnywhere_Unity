@@ -82,12 +82,13 @@ namespace SnowboardAnywhere.Game.EditorTools
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
                 if (trees != null) SettleTrees(trees, cam);
-                if (trees != null && Arg("-treedump") is string dump) trees.Kit.Dump(dump);
+                if (trees != null && Arg("-treedump") is string dump) { trees.Kit.Dump(dump); trees.Clumps?.Dump(dump); }
                 var tex = Render(cam, rt);
                 if (trees != null)
                 {
                     var n = trees.DrawnPerLod();
-                    Debug.Log($"StillCapture: {pose.id} trees: {trees.LiveTrees} in {trees.LiveCells} cells, drawn lod0 {n[0]} lod1 {n[1]} lod2 {n[2]} impostors {n[3]}, buffers {trees.BufferBytes / 1048576.0:F1} MB");
+                    Debug.Log($"StillCapture: {pose.id} trees: {trees.LiveTrees} in {trees.LiveCells} cells, drawn lod0 {n[0]} lod1 {n[1]} lod2 {n[2]} impostors {n[3]}, buffers {trees.BufferBytes / 1048576.0:F1} MB"
+                        + (trees.Clumps != null ? $", clumps {trees.Clumps.Count} ({trees.Clumps.BakedTrees} trees baked)" : "") + $", canopy {trees.Canopy:F2}");
                 }
                 string png = Path.Combine(outDir, $"eye-{pose.id}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());

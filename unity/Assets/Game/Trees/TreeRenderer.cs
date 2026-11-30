@@ -285,7 +285,7 @@ namespace SnowboardAnywhere.Game.Trees
             edges[0] = b0; edges[1] = b1; edges[2] = b2; edges[3] = b3;
             nearRadius = near;
             // U-46: past where these trees end, the clumps (Medium and below) or the terrain's own timber carry the forest
-            clumpsOn = Pack.Cover != null && Trees.Clumps.Band(density, out double cn, out double cf, out double cr);
+            clumpsOn = Trees.Clumps.Band(density, out double cn, out double cf, out double cr) && Pack.Cover != null;
             clumpBand = clumpsOn ? new Vector3((float)cn, (float)cf, (float)cr) : Vector3.zero;
             float f3e = FarFadeWidth(b3);
             // for U-42's terrain shader (TS Terrain.update): uLiftNear, uStemReach, uClump and uTreeEnd
