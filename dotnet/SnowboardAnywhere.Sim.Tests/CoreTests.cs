@@ -25,6 +25,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Js.toInt32(4294967297.5), Is.EqualTo(1));
             Assert.That(Js.toInt32(-1.5), Is.EqualTo(-1));
             Assert.That(Js.round(-2.5), Is.EqualTo(-2));
+            Assert.That(double.IsNegative(Js.round(-0.5)) && double.IsNegative(Js.round(-0.2)) && !double.IsNegative(Js.round(0.2))); // JS keeps -0
             Assert.That(Js.sign(-0.0), Is.EqualTo(0));
             Assert.That(double.IsNaN(Js.sign(double.NaN)));
         }
