@@ -69,14 +69,15 @@ namespace SnowboardAnywhere.Game.Roads
             transform.position = Drape.Anchor;
 
             var ways = new List<(double[][] pts, double hw, bool bridge, bool run)>();
-            foreach (var r in pack.Features.Runs) if (!r.Area && r.Points.Length >= 2) ways.Add((r.Points, 3, r.Bridge, true));
-            foreach (var r in pack.Features.Roads) if (r.Points.Length >= 2) ways.Add((r.Points, Math.Max(2.5, r.Width / 2 + 0.5), r.Bridge, false));
+            foreach (var r in pack.Features.Runs) if (!r.Area && r.Points.Length >= 2) ways.Add((Xyz(r.Points), 3, r.Bridge, true));
+            foreach (var r in pack.Features.Roads) if (r.Points.Length >= 2) ways.Add((Xyz(r.Points), Math.Max(2.5, r.Width / 2 + 0.5), r.Bridge, false));
             foreach (var w in ways)
             {
                 if (w.bridge)
                 {
                     // tagged bridge: one straight deck between the abutments (inner nodes may sit over the gap)
-                    AddBridge(w.pts[0], w.pts[w.pts.Length - 1], w.hw);
+                    double[] a = w.pts[0], b = w.pts[w.pts.Length - 1];
+                    if (!double.IsNaN(a[2]) && !double.IsNaN(b[2])) AddBridge(a, b, w.hw);
                     continue;
                 }
                 if (w.run) AddDips(w.pts, w.hw);
@@ -91,6 +92,10 @@ namespace SnowboardAnywhere.Game.Roads
             }
             Flush();
         }
+
+        /// <summary>points as [x, y, z], a missing z NaN (as TS's undefined): no dip, chord or deck is made from it</summary>
+        static double[][] Xyz(double[][] pts) =>
+            Array.TrueForAll(pts, p => p.Length > 2) ? pts : Array.ConvertAll(pts, p => p.Length > 2 ? p : new[] { p[0], p[1], double.NaN });
 
         /// <summary>
         /// Dip vertices (local lows with a node 4 m higher within DIP_REACH on both sides) queue their rim-to-rim chord for
