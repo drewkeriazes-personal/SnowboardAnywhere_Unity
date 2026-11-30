@@ -97,15 +97,15 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP)
     return float3(mult * wf * sh, nU * uU + nV * vU, nV);
 }
 // height and slope in one evaluation: float3(h, dh/dx, dh/dy), pack frame (Sim.Moguls.mogulHeightGrad)
-float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float line)
+float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
 {
     float l = length(fall);
     // FEAT-268: a tree line's bumps ease off with the pitch
-    float steep = line > 0.0 ? smoothstep(15.0, 25.0, degrees(atan(l))) : 1.0;
-    float a = min(amp, 1.0) * mogulSize(l) * (1.0 - line * 0.700 * (1.0 - steep));
+    float steep = lineW > 0.0 ? smoothstep(15.0, 25.0, degrees(atan(l))) : 1.0;
+    float a = min(amp, 1.0) * mogulSize(l) * (1.0 - lineW * 0.700 * (1.0 - steep));
     float fadeP = 0.800 + -0.650 * steep;
     // FEAT-268 v3: and spread out along the fall line on the steep
-    float sU = 1.0 / (1.0 + line * 0.300 * steep);
+    float sU = 1.0 / (1.0 + lineW * 0.300 * steep);
     float2 fd = l > 1e-6 ? fall / l : float2(1.0, 0.0);
     float3 ju = 0.8 * mogJitter(pxy, 1), jv = 0.8 * mogJitter(pxy, 2);
     // slopes of U and V in pack x, y, the warp included
@@ -128,7 +128,7 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float line)
         if (wc <= 0.0 && dwc.x == 0.0 && dwc.y == 0.0) continue;
         float2 d = pxy - (gi + o + 0.5) * 40.0;
         int2 rr = (int2)floor((gi + o) / 2.0);
-        float3 n = mogCell(rr, (dot(d, fd) + creep + ju.x) * sU, -d.x * fd.y + d.y * fd.x + jv.x, line, fadeP);
+        float3 n = mogCell(rr, (dot(d, fd) + creep + ju.x) * sU, -d.x * fd.y + d.y * fd.x + jv.x, lineW, fadeP);
         float dev = n.x - 0.33;
         float2 dh = n.y * gU + n.z * gV;
         acc += wc * dev; ww += wc * wc;
@@ -150,13 +150,13 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float line)
 // would shimmer. `alb` (the snow colour) takes the bump's own shading: troughs a little darker and bluer, crests brighter and
 // warmer, the side facing away from the sun cooler and darker, the face a rider coming downhill rides into slightly darker;
 // `n` (world normal) tilts by the bump's slope. `wSnow` the snow's share, `sunDir` world toward the sun. Returns TS gMogK.
-float MogulShade(float3 ws, float4 mogul, float line, float wSnow, float dist, float3 sunDir, inout float3 n, inout half3 alb)
+float MogulShade(float3 ws, float4 mogul, float lineW, float wSnow, float dist, float3 sunDir, inout float3 n, inout half3 alb)
 {
     float A = mogul.x * _MogulScale * wSnow * (1.0 - smoothstep(900.0, 1600.0, dist));
     float K = smoothstep(0.05, 0.5, A);
     if (A <= 0.005) return K;
     float2 pf = mogul.zw;
-    float3 mf = mogulHG(ws.xz + _TerrainPackOrigin.xy, pf, A, _MogulCreep, line);
+    float3 mf = mogulHG(ws.xz + _TerrainPackOrigin.xy, pf, A, _MogulCreep, lineW);
     float3 N = normalize(float3(-mf.y, 1.0, -mf.z)); // Unity world: x east, z north
     float T = saturate(mf.x / (A * mogulSize(length(pf))));
     float sunK = dot(N.xz, sunDir.xz);
