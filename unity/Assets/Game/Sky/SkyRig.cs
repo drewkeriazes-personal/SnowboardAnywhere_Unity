@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Pack;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace SnowboardAnywhere.Game.Sky
+{
+    /// <summary>
+    /// U-56: the sky, sun and ambient in URP (TS world/Sky.ts Environment and SunClock). <see cref="Clock"/> picks the sun
+    /// from the resort and the time (TS ?time= and the Time of day setting), <see cref="Light"/> (the plain C# port) turns
+    /// it into light and atmosphere numbers, and this puts them on the scene: the main directional light (one 4096 shadow
+    /// map, PC_RPAsset), the ambient probe (TS's hemisphere fill), and <see cref="AtmospherePass"/>, the full-screen pass
+    /// that draws the scattering sky, the aerial perspective and TS's tone mapping. Three.js light units are pi times URP's
+    /// (three's Lambert divides by pi), so intensities are divided by pi here.
+    /// </summary>
+    [ExecuteAlways]
+    public sealed class SkyRig : MonoBehaviour
+    {
+        public SkyClock Clock { get; private set; }
+        public SkyLight Light { get; private set; }
+        public UnityEngine.Light Sun { get; private set; }
+
+        /// <summary>the sun direction in Unity world (toward the sun)</summary>
+        public Vector3 SunDir => WorldFrame.Dir(Light.SunDirPack);
+
+        float clockTimer;
+        Texture2D skyView;
+        int skyViewVersion = -1;
+        AtmospherePass pass;
+        static readonly int AtmoId = Shader.PropertyToID("_SA_Atmo"), SkyViewId = Shader.PropertyToID("_SA_SkyView"),
+            SunDiscId = Shader.PropertyToID("_SA_SunDisc");
+        readonly Vector4[] atmo = new Vector4[10];
+
+        /// <summary>
+        /// Build the sky for a pack: the sun from <paramref name="time"/> (TS ?time=: an hour such as "16.5", "now", or
+        /// null for the pack's own sun) in <paramref name="month"/> (1..12, TS Settings.month, default 2).
+        /// </summary>
+        public static SkyRig Create(PackMeta meta, string time = null, int month = 2)
+        {
+            var lonlat = (List<object>)meta.Raw["lonlat"];
+            var rig = new GameObject("Sky").AddComponent<SkyRig>();
+            rig.Clock = new SkyClock((double)lonlat[0], (double)lonlat[1], meta.SunAzimuth, meta.SunElevation) { Month = month };
+            if (time == "now") rig.Clock.TimeParam = SkyClock.Mode.Now;
+            else if (time != null)
+            {
+                if (!double.TryParse(time, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hour))
+                    throw new ArgumentException($"SkyRig: time \"{time}\" is not an hour (such as 16.5) or \"now\"", nameof(time));
+                rig.Clock.TimeParam = SkyClock.Mode.Hour;
+                rig.Clock.TimeHour = hour;
+            }
+            rig.Light = new SkyLight(meta.ZMin, (meta.ZMin + meta.ZMax) / 2);
+            rig.Light.Bluebird = true; // TS Session: setBluebird(!storm && !overcast), so every clear or cloudy-sky preset
+            rig.Sun = new GameObject("Sun", typeof(UnityEngine.Light)).GetComponent<UnityEngine.Light>();
+            rig.Sun.transform.SetParent(rig.transform, false);
+            rig.Sun.type = LightType.Directional;
+            rig.Sun.shadows = LightShadows.Soft;
+            RenderSettings.sun = rig.Sun;
+            var shader = Resources.Load<Shader>("SkyAtmosphere");
+            if (shader == null) throw new InvalidOperationException("SkyRig: Resources/SkyAtmosphere.shader not found");
+            rig.pass = new AtmospherePass(new Material(shader));
+            rig.ApplyClock();
+            return rig;
+        }
+
+        /// <summary>put the sun where the clock says now (TS SunClock.apply)</summary>
+        public void ApplyClock()
+        {
+            var s = Clock.SunAt(DateTime.UtcNow);
+            Light.Set(s.azimuth, s.elevation);
+            Apply();
+        }
+
+        /// <summary>
+        /// Push <see cref="Light"/> to the scene. Call after changing its weather flags (U-57) or its canopy (FEAT-330:
+        /// <c>Light.SetCanopy</c> with Pack canopy under the viewer).
+        /// </summary>
+        public void Apply()
+        {
+            var L = Light;
+            Sun.transform.rotation = Quaternion.LookRotation(-SunDir);
+            Sun.color = Lin(L.SunColor).gamma;
+            Sun.intensity = (float)(L.SunIntensity / Math.PI);
+            Sun.shadowStrength = (float)L.Shadow;
+
+            // TS HemisphereLight: irradiance mix(ground, sky, 0.5 + 0.5 n.y) = mean + half n.y, a constant plus the y band
+            var sky = Lin(L.HemiColor) * (float)(L.HemiIntensity / Math.PI);
+            var ground = Lin(SkyLight.HemiGround) * (float)(L.HemiIntensity / Math.PI);
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = sky.gamma;
+            RenderSettings.ambientEquatorColor = ((sky + ground) * 0.5f).gamma;
+            RenderSettings.ambientGroundColor = ground.gamma;
+            RenderSettings.ambientProbe = Hemisphere(sky, ground);
+
+            if (skyViewVersion != L.SkyViewVersion)
+            {
+                if (skyView == null)
+                    skyView = new Texture2D(Scattering.SkyW, Scattering.SkyH, TextureFormat.RGBAFloat, false, true)
+                    { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "Sky view" };
+                skyView.SetPixelData(L.SkyView, 0);
+                skyView.Apply(false);
+                skyViewVersion = L.SkyViewVersion;
+            }
+            var a = L.Atmo;
+            for (int i = 0; i < 10; i++) atmo[i] = new Vector4(a[i * 4], a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]);
+            atmo[1] = SunDir; // Unity world, not three's
+            var m = pass.Material;
+            m.SetVectorArray(AtmoId, atmo);
+            m.SetTexture(SkyViewId, skyView);
+            m.SetVector(SunDiscId, new Vector4((float)L.SunDisc[0], (float)L.SunDisc[1], (float)L.SunDisc[2], (float)L.Exposure));
+        }
+
+        /// <summary>an ambient probe equal to a hemisphere light of sky and ground irradiance (URP units)</summary>
+        static SphericalHarmonicsL2 Hemisphere(Color sky, Color ground)
+        {
+            var sh = new SphericalHarmonicsL2();
+            sh.AddAmbientLight((sky + ground) * 0.5f);
+            // the y band (coefficient 1) evaluated straight up, to scale it to half the sky-ground difference
+            var unit = new SphericalHarmonicsL2();
+            for (int c = 0; c < 3; c++) unit[c, 1] = 1;
+            var up = new Color[1];
+            unit.Evaluate(new[] { Vector3.up }, up);
+            var half = (sky - ground) * 0.5f;
+            sh[0, 1] = half.r / up[0].r; sh[1, 1] = half.g / up[0].g; sh[2, 1] = half.b / up[0].b;
+            return sh;
+        }
+
+        static void Free(UnityEngine.Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
+        }
+
+        static Color Lin(double[] c) => new Color((float)c[0], (float)c[1], (float)c[2]);
+
+        void OnEnable()
+        {
+            RenderPipelineManager.beginCameraRendering += Enqueue;
+        }
+
+        void OnDisable()
+        {
+            RenderPipelineManager.beginCameraRendering -= Enqueue;
+        }
+
+        void Enqueue(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (pass == null || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+            cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
+        }
+
+        /// <summary>on the live clock, move the sun once a minute (TS SunClock.update)</summary>
+        void Update()
+        {
+            if (Clock == null || !Clock.Live) return;
+            clockTimer += Time.deltaTime;
+            if (clockTimer > 60) { clockTimer = 0; ApplyClock(); }
+        }
+
+        void OnDestroy()
+        {
+            Free(skyView);
+            if (pass != null) Free(pass.Material);
+        }
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "name": "SnowboardAnywhere.Game.Sky.Model",
+    "rootNamespace": "SnowboardAnywhere.Game.Sky",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
