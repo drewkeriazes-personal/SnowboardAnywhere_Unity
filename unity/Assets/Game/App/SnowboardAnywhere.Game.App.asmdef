@@ -4,6 +4,8 @@
     "references": [
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.UI.Picker",
+        "SnowboardAnywhere.Game.Packs",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.People",

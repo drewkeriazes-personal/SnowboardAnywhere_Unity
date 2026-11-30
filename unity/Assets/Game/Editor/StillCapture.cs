@@ -24,6 +24,8 @@
 // Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out,
 // -treedump <dir> writes the card atlas and the impostor atlases there.
 // -density <k> sets the Trees setting (0.6 Medium: the far forest past 6 km is U-46's clumps).
+// Tree wells (U-48): round the eye, from those trees, in TS's default February snowpack; -nowells leaves them out,
+// -hidetrees keeps the trees (and their wells) but does not draw them, to see the wells under the boughs.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -101,6 +103,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             var cam = MakeScene(stream, out var terrain, out var sky);
             terrain.SetMoguls(Flag("-nomoguls") ? 0 : 1, TerrainMoguls.SeasonCreep(2, DateTime.UtcNow.Year));
             TerrainLod.SetMogulDebug(Flag("-debugMoguls"));
+            var trees = Flag("-notrees") ? null : MakeTrees(stream.Reader, cam);
+            if (trees != null && !Flag("-nowells")) terrain.SetTrees(new TreeCellSource(stream.Reader, () => trees.Stream?.Cells));
+            if (trees != null) trees.drawTrees = !Flag("-hidetrees");
             var bridges = new GameObject("Bridges").AddComponent<Bridges>();
             bridges.Init(stream.Reader);
             var roads = new GameObject("Roads").AddComponent<Roads.Roads>();
@@ -109,7 +114,6 @@ namespace SnowboardAnywhere.Game.EditorTools
             var lifts = new LiftNetwork(stream) { CarrierTime = 0 };
             lifts.Markers.SetActive(false);
             var lines = new LiftLines(stream, lifts.All, null);
-            var trees = Array.IndexOf(Environment.GetCommandLineArgs(), "-notrees") >= 0 ? null : MakeTrees(stream.Reader, cam);
             var props = new WorldProps(stream.Reader, null); // U-55: signs, rope, landmarks (trial gates stay off, as in TS)
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
@@ -122,6 +126,13 @@ namespace SnowboardAnywhere.Game.EditorTools
                 Debug.Log($"StillCapture: weather {weather}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
                 if (cam.TryGetComponent<GoggleLens>(out var lens)) lens.Weather = Weather.Names[(int)cover]; // what Auto reads
                 double ground = EyeCamera.Place(cam, pose, terrain.GroundNow);
+                if (trees != null) SettleTrees(trees, cam);
+                if (terrain.Wells != null)
+                {
+                    terrain.Wells.Follow(pose.x, pose.y); // as TS's detached camera: the wells follow the eye
+                    ground = EyeCamera.Place(cam, pose, terrain.GroundNow);
+                    Debug.Log($"StillCapture: {pose.id} wells: {terrain.Wells.Sim.count} round ({terrain.Wells.Sim.x0}, {terrain.Wells.Sim.y0})");
+                }
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
                 roads.Tick(cam.transform.position);

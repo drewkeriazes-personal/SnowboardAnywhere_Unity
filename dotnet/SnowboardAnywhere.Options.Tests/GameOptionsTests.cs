@@ -161,7 +161,7 @@ namespace SnowboardAnywhere.Options.Tests
         public void UnknownOptionsWarnAndUnityFlagsPassThrough()
         {
             var o = Args("-batchmode", "-projectPath", "unity", "-executeMethod", "X.Run", "-logFile", "-", "-screen-width", "1280", "-force-d3d12",
-                "-out", "scratch", "-size", "1280x720", "-cloudtime", "0", "-lens", "rose", "-helmet", "-t", "8", "-bench", "300", "-vsync", "-notrees", "-density", "0.6", "-tsground", "-pack", "vail", "-moguls", "stray", "-nomoguls");
+                "-out", "scratch", "-size", "1280x720", "-cloudtime", "0", "-lens", "rose", "-helmet", "-t", "8", "-bench", "300", "-vsync", "-notrees", "-nowells", "-hidetrees", "-density", "0.6", "-tsground", "-pack", "vail", "-moguls", "stray", "-nomoguls");
             Assert.That(o.Pack, Is.EqualTo("vail"));
             Assert.That(o.NoMoguls, Is.True);
             Assert.That(o.Warnings, Is.EqualTo(new[] { "unknown option -moguls (ignored)", "'stray' is not an option (options start with -)" }));
@@ -173,12 +173,12 @@ namespace SnowboardAnywhere.Options.Tests
         public void OtherPrsSpellings()
         {
             var o = Args("-debugMoguls", "-roadsOnSnow", "-menuStill", "m.png", "-menuStillAt", "8", "-hudStill", "h.png", "-hudStillAt", "3",
-                "-hudStillMode", "trial", "-inputView", "-accounts", "-view", "east", "-packs", @"C:\packs", "-uiStill", "ui", "-outrunSeed", "7");
+                "-hudStillMode", "trial", "-inputView", "-accounts", "-view", "east", "-packs", @"C:\packs", "-uiStill", "ui", "-outrunSeed", "7", "-menuPicker");
             Assert.That(o.Warnings, Is.Empty);
             Assert.That(Args("-debugMoguls").Reset("debugMoguls"), Is.True, "reset clears the alias's -debug");
             Assert.That((o.Debug, o.RoadsOnSnow, o.MenuStill, o.MenuStillAt, o.HudStill, o.HudStillAt), Is.EqualTo(("moguls", true, "m.png", (double?)8, "h.png", (double?)3)));
             Assert.That((o.HudStillMode, o.InputView, o.Accounts, o.View, o.Packs), Is.EqualTo(("trial", true, true, "east", @"C:\packs")));
-            Assert.That((o.UiStill, o.OutrunSeed), Is.EqualTo(("ui", (double?)7)));
+            Assert.That((o.UiStill, o.OutrunSeed, o.MenuPicker), Is.EqualTo(("ui", (double?)7, true)));
         }
 
         [Test]

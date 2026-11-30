@@ -20,16 +20,18 @@ namespace SnowboardAnywhere.Game.UI
     /// Theme.uss (TS theme.css): the place as the title over the live resort, one big RIDE naming the mode, the card row
     /// (the resort with Snowboard / Skis, Free ride, Time trial, Outrun, Change resort), Settings, Controls and Credits in
     /// the corner, the hint bar and a slim load bar. RIDE pressed while loading waits for <see cref="SetReady"/>.
-    /// What is not ported yet says so on the line under RIDE (<see cref="Note"/>): the map (U-70), Change resort (U-74),
-    /// and the course list and Outrun options panels (the pause menu's Mode has them). FEAT-455 (U-72): Settings, Controls
-    /// and Credits open the settings screen (<see cref="OpenSettings"/>), and <see cref="nav"/> moves the focus with the
-    /// keys and the pad (MenuNav; B or Square / X switches Snowboard / Skis).
+    /// What is not ported yet says so on the line under RIDE (<see cref="Note"/>): the map (U-70) and the course list and
+    /// Outrun options panels (the pause menu's Mode has them). FEAT-455 (U-72): Settings, Controls and Credits open the
+    /// settings screen (<see cref="OpenSettings"/>), and <see cref="nav"/> moves the focus with the keys and the pad
+    /// (MenuNav; B or Square / X switches Snowboard / Skis). Change resort fires <see cref="ChangeResort"/> (U-74's picker).
     /// </summary>
     public sealed class MainMenu
     {
         public readonly VisualElement el;
         /// <summary>RIDE with the mode on the cards, once the resort is ready</summary>
         public event Action<Mode> Ride;
+        /// <summary>the Change resort card (the app opens the resort picker over the cards)</summary>
+        public event Action ChangeResort;
         /// <summary>FEAT-455: Settings (null: the last category), Controls or Credits</summary>
         public event Action<string> OpenSettings;
         /// <summary>FEAT-455: Snowboard / Skis changed here (the settings keep it)</summary>
@@ -88,7 +90,7 @@ namespace SnowboardAnywhere.Game.UI
             Card(cards, Mode.free, "Ride anywhere on the mountain.");
             Card(cards, Mode.trial, "Race a real run against your best.");
             Card(cards, Mode.outrun, "A snow monster chases you down.");
-            var change = Card(cards, null, $"{o.built} built", "Change resort", () => Note("Change resort is not ported yet (U-74)."));
+            var change = Card(cards, null, $"{o.built} built", "Change resort", () => ChangeResort?.Invoke());
             change.AddToClassList("change");
 
             var foot = Add(el, "foot");

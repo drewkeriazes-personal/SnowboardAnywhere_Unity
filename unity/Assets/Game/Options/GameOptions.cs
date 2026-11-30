@@ -106,6 +106,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("debugMoguls", OptionKind.Flag, true, "the same as -debug moguls (U-43's spelling)"),
             new OptionSpec("roadsOnSnow", OptionKind.Flag, false, "the Roads and trails on snow setting on (U-54's StillCapture flag)"),
             new OptionSpec("menuStill", OptionKind.Text, false, "save the main menu's screen to this PNG (U-71)"),
+            new OptionSpec("menuPicker", OptionKind.Flag, false, "-menuStill shoots the menu with the resort picker open (U-74)"),
             new OptionSpec("menuStillAt", OptionKind.Number, false, "seconds the menu is live before -menuStill saves; default 8 (U-71)", min: 0),
             new OptionSpec("hudStill", OptionKind.Text, false, "save a HUD still to this PNG (U-73)"),
             new OptionSpec("hudStillAt", OptionKind.Number, false, "seconds before -hudStill saves (U-73)", min: 0),
@@ -118,7 +119,7 @@ namespace SnowboardAnywhere.Game.Options
 
         /// <summary>
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
-        /// -month, -helmet, -notrees, -treedump, -density; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views, -spots; the Editor stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
+        /// -month, -helmet, -notrees, -nowells, -hidetrees, -treedump, -density; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views, -spots; the Editor stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
         /// </summary>
         static readonly HashSet<string> PassThrough = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -127,7 +128,7 @@ namespace SnowboardAnywhere.Game.Options
             "window-mode", "monitor", "adapter", "parentHWND", "nolog", "single-instance", "timestamps", "stackTraceLogType",
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
             "out", "size", "month", "cloudtime", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
-            "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground", "compare",
+            "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground", "compare", "nowells", "hidetrees",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
@@ -330,6 +331,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool RoadsOnSnow => Has("roadsOnSnow");
         public string MenuStill => Text("menuStill");
         public double? MenuStillAt => Num("menuStillAt");
+        public bool MenuPicker => Has("menuPicker");
         public string HudStill => Text("hudStill");
         public double? HudStillAt => Num("hudStillAt");
         public string HudStillMode => Text("hudStillMode");
