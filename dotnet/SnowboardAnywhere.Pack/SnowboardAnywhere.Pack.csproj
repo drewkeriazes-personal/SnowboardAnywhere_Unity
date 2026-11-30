@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- U-10: the Unity package's Runtime sources, built outside unity/ so bin/ and obj/ never reach the Unity import -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Packages/com.snowboardanywhere.pack/Runtime/**/*.cs" />
+  </ItemGroup>
+</Project>

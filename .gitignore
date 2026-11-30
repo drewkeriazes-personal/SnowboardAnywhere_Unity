@@ -63,3 +63,7 @@ baselines/
 
 # Firebase Admin SDK keys (FEAT-273): never committed
 *firebase-adminsdk*.json
+
+# .NET build output (dotnet/)
+bin/
+obj/
