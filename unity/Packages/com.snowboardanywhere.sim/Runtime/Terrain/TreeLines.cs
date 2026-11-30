@@ -28,19 +28,7 @@ namespace SnowboardAnywhere.Sim
         const double GRID = 16, TRIM_TILE = 256, STRIP_NONE = 170;
 
         /// <summary>integer hash to 0..1</summary>
-        static double h01(int a, int b, int c)
-        {
-            uint h = unchecked((uint)a * 374761393u + (uint)b * 668265263u + (uint)c * 1442695041u);
-            h = unchecked((h ^ (h >> 13)) * 1274126177u);
-            h ^= h >> 16;
-            return (h & 0xffffff) / (double)0x1000000;
-        }
-
-        static double smooth(double e0, double e1, double v)
-        {
-            double t = Math.Min(1, Math.Max(0, (v - e0) / (e1 - e0)));
-            return t * t * (3 - 2 * t);
-        }
+        static double h01(int a, int b, int c) => (Moguls.hashBits(a, b, c) & 0xffffff) / (double)0x1000000;
 
         // segClosest's answer: how far along a-b the closest point is, and (px, py) less that point
         double segF, segEx, segEy;
@@ -111,6 +99,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>total length of the lines, m</summary>
         public double length { get; private set; }
 
+        /// <summary>every run's centreline segments (ax, ay, bx, by) and, per segment, 0..1 how hard riders brake there</summary>
         readonly float[] runSeg, runBrake;
         readonly Dictionary<long, List<int>> runGrid = new Dictionary<long, List<int>>();
         readonly Dictionary<long, List<int>> grid = new Dictionary<long, List<int>>();
@@ -149,20 +138,16 @@ namespace SnowboardAnywhere.Sim
                 var l = runLine(runs[ri]);
                 for (int i = 0; i + 1 < p.Length; i++)
                 {
-                    rs.Add((float)p[i][0]); rs.Add((float)p[i][1]); rs.Add((float)p[i + 1][0]); rs.Add((float)p[i + 1][1]); rs.Add(ri); rs.Add(0); // the trim's glade level: unused here
+                    rs.Add((float)p[i][0]); rs.Add((float)p[i][1]); rs.Add((float)p[i + 1][0]); rs.Add((float)p[i + 1][1]);
                     if (l == null) { brake.Add(0); continue; }
                     int j = l.rev ? p.Length - 2 - i : i;
                     double s = (l.s[j] + l.s[j + 1]) / 2, p1 = pitchAt(l, s + PILE_AHEAD);
-                    brake.Add((float)(smooth(PILE_DROP0, PILE_DROP1, pitchAt(l, s) - p1) * (1 - smooth(FLAT_TAN, STEEP_TAN, p1))));
+                    brake.Add((float)(Moguls.smoothstep(PILE_DROP0, PILE_DROP1, pitchAt(l, s) - p1) * (1 - Moguls.smoothstep(FLAT_TAN, STEEP_TAN, p1))));
                 }
             }
             runSeg = rs.ToArray(); runBrake = brake.ToArray();
-            for (int i = 0; i < runSeg.Length / 6; i++)
-            {
-                int o = i * 6;
-                double pad = STRIP_NONE;
-                AddToGrid(runGrid, i, runSeg[o], runSeg[o + 1], runSeg[o + 2], runSeg[o + 3], pad, TRIM_TILE);
-            }
+            for (int i = 0; i < runBrake.Length; i++)
+                AddToGrid(runGrid, i, runSeg[i * 4], runSeg[i * 4 + 1], runSeg[i * 4 + 2], runSeg[i * 4 + 3], STRIP_NONE, TRIM_TILE);
             finish(plans);
         }
 
@@ -239,7 +224,7 @@ namespace SnowboardAnywhere.Sim
                     size = h01(li, cell, 33) < PILE_GAP ? 0 : PILE_SIZE + PILE_SIZE_RANGE * h01(li, cell, 34);
                 }
                 if (size == 0) continue;
-                double v = PILE_H * size * Math.Sin(Math.PI * (s - c0) / cLen) * p.str[i] * smooth(PILE_K0, PILE_K1, Math.Abs(kappa)) * (1 + PILE_BRAKE * brakeAt(X[i], Y[i]));
+                double v = PILE_H * size * Math.Sin(Math.PI * (s - c0) / cLen) * p.str[i] * Moguls.smoothstep(PILE_K0, PILE_K1, Math.Abs(kappa)) * (1 + PILE_BRAKE * brakeAt(X[i], Y[i]));
                 h[i] = (float)(-sign * Math.Min(PILE_CAP - BERM_H * p.str[i], v));
             }
             return h;
@@ -253,11 +238,11 @@ namespace SnowboardAnywhere.Sim
             double best = PILE_RUN_FAR * PILE_RUN_FAR, br = 0;
             foreach (int q in ids)
             {
-                int o = q * 6;
+                int o = q * 4;
                 double d2 = segClosest(x, y, rs[o], rs[o + 1], rs[o + 2], rs[o + 3]);
                 if (d2 < best) { best = d2; br = runBrake[q]; }
             }
-            return br * (1 - smooth(PILE_RUN_NEAR, PILE_RUN_FAR, Math.Sqrt(best)));
+            return br * (1 - Moguls.smoothstep(PILE_RUN_NEAR, PILE_RUN_FAR, Math.Sqrt(best)));
         }
 
         /// <summary>the forest the lines are gated by (TS Pack.forestGate); without one they count everywhere</summary>
@@ -282,7 +267,7 @@ namespace SnowboardAnywhere.Sim
                 if (str <= w && (open[i] == 0 || str <= rawOpen)) continue;
                 double r = hw + EDGE, d2 = segClosest(x, y, s[o], s[o + 1], s[o + 2], s[o + 3]);
                 if (d2 >= r * r) continue;
-                double v = str * (1 - smooth(hw * 0.5, r, Math.Sqrt(d2)));
+                double v = str * (1 - Moguls.smoothstep(hw * 0.5, r, Math.Sqrt(d2)));
                 if (v > w) w = v;
                 if (open[i] != 0 && v > rawOpen) rawOpen = v;
             }
@@ -306,9 +291,9 @@ namespace SnowboardAnywhere.Sim
                 if (d2 >= r * r) continue;
                 double f = segF, ex = segEx, ey = segEy, dx = s[o + 2] - (double)s[o], dy = s[o + 3] - (double)s[o + 1], l2 = dx * dx + dy * dy;
                 double d = Math.Sqrt(d2);
-                double t = -TRENCH_DEPTH * str * Math.Min(1, (hw + 0.2) / 1.2) * (1 - smooth(0.3 * rim, rim, d));
+                double t = -TRENCH_DEPTH * str * Math.Min(1, (hw + 0.2) / 1.2) * (1 - Moguls.smoothstep(0.3 * rim, rim, d));
                 double pl = pile[i * 2] + (pile[i * 2 + 1] - (double)pile[i * 2]) * f;
-                double ph = pl != 0 && d > 0 && l2 > 0 ? Math.Abs(pl) * smooth(0, PILE_END_SIN, Js.sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d)) : 0;
+                double ph = pl != 0 && d > 0 && l2 > 0 ? Math.Abs(pl) * Moguls.smoothstep(0, PILE_END_SIN, Js.sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d)) : 0;
                 double bw = BERM_W + PILE_W * ph;
                 double u = (d - rim + 0.3) / (bw + 0.3), sn = Math.Sin(Math.PI * u), b = u > 0 && u < 1 ? (BERM_H * str + ph) * (sn * sn) : 0;
                 if (open[i] != 0) { if (t < digOpen) digOpen = t; if (b > bermOpen) bermOpen = b; }
@@ -320,7 +305,7 @@ namespace SnowboardAnywhere.Sim
             return dd + bb * Math.Max(0, 1 + dd / Math.Min(PILE_FADE, Math.Max(BERM_H, bb)));
         }
 
-        double gate(double x, double y) => canopy != null ? smooth(CANOPY_LO, CANOPY_HI, canopy(x, y)) : 1;
+        double gate(double x, double y) => canopy != null ? Moguls.smoothstep(CANOPY_LO, CANOPY_HI, canopy(x, y)) : 1;
 
         /// <summary>0..1 how worn the snow is here by a tree line (0 off them and outside the forest)</summary>
         public double wornAt(double x, double y)

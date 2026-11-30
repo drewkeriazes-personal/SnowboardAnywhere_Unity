@@ -41,20 +41,23 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the share of a tree line's bump height left at this pitch, `line` its pattern weight (1 off the lines)</summary>
         public static double lineEase(double slopeTan, double line) => line > 0 ? 1 - line * (1 - LINE_FLAT_AMP) * (1 - lineSteep(slopeTan)) : 1;
 
-        static double smoothstep(double e0, double e1, double x)
+        /// <summary>GLSL's smoothstep (the terrain files share it)</summary>
+        internal static double smoothstep(double e0, double e1, double x)
         {
             double t = Math.Min(1, Math.Max(0, (x - e0) / (e1 - e0)));
             return t * t * (3 - 2 * t);
         }
 
-        /// <summary>cheap 2D hash to -1..1 in uint32 arithmetic (the shader's mogHash)</summary>
-        static double hash(int ix, int iy, int salt)
+        /// <summary>the integer hash the mogul field and the tree lines share, in uint32 arithmetic (the shader's mogHash)</summary>
+        internal static uint hashBits(int a, int b, int c)
         {
-            uint h = unchecked((uint)ix * 374761393u + (uint)iy * 668265263u + (uint)salt * 1442695041u);
+            uint h = unchecked((uint)a * 374761393u + (uint)b * 668265263u + (uint)c * 1442695041u);
             h = unchecked((h ^ (h >> 13)) * 1274126177u);
-            h ^= h >> 16;
-            return (h & 0xffff) / 32767.5 - 1;
+            return h ^ (h >> 16);
         }
+
+        /// <summary>cheap 2D hash to -1..1</summary>
+        static double hash(int ix, int iy, int salt) => (hashBits(ix, iy, salt) & 0xffff) / 32767.5 - 1;
 
         static double h01(int ix, int iy, int salt) => 0.5 + 0.5 * hash(ix, iy, salt);
 
