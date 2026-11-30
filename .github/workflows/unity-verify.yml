@@ -54,6 +54,7 @@ jobs:
         with:
           path: verify
           clean: false
+          fetch-depth: 0  # merging the PR needs main's history; a shallow clone makes git refuse "unrelated histories"
           lfs: true
           persist-credentials: false
       - name: Maintainer, Unity license, Editor closed

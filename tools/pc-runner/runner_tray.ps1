@@ -29,7 +29,7 @@ $script:wasUp = $false
 
 function Get-RunnerProcs {
     @(Get-Process Runner.Listener, Runner.Worker -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and $_.Path.StartsWith($RunnerDir, [System.StringComparison]::OrdinalIgnoreCase) })
+        Where-Object { $_.Path -and $_.Path.StartsWith($RunnerDir.TrimEnd('\') + '\', [System.StringComparison]::OrdinalIgnoreCase) })  # trailing \ so C:\actions-runner never matches C:\actions-runner-unity
 }
 function Test-Up { @(Get-RunnerProcs | Where-Object ProcessName -eq 'Runner.Listener').Count -gt 0 }
 function Test-Busy { @(Get-RunnerProcs | Where-Object ProcessName -eq 'Runner.Worker').Count -gt 0 }
