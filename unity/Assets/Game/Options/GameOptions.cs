@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Game.Options
         };
 
         /// <summary>
-        /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size,
+        /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
         /// -month; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
         /// </summary>
         static readonly HashSet<string> PassThrough = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -124,7 +124,7 @@ namespace SnowboardAnywhere.Game.Options
             "testResults", "testFilter", "accept-apiupdate", "username", "password", "serial", "returnlicense", "popupwindow",
             "window-mode", "monitor", "adapter", "parentHWND", "nolog", "single-instance", "timestamps", "stackTraceLogType",
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
-            "out", "size", "month", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
+            "out", "size", "month", "cloudtime", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
