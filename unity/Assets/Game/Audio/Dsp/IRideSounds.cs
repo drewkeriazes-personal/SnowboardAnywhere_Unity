@@ -4,8 +4,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 {
     /// <summary>
     /// What the ride sounds read each frame: the TS GameAudio.update arguments (the rider, tuck, on a lift, the chair
-    /// passing a tower). The sim's Rider has all the rider fields (RiderSounds wraps one); the ride driver adds the three
-    /// frame flags. A lift ride sets `onLift` while seated and `chairPassed` on the frame the chair passes a tower; until
+    /// passing a tower). The sim's Rider has all the rider fields (RiderSounds wraps one); the ride driver adds the frame flags
+    /// and the tree thump. A lift ride sets `onLift` while seated and `chairPassed` on the frame the chair passes a tower; until
     /// the lifts land (U-30s) nothing sets them.
     /// </summary>
     public interface IRideSounds
@@ -17,6 +17,11 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// <summary>the frame the chair passes a tower (TS LiftRide.passedTower): a clunk</summary>
         bool chairPassed { get; }
         bool tuck { get; }
+        /// <summary>
+        /// FEAT-217: snow off a tree onto the rider this frame, 0..1 (0 for none): TS TreeBrush.update's return, the thump
+        /// of brushing a snowy bough or slamming a trunk (U-47's TreeSnowShed / TreeBrush thump). A puff and a sifting hiss.
+        /// </summary>
+        double treeThump { get; }
         /// <summary>edge 0..1 signed, and the sign that makes it toe side (Rider.toeSign)</summary>
         double edgeAngle { get; }
         double toeSign { get; }
@@ -43,13 +48,14 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         double pressBalance { get; }
     }
 
-    /// <summary>the sim's Rider as IRideSounds; the driver sets the three frame flags before each RideAudio.Update</summary>
+    /// <summary>the sim's Rider as IRideSounds; the driver sets the frame flags (lift, chair, tuck, tree thump) before each RideAudio.Update</summary>
     public sealed class RiderSounds : IRideSounds
     {
         public readonly Rider r;
         public bool onLift { get; set; }
         public bool chairPassed { get; set; }
         public bool tuck { get; set; }
+        public double treeThump { get; set; }
         public RiderSounds(Rider r) { this.r = r; }
 
         public double speed => r.speed;

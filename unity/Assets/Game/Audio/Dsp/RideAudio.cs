@@ -285,6 +285,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             if (r.chairPassed) TowerClunk();
             wasOnGround = r.onGround;
             wasRiding = riding;
+            if (r.treeThump > 0) TreePuff(r.treeThump); // TS RideFrame calls treePuff after audio.update
         }
     }
 }

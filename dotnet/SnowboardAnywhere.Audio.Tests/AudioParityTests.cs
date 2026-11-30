@@ -42,6 +42,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public bool onLift { get; set; }
             public bool chairPassed { get; set; }
             public bool tuck { get; set; }
+            public double treeThump { get; set; }
             public double edgeAngle { get; set; }
             public double toeSign { get; set; }
             public double hardCarve { get; set; }
