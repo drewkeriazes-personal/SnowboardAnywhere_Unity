@@ -26,6 +26,9 @@ namespace SnowboardAnywhere.Game.Props
             return m;
         }
 
+        /// <summary>Destroy in play mode, DestroyImmediate in edit mode (tests, StillCapture)</summary>
+        public static void Destroy(Object o) { if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o); }
+
         /// <summary>a child holding a mesh with its materials, shadows on unless told</summary>
         public static GameObject Part(Transform parent, string name, Mesh mesh, bool castShadows, params Material[] mats)
         {

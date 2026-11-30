@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Game.Props
         readonly ColliderFeed feed;
         readonly Func<double, double, bool> clear;
         readonly Geo sign;
-        readonly Mesh mesh;
+        readonly MeshFilter filter;
         readonly double[] px = new double[4];
         bool shown = true, dirty;
 
@@ -58,8 +58,7 @@ namespace SnowboardAnywhere.Game.Props
             // a little emissive so the yellow still reads in the shade and against the light, as reflective sign paint does
             material = PropMaterial.Lit("slow signs", "#ffffff", 0.6f, 0.1f, map, "#3a3a3a", map);
             sign = SignGeometry();
-            mesh = new Mesh { name = "slow signs" };
-            PropMaterial.Part(root.transform, "slow signs", mesh, true, material);
+            filter = PropMaterial.Part(root.transform, "slow signs", null, true, material).GetComponent<MeshFilter>();
             for (int i = 0; i < signs.Count; i++) Seat(i, true);
             Rebuild();
         }
@@ -149,7 +148,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>each frame: place and seat the signs near the streaming focus (fx, fy), posts for those near the rider (pack metres)</summary>
         public void Maintain(double fx, double fy, double rx, double ry)
         {
-            if (mesh == null || !shown) return;
+            if (filter == null || !shown) return;
             for (int i = 0; i < signs.Count; i++)
             {
                 var s = signs[i];
@@ -180,12 +179,9 @@ namespace SnowboardAnywhere.Game.Props
                 }
                 all.Add(one);
             }
-            var m = Geo.Merge(all).ToMesh("slow signs");
-            mesh.Clear();
-            mesh.indexFormat = m.indexFormat;
-            mesh.SetVertices(m.vertices); mesh.SetNormals(m.normals); mesh.SetUVs(0, m.uv); mesh.SetTriangles(m.triangles, 0);
-            mesh.RecalculateBounds();
-            UnityEngine.Object.DestroyImmediate(m);
+            var old = filter.sharedMesh;
+            filter.sharedMesh = Geo.Merge(all).ToMesh("slow signs");
+            if (old != null) PropMaterial.Destroy(old);
         }
     }
 }

@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.Props
             set
             {
                 enabled = value;
-                if (!value) { foreach (var g in gates.Values) DestroyNow(g); gates.Clear(); }
+                if (!value) { foreach (var g in gates.Values) PropMaterial.Destroy(g); gates.Clear(); }
             }
         }
 
@@ -71,12 +71,10 @@ namespace SnowboardAnywhere.Game.Props
             var near = clusters.Select((k, i) => (i, k, d: Js.hypot(k.x - x, k.y - y))).Where(e => e.d < GATE_RANGE)
                 .OrderBy(e => e.d).Take(MAX_GATES).ToList(); // OrderBy is stable, as Array.prototype.sort
             var keep = new HashSet<int>(near.Select(e => e.i));
-            foreach (int id in gates.Keys.Where(id => !keep.Contains(id)).ToList()) { DestroyNow(gates[id]); gates.Remove(id); }
+            foreach (int id in gates.Keys.Where(id => !keep.Contains(id)).ToList()) { PropMaterial.Destroy(gates[id]); gates.Remove(id); }
             foreach (var (i, k, _) in near)
                 if (!gates.ContainsKey(i) && !double.IsNaN(ground.Height(k.x, k.y))) gates[i] = BuildSign(k); // none on ground not yet loaded
         }
-
-        static void DestroyNow(GameObject g) { if (Application.isPlaying) UnityEngine.Object.Destroy(g); else UnityEngine.Object.DestroyImmediate(g); }
 
         /// <summary>the sign texture's height for its rows (TS signTexture's canvas height)</summary>
         public static int SignHeight(int rows, bool more, bool single) => single ? 140 : 120 + 84 * rows + (more ? 60 : 0) + 16;
