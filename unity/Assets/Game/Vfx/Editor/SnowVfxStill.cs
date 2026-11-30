@@ -6,7 +6,8 @@
 // developer guide). Each frame's state goes into a Rider, through BoardSnow.FromRider and SnowVfx.Ride, at the frame's
 // dt; at each shot the camera takes TS's pose and writes unity-<day>-<label>.png and .jpg into -out (default the ride
 // file's folder). -bench N then renders the last shot N times with the effects off and N times on, and logs the GPU time
-// of the frame (FrameTimingManager) and of the effects' pass (its profiling sampler).
+// of the frame (FrameTimingManager, which needs a presented frame: run without -batchmode), of the effects' pass (its
+// profiling sampler) and the wall clock of a render and read back; -benchat <label> benches at that shot instead.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -84,8 +85,9 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
                 File.WriteAllBytes(png, tex.EncodeToPNG());
                 File.WriteAllBytes(Path.ChangeExtension(png, ".jpg"), tex.EncodeToJPG(90));
                 Object.DestroyImmediate(tex);
-                Debug.Log(string.Format(CultureInfo.InvariantCulture, "SnowVfxStill: {0} frame {1}: speed {2:F1} edge {3:F0} deg depth {4:F2} powder {5:F2} ground {6} shock {7:F2}, {8} spawned; wrote {9}",
-                    s.label, i, f.speed, f.edge * 180 / Math.PI, f.depth, f.powder, f.onGround, f.landingShock, vfx.Spray.Spawned, png));
+                Debug.Log(string.Format(CultureInfo.InvariantCulture, "SnowVfxStill: {0} frame {1}: speed {2:F1} edge {3:F0} deg depth {4:F2} powder {5:F2} ground {6} shock {7:F2}, {8} spawned, light {10}; wrote {9}",
+                    s.label, i, f.speed, f.edge * 180 / Math.PI, f.depth, f.powder, f.onGround, f.landingShock, vfx.Spray.Spawned, png, vfx.SprayColor));
+                if (s.label == StillCapture.Arg("-benchat")) break;
             }
             int bench = (int)StillCapture.Num("-bench", 0);
             if (bench <= 0) { rt.Release(); EditorApplication.Exit(0); return; }
@@ -120,6 +122,8 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
             var timings = new FrameTiming[1];
             var gpu = new List<double>[] { new List<double>(), new List<double>() };
             var pass = new List<double>();
+            var wall = new List<double>[] { new List<double>(), new List<double>() };
+            var sw = new System.Diagnostics.Stopwatch();
             int tick = 0;
             EditorApplication.update += Step;
 
@@ -131,8 +135,9 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
                 {
                     EditorApplication.update -= Step;
                     Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                        "SnowVfxStill: bench {0} renders at {1}x{2}: frame GPU median {3:F3} ms off, {4:F3} ms on (FrameTimingManager, {5} and {6} samples); the pass's GPU median {7:F3} ms ({8} samples, {9} spray slots, {10} flakes); GPU {11}",
-                        n, rt.width, rt.height, Median(gpu[0]), Median(gpu[1]), gpu[0].Count, gpu[1].Count, Median(pass), pass.Count, vfx.Spray.Count, vfx.Snow.Count, SystemInfo.graphicsDeviceName));
+                        "SnowVfxStill: bench {0} renders at {1}x{2}: frame GPU median {3:F3} ms off, {4:F3} ms on (FrameTimingManager, {5} and {6} samples); the pass's GPU median {7:F3} ms ({8} samples, {9} spray slots, {10} flakes); render and read back wall clock median {12:F2} ms off, {13:F2} ms on; GPU {11}",
+                        n, rt.width, rt.height, Median(gpu[0]), Median(gpu[1]), gpu[0].Count, gpu[1].Count, Median(pass), pass.Count, vfx.Spray.Count, vfx.Snow.Count, SystemInfo.graphicsDeviceName,
+                        Median(wall[0]), Median(wall[1])));
                     rt.Release();
                     EditorApplication.Exit(0);
                     return;
@@ -141,7 +146,9 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
                 FrameTimingManager.CaptureFrameTimings();
                 if (k >= 10 && FrameTimingManager.GetLatestTimings(1, timings) > 0 && timings[0].gpuFrameTime > 0) gpu[phase].Add(timings[0].gpuFrameTime);
                 if (k >= 10 && phase == 1 && rec.gpuElapsedNanoseconds > 0) pass.Add(rec.gpuElapsedNanoseconds / 1e6);
+                sw.Restart();
                 Object.DestroyImmediate(StillCapture.Render(cam, rt));
+                if (k >= 10) wall[phase].Add(sw.Elapsed.TotalMilliseconds);
             }
         }
 
