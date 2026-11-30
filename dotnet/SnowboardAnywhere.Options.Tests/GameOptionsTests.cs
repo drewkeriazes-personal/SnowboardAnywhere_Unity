@@ -161,7 +161,7 @@ namespace SnowboardAnywhere.Options.Tests
         public void UnknownOptionsWarnAndUnityFlagsPassThrough()
         {
             var o = Args("-batchmode", "-projectPath", "unity", "-executeMethod", "X.Run", "-logFile", "-", "-screen-width", "1280", "-force-d3d12",
-                "-out", "scratch", "-size", "1280x720", "-cloudtime", "0", "-lens", "rose", "-helmet", "-t", "8", "-bench", "300", "-vsync", "-pack", "vail", "-moguls", "stray", "-nomoguls");
+                "-out", "scratch", "-size", "1280x720", "-cloudtime", "0", "-lens", "rose", "-helmet", "-t", "8", "-bench", "300", "-vsync", "-notrees", "-pack", "vail", "-moguls", "stray", "-nomoguls");
             Assert.That(o.Pack, Is.EqualTo("vail"));
             Assert.That(o.NoMoguls, Is.True);
             Assert.That(o.Warnings, Is.EqualTo(new[] { "unknown option -moguls (ignored)", "'stray' is not an option (options start with -)" }));
