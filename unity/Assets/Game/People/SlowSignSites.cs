@@ -113,7 +113,7 @@ namespace SnowboardAnywhere.Game.People
                 bool merge = live.Exists(o => o.key != w.key && LineDist(bx, by, o.pts) < MERGE_R);
                 if (!isBase && !merge) continue;
                 string reason = isBase ? "base" : "merge";
-                string id = $"{slug}:{(r.OsmId.HasValue ? ((long)r.OsmId.Value).ToString(System.Globalization.CultureInfo.InvariantCulture) : $"{w.key}:{w.i}")}";
+                string id = $"{slug}:{(r.OsmId.HasValue ? PeoplePlan.Num(r.OsmId.Value) : $"{w.key}:{w.i}")}";
                 double h = Hash.fnv01(id);
                 if (h >= (isBase ? 0.5 : 0.25)) continue;
                 double upM = Math.Min(Math.Min(UP_MAX, Math.Max(UP_MIN, UP_SHARE * length)), w.len * 0.9);

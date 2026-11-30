@@ -18,7 +18,8 @@ namespace SnowboardAnywhere.Game.People
     /// the other side and then nearer the middle before it is dropped. Settled people are a few cylinders in the
     /// collider (kind 0, a hard obstacle: through <see cref="ColliderFeed"/>, one owner per spot) and a baked mesh within
     /// SHOW_R (<see cref="PeopleBake"/>), dropped past DROP_R, casting shadows within SHADOW_R. Not ported: TS's wait for
-    /// the drawn terrain under a spot (BUG-088; the spike terrain has no such query yet) and the ?people= modes (U-80).
+    /// the drawn terrain under a spot (BUG-088; the spike terrain has no such query yet), the ?people= modes (U-80) and
+    /// `visible` (hiding them and their posts, for a later Nature mode or People setting).
     /// </summary>
     public sealed class StaticPeople
     {
@@ -47,9 +48,8 @@ namespace SnowboardAnywhere.Game.People
             /// <summary>pair: +1 / -1, which way along the contour the first skier faces</summary>
             public int turn;
             public readonly Part[] parts = new Part[3];
-            /// <summary>each cylinder's real base and top</summary>
-            public readonly double[] bases = new double[3], tops = new double[3];
-            public readonly float[][] cyl = new float[3][];
+            /// <summary>each post's top (m)</summary>
+            public readonly double[] tops = new double[3];
             public MeshRenderer mesh;
         }
 
@@ -60,7 +60,6 @@ namespace SnowboardAnywhere.Game.People
         readonly ColliderFeed feed;
         readonly PeopleBake bake;
         readonly double[] maskTmp = new double[4];
-        bool visible = true;
 
         /// <summary>the plan for the pack (its start, landmarks and SLOW sign sites kept clear), nothing settled yet</summary>
         public StaticPeople(PackReader pack, DemGround ground, ColliderFeed feed, Transform parent = null)
@@ -79,19 +78,6 @@ namespace SnowboardAnywhere.Game.People
         {
             int n = PeopleBake.OUTFITS.Length;
             return PeopleBake.OUTFITS[(int)Math.Floor((p.seed * 997 + k * 0.618) % 1 * n) % n];
-        }
-
-        /// <summary>hidden, they are not in the collider either (a later Nature mode or People setting)</summary>
-        public bool Visible
-        {
-            get => visible;
-            set
-            {
-                if (value == visible) return;
-                visible = value;
-                group.gameObject.SetActive(value);
-                foreach (var s in spots) SetCollider(s);
-            }
         }
 
         public int Placed { get { int n = 0; foreach (var s in spots) if (s.state == State.placed) n++; return n; } }
@@ -225,20 +211,8 @@ namespace SnowboardAnywhere.Game.People
             {
                 var q = s.parts[i];
                 double g = ground.terrainHeight(s.x + q.x, s.y + q.y);
-                s.bases[i] = g - 1; s.tops[i] = g + q.top;
-                s.cyl[i] = feed.Cylinder(s, s.x + q.x, s.y + q.y, q.r, s.bases[i], s.tops[i], 0);
-            }
-            SetCollider(s);
-        }
-
-        void SetCollider(Spot s)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                var c = s.cyl[i];
-                if (c == null) continue;
-                c[3] = visible ? (float)s.bases[i] : float.NegativeInfinity;
-                c[4] = visible ? (float)s.tops[i] : float.NegativeInfinity;
+                s.tops[i] = g + q.top;
+                feed.Cylinder(s, s.x + q.x, s.y + q.y, q.r, g - 1, s.tops[i], 0);
             }
         }
 

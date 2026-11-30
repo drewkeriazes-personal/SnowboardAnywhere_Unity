@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Game.People
         }
 
         /// <summary>JS's String(n) for an integral id (OSM way ids are)</summary>
-        static string Num(double v) => v == Math.Floor(v) && Math.Abs(v) < 1e15 ? ((long)v).ToString(CultureInfo.InvariantCulture) : v.ToString("R", CultureInfo.InvariantCulture);
+        internal static string Num(double v) => v == Math.Floor(v) && Math.Abs(v) < 1e15 ? ((long)v).ToString(CultureInfo.InvariantCulture) : v.ToString("R", CultureInfo.InvariantCulture);
 
         static double SegDist(double px, double py, double ax, double ay, double bx, double by)
         {

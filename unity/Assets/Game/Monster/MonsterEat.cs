@@ -12,7 +12,9 @@ namespace SnowboardAnywhere.Game.Monster
     /// </summary>
     public sealed class MonsterEat
     {
-        static readonly (string step, float len)[] STEPS = { ("grab", 0.5f), ("lift", 1.0f), ("jaw", 0.8f), ("bite", 0.7f), ("burp", 1.1f), ("fade", 0.7f) };
+        /// <summary>the steps' lengths (s): grab, lift, jaw, bite, burp, fade</summary>
+        static readonly float[] STEPS = { 0.5f, 1.0f, 0.8f, 0.7f, 1.1f, 0.7f };
+        const int GRAB = 0, LIFT = 1, JAW = 2, BITE = 3, BURP = 4;
 
         public bool active { get; private set; }
         /// <summary>the card can show</summary>
@@ -38,15 +40,12 @@ namespace SnowboardAnywhere.Game.Monster
 
         public void End() { active = false; done = false; monster = -1; }
 
-        float Phase(string step)
+        /// <summary>0..1 through step `k`</summary>
+        float Phase(int k)
         {
             float at = 0;
-            foreach (var (s, len) in STEPS)
-            {
-                if (s == step) return Mathf.Clamp01((t - at) / len);
-                at += len;
-            }
-            return 0;
+            for (int i = 0; i < k; i++) at += STEPS[i];
+            return Mathf.Clamp01((t - at) / STEPS[k]);
         }
 
         static float Smooth(float x) => x * x * (3 - 2 * x);
@@ -56,9 +55,7 @@ namespace SnowboardAnywhere.Game.Monster
         {
             if (!active) return;
             t += dt;
-            float total = 0;
-            foreach (var (_, len) in STEPS) total += len;
-            float grab = Smooth(Phase("grab")), lift = Smooth(Phase("lift")), jaw = Smooth(Phase("jaw")), bite = Smooth(Phase("bite")), burp = Phase("burp");
+            float grab = Smooth(Phase(GRAB)), lift = Smooth(Phase(LIFT)), jaw = Smooth(Phase(JAW)), bite = Smooth(Phase(BITE)), burp = Phase(BURP);
             // the rider: grabbed where it stood, lifted to the face, pulled into the mouth on the bite
             var face = v.Mouth + v.root.forward * 0.9f;
             var held = Vector3.Lerp(Vector3.Lerp(grabbed, face, lift), v.Mouth, bite);
@@ -79,7 +76,7 @@ namespace SnowboardAnywhere.Game.Monster
                 cam.transform.LookAt(at);
                 cam.fieldOfView = 60;
             }
-            if (t >= total) done = true;
+            if (Phase(STEPS.Length - 1) >= 1) done = true;
         }
     }
 }
