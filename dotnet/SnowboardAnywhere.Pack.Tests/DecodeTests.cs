@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using NUnit.Framework;
 
 namespace SnowboardAnywhere.Pack.Tests
@@ -60,6 +61,29 @@ namespace SnowboardAnywhere.Pack.Tests
             byte[] png = MakePng(2, 2, 0, 1, new byte[] { 0, 7, 255, 9 }, new[] { 1, 2 });
             Assert.That(MaskSet.Decode(png, 2, true), Is.EqualTo(new byte[] { 0, 7, 255, 9 }));
             Assert.That(Png.DecodeRgba(png, out _, out _)[4..8], Is.EqualTo(new byte[] { 7, 7, 7, 255 }));
+        }
+
+        [Test]
+        public void MetaReadsTheFarTreeRing()
+        {
+            var m = PackMeta.Parse("{\"zRange\": [0, 1], \"terrain\": {}, \"instances\": {\"treeRing\": 5, \"farTreeCount\": 7, " +
+                "\"farTreeCells\": [\"-1_-2\"], \"farTreeBox\": [-10800, -10850, 10800, 10850]}}");
+            Assert.That(m.Instances.TreeRing, Is.EqualTo(5));
+            Assert.That(m.Instances.FarTreeCount, Is.EqualTo(7));
+            Assert.That(m.Instances.FarTreeCells, Is.EqualTo(new[] { "-1_-2" }));
+            Assert.That(m.Instances.FarTreeBox.MinY, Is.EqualTo(-10850));
+            Assert.That(m.Instances.FarTreeBox.MaxX, Is.EqualTo(10800));
+            Assert.That(m.Instances.CrownWidths, Is.Null);
+            Assert.That(m.Cover, Is.Null);
+        }
+
+        [Test]
+        public void TreeLinesOfAnUnknownVersionReadNull()
+        {
+            Assert.That(BakedTreeLines.Parse("{\"version\": 2, \"lines\": []}"), Is.Null);
+            var t = BakedTreeLines.Parse("{\"version\": 1, \"step\": 3, \"lines\": [{\"p\": [1, 2, 0.5, 1], \"open\": 12}]}");
+            Assert.That(t.Lines.Single().P, Is.EqualTo(new[] { 1, 2, 0.5, 1 }));
+            Assert.That(t.Lines.Single().Open, Is.EqualTo(12));
         }
 
         [Test]
