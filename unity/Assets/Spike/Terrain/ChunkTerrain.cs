@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -12,7 +13,7 @@ namespace SnowboardAnywhere.Spike.Terrain
     /// FEAT-403 (U-11 spike, D4): chunked quadtree LOD terrain straight from the pack's fine, coarse, mid and far height
     /// sets. A port of the TS game/src/terrain/Terrain.ts chunk selection, height choice and skirts, without the masks'
     /// shading extras (moguls, tracks, cover, AO). The root covers the far set (262 km on Vail); each chunk is an N x N quad
-    /// grid with a skirt hiding the cracks between levels. Pack x east, y north, z up maps to Unity (x, z, y). Each chunk's
+    /// grid with a skirt hiding the cracks between levels. Pack to Unity goes through WorldFrame (U-40). Each chunk's
     /// GameObject sits at its south-west corner so its vertices stay small floats.
     /// </summary>
     public sealed class ChunkTerrain : MonoBehaviour
@@ -39,8 +40,8 @@ namespace SnowboardAnywhere.Spike.Terrain
             public int lastUsed;
         }
 
-        public PackReader Pack { get; private set; }
-        public TileStreamer Tiles { get; private set; }
+        public PackReader Pack => Tiles?.Reader;
+        public PackStream Tiles { get; private set; }
         readonly Dictionary<(int, int, int), Chunk> chunks = new Dictionary<(int, int, int), Chunk>();
         readonly List<Chunk> visible = new List<Chunk>();
         readonly HashSet<Chunk> show = new HashSet<Chunk>();
@@ -61,17 +62,10 @@ namespace SnowboardAnywhere.Spike.Terrain
         public double BuildMs => buildTicks * 1000.0 / Stopwatch.Frequency;
         public bool Settled => Pack != null && Unbuilt == 0 && Tiles.Pending == 0;
 
-        public static string DefaultPacksDir()
+        /// <summary>stream the given pack, else open packsDir / slug</summary>
+        public void Init(PackStream stream = null)
         {
-            string env = Environment.GetEnvironmentVariable("SBA_PACKS");
-            return !string.IsNullOrEmpty(env) ? env : Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "..", "packs"));
-        }
-
-        public void Init()
-        {
-            string dir = Path.Combine(string.IsNullOrEmpty(packsDir) ? DefaultPacksDir() : packsDir, slug);
-            Pack = PackReader.Load(dir);
-            Tiles = new TileStreamer();
+            Tiles = stream ?? PackStream.Open(slug, packsDir);
             var far = Pack.Far ?? Pack.Mid ?? Pack.Fine;
             rootMinX = far.Meta.MinX; rootMinY = far.Meta.MinY; // TS gridOrigin
             rootSize = Math.Max(far.Meta.MaxX - far.Meta.MinX, far.Meta.MaxY - far.Meta.MinY);
@@ -92,7 +86,8 @@ namespace SnowboardAnywhere.Spike.Terrain
             Tiles.Apply();
             visible.Clear();
             MaxLevelSelected = 0;
-            Select(0, 0, 0, rootMinX, rootMinY, rootSize, focusUnity.x, focusUnity.z, focusUnity.y);
+            var (fx, fy, fz) = WorldFrame.ToPack(focusUnity);
+            Select(0, 0, 0, rootMinX, rootMinY, rootSize, fx, fy, fz);
             int builds = 0, unbuilt = 0, far = 0;
             foreach (var c in visible)
             {
@@ -280,7 +275,7 @@ namespace SnowboardAnywhere.Spike.Terrain
             mesh.RecalculateBounds();
             var go = new GameObject(mesh.name);
             go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3((float)c.minX, 0, (float)c.minY);
+            go.transform.localPosition = WorldFrame.ToUnity(c.minX, c.minY, 0);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = material;
