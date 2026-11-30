@@ -1,0 +1,118 @@
+# Unity jobs on Drew's PC (FEAT-512)
+
+CI has no Unity license (D7, `docs/developer-guide.md` > Unity tests and the CI license), so Unity builds, Unity
+tests and GPU stills run on Drew's PC. Four workflows run them there from the Actions tab, on a self-hosted runner
+named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `docs/pc-runner.md`):
+
+| Workflow | Input | What it does |
+| --- | --- | --- |
+| `unity-verify.yml` (Unity verify) | `pr` | Merges the PR's head into `main` in the runner's workspace, then every `dotnet test` (with the packs), the batchmode compile (fails on `error CS` or `Shader error in`) and `node tools/unity_tests.mjs` with `SBA_PACKS`, `SBA_STILLS` and `SBA_MUSIC` set, failing when any test is skipped. Posts the commit status `unity-verify` on the PR's head; the stills, compile log and test results are the run's artifact |
+| `player-build.yml` (Player build) | none | `Build.Windows` of `main`; `unity/Builds/Windows` is the artifact `SnowboardAnywhere-win-<commit>` |
+| `unity-stills.yml` (Unity stills) | `pack`, `spots` | `node tools/unity_spots.mjs <pack> [spots]` with the spots under `docs/compare/<pack>/` on `main`; `docs/compare/unity/<pack>/` is the artifact `unity-stills-<pack>` |
+| `release-build.yml` (Release build) | `version` | Checks `version` is `bundleVersion` on `main` and no release has it, runs `node tools/release/package.mjs`, uploads the three files as the draft release `<version>` at the commit (`gh release create --draft --target`), then starts `release.yml` with `dry_run`. It never publishes: after the dry run passes, run Release without `dry_run` (`docs/developer-guide.md` > Releases) |
+
+Each job first runs `tools/pc-runner/preflight.ps1`: the actor must be in `.github/maintainers.txt`,
+`unity license status` must show an active license, and an open Editor (a `Unity.exe` from the Hub's Editor folder
+without `-batchmode`) fails the job at once with "Unity Editor is open; rerun when it's closed". Batchmode can't open
+a project open in the Editor, and the Editor and a job would share the GPU and the license. Another checkout's
+batchmode run (a session's tests) does not stop a job.
+
+## Dispatching
+
+Actions tab > pick the workflow > **Run workflow** (branch `main`, the only one it runs on) > fill the input. Or:
+
+```
+gh workflow run unity-verify.yml -f pr=175
+gh workflow run player-build.yml
+gh workflow run unity-stills.yml -f pack=vail -f spots="prima-browns-face"
+gh workflow run release-build.yml -f version=0.2.0
+```
+
+Runs take turns (`concurrency: sba-pc-unity`, and the runner takes one job at a time). GitHub keeps one pending
+run per concurrency group: with one running and one waiting, a third dispatch cancels the waiting one, so start
+the next when the queue is empty. A job waits in GitHub's queue while the PC is off or the runner stopped, for up
+to 24 hours.
+
+Unity verify runs the PR's C# and tools on the PC (its tests, editor scripts, `tools/unity_tests.mjs`): dispatch it
+for a PR you have read. The workflow itself always comes from `main`; a PR's own workflow files never run here.
+
+## The workspace
+
+The runner's checkout is `C:\actions-runner-unity\_work\SnowboardAnywhere_Unity\SnowboardAnywhere_Unity`. Every
+job checks out `main` there with `clean: false` and then `git clean -ffd`, so tracked and untracked files are
+reset but the gitignored `unity/Library` stays between runs (the first job imports the whole project, many
+minutes; later ones reuse it). To start over, stop the runner and delete that folder.
+
+Packs are read in place from `C:\Users\Drew\Projects\SA_Unity\packs` (`SBA_PACKS`, `SBA_SYNTH_PACK`) and never
+written. Nothing is linked into the workspace's `packs/` (`git worktree remove` and `git clean` follow a junction
+and empty its target). `SBA_MUSIC` is the TS checkout's `game\public\music`, read only. Stills from unity-verify go
+to the job's temp folder (`SBA_STILLS`).
+
+## Safety: a public repo and a runner on Drew's PC
+
+GitHub advises against self-hosted runners on public repositories: anyone can open a pull request, and a PR can
+edit a workflow file to ask for the runner's label. The runner therefore takes only the four workflows above, from
+`main`, dispatched by a maintainer, behind three locks, as `sba-pc` does:
+
+1. **The workflows:** `workflow_dispatch` only (no `pull_request` or `push` trigger), and each job's `if:` requires
+   a `workflow_dispatch` on `refs/heads/main`. Inputs reach scripts only through environment variables, checked
+   against their shapes before use. Each job uses the environment `sba-pc-unity`, whose deployment branches are
+   `main` only, so a run from any other branch is refused before a step runs. The preflight checks the actor
+   against `main`'s `.github/maintainers.txt`.
+2. **The runner's job-started hook** (`tools/pc-runner/job_started.ps1`, installed to `C:\sba-runner-hook-unity\`
+   with its own copy of `maintainers.txt`, outside every checkout so no PR or branch can change it). The runner
+   runs it before every job; it fails any job that is not one of the four workflows at `@refs/heads/main`, a
+   `workflow_dispatch`, with no head ref, started (or re-run) by a maintainer. Lock 1 lives in workflow files a PR
+   can edit, so this is the one that stops a PR that edits a workflow.
+3. **Repo settings:** the runner is registered on this repository only (no org runner group), and fork PR
+   workflows wait for approval (Settings > Actions > General > Approval for running fork pull request workflows
+   from contributors: **Require approval for all external contributors**, as on MapPacker).
+
+Tokens: the workflow token is in the environment only of the steps that call `gh` (the PR's head and the commit
+status, the draft release); no step that runs Unity or the repo's tools gets it, and the checkout keeps no
+credentials (`persist-credentials: false`).
+
+## Setup (done once, Nov 30)
+
+1. The runner, 2.338.2 like `sba-pc`, in `C:\actions-runner-unity` (the release zip from github.com/actions/runner,
+   its sha256 checked against the release notes), registered with a repo token
+   (`gh api -X POST repos/drewkeriazes-personal/SnowboardAnywhere_Unity/actions/runners/registration-token --jq .token`):
+
+   ```
+   .\config.cmd --url https://github.com/drewkeriazes-personal/SnowboardAnywhere_Unity --token <token> --name sba-pc-unity --labels sba-pc-unity --work _work --unattended
+   ```
+
+   No `--runasservice`: a service runs in session 0, without Drew's desktop, GPU and Unity license.
+2. The hook: from a checkout of `main`, `powershell -ExecutionPolicy Bypass -File tools\pc-runner\install_hook.ps1`.
+   It copies `main`'s `job_started.ps1` and `.github/maintainers.txt` to `C:\sba-runner-hook-unity\` and sets
+   `ACTIONS_RUNNER_HOOK_JOB_STARTED` in `C:\actions-runner-unity\.env`. Run it again whenever either file changes on
+   `main`, then restart the runner (it reads `.env` only at start).
+3. The environment `sba-pc-unity` (Settings > Environments), deployment branches: `main` only.
+4. The tray: the Startup shortcut `SBA Unity runner.lnk`
+   (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup`), beside MapPacker's `SBA runner.lnk`:
+   target `C:\Windows\System32\conhost.exe`, arguments
+   `--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\sba-runner-tray\runner_tray.ps1 -RunnerDir C:\actions-runner-unity -Name "SBA Unity runner"`,
+   working directory `C:\actions-runner-unity`.
+
+Settings > Actions > Runners then shows `sba-pc-unity` Idle, with the labels `self-hosted`, `Windows`, `X64`,
+`sba-pc-unity`.
+
+## The tray
+
+`tools/pc-runner/runner_tray.ps1` is the canonical copy; it runs from `C:\sba-runner-tray\runner_tray.ps1`, so copy
+it there after a change (both runners' trays use that one file). It starts `<RunnerDir>\run.cmd` with no window, in
+Drew's session, and puts an icon in the notification area whose tooltip and menu say `-Name` (`SBA runner`, the
+default, for MapPacker's `sba-pc`; `SBA Unity runner` for this one) and the state: stopped, idle, or running a job.
+Menu: Show output (a live tail of `<RunnerDir>\_tray\run.log`; double-click does the same), Open diag logs, Start
+runner, Stop runner, Stop runner and exit. Each runner folder gets its own tray (a second tray for the same folder
+exits at once). Idle, a runner is about 70 MB and near-zero CPU.
+
+## Taking it offline
+
+- For a while: tray > **Stop runner** (or **Stop runner and exit**). Dispatched runs wait in GitHub's queue (24
+  hours at most) and start when the runner is back (tray > Start runner, or log on again).
+- Not at logon: delete `SBA Unity runner.lnk` from the Startup folder.
+- For good: stop it, then in `C:\actions-runner-unity` run `.\config.cmd remove --token <token>` (the token from
+  Settings > Actions > Runners > sba-pc-unity > Remove, or
+  `gh api -X POST repos/drewkeriazes-personal/SnowboardAnywhere_Unity/actions/runners/remove-token --jq .token`),
+  delete the Startup shortcut and the folder.

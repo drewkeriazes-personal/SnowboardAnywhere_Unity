@@ -10,7 +10,7 @@ foreach ($who in $env:GITHUB_ACTOR, $env:GITHUB_TRIGGERING_ACTOR) {
 }
 
 $ErrorActionPreference = 'Continue'   # PowerShell 5.1 turns a native command's stderr into an error under Stop
-$license = (& unity license status 2>&1 | Out-String)
+$license = (& unity license status 2>$null | Out-String)
 $code = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'
 Write-Output $license.Trim()
