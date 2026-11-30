@@ -1,0 +1,14 @@
+{
+    "name": "SnowboardAnywhere.Game.Vfx",
+    "rootNamespace": "SnowboardAnywhere.Game.Vfx",
+    "references": [
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Game.Sky.Model",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true
+}
