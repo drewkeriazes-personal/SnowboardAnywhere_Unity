@@ -46,7 +46,7 @@ Each row was a reasonable call at the time, not a final design. Revisit it when 
 | JS number semantics (`Sim.Js`) everywhere in `sim/` | Bit-exact traces during the port | Now; keep only for RNG, hashes and seeded placement | #155 |
 | Hand-written JSON parser, `Dictionary<string, object>` | No dependency in the plain C# packages | Now | #142 (step 1), #156 |
 | Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | Copied TS's browser canvas look exactly | Now | #169, #170, #171 |
-| Scenes and objects built from code, no prefabs, `App.cs` wiring | Parallel agents can't merge `.unity` and `.prefab` YAML | When parallel agents drop to about 2 | #91 (ride session), #157 |
+| Scenes and most objects built from code; `Main.unity` rebuilt by `MainScene.Build`, only the main camera a prefab | Parallel agents can't merge `.unity` and `.prefab` YAML; #157 moved App's wiring into a composition root and its tuning into `GameConfig.asset` | When parallel agents drop to about 2 | #157 |
 | The spike scenes and `Assets/Spike/` stay (the menu and ride left them in #91) | The production pieces landed separately | Now: nothing in the game path uses them | #158 |
 | Outrun and Replay crumb timers drop the remainder | Traces match TS; only the time trial's was ruled on | When fixing it, check the Outrun trace | #86 |
 | Settings kept as a JSON object that round-trips unknown fields | TS saves must import unchanged | With typed JSON; the import must still pass | #156 |
@@ -54,7 +54,6 @@ Each row was a reasonable call at the time, not a final design. Revisit it when 
 | No lift riding in the production ride (`RideDriver.OnLift` is a stand-in) | #91 wires the scene, not the lift ride port | Next | #172 |
 | Buildings show before the ground under them is real (no `TerrainLod.groundReady`, TS BUG-088) | TerrainLod has no ground-ready query yet | With the groundReady port | #173 |
 | The storm's new snow does not grow while riding; trees keep a fixed snow load (no `treeSnowState`); no landmark toast | Kept #91 to the lead notes | Next | #173 |
-| App runs the mode's frame before the rider's steps (TS RideFrame now runs `modes.update` after the sim and the view) | The Outrun and trial tests pass on App's order; #91 kept it | With #157's composition root, against the Outrun trace | #157 |
 | Terrain, trees, roads and bridges stream round the camera in their own updates, not from the ride frame | Their components already did; TS streams the trees round the rider when attached | If a still shows trees popping near the rider in a far camera | none |
 | Unity tests and builds run only on Drew's PC | Unity Personal on CI runners is a licence grey area (D7) | If a Pro seat or a clear licence answer appears | U-90 |
 | TS's sin hash (rock variants, each tree's snow load) replaced by the integer `Hash.position01`; those variants differ from TS by design | `sin` differs between platforms (fdlibm in V8, the C runtime's in .NET, each GPU's own), so a pack would look different on Windows and Mac; porting fdlibm cost more, and no player can tell which variant sits where | If Drew wants the exact TS variants at the compare spots | #77 |

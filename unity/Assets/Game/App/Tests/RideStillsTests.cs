@@ -34,31 +34,31 @@ namespace SnowboardAnywhere.Game.App.Tests
             SceneManager.LoadScene("Main");
             yield return null;
             var app = Object.FindAnyObjectByType<App>();
-            while (app.menu == null || !app.menu.ready) yield return null;
+            while (app.Menu == null || !app.Menu.ready) yield return null;
             app.enabled = false; // the frames below are the script's, not the devices'
-            app.menu.Pick(Mode.free);
-            var button = app.menu.el.Q<Button>("ride");
+            app.Menu.Pick(Mode.free);
+            var button = app.Menu.el.Q<Button>("ride");
             button.Focus();
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = button; button.SendEvent(e); }
-            var scene = app.scene;
-            var start = RunStart.Find(app.ride.Pack.Features, "Born Free");
+            var scene = app.Scene;
+            var start = RunStart.Find(app.Rides.Session.Pack.Features, "Born Free");
             Assert.NotNull(start, "vail has Born Free");
             var input = new Sim.Input();
             foreach (var mode in new[] { CameraMode.chase, CameraMode.close, CameraMode.far, CameraMode.cine, CameraMode.fp, CameraMode.helmet })
             {
-                app.ride.Place(start.X, start.Y, start.Heading, start.Groomed);
+                app.Rides.Session.Place(start.X, start.Y, start.Heading, start.Groomed);
                 scene.LateFrame((float)Dt, RideView.Riding); // the rig, made on the first ride frame
                 scene.Rig.mode = scene.Rig.home = mode;
                 scene.OnPlaced();
                 for (int f = 0; f < Frames; f++)
                 {
-                    input.tuck = app.ride.Rider.speed < 12;
-                    app.Step(Dt, input);
+                    input.tuck = app.Rides.Session.Rider.speed < 12;
+                    app.Rides.Step(Dt, input);
                     scene.LateFrame((float)Dt, RideView.Riding);
                     yield return null;
                 }
                 for (float s = Time.realtimeSinceStartup; Time.realtimeSinceStartup - s < 120 && !(scene.Terrain.Settled && scene.Trees.Settled);) yield return null;
-                var r = app.ride.Rider;
+                var r = app.Rides.Session.Rider;
                 TestContext.WriteLine($"RideStillsTests: {mode} rider x {r.x:F2} y {r.y:F2} z {r.z:F2} speed {r.speed:F2}, terrain settled {scene.Terrain.Settled}, trees settled {scene.Trees.Settled}");
                 StillsTests.Shot(Camera.main, $"prod-cam-{mode}");
             }

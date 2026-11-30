@@ -40,7 +40,16 @@ namespace SnowboardAnywhere.Game.Audio
             src.Play();
         }
 
-        void Update() => Step(Time.deltaTime);
+        /// <summary>
+        /// A host steps the sounds (the production ride scene, so they hear a hit before it is cleared); the component stays
+        /// enabled, since Unity bypasses <c>OnAudioFilterRead</c> on a disabled one and the ride would go silent.
+        /// </summary>
+        public bool HostDriven { get; set; }
+
+        void Update()
+        {
+            if (!HostDriven) Step(Time.deltaTime);
+        }
 
         /// <summary>one frame of the sounds (Update; a test calls it directly)</summary>
         public void Step(double dt)
@@ -55,8 +64,22 @@ namespace SnowboardAnywhere.Game.Audio
             audio.Update(sounds ?? fromDriver, dt);
         }
 
+        /// <summary>
+        /// The loudest block (RMS) the audio thread has written: 0 while the filter is bypassed (the component disabled) or
+        /// the audio system is off, so a test can tell real output from a synth that only renders when called.
+        /// </summary>
+        public float PeakOutputRms => _peakRms;
+        volatile float _peakRms;
+
         /// <summary>the audio thread: the synth's mono out copied to every channel</summary>
-        void OnAudioFilterRead(float[] data, int channels) => Fill(data, channels);
+        void OnAudioFilterRead(float[] data, int channels)
+        {
+            Fill(data, channels);
+            double sum = 0;
+            foreach (var x in data) sum += x * x;
+            float rms = data.Length > 0 ? (float)System.Math.Sqrt(sum / data.Length) : 0;
+            if (rms > _peakRms) _peakRms = rms;
+        }
 
         public void Fill(float[] data, int channels)
         {

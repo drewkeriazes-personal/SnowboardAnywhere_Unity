@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Riding
 {
     /// <summary>
-    /// FEAT-478: the materials and shaders the ride scene draws with, referenced from the scene (Main.unity's App, set by
+    /// FEAT-478: the materials and shaders the ride scene draws with, referenced from the App's GameAssets.asset (set by
     /// MainScene.Build) so a player build carries them. The rest load from their areas' Resources folders.
     /// </summary>
     [Serializable]

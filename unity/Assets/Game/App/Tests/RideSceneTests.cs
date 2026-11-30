@@ -34,12 +34,12 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return null;
             var app = Object.FindAnyObjectByType<App>();
             float t0 = Time.realtimeSinceStartup;
-            while (app.menu == null || !app.menu.ready)
+            while (app.Menu == null || !app.Menu.ready)
             {
                 Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
                 yield return null;
             }
-            var scene = app.scene;
+            var scene = app.Scene;
             Assert.NotNull(scene, "App made the ride scene");
             Assert.NotNull(scene.Terrain.Moguls, "the production terrain");
             Assert.NotNull(scene.Terrain.Wells, "the tree wells are in the terrain");
@@ -49,10 +49,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.False(cam.GetUniversalAdditionalCameraData().renderPostProcessing, "URP post-processing is off (the atmosphere pass tone maps)");
             Assert.False(scene.RiderBody.gameObject.activeSelf, "no rider on the menu");
 
-            app.menu.Pick(Mode.free);
-            Submit(app.menu.el.Q<Button>("ride"));
+            app.Menu.Pick(Mode.free);
+            Submit(app.Menu.el.Q<Button>("ride"));
             yield return null;
-            Assert.AreEqual(App.State.Ride, app.state);
+            Assert.AreEqual(AppState.Ride, app.State);
             for (float s = Time.time; Time.time - s < 2;) yield return null;
             var rig = scene.Rig;
             Assert.NotNull(rig, "the ride camera's rig");
@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(scene.Trees.LiveTrees, 0, "trees round the rider");
 
             // on the ground it rides, and on the terrain drawn under it
-            var r = app.ride.Rider;
+            var r = app.Rides.Session.Rider;
             double worstRide = 0, worstDrawn = 0;
             for (float s = Time.time; Time.time - s < 2;)
             {
