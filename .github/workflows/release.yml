@@ -98,7 +98,9 @@ jobs:
           ls -l
 
   # an arm64 binary runs only with a valid signature; Unity ad-hoc signs the app even when it builds on Windows, and
-  # this checks that signature (and the exec bits) survived package.mjs's zip, on a Mac with no Unity
+  # this checks that signature (and the exec bits) survived package.mjs's zip, on a Mac with no Unity. The ad-hoc
+  # signing from a Windows build is unconfirmed (no Unity doc found); the first dry_run settles it, and a codesign
+  # failure here with a good zip means it does not hold
   mac-check:
     needs: check
     runs-on: macos-latest

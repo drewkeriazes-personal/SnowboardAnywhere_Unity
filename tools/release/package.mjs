@@ -20,6 +20,8 @@ const UNITY = process.env.UNITY_EDITOR || 'C:\\Program Files\\Unity\\Hub\\Editor
 const flag = (f) => process.argv.includes(f);
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
 
+// fail before the several-minute build, not at the first zip entry
+if (typeof zlib.crc32 !== 'function') throw new Error('needs Node 22.2 or newer (zlib.crc32)');
 const version = /^\s*bundleVersion: (\S+)$/m.exec(fs.readFileSync(path.join(ROOT, 'unity', 'ProjectSettings', 'ProjectSettings.asset'), 'utf8'))?.[1];
 if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error(`bundleVersion is '${version}', not X.Y.Z`);
 const commit = git('rev-parse', 'HEAD');
