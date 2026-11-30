@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -9,9 +10,10 @@ namespace SnowboardAnywhere.Game.Ride
     /// <summary>
     /// U-29: the production ride. Start opens the pack and drops the rider at the top of a named run; each Update reads
     /// keyboard and pad (RideControls) and runs one RideSession frame on Time.deltaTime; `Posed` hands the interpolated
-    /// pose to whatever draws the rider.
+    /// pose to whatever draws the rider. It is the trees' <see cref="ITreeSnowRide"/> (U-47): a brushed crown or a trunk hit
+    /// this frame shakes snow off them.
     /// </summary>
-    public sealed class RideDriver : MonoBehaviour
+    public sealed class RideDriver : MonoBehaviour, ITreeSnowRide
     {
         [Tooltip("Folder holding the packs (packs/<slug>/meta.json). Blank: the SBA_PACKS variable, else <repo>/../packs")]
         public string packsDir = "";
@@ -26,6 +28,11 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>the input of the last Tick (null before the first), for what the sim does not keep: the rider view's tuck and grab, the ride sounds' tuck</summary>
         public Sim.Input input { get; private set; }
         RideControls controls;
+
+        /// <summary>U-47: the rider at the render pose with this frame's collision (lastHit, hitSpeed: cleared at each Tick); pack (0, 0) before a ride opens</summary>
+        public BrushRider Brush => session != null ? BrushRider.Of(session.sim) : new BrushRider { LastHit = "" };
+        /// <summary>U-47: whether the rider can brush a tree; false until a ride is open (lifts and a detached camera come later)</summary>
+        public bool Brushing => session != null && enabled;
 
         void Start()
         {

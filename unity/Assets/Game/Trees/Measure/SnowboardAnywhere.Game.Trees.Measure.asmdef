@@ -1,0 +1,10 @@
+{
+    "name": "SnowboardAnywhere.Game.Trees.Measure",
+    "rootNamespace": "SnowboardAnywhere.Game.Trees.Measure",
+    "references": [
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Spike.Terrain"
+    ]
+}
