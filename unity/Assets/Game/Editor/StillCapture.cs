@@ -9,6 +9,8 @@
 //     [-nomoguls] [-debugMoguls]   moguls (U-43): TS's default season (February, 7.36 m of creep, full size); -nomoguls is
 // TS ?nomoguls, -debugMoguls TS ?debug=moguls (amplitude tint: green bumps in the geometry, red shader only). The eye
 // sits over the ground with the bumps.
+//     [-lens auto|rose|orange|yellow|green|blue|purple|clear|off [-helmet]]   the goggle lens (U-58; Auto reads the weather
+//     above, -helmet shoots the helmet cam's untinted view)
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
@@ -21,6 +23,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Sky;
@@ -101,6 +104,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
                 sky.SetWeather(cover, Array.IndexOf(Environment.GetCommandLineArgs(), "-valleyfog") >= 0);
                 Debug.Log($"StillCapture: weather {weather}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
+                if (cam.TryGetComponent<GoggleLens>(out var lens)) lens.Weather = Weather.Names[(int)cover]; // what Auto reads
                 double ground = EyeCamera.Place(cam, pose, terrain.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
@@ -164,6 +168,13 @@ namespace SnowboardAnywhere.Game.EditorTools
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
                 sky.Light.Azimuth, sky.Light.Elevation, Arg("-time") ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
             terrain = Ground(stream);
+            if (Arg("-lens") != null) // U-58; Capture sets its Weather per view
+            {
+                var lens = cam.gameObject.AddComponent<GoggleLens>();
+                lens.Setting = Arg("-lens");
+                lens.ThroughGoggles = !Flag("-helmet");
+                Debug.Log($"StillCapture: lens {lens.Setting}{(lens.ThroughGoggles ? "" : " (helmet cam)")}");
+            }
             return cam;
         }
 
