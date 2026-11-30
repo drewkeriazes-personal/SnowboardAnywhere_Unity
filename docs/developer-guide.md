@@ -26,6 +26,7 @@ Open and build:
   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.EditorTools.Build.Windows -logFile -
   ```
 - Plain C# tests (no Unity): `dotnet test dotnet/<Project>.Tests`.
+- Unity tests (EditMode and PlayMode, Editor closed): `node tools/unity_tests.mjs` (below, Unity tests and the CI license).
 - Spike terrain (FEAT-403, U-11): `unity/Assets/Spike/Terrain/` is a chunked LOD terrain over the pack's four height sets. `-executeMethod SnowboardAnywhere.Spike.Terrain.Editor.SpikeTerrainTools.Capture` (batchmode without `-quit` or `-nographics`, so the real GPU draws) shoots a compare spot's eye camera (`-spot vail/china-bowl-north-rim -view southwest -size 1280x720`) and a far-ring view into `docs/compare/unity/<spot>/` and logs build and frame times; `...BuildScene` rewrites `Assets/Scenes/SpikeTerrain.unity`. Packs come from `-packs`, `SBA_PACKS` or `../packs` beside the repo.
 - Tree spike (U-12, FEAT-404; `unity/Assets/Spike/Trees/`, scene `Assets/Scenes/SpikeTrees.unity`): every tree of a pack drawn with `Graphics.RenderMeshIndirect` after per-1 km-cell compute culling. Packs come from `SBA_PACKS` (else the repo's `packs/`). Compare stills of a spot, on the GPU (no `-nographics`; add `-spot <slug>` for another spot), written to `docs/compare/unity/<pack>/<spot>/` with `stats.json` (frame ms, instances drawn, buffer MB):
   ```
@@ -33,6 +34,28 @@ Open and build:
   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Spike.Trees.EditorTools.SpikeTreesCapture.Run -logFile -
   ```
 - Unity's Claude Code plugin: `claude plugin install unity@claude-plugins-official --scope local`; its skills need the Editor open. See `CLAUDE.md` > Setup, Editor, builds.
+
+### Unity tests and the CI license (FEAT-464, U-90; decision D7)
+
+**Run them on Drew's PC:** with the Editor closed on this checkout (`unity close unity`) and a license active (`unity license status`), from the repo root:
+
+```
+set SBA_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
+node tools/unity_tests.mjs
+```
+
+It finds every test assembly itself (each `.asmdef` under `unity/Assets` and `unity/Packages` that references `UnityEngine.TestRunner`; one whose `includePlatforms` is only `Editor` is EditMode, any other PlayMode), runs Unity once per platform (`-batchmode -runTests -testPlatform EditMode|PlayMode -assemblyNames <found> -testResults <xml>`, graphics on because some tests build textures), then prints each assembly's passed and total, every failure with its message, and exits 1 on a failed test, an assembly with no results, or a Unity error (a compile error, the project open in the Editor). The XML and the Editor log are in `unity/Logs/TestResults/` (gitignored). `--platform EditMode` or `PlayMode` runs one. `UNITY_EDITOR` overrides the Editor path (default: the version in `ProjectSettings/ProjectVersion.txt` under Unity Hub's folder). Tests that need a pack read `SBA_PACKS` (else `packs/` beside the checkout's folder) and are skipped, not failed, without it. A new test assembly needs no edit to the tool. The first PlayMode tests (`unity/Assets/Game/PlayModeTests/`) load `Main` and ride the synth pack's Fall Line through `RideDriver` for 120 frames.
+
+**What CI does:** `checks.yml` runs only license-free work (`dotnet test`, repo rules). **CI may not activate Unity Personal; the repo has no Unity secrets and never will for Personal.** Unity tests and builds run on Drew's PC with the command above. `.github/workflows/unity.yml` (GameCI test runner and Windows and macOS builds) exists for a future paid seat: it is manual only (`workflow_dispatch`), and its first job fails unless `UNITY_SERIAL`, `UNITY_EMAIL` and `UNITY_PASSWORD` are set, so nothing activates Personal by accident. It is off; turning it on means buying a Pro seat and adding those secrets (Drew's call).
+
+Why, from Unity's [Editor Software Terms](https://unity.com/legal/editor-terms-of-service/software) (last updated November 16, 2026, read for this card):
+
+- 2.8: "you (and your Authorized Users) may install the Unity Editor on both a primary and a secondary computer or operating system, solely for your convenience, but only for use by a single person." And: "you (or your Authorized User) may only use the Unity Editor on one computer at any given time per seat". A fresh GitHub runner per job is neither of Drew's two computers.
+- 2.8: "in no event may third party service providers directly or indirectly distribute, run or use the Unity Editor so that it is executed on or simulated by the cloud or a remote server and transmitted over the Internet or other network except where they are acting on your behalf as an Authorized User in accordance with this Section."
+- 2.5, Unity Build Server (the licensed way to run "automated processes on your Projects, including builds, testing"): "Your Unity Build Server subscription tier (e.g., Unity Pro Build Server) must match the Unity Software subscription tier used to create your Projects (e.g., Unity Pro). You may not use Unity Build Server with the Unity Personal tier of the Unity Software."
+- The terms do not mention CI or ephemeral runners by name, so nothing explicitly allows Personal there.
+
+[GameCI's activation guide](https://game.ci/docs/github/activation) activates Personal with three secrets, `UNITY_LICENSE` (the `.ulf` file's contents), `UNITY_EMAIL` and `UNITY_PASSWORD`, and a paid seat with `UNITY_SERIAL` in place of the `.ulf`. It does not say Unity endorses Personal on CI. GameCI works, but the terms do not cover it, so the repo does not use that route.
 
 ### The spike ride (FEAT-405, U-13)
 
@@ -430,7 +453,7 @@ Typecheck before committing: `cd game && npx tsc --noEmit`.
 
 ## Checks in CI
 
-**Unity port (FEAT-401, U-03; decision D7):** `.github/workflows/checks.yml` now runs two license-free jobs on every PR (and `dotnet-test` on pushes to `main`), on `ubuntu-latest` with no Unity license: `dotnet-test` runs `dotnet test` on every `dotnet/*.Tests/*.csproj` (net8.0, NUnit 3.x; a new test project that matches the pattern is picked up with no workflow edit), and `repo-rules` runs `tools/ci/repo_rules.py` on the PR's diff and commits, then the `tools/test_*.py` tests. Run the same locally with `dotnet test dotnet/<Project>.Tests`. Unity builds, play mode tests and anything on the GPU run on Drew's PC; say in the PR what you ran there. The core libraries under `dotnet/` are `netstandard2.1` with `LangVersion` 9 (Unity 6.3's limits); only the test projects are net8.0. The TS game's table below is history until U-02 rewrites this guide.
+**Unity port (FEAT-401, U-03; decision D7):** `.github/workflows/checks.yml` now runs two license-free jobs on every PR (and `dotnet-test` on pushes to `main`), on `ubuntu-latest` with no Unity license: `dotnet-test` runs `dotnet test` on every `dotnet/*.Tests/*.csproj` (net8.0, NUnit 3.x; a new test project that matches the pattern is picked up with no workflow edit), and `repo-rules` runs `tools/ci/repo_rules.py` on the PR's diff and commits, then the `tools/test_*.py` tests. Run the same locally with `dotnet test dotnet/<Project>.Tests`. Unity builds, play mode and edit mode tests (`node tools/unity_tests.mjs`) and anything on the GPU run on Drew's PC; say in the PR what you ran there. `unity.yml` (GameCI) is manual only and off; CI never activates Unity Personal (Setup > Unity tests and the CI license). The core libraries under `dotnet/` are `netstandard2.1` with `LangVersion` 9 (Unity 6.3's limits); only the test projects are net8.0. The TS game's table below is history until U-02 rewrites this guide.
 
 `.github/workflows/checks.yml` (FEAT-172) runs the checks on every PR (opened, pushed to, reopened) and on pushes to `main`, as separate jobs, so each shows as its own check on the PR. The header of the workflow file is the canonical list.
 
