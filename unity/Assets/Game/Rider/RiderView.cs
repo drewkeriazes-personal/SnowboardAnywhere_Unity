@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     ///
     /// The press (board flex and tip, the press pose, balance arms, the hips over the loaded end, the head kept level)
     /// is in RiderPress.cs. Not ported: skating one-footed, the flip in the air, the snow set-down in powder, bump
-    /// absorption, on foot and seated, skis, first person.
+    /// absorption, on foot and seated, skis, first person. The crash ragdoll is RiderRagdoll.cs (U-62).
     /// </summary>
     public sealed partial class RiderView
     {
@@ -61,6 +61,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         float twist, breathT;
         Quaternion baseQ = Quaternion.identity;
         readonly Pose pose = new Pose().Copy(Poses.neutral), target = new Pose(), hipsTarget = new Pose();
+        /// <summary>FEAT-046 (U-62): the crash tumble and the blend back from it</summary>
+        public readonly RiderRagdoll ragdoll = new RiderRagdoll();
 
         public RiderView(Transform parent)
         {
@@ -80,6 +82,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             rig.Destroy();
             rig = new RiderRig(lean, mats, goofy);
             ResetPress();
+            ragdoll.Reset();
             visLive = false;
         }
 
@@ -114,6 +117,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             group.rotation = baseQ;
             bool live = Incline(r, dt);
             float pv = BoardRoll(r, dt, snap, live);
+            // FEAT-046: a crash is a ragdoll tumble pulled along the sim's slide, so the rider gets up where the sim is;
+            // then it blends back to the animated pose (RiderRagdoll.Recover, the end of Settle)
+            if (r.crashed > 0)
+            {
+                if (!ragdoll.active) ragdoll.Start(rig, r);
+                ragdoll.Update(rig, r, dt);
+                return;
+            }
+            if (ragdoll.active) ragdoll.Stop(rig);
             float roll = BlendPose(r, dt, tuck, grab);
             bool free = r.crashed <= 0;
             BodyLayer(r, dt, free, yaw, roll);
@@ -195,7 +207,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var t = target.Copy(Poses.neutral);
             float roll = 0;
-            if (r.crashed > 0) t.LerpTo(Poses.crash, 1); // the ragdoll is U-62
+            if (r.crashed > 0) t.LerpTo(Poses.crash, 1); // TS draws this only without a ragdoll; here the ragdoll takes every crash
             else if (!r.onGround)
             {
                 t.LerpTo(grab ? Poses.grab : Poses.air, 1);
@@ -373,6 +385,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             p.lShoulder = ls; p.rShoulder = rs; p.lElbow = le; p.rElbow = re;
             HeadLevel();
             if (nearSnow) HandsAboveSnow((float)r.hardCarve);
+            ragdoll.Recover(rig, dt);
         }
     }
 }
