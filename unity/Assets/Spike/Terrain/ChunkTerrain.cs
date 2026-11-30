@@ -43,6 +43,8 @@ namespace SnowboardAnywhere.Spike.Terrain
         public TileStreamer Tiles { get; private set; }
         readonly Dictionary<(int, int, int), Chunk> chunks = new Dictionary<(int, int, int), Chunk>();
         readonly List<Chunk> visible = new List<Chunk>();
+        readonly HashSet<Chunk> show = new HashSet<Chunk>();
+        readonly List<(int, int, int)> evict = new List<(int, int, int)>();
         double rootMinX, rootMinY, rootSize;
         int frame;
         long buildTicks;
@@ -102,14 +104,14 @@ namespace SnowboardAnywhere.Spike.Terrain
             Unbuilt = unbuilt;
             FarChunks = far;
             // a chunk shows when selected and built; a selected unbuilt one shows its nearest built ancestor instead
-            var show = new HashSet<Chunk>();
+            show.Clear();
             foreach (var c in visible)
             {
                 var a = c;
                 while (a != null && a.go == null) a = a.level == 0 ? null : Get(a.level - 1, a.x >> 1, a.y >> 1);
                 if (a != null) show.Add(a);
             }
-            var evict = new List<(int, int, int)>();
+            evict.Clear();
             int built = 0;
             foreach (var kv in chunks)
             {

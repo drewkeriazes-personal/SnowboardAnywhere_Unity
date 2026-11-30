@@ -75,7 +75,7 @@ namespace SnowboardAnywhere.Spike.Terrain.Editor
             }
             Debug.Log($"SpikeTerrain: settled in {settle.Elapsed.TotalMilliseconds:F0} ms over {ticks} ticks ({total.Elapsed.TotalMilliseconds:F0} ms from the pack load); " +
                 $"{terrain.Selected} chunks selected ({terrain.FarChunks} on the far set, deepest level {terrain.MaxLevelSelected}), {terrain.Built} drawn, {terrain.Triangles} triangles; " +
-                $"chunk builds {terrain.BuildMs:F0} ms on the main thread, tile reads and decodes {terrain.Tiles.DecodeMs:F0} ms over the workers ({terrain.Tiles.Loaded} tiles)");
+                $"chunk builds {terrain.BuildMs:F0} ms on the main thread, tile reads and decodes {terrain.Tiles.DecodeMs:F0} ms over the workers ({terrain.Tiles.Loaded} tiles, {terrain.Tiles.Failed} failed)");
 
             string still = Path.Combine(outDir, $"unity-eye-{pose.id}.png");
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };

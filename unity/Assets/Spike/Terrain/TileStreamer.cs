@@ -18,10 +18,13 @@ namespace SnowboardAnywhere.Spike.Terrain
         readonly ConcurrentQueue<Action> landed = new ConcurrentQueue<Action>();
         readonly HashSet<(object set, int tx, int ty)> pending = new HashSet<(object, int, int)>();
         readonly HashSet<(object set, int tx, int ty)> ready = new HashSet<(object, int, int)>();
+        // a tile whose read or decode threw: never ready, never retried, so its chunk waits instead of building flat
+        readonly HashSet<(object set, int tx, int ty)> failed = new HashSet<(object, int, int)>();
         long decodeTicks;
 
         public int Pending => pending.Count;
         public int Loaded => ready.Count;
+        public int Failed => failed.Count;
         /// <summary>summed worker time reading and decoding tiles, ms (the threads overlap, so more than wall time)</summary>
         public double DecodeMs => decodeTicks * 1000.0 / Stopwatch.Frequency;
 
@@ -54,17 +57,24 @@ namespace SnowboardAnywhere.Spike.Terrain
                     var key = (set, tx, ty);
                     if (ready.Contains(key)) continue;
                     all = false;
-                    if (!pending.Add(key)) continue;
+                    if (failed.Contains(key) || !pending.Add(key)) continue;
                     string path = Path.Combine(dir, $"{tx}_{ty}.png");
                     int x = tx, y = ty;
                     Task.Run(() =>
                     {
                         long t0 = Stopwatch.GetTimestamp();
                         object data = null;
+                        bool threw = false;
                         try { if (File.Exists(path)) data = decode(File.ReadAllBytes(path), g.TileSize); }
-                        catch (Exception e) { UnityEngine.Debug.LogError($"tile {path}: {e.Message}"); }
+                        catch (Exception e) { threw = true; UnityEngine.Debug.LogError($"tile {path}: {e.Message}"); }
                         System.Threading.Interlocked.Add(ref decodeTicks, Stopwatch.GetTimestamp() - t0);
-                        landed.Enqueue(() => { if (data != null) put(x, y, data); pending.Remove(key); ready.Add(key); });
+                        landed.Enqueue(() =>
+                        {
+                            pending.Remove(key);
+                            if (threw) { failed.Add(key); return; }
+                            if (data != null) put(x, y, data);
+                            ready.Add(key);
+                        });
                     });
                 }
             return all;
