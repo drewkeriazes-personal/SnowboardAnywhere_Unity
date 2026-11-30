@@ -99,8 +99,9 @@ namespace SnowboardAnywhere.Spike.Trees
                     b.Cone(cb, cb + (1 - cb) * 0.65f, 0.8f, 0.4f, crown);
                     b.Cone(cb + (1 - cb) * 0.45f, 1f, 0.55f, 0f, crown);
                     break;
-                case TreeKit.Form.Tuft: // lodgepole: a narrow crown on top of a bare stem
-                    b.Ellipsoid(cb, 1f, 0.7f, crown);
+                case TreeKit.Form.Tuft: // lodgepole: a narrow spire on top of a bare stem
+                    b.Cone(cb - 0.15f, 0.8f, 0.75f, 0.35f, crown);
+                    b.Cone(0.7f, 1f, 0.45f, 0f, crown);
                     break;
                 case TreeKit.Form.Mound: // krummholz: a low wide mat
                     b.Ellipsoid(-0.2f, 1f, 1f, crown);

@@ -70,7 +70,8 @@ namespace SnowboardAnywhere.Spike.Trees.EditorTools
 
         static void Capture(string spotSlug)
         {
-            BuildScene();
+            if (File.Exists(ScenePath)) EditorSceneManager.OpenScene(ScenePath);
+            else BuildScene();
             var spike = Object.FindFirstObjectByType<TreeSpike>();
             var cam = Camera.main;
             var load = Stopwatch.StartNew();
@@ -105,13 +106,6 @@ namespace SnowboardAnywhere.Spike.Trees.EditorTools
                 uint imp = drawn[TreeKit.Count];
                 double withTrees = Timed(spike, cam, rt, true), ground = Timed(spike, cam, rt, false);
                 Debug.Log($"[trees] {spotSlug}/{v["id"]}: {near} near + {imp} impostors drawn; frame {withTrees:F2} ms with trees, {ground:F2} ms ground only");
-                { // DIAG (temporary)
-                    float nd = spike.nearDist;
-                    spike.nearDist = 0; double impOnly = Timed(spike, cam, rt, true);
-                    spike.nearDist = nd; float fe = spike.farEnd; spike.farEnd = nd; double nearOnly = Timed(spike, cam, rt, true); spike.farEnd = fe;
-                    var sw = Stopwatch.StartNew(); for (int i = 0; i < TimedFrames; i++) spike.Draw(cam); AsyncGPUReadback.Request(rt).WaitForCompletion();
-                    Debug.Log($"[trees] DIAG {v["id"]}: impostors-only {impOnly:F2} ms, near-only {nearOnly:F2} ms, cull-only {sw.Elapsed.TotalMilliseconds / TimedFrames:F2} ms");
-                }
                 stats.Append($"    {{ \"id\": \"{v["id"]}\", \"near\": {near}, \"impostors\": {imp}, \"perSpecies\": [{string.Join(", ", drawn.Take(TreeKit.Count))}], \"frameMs\": {withTrees:F2}, \"groundOnlyMs\": {ground:F2} }}{(v == views[views.Count - 1] ? "" : ",")}\n");
             }
             stats.Append($"  ],\n  \"trees\": {spike.Forest.Trees.Length}, \"crowns\": {spike.Forest.Crowns}, \"stems\": {spike.Forest.StemCount}, \"cells\": {spike.Forest.Cells.Length},\n");
