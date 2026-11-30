@@ -2,11 +2,11 @@ using System;
 using SnowboardAnywhere.Sim;
 using UnityEngine.InputSystem;
 
-namespace SnowboardAnywhere.Spike.Ride
+namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
     /// Keyboard and pad to the sim's Input, as TS game/src/sim/Controls.ts update() builds it with the default keymap
-    /// (ui/Settings.ts DEFAULT_KEYS) and pad map (sim/Pad.ts DEFAULT_PAD). The bindings are in SpikeRide.inputactions;
+    /// (ui/Settings.ts DEFAULT_KEYS) and pad map (sim/Pad.ts DEFAULT_PAD). The bindings are in Ride.inputactions;
     /// the stick's per-axis dead zone and the trigger travel are TS padCfg's (dead 0.18, trigDead 0.3).
     /// Not here: rebinding, invert steer, touch, the riding keys that are not Input (lift, board, camera, map...).
     /// </summary>
@@ -16,18 +16,22 @@ namespace SnowboardAnywhere.Spike.Ride
 
         /// <summary>kept across frames like TS Controls.input: the sim clears jumpReleased when a step consumes it</summary>
         public readonly Input input = new Input();
+        readonly InputActionMap map;
         readonly InputAction left, right, tuck, brake, jump, grab, pressNose, pressTail, skate, restart, stickX, stickY;
         bool jumpPrev;
 
         public RideControls(InputActionAsset asset)
         {
-            var m = asset.FindActionMap("Ride", true);
+            var m = map = asset.FindActionMap("Ride", true);
             InputAction A(string n) => m.FindAction(n, true);
             left = A("Left"); right = A("Right"); tuck = A("Tuck"); brake = A("Brake"); jump = A("Jump"); grab = A("Grab");
             pressNose = A("PressNose"); pressTail = A("PressTail"); skate = A("Skate"); restart = A("Restart");
             stickX = A("StickX"); stickY = A("StickY");
             m.Enable();
         }
+
+        /// <summary>the map lives on the shared asset, so turn it off when the driver goes</summary>
+        public void Dispose() => map.Disable();
 
         public bool restartPressed => restart.WasPressedThisFrame();
 
@@ -40,11 +44,12 @@ namespace SnowboardAnywhere.Spike.Ride
         }
 
         /// <summary>
-        /// This frame's input. `balancing` is what TS main sets: on the board, on the snow, Press balance not Off, so a held
-        /// press key turns W / S and the stick's fore-aft into balance.
+        /// This frame's input for rider `r`. Balancing is what TS main sets: on the board, on the snow, Press balance not
+        /// Off, so a held press key turns W / S and the stick's fore-aft into balance.
         /// </summary>
-        public Input Read(bool balancing)
+        public Input Read(Rider r)
         {
+            bool balancing = !r.onFoot && r.onGround && r.pressMode != PressMode.off;
             var i = input;
             double steer = (held(right) ? 1 : 0) - (held(left) ? 1 : 0);
             bool tk = held(tuck), br = held(brake), jp = held(jump);

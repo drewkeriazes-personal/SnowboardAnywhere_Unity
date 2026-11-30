@@ -1,0 +1,19 @@
+{
+    "name": "SnowboardAnywhere.Game.Ride",
+    "rootNamespace": "SnowboardAnywhere.Game.Ride",
+    "references": [
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.World",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
