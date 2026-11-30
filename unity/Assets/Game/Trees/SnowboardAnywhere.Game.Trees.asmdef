@@ -4,7 +4,10 @@
     "references": [
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.World",
-        "SnowboardAnywhere.Game.Trees.Generation"
+        "SnowboardAnywhere.Game.Trees.Generation",
+        "SnowboardAnywhere.Game.Trees.Kit",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "autoReferenced": true
 }

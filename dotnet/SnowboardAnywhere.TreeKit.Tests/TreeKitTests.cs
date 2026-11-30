@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.Trees;
+using SnowboardAnywhere.Game.Trees.Kit;
+using SnowboardAnywhere.Pack;
+
+namespace SnowboardAnywhere.TreeKit.Tests
+{
+    /// <summary>
+    /// U-45: the C# tree kit against the TS game's. Geometry: fixtures/trees/kit.json (tools/trees/kit_vectors.mjs, TS
+    /// generate.ts in Node for fixed stand-in atlas means): every species x variant x LOD has the same vertex, index and
+    /// shadow-cast counts and index sum, each attribute the same sum and every 25th vertex the same values, to float32
+    /// rounding. The atlas needs a canvas in TS, so it is checked for its layout and alpha coverage through the mips.
+    /// </summary>
+    public class TreeKitTests
+    {
+        static Dictionary<string, object> Fixture()
+        {
+            for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
+            {
+                string p = Path.Combine(d.FullName, "fixtures", "trees", "kit.json");
+                if (File.Exists(p)) return (Dictionary<string, object>)Json.Parse(File.ReadAllText(p));
+            }
+            throw new DirectoryNotFoundException("no fixtures/trees/kit.json above the test directory");
+        }
+
+        static double[] Nums(object o) => ((List<object>)o).ConvertAll(x => (double)x).ToArray();
+
+        static float[] Attr(KitMesh m, string a) => a switch
+        {
+            "position" => m.Pos, "normal" => m.Nor, "uv" => m.Uv, "color" => m.Col, "snowHold" => m.Hold, "kCore" => m.Core, "kRoot" => m.Root,
+            _ => throw new ArgumentException(a),
+        };
+
+        static int Width(string a) => a == "uv" ? 2 : a == "snowHold" || a == "kRoot" ? 1 : a == "kCore" ? 4 : 3;
+
+        [Test]
+        public void GeometryMatchesTs()
+        {
+            var f = Fixture();
+            var (l0, l1) = TreeShapes.Build(Nums(f["cellMean"]), Nums(f["barkMean"]));
+            var attrs = ((List<object>)f["attrs"]).ConvertAll(x => (string)x);
+            int checkedRows = 0;
+            foreach (Dictionary<string, object> m in (List<object>)f["meshes"])
+            {
+                int s = (int)(double)m["species"], v = (int)(double)m["variant"], lod = (int)(double)m["lod"];
+                var k = (lod == 0 ? l0 : l1)[s][v];
+                string at = $"species {s} variant {v} lod{lod}";
+                Assert.AreEqual((double)m["vertices"], k.VertexCount, at + " vertices");
+                Assert.AreEqual((double)m["indices"], k.Idx.Length, at + " indices");
+                Assert.AreEqual((double)m["castCount"], k.CastCount, at + " cast count");
+                long isum = 0; foreach (int i in k.Idx) isum += i;
+                Assert.AreEqual((double)m["indexSum"], isum, at + " index sum");
+                var sums = (Dictionary<string, object>)m["sums"];
+                foreach (var a in attrs)
+                {
+                    double sum = 0; foreach (float x in Attr(k, a)) sum += x;
+                    Assert.AreEqual((double)sums[a], sum, 1e-4 * Math.Max(1, Math.Abs(sum)), $"{at} {a} sum");
+                }
+                foreach (List<object> row in (List<object>)m["rows"])
+                {
+                    int i = (int)(double)row[0], c = 1;
+                    foreach (var a in attrs)
+                    {
+                        var arr = Attr(k, a); int w = Width(a);
+                        for (int j = 0; j < w; j++, c++) Assert.AreEqual((double)row[c], arr[i * w + j], 2e-6, $"{at} vertex {i} {a}[{j}]");
+                    }
+                    checkedRows++;
+                }
+            }
+            TestContext.WriteLine($"{((List<object>)f["meshes"]).Count} meshes, {checkedRows} vertices compared");
+        }
+
+        [Test]
+        public void AtlasLayoutAndCoverage()
+        {
+            var sw = Stopwatch.StartNew();
+            var a = TreeAtlas.Build();
+            TestContext.WriteLine($"atlas in {sw.ElapsedMilliseconds} ms; cell means {string.Join(" ", Array.ConvertAll(a.CellMean, x => x.ToString("F3")))}; bark {string.Join(" ", Array.ConvertAll(a.BarkMean, x => x.ToString("F3")))}");
+            Assert.AreEqual(11, a.Mips.Count, "1024 down to 1 px");
+            Assert.AreEqual(TreeAtlas.Size * TreeAtlas.Size * 4, a.Mips[0].Length);
+            // the dense cell and the bark are opaque; the spray cells are part covered, and keep that share at 64 px
+            double Cover(byte[] img, int size, int cell, double thr)
+            {
+                int k = TreeAtlas.Size / size, x0 = cell % 4 * 256 / k, y0 = (TreeAtlas.Size - (cell / 4 + 1) * 256) / k, n = 0, w = 256 / k;
+                for (int y = y0; y < y0 + w; y++) for (int x = x0; x < x0 + w; x++) if (img[(y * size + x) * 4 + 3] >= thr) n++;
+                return (double)n / (w * w);
+            }
+            Assert.AreEqual(1, Cover(a.Mips[0], 1024, TreeSpecies.Dense, 255), 1e-9, "dense cell opaque");
+            for (int c = 0; c < 11; c++)
+            {
+                double full = Cover(a.Mips[0], 1024, c, 128), at64 = Cover(a.Mips[4], 64, c, 128);
+                TestContext.WriteLine($"cell {c}: cover {full:F3} at 1024, {at64:F3} at 64 px");
+                Assert.That(full, Is.InRange(0.02, 0.9), $"cell {c} coverage");
+                Assert.AreEqual(full, at64, 0.05, $"cell {c} keeps its coverage through the mips");
+            }
+            foreach (double m in a.CellMean) Assert.That(m, Is.InRange(0.15, 0.9));
+            foreach (double m in a.BarkMean) Assert.That(m, Is.InRange(0.1, 0.9));
+        }
+    }
+}
