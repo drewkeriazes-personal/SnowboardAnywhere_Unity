@@ -1,0 +1,126 @@
+{
+  "game": "ts",
+  "browser": "chrome",
+  "headless": false,
+  "size": "1920x1080",
+  "packs": "C:\\Users\\Drew\\Projects\\SA_Unity\\packs",
+  "rounds": 8,
+  "views": [
+    {
+      "id": "vail-start",
+      "settled": true,
+      "gpuMs": {
+        "median": 8.542912,
+        "p15": 8.00768,
+        "p95": 13.651968,
+        "n": 128
+      },
+      "cpuMainMs": {
+        "median": 9.900000002235174,
+        "p15": 8.900000002235174,
+        "p95": 11.399999998509884,
+        "n": 30
+      },
+      "drawCalls": 716,
+      "triangles": 4574800,
+      "jsHeapMB": 833.8876838684082,
+      "proc": {
+        "pids": 9,
+        "privateMB": 2416.9,
+        "workingSetMB": 2380.1,
+        "gpuDedicatedMB": 613.8,
+        "gpuSharedMB": 206.2
+      }
+    },
+    {
+      "id": "born-free",
+      "settled": true,
+      "gpuMs": {
+        "median": 12.029856,
+        "p15": 10.709152,
+        "p95": 16.474112,
+        "n": 128
+      },
+      "cpuMainMs": {
+        "median": 15.699999999254942,
+        "p15": 14.399999998509884,
+        "p95": 19.800000000745058,
+        "n": 30
+      },
+      "drawCalls": 915,
+      "triangles": 8227807,
+      "jsHeapMB": 866.7254028320312,
+      "proc": {
+        "pids": 9,
+        "privateMB": 2729.6,
+        "workingSetMB": 2542.9,
+        "gpuDedicatedMB": 746.8,
+        "gpuSharedMB": 306
+      }
+    },
+    {
+      "id": "slot-corner",
+      "settled": true,
+      "gpuMs": {
+        "median": 12.76816,
+        "p15": 11.064256,
+        "p95": 16.400384,
+        "n": 128
+      },
+      "cpuMainMs": {
+        "median": 13.900000002235174,
+        "p15": 12.900000002235174,
+        "p95": 15.900000002235174,
+        "n": 30
+      },
+      "drawCalls": 570,
+      "triangles": 3743650,
+      "jsHeapMB": 918.9513921737671,
+      "proc": {
+        "pids": 9,
+        "privateMB": 2892.4,
+        "workingSetMB": 2695.6,
+        "gpuDedicatedMB": 736,
+        "gpuSharedMB": 341.1
+      }
+    },
+    {
+      "id": "aerial",
+      "settled": true,
+      "gpuMs": {
+        "median": 12.555296,
+        "p15": 12.44528,
+        "p95": 18.62656,
+        "n": 128
+      },
+      "cpuMainMs": {
+        "median": 13.300000000745058,
+        "p15": 11.699999999254942,
+        "p95": 15,
+        "n": 30
+      },
+      "drawCalls": 430,
+      "triangles": 3037586,
+      "jsHeapMB": 915.7424478530884,
+      "proc": {
+        "pids": 9,
+        "privateMB": 2880,
+        "workingSetMB": 2691.6,
+        "gpuDedicatedMB": 747.9,
+        "gpuSharedMB": 350.2
+      }
+    }
+  ],
+  "browserVersion": "158.0.8127.37",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2070 SUPER (0x00001E84) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "firstRideMs": 23642,
+  "menuMs": 14928,
+  "ridingMs": 17087,
+  "firstRideProc": {
+    "pids": 10,
+    "privateMB": 3365.1,
+    "workingSetMB": 3183.9,
+    "gpuDedicatedMB": 719.4,
+    "gpuSharedMB": 303
+  }
+}
