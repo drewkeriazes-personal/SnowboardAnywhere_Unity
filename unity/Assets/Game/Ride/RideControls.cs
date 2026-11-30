@@ -7,12 +7,15 @@ namespace SnowboardAnywhere.Game.Ride
     /// <summary>
     /// Keyboard and pad to the sim's Input, as TS game/src/sim/Controls.ts update() builds it with the default keymap
     /// (ui/Settings.ts DEFAULT_KEYS) and pad map (sim/Pad.ts DEFAULT_PAD). The bindings are in Ride.inputactions;
-    /// the stick's per-axis dead zone and the trigger travel are TS padCfg's (dead 0.18, trigDead 0.3).
-    /// Not here: rebinding, invert steer, touch, the riding keys that are not Input (lift, board, camera, map...).
+    /// the stick's per-axis dead zone and the trigger travel are TS padCfg's (dead 0.18, trigDead 0.3 by default).
+    /// FEAT-455 (U-72): the settings rebind the actions (Game/UI/Settings/Bindings.cs) and set the dead zones and invert steer.
+    /// Not here: touch, the riding keys that are not Input (lift, board, camera, map...).
     /// </summary>
     public sealed class RideControls
     {
-        const float DEAD = 0.18f, TRIG_DEAD = 0.3f;
+        /// <summary>Settings > Controls: Stick dead zone, Trigger dead zone, Gameplay > Invert steer</summary>
+        public float dead = 0.18f, trigDead = 0.3f;
+        public bool invertSteer;
 
         /// <summary>kept across frames like TS Controls.input: the sim clears jumpReleased when a step consumes it</summary>
         public readonly Input input = new Input();
@@ -35,12 +38,12 @@ namespace SnowboardAnywhere.Game.Ride
 
         public bool restartPressed => restart.WasPressedThisFrame();
 
-        static bool held(InputAction a) => a.ReadValue<float>() > TRIG_DEAD;
+        bool held(InputAction a) => a.ReadValue<float>() > trigDead;
 
-        static double ax(InputAction a)
+        double ax(InputAction a)
         {
             double v = a.ReadValue<float>();
-            return Math.Abs(v) > DEAD ? (v - Math.Sign(v) * DEAD) / (1 - DEAD) : 0;
+            return Math.Abs(v) > dead ? (v - Math.Sign(v) * dead) / (1 - dead) : 0;
         }
 
         /// <summary>
@@ -72,6 +75,7 @@ namespace SnowboardAnywhere.Game.Ride
                 lean = (i.tuck ? 1 : 0) - (i.brake ? 1 : 0);
                 i.tuck = false; i.brake = false;
             }
+            if (invertSteer) i.steer = -i.steer;
             i.lean = lean;
             // FEAT-140: holding a press, weight forward / back balances it
             i.balance = 0;
