@@ -1,0 +1,61 @@
+# Port decisions: how to choose, and what to revisit
+
+How sessions decide between matching the TS game and doing something better in Unity, and a register of the choices made only to keep the port moving. Set by Drew on Nov 30, 2026. The C# style rules are in `developer-guide.md` > C# conventions; this file is about what to build.
+
+## The rule
+
+Matching the TS game is the **floor**: nothing a player can see or feel may regress, and the golden traces and parity tests must keep passing. It is not the ceiling. Unity can do things a browser couldn't, and improvements are welcome when they are based in fact, fit the game, and are worth their cost.
+
+## Decision tree
+
+Ask these in order for anything you port, fix or touch.
+
+1. **Can a player see or feel it, or do the traces or parity tests check it?**
+   - Yes: it must match TS or beat it. "Beat it" must be shown, by compare stills, a ride, or numbers. Changes to feel (physics, controls, timing) need Drew's playtest before they replace TS behaviour.
+   - No: you are free to do it however Unity does it best. Go to 2.
+2. **Is the TS way a browser constraint, or a shortcut taken to move forward?** Examples: canvas drawing, string-key objects, JS number semantics, single-threaded workarounds, code built at load because the browser couldn't ship assets, anything in the register below.
+   - Yes: it's a candidate for improvement. Go to 3.
+   - No: port it cleanly to the conventions and move on.
+3. **Is the improvement based in fact?** At least one of these:
+   - a measurement (a profile, frame or load ms, memory);
+   - a visible result (compare stills, side by side with TS);
+   - a documented Unity capability, checked against the docs for Unity 6.3, not from memory;
+   - a defect the TS way causes (a wrong font on Mac, blur, a blocking readback).
+
+   If not, write it down as an idea (a backlog card with the question to answer, or a short research card) and don't build it.
+4. **Does it pay for its cost?** Weigh the gain against:
+   - **effort:** S, M or L, as in `unity-port-plan.md`;
+   - **Drew's time:** GPU checks, playtests, look rounds. These are the scarce resource, so batch them;
+   - **risk:** to traces, saves (TS saves must still import), and files other open cards are editing;
+   - **timing:** while many workers run in parallel, prefer changes that don't touch contested files.
+5. **Choose the smallest route that captures the gain:**
+   - **Fold it in:** cheap, and in a file the card already edits. Follow the fold-in rule in the conventions.
+   - **A card:** bigger, or touches other files. Write the evidence, the cost, and a done-when that states the floor ("as good as TS or better at these stills, with these numbers") into the card.
+   - **A research card:** promising but unproven. Its done-when is a decision with evidence, not code.
+   - **Leave it:** the gain is small or speculative next to its cost. Say so in one line, so nobody re-researches it.
+
+**Never:** trade away the floor for an improvement; rewrite a large area without a measured or visible gain; or start broad churn in folders other open cards are editing.
+
+## Register: decisions taken to move forward
+
+Each row was a reasonable call at the time, not a final design. Revisit it when its trigger fires. Add a row whenever a session takes a shortcut on purpose (code gets `// shortcut:` and a card, as the `lean` skill says).
+
+| Decision | Why it was taken | Revisit when | Card |
+| --- | --- | --- | --- |
+| Ports kept TS names and structure | Fastest faithful port; traces read fields by name | Now | #153 to #158, #160 |
+| JS number semantics (`Sim.Js`) everywhere in `sim/` | Bit-exact traces during the port | Now; keep only for RNG, hashes and seeded placement | #155 |
+| Hand-written JSON parser, `Dictionary<string, object>` | No dependency in the plain C# packages | Now | #142 (step 1), #156 |
+| Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | Copied TS's browser canvas look exactly | Now | #169, #170, #171 |
+| Scenes and objects built from code, no prefabs, `App.cs` wiring | Parallel agents can't merge `.unity` and `.prefab` YAML | When parallel agents drop to about 2 | #91 (ride session), #157 |
+| The U-11 spike terrain is still the menu and ride ground | The production pieces landed separately | When #91 merges | #158 |
+| Outrun and Replay crumb timers drop the remainder | Traces match TS; only the time trial's was ruled on | When fixing it, check the Outrun trace | #86 |
+| Settings kept as a JSON object that round-trips unknown fields | TS saves must import unchanged | With typed JSON; the import must still pass | #156 |
+| Trees lit only by StillCapture's fixed sun in checks | No production scene yet | When #91 merges | #91, #169 |
+| Unity tests and builds run only on Drew's PC | Unity Personal on CI runners is a licence grey area (D7) | If a Pro seat or a clear licence answer appears | U-90 |
+| Unity pinned to 6000.3.29f1 | Matching GameCI images exist | When moving the pin, check Docker Hub first | none |
+
+Researched decisions that stand on their own (D4 custom chunked terrain over Unity Terrain, D5 `RenderMeshIndirect` trees, D6 double-precision sim) are not shortcuts. Revisit them only with new evidence, such as a profile or a Unity release that changes the trade.
+
+## After the port catches up
+
+Once U-98 (parity) is signed off, the TS game stops being the reference for anything new. New features land in Unity first (D8), and this file's floor becomes "don't regress what the Unity game does today", proven by its own compare stills, traces and tests.
