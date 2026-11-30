@@ -76,7 +76,7 @@ namespace SnowboardAnywhere.Sim
         static object read(string path)
         {
             try { return File.Exists(path) ? JsonOut.parse(File.ReadAllText(path)) : null; }
-            catch (IOException) { return null; }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; }
         }
 
         static AttractEntry from(Dictionary<string, object> o, string dir)
@@ -93,7 +93,7 @@ namespace SnowboardAnywhere.Sim
             {
                 string p = Path.Combine(dir, f);
                 AttractTake take = null;
-                try { if (File.Exists(p)) take = AttractTake.parse(File.ReadAllText(p)); } catch (IOException) { }
+                try { if (File.Exists(p)) take = AttractTake.parse(File.ReadAllText(p)); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
                 if (take != null) list.Add(new AttractGhost(take, f));
             }
             return list;
