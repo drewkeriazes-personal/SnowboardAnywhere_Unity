@@ -9,7 +9,9 @@ namespace SnowboardAnywhere.Sim.Tests
     /// </summary>
     sealed class MogulPlane : IGround
     {
-        readonly double sl, amp;
+        readonly double sl;
+        /// <summary>the field strength; mogulcheck sets it mid-ride (a tile loading late)</summary>
+        public double amp;
 
         public MogulPlane(double deg, double amp) { sl = Math.Tan(deg * (Math.PI / 180)); this.amp = amp; }
 
