@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.UI
         const string Dot = " · ";
 
         /// <summary>the HUD line's small dim text (TS #hud .dim: 12px at .75)</summary>
-        static string Dim(string s) => $"<size=12><alpha=#BF>{s}</alpha></size>";
+        static string Dim(string s) => $"<size=12><color=#FFFFFFBF>{s}</color></size>";
         static string Raw(string s) => s.Length == 0 ? s : $"<noparse>{s}</noparse>";
 
         /// <summary>
@@ -216,7 +216,7 @@ namespace SnowboardAnywhere.Game.UI
         string splitMsg = "";
         double splitTimer;
 
-        static string Dim(string s) => $"<size=13><alpha=#B3>{s}</alpha></size>";
+        static string Dim(string s) => $"<size=13><color=#FFFFFFB3>{s}</color></size>";
         static string Col(string c, string s) => $"<color={c}>{s}</color>";
 
         /// <summary>the split line for a trial event; `candidates` is how many courses start at the armed gate</summary>
@@ -269,7 +269,7 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>TS OutrunUI's text: the countdown, head start and chase panel, and the EATEN / ESCAPED card.</summary>
     public static class OutrunText
     {
-        static string Dim(string s) => $"<size=13><alpha=#B3>{s}</alpha></size>";
+        static string Dim(string s) => $"<size=13><color=#FFFFFFB3>{s}</color></size>";
 
         static string Fmt(double t, string unit = "")
         {

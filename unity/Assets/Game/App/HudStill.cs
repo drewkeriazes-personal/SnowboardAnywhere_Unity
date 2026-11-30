@@ -43,9 +43,11 @@ namespace SnowboardAnywhere.Game.App
         public void Frame(App app, double dt)
         {
             t += dt;
-            if (step == 0 && t >= at) { Shot(path, app); app.hud.ShowRunCard(Sample(), app.metric); step = 1; t = 0; }
-            else if (step == 1 && t >= 1) { Shot(path.Insert(path.Length - System.IO.Path.GetExtension(path).Length, "-card"), app); step = 2; t = 0; }
-            else if (step == 2 && t >= 0.5) Application.Quit();
+            // a capture takes the frame's end: the card goes up the frame after
+            if (step == 0 && t >= at) { Shot(path, app); step = 1; t = 0; }
+            else if (step == 1) { app.hud.ShowRunCard(Sample(), app.metric); step = 2; t = 0; }
+            else if (step == 2 && t >= 1) { Shot(path.Insert(path.Length - System.IO.Path.GetExtension(path).Length, "-card"), app); step = 3; t = 0; }
+            else if (step == 3 && t >= 0.5) Application.Quit();
         }
 
         /// <summary>a run card with every field and both PB badges (the U-73 fixture's first hand-made card) and an S-bend line</summary>

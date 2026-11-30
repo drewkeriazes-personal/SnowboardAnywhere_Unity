@@ -7,7 +7,8 @@
 #hud-root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 #hud-root Label { margin: 0; padding: 0; color: var(--text); white-space: normal; }
 
-#hud { position: absolute; left: 16px; bottom: 16px; font-size: 22px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); -unity-text-align: lower-left; }
+#hud { position: absolute; left: 16px; bottom: 16px; }
+#hud Label { height: 30px; font-size: 22px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); -unity-text-align: middle-left; white-space: nowrap; }
 
 #toast {
     position: absolute; left: 50%; bottom: 24px; translate: -50% 10px; opacity: 0;
@@ -52,7 +53,7 @@
 #outrun-card Button.ghost { background-color: rgba(0, 0, 0, 0); opacity: 0.8; }
 
 #run-card {
-    position: absolute; left: 16px; top: 50%; translate: 0 -50%; width: 260px;
+    position: absolute; left: 16px; top: 50%; translate: 0 -50%; width: 292px; /* TS: 260 px of content in a content-box */
     background-color: rgba(18, 22, 32, 0.88); border-radius: 14px; padding: 14px 16px;
 }
 #run-card Label { font-size: 13px; }

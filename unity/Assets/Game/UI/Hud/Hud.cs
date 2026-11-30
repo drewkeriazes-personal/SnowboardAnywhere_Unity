@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the Outrun card's buttons</summary>
         public Action onRetry, onExit;
 
-        readonly Label line = Text("hud"), toast = Text("toast");
+        readonly VisualElement line = Box("hud");
+        readonly Label toast = Text("toast");
         readonly VisualElement trial = Box("trial"), arrow = Box("finish-arrow"), arrowHead = Box("arrow");
         readonly Label trialTop = Text(), trialBottom = Text(), arrowDist = Text();
         readonly VisualElement trialBar = Box("bar"), trialFill = new VisualElement();
@@ -62,7 +63,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the ride is over (back to the menu): everything off, the hold forgotten</summary>
         public void Hide()
         {
-            line.text = "";
+            SetLine("");
             Show(trial, false); Show(arrow, false); Show(outrun, false); Show(outrunCard, false);
             vignette.style.opacity = 0;
             toast.RemoveFromClassList("show");
@@ -83,7 +84,21 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>the bottom-left line; `now` the clock (s) the conditions hold runs on</summary>
-        public void Line(Rider r, RunStats stats, bool metric, double now, HudStats st) => line.text = HudText.Line(r, stats, metric, conditions, now, st);
+        public void Line(Rider r, RunStats stats, bool metric, double now, HudStats st) => SetLine(HudText.Line(r, stats, metric, conditions, now, st));
+
+        /// <summary>one label a line: TS sets the block's line height (1.35 of 22 px) for the small lines too, which rich text can't</summary>
+        void SetLine(string text)
+        {
+            lineText = text;
+            var lines = text.Length == 0 ? new string[0] : text.Split('\n');
+            while (line.childCount < lines.Length) line.Add(Text());
+            for (int i = 0; i < line.childCount; i++)
+            {
+                var l = (Label)line[i];
+                Show(l, i < lines.Length);
+                if (i < lines.Length) l.text = lines[i];
+            }
+        }
 
         /// <summary>the time trial panel and, while a course is on, the edge arrow toward its finish (`finish` in Unity terms)</summary>
         public void Trial(double dt, TimeTrial t, bool metric, Camera cam, Vector3 finish)
@@ -152,7 +167,7 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public string toastText => toastLeft > 0 ? toast.text : "";
-        public string lineText => line.text;
+        public string lineText { get; private set; } = "";
 
         /// <summary>FEAT-055: the after-run card for 10 s (or until clicked)</summary>
         public void ShowRunCard(RunSummary s, bool metric)
