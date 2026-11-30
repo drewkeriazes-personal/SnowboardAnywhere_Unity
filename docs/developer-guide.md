@@ -36,7 +36,7 @@ Open and build:
 
 ### The spike ride (FEAT-405, U-13)
 
-`unity/Assets/Scenes/SpikeRide.unity` rides Born Free on Vail with the ported sim (`com.snowboardanywhere.sim`) on the bare DEM: no trees, rocks or colliders, a capsule and a board for the rider, one 1.2 km grid of DEM heights for the ground (U-14 moves it onto U-11's terrain). The code is in `unity/Assets/Spike/Ride/`: `RideDriver` (pack, start, `Rider.update` from `Update`, the render pose), `RideControls` and `SpikeRide.inputactions` (keyboard and pad to the sim's `Input`, as TS `Controls.ts`), `RunStart` (a run's start the TS time trial's way), `GroundPatch`, `ChaseCamera`.
+`unity/Assets/Scenes/SpikeRide.unity` rides Born Free on Vail with the ported sim (`com.snowboardanywhere.sim`) on the bare DEM, with the pack's trees in the collider, a capsule and a board for the rider, one 1.2 km grid of DEM heights for the ground (U-14 moves it onto U-11's terrain). The code is in `unity/Assets/Spike/Ride/`: `RideDriver` (the stand-in drawn from a `Game/Ride` `RideSession`, below), `GroundPatch`, `ChaseCamera`.
 
 - Packs: the scene reads `<SBA_PACKS>/vail/` (`SBA_PACKS` an environment variable), else `packs/` beside the checkout's folder (`C:\Users\Drew\Projects\SA_Unity\packs`), or the RideDriver's Packs Dir field. Never copy or junction packs into a worktree.
 - Play: open `SpikeRide.unity`, press Play. Keys as the TS game's defaults: A / D (or the arrows) steer, W tuck, S brake, hold and let go of Space to jump (W / S while holding lean), Shift squat and grab, Q / Z nose and tail press, X skate, R back to the start. Pad: left stick steers (up / down tuck and brake), RT tuck, LT brake, A / Cross jump, X / Square grab, RB / LB press, B / Circle skate, View / Create back to the start.
@@ -65,6 +65,15 @@ set SBA_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
 ```
 
 `-view <id>` shoots one view; `-pack vail -x -620 -y 93.9 -h 99.7 [-pitch] [-fov] [-eye]` shoots a pose instead of a spot; `-out <dir>` and `-packs <dir>` override the defaults. It writes `eye-<view>.png` and `eye-<view>.jpg` into `docs/compare/unity/<pack>/<spot>/` (only the JPEG is committed), logs `StillCapture:` lines with the pose asked for and the pose the camera is at (read back through `WorldFrame`), and exits 1 if they differ by more than 1 mm or 0.001 degrees. The ground is the U-11 spike terrain until U-41. Edit mode tests for the frame and the eye camera: `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Editor.Tests -testResults <file>`.
+
+### The ride driver and collider feed (FEAT-419, U-29)
+
+`unity/Assets/Game/Ride/` (`SnowboardAnywhere.Game.Ride`) runs a ride on a pack the way TS main does:
+
+- `RideSession` (plain C#): a `PackStream`, `DemGround`, the `ColliderFeed` and a `Rider`. `Tick(dt, input)` asks for the fine tiles within 1 km (and reads the 3 x 3 under the rider at once if they are still out), streams the tree cells, clears `lastHit` and `hitSpeed` as TS RideFrame does, then calls `Rider.update(dt, input)`, whose 1/120 s accumulator (capped at 0.1 s a frame) makes the steps. No FixedUpdate, no PhysX. `pose` is the rider interpolated between the last two steps, in Unity terms through `WorldFrame`.
+- `RideDriver` (MonoBehaviour): opens the pack, finds the run (`RunStart`, the TS time trial's way), and each `Update` runs `Tick(Time.deltaTime, RideControls.Read(...))`; `Posed` hands the pose to whatever draws the rider. `RideControls` and `Ride.inputactions` map keyboard and pad to the sim's `Input` as TS `Controls.ts` does.
+- `ColliderFeed`: the one `Collider`, and the calls the world modules make as they stream: `Cylinder` and `Brush` per owner (dropped together with `Drop(owner)`, BUG-082), `Wall` and `SetWall`, `Footprint`. `TreeColliders` feeds the pack's trees (`trees/<cx>_<cy>.bin`, r = max(0.15, 0.02 h), from z - 1 to z + h) for the 1 km cells within 600 m plus a half-diagonal of the rider. The doc comment on `ColliderFeed` lists which TS module calls what; rocks, shrubs, buildings, bridges, lift lines, signs, landmarks and generated stems are hooks for their render ports.
+- Trace test (edit mode, needs `packs/synth`): `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Ride.Tests -testResults <file>`. It rides each FEAT-398 synth trace through `RideDriver.Tick` with the trace's per-frame dt and input and fails on any step count or position that differs from TS. moguls-synth is skipped until U-22 brings the mogul field and the surface mask.
 
 ## Features in detail
 
