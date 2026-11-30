@@ -6,8 +6,8 @@ namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
     /// Mesh pieces for the procedural rider (TS RiderRig.ts tube and rigid, and the three.js Sphere, Box and Cylinder
-    /// geometries it uses), written in three.js's frame. Add stores them mirrored into Unity's frame: z negated, the
-    /// triangle order kept (three.js's counter-clockwise front faces are clockwise once mirrored, Unity's front).
+    /// geometries it uses), written in three.js's frame. Add stores them mirrored into Unity's frame: z negated, and each
+    /// triangle's winding reversed so its front face stays outside.
     /// </summary>
     public sealed class RigMesh
     {
@@ -63,7 +63,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var v in p.pos) pos.Add(new Vector3(v.x, v.y, -v.z));
             foreach (var v in p.nrm) nrm.Add(new Vector3(v.x, v.y, -v.z));
             if (p.w.Count > 0) w.AddRange(p.w);
-            subs[sub].AddRange(p.idx.Select(i => i + b));
+            var t = subs[sub];
+            for (int i = 0; i < p.idx.Count; i += 3) t.AddRange(new[] { p.idx[i] + b, p.idx[i + 2] + b, p.idx[i + 1] + b });
         }
 
         public Mesh Build(string name)
