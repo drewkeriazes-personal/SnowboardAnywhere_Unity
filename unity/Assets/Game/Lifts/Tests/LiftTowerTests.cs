@@ -44,18 +44,6 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
         static double D(object o) => (double)o;
         static double[] V(object o) => ((List<object>)o).Select(D).ToArray();
 
-        /// <summary>TS Lifts.realGround: the finest loaded set with data</summary>
-        static double Ground(PackReader r, double x, double y)
-        {
-            foreach (var s in r.Sets)
-            {
-                if (!s.Contains(x, y)) continue;
-                double h = s.Sample(x, y);
-                if (!double.IsNaN(h)) return h;
-            }
-            return double.NaN;
-        }
-
         static void AssertTowers(LiftRuntime rt, Dictionary<string, object> want, string what)
         {
             var w = ((List<object>)want["towers"]).Select(V).ToList();
@@ -88,19 +76,14 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
         public void NamedLiftOnLoadedGroundMatchesTs(string slug, string lv)
         {
             var r = Pack(slug);
+            var stream = new PackStream(r);
             foreach (Dictionary<string, object> w in (List<object>)Expected(slug)[lv])
             {
                 var f = r.Features.Lifts.First(l => l.Name == (string)w["name"]);
                 double x0 = f.Stations.Min(p => p[0]) - 30, y0 = f.Stations.Min(p => p[1]) - 30, x1 = f.Stations.Max(p => p[0]) + 30, y1 = f.Stations.Max(p => p[1]) + 30;
-                foreach (var s in r.Sets)
-                {
-                    if (s == r.Fine && lv == "level1") continue;
-                    var g = s.Meta;
-                    for (int ty = Math.Max(0, (int)Math.Floor((y0 - g.MinY) / s.Size)); ty <= Math.Min(g.TilesY - 1, (int)Math.Floor((y1 - g.MinY) / s.Size)); ty++)
-                        for (int tx = Math.Max(0, (int)Math.Floor((x0 - g.MinX) / s.Size)); tx <= Math.Min(g.TilesX - 1, (int)Math.Floor((x1 - g.MinX) / s.Size)); tx++)
-                            s.LoadTile(tx, ty);
-                }
-                var rt = LiftRuntime.Build(f, (x, y) => Ground(r, x, y));
+                var sets = r.Sets.Where(s => s != r.Fine || lv == "level2").ToList();
+                while (sets.Count(s => !stream.Request(s, x0, y0, x1, y1)) > 0) { stream.Apply(); System.Threading.Thread.Sleep(2); }
+                var rt = LiftRuntime.Build(f, (x, y) => LiftNetwork.RealGround(r, x, y));
                 string what = $"{slug} {f.Name} {lv}";
                 AssertTowers(rt, w, what);
                 Assert.That(rt.length, Is.EqualTo(D(w["length"])).Within(Tol), $"{what}: cable length");

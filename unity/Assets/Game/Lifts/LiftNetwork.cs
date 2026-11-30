@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -62,16 +63,18 @@ namespace SnowboardAnywhere.Game.Lifts
             foreach (var f in stream.Reader.Features.Lifts)
             {
                 if (f.Stations == null || f.Stations.Length < 2) continue;
-                var rt = LiftRuntime.Build(f, RealGround);
+                var rt = LiftRuntime.Build(f, Ground);
                 lifts.Add(rt); level.Add(0); objects.Add(null); carriers.Add(null); rings.Add(null);
                 Draw(lifts.Count - 1);
             }
         }
 
+        double Ground(double x, double y) => RealGround(stream.Reader, x, y);
+
         /// <summary>the loaded terrain's height (finest set first), NaN where no tile has loaded (TS Lifts.realGround)</summary>
-        double RealGround(double x, double y)
+        public static double RealGround(PackReader r, double x, double y)
         {
-            foreach (var s in stream.Reader.Sets)
+            foreach (var s in r.Sets)
             {
                 if (!s.Contains(x, y)) continue;
                 double h = s.Sample(x, y);
@@ -131,7 +134,7 @@ namespace SnowboardAnywhere.Game.Lifts
                 if (level[i] < 2 && r.Fine != null)
                 {
                     var b = lifts[i].bottom;
-                    if (Math.Sqrt((b[0] - riderX) * (b[0] - riderX) + (b[1] - riderY) * (b[1] - riderY)) > 400) continue;
+                    if (Js.hypot(b[0] - riderX, b[1] - riderY) > 400) continue;
                     if ((x1 - x0) * (y1 - y0) > 4e6) continue; // very long lines: level 1 is enough
                     if (stream.Request(r.Fine, x0, y0, x1, y1)) { Rebuild(i, 2); rebuilt++; } else waiting = true;
                 }
@@ -142,7 +145,7 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>rebuild lift i on the ground loaded now; the runtime keeps its identity (a ride in progress goes on)</summary>
         void Rebuild(int i, int lv)
         {
-            LiftRuntime.Build(lifts[i].feature, RealGround, lifts[i]);
+            LiftRuntime.Build(lifts[i].feature, Ground, lifts[i]);
             level[i] = lv;
             Draw(i);
             PlaceCarriers(i, time, null);
@@ -189,7 +192,7 @@ namespace SnowboardAnywhere.Game.Lifts
             double bd = maxDist;
             foreach (var l in lifts)
             {
-                double d = Math.Sqrt((l.bottom[0] - x) * (l.bottom[0] - x) + (l.bottom[1] - y) * (l.bottom[1] - y));
+                double d = Js.hypot(l.bottom[0] - x, l.bottom[1] - y);
                 if (d < bd) { bd = d; best = l; }
             }
             return best;
@@ -201,7 +204,7 @@ namespace SnowboardAnywhere.Game.Lifts
             var o = new List<(double d, LiftRuntime l)>();
             foreach (var l in lifts)
             {
-                double d = Math.Sqrt((l.bottom[0] - x) * (l.bottom[0] - x) + (l.bottom[1] - y) * (l.bottom[1] - y));
+                double d = Js.hypot(l.bottom[0] - x, l.bottom[1] - y);
                 if (d < maxDist) o.Add((d, l));
             }
             o.Sort((a, b) => a.d.CompareTo(b.d));
