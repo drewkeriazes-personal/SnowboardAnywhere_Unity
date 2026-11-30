@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace SnowboardAnywhere.Sim
@@ -78,12 +79,30 @@ namespace SnowboardAnywhere.Sim
 
         public static string arr(IEnumerable<string> items) => "[" + string.Join(",", items) + "]";
 
-        /// <summary>the parsed JSON at `key`, or null when it is missing or not JSON</summary>
-        public static object read(ISaveStore store, string key)
+        /// <summary>U-28: JSON.stringify of a value as Pack.Json.Parse returns it (objects, lists, doubles, strings, bools, null)</summary>
+        public static string value(object v)
         {
-            string raw = store?.getItem(key);
+            switch (v)
+            {
+                case null: return "null";
+                case bool b: return b ? "true" : "false";
+                case double d: return num(d);
+                case string s: return str(s);
+                case List<object> a: return arr(a.Select(value));
+                case Dictionary<string, object> o: return obj(o.Select(kv => (kv.Key, value(kv.Value))).ToArray());
+                default: throw new ArgumentException($"not a JSON value: {v.GetType().Name}");
+            }
+        }
+
+        /// <summary>the parsed JSON at `key`, or null when it is missing or not JSON</summary>
+        public static object read(ISaveStore store, string key) => parse(store?.getItem(key));
+
+        /// <summary>the parsed JSON, or null when `raw` is null or not JSON (cut short included)</summary>
+        public static object parse(string raw)
+        {
             if (raw == null) return null;
-            try { return Pack.Json.Parse(raw); } catch (FormatException) { return null; }
+            try { return Pack.Json.Parse(raw); }
+            catch (Exception e) when (e is FormatException || e is IndexOutOfRangeException) { return null; }
         }
 
         public static double numOr(Dictionary<string, object> o, string k, double fallback) =>
