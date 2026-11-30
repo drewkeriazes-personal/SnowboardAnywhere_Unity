@@ -8,7 +8,11 @@
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Spike.Terrain",
-        "SnowboardAnywhere.Game.Terrain"
+        "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Pack"
     ],
     "includePlatforms": [
         "Editor"

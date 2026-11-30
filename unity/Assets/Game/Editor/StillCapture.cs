@@ -18,14 +18,17 @@
 // Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-41's TerrainLod; the pack's
 // buildings (U-53) and U-54's roads (-roadsOnSnow: the "Roads and trails on snow" setting, default off as in TS) and
 // bridges stand on it.
+// Lifts (U-52): built on the ground a rider at the eye would get, carriers at time 0, no markers (as TS's eye camera).
 // Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out,
 // -treedump <dir> writes the card atlas and the impostor atlases there.
+// -density <k> sets the Trees setting (0.6 Medium: the far forest past 6 km is U-46's clumps).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
 using SnowboardAnywhere.Game.Lens;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Sky;
@@ -96,6 +99,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             var roads = new GameObject("Roads").AddComponent<Roads.Roads>();
             roads.decks = bridges.Decks;
             roads.Init(terrain, Array.IndexOf(Environment.GetCommandLineArgs(), "-roadsOnSnow") >= 0);
+            var lifts = new LiftNetwork(stream) { CarrierTime = 0 };
+            lifts.Markers.SetActive(false);
+            var lines = new LiftLines(stream, lifts.All, null);
             var trees = Array.IndexOf(Environment.GetCommandLineArgs(), "-notrees") >= 0 ? null : MakeTrees(stream.Reader, cam);
             var props = new WorldProps(stream.Reader, null); // U-55: signs, rope, landmarks (trial gates stay off, as in TS)
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
@@ -114,15 +120,18 @@ namespace SnowboardAnywhere.Game.EditorTools
                 roads.Tick(cam.transform.position);
                 var (px, py, _) = WorldFrame.ToPack(cam.transform.position);
                 bridges.Maintain(1, px, py); // the creek-bed dips under the now loaded fine tiles
+                lifts.Settle(pose.x, pose.y);
+                while (lines.Maintain(pose.x, pose.y)) { stream.Apply(); Thread.Sleep(2); }
                 LoadMask(stream.Reader.Mask, pose.x, pose.y);
                 props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
                 if (trees != null) SettleTrees(trees, cam);
-                if (trees != null && Arg("-treedump") is string dump) trees.Kit.Dump(dump);
+                if (trees != null && Arg("-treedump") is string dump) { trees.Kit.Dump(dump); trees.Clumps?.Dump(dump); }
                 var tex = Render(cam, rt);
                 if (trees != null)
                 {
                     var n = trees.DrawnPerLod();
-                    Debug.Log($"StillCapture: {pose.id} trees: {trees.LiveTrees} in {trees.LiveCells} cells, drawn lod0 {n[0]} lod1 {n[1]} lod2 {n[2]} impostors {n[3]}, buffers {trees.BufferBytes / 1048576.0:F1} MB");
+                    Debug.Log($"StillCapture: {pose.id} trees: {trees.LiveTrees} in {trees.LiveCells} cells, drawn lod0 {n[0]} lod1 {n[1]} lod2 {n[2]} impostors {n[3]}, buffers {trees.BufferBytes / 1048576.0:F1} MB"
+                        + (trees.Clumps != null ? $", clumps {trees.Clumps.Count} ({trees.Clumps.BakedTrees} trees baked)" : "") + $", canopy {trees.Canopy:F2}");
                 }
                 string png = Path.Combine(outDir, $"eye-{pose.id}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());
@@ -215,9 +224,12 @@ namespace SnowboardAnywhere.Game.EditorTools
             t.nearShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeNear.shader");
             t.farShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeFar.shader");
             t.bakeShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeBake.shader");
+            t.clumpShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "Clumps.shader");
+            t.clumpBakeShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "ClumpBake.shader");
             t.targetCamera = cam;
             t.uploadBudget = 0;
             t.wind = 0;
+            if (Arg("-density") is string k) t.density = float.Parse(k, CultureInfo.InvariantCulture); // the TS Trees setting (1 High, 0.6 Medium)
             t.Init(pack);
             return t;
         }

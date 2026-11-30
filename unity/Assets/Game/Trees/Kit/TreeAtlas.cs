@@ -37,23 +37,6 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             return new UvRect { U0 = x0 / Size, U1 = x1 / Size, V0 = 1 - y1 / Size, V1 = 1 - y0 / Size };
         }
 
-        /// <summary>TS rng (mulberry32), bit for bit</summary>
-        public static Func<double> Rng(double seed)
-        {
-            uint a = Js.toUint32(seed);
-            return () =>
-            {
-                unchecked
-                {
-                    a += 0x6d2b79f5;
-                    int t = Js.imul((int)(a ^ (a >> 15)), (int)(1 | a));
-                    t = (t + Js.imul(t ^ (int)((uint)t >> 7), 61 | t)) ^ t;
-                    uint u = (uint)t;
-                    return (u ^ (u >> 14)) / 4294967296.0;
-                }
-            };
-        }
-
         sealed class Spray
         {
             public double Droop, Twigs, TwigAngle, TwigLen, TwigDroop, NeedleLen, NeedleW, Density, Spread, Lo, Hi, Stem, Tuft;
@@ -107,7 +90,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static void DrawSpray(GreyCanvas c, int ox, int oy, Spray st, int seed)
         {
-            var r = Rng(seed);
+            var r = TreeSpecies.Rng(seed);
             var s = new Strokes(); var stems = new Strokes();
             const int W = CELL_PX, H = CELL_PX, m = 6;
             c.Clip(ox + 2, oy + 2, W - 4, H - 4);
@@ -146,7 +129,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static void DrawTwigs(GreyCanvas c, int ox, int oy, int seed, int depth, double spread, double grey, double width)
         {
-            var r = Rng(seed);
+            var r = TreeSpecies.Rng(seed);
             var s = new Strokes();
             void Grow(double x, double y, double a, double len, double w, int d)
             {
@@ -174,7 +157,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static void DrawDense(GreyCanvas c, int ox, int oy, int seed)
         {
-            var r = Rng(seed);
+            var r = TreeSpecies.Rng(seed);
             var s = new Strokes();
             c.Rect(ox, oy, CELL_PX, CELL_PX, 150);
             for (int i = 0; i < 1400; i++)
@@ -187,7 +170,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static void DrawBark(GreyCanvas c, int i, string kind, int seed)
         {
-            var r = Rng(seed);
+            var r = TreeSpecies.Rng(seed);
             int ox = i * BARK_W, oy = 3 * CELL_PX;
             const int W = BARK_W, H = BARK_H;
             c.Clip(ox, oy, W, H);
