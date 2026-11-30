@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
