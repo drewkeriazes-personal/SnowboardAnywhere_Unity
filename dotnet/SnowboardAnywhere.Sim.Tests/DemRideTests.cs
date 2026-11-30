@@ -14,13 +14,20 @@ namespace SnowboardAnywhere.Sim.Tests
     {
         static DemGround ground;
 
-        [OneTimeSetUp]
-        public void Load()
+        /// <summary>packs/synth (or SBA_SYNTH_PACK); ignores the test when it is not there</summary>
+        internal static string SynthDir()
         {
             string dir = Environment.GetEnvironmentVariable("SBA_SYNTH_PACK");
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); dir == null && d != null; d = d.Parent)
                 if (Directory.Exists(Path.Combine(d.FullName, "fixtures"))) dir = Path.Combine(d.FullName, "packs", "synth");
             if (dir == null || !File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no synth pack at {dir} (or set SBA_SYNTH_PACK)");
+            return dir;
+        }
+
+        [OneTimeSetUp]
+        public void Load()
+        {
+            string dir = SynthDir();
             var pack = PackReader.Load(dir);
             pack.LoadAllTiles();
             ground = new DemGround(pack);

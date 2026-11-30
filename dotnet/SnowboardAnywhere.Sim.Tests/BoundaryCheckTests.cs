@@ -109,10 +109,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void SynthPack()
         {
-            string dir = Environment.GetEnvironmentVariable("SBA_SYNTH_PACK");
-            for (var di = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); dir == null && di != null; di = di.Parent)
-                if (Directory.Exists(Path.Combine(di.FullName, "fixtures"))) dir = Path.Combine(di.FullName, "packs", "synth");
-            if (dir == null || !File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no synth pack at {dir} (or set SBA_SYNTH_PACK)");
+            string dir = DemRideTests.SynthDir();
             var meta = PackMeta.Parse(File.ReadAllText(Path.Combine(dir, "meta.json")));
             var feats = Features.Parse(File.ReadAllText(Path.Combine(dir, "features.json")));
             var pb = Boundary.fromFeatures(feats, meta.Bounds);

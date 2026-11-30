@@ -112,12 +112,12 @@ namespace SnowboardAnywhere.Sim
             {
                 // a ring inside an odd number of the others is a hole: wound clockwise, so it reads as out of bounds
                 var hole = given.Select((b, i) => given.Where((o, j) => j != i && inPolygon(o.Points, b.Points[0][0], b.Points[0][1])).Count() % 2 == 1).ToList();
-                var given2 = given.Select((b, i) =>
+                var packRings = given.Select((b, i) =>
                 {
                     var r = ccw(b.Points.SelectMany(p => new[] { p[0], p[1] }).ToArray());
                     return resample(hole[i] ? reverse(r) : r, SPACING);
                 }).Where(r => r.Length >= 6).ToArray();
-                if (given2.Length > 0) return new Boundary(given2, "pack").gaps(f);
+                if (packRings.Length > 0) return new Boundary(packRings, "pack").gaps(f);
             }
             var lines = new List<double[]>();
             foreach (var r in f.Runs) if (r.Points != null && r.Points.Length >= 2) lines.Add(r.Points.SelectMany(p => new[] { p[0], p[1] }).ToArray());

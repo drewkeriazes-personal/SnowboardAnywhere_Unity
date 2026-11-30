@@ -32,8 +32,6 @@ namespace SnowboardAnywhere.Sim
         const double TEXEL = (double)SIZE / RES;
         /// <summary>the deepest well (m): 255 in `data`</summary>
         public const double WELL_MAX = 1;
-        /// <summary>BUG-177: how far (m) a trunk's base ring sinks below its base</summary>
-        public const double TRUNK_ROOT = WELL_MAX + 0.5;
         const double WELL_K = 0.5;
         const double REACH_K = 0.5, REACH_MIN = 1, REACH_MAX = 2;
         const double MIN_H = 4;
