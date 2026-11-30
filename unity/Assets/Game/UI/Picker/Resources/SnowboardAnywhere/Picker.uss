@@ -87,7 +87,6 @@
 
 /* ---------------------------------------------------------------- FEAT-487: the first-run screen (TS #menu.first-run) */
 #menu.first-run #resort-picker { position: relative; left: 0; bottom: auto; margin-top: var(--sp-5); flex-shrink: 1; }
-#menu.first-run .foot { margin-top: auto; }
 #menu.first-run .h1 { height: auto; }
 #resort-picker .fr-note { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--dim); }
 #resort-picker #retry { align-self: flex-start; margin-top: var(--sp-2); color: var(--accent); }

@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
         readonly Action<string> go;
         readonly bool pinned;
         readonly TextField find;
-        readonly VisualElement list;
+        readonly ScrollView list;
         /// <summary>the rows drawn now, by slug: the button and its note</summary>
         readonly Dictionary<string, (Button b, Label note, Row row)> shown = new Dictionary<string, (Button, Label, Row)>();
         /// <summary>downloads started from this panel: it goes to the resort when one is done</summary>
@@ -71,11 +71,11 @@ namespace SnowboardAnywhere.Game.UI.Picker
         }
 
         /// <summary>focus the row of `slug` if it is listed (the first-run screen's suggestion)</summary>
-        public bool Focus(string slug)
+        public void Focus(string slug)
         {
-            if (!shown.TryGetValue(slug, out var s)) return false;
+            if (!shown.TryGetValue(slug, out var s)) return;
+            list.schedule.Execute(() => list.ScrollTo(s.b)); // after the rows are laid out
             s.b.Focus();
-            return true;
         }
 
         public void Close()

@@ -38,6 +38,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
             picker.el.Add(retry);
             el.Add(picker.el);
 
+            Add(el, "spacer");
             var hints = Add(Add(el, "foot"), "hintbar");
             foreach (var (k, what) in new[] { ("Enter / Space", "Select"), ("↑↓", "Move") })
             {
