@@ -53,12 +53,13 @@ float SnowDeformSagAt(float3 ws)
     return SnowDeformSag(uv) * SnowDeformFade(uv);
 }
 
-/// a world normal tilted by the sag's slope (the vertex normals do not see the displacement)
-float3 SnowDeformTilt(float3 ws, float3 n)
+/// a world normal tilted by the sag's slope (the vertex normals do not see the displacement); `snowW` 0..1 the snow's
+/// share of the surface (TS scales the tilt by it, so rock keeps its own normal)
+float3 SnowDeformTilt(float3 ws, float3 n, float snowW)
 {
     if (_SnowDeformWin.w <= 0) return n;
     float2 uv = SnowDeformUV(ws);
-    float2 s = SnowDeformSagSlope(uv) * SnowDeformFade(uv);
+    float2 s = SnowDeformSagSlope(uv) * SnowDeformFade(uv) * snowW;
     return normalize(float3(n.x - s.x, n.y, n.z - s.y));
 }
 

@@ -45,8 +45,6 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>the window's south-west corner in pack metres</summary>
         public double originX, originY;
         public bool enabled = true;
-        /// <summary>captures rendered (for checks)</summary>
-        public int renders;
         double lastX = double.NaN, lastY = double.NaN;
         int lastVersion = -1;
         readonly CommandBuffer cmd = new CommandBuffer { name = "SnowDeform" };
@@ -88,21 +86,26 @@ namespace SnowboardAnywhere.Game.Snow
             Capture();
         }
 
-        /// <summary>render the stamps into the window as it stands (Update calls it; checks call it to time the pass)</summary>
+        /// <summary>render the stamps into the window as it stands (Update calls it when something changed)</summary>
         public void Capture()
         {
-            renders++;
+            cmd.Clear();
+            Record(cmd);
+            Graphics.ExecuteCommandBuffer(cmd);
+        }
+
+        /// <summary>append one capture to `c` (checks record many into one buffer to time the GPU work)</summary>
+        public void Record(CommandBuffer c)
+        {
             var o = WorldFrame.Origin;
             var win = new Rect((float)(originX - o.x), (float)(originY - o.y), (float)size, (float)size);
-            cmd.Clear();
-            cmd.BeginSample("SnowDeform");
-            cmd.SetRenderTarget(Texture);
-            cmd.ClearRenderTarget(false, true, Color.clear);
-            cmd.SetGlobalVector(StampWinId, new Vector4(win.x, win.y, (float)(1 / size), 0));
-            foreach (var s in sources) s.Stamp(cmd, win);
-            cmd.GenerateMips(Texture);
-            cmd.EndSample("SnowDeform");
-            Graphics.ExecuteCommandBuffer(cmd);
+            c.BeginSample("SnowDeform");
+            c.SetRenderTarget(Texture);
+            c.ClearRenderTarget(false, true, Color.clear);
+            c.SetGlobalVector(StampWinId, new Vector4(win.x, win.y, (float)(1 / size), 0));
+            foreach (var s in sources) s.Stamp(c, win);
+            c.GenerateMips(Texture);
+            c.EndSample("SnowDeform");
         }
 
         /// <summary>the globals the terrain and the ribbon read (SnowDeform.hlsl)</summary>
@@ -114,26 +117,6 @@ namespace SnowboardAnywhere.Game.Snow
             Shader.SetGlobalVector(PxId, new Vector4(1f / Resolution, (float)(size / Resolution), (float)Math.Max(0, Math.Log(Resolution / size * SagTexel, 2)), 0));
             Shader.SetGlobalVector(WinId, new Vector4((float)originX, (float)originY, inv, strength));
             Shader.SetGlobalVector(WorldWinId, new Vector4((float)(originX - o.x), (float)(originY - o.y), inv, strength));
-        }
-
-        /// <summary>the texel under a pack point in a copy made by <see cref="Read"/>, or null outside the window (checks)</summary>
-        public Color32? TexelAt(Color32[] px, double x, double y)
-        {
-            int i = (int)Math.Floor((x - originX) / size * Resolution), j = (int)Math.Floor((y - originY) / size * Resolution);
-            return i < 0 || j < 0 || i >= Resolution || j >= Resolution ? (Color32?)null : px[j * Resolution + i];
-        }
-
-        /// <summary>read the texture back (slow; for checks): row 0 is the window's south edge</summary>
-        public Color32[] Read()
-        {
-            var prev = RenderTexture.active;
-            RenderTexture.active = Texture;
-            var t = new Texture2D(Resolution, Resolution, TextureFormat.RGBA32, false, true);
-            t.ReadPixels(new Rect(0, 0, Resolution, Resolution), 0, 0);
-            RenderTexture.active = prev;
-            var px = t.GetPixels32();
-            UnityEngine.Object.DestroyImmediate(t);
-            return px;
         }
 
         public void Dispose()

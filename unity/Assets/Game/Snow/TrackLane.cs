@@ -62,8 +62,6 @@ namespace SnowboardAnywhere.Game.Snow
         int vLo = int.MaxValue, vHi = -1, iLo = int.MaxValue, iHi = -1;
         readonly Material stamp;
 
-        public int Count => count;
-
         public TrackLane(string name, Material material, Material stampMaterial, Transform parent)
         {
             stamp = stampMaterial;

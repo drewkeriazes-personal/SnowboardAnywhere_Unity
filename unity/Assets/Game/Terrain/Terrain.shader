@@ -85,10 +85,10 @@ Shader "SnowboardAnywhere/Terrain"
             {
                 if (_HideSkirts > 0.5 && i.lod.z > 0) discard;
                 float3 n = normalize(i.nor);
-            #if defined(_SNOW_DEFORM)
-                n = SnowDeformTilt(i.ws, n);
-            #endif
                 half rock = max(i.mask.r, 1 - smoothstep(_SteepRock.x, _SteepRock.y, n.y));
+            #if defined(_SNOW_DEFORM)
+                n = SnowDeformTilt(i.ws, n, 1 - smoothstep(0.35, 0.6, rock));
+            #endif
                 half3 alb = lerp(_Snow.rgb, _Rock.rgb, smoothstep(0.35, 0.6, rock));
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 MogulShade(i.ws, i.mogul, i.mogLine, 1 - smoothstep(0.35, 0.6, rock), distance(_WorldSpaceCameraPos, i.ws), sun.direction, n, alb);
