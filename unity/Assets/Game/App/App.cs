@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Monster;
+using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
@@ -56,6 +58,16 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the mode sims, made on their first RIDE (null before)</summary>
         public TimeTrial trial => trialMode?.trial;
         public Outrun outrun => outrunMode?.outrun;
+        /// <summary>Outrun's monsters, its eat sequence and the end card's line (null before its first RIDE; the card null until the end)</summary>
+        public Monsters monsters => outrunMode?.monsters;
+        public MonsterEat eat => outrunMode?.eat;
+        public string outrunCard => outrunMode?.card;
+        /// <summary>fixes every Outrun run's seed (tests, `-outrunSeed n`); null: a fresh seed each run, as TS</summary>
+        public uint? outrunSeed;
+        /// <summary>tests: the TS default settings in place of the saved ones, and none saved (set before Main.unity loads)</summary>
+        public static bool defaultSettings;
+        /// <summary>U-63: the static people, made with the ride (null before the first RIDE)</summary>
+        public StaticPeople people { get; private set; }
 
         PackStream stream;
         ChunkTerrain terrain;
@@ -115,7 +127,7 @@ namespace SnowboardAnywhere.Game.App
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
 
             saves = FileSaveStore.inFolder(Application.persistentDataPath);
-            settings = Settings.Load(saves);
+            settings = defaultSettings ? Settings.Defaults() : Settings.Load(saves);
             rideActions = Instantiate(actions);
             menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}"));
             menu.Ride += OnRide;
@@ -132,6 +144,8 @@ namespace SnowboardAnywhere.Game.App
             if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
             i = Array.IndexOf(args, "-menuStillAt");
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            i = Array.IndexOf(args, "-outrunSeed");
+            if (i >= 0 && i + 1 < args.Length) outrunSeed = uint.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             inputViewArg = Array.IndexOf(args, "-inputView") >= 0;
             hudStill = HudStill.FromArgs(args);
             uiStill = UiStill.FromArgs(args);
@@ -199,7 +213,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a setting changed (TS onChange): "save" writes them, anything else applies them</summary>
         void OnSetting(string what)
         {
-            if (what == "save") settings.Save(saves);
+            if (what == "save") { if (!defaultSettings) settings.Save(saves); }
             else ApplySettings(what);
         }
 
@@ -283,7 +297,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         TrialMode TrialFor() => trialMode ??= new TrialMode(packSlug, courses ??= Courses.buildCourses(stream.Reader.Features), startRun, saves, hud.OnTrialEvent);
-        OutrunMode OutrunFor() => outrunMode ??= new OutrunMode(ride, packSlug, saves, figureMaterial, e => { if (e.kind == OutrunEventKind.second) hud.Toast(HudText.Second, HudText.SecondMs); }, OutrunOptions);
+        OutrunMode OutrunFor() => outrunMode ??= new OutrunMode(ride, packSlug, saves, e => { if (e.kind == OutrunEventKind.second) hud.Toast(HudText.Second, HudText.SecondMs); }, OutrunOptions, outrunSeed);
 
         /// <summary>RIDE: the ride in the mode on the cards</summary>
         void OnRide(Mode m)
@@ -291,6 +305,7 @@ namespace SnowboardAnywhere.Game.App
             if (ride == null)
             {
                 ride = new RideSession(stream);
+                people = new StaticPeople(stream.Reader, ride.ground, ride.colliders);
                 // the HUD's side of the news (TS HudEvents): toasts and the after-run card
                 var r = ride.sim;
                 r.onTrick = n => hud.Toast(n, HudText.TrickMs);
@@ -400,19 +415,33 @@ namespace SnowboardAnywhere.Game.App
                 return; // the ride stands still behind the menu
             }
             if ((start || Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) && Time.frameCount != unpausedFrame) { Pause(); return; }
-            if (controls.restartPressed) { mode.End(ride); Place(); }
+            if (controls.restartPressed) { mode.End(ride); Place(); Chase(dt); }
             else
             {
                 var input = controls.Read(ride.sim);
                 hudStill?.Drive(input);
-                ride.Tick(dt, input);
-                mode.Frame(ride, dt, input.tuck);
-                if (!(mode is OutrunMode)) runStats.update(dt, ride.sim, false); // TS Modes.countsRunStats
-                rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
+                Step(dt, input);
             }
-            Chase(dt);
             HudFrame(dt);
             hudStill?.Frame(this, dt);
+        }
+
+        /// <summary>
+        /// One ride frame with this input (the play mode tests call it with scripted input): the mode first, then the
+        /// rider's steps, as TS RideFrame runs modes.update before rider.update; then the run stats, the people round the
+        /// rider (TS people.maintain), the rider drawn and the camera. While the mode holds the rider (Outrun's eat
+        /// sequence), it draws the rider and the camera and the rider takes no steps.
+        /// </summary>
+        public void Step(double dt, Sim.Input input)
+        {
+            mode.Frame(ride, dt, input.tuck);
+            if (mode.Holds(rider, cam, (float)dt)) return;
+            ride.Tick(dt, input);
+            if (!(mode is OutrunMode)) runStats.update(dt, ride.sim, false); // TS Modes.countsRunStats
+            people.Maintain(ride.sim.x, ride.sim.y);
+            rider.visible = true;
+            rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
+            Chase((float)dt);
         }
 
         /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>
@@ -427,8 +456,8 @@ namespace SnowboardAnywhere.Game.App
             hud.Trial(dt, trial, metric, cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], ride.ground.groundHeight(f[0], f[1]) + 6));
             var o = mode is OutrunMode ? outrunMode.outrun : null;
             hud.Outrun(o, metric, "F");
-            // the end card: TS shows EATEN once the eat sequence is done (not ported: 1.5 s caught), ESCAPED 2.5 s in
-            if (o != null && !hud.outrunCardOpen && (o.phase == OutrunPhase.caught && o.t > 1.5 || o.phase == OutrunPhase.escaped && o.t > 2.5))
+            // the end card: TS shows EATEN once the eat sequence is done, ESCAPED 2.5 s in (OutrunMode.card)
+            if (o != null && !hud.outrunCardOpen && outrunMode.card != null)
                 hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
             hud.input.Update(inputView, controls.input, Gamepad.current);
         }
