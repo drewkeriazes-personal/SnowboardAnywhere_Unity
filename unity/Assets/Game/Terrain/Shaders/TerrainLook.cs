@@ -62,11 +62,11 @@ namespace SnowboardAnywhere.Game.Terrain
             if (Ready || Volatile.Read(ref pending) > 0) return Ready;
             var tex = new Texture[3];
             var rects = new Vector4[3] { Empty, Empty, Empty };
-            int first = 3 - Math.Min(3, levels.Length); // the finest three, in the coarsest-first slots
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 3; i++) // the finest three levels, coarsest first as the slots
             {
-                var l = i >= first ? levels[levels.Length - 3 + i] : null;
-                if (l == null || !l.Loaded) continue;
+                int k = levels.Length - 3 + i;
+                if (k < 0 || !levels[k].Loaded) continue;
+                var l = levels[k];
                 tex[i] = CoverTexture(l);
                 rects[i] = new Vector4((float)l.Rect[0], (float)l.Rect[1], (float)l.Rect[2], (float)l.Rect[3]);
             }

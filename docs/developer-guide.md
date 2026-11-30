@@ -72,8 +72,8 @@ set SBA_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
 
 - Off the main thread: tile decodes and every chunk's heights, normals, masks and vertices (`ChunkMesh.Build`), on `Game/World/Workers` (half the cores, below normal priority, so Unity's main and render threads always have a core). On it: choosing chunks, one vertex buffer write per chunk (24 a frame at most), edge stitching. New tiles go into the sets only between build batches, so workers never read a set being written. Anything else that writes tiles (`PackStream.GroundNow`, `LoadTile`) calls `terrain.Finish()` first.
 - No seams: the drawn set is always a cut of the tree (a chunk or its four children, never both; a chunk waiting for its build shows its built parent or children). Each chunk reads a fixed list of height sets for its spacing (`ChunkMesh.SetsFor`), so equal neighbours share vertices exactly. Where a neighbour is coarser, the edge vertices snap onto the coarser chunk's vertices (no T-junctions). Skirts stay under every edge.
-- Hooks: `Shown` (the drawn chunks: level, pack rect, renderer), `ChunkBuilt` (after each upload), `SurfaceHeight(x, y)` (the drawn surface, stitched edges included, for roads, overlays and tracks laid on it), `SeamCheck()`. Vertex inputs for the terrain shader (U-42): normal, mask (rock, scree, groomed, canopy on chunks of 8 m and finer), chunk UV, lod (level, spacing, skirt flag), and the global `_TerrainPackOrigin` (world x, z plus it is pack x, y). `Terrain.shader` is U-11's plain look on URP's main light and `SampleSH` ambient, in linear light with no haze (the atmosphere pass adds it); it has ShadowCaster, DepthOnly and DepthNormals passes, the last needed for `_CameraDepthTexture` under the PC renderer's SSAO prepass. `_LevelTint` and `_HideSkirts` are the debug view.
-- Not yet: moguls (U-43), trench and tracks (U-49), cover and AO (U-42, U-46), a floating origin.
+- Hooks: `Shown` (the drawn chunks: level, pack rect, renderer), `ChunkBuilt` (after each upload), `SurfaceHeight(x, y)` (the drawn surface, stitched edges included, for roads, overlays and tracks laid on it), `SeamCheck()`. Vertex inputs for the terrain shader (U-42): normal, mask (rock, scree, groomed, canopy on chunks of 8 m and finer), chunk UV, lod (level, spacing, skirt flag), and the global `_TerrainPackOrigin` (world x, z plus it is pack x, y). `Terrain.shader` (the look: U-42, next section) has ShadowCaster, DepthOnly and DepthNormals passes, the last needed for `_CameraDepthTexture` under the PC renderer's SSAO prepass. `_LevelTint` and `_HideSkirts` are the debug view.
+- Not yet: moguls (U-43), trench and tracks (U-49), a floating origin.
 
 Checks, from the repo root with `SBA_PACKS` set (the project closed in the Editor):
 
@@ -84,6 +84,25 @@ unity\Builds\TerrainBench\TerrainBench.exe -packs <packs> -screen-width 1920 -sc
 ```
 
 `SeamCheck` settles the terrain at each view of `Assets/Spike/Measure/views.json` (the 700 m aerial among them), checks the drawn height on both sides of every chunk edge, and renders `eye-<view>` and `lod-<view>` (levels tinted, grid drawn, skirts hidden, magenta clear colour) into `docs/compare/unity/vail/terrain-lod/`, counting magenta pixels under the skyline; it exits 1 on any hole or step. `BuildPlayer` writes `Assets/Scenes/Terrain.unity` (camera, sun, terrain, `TerrainRide`) and the player; the player rides the Vail start and Born Free with a scripted eye camera and logs every frame (unscaled delta, FrameTimingManager CPU and GPU times, the frames over 16.7 ms) to JSON. Edit mode tests: `-runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Terrain.Editor.Tests`.
+
+### Terrain look (FEAT-431, U-42)
+
+`Game/Terrain/Terrain.shader` is TS `terrain/TerrainMaterial.ts` (with `rockShader.ts`) in URP HLSL: snow with wind tone, ripples, grain and drift relief; groomed snow with corduroy and groomer passes; rock (triplanar) and talus (from above) photo textures where the class weights pass a noise threshold, with ledges that hold snow; crystal glints; snow wrap light and subsurface blue; the baked AO; forest darkening seen as a gap fraction (FEAT-154). Includes and textures are in `Game/Terrain/Shaders/`: `TerrainNoise.hlsl` (TS's hash and value noise, plus a value-and-gradient form), `TerrainRock.hlsl`, and `Textures/` (the TS repo's `game/public/textures/` sets from `prep_textures.py`, in LFS).
+
+- Shading contract (U-56): URP's main light with shadows plus `SampleSH`, linear light out, no fog, haze or tone mapping. three.js's Lambert divides by pi and URP's does not, so `SkyRig` hands the sun over already divided; the shader multiplies the GGX and glint terms back by pi.
+- Frame: the surface maths runs in TS's frame (x east, y up, z south, pack metres, from the world position plus `_TerrainPackOrigin`), so the hashed noise puts every rock patch where the TS game draws it, and where its rider's grip reads it.
+- Classes: the chunk's mask (8 m and finer) unioned per pixel with steep faces (`exposure.ts`'s threshold, easing with the chunk spacing); coarser chunks take rock and forest from the cover levels per pixel. Not ported: the scoured-ridge and talus-apron terms, which need neighbour heights in the chunk build.
+- `TerrainLook` (made by `TerrainLod.Init`, uploaded from `Tick`; `Settled` waits for it) decodes the pack's cover levels and AO on `Workers` and binds them as globals: `_TerrainCov0..2` and `_TerrainCovRect` (R forest from far, G from near, B rock; coarsest first) and `_TerrainAo` with `_TerrainAoRect` (the 2 m set averaged to 4 m).
+- Globals for other cards (all optional): from the weather (U-57), `_TerrainFlat` (flat light), `_TerrainSnowCover` and `_TerrainSnowLee` (new snow) and `_TerrainSkied` (corduroy wiped out). From the trees (U-45), `_TerrainTreeReach` (TS `uLiftNear`) and `_TerrainStemReach`. `TerrainLook` sets `_TerrainTreeRect` from the pack's tree grid and the reach to 0, so until trees are drawn the ground carries the forest everywhere, as TS does past its trees. With a reach set, the ground inside it stays snow and the trees carry the forest.
+- Per-pixel cuts: FEAT-236's (rock and talus surfaces only where the threshold can pass; glints only while a 4 cm cell is over a pixel), plus FEAT-431's: the drift relief's slope from analytic noise gradients (one evaluation per octave, not TS's three) and without the octaves finer than a pixel; grain only while its 40 cm cell is over a pixel; timber noise only on forest; corduroy only on groomers.
+- Left to their cards: the mogul field (U-43, the marked spot in `frag`), sag, tree wells and old tracks (U-49), the drawn trees' shade map and far canopy lift (U-45), plants through a thin snowpack far off (BUG-081).
+
+GPU time at the Vail start (U-14's vail-start view, uncapped, under U-56's sky), with and without the terrain, written to JSON:
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Terrain.Bench.TerrainGpuBench.BuildPlayer -logFile -
+unity\Builds\TerrainGpuBench\TerrainGpuBench.exe -packs <packs> -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -out gpu.json -logFile gpu.log
+```
 
 ### Sky, sun and atmosphere (FEAT-445, U-56)
 
