@@ -16,8 +16,10 @@
 // _TerrainSnowLee (new snow, FEAT-105), _TerrainSkied (0 fresh corduroy .. 1 tracked out), and from the trees (U-45)
 // _TerrainTreeRect (pack rect holding drawn trees; outside it the ground carries the forest, as TS outside uTreeRect),
 // _TerrainTreeReach (TS uLiftNear) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's High values.
-// Left to their cards: sag, tree wells and old tracks (U-49), the drawn trees'
+// Left to their cards: tree wells and old tracks (U-49), the drawn trees'
 // shade map and the far canopy lift (U-45), the far vegetation through thin snowpack (BUG-081).
+// U-49's snow sag (Snow/SnowDeform.hlsl, keyword _SNOW_DEFORM, on while SnowDeform runs): the forward, depth and
+// depth-normals vertices go through SnowSag (adds SnowDeformSagAt) and the forward pass tilts the normal with SnowDeformTilt.
 // Debug: _LevelTint 1 tints LOD levels and draws the quad grid and chunk borders; _HideSkirts 1 drops the skirts (seam check).
 Shader "SnowboardAnywhere/Terrain"
 {
@@ -36,9 +38,17 @@ Shader "SnowboardAnywhere/Terrain"
 
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Assets/Game/Snow/SnowDeform.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float _LevelTint, _HideSkirts;
         CBUFFER_END
+        float3 SnowSag(float3 ws)
+        {
+        #if defined(_SNOW_DEFORM)
+            ws.y += SnowDeformSagAt(ws);
+        #endif
+            return ws;
+        }
         ENDHLSL
 
         Pass
@@ -51,6 +61,7 @@ Shader "SnowboardAnywhere/Terrain"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile _ _SNOW_DEFORM
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             // TS TerrainMaterial uniforms' values (three.js linear colours) and rockUniforms tints
@@ -93,7 +104,7 @@ Shader "SnowboardAnywhere/Terrain"
             V vert(A a)
             {
                 V o;
-                o.ws = TransformObjectToWorld(a.pos.xyz);
+                o.ws = SnowSag(TransformObjectToWorld(a.pos.xyz));
                 o.cs = TransformWorldToHClip(o.ws);
                 o.nor = TransformObjectToWorldNormal(a.nor);
                 o.mask = a.mask;
@@ -305,6 +316,10 @@ Shader "SnowboardAnywhere/Terrain"
                     nn = normalize(nn - across * cd.y * 0.15 * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied));
                 }
                 nn = normalize(nn + mogTilt);
+            #if defined(_SNOW_DEFORM)
+                float3 nU = SnowDeformTilt(i.ws, float3(nn.x, nn.y, -nn.z), wSnow); // U-49's sag slope, in the Unity frame
+                nn = float3(nU.x, nU.y, -nU.z);
+            #endif
                 nn = normalize(nn * max(wSnow, 1e-3) + rockN * rockCov + screeN * screeCov);
                 nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * flatL * wSnow * (1.0 - 0.6 * mogK))); // flat light loses the snow's shape
                 float rough = lerp(0.9 * lerp(0.6, 1.1, flatL) * wSnow + rockR * rockCov + screeR * screeCov, 1.0, fd);
@@ -376,11 +391,12 @@ Shader "SnowboardAnywhere/Terrain"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #pragma multi_compile _ _SNOW_DEFORM
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             struct V { float4 cs : SV_POSITION; float3 nor : TEXCOORD0; float skirt : TEXCOORD1; };
             V vert(float4 pos : POSITION, float3 nor : NORMAL, float3 lod : TEXCOORD1)
             {
-                V o; o.cs = TransformObjectToHClip(pos.xyz); o.nor = TransformObjectToWorldNormal(nor); o.skirt = lod.z; return o;
+                V o; o.cs = TransformWorldToHClip(SnowSag(TransformObjectToWorld(pos.xyz))); o.nor = TransformObjectToWorldNormal(nor); o.skirt = lod.z; return o;
             }
             half4 frag(V i) : SV_Target
             {
@@ -403,8 +419,9 @@ Shader "SnowboardAnywhere/Terrain"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ _SNOW_DEFORM
             struct V { float4 cs : SV_POSITION; float skirt : TEXCOORD0; };
-            V vert(float4 pos : POSITION, float3 lod : TEXCOORD1) { V o; o.cs = TransformObjectToHClip(pos.xyz); o.skirt = lod.z; return o; }
+            V vert(float4 pos : POSITION, float3 lod : TEXCOORD1) { V o; o.cs = TransformWorldToHClip(SnowSag(TransformObjectToWorld(pos.xyz))); o.skirt = lod.z; return o; }
             // URP may render the depth texture as a colour target (a depth prepass, MSAA): the colour must be the depth, as
             // URP's own DepthOnlyFragment returns; "return 0" left _CameraDepthTexture at the far plane (U-56's report)
             float frag(V i) : SV_Target { if (_HideSkirts > 0.5 && i.skirt > 0) discard; return i.cs.z; }
