@@ -4,6 +4,8 @@
 //     -spot vail/back-bowls-campbells [-view east]            every view of docs/compare/<pack>/<spot>/spot.json, or one
 //     | -pack vail -x -620 -y 93.9 -h 99.7 [-pitch -9.6] [-fov 75] [-eye 1.7]   or one pose
 //     [-size 1280x720] [-out <dir>] [-packs <dir>] [-time <hour>|now] [-month 2]   the sun as TS ?time= (U-56; default the pack's sun)
+//     [-lens auto|rose|orange|yellow|green|blue|purple|clear|off [-weather <cover>] [-helmet]]   the goggle lens (U-58; -weather
+//     feeds only Auto until U-57, -helmet shoots the helmet cam's untinted view)
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
@@ -13,6 +15,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Spike.Terrain;
@@ -104,7 +107,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             return ok;
         }
 
-        static Camera MakeScene(PackStream stream, out ChunkTerrain terrain)
+        public static Camera MakeScene(PackStream stream, out ChunkTerrain terrain)
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -118,10 +121,18 @@ namespace SnowboardAnywhere.Game.EditorTools
             terrain.material.SetColor("_Fill", RenderSettings.ambientSkyColor);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
+            if (Arg("-lens") != null) // U-58
+            {
+                var lens = cam.gameObject.AddComponent<GoggleLens>();
+                lens.Setting = Arg("-lens");
+                lens.Weather = Arg("-weather") ?? lens.Weather;
+                lens.ThroughGoggles = Array.IndexOf(Environment.GetCommandLineArgs(), "-helmet") < 0;
+                Debug.Log($"StillCapture: lens {lens.Setting} (weather {lens.Weather}{(lens.ThroughGoggles ? "" : ", helmet cam")})");
+            }
             return cam;
         }
 
-        static void Settle(ChunkTerrain terrain, Camera cam)
+        public static void Settle(ChunkTerrain terrain, Camera cam)
         {
             var t0 = DateTime.UtcNow;
             while (true)
@@ -133,7 +144,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             }
         }
 
-        static Texture2D Render(Camera cam, RenderTexture rt)
+        public static Texture2D Render(Camera cam, RenderTexture rt)
         {
             var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
             if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
@@ -147,14 +158,14 @@ namespace SnowboardAnywhere.Game.EditorTools
             return tex;
         }
 
-        static string Arg(string name)
+        public static string Arg(string name)
         {
             var a = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(a, name);
             return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
         }
 
-        static double Num(string name, double? fallback)
+        public static double Num(string name, double? fallback)
         {
             string s = Arg(name);
             if (s != null) return double.Parse(s, CultureInfo.InvariantCulture);

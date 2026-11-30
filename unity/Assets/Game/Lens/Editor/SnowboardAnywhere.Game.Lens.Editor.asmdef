@@ -1,0 +1,17 @@
+{
+    "name": "SnowboardAnywhere.Game.Lens.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Lens.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.Lens",
+        "SnowboardAnywhere.Game.Lens.Model",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Spike.Terrain",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

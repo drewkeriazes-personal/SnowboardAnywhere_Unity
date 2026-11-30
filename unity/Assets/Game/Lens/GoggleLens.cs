@@ -1,0 +1,57 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace SnowboardAnywhere.Game.Lens
+{
+    /// <summary>
+    /// U-58: the goggle lens on a camera (TS FEAT-130, world/Lens.ts and RideFrame's lens lines). Put it on the camera that
+    /// can look through the goggles; it enqueues <see cref="LensPass"/> for that camera only, and only while
+    /// <see cref="ThroughGoggles"/> is set and the lens worn is not off or clear. The camera rig clears ThroughGoggles in
+    /// third person and the helmet cam (a GoPro: untinted, as in TS) and sets it in first person.
+    /// </summary>
+    [ExecuteAlways, RequireComponent(typeof(Camera))]
+    public sealed class GoggleLens : MonoBehaviour
+    {
+        /// <summary>the setting: a lens id or "auto" (<see cref="Lenses.Settings"/>; TS Settings.goggleLens, default rose)</summary>
+        public string Setting = "rose";
+        /// <summary>0..1, blends the tint and contrast toward no lens (TS Settings.lensStrength)</summary>
+        [Range(0, 1)] public float Strength = 1;
+        /// <summary>the cloud cover Auto reads (TS sky.weather; TS's default is scattered)</summary>
+        public string Weather = "scattered";
+        /// <summary>the view is through the goggles: first person. False for third person and the helmet cam.</summary>
+        public bool ThroughGoggles = true;
+
+        /// <summary>the lens the setting resolves to this frame (for the rider's goggles and the frame tint)</summary>
+        public string Worn { get; private set; }
+
+        Camera cam;
+        LensPass pass;
+
+        /// <summary>the sine of the sun's elevation from the main light (SkyRig sets RenderSettings.sun), 1 without one</summary>
+        static float SunY => RenderSettings.sun != null ? -RenderSettings.sun.transform.forward.y : 1;
+
+        void OnEnable()
+        {
+            cam = GetComponent<Camera>();
+            pass ??= new LensPass();
+            RenderPipelineManager.beginCameraRendering += Enqueue;
+        }
+
+        void OnDisable() => RenderPipelineManager.beginCameraRendering -= Enqueue;
+
+        void OnDestroy()
+        {
+            if (pass != null) CoreUtils.Destroy(pass.Material);
+        }
+
+        void Enqueue(ScriptableRenderContext ctx, Camera c)
+        {
+            if (c != cam) return;
+            Worn = Lenses.Resolve(Setting, Weather, SunY);
+            if (!ThroughGoggles || !Lenses.Active(Worn, Strength)) return;
+            pass.Set(Worn, Strength);
+            c.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
+        }
+    }
+}
