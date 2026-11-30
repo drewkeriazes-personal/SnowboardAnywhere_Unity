@@ -130,25 +130,25 @@
   {
    "spot": "blue-sky-the-divide",
    "view": "east",
-   "diff": 60.31,
+   "diff": 36.19,
    "ts": "blue-sky-the-divide/ts-eye-east.png"
   },
   {
    "spot": "blue-sky-the-divide",
    "view": "north",
-   "diff": 66.97,
+   "diff": 43.83,
    "ts": "blue-sky-the-divide/ts-eye-north.png"
   },
   {
    "spot": "blue-sky-the-divide",
    "view": "south",
-   "diff": 44.42,
+   "diff": 25.12,
    "ts": "blue-sky-the-divide/ts-eye-south.png"
   },
   {
    "spot": "blue-sky-the-divide",
    "view": "west",
-   "diff": 58.15,
+   "diff": 36.66,
    "ts": "blue-sky-the-divide/ts-eye-west.png"
   },
   {
