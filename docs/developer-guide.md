@@ -280,6 +280,8 @@ Typecheck before committing: `cd game && npx tsc --noEmit`.
 
 ## Checks in CI
 
+**Unity port (FEAT-401, U-03; decision D7):** `.github/workflows/checks.yml` now runs two license-free jobs on every PR (and `dotnet-test` on pushes to `main`), on `ubuntu-latest` with no Unity license: `dotnet-test` runs `dotnet test` on every `dotnet/*.Tests/*.csproj` (net8.0, NUnit 3.x; a new test project that matches the pattern is picked up with no workflow edit), and `repo-rules` runs `tools/ci/repo_rules.py` on the PR's diff and commits, then the `tools/test_*.py` tests. Run the same locally with `dotnet test dotnet/<Project>.Tests`. Unity builds, play mode tests and anything on the GPU run on Drew's PC; say in the PR what you ran there. The core libraries under `dotnet/` are `netstandard2.1` with `LangVersion` 9 (Unity 6.3's limits); only the test projects are net8.0. The TS game's table below is history until U-02 rewrites this guide.
+
 `.github/workflows/checks.yml` (FEAT-172) runs the checks on every PR (opened, pushed to, reopened) and on pushes to `main`, as separate jobs, so each shows as its own check on the PR. The header of the workflow file is the canonical list.
 
 | job | runs | when |

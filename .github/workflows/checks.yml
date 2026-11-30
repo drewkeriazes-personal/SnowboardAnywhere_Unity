@@ -1,0 +1,94 @@
+# Checks (FEAT-401, U-03; decision D7 in docs/unity-port-plan.md)
+# License-free CI for the Unity port: plain C# tests with `dotnet test`, no Unity license and no Editor.
+# Unity builds, play mode and anything on the GPU run on Drew's PC; say in the PR what you ran there.
+#
+#   job          runs                                                                  when
+#   dotnet-test  `dotnet test` on every dotnet/*.Tests/*.csproj (net8.0, NUnit 3.x),   always
+#                with the synth/v5 pack in packs/synth for the PackReader parity tests
+#                so a new test project in that pattern is picked up with no edit here
+#   repo-rules   tools/ci/repo_rules.py on the PR's diff and commits (no em dashes in  PRs and manual runs
+#                added Markdown, plain commit messages), then the tools/ Python tests
+#
+# The name checks.yml is load-bearing: pr-review.yml waits for this workflow's run on the PR head.
+# Rerun: the PR's Checks tab > Re-run jobs, or Actions > Checks > Run workflow.
+
+name: Checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      # No packages.lock.json yet, so cache the NuGet folder on the project files instead of setup-dotnet's cache.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('dotnet/**/*.csproj', 'dotnet/**/*.props', 'dotnet/**/*.targets') }}
+          restore-keys: nuget-${{ runner.os }}-
+      # The PackReader parity tests (FEAT-402) read the synthetic mountain; without it they are skipped, not failed.
+      # Pinned to synth/v5 because fixtures/pack/synth.json was exported from that build; bump both together.
+      - uses: actions/cache@v4
+        id: synth
+        with:
+          path: packs/synth
+          key: synth-v5
+      - name: Synth pack (MapPacker release synth/v5)
+        if: steps.synth.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download synth/v5 -R drewkeriazes-personal/MapPacker-SnowboardAnywhere -p synth.zip -D "$RUNNER_TEMP"
+          mkdir -p packs/synth && unzip -q "$RUNNER_TEMP/synth.zip" -d packs/synth
+      - name: dotnet test
+        run: |
+          shopt -s nullglob
+          projects=(dotnet/*.Tests/*.csproj)
+          if [ ${#projects[@]} -eq 0 ]; then echo "::error::No dotnet/*.Tests/*.csproj found."; exit 1; fi
+          fails=0
+          for p in "${projects[@]}"; do
+            echo "::group::$p"
+            dotnet test "$p" --configuration Release --logger "console;verbosity=normal" || { echo "::error file=$p::dotnet test failed"; fails=1; }
+            echo "::endgroup::"
+          done
+          exit $fails
+
+  repo-rules:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Repo rules
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: python tools/ci/repo_rules.py --base "$BASE" --head HEAD
+      - name: Tools tests
+        if: always()
+        run: |
+          if ! ls tools/test_*.py > /dev/null 2>&1; then echo "::notice::No tools/test_*.py on this branch."; exit 0; fi
+          python -m unittest discover -s tools -p 'test_*.py' -v
