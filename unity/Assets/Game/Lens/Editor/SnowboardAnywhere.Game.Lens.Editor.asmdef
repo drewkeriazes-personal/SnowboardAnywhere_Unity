@@ -4,10 +4,11 @@
     "references": [
         "SnowboardAnywhere.Game.Lens",
         "SnowboardAnywhere.Game.Lens.Model",
+        "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Pack",
-        "SnowboardAnywhere.Spike.Terrain",
+        "SnowboardAnywhere.Game.Terrain",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
