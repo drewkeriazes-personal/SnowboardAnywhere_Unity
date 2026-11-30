@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Monster;
 using SnowboardAnywhere.Game.Ride;
@@ -9,14 +10,14 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// FEAT-454 (U-71): the mode RIDE starts, on top of the ride (TS modes/TimeTrialMode.ts and OutrunMode.ts, minus their
-    /// views): where the rider drops in and the U-27 sim that runs alongside. The trial's and Outrun's news goes to the log
-    /// until the HUD (U-73); the monster is a stand-in figure until U-63. Saves go to `FileSaveStore.inFolder(persistentDataPath)` (U-28).
+    /// views): where the rider drops in and the U-27 sim that runs alongside. The trial's and Outrun's news goes to the HUD
+    /// (U-73); the monster is U-63's MonsterView. Saves go to `FileSaveStore.inFolder(persistentDataPath)` (U-28).
     /// </summary>
     abstract class RideMode
     {
         /// <summary>drop the rider in and start the mode's sim</summary>
         public abstract void Begin(RideSession ride, RunStart start);
-        /// <summary>once a frame, after the rider's steps</summary>
+        /// <summary>once a frame, before the rider's steps (TS RideFrame runs modes.update first)</summary>
         public virtual void Frame(RideSession ride, double dt, bool tuck) { }
         /// <summary>leaving the ride (Esc to the menu)</summary>
         public virtual void End(RideSession ride) { }
@@ -34,23 +35,32 @@ namespace SnowboardAnywhere.Game.App
 
     /// <summary>
     /// Time trial: the course on the start run (else the first), a few metres above its start gate on its line, facing down
-    /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.onStep, BUG-187). The course
-    /// picker is U-72's panel.
+    /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.onStep, BUG-187). The pause
+    /// menu's Mode picks another course (<see cref="Pick"/>, U-72).
     /// </summary>
     sealed class TrialMode : RideMode
     {
         public readonly TimeTrial trial;
-        readonly Course course;
+        public Course course { get; private set; }
+        readonly List<Course> courses;
         bool tuck;
 
-        public TrialMode(string slug, SnowboardAnywhere.Pack.Features features, string run, ISaveStore store)
+        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news)
         {
-            var courses = Courses.buildCourses(features);
+            this.courses = courses;
             course = courses.Find(c => c.name == run) ?? (courses.Count > 0 ? courses[0] : null);
-            trial = new TimeTrial(slug, courses, store) { onEvent = e => Debug.Log($"Time trial: {e.kind} {e.course?.name} {e.time:F2} s{(e.isBest ? " (best)" : "")}") };
+            trial = new TimeTrial(slug, courses, store);
+            trial.onEvent = e =>
+            {
+                Debug.Log($"Time trial: {e.kind} {e.course?.name} {e.time:F2} s{(e.isBest ? " (best)" : "")}");
+                news(e, trial.candidates.Count);
+            };
         }
 
         public string courseName => course?.name;
+
+        /// <summary>the course the next Begin starts above</summary>
+        public void Pick(string id) => course = courses.Find(c => c.id == id) ?? course;
 
         public override void Begin(RideSession ride, RunStart start)
         {
@@ -74,23 +84,28 @@ namespace SnowboardAnywhere.Game.App
     }
 
     /// <summary>
-    /// Outrun: from the top of the start run with the TS default options (normal, reach the base), the monsters drawn by
-    /// U-63's MonsterView (chase pose, big prints) and, caught, the eat sequence; the end card is a log line until the HUD
-    /// (U-73): EATEN or ESCAPED with the score and time, then R retries and Esc goes to the menu. `seed` fixes the run (null:
-    /// a fresh seed each run, as TS). No lifts in the Unity ride yet, so the monster never follows a chair.
+    /// Outrun: from the top of the start run with the settings' options (Gameplay > Modes, TS defaults normal and reach the
+    /// base), the monsters drawn by U-63's MonsterView (chase pose, big prints) and, caught, the eat sequence; `card` is set
+    /// (and logged) when the HUD's end card is due: EATEN once the eat sequence is done, ESCAPED 2.5 s in. `seed` fixes the
+    /// run (null: a fresh seed each run, as TS). No lifts in the Unity ride yet, so the monster never follows a chair.
     /// </summary>
     sealed class OutrunMode : RideMode, ILiftNetwork, IRideState
     {
         public readonly Outrun outrun;
         public readonly Monsters monsters = new Monsters();
         public readonly MonsterEat eat = new MonsterEat();
-        /// <summary>the end card has gone out (the log line)</summary>
+        /// <summary>the end card's line, once it is due (null before)</summary>
         public string card { get; private set; }
         readonly IGround ground;
 
-        public OutrunMode(RideSession ride, string slug, ISaveStore store, uint? seed)
+        readonly Action<OutrunEvent> news;
+        readonly Func<OutrunConfig> config;
+
+        public OutrunMode(RideSession ride, string slug, ISaveStore store, Action<OutrunEvent> news, Func<OutrunConfig> config, uint? seed)
         {
             ground = ride.ground;
+            this.config = config;
+            this.news = news;
             outrun = new Outrun(ride.ground, ride.pack.Features, slug, this, store) { seed = seed };
         }
 
@@ -98,8 +113,7 @@ namespace SnowboardAnywhere.Game.App
         {
             Place(ride, start);
             End(ride);
-            outrun.start(new OutrunConfig(), ride.sim);
-            Debug.Log(outrun.baseMissing ? "Outrun: no base on this pack, so it is endless" : outrun.cfg.escape == Escape.@base ? "Outrun: reach the base" : "Outrun: survive");
+            outrun.start(config(), ride.sim);
         }
 
         public override void Frame(RideSession ride, double dt, bool tuck)
@@ -108,6 +122,7 @@ namespace SnowboardAnywhere.Game.App
             outrun.update(dt, ride.sim, null);
             foreach (var e in outrun.events)
             {
+                news(e);
                 if (e.kind == OutrunEventKind.footfall) continue;
                 Debug.Log($"Outrun: {e.kind} at {outrun.time:F2} s");
                 if (e.kind == OutrunEventKind.caught && e.m != null) eat.Start(e.m, ride.sim.x, ride.sim.y, ride.sim.z);
@@ -145,7 +160,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         LiftLine ILiftNetwork.nearestBoardable(double x, double y, double maxDist) => null;
-        IReadOnlyList<LiftLine> ILiftNetwork.boardableNear(double x, double y, double maxDist) => new LiftLine[0];
+        IReadOnlyList<LiftLine> ILiftNetwork.boardableNear(double x, double y, double maxDist) => System.Array.Empty<LiftLine>();
         double ILiftNetwork.rideLength(LiftLine l) => LiftLine.rideLength(l);
         Vec3 ILiftNetwork.seatAt(LiftLine l, double up, Vec3 o) => o;
         bool IRideState.riding => false;

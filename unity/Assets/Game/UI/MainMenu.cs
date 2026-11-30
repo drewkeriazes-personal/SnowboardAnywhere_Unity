@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -19,14 +20,21 @@ namespace SnowboardAnywhere.Game.UI
     /// Theme.uss (TS theme.css): the place as the title over the live resort, one big RIDE naming the mode, the card row
     /// (the resort with Snowboard / Skis, Free ride, Time trial, Outrun, Change resort), Settings, Controls and Credits in
     /// the corner, the hint bar and a slim load bar. RIDE pressed while loading waits for <see cref="SetReady"/>.
-    /// What is not ported yet says so on the line under RIDE (<see cref="Note"/>): the map (U-70), Settings and Controls
-    /// (U-72), Change resort (U-74), and the course list and Outrun options panels (U-72).
+    /// What is not ported yet says so on the line under RIDE (<see cref="Note"/>): the map (U-70), Change resort (U-74),
+    /// and the course list and Outrun options panels (the pause menu's Mode has them). FEAT-455 (U-72): Settings, Controls
+    /// and Credits open the settings screen (<see cref="OpenSettings"/>), and <see cref="nav"/> moves the focus with the
+    /// keys and the pad (MenuNav; B or Square / X switches Snowboard / Skis).
     /// </summary>
     public sealed class MainMenu
     {
         public readonly VisualElement el;
         /// <summary>RIDE with the mode on the cards, once the resort is ready</summary>
         public event Action<Mode> Ride;
+        /// <summary>FEAT-455: Settings (null: the last category), Controls or Credits</summary>
+        public event Action<string> OpenSettings;
+        /// <summary>FEAT-455: Snowboard / Skis changed here (the settings keep it)</summary>
+        public event Action<string> DisciplineChanged;
+        public readonly NavScreen nav;
         public Mode mode { get; private set; } = Mode.free;
         public string discipline { get; private set; } = "board";
         public bool ready { get; private set; }
@@ -36,14 +44,15 @@ namespace SnowboardAnywhere.Game.UI
         readonly Label rideMode, noteEl, loadLabel;
         readonly VisualElement loadFill, seg;
         bool waiting;
+        readonly List<Texture2D> textures = new List<Texture2D>();
 
         static readonly string[] ModeLabel = { "Free ride", "Time trial", "Outrun" };
 
         public MainMenu(MenuInfo o)
         {
             el = new VisualElement { name = "menu" };
-            el.Add(Shade("shade-left", true));
-            el.Add(Shade("shade-bottom", false));
+            el.Add(Shade("shade-left", true, textures));
+            el.Add(Shade("shade-bottom", false, textures));
 
             var top = Add(el, "top");
             var title = Add(top, "title");
@@ -51,8 +60,8 @@ namespace SnowboardAnywhere.Game.UI
             Text(title, "h1", o.place.ToUpperInvariant());
             if (!string.IsNullOrEmpty(o.facts)) Text(title, "facts", o.facts);
             var corner = Add(top, "corner");
-            foreach (var (label, card) in new[] { ("Settings", "U-72"), ("Controls", "U-72"), ("Credits", "U-72") })
-                Link(corner, label.ToUpperInvariant(), () => Note($"{label} is not ported yet ({card})."));
+            foreach (var (label, cat) in new[] { ("Settings", null), ("Controls", "controls"), ("Credits", "credits") })
+                Link(corner, label.ToUpperInvariant(), () => OpenSettingsFor(cat));
 
             var go = Add(el, "go");
             var row = Add(go, "ride-row");
@@ -74,7 +83,7 @@ namespace SnowboardAnywhere.Game.UI
             Text(resort, "cmeta", o.resortMeta);
             seg = Add(resort, "seg");
             foreach (var (d, label) in new[] { ("board", "SNOWBOARD"), ("ski", "SKIS") })
-                seg.Add(new Button(() => SetDiscipline(d)) { text = label, name = d });
+                seg.Add(new Button(() => { SetDiscipline(d); DisciplineChanged?.Invoke(d); }) { text = label, name = d });
             Add(cards, "gap");
             Card(cards, Mode.free, "Ride anywhere on the mountain.");
             Card(cards, Mode.trial, "Race a real run against your best.");
@@ -96,7 +105,19 @@ namespace SnowboardAnywhere.Game.UI
             loadFill = Add(Add(load, "track"), "fill");
             loadLabel = Text(load, "label", "Loading");
 
-            el.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.B) SetDiscipline(discipline == "board" ? "ski" : "board"); });
+            // the menu's focus is MenuNav's (TS MenuNav), so UI Toolkit never submits a button a second time
+            el.Query<Button>().ForEach(b => { b.focusable = false; b.AddToClassList("nav"); });
+            nav = new NavScreen(el)
+            {
+                primary = () => ride,
+                onIntent = (i, down) =>
+                {
+                    if (!down || i != Intent.discipline) return false;
+                    SetDiscipline(discipline == "board" ? "ski" : "board");
+                    DisciplineChanged?.Invoke(discipline);
+                    return true;
+                },
+            };
             SetDiscipline("board");
             DrawModes();
         }
@@ -126,7 +147,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             el.style.display = DisplayStyle.Flex;
             Note("");
-            ride.Focus();
+            nav.Focus(ride);
         }
 
         public void Hide() => el.style.display = DisplayStyle.None;
@@ -146,7 +167,11 @@ namespace SnowboardAnywhere.Game.UI
             DrawModes();
         }
 
-        void SetDiscipline(string d)
+        /// <summary>the corner's Settings, Controls or Credits, by category (null: the last one)</summary>
+        public void OpenSettingsFor(string cat) => OpenSettings?.Invoke(cat);
+
+        /// <summary>Snowboard / Skis on the resort card (the settings' Ride)</summary>
+        public void SetDiscipline(string d)
         {
             discipline = d;
             foreach (var b in seg.Children()) b.EnableInClassList("on", b.name == d);
@@ -196,7 +221,7 @@ namespace SnowboardAnywhere.Game.UI
         /// TS #menu .shade: a dark wash from the left (to clear at 68% of the width) and from the bottom (to clear at
         /// half the height) behind the text. USS has no gradients, so each is a 1-pixel-wide ramp stretched over the menu.
         /// </summary>
-        static VisualElement Shade(string cls, bool fromLeft)
+        static VisualElement Shade(string cls, bool fromLeft, List<Texture2D> made)
         {
             // TS stops: left .72 at 0, .3 at 42%, 0 at 68%; bottom .88 at 0, .35 at 28%, 0 at 50%
             float[] at = fromLeft ? new[] { 0f, 0.42f, 0.68f } : new[] { 0f, 0.28f, 0.5f };
@@ -214,11 +239,19 @@ namespace SnowboardAnywhere.Game.UI
             }
             tex.SetPixels32(px);
             tex.Apply();
+            made.Add(tex);
             var e = new VisualElement { pickingMode = PickingMode.Ignore };
             e.AddToClassList("shade");
             e.AddToClassList(cls);
             e.style.backgroundImage = tex;
             return e;
+        }
+
+        /// <summary>frees the shade textures (the menu's owner calls it when it goes)</summary>
+        public void Dispose()
+        {
+            foreach (var tex in textures) UnityEngine.Object.Destroy(tex);
+            textures.Clear();
         }
     }
 }
