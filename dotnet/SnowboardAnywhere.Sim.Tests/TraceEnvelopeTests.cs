@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using SnowboardAnywhere.Pack;
+
+namespace SnowboardAnywhere.Sim.Tests
+{
+    /// <summary>
+    /// The 30 s envelope test (U-26): the C# rider rides each golden trace's case freely for 30 s from the trace's start
+    /// with the recorder's inputs and frame lengths, and its path has to stay within an envelope of the TS path ridden the
+    /// same way (fixtures/envelope/, 10 Hz samples printed by tools/trace_envelope.mjs from trace_record.mjs's cases; the
+    /// generator checks its first 4 to 6 s against the golden trace step for step). See ENVELOPE for the bounds.
+    /// </summary>
+    public class TraceEnvelopeTests
+    {
+        static readonly double[] DTS = { 1.0 / 60, 1.0 / 72, 1.0 / 50, 1.0 / 60 };
+
+        /// <summary>
+        /// How far (m, 3D) the C# path may stray from the TS path at any 10 Hz sample, by how chaotic the case is: how far
+        /// a 1e-9 m/s error in the start velocity (the one-step tolerance) moves the C# path by 30 s, measured when this
+        /// was written, then given room. Settling or smooth rides (braking to a stop, a carve or jump on a plane, the tree
+        /// crashes, the straight synth run after the jump) move under 3e-8 m: 1e-6 m. Synth's rough snow amplifies it
+        /// 150 to 850 times on the carve and the bumps (1.5e-7 and 8.5e-7 m): 1e-5 m. The mogul plane is chaotic, every
+        /// bump hit feeding the next until the rider crashes (it moves 8 cm, and 3e-5 m from a 1e-12 kick): 0.1 m. A real
+        /// port bug moves the rider metres.
+        /// </summary>
+        static readonly Dictionary<string, double> ENVELOPE = new Dictionary<string, double>
+        {
+            ["carve-plane"] = 1e-6, ["brake-plane"] = 1e-6, ["jump-plane"] = 1e-6, ["crash-plane"] = 1e-6, ["moguls-plane"] = 0.1,
+            ["carve-synth"] = 1e-5, ["brake-synth"] = 1e-6, ["jump-synth"] = 1e-6, ["crash-synth"] = 1e-6, ["moguls-synth"] = 1e-5,
+        };
+
+        /// <summary>trace_record.mjs's CASES inputs at time t (s), given whether the previous frame held jump</summary>
+        static Input CaseInput(string c, double t, bool prevJumpHeld)
+        {
+            var i = new Input();
+            switch (c)
+            {
+                case "carve": i.steer = t < 0.5 ? 0 : Math.Sin(Math.PI * (t - 0.5) / 1.2) > 0 ? 0.8 : -0.8; break;
+                case "brake": i.brake = t >= 1; break;
+                case "jump": i.jumpHeld = t >= 0.5 && t < 1; i.jumpReleased = t >= 1 && prevJumpHeld; i.steer = t >= 1 && t < 1.6 ? 1 : 0; break;
+                case "moguls": i.steer = 0.3 * Math.Sin(2 * Math.PI * t / 1.5); break;
+                case "crash": break;
+                default: throw new NotSupportedException(c);
+            }
+            return i;
+        }
+
+        [TestCaseSource(typeof(TraceStepTests), nameof(TraceStepTests.NAMES))]
+        public void StaysInTsEnvelope(string name)
+        {
+            var trace = new Trace(name);
+            var (ground, collider) = trace.World();
+            var tsPath = (Dictionary<string, object>)Json.Parse(File.ReadAllText(TraceStepTests.FixturePath(name, "envelope")));
+            var cols = ((List<object>)tsPath["fields"]).ConvertAll(f => (string)f);
+            var samples = (List<object>)tsPath["samples"];
+            int every = (int)(double)tsPath["every"];
+            double secs = (double)tsPath["secs"];
+            string c = name.Substring(0, name.IndexOf('-'));
+
+            var r = new Rider(ground, collider);
+            double heading = (double)trace.start["heading"], v = (double)trace.start["v"];
+            r.reset((double)trace.start["x"], (double)trace.start["y"], heading, 1);
+            if (!trace.synth && c != "moguls") r.surface.groomed = 1;
+            var n = ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
+            r.vx = Math.Sin(heading) * v; r.vy = Math.Cos(heading) * v;
+            r.vz = -(n[0] * r.vx + n[1] * r.vy) / n[2];
+            Assert.That(r.x, Is.EqualTo(Trace.Convert(trace.initial[Array.IndexOf(trace.fields, "x")], typeof(double))), "starts where the trace does");
+            Assert.That(r.vz, Is.EqualTo(Trace.Convert(trace.initial[Array.IndexOf(trace.fields, "vz")], typeof(double))), "starts as fast as the trace");
+
+            var path = new List<double[]>();
+            int k = 0;
+            r.onStep = () => { if (++k % every == 0) path.Add(new[] { k / 120.0, r.x, r.y, r.z }); };
+            double t = 0;
+            bool prevJumpHeld = false;
+            for (int f = 0; t < secs; f++)
+            {
+                double dt = DTS[f % DTS.Length];
+                var inp = CaseInput(c, t, prevJumpHeld);
+                if (f < trace.frames.Count) // the recorded frames: same inputs and frame lengths
+                {
+                    Assert.That(dt, Is.EqualTo((double)trace.frames[f]["dt"]), $"frame {f} dt");
+                    var want = Trace.ToInput((Dictionary<string, object>)trace.frames[f]["input"]);
+                    Assert.That(inp.steer, Is.EqualTo(want.steer).Within(1e-15), $"frame {f} steer"); // moguls' Math.Sin can differ in the last bit
+                    Assert.That(new[] { inp.brake, inp.jumpHeld, inp.jumpReleased }, Is.EqualTo(new[] { want.brake, want.jumpHeld, want.jumpReleased }), $"frame {f} input");
+                }
+                prevJumpHeld = inp.jumpHeld;
+                r.lastHit = ""; r.hitSpeed = 0; // as the recorder (RideFrame) does
+                r.update(dt, inp);
+                t += dt;
+            }
+            Assert.That(path.Count, Is.EqualTo(samples.Count), "samples");
+
+            int ix = cols.IndexOf("x"), iy = cols.IndexOf("y"), iz = cols.IndexOf("z");
+            double worst = 0, worstT = 0;
+            for (int s = 0; s < samples.Count; s++)
+            {
+                var row = (List<object>)samples[s];
+                double ex = path[s][1] - (double)row[ix], ey = path[s][2] - (double)row[iy], ez = path[s][3] - (double)row[iz];
+                double d = Math.Sqrt(ex * ex + ey * ey + ez * ez);
+                if (d > worst || double.IsNaN(d)) { worst = double.IsNaN(d) ? double.PositiveInfinity : d; worstT = path[s][0]; }
+                if (s % 50 == 49) TestContext.WriteLine($"  t {path[s][0],5:F1} s: off the TS path by {d:E2} m");
+            }
+            double bound = ENVELOPE[name];
+            TestContext.WriteLine($"{name}: {secs} s, {r.distance:F0} m ridden, worst {worst:E2} m off the TS path at {worstT:F1} s (envelope {bound:E0} m)");
+            Assert.That(worst, Is.LessThanOrEqualTo(bound), $"off the TS path at {worstT:F1} s");
+        }
+    }
+}

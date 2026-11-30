@@ -112,6 +112,7 @@ namespace SnowboardAnywhere.Sim
         double accum;
         bool crashing;
         readonly double[] lineTmp = new double[1];
+        readonly double[] maskTmp = new double[4], exposureTmp = new double[2], coverTmp = new double[2];
         readonly double[] prev = new double[5];
         readonly double[] end = { double.NaN, double.NaN, double.NaN, double.NaN };
         readonly double[] stash = new double[5];
@@ -358,7 +359,15 @@ namespace SnowboardAnywhere.Sim
             var n = Collision.groundNormalAt(this, x, y, z, normal); // BUG-141: a rock's dome too
             double ground = Collision.groundAt(this, x, y, z);
             slopeDeg = Math.Acos(Math.Min(1, n[2])) * 57.2958;
-            // TS reads the surface mask, exposure and rock cover here when the pack has a mask (U-21, U-22): IGround has none yet
+            var m = pack.maskSample(x, y, maskTmp);
+            if (m != null)
+            {
+                // BUG-043: rock and scree as the terrain shader draws them (crisp patches), not the soft mask
+                // BUG-035: with the steep-face, ridge and talus rock the terrain adds to the mask
+                var ex = pack.exposureAt(x, y, exposureTmp);
+                var cov = RockCover.rockCover(ex[0], ex[1], x, z, -y, n[2], coverTmp);
+                surface.rock = cov[0]; surface.scree = cov[1]; surface.groomed = m[2] * (1 - ex[0]); surface.canopy = m[3];
+            }
             var rb = onGround ? Collision.rockBumpAt(this, x, y) : null;
             if (rb != null && rb.b > ROCK_ON) surface.rock = 1;
             var lt = lineTmp; lt[0] = 0;
