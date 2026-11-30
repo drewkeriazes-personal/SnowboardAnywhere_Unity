@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// </summary>
     public class BoundaryCheckTests
     {
-        static Features resort()
+        internal static Features resort()
         {
             var f = new Features();
             for (int i = 0; i < 9; i++)
@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Sim.Tests
             return f;
         }
 
-        static readonly Box bounds = new Box { MinX = -1500, MinY = -1500, MaxX = 1500, MaxY = 1500 };
+        internal static readonly Box bounds = new Box { MinX = -1500, MinY = -1500, MaxX = 1500, MaxY = 1500 };
 
         static Features withBoundary(params (string name, double[][] pts)[] rings)
         {
