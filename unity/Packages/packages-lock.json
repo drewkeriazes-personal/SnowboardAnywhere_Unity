@@ -1,5 +1,11 @@
 {
   "dependencies": {
+    "com.snowboardanywhere.pack": {
+      "version": "file:com.snowboardanywhere.pack",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
     "com.unity.burst": {
       "version": "1.8.31",
       "depth": 2,
