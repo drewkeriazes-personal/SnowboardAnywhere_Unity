@@ -27,17 +27,20 @@ namespace SnowboardAnywhere.Game.Ride
         public RidePose pose;
 
         public PackReader pack => stream.Reader;
+        /// <summary>the mask sets the sim reads each step (the surface mask and the mogul amplitude, U-22), streamed like the fine heights</summary>
+        readonly MaskSet[] masks;
 
         public RideSession(PackStream stream)
         {
             this.stream = stream;
             foreach (var s in pack.Sets) if (s != pack.Fine) s.LoadAll();
             ground = new DemGround(pack);
+            masks = Array.FindAll(new[] { pack.Mask, pack.Moguls }, k => k != null);
             trees = new TreeColliders(pack, colliders);
             sim = new Rider(ground, colliders.collider);
         }
 
-        /// <summary>the rider at (x, y) facing `heading`, at rest; `groomed` the snow under it (TS reads it from the mask, U-22)</summary>
+        /// <summary>the rider at (x, y) facing `heading`, at rest; `groomed` the snow under it until the first step reads the mask</summary>
         public void Place(double x, double y, double heading, bool groomed)
         {
             Surround(x, y);
@@ -66,6 +69,15 @@ namespace SnowboardAnywhere.Game.Ride
             for (int j = ty - 1; j <= ty + 1; j++)
                 for (int i = tx - 1; i <= tx + 1; i++)
                     if (i >= 0 && j >= 0 && i < m.TilesX && j < m.TilesY && !f.IsLoaded(i, j)) f.LoadTile(i, j);
+            foreach (var k in masks)
+            {
+                stream.Request(k, x - FINE_AHEAD, y - FINE_AHEAD, x + FINE_AHEAD, y + FINE_AHEAD, k.Dir);
+                var km = k.Meta;
+                int kx = (int)Math.Floor((x - km.MinX) / k.Size), ky = (int)Math.Floor((y - km.MinY) / k.Size);
+                for (int j = ky - 1; j <= ky + 1; j++)
+                    for (int i = kx - 1; i <= kx + 1; i++)
+                        if (i >= 0 && j >= 0 && i < km.TilesX && j < km.TilesY && !k.Has(km.MinX + (i + 0.5) * k.Size, km.MinY + (j + 0.5) * k.Size)) k.LoadTile(i, j);
+            }
             trees.Stream(x, y);
         }
 
