@@ -8,8 +8,8 @@ namespace SnowboardAnywhere.Game.Options
     /// FEAT-463 (U-80): the dev console. F1 opens and closes it (TS has no console, and Backquote is free fly, TS
     /// Settings fly); type a line and Enter (<see cref="OptionConsole"/>: `weather storm`, `time 16`, `debug moguls`,
     /// `help`, `show`, `reset weather`), Up and Down walk the lines typed before, Escape closes it. Made at boot in every
-    /// scene of a development build or the Editor (not a release build, as TS keeps its dev tools off a hosted build). It
-    /// also sets <see cref="GameOptions.Current"/> from the command line and logs the options and their warnings.
+    /// scene, except in a release build (scripting define SBA_RELEASE, for U-93's packaging), as TS keeps its dev tools
+    /// off a hosted build. It also sets <see cref="GameOptions.Current"/> from the command line and logs the options and their warnings.
     /// Whatever reads a live option either reads it each frame or listens to <see cref="GameOptions.Changed"/>.
     /// </summary>
     public sealed class DevConsole : MonoBehaviour
@@ -24,10 +24,16 @@ namespace SnowboardAnywhere.Game.Options
         int back;
         Vector2 scroll;
 
+#if SBA_RELEASE
+        const bool Release = true;
+#else
+        const bool Release = false;
+#endif
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
-            var o = GameOptions.Current = GameOptions.FromCommandLine(hosted: !Debug.isDebugBuild);
+            var o = GameOptions.Current = GameOptions.FromCommandLine(hosted: Release);
             Debug.Log($"GameOptions: {(o.ToString() == "" ? "(none)" : o.ToString())}");
             foreach (var w in o.Warnings) Debug.LogWarning($"GameOptions: {w}");
             if (o.Hosted || Application.isBatchMode) return;

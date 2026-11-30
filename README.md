@@ -43,6 +43,8 @@ Open http://localhost:5173/?pack=vail. Use `?pack=synth` for a synthetic test mo
 no resort pack yet. With no pack in `packs/` at all (a fresh clone), http://localhost:5173/ opens a
 "No resorts yet" screen with the resort list: pick one to download it (below).
 
+**The Unity port** takes the URL parameters below as command-line options with the same names: `SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather cirrus -time 16 -debug moguls` (every option: [developer guide > Command-line options](docs/developer-guide.md#command-line-options-and-the-dev-console-feat-463-u-80)). F1 opens the dev console, which sets the live ones mid-game (`weather storm`, `time 16`, `help`).
+
 Signing in is optional and changes nothing about riding: the game starts as a guest and plays everything. Sign in (in the corner of the main menu) opens the account panel: Sign in with GitHub, or an email and password (Make an account sends a link to verify the address first; Forgot your password? under the form emails a link to set a new one). Signed in, the corner's Account link opens the same panel, where you can add the other method to your account and sign out. Sign-in works on this PC, through the launcher or `npm run dev`, not from another computer, and only at `http://localhost:5173` (another port is refused until it is added to the browser key's website list; see [developer guide > Accounts](docs/developer-guide.md#accounts-feat-273)).
 
 ### Getting a resort

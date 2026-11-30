@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("pitch", OptionKind.Number, true, "eye camera degrees up (negative is down); default 0", min: -90, max: 90),
             new OptionSpec("fov", OptionKind.Number, true, "eye camera vertical degrees; default 75", min: 1, max: 179),
             new OptionSpec("eye", OptionKind.Number, true, "eye camera metres above the ground; default 1.7 (no cap, BUG-126)", min: 0),
-            new OptionSpec("spot", OptionKind.Text, true, "the compare spot <spot>/<view> under docs/compare/<pack>/ (TS: where P saves; here it also places the eye camera at the view's pose when x, y, h are not given). <pack>/<spot>[/<view>] works too (StillCapture)"),
+            new OptionSpec("spot", OptionKind.Text, true, "the compare spot <spot>/<view> under docs/compare/<pack>/ (TS: where P saves); StillCapture shoots that view's pose. <pack>/<spot>[/<view>] works too (StillCapture's form)"),
             new OptionSpec("time", OptionKind.Text, true, "now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting"),
             new OptionSpec("weather", OptionKind.Text, true, "the cloud cover, over the setting (FEAT-078)", Covers),
             new OptionSpec("touch", OptionKind.Flag, false, "force the touch controls (TS only: the Unity port has none, so it does nothing)"),
