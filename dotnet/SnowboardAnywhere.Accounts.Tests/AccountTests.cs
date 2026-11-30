@@ -98,6 +98,7 @@ namespace SnowboardAnywhere.Accounts.Tests
             http.On("createAuthUri", 200, "{\"authUri\":\"https://github.com/login/oauth/authorize?client_id=Ov23abc&scope=user:email\"}")
                 .On("login/device/code", 200, "{\"device_code\":\"dc\",\"user_code\":\"ABCD-1234\",\"verification_uri\":\"https://github.com/login/device\",\"expires_in\":900,\"interval\":5}")
                 .On("login/oauth/access_token", 200, "{\"error\":\"authorization_pending\"}")
+                .On("login/oauth/access_token", () => throw new HttpRequestException("dropped"))
                 .On("login/oauth/access_token", 200, "{\"error\":\"slow_down\",\"interval\":10}")
                 .On("login/oauth/access_token", 200, "{\"access_token\":\"gho_tok\",\"token_type\":\"bearer\"}")
                 .On("signInWithIdp", 200, Fb.Session("u1", MaintainerToken))
@@ -109,8 +110,8 @@ namespace SnowboardAnywhere.Accounts.Tests
             Assert.That(shown.UserCode, Is.EqualTo("ABCD-1234"));
             Assert.That(account.State.IsMaintainer, Is.True);
             Assert.That(http.To("login/device/code").Single().Body, Is.EqualTo("client_id=Ov23abc&scope=user%3Aemail"));
-            Assert.That(http.To("access_token").Count(), Is.EqualTo(3));
-            Assert.That(clock - start, Is.EqualTo(TimeSpan.FromSeconds(5 + 5 + 10)), "the interval, then slow_down's");
+            Assert.That(http.To("access_token").Count(), Is.EqualTo(4));
+            Assert.That(clock - start, Is.EqualTo(TimeSpan.FromSeconds(5 + 5 + 5 + 10)), "the interval (a dropped poll too), then slow_down's");
             Assert.That(http.To("signInWithIdp").Single().Body, Does.Contain("access_token=gho_tok"));
             Assert.That(store.Token, Is.EqualTo("refresh-1"));
         }
@@ -228,6 +229,23 @@ namespace SnowboardAnywhere.Accounts.Tests
             Assert.That(await account.IdToken(), Is.Null);
             Assert.That(account.State.Kind, Is.EqualTo(AccountKind.Guest));
             Assert.That(store.Token, Is.Null);
+        }
+
+        [Test]
+        public async Task ASaveThatFailsStillSignsIn()
+        {
+            PasswordAccount(PlayerToken);
+            var client = new HttpClient(http);
+            var broken = new FirebaseAccount(new FirebaseRest(Fb.Config, client), new GitHubDevice(client), new BrokenStore());
+            Assert.That((await broken.SignInPassword("rider@example.test", "pw", false)).Ok, Is.True);
+            Assert.That(broken.State.Kind, Is.EqualTo(AccountKind.SignedIn));
+        }
+
+        sealed class BrokenStore : ITokenStore
+        {
+            public string Load() => null;
+            public void Save(string t) => throw new System.IO.IOException("disk full");
+            public void Clear() { }
         }
 
         [Test]

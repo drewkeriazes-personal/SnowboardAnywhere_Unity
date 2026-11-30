@@ -77,12 +77,17 @@ namespace SnowboardAnywhere.Game.Accounts
                 await delay(TimeSpan.FromSeconds(interval), ct);
                 ct.ThrowIfCancellationRequested();
                 if (now() >= code.ExpiresAt) throw new AuthException(AuthErrors.DeviceCodeExpired);
-                var o = await Post(TokenUrl, new Dictionary<string, string>
+                Dictionary<string, object> o;
+                try
                 {
-                    ["client_id"] = clientId,
-                    ["device_code"] = code.Code,
-                    ["grant_type"] = "urn:ietf:params:oauth:grant-type:device_code",
-                });
+                    o = await Post(TokenUrl, new Dictionary<string, string>
+                    {
+                        ["client_id"] = clientId,
+                        ["device_code"] = code.Code,
+                        ["grant_type"] = "urn:ietf:params:oauth:grant-type:device_code",
+                    });
+                }
+                catch (AuthException e) when (e.Code == AuthErrors.Network) { continue; } // one dropped poll: ask again until the code expires
                 string token = Rest.Str(o, "access_token");
                 if (token != "") return token;
                 if (Rest.Str(o, "error") == "slow_down")

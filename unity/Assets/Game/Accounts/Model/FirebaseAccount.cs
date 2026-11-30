@@ -143,7 +143,9 @@ namespace SnowboardAnywhere.Game.Accounts
         {
             session = s;
             user = u;
-            store.Save(s.RefreshToken);
+            // a disk that refuses the file still signs in; the session is just not remembered for the next run
+            try { store.Save(s.RefreshToken); }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is InvalidOperationException) { }
             Set(AccountState.SignedIn(Claims.PlayerFrom(u, Claims.Decode(s.IdToken), rest.Config.ProjectId)));
         }
 
