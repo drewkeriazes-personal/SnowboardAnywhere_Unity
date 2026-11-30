@@ -2,6 +2,7 @@
 *.sh text eol=lf
 # Golden physics traces (FEAT-398, recorded in the TS repo): generated, byte-exact, collapsed in PR diffs
 fixtures/traces/*.json eol=lf linguist-generated=true
+fixtures/settings/*.json text eol=lf
 # Unity project (FEAT-400): C# with LF, Unity YAML merged with Smart Merge through `git mergetool` (CLAUDE.md), binaries in LFS.
 # Packs (*.zip) stay out of LFS: they are releases, not git.
 *.cs diff=csharp text eol=lf

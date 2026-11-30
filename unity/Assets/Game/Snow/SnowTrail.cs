@@ -12,10 +12,13 @@ namespace SnowboardAnywhere.Game.Snow
     {
         public RideDriver driver;
         public Shader tracksShader, stampShader;
+        [Tooltip("U-51: SnowboardAnywhere/Bootprints and Hidden/SnowboardAnywhere/PrintStamp (none: no prints)")]
+        public Shader printsShader, printStampShader;
         [Tooltip("TS Snow dents setting (off on the Low preset): the soft sag round the tracks")]
         public bool snowDents = true;
         public SnowDeform deform { get; private set; }
         public SnowTracks tracks { get; private set; }
+        public BootTrail prints { get; private set; }
         Material tracksMat, stampMat;
 
         void LateUpdate()
@@ -28,16 +31,17 @@ namespace SnowboardAnywhere.Game.Snow
                 deform = new SnowDeform();
                 tracksMat = new Material(tracksShader); stampMat = new Material(stampShader);
                 tracks = new SnowTracks(s.ground, tracksMat, stampMat, deform, transform);
+                if (printsShader != null && printStampShader != null) prints = new BootTrail(s.ground, printsShader, printStampShader, deform, transform);
             }
             deform.enabled = snowDents;
-            Frame(tracks, deform, s.sim, Time.deltaTime);
+            Frame(tracks, deform, s.sim, Time.deltaTime, prints);
         }
 
         /// <summary>one frame after the physics: lanes on the render pose, then the window on the sim pose</summary>
-        public static void Frame(SnowTracks tracks, SnowDeform deform, Sim.Rider r, float dt)
+        public static void Frame(SnowTracks tracks, SnowDeform deform, Sim.Rider r, float dt, BootTrail prints = null)
         {
             r.applyRenderPose();
-            try { tracks.Update(r, dt, false); }
+            try { tracks.Update(r, dt, false); prints?.Update(r, dt, tracks.fillRate); }
             finally { r.restoreSimPose(); }
             deform.Update(r.x, r.y, r.vx, r.vy);
         }
@@ -45,6 +49,7 @@ namespace SnowboardAnywhere.Game.Snow
         void OnDestroy()
         {
             tracks?.Dispose();
+            prints?.Dispose();
             deform?.Dispose();
             if (tracksMat != null) { Destroy(tracksMat); Destroy(stampMat); }
         }

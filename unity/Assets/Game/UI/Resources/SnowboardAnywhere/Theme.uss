@@ -88,11 +88,11 @@
     transition-duration: 0.15s;
 }
 #menu .ride:hover { background-color: #ffdc85; }
-#menu .ride:focus { border-width: 2px; border-color: var(--bg-deep); }
+#menu .ride:focus, #menu .ride.nav-focus { border-width: 2px; border-color: var(--bg-deep); }
 #menu #ride-label { -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: 34px; letter-spacing: 2px; color: var(--accent-ink); -unity-text-align: middle-center; }
 #menu #ride-mode { margin-top: 3px; -unity-font-definition: url("../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 1.5px; color: rgba(20, 20, 20, 0.7); -unity-text-align: middle-center; }
 #menu .link { -unity-font-definition: url("../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); padding: 0 var(--sp-2); min-height: 36px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
-#menu .link:hover { color: var(--accent); }
+#menu .link:hover, #menu .link.nav-focus { color: var(--accent); }
 #menu .start { flex-direction: row; margin-top: var(--sp-2); }
 #menu .where { font-size: var(--fs-sm); color: rgba(255, 255, 255, 0.78); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 #menu .note { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--accent); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
@@ -112,7 +112,7 @@
 }
 #menu .card.resort { width: 300px; }
 #menu Button.card:hover { background-color: rgba(30, 38, 58, 0.9); }
-#menu .card:focus { border-color: var(--accent); background-color: rgba(40, 40, 36, 0.9); }
+#menu .card:focus, #menu .card.nav-focus { border-color: var(--accent); background-color: rgba(40, 40, 36, 0.9); }
 #menu .card.mode.on { border-color: var(--accent); border-bottom-width: 3px; }
 #menu .card .cname { -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 0.7px; margin-bottom: var(--sp-1); }
 #menu .card .cmeta { -unity-font-definition: url("../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: upper-left; }
@@ -120,6 +120,7 @@
 #menu .seg { flex-direction: row; width: 100%; margin-top: auto; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
 #menu .seg Button { flex-grow: 1; flex-basis: 0; min-height: 36px; border-left-width: 1px; border-color: var(--line); -unity-font-definition: url("../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 0.8px; color: var(--dim); -unity-text-align: middle-center; }
 #menu .seg Button:first-child { border-left-width: 0; }
+#menu .seg Button.nav-focus { color: var(--accent); }
 #menu .seg Button.on { color: var(--text); background-color: var(--fill-hi); border-bottom-width: 2px; border-bottom-color: var(--accent); }
 
 #menu .foot { flex-direction: row; align-items: center; }

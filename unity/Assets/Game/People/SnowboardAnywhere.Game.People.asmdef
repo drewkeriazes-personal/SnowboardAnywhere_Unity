@@ -1,0 +1,13 @@
+{
+    "name": "SnowboardAnywhere.Game.People",
+    "rootNamespace": "SnowboardAnywhere.Game.People",
+    "references": [
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Game.Props"
+    ],
+    "autoReferenced": true
+}
