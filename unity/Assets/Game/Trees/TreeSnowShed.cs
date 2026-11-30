@@ -1,0 +1,63 @@
+using SnowboardAnywhere.Game.Trees.Kit;
+using SnowboardAnywhere.Game.World;
+using UnityEngine;
+
+namespace SnowboardAnywhere.Game.Trees
+{
+    /// <summary>
+    /// U-47 (FEAT-217): snow off the trees the rider brushes or hits. Each LateUpdate (after the ride's Update) it reads
+    /// <see cref="Ride"/> (U-29's RideDriver), runs <see cref="TreeBrush"/> over the near trees <see cref="trees"/> streams
+    /// (<see cref="TreeCrowns"/>) at that renderer's snow of the day, sends the particles to <see cref="Puffs"/> (U-50's spray)
+    /// and the shaken trees nearest the rider to TreeNear's _TreeShed, which draws them bare where the snow fell until they
+    /// build back over TreeBrush.RECOVER_S. Hook up from code: <c>shed.Ride = driver; shed.Puffs = spray;</c>.
+    /// </summary>
+    public sealed class TreeSnowShed : MonoBehaviour, IPuffSink
+    {
+        public TreeRenderer trees;
+        /// <summary>the ride whose rider shakes the trees; null: nothing brushes, the trees still build back</summary>
+        public ITreeSnowRide Ride;
+        /// <summary>where the snow goes (pack metres); null drops it (the shader still shows the shed)</summary>
+        public IPuffSink Puffs;
+
+        public TreeBrush Brush { get; private set; }
+        /// <summary>how hard a puff started in the last step (0..1), for the thump (TS audio.treePuff)</summary>
+        public double Thump { get; private set; }
+
+        TreeStream stream;
+        readonly TreeSnowDay day = new TreeSnowDay();
+        readonly Vector4[] shed = new Vector4[2 * TreeBrush.ShedMax];
+        static readonly int ShedId = Shader.PropertyToID("_TreeShed"), ShedNId = Shader.PropertyToID("_TreeShedN");
+
+        void LateUpdate()
+        {
+            var idle = new BrushRider { LastHit = "" };
+            bool on = Ride != null && Ride.Brushing;
+            Step(on ? Ride.Brush : idle, Time.deltaTime, on);
+        }
+
+        /// <summary>one frame of dt s with the rider at r (pack); active false only runs the regrowth clock</summary>
+        public double Step(in BrushRider r, double dt, bool active = true, bool live = true)
+        {
+            if (trees == null || trees.Stream == null) return Thump = 0;
+            if (stream != trees.Stream) { stream = trees.Stream; Brush = new TreeBrush(new TreeCrowns(stream.Cells, trees.Pack.Meta.Instances), this, day); }
+            day.Load = trees.snowLoad; day.Melt = trees.snowMelt; day.Ghost = trees.snowGhost;
+            (day.GhostLo, day.GhostHi) = trees.GhostBand;
+            Thump = Brush.Update(r, dt, active, live);
+            for (int i = 0; i < Brush.ShownCount; i++)
+            {
+                var s = Brush.Shown[i];
+                var p = WorldFrame.ToUnity(s.X, s.Y, 0);
+                shed[2 * i] = new Vector4(p.x, p.z, (float)s.Gone, (float)s.At);
+                shed[2 * i + 1] = new Vector4((float)s.Dx, (float)s.Dy, (float)s.All, 0);
+            }
+            Shader.SetGlobalVectorArray(ShedId, shed);
+            Shader.SetGlobalFloat(ShedNId, Brush.ShownCount);
+            return Thump;
+        }
+
+        void OnDisable() => Shader.SetGlobalFloat(ShedNId, 0);
+
+        void IPuffSink.Emit(double x, double y, double z, double vx, double vy, double vz, double life, double size, int kind) => Puffs?.Emit(x, y, z, vx, vy, vz, life, size, kind);
+        void IPuffSink.Commit() => Puffs?.Commit();
+    }
+}

@@ -114,7 +114,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             return ok;
         }
 
-        static Camera MakeScene(PackStream stream, out ChunkTerrain terrain)
+        internal static Camera MakeScene(PackStream stream, out ChunkTerrain terrain)
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -160,7 +160,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             Debug.Log($"StillCapture: trees settled in {(DateTime.UtcNow - t0).TotalMilliseconds:F0} ms");
         }
 
-        static void Settle(ChunkTerrain terrain, Camera cam)
+        internal static void Settle(ChunkTerrain terrain, Camera cam)
         {
             var t0 = DateTime.UtcNow;
             while (true)
@@ -172,7 +172,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             }
         }
 
-        static Texture2D Render(Camera cam, RenderTexture rt)
+        internal static Texture2D Render(Camera cam, RenderTexture rt)
         {
             var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
             if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
@@ -186,14 +186,14 @@ namespace SnowboardAnywhere.Game.EditorTools
             return tex;
         }
 
-        static string Arg(string name)
+        internal static string Arg(string name)
         {
             var a = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(a, name);
             return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
         }
 
-        static double Num(string name, double? fallback)
+        internal static double Num(string name, double? fallback)
         {
             string s = Arg(name);
             if (s != null) return double.Parse(s, CultureInfo.InvariantCulture);

@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Trees.Kit",
         "SnowboardAnywhere.Game.Trees.Measure",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Spike.Terrain",
