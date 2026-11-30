@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.Options
     /// options the rest of the game reads (<see cref="Current"/>). `-name value`, `--name value` and `-name=value` all work,
     /// names in any case. As in TS, a value that does not parse (a word not in the list, a number out of range) is left out,
     /// here with a warning; so is an option nobody knows. Unity's own flags and the other tools' flags pass through quietly.
-    /// The table is <see cref="Specs"/>; docs/developer-guide.md (Command-line options) lists it.
+    /// The table is <see cref="Specs"/>; docs/dev/command-line.md lists it.
     /// </summary>
     public sealed class GameOptions
     {

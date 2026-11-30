@@ -10,6 +10,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEditor;
@@ -21,6 +22,8 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
 {
     public static class RiderStills
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         [Serializable] class State
         {
             public string name;
@@ -49,10 +52,9 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
             var states = JsonUtility.FromJson<States>(File.ReadAllText(Path.Combine(repo, "fixtures", "rider-states.json"))).states;
-            string outDir = Path.GetFullPath(Path.Combine(repo, StillCapture.Arg("-out") ?? Path.Combine("docs", "compare", "unity", "rider")));
+            string outDir = Path.GetFullPath(Path.Combine(repo, Args.Get("-out") ?? Path.Combine("docs", "compare", "unity", "rider")));
             Directory.CreateDirectory(outDir);
-            string[] wh = (StillCapture.Arg("-size") ?? "960x720").Split('x');
-            int w = int.Parse(wh[0]), h = int.Parse(wh[1]);
+            var (w, h) = Args.Size(960, 720);
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

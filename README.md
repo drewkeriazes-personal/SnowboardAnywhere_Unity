@@ -29,7 +29,7 @@ times) something notices.
 ## Play
 
 **Just want to ride the Unity build?** Follow [PLAY.md](PLAY.md): on Windows or an Apple Silicon Mac, download the zip from this repo's releases, unzip it and double-click `SnowboardAnywhere.exe` (or `SnowboardAnywhere` on a Mac); nothing to install. Neither is code-signed yet, so Windows asks once (More info > Run anyway) and so does a Mac (`xattr` or Open Anyway, in PLAY.md). Resorts are not in the zip: put a pack in a `packs` folder beside the game (`packs/vail/meta.json`), or start it with `-packs <folder>`. The browser game's own guide is [PLAY.md in the TS repo](https://github.com/drewkeriazes-personal/SnowboardAnywhere/blob/main/PLAY.md).
-Releases are built on Drew's PC (`node tools/release/package.mjs`) and published by hand with Actions > Release > Run workflow ([developer guide > Releases](docs/developer-guide.md#releases)).
+Releases are built on Drew's PC (`node tools/release/package.mjs`) and published by hand with Actions > Release > Run workflow ([developer guide > Releases](docs/dev/releases.md#releases)).
 
 From the source (the developer version):
 
@@ -43,11 +43,11 @@ Open http://localhost:5173/?pack=vail. Use `?pack=synth` for a synthetic test mo
 no resort pack yet. With no pack in `packs/` at all (a fresh clone), http://localhost:5173/ opens a
 "No resorts yet" screen with the resort list: pick one to download it (below).
 
-**The Unity port** takes the URL parameters below as command-line options with the same names: `SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather cirrus -time 16 -debug moguls` (every option: [developer guide > Command-line options](docs/developer-guide.md#command-line-options-and-the-dev-console-feat-463-u-80)). F1 opens the dev console, which sets the live ones mid-game (`weather storm`, `time 16`, `help`).
+**The Unity port** takes the URL parameters below as command-line options with the same names: `SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather cirrus -time 16 -debug moguls` (every option: [developer guide > Command-line options](docs/dev/command-line.md#command-line-options-and-the-dev-console-feat-463-u-80)). F1 opens the dev console, which sets the live ones mid-game (`weather storm`, `time 16`, `help`).
 
-Signing in is optional and changes nothing about riding: the game starts as a guest and plays everything. Sign in (in the corner of the main menu) opens the account panel: Sign in with GitHub, or an email and password (Make an account sends a link to verify the address first; Forgot your password? under the form emails a link to set a new one). Signed in, the corner's Account link opens the same panel, where you can add the other method to your account and sign out. Sign-in works on this PC, through the launcher or `npm run dev`, not from another computer, and only at `http://localhost:5173` (another port is refused until it is added to the browser key's website list; see [developer guide > Accounts](docs/developer-guide.md#accounts-feat-273)).
+Signing in is optional and changes nothing about riding: the game starts as a guest and plays everything. Sign in (in the corner of the main menu) opens the account panel: Sign in with GitHub, or an email and password (Make an account sends a link to verify the address first; Forgot your password? under the form emails a link to set a new one). Signed in, the corner's Account link opens the same panel, where you can add the other method to your account and sign out. Sign-in works on this PC, through the launcher or `npm run dev`, not from another computer, and only at `http://localhost:5173` (another port is refused until it is added to the browser key's website list; see [developer guide > Accounts](docs/dev/ts-game.md#accounts-feat-273)).
 
-In the Unity build (U-78), the same accounts sign in from a panel shown with the `-accounts` player flag: GitHub by a code you type at github.com/login/device (the panel opens it and copies the code), or an email and password. The build stays signed in between runs until Sign out. Setup: [developer guide > Accounts over the Firebase Auth REST API](docs/developer-guide.md#accounts-over-the-firebase-auth-rest-api-feat-461-u-78).
+In the Unity build (U-78), the same accounts sign in from a panel shown with the `-accounts` player flag: GitHub by a code you type at github.com/login/device (the panel opens it and copies the code), or an email and password. The build stays signed in between runs until Sign out. Setup: [developer guide > Accounts over the Firebase Auth REST API](docs/dev/app.md#accounts-over-the-firebase-auth-rest-api-feat-461-u-78).
 
 ### Getting a resort
 
@@ -73,7 +73,7 @@ Favorites, and stay starred after a reload (in this browser). With the keyboard 
 on a row to reach its star and Enter or A to star or unstar it. The **Find a resort** box at the top of the list filters it by name. Signed in as a
 maintainer on `npm run dev`, typing three or more letters also lists ski areas from OpenSkiData that are not
 packed yet, each with its region, runs and lifts and a **Build it** button that starts the build in MapPacker's
-GitHub Actions (see [developer guide > Accounts](docs/developer-guide.md#accounts-feat-273)
+GitHub Actions (see [developer guide > Accounts](docs/dev/ts-game.md#accounts-feat-273)
 for the setup). Ski areas the search found but can't build yet (no runs or lifts mapped, or no OpenStreetMap or
 Skimap.org id) are counted on a line under the matches. The row then follows the build while it runs, also with the panel closed or the game reopened:
 Queued, Checking data hosts, Building (resolve, fetch, build, report, publish), Publishing, then Published, No change
@@ -352,7 +352,7 @@ its README has the rest. The pack layout both repos follow is MapPacker's
 
 ## More
 
-- [docs/developer-guide.md](docs/developer-guide.md): full feature list, code layout, tools, URL parameters, milestones
+- [docs/developer-guide.md](docs/developer-guide.md): the index of the per-area pages in `docs/dev/` (setup, C# conventions, each system, tests, CI, releases, the TS game reference)
 - [docs/HANDOFF.md](docs/HANDOFF.md): current state and next steps
 - [Project board](https://github.com/users/drewkeriazes/projects/2): open work, one issue per card ([how it works](docs/BOARD.md))
 - [docs/README.md](docs/README.md): index of plans, research and data notes

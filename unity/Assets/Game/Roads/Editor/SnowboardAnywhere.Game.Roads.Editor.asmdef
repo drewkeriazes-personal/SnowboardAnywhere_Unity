@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.Roads.Editor",
     "rootNamespace": "SnowboardAnywhere.Game.Roads.EditorTools",
     "references": [
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.Roads",
         "SnowboardAnywhere.Game.Roads.Bench",
         "SnowboardAnywhere.Game.Terrain",
