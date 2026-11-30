@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1834103590
+--- !u!1 &1540833708
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1834103592}
-  - component: {fileID: 1834103591}
+  - component: {fileID: 1540833710}
+  - component: {fileID: 1540833709}
   m_Layer: 0
   m_Name: App
   m_TagString: Untagged
@@ -136,27 +136,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1834103591
+--- !u!114 &1540833709
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1834103590}
+  m_GameObject: {fileID: 1540833708}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2ee86c64ac0748046898e5e331ca721a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SnowboardAnywhere.Game.App::SnowboardAnywhere.Game.App.App
-  _config: {fileID: 0}
-  _assets: {fileID: 0}
---- !u!4 &1834103592
+  _config: {fileID: 11400000, guid: 5a4427e5f9dff9f4faa14dd5dc2ed9a1, type: 2}
+  _assets: {fileID: 11400000, guid: 5426094a53757d54ab0d6d042218422c, type: 2}
+--- !u!4 &1540833710
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1834103590}
+  m_GameObject: {fileID: 1540833708}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -169,4 +169,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1834103592}
+  - {fileID: 1540833710}

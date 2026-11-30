@@ -46,7 +46,7 @@ Each row was a reasonable call at the time, not a final design. Revisit it when 
 | JS number semantics (`Sim.Js`) everywhere in `sim/` | Bit-exact traces during the port | Now; keep only for RNG, hashes and seeded placement | #155 |
 | Hand-written JSON parser, `Dictionary<string, object>` | No dependency in the plain C# packages | Now | #142 (step 1), #156 |
 | Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | Copied TS's browser canvas look exactly | Now | #169, #170, #171 |
-| Scenes and objects built from code, no prefabs, `App.cs` wiring | Parallel agents can't merge `.unity` and `.prefab` YAML | When parallel agents drop to about 2 | #91 (ride session), #157 |
+| Scenes and most objects built from code; `Main.unity` rebuilt by `MainScene.Build`, only the main camera a prefab | Parallel agents can't merge `.unity` and `.prefab` YAML; #157 moved App's wiring into a composition root and its tuning into `GameConfig.asset` | When parallel agents drop to about 2 | #157 |
 | The spike scenes and `Assets/Spike/` stay (the menu and ride left them in #91) | The production pieces landed separately | Now: nothing in the game path uses them | #158 |
 | Outrun and Replay crumb timers drop the remainder | Traces match TS; only the time trial's was ruled on | When fixing it, check the Outrun trace | #86 |
 | Settings kept as a JSON object that round-trips unknown fields | TS saves must import unchanged | With typed JSON; the import must still pass | #156 |

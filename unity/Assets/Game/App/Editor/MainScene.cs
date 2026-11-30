@@ -19,6 +19,8 @@ namespace SnowboardAnywhere.Game.App.EditorTools
         [MenuItem("SnowboardAnywhere/Build Main scene")]
         public static void Build()
         {
+            // the new scene first: opening it unloads assets made before it
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(Dir + "GameConfig.asset");
             if (config == null) AssetDatabase.CreateAsset(config = ScriptableObject.CreateInstance<GameConfig>(), Dir + "GameConfig.asset");
             var assets = AssetDatabase.LoadAssetAtPath<GameAssets>(Dir + "GameAssets.asset");
@@ -30,7 +32,6 @@ namespace SnowboardAnywhere.Game.App.EditorTools
             EditorUtility.SetDirty(assets);
             AssetDatabase.SaveAssets();
 
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var app = new SerializedObject(new GameObject("App").AddComponent<App>());
             app.FindProperty("_config").objectReferenceValue = config;
             app.FindProperty("_assets").objectReferenceValue = assets;
