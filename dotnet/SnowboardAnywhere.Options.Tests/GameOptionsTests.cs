@@ -166,6 +166,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(o.NoMoguls, Is.True);
             Assert.That(o.Warnings, Is.EqualTo(new[] { "unknown option -moguls (ignored)", "'stray' is not an option (options start with -)" }));
             Assert.That(Args("-weather").Warnings.Single(), Does.Contain("needs a value"));
+            Assert.That(Args("-useHub", "-hubIPC", "-cloudEnvironment", "production", "-licensingIpc", "LicenseClient-x", "-hubSessionId", "abc").Warnings, Is.Empty, "Hub launch flags");
         }
 
         [Test]
@@ -174,6 +175,7 @@ namespace SnowboardAnywhere.Options.Tests
             var o = Args("-debugMoguls", "-roadsOnSnow", "-menuStill", "m.png", "-menuStillAt", "8", "-hudStill", "h.png", "-hudStillAt", "3",
                 "-hudStillMode", "trial", "-inputView", "-accounts", "-view", "east", "-packs", @"C:\packs");
             Assert.That(o.Warnings, Is.Empty);
+            Assert.That(Args("-debugMoguls").Reset("debugMoguls"), Is.True, "reset clears the alias's -debug");
             Assert.That((o.Debug, o.RoadsOnSnow, o.MenuStill, o.MenuStillAt, o.HudStill, o.HudStillAt), Is.EqualTo(("moguls", true, "m.png", (double?)8, "h.png", (double?)3)));
             Assert.That((o.HudStillMode, o.InputView, o.Accounts, o.View, o.Packs), Is.EqualTo(("trial", true, true, "east", @"C:\packs")));
         }
