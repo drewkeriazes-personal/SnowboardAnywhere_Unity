@@ -1,0 +1,9 @@
+{
+    "name": "SnowboardAnywhere.Game.UI",
+    "rootNamespace": "SnowboardAnywhere.Game.UI",
+    "references": [
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.World"
+    ],
+    "autoReferenced": true
+}
