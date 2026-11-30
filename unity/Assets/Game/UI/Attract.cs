@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.World;
@@ -96,12 +95,5 @@ namespace SnowboardAnywhere.Game.UI
             if (zs.Count > 0) { n.top = zs.Max(); n.vertical = zs.Max() - zs.Min(); }
             return n;
         }
-    }
-
-    /// <summary>TS ui/Units.ts fmtHeight: heights in m or ft (imperial is the TS default)</summary>
-    public static class Units
-    {
-        public static string Height(double m, bool metric) =>
-            metric ? m.ToString("F0", CultureInfo.InvariantCulture) + " m" : (m * 3.28084).ToString("N0", CultureInfo.InvariantCulture) + " ft";
     }
 }
