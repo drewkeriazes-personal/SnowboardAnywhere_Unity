@@ -225,7 +225,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
         }
 
-        static bool Flag(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
+        public static bool Flag(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
 
         public static double Num(string name, double? fallback)
         {
