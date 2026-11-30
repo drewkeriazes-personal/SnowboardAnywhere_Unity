@@ -10,9 +10,11 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using SnowboardAnywhere.Game.Cameras.Harness;
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Spike.Terrain;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -89,7 +91,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                 }
                 ride.Draw();
                 Log(s.name, ride, cam);
-                StillCapture.Settle(ride.terrain, cam);
+                Settle(ride.terrain, cam);
                 var tex = StillCapture.Render(cam, rt);
                 string png = Path.Combine(outDir, $"cam-{s.name}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());
@@ -109,6 +111,19 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
             Debug.Log(string.Format(CultureInfo.InvariantCulture,
                 "CameraStills: {0,-14} t {1:F2} rider x {2:F2} y {3:F2} z {4:F2} speed {5:F2} | camera x {6:F2} y {7:F2} z {8:F2} h {9:F2} pitch {10:F2} roll {11:F2} fov {12:F2}",
                 name, ride.time, r.x, r.y, r.z, r.speed, x, y, z, hd, pitch, roll, cam.fieldOfView));
+        }
+
+        /// <summary>the harness's spike terrain settled round the camera (StillCapture.Settle takes U-41's TerrainLod now)</summary>
+        static void Settle(ChunkTerrain terrain, Camera cam)
+        {
+            var t0 = DateTime.UtcNow;
+            while (true)
+            {
+                terrain.Tick(cam.transform.position);
+                if (terrain.Settled) return;
+                if ((DateTime.UtcNow - t0).TotalSeconds > 600) throw new TimeoutException("terrain not settled after 600 s");
+                if (terrain.Tiles.Pending > 0) Thread.Sleep(2);
+            }
         }
     }
 }

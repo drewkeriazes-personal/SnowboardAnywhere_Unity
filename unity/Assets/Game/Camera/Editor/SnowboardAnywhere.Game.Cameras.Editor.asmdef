@@ -10,6 +10,7 @@
         "SnowboardAnywhere.Spike.Terrain",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Pack"
     ],
