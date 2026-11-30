@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- U-74: the catalog, downloads and resort list (unity/Assets/Game/Packs, an asmdef with noEngineReferences), built outside unity/ -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/Packs/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+  </ItemGroup>
+</Project>

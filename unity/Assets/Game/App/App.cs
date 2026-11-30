@@ -1,14 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
 using SnowboardAnywhere.Game.Monster;
+using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.UI.Picker;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using SnowboardAnywhere.Spike.Terrain;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.App
@@ -20,16 +26,19 @@ namespace SnowboardAnywhere.Game.App
     /// from Menu to Ride; Esc, Options / Start pauses (FEAT-455, U-72: the pause menu, whose Quit comes back). The resort is the U-11
     /// spike terrain until U-41; the rider and the ghosts are stand-in figures until U-61; the camera a plain chase until U-59.
     /// Command line (a player or the Editor): `-menuStill &lt;png&gt; [-menuStillAt &lt;s&gt;]` saves the screen once the menu has
-    /// been live that long (default 8 s) and quits. FEAT-456 (U-73): the HUD (Game/UI/Hud) rides over the Ride state, fed by
+    /// been live that long (default 8 s) and quits; `-menuPicker` opens Change resort first. FEAT-456 (U-73): the HUD (Game/UI/Hud) rides over the Ride state, fed by
     /// RunStats, the rider's tricks and presses and the modes' news; `-inputView` turns the input display on whatever the
     /// setting says. FEAT-455 (U-72): the settings (Game/UI/Settings) load from the save store under `settings`, open from
     /// the menu's corner and the pause menu, and apply live through <see cref="ApplySettings"/>.
+    /// FEAT-457 (U-74): Change resort opens the resort picker over the cards (`PackLibrary`: packs install in
+    /// `persistentDataPath/packs`, and SBA_PACKS or the checkout's packs/ are read too); picking a resort reloads the scene
+    /// into it (<see cref="nextPack"/>, as TS reloads the page with ?pack=). The release toasts sit over the menu and the ride.
     /// </summary>
     public sealed class App : MonoBehaviour
     {
         public enum State { Menu, Ride }
 
-        [Tooltip("Folder holding the packs (packs/<slug>/meta.json). Blank: the SBA_PACKS variable, else <repo>/../packs")]
+        [Tooltip("A folder of packs (packs/<slug>/meta.json) read after the installed ones. Blank: the SBA_PACKS variable, else <repo>/../packs")]
         public string packsDir = "";
         public string packSlug = "vail";
         [Tooltip("The run RIDE starts at (RunStart, the TS time trial's way)")]
@@ -38,6 +47,9 @@ namespace SnowboardAnywhere.Game.App
         [Tooltip("A URP Lit material for the stand-in rider and ghosts (their colours come from a property block)")]
         public Material figureMaterial;
         public InputActionAsset actions;
+        /// <summary>the resort the picker chose: Start loads it instead of <see cref="packSlug"/></summary>
+        public static string nextPack;
+        static readonly HttpClient http = new HttpClient();
 
         public State state { get; private set; }
         public MainMenu menu { get; private set; }
@@ -55,6 +67,9 @@ namespace SnowboardAnywhere.Game.App
         bool inputViewArg;
         /// <summary>made on the first RIDE, kept for the next</summary>
         public RideSession ride { get; private set; }
+        public PackLibrary packs { get; private set; }
+        public ResortPicker picker { get; private set; }
+        public ReleaseToasts releases { get; private set; }
         /// <summary>the mode sims, made on their first RIDE (null before)</summary>
         public TimeTrial trial => trialMode?.trial;
         public Outrun outrun => outrunMode?.outrun;
@@ -90,6 +105,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>seconds on the shot (from the menu going live)</summary>
         double t;
         string stillPath;
+        bool stillPicker;
         float stillAt = 8;
         int stillFrames = -1;
         /// <summary>the ride's clock (s, the conditions hold) and the smoothed frame rate</summary>
@@ -101,9 +117,15 @@ namespace SnowboardAnywhere.Game.App
 
         void Start()
         {
-            stream = PackStream.Open(packSlug, packsDir);
+            if (nextPack != null) packSlug = nextPack;
+            string dev = string.IsNullOrEmpty(packsDir) ? PackStream.DefaultPacksDir() : packsDir;
+            packs = new PackLibrary(Path.Combine(Application.persistentDataPath, "packs"), new[] { dev }, http, Environment.GetEnvironmentVariable("SBA_CATALOG"));
+            stream = PackStream.Open(packSlug, packs.Find(packSlug) ?? dev);
             var pack = stream.Reader;
+            // another resort has no Born Free: its highest named run
+            if (RunStart.Find(pack.Features, startRun) == null) startRun = TopRun(pack.Features) ?? startRun;
             start = RunStart.Find(pack.Features, startRun) ?? throw new InvalidOperationException($"{packSlug} has no run named {startRun}");
+            saves = FileSaveStore.inFolder(Application.persistentDataPath);
 
             cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -126,11 +148,13 @@ namespace SnowboardAnywhere.Game.App
             rider.visible = false;
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
 
-            saves = FileSaveStore.inFolder(Application.persistentDataPath);
             settings = defaultSettings ? Settings.Defaults() : Settings.Load(saves);
             rideActions = Instantiate(actions);
-            menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}"));
+            menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}", packs.Local().Count));
             menu.Ride += OnRide;
+            picker = new ResortPicker(packs, saves, packSlug, SwitchResort);
+            menu.el.Add(picker.el);
+            menu.ChangeResort += picker.Toggle;
             menu.OpenSettings += cat =>
             {
                 // TS blurs the menu behind the screen; UI Toolkit has no blur, so the menu steps out while it is open
@@ -147,6 +171,7 @@ namespace SnowboardAnywhere.Game.App
             i = Array.IndexOf(args, "-outrunSeed");
             if (i >= 0 && i + 1 < args.Length) outrunSeed = uint.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             inputViewArg = Array.IndexOf(args, "-inputView") >= 0;
+            stillPicker = args.Contains("-menuPicker");
             hudStill = HudStill.FromArgs(args);
             uiStill = UiStill.FromArgs(args);
 
@@ -172,13 +197,17 @@ namespace SnowboardAnywhere.Game.App
             doc.rootVisualElement.Add(menu.el);
             doc.rootVisualElement.Add(pause.el);
             doc.rootVisualElement.Add(settingsScreen.el);
+            var toasts = new ToastStack();
+            doc.rootVisualElement.Add(toasts.el);
+            releases = new ReleaseToasts(packs, toasts, saves, () => packSlug, SwitchResort);
+            _ = releases.CheckStale();
             ApplySettings("init");
 
             EnterMenu();
         }
 
         /// <summary>the title, facts and the resort card's line, as TS MainMenu builds them (imperial, the TS default)</summary>
-        static MenuInfo Info(SnowboardAnywhere.Pack.PackReader pack, AttractShot shot, string startLabel)
+        static MenuInfo Info(SnowboardAnywhere.Pack.PackReader pack, AttractShot shot, string startLabel, int built)
         {
             var n = ResortNumbers.Count(pack.Features);
             string H(double m) => Units.Height(m, false);
@@ -195,7 +224,7 @@ namespace SnowboardAnywhere.Game.App
             return new MenuInfo
             {
                 place = shot.place, region = shot.region, facts = string.Join(" · ", facts),
-                resortName = pack.Meta.Name ?? pack.Meta.Slug, resortMeta = string.Join(" · ", meta), start = startLabel, built = 1,
+                resortName = pack.Meta.Name ?? pack.Meta.Slug, resortMeta = string.Join(" · ", meta), start = startLabel, built = built,
             };
         }
 
@@ -206,6 +235,21 @@ namespace SnowboardAnywhere.Game.App
             if (panel != null) Destroy(panel);
             GraphicsApply.Restore();
             if (rideActions != null) Destroy(rideActions);
+            // a scene reload (SwitchResort) builds a new library and toasts: the old ones must not install or ride on
+            releases?.Stop();
+            packs?.CancelAll();
+        }
+
+        /// <summary>the named run whose top is highest, or null</summary>
+        static string TopRun(SnowboardAnywhere.Pack.Features f) => f.Runs
+            .Where(r => !r.Area && !string.IsNullOrEmpty(r.Name) && r.Points != null && r.Points.Length >= 2)
+            .OrderByDescending(r => r.Points.Max(p => p.Length > 2 ? p[2] : 0)).FirstOrDefault()?.Name;
+
+        /// <summary>ride another resort: the scene reloads into it</summary>
+        public void SwitchResort(string slug)
+        {
+            nextPack = slug;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         // ---------------------------------------------------------------- FEAT-455 (U-72): settings and the pause menu
@@ -346,6 +390,7 @@ namespace SnowboardAnywhere.Game.App
         {
             state = State.Ride;
             menu.Hide();
+            picker.Close();
             MenuNav.Pop(menu.nav);
             ghosts.visible = false;
             controls = new RideControls(rideActions);
@@ -386,6 +431,7 @@ namespace SnowboardAnywhere.Game.App
                 PlaceEye();
                 ghosts.Restart(cam);
                 menu.SetReady();
+                if (stillPicker) picker.Open();
                 if (hudStill != null) { menu.Pick(hudStill.mode); OnRide(hudStill.mode); }
                 return;
             }

@@ -5,3 +5,6 @@ real*.jpg
 
 # Eye shots: the committed copy is eye-<view>.jpg (FEAT-095); the lossless PNG next to it stays local
 eye-*.png
+
+# Unity compare (U-91): the TS stills copied in by tools/unity_spots.mjs --ts-shoot, lossless copy local too
+ts-eye-*.png

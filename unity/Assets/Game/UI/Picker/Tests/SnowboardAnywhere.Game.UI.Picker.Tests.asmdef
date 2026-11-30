@@ -1,0 +1,22 @@
+{
+    "name": "SnowboardAnywhere.Game.UI.Picker.Tests",
+    "rootNamespace": "SnowboardAnywhere.Game.UI.Picker.Tests",
+    "references": [
+        "SnowboardAnywhere.Game.UI",
+        "SnowboardAnywhere.Game.UI.Picker",
+        "SnowboardAnywhere.Game.Packs",
+        "SnowboardAnywhere.Sim",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
