@@ -10,6 +10,7 @@
 // Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41.
 // Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out,
 // -treedump <dir> writes the card atlas and the impostor atlases there.
+// -density <k> sets the Trees setting (0.6 Medium: the far forest past 6 km is U-46's clumps).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -140,9 +141,12 @@ namespace SnowboardAnywhere.Game.EditorTools
             t.nearShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeNear.shader");
             t.farShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeFar.shader");
             t.bakeShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeBake.shader");
+            t.clumpShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "Clumps.shader");
+            t.clumpBakeShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "ClumpBake.shader");
             t.targetCamera = cam;
             t.uploadBudget = 0;
             t.wind = 0;
+            if (Arg("-density") is string k) t.density = float.Parse(k, CultureInfo.InvariantCulture); // the TS Trees setting (1 High, 0.6 Medium)
             t.Init(pack);
             return t;
         }

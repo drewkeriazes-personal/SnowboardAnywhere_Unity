@@ -60,10 +60,9 @@ float TreeKeep(float d) { return (d <= _TreeThin ? 1.0 : _TreeThin * _TreeThin /
 float TreeStemGrowth(float d, float grow) { return lerp(1.0, sqrt(1.0 + _TreeStemGrow.y * grow), smoothstep(_TreeStemGrow.x, _TreeStemGrow.x * 1.5, d)); }
 float TreeThinGrowth(float d) { return max(1.0, d / _TreeThin); }
 
-// BUG-142: far off an impostor widens up to 2.5 times by 2500 m. TS narrows it to 1.75 by openings from the crown cover
-// (coverShare); U-46 brings the cover in through _TreeFatOpen (1: everywhere closed, as here)
-float _TreeFatOpen;
-float TreeFat(float d) { return 1.0 + 1.5 * smoothstep(400.0, 2500.0, d) * lerp(0.5, 1.0, _TreeFatOpen); }
+// BUG-142: far off an impostor widens up to 2.5 times by 2500 m, less next to an opening (CoverShare.hlsl TreeFatAt); the
+// cull bounds it by the full width
+float TreeFatMax(float d) { return 1.0 + 1.5 * smoothstep(400.0, 2500.0, d); }
 
 // the 8 x 8 Bayer matrix of the crossfade (BUG-178: thresholds mid-cell)
 float TreeBayer2(float2 a) { a = floor(a); return frac(dot(a, float2(0.5, a.y * 0.75))); }

@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Trees
     public sealed class TreeRenderer : MonoBehaviour
     {
         public ComputeShader cull;
-        public Shader nearShader, farShader, bakeShader;
+        public Shader nearShader, farShader, bakeShader, clumpShader, clumpBakeShader;
         [Tooltip("draw for this camera only; null: every game and scene camera")]
         public Camera targetCamera;
         [Tooltip("the TS Trees setting, 0.25..1 (1 High: LOD0 to 800 m, impostors thinning from 4500 m to 9700 m)")]
@@ -47,6 +47,13 @@ namespace SnowboardAnywhere.Game.Trees
         public TreeStream Stream { get; private set; }
         public TreeKitGpu Kit { get; private set; }
         public PackReader Pack { get; private set; }
+        /// <summary>U-46: the crown cover the impostors and clumps read, and the far forest's clumps (null unless the setting draws them)</summary>
+        public TreeCover Cover { get; private set; }
+        public ClumpCanopy Clumps { get; private set; }
+        /// <summary>FEAT-330: the canopy score over the camera, eased; the sky dims its light by it (U-56 SkyLight.SetCanopy)</summary>
+        public float Canopy => (float)canopy.Value;
+        readonly CanopyFollow canopy = new CanopyFollow();
+        bool clumpsOn;
         /// <summary>ms the kit and the generator took on the pool (logged once ready)</summary>
         public double KitMs { get; private set; }
         public double GeneratorMs { get; private set; }
@@ -88,6 +95,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             Release();
             Pack = pack;
+            Cover = TreeCover.Begin(pack);
             var t0 = DateTime.UtcNow;
             kitTask = Task.Run(() => { var k = TreeKitGpu.Cpu.Build(); KitMs = (DateTime.UtcNow - t0).TotalMilliseconds; return k; });
             genTask = Task.Run(() => { var g = new TreeGenerator(pack); GeneratorMs = (DateTime.UtcNow - t0).TotalMilliseconds; return g; });
@@ -95,7 +103,8 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>kit baked, stream started, every cell in reach built, staged and uploaded</summary>
-        public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && queue.Count == 0;
+        public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && queue.Count == 0
+            && Cover.Ready && (!clumpsOn || Clumps.Busy == 0);
 
         void Update()
         {
@@ -106,6 +115,9 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>per frame with the camera (Unity): stream, stage, upload</summary>
         public void Tick(Vector3 cam)
         {
+            Cover.Poll();
+            var (px, py, _) = WorldFrame.ToPack(cam);
+            canopy.Update(Pack.CanopyAt(px, py), Time.deltaTime, px, py);
             if (Kit == null && kitTask != null && kitTask.IsCompleted) MakeGpu(kitTask.Result);
             if (Stream == null && genTask != null && genTask.IsCompleted)
             {
@@ -119,8 +131,13 @@ namespace SnowboardAnywhere.Game.Trees
             Stream.Forest = forest;
             Stream.StemReach = nearRadius + 1000;
             Stream.Reach = edges[3] + 250;
-            var (px, py, _) = WorldFrame.ToPack(cam);
             Stream.Update(px, py);
+            if (clumpsOn)
+            {
+                Clumps ??= new ClumpCanopy(Pack, Kit, clumpBakeShader, clumpShader);
+                Clumps.Update(cam, clumpBand.x, clumpBand.y, clumpBand.z, Cover.Ready);
+            }
+            else Clumps?.Off();
             ticks++;
             var done = new List<(int, int)>();
             foreach (var kv in staging) if (kv.Value.IsCompleted) done.Add(kv.Key);
@@ -253,6 +270,8 @@ namespace SnowboardAnywhere.Game.Trees
 
         /// <summary>TS NEAR_RADIUS for the setting: the stems reach 1000 m past it</summary>
         float nearRadius;
+        /// <summary>U-46: the clump band (near, fade, far m) when <see cref="clumpsOn"/></summary>
+        Vector3 clumpBand;
 
         static float FadeWidth(float e) => Mathf.Max(10, e * 0.05f);
         static float FarFadeWidth(float e) => Mathf.Max(60, e * 0.2f);
@@ -265,6 +284,15 @@ namespace SnowboardAnywhere.Game.Trees
             float b2 = near, b0 = Mathf.Min(lod0, b2 * 0.8f), b1 = Mathf.Min(Mathf.Max(400 * lodK, b0), b2 * 0.8f), b3 = far + 700;
             edges[0] = b0; edges[1] = b1; edges[2] = b2; edges[3] = b3;
             nearRadius = near;
+            // U-46: past where these trees end, the clumps (Medium and below) or the terrain's own timber carry the forest
+            clumpsOn = Pack.Cover != null && Trees.Clumps.Band(density, out double cn, out double cf, out double cr);
+            clumpBand = clumpsOn ? new Vector3((float)cn, (float)cf, (float)cr) : Vector3.zero;
+            float f3e = FarFadeWidth(b3);
+            // for U-42's terrain shader (TS Terrain.update): uLiftNear, uStemReach, uClump and uTreeEnd
+            Shader.SetGlobalFloat(Id("_TerrainTreeReach"), clumpsOn ? clumpBand.z : far);
+            Shader.SetGlobalFloat(Id("_TerrainStemReach"), Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f);
+            Shader.SetGlobalVector(Id("_TerrainClump"), clumpsOn ? new Vector4(clumpBand.x, clumpBand.y, (float)Trees.Clumps.Rho, 1) : Vector4.zero);
+            Shader.SetGlobalVector(Id("_TerrainTreeEnd"), clumpsOn ? new Vector2(clumpBand.x - clumpBand.y, clumpBand.x + clumpBand.y) : new Vector2(b3 - f3e, b3));
             float f0 = FadeWidth(b0) / 2, f1 = FadeWidth(b1) / 2, f2 = FadeWidth(b2) / 2, f3 = FarFadeWidth(b3);
             Shader.SetGlobalVector(Id("_TreeBand0"), new Vector4(-2, -1, b0 - f0, b0 + f0));
             Shader.SetGlobalVector(Id("_TreeBand1"), new Vector4(b0 - f0, b0 + f0, b1 - f1, b1 + f1));
@@ -276,7 +304,6 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalVector(Id("_TreeStemGrow"), new Vector2(Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f, forest));
             Shader.SetGlobalFloat(Id("_TreeKitCore"), Stream.Generator.Widths != null ? 1 : 0);
             Shader.SetGlobalFloat(Id("_TreeTrimK"), 1);
-            Shader.SetGlobalFloat(Id("_TreeFatOpen"), 1);
             Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
             mats[0].SetFloat("_WindK", wind);
             Shader.SetGlobalVector(Id("_TreeSnow"), new Vector3(snowLoad, snowMelt, snowGhost));
@@ -296,9 +323,11 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>cull every page in view for <paramref name="cam"/> on the GPU and queue its 82 indirect draws</summary>
         public void Draw(Camera cam)
         {
-            if (!drawTrees || Kit == null || live.Count == 0) return;
+            if (!drawTrees || Kit == null) return;
             var pos = cam.transform.position;
             Shader.SetGlobalVector(Id("_TreeLodCam"), pos);
+            if (clumpsOn) Clumps?.Draw(cam);
+            if (live.Count == 0) return;
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             mats[0].SetFloat("_A2C", urp != null && urp.msaaSampleCount > 1 && cam.allowMSAA ? 1 : 0);
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
@@ -370,7 +399,8 @@ namespace SnowboardAnywhere.Game.Trees
             capPages = 0; free.Clear(); live.Clear(); staging.Clear(); queue.Clear(); ticks = 0;
             if (mats != null) foreach (var m in mats) DestroyImmediate(m);
             mats = null;
-            Kit?.Dispose(); Kit = null; Stream = null; kitTask = null; genTask = null;
+            Kit?.Dispose(); Kit = null;
+            Cover?.Dispose(); Cover = null; Clumps?.Dispose(); Clumps = null; Stream = null; kitTask = null; genTask = null;
         }
     }
 }
