@@ -1,0 +1,18 @@
+{
+    "name": "SnowboardAnywhere.Game.Vfx.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Vfx.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.Vfx",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Game.Sky.Model",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Terrain",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
