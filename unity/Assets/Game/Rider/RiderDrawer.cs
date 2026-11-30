@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Ride;
 using UnityEngine;
 
@@ -6,11 +7,13 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// <summary>
     /// FEAT-450 (U-61): draws the ride's rider. On every `RideDriver.Posed` it poses the RiderView from the sim, with the
     /// render pose (interpolated between the last two steps) applied as TS RideFrame does around riderView.update.
-    /// Put it beside the RideDriver, or point `driver` at one.
+    /// Put it beside the RideDriver, or point `driver` at one. With `rideCamera` set, the body is drawn for first person in
+    /// the first person and helmet cameras (U-60, RiderFirstPerson.cs), as TS RideFrame.syncView does.
     /// </summary>
     public sealed class RiderDrawer : MonoBehaviour
     {
         public RideDriver driver;
+        public RideCamera rideCamera;
         public RiderView view { get; private set; }
 
         void OnEnable()
@@ -30,6 +33,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         void Draw(RidePose _)
         {
             view ??= new RiderView(transform);
+            view.FirstPerson = rideCamera != null && rideCamera.rig != null && rideCamera.rig.FirstPerson;
             var sim = driver.session.sim;
             var input = driver.input;
             sim.applyRenderPose();

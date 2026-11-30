@@ -1,7 +1,7 @@
 // U-45: the far tree LODs (TS trees/materials.ts farMaterial): LOD2, two crossed quads turned with the tree that show the
 // impostor atlas's front and side views, and the impostors, one quad facing the camera that shows the nearest of the 8
 // baked views. Albedo, normal and snow mask atlases baked from LOD0 by TreeKitGpu. Impostors thin past _TreeThin
-// (BUG-081), grow for the stems past the stem reach (BUG-123) and widen far off (BUG-142). Lit with URP's main light
+// (BUG-081), grow for the stems past the stem reach (BUG-123) and widen far off, less next to an opening (BUG-142, U-46). Lit with URP's main light
 // and ambient like the near LODs, so a tree keeps its colour across the swap.
 Shader "Game/Trees/Far"
 {
@@ -17,6 +17,7 @@ Shader "Game/Trees/Far"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "TreeKit.hlsl"
+        #include "CoverShare.hlsl"
 
         StructuredBuffer<TreeGpu> _Trees;
         StructuredBuffer<uint> _Visible;
@@ -51,7 +52,7 @@ Shader "Game/Trees/Far"
                 // BUG-081: a tree whose share runs out fades out, and a thinned one grows to keep the canopy
                 if (keep < 1.0) o.lod.x *= saturate((keep - t.thin) * 12.0 / max(keep, 1e-4));
                 float grow = TreeStemGrowth(dxz, t.grow) * TreeThinGrowth(dxz);
-                hw *= grow * TreeFat(dxz);
+                hw *= grow * TreeFatAt(t.pos, dxz);
                 float2 toCam = _WorldSpaceCameraPos.xz - t.pos.xz;
                 float2 w = toCam / max(length(toCam), 1e-3);
                 float3 right = float3(-w.y, 0, w.x); // Unity's camera right seen from that side

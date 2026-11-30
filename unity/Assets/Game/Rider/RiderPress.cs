@@ -134,12 +134,12 @@ namespace SnowboardAnywhere.Game.RiderBody
             float amp = ground ? Smooth(0.2f, 0.8f, La) * (FLAIL_BASE + FLAIL_HOLD * Mathf.Min(1, holdT / FLAIL_RAMP))
                 * (1 + FLAIL_SPEED * Mathf.Min(FLAIL_VMAX, (float)r.speed) + FLAIL_BUMP * bump + (r.pressing ? FLAIL_BAL * Smooth(0.2f, 1, Mathf.Abs((float)r.pressBalance)) : 0)) : 0;
             flailAmp += (amp - flailAmp) * Mathf.Min(1, h * 6);
-            float A = flailAmp, wl = Wave(W_LOUT, clock), wr = Wave(W_ROUT, clock), sl = Wave(W_LSWING, clock), sr = Wave(W_RSWING, clock);
-            float pop = popT > 0 ? Mathf.Sin(Mathf.PI * Mathf.Sqrt(1 - popT)) * POP_LIFT : 0;
-            float lift = Mathf.Abs(corr) * 0.5f + pop;
+            float fp = FpDamp, A = flailAmp * fp, wl = Wave(W_LOUT, clock), wr = Wave(W_ROUT, clock), sl = Wave(W_LSWING, clock), sr = Wave(W_RSWING, clock);
+            float pop = popT > 0 ? Mathf.Sin(Mathf.PI * Mathf.Sqrt(1 - popT)) * POP_LIFT * fp : 0;
+            float lift = Mathf.Abs(corr) * 0.5f * fp + pop;
             // abduction is - for the left arm and + for the right; x swings the arm forward (+) or back
             p.lShoulder.z -= A * wl + lift; p.rShoulder.z += A * wr + lift;
-            p.lShoulder.x += FLAIL_SWING * A * sl - corr; p.rShoulder.x += FLAIL_SWING * A * sr - corr;
+            p.lShoulder.x += FLAIL_SWING * A * sl - corr * fp; p.rShoulder.x += FLAIL_SWING * A * sr - corr * fp;
             p.lElbow += FLAIL_ELBOW * A * wr; p.rElbow += FLAIL_ELBOW * A * wl;
         }
 
