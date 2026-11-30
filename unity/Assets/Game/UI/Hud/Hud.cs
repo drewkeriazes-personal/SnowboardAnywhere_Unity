@@ -1,0 +1,311 @@
+using System;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.UI
+{
+    /// <summary>
+    /// FEAT-456 (U-73): the riding HUD in UI Toolkit, as the TS page's #hud, #toast, #trial, #finish-arrow, #outrun,
+    /// #outrun-vignette, #outrun-card and #run-card (index.html, ui/hud.css), with the input display (InputDisplay.cs).
+    /// The words come from HudText; this file lays them out and runs their clocks. Built from code on one root that
+    /// the app mounts over the ride (styles in Resources/SnowboardAnywhere/Hud.uss).
+    /// </summary>
+    public sealed class Hud
+    {
+        public readonly VisualElement el = new VisualElement { name = "hud-root", pickingMode = PickingMode.Ignore };
+        public readonly InputDisplay input = new InputDisplay();
+        /// <summary>the conditions readout's hold (TS keeps one in module state)</summary>
+        readonly Conditions conditions = new Conditions();
+        readonly TrialText trialText = new TrialText();
+        /// <summary>the Outrun card's buttons</summary>
+        public Action onRetry, onExit;
+
+        readonly VisualElement line = Box("hud");
+        readonly Label toast = Text("toast");
+        readonly VisualElement trial = Box("trial"), arrow = Box("finish-arrow"), arrowHead = Part("arrow");
+        readonly Label trialTop = Text(), trialBottom = Text(), arrowDist = Text();
+        readonly VisualElement trialBar = Part("bar"), trialFill = new VisualElement();
+        readonly VisualElement outrun = Box("outrun"), orBar = Part("bar"), orFill = new VisualElement(), adr = Part("adr"), adrFill = new VisualElement();
+        readonly Label orTop = Text(), orBottom = Text();
+        readonly VisualElement vignette = Box("outrun-vignette"), outrunCard = Box("outrun-card"), runCard = Box("run-card");
+        double toastLeft, cardLeft, lineAt = double.NegativeInfinity;
+        RunSummary cardSummary;
+
+        public Hud()
+        {
+            el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/Hud"));
+            vignette.style.backgroundImage = Radial();
+            el.Add(vignette);
+            el.Add(line);
+            el.Add(toast);
+            trialBar.Add(trialFill);
+            trial.Add(trialTop); trial.Add(trialBar); trial.Add(trialBottom);
+            el.Add(trial);
+            arrow.Add(arrowHead); arrow.Add(arrowDist);
+            arrowHead.generateVisualContent += DrawArrow;
+            el.Add(arrow);
+            orBar.Add(orFill); adr.Add(adrFill);
+            outrun.Add(orTop); outrun.Add(orBar); outrun.Add(orBottom); outrun.Add(adr);
+            el.Add(outrun);
+            el.Add(input.el);
+            runCard.RegisterCallback<ClickEvent>(_ => HideRunCard());
+            runCard.pickingMode = PickingMode.Position;
+            el.Add(runCard);
+            el.Add(outrunCard);
+            Hide();
+        }
+
+        static Label Text(string name = null) => new Label { name = name, pickingMode = PickingMode.Ignore, enableRichText = true };
+        static VisualElement Box(string name) => new VisualElement { name = name, pickingMode = PickingMode.Ignore };
+        /// <summary>a part inside a panel, styled by class (Hud.uss `.bar`, `.adr`, `.arrow`)</summary>
+        static VisualElement Part(string cls)
+        {
+            var e = new VisualElement { pickingMode = PickingMode.Ignore };
+            e.AddToClassList(cls);
+            return e;
+        }
+        static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+
+        /// <summary>the ride is over (back to the menu): everything off, the hold forgotten</summary>
+        public void Hide()
+        {
+            SetLine("");
+            Show(trial, false); Show(arrow, false); Show(outrun, false); Show(outrunCard, false);
+            vignette.style.opacity = 0;
+            toast.RemoveFromClassList("show");
+            toastLeft = 0;
+            lineAt = double.NegativeInfinity;
+            HideRunCard();
+            trialText.Clear();
+            conditions.reset();
+            input.Update(false, null, null);
+        }
+
+        // ---------------------------------------------------------------- per frame
+
+        /// <summary>the clocks: the toast and the run card (10 s)</summary>
+        public void Tick(double dt)
+        {
+            if (toastLeft > 0 && (toastLeft -= dt) <= 0) toast.RemoveFromClassList("show");
+            if (cardLeft > 0 && (cardLeft -= dt) <= 0) HideRunCard();
+        }
+
+        /// <summary>
+        /// the bottom-left line at 10 Hz (its fps, position and speed change every frame, and each new text re-lays the
+        /// labels out); `now` the clock (s) the conditions hold runs on
+        /// </summary>
+        public void Line(Rider r, RunStats stats, bool metric, double now, HudStats st)
+        {
+            if (now >= lineAt && now - lineAt < 0.1) return;
+            lineAt = now;
+            SetLine(HudText.Line(r, stats, metric, conditions, now, st));
+        }
+
+        /// <summary>one label a line: TS sets the block's line height (1.35 of 22 px) for the small lines too, which rich text can't</summary>
+        void SetLine(string text)
+        {
+            lineText = text;
+            var lines = text.Length == 0 ? new string[0] : text.Split('\n');
+            while (line.childCount < lines.Length) line.Add(Text());
+            for (int i = 0; i < line.childCount; i++)
+            {
+                var l = (Label)line[i];
+                Show(l, i < lines.Length);
+                if (i < lines.Length) l.text = lines[i];
+            }
+        }
+
+        /// <summary>the time trial panel and, while a course is on, the edge arrow toward its finish (`finish` in Unity terms)</summary>
+        public void Trial(double dt, TimeTrial t, bool metric, Camera cam, Vector3 finish)
+        {
+            var p = t == null ? new PanelText() : trialText.Update(dt, t, metric);
+            Panel(trial, trialTop, trialBottom, trialBar, trialFill, p);
+            bool on = false;
+            if (t != null && t.state != TrialState.idle && t.course != null && cam != null)
+            {
+                var v = cam.WorldToViewportPoint(finish);
+                bool behind = v.z < 0;
+                float nx = v.x * 2 - 1, ny = v.y * 2 - 1;
+                bool onScreen = !behind && Mathf.Abs(nx) < 0.92f && Mathf.Abs(ny) < 0.9f;
+                if (!onScreen)
+                {
+                    float ax = behind ? -nx : nx, ay = behind ? -ny : ny, m = Mathf.Max(Mathf.Abs(ax), Mathf.Abs(ay));
+                    if (m == 0) m = 1;
+                    ax /= m; ay /= m;
+                    var size = el.layout.size;
+                    arrow.style.left = (ax * 0.88f + 1) / 2 * size.x;
+                    arrow.style.top = (1 - ay * 0.85f) / 2 * size.y;
+                    arrowHead.style.rotate = new Rotate(Angle.Radians(Mathf.Atan2(ax, ay)));
+                    arrowDist.text = HudText.TrialDist(Math.Max(0, t.course.length - t.along), metric);
+                    on = true;
+                }
+            }
+            Show(arrow, on);
+        }
+
+        /// <summary>The trial's news (TS HudEvents 'trial').</summary>
+        public void OnTrialEvent(TrialEvent e, int candidates) => trialText.OnEvent(e, candidates);
+
+        /// <summary>the Outrun panel and the frost from the edges</summary>
+        public void Outrun(Outrun o, bool metric, string boostKey)
+        {
+            double v = 0;
+            var p = o == null ? new PanelText { bar = double.NaN } : OutrunText.Panel(o, metric, boostKey, out v);
+            Panel(outrun, orTop, orBottom, orBar, orFill, p);
+            orFill.EnableInClassList("red", p.red);
+            bool chase = p.shown && o.phase == OutrunPhase.chase;
+            Show(adr, chase);
+            if (chase) adrFill.style.width = Length.Percent((float)Math.Round(o.adrenaline * 100));
+            vignette.style.opacity = (float)(v * 0.85);
+            vignette.style.unityBackgroundImageTintColor = p.red ? new Color(0.7f, 0, 0.06f) : new Color(0.86f, 0.92f, 1f);
+        }
+
+        static void Panel(VisualElement box, Label top, Label bottom, VisualElement bar, VisualElement fill, PanelText p)
+        {
+            Show(box, p.shown);
+            if (!p.shown) return;
+            top.text = p.top;
+            bottom.text = p.bottom;
+            Show(bottom, !string.IsNullOrEmpty(p.bottom));
+            Show(bar, !double.IsNaN(p.bar));
+            if (!double.IsNaN(p.bar)) fill.style.width = Length.Percent((float)(p.bar * 100));
+        }
+
+        // ---------------------------------------------------------------- toasts and cards
+
+        /// <summary>the short message at the bottom (now playing, tricks, presses), `ms` long</summary>
+        public void Toast(string text, int ms = HudText.ToastMs)
+        {
+            toast.text = $"<noparse>{text}</noparse>";
+            toast.AddToClassList("show");
+            toastLeft = ms / 1000.0;
+        }
+
+        public string lineText { get; private set; } = "";
+
+        /// <summary>FEAT-055: the after-run card for 10 s (or until clicked)</summary>
+        public void ShowRunCard(RunSummary s, bool metric)
+        {
+            var f = HudText.RunCard(s, metric);
+            runCard.Clear();
+            runCard.Add(new Label(f.name) { name = "name", enableRichText = false });
+            cardSummary = s;
+            var map = new VisualElement { name = "line" };
+            map.generateVisualContent += DrawLine;
+            runCard.Add(map);
+            foreach (var r in f.rows)
+            {
+                var row = new VisualElement();
+                row.AddToClassList("row");
+                var k = new Label(r.k); k.AddToClassList("k");
+                var v = new Label(r.v + (r.pb ? " <color=#facc15>PB</color>" : "")) { enableRichText = true };
+                v.AddToClassList("v");
+                row.Add(k); row.Add(v);
+                runCard.Add(row);
+            }
+            runCard.Add(new Label(f.today) { name = "today" });
+            Show(runCard, true);
+            cardLeft = 10;
+        }
+
+        public void HideRunCard() { cardLeft = 0; Show(runCard, false); }
+        public bool runCardShown => cardLeft > 0;
+
+        /// <summary>the Outrun end card (EATEN / ESCAPED, the stats, Retry and Exit)</summary>
+        public void ShowOutrunCard(Outrun o, bool eaten)
+        {
+            var f = OutrunText.Card(o, eaten);
+            outrunCard.Clear();
+            var panel = new VisualElement { name = "panel" };
+            var title = new Label(f.title) { name = "title" };
+            title.AddToClassList(eaten ? "eaten" : "escaped");
+            panel.Add(title);
+            panel.Add(new Label(f.sub) { name = "sub" });
+            for (int i = 0; i < f.rows.Count; i++)
+            {
+                var row = new VisualElement();
+                row.AddToClassList("row");
+                if (f.rows[i].pb) row.AddToClassList("total");
+                row.Add(new Label(f.rows[i].k));
+                var v = new Label(f.rows[i].v + (i == f.rows.Count - 1 && f.isBest ? " <color=#fbbf24>new!</color>" : "")) { enableRichText = true };
+                v.AddToClassList("v");
+                row.Add(v);
+                panel.Add(row);
+            }
+            var retry = new Button(() => { HideOutrunCard(); onRetry?.Invoke(); }) { text = "Retry" };
+            retry.AddToClassList("primary");
+            var exit = new Button(() => { HideOutrunCard(); onExit?.Invoke(); }) { text = "Exit Outrun" };
+            exit.AddToClassList("ghost");
+            panel.Add(retry); panel.Add(exit);
+            outrunCard.Add(panel);
+            outrunCard.pickingMode = PickingMode.Position;
+            Show(outrunCard, true);
+        }
+
+        public void HideOutrunCard() => Show(outrunCard, false);
+        public bool outrunCardOpen => outrunCard.style.display == DisplayStyle.Flex;
+
+        // ---------------------------------------------------------------- drawing
+
+        /// <summary>the run's line fitted into the card's map with north up (pack x east, y north), green start, red end</summary>
+        void DrawLine(MeshGenerationContext ctx)
+        {
+            var line = cardSummary?.line;
+            if (line == null || line.Count < 2) return;
+            var r = ctx.visualElement.contentRect;
+            double x0 = double.PositiveInfinity, y0 = double.PositiveInfinity, x1 = double.NegativeInfinity, y1 = double.NegativeInfinity;
+            foreach (var p in line) { x0 = Math.Min(x0, p[0]); y0 = Math.Min(y0, p[1]); x1 = Math.Max(x1, p[0]); y1 = Math.Max(y1, p[1]); }
+            const double pad = 10;
+            double k = Math.Min((r.width - 2 * pad) / Math.Max(1, x1 - x0), (r.height - 2 * pad) / Math.Max(1, y1 - y0));
+            double ox = (r.width - (x1 - x0) * k) / 2, oy = (r.height - (y1 - y0) * k) / 2;
+            Vector2 P(double[] q) => new Vector2((float)(ox + (q[0] - x0) * k), (float)(r.height - (oy + (q[1] - y0) * k)));
+            var g = ctx.painter2D;
+            g.lineWidth = 3; g.lineCap = LineCap.Round; g.lineJoin = LineJoin.Round; g.strokeColor = new Color32(0x38, 0xbd, 0xf8, 255);
+            g.BeginPath();
+            g.MoveTo(P(line[0]));
+            for (int i = 1; i < line.Count; i++) g.LineTo(P(line[i]));
+            g.Stroke();
+            Dot(g, P(line[0]), new Color32(0x22, 0xc5, 0x5e, 255));
+            Dot(g, P(line[line.Count - 1]), new Color32(0xef, 0x44, 0x44, 255));
+        }
+
+        static void Dot(Painter2D g, Vector2 c, Color col)
+        {
+            g.fillColor = col;
+            g.BeginPath(); g.Arc(c, 4, 0, 360); g.Fill();
+        }
+
+        /// <summary>the finish arrow: a yellow triangle pointing up, turned by its rotate</summary>
+        static void DrawArrow(MeshGenerationContext ctx)
+        {
+            var r = ctx.visualElement.contentRect;
+            var g = ctx.painter2D;
+            g.fillColor = new Color32(0xfa, 0xcc, 0x15, 255);
+            g.BeginPath();
+            g.MoveTo(new Vector2(r.width / 2, 0)); g.LineTo(new Vector2(r.width, r.height)); g.LineTo(new Vector2(0, r.height)); g.ClosePath();
+            g.Fill();
+        }
+
+        /// <summary>the vignette's ramp (USS has no radial gradient): clear in the middle to opaque at the corners, tinted per state</summary>
+        static Texture2D Radial()
+        {
+            const int N = 64;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            var px = new Color32[N * N];
+            for (int j = 0; j < N; j++)
+                for (int i = 0; i < N; i++)
+                {
+                    // TS: transparent to 45 %, .55 at 80 %, .9 at the edge of the ellipse (farthest corner = 100 %)
+                    float d = Mathf.Sqrt(Sq((i + 0.5f) / N * 2 - 1) + Sq((j + 0.5f) / N * 2 - 1)) / Mathf.Sqrt(2);
+                    float a = d < 0.45f ? 0 : d < 0.8f ? Mathf.Lerp(0, 0.55f, (d - 0.45f) / 0.35f) : Mathf.Lerp(0.55f, 0.9f, (d - 0.8f) / 0.2f);
+                    px[j * N + i] = new Color(1, 1, 1, a);
+                }
+            t.SetPixels32(px);
+            t.Apply();
+            return t;
+        }
+
+        static float Sq(float v) => v * v;
+    }
+}

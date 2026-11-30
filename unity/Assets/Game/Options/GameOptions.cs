@@ -112,11 +112,13 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("hudStillMode", OptionKind.Text, false, "the mode -hudStill rides (U-73)"),
             new OptionSpec("inputView", OptionKind.Flag, true, "the input display on (U-73)"),
             new OptionSpec("accounts", OptionKind.Flag, false, "open the account panel at boot (U-78)"),
+            new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
+            new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
         };
 
         /// <summary>
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
-        /// -month; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
+        /// -month, -helmet; the Editor stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
         /// </summary>
         static readonly HashSet<string> PassThrough = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -125,6 +127,7 @@ namespace SnowboardAnywhere.Game.Options
             "window-mode", "monitor", "adapter", "parentHWND", "nolog", "single-instance", "timestamps", "stackTraceLogType",
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
             "out", "size", "month", "cloudtime", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
+            "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
@@ -330,6 +333,8 @@ namespace SnowboardAnywhere.Game.Options
         public string HudStillMode => Text("hudStillMode");
         public bool InputView => Has("inputView");
         public bool Accounts => Has("accounts");
+        public string UiStill => Text("uiStill");
+        public double? OutrunSeed => Num("outrunSeed");
 
         /// <summary>
         /// -spot resolved against the compare folder (docs/compare): `<spot>/<view>` of -pack (the TS form), or

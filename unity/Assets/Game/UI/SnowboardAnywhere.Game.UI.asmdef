@@ -1,0 +1,13 @@
+{
+    "name": "SnowboardAnywhere.Game.UI",
+    "rootNamespace": "SnowboardAnywhere.Game.UI",
+    "references": [
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.World",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "autoReferenced": true
+}

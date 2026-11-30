@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using static SnowboardAnywhere.Game.RiderBody.RigMath;
+
+namespace SnowboardAnywhere.Game.RiderBody
+{
+    /// <summary>
+    /// FEAT-048 skeletal rider (TS world/RiderRig.ts): one bone hierarchy with Mixamo names, a smooth skinned body built
+    /// in code (tubes along the bones with blended weights at the joints, spheres and boxes for the head and boots), and
+    /// the snowboard as rigid meshes the boots are pinned to by two-bone IK (RiderIK). Bind pose: standing, arms hanging,
+    /// every bone rotation identity. All sizes are the TS ones, built in three.js's frame and mirrored (RigMath).
+    /// </summary>
+    public sealed class RiderRig
+    {
+        public enum B { Hips, Spine, Spine1, Spine2, Neck, Head, LeftArm, LeftForeArm, LeftHand, RightArm, RightForeArm, RightHand,
+            LeftUpLeg, LeftLeg, LeftFoot, RightUpLeg, RightLeg, RightFoot }
+
+        static readonly B?[] Parent = { null, B.Hips, B.Spine, B.Spine1, B.Spine2, B.Neck, B.Spine2, B.LeftArm, B.LeftForeArm,
+            B.Spine2, B.RightArm, B.RightForeArm, B.Hips, B.LeftUpLeg, B.LeftLeg, B.Hips, B.RightUpLeg, B.RightLeg };
+
+        /// <summary>offsets from the parent in the bind pose (m, three.js frame): pelvis to ankle 0.93 m, head top about 1.84 m</summary>
+        static readonly Vector3[] Offset =
+        {
+            new Vector3(0, 1.0f, 0), new Vector3(0, 0.1f, 0), new Vector3(0, 0.13f, 0), new Vector3(0, 0.13f, 0), new Vector3(0, 0.17f, 0), new Vector3(0, 0.08f, 0),
+            new Vector3(-0.19f, 0.13f, 0), new Vector3(0, -0.28f, 0), new Vector3(0, -0.26f, 0),
+            new Vector3(0.19f, 0.13f, 0), new Vector3(0, -0.28f, 0), new Vector3(0, -0.26f, 0),
+            new Vector3(-0.1f, -0.07f, 0), new Vector3(0, -0.44f, 0), new Vector3(0, -0.42f, 0),
+            new Vector3(0.1f, -0.07f, 0), new Vector3(0, -0.44f, 0), new Vector3(0, -0.42f, 0),
+        };
+
+        /// <summary>ankle above the boot sole (m)</summary>
+        public const float ANKLE_H = 0.1f;
+        /// <summary>half the board's length (m)</summary>
+        public const float BOARD_HALF = 0.78f;
+
+        /// <summary>outfit material slots, in submesh order</summary>
+        public enum M { Jacket, Pants, Helmet, Gloves, Boots, Board, Skin, Goggles }
+
+        /// <summary>child of the lean group: the bones and the skinned body</summary>
+        public readonly Transform body;
+        public readonly Transform[] bones = new Transform[18];
+        /// <summary>the board group, child of the lean group; the deck carries the bindings</summary>
+        public readonly Transform board, deck;
+        /// <summary>ankle targets on the bindings (position and boot orientation)</summary>
+        public readonly Transform ankleL, ankleR;
+        public readonly Material[] mats;
+        /// <summary>FEAT-118: the deck's bend</summary>
+        public readonly BoardFlex flex;
+        /// <summary>the head and torso meshes, hidden in first person (U-59)</summary>
+        public readonly SkinnedMeshRenderer head, core;
+
+        public Transform this[B b] => bones[(int)b];
+
+        /// <summary>
+        /// Build under `lean`. FEAT-139 goofy: the same body (left foot toward the nose end of a regular board) on a board
+        /// turned round, so drawn turned round it is a true goofy stance.
+        /// </summary>
+        public RiderRig(Transform lean, Material[] mats, bool goofy)
+        {
+            this.mats = mats;
+            body = New("rider body", lean);
+            for (int i = 0; i < bones.Length; i++)
+            {
+                var p = Parent[i];
+                bones[i] = New(((B)i).ToString(), p.HasValue ? bones[(int)p.Value] : body);
+                bones[i].localPosition = V(Offset[i].x, Offset[i].y, Offset[i].z);
+            }
+            float Y(B b) => body.InverseTransformPoint(this[b].position).y;
+            float X(B b) => body.InverseTransformPoint(this[b].position).x;
+            float hip = Y(B.Hips), sp2 = Y(B.Spine2), headY = Y(B.Head);
+            RigMesh.Ring R(float y, float rx, float rz, float x, params (B b, float w)[] w) =>
+                new RigMesh.Ring { y = y, rx = rx, rz = rz, x = x, w = Array.ConvertAll(w, e => ((int)e.b, e.w)) };
+
+            var headM = new RigMesh();
+            var coreM = new RigMesh();
+            var limbsM = new RigMesh();
+            // pelvis and seat (pants), then the jacket from the hem to the collar. BUG-038: the pants' waist is tucked under
+            // the jacket and follows the pelvis, and the jacket's hem hangs past it a little wider than the seat, so the
+            // pants never show between them when the spine bends forward in a tuck
+            coreM.Add((int)M.Pants, RigMesh.Tube(new[] {
+                R(hip + 0.06f, 0.16f, 0.11f, 0, (B.Hips, 0.85f), (B.Spine, 0.15f)),
+                R(hip - 0.02f, 0.175f, 0.12f, 0, (B.Hips, 1)),
+                R(hip - 0.11f, 0.14f, 0.1f, 0, (B.Hips, 1)),
+            }));
+            coreM.Add((int)M.Jacket, RigMesh.Tube(new[] {
+                R(sp2 + 0.19f, 0.07f, 0.07f, 0, (B.Neck, 1)),
+                R(sp2 + 0.15f, 0.15f, 0.095f, 0, (B.Spine2, 0.7f), (B.Neck, 0.3f)),
+                R(sp2 + 0.09f, 0.2f, 0.12f, 0, (B.Spine2, 1)),
+                R(sp2, 0.19f, 0.125f, 0, (B.Spine2, 0.8f), (B.Spine1, 0.2f)),
+                R(sp2 - 0.11f, 0.175f, 0.12f, 0, (B.Spine1, 0.6f), (B.Spine2, 0.4f)),
+                R(hip + 0.15f, 0.17f, 0.115f, 0, (B.Spine, 0.7f), (B.Spine1, 0.3f)),
+                R(hip + 0.04f, 0.185f, 0.13f, 0, (B.Hips, 0.6f), (B.Spine, 0.4f)),
+                R(hip - 0.05f, 0.19f, 0.135f, 0, (B.Hips, 1)),
+            }));
+            // neck and head
+            headM.Add((int)M.Skin, RigMesh.Tube(new[] { R(headY + 0.04f, 0.055f, 0.055f, 0, (B.Head, 1)), R(headY - 0.1f, 0.06f, 0.06f, 0, (B.Neck, 1)) }, 8, 1));
+            headM.Add((int)M.Skin, RigMesh.Sphere(0.11f, 14, 10).Rigid((int)B.Head, new Vector3(0, headY + 0.1f, -0.01f)));
+            headM.Add((int)M.Helmet, RigMesh.Sphere(0.128f, 14, 10, Mathf.PI * 0.6f).Rigid((int)B.Head, new Vector3(0, headY + 0.115f, 0)));
+            headM.Add((int)M.Goggles, RigMesh.Box(0.2f, 0.065f, 0.06f).Rigid((int)B.Head, new Vector3(0, headY + 0.11f, -0.1f)));
+            // arms: sleeve from inside the shoulder to the cuff, mitten on the hand
+            foreach (var (A, F, H) in new[] { (B.LeftArm, B.LeftForeArm, B.LeftHand), (B.RightArm, B.RightForeArm, B.RightHand) })
+            {
+                float a = Y(A), f = Y(F), h = Y(H), x = X(A);
+                limbsM.Add((int)M.Jacket, RigMesh.Tube(new[] {
+                    R(a + 0.05f, 0.06f, 0.06f, x, (B.Spine2, 1)),
+                    R(a - 0.01f, 0.07f, 0.068f, x, (B.Spine2, 0.45f), (A, 0.55f)),
+                    R(a - 0.1f, 0.062f, 0.06f, x, (A, 1)),
+                    R(f + 0.04f, 0.055f, 0.055f, x, (A, 1)),
+                    R(f, 0.053f, 0.053f, x, (A, 0.5f), (F, 0.5f)),
+                    R(f - 0.05f, 0.052f, 0.052f, x, (F, 1)),
+                    R(h + 0.02f, 0.048f, 0.048f, x, (F, 0.8f), (H, 0.2f)),
+                }));
+                limbsM.Add((int)M.Gloves, RigMesh.Tube(new[] {
+                    R(h + 0.03f, 0.045f, 0.042f, x, (F, 0.3f), (H, 0.7f)),
+                    R(h - 0.03f, 0.05f, 0.035f, x, (H, 1)),
+                    R(h - 0.09f, 0.045f, 0.03f, x, (H, 1)),
+                    R(h - 0.12f, 0.028f, 0.02f, x, (H, 1)),
+                }, 10, 1));
+            }
+            // legs: baggy pants from inside the pelvis to the boot cuff; boots rigid on the feet, toe toward three.js -z
+            foreach (var (U, Kn, Ft) in new[] { (B.LeftUpLeg, B.LeftLeg, B.LeftFoot), (B.RightUpLeg, B.RightLeg, B.RightFoot) })
+            {
+                float u = Y(U), k = Y(Kn), an = Y(Ft), x = X(U);
+                limbsM.Add((int)M.Pants, RigMesh.Tube(new[] {
+                    R(u + 0.07f, 0.09f, 0.09f, x, (B.Hips, 1)),
+                    R(u, 0.098f, 0.098f, x, (B.Hips, 0.45f), (U, 0.55f)),
+                    R(u - 0.12f, 0.092f, 0.092f, x, (U, 1)),
+                    R(k + 0.1f, 0.077f, 0.077f, x, (U, 1)),
+                    R(k, 0.072f, 0.074f, x, (U, 0.5f), (Kn, 0.5f)),
+                    R(k - 0.09f, 0.075f, 0.075f, x, (Kn, 1)),
+                    R(an + 0.16f, 0.074f, 0.074f, x, (Kn, 1)),
+                    R(an + 0.08f, 0.078f, 0.078f, x, (Kn, 0.6f), (Ft, 0.4f)),
+                }));
+                limbsM.Add((int)M.Boots, RigMesh.Box(0.13f, 0.12f, 0.3f).Rigid((int)Ft, new Vector3(x, an - ANKLE_H + 0.06f, -0.06f)));
+                limbsM.Add((int)M.Boots, RigMesh.Cylinder(0.075f, 0.07f, 0.14f, 10).Rigid((int)Ft, new Vector3(x, an + 0.04f, 0.005f)));
+            }
+            head = Skin("body head", headM);
+            core = Skin("body core", coreM);
+            Skin("body limbs", limbsM);
+
+            // ---- the snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bent by BoardFlex); 0.13 m
+            // half-width at the nose tapering to 0.92 of that at the tail, rounded tips. FEAT-139: goofy's nose is three.js +z.
+            board = New("snowboard", lean);
+            deck = New("deck", board);
+            const float L = BOARD_HALF, Wd = 0.13f, tip = 0.12f;
+            float nz = goofy ? -1 : 1;
+            float Outline(float z)
+            {
+                float w = Wd * (1 - 0.08f * Mathf.Clamp01((nz * z + L - tip) / (2 * (L - tip))));
+                float e = Mathf.Abs(z) - (L - tip);
+                return e <= 0 ? w : w * Mathf.Sqrt(Mathf.Max(0, 1 - (e / tip) * (e / tip)));
+            }
+            var deckM = new RigMesh();
+            deckM.Add(0, RigMesh.Strip(Outline, 0, 0.022f, -L, L, 41));
+            deckM.Add(1, RigMesh.Strip(_ => 0.03f, 0.022f, 0.026f, -0.65f, 0.65f, 34));
+            var deckMesh = deckM.Build("board");
+            Rigid("board", deck, deckMesh, mats[(int)M.Board], mats[(int)M.Jacket]);
+            // bindings across the board, highback on the heel edge (-x); duck stance front +15, back -6. The front (nose) is
+            // the left foot riding regular; goofy, the right foot's binding is the front one. The left foot's comes first.
+            var bootMat = mats[(int)M.Boots];
+            var parts = new RigMesh();
+            parts.Add(0, RigMesh.Box(0.3f, 0.02f, 0.2f)); // baseplate, top at 0.035
+            parts.Add(0, Moved(RigMesh.Box(0.03f, 0.26f, 0.2f), -0.13f, 0.13f, 0)); // highback
+            parts.Add(0, Moved(RigMesh.Box(0.2f, 0.04f, 0.03f), 0.02f, 0.1f, -0.07f)); // toe strap
+            parts.Add(0, Moved(RigMesh.Box(0.2f, 0.04f, 0.03f), 0.02f, 0.1f, 0.07f)); // ankle strap
+            var bindingMesh = parts.Build("binding");
+            var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
+            var anchor = new Transform[2];
+            var binds = new Transform[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var (z, ang, which) = stance[i];
+                var b = binds[i] = New($"binding {which}", deck);
+                b.localPosition = V(0, 0.025f, z);
+                b.localRotation = Euler(0, ang * D2R, 0);
+                Rigid("binding", b, bindingMesh, bootMat);
+                // ankle above the baseplate; the boot's toe (three.js -z in the bind pose) turned to the toe edge (+x)
+                anchor[i] = New($"ankle anchor {which}", b);
+                anchor[i].localPosition = V(-0.04f, 0.01f + ANKLE_H, 0);
+                anchor[i].localRotation = Euler(0, -Mathf.PI / 2, 0);
+            }
+            ankleL = anchor[0]; ankleR = anchor[1];
+            flex = new BoardFlex(deckMesh, binds);
+        }
+
+        static RigMesh.Piece Moved(RigMesh.Piece p, float x, float y, float z) { p.Translate(new Vector3(x, y, z)); return p; }
+
+        /// <summary>destroy the body and board objects and the meshes built for them (the materials belong to the caller)</summary>
+        public void Destroy()
+        {
+            var meshes = new HashSet<Mesh>();
+            foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>()) meshes.Add(r.sharedMesh);
+            foreach (var f in board.GetComponentsInChildren<MeshFilter>()) meshes.Add(f.sharedMesh);
+            Gone(body.gameObject);
+            Gone(board.gameObject);
+            foreach (var m in meshes) Gone(m);
+        }
+
+        /// <summary>Destroy in play mode, DestroyImmediate in the editor tools</summary>
+        public static void Gone(Object o)
+        {
+            if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);
+        }
+
+        static Transform New(string name, Transform parent)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            return t;
+        }
+
+        static void Rigid(string name, Transform t, Mesh mesh, params Material[] m)
+        {
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            t.gameObject.AddComponent<MeshRenderer>().sharedMaterials = m;
+        }
+
+        /// <summary>one skinned mesh over the whole skeleton, a submesh per material slot; bound in the bind pose</summary>
+        SkinnedMeshRenderer Skin(string name, RigMesh m)
+        {
+            var mesh = m.Build(name);
+            var t = New(name, body);
+            var bind = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bones.Length; i++) bind[i] = bones[i].worldToLocalMatrix * t.localToWorldMatrix;
+            mesh.bindposes = bind;
+            var r = t.gameObject.AddComponent<SkinnedMeshRenderer>();
+            r.sharedMesh = mesh;
+            r.bones = bones;
+            r.rootBone = this[B.Hips];
+            r.sharedMaterials = mats[..mesh.subMeshCount];
+            r.updateWhenOffscreen = true;
+            return r;
+        }
+
+        /// <summary>
+        /// The TS default outfit (world/RiderModel.ts defaultMaterials) as URP Lit materials, in M order, copied from
+        /// Resources/RiderLit.mat. That asset is what puts URP Lit in a player build (Shader.Find alone would find
+        /// nothing there), with only the variants a plain opaque Lit material needs.
+        /// </summary>
+        public static Material[] DefaultMaterials()
+        {
+            var lit = Resources.Load<Material>("RiderLit");
+            Material Mat(string name, uint rgb, float roughness = 0.8f, float metal = 0)
+            {
+                var m = new Material(lit) { name = name };
+                m.SetColor("_BaseColor", new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255));
+                m.SetFloat("_Smoothness", 1 - roughness);
+                m.SetFloat("_Metallic", metal);
+                return m;
+            }
+            return new[] { Mat("jacket", 0xef4444), Mat("pants", 0x1f2937, 0.9f), Mat("helmet", 0x111111, 0.5f), Mat("gloves", 0x111111),
+                Mat("boots", 0x22262e, 0.7f), Mat("board", 0x1d4ed8, 0.35f, 0.2f), Mat("skin", 0xd9b08c), Mat("goggles", 0xff8a00, 0.2f, 0.4f) };
+        }
+    }
+}

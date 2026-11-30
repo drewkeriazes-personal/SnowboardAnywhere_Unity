@@ -1,0 +1,17 @@
+{
+    "name": "SnowboardAnywhere.Game.App",
+    "rootNamespace": "SnowboardAnywhere.Game.App",
+    "references": [
+        "SnowboardAnywhere.Game.UI",
+        "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.People",
+        "SnowboardAnywhere.Game.Monster",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Spike.Terrain",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}

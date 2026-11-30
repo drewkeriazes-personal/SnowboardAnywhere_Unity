@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.Editor",
     "rootNamespace": "SnowboardAnywhere.Game.EditorTools",
     "references": [
+        "SnowboardAnywhere.Game.Lens",
         "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Sky.Model",
@@ -10,7 +11,8 @@
         "SnowboardAnywhere.Game.Props",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Pack",
-        "SnowboardAnywhere.Spike.Terrain",
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Roads",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
