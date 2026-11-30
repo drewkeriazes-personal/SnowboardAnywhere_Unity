@@ -19,7 +19,14 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
 {
     public static class RiderStills
     {
-        [Serializable] class State { public string name; public float speed, edge, lateralG, turnRate; public bool tuck; }
+        [Serializable] class State
+        {
+            public string name;
+            public float speed, edge, lateralG, turnRate, hardCarve, jumpCharge, lean, pressBalance;
+            public bool tuck, pressing, goofy, @switch;
+            /// <summary>the frame `switch` turns over at (the ease after a 180), and the frame the rider leaves the snow at (the pop); 0 for neither</summary>
+            public int flipAt, popAt;
+        }
         [Serializable] class States { public State[] states; }
 
         /// <summary>the background the TS tool clears to, so the two read alike</summary>
@@ -64,13 +71,23 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 rider.reset(0, 0, 0);
                 rider.z = 0; rider.vy = rider.speed = s.speed; rider.edge = rider.edgeTarget = s.edge;
                 rider.lateralG = s.lateralG; rider.turnRate = s.turnRate;
-                for (int i = 0; i < 60; i++) view.Update(rider, 1 / 60f, s.tuck, false);
-                Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} foot gap {1:F4} m, lean {2:F3} rad", s.name, view.footGap, view.leanAngle));
+                rider.goofy = s.goofy; rider.@switch = s.@switch; rider.onGround = true;
+                rider.hardCarve = s.hardCarve; rider.jumpCharge = s.jumpCharge; rider.lean = rider.leanTarget = s.lean;
+                rider.pressing = s.pressing; rider.pressBalance = s.pressBalance; rider.pressDir = s.pressing ? Math.Sign(s.lean) : 0;
+                for (int i = 0; i < 60; i++)
+                {
+                    if (s.flipAt > 0 && i == s.flipAt) rider.@switch = !rider.@switch; // the ease after a 180
+                    if (s.popAt > 0 && i == s.popAt) rider.onGround = false; // the pop
+                    view.Update(rider, 1 / 60f, s.tuck, false);
+                }
+                Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} foot gap {1:F4} m, lean {2:F3} rad, flex {3:F3}, tip {4:F3} rad",
+                    s.name, view.footGap, view.leanAngle, view.flex, view.tip));
                 if (view.footGap > 0.01f) code = 1;
                 // TS tools/rider.mjs's side view: 3.2 m off the toe (+1) or heel (-1) side, 0.8 m ahead, at hip height
                 foreach (var (side, label) in new[] { (1, "toe"), (-1, "heel") })
                 {
-                    cam.transform.position = new Vector3(side * 3.2f, 1.2f, 0.8f);
+                    // the rig's own toe or heel side: drawn turned round (switch or goofy) that is the heading's other side
+                    cam.transform.position = new Vector3(side * view.fl * 3.2f, 1.2f, 0.8f);
                     cam.transform.LookAt(new Vector3(0, 0.9f, 0));
                     var tex = StillCapture.Render(cam, rt);
                     string png = Path.Combine(outDir, $"unity-{s.name}-{label}.png");

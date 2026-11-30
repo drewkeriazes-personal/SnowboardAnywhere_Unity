@@ -46,6 +46,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>ankle targets on the bindings (position and boot orientation)</summary>
         public readonly Transform ankleL, ankleR;
         public readonly Material[] mats;
+        /// <summary>FEAT-118: the deck's bend</summary>
+        public readonly BoardFlex flex;
         /// <summary>the head and torso meshes, hidden in first person (U-59)</summary>
         public readonly SkinnedMeshRenderer head, core;
 
@@ -138,7 +140,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             core = Skin("body core", coreM);
             Skin("body limbs", limbsM);
 
-            // ---- the snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bendable in the next story); 0.13 m
+            // ---- the snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bent by BoardFlex); 0.13 m
             // half-width at the nose tapering to 0.92 of that at the tail, rounded tips. FEAT-139: goofy's nose is three.js +z.
             board = New("snowboard", lean);
             deck = New("deck", board);
@@ -153,7 +155,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             var deckM = new RigMesh();
             deckM.Add(0, RigMesh.Strip(Outline, 0, 0.022f, -L, L, 41));
             deckM.Add(1, RigMesh.Strip(_ => 0.03f, 0.022f, 0.026f, -0.65f, 0.65f, 34));
-            Rigid("board", deck, deckM.Build("board"), mats[(int)M.Board], mats[(int)M.Jacket]);
+            var deckMesh = deckM.Build("board");
+            Rigid("board", deck, deckMesh, mats[(int)M.Board], mats[(int)M.Jacket]);
             // bindings across the board, highback on the heel edge (-x); duck stance front +15, back -6. The front (nose) is
             // the left foot riding regular; goofy, the right foot's binding is the front one. The left foot's comes first.
             var bootMat = mats[(int)M.Boots];
@@ -165,10 +168,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             var bindingMesh = parts.Build("binding");
             var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
             var anchor = new Transform[2];
+            var binds = new Transform[2];
+            float[] bz = new float[2], byaw = new float[2];
             for (int i = 0; i < 2; i++)
             {
                 var (z, ang, which) = stance[i];
-                var b = New($"binding {which}", deck);
+                var b = binds[i] = New($"binding {which}", deck);
+                bz[i] = z; byaw[i] = ang * D2R;
                 b.localPosition = V(0, 0.025f, z);
                 b.localRotation = Euler(0, ang * D2R, 0);
                 Rigid("binding", b, bindingMesh, bootMat);
@@ -178,6 +184,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 anchor[i].localRotation = Euler(0, -Mathf.PI / 2, 0);
             }
             ankleL = anchor[0]; ankleR = anchor[1];
+            flex = new BoardFlex(deckMesh, binds, new[] { 0.025f, 0.025f }, bz, byaw);
         }
 
         static RigMesh.Piece Moved(RigMesh.Piece p, float x, float y, float z) { p.Translate(new Vector3(x, y, z)); return p; }
@@ -230,13 +237,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// The TS default outfit (world/RiderModel.ts defaultMaterials) as URP Lit materials, in M order. The shader is
-        /// looked up by name, so a player build needs URP Lit included (any Lit material in a scene or the
-        /// Always Included list does it).
+        /// The TS default outfit (world/RiderModel.ts defaultMaterials) as URP Lit materials, in M order, copied from
+        /// Resources/RiderLit.mat. That asset is what puts URP Lit in a player build (Shader.Find alone would find
+        /// nothing there), with only the variants a plain opaque Lit material needs.
         /// </summary>
         public static Material[] DefaultMaterials()
         {
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            var lit = Resources.Load<Material>("RiderLit");
             Material Mat(string name, uint rgb, float roughness = 0.8f, float metal = 0)
             {
                 var m = new Material(lit) { name = name };
