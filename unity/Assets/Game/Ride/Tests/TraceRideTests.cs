@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Trees;
+using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -85,6 +87,62 @@ namespace SnowboardAnywhere.Game.Ride.Tests
                           $"worst position error {worst:E2} m{(worstAt >= 0 ? $" at frame {worstAt}" : "")}, hit a tree {hit}");
                 Assert.That(worst, Is.LessThan(1e-9), $"worst position error at frame {worstAt}");
                 if (name == "crash-synth") Assert.That(hit, Is.True, "the crash trace rides into a tree the driver streamed in");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        sealed class NoPuffs : IPuffSink
+        {
+            public int N;
+            public void Emit(double x, double y, double z, double vx, double vy, double vz, double life, double size, int kind) => N++;
+            public void Commit() { }
+        }
+
+        /// <summary>
+        /// U-47 end to end: crash-synth rides into a tree; the driver as the trees' ITreeSnowRide hands that frame's "wall" and
+        /// its speed to TreeBrush, which finds the trunk among the generator's cells (TreeCrowns) and shakes the whole tree:
+        /// snow comes off it over the next frames and the tree goes to the shader bare all round
+        /// </summary>
+        [Test]
+        public void CrashShakesTheTree()
+        {
+            var trace = Trace("crash-synth");
+            var frames = (List<object>)trace["frames"];
+            var st = (Dictionary<string, object>)trace["start"];
+            double h = (double)st["heading"], v = (double)st["v"];
+            var go = new GameObject("TreeSnowRide");
+            try
+            {
+                var driver = go.AddComponent<RideDriver>();
+                driver.Open(stream);
+                driver.Place((double)st["x"], (double)st["y"], h, true);
+                var r = driver.session.sim;
+                var n = driver.session.ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
+                r.vx = Math.Sin(h) * v; r.vy = Math.Cos(h) * v; r.vz = -(n[0] * r.vx + n[1] * r.vy) / n[2];
+                var gen = new TreeGenerator(stream.Reader, treeLines: false);
+                var inst = stream.Reader.Meta.Instances;
+                var cells = new Dictionary<(int, int), TreeCell>();
+                var puffs = new NoPuffs();
+                var brush = new TreeBrush(new TreeCrowns(cells, inst), puffs, new TreeSnowDay { Load = 1 }, new System.Random(1).NextDouble);
+                ITreeSnowRide ride = driver;
+                double hitSpeed = 0, thump = 0, all = 0;
+                foreach (Dictionary<string, object> frame in frames)
+                {
+                    driver.Tick((double)frame["dt"], ToInput((Dictionary<string, object>)frame["input"]));
+                    int cx = (int)Math.Floor((r.x - inst.MinX) / inst.CellSize), cy = (int)Math.Floor((r.y - inst.MinY) / inst.CellSize);
+                    for (int j = cy - 1; j <= cy + 1; j++)
+                        for (int i = cx - 1; i <= cx + 1; i++)
+                            if (!cells.ContainsKey((i, j)) && i >= 0 && j >= 0 && i < inst.CellsX && j < inst.CellsY) cells[(i, j)] = gen.Build(i, j, 0, trim: false);
+                    var b = ride.Brush;
+                    if (b.LastHit == "wall") hitSpeed = Math.Max(hitSpeed, b.HitSpeed);
+                    thump = Math.Max(thump, brush.Update(b, (double)frame["dt"], ride.Brushing));
+                    for (int k = 0; k < brush.ShownCount; k++) all = Math.Max(all, brush.Shown[k].All);
+                }
+                Debug.Log($"TraceRideTests crash-synth snow: hit at {hitSpeed:F2} m/s, thump {thump:F2}, {puffs.N} particles, shaken all round {all:F2}");
+                Assert.That(hitSpeed, Is.GreaterThan(2.5), "the crash is a slam (TS SLAM_FROM)");
+                Assert.That(thump, Is.GreaterThan(0.4), "the slam thumps");
+                Assert.That(puffs.N, Is.GreaterThan(100), "snow comes off the tree");
+                Assert.That(all, Is.GreaterThan(0), "the tree is drawn bare all round");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
