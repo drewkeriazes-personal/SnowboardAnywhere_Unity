@@ -26,10 +26,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
-using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.Roads;
@@ -118,12 +118,13 @@ namespace SnowboardAnywhere.Game.EditorTools
                 }
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
-                if (trees != null && Arg("-treedump") is string dump) trees.Kit.Dump(dump);
                 roads.Tick(cam.transform.position);
                 var (px, py, _) = WorldFrame.ToPack(cam.transform.position);
                 bridges.Maintain(1, px, py); // the creek-bed dips under the now loaded fine tiles
                 LoadMask(stream.Reader.Mask, pose.x, pose.y);
                 props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
+                if (trees != null) SettleTrees(trees, cam);
+                if (trees != null && Arg("-treedump") is string dump) trees.Kit.Dump(dump);
                 var tex = Render(cam, rt);
                 if (trees != null)
                 {
