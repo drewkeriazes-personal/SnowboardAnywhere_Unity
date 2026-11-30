@@ -1,0 +1,129 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Text;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.Audio.Music;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace SnowboardAnywhere.Game.Audio.Tests
+{
+    /// <summary>
+    /// U-77: MusicPlayer plays a music folder: two test tones written at test time (no music in the repo), N to the
+    /// next, the stations' jukebox when a playlist has no files, the Music group, and the bus low-pass.
+    /// </summary>
+    public class MusicPlayerTests
+    {
+        /// <summary>a 16-bit mono WAV of a sine at `hz`</summary>
+        static void Tone(string path, double hz, double sec, int sr = 22050)
+        {
+            int n = (int)(sec * sr);
+            using var w = new BinaryWriter(File.Create(path));
+            w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + n * 2); w.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
+            w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(sr); w.Write(sr * 2); w.Write((short)2); w.Write((short)16);
+            w.Write(Encoding.ASCII.GetBytes("data")); w.Write(n * 2);
+            for (int i = 0; i < n; i++) w.Write((short)(Math.Sin(2 * Math.PI * hz * i / sr) * 0.5 * 32767));
+        }
+
+        static IEnumerator Until(MusicPlayer p, Func<bool> done, string what)
+        {
+            for (int f = 0; f < 600 && !done(); f++) { p.Tick(); yield return null; }
+            Assert.That(done(), Is.True, what);
+        }
+
+        static double Rms(float[] a) { double s = 0; foreach (var x in a) s += x * x; return Math.Sqrt(s / a.Length); }
+
+        [UnityTest]
+        public IEnumerator PlaysAFolderAndNSkips()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "sba-music-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(dir, "tones"));
+            Tone(Path.Combine(dir, "tones", "a.wav"), 440, 3);
+            Tone(Path.Combine(dir, "tones", "b.wav"), 660, 3);
+            File.WriteAllText(Path.Combine(dir, "playlist.json"),
+                "{ \"playlists\": { \"Test tones\": [ { \"file\": \"tones/a.wav\", \"title\": \"A 440\", \"artist\": \"a sine\" }, \"tones/b.wav\" ] } }");
+            var go = new GameObject("Music");
+            try
+            {
+                var p = go.AddComponent<MusicPlayer>();
+                p.folder = dir;
+                p.Init();
+                var src = go.GetComponent<AudioSource>();
+                Assert.That(src.outputAudioMixerGroup, Is.SameAs(GameMixer.Group("Music")));
+                // TS's default playlist (Lofi hip-hop) has no files here: its jukebox plays
+                Assert.That(p.toast, Does.EndWith("(built-in) · Lofi hip-hop"));
+                Assert.That(p.builtinPlaying, Is.True);
+                var buf = new float[1024 * 2];
+                double sum = 0;
+                for (int k = 0; k < 120; k++) { p.Fill(buf, 2); sum += Rms(buf); }
+                Debug.Log($"[music] jukebox rms {sum / 120:F3} over {120 * 1024 / 48000.0:F1} s");
+                Assert.That(sum / 120, Is.GreaterThan(0.005), "the jukebox renders");
+
+                p.Apply(0.5, false, "files", "Test tones");
+                Assert.That(p.toast, Is.EqualTo("♫ A 440 by a sine · Test tones"));
+                yield return Until(p, () => src.clip != null && src.clip.name != "Jukebox", "a.wav loads");
+                Debug.Log($"[music] loaded {src.clip.length:F2} s at {src.clip.frequency} Hz, playing {src.isPlaying}");
+                Assert.That(src.clip.length, Is.EqualTo(3).Within(0.01));
+                Assert.That(src.clip.frequency, Is.EqualTo(22050));
+                Assert.That(p.builtinPlaying, Is.False);
+
+                p.queue.NextTrack(); // what N does
+                Assert.That(p.toast, Is.EqualTo("♫ tones/b · Test tones"));
+                yield return Until(p, () => src.clip != null, "b.wav loads");
+                var data = new float[src.clip.samples];
+                src.clip.GetData(data, 0);
+                Assert.That(Rms(data), Is.EqualTo(0.5 / Math.Sqrt(2)).Within(0.01), "b.wav's samples");
+                // the jukebox's last notes ring out (as TS's do under a file track), then the bus low-pass at 20 kHz
+                // passes the tone and Outrun's 300 Hz takes most of 660 Hz away
+                for (int k = 0; k < 100; k++) p.Fill(new float[2048], 2);
+                var tone = (float[])data.Clone();
+                p.Fill(tone, 1);
+                Assert.That(Rms(tone), Is.EqualTo(Rms(data)).Within(0.01));
+                p.SetMusicStage(1, 300);
+                for (int k = 0; k < 20; k++) { tone = (float[])data.Clone(); p.Fill(tone, 1); }
+                Debug.Log($"[music] 660 Hz through the low-pass at 300 Hz: rms {Rms(tone):F3} of {Rms(data):F3}");
+                Assert.That(Rms(tone), Is.LessThan(Rms(data) * 0.5));
+                p.SetMusicStage(1, MusicBus.OPEN);
+
+                p.queue.NextTrack(); // the playlist loops
+                Assert.That(p.toast, Is.EqualTo("♫ A 440 by a sine · Test tones"));
+
+                p.Apply(0.5, false, "files", "Metal");
+                Assert.That(p.toast, Does.EndWith("(built-in) · Metal"));
+                p.Apply(0.5, false, "off", "Metal");
+                Assert.That(p.queue.nowPlaying, Is.Null);
+                Assert.That(GameMixer.Mixer.GetFloat("MusicVolume", out var db), Is.True);
+                Assert.That(db, Is.EqualTo(GameMixer.Db(0.5f)).Within(0.01f));
+                p.Apply(0, true, "off", "Metal");
+                GameMixer.Mixer.GetFloat("MusicVolume", out db);
+                Assert.That(db, Is.EqualTo(-80).Within(0.01f), "mute");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                GameMixer.Mixer.SetFloat("MusicVolume", GameMixer.Db(0.5f));
+                Directory.Delete(dir, true);
+            }
+        }
+
+        /// <summary>by hand: every audio file in SBA_MUSIC (any depth) loads, and its length and channels go to the log</summary>
+        [UnityTest, Explicit("needs SBA_MUSIC")]
+        public IEnumerator EveryFormatLoads()
+        {
+            var dir = Environment.GetEnvironmentVariable("SBA_MUSIC");
+            Assert.That(dir, Is.Not.Null.And.Not.Empty);
+            foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+            {
+                var type = MusicPlayer.AudioTypeOf(f);
+                if (type == AudioType.UNKNOWN) continue;
+                using var req = UnityEngine.Networking.UnityWebRequestMultimedia.GetAudioClip(new Uri(f).AbsoluteUri, type);
+                req.SendWebRequest();
+                while (!req.isDone) yield return null;
+                var clip = UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(req);
+                Debug.Log($"[music] {Path.GetFileName(f)}: {type}, {req.result}, {clip?.length:F2} s, {clip?.channels} ch, {clip?.frequency} Hz");
+                Assert.That(clip != null && clip.length > 0, Path.GetFileName(f));
+            }
+        }
+    }
+}

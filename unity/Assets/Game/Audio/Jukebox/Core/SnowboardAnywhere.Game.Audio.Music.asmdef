@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.Audio.Music",
+    "rootNamespace": "SnowboardAnywhere.Game.Audio.Music",
+    "references": [
+        "SnowboardAnywhere.Game.Audio.Dsp",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
