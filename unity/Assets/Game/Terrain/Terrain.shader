@@ -298,9 +298,12 @@ Shader "SnowboardAnywhere/Terrain"
                 }
                 float3 t = normalize(cross(ngW, float3(0.0, 0.0, 1.0))), b = cross(ngW, t);
                 float3 nn = normalize(lerp(ngW, normalize(t * bump.x + ngW * bump.y + b * bump.z), 0.8 * wS));
-                float3 across = float3(cd.z, 0.0, cd.w);
-                across = normalize(across - ngW * dot(across, ngW));
-                nn = normalize(nn - across * cd.y * 0.15 * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied));
+                if (wGroom > 0.001) // cd is zero off groomers (and its direction with it)
+                {
+                    float3 across = float3(cd.z, 0.0, cd.w);
+                    across = normalize(across - ngW * dot(across, ngW));
+                    nn = normalize(nn - across * cd.y * 0.15 * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied));
+                }
                 nn = normalize(nn + mogTilt);
                 nn = normalize(nn * max(wSnow, 1e-3) + rockN * rockCov + screeN * screeCov);
                 nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * flatL * wSnow * (1.0 - 0.6 * mogK))); // flat light loses the snow's shape
