@@ -2,7 +2,7 @@
 
 Plan of record for EPIC-19 (#882). Written Nov 29, 2026 from six research audits; a mirror lives in the claude.ai project. This repo copy is canonical and goes with the history into `SnowboardAnywhere-Unity`.
 
-**Filed so far:** #882 (EPIC-19, the epic) and #883 (FEAT-398, story T-01). Every other id below (U for the Unity repo, M for MapPacker, T for this repo) is a placeholder until its card is filed.
+**Filed so far (Nov 29):** the epic is SnowboardAnywhere#882 (EPIC-19). T-01 is SnowboardAnywhere#883 (FEAT-398, merged in #885). The Unity repo turned out as `drewkeriazes-personal/SnowboardAnywhere_Unity` (private, underscore), and its cards are U-01 #1 (FEAT-399), U-02 #2 (FEAT-400), U-03 #3 (FEAT-401), U-10 #4 (FEAT-402), U-11 #5 (FEAT-403), U-12 #6 (FEAT-404), U-13 #7 (FEAT-405) and U-14 #8 (FEAT-406). SnowboardAnywhere#886 (FEAT-407) makes `card_id.py` read this repo. Blocked by: U-02, U-03 and U-10 wait on U-01, since its mirror push deletes branches; U-11, U-12 and U-13 wait on U-10; U-14 waits on U-11, U-12 and U-13; every Phase 2 to 7 card is filed after the gate and blocked by U-14. Ids still shown as U-, M- or T- below are placeholders until filed.
 
 Port SnowboardAnywhere to Unity 6.3 LTS (URP, C#, Windows and Apple Silicon) in a new repo, keep one MapPacker serving both games, and start with a 1 to 2 day spike that decides go or no-go from fps and load time at the same views.
 

@@ -1,0 +1,20 @@
+# Puts every new Unity repo issue on the SnowboardAnywhere board (project 2), the way MapPacker does it
+# (FEAT-226): the board's one free Auto-add workflow serves the TS game repo, so this repo uses the Action.
+# FEAT-399 (U-01). Needs the repo secret ADD_TO_PROJECT_PAT: a classic token with only the `project` scope
+# (MapPacker's `mappacker-add-to-project` token works, or a new one; renewal steps in docs/BOARD.md).
+name: Add issues to the board
+
+on:
+  issues:
+    types: [opened, reopened, transferred]
+
+permissions: {}
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/add-to-project@f2c1f1fa649a891be84948ea89b5dfba1526ef05 # v2.0.1
+        with:
+          project-url: https://github.com/users/drewkeriazes/projects/2
+          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
