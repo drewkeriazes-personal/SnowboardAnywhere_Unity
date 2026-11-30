@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
             Part(PrimitiveType.Capsule, "Body", board, new Vector3(0, 0.9f, 0), new Vector3(0.45f, 0.85f, 0.45f), Material("Rider", new Color(0.12f, 0.25f, 0.55f), 0.3f));
 
             var driver = new GameObject("RideDriver").AddComponent<RideDriver>();
-            driver.actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>($"{Dir}/SpikeRide.inputactions");
+            driver.actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Game/Ride/Ride.inputactions");
             driver.rider = rider;
             driver.board = board;
             driver.ground = ground.AddComponent<GroundPatch>();

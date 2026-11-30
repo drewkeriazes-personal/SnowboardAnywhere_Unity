@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.World",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],
