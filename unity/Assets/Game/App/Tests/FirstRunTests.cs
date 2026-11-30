@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 var ms = new MemoryStream();
                 using (var z = new ZipArchive(ms, ZipArchiveMode.Create, true))
                 {
-                    Entry(z, "meta.json", Encoding.UTF8.GetBytes("{\"version\":1,\"formatVersion\":1,\"slug\":\"tinyhill\",\"name\":\"Tiny Hill\",\"build\":\"20261130T000000Z-test\",\"crs\":\"local\"," +
+                    Entry(z, "meta.json", Encoding.UTF8.GetBytes("{\"version\":1,\"formatVersion\":1,\"slug\":\"tinyhill\",\"name\":\"Tiny Hill\",\"build\":\"20261130T000000Z-test\",\"crs\":\"local\",\"lonlat\":[-106.35,39.6]," + // every real pack has lonlat (the sky reads it, FEAT-478)
                         "\"zRange\":[2400,2800],\"bounds\":{\"minX\":-1024,\"minY\":-1024,\"maxX\":1024,\"maxY\":1024}," +
                         "\"terrain\":{\"far\":{\"res\":32,\"tileSize\":64,\"minX\":-1024,\"minY\":-1024,\"maxX\":1024,\"maxY\":1024,\"tilesX\":1,\"tilesY\":1}}}"));
                     Entry(z, "features.json", Encoding.UTF8.GetBytes("{\"runs\":[{\"name\":\"Born Free\",\"difficulty\":\"easy\",\"points\":[[0,600,2800],[0,-600,2560]]}]}"));
