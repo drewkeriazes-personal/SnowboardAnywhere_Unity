@@ -48,10 +48,10 @@ namespace SnowboardAnywhere.Game.Terrain
             pending = 2;
             Workers.Run(() =>
             {
-                foreach (var l in levels) if (!l.Loaded) l.Load(p.Dir);
-                Interlocked.Decrement(ref pending);
+                try { foreach (var l in levels) if (!l.Loaded) l.Load(p.Dir); }
+                finally { Interlocked.Decrement(ref pending); } // a bad tile leaves no look, never a stuck Settled
             });
-            Workers.Run(() => { LoadAo(p.Ao); Interlocked.Decrement(ref pending); });
+            Workers.Run(() => { try { LoadAo(p.Ao); } finally { Interlocked.Decrement(ref pending); } });
         }
 
         /// <summary>start decoding the pack's cover levels and ao</summary>
