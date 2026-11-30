@@ -7,6 +7,7 @@
 //   COLOR      pack mask on chunks of 8 m and finer: r rock, g scree, b groomed, a canopy (zero on coarser chunks)
 //   TEXCOORD0  chunk UV, 0..1 from the chunk's south-west corner (TerrainChunk.MinX/MinY/Size give the pack rect)
 //   TEXCOORD1  lod: x level, y grid spacing (m), z 1 on skirt vertices
+//   TEXCOORD2  U-43 mogul field inputs, TEXCOORD3 its tree line weight (Moguls.hlsl; keep its two calls below)
 //   world position from the transform; pack x, y = world x, z + _TerrainPackOrigin.xy (global, set by TerrainLod)
 // Debug (the seam check): _LevelTint 1 tints each LOD level and draws the quad grid and chunk borders; _HideSkirts 1
 // drops the skirts so any crack between chunks shows the camera's clear colour.
@@ -44,9 +45,10 @@ Shader "SnowboardAnywhere/Terrain"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Moguls.hlsl"
 
-            struct A { float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1; };
-            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2; float3 lod : TEXCOORD3; };
+            struct A { float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1; float4 mogul : TEXCOORD2; float mogLine : TEXCOORD3; };
+            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2; float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; };
 
             V vert(A a)
             {
@@ -57,6 +59,8 @@ Shader "SnowboardAnywhere/Terrain"
                 o.mask = a.mask;
                 o.uv = a.uv;
                 o.lod = a.lod;
+                o.mogul = a.mogul;
+                o.mogLine = a.mogLine;
                 return o;
             }
 
@@ -73,6 +77,8 @@ Shader "SnowboardAnywhere/Terrain"
                 half rock = max(i.mask.r, 1 - smoothstep(_SteepRock.x, _SteepRock.y, n.y));
                 half3 alb = lerp(_Snow.rgb, _Rock.rgb, smoothstep(0.35, 0.6, rock));
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+                MogulShade(i.ws, i.mogul, i.mogLine, 1 - smoothstep(0.35, 0.6, rock), distance(_WorldSpaceCameraPos, i.ws), sun.direction, n, alb);
+                MogulDebug(i.mogul, alb);
                 half3 c = alb * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + SampleSH(n));
                 if (_LevelTint > 0.5)
                 {
