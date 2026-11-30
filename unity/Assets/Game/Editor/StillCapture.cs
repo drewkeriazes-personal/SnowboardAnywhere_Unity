@@ -128,7 +128,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             return ok;
         }
 
-        internal static Camera MakeScene(PackStream stream, out ChunkTerrain terrain, out SkyRig sky)
+        public static Camera MakeScene(PackStream stream, out ChunkTerrain terrain, out SkyRig sky)
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
