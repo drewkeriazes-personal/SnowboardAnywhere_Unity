@@ -157,6 +157,7 @@ namespace SnowboardAnywhere.Game.App
             i = Array.IndexOf(args, "-menuStillAt");
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             inputViewArg = Array.IndexOf(args, "-inputView") >= 0;
+            stillPicker = args.Contains("-menuPicker");
             hudStill = HudStill.FromArgs(args);
             uiStill = UiStill.FromArgs(args);
 
@@ -186,7 +187,6 @@ namespace SnowboardAnywhere.Game.App
             doc.rootVisualElement.Add(toasts.el);
             releases = new ReleaseToasts(packs, toasts, saves, () => packSlug, SwitchResort);
             _ = releases.CheckStale();
-            stillPicker = args.Contains("-menuPicker");
             ApplySettings("init");
 
             EnterMenu();
