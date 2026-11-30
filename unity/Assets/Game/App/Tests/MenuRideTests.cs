@@ -45,8 +45,11 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.AreEqual(App.State.Ride, app.state, $"RIDE on {m} rides");
                 Assert.False(app.menu.shown, "the menu is away");
                 double x = app.ride.sim.x, y = app.ride.sim.y;
-                for (int i = 0; i < 120; i++) yield return null;
-                Assert.Greater(System.Math.Abs(app.ride.sim.x - x) + System.Math.Abs(app.ride.sim.y - y), 0.01, $"{m}: the rider moves off the start");
+                // a second of game time, not a frame count: the ride steps on Time.deltaTime, and once the tiles are in a
+                // batchmode frame can take about 1 ms (120 frames were 0.13 s, 1.5 cm from a standing start)
+                for (float s = Time.time; Time.time - s < 1;) yield return null;
+                double moved = System.Math.Abs(app.ride.sim.x - x) + System.Math.Abs(app.ride.sim.y - y);
+                Assert.Greater(moved, 0.1, $"{m}: the rider moves off the start");
                 if (m == Mode.trial) Assert.AreNotEqual(TrialState.idle, app.trial.state, "the trial arms at its start gate");
                 if (m == Mode.outrun) Assert.True(app.outrun.active, "Outrun runs");
                 app.BackToMenu();
