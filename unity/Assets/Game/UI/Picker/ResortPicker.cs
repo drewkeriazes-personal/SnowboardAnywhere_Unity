@@ -46,7 +46,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
             find.textEdition.placeholder = "Find a resort";
             find.RegisterValueChangedCallback(_ => Draw());
             el.Add(find);
-            list = new ScrollView { name = "courses" };
+            list = new ScrollView(ScrollViewMode.Vertical) { name = "courses", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             el.Add(list);
             el.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Escape) { Close(); e.StopPropagation(); } });
             el.style.display = DisplayStyle.None;

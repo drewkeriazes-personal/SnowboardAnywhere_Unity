@@ -1,6 +1,7 @@
 /*
  * FEAT-457 (U-74): TS theme.css's #menu .pop panel and resort rows, and #release-toasts, in USS over Theme.uss's tokens.
- * As Theme.uss: no calc() (PanelSettings.scale), no grid (flex rows), no gap (margins), no backdrop-filter or box-shadow.
+ * As Theme.uss: no calc() (PanelSettings.scale), no grid (flex rows), no gap (margins), no box-shadow; the panel is more
+ * opaque than TS --panel-strong in place of its backdrop blur, so RIDE does not show through.
  */
 #resort-picker {
     position: absolute;
@@ -8,7 +9,7 @@
     width: 440px; max-height: 52%;
     padding: var(--sp-4) var(--sp-5);
     border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-lg);
-    background-color: var(--panel-strong);
+    background-color: rgba(10, 16, 30, 0.97);
 }
 #resort-picker #ph { -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 0.7px; }
 #resort-picker #find { margin: var(--sp-2) 0; }
@@ -33,8 +34,8 @@
 #resort-picker Button.course.on { border-color: var(--accent); }
 #resort-picker Button.course:disabled { opacity: 0.55; }
 #resort-picker .cn { flex-grow: 1; flex-shrink: 1; flex-direction: row; align-items: center; overflow: hidden; }
-#resort-picker .cn > Label { -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); white-space: nowrap; text-overflow: ellipsis; }
-#resort-picker .cl { margin-left: var(--sp-3); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); }
+#resort-picker .cn > Label { flex-shrink: 1; overflow: hidden; -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); white-space: nowrap; text-overflow: ellipsis; }
+#resort-picker .cl { flex-shrink: 0; margin-left: var(--sp-3); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); }
 #resort-picker Button.course.get .cl { color: var(--accent); }
 #resort-picker Button.star {
     width: 44px; margin-left: var(--sp-1);
