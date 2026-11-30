@@ -25,9 +25,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the take in `json`, or null when it is not a version 1 take with 2 samples or more (TS `add` drops those)</summary>
         public static AttractTake parse(string json)
         {
-            Dictionary<string, object> o;
-            try { o = Pack.Json.Parse(json) as Dictionary<string, object>; }
-            catch (Exception e) when (e is FormatException || e is IndexOutOfRangeException) { return null; }
+            var o = JsonOut.parse(json) as Dictionary<string, object>;
             if (o == null || JsonOut.numOr(o, "version", 0) != 1 || !(o.TryGetValue("samples", out var sv) && sv is List<object> list)) return null;
             var raw = list.OfType<Dictionary<string, object>>().ToList();
             if (raw.Count < 2) return null;
@@ -77,8 +75,8 @@ namespace SnowboardAnywhere.Sim
 
         static object read(string path)
         {
-            try { return File.Exists(path) ? Pack.Json.Parse(File.ReadAllText(path)) : null; }
-            catch (Exception e) when (e is IOException || e is FormatException || e is IndexOutOfRangeException) { return null; }
+            try { return File.Exists(path) ? JsonOut.parse(File.ReadAllText(path)) : null; }
+            catch (IOException) { return null; }
         }
 
         static AttractEntry from(Dictionary<string, object> o, string dir)

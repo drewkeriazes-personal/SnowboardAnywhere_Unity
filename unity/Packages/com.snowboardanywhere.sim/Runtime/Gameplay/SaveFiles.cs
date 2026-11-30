@@ -90,9 +90,7 @@ namespace SnowboardAnywhere.Sim
         public static Result import(string json, ISaveStore store)
         {
             var r = new Result();
-            Dictionary<string, object> o;
-            try { o = Pack.Json.Parse(json) as Dictionary<string, object>; }
-            catch (Exception e) when (e is FormatException || e is IndexOutOfRangeException) { o = null; }
+            var o = JsonOut.parse(json) as Dictionary<string, object>;
             if (o == null || !(o.TryGetValue("format", out var f) && f as string == FORMAT)) { r.error = "not a SnowboardAnywhere save export"; return r; }
             double version = JsonOut.numOr(o, "version", 0);
             if (version != VERSION) { r.error = version > VERSION ? $"made by a newer game (save export version {version})" : "not a SnowboardAnywhere save export"; return r; }
@@ -127,16 +125,13 @@ namespace SnowboardAnywhere.Sim
             ownBetter = false;
             var h = have as Dictionary<string, object>;
             var g = got as Dictionary<string, object>;
-            if (key.StartsWith("ghost:", StringComparison.Ordinal))
+            // a time trial best by its time (lower wins), an Outrun best by its score (higher wins)
+            bool ghost = key.StartsWith("ghost:", StringComparison.Ordinal);
+            if (ghost || key.StartsWith("outrun:", StringComparison.Ordinal))
             {
-                if (g == null || !(g.TryGetValue("time", out var t) && t is double)) return null;
-                ownBetter = h != null && h.TryGetValue("time", out var ht) && ht is double hd && hd <= (double)t;
-                return got;
-            }
-            if (key.StartsWith("outrun:", StringComparison.Ordinal))
-            {
-                if (g == null || !(g.TryGetValue("score", out var s) && s is double)) return null;
-                ownBetter = h != null && h.TryGetValue("score", out var hs) && hs is double hd && hd >= (double)s;
+                string field = ghost ? "time" : "score";
+                if (g == null || !(g.TryGetValue(field, out var v) && v is double gv)) return null;
+                ownBetter = h != null && h.TryGetValue(field, out var hv) && hv is double hd && (ghost ? hd <= gv : hd >= gv);
                 return got;
             }
             if (key.StartsWith("pressBest:", StringComparison.Ordinal))

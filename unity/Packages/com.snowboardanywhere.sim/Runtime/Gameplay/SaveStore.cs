@@ -95,11 +95,14 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>the parsed JSON at `key`, or null when it is missing or not JSON</summary>
-        public static object read(ISaveStore store, string key)
+        public static object read(ISaveStore store, string key) => parse(store?.getItem(key));
+
+        /// <summary>the parsed JSON, or null when `raw` is null or not JSON (cut short included)</summary>
+        public static object parse(string raw)
         {
-            string raw = store?.getItem(key);
             if (raw == null) return null;
-            try { return Pack.Json.Parse(raw); } catch (FormatException) { return null; }
+            try { return Pack.Json.Parse(raw); }
+            catch (Exception e) when (e is FormatException || e is IndexOutOfRangeException) { return null; }
         }
 
         public static double numOr(Dictionary<string, object> o, string k, double fallback) =>

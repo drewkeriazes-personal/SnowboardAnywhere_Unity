@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 var g = best.samples[i];
                 Assert.That(new[] { g.t, g.x, g.y, g.z, g.h, g.lg, g.e, g.f }, Is.EqualTo(new[] { "t", "x", "y", "z", "h", "lg", "e", "f" }.Select(k => (double)s[k]).ToArray()), $"sample {i}");
             }
-            Assert.That(splitsOf(best), Is.EqualTo(((List<object>)want["splits"]).Cast<double>()));
+            Assert.That(best.splits, Is.EqualTo(((List<object>)want["splits"]).Cast<double>()));
 
             // the legacy best was dated before Real jumps: it is an Arcade best now, and the old key is gone
             Assert.That(store.getItem("ghost:synth:fall-line"), Is.Null);
@@ -80,8 +80,6 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(legacy.samples.Length, Is.EqualTo(40));
             Assert.That(trial.loadBest(new Course { id = "fall-line" }, JumpMode.real), Is.Null);
         }
-
-        static IEnumerable<double> splitsOf(Best b) => b.splits;
 
         [Test]
         public void ExportTextRoundTrips()
