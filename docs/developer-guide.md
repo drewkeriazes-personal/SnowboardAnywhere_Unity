@@ -176,6 +176,25 @@ Checks: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter DrawnGroundTest
 - `ColliderFeed`: the one `Collider`, and the calls the world modules make as they stream: `Cylinder` and `Brush` per owner (dropped together with `Drop(owner)`, BUG-082), `Wall` and `SetWall`, `Footprint`. `TreeColliders` feeds the pack's trees (`trees/<cx>_<cy>.bin`, r = max(0.15, 0.02 h), from z - 1 to z + h) for the 1 km cells within 600 m plus a half-diagonal of the rider. The doc comment on `ColliderFeed` lists which TS module calls what; rocks, shrubs, buildings, bridges, lift lines, signs, landmarks and generated stems are hooks for their render ports.
 - Trace test (edit mode, needs `packs/synth`): `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Ride.Tests -testResults <file>`. It rides each FEAT-398 synth trace through `RideDriver.Tick` with the trace's per-frame dt and input and fails on any step count or position that differs from TS. moguls-synth is skipped until U-22 brings the mogul field and the surface mask.
 
+### The rider rig, pose and IK (FEAT-450, U-61)
+
+`unity/Assets/Game/Rider/` (asmdef `SnowboardAnywhere.Game.Rider`, namespace `SnowboardAnywhere.Game.RiderBody` so it never hides the sim's `Rider` class) is a direct port of TS `world/RiderRig.ts`, `RiderModel.ts`, `RiderView.ts` and `riderView/`. The rider is built in code, as in TS; there is no model asset.
+
+- `RigMath`: the TS code is in three.js's frame (right-handed, the board's nose toward -z). Unity's frame is that one mirrored in z, so `V(x, y, z)` negates z, `Euler` takes three.js angles and mirror the rotation (x, y, z, w) to (-x, -y, z, w), and a cross product changes sign. With that the TS joint angles, offsets and solver carry over number for number. `Follow` is the BUG-056 critically damped follow.
+- `RiderRig`: the 18 Mixamo-named bones, three skinned meshes (head, core, limbs; a submesh per outfit material) built from `RigMesh` tubes, spheres, boxes and cylinders with the TS radii and blended weights (the BUG-038 waist rings included), and the snowboard (a strip with a row of vertices every 4 cm), bindings and ankle anchors. `goofy` builds the board turned round (FEAT-139). `BoardFlex` bends the strip and carries the bindings on the bend (FEAT-118), allocation-free. The materials are copies of `Resources/RiderLit.mat` (URP Lit), the asset that puts the shader in a player build.
+- `Poses`: the TS snowboard pose table. `RiderIK`: the analytic two-bone IK and `PinFeet` (pelvis nudged into reach, then each boot on its binding). It is code rather than Animation Rigging constraints because the riding pass re-solves inside a loop that raises the hips until the knees and seat clear the snow and the deck.
+- `RiderView` (plain C#): `Update(sim, dt, tuck, grab)` reads only the sim's fields: board yaw (drawn `boardLag` behind) on the ground normal, inclination into the turn, the board rolled onto the sim's edge about the engaged edge, the pose blend (stance, carve, deep carve, tuck, charge, squat, air, landing, brake bite, crash), the physical layer (turn load, balance arms, slip twist, the shoulders' lead), FK, then the feet pinned and the snow and deck clearance, the head kept level on a press, and the inside hand dragging in a hard carve (FEAT-148). `RiderPress.cs` (the same class) is the press: the board bent under the lean and tipped up on its loaded end, the press pose and pelvis roll, the hips over the loaded end and the far leg reaching, the balance arms (wobble, correction swing, the pop). `footGap` is the worst boot-to-binding gap, `flex` and `tip` the board's bend and tip.
+- `RiderDrawer` (MonoBehaviour beside a `RideDriver`): on every `Posed` it applies the sim's render pose, updates the view with `Time.deltaTime` and the driver's last `input` (tuck, grab), and restores the sim pose, as TS RideFrame does.
+- Not ported: one-footed skating (BUG-054), flips (FEAT-110), the powder set-down (U-49), mogul bump absorb (U-43), on foot, seated, skis, the ragdoll (U-62). First person is U-60's section below.
+
+Rider stills at fixed sim states (`fixtures/rider-states.json`: stand, tuck and deep tuck, toe and heel carve, deep carve and hard carve, tail and nose press, the pop, switch, the ease after a 180, goofy), both on the GPU. Unity (`Game/Rider/Editor/RiderStills.cs`, the project closed in the Editor) writes `unity-<state>-<toe|heel>.jpg`, the TS tool (`tools/ts_rider_stills.mjs`, read-only on the TS checkout, serving its built `game/dist`) writes `ts-<state>-<toe|heel>.jpg`, both into `docs/compare/unity/rider/` and both log each state's foot gap, lean, flex and tip:
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderStills.Run -logFile -
+set SHOT_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
+node tools/ts_rider_stills.mjs C:\Users\Drew\git\SnowboardAnywhere --gpu
+```
+
 ### Tree generator (FEAT-433, U-44)
 
 `unity/Assets/Game/Trees/` turns a pack's tree data into the trees TS draws, bit for bit; U-45 draws them. Two asmdefs:
@@ -233,26 +252,6 @@ Stills of every camera at the same moment of that ride (`Editor/CameraStills.cs`
 ```
 
 Each shot rides 8 s of 60 Hz frames with its camera from the start (look behind held for the last 1.2 s in the `-behind` shots; free fly entered at 8 s and flown 1 s forward), writes `cam-<shot>.jpg` into `docs/compare/unity/cameras/vail-born-free/` and logs the rider and camera pose. The TS stills beside them (`ts-cam-<shot>.jpg`, and `side-<shot>.jpg` with TS above) come from the same script run through the TS game's `__step` and `__shot`. Edit mode tests (every camera key on virtual devices through the Input System test fixture, and each camera on TS's 15 degree test plane): `-runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Cameras.Tests`.
-
-
-### The rider rig, pose and IK (FEAT-450, U-61)
-
-`unity/Assets/Game/Rider/` (asmdef `SnowboardAnywhere.Game.Rider`, namespace `SnowboardAnywhere.Game.RiderBody` so it never hides the sim's `Rider` class) is a direct port of TS `world/RiderRig.ts`, `RiderModel.ts`, `RiderView.ts` and `riderView/`. The rider is built in code, as in TS; there is no model asset.
-
-- `RigMath`: the TS code is in three.js's frame (right-handed, the board's nose toward -z). Unity's frame is that one mirrored in z, so `V(x, y, z)` negates z, `Euler` takes three.js angles and mirror the rotation (x, y, z, w) to (-x, -y, z, w), and a cross product changes sign. With that the TS joint angles, offsets and solver carry over number for number. `Follow` is the BUG-056 critically damped follow.
-- `RiderRig`: the 18 Mixamo-named bones, three skinned meshes (head, core, limbs; a submesh per outfit material) built from `RigMesh` tubes, spheres, boxes and cylinders with the TS radii and blended weights (the BUG-038 waist rings included), and the snowboard (a strip with a row of vertices every 4 cm), bindings and ankle anchors. `goofy` builds the board turned round (FEAT-139). `BoardFlex` bends the strip and carries the bindings on the bend (FEAT-118), allocation-free. The materials are copies of `Resources/RiderLit.mat` (URP Lit), the asset that puts the shader in a player build.
-- `Poses`: the TS snowboard pose table. `RiderIK`: the analytic two-bone IK and `PinFeet` (pelvis nudged into reach, then each boot on its binding). It is code rather than Animation Rigging constraints because the riding pass re-solves inside a loop that raises the hips until the knees and seat clear the snow and the deck.
-- `RiderView` (plain C#): `Update(sim, dt, tuck, grab)` reads only the sim's fields: board yaw (drawn `boardLag` behind) on the ground normal, inclination into the turn, the board rolled onto the sim's edge about the engaged edge, the pose blend (stance, carve, deep carve, tuck, charge, squat, air, landing, brake bite, crash), the physical layer (turn load, balance arms, slip twist, the shoulders' lead), FK, then the feet pinned and the snow and deck clearance, the head kept level on a press, and the inside hand dragging in a hard carve (FEAT-148). `RiderPress.cs` (the same class) is the press: the board bent under the lean and tipped up on its loaded end, the press pose and pelvis roll, the hips over the loaded end and the far leg reaching, the balance arms (wobble, correction swing, the pop). `footGap` is the worst boot-to-binding gap, `flex` and `tip` the board's bend and tip.
-- `RiderDrawer` (MonoBehaviour beside a `RideDriver`): on every `Posed` it applies the sim's render pose, updates the view with `Time.deltaTime` and the driver's last `input` (tuck, grab), and restores the sim pose, as TS RideFrame does.
-- Not ported: one-footed skating (BUG-054), flips (FEAT-110), the powder set-down (U-49), mogul bump absorb (U-43), on foot, seated, skis, the ragdoll (U-62). First person is U-60's section above.
-
-Rider stills at fixed sim states (`fixtures/rider-states.json`: stand, tuck and deep tuck, toe and heel carve, deep carve and hard carve, tail and nose press, the pop, switch, the ease after a 180, goofy), both on the GPU. Unity (`Game/Rider/Editor/RiderStills.cs`, the project closed in the Editor) writes `unity-<state>-<toe|heel>.jpg`, the TS tool (`tools/ts_rider_stills.mjs`, read-only on the TS checkout, serving its built `game/dist`) writes `ts-<state>-<toe|heel>.jpg`, both into `docs/compare/unity/rider/` and both log each state's foot gap, lean, flex and tip:
-
-```
-"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderStills.Run -logFile -
-set SHOT_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
-node tools/ts_rider_stills.mjs C:\Users\Drew\git\SnowboardAnywhere --gpu
-```
 
 ### Saves and the menu ghosts (FEAT-418, U-28)
 
