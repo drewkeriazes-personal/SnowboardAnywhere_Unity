@@ -1,3 +1,4 @@
+using System;
 using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
@@ -9,7 +10,8 @@ namespace SnowboardAnywhere.Game.Trees
     /// <see cref="Ride"/> (U-29's RideDriver), runs <see cref="TreeBrush"/> over the near trees <see cref="trees"/> streams
     /// (<see cref="TreeCrowns"/>) at that renderer's snow of the day, sends the particles to <see cref="Puffs"/> (U-50's spray)
     /// and the shaken trees nearest the rider to TreeNear's _TreeShed, which draws them bare where the snow fell until they
-    /// build back over TreeBrush.RECOVER_S. Hook up from code: <c>shed.Ride = driver; shed.Puffs = spray;</c>.
+    /// build back over TreeBrush.RECOVER_S. Hook up from code, with U-50's (#109) Spray:
+    /// <c>shed.Ride = driver; shed.Puffs = TreeSnowShed.Unity(spray.Emit, spray.Commit);</c>.
     /// </summary>
     public sealed class TreeSnowShed : MonoBehaviour, IPuffSink
     {
@@ -53,6 +55,18 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalVectorArray(ShedId, shed);
             Shader.SetGlobalFloat(ShedNId, Brush.ShownCount);
             return Thump;
+        }
+
+        /// <summary>a sink for an emitter in the Unity frame (U-50's Spray.Emit and Commit: position, velocity, life, size, kind)</summary>
+        public static IPuffSink Unity(Action<Vector3, Vector3, float, float, float> emit, Action commit) => new UnitySink { emit = emit, commit = commit };
+
+        sealed class UnitySink : IPuffSink
+        {
+            public Action<Vector3, Vector3, float, float, float> emit;
+            public Action commit;
+            public void Emit(double x, double y, double z, double vx, double vy, double vz, double life, double size, int kind) =>
+                emit(WorldFrame.ToUnity(x, y, z), WorldFrame.Dir(vx, vy, vz), (float)life, (float)size, kind);
+            public void Commit() => commit();
         }
 
         void OnDisable() => Shader.SetGlobalFloat(ShedNId, 0);

@@ -3,10 +3,11 @@
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.TreeSnowCapture.Run -logFile -
 //     [-pack vail] [-x -1568 -y 1608] [-size 960x540] [-out <dir>] [-packs <dir>]
 // It finds two snow-holding conifers near (x, y) that an eye camera sees clear of other trunks, then at 60 fps drives
-// TreeSnowShed with a stand-in rider: a brush along the first tree's near crown at 10 m/s, a slam into the second's trunk at
-// 8 m/s (lastHit "wall"), then five minutes in 1 s steps away from both. Stills at set moments (shot-<n>-<what>.jpg) and
-// strip.jpg go to -out (default docs/compare/unity/<pack>/tree-snow/). The particles are drawn by PuffPreview, a stand-in
-// for U-50's spray: white balls on a drag-and-settle path, not the spray's look. The day is after a storm (load 1).
+// TreeSnowShed with a stand-in rider (Script): a brush along the first tree's near crown at 10 m/s, a slam into the second's
+// trunk at 8 m/s (lastHit "wall"), then four minutes in 1 s steps away from both. Stills at set moments (shot-<n>-<what>.jpg),
+// strip.jpg and the frames with the eye pose (sequence.json, which tools/trees/snow_stills_ts.mjs replays in the TS game) go
+// to -out (default docs/compare/unity/<pack>/tree-snow/). The particles are drawn by PuffPreview, a stand-in for U-50's
+// spray: white balls on a drag-and-settle path, not the spray's look. The day is after a storm (load 1, no melt).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -57,84 +58,98 @@ namespace SnowboardAnywhere.Game.EditorTools
 
             var (a, b, eye) = Pick(trees.Stream, stream, cx, cy);
             double ga = stream.GroundNow(a.X, a.Y), gb = stream.GroundNow(b.X, b.Y), ge = stream.GroundNow(eye.x, eye.y);
-            var look = WorldFrame.ToUnity((a.X + b.X) / 2, (a.Y + b.Y) / 2, (ga + gb) / 2 + 5);
-            cam.transform.position = WorldFrame.ToUnity(eye.x, eye.y, ge + 1.7);
-            cam.transform.rotation = Quaternion.LookRotation(look - cam.transform.position);
-            cam.fieldOfView = 60;
-            cam.nearClipPlane = 0.1f;
-            var f = cam.transform.forward;
-            Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                "TreeSnowCapture: tree A species {0} at {1:F1} {2:F1} h {3:F1} cr {4:F2}; tree B species {5} at {6:F1} {7:F1} h {8:F1} cr {9:F2}; eye {10:F1} {11:F1} heading {12:F1} pitch {13:F1} (TS ?x={10:F1}&y={11:F1}&h={12:F1}&pitch={13:F1}&fov=60&cam=eye)",
-                a.Species, a.X, a.Y, a.H, a.Cr, b.Species, b.X, b.Y, b.H, b.Cr, eye.x, eye.y, Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, Mathf.Asin(f.y) * Mathf.Rad2Deg));
+            // the eye pose (spot.json units, rounded so TS's ?cam=eye takes the same one): toward the pair, 5 m up
+            double lx = (a.X + b.X) / 2 - eye.x, ly = (a.Y + b.Y) / 2 - eye.y, lz = (ga + gb) / 2 + 5 - (ge + 1.7);
+            var pose = new EyePose
+            {
+                id = "tree-snow", x = Math.Round(eye.x, 1), y = Math.Round(eye.y, 1), eye = 1.7, fov = 60,
+                h = Math.Round(Math.Atan2(lx, ly) * 180 / Math.PI, 1), pitch = Math.Round(Math.Atan2(lz, Math.Sqrt(lx * lx + ly * ly)) * 180 / Math.PI, 1),
+            };
+            EyeCamera.Place(cam, pose, stream.GroundNow);
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "TreeSnowCapture: tree A species {0} at {1:F2} {2:F2} h {3:F1} cr {4:F2}; tree B species {5} at {6:F2} {7:F2} h {8:F1} cr {9:F2}; eye {10}",
+                a.Species, a.X, a.Y, a.H, a.Cr, b.Species, b.X, b.Y, b.H, b.Cr, pose));
             StillCapture.Settle(terrain, cam);
             StillCapture.SettleTrees(trees, cam);
 
+            var frames = Script(a, b, (pose.x, pose.y), stream.GroundNow);
+            File.WriteAllText(Path.Combine(outDir, "sequence.json"), Json(pose, frames));
             var puffs = new PuffPreview(stream.GroundNow);
             var shed = new GameObject("Tree snow").AddComponent<TreeSnowShed>();
             shed.trees = trees; shed.Puffs = puffs;
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var stills = new List<(string label, Texture2D tex)>();
             double clock = 0;
-            void Shot(string what)
-            {
-                var tex = StillCapture.Render(cam, rt);
-                string label = $"{stills.Count + 1:D2}-{what}";
-                File.WriteAllBytes(Path.Combine(outDir, $"shot-{label}.jpg"), tex.EncodeToJPG(90));
-                stills.Add((label, tex));
-                var s = shed.Brush;
-                Debug.Log(string.Format(CultureInfo.InvariantCulture, "TreeSnowCapture: {0} at {1:F2} s: {2} particles live, {3} out in all; A {4:F3} B {5:F3} of its near-side snow left; {6} trees drawn shaken",
-                    label, clock, puffs.Live, s.Total, s.Left(a.X, a.Y), s.Left(b.X, b.Y), s.ShownCount));
-            }
-            void Step(BrushRider r, double dt)
+            foreach (var (dt, r, shot) in frames)
             {
                 clock += dt;
                 shed.Step(r, dt);
                 puffs.Advance(dt);
-            }
-            var away = new BrushRider { X = eye.x, Y = eye.y, Z = ge, LastHit = "" };
-            Step(away, Dt);
-            Shot("before");
-
-            // the brush: along A's crown on the camera's side, 0.75 of its radius out, at 10 m/s
-            double ux = b.X - a.X, uy = b.Y - a.Y, ul = Math.Sqrt(ux * ux + uy * uy);
-            ux /= ul; uy /= ul;
-            double nx = eye.x - a.X, ny = eye.y - a.Y, side = nx * -uy + ny * ux >= 0 ? 1 : -1;
-            double px = -uy * side, py = ux * side, off = 0.75 * a.Cr;
-            var r = new BrushRider { LastHit = "", Vx = -ux * 10, Vy = -uy * 10 };
-            double t0 = clock;
-            var marks = new Queue<(double t, string what)>(new[] { (0.25, "brush"), (0.6, "brush-puff"), (1.2, "brush-cloud"), (3.0, "brushed") });
-            for (double s = 6; s > -6; s -= 10 * Dt)
-            {
-                r.X = a.X + px * off + ux * s; r.Y = a.Y + py * off + uy * s; r.Z = stream.GroundNow(r.X, r.Y);
-                Step(r, Dt);
-                while (marks.Count > 0 && clock - t0 >= marks.Peek().t) Shot(marks.Dequeue().what);
-            }
-            while (marks.Count > 0) { Step(away, Dt); while (marks.Count > 0 && clock - t0 >= marks.Peek().t) Shot(marks.Dequeue().what); }
-
-            // the slam: into B's trunk at 8 m/s, then 2 m/s back toward the camera after the bounce
-            double tr = Math.Max(0.15, 0.02 * b.H) + 0.4;
-            var slam = new BrushRider { X = b.X + px * tr, Y = b.Y + py * tr, Z = gb, Vx = px * 2, Vy = py * 2, LastHit = "wall", HitSpeed = 8 };
-            t0 = clock;
-            marks = new Queue<(double, string)>(new[] { (0.12, "slam"), (0.5, "slam-shake"), (1.2, "slam-cloud"), (3.0, "slammed") });
-            while (marks.Count > 0)
-            {
-                Step(slam, Dt);
-                slam.LastHit = ""; slam.HitSpeed = 0; slam.X += px * 2 * Dt; slam.Y += py * 2 * Dt;
-                while (marks.Count > 0 && clock - t0 >= marks.Peek().t) Shot(marks.Dequeue().what);
-            }
-
-            // regrowth: the rider gone, a second at a time
-            t0 = clock;
-            foreach (int at in new[] { 60, 120, 180, 240 })
-            {
-                while (clock - t0 < at - 1e-6) Step(away, 1);
-                Shot($"regrow-{at}s");
+                if (shot == null) continue;
+                var tex = StillCapture.Render(cam, rt);
+                File.WriteAllBytes(Path.Combine(outDir, $"shot-{shot}.jpg"), tex.EncodeToJPG(90));
+                stills.Add((shot, tex));
+                var s = shed.Brush;
+                Debug.Log(string.Format(CultureInfo.InvariantCulture, "TreeSnowCapture: {0} at {1:F2} s: {2} particles live, {3} out in all; A {4:F3} B {5:F3} of its near-side snow left; {6} trees drawn shaken",
+                    shot, clock, puffs.Live, s.Total, s.Left(a.X, a.Y), s.Left(b.X, b.Y), s.ShownCount));
             }
             WriteStrip(stills, Path.Combine(outDir, "strip.jpg"), 4);
             foreach (var s in stills) Object.DestroyImmediate(s.tex);
             puffs.Dispose();
             rt.Release();
-            return shed.Brush.Total > 0 && shed.Brush.Left(a.X, a.Y) >= 1 && shed.Brush.Left(b.X, b.Y) >= 1 ? 0 : 1;
+            return shed.Brush.Total > 0 && shed.Brush.Left(a.X, a.Y) > 0.999 && shed.Brush.Left(b.X, b.Y) > 0.999 ? 0 : 1;
+        }
+
+        /// <summary>
+        /// The ride, frame by frame (dt, the rider, the still taken after it or null): a still before; a brush along A's crown
+        /// on the eye's side, 0.75 of its radius out, at 10 m/s; a slam into B's trunk at 8 m/s, then 2 m/s back toward the eye
+        /// after the bounce; then the rider gone, a second at a time, to four minutes after the slam
+        /// </summary>
+        static List<(double dt, BrushRider r, string shot)> Script(Tree a, Tree b, (double x, double y) eye, Func<double, double, double> ground)
+        {
+            var f = new List<(double, BrushRider, string)>();
+            var away = new BrushRider { X = eye.x, Y = eye.y, Z = ground(eye.x, eye.y), LastHit = "" };
+            int n = 0;
+            string Label(string what) => $"{++n:D2}-{what}";
+            f.Add((Dt, away, Label("before")));
+            double ux = b.X - a.X, uy = b.Y - a.Y, ul = Math.Sqrt(ux * ux + uy * uy);
+            ux /= ul; uy /= ul;
+            double side = (eye.x - a.X) * -uy + (eye.y - a.Y) * ux >= 0 ? 1 : -1, px = -uy * side, py = ux * side, off = 0.75 * a.Cr;
+            // frames after the start of each part to shoot at, and what
+            void Part(int frames, Func<int, BrushRider> rider, params (int at, string what)[] shots)
+            {
+                for (int i = 0; i < frames; i++)
+                {
+                    var shot = Array.Find(shots, s => s.at == i + 1);
+                    f.Add((Dt, rider(i), shot.what != null ? Label(shot.what) : null));
+                }
+            }
+            Part(300, i =>
+            {
+                if (i >= 72) return away; // 12 m past at 10 m/s
+                double s = 6 - 10 * Dt * i, x = a.X + px * off + ux * s, y = a.Y + py * off + uy * s;
+                return new BrushRider { X = x, Y = y, Z = ground(x, y), Vx = -ux * 10, Vy = -uy * 10, LastHit = "" };
+            }, (36, "brush-puff"), (72, "brush-cloud"), (300, "brushed"));
+            double tr = Math.Max(0.15, 0.02 * b.H) + 0.4;
+            Part(300, i => new BrushRider
+            {
+                X = b.X + px * (tr + 2 * Dt * i), Y = b.Y + py * (tr + 2 * Dt * i), Z = ground(b.X, b.Y), Vx = px * 2, Vy = py * 2,
+                LastHit = i == 0 ? "wall" : "", HitSpeed = i == 0 ? 8 : 0,
+            }, (8, "slam"), (30, "slam-shake"), (72, "slam-cloud"), (300, "slammed"));
+            for (int t = 1; t <= 235; t++) f.Add((1, away, t % 60 == 55 ? Label($"regrow-{t + 5}s") : null));
+            return f;
+        }
+
+        static string Json(EyePose p, List<(double dt, BrushRider r, string shot)> frames)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(string.Format(CultureInfo.InvariantCulture, "{{\"eye\":{{\"x\":{0},\"y\":{1},\"h\":{2},\"pitch\":{3},\"fov\":{4},\"eye\":{5}}},\"frames\":[", p.x, p.y, p.h, p.pitch, p.fov, p.eye));
+            for (int i = 0; i < frames.Count; i++)
+            {
+                var (dt, r, shot) = frames[i];
+                sb.Append(string.Format(CultureInfo.InvariantCulture, "{0}[{1:R},{2:R},{3:R},{4:R},{5:R},{6:R},{7:R},\"{8}\",{9:R},{10}]", i > 0 ? "," : "",
+                    dt, r.X, r.Y, r.Z, r.Vx, r.Vy, r.Vz, r.LastHit, r.HitSpeed, shot == null ? "null" : $"\"{shot}\""));
+            }
+            return sb.Append("]}\n").ToString();
         }
 
         /// <summary>two conifers 8 to 20 m apart near (cx, cy), and an eye 18 m off their line that sees both clear of other trunks</summary>
