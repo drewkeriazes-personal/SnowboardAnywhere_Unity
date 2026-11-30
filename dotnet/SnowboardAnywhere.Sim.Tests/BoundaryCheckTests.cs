@@ -109,7 +109,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void SynthPack()
         {
-            string dir = DemRideTests.SynthDir();
+            string dir = Synth.Dir();
             var meta = PackMeta.Parse(File.ReadAllText(Path.Combine(dir, "meta.json")));
             var feats = Features.Parse(File.ReadAllText(Path.Combine(dir, "features.json")));
             var pb = Boundary.fromFeatures(feats, meta.Bounds);

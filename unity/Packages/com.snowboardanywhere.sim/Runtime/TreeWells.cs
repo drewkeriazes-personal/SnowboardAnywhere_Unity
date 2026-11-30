@@ -93,7 +93,7 @@ namespace SnowboardAnywhere.Sim
             double sg = ox * 7 + oy * 13;
             trees.forEachTree(ox + EDGE, oy + EDGE, ox + SIZE - EDGE, oy + SIZE - EDGE, (tx, ty, tz, h, cr, sp) =>
             {
-                if (!WELL_SPECIES[sp] || h < MIN_H) return;
+                if ((uint)sp >= (uint)WELL_SPECIES.Length || !WELL_SPECIES[sp] || h < MIN_H) return; // TS: an unknown species reads undefined and is skipped
                 double dep = depthAt(tx, ty, tz);
                 if (dep < 0.02) return;
                 double r = Math.Min(REACH_MAX, Math.Max(REACH_MIN, REACH_K * cr));
