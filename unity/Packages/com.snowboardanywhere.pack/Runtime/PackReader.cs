@@ -98,17 +98,22 @@ namespace SnowboardAnywhere.Pack
         /// outward, then to any set with data, then the floor of the range. Without the tree lines' trench and the mogul bumps
         /// TS adds at 2 m and finer (U-22).
         /// </summary>
-        public double Height(double x, double y, double res)
+        public double Height(double x, double y, double res) => TryHeight(x, y, res, out double h) ? h : DemHeight(x, y);
+
+        /// <summary><see cref="Height"/> without its fallback: false when no set it reads at this spacing has data here
+        /// (TS height() adds the trench and bumps only on the true path)</summary>
+        public bool TryHeight(double x, double y, double res, out double h)
         {
             foreach (var s in Sets)
             {
                 if (!s.Contains(x, y)) continue;
                 if (s.Meta.Res * 16 < res && s != Sets[Sets.Length - 1]) continue;
                 if (SkipFine(s, x, y, res)) continue;
-                double h = s.Sample(x, y);
-                if (!double.IsNaN(h)) return h;
+                h = s.Sample(x, y);
+                if (!double.IsNaN(h)) return true;
             }
-            return DemHeight(x, y);
+            h = double.NaN;
+            return false;
         }
 
         /// <summary>

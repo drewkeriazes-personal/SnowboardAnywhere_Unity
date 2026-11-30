@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Spike.Ride.Editor",
     "references": [
         "SnowboardAnywhere.Spike.Ride",
+        "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "Unity.InputSystem"
