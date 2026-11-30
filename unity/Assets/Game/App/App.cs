@@ -70,6 +70,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the ride's clock (s, the conditions hold) and the smoothed frame rate</summary>
         double rideT, fps = 60;
         HudStill hudStill;
+        PanelSettings panel;
 
         void Start()
         {
@@ -101,21 +102,24 @@ namespace SnowboardAnywhere.Game.App
             menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}"));
             menu.Ride += OnRide;
             var doc = gameObject.AddComponent<UIDocument>();
-            var ps = ScriptableObject.CreateInstance<PanelSettings>();
-            ps.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
-            ps.scaleMode = PanelScaleMode.ConstantPixelSize; // CSS px, as the TS menu at a device pixel ratio of 1
-            doc.panelSettings = ps;
-            hud = new Hud { onRetry = () => { mode.End(ride); Place(); }, onExit = () => { mode.End(ride); mode = new FreeRide(); } };
-            doc.rootVisualElement.Add(hud.el);
-            doc.rootVisualElement.Add(menu.el);
-
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-menuStill");
             if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
+            hudStill = HudStill.FromArgs(args);
+
+            panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
+            // CSS px times the device pixel ratio, as the TS menu: Screen.dpi / 96 (Windows display scaling, Retina);
+            // 1 for the menu and HUD stills, which compare against the TS menu at a ratio of 1. U-72's UI scale multiplies this.
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            panel.scale = stillPath == null && hudStill == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
+            doc.panelSettings = panel;
+            hud = new Hud { onRetry = () => { mode.End(ride); Place(); }, onExit = () => { mode.End(ride); mode = new FreeRide(); } };
+            doc.rootVisualElement.Add(hud.el);
+            doc.rootVisualElement.Add(menu.el);
             i = Array.IndexOf(args, "-menuStillAt");
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             inputView = Array.IndexOf(args, "-inputView") >= 0;
-            hudStill = HudStill.FromArgs(args);
 
             EnterMenu();
         }
@@ -142,7 +146,12 @@ namespace SnowboardAnywhere.Game.App
             };
         }
 
-        void OnDestroy() => controls?.Dispose();
+        void OnDestroy()
+        {
+            controls?.Dispose();
+            menu?.Dispose();
+            if (panel != null) Destroy(panel);
+        }
 
         /// <summary>RIDE: the ride in the mode on the cards</summary>
         void OnRide(Mode m)

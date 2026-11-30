@@ -128,7 +128,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         LiftLine ILiftNetwork.nearestBoardable(double x, double y, double maxDist) => null;
-        IReadOnlyList<LiftLine> ILiftNetwork.boardableNear(double x, double y, double maxDist) => new LiftLine[0];
+        IReadOnlyList<LiftLine> ILiftNetwork.boardableNear(double x, double y, double maxDist) => System.Array.Empty<LiftLine>();
         double ILiftNetwork.rideLength(LiftLine l) => LiftLine.rideLength(l);
         Vec3 ILiftNetwork.seatAt(LiftLine l, double up, Vec3 o) => o;
         bool IRideState.riding => false;
