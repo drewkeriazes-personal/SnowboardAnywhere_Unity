@@ -16,20 +16,8 @@ times) something notices.
 
 ## Play
 
-**Just want to ride?** Follow [PLAY.md](PLAY.md): on Windows or an Apple Silicon Mac, download the zip and double-click it (nothing to install); anywhere else, five copy-paste steps. Plus fixes for the common problems.
-
-On Windows without any tools: download `SnowboardAnywhere-win.zip` from
-[the latest release](https://github.com/drewkeriazes-personal/SnowboardAnywhere/releases/latest), unzip it, double-click
-`SnowboardAnywhere.exe`. The first launch downloads Vail in its small window (about 270 MB, a few minutes), then
-the game opens in your browser; later launches start straight away, and more resorts come from Change resort.
-On Windows the first launch also asks which installed browser to use; `SnowboardAnywhere.exe --pick-browser` or Settings > Launcher > Browser changes it.
-Windows may warn the first time (the exe is not code-signed): More info > Run anyway. Close the small window to
-quit. On an Apple Silicon Mac the same with `SnowboardAnywhere-mac.zip`: double-click it, double-click
-`SnowboardAnywhere` in the folder it makes, and let it through once in System Settings > Privacy & Security > Open
-Anyway (it is not signed by an Apple developer; [PLAY.md](PLAY.md) has the steps). Close the Terminal window to quit.
-To build a zip: `cd game && npm run package -- --version X.Y.Z` (on Windows the win zip, on an Apple Silicon Mac the
-mac one; it lands in `game/release/`).
-Releases are made only by hand, with Actions > Release > Run workflow ([developer guide > Releases](docs/developer-guide.md#releases)).
+**Just want to ride the Unity build?** Follow [PLAY.md](PLAY.md): on Windows or an Apple Silicon Mac, download the zip from this repo's releases, unzip it and double-click `SnowboardAnywhere.exe` (or `SnowboardAnywhere` on a Mac); nothing to install. Neither is code-signed yet, so Windows asks once (More info > Run anyway) and so does a Mac (`xattr` or Open Anyway, in PLAY.md). Resorts are not in the zip: put a pack in a `packs` folder beside the game (`packs/vail/meta.json`), or start it with `-packs <folder>`. The browser game's own guide is [PLAY.md in the TS repo](https://github.com/drewkeriazes-personal/SnowboardAnywhere/blob/main/PLAY.md).
+Releases are built on Drew's PC (`node tools/release/package.mjs`) and published by hand with Actions > Release > Run workflow ([developer guide > Releases](docs/developer-guide.md#releases)).
 
 From the source (the developer version):
 
