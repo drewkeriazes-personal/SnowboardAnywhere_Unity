@@ -497,6 +497,14 @@ Plain C# in `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/`, checke
 
 Menu still, on the GPU: build the player (`Build.Windows`), then `unity\Builds\Windows\SnowboardAnywhere.exe -screen-width 1280 -screen-height 800 -screen-fullscreen 0 -menuStill <png> [-menuStillAt 8]` saves the screen once the menu has been live that many seconds and quits (`SBA_PACKS` as for every pack reader). The TS menu at the same size is `node tools/menucheck.mjs vail --gpu --shots` (`game/shots/menus/main.png`). Play mode test, on the GPU with `packs/vail`: `-batchmode -projectPath unity -runTests -testPlatform PlayMode -assemblyNames SnowboardAnywhere.Game.App.Tests -testResults <file>` boots Main.unity, waits for the menu to go live, checks a ghost rides through, and presses RIDE (a submit event on the button) for each mode: the rider moves off its start, the trial arms, Outrun runs, and `BackToMenu` returns to the menu.
 
+### The production ride scene (FEAT-478, #91)
+
+`unity/Assets/Game/Riding/` (`SnowboardAnywhere.Game.Riding`) is the scene the menu's RIDE plays in: `RideScene` builds the resort round the one camera and the rider who rides it, and runs each ride frame in TS `RideFrame`'s order. App makes it at start (the menu shows the same resort) and calls it; the rest of `App.cs` (the menu flow, settings, HUD, modes) is #157's composition root.
+
+Each lead note on #91 is one named setup step in `RideScene`, with its dependencies passed in (no `FindObjectOfType`, no statics between systems): the sky (`SkyRig.Create` once, URP post-processing off on the camera), the terrain (`TerrainLod` with the mogul season and the tree wells), buildings, trees (`TreeRenderer`), bridges and roads, lifts and lift lines, props (`WorldProps`), the snow effects (`SnowVfx`), snow off the trees (`TreeSnowShed` into the spray), the rider (`RideDriver` over a `RideSession` on the terrain's ground and the bridge decks), its body (`RiderView`), the cameras (`RideCamera`), see-through trees (`TreeFade`), the goggle lens (`GoggleLens`), the ride sounds and the music.
+
+The frame order is in one place, `RideScene`: `Ride` (from App's Update while riding) follows the wells, steps the sim (not while the free camera is detached, as TS), then poses the body, the tree snow, the spray and the sounds on the render pose; `Maintain` streams the world round the rider (the camera when detached, or on the menu and the map); `CameraFrame` (from App's LateUpdate) runs the camera, then the lens, the tree fade and the canopy light that read it.
+
 ### Resort picker, pack downloads and release toasts (FEAT-457, U-74)
 
 The plain C# is `unity/Assets/Game/Packs/` (`SnowboardAnywhere.Game.Packs`, no engine references; `dotnet/SnowboardAnywhere.Packs` builds it and `dotnet/SnowboardAnywhere.Packs.Tests` tests it). It ports TS `tools/get_pack.mjs` and the logic of `ui/ResortPicker.ts` and `ui/ReleaseToast.ts`:
