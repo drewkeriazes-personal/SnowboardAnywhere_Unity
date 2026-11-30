@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -6,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Spike.Terrain;
@@ -23,21 +23,21 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// </summary>
     public sealed class TreesMeasure : MonoBehaviour
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         public TreeRenderer trees;
         public ChunkTerrain terrain;
         public Camera cam;
         public float warmup = 3, hold = 10;
         readonly FrameTiming[] timing = new FrameTiming[1];
 
-        static string Arg(string n) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, n); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
-
         static List<EyePose> Views()
         {
             var poses = new List<EyePose>();
-            if (Arg("-views") is string vf)
+            if (Args.Get("-views") is string vf)
                 foreach (Dictionary<string, object> v in (List<object>)Json.Parse(File.ReadAllText(vf)))
                     poses.Add(new EyePose { id = (string)v["id"], x = (double)v["x"], y = (double)v["y"], h = (double)v["h"], pitch = (double)v["pitch"], fov = (double)v["fov"], eye = (double)v["eye"] });
-            if (Arg("-spots") is string sf)
+            if (Args.Get("-spots") is string sf)
                 foreach (var f in sf.Split(';'))
                     foreach (var p in EyePose.FromSpot(f)) { var q = p; q.id = $"{Path.GetFileName(Path.GetDirectoryName(f))}/{p.id}"; poses.Add(q); }
             return poses;
@@ -47,9 +47,9 @@ namespace SnowboardAnywhere.Game.Trees.Measure
         {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
-            if (float.TryParse(Arg("-hold"), NumberStyles.Float, CultureInfo.InvariantCulture, out var hs)) hold = hs;
-            if (float.TryParse(Arg("-density"), NumberStyles.Float, CultureInfo.InvariantCulture, out var dk)) trees.density = dk; // the Trees setting (U-46: 0.6 Medium draws the clumps)
-            var stream = PackStream.Open(Arg("-pack") ?? "vail", Arg("-packs"));
+            hold = (float)Args.Number("-hold", hold);
+            trees.density = (float)Args.Number("-density", trees.density); // the Trees setting (U-46: 0.6 Medium draws the clumps)
+            var stream = PackStream.Open(Args.Get("-pack") ?? "vail", Args.Get("-packs"));
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
             var load = Stopwatch.StartNew();
@@ -89,7 +89,7 @@ namespace SnowboardAnywhere.Game.Trees.Measure
                 trees.drawTrees = true;
             }
             sb.Append("  ]\n}\n");
-            File.WriteAllText(Arg("-out") ?? Path.Combine(Application.dataPath, "..", "trees-measure.json"), sb.ToString());
+            File.WriteAllText(Args.Get("-out") ?? Path.Combine(Application.dataPath, "..", "trees-measure.json"), sb.ToString());
             Application.Quit();
         }
 

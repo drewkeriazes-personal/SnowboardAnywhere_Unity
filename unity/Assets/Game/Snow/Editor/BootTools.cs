@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
@@ -27,6 +28,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
 {
     public static class BootTools
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         const string Dir = "Assets/Game/Snow/";
         const float Dt = 1 / 60f;
 
@@ -49,11 +52,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
 
         static int Run()
         {
-            var log = JsonUtility.FromJson<Log>(File.ReadAllText(StillCapture.Arg("-walk")));
-            string outDir = Path.GetFullPath(StillCapture.Arg("-out") ?? "."), packs = StillCapture.Arg("-packs");
+            var log = JsonUtility.FromJson<Log>(File.ReadAllText(Args.Get("-walk")));
+            string outDir = Path.GetFullPath(Args.Get("-out") ?? "."), packs = Args.Get("-packs");
             Directory.CreateDirectory(outDir);
-            string[] wh = (StillCapture.Arg("-size") ?? "960x720").Split('x');
-            int w = int.Parse(wh[0]), h = int.Parse(wh[1]);
+            var (w, h) = Args.Size(960, 720);
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cam = StillCapture.MakeScene(PackStream.Open("synth", packs), out var terrain);

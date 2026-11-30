@@ -1,0 +1,18 @@
+{
+    "name": "SnowboardAnywhere.Game.Trees.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Trees.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Trees.Kit",
+        "SnowboardAnywhere.Game.Trees.Generation",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Pack"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

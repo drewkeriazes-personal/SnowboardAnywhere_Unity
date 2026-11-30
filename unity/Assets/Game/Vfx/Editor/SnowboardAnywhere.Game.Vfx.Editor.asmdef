@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.Vfx.Editor",
     "rootNamespace": "SnowboardAnywhere.Game.Vfx.EditorTools",
     "references": [
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.Vfx",
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.Sky",

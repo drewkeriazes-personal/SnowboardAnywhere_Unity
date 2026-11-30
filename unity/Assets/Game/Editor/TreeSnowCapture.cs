@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
@@ -26,6 +27,8 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class TreeSnowCapture
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         const double Dt = 1 / 60.0;
 
         public static void Run()
@@ -40,16 +43,15 @@ namespace SnowboardAnywhere.Game.EditorTools
         static int Capture()
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            string slug = StillCapture.Arg("-pack") ?? "vail";
-            double cx = StillCapture.Num("-x", -1568), cy = StillCapture.Num("-y", 1608);
-            string outDir = Path.GetFullPath(Path.Combine(repo, StillCapture.Arg("-out") ?? Path.Combine("docs", "compare", "unity", slug, "tree-snow")));
+            string slug = Args.Get("-pack") ?? "vail";
+            double cx = Args.Number("-x", -1568), cy = Args.Number("-y", 1608);
+            string outDir = Path.GetFullPath(Path.Combine(repo, Args.Get("-out") ?? Path.Combine("docs", "compare", "unity", slug, "tree-snow")));
             Directory.CreateDirectory(outDir);
-            string[] wh = (StillCapture.Arg("-size") ?? "960x540").Split('x');
-            int w = int.Parse(wh[0]), h = int.Parse(wh[1]);
+            var (w, h) = Args.Size(960, 540);
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open(slug, StillCapture.Arg("-packs"));
+            var stream = PackStream.Open(slug, Args.Get("-packs"));
             var cam = StillCapture.MakeScene(stream, out var terrain);
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
             trees.snowLoad = 1; trees.snowMelt = 0; // after a storm (TS treeSnowState(1, 'fresh', Feb))

@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.Trees.Measure",
     "rootNamespace": "SnowboardAnywhere.Game.Trees.Measure",
     "references": [
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees",

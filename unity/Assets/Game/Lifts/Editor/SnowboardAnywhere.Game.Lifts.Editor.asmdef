@@ -1,0 +1,14 @@
+{
+    "name": "SnowboardAnywhere.Game.Lifts.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Lifts.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.Lifts",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Pack"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
