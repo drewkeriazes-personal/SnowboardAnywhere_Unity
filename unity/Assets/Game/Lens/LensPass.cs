@@ -19,6 +19,8 @@ namespace SnowboardAnywhere.Game.Lens
         public readonly Material Material = CoreUtils.CreateEngineMaterial(Resources.Load<Shader>("GoggleLens"));
         static readonly int[] Ids = { Shader.PropertyToID("_SA_Lens0"), Shader.PropertyToID("_SA_Lens1"), Shader.PropertyToID("_SA_Lens2"), Shader.PropertyToID("_SA_Lens3") };
         Lenses.Uniform u;
+        string lastLens;
+        float lastStrength;
 
         class BlitData
         {
@@ -39,7 +41,11 @@ namespace SnowboardAnywhere.Game.Lens
         }
 
         /// <summary>the lens and strength to draw (TS updateLens)</summary>
-        public void Set(string lens, float strength) => u = Lenses.Uniforms(lens, strength);
+        public void Set(string lens, float strength)
+        {
+            if (lens != null && lens == lastLens && strength == lastStrength) return; // no per-frame garbage while the lens holds
+            (lastLens, lastStrength, u) = (lens, strength, Lenses.Uniforms(lens, strength));
+        }
 
         /// <summary>the lens uniforms for a target size (TS updateLens and updateSize), also used by LensCheck</summary>
         public void SetUniforms(int w, int h)
