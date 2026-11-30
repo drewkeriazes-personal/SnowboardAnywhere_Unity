@@ -6,12 +6,12 @@
     position: absolute; left: 16px; top: 12px; margin: 0; padding: 0;
     color: #ffffff; font-size: 14px; white-space: normal;
     -unity-font-definition: url("../../../Fonts/barlow-500.ttf");
-    -unity-text-outline-width: 0.5px; -unity-text-outline-color: rgba(0, 0, 0, 0.8);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 1);
 }
 .map-label {
     margin: 0; padding: 0 2px; white-space: nowrap; -unity-text-align: middle-left;
     -unity-font-definition: url("../../../Fonts/barlow-600.ttf");
-    -unity-text-outline-width: 1.5px;
+    -unity-text-outline-width: 0.4px; /* Unity strokes inside the glyph too: the TS 3 px canvas stroke reads as this */
 }
 .map-view-toggle {
     position: absolute; top: 12px; right: 16px; min-height: 36px; margin: 0; padding: 6px 14px;
