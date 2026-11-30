@@ -34,13 +34,14 @@ namespace SnowboardAnywhere.Game.UI.Picker.Tests
         [UnitySetUp]
         public IEnumerator Make()
         {
-            // alone in a fresh scene: a game left running by another test (Main.unity's App) would drive the menus too
+            // alone in a fresh scene: a game left running by another test (Main.unity's App) would drive the menus too.
+            // The test runner's own InitTestScene stays: unloading it hangs a run where no earlier test replaced it.
             var scene = UnityEngine.SceneManagement.SceneManager.CreateScene("Picker nav test " + System.Guid.NewGuid().ToString("N"));
             UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
             for (int i = UnityEngine.SceneManagement.SceneManager.sceneCount - 1; i >= 0; i--)
             {
                 var other = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
-                if (other != scene && other.isLoaded) yield return UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(other);
+                if (other != scene && other.isLoaded && !other.name.StartsWith("InitTestScene")) yield return UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(other);
             }
             while (MenuNav.top != null) MenuNav.Pop(MenuNav.top);
             MenuNav.suspended = false;
@@ -83,7 +84,7 @@ namespace SnowboardAnywhere.Game.UI.Picker.Tests
             MenuNav.Frame(0.016f);
         }
 
-        [UnityTest]
+        [UnityTest, Timeout(120000)]
         public IEnumerator PickerTakesTheKeysFromTheMenu()
         {
             var menu = new MainMenu(new MenuInfo { place = "Test", region = "", facts = "", resortName = "AAA", resortMeta = "", start = "", built = 2 });
