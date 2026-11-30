@@ -144,7 +144,7 @@ namespace SnowboardAnywhere.Sim.Tests
 
         static Loaded world;
 
-        static string Dir()
+        internal static string Dir()
         {
             string dir = Environment.GetEnvironmentVariable("SBA_SYNTH_PACK");
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); dir == null && d != null; d = d.Parent)
