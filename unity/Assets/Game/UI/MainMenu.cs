@@ -138,7 +138,7 @@ namespace SnowboardAnywhere.Game.UI
             Ride?.Invoke(mode);
         }
 
-        /// <summary>a mode card (TS pickMode; the course list and the Outrun options are U-27's)</summary>
+        /// <summary>a mode card (TS pickMode; the course list and the Outrun options are U-72's panels)</summary>
         public void Pick(Mode m)
         {
             mode = m;
