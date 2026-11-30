@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.PlayModeTests",
     "references": [
         "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.App",
         "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Sim",

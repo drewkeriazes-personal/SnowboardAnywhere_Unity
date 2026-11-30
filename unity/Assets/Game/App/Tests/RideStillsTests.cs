@@ -23,8 +23,9 @@ namespace SnowboardAnywhere.Game.App.Tests
         const double Dt = 1.0 / 60;
         const int Frames = 480;
 
-        [SetUp] public void DefaultSettings() => App.defaultSettings = true;
-        [TearDown] public void SavedSettings() => App.defaultSettings = false;
+        // the TS default settings and a fresh saves folder, not this machine's, and nothing saved (BUG-202)
+        [SetUp] public void TestProfile() => App.TestProfile = true;
+        [TearDown] public void PlayerProfile() => App.TestProfile = false;
 
         [UnityTest, Timeout(1800000)]
         public IEnumerator BornFreeCameraStills()

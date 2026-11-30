@@ -25,7 +25,6 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         Gamepad pad;
         App.App app;
         ZoneFixture ts;
-        string kept;
         InputSettings.BackgroundBehavior background;
         InputSettings.EditorInputBehaviorInPlayMode editorInput;
 
@@ -36,7 +35,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         [UnitySetUp]
         public IEnumerator Boot()
         {
-            App.App.defaultSettings = true; // the TS default settings (UI scale 1, imperial), whatever this PC saved
+            App.App.TestProfile = true; // the TS default settings (UI scale 1, imperial) and a fresh saves folder, whatever this PC saved (BUG-202)
             // batchmode has no window focus: by default a keyboard is reset and off without it, and in the Editor its input goes
             // to the Editor unless the Game view has focus (a pad's always reaches the game)
             background = InputSystem.settings.backgroundBehavior;
@@ -48,8 +47,6 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             SceneManager.LoadScene("Main");
             yield return null;
             app = UnityEngine.Object.FindAnyObjectByType<App.App>();
-            kept = app.saves.getItem(Spawn.Key(app.packSlug)); // this PC's own drop-in, put back after
-            Spawn.Reset(app.saves, app.packSlug);
             float t0 = Time.realtimeSinceStartup;
             while (!app.menu.ready) { Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live"); yield return null; }
         }
@@ -57,8 +54,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         [UnityTearDown]
         public IEnumerator Down()
         {
-            if (app != null) { if (kept != null) app.saves.setItem(Spawn.Key(app.packSlug), kept); else Spawn.Reset(app.saves, app.packSlug); }
-            App.App.defaultSettings = false;
+            App.App.TestProfile = false;
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
             InputSystem.RemoveDevice(kb);

@@ -22,9 +22,14 @@ namespace SnowboardAnywhere.Game.PlayModeTests
         [UnityTest]
         public IEnumerator MainSceneRuns()
         {
-            yield return SceneManager.LoadSceneAsync("Main");
-            for (int i = 0; i < 30; i++) yield return null;
-            Assert.That(Camera.main, Is.Not.Null, "Main has a main camera");
+            App.App.TestProfile = true; // a fresh saves folder: the App writes the last pack ridden (BUG-202)
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("Main");
+                for (int i = 0; i < 30; i++) yield return null;
+                Assert.That(Camera.main, Is.Not.Null, "Main has a main camera");
+            }
+            finally { App.App.TestProfile = false; }
         }
 
         [UnityTest]
