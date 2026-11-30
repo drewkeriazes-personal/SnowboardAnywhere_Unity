@@ -1,0 +1,22 @@
+{
+    "name": "SnowboardAnywhere.Game.Audio.Tests",
+    "rootNamespace": "SnowboardAnywhere.Game.Audio.Tests",
+    "references": [
+        "SnowboardAnywhere.Game.Audio",
+        "SnowboardAnywhere.Game.Audio.Dsp",
+        "SnowboardAnywhere.Sim",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

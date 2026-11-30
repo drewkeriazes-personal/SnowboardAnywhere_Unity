@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Game.Ride
         public RunStart start { get; private set; }
         /// <summary>after every frame (and a Place), with the pose to draw</summary>
         public event Action<RidePose> Posed;
-        /// <summary>the input of the last Tick (null before the first), for what the sim does not keep: the rider view's tuck and grab</summary>
+        /// <summary>the input of the last Tick (null before the first), for what the sim does not keep: the rider view's tuck and grab, the ride sounds' tuck</summary>
         public Sim.Input input { get; private set; }
         RideControls controls;
 
