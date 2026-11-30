@@ -15,11 +15,12 @@ namespace SnowboardAnywhere.Game.Terrain
     ///   _TerrainAo, _TerrainAoRect           the pack's baked sky visibility at 4 m (2 x 2 of the 2 m set; row 0 south), 1 outside
     /// Decoding runs on <see cref="Workers"/>; <see cref="Poll"/> uploads on the main thread once it is done (TerrainLod.Tick
     /// polls). Until then the shader sees no cover and no AO, as the TS terrain does while those stream in.
-    /// It also sets _TerrainTreeRect to the pack's tree instance grid plus its far ring (TS Terrain.ts uTreeRect) and
-    /// _TerrainTreeReach to 0: no trees drawn yet, so the ground carries the forest everywhere, as TS past its trees. The
-    /// trees' owner (U-45) sets _TerrainTreeReach (TS uLiftNear, 9000 m on High) and _TerrainStemReach once it draws them;
-    /// inside that the ground stays snow and the trees carry the forest. The weather's globals (_TerrainFlat,
-    /// _TerrainSnowCover, _TerrainSkied) default to 0, TS's clear day.
+    /// It also sets the drawn trees' globals as the TS game has them on High (Terrain.ts uTreeRect, Vegetation FAR_RADIUS):
+    /// _TerrainTreeRect the pack's tree instance grid plus its far ring, _TerrainTreeReach 9000 m, _TerrainStemReach 1e8 (no
+    /// generated stems). Inside those the ground stays snow and the trees carry the forest (so until U-45 draws them the
+    /// forest there reads as open snow); past them the ground darkens. With no trees at all the ground's own forest would
+    /// darken even sparse glades at the rider's feet to a black mass at grazing angles, so this is the default; the trees'
+    /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied) default to 0, TS's clear day.
     /// </summary>
     public sealed class TerrainLook
     {
@@ -42,7 +43,7 @@ namespace SnowboardAnywhere.Game.Terrain
             float ring = ins != null && ins.FarTreeCells != null && ins.FarTreeCells.Length > 0 ? (float)(ins.TreeRing * ins.CellSize) : 0;
             Shader.SetGlobalVector("_TerrainTreeRect", ins == null ? Empty : new Vector4((float)ins.MinX - ring, (float)ins.MinY - ring,
                 (float)(ins.MinX + ins.CellsX * ins.CellSize) + ring, (float)(ins.MinY + ins.CellsY * ins.CellSize) + ring));
-            Shader.SetGlobalFloat("_TerrainTreeReach", 0);
+            Shader.SetGlobalFloat("_TerrainTreeReach", 9000);
             Shader.SetGlobalFloat("_TerrainStemReach", 1e8f);
             pending = 2;
             Workers.Run(() =>

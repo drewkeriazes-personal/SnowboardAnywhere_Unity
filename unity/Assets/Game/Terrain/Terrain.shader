@@ -15,7 +15,7 @@
 // Globals others set (weather ones default 0, TS's clear day): _TerrainFlat (flat light, U-57), _TerrainSnowCover and
 // _TerrainSnowLee (new snow, FEAT-105), _TerrainSkied (0 fresh corduroy .. 1 tracked out), and from the trees (U-45)
 // _TerrainTreeRect (pack rect holding drawn trees; outside it the ground carries the forest, as TS outside uTreeRect),
-// _TerrainTreeReach (TS uLiftNear; 0, TerrainLook's default: no trees drawn) and _TerrainStemReach (TS uStemReach).
+// _TerrainTreeReach (TS uLiftNear) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's High values.
 // Left to their cards: sag, tree wells and old tracks (U-49), the drawn trees'
 // shade map and the far canopy lift (U-45), the far vegetation through thin snowpack (BUG-081).
 // Debug: _LevelTint 1 tints LOD levels and draws the quad grid and chunk borders; _HideSkirts 1 drops the skirts (seam check).
@@ -243,7 +243,6 @@ Shader "SnowboardAnywhere/Terrain"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 float3 nMog = normalize(i.nor); half3 baseH = (half3)base;
                 float mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sun.direction, nMog, baseH);
-                MogulDebug(i.mogul, baseH);
                 base = baseH;
                 float3 mogTilt = float3(nMog.x, nMog.y, -nMog.z) - ngW; // TS frame
 
@@ -283,6 +282,7 @@ Shader "SnowboardAnywhere/Terrain"
                     timber = lerp(timber, snow * 0.8, smoothstep(0.62, 0.9, crown) * crownK * 0.6);
                     base = lerp(base, timber, fd * TIMBER_MIX);
                 }
+                baseH = (half3)base; MogulDebug(i.mogul, baseH); base = baseH; // over everything, as TS ?debug=moguls
                 float snowW = wSnow * (1.0 - fd);
                 glintW *= wSnow * (1.0 - wGroom * 0.6) * (1.0 - fd);
 
