@@ -47,24 +47,6 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>U-50 hook: the share of the quality's falling flakes (TS 16000 / 9000 / 4500) drawn; 0 hides them</summary>
         public static double FallingSnow(Cover c) => c == Cover.Storm ? 1 : c == Cover.Flurries ? 1 / 6.0 : 0;
 
-        /// <summary>U-49 hook (TS Tracks.ts FILL_RATE): how fast old tracks fill in</summary>
-        public static double TrackFill(Cover c) => c == Cover.Storm ? 5 : c == Cover.Flurries ? 2 : 1;
-
-        /// <summary>U-47 hook (TS RideFrame.ts CLEAR): how much sun reaches the trees' snow</summary>
-        public static double Clear(Cover c)
-        {
-            switch (c)
-            {
-                case Cover.Few: return 0.9;
-                case Cover.Scattered: return 0.7;
-                case Cover.Broken: return 0.4;
-                case Cover.Overcast: return 0.1;
-                case Cover.Flurries: return 0.05;
-                case Cover.Storm: return 0;
-                default: return 1;
-            }
-        }
-
         /// <summary>
         /// TS Clouds.render: the march's light (linear, three.js units) from the sky: sun, sky ambient on the tops, and the
         /// sunlit snow bounced onto the bases. The canopy never dims the clouds, so these use the light in the open.
