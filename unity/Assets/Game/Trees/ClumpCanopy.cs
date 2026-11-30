@@ -31,7 +31,6 @@ namespace SnowboardAnywhere.Game.Trees
         readonly HashSet<(int, int)> asked = new HashSet<(int, int)>();
         readonly ConcurrentQueue<((int, int), float[])> placed = new ConcurrentQueue<((int, int), float[])>();
         readonly ConcurrentQueue<(int, int)> toPlace = new ConcurrentQueue<(int, int)>();
-        readonly object heightLock = new object();
         Task worker = Task.CompletedTask;
         Texture2D albedo, snow;
         RenderTexture normal;
@@ -46,13 +45,13 @@ namespace SnowboardAnywhere.Game.Trees
         public int Count => count;
         /// <summary>blocks in reach still to place, or the atlas mips still building</summary>
         public int Busy => asked.Count + (albedo == null ? 1 : 0);
-        public readonly double[][] Mix;
+        readonly double[][] mix;
         public int BakedTrees { get; private set; }
 
         public ClumpCanopy(PackReader pack, TreeKitGpu kit, Shader bake, Shader draw)
         {
             this.pack = pack;
-            Mix = Clumps.StandMix(pack.Meta);
+            mix = Clumps.StandMix(pack.Meta);
             HeightSet Own(GridMeta m, string dir) => m == null ? null : new HeightSet(Path.Combine(pack.Dir, dir), m);
             mid = Own(pack.Meta.Mid, "mid"); far = Own(pack.Meta.Far, "far");
             mat = new Material(draw) { hideFlags = HideFlags.DontSave };
@@ -85,8 +84,8 @@ namespace SnowboardAnywhere.Game.Trees
             var tiles = new[] { Rt(T, T, true, 24, false, "clump tile"), Rt(T, T, false, 24, false, "clump tile") };
             // the dominant species' mean needle colour under the cutout so the mips do not fringe (linear; TS's
             // Color(hex).convertSRGBToLinear() converts twice, three's colour management having converted the hex already)
-            var top = Mix[0];
-            foreach (var m in Mix) if (m[1] > top[1]) top = m;
+            var top = mix[0];
+            foreach (var m in mix) if (m[1] > top[1]) top = m;
             var c0 = ((Color)ColorOf(TreeSpecies.All[(int)top[0]].Needles[0])).linear.linear * 0.8f;
             var fills = new[] { new Vector4(c0.r, c0.g, c0.b, 0), new Vector4(0.5f, 0.8f, 0.8f, 0.5f), new Vector4(0.3f, 0.6f, 0.5f, 0.5f) };
             float eye = (float)Clumps.Eye;
@@ -99,7 +98,7 @@ namespace SnowboardAnywhere.Game.Trees
                 for (int sd = 0; sd < Clumps.Seeds; sd++)
                 {
                     int row = k * Clumps.Seeds + sd;
-                    var list = Clumps.Patch(Clumps.Shares[k], 1000 + k * 17 + sd * 101, Mix, pack.Meta.Instances?.CrownWidths);
+                    var list = Clumps.Patch(Clumps.Shares[k], 1000 + k * 17 + sd * 101, mix, pack.Meta.Instances?.CrownWidths);
                     BakedTrees += list.Count;
                     props.SetFloat("_Share", (float)Clumps.Shares[k]);
                     for (int i = 0; i < Clumps.Cols; i++)
@@ -182,13 +181,8 @@ namespace SnowboardAnywhere.Game.Trees
         {
             while (toPlace.TryDequeue(out var key))
             {
-                float[] data;
-                lock (heightLock)
-                {
-                    var hs = Clumps.BlockHeights(mid, far, key.Item1, key.Item2);
-                    data = Clumps.PlaceBlock(key.Item1, key.Item2, (x, y) => CoverShare.At(pack.Cover, x, y), pack.Cover, (x, y) => HeightAt(hs, x, y));
-                }
-                placed.Enqueue((key, data));
+                var hs = Clumps.BlockHeights(mid, far, key.Item1, key.Item2);
+                placed.Enqueue((key, Clumps.PlaceBlock(key.Item1, key.Item2, (x, y) => CoverShare.At(pack.Cover, x, y), pack.Cover, (x, y) => HeightAt(hs, x, y))));
             }
         }
 
@@ -214,11 +208,11 @@ namespace SnowboardAnywhere.Game.Trees
             while (placed.TryDequeue(out var r)) { asked.Remove(r.Item1); blocks[r.Item1] = r.Item2; version++; }
             if (coverIn)
             {
-                bool queued = false;
                 for (int by = by0; by <= by1; by++)
                     for (int bx = bx0; bx <= bx1; bx++)
-                        if (Dist(bx, by, px, py) <= reach && !blocks.ContainsKey((bx, by)) && asked.Add((bx, by))) { toPlace.Enqueue((bx, by)); queued = true; }
-                if (queued && worker.IsCompleted) worker = Task.Run(Place);
+                        if (Dist(bx, by, px, py) <= reach && !blocks.ContainsKey((bx, by)) && asked.Add((bx, by))) toPlace.Enqueue((bx, by));
+                // one worker at a time (it owns the height sets); restarted whenever blocks wait and it has finished
+                if (!toPlace.IsEmpty && worker.IsCompleted) worker = Task.Run(Place);
             }
             var drop = new List<(int, int)>();
             foreach (var k in blocks.Keys) if (Dist(k.Item1, k.Item2, px, py) > reach + 3000) drop.Add(k);
@@ -291,8 +285,6 @@ namespace SnowboardAnywhere.Game.Trees
             if (albedo == null) return;
             TreeKitGpu.Save(albedo, dir, "clump-albedo", true); TreeKitGpu.Save(normal, dir, "clump-normal", false); TreeKitGpu.Save(snow, dir, "clump-snow", false);
         }
-
-        public long Bytes => (long)Clumps.Cols * Clumps.Tile * Clumps.Rows * Clumps.Tile * 4 * 3 * 4 / 3 + (buffer == null ? 0 : (long)buffer.count * Stride);
 
         public void Dispose()
         {

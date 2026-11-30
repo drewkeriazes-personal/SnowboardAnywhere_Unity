@@ -93,9 +93,32 @@ The golden vectors in `fixtures/trees/` (functions, synth cells 1_1 and 2_2, vai
 - `TreeGpu`: 28 bytes a tree (base, height and crown as halves, yaw, species, variant, thinning draw, growth, tint, trim and lean), staged on the thread pool.
 - `TreeRenderer` (MonoBehaviour): `Init(pack)` builds the kit and the `TreeGenerator` (its tree lines) on the thread pool, then runs a `TreeStream`. Cells are staged on the pool and uploaded into one GPU buffer in 1024-tree pages, `uploadBudget` trees a frame (the buffer grows by a GPU copy). For each camera, `beginCameraRendering` lists the pages of the cells in view and runs one `TreeCull.compute` dispatch: per tree the four LOD bands (a tree on a band edge goes into both draws for the dither crossfade), the impostors' thinning and far edge, and the frustum, into 82 buckets drawn with `RenderMeshIndirect` (LOD0 and LOD1 per species x variant, LOD2, impostors), plus 80 shadow-caster buckets: the LOD0 and LOD1 trees within URP's shadow distance (and 20 m), in view or not, so the cascades redraw only those. `density` is the TS Trees setting (1 is High: LOD0 to 800 m, LOD2 to 1500 m, impostors thinning from 4500 m and ending at 9700 m); `forest` the Forest setting; `snowLoad`, `snowMelt`, `snowGhost` the TS `treeSnowState`.
 - Shaders (`Shaders/`): `TreeNear.shader` (LOD0 and LOD1: the FEAT-298 core, FEAT-303 trim, FEAT-373 lean, BUG-177 trunk root, wind, the Bayer crossfade, FEAT-157 snow, URP main light with shadows, ambient and the needle fill and translucency), `TreeFar.shader` (LOD2 and impostors: BUG-081 thinning, BUG-123 growth, BUG-142 widening), `TreeBake.shader`, and `TreeKit.hlsl` with what they share.
-- Hooks for later cards: `TreeFade.hlsl` (U-60's see-through trees: TS `TreeFade.ts`'s vertex function; set `_TreeFadeRider`, `_TreeFadeAhead`, `_TreeFadeAheadSlow`, `_TreeFadeNext` and `_TreeFadeK`); `_TreeFatOpen` (U-46: BUG-142 narrows the widening by openings from the crown cover; 1 here); `TreeSnowLoad` and the `_TreeSnow` globals (U-47's shed and regrowth); the `kRoot` sink of 1.5 m (U-48's tree wells).
+- Hooks for later cards: `TreeFade.hlsl` (U-60's see-through trees: TS `TreeFade.ts`'s vertex function; set `_TreeFadeRider`, `_TreeFadeAhead`, `_TreeFadeAheadSlow`, `_TreeFadeNext` and `_TreeFadeK`); `TreeSnowLoad` and the `_TreeSnow` globals (U-47's shed and regrowth); the `kRoot` sink of 1.5 m (U-48's tree wells).
 
 `StillCapture` draws the trees (`-notrees` leaves them out; `-treedump <dir>` writes the card and impostor atlases as PNGs). The Trees scene (`Assets/Scenes/Trees.unity`, built by `Game > Trees > Build scene`) carries `TreesMeasure`, a player that measures the forest's GPU time per view with and without the trees (`FrameTimingManager`, as U-14); `TreesScene.BuildPlayer` builds it (usage in `Game/Editor/TreesScene.cs`).
+
+### Far forest: cover share, clumps, canopy (FEAT-435, U-46)
+
+Past where the drawn trees thin out, the far forest is TS's FEAT-292, BUG-142 and FEAT-330, in `unity/Assets/Game/Trees/`:
+
+- **Cover share.** `Generation/CoverShare.cs` is TS `coverShare.ts` and `ClumpCanopy.shareAt`: the crown cover at a point. It is a cover level's forest share R through `ShareOf`, or, on the pack level with crowns, its stands image's G through `ShareOfB`. `TreeCover` decodes the cover levels and the canopy grid on the pool. It binds the finest three levels as `_TreeCov0..2`, with `_TreeCovRect` (Unity x, z), `_TreeCovLod`, `_TreeCovB` and `_TreeCovBlend`. `Shaders/CoverShare.hlsl` reads them (`CoverShareAt`, `CoverKnown`). `TreeFatAt` there is BUG-142 per impostor: the widening to 2.5 times is held to 1.75 where the least cover at the tree and 15 m round it is open, so runs and glades keep their edge. The cull bounds it by `TreeFatMax`.
+- **Clumps.** `Generation/Clumps.cs` is the plain part of TS `clumps.ts`:
+  - `StandMix`: the pack's species mix.
+  - `Patch`: the 8 stand patches, 4 covers x 2 seeds, FEAT-298 widened.
+  - `Frame`: the bake frames.
+  - `PlaceBlock`: one clump per forested 64 m cell of a 1 km block, from the cover and the mid or far heights.
+  - `Mips`: the atlas mips that keep each tile's coverage.
+  - `Band`: TS Vegetation's clump band for a Trees setting.
+
+  `ClumpCanopy` bakes the atlases once from the kit's LOD0 (`ClumpBake.shader`: 5 elevations, 960 x 1536, 192 px tiles). It places blocks on one pool worker, with its own copies of the mid and far height sets, and draws one procedural card per clump (`Clumps.shader`). The card blends the two tiles either side of the view's elevation over the slope, writes each texel's depth, thins its trees to the local cover and uses the crown dither when minified. On D3D and Vulkan its depth is conservative (`SV_DepthLessEqual`). The clumps draw only where the trees end short of 9 km, so on `density` below about 0.87 (TS Medium and below), from the trees' far fade out to 9 km. On High there are none, as in TS (BUG-130).
+- **Canopy.** `Generation/CanopyFollow.cs` is TS `Environment.updateCanopy`: the canopy score under the camera (`PackReader.CanopyAt`), eased over about 2 s, set at once on a jump of 150 m or more. `TreeRenderer.Canopy` carries it. The sky dims its light by it (U-56: `rig.Light.SetCanopy(trees.Canopy)`, then `rig.Apply()`).
+- **For the terrain shader (U-42).** `TreeRenderer` sets the globals TS `Terrain.update` hands the terrain:
+  - `_TerrainTreeReach` (uLiftNear: the clumps' far edge, or the impostors' reach)
+  - `_TerrainStemReach` (uStemReach)
+  - `_TerrainClump` (uClump: near, fade, the clumps' canopy share 0.7, on)
+  - `_TerrainTreeEnd` (uTreeEnd)
+
+`fixtures/trees/clumps.json` (`tools/trees/clump_vectors.mjs`, usage in its header) holds TS's stand mix, frames, patches, 2,000 cover reads and the clumps of 9 blocks round `blue-sky-the-divide`. `ClumpVectorTests` checks them (needs `SBA_PACKS` for vail). `StillCapture -density 0.6` shoots at TS Medium, where the clumps draw, and `-treedump` adds the clump atlases. `TreesMeasure` takes `-density` too.
 
 ## Features in detail
 

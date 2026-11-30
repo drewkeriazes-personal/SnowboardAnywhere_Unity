@@ -284,15 +284,6 @@ namespace SnowboardAnywhere.Game.Trees
             float b2 = near, b0 = Mathf.Min(lod0, b2 * 0.8f), b1 = Mathf.Min(Mathf.Max(400 * lodK, b0), b2 * 0.8f), b3 = far + 700;
             edges[0] = b0; edges[1] = b1; edges[2] = b2; edges[3] = b3;
             nearRadius = near;
-            // U-46: past where these trees end, the clumps (Medium and below) or the terrain's own timber carry the forest
-            clumpsOn = Trees.Clumps.Band(density, out double cn, out double cf, out double cr) && Pack.Cover != null;
-            clumpBand = clumpsOn ? new Vector3((float)cn, (float)cf, (float)cr) : Vector3.zero;
-            float f3e = FarFadeWidth(b3);
-            // for U-42's terrain shader (TS Terrain.update): uLiftNear, uStemReach, uClump and uTreeEnd
-            Shader.SetGlobalFloat(Id("_TerrainTreeReach"), clumpsOn ? clumpBand.z : far);
-            Shader.SetGlobalFloat(Id("_TerrainStemReach"), Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f);
-            Shader.SetGlobalVector(Id("_TerrainClump"), clumpsOn ? new Vector4(clumpBand.x, clumpBand.y, (float)Trees.Clumps.Rho, 1) : Vector4.zero);
-            Shader.SetGlobalVector(Id("_TerrainTreeEnd"), clumpsOn ? new Vector2(clumpBand.x - clumpBand.y, clumpBand.x + clumpBand.y) : new Vector2(b3 - f3e, b3));
             float f0 = FadeWidth(b0) / 2, f1 = FadeWidth(b1) / 2, f2 = FadeWidth(b2) / 2, f3 = FarFadeWidth(b3);
             Shader.SetGlobalVector(Id("_TreeBand0"), new Vector4(-2, -1, b0 - f0, b0 + f0));
             Shader.SetGlobalVector(Id("_TreeBand1"), new Vector4(b0 - f0, b0 + f0, b1 - f1, b1 + f1));
@@ -301,7 +292,16 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloat(Id("_TreeThin"), thin);
             Shader.SetGlobalVector(Id("_TreeFarEdge"), new Vector2(b3 - f3, b3));
             Shader.SetGlobalVector(Id("_TreeLeanFar"), new Vector2(0.6f * (b1 - f1), b1 - f1));
-            Shader.SetGlobalVector(Id("_TreeStemGrow"), new Vector2(Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f, forest));
+            float stemReach = Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f;
+            Shader.SetGlobalVector(Id("_TreeStemGrow"), new Vector2(stemReach, forest));
+            // U-46: past where these trees end, the clumps (Medium and below) or the terrain's own timber carry the forest
+            clumpsOn = Trees.Clumps.Band(density, out double cn, out double cf, out double cr) && Pack.Cover != null;
+            clumpBand = clumpsOn ? new Vector3((float)cn, (float)cf, (float)cr) : Vector3.zero;
+            // for U-42's terrain shader (TS Terrain.update): uLiftNear, uStemReach, uClump and uTreeEnd
+            Shader.SetGlobalFloat(Id("_TerrainTreeReach"), clumpsOn ? clumpBand.z : far);
+            Shader.SetGlobalFloat(Id("_TerrainStemReach"), stemReach);
+            Shader.SetGlobalVector(Id("_TerrainClump"), clumpsOn ? new Vector4(clumpBand.x, clumpBand.y, (float)Trees.Clumps.Rho, 1) : Vector4.zero);
+            Shader.SetGlobalVector(Id("_TerrainTreeEnd"), clumpsOn ? new Vector2(clumpBand.x - clumpBand.y, clumpBand.x + clumpBand.y) : new Vector2(b3 - f3, b3));
             Shader.SetGlobalFloat(Id("_TreeKitCore"), Stream.Generator.Widths != null ? 1 : 0);
             Shader.SetGlobalFloat(Id("_TreeTrimK"), 1);
             Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
