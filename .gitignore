@@ -7,6 +7,10 @@ __pycache__/
 .venv/
 venv/
 *.tsbuildinfo
+# dotnet build output (FEAT-401)
+dotnet/**/bin/
+dotnet/**/obj/
+TestResults/
 
 # Data: raw downloads and built packs stay off GitHub
 packs/*
