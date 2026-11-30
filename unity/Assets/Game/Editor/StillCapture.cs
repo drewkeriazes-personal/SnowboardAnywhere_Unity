@@ -8,6 +8,9 @@
 //     [-size 1280x720] [-out <dir>] [-packs <dir>] [-time <hour>|now] [-month 2]   the sun as TS ?time= (U-56; default the pack's sun)
 //     [-weather <cover>] [-valleyfog] [-cloudtime 0]   the weather as TS ?weather= and ?valleyfog (U-57; default the view's,
 //     else the spot's, else scattered), and the seconds of wind the cumulus are at
+//     [-nomoguls] [-debugMoguls]   moguls (U-43): TS's default season (February, 7.36 m of creep, full size); -nomoguls is
+// TS ?nomoguls, -debugMoguls TS ?debug=moguls (amplitude tint: green bumps in the geometry, red shader only). The eye
+// sits over the ground with the bumps.
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
@@ -78,6 +81,8 @@ namespace SnowboardAnywhere.Game.EditorTools
             var stream = PackStream.Open(slug, Arg("-packs"));
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
             var cam = MakeScene(stream, out var terrain, out var sky);
+            terrain.SetMoguls(Flag("-nomoguls") ? 0 : 1, TerrainMoguls.SeasonCreep(2, DateTime.UtcNow.Year));
+            TerrainLod.SetMogulDebug(Flag("-debugMoguls"));
             var props = new WorldProps(stream.Reader, null); // U-55: signs, rope, landmarks (trial gates stay off, as in TS)
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
@@ -88,7 +93,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
                 sky.SetWeather(cover, Array.IndexOf(Environment.GetCommandLineArgs(), "-valleyfog") >= 0);
                 Debug.Log($"StillCapture: weather {weather}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
-                double ground = EyeCamera.Place(cam, pose, stream.GroundNow);
+                double ground = EyeCamera.Place(cam, pose, terrain.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
                 LoadMask(stream.Reader.Mask, pose.x, pose.y);
@@ -139,7 +144,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         }
 
         /// <summary>the same under U-56's sky, which sets the sun, the ambient probe the terrain shader reads, and the haze</summary>
-        static Camera MakeScene(PackStream stream, out TerrainLod terrain, out SkyRig sky)
+        public static Camera MakeScene(PackStream stream, out TerrainLod terrain, out SkyRig sky)
         {
             var cam = Eye();
             sky = SkyRig.Create(stream.Reader.Meta, Arg("-time"), (int)Num("-month", 2)); // U-56
@@ -206,14 +211,16 @@ namespace SnowboardAnywhere.Game.EditorTools
             return tex;
         }
 
-        static string Arg(string name)
+        public static string Arg(string name)
         {
             var a = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(a, name);
             return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
         }
 
-        static double Num(string name, double? fallback)
+        public static bool Flag(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
+
+        public static double Num(string name, double? fallback)
         {
             string s = Arg(name);
             if (s != null) return double.Parse(s, CultureInfo.InvariantCulture);
