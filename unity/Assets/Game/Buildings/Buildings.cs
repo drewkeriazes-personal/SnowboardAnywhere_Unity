@@ -21,8 +21,6 @@ namespace SnowboardAnywhere.Game.Buildings
         public Material material;
         /// <summary>BUG-088: is the ground real over (minX, minY, maxX, maxY) pack metres? null shows every cell at once</summary>
         public Func<double, double, double, double, bool> GroundReady;
-        /// <summary>FEAT-323: the lift station buildings drawn as open shelters</summary>
-        public Dictionary<BuildingFeature, Shelter> shelters { get; private set; }
 
         ColliderFeed feed;
         readonly List<(MeshRenderer r, double minX, double minY)> waiting = new List<(MeshRenderer, double, double)>();
@@ -30,7 +28,7 @@ namespace SnowboardAnywhere.Game.Buildings
         public void Build(Features features, ColliderFeed colliders = null)
         {
             feed = colliders;
-            shelters = Shelters.Find(features.Buildings, Shelters.Stations(features.Lifts));
+            var shelters = Shelters.Find(features.Buildings, Shelters.Stations(features.Lifts));
             foreach (var (k, m) in BuildingMesh.Cells(features, shelters, feed == null ? null : this))
             {
                 var go = new GameObject($"buildings {k.x}_{k.y}", typeof(MeshFilter), typeof(MeshRenderer));

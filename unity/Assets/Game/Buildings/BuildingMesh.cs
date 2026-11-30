@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Game.Buildings
             if (pts.Count > 3 && pts[0][0] == pts[pts.Count - 1][0] && pts[0][1] == pts[pts.Count - 1][1]) pts.RemoveAt(pts.Count - 1);
             if (pts.Count < 3) return;
             // BUG-024: the roof goes above the HIGHEST ground, or a big footprint on a slope is buried uphill
-            double hi = b.ZMax ?? b.ZBase, zMax = hi;
+            double hi = b.ZMax ?? b.ZBase;
             double bse = b.ZBase - SINK;
             double sArea = Shelters.SignedArea2(pts), area = Math.Abs(sArea) / 2;
             string kind = b.Kind ?? "yes";
@@ -127,7 +127,7 @@ namespace SnowboardAnywhere.Game.Buildings
             if (b.ZMax == null && named && height <= 5.5 && area > BIG_LODGE_M2) height = BIG_LODGE_H;
             // FEAT-071: the pipeline's untagged default becomes a height by class and size
             if (b.HeightDefault) height = ClassHeight(style, kind, area, named);
-            double top = Math.Max(zMax, hi) + height;
+            double top = hi + height;
             var P = Palette[(int)style];
             float[] wall = P[0];
             if (sArea < 0) pts.Reverse(); // counter-clockwise so wall normals face out
@@ -179,7 +179,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 }
             }
             else colliders?.Footprint(pts.ConvertAll(p => new[] { p[0], p[1] }).ToArray(), bse, top);
-            Walls(pts, m, canopy, roofZ, bse, top, Math.Max(zMax, hi), style, P);
+            Walls(pts, m, canopy, roofZ, bse, top, hi, style, P);
             Roof(b, pts, m, canopy, shelter, lean ? new[] { lnx, lny, lg } : null, roofZ, top, area, style, P);
         }
 
