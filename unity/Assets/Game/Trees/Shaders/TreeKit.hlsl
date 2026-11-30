@@ -1,0 +1,136 @@
+// U-45: what the tree cull and the tree shaders share. The instance layout (TreeGpu.cs), the LOD bands and their dither
+// crossfade, the far terms (BUG-081 thinning, BUG-123 crown growth past the stems, BUG-142 widening), the snow on the trees
+// (FEAT-157) and the needle light extras, ported from TS world/trees/materials.ts and snow.ts. Unity frame: x east, y up,
+// z north; the kit meshes are the TS ones with z flipped, so an instance turns by its yaw with the three.js matrix form.
+#ifndef GAME_TREE_KIT_INCLUDED
+#define GAME_TREE_KIT_INCLUDED
+
+// 28 bytes: base (Unity), half h | half r, yaw 10 | species 4 | variant 2 | thin 8 | grow 8, tint rgb 8 each, trim 4 x 8
+struct TreeGpu { float3 pos; uint hr; uint bits; uint tint; uint trim; };
+
+struct Tree
+{
+    float3 pos; float h; float r; float yaw; uint species; uint variant; float thin; float grow; float3 tint;
+    float4 trim; // (t + 2 bare, hs, lean x, lean z in the instance's frame, m)
+};
+
+Tree UnpackTree(TreeGpu g)
+{
+    Tree t;
+    t.pos = g.pos;
+    t.h = f16tof32(g.hr & 0xffffu); t.r = f16tof32(g.hr >> 16);
+    t.yaw = (g.bits & 1023u) * (6.2831853 / 1024.0);
+    t.species = (g.bits >> 10) & 15u; t.variant = (g.bits >> 14) & 3u;
+    t.thin = ((g.bits >> 16) & 255u) / 256.0;
+    t.grow = (g.bits >> 24) / 16.0;
+    t.tint = 0.85 + 0.3 / 255.0 * float3(g.tint & 255u, (g.tint >> 8) & 255u, (g.tint >> 16) & 255u);
+    t.trim = float4((g.trim & 255u) * (3.0 / 255.0), ((g.trim >> 8) & 255u) * (2.55 / 255.0),
+        ((int)((g.trim >> 16) & 255u) - 128) * 0.02, ((int)(g.trim >> 24) - 128) * 0.02);
+    return t;
+}
+
+// the three.js rotation about +y (makeRotationY) the kit's instance matrix uses
+float3 TreeRotate(float3 v, float a)
+{
+    float s = sin(a), c = cos(a);
+    return float3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c);
+}
+
+// bands (fade-in start, fade-in end, fade-out start, fade-out end), m from the camera to the tree's base
+float4 _TreeBand0, _TreeBand1, _TreeBand2, _TreeBand3;
+// the camera the bands are measured from (also in the shadow pass)
+float3 _TreeLodCam;
+// BUG-081: impostors thin past x (m); (stem reach m, Forest density); BUG-121 far edge (m); FEAT-373 lean fade (m)
+float _TreeThin;
+float2 _TreeStemGrow, _TreeFarEdge, _TreeLeanFar;
+
+float4 TreeBandOf(uint lod) { return lod == 0 ? _TreeBand0 : lod == 1 ? _TreeBand1 : lod == 2 ? _TreeBand2 : _TreeBand3; }
+
+// 0..1 visibility at distance d; isIn: on the fade-in edge (TS lodVis)
+float TreeLodVis(float4 band, float d, out float isIn)
+{
+    float vin = saturate((d - band.x) / max(band.y - band.x, 1e-3));
+    float vout = 1.0 - saturate((d - band.z) / max(band.w - band.z, 1e-3));
+    isIn = d < 0.5 * (band.y + band.z) ? 1.0 : 0.0;
+    return isIn > 0.5 ? vin : vout;
+}
+
+// BUG-081 / BUG-121: the share of impostors kept at d (horizontal), and the size a kept one grows to with its stems' growth
+float TreeKeep(float d) { return (d <= _TreeThin ? 1.0 : _TreeThin * _TreeThin / (d * d)) * (1.0 - smoothstep(_TreeFarEdge.x, _TreeFarEdge.y, d)); }
+float TreeStemGrowth(float d, float grow) { return lerp(1.0, sqrt(1.0 + _TreeStemGrow.y * grow), smoothstep(_TreeStemGrow.x, _TreeStemGrow.x * 1.5, d)); }
+float TreeThinGrowth(float d) { return max(1.0, d / _TreeThin); }
+
+// BUG-142: far off an impostor widens up to 2.5 times by 2500 m. TS narrows it to 1.75 by openings from the crown cover
+// (coverShare); U-46 brings the cover in through _TreeFatOpen (1: everywhere closed, as here)
+float _TreeFatOpen;
+float TreeFat(float d) { return 1.0 + 1.5 * smoothstep(400.0, 2500.0, d) * lerp(0.5, 1.0, _TreeFatOpen); }
+
+// the 8 x 8 Bayer matrix of the crossfade (BUG-178: thresholds mid-cell)
+float TreeBayer2(float2 a) { a = floor(a); return frac(dot(a, float2(0.5, a.y * 0.75))); }
+float TreeBayer8(float2 a) { return TreeBayer2(0.25 * a) * 0.0625 + TreeBayer2(0.5 * a) * 0.25 + TreeBayer2(a); }
+bool TreeDitherOut(float2 px, float vis, float isIn)
+{
+    float lb = TreeBayer8(px) + 0.5 / 64.0;
+    return isIn > 0.5 ? lb < 1.0 - vis : lb >= vis;
+}
+
+// ---------------------------------------------------------------- FEAT-157 snow on the trees
+
+float3 _TreeSnow;  // load, melt, ghost
+float2 _TreeGhostZ; // the snow-ghost band (Unity y)
+static const float3 TREE_SNOW_ALB = float3(0.83, 0.86, 0.94);
+static const float3 TREE_SNOW_SHADE = float3(0.80, 0.93, 1.22);
+
+// the tree's load and ghost share from its base (the hash on the three.js x, z, as TS, so a tree carries the TS load)
+float2 TreeSnowLoad(float3 o)
+{
+    float2 p = float2(o.x, -o.z);
+    float h = frac(sin(dot(p - 4096.0 * floor(p / 4096.0), float2(12.9898, 78.233))) * 43758.5453);
+    float g = _TreeSnow.z * smoothstep(_TreeGhostZ.x, _TreeGhostZ.y, o.y + (h - 0.5) * 50.0);
+    return float2(max(saturate(_TreeSnow.x * (0.85 + 0.3 * h)), g), g);
+}
+
+float TreeSnowHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float TreeSnowNoise(float3 x)
+{
+    float3 i = floor(x), f = frac(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return lerp(lerp(lerp(TreeSnowHash(i), TreeSnowHash(i + float3(1, 0, 0)), f.x), lerp(TreeSnowHash(i + float3(0, 1, 0)), TreeSnowHash(i + float3(1, 1, 0)), f.x), f.y),
+                lerp(lerp(TreeSnowHash(i + float3(0, 0, 1)), TreeSnowHash(i + float3(1, 0, 1)), f.x), lerp(TreeSnowHash(i + float3(0, 1, 1)), TreeSnowHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+}
+// 0..1 snow on a fragment (TS treeSnowCov)
+float TreeSnowCov(float up, float hold, float y, float n, float load, float ghost, float k)
+{
+    float drape = k >= 1.0 ? load : 0.0;
+    float face = smoothstep(-0.3 * drape, 0.5 - 0.2 * drape, up);
+    float amount = load * hold * (1.1 - 0.3 * y) * k;
+    float cov = face * smoothstep(-0.12, 0.12, amount * 1.35 - 1.0 + n);
+    return max(cov, ghost * load * smoothstep(-0.1, 0.25, n + 0.3 * up));
+}
+float TreeSnowAlpha(float a, float n, float ghost) { return saturate(a * (1.0 + 2.0 * ghost) + 0.3 * ghost * n); }
+
+// three's GGX specular (F0 0.04, roughness 0.92), times n.l
+float TreeGGX(float3 n, float3 l, float3 v)
+{
+    const float a = 0.92 * 0.92, a2 = a * a;
+    float3 h = normalize(l + v);
+    float nl = saturate(dot(n, l)), nv = clamp(abs(dot(n, v)), 1e-3, 1.0), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
+    float f = 0.04 + 0.96 * exp2((-5.55473 * vh - 6.98316) * vh);
+    float gv = nl * sqrt(a2 + (1.0 - a2) * nv * nv), gl = nv * sqrt(a2 + (1.0 - a2) * nl * nl);
+    float dd = nh * nh * (a2 - 1.0) + 1.0;
+    return f * (0.5 / max(gv + gl, 1e-6)) * a2 / (3.14159265 * dd * dd) * nl;
+}
+
+// what the needles add to the light (TS treeNeedleExtra, in Unity's light units: no 1/pi): the snow under the crown
+// lights its underside, and the sun behind the needles shows through them
+float3 TreeNeedleExtra(float3 alb, float3 n, float3 v, float cov, float3 ground, float3 sunDir, float3 sunColor)
+{
+    float3 fill = ground * float3(0.85, 1.0, 1.05) * 0.35 * saturate(0.6 - 0.6 * n.y);
+    float back = pow(saturate(dot(-v, sunDir)), 4.0) * smoothstep(0.0, 0.15, sunDir.y);
+    return alb * (fill + sunColor * float3(0.9, 1.15, 0.5) * 0.35 * back) * (1.0 - cov);
+}
+
+// SPEC_K: the share of the direct specular the trees keep (pi: three's GGX against Unity's diffuse units)
+static const float TREE_SPEC_K = 0.25 * 3.14159265;
+
+#endif

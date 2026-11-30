@@ -17,6 +17,8 @@
 // Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-41's TerrainLod; the pack's
 // buildings (U-53) and U-54's roads (-roadsOnSnow: the "Roads and trails on snow" setting, default off as in TS) and
 // bridges stand on it.
+// Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out,
+// -treedump <dir> writes the card atlas and the impostor atlases there.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -25,6 +27,7 @@ using System.Threading;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.Roads;
@@ -89,6 +92,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             var roads = new GameObject("Roads").AddComponent<Roads.Roads>();
             roads.decks = bridges.Decks;
             roads.Init(terrain, Array.IndexOf(Environment.GetCommandLineArgs(), "-roadsOnSnow") >= 0);
+            var trees = Array.IndexOf(Environment.GetCommandLineArgs(), "-notrees") >= 0 ? null : MakeTrees(stream.Reader, cam);
             var props = new WorldProps(stream.Reader, null); // U-55: signs, rope, landmarks (trial gates stay off, as in TS)
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
@@ -108,7 +112,14 @@ namespace SnowboardAnywhere.Game.EditorTools
                 bridges.Maintain(1, px, py); // the creek-bed dips under the now loaded fine tiles
                 LoadMask(stream.Reader.Mask, pose.x, pose.y);
                 props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
+                if (trees != null) SettleTrees(trees, cam);
+                if (trees != null && Arg("-treedump") is string dump) trees.Kit.Dump(dump);
                 var tex = Render(cam, rt);
+                if (trees != null)
+                {
+                    var n = trees.DrawnPerLod();
+                    Debug.Log($"StillCapture: {pose.id} trees: {trees.LiveTrees} in {trees.LiveCells} cells, drawn lod0 {n[0]} lod1 {n[1]} lod2 {n[2]} impostors {n[3]}, buffers {trees.BufferBytes / 1048576.0:F1} MB");
+                }
                 string png = Path.Combine(outDir, $"eye-{pose.id}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());
                 File.WriteAllBytes(Path.ChangeExtension(png, ".jpg"), tex.EncodeToJPG(90));
@@ -188,6 +199,36 @@ namespace SnowboardAnywhere.Game.EditorTools
             buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
             buildings.Build(stream.Reader.Features);
             return terrain;
+        }
+
+        const string TreesDir = "Assets/Game/Trees/Shaders/";
+
+        /// <summary>U-45's forest for this pack, drawn for the eye camera</summary>
+        public static TreeRenderer MakeTrees(SnowboardAnywhere.Pack.PackReader pack, Camera cam)
+        {
+            var t = new GameObject("Trees").AddComponent<TreeRenderer>();
+            t.cull = AssetDatabase.LoadAssetAtPath<ComputeShader>(TreesDir + "TreeCull.compute");
+            t.nearShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeNear.shader");
+            t.farShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeFar.shader");
+            t.bakeShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeBake.shader");
+            t.targetCamera = cam;
+            t.uploadBudget = 0;
+            t.wind = 0;
+            t.Init(pack);
+            return t;
+        }
+
+        /// <summary>stream, build and upload every tree cell in reach of the camera</summary>
+        public static void SettleTrees(TreeRenderer trees, Camera cam)
+        {
+            var t0 = DateTime.UtcNow;
+            do
+            {
+                trees.Tick(cam.transform.position);
+                if ((DateTime.UtcNow - t0).TotalSeconds > 600) throw new TimeoutException("trees not settled after 600 s");
+                Thread.Sleep(2);
+            } while (!trees.Settled);
+            Debug.Log($"StillCapture: trees settled in {(DateTime.UtcNow - t0).TotalMilliseconds:F0} ms");
         }
 
         public static void Settle(TerrainLod terrain, Camera cam)

@@ -27,11 +27,18 @@ namespace SnowboardAnywhere.Game.Trees
         public event Action<TreeCell> CellDropped;
 
         public IReadOnlyDictionary<(int, int), TreeCell> Cells => cells;
+        /// <summary>cells building on the thread pool</summary>
+        public int Building => building.Count;
 
         readonly Dictionary<(int, int), TreeCell> cells = new Dictionary<(int, int), TreeCell>();
         readonly Dictionary<(int, int), (double density, Task<TreeCell> task)> building = new Dictionary<(int, int), (double, Task<TreeCell>)>();
         /// <summary>the density a cell's build last failed at: not retried (a bad .bin or stand PNG would re-read and log every frame) until the wanted density changes</summary>
         readonly Dictionary<(int, int), double> failed = new Dictionary<(int, int), double>();
+        /// <summary>
+        /// the density each held cell was asked for. A cell's own Density is 0 when its stand gave no stems (no stand image,
+        /// or one with no forest), so comparing that with the wanted density rebuilt such a cell every frame (U-45, bigsky)
+        /// </summary>
+        readonly Dictionary<(int, int), double> asked = new Dictionary<(int, int), double>();
         readonly List<(int cx, int cy)> all;
         readonly List<(int, int)> scratch = new List<(int, int)>();
 
@@ -52,11 +59,11 @@ namespace SnowboardAnywhere.Game.Trees
                 double dx = Math.Max(0, Math.Max(minX - camX, camX - minX - cs)), dy = Math.Max(0, Math.Max(minY - camY, camY - minY - cs));
                 double d = Math.Sqrt(dx * dx + dy * dy);
                 var key = (cx, cy);
-                bool have = cells.TryGetValue(key, out var cell);
+                bool have = asked.TryGetValue(key, out var held);
                 if (d > Reach) continue;
-                double want = d < (have && cell.Density > 0 ? StemReach + StemHyst : StemReach) ? Forest : 0;
+                double want = d < (have && held > 0 ? StemReach + StemHyst : StemReach) ? Forest : 0;
                 if (building.TryGetValue(key, out var b)) { if (b.density == want) continue; }
-                else if (have && cell.Density == want || failed.TryGetValue(key, out var f) && f == want) continue;
+                else if (have && held == want || failed.TryGetValue(key, out var f) && f == want) continue;
                 building[key] = (want, Task.Run(() => Generator.Build(cx, cy, want, trim: want > 0)));
             }
             scratch.Clear();
@@ -73,6 +80,7 @@ namespace SnowboardAnywhere.Game.Trees
                 }
                 failed.Remove(key);
                 cells[key] = t.Result;
+                asked[key] = density;
                 CellReady?.Invoke(t.Result);
             }
             scratch.Clear();
@@ -82,7 +90,7 @@ namespace SnowboardAnywhere.Game.Trees
                 double dx = Math.Max(0, Math.Max(c.MinX - camX, camX - c.MinX - c.Size)), dy = Math.Max(0, Math.Max(c.MinY - camY, camY - c.MinY - c.Size));
                 if (Math.Sqrt(dx * dx + dy * dy) > Reach + StemHyst) scratch.Add(kv.Key);
             }
-            foreach (var key in scratch) { CellDropped?.Invoke(cells[key]); cells.Remove(key); }
+            foreach (var key in scratch) { CellDropped?.Invoke(cells[key]); cells.Remove(key); asked.Remove(key); }
         }
 
         /// <summary>
