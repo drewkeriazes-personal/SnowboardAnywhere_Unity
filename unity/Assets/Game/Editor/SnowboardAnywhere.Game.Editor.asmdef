@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.EditorTools",
     "references": [
         "SnowboardAnywhere.Game.Lens",
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.World",

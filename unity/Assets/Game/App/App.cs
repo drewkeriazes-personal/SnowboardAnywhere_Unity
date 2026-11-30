@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using SnowboardAnywhere.Game.Monster;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.Ride;
@@ -188,6 +189,11 @@ namespace SnowboardAnywhere.Game.App
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
 
             settings = defaultSettings ? Settings.Defaults() : Settings.Load(saves);
+            var opt = GameOptions.Current; // U-80: TS Game.ts lays ?rider, ?lens, ?stance and ?lowgfx over the loaded settings
+            if (opt.Rider != null) settings["discipline"] = opt.Rider;
+            if (opt.Lens != null) settings["goggleLens"] = opt.Lens;
+            if (opt.Stance != null) settings["stance"] = opt.Stance;
+            if (opt.LowGfx) { settings["quality"] = "low"; settings["shadows"] = false; settings["treeDensity"] = 0.3; settings["forestDensity"] = 0.35; settings["pixelRatio"] = 1.0; }
             rideActions = Instantiate(actions);
             menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}", packs.Local().Count));
             menu.Ride += OnRide;
