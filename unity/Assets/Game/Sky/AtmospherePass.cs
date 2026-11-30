@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Game.World;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
@@ -16,7 +17,8 @@ namespace SnowboardAnywhere.Game.Sky
     public sealed class AtmospherePass : ScriptableRenderPass
     {
         public readonly Material Material;
-        static readonly int FrustumId = Shader.PropertyToID("_SA_Frustum"), DepthId = Shader.PropertyToID("_SA_Depth");
+        static readonly int FrustumId = Shader.PropertyToID("_SA_Frustum"), DepthId = Shader.PropertyToID("_SA_Depth"),
+            ParamsId = Shader.PropertyToID("_SA_AtmoParams");
         readonly Vector4[] frustum = new Vector4[3];
 
         class PassData
@@ -46,6 +48,8 @@ namespace SnowboardAnywhere.Game.Sky
             frustum[1] = t.up * tanV;
             frustum[2] = t.forward;
             Material.SetVectorArray(FrustumId, frustum);
+            // x: pack z of Unity y 0 (the shader's heights are pack z, as TS's three.js y), per frame so an origin rebase holds
+            Material.SetVector(ParamsId, new Vector4((float)WorldFrame.Origin.z, 0, 0, 0));
 
             var src = res.activeColorTexture;
             var desc = graph.GetTextureDesc(src);

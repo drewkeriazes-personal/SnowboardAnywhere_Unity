@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.Sky
         int skyViewVersion = -1;
         AtmospherePass pass;
         static readonly int AtmoId = Shader.PropertyToID("_SA_Atmo"), SkyViewId = Shader.PropertyToID("_SA_SkyView"),
-            SunDiscId = Shader.PropertyToID("_SA_SunDisc"), ParamsId = Shader.PropertyToID("_SA_AtmoParams");
+            SunDiscId = Shader.PropertyToID("_SA_SunDisc");
         readonly Vector4[] atmo = new Vector4[10];
 
         /// <summary>
@@ -44,7 +44,13 @@ namespace SnowboardAnywhere.Game.Sky
             var rig = new GameObject("Sky").AddComponent<SkyRig>();
             rig.Clock = new SkyClock((double)lonlat[0], (double)lonlat[1], meta.SunAzimuth, meta.SunElevation) { Month = month };
             if (time == "now") rig.Clock.TimeParam = SkyClock.Mode.Now;
-            else if (time != null) { rig.Clock.TimeParam = SkyClock.Mode.Hour; rig.Clock.TimeHour = double.Parse(time, System.Globalization.CultureInfo.InvariantCulture); }
+            else if (time != null)
+            {
+                if (!double.TryParse(time, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hour))
+                    throw new ArgumentException($"SkyRig: time \"{time}\" is not an hour (such as 16.5) or \"now\"", nameof(time));
+                rig.Clock.TimeParam = SkyClock.Mode.Hour;
+                rig.Clock.TimeHour = hour;
+            }
             rig.Light = new SkyLight(meta.ZMin, (meta.ZMin + meta.ZMax) / 2);
             rig.Light.Bluebird = true; // TS Session: setBluebird(!storm && !overcast), so every clear or cloudy-sky preset
             rig.Sun = new GameObject("Sun", typeof(UnityEngine.Light)).GetComponent<UnityEngine.Light>();
@@ -52,7 +58,9 @@ namespace SnowboardAnywhere.Game.Sky
             rig.Sun.type = LightType.Directional;
             rig.Sun.shadows = LightShadows.Soft;
             RenderSettings.sun = rig.Sun;
-            rig.pass = new AtmospherePass(new Material(Resources.Load<Shader>("SkyAtmosphere")));
+            var shader = Resources.Load<Shader>("SkyAtmosphere");
+            if (shader == null) throw new InvalidOperationException("SkyRig: Resources/SkyAtmosphere.shader not found");
+            rig.pass = new AtmospherePass(new Material(shader));
             rig.ApplyClock();
             return rig;
         }
@@ -102,8 +110,6 @@ namespace SnowboardAnywhere.Game.Sky
             m.SetVectorArray(AtmoId, atmo);
             m.SetTexture(SkyViewId, skyView);
             m.SetVector(SunDiscId, new Vector4((float)L.SunDisc[0], (float)L.SunDisc[1], (float)L.SunDisc[2], (float)L.Exposure));
-            // x: pack z of Unity y 0 (the shader's heights are pack z, as TS's three.js y)
-            m.SetVector(ParamsId, new Vector4((float)WorldFrame.Origin.z, 0, 0, 0));
         }
 
         /// <summary>an ambient probe equal to a hemisphere light of sky and ground irradiance (URP units)</summary>
