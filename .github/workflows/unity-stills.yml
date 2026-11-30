@@ -1,0 +1,72 @@
+# FEAT-512: the Unity compare stills of main, shot on Drew's PC's GPU (sba-pc-unity, docs/pc-runner.md): Actions >
+# Unity stills > Run workflow, or `gh workflow run unity-stills.yml -f pack=vail [-f spots="spot-a spot-b"]`. Runs
+# tools/unity_spots.mjs with the spots under docs/compare/<pack>/ on main and uploads docs/compare/unity/<pack>/ as
+# the artifact unity-stills-<pack>. Nothing is committed.
+
+name: Unity stills
+
+on:
+  workflow_dispatch:
+    inputs:
+      pack:
+        description: 'The pack (docs/compare/<pack>/ holds its spots)'
+        type: string
+        default: vail
+      spots:
+        description: 'Optional: the spots to shoot, separated by spaces (all of them when empty)'
+        type: string
+        default: ''
+
+run-name: Unity stills ${{ inputs.pack }}
+
+permissions:
+  contents: read
+
+concurrency: sba-pc-unity
+
+env:
+  PACK: ${{ inputs.pack }}                      # through env, never ${{ }} in a script
+  SPOTS: ${{ inputs.spots }}
+  SBA_PACKS: C:\Users\Drew\Projects\SA_Unity\packs
+
+jobs:
+  stills:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, sba-pc-unity]
+    environment:
+      name: sba-pc-unity
+      deployment: false
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: stills
+    steps:
+      # stills/: its own folder, off release-build's and player-build's trusted/ (docs/pc-runner.md > The workspaces)
+      - uses: actions/checkout@v6
+        with:
+          path: stills
+          clean: false
+          lfs: true
+          persist-credentials: false
+      - name: Maintainer, Unity license, Editor closed
+        shell: powershell
+        run: tools/pc-runner/preflight.ps1
+      - name: Clean the tree, keep unity/Library
+        run: git clean -ffdq
+      - name: Shoot
+        run: |
+          [[ "$PACK" =~ ^[a-z0-9-]+$ ]] || { echo "::error::pack is '$PACK', not a pack slug"; exit 1; }
+          [[ "$SPOTS" =~ ^[a-z0-9\ -]*$ ]] || { echo "::error::spots are '$SPOTS', not spot names separated by spaces"; exit 1; }
+          rm -rf "docs/compare/unity/$PACK"
+          # shellcheck disable=SC2086 # SPOTS is checked above and split on purpose
+          node tools/unity_spots.mjs "$PACK" $SPOTS --unity "$UNITY_EDITOR"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unity-stills-${{ inputs.pack }}
+          path: |
+            stills/docs/compare/unity/${{ inputs.pack }}
+            stills/unity/Logs/unity_spots-${{ inputs.pack }}.log
+          if-no-files-found: ignore
+          retention-days: 30
