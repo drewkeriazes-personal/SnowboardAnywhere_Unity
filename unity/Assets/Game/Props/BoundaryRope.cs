@@ -127,7 +127,7 @@ namespace SnowboardAnywhere.Game.Props
                 v.Add(at + q * new Vector3(p.x, p.y * len, -p.z));
                 n.Add(q * new Vector3(g.nrm[k].x, g.nrm[k].y, -g.nrm[k].z));
             }
-            foreach (int i in g.idx) idx.Add(i + o);
+            idx.AddRange(g.Tris(offset: o));
         }
 
         static void Set(Mesh m, List<Vector3> v, List<Vector3> n, List<int> idx)

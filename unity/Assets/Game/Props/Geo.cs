@@ -9,8 +9,8 @@ namespace SnowboardAnywhere.Game.Props
     /// U-55: the three.js geometry the TS props are built from (BoxGeometry, SphereGeometry, PlaneGeometry,
     /// CylinderGeometry, computeVertexNormals, mergeGeometries), with the same vertex order, UVs and index order, so a
     /// port of a TS builder reads line for line. Built in three's frame (y up, -z ahead); <see cref="ToMesh"/> mirrors z
-    /// into Unity's (+z ahead). The mirror also turns three's counter-clockwise front faces into Unity's clockwise ones,
-    /// so the indices carry over as they are.
+    /// into Unity's (+z ahead). A mirrored face looks the same from its new side as before, so three's counter-clockwise
+    /// front faces stay counter-clockwise; Unity's are clockwise, so <see cref="Tris"/> swaps each triangle's last two.
     /// </summary>
     public sealed class Geo
     {
@@ -198,6 +198,15 @@ namespace SnowboardAnywhere.Game.Props
             return m;
         }
 
+        /// <summary>the indices from `start` (or all of them) wound for Unity: each triangle's last two swapped</summary>
+        public List<int> Tris(int start = 0, int count = -1, int offset = 0)
+        {
+            if (count < 0) count = idx.Count - start;
+            var t = new List<int>(count);
+            for (int i = start; i < start + count; i += 3) { t.Add(idx[i] + offset); t.Add(idx[i + 2] + offset); t.Add(idx[i + 1] + offset); }
+            return t;
+        }
+
         /// <summary>a Unity mesh: z mirrored; with `slots`, one submesh per material slot from the groups</summary>
         public Mesh ToMesh(string name, int slots = 1)
         {
@@ -206,12 +215,12 @@ namespace SnowboardAnywhere.Game.Props
             for (int i = 0; i < Count; i++) { p[i] = new Vector3(pos[i].x, pos[i].y, -pos[i].z); n[i] = new Vector3(nrm[i].x, nrm[i].y, -nrm[i].z); }
             mesh.SetVertices(p); mesh.SetNormals(n); mesh.SetUVs(0, uv);
             mesh.subMeshCount = slots;
-            if (slots == 1) mesh.SetTriangles(idx, 0);
+            if (slots == 1) mesh.SetTriangles(Tris(), 0);
             else
                 for (int s = 0; s < slots; s++)
                 {
                     var t = new List<int>();
-                    foreach (var gr in groups) if (gr.mat == s || (s == slots - 1 && gr.mat > s)) t.AddRange(idx.GetRange(gr.start, gr.count));
+                    foreach (var gr in groups) if (gr.mat == s || (s == slots - 1 && gr.mat > s)) t.AddRange(Tris(gr.start, gr.count));
                     mesh.SetTriangles(t, s);
                 }
             mesh.RecalculateBounds();

@@ -78,6 +78,19 @@ namespace SnowboardAnywhere.Game.Props
             }
         }
 
+        /// <summary>
+        /// the OS's own bold or italic face ("Arial Bold") drawn plain, when it has one: Unity's style switch on the base
+        /// face measured bold text at the regular advances, so it overran its room
+        /// </summary>
+        static (Font, FontStyle) Face(Font f, FontStyle st)
+        {
+            if (st == FontStyle.Normal) return (f, st);
+            string face = f.name + (st == FontStyle.Bold ? " Bold" : st == FontStyle.Italic ? " Italic" : " Bold Italic");
+            if (!fonts.TryGetValue(face, out var g))
+                fonts[face] = g = Array.IndexOf(Font.GetOSInstalledFontNames(), face) >= 0 ? Font.CreateDynamicFontFromOSFont(face, 64) : null;
+            return g != null ? (g, FontStyle.Normal) : (f, st);
+        }
+
         static CharacterInfo Glyph(Font f, char ch, int size, FontStyle st)
         {
             if (!f.GetCharacterInfo(ch, out var ci, size, st)) { f.RequestCharactersInTexture(ch.ToString(), size, st); f.GetCharacterInfo(ch, out ci, size, st); }
@@ -87,6 +100,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>canvas measureText(s).width</summary>
         public static float Measure(Font f, int size, FontStyle st, string s)
         {
+            (f, st) = Face(f, st);
             f.RequestCharactersInTexture(s, size, st);
             float w = 0;
             foreach (char ch in s) w += Glyph(f, ch, size, st).advance;
@@ -94,7 +108,7 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>the cap height (H's top above the baseline) at `size`: measureText('H').actualBoundingBoxAscent</summary>
-        public static float CapHeight(Font f, int size, FontStyle st) { f.RequestCharactersInTexture("H", size, st); return Glyph(f, 'H', size, st).maxY; }
+        public static float CapHeight(Font f, int size, FontStyle st) { (f, st) = Face(f, st); f.RequestCharactersInTexture("H", size, st); return Glyph(f, 'H', size, st).maxY; }
 
         /// <summary>the size whose capitals stand `capH` pixels tall (TS Landmarks capFont)</summary>
         public static int CapSize(Font f, float capH, FontStyle st)
@@ -112,6 +126,7 @@ namespace SnowboardAnywhere.Game.Props
             float w = Measure(f, size, st, s) * sx;
             float left = align == "center" ? x - w / 2 : align == "right" ? x - w : x;
             float b = baseline == "middle" ? y + CapHeight(f, size, st) / 2 : y;
+            (f, st) = Face(f, st);
             texts.Add((f, size, st, s, left, b, sx, c));
         }
 
@@ -134,7 +149,7 @@ namespace SnowboardAnywhere.Game.Props
             {
                 t.font.material.SetPass(0);
                 GL.Begin(GL.QUADS);
-                GL.Color(t.c);
+                GL.Color(QualitySettings.activeColorSpace == ColorSpace.Linear ? ((Color)t.c).linear : (Color)t.c); // GL colours are written as they are, the RT is sRGB
                 float x = t.x;
                 foreach (char ch in t.s)
                 {
