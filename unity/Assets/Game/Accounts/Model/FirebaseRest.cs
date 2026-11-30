@@ -135,12 +135,13 @@ namespace SnowboardAnywhere.Game.Accounts
             throw new AuthException(message != "" ? AuthErrors.FromRest(message) : $"auth/http-{status}");
         }
 
-        Session SessionFrom(Dictionary<string, object> o) => new Session
+        /// <summary>identitytoolkit names the fields localId, idToken, refreshToken, expiresIn; securetoken user_id, id_token, ...</summary>
+        Session SessionFrom(Dictionary<string, object> o, string uid = "localId", string id = "idToken", string refresh = "refreshToken", string expires = "expiresIn") => new Session
         {
-            Uid = Rest.Str(o, "localId"),
-            IdToken = Rest.Str(o, "idToken"),
-            RefreshToken = Rest.Str(o, "refreshToken"),
-            ExpiresAt = now().AddSeconds(double.TryParse(Rest.Str(o, "expiresIn"), out var s) ? s : 3600),
+            Uid = Rest.Str(o, uid),
+            IdToken = Rest.Str(o, id),
+            RefreshToken = Rest.Str(o, refresh),
+            ExpiresAt = now().AddSeconds(double.TryParse(Rest.Str(o, expires), out var s) ? s : 3600),
         };
 
         public async Task<Session> SignInPassword(string email, string password) =>
@@ -165,13 +166,7 @@ namespace SnowboardAnywhere.Game.Accounts
         {
             var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["grant_type"] = "refresh_token", ["refresh_token"] = refreshToken });
             var o = await Rest.Post(http, Token + "?key=" + Uri.EscapeDataString(Config.ApiKey), form, Config.Referer, Check);
-            return new Session
-            {
-                Uid = Rest.Str(o, "user_id"),
-                IdToken = Rest.Str(o, "id_token"),
-                RefreshToken = Rest.Str(o, "refresh_token"),
-                ExpiresAt = now().AddSeconds(double.TryParse(Rest.Str(o, "expires_in"), out var s) ? s : 3600),
-            };
+            return SessionFrom(o, "user_id", "id_token", "refresh_token", "expires_in");
         }
 
         public async Task<UserInfo> Lookup(string idToken)
