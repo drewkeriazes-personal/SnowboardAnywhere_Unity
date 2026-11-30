@@ -1,0 +1,128 @@
+using System;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Spike.Terrain;
+using UnityEngine;
+
+namespace SnowboardAnywhere.Game.Cameras.Harness
+{
+    /// <summary>
+    /// FEAT-448 (U-59): the camera harness's ride, a stand-in for U-29's driver: the sim rider on a pack (DemGround, no
+    /// colliders) stepped from Update on a script, so every camera can be tried without riding: straight down from the top
+    /// of Born Free, tucked under <see cref="tuckBelow"/> m/s, back to the top every <see cref="restartAfter"/> s. It stands
+    /// still while the camera is detached (free fly), as TS does. Draws a capsule and a board at the render pose.
+    /// </summary>
+    public sealed class SimRide : MonoBehaviour, ICameraTarget
+    {
+        /// <summary>the top of Born Free on Vail (U-13's RunStart: pack metres, heading in degrees clockwise from north), groomed</summary>
+        public const double BornFreeX = -3245.3, BornFreeY = 2220.8, BornFreeHeading = -2.7;
+
+        [Tooltip("Folder holding the packs; blank: SBA_PACKS, else packs/ beside the checkout")]
+        public string packsDir = "";
+        public string packSlug = "vail";
+        public double startX = BornFreeX, startY = BornFreeY, startHeadingDeg = BornFreeHeading;
+        public float tuckBelow = 12;
+        public float restartAfter = 40;
+        public RideCamera rideCamera;
+        public ChunkTerrain terrain;
+        public Transform body, board;
+
+        public PackStream stream { get; private set; }
+        public Rider sim { get; private set; }
+        public double time { get; private set; }
+        DemGround ground;
+        readonly Sim.Input input = new Sim.Input();
+
+        void Awake()
+        {
+            try { Open(); }
+            catch (Exception e) { Debug.LogException(e, this); enabled = false; }
+        }
+
+        void Update()
+        {
+            var rig = rideCamera != null ? rideCamera.rig : null;
+            if (rig == null || !rig.Detached) Tick(Time.deltaTime);
+            if (time > restartAfter)
+            {
+                Restart();
+                if (rig != null) rig.Snap();
+            }
+            Draw();
+        }
+
+        /// <summary>open the pack (and hand its stream to the terrain) and put the rider at the start</summary>
+        public void Open()
+        {
+            stream = PackStream.Open(packSlug, packsDir);
+            foreach (var s in stream.Reader.Sets) if (s != stream.Reader.Fine) s.LoadAll();
+            ground = new DemGround(stream.Reader);
+            sim = new Rider(ground, null);
+            if (terrain != null) terrain.Init(stream);
+            Restart();
+        }
+
+        public void Restart()
+        {
+            Surround(startX, startY);
+            sim.reset(startX, startY, startHeadingDeg * Math.PI / 180);
+            sim.surface.groomed = 1;
+            time = 0;
+        }
+
+        /// <summary>one frame of the scripted ride: straight, tucked below tuckBelow</summary>
+        public void Tick(double dt)
+        {
+            Surround(sim.x, sim.y);
+            input.steer = 0;
+            input.tuck = sim.speed < tuckBelow;
+            sim.update(dt, input);
+            time += dt;
+        }
+
+        /// <summary>the fine tiles round the rider: asked for 500 m round, and the ones under it now</summary>
+        void Surround(double x, double y)
+        {
+            stream.Apply();
+            stream.Request(stream.Reader.Fine, x - 500, y - 500, x + 500, y + 500);
+            for (int j = -1; j <= 1; j++)
+                for (int i = -1; i <= 1; i++)
+                    stream.GroundNow(x + i * 50, y + j * 50);
+        }
+
+        public void Draw()
+        {
+            if (body == null) return;
+            sim.applyRenderPose();
+            try
+            {
+                var up = WorldFrame.Dir(sim.normal);
+                var fwd = Quaternion.Euler(0, WorldFrame.Yaw(sim.heading), 0) * Vector3.forward;
+                body.SetPositionAndRotation(WorldFrame.ToUnity(sim.x, sim.y, sim.z), Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, up), up));
+                if (board != null) board.localRotation = Quaternion.Euler(0, WorldFrame.Yaw(sim.boardYaw - sim.heading), (float)(-sim.edge * 180 / Math.PI));
+            }
+            finally { sim.restoreSimPose(); }
+        }
+
+        public Rider Rider => sim;
+        public bool Tuck => input.tuck;
+        public bool OnLift => false;
+        public bool LiftAirborne => false;
+
+        public bool Eye(out Vector3 eye)
+        {
+            eye = default;
+            return false;
+        }
+
+        public double GroundHeight(double x, double y) => ground.groundHeight(x, y);
+        public double BumpAt(double x, double y) => 0;
+
+        public bool Absorb(double x, double y, out double z, out double vz, out double weight)
+        {
+            z = vz = weight = 0;
+            return false;
+        }
+    }
+}
