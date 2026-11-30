@@ -23,7 +23,8 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>the cumulus march (SkyClouds.shader), or null when the weather has none</summary>
         public Material Clouds;
         static readonly int FrustumId = Shader.PropertyToID("_SA_Frustum"), DepthId = Shader.PropertyToID("_SA_Depth"),
-            CloudsId = Shader.PropertyToID("_SA_Clouds"), CloudCamId = Shader.PropertyToID("_SA_CloudCam");
+            CloudsId = Shader.PropertyToID("_SA_Clouds"), CloudCamId = Shader.PropertyToID("_SA_CloudCam"),
+            ParamsId = Shader.PropertyToID("_SA_AtmoParams");
         readonly Vector4[] frustum = new Vector4[3];
 
         class PassData
@@ -53,6 +54,8 @@ namespace SnowboardAnywhere.Game.Sky
             frustum[1] = t.up * tanV;
             frustum[2] = t.forward;
             Material.SetVectorArray(FrustumId, frustum);
+            // x: pack z of Unity y 0 (the shader's heights are pack z, as TS's three.js y), per frame so an origin rebase holds
+            Material.SetVector(ParamsId, new Vector4((float)WorldFrame.Origin.z, 0, 0, 0));
 
             var src = res.activeColorTexture;
             var clouds = TextureHandle.nullHandle;
