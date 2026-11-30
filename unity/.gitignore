@@ -136,3 +136,7 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# U-78: the Firebase client config (tools/firebase_config.mjs writes it; never committed)
+/[Aa]ssets/Game/Accounts/Resources/SnowboardAnywhere/firebase.json
+/[Aa]ssets/Game/Accounts/Resources/SnowboardAnywhere/firebase.json.meta
