@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace SnowboardAnywhere.Sim
@@ -77,6 +78,21 @@ namespace SnowboardAnywhere.Sim
         }
 
         public static string arr(IEnumerable<string> items) => "[" + string.Join(",", items) + "]";
+
+        /// <summary>U-28: JSON.stringify of a value as Pack.Json.Parse returns it (objects, lists, doubles, strings, bools, null)</summary>
+        public static string value(object v)
+        {
+            switch (v)
+            {
+                case null: return "null";
+                case bool b: return b ? "true" : "false";
+                case double d: return num(d);
+                case string s: return str(s);
+                case List<object> a: return arr(a.Select(value));
+                case Dictionary<string, object> o: return obj(o.Select(kv => (kv.Key, value(kv.Value))).ToArray());
+                default: throw new ArgumentException($"not a JSON value: {v.GetType().Name}");
+            }
+        }
 
         /// <summary>the parsed JSON at `key`, or null when it is missing or not JSON</summary>
         public static object read(ISaveStore store, string key)

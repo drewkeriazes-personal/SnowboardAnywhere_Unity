@@ -58,7 +58,7 @@ namespace SnowboardAnywhere.Sim
     public sealed class TimeTrial
     {
         /// <summary>BUG-055: FEAT-311 merged then; every run before it was ridden on Arcade's pop</summary>
-        const string REAL_SINCE = "2026-11-14T12:48:30Z";
+        internal const string REAL_SINCE = "2026-11-14T12:48:30Z";
         const double START_R = 14, CHECK_R = 35, FINISH_R = 25;
         public const double OFF_COURSE = 50, OFF_TIME = 5;
         /// <summary>fixed steps between ghost samples: 12 x 1/120 s = 0.1 s</summary>

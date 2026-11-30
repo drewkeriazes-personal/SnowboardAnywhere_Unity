@@ -1,0 +1,4 @@
+{
+  "vail": { "shots": false, "stills": [], "ghosts": ["line2-r-pink-lead.json", "missing-take.json"] },
+  "breckenridge": { "shots": false, "stills": [], "ghosts": ["top-of-imperial-bowl-pink-v1-1.json"] }
+}
