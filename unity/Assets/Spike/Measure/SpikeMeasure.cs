@@ -51,9 +51,9 @@ namespace SnowboardAnywhere.Spike.Measure
             public double settleMs;
             public Stat gpuMs, cpuMs, cpuMainMs, cpuRenderMs, frameMs;
             // -1 where the player has no such counter
-            public long drawCalls = -1, batches = -1, setPassCalls = -1, triangles = -1;
+            public long drawCalls = -1, setPassCalls = -1, triangles = -1;
             public long terrainTriangles, treesNear, treesImpostor;
-            public double totalUsedMB = -1, totalReservedMB = -1, gfxUsedMB = -1, gcUsedMB = -1, systemUsedMB = -1;
+            public double totalUsedMB = -1, totalReservedMB = -1, gcUsedMB = -1, systemUsedMB = -1;
             // process private bytes and GPU memory: sampled from outside by tools/spike_measure (Mono reports no private bytes)
         }
 
@@ -63,7 +63,6 @@ namespace SnowboardAnywhere.Spike.Measure
             public string game = "unity-spike", pass, gpu, api, cpu, os, machine, started, size, packs, packBuild;
             public int systemMemoryMB, graphicsMemoryMB;
             public float warmupS, holdS;
-            public bool frameTimingAvailable;
             public double firstRideMs, firstRideFrames, treeBufferMB;
             public ViewResult[] views;
         }
@@ -130,13 +129,13 @@ namespace SnowboardAnywhere.Spike.Measure
                 warmupS = warmup, holdS = hold, treeBufferMB = trees.BufferBytes / 1048576.0,
             };
             Debug.Log($"[measure] first ride {r.firstRideMs:F0} ms after process start ({frames} frames); terrain {terrain.Built} chunks, {trees.Forest.Trees.Length} trees");
-            if (!measure) { Status("riding"); yield break; }
+            if (!measure) yield break;
 
             ride.enabled = false;
             chase.enabled = false;
             ride.rider.gameObject.SetActive(false);
-            foreach (var n in new[] { "Draw Calls Count", "Batches Count", "SetPass Calls Count", "Triangles Count" }) rec[n] = ProfilerRecorder.StartNew(ProfilerCategory.Render, n);
-            foreach (var n in new[] { "Total Used Memory", "Total Reserved Memory", "Gfx Used Memory", "GC Used Memory", "System Used Memory" }) rec[n] = ProfilerRecorder.StartNew(ProfilerCategory.Memory, n);
+            foreach (var n in new[] { "Draw Calls Count", "SetPass Calls Count", "Triangles Count" }) rec[n] = ProfilerRecorder.StartNew(ProfilerCategory.Render, n);
+            foreach (var n in new[] { "Total Used Memory", "Total Reserved Memory", "GC Used Memory", "System Used Memory" }) rec[n] = ProfilerRecorder.StartNew(ProfilerCategory.Memory, n);
 
             var list = JsonUtility.FromJson<ViewList>("{\"items\":" + views.text + "}").items;
             var results = new List<ViewResult>();
@@ -164,7 +163,6 @@ namespace SnowboardAnywhere.Spike.Measure
                 results.Add(vr);
                 Debug.Log($"[measure] {v.id}: GPU {vr.gpuMs.median:F2} ms (p15 {vr.gpuMs.p15:F2}), CPU {vr.cpuMs.median:F2} ms, {vr.drawCalls} draws, {vr.triangles} tris, settled {vr.settled} in {vr.settleMs:F0} ms");
             }
-            r.frameTimingAvailable = results.Any(x => x.gpuMs.n > 0);
             r.size = $"{Screen.width}x{Screen.height}";
             r.views = results.ToArray();
             string outPath = Arg("-out") ?? Path.Combine(Path.GetDirectoryName(Application.dataPath), $"measure-unity-{DateTime.Now:yyyyMMdd-HHmmss}.json");
@@ -212,8 +210,8 @@ namespace SnowboardAnywhere.Spike.Measure
             vr.gpuMs = Stats(gpu); vr.cpuMs = Stats(cpu); vr.cpuMainMs = Stats(main); vr.cpuRenderMs = Stats(render); vr.frameMs = Stats(frame);
             long Med(string k) => counts[k].Count == 0 ? -1 : counts[k].OrderBy(x => x).ElementAt(counts[k].Count / 2);
             double Mb(string k) { long b = Med(k); return b < 0 ? -1 : b / 1048576.0; }
-            vr.drawCalls = Med("Draw Calls Count"); vr.batches = Med("Batches Count"); vr.setPassCalls = Med("SetPass Calls Count"); vr.triangles = Med("Triangles Count");
-            vr.totalUsedMB = Mb("Total Used Memory"); vr.totalReservedMB = Mb("Total Reserved Memory"); vr.gfxUsedMB = Mb("Gfx Used Memory");
+            vr.drawCalls = Med("Draw Calls Count"); vr.setPassCalls = Med("SetPass Calls Count"); vr.triangles = Med("Triangles Count");
+            vr.totalUsedMB = Mb("Total Used Memory"); vr.totalReservedMB = Mb("Total Reserved Memory");
             vr.gcUsedMB = Mb("GC Used Memory"); vr.systemUsedMB = Mb("System Used Memory");
             vr.terrainTriangles = terrain.Triangles;
             var drawn = trees.DrawnCounts();

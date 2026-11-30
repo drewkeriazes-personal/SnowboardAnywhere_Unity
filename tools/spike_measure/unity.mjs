@@ -35,7 +35,6 @@ for (const pass of opt('--passes', 'spike,tslike').split(',')) {
   if (code !== 0 || !fs.existsSync(json)) throw new Error(`unity ${pass}: exit ${code}, no ${json}; see the log beside it`);
   const r = JSON.parse(fs.readFileSync(json, 'utf8'));
   r.proc = peaks.peak;
-  r.firstRideProc = peaks.load;
   for (const v of r.views) v.proc = peaks[`hold ${v.id}`] ?? null;
   fs.writeFileSync(json, JSON.stringify(r, null, 2));
   console.log(`unity ${pass}: first ride ${(r.firstRideMs / 1000).toFixed(1)} s; ${r.views.map((v) => `${v.id} GPU ${v.gpuMs.median.toFixed(2)} ms`).join(', ')} -> ${json}`);

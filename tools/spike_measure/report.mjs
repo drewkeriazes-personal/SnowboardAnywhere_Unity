@@ -4,7 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const dir = process.argv[2];
-const runs = fs.readdirSync(dir).filter((f) => /^(ts|unity)-.*\.json$/.test(f)).sort().reverse()
+// TS in Chrome first, then Playwright's Chromium, then the Unity passes
+const order = (f) => ['ts-chrome', 'ts-', 'unity-spike', 'unity-'].findIndex((k) => f.startsWith(k));
+const runs = fs.readdirSync(dir).filter((f) => /^(ts|unity)-.*\.json$/.test(f))
+  .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
   .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 const name = (r) => (r.game === 'ts' ? `TS (${r.browser})` : `Unity ${r.pass}`);
 const ms = (s) => (s?.n ? `${s.median.toFixed(2)} (${s.p15.toFixed(2)})` : 'n/a');
@@ -14,7 +17,7 @@ const lines = [`| ${runs[0]?.gpu ?? ''}, ${runs[0]?.size ?? ''} | ${runs.map(nam
 for (const v of runs[0].views.map((x) => x.id)) {
   const at = (r) => r.views.find((x) => x.id === v);
   lines.push(row(`${v}: GPU ms, median (p15)`, (r) => ms(at(r)?.gpuMs)));
-  lines.push(row(`${v}: CPU main thread ms`, (r) => ms(at(r)?.cpuMainMs)));
+  lines.push(row(`${v}: CPU main thread ms (TS: one stepped frame)`, (r) => ms(at(r)?.cpuMainMs)));
   lines.push(row(`${v}: draw calls / triangles`, (r) => `${at(r)?.drawCalls ?? 'n/a'} / ${at(r)?.triangles >= 0 ? `${(at(r).triangles / 1e6).toFixed(2)} M` : 'n/a'}`));
 }
 lines.push(row('time to first ride, s', (r) => (r.firstRideMs / 1000).toFixed(1)));
