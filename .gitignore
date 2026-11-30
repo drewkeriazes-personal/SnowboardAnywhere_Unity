@@ -45,8 +45,11 @@ secrets*.json
 .claude/worktrees/
 CLAUDE.local.md
 
-# Editor and OS clutter
-.vscode/
+# Editor and OS clutter (FEAT-400: the VS Code extension list and the Unity project's explorer settings are shared)
+**/.vscode/*
+!/.vscode/extensions.json
+!/unity/.vscode/settings.json
+!/unity/.vscode/extensions.json
 .idea/
 *.swp
 .DS_Store
