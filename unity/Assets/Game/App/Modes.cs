@@ -13,10 +13,17 @@ namespace SnowboardAnywhere.Game.App
     /// views): where the rider drops in and the U-27 sim that runs alongside. The trial's and Outrun's news goes to the HUD
     /// (U-73); the monster is U-63's MonsterView. Saves go to `FileSaveStore.inFolder(persistentDataPath)` (U-28).
     /// </summary>
+    /// <summary>where a ride starts: the start run's top, or the map drop-in (U-70, TS spawn.ts); pack metres, radians</summary>
+    struct StartPoint
+    {
+        public double x, y, heading;
+        public bool groomed;
+    }
+
     abstract class RideMode
     {
         /// <summary>drop the rider in and start the mode's sim</summary>
-        public abstract void Begin(RideSession ride, RunStart start);
+        public abstract void Begin(RideSession ride, StartPoint start);
         /// <summary>once a frame, before the rider's steps (TS RideFrame runs modes.update first)</summary>
         public virtual void Frame(RideSession ride, double dt, bool tuck) { }
         /// <summary>leaving the ride (Esc to the menu)</summary>
@@ -24,13 +31,13 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>after Frame: true when the mode holds the rider this frame (no ride step) and draws it and the camera itself</summary>
         public virtual bool Holds(Figure rider, Camera cam, float dt) => false;
 
-        protected static void Place(RideSession ride, RunStart start) => ride.Place(start.x, start.y, start.heading, start.groomed);
+        protected static void Place(RideSession ride, StartPoint start) => ride.Place(start.x, start.y, start.heading, start.groomed);
     }
 
-    /// <summary>Free ride: the top of the start run</summary>
+    /// <summary>Free ride: the top of the start run, or the map drop-in (U-70)</summary>
     sealed class FreeRide : RideMode
     {
-        public override void Begin(RideSession ride, RunStart start) => Place(ride, start);
+        public override void Begin(RideSession ride, StartPoint start) => Place(ride, start);
     }
 
     /// <summary>
@@ -58,11 +65,12 @@ namespace SnowboardAnywhere.Game.App
         }
 
         public string courseName => course?.name;
+        public IReadOnlyList<Course> all => courses;
 
         /// <summary>the course the next Begin starts above</summary>
         public void Pick(string id) => course = courses.Find(c => c.id == id) ?? course;
 
-        public override void Begin(RideSession ride, RunStart start)
+        public override void Begin(RideSession ride, StartPoint start)
         {
             if (course == null) { Place(ride, start); return; }
             double x = course.start[0] - course.dir[0] * 6, y = course.start[1] - course.dir[1] * 6;
@@ -84,8 +92,8 @@ namespace SnowboardAnywhere.Game.App
     }
 
     /// <summary>
-    /// Outrun: from the top of the start run with the settings' options (Gameplay > Modes, TS defaults normal and reach the
-    /// base), the monsters drawn by U-63's MonsterView (chase pose, big prints) and, caught, the eat sequence; `card` is set
+    /// Outrun: from the top of the start run (or the map drop-in, U-70) with the settings' options (Gameplay > Modes, TS
+    /// defaults normal and reach the base), the monsters drawn by U-63's MonsterView (chase pose, big prints) and, caught, the eat sequence; `card` is set
     /// (and logged) when the HUD's end card is due: EATEN once the eat sequence is done, ESCAPED 2.5 s in. `seed` fixes the
     /// run (null: a fresh seed each run, as TS). No lifts in the Unity ride yet, so the monster never follows a chair.
     /// </summary>
@@ -109,9 +117,15 @@ namespace SnowboardAnywhere.Game.App
             outrun = new Outrun(ride.ground, ride.pack.Features, slug, this, store) { seed = seed };
         }
 
-        public override void Begin(RideSession ride, RunStart start)
+        public override void Begin(RideSession ride, StartPoint start)
         {
             Place(ride, start);
+            StartHere(ride);
+        }
+
+        /// <summary>the chase from where the rider is (U-70: Outrun picked with the map starts once the map has closed)</summary>
+        public void StartHere(RideSession ride)
+        {
             End(ride);
             outrun.start(config(), ride.sim);
         }

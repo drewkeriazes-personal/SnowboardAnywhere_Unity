@@ -20,16 +20,21 @@ namespace SnowboardAnywhere.Game.UI
     /// Theme.uss (TS theme.css): the place as the title over the live resort, one big RIDE naming the mode, the card row
     /// (the resort with Snowboard / Skis, Free ride, Time trial, Outrun, Change resort), Settings, Controls and Credits in
     /// the corner, the hint bar and a slim load bar. RIDE pressed while loading waits for <see cref="SetReady"/>.
-    /// What is not ported yet says so on the line under RIDE (<see cref="Note"/>): the map (U-70) and the course list and
-    /// Outrun options panels (the pause menu's Mode has them). FEAT-455 (U-72): Settings, Controls and Credits open the
-    /// settings screen (<see cref="OpenSettings"/>), and <see cref="nav"/> moves the focus with the keys and the pad
-    /// (MenuNav; B or Square / X switches Snowboard / Skis). Change resort fires <see cref="ChangeResort"/> (U-74's picker).
+    /// "or drop in from the map" (U-70) rides with the map open first. What is not ported yet says so on the line under RIDE
+    /// (<see cref="Note"/>): the course list and Outrun options panels (the pause menu's Mode has them). FEAT-455 (U-72):
+    /// Settings, Controls and Credits open the settings screen (<see cref="OpenSettings"/>), and <see cref="nav"/> moves the
+    /// focus with the keys and the pad (MenuNav; B or Square / X switches Snowboard / Skis). Change resort fires
+    /// <see cref="ChangeResort"/> (U-74's picker).
     /// </summary>
     public sealed class MainMenu
     {
         public readonly VisualElement el;
         /// <summary>RIDE with the mode on the cards, once the resort is ready</summary>
         public event Action<Mode> Ride;
+        /// <summary>U-70: "or drop in from the map", with the mode on the cards, once the resort is ready</summary>
+        public event Action<Mode> Map;
+        /// <summary>U-70: "reset to resort start" (forget the map drop-in)</summary>
+        public event Action ResetStart;
         /// <summary>the Change resort card (the app opens the resort picker over the cards)</summary>
         public event Action ChangeResort;
         /// <summary>FEAT-455: Settings (null: the last category), Controls or Credits</summary>
@@ -45,7 +50,10 @@ namespace SnowboardAnywhere.Game.UI
         readonly Button ride;
         readonly Label rideMode, noteEl, loadLabel;
         readonly VisualElement loadFill, seg;
-        bool waiting;
+        /// <summary>RIDE or the map pressed while loading (TS waiting)</summary>
+        Action<Mode> waiting;
+        readonly Label whereEl;
+        readonly VisualElement resetEl;
         readonly List<Texture2D> textures = new List<Texture2D>();
 
         static readonly string[] ModeLabel = { "Free ride", "Time trial", "Outrun" };
@@ -73,8 +81,11 @@ namespace SnowboardAnywhere.Game.UI
             rideMode = new Label { name = "ride-mode" };
             ride.Add(rideMode);
             row.Add(ride);
-            Link(row, "or drop in from the map", () => Note("The map is not ported yet (U-70)."));
-            Text(Add(go, "start"), "where", o.start);
+            Link(row, "or drop in from the map", PressMap);
+            var start = Add(go, "start");
+            whereEl = Text(start, "where", o.start);
+            resetEl = Link(start, "reset to resort start", () => ResetStart?.Invoke());
+            resetEl.style.display = DisplayStyle.None;
             noteEl = Text(go, "note", "");
 
             Add(el, "spacer");
@@ -137,7 +148,8 @@ namespace SnowboardAnywhere.Game.UI
             ready = true;
             el.AddToClassList("live");
             ride.Q<Label>("ride-label").text = "RIDE";
-            if (waiting) { waiting = false; PressRide(); }
+            var w = waiting; waiting = null;
+            w?.Invoke(mode);
         }
 
         /// <summary>a line under RIDE (what is not ported yet); "" clears it</summary>
@@ -157,8 +169,22 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>RIDE: says Loading and waits while the resort loads (TS choose)</summary>
         public void PressRide()
         {
-            if (!ready) { waiting = true; ride.Q<Label>("ride-label").text = "LOADING..."; return; }
+            if (!ready) { waiting = m => Ride?.Invoke(m); ride.Q<Label>("ride-label").text = "LOADING..."; return; }
             Ride?.Invoke(mode);
+        }
+
+        /// <summary>"or drop in from the map": waits while the resort loads, as RIDE does</summary>
+        public void PressMap()
+        {
+            if (!ready) { waiting = m => Map?.Invoke(m); ride.Q<Label>("ride-label").text = "LOADING..."; return; }
+            Map?.Invoke(mode);
+        }
+
+        /// <summary>where RIDE starts (BUG-037): the resort start, or a map drop-in with "reset to resort start"</summary>
+        public void SetStart(string label, bool custom)
+        {
+            whereEl.text = custom ? "Continues at your map drop-in" : label;
+            resetEl.style.display = custom ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>a mode card (TS pickMode; the course list and the Outrun options are U-72's panels)</summary>
@@ -212,11 +238,12 @@ namespace SnowboardAnywhere.Game.UI
             return l;
         }
 
-        static void Link(VisualElement parent, string text, Action click)
+        static Button Link(VisualElement parent, string text, Action click)
         {
             var b = new Button(click) { text = text };
             b.AddToClassList("link");
             parent.Add(b);
+            return b;
         }
 
         /// <summary>

@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.UI.Map",
+    "rootNamespace": "SnowboardAnywhere.Game.UI.Map",
+    "references": [
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}
