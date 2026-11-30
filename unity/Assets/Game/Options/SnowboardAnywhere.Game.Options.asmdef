@@ -1,0 +1,7 @@
+{
+    "name": "SnowboardAnywhere.Game.Options",
+    "rootNamespace": "SnowboardAnywhere.Game.Options",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.Options;
+
+namespace SnowboardAnywhere.Options.Tests
+{
+    /// <summary>FEAT-463 (U-80): every TS URL parameter (game/src/core/params.ts, spawn.ts) as its command-line option.</summary>
+    public class GameOptionsTests
+    {
+        /// <summary>every key TS params.ts reads (p.get, p.has, num), and spawn.ts's x, y, h</summary>
+        static readonly string[] TsKeys =
+        {
+            "account", "boardRange", "bridgeguess", "cam", "clumpfar", "csm", "debug", "evenstems", "eye", "fov", "headless", "lens",
+            "lod0", "lowgfx", "menuframe", "noclumps", "nocsm", "nodeform", "noimpostors", "nomoguls", "notreelines", "notrim", "pack",
+            "people", "pitch", "rider", "shadowahead", "shadowsize", "shadowtype", "snowdepth", "spot", "stance", "time", "touch",
+            "treelines", "valleyfog", "weather", "yetiodds", "x", "y", "h",
+        };
+
+        /// <summary>a TS query string as command-line words: `pack=vail&amp;debug` is `-pack vail -debug`</summary>
+        static GameOptions Url(string query, bool hosted = false) => GameOptions.Parse(
+            query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).SelectMany(kv =>
+            {
+                int eq = kv.IndexOf('=');
+                return eq < 0 ? new[] { "-" + kv } : new[] { "-" + kv.Substring(0, eq), Uri.UnescapeDataString(kv.Substring(eq + 1)) };
+            }), hosted);
+
+        static GameOptions Args(params string[] a) => GameOptions.Parse(a);
+
+        [Test]
+        public void EveryTsKeyIsAnOption()
+        {
+            var names = GameOptions.Specs.Select(s => s.Name).ToList();
+            Assert.That(names, Is.Unique);
+            foreach (var k in TsKeys) Assert.That(names, Does.Contain(k), k);
+        }
+
+        /// <summary>the list above against the TS checkout when it is on this PC (not on CI)</summary>
+        [Test]
+        public void TsKeysMatchParamsTs()
+        {
+            string ts = Environment.GetEnvironmentVariable("SBA_TS_REPO") ?? @"C:\Users\Drew\git\SnowboardAnywhere";
+            string src = Path.Combine(ts, "game", "src", "core", "params.ts");
+            if (!File.Exists(src)) Assert.Ignore($"no TS checkout at {ts}");
+            var keys = Regex.Matches(File.ReadAllText(src), @"(?:p\.(?:get|has)|num)\('([A-Za-z0-9]+)'\)").Select(m => m.Groups[1].Value).Distinct();
+            Assert.That(keys, Is.EquivalentTo(TsKeys.Except(new[] { "x", "y", "h" })));
+        }
+
+        [Test]
+        public void DefaultsAreTsDefaults()
+        {
+            var o = Args();
+            Assert.That(o.Pack, Is.EqualTo(""));
+            Assert.That(o.Spot, Is.EqualTo(""));
+            Assert.That(o.Debug, Is.Null);
+            Assert.That(o.DebugHud, Is.False);
+            Assert.That(new object[] { o.Rider, o.Lens, o.Stance, o.Cam, o.Weather, o.Account, o.ShadowType, o.People }, Has.All.Null);
+            Assert.That(new[] { o.Pitch, o.Fov, o.Eye, o.Hour, o.SnowDepth, o.ClumpFar, o.Lod0, o.ShadowAhead, o.ShadowSize, o.YetiOdds, o.BoardRange, o.X, o.Y, o.H }, Has.All.Null);
+            Assert.That(new[] { o.Headless, o.MenuFrame, o.LowGfx, o.TimeNow, o.Touch, o.BridgeGuess, o.NoImpostors, o.NoDeform, o.ValleyFog, o.Csm, o.NoCsm,
+                o.NoMoguls, o.NoTreeLines, o.TreeLinesFromRuns, o.NoTrim, o.EvenStems, o.NoClumps }, Has.All.False);
+            Assert.That(o.Warnings, Is.Empty);
+            Assert.That(o.ToString(), Is.EqualTo(""));
+        }
+
+        [Test]
+        public void TheCardsExample()
+        {
+            var o = Args("-pack", "vail", "-spot", "china-bowl-north-rim/southwest", "-weather", "cirrus", "-time", "16", "-debug", "moguls");
+            Assert.That(o.Warnings, Is.Empty);
+            Assert.That((o.Pack, o.Spot, o.Weather, o.Hour, o.Debug, o.DebugHud), Is.EqualTo(("vail", "china-bowl-north-rim/southwest", "cirrus", (double?)16, "moguls", true)));
+        }
+
+        [Test]
+        public void SpotJsonGameLink()
+        {
+            // the TS link of docs/compare/vail/china-bowl-north-rim/spot.json
+            var o = Url("?pack=vail&x=1421.5&y=289.6&h=218.9&pitch=-8.4&fov=63.5&cam=eye&spot=china-bowl-north-rim/southwest&weather=cirrus");
+            Assert.That(o.Warnings, Is.Empty);
+            Assert.That((o.X, o.Y, o.H, o.Pitch, o.Fov, o.Eye), Is.EqualTo(((double?)1421.5, (double?)289.6, (double?)218.9, (double?)-8.4, (double?)63.5, (double?)null)));
+            Assert.That((o.Cam, o.Spot, o.Cover), Is.EqualTo(("eye", "china-bowl-north-rim/southwest", "cirrus")));
+        }
+
+        [TestCase("headless")] [TestCase("menuframe")] [TestCase("lowgfx")] [TestCase("touch")] [TestCase("bridgeguess")]
+        [TestCase("noimpostors")] [TestCase("nodeform")] [TestCase("valleyfog")] [TestCase("csm")] [TestCase("nocsm")]
+        [TestCase("nomoguls")] [TestCase("notreelines")] [TestCase("notrim")] [TestCase("evenstems")] [TestCase("noclumps")]
+        public void TsFlags(string name)
+        {
+            var o = Url(name);
+            Assert.That(o.Warnings, Is.Empty);
+            Assert.That(o.Has(name), Is.True);
+            var prop = typeof(GameOptions).GetProperties().Single(p => p.PropertyType == typeof(bool) && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            Assert.That(prop.GetValue(o), Is.True, prop.Name);
+            Assert.That(Args("-" + name + "=1").Warnings.Single(), Does.Contain("takes no value"));
+        }
+
+        [TestCase("snowdepth", "1.5", 1.5)] [TestCase("clumpfar", "12000", 12000.0)] [TestCase("lod0", "400", 400.0)]
+        [TestCase("shadowahead", "0", 0.0)] [TestCase("shadowahead", "900", 250.0)] [TestCase("shadowsize", "2048", 2048.0)]
+        [TestCase("yetiodds", "1", 1.0)] [TestCase("yetiodds", "5", 1.0)] [TestCase("yetiodds", "-2", 0.0)] [TestCase("boardRange", "40", 40.0)]
+        [TestCase("pitch", "-9.6", -9.6)] [TestCase("fov", "63.5", 63.5)] [TestCase("eye", "200", 200.0)]
+        [TestCase("x", "-620", -620.0)] [TestCase("y", "93.9", 93.9)] [TestCase("h", "450", 450.0)]
+        public void TsNumbers(string name, string value, double want)
+        {
+            var o = Args("-" + name, value);
+            Assert.That(o.Warnings, Is.Empty);
+            var prop = typeof(GameOptions).GetProperties().Single(p => p.PropertyType == typeof(double?) && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            Assert.That(prop.GetValue(o), Is.EqualTo(want).Within(1e-12), prop.Name);
+        }
+
+        [TestCase("pitch", "abc", "not a number")] [TestCase("fov", "NaN", "not a number")] [TestCase("eye", "Infinity", "not a number")]
+        [TestCase("boardRange", "0", "out of range")] [TestCase("boardRange", "-3", "out of range")] [TestCase("pitch", "95", "out of range")]
+        [TestCase("fov", "0", "out of range")] [TestCase("snowdepth", "-1", "out of range")] [TestCase("time", "25", "not now or an hour")]
+        [TestCase("time", "noon", "not now or an hour")] [TestCase("weather", "sunny", "not one of")] [TestCase("rider", "sled", "not one of")]
+        [TestCase("stance", "left", "not one of")] [TestCase("cam", "chase", "not one of")] [TestCase("lens", "pink", "not one of")]
+        [TestCase("shadowtype", "hard", "not one of")] [TestCase("people", "crowd", "not one of")] [TestCase("account", "root", "not one of")]
+        [TestCase("treelines", "trees", "not one of")] [TestCase("debug", "fps", "not one of")] [TestCase("spot", "a/b/c/d", "is not <spot>")]
+        [TestCase("spot", "../etc", "is not <spot>")]
+        public void BadValuesAreLeftOutWithAWarning(string name, string value, string why)
+        {
+            var o = Args("-" + name, value);
+            Assert.That(o.Has(name), Is.False);
+            Assert.That(o.Warnings.Single(), Does.Contain(why));
+        }
+
+        [Test]
+        public void TsTextValues()
+        {
+            var o = Url("rider=ski&lens=auto&stance=goofy&cam=fp&time=now&weather=clear&shadowtype=off&people=sitters&account=rider&treelines=runs");
+            Assert.That(o.Warnings, Is.Empty);
+            Assert.That((o.Rider, o.Lens, o.Stance, o.Cam, o.TimeNow, o.Hour), Is.EqualTo(("ski", "auto", "goofy", "fp", true, (double?)null)));
+            Assert.That((o.Weather, o.Cover, o.ShadowType, o.People, o.Account, o.TreeLinesFromRuns), Is.EqualTo(("clear", "off", "off", "sitters", "rider", true)));
+            Assert.That(Url("time=16.5").Hour, Is.EqualTo(16.5));
+            foreach (var w in new[] { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" }) Assert.That(Url("weather=" + w).Cover, Is.EqualTo(w));
+        }
+
+        [Test]
+        public void DebugBareValueAndHosted()
+        {
+            Assert.That((Url("debug").Debug, Url("debug").DebugHud), Is.EqualTo(("", true)));
+            Assert.That(Url("debug=pad").Debug, Is.EqualTo("pad"));
+            // bare -debug before another option does not swallow it
+            var o = Args("-debug", "-nomoguls");
+            Assert.That((o.Debug, o.NoMoguls), Is.EqualTo(("", true)));
+            // a release build (TS hosted): no debug HUD, no fake account; -debug pad still reads
+            var h = Url("debug=pad&account=guest", hosted: true);
+            Assert.That((h.Debug, h.DebugHud, h.Account), Is.EqualTo(("pad", false, (string)null)));
+        }
+
+        [Test]
+        public void SpellingsAndCase()
+        {
+            foreach (var a in new[] { new[] { "--weather", "storm" }, new[] { "-weather=storm" }, new[] { "--WEATHER=Storm" }, new[] { "-Weather", "STORM" } })
+                Assert.That(Args(a).Weather, Is.EqualTo("storm"), string.Join(" ", a));
+            Assert.That(Args("-boardrange", "30").BoardRange, Is.EqualTo(30));
+            Assert.That(Args("-pack", "vail", "-pack", "synth").Pack, Is.EqualTo("synth"), "the last one wins");
+        }
+
+        [Test]
+        public void UnknownOptionsWarnAndUnityFlagsPassThrough()
+        {
+            var o = Args("-batchmode", "-projectPath", "unity", "-executeMethod", "X.Run", "-logFile", "-", "-screen-width", "1280", "-force-d3d12",
+                "-out", "scratch", "-size", "1280x720", "-pack", "vail", "-moguls", "stray", "-nomoguls");
+            Assert.That(o.Pack, Is.EqualTo("vail"));
+            Assert.That(o.NoMoguls, Is.True);
+            Assert.That(o.Warnings, Is.EqualTo(new[] { "unknown option -moguls (ignored)", "'stray' is not an option (options start with -)" }));
+            Assert.That(Args("-weather").Warnings.Single(), Does.Contain("needs a value"));
+        }
+
+        [Test]
+        public void OtherPrsSpellings()
+        {
+            var o = Args("-debugMoguls", "-roadsOnSnow", "-menuStill", "m.png", "-menuStillAt", "8", "-hudStill", "h.png", "-hudStillAt", "3",
+                "-hudStillMode", "trial", "-inputView", "-accounts", "-view", "east", "-packs", @"C:\packs");
+            Assert.That(o.Warnings, Is.Empty);
+            Assert.That((o.Debug, o.RoadsOnSnow, o.MenuStill, o.MenuStillAt, o.HudStill, o.HudStillAt), Is.EqualTo(("moguls", true, "m.png", (double?)8, "h.png", (double?)3)));
+            Assert.That((o.HudStillMode, o.InputView, o.Accounts, o.View, o.Packs), Is.EqualTo(("trial", true, true, "east", @"C:\packs")));
+        }
+
+        [Test]
+        public void SpotForms()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "u80-compare-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(root, "vail", "china-bowl-north-rim"));
+            Directory.CreateDirectory(Path.Combine(root, "vail", "back-bowls-campbells"));
+            try
+            {
+                string At(params string[] a) => Args(a).SpotAt(root)?.ToString();
+                Assert.That(At("-pack", "vail", "-spot", "china-bowl-north-rim/southwest"), Is.EqualTo("vail/china-bowl-north-rim/southwest"), "TS form");
+                Assert.That(At("-spot", "vail/back-bowls-campbells"), Is.EqualTo("vail/back-bowls-campbells"), "StillCapture form, every view");
+                Assert.That(At("-spot", "vail/back-bowls-campbells", "-view", "east"), Is.EqualTo("vail/back-bowls-campbells/east"));
+                Assert.That(At("-pack", "vail", "-spot", "vail/back-bowls-campbells"), Is.EqualTo("vail/back-bowls-campbells"), "-pack has no spot named vail");
+                Assert.That(At("-spot", "vail/china-bowl-north-rim/southwest"), Is.EqualTo("vail/china-bowl-north-rim/southwest"));
+                Assert.That(At("-pack", "vail", "-spot", "china-bowl-north-rim"), Is.EqualTo("vail/china-bowl-north-rim"));
+                Assert.That(At("-pack", "vail", "-spot", "new-spot/north"), Is.EqualTo("vail/new-spot/north"), "a spot P will make");
+                Assert.That(At("-spot", "china-bowl-north-rim/southwest"), Is.Null, "no pack known");
+                Assert.That(At("-pack", "vail"), Is.Null);
+                Assert.That(Args("-pack", "vail", "-spot", "china-bowl-north-rim").SpotAt(root).Folder, Is.EqualTo("vail/china-bowl-north-rim"));
+            }
+            finally { Directory.Delete(root, true); }
+        }
+
+        [Test]
+        public void ToStringRoundTrips()
+        {
+            var o = Args("-pack", "vail", "-x", "-620", "-debug", "-weather", "Cirrus", "-time", "16", "-nomoguls");
+            Assert.That(o.ToString(), Is.EqualTo("-pack vail -debug -time 16 -weather cirrus -nomoguls -x -620"));
+            var again = GameOptions.Parse(o.ToString().Split(' '));
+            Assert.That((again.Warnings.Count, again.ToString()), Is.EqualTo((0, o.ToString())));
+        }
+
+        [Test]
+        public void EveryOptionHasHelpAndLiveOnesAreSettable()
+        {
+            foreach (var s in GameOptions.Specs) Assert.That(s.Help, Is.Not.Empty, s.Name);
+            var live = GameOptions.Specs.Where(s => s.Live).Select(s => s.Name).ToList();
+            Assert.That(live, Is.SupersetOf(new[] { "debug", "weather", "time", "spot", "cam", "x", "y", "h", "pitch", "fov", "eye" }));
+            Assert.That(live, Has.None.AnyOf("pack", "headless", "lowgfx", "nomoguls", "notreelines"));
+        }
+    }
+
+    public class OptionConsoleTests
+    {
+        [Test]
+        public void SetsLiveOptionsAndRaisesChanged()
+        {
+            var o = GameOptions.Parse(new[] { "-pack", "vail" });
+            var changed = new List<string>();
+            o.Changed += changed.Add;
+            Assert.That(OptionConsole.Run(o, "weather storm"), Is.EqualTo("-pack vail -weather storm"));
+            Assert.That(OptionConsole.Run(o, "-time 16.5 -debug moguls"), Does.Contain("-time 16.5"));
+            Assert.That((o.Weather, o.Hour, o.Debug), Is.EqualTo(("storm", (double?)16.5, "moguls")));
+            Assert.That(changed, Is.EqualTo(new[] { "weather", "time", "debug" }));
+            Assert.That(OptionConsole.Run(o, "reset weather"), Is.EqualTo("-weather reset"));
+            Assert.That((o.Weather, changed.Last()), Is.EqualTo(((string)null, "weather")));
+            Assert.That(OptionConsole.Run(o, "reset weather"), Is.EqualTo("-weather was not set"));
+        }
+
+        [Test]
+        public void RefusesBootOptionsAndBadValues()
+        {
+            var o = GameOptions.Parse(new[] { "-pack", "vail" });
+            Assert.That(OptionConsole.Run(o, "pack synth"), Is.EqualTo("-pack is read at boot: start the game with it"));
+            Assert.That(OptionConsole.Run(o, "nomoguls"), Does.Contain("read at boot"));
+            Assert.That(OptionConsole.Run(o, "weather sunny"), Does.Contain("not one of"));
+            Assert.That(OptionConsole.Run(o, "flurb"), Is.EqualTo("unknown option -flurb (ignored)"));
+            Assert.That(o.ToString(), Is.EqualTo("-pack vail"));
+        }
+
+        [Test]
+        public void HelpShowAndQuotes()
+        {
+            var o = new GameOptions();
+            Assert.That(OptionConsole.Run(o, "show"), Is.EqualTo("(no options set)"));
+            string help = OptionConsole.Run(o, "help");
+            Assert.That(help, Does.Contain("weather clear|off|cirrus").And.Contain("debug [moguls|pad]").And.Contain("pitch <number>").And.Not.Contain("  pack "));
+            OptionConsole.Run(o, "spot \"china-bowl-north-rim/southwest\"");
+            Assert.That(o.Spot, Is.EqualTo("china-bowl-north-rim/southwest"));
+            Assert.That(OptionConsole.Run(o, "   "), Is.EqualTo(""));
+        }
+    }
+}

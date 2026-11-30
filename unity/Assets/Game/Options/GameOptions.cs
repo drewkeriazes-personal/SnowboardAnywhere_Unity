@@ -1,0 +1,372 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace SnowboardAnywhere.Game.Options
+{
+    public enum OptionKind
+    {
+        /// <summary>bare: `-nomoguls`</summary>
+        Flag,
+        /// <summary>takes the next word: `-weather cirrus`</summary>
+        Text,
+        /// <summary>takes the next word as a number, a negative one too: `-pitch -9.6`</summary>
+        Number,
+        /// <summary>bare or with a word that does not start with '-': `-debug`, `-debug moguls`</summary>
+        FlagOrText,
+    }
+
+    /// <summary>One command-line option: its TS URL parameter's name and meaning, its kind and the values it takes.</summary>
+    public sealed class OptionSpec
+    {
+        public readonly string Name;
+        public readonly OptionKind Kind;
+        /// <summary>the dev console may set it mid-game; the rest are read once at boot or when the world is built</summary>
+        public readonly bool Live;
+        /// <summary>the words a Text option takes (null: any)</summary>
+        public readonly string[] Choices;
+        public readonly double Min, Max;
+        /// <summary>a number outside [Min, Max] is clamped (TS clamps it) instead of dropped</summary>
+        public readonly bool Clamp;
+        public readonly string Help;
+
+        public OptionSpec(string name, OptionKind kind, bool live, string help, string[] choices = null,
+            double min = double.NegativeInfinity, double max = double.PositiveInfinity, bool clamp = false)
+        {
+            Name = name; Kind = kind; Live = live; Help = help; Choices = choices; Min = min; Max = max; Clamp = clamp;
+        }
+    }
+
+    /// <summary>
+    /// FEAT-463 (U-80): the port of TS game/src/core/params.ts. Every URL parameter is a command-line option with the same
+    /// name and meaning (`?pack=vail&amp;spot=china-bowl-north-rim/southwest&amp;weather=cirrus&amp;time=16&amp;debug=moguls` is
+    /// `-pack vail -spot china-bowl-north-rim/southwest -weather cirrus -time 16 -debug moguls`), parsed once into the typed
+    /// options the rest of the game reads (<see cref="Current"/>). `-name value`, `--name value` and `-name=value` all work,
+    /// names in any case. As in TS, a value that does not parse (a word not in the list, a number out of range) is left out,
+    /// here with a warning; so is an option nobody knows. Unity's own flags and the other tools' flags pass through quietly.
+    /// The table is <see cref="Specs"/>; docs/developer-guide.md (Command-line options) lists it.
+    /// </summary>
+    public sealed class GameOptions
+    {
+        static readonly string[] Lenses = { "auto", "rose", "orange", "yellow", "green", "blue", "purple", "clear", "off" };
+        /// <summary>TS Clouds CLOUD_COVERS, plus `clear` (TS parseWeather's alias for `off`)</summary>
+        static readonly string[] Covers = { "clear", "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" };
+
+        /// <summary>in TS params.ts order; spawn x, y, h (TS spawn.ts) and the Unity-only ones after</summary>
+        public static readonly OptionSpec[] Specs =
+        {
+            new OptionSpec("pack", OptionKind.Text, false, "resort pack to load (vail, breckenridge, bigsky, synth); none: the last played"),
+            new OptionSpec("headless", OptionKind.Flag, false, "test tools drive the loop"),
+            new OptionSpec("menuframe", OptionKind.Flag, false, "keep the live frame at the main menu's crossfade (FEAT-177)"),
+            new OptionSpec("account", OptionKind.Text, false, "a fake account for the tools; ignored on a release build (FEAT-273)",
+                new[] { "guest", "player", "maintainer", "rider", "unconfigured" }),
+            new OptionSpec("debug", OptionKind.FlagOrText, true, "bare: the debug HUD lines and tuning panels (not on a release build); moguls: tint the terrain by mogul amplitude (BUG-062); pad: the controller overlay (FEAT-137)",
+                new[] { "", "moguls", "pad" }),
+            new OptionSpec("rider", OptionKind.Text, true, "ski or board", new[] { "ski", "board" }),
+            new OptionSpec("lens", OptionKind.Text, true, "goggle lens, over Settings > Camera (FEAT-130)", Lenses),
+            new OptionSpec("stance", OptionKind.Text, true, "over Settings > Gameplay > Stance (FEAT-139)", new[] { "regular", "goofy" }),
+            new OptionSpec("lowgfx", OptionKind.Flag, false, "the low preset, no shadows, sparse trees"),
+            new OptionSpec("cam", OptionKind.Text, true, "fp: start in first person; eye: the still camera at eye height over x, y (DATA-008)", new[] { "eye", "fp" }),
+            new OptionSpec("pitch", OptionKind.Number, true, "eye camera degrees up (negative is down); default 0", min: -90, max: 90),
+            new OptionSpec("fov", OptionKind.Number, true, "eye camera vertical degrees; default 75", min: 1, max: 179),
+            new OptionSpec("eye", OptionKind.Number, true, "eye camera metres above the ground; default 1.7 (no cap, BUG-126)", min: 0),
+            new OptionSpec("spot", OptionKind.Text, true, "the compare spot <spot>/<view> under docs/compare/<pack>/ (TS: where P saves; here it also places the eye camera at the view's pose when x, y, h are not given). <pack>/<spot>[/<view>] works too (StillCapture)"),
+            new OptionSpec("time", OptionKind.Text, true, "now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting"),
+            new OptionSpec("weather", OptionKind.Text, true, "the cloud cover, over the setting (FEAT-078)", Covers),
+            new OptionSpec("touch", OptionKind.Flag, false, "force the touch controls (TS only: the Unity port has none, so it does nothing)"),
+            new OptionSpec("bridgeguess", OptionKind.Flag, false, "add the segment-chord bridge detector"),
+            new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
+            new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
+            new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
+            new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
+            new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
+            new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059)"),
+            new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
+            new OptionSpec("treelines", OptionKind.Text, false, "runs: plan the tree lines from the runs even when the pack has baked ones (FEAT-334)", new[] { "runs" }),
+            new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
+            new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
+            new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
+            new OptionSpec("noclumps", OptionKind.Flag, false, "no clump impostors in the far forest (FEAT-292)"),
+            new OptionSpec("clumpfar", OptionKind.Number, false, "metres the clump impostors reach at least; default 9000 (FEAT-292)", min: 0),
+            new OptionSpec("lod0", OptionKind.Number, true, "metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low)", min: 0),
+            new OptionSpec("shadowahead", OptionKind.Number, true, "metres ahead along the view the sun's shadow box is centred; default 200, 0 on the rider, at most 250 (FEAT-304)", min: 0, max: 250, clamp: true),
+            new OptionSpec("shadowtype", OptionKind.Text, true, "the sun shadow filter; off: no sun shadows (FEAT-237)", new[] { "basic", "pcf", "soft", "off" }),
+            new OptionSpec("shadowsize", OptionKind.Number, true, "the sun shadow map's side in texels; default 4096 High, 2048 otherwise (FEAT-237)", min: 1),
+            new OptionSpec("yetiodds", OptionKind.Number, true, "the chance a boundary rope crossing wakes the yeti, 0 to 1; default 1/30 (FEAT-305)", min: 0, max: 1, clamp: true),
+            new OptionSpec("people", OptionKind.Text, false, "center: a skier pair across every static-people spot; sitters: a sitting snowboarder; off: none (FEAT-307)", new[] { "center", "sitters", "off" }),
+            new OptionSpec("boardRange", OptionKind.Number, true, "the lift boarding zone radius, metres; default 28 (FEAT-323)", min: double.Epsilon),
+            new OptionSpec("x", OptionKind.Number, true, "spawn (or eye camera) pack metres east"),
+            new OptionSpec("y", OptionKind.Number, true, "spawn (or eye camera) pack metres north"),
+            new OptionSpec("h", OptionKind.Number, true, "spawn (or eye camera) heading, degrees clockwise from north"),
+            new OptionSpec("view", OptionKind.Text, true, "the view of a <pack>/<spot> given to -spot (StillCapture's spelling)"),
+            new OptionSpec("packs", OptionKind.Text, false, "the folder holding the packs; default SBA_PACKS, else packs/ beside the checkout"),
+            new OptionSpec("debugMoguls", OptionKind.Flag, true, "the same as -debug moguls (U-43's spelling)"),
+            new OptionSpec("roadsOnSnow", OptionKind.Flag, false, "the Roads and trails on snow setting on (U-54's StillCapture flag)"),
+            new OptionSpec("menuStill", OptionKind.Text, false, "save the main menu's screen to this PNG (U-71)"),
+            new OptionSpec("menuStillAt", OptionKind.Number, false, "seconds the menu is live before -menuStill saves; default 8 (U-71)", min: 0),
+            new OptionSpec("hudStill", OptionKind.Text, false, "save a HUD still to this PNG (U-73)"),
+            new OptionSpec("hudStillAt", OptionKind.Number, false, "seconds before -hudStill saves (U-73)", min: 0),
+            new OptionSpec("hudStillMode", OptionKind.Text, false, "the mode -hudStill rides (U-73)"),
+            new OptionSpec("inputView", OptionKind.Flag, true, "the input display on (U-73)"),
+            new OptionSpec("accounts", OptionKind.Flag, false, "open the account panel at boot (U-78)"),
+        };
+
+        /// <summary>
+        /// Unity's own command-line flags and other tools' flags that are not game options (StillCapture's -out, -size,
+        /// -month; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
+        /// </summary>
+        static readonly HashSet<string> PassThrough = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "batchmode", "nographics", "quit", "projectPath", "executeMethod", "logFile", "buildTarget", "runTests", "testPlatform",
+            "testResults", "testFilter", "accept-apiupdate", "username", "password", "serial", "returnlicense", "popupwindow",
+            "window-mode", "monitor", "adapter", "parentHWND", "nolog", "single-instance", "timestamps", "stackTraceLogType",
+            "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
+            "out", "size", "month", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
+        };
+        static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
+
+        static readonly Dictionary<string, OptionSpec> ByName = Specs.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>name to value as given ("" for a flag or a bare -debug), after its check; a number in invariant form</summary>
+        readonly Dictionary<string, string> values = new Dictionary<string, string>();
+
+        /// <summary>a release build (TS's hosted build): -account and the debug HUD are off, as TS does on `npm run host` and the launcher</summary>
+        public readonly bool Hosted;
+        /// <summary>what the parse left out and why, one line each</summary>
+        public readonly List<string> Warnings = new List<string>();
+        /// <summary>an option's name (as in <see cref="Specs"/>), after the dev console set or cleared it</summary>
+        public event Action<string> Changed;
+
+        public GameOptions(bool hosted = false) { Hosted = hosted; }
+
+        static GameOptions current;
+        /// <summary>the options of this run, from the process's command line; the dev console changes the live ones</summary>
+        public static GameOptions Current
+        {
+            get => current ?? (current = FromCommandLine());
+            set => current = value;
+        }
+
+        /// <summary>this process's command line (the first word, the program, left out)</summary>
+        public static GameOptions FromCommandLine(bool hosted = false) => Parse(Environment.GetCommandLineArgs().Skip(1), hosted);
+
+        public static GameOptions Parse(IEnumerable<string> args, bool hosted = false)
+        {
+            var o = new GameOptions(hosted);
+            o.Apply(args.ToList(), false);
+            return o;
+        }
+
+        /// <summary>
+        /// Set the options in <paramref name="args"/> (command-line words) over these, warnings into <see cref="Warnings"/>
+        /// and the lines returned. <paramref name="liveOnly"/> (the dev console) refuses the ones read only at boot.
+        /// </summary>
+        public List<string> Apply(IList<string> args, bool liveOnly)
+        {
+            var said = new List<string>();
+            void Warn(string w) { said.Add(w); Warnings.Add(w); }
+            for (int i = 0; i < args.Count; i++)
+            {
+                string word = args[i];
+                if (!IsOption(word)) { Warn($"'{word}' is not an option (options start with -)"); continue; }
+                string name = word.TrimStart('-'), value = null;
+                int eq = name.IndexOf('=');
+                if (eq >= 0) { value = name.Substring(eq + 1); name = name.Substring(0, eq); }
+                bool nextIsWord = i + 1 < args.Count && !IsOption(args[i + 1]);
+                if (!ByName.TryGetValue(name, out var spec))
+                {
+                    if (IsPassThrough(name)) { if (value == null && nextIsWord) i++; }
+                    else Warn($"unknown option -{name} (ignored)");
+                    continue;
+                }
+                if (value == null && spec.Kind != OptionKind.Flag && i + 1 < args.Count)
+                {
+                    // a number takes the next word even when it looks like an option (-pitch -9.6); a word only when it does not
+                    if (spec.Kind == OptionKind.Number ? true : nextIsWord) value = args[++i];
+                }
+                if (liveOnly && !spec.Live) { Warn($"-{spec.Name} is read at boot: start the game with it"); continue; }
+                string err = Set(spec, value);
+                if (err != null) Warn(err);
+            }
+            return said;
+        }
+
+        /// <summary>a word that names an option: '-' then a letter (so "-9.6" and "-" are values)</summary>
+        static bool IsOption(string w) => w.Length > 1 && w[0] == '-' && (char.IsLetter(w[1]) || (w[1] == '-' && w.Length > 2 && char.IsLetter(w[2])));
+
+        static bool IsPassThrough(string name) => PassThrough.Contains(name) || PassThroughPrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>check and store one option's value (null: none given); the warning, or null when it was set</summary>
+        string Set(OptionSpec spec, string value)
+        {
+            string n = spec.Name;
+            switch (spec.Kind)
+            {
+                case OptionKind.Flag:
+                    if (value != null) return $"-{n} takes no value (ignored '{value}')";
+                    value = "";
+                    break;
+                case OptionKind.FlagOrText:
+                    value = value ?? "";
+                    break;
+                case OptionKind.Text:
+                case OptionKind.Number:
+                    if (string.IsNullOrEmpty(value)) return $"-{n} needs a value (ignored)";
+                    break;
+            }
+            if (spec.Kind == OptionKind.Number)
+            {
+                if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) || double.IsNaN(v) || double.IsInfinity(v))
+                    return $"-{n} {value} is not a number (ignored)";
+                if (v < spec.Min || v > spec.Max)
+                {
+                    if (!spec.Clamp) return $"-{n} {value} is out of range {Range(spec)} (ignored)";
+                    v = Math.Max(spec.Min, Math.Min(spec.Max, v));
+                }
+                value = v.ToString("R", CultureInfo.InvariantCulture);
+            }
+            else if (spec.Choices != null && !spec.Choices.Contains(value, StringComparer.OrdinalIgnoreCase))
+                return $"-{n} {value} is not one of {string.Join(", ", spec.Choices.Where(c => c != ""))} (ignored)";
+            else if (n == "time" && !IsTime(value)) return $"-time {value} is not now or an hour 0 to 24 (ignored)";
+            else if (n == "spot" && !IsSpot(value)) return $"-spot {value} is not <spot>/<view> or <pack>/<spot>[/<view>] (ignored)";
+            if (spec.Choices != null) value = value.ToLowerInvariant();
+            if (n == "debugMoguls") { spec = ByName["debug"]; value = "moguls"; }
+            values[spec.Name] = value;
+            Changed?.Invoke(spec.Name);
+            return null;
+        }
+
+        /// <summary>back to the default (as if never given); false when it was not set</summary>
+        public bool Reset(string name)
+        {
+            if (!ByName.TryGetValue(name.TrimStart('-'), out var spec) || !values.Remove(spec.Name)) return false;
+            Changed?.Invoke(spec.Name);
+            return true;
+        }
+
+        static bool IsTime(string v) => v == "now" ||
+            double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out double h) && h >= 0 && h <= 24;
+
+        static bool IsSpot(string v)
+        {
+            var parts = v.Split('/');
+            return parts.Length <= 3 && parts.All(p => p.Length > 0 && p.All(c => char.IsLetterOrDigit(c) || c == '-' || c == '_' || c == '.') && p != "." && p != "..");
+        }
+
+        static string Range(OptionSpec s) => double.IsNegativeInfinity(s.Min) ? $"up to {s.Max}" : double.IsPositiveInfinity(s.Max) ? $"from {s.Min}" : $"{s.Min} to {s.Max}";
+
+        // ------------------------------------------------------------------ the typed options (TS Params)
+
+        public bool Has(string name) => values.ContainsKey(name);
+        string Text(string name) => values.TryGetValue(name, out var v) ? v : null;
+        double? Num(string name) => values.TryGetValue(name, out var v) ? double.Parse(v, CultureInfo.InvariantCulture) : (double?)null;
+
+        /// <summary>"" for the last played (or first built) resort</summary>
+        public string Pack => Text("pack") ?? "";
+        public bool Headless => Has("headless");
+        public bool MenuFrame => Has("menuframe");
+        /// <summary>null on a release build</summary>
+        public string Account => Hosted ? null : Text("account");
+        /// <summary>"" when bare, null when absent: moguls, pad</summary>
+        public string Debug => Text("debug");
+        /// <summary>BUG-053: the extra HUD lines and tuning panels (-debug, not on a release build)</summary>
+        public bool DebugHud => Debug != null && !Hosted;
+        public string Rider => Text("rider");
+        public string Lens => Text("lens");
+        public string Stance => Text("stance");
+        public bool LowGfx => Has("lowgfx");
+        public string Cam => Text("cam");
+        public double? Pitch => Num("pitch");
+        public double? Fov => Num("fov");
+        public double? Eye => Num("eye");
+        /// <summary>as given; <see cref="SpotAt"/> resolves it</summary>
+        public string Spot => Text("spot") ?? "";
+        public string View => Text("view");
+        /// <summary>-time now</summary>
+        public bool TimeNow => Text("time") == "now";
+        /// <summary>-time &lt;hour&gt;, null for now or the setting</summary>
+        public double? Hour => TimeNow ? null : Num("time");
+        /// <summary>as given (clear, off, cirrus, ...)</summary>
+        public string Weather => Text("weather");
+        /// <summary>the cloud cover (TS parseWeather: clear is off), null for the setting</summary>
+        public string Cover => Weather == "clear" ? "off" : Weather;
+        public bool Touch => Has("touch");
+        public bool BridgeGuess => Has("bridgeguess");
+        public bool NoImpostors => Has("noimpostors");
+        public bool NoDeform => Has("nodeform");
+        public bool ValleyFog => Has("valleyfog");
+        public bool Csm => Has("csm");
+        public bool NoCsm => Has("nocsm");
+        public bool NoMoguls => Has("nomoguls");
+        public bool NoTreeLines => Has("notreelines");
+        public bool TreeLinesFromRuns => Text("treelines") == "runs";
+        public bool NoTrim => Has("notrim");
+        public bool EvenStems => Has("evenstems");
+        public double? SnowDepth => Num("snowdepth");
+        public bool NoClumps => Has("noclumps");
+        public double? ClumpFar => Num("clumpfar");
+        public double? Lod0 => Num("lod0");
+        public double? ShadowAhead => Num("shadowahead");
+        public string ShadowType => Text("shadowtype");
+        public double? ShadowSize => Num("shadowsize");
+        public double? YetiOdds => Num("yetiodds");
+        public string People => Text("people");
+        public double? BoardRange => Num("boardRange");
+        public double? X => Num("x");
+        public double? Y => Num("y");
+        public double? H => Num("h");
+        public string Packs => Text("packs");
+        public bool RoadsOnSnow => Has("roadsOnSnow");
+        public string MenuStill => Text("menuStill");
+        public double? MenuStillAt => Num("menuStillAt");
+        public string HudStill => Text("hudStill");
+        public double? HudStillAt => Num("hudStillAt");
+        public string HudStillMode => Text("hudStillMode");
+        public bool InputView => Has("inputView");
+        public bool Accounts => Has("accounts");
+
+        /// <summary>
+        /// -spot resolved against the compare folder (docs/compare): `<spot>/<view>` of -pack (the TS form), or
+        /// `<pack>/<spot>` with -view (StillCapture's), or `<pack>/<spot>/<view>`; a bare `<spot>` is every view of -pack's
+        /// spot (or -view). Two words are the TS form when -pack has that spot folder, else StillCapture's when the first
+        /// word is a pack folder. Null without -spot, or when no pack is known.
+        /// </summary>
+        public SpotRef SpotAt(string compareRoot)
+        {
+            if (Spot == "") return null;
+            var p = Spot.Split('/');
+            if (p.Length == 3) return new SpotRef(p[0], p[1], p[2]);
+            if (p.Length == 1) return Pack == "" ? null : new SpotRef(Pack, p[0], View);
+            bool tsForm = Pack != "" && Directory.Exists(Path.Combine(compareRoot, Pack, p[0]));
+            if (!tsForm && Directory.Exists(Path.Combine(compareRoot, p[0], p[1]))) return new SpotRef(p[0], p[1], View);
+            return Pack == "" ? null : new SpotRef(Pack, p[0], p[1]);
+        }
+
+        /// <summary>the options given, one `-name value` each, in table order</summary>
+        public override string ToString()
+        {
+            var sb = new StringBuilder();
+            foreach (var s in Specs)
+            {
+                if (!values.TryGetValue(s.Name, out var v)) continue;
+                if (sb.Length > 0) sb.Append(' ');
+                sb.Append('-').Append(s.Name);
+                if (v != "") sb.Append(' ').Append(v);
+            }
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>a compare spot's view: docs/compare/&lt;Pack&gt;/&lt;Spot&gt;/spot.json, view <see cref="View"/> (null: every view)</summary>
+    public sealed class SpotRef
+    {
+        public readonly string Pack, Spot, View;
+        public SpotRef(string pack, string spot, string view) { Pack = pack; Spot = spot; View = view; }
+        /// <summary>&lt;pack&gt;/&lt;spot&gt;, the folder under docs/compare (StillCapture's -spot)</summary>
+        public string Folder => Pack + "/" + Spot;
+        public override string ToString() => View == null ? Folder : Folder + "/" + View;
+    }
+}
