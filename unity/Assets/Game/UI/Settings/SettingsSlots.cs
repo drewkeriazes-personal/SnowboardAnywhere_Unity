@@ -1,0 +1,163 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.UI
+{
+    /// <summary>
+    /// FEAT-455 (U-72): the settings screen's key and controller slots (TS SettingsOverlay drawKeys, listenKey,
+    /// listenPad; FEAT-124, FEAT-137), the fixed-buttons line and Credits. Two slots per action; a slot in red shares its
+    /// key with another action. Select a slot, then press a key (or the right mouse button): Esc cancels, Delete clears.
+    /// A controller slot waits for every button to be let go, then takes the next press (Esc or 6 s cancels, Delete or
+    /// Backspace clears; the pause buttons are never taken). The menus ignore input while a slot waits.
+    /// </summary>
+    public sealed partial class SettingsScreen
+    {
+        /// <summary>a slot button's action, slot index and whether it is a controller slot</summary>
+        sealed class Slot { public string action; public int i; public bool pad; }
+
+        Slot listening;
+        int listenFrame;
+        float listenT;
+        bool padArmed;
+
+        void DrawSlots()
+        {
+            CancelListen();
+            string kind = MenuNav.padKind;
+            var keysHost = el.Q("mount-keys");
+            keysHost.Clear();
+            var owner = new Dictionary<string, List<string>>();
+            foreach (var a in s.obj("keys").Keys)
+                foreach (var c in s.keys(a)) { if (!owner.TryGetValue(c, out var l)) owner[c] = l = new List<string>(); l.Add(a); }
+            foreach (var (g, list) in Settings.KEY_GROUPS)
+            {
+                Text(keysHost, "sub", g.ToUpperInvariant());
+                foreach (var (act, label) in list)
+                {
+                    var ctl = KeyRow(keysHost, label);
+                    var codes = s.keys(act);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        string c = i < codes.Count ? codes[i] : "";
+                        bool clash = c != "" && owner[c].Count > 1;
+                        SlotBtn(ctl, Settings.KeyName(c), clash, new Slot { action = act, i = i });
+                    }
+                }
+            }
+            el.Q("mount-pad-help").Clear();
+            Text(el.Q("mount-pad-help"), "txt", $"L stick steers and leans (up / down tuck and brake), R stick looks, {MenuNav.PadGlyph(kind, Settings.PAD.START)} or {MenuNav.PadGlyph(kind, Settings.PAD.HOME)} pauses. "
+                + $"In menus: the D-pad or L stick move, {MenuNav.PadGlyph(kind, 0)} picks, {MenuNav.PadGlyph(kind, 1)} goes back, {MenuNav.PadGlyph(kind, 4)} {MenuNav.PadGlyph(kind, 5)} switch category, hold {MenuNav.PadGlyph(kind, 3)} to peek, {MenuNav.PadGlyph(kind, 2)} resets.");
+            var padHost = el.Q("mount-padkeys");
+            padHost.Clear();
+            var powner = new Dictionary<int, List<string>>();
+            foreach (var a in s.obj("padKeys").Keys)
+                foreach (var b in s.padKeys(a)) { if (!powner.TryGetValue(b, out var l)) powner[b] = l = new List<string>(); l.Add(a); }
+            foreach (var (g, list) in Settings.PAD_GROUPS)
+            {
+                Text(padHost, "sub", g.ToUpperInvariant());
+                foreach (var (act, label) in list)
+                {
+                    var ctl = KeyRow(padHost, label);
+                    var bs = s.padKeys(act);
+                    for (int i = 0; i < 2; i++)
+                        SlotBtn(ctl, i < bs.Count ? MenuNav.PadGlyph(kind, bs[i]) : "-", i < bs.Count && powner[bs[i]].Count > 1, new Slot { action = act, i = i, pad = true });
+                }
+            }
+            var credits = el.Q("mount-credits");
+            credits.Clear();
+            Text(credits, "sub", "MUSIC");
+            Text(credits, "credit", "No music in the Unity version yet (U-77).");
+            Text(credits, "sub", "FONTS");
+            Text(credits, "credit", "Barlow and Barlow Condensed by The Barlow Project Authors (SIL Open Font License)");
+            if (search.value != "") ApplySearch();
+            if (o != null) screen.Refresh();
+        }
+
+        VisualElement KeyRow(VisualElement host, string label)
+        {
+            var row = Add(host, "keyrow");
+            row.userData = label.ToLowerInvariant();
+            Text(row, "lbl", label);
+            var ctl = Add(row, "ctl");
+            ctl.AddToClassList("keys");
+            return ctl;
+        }
+
+        void SlotBtn(VisualElement ctl, string text, bool clash, Slot slot)
+        {
+            Button b = null;
+            b = Btn(ctl, "key", text, () => Listen(b));
+            b.AddToClassList("nav");
+            b.EnableInClassList("clash", clash);
+            b.EnableInClassList("pad", slot.pad);
+            b.userData = slot;
+        }
+
+        Button SlotButton(Slot slot) => el.Query<Button>(className: "key").Where(b => b.userData is Slot x && x.action == slot.action && x.i == slot.i && x.pad == slot.pad).First();
+
+        void Listen(Button b)
+        {
+            var slot = (Slot)b.userData;
+            CancelListen();
+            b = SlotButton(slot);
+            screen.Focus(b, false);
+            b.text = "...";
+            b.AddToClassList("listening");
+            listening = slot;
+            listenFrame = Time.frameCount;
+            listenT = 0;
+            padArmed = false;
+            MenuNav.suspended = true;
+        }
+
+        void CancelListen()
+        {
+            if (listening == null) return;
+            listening = null;
+            MenuNav.suspended = false;
+            DrawSlots();
+        }
+
+        void SetSlot(Slot slot, object v)
+        {
+            var map = s.obj(slot.pad ? "padKeys" : "keys");
+            var arr = map.TryGetValue(slot.action, out var l) && l is List<object> list ? new List<object>(list) : new List<object>();
+            if (v == null) { if (slot.i < arr.Count) arr.RemoveAt(slot.i); }
+            else { while (arr.Count <= slot.i) arr.Add(null); arr[slot.i] = v; }
+            map[slot.action] = arr.Where(x => x != null && !(x is string str && str == "")).Take(2).ToList();
+            Commit(slot.pad ? "padKeys" : "keys");
+        }
+
+        void Done(Slot slot)
+        {
+            listening = null;
+            MenuNav.suspended = false;
+            DrawSlots();
+            screen.Focus(SlotButton(slot), false);
+        }
+
+        void TickListen()
+        {
+            var slot = listening;
+            if (slot == null || Time.frameCount == listenFrame) return; // the Enter or Cross that opened the slot
+            var kb = Keyboard.current;
+            if (!slot.pad)
+            {
+                string code = Bindings.PressedKey();
+                if (code == null) return;
+                if (code == "Delete") SetSlot(slot, null); else if (code != "Escape") SetSlot(slot, code);
+                Done(slot);
+                return;
+            }
+            listenT += Time.unscaledDeltaTime;
+            if (kb != null && (kb.deleteKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame)) { SetSlot(slot, null); Done(slot); return; }
+            if (kb != null && kb.anyKey.wasPressedThisFrame || listenT > 6) { Done(slot); return; }
+            int down = Bindings.DownButton(Gamepad.current);
+            if (!padArmed) { if (down < 0) padArmed = true; }
+            else if (down >= 0) { if (!Settings.PAUSE_BUTTONS.Contains(down)) SetSlot(slot, (double)down); Done(slot); }
+        }
+    }
+}
