@@ -7,7 +7,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2), pos = args.filter((a) => !a.startsWith('--'));
 const ts = path.resolve(pos[0] ?? 'C:/Users/Drew/git/SnowboardAnywhere');
