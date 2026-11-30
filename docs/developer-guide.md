@@ -176,6 +176,26 @@ Checks: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter DrawnGroundTest
 - `ColliderFeed`: the one `Collider`, and the calls the world modules make as they stream: `Cylinder` and `Brush` per owner (dropped together with `Drop(owner)`, BUG-082), `Wall` and `SetWall`, `Footprint`. `TreeColliders` feeds the pack's trees (`trees/<cx>_<cy>.bin`, r = max(0.15, 0.02 h), from z - 1 to z + h) for the 1 km cells within 600 m plus a half-diagonal of the rider. The doc comment on `ColliderFeed` lists which TS module calls what; rocks, shrubs, buildings, bridges, lift lines, signs, landmarks and generated stems are hooks for their render ports.
 - Trace test (edit mode, needs `packs/synth`): `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Ride.Tests -testResults <file>`. It rides each FEAT-398 synth trace through `RideDriver.Tick` with the trace's per-frame dt and input and fails on any step count or position that differs from TS. moguls-synth is skipped until U-22 brings the mogul field and the surface mask.
 
+### The rider rig, pose and IK (FEAT-450, U-61)
+
+`unity/Assets/Game/Rider/` (asmdef `SnowboardAnywhere.Game.Rider`, namespace `SnowboardAnywhere.Game.RiderBody` so it never hides the sim's `Rider` class) is a direct port of TS `world/RiderRig.ts`, `RiderModel.ts`, `RiderView.ts` and `riderView/`. The rider is built in code, as in TS; there is no model asset.
+
+- `RigMath`: the TS code is in three.js's frame (right-handed, the board's nose toward -z). Unity's frame is that one mirrored in z, so `V(x, y, z)` negates z, `Euler` takes three.js angles and mirror the rotation (x, y, z, w) to (-x, -y, z, w), and a cross product changes sign. With that the TS joint angles, offsets and solver carry over number for number. `Follow` is the BUG-056 critically damped follow.
+- `RiderRig`: the 18 Mixamo-named bones, three skinned meshes (head, core, limbs; a submesh per outfit material) built from `RigMesh` tubes, spheres, boxes and cylinders with the TS radii and blended weights (the BUG-038 waist rings included), and the snowboard (a strip with a row of vertices every 4 cm so it can bend later), bindings and ankle anchors. `goofy` builds the board turned round (FEAT-139). Materials are URP Lit made at run time.
+- `Poses`: the TS snowboard pose table. `RiderIK`: the analytic two-bone IK and `PinFeet` (pelvis nudged into reach, then each boot on its binding). It is code rather than Animation Rigging constraints because the riding pass re-solves inside a loop that raises the hips until the knees and seat clear the snow and the deck.
+- `RiderView` (plain C#): `Update(sim, dt, tuck, grab)` reads only the sim's fields: board yaw (drawn `boardLag` behind) on the ground normal, inclination into the turn, the board rolled onto the sim's edge about the engaged edge, the pose blend (stance, carve, deep carve, tuck, charge, squat, air, landing, brake bite, crash), the physical layer (turn load, balance arms, slip twist, the shoulders' lead), FK, then the feet pinned and the snow and deck clearance. `footGap` is the worst boot-to-binding gap.
+- `RiderDrawer` (MonoBehaviour beside a `RideDriver`): on every `Posed` it applies the sim's render pose, updates the view with `Time.deltaTime` and the driver's last `input` (tuck, grab), and restores the sim pose, as TS RideFrame does.
+- Not ported yet (the card's second story): the press (pose, board flex and tip, balance-arm wobble, the head kept level), one-footed skating, flips, the powder set-down, mogul bump absorb, on foot, seated, skis, first person, the ragdoll (U-62).
+
+Rider stills at fixed sim states (`fixtures/rider-states.json`: stand, tuck, toe and heel carve), both on the GPU. Unity (`Game/Rider/Editor/RiderStills.cs`, the project closed in the Editor) writes `unity-<state>-<toe|heel>.jpg`, the TS tool (`tools/ts_rider_stills.mjs`, read-only on the TS checkout, serving its built `game/dist`) writes `ts-<state>-<toe|heel>.jpg`, both into `docs/compare/unity/rider/` and both log each state's foot gap:
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderStills.Run -logFile -
+set SHOT_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
+node tools/ts_rider_stills.mjs C:\Users\Drew\git\SnowboardAnywhere --gpu
+```
+
+
 ### Cameras (FEAT-448, U-59)
 
 `Game/Camera/` (`SnowboardAnywhere.Game.Cameras`; the namespace is plural so it never hides `UnityEngine.Camera`) is TS `world/ChaseCamera.ts` ported line for line, with the camera keys of README > Controls:
