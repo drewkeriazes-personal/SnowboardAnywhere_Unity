@@ -1,0 +1,165 @@
+/*
+ * FEAT-455 (U-72): the TS game/src/ui/theme.css settings screen and pause menu (FEAT-128 layout B) on Theme.uss's
+ * tokens. USS stand-ins: grid is flex rows and columns; the gradients behind the pause column and the settings over the
+ * game are flat washes; box-shadow focus rings are a 2px accent border; backdrop-filter blur is left out; the toggle,
+ * the Pending tag and the slider track are plain elements. --ui-scale is PanelSettings.scale (the whole panel).
+ */
+#settings, #pause { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--text); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); }
+#settings Button, #settings Label, #pause Button, #pause Label {
+    margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--text); -unity-text-align: middle-left; white-space: normal;
+}
+#settings .kbd, #pause .kbd { padding: 0 var(--sp-1); margin-right: var(--sp-1); border-radius: 4px; background-color: var(--fill-hi); border-width: 1px; border-color: var(--line-strong); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); -unity-text-align: middle-center; }
+#settings .kbd.pad, #pause .kbd.pad { background-color: rgba(0, 0, 0, 0); border-width: 0; }
+.hintbar { flex-direction: row; align-items: center; }
+.hintbar .hint { flex-direction: row; align-items: center; margin-right: var(--sp-4); }
+.hintbar .hint-text { font-size: var(--fs-xs); color: var(--dim); }
+
+/* ---------------------------------------------------------------- the settings screen */
+#settings { flex-direction: column; padding: var(--sp-5) var(--sp-6) var(--sp-4) var(--sp-6); }
+#settings.over-menu { background-color: rgba(6, 10, 20, 0.82); }
+#settings.over-game { background-color: rgba(6, 10, 20, 0.8); }
+#settings .top { flex-direction: row; align-items: center; margin-bottom: var(--sp-4); }
+#settings .title { -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xxl); letter-spacing: 1.4px; margin-right: var(--sp-4); }
+#settings .cathint { flex-direction: row; }
+#settings .search { margin: 0 0 0 auto; width: 260px; min-height: 36px; }
+#settings .search > .unity-text-field__input, #settings .path > .unity-text-field__input, #settings .hex > .unity-text-field__input {
+    padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 1px; border-color: var(--line-strong); background-color: var(--fill); color: var(--text); font-size: var(--fs-md); -unity-font-definition: url("../../../Fonts/barlow-500.ttf");
+}
+#settings .search.nav-focus > .unity-text-field__input { border-color: var(--accent); border-width: 2px; }
+#settings .peek, #settings .close { min-height: 36px; margin-left: var(--sp-4); padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 1px; border-color: var(--line-strong); background-color: var(--fill); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); -unity-text-align: middle-center; }
+#settings .close { width: 36px; padding: 0; font-size: var(--fs-xl); }
+#settings .fps { min-width: 56px; margin-left: var(--sp-4); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: middle-right; }
+
+#settings .body { flex-direction: row; flex-grow: 1; flex-shrink: 1; min-height: 0; }
+#settings .cats { width: 200px; flex-shrink: 0; margin-right: var(--sp-5); }
+#settings .cats .grow { flex-grow: 1; }
+#settings .cats Button { min-height: var(--row-h); margin-bottom: var(--sp-1); padding: 0 var(--sp-3); border-radius: var(--r-md); border-left-width: 3px; border-color: rgba(0, 0, 0, 0); -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-lg); letter-spacing: 0.9px; color: var(--dim); }
+#settings .cats Button:hover { background-color: var(--fill); }
+#settings .cats Button.on { color: var(--text); background-color: var(--fill-hi); border-left-color: var(--accent); }
+#settings .cats .reset-all { -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); letter-spacing: 0; }
+#settings .cats Button.nav-focus, #settings .reset-cat.nav-focus { border-width: 2px; border-color: var(--accent); }
+
+#settings .rows { flex-grow: 1; flex-shrink: 1; max-width: 760px; margin-right: var(--sp-5); }
+#settings .rows .unity-scroll-view__content-container { padding: 0 var(--sp-2) var(--sp-5) var(--sp-2); }
+#settings .pagetitle { display: none; margin-top: var(--sp-4); -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 1px; }
+#settings.searching .pagetitle { display: flex; }
+#settings .miss, #settings .gone { display: none; }
+#settings .nomatch { display: none; padding: var(--sp-5) 0; color: var(--dim); }
+#settings .sect { margin-bottom: var(--sp-4); }
+#settings .sh { flex-direction: row; align-items: center; justify-content: space-between; min-height: 30px; margin: var(--sp-3) 0 var(--sp-1) 0; padding-bottom: var(--sp-1); border-bottom-width: 1px; border-color: var(--line); }
+#settings .sh-title { -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 1.6px; color: var(--dim); }
+#settings .reset-cat { min-height: 30px; padding: 0 var(--sp-3); border-width: 1px; border-color: var(--line); border-radius: var(--r-sm); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); color: var(--dim); }
+#settings Button.armed { color: var(--accent-ink); background-color: var(--accent); border-color: var(--accent); }
+#settings .sub { margin: var(--sp-3) 0 var(--sp-1) var(--sp-3); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 1.1px; color: var(--dim); }
+
+#settings .srow { flex-direction: row; align-items: center; min-height: var(--row-h); padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: rgba(0, 0, 0, 0); }
+#settings .srow.nav:hover { background-color: var(--fill); }
+#settings .srow .lbl { flex-grow: 1; flex-shrink: 1; font-size: var(--fs-md); }
+#settings .srow .pend { display: none; margin: 0 var(--sp-2); padding: 1px var(--sp-2); border-radius: var(--r-sm); background-color: var(--accent-wash); color: var(--accent); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 0.9px; }
+#settings .srow.pending .pend { display: flex; }
+#settings .srow .ctl { width: 280px; flex-shrink: 0; flex-direction: row; align-items: center; justify-content: flex-end; }
+#settings .srow.overridden .lbl, #settings .srow.overridden .ctl { opacity: 0.45; }
+#settings .srow.waiting .lbl { color: rgba(255, 255, 255, 0.8); }
+#settings .srow.info, #settings .srow.block { flex-direction: column; align-items: stretch; min-height: 0; padding: var(--sp-1) var(--sp-3); }
+#settings .srow .txt { font-size: var(--fs-sm); color: var(--dim); }
+#settings .keyrow { flex-direction: row; align-items: center; min-height: 38px; padding: 0 0 0 var(--sp-3); }
+#settings .keyrow .lbl { flex-grow: 1; flex-shrink: 1; font-size: var(--fs-md); }
+#settings .keyrow .ctl { width: 280px; flex-shrink: 0; flex-direction: row; }
+#settings .srow.nav-focus { border-color: var(--accent); background-color: var(--accent-wash); }
+
+/* toggle */
+#settings .tv { margin-right: var(--sp-2); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: var(--dim); }
+#settings .tgl { width: 44px; height: 24px; border-radius: 12px; background-color: var(--fill-hi); border-width: 1px; border-color: var(--line-strong); }
+#settings .tgl .knob { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 9px; background-color: var(--text); transition-property: translate; transition-duration: 0.12s; }
+#settings .srow.on .tgl { background-color: var(--accent); border-color: var(--accent); }
+#settings .srow.on .tgl .knob { translate: 20px 0; background-color: var(--accent-ink); }
+#settings .srow.on .tv { color: var(--text); }
+/* segmented */
+#settings .seg { flex-direction: row; flex-grow: 1; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
+#settings .seg Button { flex-grow: 1; flex-basis: 0; min-height: 32px; padding: 0 var(--sp-2); border-left-width: 1px; border-color: var(--line); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: middle-center; white-space: nowrap; }
+#settings .seg Button:first-child { border-left-width: 0; }
+#settings .seg Button.on { background-color: var(--fill-hi); color: var(--text); border-bottom-width: 2px; border-bottom-color: var(--accent); }
+/* left / right picker */
+#settings .pv, #pause .pv { flex-grow: 1; -unity-text-align: middle-center; -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#settings .arr, #pause .arr { width: 32px; height: 32px; flex-shrink: 0; border-width: 1px; border-color: var(--line); border-radius: var(--r-sm); font-size: var(--fs-xl); -unity-text-align: middle-center; }
+#settings .arr:disabled { opacity: 0.25; }
+/* slider */
+#settings .range { flex-grow: 1; margin: 0; }
+#settings .range .unity-base-slider__tracker { height: 6px; margin-top: -3px; border-radius: 3px; background-color: var(--fill-hi); border-width: 0; }
+#settings .range .unity-base-slider__dragger { width: 18px; height: 18px; margin-top: -9px; border-radius: 9px; background-color: var(--text); border-width: 0; }
+#settings .val { min-width: 48px; -unity-text-align: middle-right; -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: var(--dim); }
+/* colour */
+#settings .swatch { width: 28px; height: 28px; margin-right: var(--sp-2); border-radius: var(--r-sm); border-width: 1px; border-color: var(--line-strong); }
+#settings .hex { width: 110px; margin: 0; }
+/* action */
+#settings .act { min-height: 34px; padding: 0 var(--sp-4); border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); background-color: var(--fill); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); -unity-text-align: middle-center; white-space: nowrap; }
+#settings .act.primary { background-color: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+#settings .act:disabled { opacity: 0.4; }
+#settings .status { max-width: 140px; margin-left: var(--sp-2); font-size: var(--fs-xs); color: var(--dim); }
+#settings .path { flex-grow: 1; margin: 0 var(--sp-2) 0 0; }
+/* key and controller slots */
+#settings Button.key { flex-grow: 1; flex-basis: 0; min-height: 32px; margin-left: var(--sp-2); padding: 0 var(--sp-2); border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-sm); background-color: var(--fill); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); -unity-text-align: middle-center; }
+#settings Button.key.nav-focus { border-width: 2px; border-color: var(--accent); }
+#settings Button.key.listening { background-color: var(--accent); color: var(--accent-ink); }
+#settings Button.key.clash { border-width: 2px; border-color: var(--danger); }
+#settings .credit { margin: var(--sp-1) 0 var(--sp-1) var(--sp-3); font-size: var(--fs-sm); }
+
+#settings .detail { width: 320px; flex-shrink: 0; align-self: flex-start; padding: var(--sp-4) var(--sp-5); border-width: 1px; border-color: var(--line); border-radius: var(--r-lg); background-color: var(--panel-strong); }
+#settings .detail .eyebrow { font-size: var(--fs-xs); letter-spacing: 2.2px; color: var(--dim); }
+#settings .detail .h3 { margin: var(--sp-1) 0 var(--sp-3) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 0.7px; }
+#settings .detail .p { margin-bottom: var(--sp-3); font-size: var(--fs-md); color: rgba(255, 255, 255, 0.85); }
+#settings .detail .note { margin-bottom: var(--sp-3); font-size: var(--fs-md); color: var(--accent); }
+#settings .detail .b { -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-xs); letter-spacing: 1.3px; color: var(--dim); }
+#settings > .hintbar { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top-width: 1px; border-color: var(--line); }
+
+/* FEAT-285: leaving with graphics changes waiting */
+#settings .leave { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(6, 10, 20, 0.6); }
+#settings .leave .box { width: 420px; padding: var(--sp-5); border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-lg); background-color: var(--panel-strong); }
+#settings .leave .h3 { margin-bottom: var(--sp-2); -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); }
+#settings .leave .p { margin-bottom: var(--sp-4); font-size: var(--fs-md); color: rgba(255, 255, 255, 0.85); }
+#settings .leave .btns { flex-direction: row; }
+#settings .leave .btns Button { flex-grow: 1; margin-right: var(--sp-2); }
+#settings .leave Button.nav-focus { border-width: 2px; border-color: var(--accent); }
+
+/* ---------------------------------------------------------------- the pause menu */
+#pause { flex-direction: row; background-color: rgba(6, 10, 20, 0.35); }
+#pause .col { width: 440px; height: 100%; padding: var(--sp-6) var(--sp-6) var(--sp-4) var(--sp-6); background-color: rgba(6, 10, 20, 0.85); }
+#pause .eyebrow { font-size: var(--fs-xs); letter-spacing: 2.2px; color: var(--dim); }
+#pause .place { margin: var(--sp-1) 0 var(--sp-3) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: 46px; letter-spacing: 0.9px; }
+#pause .stats { margin-bottom: var(--sp-5); font-size: var(--fs-xs); color: var(--dim); }
+#pause .list Button { flex-direction: row; align-items: center; justify-content: space-between; min-height: var(--row-h); margin: var(--sp-1) 0; padding: 10px 12px; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); background-color: var(--fill); }
+#pause .list Button:hover, #pause .go:hover { background-color: var(--fill-hi); }
+#pause .list .lbl { -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-lg); letter-spacing: 0.9px; }
+#pause .list .v { font-size: var(--fs-sm); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pause Button.primary { justify-content: center; background-color: var(--accent); border-color: var(--accent); }
+#pause Button.primary .lbl, #pause Button.primary.go { color: var(--accent-ink); font-size: var(--fs-xl); -unity-text-align: middle-center; }
+#pause .list Button.blocked .lbl { color: var(--dim); }
+#pause .nav-focus { border-width: 2px; border-color: var(--accent); }
+#pause Button.primary.nav-focus { border-color: var(--bg-deep); }
+#pause .sh { margin: var(--sp-5) 0 var(--sp-1) 0; padding-bottom: var(--sp-1); border-bottom-width: 1px; border-color: var(--line); -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 1.6px; color: var(--dim); }
+#pause .qrow { flex-direction: row; align-items: center; min-height: var(--row-h); padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: rgba(0, 0, 0, 0); }
+#pause .qrow:hover { background-color: var(--fill); }
+#pause .qrow.nav-focus { border-color: var(--accent); background-color: var(--accent-wash); }
+#pause .qrow .lblbox { flex-grow: 1; flex-shrink: 1; }
+#pause .qrow .lbl { font-size: var(--fs-md); }
+#pause .qrow .ctl { width: 220px; flex-shrink: 0; flex-direction: row; align-items: center; }
+#pause .qhead .sum { font-size: var(--fs-xs); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pause .qsub { margin-left: 18px; padding-left: var(--sp-2); border-left-width: 1px; border-color: var(--line); }
+#pause .qsub .qrow .lbl { font-size: var(--fs-sm); color: var(--dim); }
+#pause .qsub .qrow.nav-focus .lbl { color: var(--text); }
+#pause .foot { margin-top: auto; padding-top: var(--sp-4); flex-direction: row; align-items: center; justify-content: space-between; }
+#pause .quit { min-height: 34px; padding: 0 var(--sp-3); border-width: 1px; border-color: var(--line); border-radius: var(--r-md); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: middle-center; }
+#pause .quit.armed { background-color: var(--danger); border-color: var(--danger); color: var(--text); }
+#pause .tabs { flex-direction: row; margin: var(--sp-2) 0 var(--sp-3) 0; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
+#pause .tabs Button { flex-grow: 1; flex-basis: 0; min-height: 40px; border-left-width: 1px; border-color: var(--line); -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-md); color: var(--dim); -unity-text-align: middle-center; }
+#pause .tabs Button:first-child { border-left-width: 0; }
+#pause .tabs Button.on { color: var(--text); background-color: var(--fill-hi); border-bottom-width: 2px; border-bottom-color: var(--accent); }
+#pause .tabs Button.nav-focus { border-width: 2px; border-color: var(--accent); }
+#pause .mbody .p { margin: var(--sp-2) 0 var(--sp-3) 0; font-size: var(--fs-sm); color: var(--dim); }
+#pause .go { min-height: var(--row-h); margin: var(--sp-1) 0; padding: 10px 12px; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); background-color: var(--fill); -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-lg); -unity-text-align: middle-center; }
+#pause .go.ghost { background-color: rgba(0, 0, 0, 0); color: var(--dim); }
+#pause .course { flex-direction: row; align-items: center; min-height: var(--row-h); margin-bottom: var(--sp-1); padding: 0 12px; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); background-color: var(--fill); }
+#pause .course.on { border-color: var(--accent); }
+#pause .course .cn { flex-grow: 1; flex-shrink: 1; -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pause .course .cl, #pause .course .cb { margin-left: var(--sp-3); font-size: var(--fs-sm); color: var(--dim); }
+#pause .dim { color: var(--dim); }
