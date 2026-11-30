@@ -1,0 +1,10 @@
+{
+  "name": "com.snowboardanywhere.sim",
+  "version": "0.1.0",
+  "displayName": "SnowboardAnywhere Sim",
+  "description": "The rider physics (TS game/src/sim/) in plain C#: double precision, System.Math, its own 1/120 s step, no UnityEngine.",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.snowboardanywhere.pack": "0.1.0"
+  }
+}
