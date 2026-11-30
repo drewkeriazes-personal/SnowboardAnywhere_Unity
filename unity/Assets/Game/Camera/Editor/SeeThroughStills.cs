@@ -4,12 +4,14 @@
 // frame the rider, the camera and TS's fade uniforms, and at each shot the TS stills (fade on and off) and every near
 // tree's fade. This replays that trace in Unity on the GPU (batchmode without -quit; the project closed in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Cameras.EditorTools.SeeThroughStills.Run -logFile -
-//     -trace <ts-seethrough.json> [-out <dir>] [-packs <dir>]
+//     [-trace <ts-seethrough.json>] [-tsground] [-out <dir>] [-packs <dir>]   (default trace fixtures/seethrough/, out docs/compare/unity/seethrough/)
 // Each frame it sets TS's camera pose, runs TreeFade.Update on TS's rider (with the strength TS had going in, so TS's
 // one-frame resets replay) and compares the globals with TS's uniforms; the rider body is posed from TS's render pose,
 // for first person in fp and helmet. At each shot it reads the fade of TS's trees back from the GPU through
 // TreeFadeProbe.compute (TreeFade.hlsl itself), writes unity-<shot>.jpg and unity-<shot>-off.jpg (the fade at 0) and
-// fades-<shot>.csv beside TS's numbers, and logs the worst differences. Exits 1 if a global or a fade is off by more than 1e-3.
+// fades-<shot>.csv beside TS's numbers, and logs the worst differences. Exits 1 if a point is off by more than 1 cm, or
+// the strength or a fade by more than 1e-3. -tsground takes the look-ahead point's ground from TS's answers in the trace
+// (TS Pack.groundHeight has the tree wells and the trench, U-48 and U-22): the driver and the shader alone against TS.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -29,13 +31,14 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
     public static class SeeThroughStills
     {
         const string Probe = "Assets/Game/Camera/Editor/TreeFadeProbe.compute";
-        const double Tol = 1e-3;
+        /// <summary>pass marks: a fade (0..1) and the strength, and the run's points (m; TS's are doubles uploaded as float32 at a few km)</summary>
+        const double Tol = 1e-3, TolM = 0.01;
 
 #pragma warning disable 0649 // filled by JsonUtility
         [Serializable] class Trace { public Frame[] frames; public Shot[] shots; }
-        [Serializable] class Frame { public float dt, kBefore; public bool on; public string mode; public SimPose sim; public RiderPose rp; public Cam cam; public Uniforms u; }
+        [Serializable] class Frame { public float dt, kBefore; public double[] gh; public bool on; public string mode; public SimPose sim; public RiderPose rp; public Cam cam; public Uniforms u; }
         [Serializable] class SimPose { public double x, y, z, vx, vy; }
-        [Serializable] class RiderPose { public double x, y, z, vx, vy, vz, heading, boardYaw, edge, speed, lateralG, turnRate; public double[] normal; public bool onGround; }
+        [Serializable] class RiderPose { public double x, y, z, vx, vy, vz, heading, boardYaw, edge, speed, lateralG, turnRate; public double[] normal, hands; public bool onGround; }
         [Serializable] class Cam { public double[] p, q; public float fov, near, far; }
         [Serializable] class Uniforms { public double[] rider, next, ahead, aheadSlow; public float k; }
         [Serializable] class Shot { public string label; public int onFrame, offFrame; public Fades fades; }
@@ -56,7 +59,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
         static int Replay()
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            string tracePath = StillCapture.Arg("-trace") ?? throw new ArgumentException("give -trace <ts-seethrough.json>");
+            string tracePath = Path.Combine(repo, StillCapture.Arg("-trace") ?? Path.Combine("fixtures", "seethrough", "ts-seethrough.json"));
             var trace = JsonUtility.FromJson<Trace>(File.ReadAllText(tracePath));
             string outDir = Path.GetFullPath(Path.Combine(repo, StillCapture.Arg("-out") ?? Path.Combine("docs", "compare", "unity", "seethrough")));
             Directory.CreateDirectory(outDir);
@@ -76,8 +79,9 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
             var at = new Dictionary<int, (Shot s, string what)>();
             foreach (var s in trace.shots) { at[s.fades.frame] = (s, "fades"); at[s.onFrame] = (s, "on"); at[s.offFrame] = (s, "off"); }
 
+            bool tsGround = Array.IndexOf(Environment.GetCommandLineArgs(), "-tsground") >= 0;
             double worstU = 0, worstK = 0, worstFade = 0;
-            int worstUAt = -1;
+            int worstUAt = -1, misses = 0;
             for (int i = 0; i < trace.frames.Length; i++)
             {
                 var f = trace.frames[i];
@@ -86,7 +90,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                 cam.nearClipPlane = f.cam.near;
                 cam.farClipPlane = f.cam.far;
                 fade.k = f.kBefore;
-                fade.Update(cam, f.sim.x, f.sim.y, f.sim.z, f.sim.vx, f.sim.vy, stream.GroundNow, f.dt, f.on);
+                fade.Update(cam, f.sim.x, f.sim.y, f.sim.z, f.sim.vx, f.sim.vy, tsGround ? (x, y) => TsGround(f.gh, x, y, stream, ref misses) : (Func<double, double, double>)stream.GroundNow, f.dt, f.on);
                 worstK = Math.Max(worstK, Math.Abs(fade.k - f.u.k));
                 if (fade.k > 0)
                 {
@@ -107,15 +111,39 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                     string jpg = Path.Combine(outDir, $"unity-{hit.s.label}{(hit.what == "off" ? "-off" : "")}.jpg");
                     File.WriteAllBytes(jpg, tex.EncodeToJPG(90));
                     Object.DestroyImmediate(tex);
-                    Debug.Log($"SeeThroughStills: frame {i} ({f.mode}, fade {fade.k:F3}) wrote {jpg}");
+                    Debug.Log($"SeeThroughStills: frame {i} ({f.mode}, fade {fade.k:F3}) wrote {jpg}; {Bones(view, f.rp.hands)}");
                 }
             }
             rt.Release();
             view.Destroy();
             Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                "SeeThroughStills: {0} frames; fade globals against TS: worst point {1:G3} m (frame {2}), worst strength {3:G3}; worst tree fade {4:G3}",
-                trace.frames.Length, worstU, worstUAt, worstK, worstFade));
-            return worstU <= Tol && worstK <= Tol && worstFade <= Tol ? 0 : 1;
+                "SeeThroughStills: {0} frames, the look-ahead on {5} ground ({6} answers not found in the trace); fade globals against TS: worst point {1:G3} m (frame {2}), worst strength {3:G3}; worst tree fade {4:G3}",
+                trace.frames.Length, worstU, worstUAt, worstK, worstFade, tsGround ? "TS's" : "Unity's", misses));
+            return worstU <= TolM && worstK <= Tol && worstFade <= Tol ? 0 : 1;
+        }
+
+        /// <summary>-tsground: TS's own answer for the look-ahead point (TS Pack.groundHeight: the trench, wells and moguls in), recorded that frame</summary>
+        static double TsGround(double[] gh, double x, double y, PackStream stream, ref int misses)
+        {
+            for (int i = 0; i + 2 < gh.Length; i += 3)
+                if (Math.Abs(gh[i] - x) < 1e-6 && Math.Abs(gh[i + 1] - y) < 1e-6) return gh[i + 2];
+            misses++;
+            return stream.GroundNow(x, y);
+        }
+
+        /// <summary>how far the drawn hands and head are from TS's (three.js frame, m)</summary>
+        static string Bones(RiderView view, double[] ts)
+        {
+            var sb = new StringBuilder("hands and head vs TS:");
+            int k = 0;
+            foreach (var b in new[] { RiderRig.B.LeftHand, RiderRig.B.RightHand, RiderRig.B.Head })
+            {
+                var (x, y, z) = WorldFrame.ToPack(view.rig[b].position);
+                double d = Math.Sqrt((x - ts[k]) * (x - ts[k]) + (z - ts[k + 1]) * (z - ts[k + 1]) + (-y - ts[k + 2]) * (-y - ts[k + 2]));
+                sb.AppendFormat(CultureInfo.InvariantCulture, " {0} {1:F3} m", b, d);
+                k += 3;
+            }
+            return sb.ToString();
         }
 
         /// <summary>the rider at TS's render pose, for the body</summary>

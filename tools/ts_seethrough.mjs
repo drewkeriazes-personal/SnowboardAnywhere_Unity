@@ -43,17 +43,24 @@ page.setDefaultTimeout(600000);
 await page.evaluate(() => {
   const s = window.__sim, r = s.rider, u = s.treeFadeUniforms, c = s.cam.camera;
   const v3 = (v) => [v.x, v.y, v.z];
+  const hv = new c.position.constructor(), B = () => s.riderView.rig.bones;
+  const hands = () => [...v3(B().LeftHand.getWorldPosition(hv)), ...v3(B().RightHand.getWorldPosition(hv)), ...v3(B().Head.getWorldPosition(hv))];
   window.__rec = [];
+  // the ground answers near the look-ahead ring (10 to 30 m out), so the Unity replay can ask TS's ground (-tsground)
+  let gh = [];
+  const ground = s.pack.groundHeight.bind(s.pack);
+  s.pack.groundHeight = (x, y) => { const v = ground(x, y), d = Math.hypot(x - r.x, y - r.y); if (d > 9.9 && d < 30.1) gh.push(x, y, v); return v; };
   window.__recStep = (dt) => {
     const kBefore = u.uFadeK.value;
+    gh = [];
     window.__step(1, dt);
     const sim = { x: r.x, y: r.y, z: r.z, vx: r.vx, vy: r.vy };
     r.applyRenderPose();
-    const rp = { x: r.x, y: r.y, z: r.z, vx: r.vx, vy: r.vy, vz: r.vz, heading: r.heading, boardYaw: r.boardYaw, edge: r.edge, normal: [...r.normal], onGround: r.onGround, speed: r.speed, lateralG: r.lateralG, turnRate: r.turnRate };
+    const rp = { x: r.x, y: r.y, z: r.z, vx: r.vx, vy: r.vy, vz: r.vz, heading: r.heading, boardYaw: r.boardYaw, edge: r.edge, normal: [...r.normal], onGround: r.onGround, speed: r.speed, lateralG: r.lateralG, turnRate: r.turnRate, bury: s.riderView.bury, snowDepth: r.snow.depth, hands: hands() };
     r.restoreSimPose();
     c.updateMatrixWorld();
     window.__rec.push({
-      dt, kBefore, on: s.settings.seeThroughTrees !== false && !s.cam.firstPerson, mode: s.cam.mode, sim, rp,
+      dt, kBefore, gh, on: s.settings.seeThroughTrees !== false && !s.cam.firstPerson, mode: s.cam.mode, sim, rp,
       cam: { p: v3(c.position), q: [c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w], fov: c.fov, aspect: c.aspect, near: c.near, far: c.far },
       u: { rider: v3(u.uFadeRider.value), next: v3(u.uFadeNext.value), ahead: v3(u.uFadeAhead.value), aheadSlow: v3(u.uFadeAheadSlow.value), k: u.uFadeK.value },
     });

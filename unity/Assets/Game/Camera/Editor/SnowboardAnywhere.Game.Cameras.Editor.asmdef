@@ -9,7 +9,8 @@
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Spike.Terrain",
         "SnowboardAnywhere.Game.Trees",
-        "SnowboardAnywhere.Game.Rider"
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Pack"
     ],
     "includePlatforms": [
         "Editor"
