@@ -1,0 +1,9 @@
+{
+    "name": "SnowboardAnywhere.Game.Accounts.Model",
+    "rootNamespace": "SnowboardAnywhere.Game.Accounts",
+    "references": [
+        "SnowboardAnywhere.Pack"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
