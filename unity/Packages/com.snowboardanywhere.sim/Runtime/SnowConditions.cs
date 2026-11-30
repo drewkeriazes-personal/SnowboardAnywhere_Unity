@@ -106,21 +106,4 @@ namespace SnowboardAnywhere.Sim
             return @out;
         }
     }
-
-    /// <summary>FEAT-268: the tree-line part of terrain/Moguls.ts the rider reads (the rest of the mogul field is U-22)</summary>
-    public static class Moguls
-    {
-        public const double LINE_STEEP_DEG = 25, LINE_FLAT_DEG = 15, LINE_FLAT_AMP = 0.3;
-
-        public static double lineSteep(double slopeTan) => smoothstep(LINE_FLAT_DEG, LINE_STEEP_DEG, Math.Atan(Math.Abs(slopeTan)) * (180 / Math.PI));
-
-        /// <summary>the share of a tree line's bump height left at this pitch, `line` its pattern weight (1 off the lines)</summary>
-        public static double lineEase(double slopeTan, double line) => line > 0 ? 1 - line * (1 - LINE_FLAT_AMP) * (1 - lineSteep(slopeTan)) : 1;
-
-        static double smoothstep(double e0, double e1, double x)
-        {
-            double t = Math.Min(1, Math.Max(0, (x - e0) / (e1 - e0)));
-            return t * t * (3 - 2 * t);
-        }
-    }
 }

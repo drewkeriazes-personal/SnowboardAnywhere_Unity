@@ -1,0 +1,126 @@
+using System;
+using SnowboardAnywhere.Pack;
+
+namespace SnowboardAnywhere.Sim
+{
+    /// <summary>
+    /// A pack's ground as the physics reads it (TS Pack.groundHeight, terrainHeight, height, mogulAmp, groundNormal): the
+    /// DEM from the finest loaded set, plus the baked tree lines' trench (FEAT-333) and the mogul bumps (FEAT-059, the
+    /// moguls set and the worn lines), normals by central differences of that at the finest resolution, the surface mask
+    /// and the exposure the terrain draws. Not yet: tree wells and bridge decks (registered by render modules, U-29), and
+    /// the coarse-fallback counts.
+    /// </summary>
+    public sealed class DemGround : IGround
+    {
+        /// <summary>chunks at this resolution or finer carry the trench and bumps in their geometry</summary>
+        public const double MOGUL_MAX_RES = 2;
+
+        public readonly PackReader pack;
+        /// <summary>the worn tree lines, null without them (no baked lines, `treeLines` off, or no cover level to gate them by)</summary>
+        public readonly TreeLines treeLines;
+        /// <summary>amplitude multiplier (new snow softens the bumps) and uphill creep in metres (season date)</summary>
+        public double mogulScale = 1, mogulCreep = 0;
+
+        readonly double[] mogTmp = new double[4], fallTmp = new double[2], lineTmp = new double[1], coverTmp = new double[4];
+        readonly Func<double, double, double> baseFn;
+        ExposureSampler exposure;
+
+        /// <summary>
+        /// `treeLines` false: none (TS `?notreelines`). The lines are gated by the forest share of the pack's cover levels,
+        /// fixed from load (BUG-158), so this loads the cover levels when none is loaded yet, as TS Pack.load waits for them;
+        /// without a cover level the lines stay off (BUG-159). A pack with no baked lines gets none here: planning them from
+        /// the runs is not ported.
+        /// </summary>
+        public DemGround(PackReader pack, bool treeLines = true)
+        {
+            this.pack = pack;
+            baseFn = pack.DemHeight;
+            var baked = treeLines ? pack.LoadTreeLines() : null;
+            var cover = pack.Cover;
+            if (baked == null || cover == null) return;
+            if (!Array.Exists(cover.Levels, l => l.Loaded)) cover.LoadAll();
+            if (!Array.Exists(cover.Levels, l => l.Loaded)) return;
+            var tl = new TreeLines(pack.Features.Runs, baked);
+            var tmp = coverTmp;
+            tl.setCanopy((x, y) => cover.Sample(x, y, tmp) > 0 ? tmp[0] : 0);
+            this.treeLines = tl;
+        }
+
+        public void setMoguls(double scale, double creepM) { mogulScale = Math.Max(0, Math.Min(1, scale)); mogulCreep = creepM; }
+
+        public double demHeight(double x, double y) => pack.DemHeight(x, y);
+
+        /// <summary>FEAT-333: how far a tree line has dug the snow down here, m (a little positive on its berm), 0 off them</summary>
+        public double trenchAt(double x, double y) => treeLines != null ? treeLines.trenchAt(x, y) : 0;
+
+        public double wornAt(double x, double y) => treeLines != null ? treeLines.wornAt(x, y) : 0;
+
+        /// <summary>
+        /// FEAT-059: mogul amplitude (m) from the pack's moguls set; a worn tree line is a mogul line too, LINE_MOGUL at full,
+        /// wherever the set is weaker, and `line[0]` gets how much of its irregular pattern applies (FEAT-268). `raw`: before
+        /// mogulScale.
+        /// </summary>
+        public double mogulAmp(double x, double y, bool raw, double[] line)
+        {
+            line[0] = 0;
+            if (!raw && mogulScale <= 0) return 0;
+            double a = pack.Moguls != null ? pack.Moguls.SampleBilinear(x, y, mogTmp)[0] : 0;
+            if (treeLines != null)
+            {
+                double l = treeLines.wornAt(x, y) * TreeLines.LINE_MOGUL;
+                if (l > a) { line[0] = 1 - a / l; a = l; }
+            }
+            return a * (raw ? 1 : mogulScale);
+        }
+
+        /// <summary>the field's downhill vector here, its length the slope, a 30 m difference of the DEM (BUG-064)</summary>
+        public double[] fallAt(double x, double y, double[] o) => Moguls.downhillFrom(baseFn, x, y, o, Moguls.MOGUL_FALL_D);
+
+        /// <summary>FEAT-059: the bump height at a point</summary>
+        public double bumpAt(double x, double y)
+        {
+            double a = mogulAmp(x, y, true, lineTmp);
+            if (mogulScale <= 0) return 0;
+            double amp = a * mogulScale;
+            if (amp < 0.005) return 0;
+            var f = fallAt(x, y, fallTmp);
+            return Moguls.mogulHeight(x, y, amp, f[0], f[1], mogulCreep, lineTmp[0]);
+        }
+
+        /// <summary>
+        /// Height for a chunk at `res` m (TS Pack.height): PackReader.Height, plus the trench at 2 m and finer and, with
+        /// `bumps`, the mogul bumps there; the fallback when no set it reads has data leaves both out, as TS does.
+        /// </summary>
+        public double height(double x, double y, double res, bool bumps = true)
+        {
+            if (!pack.TryHeight(x, y, res, out double h)) return pack.DemHeight(x, y);
+            if (res > MOGUL_MAX_RES) return h;
+            double g = h + trenchAt(x, y);
+            return bumps ? g + bumpAt(x, y) : g;
+        }
+
+        /// <summary>DEM plus the trench and the bumps, ignoring bridges; independent of render LOD (tree wells: U-29)</summary>
+        public double terrainHeight(double x, double y) => pack.DemHeight(x, y) + trenchAt(x, y) + bumpAt(x, y);
+
+        public double groundHeight(double x, double y, double z = double.NaN) => terrainHeight(x, y);
+
+        public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN)
+        {
+            o ??= new double[3];
+            double d = Math.Max(0.5, pack.FinestRes(x, y));
+            double hl = terrainHeight(x - d, y), hr = terrainHeight(x + d, y);
+            double hd = terrainHeight(x, y - d), hu = terrainHeight(x, y + d);
+            double nx = -(hr - hl) / (2 * d), ny = -(hu - hd) / (2 * d), nz = 1;
+            double len = Js.hypot(nx, ny, nz);
+            o[0] = nx / len; o[1] = ny / len; o[2] = nz / len;
+            return o;
+        }
+
+        public double[] maskSample(double x, double y, double[] o) => pack.Mask?.Sample(x, y, o);
+
+        public double[] exposureAt(double x, double y, double[] o) => (exposure ??= new ExposureSampler(this)).at(x, y, o);
+
+        public int coarseFallbacks => 0;
+        public bool physicsSampling { get; set; }
+    }
+}
