@@ -17,6 +17,7 @@
 // Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-41's TerrainLod; the pack's
 // buildings (U-53) and U-54's roads (-roadsOnSnow: the "Roads and trails on snow" setting, default off as in TS) and
 // bridges stand on it.
+// Lifts (U-52): built on the ground a rider at the eye would get, carriers at time 0, no markers (as TS's eye camera).
 // Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out,
 // -treedump <dir> writes the card atlas and the impostor atlases there.
 // -density <k> sets the Trees setting (0.6 Medium: the far forest past 6 km is U-46's clumps).
@@ -28,6 +29,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using SnowboardAnywhere.Game.Lens;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
@@ -98,6 +100,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             var roads = new GameObject("Roads").AddComponent<Roads.Roads>();
             roads.decks = bridges.Decks;
             roads.Init(terrain, Array.IndexOf(Environment.GetCommandLineArgs(), "-roadsOnSnow") >= 0);
+            var lifts = new LiftNetwork(stream) { CarrierTime = 0 };
+            lifts.Markers.SetActive(false);
+            var lines = new LiftLines(stream, lifts.All, null);
             var props = new WorldProps(stream.Reader, null); // U-55: signs, rope, landmarks (trial gates stay off, as in TS)
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
@@ -122,6 +127,8 @@ namespace SnowboardAnywhere.Game.EditorTools
                 roads.Tick(cam.transform.position);
                 var (px, py, _) = WorldFrame.ToPack(cam.transform.position);
                 bridges.Maintain(1, px, py); // the creek-bed dips under the now loaded fine tiles
+                lifts.Settle(pose.x, pose.y);
+                while (lines.Maintain(pose.x, pose.y)) { stream.Apply(); Thread.Sleep(2); }
                 LoadMask(stream.Reader.Mask, pose.x, pose.y);
                 props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
                 if (trees != null) SettleTrees(trees, cam);
