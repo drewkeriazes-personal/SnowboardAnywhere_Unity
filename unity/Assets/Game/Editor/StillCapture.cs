@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
             var cam = MakeScene(stream, out var terrain);
             terrain.SetMoguls(Flag("-nomoguls") ? 0 : 1, TerrainMoguls.SeasonCreep(2, DateTime.UtcNow.Year));
-            TerrainLod.DebugMoguls = Flag("-debugMoguls");
+            TerrainLod.SetMogulDebug(Flag("-debugMoguls"));
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             foreach (var pose in poses)

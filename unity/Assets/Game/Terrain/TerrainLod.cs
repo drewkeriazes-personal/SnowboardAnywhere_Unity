@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Terrain
         internal enum State { None, Building, Ready, Built }
         internal State state;
         internal int lastUsed, shownFrame = -1;
-        internal bool on, failed, stale; // stale: built with an older mogul season, rebuilt while it stays drawn
+        internal bool on, failed, stale, rebuilding; // stale: built with an older mogul season, rebuilt (rebuilding) while it stays drawn
         internal double dist;
         internal readonly ChunkMesh.Output built = new ChunkMesh.Output();
         internal Mesh mesh;
@@ -159,7 +159,7 @@ namespace SnowboardAnywhere.Game.Terrain
             frame++;
             if (batch.Count > 0 && Volatile.Read(ref inFlight) == 0)
             {
-                foreach (var c in batch) { if (!c.stale) c.state = TerrainChunk.State.Ready; ready.Enqueue(c); }
+                foreach (var c in batch) { if (!c.rebuilding) c.state = TerrainChunk.State.Ready; ready.Enqueue(c); }
                 batch.Clear();
             }
             if (!Busy) Tiles.Apply();
@@ -315,7 +315,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 if (batch.Count >= maxBuilds) break;
                 bool rebuild = c.stale && c.state == TerrainChunk.State.Built;
                 if ((c.state != TerrainChunk.State.None && !rebuild) || !TilesIn(c)) continue;
-                if (!rebuild) c.state = TerrainChunk.State.Building;
+                if (rebuild) c.rebuilding = true; else c.state = TerrainChunk.State.Building;
                 batch.Add(c);
             }
             if (batch.Count == 0) return;
@@ -369,7 +369,7 @@ namespace SnowboardAnywhere.Game.Terrain
             ChunkMesh.Return(o.verts);
             o.verts = null;
             c.stitch = OwnStitch(c.Level);
-            c.stale = false;
+            c.stale = c.rebuilding = false;
             c.go.transform.localPosition = WorldFrame.ToUnity(c.MinX, c.MinY, 0);
             c.state = TerrainChunk.State.Built;
             ChunkBuilt?.Invoke(c);
@@ -588,11 +588,7 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary>TS `?debug=moguls` (BUG-062): tint the amplitude, green where the bumps are in the geometry, red where
         /// the shader alone draws them, faint magenta on chunks too coarse for either (a global, so every terrain material)</summary>
-        public static bool DebugMoguls
-        {
-            get => Shader.GetGlobalFloat("_DebugMoguls") > 0.5f;
-            set => Shader.SetGlobalFloat("_DebugMoguls", value ? 1 : 0);
-        }
+        public static void SetMogulDebug(bool on) => Shader.SetGlobalFloat("_DebugMoguls", on ? 1 : 0);
 
         /// <summary>
         /// The ground a sim rides at a point (the DEM, trench and bumps; what the 1 and 2 m chunks draw at their vertices),
@@ -683,7 +679,7 @@ namespace SnowboardAnywhere.Game.Terrain
             {
                 var c = kv.Value;
                 if (frame - c.lastUsed <= EvictFrames || c.shownFrame == frame) continue;
-                if (c.state == TerrainChunk.State.Building || c.state == TerrainChunk.State.Ready || c.stale) continue;
+                if (c.state == TerrainChunk.State.Building || c.state == TerrainChunk.State.Ready || c.rebuilding) continue;
                 evict.Add(kv.Key);
             }
             foreach (var k in evict)
