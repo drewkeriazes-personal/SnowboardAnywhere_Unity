@@ -129,8 +129,8 @@ namespace SnowboardAnywhere.Spike.Trees
         /// <summary>the sun from meta.sun, dimmed for the overcast the compare spot asks for</summary>
         void SetGlobals()
         {
-            var sun = CrownWidths.Get(Pack.Meta.Raw, "sun") as System.Collections.Generic.Dictionary<string, object>;
-            float az = (float)CrownWidths.Num(sun, "azimuth", 160) * Mathf.Deg2Rad, el = (float)CrownWidths.Num(sun, "elevation", 30) * Mathf.Deg2Rad;
+            var sun = PackJson.Get(Pack.Meta.Raw, "sun") as System.Collections.Generic.Dictionary<string, object>;
+            float az = (float)PackJson.Num(sun, "azimuth", 160) * Mathf.Deg2Rad, el = (float)PackJson.Num(sun, "elevation", 30) * Mathf.Deg2Rad;
             Shader.SetGlobalVector(Id("_TreeLightDir"), new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)));
             Shader.SetGlobalVector(Id("_TreeSun"), new Vector3(0.22f, 0.22f, 0.22f));
             Shader.SetGlobalVector(Id("_TreeAmbient"), new Vector3(0.6f, 0.62f, 0.66f));
@@ -267,7 +267,12 @@ namespace SnowboardAnywhere.Spike.Trees
             foreach (var b in new[] { trees, visible, buckets, args }) b?.Release();
             trees = visible = buckets = args = null;
             if (atlas != null) { atlas.Release(); DestroyImmediate(atlas); atlas = null; }
-            if (groundRoot != null) { DestroyImmediate(groundRoot); groundRoot = null; }
+            if (groundRoot != null)
+            {
+                foreach (var mf in groundRoot.GetComponentsInChildren<MeshFilter>()) DestroyImmediate(mf.sharedMesh);
+                DestroyImmediate(groundRoot);
+                groundRoot = null;
+            }
             foreach (var m in new[] { treeMat, impostorMat, groundMat }) if (m != null) DestroyImmediate(m);
             if (meshes != null) foreach (var m in meshes) if (m != null) DestroyImmediate(m);
             meshes = null;

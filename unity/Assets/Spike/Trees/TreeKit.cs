@@ -73,9 +73,9 @@ namespace SnowboardAnywhere.Spike.Trees
 
         public static CrownWidths From(Dictionary<string, object> meta)
         {
-            if (!(Get(meta, "instances") is Dictionary<string, object> ins) || !(Get(ins, "crownWidths") is Dictionary<string, object> w)) return null;
-            var c = new CrownWidths { Jitter = Num(w, "jitter"), CrownArea = Num(w, "crownArea", 1) };
-            if (Get(w, "widen") is List<object> l) foreach (var v in l) c.Widen.Add((int)(double)v);
+            if (!(PackJson.Get(meta, "instances") is Dictionary<string, object> ins) || !(PackJson.Get(ins, "crownWidths") is Dictionary<string, object> w)) return null;
+            var c = new CrownWidths { Jitter = PackJson.Num(w, "jitter"), CrownArea = PackJson.Num(w, "crownArea", 1) };
+            if (PackJson.Get(w, "widen") is List<object> l) foreach (var v in l) c.Widen.Add((int)(double)v);
             return c;
         }
 
@@ -85,8 +85,12 @@ namespace SnowboardAnywhere.Spike.Trees
 
         /// <summary>E[draw^2]</summary>
         public double DrawArea => 1 + Jitter * Jitter / 3;
+    }
 
-        internal static object Get(Dictionary<string, object> o, string k) => o != null && o.TryGetValue(k, out var v) ? v : null;
-        internal static double Num(Dictionary<string, object> o, string k, double fallback = 0) => Get(o, k) is double d ? d : fallback;
+    /// <summary>reads of meta.json fields PackMeta keeps only in Raw (PackReader's own helpers are internal; follow-up)</summary>
+    public static class PackJson
+    {
+        public static object Get(Dictionary<string, object> o, string k) => o != null && o.TryGetValue(k, out var v) ? v : null;
+        public static double Num(Dictionary<string, object> o, string k, double fallback = 0) => Get(o, k) is double d ? d : fallback;
     }
 }

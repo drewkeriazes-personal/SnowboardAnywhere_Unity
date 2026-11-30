@@ -36,7 +36,7 @@ namespace SnowboardAnywhere.Spike.Trees
     {
         public struct Cell
         {
-            public int Cx, Cy, Offset, Count, Stems;
+            public int Offset, Count, Stems;
             public float MinX, MinY, Size, ZMin, ZMax;
         }
 
@@ -52,9 +52,9 @@ namespace SnowboardAnywhere.Spike.Trees
             var ins = pack.Meta.Instances;
             var raw = pack.Meta.Raw;
             var widths = CrownWidths.From(raw);
-            var stands = CrownWidths.Get(raw, "stands") as Dictionary<string, object>;
-            var b = CrownWidths.Get(raw, "bounds") as Dictionary<string, object>;
-            double bx0 = CrownWidths.Num(b, "minX"), by0 = CrownWidths.Num(b, "minY"), bx1 = CrownWidths.Num(b, "maxX"), by1 = CrownWidths.Num(b, "maxY");
+            var stands = PackJson.Get(raw, "stands") as Dictionary<string, object>;
+            var b = PackJson.Get(raw, "bounds") as Dictionary<string, object>;
+            double bx0 = PackJson.Num(b, "minX"), by0 = PackJson.Num(b, "minY"), bx1 = PackJson.Num(b, "maxX"), by1 = PackJson.Num(b, "maxY");
             double ring = Stems.STEM_GROW * Stems.STEM_GROW / (widths?.CrownArea ?? 1) - 1, growMax = Stems.GROW_MAX * Stems.GROW_MAX - 1;
             double cs = ins.CellSize;
 
@@ -79,11 +79,11 @@ namespace SnowboardAnywhere.Spike.Trees
                 string sp = Path.Combine(pack.Dir, "stands", keys[k] + ".png");
                 if (stands != null && File.Exists(sp))
                 {
-                    int size = (int)CrownWidths.Num(stands, "size");
+                    int size = (int)PackJson.Num(stands, "size");
                     var g = new StandGrid
                     {
-                        Px = Png.DecodeRgba(File.ReadAllBytes(sp), out _, out _), Size = size, Res = CrownWidths.Num(stands, "res"),
-                        MinX = minX, MinY = minY, ZBase = CrownWidths.Num(stands, "zBase"), ZScale = CrownWidths.Num(stands, "zScale"), HStep = CrownWidths.Num(stands, "hStep"),
+                        Px = Png.DecodeRgba(File.ReadAllBytes(sp), out _, out _), Size = size, Res = PackJson.Num(stands, "res"),
+                        MinX = minX, MinY = minY, ZBase = PackJson.Num(stands, "zBase"), ZScale = PackJson.Num(stands, "zScale"), HStep = PackJson.Num(stands, "hStep"),
                     };
                     area = Stems.Area(g, widths);
                     double ddx = Math.Max(0, Math.Max(minX - camX, camX - (minX + cs))), ddy = Math.Max(0, Math.Max(minY - camY, camY - (minY + cs)));
@@ -91,13 +91,13 @@ namespace SnowboardAnywhere.Spike.Trees
                 }
                 int nStems = stems == null ? 0 : stems.Count / PackReader.RecordFloats;
 
-                var sp_ = new int[nCrowns];
+                var species = new int[nCrowns];
                 var cr = new double[nCrowns];
                 for (int i = 0; i < nCrowns; i++)
                 {
                     int o = i * PackReader.RecordFloats;
-                    sp_[i] = TreeKit.SpeciesFor(d[o + 5]);
-                    cr[i] = TreeKit.CrownRadius(sp_[i], d[o + 3], d[o + 4], widths != null);
+                    species[i] = TreeKit.SpeciesFor(d[o + 5]);
+                    cr[i] = TreeKit.CrownRadius(species[i], d[o + 3], d[o + 4], widths != null);
                 }
                 // BUG-123: each crown grows by its 100 m block's stem area over its crowns' area; the far ring by one factor
                 int nb = area == null ? 0 : (int)Math.Round(Math.Sqrt(area.Length));
@@ -118,7 +118,7 @@ namespace SnowboardAnywhere.Spike.Trees
                 {
                     int o = i * 6;
                     double grow = !Inside(i) ? ring : nb > 0 ? Math.Min(growMax, area[Block(i)] / crownArea[Block(i)]) : 0;
-                    Put(i, d[o], d[o + 1], d[o + 2], d[o + 3], cr[i], sp_[i], grow);
+                    Put(i, d[o], d[o + 1], d[o + 2], d[o + 3], cr[i], species[i], grow);
                 }
                 for (int i = 0; i < nStems; i++)
                 {
@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Spike.Trees
                     Put(nCrowns + i, stems[o], stems[o + 1], stems[o + 2], stems[o + 3], TreeKit.CrownRadius(s, stems[o + 3], stems[o + 4], widths != null), s, 0);
                 }
                 parts[k] = outp;
-                cells[k] = new Cell { Cx = cx, Cy = cy, Count = outp.Length, Stems = nStems, MinX = (float)minX, MinY = (float)minY, Size = (float)cs, ZMin = zMin, ZMax = zMax };
+                cells[k] = new Cell { Count = outp.Length, Stems = nStems, MinX = (float)minX, MinY = (float)minY, Size = (float)cs, ZMin = zMin, ZMax = zMax };
             });
 
             var f = new Forest { Trees = new TreeGpu[parts.Sum(p => p.Length)] };
