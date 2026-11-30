@@ -31,11 +31,15 @@ float3 vnoiseD(float3 x)
 // TS fbm2
 float fbm2(float2 p) { return 0.6 * vnoise(float3(p, 0.0)) + 0.3 * vnoise(float3(p * 2.1, 1.7)) + 0.1 * vnoise(float3(p * 4.3, 3.1)); }
 
-// fbm2 with its gradient
-float3 fbm2D(float2 p)
+// fbm2's gradient, leaving out the octaves finer than a pixel (pix: the pixel's footprint in units of p): they only
+// alias, and past a few hundred metres most of the screen is there (FEAT-431's cut; TS evaluates all of them everywhere)
+float2 fbm2G(float2 p, float pix)
 {
-    float3 a = vnoiseD(float3(p, 0.0)), b = vnoiseD(float3(p * 2.1, 1.7)), c = vnoiseD(float3(p * 4.3, 3.1));
-    return float3(0.6 * a.x + 0.3 * b.x + 0.1 * c.x, 0.6 * a.yz + 0.63 * b.yz + 0.43 * c.yz);
+    float2 g = 0.6 * vnoiseD(float3(p, 0.0)).yz;
+    float w1 = 1.0 - smoothstep(0.5, 1.0, pix * 2.1), w2 = 1.0 - smoothstep(0.5, 1.0, pix * 4.3);
+    [branch] if (w1 > 0.0) g += 0.63 * w1 * vnoiseD(float3(p * 2.1, 1.7)).yz;
+    [branch] if (w2 > 0.0) g += 0.43 * w2 * vnoiseD(float3(p * 4.3, 3.1)).yz;
+    return g;
 }
 
 #endif

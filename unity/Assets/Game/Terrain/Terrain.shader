@@ -124,7 +124,8 @@ Shader "SnowboardAnywhere/Terrain"
 
             // corduroy across the fall line (TS corduroy): x ridge profile (faded by distance), y its slope, zw the across-slope
             // direction (TS xz); passTone the groomer pass tone, seam its edge weight
-            float4 corduroy(float3 wp, float2 fallDir, out float passTone, out float seam)
+            // dx, dy: wp's screen derivatives (the ridges' fwidth from them, so this can run inside a branch)
+            float4 corduroy(float3 wp, float3 dx, float3 dy, float2 fallDir, out float passTone, out float seam)
             {
                 float nl = length(fallDir);
                 float2 down = nl > 1e-4 ? fallDir / nl : float2(0.0, 1.0);
@@ -136,13 +137,15 @@ Shader "SnowboardAnywhere/Terrain"
                 float2 d0 = float2(cos(k0 * bin), sin(k0 * bin)), d1 = float2(cos((k0 + 1.0) * bin), sin((k0 + 1.0) * bin));
                 float u0 = dot(wp.xz, d0), u1 = dot(wp.xz, d1);
                 float u = lerp(u0, u1, t);
-                float aa = (1.0 - smoothstep(0.2, 0.55, fwidth(u * CORD_FREQ))) * conf;
+                float2 dir = lerp(d0, d1, t);
+                float fu = abs(dot(dx.xz, dir)) + abs(dot(dy.xz, dir)); // fwidth(u)
+                float aa = (1.0 - smoothstep(0.2, 0.55, fu * CORD_FREQ)) * conf;
                 float s0, c0, s1, c1;
                 sincos(u0 * CORD_FREQ * TWO_PI, s0, c0); sincos(u1 * CORD_FREQ * TWO_PI, s1, c1);
                 float pu = u / PASS_W;
                 passTone = hash3(float3(floor(pu), 3.0, 11.0));
-                seam = smoothstep(0.93, 1.0, abs(frac(pu) - 0.5) * 2.0) * (1.0 - smoothstep(0.3, 1.2, fwidth(pu) * 8.0));
-                return float4(lerp(s0, s1, t) * aa, lerp(c0, c1, t) * aa, normalize(lerp(d0, d1, t)));
+                seam = smoothstep(0.93, 1.0, abs(frac(pu) - 0.5) * 2.0) * (1.0 - smoothstep(0.3, 1.2, fu / PASS_W * 8.0));
+                return float4(lerp(s0, s1, t) * aa, lerp(c0, c1, t) * aa, normalize(dir));
             }
 
             // three.js BRDF_GGX (F0 0.04, F90 1), alpha = roughness^2
@@ -190,15 +193,19 @@ Shader "SnowboardAnywhere/Terrain"
                 float wind = fbm2(wp.xz * 0.08 + float2(wp.y * 0.01, 0.0));
                 float rippleK = 1.0 - smoothstep(30.0, 140.0, dist);
                 float ripple = rippleK > 0.0 ? vnoise(float3(wp.x * 0.35, 0.0, wp.z * 1.6)) * rippleK : 0.0;
-                float grain = vnoise(wp * 2.5);
+                float grain = pixM < 0.4 ? vnoise(wp * 2.5) : 0.5; // FEAT-431: its mean once a 40 cm cell is under a pixel
                 float windAmt = lerp(0.55, 0.1, smoothstep(80.0, 700.0, dist));
                 float3 snow = lerp(SNOW_SHADE, SNOW, 1.0 - windAmt + windAmt * wind) * (0.93 + 0.05 * grain + 0.04 * ripple);
                 // groomed: even snow, corduroy down the fall line (the smooth vertex normal's; TS's 6 m line or the pack's run
                 // axis is not on U-41's chunks), groomer passes; skiing wipes it out (FEAT-077)
-                float passTone, seam;
-                float4 cd = corduroy(wp, ngW.xz / max(ngW.y, 0.1), passTone, seam);
-                float cordK = 1.0 - 0.85 * _TerrainSkied;
-                float3 groomed = GROOMED * (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);
+                float4 cd = 0.0; float3 groomed = GROOMED;
+                [branch] if (wGroom > 0.001)
+                {
+                    float passTone, seam;
+                    cd = corduroy(wp, dWpX, dWpY, ngW.xz / max(ngW.y, 0.1), passTone, seam);
+                    float cordK = 1.0 - 0.85 * _TerrainSkied;
+                    groomed *= (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);
+                }
 
                 // rock and talus poke through the snow: the weight against multi-scale noise. FEAT-236: their surfaces are
                 // only worked out where the threshold can pass (the noise moves rock by at most +0.3, talus +0.35)
@@ -257,12 +264,15 @@ Shader "SnowboardAnywhere/Terrain"
                 float seen = 1.0 - pow(max((1.0 - sK) / (1.0 - rho * sK), 1e-6), (1.0 + TREE_ASPECT * sqrt(1.0 - viewMu * viewMu)) / viewMu);
                 float fd = (1.0 - treeHere * drawnK) * seen;
                 // conifer canopy in sun is dark; crowns (about 6 m) texture it while a pixel is smaller than one
-                float crownK = 1.0 - smoothstep(1.0, 5.0, pixM);
-                float crown = vnoise(wp * 0.17) * 0.65 + vnoise(wp * 0.47 + 2.3) * 0.35;
-                float stand = vnoise(wp * 0.007 + 5.1);
-                float3 timber = lerp(float3(0.016, 0.034, 0.036), float3(0.04, 0.07, 0.066), lerp(0.4, crown, crownK) * 0.75 + stand * 0.25);
-                timber = lerp(timber, snow * 0.8, smoothstep(0.62, 0.9, crown) * crownK * 0.6);
-                base = lerp(base, timber, fd * TIMBER_MIX);
+                [branch] if (fd > 0.001) // FEAT-431: none of it where the ground shows no forest
+                {
+                    float crownK = 1.0 - smoothstep(1.0, 5.0, pixM);
+                    float crown = crownK > 0.0 ? vnoise(wp * 0.17) * 0.65 + vnoise(wp * 0.47 + 2.3) * 0.35 : 0.5;
+                    float stand = vnoise(wp * 0.007 + 5.1);
+                    float3 timber = lerp(float3(0.016, 0.034, 0.036), float3(0.04, 0.07, 0.066), lerp(0.4, crown, crownK) * 0.75 + stand * 0.25);
+                    timber = lerp(timber, snow * 0.8, smoothstep(0.62, 0.9, crown) * crownK * 0.6);
+                    base = lerp(base, timber, fd * TIMBER_MIX);
+                }
                 float snowW = wSnow * (1.0 - fd);
                 glintW *= wSnow * (1.0 - wGroom * 0.6) * (1.0 - fd);
 
@@ -272,7 +282,8 @@ Shader "SnowboardAnywhere/Terrain"
                 [branch] if (wS > 0.0)
                 {
                     float bigK = 1.0 - 0.75 * smoothstep(150.0, 600.0, dist);
-                    float2 g = fbm2D(wp.xz * 0.05).yz * (0.1 * bigK) + fbm2D(wp.xz * 0.14).yz * 0.154 + fbm2D(wp.xz * 0.35).yz * 0.175;
+                    float2 g = fbm2G(wp.xz * 0.05, pixM * 0.05) * (0.1 * bigK) + fbm2G(wp.xz * 0.14, pixM * 0.14) * 0.154;
+                    [branch] if (pixM * 0.35 < 1.0) g += fbm2G(wp.xz * 0.35, pixM * 0.35) * 0.175 * (1.0 - smoothstep(0.5, 1.0, pixM * 0.35));
                     bump = normalize(float3(-g.x, 1.0, -g.y));
                 }
                 float3 t = normalize(cross(ngW, float3(0.0, 0.0, 1.0))), b = cross(ngW, t);
