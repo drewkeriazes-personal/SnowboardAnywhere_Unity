@@ -125,6 +125,16 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void QuitAfterTakesSeconds()
+        {
+            Assert.That(Args("-quitAfter", "20").QuitAfter, Is.EqualTo(20));
+            Assert.That(Args().QuitAfter, Is.Null);
+            var bad = Args("-quitAfter", "-5");
+            Assert.That(bad.QuitAfter, Is.Null);
+            Assert.That(bad.Warnings.Single(), Does.Contain("out of range"));
+        }
+
+        [Test]
         public void TsTextValues()
         {
             var o = Url("rider=ski&lens=auto&stance=goofy&cam=fp&time=now&weather=clear&shadowtype=off&people=sitters&account=rider&treelines=runs");

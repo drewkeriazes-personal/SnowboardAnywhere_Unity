@@ -7,7 +7,7 @@ named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `
 | Workflow | Input | What it does |
 | --- | --- | --- |
 | `unity-verify.yml` (Unity verify) | `pr` | Merges the PR's head into `main` in the runner's `verify\` folder, then every `dotnet test` (with the packs), the batchmode compile (fails on `error CS` or `Shader error in`) and `node tools/unity_tests.mjs` with `SBA_PACKS`, `SBA_STILLS` and `SBA_MUSIC` set, failing when any test is skipped. Posts the commit status `unity-verify` on the PR's head; the stills, compile log and test results are the run's artifact |
-| `player-build.yml` (Player build) | none | `Build.Windows` of `main`; `unity/Builds/Windows` is the artifact `SnowboardAnywhere-win-<commit>` |
+| `player-build.yml` (Player build) | none | `Build.Windows` of `main`, then the player smoke test (below); `unity/Builds/Windows` is the artifact `SnowboardAnywhere-win-<commit>` |
 | `unity-stills.yml` (Unity stills) | `pack`, `spots` | `node tools/unity_spots.mjs <pack> [spots]` with the spots under `docs/compare/<pack>/` on `main`; `docs/compare/unity/<pack>/` is the artifact `unity-stills-<pack>` |
 | `release-build.yml` (Release build) | `version` | Checks `version` is `bundleVersion` on `main` and no release has it, runs `node tools/release/package.mjs`, uploads the three files as the draft release `<version>` at the commit (`gh release create --draft --target`), then starts `release.yml` with `dry_run`. It never publishes: after the dry run passes, run Release without `dry_run` (`docs/dev/releases.md`) |
 
@@ -16,6 +16,19 @@ Each job first runs `tools/pc-runner/preflight.ps1`: the actor must be in `.gith
 without `-batchmode`) fails the job at once with "Unity Editor is open; rerun when it's closed". Batchmode can't open
 a project open in the Editor, and the Editor and a job would share the GPU and the license. Another checkout's
 batchmode run (a session's tests) does not stop a job.
+
+## The player smoke test
+
+`tools/pc-runner/player_smoke.ps1` runs the built player on Drew's desktop (rendering, so not batchmode) at 1280 x 720
+with `-packs C:\Users\Drew\Projects\SA_Unity\packs -quitAfter 20` and its log in the job's temp folder (`-logFile`), in
+a fresh user folder (`SBA_USER_DIR`), so it opens the default resort and leaves Drew's settings, saves and Player.log
+alone. It fails the job when the log has any `Exception`, the menu never went live over the terrain (`App: menu live`),
+or the player did not quit by itself. A failed run's `build-log` artifact holds the player's log. Run it locally from
+the repo root after `Build.Windows`:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\pc-runner\player_smoke.ps1 -Packs C:\Users\Drew\Projects\SA_Unity\packs
+```
 
 ## Dispatching
 

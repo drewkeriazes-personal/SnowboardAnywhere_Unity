@@ -71,6 +71,7 @@ namespace SnowboardAnywhere.Game.App
                 PlaceEye();
                 Ghosts.Restart(_cam);
                 Menu.SetReady();
+                Debug.Log("App: menu live, the terrain settled");
                 Live?.Invoke();
                 return;
             }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Net.Http;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Packs;
@@ -62,6 +63,18 @@ namespace SnowboardAnywhere.Game.App
         ResortPicker _picker;
         ReleaseToasts _releases;
 
+        void Awake()
+        {
+            if (GameOptions.Current.QuitAfter is double seconds) StartCoroutine(QuitAfter(seconds));
+        }
+
+        static IEnumerator QuitAfter(double seconds)
+        {
+            yield return new WaitForSecondsRealtime((float)seconds);
+            Debug.Log($"App: -quitAfter {seconds} s, quitting");
+            Application.Quit();
+        }
+
         void Start()
         {
             var cfg = _config != null ? _config : ScriptableObject.CreateInstance<GameConfig>();
@@ -70,28 +83,62 @@ namespace SnowboardAnywhere.Game.App
             string slug = _profile.PickResort(NextPack, cfg.DefaultPack);
             if (!Resort.TryOpen(_profile.Packs, slug, cfg.StartRun, out _resort, out string error))
             {
-                State = AppState.FirstRun;
-                _firstRun = new FirstRunFlow(gameObject, _assets, _profile, SwitchResort, error, _args);
+                ShowFirstRun(error, gameObject);
                 return;
             }
             _profile.Ridden(slug);
-            var cam = _assets.NewCamera();
-            Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, GameOptions.Current);
-            Settings = _profile.LoadSettings(GameOptions.Current);
-            _menu = new MenuFlow(_resort, _profile.Packs.Local().Count, cam, Scene, _assets.FigureMaterial, _args.MenuStill);
-            _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
-            Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args);
-            _maps = new MapFlow(_resort, Rides, Scene, cam, Settings);
-            _picker = new ResortPicker(_profile.Packs, _profile.Saves, slug, SwitchResort);
-            _panel = new UiPanel(gameObject, _args.AnyStill);
-            _screens.Stack(_panel, _menu.Menu.el, _maps.Screen.el);
-            _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
-            _menu.Menu.el.Add(_picker.el);
-            _releases = new ReleaseToasts(_profile.Packs, _screens.Toasts, _profile.Saves, () => PackSlug, SwitchResort);
-            _ = _releases.CheckStale();
-            Wire();
-            _settings.Apply("init");
-            EnterMenu();
+            string building = "camera";
+            try
+            {
+                var cam = _assets.NewCamera();
+                building = "ride scene";
+                Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, GameOptions.Current);
+                building = "menu";
+                Settings = _profile.LoadSettings(GameOptions.Current);
+                _menu = new MenuFlow(_resort, _profile.Packs.Local().Count, cam, Scene, _assets.FigureMaterial, _args.MenuStill);
+                _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
+                Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args);
+                _maps = new MapFlow(_resort, Rides, Scene, cam, Settings);
+                _picker = new ResortPicker(_profile.Packs, _profile.Saves, slug, SwitchResort);
+                _panel = new UiPanel(gameObject, _args.AnyStill);
+                _screens.Stack(_panel, _menu.Menu.el, _maps.Screen.el);
+                _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
+                _menu.Menu.el.Add(_picker.el);
+                _releases = new ReleaseToasts(_profile.Packs, _screens.Toasts, _profile.Saves, () => PackSlug, SwitchResort);
+                _ = _releases.CheckStale();
+                Wire();
+                _settings.Apply("init");
+                EnterMenu();
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"App: the {building} failed to build for {slug}; showing the resort picker instead.\n{e}");
+                TearDown();
+                // a fresh host: the failed menu's UIDocument may still be on this object until the frame ends
+                string why = $"{_resort.Name} did not start: the {building} failed to build ({e.Message}). Pick a resort to try again.";
+                ShowFirstRun(why, new GameObject("Resort picker"));
+            }
+        }
+
+        /// <summary>the first-run screen and its resort picker: no resort to load, or the resort failed to build</summary>
+        void ShowFirstRun(string error, GameObject host)
+        {
+            State = AppState.FirstRun;
+            _firstRun = new FirstRunFlow(host, _assets, _profile, SwitchResort, error, _args);
+        }
+
+        /// <summary>what a failed start made: the screens and every other root object (the camera, the ride scene)</summary>
+        void TearDown()
+        {
+            DisposeSystems();
+            Scene = null;
+            Rides = null;
+            _menu = null;
+            _panel = null;
+            _releases = null;
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+                if (root != gameObject) Destroy(root);
+            foreach (var doc in GetComponents<UnityEngine.UIElements.UIDocument>()) Destroy(doc);
         }
 
         /// <summary>what each system tells the others: the menu's buttons, the ride's and the map's transitions, the stills</summary>
@@ -186,14 +233,19 @@ namespace SnowboardAnywhere.Game.App
 
         void OnDestroy()
         {
+            DisposeSystems();
+            _firstRun?.Dispose();
+            GraphicsApply.Restore();
+            _profile?.Dispose();
+        }
+
+        void DisposeSystems()
+        {
             Rides?.Dispose();
             Menu?.Dispose();
-            _firstRun?.Dispose();
             _panel?.Dispose();
-            GraphicsApply.Restore();
             // a scene reload (SwitchResort) builds a new library and toasts: the old ones must not install or ride on
             _releases?.Stop();
-            _profile?.Dispose();
         }
     }
 }

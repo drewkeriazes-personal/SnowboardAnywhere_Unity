@@ -106,20 +106,33 @@ namespace SnowboardAnywhere.Game.Riding
             _options = options;
             _cam = cam;
             var pack = stream.Reader;
-            BuildSky(pack);
-            BuildTerrain(stream, assets.Terrain);
-            BuildTrees(pack, assets);
-            BuildBridgesAndRoads(pack, assets.Roads);
-            BuildRide(stream);
-            BuildBuildings(pack, assets.Buildings);
-            BuildLifts(stream);
-            _props = new WorldProps(pack, Session.Colliders); // U-55: SLOW signs, landmarks, the boundary rope, trial gates; posts are solid
-            _props.root.transform.SetParent(transform, false);
-            BuildSnow(assets);
-            BuildTreeSnow();
-            BuildRider();
-            BuildCamera();
-            BuildSound();
+            Step("sky", () => BuildSky(pack));
+            Step("terrain", () => BuildTerrain(stream, assets.Terrain));
+            Step("trees", () => BuildTrees(pack, assets));
+            Step("bridges and roads", () => BuildBridgesAndRoads(pack, assets.Roads));
+            Step("rider session", () => BuildRide(stream));
+            Optional("buildings", () => BuildBuildings(pack, assets.Buildings));
+            Optional("lifts", () => BuildLifts(stream));
+            Optional("props", () => BuildProps(pack));
+            Step("snow", () => BuildSnow(assets));
+            Step("tree snow", BuildTreeSnow);
+            Step("rider", BuildRider);
+            Step("camera", BuildCamera);
+            Step("sound", BuildSound);
+        }
+
+        /// <summary>a part the ride needs: its failure names it and stops the build</summary>
+        static void Step(string part, Action build)
+        {
+            try { build(); }
+            catch (Exception e) { throw new InvalidOperationException($"the ride scene's {part} failed to build", e); }
+        }
+
+        /// <summary>scenery the ride works without: a failure is logged and the resort comes up without it</summary>
+        static void Optional(string part, Action build)
+        {
+            try { build(); }
+            catch (Exception e) { Debug.LogError($"RideScene: the {part} failed to build; the resort comes up without them.\n{e}"); }
         }
 
         // ---------------------------------------------------------------- setup steps (the lead notes on #91)
@@ -202,6 +215,13 @@ namespace SnowboardAnywhere.Game.Riding
             _liftLines = new LiftLines(stream, _lifts.All, new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.Collider.blocked }, transform);
         }
 
+        /// <summary>SLOW signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
+        void BuildProps(SnowboardAnywhere.Pack.PackReader pack)
+        {
+            _props = new WorldProps(pack, Session.Colliders);
+            _props.root.transform.SetParent(transform, false);
+        }
+
         /// <summary>U-50: the spray, the landing burst and the falling snow, lit by the sky; U-49 and U-51: the tracks and prints</summary>
         void BuildSnow(RideAssets assets)
         {
@@ -278,8 +298,8 @@ namespace SnowboardAnywhere.Game.Riding
             _deform.enabled = s.on("snowDeform") && s.str("quality") != "low" && !_options.NoDeform;
             _vfx.Flakes = s.str("quality") == "high" ? FallingSnow.High : s.str("quality") == "medium" ? FallingSnow.Medium : FallingSnow.Low;
             _roads.SetOnSnow(s.on("roadsOnSnow") || _options.RoadsOnSnow);
-            _liftLines.SetEnabled(s.on("liftLines"));
-            _lifts.Markers.SetActive(s.on("showMarkers"));
+            _liftLines?.SetEnabled(s.on("liftLines"));
+            _lifts?.Markers.SetActive(s.on("showMarkers"));
             // shortcut: the storm's new snow does not grow as you ride, and the trees keep TreeRenderer's default snow (TS treeSnowState), #173
             if (all || what == "newSnow") _snowCover = NewSnowCover.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0;
             ApplyConditions(s);
@@ -388,10 +408,10 @@ namespace SnowboardAnywhere.Game.Riding
             var (fx, fy) = Focus(detached);
             if (detached) Terrain.Wells.Follow(fx, fy);
             var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.x, r.y);
-            _lifts.Update(_elapsed);
-            _lifts.Maintain(dt, fx, fy);
-            _liftLines.Maintain(fx, fy);
-            _props.Maintain(dt, fx, fy, rx, ry); // shortcut: the landmark it returns gets no HUD toast yet, #173
+            _lifts?.Update(_elapsed);
+            _lifts?.Maintain(dt, fx, fy);
+            _liftLines?.Maintain(fx, fy);
+            _props?.Maintain(dt, fx, fy, rx, ry); // shortcut: the landmark it returns gets no HUD toast yet, #173
         }
 
         /// <summary>the streaming focus (TS RideFrame fx, fy): the rider, or the camera when it is off the rider</summary>

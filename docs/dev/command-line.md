@@ -76,5 +76,6 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-accounts` | flag | boot | open the account panel at boot (U-78) |
 | `-uiStill` | a path | boot | save the settings and pause stills into this folder (U-72) |
 | `-outrunSeed` | number 0 to 4294967295 | boot | fix every Outrun run's seed (tests); none: a fresh seed each run (U-63) |
+| `-quitAfter` | number >= 0 | boot | quit this many seconds after start (the player smoke test, `tools/pc-runner/player_smoke.ps1`) |
 
 Not ported: `touch` is read but does nothing (the port has no touch controls). TS `hosted` is not an option: it is the build type.

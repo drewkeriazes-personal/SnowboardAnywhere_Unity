@@ -1,5 +1,6 @@
 # FEAT-512: a Windows player of main, built on Drew's PC (sba-pc-unity, docs/pc-runner.md): Actions > Player build >
-# Run workflow, or `gh workflow run player-build.yml`. Runs Build.Windows in batchmode and uploads
+# Run workflow, or `gh workflow run player-build.yml`. Runs Build.Windows in batchmode, smoke tests the player
+# (tools/pc-runner/player_smoke.ps1) and uploads
 # unity/Builds/Windows as the artifact SnowboardAnywhere-win-<commit> (a zip when downloaded). Not a release: that is
 # release-build.yml.
 
@@ -46,6 +47,10 @@ jobs:
             || { tail -60 "$RUNNER_TEMP/build.log"; echo "::error::Build.Windows failed"; exit 1; }
           test -f unity/Builds/Windows/SnowboardAnywhere.exe || { echo "::error::No SnowboardAnywhere.exe"; exit 1; }
           echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_ENV"
+      # runs the player on Drew's desktop for a few seconds; fails on any Exception in its log
+      - name: Smoke test the player
+        shell: powershell
+        run: tools/pc-runner/player_smoke.ps1 -Packs C:\Users\Drew\Projects\SA_Unity\packs -Log "$env:RUNNER_TEMP\player.log"
       - uses: actions/upload-artifact@v4
         with:
           name: SnowboardAnywhere-win-${{ env.SHORT_SHA }}
@@ -57,4 +62,6 @@ jobs:
         if: failure()
         with:
           name: build-log
-          path: ${{ runner.temp }}/build.log
+          path: |
+            ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/player.log
