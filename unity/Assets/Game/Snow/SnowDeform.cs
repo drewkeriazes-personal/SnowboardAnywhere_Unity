@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Game.Snow
             this.size = size;
             lastVersion = -1;
             if (Texture != null && Resolution == res) return;
-            if (Texture != null) Texture.Release();
+            Drop();
             Resolution = res;
             Texture = new RenderTexture(res, res, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
             {
@@ -124,9 +124,16 @@ namespace SnowboardAnywhere.Game.Snow
             Shader.SetGlobalVector(WinId, Vector4.zero);
             Shader.SetGlobalVector(WorldWinId, Vector4.zero);
             Shader.DisableKeyword(Keyword);
-            if (Texture != null) Texture.Release();
-            Texture = null;
+            Drop();
             cmd.Release();
+        }
+
+        void Drop()
+        {
+            if (Texture == null) return;
+            Texture.Release();
+            if (Application.isPlaying) UnityEngine.Object.Destroy(Texture); else UnityEngine.Object.DestroyImmediate(Texture);
+            Texture = null;
         }
     }
 }

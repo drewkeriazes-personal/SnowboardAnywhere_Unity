@@ -19,6 +19,7 @@ namespace SnowboardAnywhere.Game.Snow
         public SnowDeform deform { get; private set; }
         public SnowTracks tracks { get; private set; }
         public BootTrail prints { get; private set; }
+        Material tracksMat, stampMat;
 
         void LateUpdate()
         {
@@ -26,8 +27,10 @@ namespace SnowboardAnywhere.Game.Snow
             if (s == null) return;
             if (tracks == null)
             {
+                if (tracksShader == null || stampShader == null) { enabled = false; Debug.LogError("SnowTrail: assign tracksShader and stampShader", this); return; }
                 deform = new SnowDeform();
-                tracks = new SnowTracks(s.ground, new Material(tracksShader), new Material(stampShader), deform, transform);
+                tracksMat = new Material(tracksShader); stampMat = new Material(stampShader);
+                tracks = new SnowTracks(s.ground, tracksMat, stampMat, deform, transform);
                 if (printsShader != null && printStampShader != null) prints = new BootTrail(s.ground, printsShader, printStampShader, deform, transform);
             }
             deform.enabled = snowDents;
@@ -48,6 +51,7 @@ namespace SnowboardAnywhere.Game.Snow
             tracks?.Dispose();
             prints?.Dispose();
             deform?.Dispose();
+            if (tracksMat != null) { Destroy(tracksMat); Destroy(stampMat); }
         }
     }
 }

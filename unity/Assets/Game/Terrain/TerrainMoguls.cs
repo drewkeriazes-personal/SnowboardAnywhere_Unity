@@ -33,6 +33,8 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>the amplitude multiplier (0: TS `?nomoguls`) and uphill creep (m) the bump chunks are built with</summary>
         public double Scale { get; private set; } = 1;
         public double Creep { get; private set; }
+        /// <summary>counts the changes that rebuild the bump chunks, so a chunk built across one is built again</summary>
+        public int Season { get; private set; }
         /// <summary>the pack has a moguls set or worn tree lines (TS Pack.hasMoguls)</summary>
         public readonly bool Any;
         /// <summary>the main thread's ground: what a sim riding this terrain should read (same lines, scale and creep)</summary>
@@ -74,7 +76,7 @@ namespace SnowboardAnywhere.Game.Terrain
             scale = Math.Max(0, Math.Min(1, scale));
             bool rebuild = Any && (Math.Abs(scale - Scale) > RebuildScale || Math.Abs(creepM - Creep) > RebuildCreep);
             if (!rebuild) return false;
-            Scale = scale; Creep = creepM;
+            Scale = scale; Creep = creepM; Season++;
             Ground.setMoguls(Scale, Creep);
             return true;
         }
