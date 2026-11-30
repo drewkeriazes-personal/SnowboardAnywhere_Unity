@@ -63,15 +63,29 @@ namespace SnowboardAnywhere.Game.App
         ResortPicker _picker;
         ReleaseToasts _releases;
 
+        /// <summary>-quitAfter's cap on the wait for the menu: past it the run quits with exit code 1</summary>
+        public const float MenuLiveCapSeconds = 180;
+        bool _menuWentLive;
+
         void Awake()
         {
-            if (GameOptions.Current.QuitAfter is double seconds) StartCoroutine(QuitAfter(seconds));
+            if (GameOptions.Current.QuitAfter != null) StartCoroutine(QuitIfMenuNeverLive());
         }
 
-        static IEnumerator QuitAfter(double seconds)
+        IEnumerator QuitIfMenuNeverLive()
         {
+            yield return new WaitForSecondsRealtime(MenuLiveCapSeconds);
+            if (_menuWentLive) yield break;
+            Debug.LogError($"App: menu never went live within {MenuLiveCapSeconds} s");
+            Application.Quit(1);
+        }
+
+        /// <summary>-quitAfter: the seconds count from the menu going live, so a slow load cannot cut the run short</summary>
+        IEnumerator QuitAfterMenuLive(double seconds)
+        {
+            _menuWentLive = true;
             yield return new WaitForSecondsRealtime((float)seconds);
-            Debug.Log($"App: -quitAfter {seconds} s, quitting");
+            Debug.Log($"App: -quitAfter {seconds} s after the menu went live, quitting");
             Application.Quit();
         }
 
@@ -156,6 +170,7 @@ namespace SnowboardAnywhere.Game.App
             _maps.Closed += () => State = AppState.Ride;
             _menu.Live += () =>
             {
+                if (GameOptions.Current.QuitAfter is double seconds && !_menuWentLive) StartCoroutine(QuitAfterMenuLive(seconds));
                 if (_args.MapStillDir != null) StartCoroutine(_maps.Stills(_args.MapStillDir, () => RideFromMap(Mode.free)));
                 if (_args.MenuPicker) _picker.Open();
                 if (_args.HudStill is { } h) { m.Pick(h.mode); OnRide(h.mode); }

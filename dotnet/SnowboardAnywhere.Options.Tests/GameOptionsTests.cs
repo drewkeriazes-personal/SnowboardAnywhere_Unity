@@ -129,6 +129,7 @@ namespace SnowboardAnywhere.Options.Tests
         {
             Assert.That(Args("-quitAfter", "20").QuitAfter, Is.EqualTo(20));
             Assert.That(Args().QuitAfter, Is.Null);
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "quitAfter").Help, Does.Contain("after the menu goes live"));
             var bad = Args("-quitAfter", "-5");
             Assert.That(bad.QuitAfter, Is.Null);
             Assert.That(bad.Warnings.Single(), Does.Contain("out of range"));

@@ -22,8 +22,11 @@ batchmode run (a session's tests) does not stop a job.
 `tools/pc-runner/player_smoke.ps1` runs the built player on Drew's desktop (rendering, so not batchmode) at 1280 x 720
 with `-packs C:\Users\Drew\Projects\SA_Unity\packs -quitAfter 20` and its log in the job's temp folder (`-logFile`), in
 a fresh user folder (`SBA_USER_DIR`), so it opens the default resort and leaves Drew's settings, saves and Player.log
-alone. It fails the job when the log has any `Exception`, the menu never went live over the terrain (`App: menu live`),
-or the player did not quit by itself. A failed run's `build-log` artifact holds the player's log. Run it locally from
+alone. `-quitAfter 20` counts from the menu going live, so a slow load does not cut the run short; a player whose menu
+is not live 180 s after start logs `App: menu never went live within 180 s` and quits with exit code 1, and the script
+waits 180 s plus the 20 s plus 60 s of grace before it kills the player. It fails the job when the log has any
+`Exception`, the menu never went live over the terrain (`App: menu live`), or the player did not quit by itself with
+exit code 0. A failed run's `build-log` artifact holds the player's log. Run it locally from
 the repo root after `Build.Windows`:
 
 ```

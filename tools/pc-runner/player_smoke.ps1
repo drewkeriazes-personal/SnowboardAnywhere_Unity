@@ -1,5 +1,5 @@
-# Smoke test of a built Windows player: runs it rendering (not batchmode) on a pack for -Seconds, then fails when the
-# player did not quit by itself, never brought up the menu, or logged any Exception. The player gets a fresh user folder
+# Smoke test of a built Windows player: runs it rendering (not batchmode) on a pack until -Seconds after the menu goes
+# live, then fails when the player did not quit cleanly, never brought up the menu, or logged any Exception. The player gets a fresh user folder
 # (SBA_USER_DIR), so it opens the default resort and never touches the player's own settings and saves. Run by
 # player-build.yml after Build.Windows; locally, from the repo root:
 #   powershell -ExecutionPolicy Bypass -File tools\pc-runner\player_smoke.ps1 -Packs C:\Users\Drew\Projects\SA_Unity\packs
@@ -8,9 +8,11 @@ param(
     [string]$Exe = 'unity\Builds\Windows\SnowboardAnywhere.exe',
     [string]$Log = (Join-Path ([IO.Path]::GetTempPath()) 'player-smoke.log'),
     [int]$Seconds = 20,
-    # time to load the resort and to quit, on top of -Seconds
-    [int]$GraceSeconds = 120
+    # time to quit, on top of the menu's cap and -Seconds
+    [int]$GraceSeconds = 60
 )
+# App.MenuLiveCapSeconds: -quitAfter quits with exit code 1 when the menu is not live this long after start
+$menuCap = 180
 $ErrorActionPreference = 'Stop'
 
 $Exe = (Resolve-Path -LiteralPath $Exe).Path
@@ -24,11 +26,14 @@ $playerArgs = @('-packs', "`"$Packs`"", '-quitAfter', $Seconds, '-logFile', "`"$
     '-screen-width', 1280, '-screen-height', 720, '-screen-fullscreen', 0)
 Write-Output "player_smoke: $Exe $($playerArgs -join ' ')"
 $player = Start-Process -FilePath $Exe -ArgumentList $playerArgs -PassThru
+$null = $player.Handle   # keeps the handle open, so ExitCode is readable after the exit
 $failures = @()
-if (-not $player.WaitForExit(($Seconds + $GraceSeconds) * 1000)) {
+$wait = $menuCap + $Seconds + $GraceSeconds
+if (-not $player.WaitForExit($wait * 1000)) {
     Stop-Process -Id $player.Id -Force
-    $failures += "the player did not quit within $($Seconds + $GraceSeconds) s"
+    $failures += "the player did not quit within $wait s"
 }
+elseif ($player.ExitCode -ne 0) { $failures += "the player quit with exit code $($player.ExitCode)" }
 Remove-Item -LiteralPath $userDir -Recurse -Force -ErrorAction SilentlyContinue
 
 if (-not (Test-Path -LiteralPath $Log)) { Write-Output "::error::player_smoke: no log at $Log"; exit 1 }
@@ -45,4 +50,4 @@ if ($failures.Count) {
     Write-Output "player_smoke: log $Log"
     exit 1
 }
-Write-Output "player_smoke: passed (menu up, no exceptions, quit after $Seconds s); log $Log"
+Write-Output "player_smoke: passed (menu up, no exceptions, quit $Seconds s after it); log $Log"
