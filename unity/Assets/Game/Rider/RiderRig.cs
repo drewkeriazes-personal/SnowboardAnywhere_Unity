@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using Object = UnityEngine.Object;
 using static SnowboardAnywhere.Game.RiderBody.RigMath;
 
 namespace SnowboardAnywhere.Game.RiderBody
@@ -179,6 +181,23 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         static RigMesh.Piece Moved(RigMesh.Piece p, float x, float y, float z) { p.Translate(new Vector3(x, y, z)); return p; }
+
+        /// <summary>destroy the body and board objects and the meshes built for them (the materials belong to the caller)</summary>
+        public void Destroy()
+        {
+            var meshes = new HashSet<Mesh>();
+            foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>()) meshes.Add(r.sharedMesh);
+            foreach (var f in board.GetComponentsInChildren<MeshFilter>()) meshes.Add(f.sharedMesh);
+            Gone(body.gameObject);
+            Gone(board.gameObject);
+            foreach (var m in meshes) Gone(m);
+        }
+
+        /// <summary>Destroy in play mode, DestroyImmediate in the editor tools</summary>
+        public static void Gone(Object o)
+        {
+            if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);
+        }
 
         static Transform New(string name, Transform parent)
         {

@@ -16,10 +16,16 @@ namespace SnowboardAnywhere.Game.RiderBody
         void OnEnable()
         {
             if (!driver) driver = GetComponent<RideDriver>();
+            if (!driver) { Debug.LogError("RiderDrawer needs a RideDriver", this); enabled = false; return; }
             driver.Posed += Draw;
         }
 
-        void OnDisable() => driver.Posed -= Draw;
+        void OnDisable()
+        {
+            if (driver) driver.Posed -= Draw;
+        }
+
+        void OnDestroy() => view?.Destroy();
 
         void Draw(RidePose _)
         {

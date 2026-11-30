@@ -78,6 +78,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                     File.WriteAllBytes(Path.ChangeExtension(png, ".jpg"), tex.EncodeToJPG(90));
                     Object.DestroyImmediate(tex);
                 }
+                view.Destroy();
                 Object.DestroyImmediate(root.gameObject);
             }
             rt.Release();

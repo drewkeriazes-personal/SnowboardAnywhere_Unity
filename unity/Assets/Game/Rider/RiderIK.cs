@@ -10,6 +10,9 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// </summary>
     public static class RiderIK
     {
+        /// <summary>the leg bones, left then right (static, so a solve allocates nothing)</summary>
+        public static readonly B[] UpLeg = { B.LeftUpLeg, B.RightUpLeg }, Leg = { B.LeftLeg, B.RightLeg }, Foot = { B.LeftFoot, B.RightFoot };
+
         /// <summary>
         /// Two-bone IK in world space. `upper` and `lower` hang along their local -y in the bind pose (the lengths are the
         /// children's offsets); the middle joint (knee, elbow) is placed toward `pole`. Returns the distance left between
@@ -47,13 +50,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         public static float PinFeet(RiderRig rig, Vector3 lPole, Vector3 rPole)
         {
+            // the ankles ride the board, so they hold still while the pelvis moves
             Vector3 lAnkle = rig.ankleL.position, rAnkle = rig.ankleR.position;
-            Quaternion lQ = rig.ankleL.rotation, rQ = rig.ankleR.rotation;
-            var legs = new[]
-            {
-                (up: rig[B.LeftUpLeg], lo: rig[B.LeftLeg], foot: rig[B.LeftFoot], target: lAnkle, q: lQ, pole: lPole),
-                (up: rig[B.RightUpLeg], lo: rig[B.RightLeg], foot: rig[B.RightFoot], target: rAnkle, q: rQ, pole: rPole),
-            };
             float reach = rig[B.LeftLeg].localPosition.magnitude + rig[B.LeftFoot].localPosition.magnitude;
             float cMax = reach * 0.985f, cMin = 0.3f;
             var hips = rig[B.Hips];
@@ -61,9 +59,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 float worst = 0;
                 var best = Vector3.zero;
-                foreach (var l in legs)
+                for (int s = 0; s < 2; s++)
                 {
-                    var D = l.target - l.up.position;
+                    var D = (s == 0 ? lAnkle : rAnkle) - rig[UpLeg[s]].position;
                     float dist = D.magnitude;
                     float over = dist > cMax ? dist - cMax : dist < cMin ? dist - cMin : 0; // > 0 move toward, < 0 away
                     if (Mathf.Abs(over) > Mathf.Abs(worst)) { worst = over; best = D.normalized * over; }
@@ -72,10 +70,11 @@ namespace SnowboardAnywhere.Game.RiderBody
                 hips.position += best;
             }
             float gap = 0;
-            foreach (var l in legs)
+            for (int s = 0; s < 2; s++)
             {
-                gap = Mathf.Max(gap, TwoBone(l.up, l.lo, l.foot, l.target, l.pole));
-                l.foot.rotation = l.q;
+                var anchor = s == 0 ? rig.ankleL : rig.ankleR;
+                gap = Mathf.Max(gap, TwoBone(rig[UpLeg[s]], rig[Leg[s]], rig[Foot[s]], s == 0 ? lAnkle : rAnkle, s == 0 ? lPole : rPole));
+                rig[Foot[s]].rotation = anchor.rotation;
             }
             return gap;
         }

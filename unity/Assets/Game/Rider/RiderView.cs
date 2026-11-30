@@ -76,10 +76,17 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             if (g == goofy) return;
             goofy = g;
-            Object.DestroyImmediate(rig.body.gameObject);
-            Object.DestroyImmediate(rig.board.gameObject);
+            rig.Destroy();
             rig = new RiderRig(lean, mats, goofy);
             visLive = false;
+        }
+
+        /// <summary>destroy the rider's objects, meshes and materials</summary>
+        public void Destroy()
+        {
+            rig.Destroy();
+            RiderRig.Gone(group.gameObject);
+            foreach (var m in mats) RiderRig.Gone(m);
         }
 
         /// <summary>one frame: the sim's state (its render pose applied), the frame's dt and the tuck and grab inputs</summary>
@@ -264,21 +271,24 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             float need = 0;
             var bd = rig.board;
-            void Test(Vector3 p, Vector3 q, float[] ts)
+            for (int s = 0; s < 2; s++)
             {
-                foreach (float t in ts)
-                {
-                    var x = Vector3.Lerp(p, q, t);
-                    if (Mathf.Abs(x.x) > DECK_HALF_W || Mathf.Abs(x.z) > DECK_HALF_L) continue;
-                    need = Mathf.Max(need, DECK_TOP + DECK_CLEAR - x.y);
-                }
-            }
-            foreach (var (ankle, knee, hip) in new[] { (B.LeftFoot, B.LeftLeg, B.LeftUpLeg), (B.RightFoot, B.RightLeg, B.RightUpLeg) })
-            {
-                Vector3 a = bd.InverseTransformPoint(rig[ankle].position), k = bd.InverseTransformPoint(rig[knee].position), h = bd.InverseTransformPoint(rig[hip].position);
-                Test(a, k, SHIN_TS); Test(k, h, THIGH_TS);
+                Vector3 a = bd.InverseTransformPoint(rig[RiderIK.Foot[s]].position), k = bd.InverseTransformPoint(rig[RiderIK.Leg[s]].position),
+                    h = bd.InverseTransformPoint(rig[RiderIK.UpLeg[s]].position);
+                DeckNeed(a, k, SHIN_TS, ref need); DeckNeed(k, h, THIGH_TS, ref need);
             }
             return need;
+        }
+
+        /// <summary>raise `need` to what the points at `ts` along p to q need to clear the deck (those over the board only)</summary>
+        static void DeckNeed(Vector3 p, Vector3 q, float[] ts, ref float need)
+        {
+            foreach (float t in ts)
+            {
+                var x = Vector3.Lerp(p, q, t);
+                if (Mathf.Abs(x.x) > DECK_HALF_W || Mathf.Abs(x.z) > DECK_HALF_L) continue;
+                need = Mathf.Max(need, DECK_TOP + DECK_CLEAR - x.y);
+            }
         }
 
         /// <summary>FEAT-126 / FEAT-148: a hand that would dip into the snow rests on it; in a hard carve the inside hand drags</summary>
