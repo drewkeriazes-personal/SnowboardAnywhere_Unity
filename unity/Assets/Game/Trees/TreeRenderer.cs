@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.Trees
         [Range(0, 1)] public float snowMelt = 0, snowGhost = 1;
         [Tooltip("LOD0 sway (0 off); the stills keep it still")]
         public float wind = 1;
+        [Tooltip("off: queue no draws (a measure's trees-off pass)")]
+        public bool drawTrees = true;
 
         public const int Page = 1024, Draws = 82, NearKits = 40;
         static readonly int[] Caps = { 32768, 32768, 262144, 1048576 };
@@ -285,7 +287,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>cull every page in view for <paramref name="cam"/> on the GPU and queue its 82 indirect draws</summary>
         public void Draw(Camera cam)
         {
-            if (Kit == null || live.Count == 0) return;
+            if (!drawTrees || Kit == null || live.Count == 0) return;
             var pos = cam.transform.position;
             Shader.SetGlobalVector(Id("_TreeLodCam"), pos);
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
