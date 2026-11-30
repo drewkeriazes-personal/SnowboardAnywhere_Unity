@@ -125,7 +125,8 @@ namespace SnowboardAnywhere.Spike.Trees.EditorTools
         /// <summary>wall ms per frame over TimedFrames back-to-back renders, waited out on the GPU: GPU-bound, so near the GPU time</summary>
         static double Timed(TreeSpike spike, Camera cam, RenderTexture rt, bool trees)
         {
-            Render(spike, cam, rt, trees);
+            // a warm-up run first: the first view timed cold read about twice its warm time (GPU clocks ramping up)
+            for (int i = 0; i < TimedFrames; i++) Render(spike, cam, rt, trees);
             AsyncGPUReadback.Request(rt).WaitForCompletion();
             var sw = Stopwatch.StartNew();
             for (int i = 0; i < TimedFrames; i++) Render(spike, cam, rt, trees);
