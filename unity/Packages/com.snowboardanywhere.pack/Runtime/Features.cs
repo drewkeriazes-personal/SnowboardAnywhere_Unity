@@ -7,6 +7,8 @@ namespace SnowboardAnywhere.Pack
     public sealed class RunFeature
     {
         public string Name, Difficulty;
+        /// <summary>the OSM way id as JS prints it (a number or a string in the pack), or null (U-55: the SLOW sign hash key)</summary>
+        public string OsmId;
         public bool Groomed, Gladed, Area, Bridge;
         public double? GroomNights, MogulScore;
         public double[][] Points;
@@ -61,6 +63,9 @@ namespace SnowboardAnywhere.Pack
             foreach (var v in a) yield return (Dictionary<string, object>)v;
         }
 
+        static string JsText(Dictionary<string, object> o, string k) =>
+            !o.TryGetValue(k, out var v) || v == null ? null : v is double d ? d.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : v.ToString();
+
         public static Features Parse(string json)
         {
             var o = (Dictionary<string, object>)Json.Parse(json);
@@ -68,7 +73,7 @@ namespace SnowboardAnywhere.Pack
             foreach (var r in Each(o, "runs"))
                 f.Runs.Add(new RunFeature
                 {
-                    Name = r.Text("name"), Difficulty = r.Text("difficulty"), Groomed = r.Flag("groomed"), Gladed = r.Flag("gladed"),
+                    Name = r.Text("name"), Difficulty = r.Text("difficulty"), OsmId = JsText(r, "osmId"), Groomed = r.Flag("groomed"), Gladed = r.Flag("gladed"),
                     Area = r.Flag("area"), Bridge = r.Flag("bridge"), GroomNights = r.NumOrNull("groomNights"),
                     MogulScore = r.NumOrNull("mogulScore"), Points = r.Points("points"),
                 });
