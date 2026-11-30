@@ -58,7 +58,8 @@ namespace SnowboardAnywhere.Game.Snow
         readonly float[] age = new float[Max];
         /// <summary>per block: world min x, min z, max x, max z (an empty block has min > max)</summary>
         readonly float[] bounds = new float[Blocks * 4];
-        int head, count, lastSlot = -1;
+        const int Slices = 30;
+        int head, count, lastSlot = -1, cursor;
         int vLo = int.MaxValue, vHi = -1, iLo = int.MaxValue, iHi = -1;
         readonly Material stamp;
 
@@ -228,12 +229,22 @@ namespace SnowboardAnywhere.Game.Snow
         void DirtyVerts(int lo, int hi) { vLo = Math.Min(vLo, lo); vHi = Math.Max(vHi, hi); }
         void DirtyIdx(int lo, int hi) { iLo = Math.Min(iLo, lo); iHi = Math.Max(iHi, hi); }
 
-        /// <summary>age and re-shape every section (TS runs it twice a second); `aged` = dt times the fill rate</summary>
+        /// <summary>
+        /// Per frame: age every section by `aged` (dt times the fill rate) and re-shape the next 1/<see cref="Slices"/> of
+        /// the ring, so each section is re-shaped about twice a second at 60 fps (TS re-shapes them all at once every 0.5 s,
+        /// a hitch on a full ring). The slice is uploaded here so its range does not merge with the new section's.
+        /// </summary>
         public void Tick(float aged)
         {
             if (count == 0) return;
-            for (int s = 0; s < count; s++) { age[s] += aged; Shape(s); }
-            SnowDeform.MarkDirty();
+            for (int s = 0; s < count; s++) age[s] += aged;
+            Flush();
+            for (int n = (count + Slices - 1) / Slices; n > 0; n--)
+            {
+                if (cursor >= count) { cursor = 0; SnowDeform.MarkDirty(); }
+                Shape(cursor++);
+            }
+            Flush();
         }
 
         /// <summary>upload what changed since the last flush</summary>
@@ -248,7 +259,7 @@ namespace SnowboardAnywhere.Game.Snow
         {
             Array.Clear(idx, 0, idx.Length);
             DirtyIdx(0, idx.Length);
-            count = 0; head = 0; lastSlot = -1;
+            count = 0; head = 0; lastSlot = -1; cursor = 0;
             for (int b = 0; b < Blocks; b++) { bounds[b * 4] = float.MaxValue; bounds[b * 4 + 2] = float.MinValue; }
             SnowDeform.MarkDirty();
         }

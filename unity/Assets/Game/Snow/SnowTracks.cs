@@ -41,7 +41,6 @@ namespace SnowboardAnywhere.Game.Snow
         double dirX = double.NaN, dirY = double.NaN, lastHalf = double.NaN, lastX = double.NaN, lastY = double.NaN, tiltS, bootX = double.NaN, bootY = double.NaN;
         bool dirFromHeading;
         readonly double[] laneHalf = { double.NaN, double.NaN };
-        float tickAcc;
         readonly double[] nTmp = new double[3], exTmp = new double[2], coverTmp = new double[2];
         readonly Func<float, float, float> surface;
 
@@ -87,8 +86,8 @@ namespace SnowboardAnywhere.Game.Snow
         /// </summary>
         public void Update(Rider r, float dt, bool riding)
         {
-            tickAcc += dt;
-            if (tickAcc > 0.5f) { foreach (var l in lanes) l.Tick(tickAcc * fillRate); foreach (var l in bootLanes) l.Tick(tickAcc * fillRate); tickAcc = 0; }
+            foreach (var l in lanes) l.Tick(dt * fillRate);
+            foreach (var l in bootLanes) l.Tick(dt * fillRate);
             BootSkid(r);
             Lay(r, riding);
             foreach (var l in lanes) l.Flush();
