@@ -124,7 +124,10 @@ namespace SnowboardAnywhere.Game.Terrain
         public double StitchMs => stitchTicks * 1000.0 / Stopwatch.Frequency;
         public bool Busy => Volatile.Read(ref inFlight) > 0 || batch.Count > 0;
         /// <summary>every wanted chunk built, uploaded and stitched, no tile on its way</summary>
-        public bool Settled => Pack != null && !Busy && ready.Count == 0 && Unbuilt == 0 && Tiles.Pending == 0;
+        public bool Settled => Pack != null && !Busy && ready.Count == 0 && Unbuilt == 0 && Tiles.Pending == 0 && Look.Ready;
+
+        /// <summary>FEAT-431 (U-42): the per-pixel pack data the terrain shader reads (cover levels, ao)</summary>
+        public TerrainLook Look { get; private set; }
 
         /// <summary>stream the given pack, else open packsDir / slug</summary>
         public void Init(PackStream stream = null)
@@ -140,6 +143,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 setsAt[l] = ChunkMesh.SetsFor(Pack, sizeAt[l] / N);
             }
             eps = Pack.Sets[0].Meta.Res / 4;
+            Look = TerrainLook.Begin(Pack);
             Moguls = new TerrainMoguls(Pack);
             SetMoguls(Moguls.Scale, Moguls.Creep);
             if (material == null) material = new Material(Shader.Find("SnowboardAnywhere/Terrain"));
@@ -208,6 +212,7 @@ namespace SnowboardAnywhere.Game.Terrain
             Unbuilt = unbuilt;
             if (!Busy) StartBatch();
             if (frame % 30 == 0) Evict();
+            Look.Poll();
             Shader.SetGlobalVector(PackOriginId, new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
             LastTickMs = (Stopwatch.GetTimestamp() - tick0) * 1000.0 / Stopwatch.Frequency;
         }

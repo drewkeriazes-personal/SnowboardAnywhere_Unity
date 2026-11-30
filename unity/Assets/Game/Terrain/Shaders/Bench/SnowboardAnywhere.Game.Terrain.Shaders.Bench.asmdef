@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.Terrain.Shaders.Bench",
+    "rootNamespace": "SnowboardAnywhere.Game.Terrain.Bench",
+    "references": [
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Pack"
+    ],
+    "autoReferenced": false
+}
