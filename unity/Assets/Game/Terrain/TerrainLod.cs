@@ -327,7 +327,8 @@ namespace SnowboardAnywhere.Game.Terrain
             foreach (var c in wanted)
             {
                 if (batch.Count >= maxBuilds) break;
-                bool rebuild = c.stale && c.state == TerrainChunk.State.Built;
+                // not while rebuilding: it may still wait in ready, and a second build would write the vertices it uploads
+                bool rebuild = c.stale && c.state == TerrainChunk.State.Built && !c.rebuilding;
                 if ((c.state != TerrainChunk.State.None && !rebuild) || frame < c.retryAfter || !TilesIn(c)) continue;
                 if (rebuild) c.rebuilding = true; else c.state = TerrainChunk.State.Building;
                 c.season = Moguls.Season;
