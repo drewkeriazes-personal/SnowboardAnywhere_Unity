@@ -1,0 +1,241 @@
+{
+  "game": "unity-spike",
+  "pass": "tslike",
+  "gpu": "NVIDIA GeForce RTX 2070 SUPER",
+  "api": "Direct3D12",
+  "cpu": "AMD Ryzen 5 3600X 6-Core Processor ",
+  "os": "Windows 11  (10.0.26200)",
+  "machine": "DREW-PC",
+  "started": "2026-11-29T22:16:39",
+  "size": "1920x1080",
+  "packs": "C:\\Users\\Drew\\Projects\\SA_Unity\\packs",
+  "packBuild": "20261125T165832Z-503a2e",
+  "systemMemoryMB": 32692,
+  "graphicsMemoryMB": 7989,
+  "warmupS": 3,
+  "holdS": 10,
+  "frameTimingAvailable": true,
+  "firstRideMs": 8787.448900000001,
+  "firstRideFrames": 104,
+  "treeBufferMB": 48.96852493286133,
+  "views": [
+    {
+      "id": "vail-start",
+      "settled": true,
+      "settleMs": 756.3715000000001,
+      "gpuMs": {
+        "median": 2.138368,
+        "p15": 2.120448,
+        "p95": 2.179328,
+        "n": 3419
+      },
+      "cpuMs": {
+        "median": 2.8196,
+        "p15": 2.7559,
+        "p95": 3.3276,
+        "n": 3454
+      },
+      "cpuMainMs": {
+        "median": 1.295,
+        "p15": 1.0758,
+        "p95": 1.7142,
+        "n": 3454
+      },
+      "cpuRenderMs": {
+        "median": 0.4364,
+        "p15": 0.3757,
+        "p95": 0.5565,
+        "n": 3454
+      },
+      "frameMs": {
+        "median": 2.8196002822369337,
+        "p15": 2.7571995742619038,
+        "p95": 3.3295988105237484,
+        "n": 3454
+      },
+      "drawCalls": 413,
+      "batches": 413,
+      "setPassCalls": 40,
+      "triangles": 864006,
+      "terrainTriangles": 2393856,
+      "treesNear": 21631,
+      "treesImpostor": 373304,
+      "totalUsedMB": 500.15342235565186,
+      "totalReservedMB": 699.3671875,
+      "gfxUsedMB": -1,
+      "gcUsedMB": 357.4453125,
+      "systemUsedMB": 1137.078125,
+      "proc": {
+        "privateMB": 1622.8,
+        "workingSetMB": 1180.8,
+        "gpuDedicatedMB": 336.5,
+        "gpuSharedMB": 265.6
+      }
+    },
+    {
+      "id": "born-free",
+      "settled": true,
+      "settleMs": 707.9866000000001,
+      "gpuMs": {
+        "median": 2.818304,
+        "p15": 2.791424,
+        "p95": 3.211264,
+        "n": 2779
+      },
+      "cpuMs": {
+        "median": 3.5225,
+        "p15": 3.3243,
+        "p95": 4.4767,
+        "n": 2785
+      },
+      "cpuMainMs": {
+        "median": 1.2988,
+        "p15": 1.1843,
+        "p95": 1.6453,
+        "n": 2785
+      },
+      "cpuRenderMs": {
+        "median": 0.4484,
+        "p15": 0.3909,
+        "p95": 0.5704,
+        "n": 2785
+      },
+      "frameMs": {
+        "median": 3.521903418004513,
+        "p15": 3.3282029908150434,
+        "p95": 4.476502072066069,
+        "n": 2785
+      },
+      "drawCalls": 413,
+      "batches": 413,
+      "setPassCalls": 40,
+      "triangles": 864006,
+      "terrainTriangles": 2400768,
+      "treesNear": 42264,
+      "treesImpostor": 278094,
+      "totalUsedMB": 494.59521484375,
+      "totalReservedMB": 715.3671875,
+      "gfxUsedMB": -1,
+      "gcUsedMB": 351.22265625,
+      "systemUsedMB": 1162.3828125,
+      "proc": {
+        "privateMB": 1590.2,
+        "workingSetMB": 1171.1,
+        "gpuDedicatedMB": 335.4,
+        "gpuSharedMB": 266.6
+      }
+    },
+    {
+      "id": "slot-corner",
+      "settled": true,
+      "settleMs": 755.4914,
+      "gpuMs": {
+        "median": 1.468416,
+        "p15": 1.454848,
+        "p95": 1.49376,
+        "n": 4503
+      },
+      "cpuMs": {
+        "median": 2.0778,
+        "p15": 1.9108,
+        "p95": 2.8063,
+        "n": 4631
+      },
+      "cpuMainMs": {
+        "median": 1.2003,
+        "p15": 0.9487,
+        "p95": 1.6704,
+        "n": 4631
+      },
+      "cpuRenderMs": {
+        "median": 0.3823,
+        "p15": 0.3248,
+        "p95": 0.538,
+        "n": 4631
+      },
+      "frameMs": {
+        "median": 2.0808035042136908,
+        "p15": 1.9119968637824059,
+        "p95": 2.80580366961658,
+        "n": 4631
+      },
+      "drawCalls": 313,
+      "batches": 313,
+      "setPassCalls": 40,
+      "triangles": 633606,
+      "terrainTriangles": 2386944,
+      "treesNear": 16460,
+      "treesImpostor": 206026,
+      "totalUsedMB": 487.57245349884033,
+      "totalReservedMB": 787.12890625,
+      "gfxUsedMB": -1,
+      "gcUsedMB": 343.9296875,
+      "systemUsedMB": 1207.7421875,
+      "proc": {
+        "privateMB": 1667.1,
+        "workingSetMB": 1216.9,
+        "gpuDedicatedMB": 337.2,
+        "gpuSharedMB": 267.6
+      }
+    },
+    {
+      "id": "aerial",
+      "settled": true,
+      "settleMs": 56.1856,
+      "gpuMs": {
+        "median": 1.841152,
+        "p15": 1.828096,
+        "p95": 1.86624,
+        "n": 4057
+      },
+      "cpuMs": {
+        "median": 2.4271,
+        "p15": 2.3747,
+        "p95": 2.7608,
+        "n": 4058
+      },
+      "cpuMainMs": {
+        "median": 1.0665,
+        "p15": 0.8424,
+        "p95": 1.4901,
+        "n": 4058
+      },
+      "cpuRenderMs": {
+        "median": 0.3719,
+        "p15": 0.318,
+        "p95": 0.5013,
+        "n": 4058
+      },
+      "frameMs": {
+        "median": 2.4272038135677576,
+        "p15": 2.3758006282150745,
+        "p95": 2.7607001829892397,
+        "n": 4058
+      },
+      "drawCalls": 237,
+      "batches": 237,
+      "setPassCalls": 39,
+      "triangles": 458502,
+      "terrainTriangles": 1910016,
+      "treesNear": 14651,
+      "treesImpostor": 354479,
+      "totalUsedMB": 482.3232707977295,
+      "totalReservedMB": 787.12890625,
+      "gfxUsedMB": -1,
+      "gcUsedMB": 351.19921875,
+      "systemUsedMB": 1207.6484375,
+      "proc": {
+        "privateMB": 1659.6,
+        "workingSetMB": 1216.3,
+        "gpuDedicatedMB": 337.2,
+        "gpuSharedMB": 267.6
+      }
+    }
+  ],
+  "proc": {
+    "privateMB": 1752.7,
+    "workingSetMB": 1224.7,
+    "gpuDedicatedMB": 337.2,
+    "gpuSharedMB": 267.6
+  }
+}

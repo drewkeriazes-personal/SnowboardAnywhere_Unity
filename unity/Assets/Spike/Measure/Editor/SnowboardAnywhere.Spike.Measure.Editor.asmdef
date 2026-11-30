@@ -1,0 +1,14 @@
+{
+    "name": "SnowboardAnywhere.Spike.Measure.Editor",
+    "rootNamespace": "SnowboardAnywhere.Spike.Measure.Editor",
+    "references": [
+        "SnowboardAnywhere.Spike.Measure",
+        "SnowboardAnywhere.Spike.Terrain",
+        "SnowboardAnywhere.Spike.Trees",
+        "SnowboardAnywhere.Spike.Ride",
+        "SnowboardAnywhere.Spike.Ride.Editor",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

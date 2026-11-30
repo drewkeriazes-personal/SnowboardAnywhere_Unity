@@ -28,5 +28,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public double wornAt(double x, double y) => 0;
         public int coarseFallbacks => 0;
         public bool physicsSampling { get; set; }
+        public double[] maskSample(double x, double y, double[] o) => null; // no mask, as PlaneGround
+        public double[] exposureAt(double x, double y, double[] o) => o;
     }
 }
