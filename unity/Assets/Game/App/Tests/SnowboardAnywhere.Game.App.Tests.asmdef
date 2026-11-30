@@ -17,6 +17,7 @@
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Game.Audio",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.TestRunner",

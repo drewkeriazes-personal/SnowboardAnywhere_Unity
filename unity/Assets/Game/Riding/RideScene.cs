@@ -245,7 +245,7 @@ namespace SnowboardAnywhere.Game.Riding
             _riderSounds = new RiderSounds(Session.Rider);
             _sounds = Child<RideSounds>("Ride sounds");
             _sounds.sounds = _riderSounds;
-            _sounds.enabled = false; // stepped by EndFrame or LateFrame, so they hear a hit before it is cleared
+            _sounds.HostDriven = true; // stepped by EndFrame or LateFrame, so they hear a hit before it is cleared
             var music = new GameObject("Music", typeof(AudioSource));
             music.transform.SetParent(transform, false);
             _music = music.AddComponent<MusicPlayer>();
