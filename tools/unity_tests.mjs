@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // FEAT-464 (U-90): run every Unity test assembly in batchmode on this PC and print one summary.
 //
-//   node tools/unity_tests.mjs [--platform EditMode|PlayMode] [--filter <test filter>]
+//   node tools/unity_tests.mjs [--platform EditMode|PlayMode]
 //
 // Finds the test assemblies itself (every .asmdef under unity/Assets and unity/Packages that references
 // UnityEngine.TestRunner): one whose includePlatforms is just Editor is EditMode, any other is PlayMode. Then, per
@@ -22,11 +22,10 @@ const project = path.join(repo, 'unity');
 const outDir = path.join(project, 'Logs', 'TestResults');
 
 const args = process.argv.slice(2);
-const opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const only = opt('--platform');
-const filter = opt('--filter');
+const i = args.indexOf('--platform');
+const only = i >= 0 ? args[i + 1] : undefined;
 if (args.includes('-h') || args.includes('--help') || (only && !['EditMode', 'PlayMode'].includes(only))) {
-  console.error('usage: node tools/unity_tests.mjs [--platform EditMode|PlayMode] [--filter <test filter>]');
+  console.error('usage: node tools/unity_tests.mjs [--platform EditMode|PlayMode]');
   process.exit(2);
 }
 
@@ -64,7 +63,6 @@ function run(platform, names) {
   fs.rmSync(results, { force: true });
   const cli = ['-batchmode', '-projectPath', project, '-runTests', '-testPlatform', platform,
     '-assemblyNames', names.join(';'), '-testResults', results, '-logFile', log];
-  if (filter) cli.push('-testFilter', filter);
   console.log(`\n${platform}: ${names.join(', ')}`);
   const t0 = Date.now();
   const r = spawnSync(editorPath(), cli, { stdio: 'inherit' });
