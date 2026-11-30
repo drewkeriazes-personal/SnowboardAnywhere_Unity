@@ -56,8 +56,7 @@ const sums = [];
 for (const [os, src, name] of [['win', winDir, null], ['mac', app, 'SnowboardAnywhere.app']]) {
   const top = `SnowboardAnywhere-${os}`, zip = path.join(OUT, `${top}.zip`);
   const entries = [{ name: `${top}/README.txt`, data: Buffer.from(readme) }];
-  // the Burst and IL2CPP debug folders are Unity's "DoNotShip" / "ButDontShipItWithYourGame"
-  walk(src, name ? `${top}/${name}` : top, entries, (rel) => !/DoNotShip|DontShip/i.test(rel));
+  walk(src, name ? `${top}/${name}` : top, entries);
   writeZip(zip, entries);
   const bytes = fs.readFileSync(zip);
   sums.push(`${crypto.createHash('sha256').update(bytes).digest('hex')}  ${top}.zip`);
@@ -68,11 +67,12 @@ console.log(`\nTo publish (developer guide > Releases): upload them as a draft, 
   gh release create ${version} --draft --target ${commit} --title ${version} release/SnowboardAnywhere-win.zip release/SnowboardAnywhere-mac.zip release/SHA256SUMS.txt`);
 if (dirty) console.log('(this build has local changes, so it is not exactly the commit above: do not publish it)');
 
-function walk(dir, prefix, out, keep) {
+// skips Unity's debug folders (Burst's *_DoNotShip, IL2CPP's *_ButDontShipItWithYourGame)
+function walk(dir, prefix, out) {
   for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, d.name), name = `${prefix}/${d.name}`;
-    if (!keep(name)) continue;
-    if (d.isDirectory()) { out.push({ name: `${name}/`, dir: true }); walk(full, name, out, keep); }
+    if (/DoNotShip|DontShip/i.test(d.name)) continue;
+    if (d.isDirectory()) { out.push({ name: `${name}/`, dir: true }); walk(full, name, out); }
     else out.push({ name, data: fs.readFileSync(full) });
   }
 }
@@ -89,7 +89,7 @@ function writeZip(file, entries) {
     const name = Buffer.from(e.name, 'utf8'), data = e.data ?? Buffer.alloc(0);
     const packed = e.dir ? data : zlib.deflateRawSync(data, { level: 6 });
     const method = e.dir ? 0 : 8, crc = zlib.crc32(data);
-    const macho = data.length >= 4 && [0xfeedfacf, 0xcafebabe, 0xbebafeca].includes(data.readUInt32LE(0));
+    const macho = data.length >= 4 && [0xfeedfacf, 0xbebafeca].includes(data.readUInt32LE(0)) // thin, or fat (CA FE BA BE);
     const mode = e.dir ? 0o40755 : macho ? 0o100755 : 0o100644;
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6); local.writeUInt16LE(method, 8);
