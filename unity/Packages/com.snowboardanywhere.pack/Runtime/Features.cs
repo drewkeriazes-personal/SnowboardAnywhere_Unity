@@ -9,6 +9,8 @@ namespace SnowboardAnywhere.Pack
         public string Name, Difficulty;
         public bool Groomed, Gladed, Area, Bridge;
         public double? GroomNights, MogulScore;
+        /// <summary>the OSM way id (TS `osmId`), null when the pack has none; seeds per-run plans (people/plan.ts)</summary>
+        public double? OsmId;
         public double[][] Points;
     }
 
@@ -70,7 +72,7 @@ namespace SnowboardAnywhere.Pack
                 {
                     Name = r.Text("name"), Difficulty = r.Text("difficulty"), Groomed = r.Flag("groomed"), Gladed = r.Flag("gladed"),
                     Area = r.Flag("area"), Bridge = r.Flag("bridge"), GroomNights = r.NumOrNull("groomNights"),
-                    MogulScore = r.NumOrNull("mogulScore"), Points = r.Points("points"),
+                    MogulScore = r.NumOrNull("mogulScore"), OsmId = r.NumOrNull("osmId"), Points = r.Points("points"),
                 });
             foreach (var l in Each(o, "lifts"))
                 f.Lifts.Add(new LiftFeature
