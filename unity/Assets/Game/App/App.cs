@@ -412,7 +412,7 @@ namespace SnowboardAnywhere.Game.App
             }
         }
 
-        TrialMode TrialFor() => trialMode ??= new TrialMode(packSlug, courses ??= Courses.buildCourses(stream.Reader.Features), startRun, saves, hud.OnTrialEvent);
+        TrialMode TrialFor() => trialMode ??= new TrialMode(packSlug, courses ??= Courses.buildCourses(stream.Reader.Features), startRun, saves, hud.OnTrialEvent, () => scene.Driver.Tuck);
         OutrunMode OutrunFor() => outrunMode ??= new OutrunMode(Ride(), packSlug, saves, e => { if (e.kind == OutrunEventKind.second) hud.Toast(HudText.Second, HudText.SecondMs); }, OutrunOptions, outrunSeed);
 
         /// <summary>RIDE: the ride in the mode on the cards</summary>
@@ -694,17 +694,21 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// One ride frame with this input (the play mode tests call it with scripted input): the mode first, as App has
-        /// always run it, then the ride scene's frame (the rider's steps and what follows the rider), then the run stats and
-        /// the people round the rider (TS people.maintain); LateUpdate runs the camera. While the mode holds the rider
-        /// (Outrun's eat sequence), it draws the rider and the camera and the rider takes no steps.
+        /// One ride frame with this input (the play mode tests call it with scripted input), in TS RideFrame.update's order:
+        /// unless the mode holds the rider (Outrun caught), the ride scene's frame (the rider's steps and what follows the
+        /// rider) and the run stats; then the mode's frame and the rider it holds; then the end of the frame (the sounds hear
+        /// the hits, which are then cleared) and the people round the rider (TS people.maintain). LateUpdate runs the camera.
         /// </summary>
         public void Step(double dt, Sim.Input input)
         {
+            if (!mode.HoldsRider)
+            {
+                scene.Ride(dt, input);
+                if (!(mode is OutrunMode)) runStats.update(dt, ride.Rider, false); // TS Modes.countsRunStats
+            }
             mode.Frame(ride, dt, input.tuck);
-            if (mode.Holds(scene.RiderBody, cam, (float)dt)) return;
-            scene.Ride(dt, input);
-            if (!(mode is OutrunMode)) runStats.update(dt, ride.Rider, false); // TS Modes.countsRunStats
+            mode.DrawHeld(scene.RiderBody, cam, (float)dt);
+            scene.EndFrame(dt);
             people.Maintain(ride.Rider.x, ride.Rider.y);
         }
 

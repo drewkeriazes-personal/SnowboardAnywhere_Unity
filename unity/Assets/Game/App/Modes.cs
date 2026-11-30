@@ -24,12 +24,14 @@ namespace SnowboardAnywhere.Game.App
     {
         /// <summary>drop the rider in and start the mode's sim</summary>
         public abstract void Begin(RideSession ride, StartPoint start);
-        /// <summary>once a frame, before the rider's steps (TS RideFrame runs modes.update first)</summary>
+        /// <summary>once a frame, after the rider's steps (TS RideFrame runs modes.update after the sim and the view)</summary>
         public virtual void Frame(RideSession ride, double dt, bool tuck) { }
         /// <summary>leaving the ride (Esc to the menu)</summary>
         public virtual void End(RideSession ride) { }
-        /// <summary>after Frame: true when the mode holds the rider this frame (no ride step) and draws it (its body's root) and the camera itself</summary>
-        public virtual bool Holds(Transform rider, Camera cam, float dt) => false;
+        /// <summary>read before the rider's steps: true while the mode holds the rider (no steps, no run stats; TS Modes.holdsRider)</summary>
+        public virtual bool HoldsRider => false;
+        /// <summary>after Frame: a held rider drawn by the mode (its body's root), and the camera with it</summary>
+        public virtual void DrawHeld(Transform rider, Camera cam, float dt) { }
 
         protected static void Place(RideSession ride, StartPoint start) => ride.Place(start.x, start.y, start.heading, start.groomed);
     }
@@ -50,11 +52,13 @@ namespace SnowboardAnywhere.Game.App
         public readonly TimeTrial trial;
         public Course course { get; private set; }
         readonly List<Course> courses;
-        bool tuck;
+        readonly Func<bool> tuck;
 
-        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news)
+        /// <summary><paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps)</summary>
+        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news, Func<bool> tuck)
         {
             this.courses = courses;
+            this.tuck = tuck;
             course = courses.Find(c => c.name == run) ?? (courses.Count > 0 ? courses[0] : null);
             trial = new TimeTrial(slug, courses, store);
             trial.onEvent = e =>
@@ -75,14 +79,10 @@ namespace SnowboardAnywhere.Game.App
             if (course == null) { Place(ride, start); return; }
             double x = course.start[0] - course.dir[0] * 6, y = course.start[1] - course.dir[1] * 6;
             ride.Place(x, y, System.Math.Atan2(course.dir[0], course.dir[1]), start.groomed);
-            ride.Rider.onStep = () => trial.step(ride.Rider, tuck);
+            ride.Rider.onStep = () => trial.step(ride.Rider, tuck());
         }
 
-        public override void Frame(RideSession ride, double dt, bool tuck)
-        {
-            this.tuck = tuck;
-            trial.update(ride.Rider, dt, tuck);
-        }
+        public override void Frame(RideSession ride, double dt, bool tuck) => trial.update(ride.Rider, dt, tuck);
 
         public override void End(RideSession ride)
         {
@@ -154,15 +154,17 @@ namespace SnowboardAnywhere.Game.App
             Debug.Log(card);
         }
 
-        public override bool Holds(Transform rider, Camera cam, float dt)
+        /// <summary>caught: the rider stands still from the frame after the catch (TS RideFrame's `eaten` drive)</summary>
+        public override bool HoldsRider => outrun.phase == OutrunPhase.caught;
+
+        public override void DrawHeld(Transform rider, Camera cam, float dt)
         {
-            if (!eat.active) return false;
+            if (!eat.active) return;
             var v = monsters.View(eat.monster);
-            if (v == null) return false;
+            if (v == null) return;
             eat.Update(v, ground, cam, dt);
             if (rider.gameObject.activeSelf != eat.riderShown) rider.gameObject.SetActive(eat.riderShown);
             rider.SetPositionAndRotation(eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0));
-            return true;
         }
 
         public override void End(RideSession ride)

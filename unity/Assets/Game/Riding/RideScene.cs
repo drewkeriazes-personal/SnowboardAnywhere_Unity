@@ -86,6 +86,8 @@ namespace SnowboardAnywhere.Game.Riding
         bool _seeThroughTrees = true, _speedFov, _camShake;
         float _fov = 68, _fpShake;
         double _snowCover, _elapsed;
+        /// <summary>the frame <see cref="EndFrame"/> last stepped the sounds in (LateFrame steps them on frames without one)</summary>
+        int _soundsFrame = -1;
 
         /// <summary>
         /// The scene for this pack round <paramref name="cam"/> (the main camera, which the menu's eye camera also moves),
@@ -243,6 +245,7 @@ namespace SnowboardAnywhere.Game.Riding
             _riderSounds = new RiderSounds(Session.Rider);
             _sounds = Child<RideSounds>("Ride sounds");
             _sounds.sounds = _riderSounds;
+            _sounds.enabled = false; // stepped by EndFrame or LateFrame, so they hear a hit before it is cleared
             var music = new GameObject("Music", typeof(AudioSource));
             music.transform.SetParent(transform, false);
             _music = music.AddComponent<MusicPlayer>();
@@ -310,7 +313,7 @@ namespace SnowboardAnywhere.Game.Riding
         // ---------------------------------------------------------------- the frame, in TS RideFrame's order
 
         /// <summary>
-        /// One ride frame with this input (App.Step, after the mode's own frame): the wells round the rider (the camera when
+        /// One ride frame with this input (App.Step, before the mode's own frame and <see cref="EndFrame"/>): the wells round the rider (the camera when
         /// detached), the sim's steps (none while the free camera is detached, as TS), then on the render pose the body, the
         /// spray (before the tree snow, which puffs into the same ring), the snow off the trees, the tracks and the sounds.
         /// </summary>
@@ -331,6 +334,18 @@ namespace SnowboardAnywhere.Game.Riding
             _riderSounds.treeThump = thump;
         }
 
+        /// <summary>
+        /// The end of a ride frame, after the mode's (TS RideFrame.update): the ride sounds hear this frame's hits, then the
+        /// hits are cleared, so a frame without a step (paused, the map, held) hears none.
+        /// </summary>
+        public void EndFrame(double dt)
+        {
+            _sounds.Step(dt);
+            _soundsFrame = Time.frameCount;
+            var r = Session.Rider;
+            r.lastHit = ""; r.hitSpeed = 0;
+        }
+
         /// <summary>the rider placed (a start, a restart, a drop-in): the body there, the camera behind it, the old spray gone (TS BUG-147)</summary>
         public void OnPlaced()
         {
@@ -346,6 +361,7 @@ namespace SnowboardAnywhere.Game.Riding
         public void LateFrame(float dt, RideView view)
         {
             if (view == RideView.Menu) ShowRider(false);
+            if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
             var rig = Rig;
             if (rig != null)
             {

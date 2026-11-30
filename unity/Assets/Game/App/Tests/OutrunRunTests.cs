@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// the top of Born Free, and the app's own ride frame (App.Step, 1/60 s, a scripted rider: tuck, a few turns, then a
     /// brake to a stop) plays it through the countdown, the head start, the spawn, the chase and the catch, then the eat
     /// sequence to the EATEN card. fixtures/outrun/vail-outrun.json is the same run in TS (sim/Outrun.ts, sim/Rider.ts,
-    /// world/StaticPeople.ts in Node, frame for frame as TS RideFrame runs them; the script is in U-63's PR): the phase,
+    /// world/StaticPeople.ts in Node, frame for frame in TS RideFrame.update's order; the script is in FEAT-499's PR): the phase,
     /// clocks, score, rider and monsters every 30 frames, the events, and the end must match. Play mode, needs packs/vail.
     /// </summary>
     public sealed class OutrunRunTests
