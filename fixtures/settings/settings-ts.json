@@ -1,0 +1,4458 @@
+{
+ "note": "U-72: the TS settings (game/src/ui/Settings.ts and SettingsRows.ts at 5c6113d) printed by settings_gen.mjs in Node, devicePixelRatio 1, no WebHID, no launcher",
+ "categories": [
+  {
+   "id": "gameplay",
+   "label": "Gameplay",
+   "hidden": false
+  },
+  {
+   "id": "controls",
+   "label": "Controls",
+   "hidden": false
+  },
+  {
+   "id": "camera",
+   "label": "Camera",
+   "hidden": false
+  },
+  {
+   "id": "graphics",
+   "label": "Graphics",
+   "hidden": false
+  },
+  {
+   "id": "conditions",
+   "label": "Conditions",
+   "hidden": false
+  },
+  {
+   "id": "world",
+   "label": "Map and world",
+   "hidden": false
+  },
+  {
+   "id": "audio",
+   "label": "Audio",
+   "hidden": false
+  },
+  {
+   "id": "rider",
+   "label": "Rider",
+   "hidden": false
+  },
+  {
+   "id": "access",
+   "label": "Accessibility",
+   "hidden": false
+  },
+  {
+   "id": "launcher",
+   "label": "Launcher",
+   "hidden": true
+  },
+  {
+   "id": "credits",
+   "label": "Credits",
+   "hidden": false
+  }
+ ],
+ "defaults": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}",
+ "sections": [
+  {
+   "cat": "gameplay",
+   "title": "Feel",
+   "rows": [
+    {
+     "id": "feel",
+     "kind": "seg",
+     "label": "Feel",
+     "what": "pressBalance",
+     "held": false,
+     "external": false,
+     "desc": "Sets the feel options together. Arcade forgives more, Realistic asks more of you. Changing an option below shows Custom.",
+     "cost": null,
+     "note": null,
+     "value": "realistic",
+     "opts": [
+      [
+       "arcade",
+       "Arcade"
+      ],
+      [
+       "realistic",
+       "Realistic"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "pressBalance",
+     "kind": "pick",
+     "label": "Press balance",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Holding a nose or tail press is a balancing act: steer to keep the balance point centred. Easy drifts slowly, Hard fast, Off holds the press as long as the key.",
+     "cost": null,
+     "note": null,
+     "value": "on",
+     "opts": [
+      [
+       "easy",
+       "Easy"
+      ],
+      [
+       "on",
+       "Normal"
+      ],
+      [
+       "hard",
+       "Hard"
+      ],
+      [
+       "off",
+       "Off"
+      ]
+     ],
+     "presets": "Arcade: easy · Realistic: normal"
+    },
+    {
+     "id": "fallLine",
+     "kind": "seg",
+     "label": "Fall line",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How hard the hill works on a flat board. Realistic: it drifts down and comes round toward the fall line unless you hold the uphill edge, a board let go across the hill side-slips, and sliding sideways onto the edge you are sliding toward catches it. Assisted: half the pull and no edge catches. Off: a flat board holds a traverse on rails.",
+     "cost": null,
+     "note": null,
+     "value": "real",
+     "opts": [
+      [
+       "real",
+       "Realistic"
+      ],
+      [
+       "assist",
+       "Assisted"
+      ],
+      [
+       "off",
+       "Off"
+      ]
+     ],
+     "presets": "Arcade: off · Realistic: realistic"
+    },
+    {
+     "id": "jumpMode",
+     "kind": "seg",
+     "label": "Jump height",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How high a jump pops you off flat snow. Realistic: a full charge clears about knee height, a tap is a small hop. Arcade: big air, a full charge about 2.5 m. Kickers, lips and rollers launch you from your speed either way. Rocks: on Realistic, with the speed and a line not too steep, you ride up and over them scraping, never launched; Arcade launches you off them.",
+     "cost": null,
+     "note": null,
+     "value": "real",
+     "opts": [
+      [
+       "real",
+       "Realistic"
+      ],
+      [
+       "arcade",
+       "Arcade"
+      ]
+     ],
+     "presets": "Arcade: arcade · Realistic: realistic"
+    }
+   ]
+  },
+  {
+   "cat": "gameplay",
+   "title": "Rider",
+   "rows": [
+    {
+     "id": "discipline",
+     "kind": "seg",
+     "label": "Ride",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Snowboard or skis. B on the main menu switches too.",
+     "cost": null,
+     "note": null,
+     "value": "board",
+     "opts": [
+      [
+       "board",
+       "Snowboard"
+      ],
+      [
+       "ski",
+       "Skis"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "stance",
+     "kind": "seg",
+     "label": "Stance",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Your normal stance on the board: regular rides left foot forward, goofy right foot forward.",
+     "cost": null,
+     "note": null,
+     "value": "regular",
+     "opts": [
+      [
+       "regular",
+       "Regular"
+      ],
+      [
+       "goofy",
+       "Goofy"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "invertSteer",
+     "kind": "toggle",
+     "label": "Invert steer",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Swaps left and right steering.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "gameplay",
+   "title": "Modes",
+   "rows": [
+    {
+     "id": "timeTrials",
+     "kind": "toggle",
+     "label": "Time trials",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Start and finish gates on real runs, a timer, and a ghost of your best run. Off by default; T takes you to the nearest course.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "outrun.difficulty",
+     "kind": "pick",
+     "label": "Outrun difficulty",
+     "what": "outrun",
+     "held": false,
+     "external": false,
+     "desc": "A snow monster chases you down the mountain. Chill gives a 10 s head start, Normal 7 s, SkiFree 5 s and only the boost saves you.",
+     "cost": null,
+     "note": null,
+     "value": "normal",
+     "opts": [
+      [
+       "chill",
+       "Chill"
+      ],
+      [
+       "normal",
+       "Normal"
+      ],
+      [
+       "skifree",
+       "SkiFree"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "outrun.escape",
+     "kind": "seg",
+     "label": "Outrun escape",
+     "what": "outrun",
+     "held": false,
+     "external": false,
+     "desc": "Reach the base to escape, or ride endless: a second monster joins at 3 minutes.",
+     "cost": null,
+     "note": null,
+     "value": "base",
+     "opts": [
+      [
+       "base",
+       "Reach the base"
+      ],
+      [
+       "endless",
+       "Endless"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "outrun.gentle",
+     "kind": "toggle",
+     "label": "Outrun gentle",
+     "what": "outrun",
+     "held": false,
+     "external": false,
+     "desc": "When it catches you, you are swallowed whole: no rip.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "gameplay",
+   "title": "Saves",
+   "rows": [
+    {
+     "id": "saves-export",
+     "kind": "action",
+     "label": "Export saves",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Downloads one JSON file with every time trial best and ghost, Outrun and press best, run record, the totals for today, favorite resort and saved start in this browser, for the Unity version of the game to import.",
+     "cost": null,
+     "note": null,
+     "button": "Export",
+     "action": "saves-export",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "controls",
+   "title": "Keyboard",
+   "rows": [
+    {
+     "id": "keys-help",
+     "kind": "info",
+     "label": "Rebinding",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Select a slot, then press a key (or the right mouse button). Esc cancels, Delete clears the slot. A slot in red shares its key with another action.",
+     "cost": null,
+     "note": null,
+     "presets": null
+    },
+    {
+     "id": "keys",
+     "kind": "custom",
+     "label": "Keys",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Two keys per action. Select a slot, then press the new key.",
+     "cost": null,
+     "note": null,
+     "mount": "keys",
+     "presets": null
+    },
+    {
+     "id": "keys-reset",
+     "kind": "action",
+     "label": "Reset keys",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Puts every key back to the default layout.",
+     "cost": null,
+     "note": null,
+     "button": "Reset keys to defaults",
+     "action": "keys-reset",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "controls",
+   "title": "Controller",
+   "rows": [
+    {
+     "id": "pad-help",
+     "kind": "custom",
+     "label": "Fixed buttons",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The sticks and the pause button are fixed; everything else can be rebound below.",
+     "cost": null,
+     "note": null,
+     "mount": "pad-help",
+     "presets": null
+    },
+    {
+     "id": "rumble",
+     "kind": "toggle",
+     "label": "Vibration",
+     "what": "rumble",
+     "held": false,
+     "external": false,
+     "desc": "Rumble on landings, carves and crashes.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "vibration",
+     "kind": "slider",
+     "label": "Vibration strength",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How strong the rumble is.",
+     "cost": null,
+     "note": null,
+     "value": "0.8",
+     "min": 0.05,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.05,
+       "5%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.8,
+       "80%"
+      ],
+      [
+       0.525,
+       "53%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "rumble-test",
+     "kind": "action",
+     "label": "Test vibration",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Plays a short rumble on the controller in use and says whether the browser could.",
+     "cost": null,
+     "note": null,
+     "button": "Test vibration",
+     "action": "rumble-test",
+     "presets": null
+    },
+    {
+     "id": "padDead",
+     "kind": "slider",
+     "label": "Stick dead zone",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How far the stick moves before it counts. Raise it if the rider drifts with the stick at rest.",
+     "cost": null,
+     "note": null,
+     "value": "0.18",
+     "min": 0.05,
+     "max": 0.4,
+     "step": 0.01,
+     "fmt": [
+      [
+       0.05,
+       "5%"
+      ],
+      [
+       0.4,
+       "40%"
+      ],
+      [
+       0.18,
+       "18%"
+      ],
+      [
+       0.225,
+       "23%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "padTrigDead",
+     "kind": "slider",
+     "label": "Trigger dead zone",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How far a trigger goes down before it counts.",
+     "cost": null,
+     "note": null,
+     "value": "0.3",
+     "min": 0.05,
+     "max": 0.7,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.05,
+       "5%"
+      ],
+      [
+       0.7,
+       "70%"
+      ],
+      [
+       0.3,
+       "30%"
+      ],
+      [
+       0.375,
+       "38%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "lookSens",
+     "kind": "slider",
+     "label": "Look speed",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How fast the right stick turns the camera.",
+     "cost": null,
+     "note": null,
+     "value": "1",
+     "min": 0.25,
+     "max": 3,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.25,
+       "0.25x"
+      ],
+      [
+       3,
+       "3.00x"
+      ],
+      [
+       1,
+       "1.00x"
+      ],
+      [
+       1.625,
+       "1.63x"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "invertLookY",
+     "kind": "toggle",
+     "label": "Invert look Y",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Pushing the right stick up looks down.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "padkeys",
+     "kind": "custom",
+     "label": "Buttons",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Two controller buttons per action. Select a slot, then press the button (Esc or 6 s cancels, Delete clears).",
+     "cost": null,
+     "note": null,
+     "mount": "padkeys",
+     "presets": null
+    },
+    {
+     "id": "pad-reset",
+     "kind": "action",
+     "label": "Reset buttons",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Puts every controller button back to the default layout.",
+     "cost": null,
+     "note": null,
+     "button": "Reset controller buttons",
+     "action": "pad-reset",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "controls",
+   "title": "Input display",
+   "rows": [
+    {
+     "id": "inputView",
+     "kind": "toggle",
+     "label": "Input display",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Shows your input low in the middle of the view while riding: the sticks (the dashed ring is the dead zone), the triggers (the tick is the trigger dead zone), the buttons, and the steer the rider gets. On the keyboard the left stick shows the steer and W / S keys, so you can compare the two.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "controls",
+   "title": "DualSense extras",
+   "rows": [
+    {
+     "id": "hid-none",
+     "kind": "info",
+     "label": "DualSense extras",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The DualSense extras (lightbar, adaptive triggers, gyro look) need Chrome or Edge on https or localhost (WebHID).",
+     "cost": null,
+     "note": null,
+     "presets": null
+    },
+    {
+     "id": "hid",
+     "kind": "action",
+     "label": "DualSense extras",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Lightbar, adaptive triggers, gyro look and touchpad swipes, over WebHID (Chrome or Edge, USB or Bluetooth). Click with the mouse and pick the controller: the browser only opens its picker on a click.",
+     "cost": null,
+     "note": null,
+     "button": "Connect",
+     "action": "hid",
+     "presets": null
+    },
+    {
+     "id": "padTriggers",
+     "kind": "toggle",
+     "label": "Adaptive triggers",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The triggers push back as you tuck and brake.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "padLightbar",
+     "kind": "toggle",
+     "label": "Lightbar",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The lightbar shows speed and Outrun danger.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "padGyro",
+     "kind": "toggle",
+     "label": "Gyro look",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Tilt the controller to look around.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "gyroSens",
+     "kind": "slider",
+     "label": "Gyro speed",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How fast tilting turns the camera.",
+     "cost": null,
+     "note": null,
+     "value": "1",
+     "min": 0.25,
+     "max": 3,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.25,
+       "0.25x"
+      ],
+      [
+       3,
+       "3.00x"
+      ],
+      [
+       1,
+       "1.00x"
+      ],
+      [
+       1.625,
+       "1.63x"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "camera",
+   "title": "View",
+   "rows": [
+    {
+     "id": "camera",
+     "kind": "pick",
+     "label": "Default camera",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The camera you start with. C cycles them while riding.",
+     "cost": null,
+     "note": null,
+     "value": "chase",
+     "opts": [
+      [
+       "chase",
+       "Chase"
+      ],
+      [
+       "close",
+       "Close"
+      ],
+      [
+       "far",
+       "Far (angled)"
+      ],
+      [
+       "cine",
+       "Cinematic"
+      ],
+      [
+       "fp",
+       "First person"
+      ],
+      [
+       "helmet",
+       "Helmet cam"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "fov",
+     "kind": "slider",
+     "label": "Field of view",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How wide the chase camera sees. Wider shows more of the slope and feels faster.",
+     "cost": null,
+     "note": null,
+     "value": "68",
+     "min": 50,
+     "max": 100,
+     "step": 1,
+     "fmt": [
+      [
+       50,
+       "50°"
+      ],
+      [
+       100,
+       "100°"
+      ],
+      [
+       68,
+       "68°"
+      ],
+      [
+       75,
+       "75°"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "speedFov",
+     "kind": "toggle",
+     "label": "Widen view with speed",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The view widens as you go faster.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "seeThroughTrees",
+     "kind": "toggle",
+     "label": "See-through trees",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "A tree that hides you or your line ahead turns see-through, so you can see where you are going in the glades. Trees off to the side stay solid, and so does a tree you are about to hit. Not in first person or the helmet cam.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "camera",
+   "title": "Motion",
+   "rows": [
+    {
+     "id": "camShake",
+     "kind": "toggle",
+     "label": "Camera shake",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Rumble at speed and a jolt on landings.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "speedLines",
+     "kind": "toggle",
+     "label": "Speed lines",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Streaks at the edge of the screen at high speed.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "fpShake",
+     "kind": "slider",
+     "label": "First person shake",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How much the first person and helmet cameras shake. 0 is smooth.",
+     "cost": null,
+     "note": null,
+     "value": "0",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0,
+       "0%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "camera",
+   "title": "Goggles",
+   "rows": [
+    {
+     "id": "fpVignette",
+     "kind": "toggle",
+     "label": "FP goggles",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "A goggle frame and lens tint in first person.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "goggleStrength",
+     "kind": "slider",
+     "label": "Goggle frame",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How much of the goggle frame shows.",
+     "cost": null,
+     "note": null,
+     "value": "0.05",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.05,
+       "5%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "goggleLens",
+     "kind": "pick",
+     "label": "Goggle lens",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Best for flat light, overcast. First person only; the rider wears it too.",
+     "cost": null,
+     "note": null,
+     "value": "rose",
+     "opts": [
+      [
+       "auto",
+       "Auto"
+      ],
+      [
+       "rose",
+       "Rose"
+      ],
+      [
+       "orange",
+       "Orange / amber"
+      ],
+      [
+       "yellow",
+       "Yellow"
+      ],
+      [
+       "green",
+       "Green mirror"
+      ],
+      [
+       "blue",
+       "Blue mirror"
+      ],
+      [
+       "purple",
+       "Purple mirror"
+      ],
+      [
+       "clear",
+       "Clear"
+      ],
+      [
+       "off",
+       "Off"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "lensStrength",
+     "kind": "slider",
+     "label": "Lens strength",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How strongly the lens tints and sharpens the first person view.",
+     "cost": null,
+     "note": null,
+     "value": "1",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Preset",
+   "rows": [
+    {
+     "id": "gfx",
+     "kind": "seg",
+     "label": "Preset",
+     "what": "quality",
+     "held": true,
+     "external": false,
+     "desc": "Sets the options under Advanced together. Ultra is High plus cascaded shadows at full resolution. Changing an advanced option shows Custom.",
+     "cost": null,
+     "note": null,
+     "value": "medium",
+     "opts": [
+      [
+       "low",
+       "Low"
+      ],
+      [
+       "medium",
+       "Medium"
+      ],
+      [
+       "high",
+       "High"
+      ],
+      [
+       "ultra",
+       "Ultra"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Frame rate",
+   "rows": [
+    {
+     "id": "targetFps",
+     "kind": "seg",
+     "label": "Frame cap",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The most frames drawn each second. 30 saves battery; Uncapped draws as fast as the display refreshes. Nothing else changes with it: what you set is what is drawn. It applies at once.",
+     "cost": null,
+     "note": null,
+     "value": "60",
+     "opts": [
+      [
+       30,
+       "30"
+      ],
+      [
+       60,
+       "60"
+      ],
+      [
+       0,
+       "Uncapped"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Loading",
+   "rows": [
+    {
+     "id": "cachePacks",
+     "kind": "toggle",
+     "label": "Cache resort files",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Keeps the files of the resort in the browser, so loading it again only checks they are current instead of downloading them. A new version of the resort still loads fresh. Off downloads every file each time. It applies on the next load.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "keepBuiltData",
+     "kind": "toggle",
+     "label": "Keep built resort data",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Keeps what loading a resort builds (its terrain, the stems between the trees, the cloud noise) in the browser, so loading it again from the same start skips that work. Anything a newer game or a newer build of the resort would build differently is built again, never reused. Off builds everything each load.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "built-clear",
+     "kind": "action",
+     "label": "Built resort data",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Deletes the kept built data (the size shows beside the button). The next load builds it all again.",
+     "cost": null,
+     "note": null,
+     "button": "Clear",
+     "action": "built-clear",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Advanced",
+   "rows": [
+    {
+     "id": "quality",
+     "kind": "seg",
+     "label": "Detail",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "The base detail level: shadow map size, snowflake count and the tree budget. Changing it moves Shadows, Trees, Forest and Resolution with it.",
+     "cost": null,
+     "note": null,
+     "value": "medium",
+     "opts": [
+      [
+       "low",
+       "Low"
+      ],
+      [
+       "medium",
+       "Medium"
+      ],
+      [
+       "high",
+       "High"
+      ]
+     ],
+     "presets": "Low: low · Medium: medium · High: high · Ultra: high"
+    },
+    {
+     "id": "shadows",
+     "kind": "toggle",
+     "label": "Shadows",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "Sun shadows from the rider, trees and terrain.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": "Low: off · Medium: on · High: on · Ultra: on"
+    },
+    {
+     "id": "csmExperimental",
+     "kind": "toggle",
+     "label": "Cascaded shadows (beta)",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "Sharper shadows near you and shadows far away, in several layers. Experimental: it has turned the terrain black on some GPUs.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": "Low: off · Medium: off · High: off · Ultra: on"
+    },
+    {
+     "id": "treeDensity",
+     "kind": "slider",
+     "label": "Trees",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "How far out trees are drawn.",
+     "cost": null,
+     "note": null,
+     "value": "0.6",
+     "min": 0.25,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.25,
+       "25%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.6,
+       "60%"
+      ],
+      [
+       0.625,
+       "63%"
+      ]
+     ],
+     "presets": "Low: 30% · Medium: 60% · High: 100% · Ultra: 100%"
+    },
+    {
+     "id": "forestDensity",
+     "kind": "slider",
+     "label": "Forest",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "How closed the forest near you is: the stems drawn between the trees the lidar found. The mapped trees always stay.",
+     "cost": "Tree instances near you scale with it.",
+     "note": null,
+     "value": "0.6",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.6,
+       "60%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": "Low: 35% · Medium: 60% · High: 100% · Ultra: 100%"
+    },
+    {
+     "id": "pixelRatio",
+     "kind": "slider",
+     "label": "Resolution",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "Render resolution against the screen. Lower is softer and faster; the device caps the top.",
+     "cost": "The biggest single cost: pixels drawn scale with its square.",
+     "note": null,
+     "value": "1",
+     "min": 0.5,
+     "max": 2,
+     "step": 0.25,
+     "fmt": [
+      [
+       0.5,
+       "0.5x"
+      ],
+      [
+       2,
+       "2x"
+      ],
+      [
+       1,
+       "1x"
+      ],
+      [
+       1.25,
+       "1.25x"
+      ]
+     ],
+     "presets": "Low: 1x · Medium: 1x · High: 1x · Ultra: 1x"
+    },
+    {
+     "id": "snowDeform",
+     "kind": "toggle",
+     "label": "Snow dents",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "The snow near you takes real trenches and lips.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Apply",
+   "rows": [
+    {
+     "id": "gfx-apply",
+     "kind": "action",
+     "label": "Apply",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The preset and the advanced options wait here until you apply them, so trying one costs nothing. Apply rebuilds the renderer behind a short loading screen. Leaving with changes waiting asks whether to apply or discard them.",
+     "cost": null,
+     "note": null,
+     "button": "Apply",
+     "action": "gfx-apply",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "conditions",
+   "title": "Weather",
+   "rows": [
+    {
+     "id": "clouds",
+     "kind": "pick",
+     "label": "Weather",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The sky. Overcast flattens the light on the snow; a snowstorm cuts the view and fills old tracks.",
+     "cost": null,
+     "note": null,
+     "value": "scattered",
+     "opts": [
+      [
+       "off",
+       "Bluebird"
+      ],
+      [
+       "cirrus",
+       "Thin high cloud"
+      ],
+      [
+       "few",
+       "Few clouds"
+      ],
+      [
+       "scattered",
+       "Scattered clouds"
+      ],
+      [
+       "broken",
+       "Broken clouds"
+      ],
+      [
+       "overcast",
+       "Overcast"
+      ],
+      [
+       "flurries",
+       "Light snow"
+      ],
+      [
+       "storm",
+       "Snowstorm"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "valleyFog",
+     "kind": "toggle",
+     "label": "Valley fog",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Low morning fog in the valleys that burns off as the sun climbs.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "conditions",
+   "title": "Snow",
+   "rows": [
+    {
+     "id": "snowDay",
+     "kind": "seg",
+     "label": "Snow conditions",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Fresh morning corduroy, mid-season snow that skis out as the day goes on, or spring snow.",
+     "cost": null,
+     "note": null,
+     "value": "mid",
+     "opts": [
+      [
+       "fresh",
+       "Fresh"
+      ],
+      [
+       "mid",
+       "Mid-season"
+      ],
+      [
+       "spring",
+       "Spring"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "newSnow",
+     "kind": "pick",
+     "label": "New snow",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How much new snow covers the rock at the start. A storm adds more as it falls.",
+     "cost": null,
+     "note": null,
+     "value": "none",
+     "opts": [
+      [
+       "none",
+       "None"
+      ],
+      [
+       "dusting",
+       "Dusting"
+      ],
+      [
+       "6in",
+       "6 in"
+      ],
+      [
+       "powder",
+       "Powder day"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "conditions",
+   "title": "Time",
+   "rows": [
+    {
+     "id": "timeOfDay",
+     "kind": "pick",
+     "label": "Time of day",
+     "what": "timeOfDay",
+     "held": false,
+     "external": false,
+     "desc": "Where the sun is. Now uses the real clock at the resort.",
+     "cost": null,
+     "note": null,
+     "value": "pack",
+     "opts": [
+      [
+       "pack",
+       "Resort default"
+      ],
+      [
+       "now",
+       "Now (real time)"
+      ],
+      [
+       7,
+       "7 am"
+      ],
+      [
+       9,
+       "9 am"
+      ],
+      [
+       11,
+       "11 am"
+      ],
+      [
+       13,
+       "1 pm"
+      ],
+      [
+       15,
+       "3 pm"
+      ],
+      [
+       16.5,
+       "4:30 pm"
+      ],
+      [
+       17.5,
+       "5:30 pm"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "month",
+     "kind": "pick",
+     "label": "Month",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The season, for the height of the sun at a fixed hour.",
+     "cost": null,
+     "note": null,
+     "value": "2",
+     "opts": [
+      [
+       12,
+       "December"
+      ],
+      [
+       1,
+       "January"
+      ],
+      [
+       2,
+       "February"
+      ],
+      [
+       3,
+       "March"
+      ],
+      [
+       4,
+       "April"
+      ],
+      [
+       7,
+       "July"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "world",
+   "title": "Map",
+   "rows": [
+    {
+     "id": "units",
+     "kind": "seg",
+     "label": "Units",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Speed, height, distance and snow depth units on the HUD and the map.",
+     "cost": null,
+     "note": null,
+     "value": "imperial",
+     "opts": [
+      [
+       "imperial",
+       "mph, ft"
+      ],
+      [
+       "metric",
+       "km/h, m"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "showMarkers",
+     "kind": "toggle",
+     "label": "Lift markers",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Markers over the lift stations.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "showLabels",
+     "kind": "toggle",
+     "label": "Peak names",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Peak and town names on the mountain. Hidden in a storm.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "world",
+   "title": "On the mountain",
+   "rows": [
+    {
+     "id": "roadsOnSnow",
+     "kind": "toggle",
+     "label": "Roads and trails on snow",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Catwalks and roads drawn on the mountain. Off shows plain snow.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "liftLines",
+     "kind": "toggle",
+     "label": "Lift-line mazes",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Lift-line mazes at the chairlift bases; you board only from inside them.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "audio",
+   "title": "Volume",
+   "rows": [
+    {
+     "id": "sfx",
+     "kind": "slider",
+     "label": "Effects",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Snow, wind, lifts and the Outrun monster.",
+     "cost": null,
+     "note": null,
+     "value": "0.8",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.8,
+       "80%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "music",
+     "kind": "slider",
+     "label": "Music",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The music volume.",
+     "cost": null,
+     "note": null,
+     "value": "0.5",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.5,
+       "50%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "mute",
+     "kind": "toggle",
+     "label": "Mute",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Silences everything.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "audio",
+   "title": "Music",
+   "rows": [
+    {
+     "id": "musicSource",
+     "kind": "pick",
+     "label": "Music source",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Playlist plays the shipped tracks (the built-in jukebox where a playlist has none). The jukebox makes procedural music in each playlist's style.",
+     "cost": null,
+     "note": null,
+     "value": "files",
+     "opts": [
+      [
+       "files",
+       "Playlist"
+      ],
+      [
+       "builtin",
+       "Built-in jukebox"
+      ],
+      [
+       "off",
+       "Off"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "playlist",
+     "kind": "pick",
+     "label": "Station",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The station. N skips to the next track while riding.",
+     "cost": null,
+     "note": null,
+     "value": "Lofi hip-hop",
+     "opts": [
+      [
+       "Ska-punk",
+       "Ska-punk"
+      ],
+      [
+       "Melodic house",
+       "Melodic house"
+      ],
+      [
+       "Metal",
+       "Metal"
+      ],
+      [
+       "Lofi hip-hop",
+       "Lofi hip-hop"
+      ],
+      [
+       "all",
+       "Shuffle all"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "rider",
+   "title": "Outfit",
+   "rows": [
+    {
+     "id": "outfit.preset",
+     "kind": "pick",
+     "label": "Preset",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "A full outfit. Each preset comes with its own goggle lens.",
+     "cost": null,
+     "note": null,
+     "value": "Classic red",
+     "opts": [
+      [
+       "Classic red",
+       "Classic red"
+      ],
+      [
+       "All black",
+       "All black"
+      ],
+      [
+       "Neon 90s",
+       "Neon 90s"
+      ],
+      [
+       "Powder blue",
+       "Powder blue"
+      ],
+      [
+       "Forest",
+       "Forest"
+      ],
+      [
+       "Safety orange",
+       "Safety orange"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "outfit.jacket",
+     "kind": "color",
+     "label": "Jacket",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The jacket colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#ef4444",
+     "presets": null
+    },
+    {
+     "id": "outfit.pants",
+     "kind": "color",
+     "label": "Pants",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The pants colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#1f2937",
+     "presets": null
+    },
+    {
+     "id": "outfit.helmet",
+     "kind": "color",
+     "label": "Helmet",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The helmet colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#111111",
+     "presets": null
+    },
+    {
+     "id": "outfit.gloves",
+     "kind": "color",
+     "label": "Gloves",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The gloves colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#111111",
+     "presets": null
+    },
+    {
+     "id": "outfit.board",
+     "kind": "color",
+     "label": "Board",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The board colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#1d4ed8",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "access",
+   "title": "Display",
+   "rows": [
+    {
+     "id": "uiScale",
+     "kind": "slider",
+     "label": "UI scale",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Scales the menus, the HUD, prompts and the touch controls.",
+     "cost": null,
+     "note": null,
+     "value": "1",
+     "min": 0.8,
+     "max": 1.5,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.8,
+       "80%"
+      ],
+      [
+       1.5,
+       "150%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       1.15,
+       "115%"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "access",
+   "title": "Motion",
+   "rows": [
+    {
+     "id": "reduceMotion",
+     "kind": "toggle",
+     "label": "Reduce motion",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Turns camera shake, first person shake and speed lines off together, and the menus stop animating.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "launcher",
+   "title": "Browser",
+   "rows": [
+    {
+     "id": "launcherBrowser",
+     "kind": "pick",
+     "label": "Browser",
+     "what": null,
+     "held": false,
+     "external": true,
+     "desc": "Which browser SnowboardAnywhere.exe opens the game in, from the next launch. Settings and best times are kept by each browser, so a different browser starts fresh (the old one keeps its own). Controllers and graphics work best in Chrome or Edge.",
+     "cost": null,
+     "note": null,
+     "opts": [],
+     "presets": null
+    },
+    {
+     "id": "launcherOther",
+     "kind": "action",
+     "label": "Other browser",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Opens a file picker on this PC for any browser .exe, like a portable browser or Chrome Canary. It may open behind the game window.",
+     "cost": null,
+     "note": null,
+     "button": "Pick an .exe...",
+     "action": "launcher-other",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "credits",
+   "title": "Credits",
+   "rows": [
+    {
+     "id": "credits",
+     "kind": "custom",
+     "label": "Credits",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The music and textures in the game and their licences.",
+     "cost": null,
+     "note": null,
+     "mount": "credits",
+     "presets": null
+    }
+   ]
+  }
+ ],
+ "sectionsChanged": [
+  {
+   "cat": "gameplay",
+   "title": "Feel",
+   "rows": [
+    {
+     "id": "feel",
+     "kind": "seg",
+     "label": "Feel",
+     "what": "pressBalance",
+     "held": false,
+     "external": false,
+     "desc": "Sets the feel options together. Arcade forgives more, Realistic asks more of you. Changing an option below shows Custom.",
+     "cost": null,
+     "note": null,
+     "value": "arcade",
+     "opts": [
+      [
+       "arcade",
+       "Arcade"
+      ],
+      [
+       "realistic",
+       "Realistic"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "pressBalance",
+     "kind": "pick",
+     "label": "Press balance",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Holding a nose or tail press is a balancing act: steer to keep the balance point centred. Easy drifts slowly, Hard fast, Off holds the press as long as the key.",
+     "cost": null,
+     "note": null,
+     "value": "easy",
+     "opts": [
+      [
+       "easy",
+       "Easy"
+      ],
+      [
+       "on",
+       "Normal"
+      ],
+      [
+       "hard",
+       "Hard"
+      ],
+      [
+       "off",
+       "Off"
+      ]
+     ],
+     "presets": "Arcade: easy · Realistic: normal"
+    },
+    {
+     "id": "fallLine",
+     "kind": "seg",
+     "label": "Fall line",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How hard the hill works on a flat board. Realistic: it drifts down and comes round toward the fall line unless you hold the uphill edge, a board let go across the hill side-slips, and sliding sideways onto the edge you are sliding toward catches it. Assisted: half the pull and no edge catches. Off: a flat board holds a traverse on rails.",
+     "cost": null,
+     "note": null,
+     "value": "off",
+     "opts": [
+      [
+       "real",
+       "Realistic"
+      ],
+      [
+       "assist",
+       "Assisted"
+      ],
+      [
+       "off",
+       "Off"
+      ]
+     ],
+     "presets": "Arcade: off · Realistic: realistic"
+    },
+    {
+     "id": "jumpMode",
+     "kind": "seg",
+     "label": "Jump height",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How high a jump pops you off flat snow. Realistic: a full charge clears about knee height, a tap is a small hop. Arcade: big air, a full charge about 2.5 m. Kickers, lips and rollers launch you from your speed either way. Rocks: on Realistic, with the speed and a line not too steep, you ride up and over them scraping, never launched; Arcade launches you off them.",
+     "cost": null,
+     "note": null,
+     "value": "arcade",
+     "opts": [
+      [
+       "real",
+       "Realistic"
+      ],
+      [
+       "arcade",
+       "Arcade"
+      ]
+     ],
+     "presets": "Arcade: arcade · Realistic: realistic"
+    }
+   ]
+  },
+  {
+   "cat": "gameplay",
+   "title": "Rider",
+   "rows": [
+    {
+     "id": "discipline",
+     "kind": "seg",
+     "label": "Ride",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Snowboard or skis. B on the main menu switches too.",
+     "cost": null,
+     "note": null,
+     "value": "board",
+     "opts": [
+      [
+       "board",
+       "Snowboard"
+      ],
+      [
+       "ski",
+       "Skis"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "stance",
+     "kind": "seg",
+     "label": "Stance",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Your normal stance on the board: regular rides left foot forward, goofy right foot forward.",
+     "cost": null,
+     "note": null,
+     "value": "regular",
+     "opts": [
+      [
+       "regular",
+       "Regular"
+      ],
+      [
+       "goofy",
+       "Goofy"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "invertSteer",
+     "kind": "toggle",
+     "label": "Invert steer",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Swaps left and right steering.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "gameplay",
+   "title": "Modes",
+   "rows": [
+    {
+     "id": "timeTrials",
+     "kind": "toggle",
+     "label": "Time trials",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Start and finish gates on real runs, a timer, and a ghost of your best run. Off by default.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "outrun.difficulty",
+     "kind": "pick",
+     "label": "Outrun difficulty",
+     "what": "outrun",
+     "held": false,
+     "external": false,
+     "desc": "A snow monster chases you down the mountain. Chill gives a 10 s head start, Normal 7 s, SkiFree 5 s and only the boost saves you.",
+     "cost": null,
+     "note": null,
+     "value": "normal",
+     "opts": [
+      [
+       "chill",
+       "Chill"
+      ],
+      [
+       "normal",
+       "Normal"
+      ],
+      [
+       "skifree",
+       "SkiFree"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "outrun.escape",
+     "kind": "seg",
+     "label": "Outrun escape",
+     "what": "outrun",
+     "held": false,
+     "external": false,
+     "desc": "Reach the base to escape, or ride endless: a second monster joins at 3 minutes.",
+     "cost": null,
+     "note": null,
+     "value": "base",
+     "opts": [
+      [
+       "base",
+       "Reach the base"
+      ],
+      [
+       "endless",
+       "Endless"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "outrun.gentle",
+     "kind": "toggle",
+     "label": "Outrun gentle",
+     "what": "outrun",
+     "held": false,
+     "external": false,
+     "desc": "When it catches you, you are swallowed whole: no rip.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "gameplay",
+   "title": "Saves",
+   "rows": [
+    {
+     "id": "saves-export",
+     "kind": "action",
+     "label": "Export saves",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Downloads one JSON file with every time trial best and ghost, Outrun and press best, run record, the totals for today, favorite resort and saved start in this browser, for the Unity version of the game to import.",
+     "cost": null,
+     "note": null,
+     "button": "Export",
+     "action": "saves-export",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "controls",
+   "title": "Keyboard",
+   "rows": [
+    {
+     "id": "keys-help",
+     "kind": "info",
+     "label": "Rebinding",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Select a slot, then press a key (or the right mouse button). Esc cancels, Delete clears the slot. A slot in red shares its key with another action.",
+     "cost": null,
+     "note": null,
+     "presets": null
+    },
+    {
+     "id": "keys",
+     "kind": "custom",
+     "label": "Keys",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Two keys per action. Select a slot, then press the new key.",
+     "cost": null,
+     "note": null,
+     "mount": "keys",
+     "presets": null
+    },
+    {
+     "id": "keys-reset",
+     "kind": "action",
+     "label": "Reset keys",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Puts every key back to the default layout.",
+     "cost": null,
+     "note": null,
+     "button": "Reset keys to defaults",
+     "action": "keys-reset",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "controls",
+   "title": "Controller",
+   "rows": [
+    {
+     "id": "pad-help",
+     "kind": "custom",
+     "label": "Fixed buttons",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The sticks and the pause button are fixed; everything else can be rebound below.",
+     "cost": null,
+     "note": null,
+     "mount": "pad-help",
+     "presets": null
+    },
+    {
+     "id": "rumble",
+     "kind": "toggle",
+     "label": "Vibration",
+     "what": "rumble",
+     "held": false,
+     "external": false,
+     "desc": "Rumble on landings, carves and crashes.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "vibration",
+     "kind": "slider",
+     "label": "Vibration strength",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How strong the rumble is.",
+     "cost": null,
+     "note": null,
+     "value": "0.8",
+     "min": 0.05,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.05,
+       "5%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.8,
+       "80%"
+      ],
+      [
+       0.525,
+       "53%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "rumble-test",
+     "kind": "action",
+     "label": "Test vibration",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Plays a short rumble on the controller in use and says whether the browser could.",
+     "cost": null,
+     "note": null,
+     "button": "Test vibration",
+     "action": "rumble-test",
+     "presets": null
+    },
+    {
+     "id": "padDead",
+     "kind": "slider",
+     "label": "Stick dead zone",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How far the stick moves before it counts. Raise it if the rider drifts with the stick at rest.",
+     "cost": null,
+     "note": null,
+     "value": "0.18",
+     "min": 0.05,
+     "max": 0.4,
+     "step": 0.01,
+     "fmt": [
+      [
+       0.05,
+       "5%"
+      ],
+      [
+       0.4,
+       "40%"
+      ],
+      [
+       0.18,
+       "18%"
+      ],
+      [
+       0.225,
+       "23%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "padTrigDead",
+     "kind": "slider",
+     "label": "Trigger dead zone",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How far a trigger goes down before it counts.",
+     "cost": null,
+     "note": null,
+     "value": "0.3",
+     "min": 0.05,
+     "max": 0.7,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.05,
+       "5%"
+      ],
+      [
+       0.7,
+       "70%"
+      ],
+      [
+       0.3,
+       "30%"
+      ],
+      [
+       0.375,
+       "38%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "lookSens",
+     "kind": "slider",
+     "label": "Look speed",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How fast the right stick turns the camera.",
+     "cost": null,
+     "note": null,
+     "value": "1",
+     "min": 0.25,
+     "max": 3,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.25,
+       "0.25x"
+      ],
+      [
+       3,
+       "3.00x"
+      ],
+      [
+       1,
+       "1.00x"
+      ],
+      [
+       1.625,
+       "1.63x"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "invertLookY",
+     "kind": "toggle",
+     "label": "Invert look Y",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Pushing the right stick up looks down.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "padkeys",
+     "kind": "custom",
+     "label": "Buttons",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Two controller buttons per action. Select a slot, then press the button (Esc or 6 s cancels, Delete clears).",
+     "cost": null,
+     "note": null,
+     "mount": "padkeys",
+     "presets": null
+    },
+    {
+     "id": "pad-reset",
+     "kind": "action",
+     "label": "Reset buttons",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Puts every controller button back to the default layout.",
+     "cost": null,
+     "note": null,
+     "button": "Reset controller buttons",
+     "action": "pad-reset",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "controls",
+   "title": "Input display",
+   "rows": [
+    {
+     "id": "inputView",
+     "kind": "toggle",
+     "label": "Input display",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Shows your input low in the middle of the view while riding: the sticks (the dashed ring is the dead zone), the triggers (the tick is the trigger dead zone), the buttons, and the steer the rider gets. On the keyboard the left stick shows the steer and W / S keys, so you can compare the two.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "controls",
+   "title": "DualSense extras",
+   "rows": [
+    {
+     "id": "hid-none",
+     "kind": "info",
+     "label": "DualSense extras",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The DualSense extras (lightbar, adaptive triggers, gyro look) need Chrome or Edge on https or localhost (WebHID).",
+     "cost": null,
+     "note": null,
+     "presets": null
+    },
+    {
+     "id": "hid",
+     "kind": "action",
+     "label": "DualSense extras",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Lightbar, adaptive triggers, gyro look and touchpad swipes, over WebHID (Chrome or Edge, USB or Bluetooth). Click with the mouse and pick the controller: the browser only opens its picker on a click.",
+     "cost": null,
+     "note": null,
+     "button": "Connect",
+     "action": "hid",
+     "presets": null
+    },
+    {
+     "id": "padTriggers",
+     "kind": "toggle",
+     "label": "Adaptive triggers",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The triggers push back as you tuck and brake.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "padLightbar",
+     "kind": "toggle",
+     "label": "Lightbar",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The lightbar shows speed and Outrun danger.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "padGyro",
+     "kind": "toggle",
+     "label": "Gyro look",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Tilt the controller to look around.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "gyroSens",
+     "kind": "slider",
+     "label": "Gyro speed",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How fast tilting turns the camera.",
+     "cost": null,
+     "note": null,
+     "value": "1",
+     "min": 0.25,
+     "max": 3,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.25,
+       "0.25x"
+      ],
+      [
+       3,
+       "3.00x"
+      ],
+      [
+       1,
+       "1.00x"
+      ],
+      [
+       1.625,
+       "1.63x"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "camera",
+   "title": "View",
+   "rows": [
+    {
+     "id": "camera",
+     "kind": "pick",
+     "label": "Default camera",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The camera you start with. V / Right mouse cycles them while riding.",
+     "cost": null,
+     "note": null,
+     "value": "chase",
+     "opts": [
+      [
+       "chase",
+       "Chase"
+      ],
+      [
+       "close",
+       "Close"
+      ],
+      [
+       "far",
+       "Far (angled)"
+      ],
+      [
+       "cine",
+       "Cinematic"
+      ],
+      [
+       "fp",
+       "First person"
+      ],
+      [
+       "helmet",
+       "Helmet cam"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "fov",
+     "kind": "slider",
+     "label": "Field of view",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How wide the chase camera sees. Wider shows more of the slope and feels faster.",
+     "cost": null,
+     "note": null,
+     "value": "68",
+     "min": 50,
+     "max": 100,
+     "step": 1,
+     "fmt": [
+      [
+       50,
+       "50°"
+      ],
+      [
+       100,
+       "100°"
+      ],
+      [
+       68,
+       "68°"
+      ],
+      [
+       75,
+       "75°"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "speedFov",
+     "kind": "toggle",
+     "label": "Widen view with speed",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The view widens as you go faster.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "seeThroughTrees",
+     "kind": "toggle",
+     "label": "See-through trees",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "A tree that hides you or your line ahead turns see-through, so you can see where you are going in the glades. Trees off to the side stay solid, and so does a tree you are about to hit. Not in first person or the helmet cam.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "camera",
+   "title": "Motion",
+   "rows": [
+    {
+     "id": "camShake",
+     "kind": "toggle",
+     "label": "Camera shake",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Rumble at speed and a jolt on landings.",
+     "cost": null,
+     "note": "Off while Reduce motion is on (Accessibility).",
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "speedLines",
+     "kind": "toggle",
+     "label": "Speed lines",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Streaks at the edge of the screen at high speed.",
+     "cost": null,
+     "note": "Off while Reduce motion is on (Accessibility).",
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "fpShake",
+     "kind": "slider",
+     "label": "First person shake",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How much the first person and helmet cameras shake. 0 is smooth.",
+     "cost": null,
+     "note": "Off while Reduce motion is on (Accessibility).",
+     "value": "0",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0,
+       "0%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "camera",
+   "title": "Goggles",
+   "rows": [
+    {
+     "id": "fpVignette",
+     "kind": "toggle",
+     "label": "FP goggles",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "A goggle frame and lens tint in first person.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "goggleStrength",
+     "kind": "slider",
+     "label": "Goggle frame",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How much of the goggle frame shows.",
+     "cost": null,
+     "note": null,
+     "value": "0.05",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.05,
+       "5%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "goggleLens",
+     "kind": "pick",
+     "label": "Goggle lens",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Auto picks by the weather and the sun: yellow in a storm, rose when overcast, amber in low sun, a mirror in sunshine, clear at night. First person only; the rider wears it too.",
+     "cost": null,
+     "note": null,
+     "value": "auto",
+     "opts": [
+      [
+       "auto",
+       "Auto"
+      ],
+      [
+       "rose",
+       "Rose"
+      ],
+      [
+       "orange",
+       "Orange / amber"
+      ],
+      [
+       "yellow",
+       "Yellow"
+      ],
+      [
+       "green",
+       "Green mirror"
+      ],
+      [
+       "blue",
+       "Blue mirror"
+      ],
+      [
+       "purple",
+       "Purple mirror"
+      ],
+      [
+       "clear",
+       "Clear"
+      ],
+      [
+       "off",
+       "Off"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "lensStrength",
+     "kind": "slider",
+     "label": "Lens strength",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How strongly the lens tints and sharpens the first person view.",
+     "cost": null,
+     "note": null,
+     "value": "1",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Preset",
+   "rows": [
+    {
+     "id": "gfx",
+     "kind": "seg",
+     "label": "Preset",
+     "what": "quality",
+     "held": true,
+     "external": false,
+     "desc": "Sets the options under Advanced together. Ultra is High plus cascaded shadows at full resolution. Changing an advanced option shows Custom.",
+     "cost": null,
+     "note": null,
+     "value": "low",
+     "opts": [
+      [
+       "low",
+       "Low"
+      ],
+      [
+       "medium",
+       "Medium"
+      ],
+      [
+       "high",
+       "High"
+      ],
+      [
+       "ultra",
+       "Ultra"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Frame rate",
+   "rows": [
+    {
+     "id": "targetFps",
+     "kind": "seg",
+     "label": "Frame cap",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The most frames drawn each second. 30 saves battery; Uncapped draws as fast as the display refreshes. Nothing else changes with it: what you set is what is drawn. It applies at once.",
+     "cost": null,
+     "note": null,
+     "value": "60",
+     "opts": [
+      [
+       30,
+       "30"
+      ],
+      [
+       60,
+       "60"
+      ],
+      [
+       0,
+       "Uncapped"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Loading",
+   "rows": [
+    {
+     "id": "cachePacks",
+     "kind": "toggle",
+     "label": "Cache resort files",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Keeps the files of the resort in the browser, so loading it again only checks they are current instead of downloading them. A new version of the resort still loads fresh. Off downloads every file each time. It applies on the next load.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "keepBuiltData",
+     "kind": "toggle",
+     "label": "Keep built resort data",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Keeps what loading a resort builds (its terrain, the stems between the trees, the cloud noise) in the browser, so loading it again from the same start skips that work. Anything a newer game or a newer build of the resort would build differently is built again, never reused. Off builds everything each load.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "built-clear",
+     "kind": "action",
+     "label": "Built resort data",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Deletes the kept built data (the size shows beside the button). The next load builds it all again.",
+     "cost": null,
+     "note": null,
+     "button": "Clear",
+     "action": "built-clear",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Advanced",
+   "rows": [
+    {
+     "id": "quality",
+     "kind": "seg",
+     "label": "Detail",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "The base detail level: shadow map size, snowflake count and the tree budget. Changing it moves Shadows, Trees, Forest and Resolution with it.",
+     "cost": null,
+     "note": null,
+     "value": "low",
+     "opts": [
+      [
+       "low",
+       "Low"
+      ],
+      [
+       "medium",
+       "Medium"
+      ],
+      [
+       "high",
+       "High"
+      ]
+     ],
+     "presets": "Low: low · Medium: medium · High: high · Ultra: high"
+    },
+    {
+     "id": "shadows",
+     "kind": "toggle",
+     "label": "Shadows",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "Sun shadows from the rider, trees and terrain.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": "Low: off · Medium: on · High: on · Ultra: on"
+    },
+    {
+     "id": "csmExperimental",
+     "kind": "toggle",
+     "label": "Cascaded shadows (beta)",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "Sharper shadows near you and shadows far away, in several layers. Experimental: it has turned the terrain black on some GPUs.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": "Low: off · Medium: off · High: off · Ultra: on"
+    },
+    {
+     "id": "treeDensity",
+     "kind": "slider",
+     "label": "Trees",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "How far out trees are drawn.",
+     "cost": null,
+     "note": null,
+     "value": "0.3",
+     "min": 0.25,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.25,
+       "25%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.3,
+       "30%"
+      ],
+      [
+       0.625,
+       "63%"
+      ]
+     ],
+     "presets": "Low: 30% · Medium: 60% · High: 100% · Ultra: 100%"
+    },
+    {
+     "id": "forestDensity",
+     "kind": "slider",
+     "label": "Forest",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "How closed the forest near you is: the stems drawn between the trees the lidar found. The mapped trees always stay.",
+     "cost": "Tree instances near you scale with it.",
+     "note": null,
+     "value": "0.35",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.35,
+       "35%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": "Low: 35% · Medium: 60% · High: 100% · Ultra: 100%"
+    },
+    {
+     "id": "pixelRatio",
+     "kind": "slider",
+     "label": "Resolution",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "Render resolution against the screen. Lower is softer and faster; the device caps the top.",
+     "cost": "The biggest single cost: pixels drawn scale with its square.",
+     "note": null,
+     "value": "1",
+     "min": 0.5,
+     "max": 2,
+     "step": 0.25,
+     "fmt": [
+      [
+       0.5,
+       "0.5x"
+      ],
+      [
+       2,
+       "2x"
+      ],
+      [
+       1,
+       "1x"
+      ],
+      [
+       1.25,
+       "1.25x"
+      ]
+     ],
+     "presets": "Low: 1x · Medium: 1x · High: 1x · Ultra: 1x"
+    },
+    {
+     "id": "snowDeform",
+     "kind": "toggle",
+     "label": "Snow dents",
+     "what": null,
+     "held": true,
+     "external": false,
+     "desc": "The snow near you takes real trenches and lips.",
+     "cost": null,
+     "note": "Off while Detail is Low.",
+     "value": "true",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "graphics",
+   "title": "Apply",
+   "rows": [
+    {
+     "id": "gfx-apply",
+     "kind": "action",
+     "label": "Apply",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The preset and the advanced options wait here until you apply them, so trying one costs nothing. Apply rebuilds the renderer behind a short loading screen. Leaving with changes waiting asks whether to apply or discard them.",
+     "cost": null,
+     "note": null,
+     "button": "Apply",
+     "action": "gfx-apply",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "conditions",
+   "title": "Weather",
+   "rows": [
+    {
+     "id": "clouds",
+     "kind": "pick",
+     "label": "Weather",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The sky. Overcast flattens the light on the snow; a snowstorm cuts the view and fills old tracks.",
+     "cost": null,
+     "note": null,
+     "value": "scattered",
+     "opts": [
+      [
+       "off",
+       "Bluebird"
+      ],
+      [
+       "cirrus",
+       "Thin high cloud"
+      ],
+      [
+       "few",
+       "Few clouds"
+      ],
+      [
+       "scattered",
+       "Scattered clouds"
+      ],
+      [
+       "broken",
+       "Broken clouds"
+      ],
+      [
+       "overcast",
+       "Overcast"
+      ],
+      [
+       "flurries",
+       "Light snow"
+      ],
+      [
+       "storm",
+       "Snowstorm"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "valleyFog",
+     "kind": "toggle",
+     "label": "Valley fog",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Low morning fog in the valleys that burns off as the sun climbs.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "conditions",
+   "title": "Snow",
+   "rows": [
+    {
+     "id": "snowDay",
+     "kind": "seg",
+     "label": "Snow conditions",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Fresh morning corduroy, mid-season snow that skis out as the day goes on, or spring snow.",
+     "cost": null,
+     "note": null,
+     "value": "mid",
+     "opts": [
+      [
+       "fresh",
+       "Fresh"
+      ],
+      [
+       "mid",
+       "Mid-season"
+      ],
+      [
+       "spring",
+       "Spring"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "newSnow",
+     "kind": "pick",
+     "label": "New snow",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "How much new snow covers the rock at the start. A storm adds more as it falls.",
+     "cost": null,
+     "note": null,
+     "value": "none",
+     "opts": [
+      [
+       "none",
+       "None"
+      ],
+      [
+       "dusting",
+       "Dusting"
+      ],
+      [
+       "6in",
+       "6 in"
+      ],
+      [
+       "powder",
+       "Powder day"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "conditions",
+   "title": "Time",
+   "rows": [
+    {
+     "id": "timeOfDay",
+     "kind": "pick",
+     "label": "Time of day",
+     "what": "timeOfDay",
+     "held": false,
+     "external": false,
+     "desc": "Where the sun is. Now uses the real clock at the resort.",
+     "cost": null,
+     "note": null,
+     "value": "16.5",
+     "opts": [
+      [
+       "pack",
+       "Resort default"
+      ],
+      [
+       "now",
+       "Now (real time)"
+      ],
+      [
+       7,
+       "7 am"
+      ],
+      [
+       9,
+       "9 am"
+      ],
+      [
+       11,
+       "11 am"
+      ],
+      [
+       13,
+       "1 pm"
+      ],
+      [
+       15,
+       "3 pm"
+      ],
+      [
+       16.5,
+       "4:30 pm"
+      ],
+      [
+       17.5,
+       "5:30 pm"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "month",
+     "kind": "pick",
+     "label": "Month",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The season, for the height of the sun at a fixed hour.",
+     "cost": null,
+     "note": null,
+     "value": "12",
+     "opts": [
+      [
+       12,
+       "December"
+      ],
+      [
+       1,
+       "January"
+      ],
+      [
+       2,
+       "February"
+      ],
+      [
+       3,
+       "March"
+      ],
+      [
+       4,
+       "April"
+      ],
+      [
+       7,
+       "July"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "world",
+   "title": "Map",
+   "rows": [
+    {
+     "id": "units",
+     "kind": "seg",
+     "label": "Units",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Speed, height, distance and snow depth units on the HUD and the map.",
+     "cost": null,
+     "note": null,
+     "value": "metric",
+     "opts": [
+      [
+       "imperial",
+       "mph, ft"
+      ],
+      [
+       "metric",
+       "km/h, m"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "showMarkers",
+     "kind": "toggle",
+     "label": "Lift markers",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Markers over the lift stations.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    },
+    {
+     "id": "showLabels",
+     "kind": "toggle",
+     "label": "Peak names",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Peak and town names on the mountain. Hidden in a storm.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "world",
+   "title": "On the mountain",
+   "rows": [
+    {
+     "id": "roadsOnSnow",
+     "kind": "toggle",
+     "label": "Roads and trails on snow",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Catwalks and roads drawn on the mountain. Off shows plain snow.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    },
+    {
+     "id": "liftLines",
+     "kind": "toggle",
+     "label": "Lift-line mazes",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Lift-line mazes at the chairlift bases; you board only from inside them.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "audio",
+   "title": "Volume",
+   "rows": [
+    {
+     "id": "sfx",
+     "kind": "slider",
+     "label": "Effects",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Snow, wind, lifts and the Outrun monster.",
+     "cost": null,
+     "note": null,
+     "value": "0.8",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.8,
+       "80%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "music",
+     "kind": "slider",
+     "label": "Music",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The music volume.",
+     "cost": null,
+     "note": null,
+     "value": "0.5",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "fmt": [
+      [
+       0,
+       "0%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       0.5,
+       "50%"
+      ],
+      [
+       0.5,
+       "50%"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "mute",
+     "kind": "toggle",
+     "label": "Mute",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Silences everything.",
+     "cost": null,
+     "note": null,
+     "value": "false",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "audio",
+   "title": "Music",
+   "rows": [
+    {
+     "id": "musicSource",
+     "kind": "pick",
+     "label": "Music source",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Playlist plays the shipped tracks (the built-in jukebox where a playlist has none). The jukebox makes procedural music in each playlist's style.",
+     "cost": null,
+     "note": null,
+     "value": "files",
+     "opts": [
+      [
+       "files",
+       "Playlist"
+      ],
+      [
+       "builtin",
+       "Built-in jukebox"
+      ],
+      [
+       "off",
+       "Off"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "playlist",
+     "kind": "pick",
+     "label": "Station",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The station. ` skips to the next track while riding.",
+     "cost": null,
+     "note": null,
+     "value": "Lofi hip-hop",
+     "opts": [
+      [
+       "Ska-punk",
+       "Ska-punk"
+      ],
+      [
+       "Melodic house",
+       "Melodic house"
+      ],
+      [
+       "Metal",
+       "Metal"
+      ],
+      [
+       "Lofi hip-hop",
+       "Lofi hip-hop"
+      ],
+      [
+       "all",
+       "Shuffle all"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "rider",
+   "title": "Outfit",
+   "rows": [
+    {
+     "id": "outfit.preset",
+     "kind": "pick",
+     "label": "Preset",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "A full outfit. Each preset comes with its own goggle lens.",
+     "cost": null,
+     "note": null,
+     "value": "",
+     "opts": [
+      [
+       "",
+       "Custom"
+      ],
+      [
+       "Classic red",
+       "Classic red"
+      ],
+      [
+       "All black",
+       "All black"
+      ],
+      [
+       "Neon 90s",
+       "Neon 90s"
+      ],
+      [
+       "Powder blue",
+       "Powder blue"
+      ],
+      [
+       "Forest",
+       "Forest"
+      ],
+      [
+       "Safety orange",
+       "Safety orange"
+      ]
+     ],
+     "presets": null
+    },
+    {
+     "id": "outfit.jacket",
+     "kind": "color",
+     "label": "Jacket",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The jacket colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#123456",
+     "presets": null
+    },
+    {
+     "id": "outfit.pants",
+     "kind": "color",
+     "label": "Pants",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The pants colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#ff2d95",
+     "presets": null
+    },
+    {
+     "id": "outfit.helmet",
+     "kind": "color",
+     "label": "Helmet",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The helmet colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#00e5ff",
+     "presets": null
+    },
+    {
+     "id": "outfit.gloves",
+     "kind": "color",
+     "label": "Gloves",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The gloves colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#d6ff00",
+     "presets": null
+    },
+    {
+     "id": "outfit.board",
+     "kind": "color",
+     "label": "Board",
+     "what": "outfit",
+     "held": false,
+     "external": false,
+     "desc": "The board colour. Pick any colour; the preset shows Custom after.",
+     "cost": null,
+     "note": null,
+     "value": "#ff6a00",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "access",
+   "title": "Display",
+   "rows": [
+    {
+     "id": "uiScale",
+     "kind": "slider",
+     "label": "UI scale",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Scales the menus, the HUD, prompts and the touch controls.",
+     "cost": null,
+     "note": null,
+     "value": "1",
+     "min": 0.8,
+     "max": 1.5,
+     "step": 0.05,
+     "fmt": [
+      [
+       0.8,
+       "80%"
+      ],
+      [
+       1.5,
+       "150%"
+      ],
+      [
+       1,
+       "100%"
+      ],
+      [
+       1.15,
+       "115%"
+      ]
+     ],
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "access",
+   "title": "Motion",
+   "rows": [
+    {
+     "id": "reduceMotion",
+     "kind": "toggle",
+     "label": "Reduce motion",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Turns camera shake, first person shake and speed lines off together, and the menus stop animating.",
+     "cost": null,
+     "note": null,
+     "value": "true",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "launcher",
+   "title": "Browser",
+   "rows": [
+    {
+     "id": "launcherBrowser",
+     "kind": "pick",
+     "label": "Browser",
+     "what": null,
+     "held": false,
+     "external": true,
+     "desc": "Which browser SnowboardAnywhere.exe opens the game in, from the next launch. Settings and best times are kept by each browser, so a different browser starts fresh (the old one keeps its own). Controllers and graphics work best in Chrome or Edge.",
+     "cost": null,
+     "note": null,
+     "opts": [],
+     "presets": null
+    },
+    {
+     "id": "launcherOther",
+     "kind": "action",
+     "label": "Other browser",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "Opens a file picker on this PC for any browser .exe, like a portable browser or Chrome Canary. It may open behind the game window.",
+     "cost": null,
+     "note": null,
+     "button": "Pick an .exe...",
+     "action": "launcher-other",
+     "presets": null
+    }
+   ]
+  },
+  {
+   "cat": "credits",
+   "title": "Credits",
+   "rows": [
+    {
+     "id": "credits",
+     "kind": "custom",
+     "label": "Credits",
+     "what": null,
+     "held": false,
+     "external": false,
+     "desc": "The music and textures in the game and their licences.",
+     "cost": null,
+     "note": null,
+     "mount": "credits",
+     "presets": null
+    }
+   ]
+  }
+ ],
+ "changed": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"low\",\"shadows\":false,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.3,\"forestDensity\":0.35,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"auto\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"easy\",\"outfit\":{\"jacket\":\"#123456\",\"pants\":\"#ff2d95\",\"helmet\":\"#00e5ff\",\"board\":\"#ff6a00\",\"gloves\":\"#d6ff00\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"off\",\"jumpMode\":\"arcade\",\"timeOfDay\":16.5,\"month\":12,\"units\":\"metric\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyV\",\"Mouse2\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"Backquote\"],\"trial\":[],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":true,\"uiScale\":1}",
+ "loads": [
+  {
+   "name": "nothing saved",
+   "settings": null,
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  },
+  {
+   "name": "defaults saved",
+   "settings": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  },
+  {
+   "name": "current, changed",
+   "settings": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.35000000000000003,\"music\":0,\"mute\":true,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"high\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"storm\",\"valleyFog\":false,\"newSnow\":\"6in\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1.25,\"fov\":92,\"targetFps\":0,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":true,\"camera\":\"fp\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"hard\",\"outfit\":{\"jacket\":\"#000000\"},\"discipline\":\"ski\",\"stance\":\"goofy\",\"fallLine\":\"assist\",\"jumpMode\":\"arcade\",\"timeOfDay\":16.5,\"month\":12,\"units\":\"metric\",\"keys\":{\"left\":[\"KeyJ\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\",\"KeyK\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"skifree\"},\"padKeys\":{\"jump\":[0,9,3],\"grab\":[16,2,20,1.5],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":true,\"rumble\":true,\"vibration\":0.45,\"padDead\":0.22,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1.35,\"someNewerField\":{\"a\":[1,2]},\"autoQuality\":true,\"keysNote\":false}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.35000000000000003,\"music\":0,\"mute\":true,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"high\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"storm\",\"valleyFog\":false,\"newSnow\":\"6in\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1.25,\"fov\":92,\"targetFps\":0,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":true,\"camera\":\"fp\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"hard\",\"outfit\":{\"jacket\":\"#000000\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"ski\",\"stance\":\"goofy\",\"fallLine\":\"assist\",\"jumpMode\":\"arcade\",\"timeOfDay\":16.5,\"month\":12,\"units\":\"metric\",\"keys\":{\"left\":[\"KeyJ\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\",\"KeyK\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"skifree\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0,3],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":true,\"rumble\":true,\"vibration\":0.45,\"padDead\":0.22,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1.35,\"someNewerField\":{\"a\":[1,2]},\"keysNote\":false}"
+  },
+  {
+   "name": "renamed playlist, old default, no strap default",
+   "settings": "{\"v\":1,\"playlist\":\"Hip-hop\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyB\"],\"board\":[],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"padKeys\":{\"jump\":[10],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]}}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyB\"],\"board\":[],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[10],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  },
+  {
+   "name": "Ska-punk before the Lofi default",
+   "settings": "{\"v\":1,\"playlist\":\"Ska-punk\",\"playlistDefault\":1,\"strapKeyDefault\":2}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  },
+  {
+   "name": "Classic ska, unknown music source",
+   "settings": "{\"v\":1,\"playlist\":\"Classic ska\",\"playlistDefault\":2,\"musicSource\":\"spotify\",\"strapKeyDefault\":2}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Ska-punk\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  },
+  {
+   "name": "old keymap, one changed",
+   "settings": "{\"v\":1,\"strapKeyDefault\":2,\"keys\":{\"left\":\"KeyJ\",\"right\":\"ArrowRight\",\"tuck\":\"ArrowUp\",\"brake\":\"ArrowDown\",\"jump\":\"Space\",\"grab\":\"ShiftLeft\",\"lift\":\"KeyE\"}}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyJ\",\"KeyA\"],\"right\":[\"ArrowRight\",\"KeyD\"],\"tuck\":[\"ArrowUp\",\"KeyW\"],\"brake\":[\"ArrowDown\",\"KeyS\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1,\"keysNote\":true}"
+  },
+  {
+   "name": "old keymap, unchanged",
+   "settings": "{\"v\":1,\"strapKeyDefault\":2,\"keys\":{\"left\":\"ArrowLeft\",\"right\":\"ArrowRight\",\"jump\":\"Space\"}}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  },
+  {
+   "name": "nulls",
+   "settings": "{\"v\":1,\"strapKeyDefault\":2,\"keysNote\":null,\"outfit\":null,\"outrun\":null,\"keys\":{}}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  },
+  {
+   "name": "older version, legacy audio and gfx",
+   "settings": "{\"v\":0,\"sfx\":0.1}",
+   "audio": "{\"sfx\":0.3,\"music\":0.15}",
+   "gfx": "low",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.3,\"music\":0.15,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"low\",\"shadows\":false,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.3,\"forestDensity\":0.35,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  },
+  {
+   "name": "legacy audio only",
+   "settings": null,
+   "audio": "{\"sfx\":0.6}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.6,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  },
+  {
+   "name": "not JSON",
+   "settings": "{\"v\":1,\"sfx\":",
+   "audio": "{\"sfx\":0.3}",
+   "saved": "{\"v\":1,\"strapKeyDefault\":2,\"sfx\":0.8,\"music\":0.5,\"mute\":false,\"musicSource\":\"files\",\"playlist\":\"Lofi hip-hop\",\"playlistDefault\":2,\"quality\":\"medium\",\"shadows\":true,\"csmExperimental\":false,\"clouds\":\"scattered\",\"valleyFog\":false,\"newSnow\":\"none\",\"snowDay\":\"mid\",\"snowDeform\":true,\"treeDensity\":0.6,\"forestDensity\":0.6,\"pixelRatio\":1,\"fov\":68,\"targetFps\":60,\"cachePacks\":true,\"speedFov\":false,\"camShake\":false,\"speedLines\":false,\"invertSteer\":false,\"camera\":\"chase\",\"seeThroughTrees\":true,\"keepBuiltData\":true,\"fpVignette\":true,\"goggleStrength\":0.05,\"goggleLens\":\"rose\",\"lensStrength\":1,\"fpShake\":0,\"showMarkers\":true,\"showLabels\":true,\"roadsOnSnow\":false,\"liftLines\":true,\"timeTrials\":false,\"pressBalance\":\"on\",\"outfit\":{\"jacket\":\"#ef4444\",\"pants\":\"#1f2937\",\"helmet\":\"#111111\",\"board\":\"#1d4ed8\",\"gloves\":\"#111111\"},\"discipline\":\"board\",\"stance\":\"regular\",\"fallLine\":\"real\",\"jumpMode\":\"real\",\"timeOfDay\":\"pack\",\"month\":2,\"units\":\"imperial\",\"keys\":{\"left\":[\"KeyA\",\"ArrowLeft\"],\"right\":[\"KeyD\",\"ArrowRight\"],\"tuck\":[\"KeyW\",\"ArrowUp\"],\"brake\":[\"KeyS\",\"ArrowDown\"],\"jump\":[\"Space\"],\"grab\":[\"ShiftLeft\",\"ShiftRight\"],\"squat\":[],\"pressNose\":[\"KeyQ\"],\"pressTail\":[\"KeyZ\"],\"skate\":[\"KeyX\"],\"lift\":[\"KeyE\"],\"board\":[\"KeyB\"],\"glance\":[\"KeyG\"],\"look\":[\"AltLeft\",\"Mouse2\"],\"camera\":[\"KeyC\"],\"map\":[\"KeyM\"],\"piste\":[\"KeyP\"],\"track\":[\"KeyN\"],\"trial\":[\"KeyT\"],\"restart\":[\"KeyR\"],\"replay\":[\"KeyK\"],\"rewind\":[\"Backspace\"],\"boost\":[\"KeyF\"],\"fly\":[\"Backquote\"]},\"outrun\":{\"difficulty\":\"normal\",\"escape\":\"base\",\"gentle\":false},\"padKeys\":{\"jump\":[0],\"grab\":[2],\"squat\":[],\"pressNose\":[5],\"pressTail\":[4],\"skate\":[1],\"tuck\":[7],\"brake\":[6],\"lift\":[3],\"board\":[10],\"glance\":[11],\"camera\":[12],\"map\":[15,17],\"piste\":[14],\"track\":[13],\"trial\":[],\"restart\":[],\"replay\":[8],\"rewind\":[],\"fly\":[],\"boost\":[10]},\"inputView\":false,\"rumble\":true,\"vibration\":0.8,\"padDead\":0.18,\"padTrigDead\":0.3,\"lookSens\":1,\"invertLookY\":false,\"padTriggers\":false,\"padLightbar\":true,\"padGyro\":false,\"gyroSens\":1,\"reduceMotion\":false,\"uiScale\":1}"
+  }
+ ],
+ "presets": {
+  "gfx": {
+   "low": {
+    "quality": "low",
+    "shadows": false,
+    "treeDensity": 0.3,
+    "forestDensity": 0.35,
+    "pixelRatio": 1,
+    "csmExperimental": false,
+    "of": "low"
+   },
+   "medium": {
+    "quality": "medium",
+    "shadows": true,
+    "treeDensity": 0.6,
+    "forestDensity": 0.6,
+    "pixelRatio": 1,
+    "csmExperimental": false,
+    "of": "medium"
+   },
+   "high": {
+    "quality": "high",
+    "shadows": true,
+    "treeDensity": 1,
+    "forestDensity": 1,
+    "pixelRatio": 1,
+    "csmExperimental": false,
+    "of": "high"
+   },
+   "ultra": {
+    "quality": "high",
+    "shadows": true,
+    "treeDensity": 1,
+    "forestDensity": 1,
+    "pixelRatio": 1,
+    "csmExperimental": true,
+    "of": "ultra"
+   }
+  },
+  "feel": {
+   "arcade": {
+    "pressBalance": "easy",
+    "fallLine": "off",
+    "jumpMode": "arcade",
+    "of": "arcade"
+   },
+   "realistic": {
+    "pressBalance": "on",
+    "fallLine": "real",
+    "jumpMode": "real",
+    "of": "realistic"
+   }
+  },
+  "customGfx": "custom",
+  "customFeel": "custom"
+ },
+ "keyNames": {
+  "KeyA": "A",
+  "Digit1": "1",
+  "ShiftLeft": "Shift",
+  "ShiftRight": "R Shift",
+  "AltLeft": "Alt",
+  "AltRight": "R Alt",
+  "ControlLeft": "Ctrl",
+  "ControlRight": "R Ctrl",
+  "Mouse2": "Right mouse",
+  "Backquote": "`",
+  "Backspace": "Backspace",
+  "ArrowLeft": "←",
+  "ArrowRight": "→",
+  "ArrowUp": "↑",
+  "ArrowDown": "↓",
+  "Space": "Space",
+  "Enter": "Enter",
+  "Escape": "Escape",
+  "Tab": "Tab",
+  "F5": "F5",
+  "Numpad4": "Numpad4",
+  "Semicolon": "Semicolon",
+  "": "-"
+ },
+ "heldFields": [
+  "quality",
+  "shadows",
+  "treeDensity",
+  "forestDensity",
+  "pixelRatio",
+  "csmExperimental",
+  "snowDeform"
+ ],
+ "keyGroups": [
+  [
+   "Board",
+   [
+    [
+     "left",
+     "Steer left"
+    ],
+    [
+     "right",
+     "Steer right"
+    ],
+    [
+     "tuck",
+     "Tuck (front flip in the air)"
+    ],
+    [
+     "brake",
+     "Brake (backflip in the air)"
+    ],
+    [
+     "jump",
+     "Jump (hold, release)"
+    ],
+    [
+     "grab",
+     "Squat on the snow / grab in the air / sprint on foot"
+    ],
+    [
+     "squat",
+     "Squat only (optional)"
+    ],
+    [
+     "pressNose",
+     "Nose press (hold)"
+    ],
+    [
+     "pressTail",
+     "Tail press (hold)"
+    ],
+    [
+     "skate",
+     "Skate on the flat: unclip the back foot and push (hold)"
+    ]
+   ]
+  ],
+  [
+   "Everywhere",
+   [
+    [
+     "lift",
+     "Interact: ride lift, skip, strap in or out away from lifts"
+    ],
+    [
+     "board",
+     "Strap in or out (anywhere, by a lift too)"
+    ],
+    [
+     "glance",
+     "Look behind (hold)"
+    ],
+    [
+     "look",
+     "Free look (hold, move mouse)"
+    ]
+   ]
+  ],
+  [
+   "Camera and UI",
+   [
+    [
+     "camera",
+     "Camera"
+    ],
+    [
+     "map",
+     "Map"
+    ],
+    [
+     "piste",
+     "Piste lines"
+    ],
+    [
+     "track",
+     "Next track"
+    ],
+    [
+     "trial",
+     "Go to nearest time trial"
+    ],
+    [
+     "restart",
+     "Restart (hold)"
+    ],
+    [
+     "replay",
+     "Replay viewer"
+    ],
+    [
+     "rewind",
+     "Rewind (hold)"
+    ],
+    [
+     "fly",
+     "Free fly"
+    ]
+   ]
+  ],
+  [
+   "Outrun",
+   [
+    [
+     "boost",
+     "Boost"
+    ]
+   ]
+  ]
+ ],
+ "padGroups": [
+  [
+   "Board",
+   [
+    [
+     "tuck",
+     "Tuck (front flip in the air)"
+    ],
+    [
+     "brake",
+     "Brake (backflip in the air)"
+    ],
+    [
+     "jump",
+     "Jump (hold, release)"
+    ],
+    [
+     "grab",
+     "Squat on the snow / grab in the air / sprint on foot"
+    ],
+    [
+     "squat",
+     "Squat only (optional)"
+    ],
+    [
+     "pressNose",
+     "Nose press (hold)"
+    ],
+    [
+     "pressTail",
+     "Tail press (hold)"
+    ],
+    [
+     "skate",
+     "Skate on the flat: unclip the back foot and push (hold)"
+    ]
+   ]
+  ],
+  [
+   "Everywhere",
+   [
+    [
+     "lift",
+     "Interact: ride lift, skip, strap in or out away from lifts"
+    ],
+    [
+     "board",
+     "Strap in or out (anywhere, by a lift too)"
+    ],
+    [
+     "glance",
+     "Look behind (hold)"
+    ]
+   ]
+  ],
+  [
+   "Camera and UI",
+   [
+    [
+     "camera",
+     "Camera"
+    ],
+    [
+     "map",
+     "Map"
+    ],
+    [
+     "piste",
+     "Piste lines"
+    ],
+    [
+     "track",
+     "Next track"
+    ],
+    [
+     "trial",
+     "Go to nearest time trial"
+    ],
+    [
+     "restart",
+     "Restart (hold)"
+    ],
+    [
+     "replay",
+     "Replay viewer"
+    ],
+    [
+     "rewind",
+     "Rewind (hold)"
+    ],
+    [
+     "fly",
+     "Free fly"
+    ]
+   ]
+  ],
+  [
+   "Outrun",
+   [
+    [
+     "boost",
+     "Boost"
+    ]
+   ]
+  ]
+ ],
+ "defaultPad": {
+  "jump": [
+   0
+  ],
+  "grab": [
+   2
+  ],
+  "squat": [],
+  "pressNose": [
+   5
+  ],
+  "pressTail": [
+   4
+  ],
+  "skate": [
+   1
+  ],
+  "tuck": [
+   7
+  ],
+  "brake": [
+   6
+  ],
+  "lift": [
+   3
+  ],
+  "board": [
+   10
+  ],
+  "glance": [
+   11
+  ],
+  "camera": [
+   12
+  ],
+  "map": [
+   15,
+   17
+  ],
+  "piste": [
+   14
+  ],
+  "track": [
+   13
+  ],
+  "trial": [],
+  "restart": [],
+  "replay": [
+   8
+  ],
+  "rewind": [],
+  "fly": [],
+  "boost": [
+   10
+  ]
+ }
+}
