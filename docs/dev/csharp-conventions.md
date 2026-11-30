@@ -1,6 +1,6 @@
 # C# conventions
 
-How ported and new C# is written. FEAT-513 extends this page. Part of the [developer guide](../developer-guide.md).
+How ported and new C# is written: the style (FEAT-494) and the code architecture rules (FEAT-513). Part of the [developer guide](../developer-guide.md).
 
 ## C# conventions (FEAT-494)
 
@@ -38,3 +38,36 @@ Every new or converted file:
 6. The conversion goes in its own commit, under about 300 changed lines.
 
 When a card folds a conversion in, the PR ticks that file on the Phase 8 card's checklist. Many files will be converted this way as cards touch them anyway; the Phase 8 cards sweep up what's left.
+
+## Code architecture (FEAT-513)
+
+FEAT-390's rules for readable code, carried from the TS game to the C# (TS repo, `docs/research/code-architecture.md`). They keep FEAT-390's numbers, so a rule cited on either side means the same thing. Each is something the `lean` pass (`.claude/skills/lean/`) checks on a diff. They hold for new and changed code; a file's existing comments are cleaned by the comment pass cards (FEAT-496, FEAT-501), not by every PR that touches it.
+
+**Comments**
+
+1. **A comment says why, a constraint or a unit**, never what the next lines do. An XML `<summary>` is at most a third of its member's length. A file's header comment is at most 6 lines and says what the file is for and what it is not; design longer than that belongs in `docs/dev/`.
+2. **No card ids and no history in comments.** No `FEAT-139:` prefixes on summaries, no dates, "Drew picked", rejected variants, before and after numbers or tuning logs. The why a reader needs stays; the history lives in git and the cards. A ported type still names its TS source once (`Port of game/src/sim/Rider.ts`, above), and the TS history stays in the TS file.
+3. **Before a long comment is cut, its reasoning has a home**: the card, the PR, `docs/`, or the TS file at `01077ed`. The PR that cuts it checks, and moves the reasoning there if it is missing.
+
+**Size and shape**
+
+4. **One job per file, class and method.** The file name says the job; a file holding two unrelated jobs splits. A method past about 80 lines (shader source excepted) is a finding; one past 150 splits.
+5. **Files aim under 600 lines; 1,000 is the hard cap.** Over 600 is a lean finding: split the file when you next add to it. No file crosses 1,000 lines in a PR. Over 600 on `main` today: `Terrain/TerrainLod.cs` 754, `App/App.cs` 737 (FEAT-499 splits it), `UI/Settings/SettingsScreen.cs` 690, all under `unity/Assets/Game/`.
+6. **Shaders live in their own `.shader` and `.hlsl` files**, not in C# strings (already so).
+7. **Folders by area.** Game code goes in the `unity/Assets/Game/<Area>/` that owns it, one asmdef per area; UnityEngine-free code goes in a package's `Runtime/` (already so). A new area is a new folder with its asmdef, not files at the top of `Game/`.
+8. **One home per helper.** `System.Math` or `Mathf` (as above) first, then the sim package's shared helpers. Grep before writing a `SmoothStep`, `Clamp01`, segment distance or point-in-polygon: FEAT-390's survey of the port found 4 copies of `SmoothStep`, 4 of `SegDist` and 2 of point in polygon, which FEAT-514 merges.
+9. **Lines under 140 characters.** Break long expressions and move trailing comments above the line.
+10. FEAT-390's rule 10 is for Python (modules do nothing on import) and has no C# counterpart.
+
+**Proof**
+
+11. **A move PR only moves and renames.** A behaviour change gets its own PR and card. The move proves nothing changed: `dotnet test` on every test project, `node tools/unity_tests.mjs`, and the golden traces (`fixtures/traces/`). Code moved verbatim may leave a method past rule 4's 150 lines or a file past rule 5's 600; the PR lists them and the split is the next PR, proved the same way. The 1,000-line cap still holds.
+12. **No performance loss.** Frame cost by FEAT-466's budgets once they land; until then by `FrameTimingManager` GPU and CPU times at the compare spots, before and after. A change that moves the cost says why in the PR.
+13. **A comment or wrap pass proves it changed no code.** For code a `dotnet/` project compiles, build it from `main` and from the branch with no PDB and compare the DLLs; they must be byte-identical:
+
+    ```
+    dotnet build dotnet/<Project>/<Project>.csproj -p:DebugType=none
+    sha256sum dotnet/<Project>/bin/Debug/netstandard2.1/<Project>.dll
+    ```
+
+    Checked on `SnowboardAnywhere.Sim` (Nov 30, .NET SDK 11.0.100). The projects build with `Deterministic` on (the SDK default), `DebugType` portable and no `PathMap`. With `-p:DebugType=none` the DLL was byte-identical across a rebuild, a comment reworded on the same line, comment lines added and removed so every later line moved, and a copy of the tree in another folder; changing one constant (`0.1` to `0.11`) changed it. Release with `DebugType=none` behaved the same. With a PDB (the default portable, or embedded) every one of those edits changed the DLL, even a same-line rewording, and so did building from another folder: the DLL's debug directory holds the PDB's id, a hash over the PDB, which carries each source file's checksum, the line numbers and the build path. `-p:ContinuousIntegrationBuild=true` did not remove the path difference outside a git checkout. So the proof always builds with `DebugType=none`, and both sides use the same configuration. Two limits: a `[CallerLineNumber]` or `[CallerFilePath]` parameter puts line numbers or paths into the IL (none in the repo today), and code only Unity compiles (most of `unity/Assets/`, everything outside the `<Compile Include>` lists in `dotnet/*/*.csproj`) is not covered; for it the proof is rule 11's tests and traces plus a clean Unity compile.
