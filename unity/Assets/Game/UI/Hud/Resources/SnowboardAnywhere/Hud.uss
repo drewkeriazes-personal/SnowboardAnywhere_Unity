@@ -1,0 +1,67 @@
+/*
+ * FEAT-456 (U-73): the riding HUD, from the TS page's styles (game/index.html #hud, #toast, #trial, #finish-arrow,
+ * #outrun..., ui/hud.css #run-card and .input-view), on Theme.uss's tokens where TS uses them. USS stand-ins: the
+ * vignette's radial gradient is a texture (Hud.Radial), box-shadow and backdrop-filter are left out, and the
+ * system-ui and monospace faces are Unity's default font.
+ */
+#hud-root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+#hud-root Label { margin: 0; padding: 0; color: var(--text); white-space: normal; }
+
+#hud { position: absolute; left: 16px; bottom: 16px; font-size: 22px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); -unity-text-align: lower-left; }
+
+#toast {
+    position: absolute; left: 50%; bottom: 24px; translate: -50% 10px; opacity: 0;
+    transition-property: opacity, translate; transition-duration: 0.3s, 0.3s;
+    font-size: 14px; background-color: rgba(20, 24, 34, 0.8); border-radius: 10px; padding: 8px 14px;
+}
+#toast.show { opacity: 1; translate: -50% 0; }
+
+#trial, #outrun {
+    position: absolute; top: 16px; left: 50%; translate: -50% 0; min-width: 200px;
+    background-color: rgba(20, 24, 34, 0.78); border-width: 2px; border-color: #facc15; border-radius: 12px; padding: 8px 18px;
+}
+#outrun { min-width: 220px; border-color: #7c3aed; }
+#trial Label, #outrun Label { -unity-text-align: upper-center; font-size: 14px; }
+#trial .bar, #outrun .bar { height: 6px; margin: 4px 0 2px 0; background-color: rgba(255, 255, 255, 0.2); border-radius: 3px; overflow: hidden; }
+#trial .bar > VisualElement { height: 100%; background-color: #facc15; }
+#outrun .bar { height: 7px; margin: 5px 0 2px 0; border-radius: 4px; }
+#outrun .bar > VisualElement { height: 100%; background-color: #a78bfa; transition-property: width; transition-duration: 0.1s; transition-timing-function: linear; }
+#outrun .bar > VisualElement.red { background-color: #ef4444; }
+#outrun .adr { height: 4px; margin: 4px 0 2px 0; background-color: rgba(255, 255, 255, 0.15); border-radius: 2px; overflow: hidden; }
+#outrun .adr > VisualElement { height: 100%; background-color: #fbbf24; }
+
+#finish-arrow { position: absolute; translate: -50% -50%; align-items: center; }
+#finish-arrow .arrow { width: 28px; height: 26px; margin-bottom: 2px; }
+#finish-arrow Label { font-size: 12px; -unity-font-style: bold; text-shadow: 0 1px 3px #000; }
+
+#outrun-vignette { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition-property: opacity; transition-duration: 0.3s; -unity-background-scale-mode: stretch-to-fill; }
+
+#outrun-card { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(8, 12, 24, 0.72); }
+#outrun-card #panel { width: 340px; padding: 28px 32px; background-color: rgba(255, 255, 255, 0.08); border-width: 1px; border-color: rgba(255, 255, 255, 0.18); border-radius: 16px; }
+#outrun-card #title { font-size: 44px; -unity-font-style: bold; letter-spacing: 3.5px; -unity-text-align: middle-center; }
+#outrun-card #title.eaten { color: #f87171; }
+#outrun-card #title.escaped { color: #4ade80; }
+#outrun-card #sub { opacity: 0.75; margin-bottom: 14px; -unity-text-align: middle-center; }
+#outrun-card .row { flex-direction: row; justify-content: space-between; margin: 4px 0; }
+#outrun-card .row Label { font-size: 15px; }
+#outrun-card .row > Label:last-child { -unity-font-style: bold; }
+#outrun-card .row.total { border-top-width: 1px; border-color: rgba(255, 255, 255, 0.2); margin-top: 8px; padding-top: 8px; }
+#outrun-card .row.total Label { font-size: 18px; }
+#outrun-card Button { margin: 8px 0; padding: 12px; font-size: 16px; border-width: 1px; border-color: rgba(255, 255, 255, 0.3); border-radius: 10px; background-color: rgba(255, 255, 255, 0.1); color: #fff; }
+#outrun-card Button.primary { background-color: #7c3aed; border-color: #7c3aed; margin-top: 16px; }
+#outrun-card Button.ghost { background-color: rgba(0, 0, 0, 0); opacity: 0.8; }
+
+#run-card {
+    position: absolute; left: 16px; top: 50%; translate: 0 -50%; width: 260px;
+    background-color: rgba(18, 22, 32, 0.88); border-radius: 14px; padding: 14px 16px;
+}
+#run-card Label { font-size: 13px; }
+#run-card #name { font-size: 15px; -unity-font-style: bold; margin-bottom: 6px; }
+#run-card #line { width: 228px; height: 120px; background-color: rgba(255, 255, 255, 0.06); border-radius: 8px; margin-bottom: 8px; }
+#run-card .row { flex-direction: row; justify-content: space-between; margin: 2px 0; }
+#run-card .row .k { opacity: 0.7; }
+#run-card .row .v { -unity-font-style: bold; }
+#run-card #today { margin-top: 8px; padding-top: 6px; border-top-width: 1px; border-color: rgba(255, 255, 255, 0.15); opacity: 0.8; }
+
+#input-view { position: absolute; left: 50%; bottom: 72px; translate: -50% 0; width: 300px; height: 108px; }
+#input-view .t { position: absolute; width: 80px; -unity-text-align: upper-center; color: rgba(255, 255, 255, 0.75); }
