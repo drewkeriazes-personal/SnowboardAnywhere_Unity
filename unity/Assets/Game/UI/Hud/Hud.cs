@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.UI
         readonly VisualElement outrun = Box("outrun"), orBar = Part("bar"), orFill = new VisualElement(), adr = Part("adr"), adrFill = new VisualElement();
         readonly Label orTop = Text(), orBottom = Text();
         readonly VisualElement vignette = Box("outrun-vignette"), outrunCard = Box("outrun-card"), runCard = Box("run-card");
-        double toastLeft, cardLeft;
+        double toastLeft, cardLeft, lineAt = double.NegativeInfinity;
         RunSummary cardSummary;
 
         public Hud()
@@ -75,6 +75,7 @@ namespace SnowboardAnywhere.Game.UI
             vignette.style.opacity = 0;
             toast.RemoveFromClassList("show");
             toastLeft = 0;
+            lineAt = double.NegativeInfinity;
             HideRunCard();
             trialText.Clear();
             conditions.reset();
@@ -90,8 +91,16 @@ namespace SnowboardAnywhere.Game.UI
             if (cardLeft > 0 && (cardLeft -= dt) <= 0) HideRunCard();
         }
 
-        /// <summary>the bottom-left line; `now` the clock (s) the conditions hold runs on</summary>
-        public void Line(Rider r, RunStats stats, bool metric, double now, HudStats st) => SetLine(HudText.Line(r, stats, metric, conditions, now, st));
+        /// <summary>
+        /// the bottom-left line at 10 Hz (its fps, position and speed change every frame, and each new text re-lays the
+        /// labels out); `now` the clock (s) the conditions hold runs on
+        /// </summary>
+        public void Line(Rider r, RunStats stats, bool metric, double now, HudStats st)
+        {
+            if (now >= lineAt && now - lineAt < 0.1) return;
+            lineAt = now;
+            SetLine(HudText.Line(r, stats, metric, conditions, now, st));
+        }
 
         /// <summary>one label a line: TS sets the block's line height (1.35 of 22 px) for the small lines too, which rich text can't</summary>
         void SetLine(string text)

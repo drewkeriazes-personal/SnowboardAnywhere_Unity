@@ -84,6 +84,8 @@ namespace SnowboardAnywhere.Game.App
         double rideT, fps = 60;
         HudStill hudStill;
         UiStill uiStill;
+        /// <summary>the device pixel ratio the panel scales by before Settings > UI scale (1 for the stills)</summary>
+        float dpr = 1;
 
         void Start()
         {
@@ -125,9 +127,22 @@ namespace SnowboardAnywhere.Game.App
             };
             menu.DisciplineChanged += d => { settings["discipline"] = d; OnSetting("save"); OnSetting("discipline"); };
             var doc = gameObject.AddComponent<UIDocument>();
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-menuStill");
+            if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
+            i = Array.IndexOf(args, "-menuStillAt");
+            if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            inputViewArg = Array.IndexOf(args, "-inputView") >= 0;
+            hudStill = HudStill.FromArgs(args);
+            uiStill = UiStill.FromArgs(args);
+
             panel = ScriptableObject.CreateInstance<PanelSettings>();
             panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
-            panel.scaleMode = PanelScaleMode.ConstantPixelSize; // CSS px, as the TS menu at a device pixel ratio of 1; Settings > UI scale sets `scale`
+            // CSS px times the device pixel ratio, as the TS menu: Screen.dpi / 96 (Windows display scaling, Retina);
+            // 1 for the menu, HUD and UI stills, which compare against the TS menu at a ratio of 1. Settings > UI scale multiplies this.
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            dpr = stillPath == null && hudStill == null && uiStill == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
+            panel.scale = dpr;
             doc.panelSettings = panel;
             hud = new Hud { onRetry = () => { mode.End(ride); Place(); }, onExit = () => { mode.End(ride); mode = new FreeRide(); } };
             settingsScreen = new SettingsScreen(settings)
@@ -144,15 +159,6 @@ namespace SnowboardAnywhere.Game.App
             doc.rootVisualElement.Add(pause.el);
             doc.rootVisualElement.Add(settingsScreen.el);
             ApplySettings("init");
-
-            var args = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(args, "-menuStill");
-            if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
-            i = Array.IndexOf(args, "-menuStillAt");
-            if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
-            inputViewArg = Array.IndexOf(args, "-inputView") >= 0;
-            hudStill = HudStill.FromArgs(args);
-            uiStill = UiStill.FromArgs(args);
 
             EnterMenu();
         }
@@ -182,6 +188,8 @@ namespace SnowboardAnywhere.Game.App
         void OnDestroy()
         {
             controls?.Dispose();
+            menu?.Dispose();
+            if (panel != null) Destroy(panel);
             GraphicsApply.Restore();
             if (rideActions != null) Destroy(rideActions);
         }
@@ -204,7 +212,7 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         public void ApplySettings(string what)
         {
-            panel.scale = settings.uiScale;
+            panel.scale = dpr * settings.uiScale;
             if (ride != null)
             {
                 var r = ride.sim;
