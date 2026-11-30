@@ -119,7 +119,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             return cam;
         }
 
-        static void Settle(ChunkTerrain terrain, Camera cam)
+        public static void Settle(ChunkTerrain terrain, Camera cam)
         {
             var t0 = DateTime.UtcNow;
             while (true)
@@ -131,7 +131,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             }
         }
 
-        static Texture2D Render(Camera cam, RenderTexture rt)
+        public static Texture2D Render(Camera cam, RenderTexture rt)
         {
             var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
             if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
@@ -145,7 +145,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             return tex;
         }
 
-        static string Arg(string name)
+        public static string Arg(string name)
         {
             var a = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(a, name);

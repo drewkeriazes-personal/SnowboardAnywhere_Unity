@@ -1,0 +1,15 @@
+{
+    "name": "SnowboardAnywhere.Game.Cameras.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Cameras.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.Cameras",
+        "SnowboardAnywhere.Game.Cameras.Harness",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Spike.Terrain"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
