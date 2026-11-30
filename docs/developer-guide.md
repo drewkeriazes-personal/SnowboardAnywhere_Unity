@@ -96,7 +96,7 @@ set SBA_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
 - Off the main thread: tile decodes and every chunk's heights, normals, masks and vertices (`ChunkMesh.Build`), on `Game/World/Workers` (half the cores, below normal priority, so Unity's main and render threads always have a core). On it: choosing chunks, one vertex buffer write per chunk (24 a frame at most), edge stitching. New tiles go into the sets only between build batches, so workers never read a set being written. Anything else that writes tiles (`PackStream.GroundNow`, `LoadTile`) calls `terrain.Finish()` first.
 - No seams: the drawn set is always a cut of the tree (a chunk or its four children, never both; a chunk waiting for its build shows its built parent or children). Each chunk reads a fixed list of height sets for its spacing (`ChunkMesh.SetsFor`), so equal neighbours share vertices exactly. Where a neighbour is coarser, the edge vertices snap onto the coarser chunk's vertices (no T-junctions). Skirts stay under every edge.
 - Hooks: `Shown` (the drawn chunks: level, pack rect, renderer), `ChunkBuilt` (after each upload), `SurfaceHeight(x, y)` (the drawn surface, stitched edges included, for roads, overlays and tracks laid on it), `SeamCheck()`. Vertex inputs for the terrain shader (U-42): normal, mask (rock, scree, groomed, canopy on chunks of 8 m and finer), chunk UV, lod (level, spacing, skirt flag), and the global `_TerrainPackOrigin` (world x, z plus it is pack x, y). `Terrain.shader` is U-11's plain look on URP's main light and `SampleSH` ambient, in linear light with no haze (the atmosphere pass adds it); it has ShadowCaster, DepthOnly and DepthNormals passes, the last needed for `_CameraDepthTexture` under the PC renderer's SSAO prepass. `_LevelTint` and `_HideSkirts` are the debug view.
-- Not yet: moguls (U-43), trench and tracks (U-49), cover and AO (U-42, U-46), a floating origin.
+- Not yet: the tracks (U-49), cover and AO (U-42, U-46), a floating origin. Moguls and the tree lines' trench: U-43, below.
 
 Checks, from the repo root with `SBA_PACKS` set (the project closed in the Editor):
 
@@ -107,6 +107,19 @@ unity\Builds\TerrainBench\TerrainBench.exe -packs <packs> -screen-width 1920 -sc
 ```
 
 `SeamCheck` settles the terrain at each view of `Assets/Spike/Measure/views.json` (the 700 m aerial among them), checks the drawn height on both sides of every chunk edge, and renders `eye-<view>` and `lod-<view>` (levels tinted, grid drawn, skirts hidden, magenta clear colour) into `docs/compare/unity/vail/terrain-lod/`, counting magenta pixels under the skyline; it exits 1 on any hole or step. `BuildPlayer` writes `Assets/Scenes/Terrain.unity` (camera, sun, terrain, `TerrainRide`) and the player; the player rides the Vail start and Born Free with a scripted eye camera and logs every frame (unscaled delta, FrameTimingManager CPU and GPU times, the frames over 16.7 ms) to JSON. Edit mode tests: `-runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Terrain.Editor.Tests`.
+
+### Moguls (FEAT-432, U-43)
+
+The mogul fields are drawn as TS draws them (`terrain/Terrain.ts`, `TerrainMaterial.ts`, FEAT-059, BUG-062), from the sim's own field (`Sim.Moguls`, `DemGround`, U-22):
+
+- `Game/Terrain/TerrainMoguls`: chunks of 2 m and finer put the tree lines' trench and the bumps in their vertex heights, from the same `DemGround.trenchAt` and `bumpAt` the sim rides, so at every vertex the drawn snow is `DemGround.groundHeight`. Their normals stay those of the surface without the bumps, as TS: the shader adds the bump slope per pixel. Stitching and `SurfaceHeight` use the same heights, so the seam check holds with the bumps in. Bump chunks ask for the DEM 30 m past their edges (the fall line's samples) and every chunk up to 16 m for the moguls tiles. Each worker thread has its own `DemGround` over the shared pack (`Sim.Moguls` and `MaskSet.SampleBilinear` keep per-thread scratch), so nothing locks; `terrain.Moguls.Ground` is the main thread's, the one a sim riding this terrain should read.
+- Vertex inputs (`ChunkMesh.TerrainVertex`): `TEXCOORD2` = (raw amplitude off rock, draw path 0 none / 1 shader only / 2 bumps in the geometry too, the field's downhill vector in pack east, north with the slope as its length) on chunks up to 16 m, `TEXCOORD3` = the tree line weight. Globals: `_MogulScale`, `_MogulCreep`, `_DebugMoguls`.
+- `Game/Terrain/Moguls.hlsl`: TS `MOGUL_GLSL` (`mogulHG`, height and slope in one evaluation) and the colouring: `MogulShade` (troughs darker and bluer, crests brighter, the side away from the sun cooler, the face a rider rides into darker, the normal tilted by the bump slope, faded out from 900 to 1600 m) and `MogulDebug` (TS `?debug=moguls`). `Terrain.shader` calls both; a replacement shader keeps the two calls. The bump normal uses the surface's own frame with east and north the right way round; TS turns the north component the wrong way (filed on the TS board).
+- `TerrainLod.SetMoguls(scale, creepM)` is TS `Pack.setMoguls` plus `Terrain.setMoguls`: scale 0 is `?nomoguls`, creep the season's uphill shift (`TerrainMoguls.SeasonCreep(month, year)`, 7.36 m in TS's default February). The shader follows at once; the bump chunks rebuild, still drawn meanwhile, when the change is over 0.05 or 0.3 m. `TerrainLod.SetMogulDebug(on)` is `?debug=moguls`. `TerrainLod.GroundNow(x, y)` is the ridden ground with its tiles loaded at once, for placing a camera.
+- `Sim.DrawnGround` (BUG-065, TS `terrain/drawnGround.ts`): the bumps as the 1 m triangles draw them, for snow tracks and the board as drawn.
+- StillCapture: `-nomoguls` and `-debugMoguls`; the eye sits over the ground with the bumps, in TS's default season.
+
+Checks: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter DrawnGroundTests` (mogulcheck's three drawn-snow lines, identical to TS; its six legs and chase camera lines wait for the rider view's `BumpAbsorb`), and in the terrain's edit mode tests `TerrainMogulTests` (on Vail's Back Bowls gateway field: drawn = ridden at the vertices, drawn = `DrawnGround` between them up to the DEM's own triangle error, no seams, `-nomoguls` rebuilds flat) and `MogulShaderTests` (`Moguls.hlsl` in a compute shader against `Sim.Moguls.mogulHeightGrad` at 4,096 points; needs the GPU).
 
 ### Sky, sun and atmosphere (FEAT-445, U-56)
 
@@ -166,6 +179,33 @@ unity\Builds\TerrainBench\TerrainBench.exe -packs <packs> -screen-width 1920 -sc
 - Parity (`dotnet test dotnet/SnowboardAnywhere.Audio.Tests`, `JukeboxParityTests`) against `fixtures/audio/jukebox.json`, which `node tools/audio_parity/jukebox_record.mjs <TS>/game fixtures/audio/jukebox.json` makes in Node (a fake AudioContext and `<audio>`, Math.random as mulberry32): `playlist.json` parsing, nine queue scenarios step by step (next, ended, failed files, Shuffle all, sources, an unknown or extra playlist, no `playlist.json`), the low-pass and gains, the shaper curve, and every instrument call of nine jukebox tracks (four whole tracks and their end, chase and four openings), plus a render check of every style.
 - Listening: `node tools/audio_parity/jukebox_render.mjs <TS>/game <scratch>/ts.f32 [<scratch>/unity.f32]` renders 10 s of each station's style in Chromium and compares the level with the C# render (`SBA_JUKEBOX_RENDER=<scratch>/unity.f32 dotnet test dotnet/SnowboardAnywhere.Audio.Tests --filter Name=RenderForEars`); `wav.mjs` makes `docs/compare/unity/audio/jukebox-ts.wav` and `jukebox-unity.wav`.
 - Edit mode test `MusicPlayerTests.PlaysAFolderAndNSkips`: two sine WAVs written at test time, the jukebox for a station with none, N, the playlist looping, the low-pass, the mixer volume and mute. `EveryFormatLoads` (explicit) loads every audio file under `SBA_MUSIC`.
+
+### Cameras (FEAT-448, U-59)
+
+`Game/Camera/` (`SnowboardAnywhere.Game.Cameras`; the namespace is plural so it never hides `UnityEngine.Camera`) is TS `world/ChaseCamera.ts` ported line for line, with the camera keys of README > Controls:
+
+- `CameraRig`: plain C# on a Unity `Camera`. Chase, close, far and cinematic (TS `FRAMING`: distance, height, clearance over the snow, look-ahead, tuck drop, side offset, lag and lead), first person and the helmet cam (on the posed head, rolled into carves, the height steadied, the slope pitch eased), free fly, look behind (G) and free look (Alt, right mouse, right stick) in every camera, the speed FOV (Widen view with speed, off by default as in TS), the trunk pull-in, the chair framing on an airborne lift, the rumble and landing shake, and the Outrun kick. `Frame(dt, input)` is TS `RideFrame.cameras` plus the camera keys as `RidingState` reads them after it: C cycles chase, close, far, cine, fp, helmet, free; ` toggles free fly and back to the camera C last picked (`home`, TS `settings.camera`). `Detached` is true in free fly: the driver must not step the rider then (TS `RideFrame.detached`). Settings fields (`baseFov`, `speedFov`, `camShake`, `fpShake`) start at TS's defaults.
+- `ICameraTarget`: what the rig reads of the ride: the sim `Rider` (read at the render pose: the rig calls `applyRenderPose` / `restoreSimPose` round its update), this frame's tuck, on a lift and whether the lift is airborne, the posed head (false until U-61's rider rig: first person then sits 1.6 m over the board as TS does without a head), the drawn ground height and mogul bump (TS `Pack.groundHeight`, `bumpAt`), and the bump absorb (TS `BumpAbsorb`, false until moguls). The trunk pull-in uses `Rider.collider` when it is the sim's `Collider`. U-29's driver implements it.
+- `CameraControls`: the Input System actions, built in code: C / D-pad up, G / R3, left or right Alt / right mouse button / right stick (TS per-axis dead zone 0.18, 840 and 600 px a second), `, and the free fly keys (W / S / A / D or the arrows, Q / E, left Shift). Not yet: rebinding, look speed and invert Y, the DualSense swipe and gyro.
+- `RideCamera`: the MonoBehaviour. Each `LateUpdate` it reads the keys and runs one `Frame`; a click in free fly or first person locks the cursor (TS pointer lock).
+
+Why not Cinemachine (the plan's wording): the TS rig is a hand-tuned set of exponential follows, a lead that cancels the follow lag, ground clamps applied before and after the follow, a look point clamped to the slope, an alpha-beta filter on the first person height and FOV easing. Cinemachine's body and aim stages and their damping are different maths, so matching TS would mean switching them all off and writing the rig as a Cinemachine extension anyway, a package dependency for nothing. The manifest is unchanged.
+
+The camera harness, `Assets/Scenes/Cameras.unity`, is built from code (`Game/Camera/Harness/CameraHarness.cs`, saved by `Editor/CamerasScene.cs`):
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Cameras.EditorTools.CamerasScene.Build -logFile -
+```
+
+Open it and press Play: `SimRide` (a stand-in for U-29's driver: the sim on `DemGround`, no colliders) rides straight down from the top of Born Free, tucked under 12 m/s, back to the top every 40 s, and stands still in free fly. Every camera key works on it. The ground is U-11's spike terrain until U-41; the rider is a capsule on a board.
+
+Stills of every camera at the same moment of that ride (`Editor/CameraStills.cs`, on the GPU, the project closed in the Editor):
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Cameras.EditorTools.CameraStills.Run -logFile - [-t 8] [-size 1280x720] [-out <dir>] [-packs <dir>]
+```
+
+Each shot rides 8 s of 60 Hz frames with its camera from the start (look behind held for the last 1.2 s in the `-behind` shots; free fly entered at 8 s and flown 1 s forward), writes `cam-<shot>.jpg` into `docs/compare/unity/cameras/vail-born-free/` and logs the rider and camera pose. The TS stills beside them (`ts-cam-<shot>.jpg`, and `side-<shot>.jpg` with TS above) come from the same script run through the TS game's `__step` and `__shot`. Edit mode tests (every camera key on virtual devices through the Input System test fixture, and each camera on TS's 15 degree test plane): `-runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Cameras.Tests`.
 
 ### Saves and the menu ghosts (FEAT-418, U-28)
 

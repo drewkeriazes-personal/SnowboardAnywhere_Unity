@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
