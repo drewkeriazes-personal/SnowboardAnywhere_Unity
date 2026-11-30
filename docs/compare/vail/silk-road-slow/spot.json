@@ -1,0 +1,22 @@
+{
+  "name": "SLOW sign at the bottom of Silk Road, the boundary rope beyond (U-55, FEAT-306, FEAT-305)",
+  "proposed": "U-55 (#45): a SLOW sign and the rope in one view; no Street View photo",
+  "game": {
+    "x": 2693,
+    "y": -21
+  },
+  "weather": "clear",
+  "views": [
+    {
+      "id": "down",
+      "heading": 100.0,
+      "pitch": -4.0,
+      "fov": 60.0,
+      "streetview": "",
+      "x": 2693.0,
+      "y": -21.0,
+      "h": 100.0,
+      "game": "http://localhost:5173/?pack=vail&x=2693&y=-21&h=100&pitch=-4.0&fov=60.0&cam=eye&spot=silk-road-slow/down&weather=clear"
+    }
+  ]
+}
