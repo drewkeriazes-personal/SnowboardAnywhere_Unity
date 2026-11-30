@@ -34,6 +34,17 @@ namespace SnowboardAnywhere.Game.UI.Tests
         [UnitySetUp]
         public IEnumerator Make()
         {
+            // alone in a fresh scene: a game left running by another test (Main.unity's App) would drive the menus too
+            var scene = UnityEngine.SceneManagement.SceneManager.CreateScene("Settings nav test " + System.Guid.NewGuid().ToString("N"));
+            UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
+            for (int i = UnityEngine.SceneManagement.SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var other = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+                if (other != scene && other.isLoaded) yield return UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(other);
+            }
+            while (MenuNav.top != null) MenuNav.Pop(MenuNav.top);
+            MenuNav.suspended = false;
+            MenuNav.typing = null;
             go = new GameObject("Settings test");
             var doc = go.AddComponent<UIDocument>();
             var ps = ScriptableObject.CreateInstance<PanelSettings>();

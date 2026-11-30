@@ -83,6 +83,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the ride's clock (s, the conditions hold) and the smoothed frame rate</summary>
         double rideT, fps = 60;
         HudStill hudStill;
+        UiStill uiStill;
 
         void Start()
         {
@@ -131,11 +132,7 @@ namespace SnowboardAnywhere.Game.App
                 pickFile = SavesIO.PickFile,
             };
             pause = new PauseMenu(settings, OnSetting, () => Time.realtimeSinceStartup) { onAction = OnPause };
-            pause.openSettings = () =>
-            {
-                pause.Behind(true);
-                settingsScreen.Open(new SettingsOpen { overGame = true, onChange = OnSetting, fps = () => fps, onClose = () => { pause.Behind(false); pause.Refresh(); } });
-            };
+            pause.openSettings = () => OpenSettingsOverGame();
             settingsScreen.peeked += on => pause.el.style.opacity = on ? 0 : 1;
             doc.rootVisualElement.Add(hud.el);
             doc.rootVisualElement.Add(menu.el);
@@ -150,6 +147,7 @@ namespace SnowboardAnywhere.Game.App
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             inputViewArg = Array.IndexOf(args, "-inputView") >= 0;
             hudStill = HudStill.FromArgs(args);
+            uiStill = UiStill.FromArgs(args);
 
             EnterMenu();
         }
@@ -230,6 +228,15 @@ namespace SnowboardAnywhere.Game.App
                 gentle = o["gentle"] is bool g && g,
             };
         }
+
+        /// <summary>Settings from the pause menu: over the live game, with the frame rate and Peek</summary>
+        internal void OpenSettingsOverGame(string cat = null)
+        {
+            pause.Behind(true);
+            settingsScreen.Open(new SettingsOpen { overGame = true, onChange = OnSetting, fps = () => fps, cat = cat, onClose = () => { pause.Behind(false); pause.Refresh(); } });
+        }
+
+        public void OpenPause() => Pause();
 
         /// <summary>Esc or Options / Start while riding: the pause menu over the ride, which stands still (TS PauseInfo)</summary>
         void Pause()
@@ -335,6 +342,7 @@ namespace SnowboardAnywhere.Game.App
             float dt = Time.deltaTime;
             MenuNav.Frame(Time.unscaledDeltaTime);
             settingsScreen.Tick(Time.unscaledDeltaTime);
+            if (uiStill != null && menu.ready) uiStill.Frame(this, Time.unscaledDeltaTime);
             if (state == State.Menu) MenuFrame(dt);
             else RideFrame(dt);
         }
@@ -372,6 +380,7 @@ namespace SnowboardAnywhere.Game.App
         {
             var pad = Gamepad.current;
             bool start = pad != null && pad.startButton.wasPressedThisFrame;
+            hud.el.style.visibility = paused ? Visibility.Hidden : Visibility.Visible; // the HUD steps back behind the menu (TS body.paused)
             if (paused)
             {
                 if (start && !settingsScreen.isOpen) { pause.Hide(); unpausedFrame = Time.frameCount; }

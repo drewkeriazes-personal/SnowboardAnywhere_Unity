@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public sealed partial class SettingsScreen
     {
-        public readonly VisualElement el = new VisualElement { name = "settings" };
+        public readonly VisualElement el = new VisualElement { name = "settings-screen" };
         public readonly Settings s;
         public readonly NavScreen screen;
         /// <summary>Gameplay > Saves: Export (returns the status line) and Import of a path (null: ask for one)</summary>
@@ -113,7 +113,7 @@ namespace SnowboardAnywhere.Game.UI
             all.AddToClassList("nav");
             all.name = "reset-all";
 
-            rowsEl = new ScrollView(ScrollViewMode.Vertical);
+            rowsEl = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
             rowsEl.AddToClassList("rows");
             body.Add(rowsEl);
             foreach (var (id, label) in SettingsRows.CATEGORIES) rowsEl.Add(pages[id] = Page(id, label));
