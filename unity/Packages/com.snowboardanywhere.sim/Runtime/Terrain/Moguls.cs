@@ -1,0 +1,247 @@
+using System;
+
+namespace SnowboardAnywhere.Sim
+{
+    /// <summary>
+    /// FEAT-059 / FEAT-147 / FEAT-268: the shape of a mogul field, a port of TS game/src/terrain/Moguls.ts (the GLSL copy
+    /// is the renderer's, U-43). The pack says where fields are and how strong; this turns that into a height in pack metres,
+    /// aligned to the local downhill direction: rider lines down the fall line in 40 m anchor cells, blended with a
+    /// variance-preserving mix, sized by the slope, and broken up on a worn tree line. Pure functions; not thread safe
+    /// (shared scratch, as in TS).
+    /// </summary>
+    public static class Moguls
+    {
+        public const double MOGUL_TURN_MIN = 4, MOGUL_TURN_MAX = 7;
+        /// <summary>tallest bump the client draws, m</summary>
+        public const double MOGUL_MAX_AMP = 1.8;
+        public const double MOGUL_CREEP_M_PER_DAY = 0.08;
+        /// <summary>half-width of the central difference the fall line is measured over, m (BUG-064)</summary>
+        public const double MOGUL_FALL_D = 30;
+        public const double WORN_K = 0.45;
+        public const double MOGUL_CELL = 40;
+        public const int MOGUL_REGION = 2;
+
+        const double SIZE_LO = 0.55, SIZE_HI = 1.38, SIZE_DEG0 = 16, SIZE_DEG1 = 32, VAR = 0.3;
+        public const double LINE_SPACING = 0.3, LINE_SIDE = 1.2, LINE_VAR = 0.45, LINE_FADE_P = 0.15, LINE_FADE_P_FLAT = 0.8, LINE_FADE = 0.85;
+        public const double LINE_STEEP_SPACING = 1.3, LINE_STEEP_DEG = 25, LINE_FLAT_DEG = 15, LINE_FLAT_AMP = 0.3;
+        const double FADE_EDGE = 0.05, WF_REF = 1.7, JITTER_CELL = 25, JITTER_U = 0.8, JITTER_V = 0.8, N_MEAN = 0.33;
+        const double CAP_KNEE = 1.1, CAP_TOP = 1 + VAR;
+
+        /// <summary>bump height in metres per unit amplitude for a slope of `slopeTan` (rise over run)</summary>
+        public static double mogulSize(double slopeTan)
+        {
+            double d = Math.Atan(Math.Abs(slopeTan)) * (180 / Math.PI);
+            double t = Math.Min(1, Math.Max(0, (d - SIZE_DEG0) / (SIZE_DEG1 - SIZE_DEG0)));
+            return SIZE_LO + (SIZE_HI - SIZE_LO) * t * t * (3 - 2 * t);
+        }
+
+        /// <summary>FEAT-268: 0 at LINE_FLAT_DEG of pitch and gentler .. 1 from LINE_STEEP_DEG</summary>
+        public static double lineSteep(double slopeTan) => smoothstep(LINE_FLAT_DEG, LINE_STEEP_DEG, Math.Atan(Math.Abs(slopeTan)) * (180 / Math.PI));
+
+        /// <summary>the share of a tree line's bump height left at this pitch, `line` its pattern weight (1 off the lines)</summary>
+        public static double lineEase(double slopeTan, double line) => line > 0 ? 1 - line * (1 - LINE_FLAT_AMP) * (1 - lineSteep(slopeTan)) : 1;
+
+        /// <summary>GLSL's smoothstep (the terrain files share it)</summary>
+        internal static double smoothstep(double e0, double e1, double x)
+        {
+            double t = Math.Min(1, Math.Max(0, (x - e0) / (e1 - e0)));
+            return t * t * (3 - 2 * t);
+        }
+
+        /// <summary>the integer hash the mogul field and the tree lines share, in uint32 arithmetic (the shader's mogHash)</summary>
+        internal static uint hashBits(int a, int b, int c)
+        {
+            uint h = unchecked((uint)a * 374761393u + (uint)b * 668265263u + (uint)c * 1442695041u);
+            h = unchecked((h ^ (h >> 13)) * 1274126177u);
+            return h ^ (h >> 16);
+        }
+
+        /// <summary>cheap 2D hash to -1..1</summary>
+        static double hash(int ix, int iy, int salt) => (hashBits(ix, iy, salt) & 0xffff) / 32767.5 - 1;
+
+        static double h01(int ix, int iy, int salt) => 0.5 + 0.5 * hash(ix, iy, salt);
+
+        static int floor(double v) => (int)Math.Floor(v);
+
+        /// <summary>bilinear value noise in -1..1 at a 25 m cell size; writes its slope into `g`</summary>
+        static double jitter(double x, double y, int salt, double[] g)
+        {
+            double fx = x / JITTER_CELL, fy = y / JITTER_CELL;
+            double fix = Math.Floor(fx), fiy = Math.Floor(fy);
+            int ix = (int)fix, iy = (int)fiy;
+            double tx = fx - fix, ty = fy - fiy;
+            double sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+            double a = hash(ix, iy, salt), b = hash(ix + 1, iy, salt), c = hash(ix, iy + 1, salt), d = hash(ix + 1, iy + 1, salt);
+            double lo = a * (1 - sx) + b * sx, hi = c * (1 - sx) + d * sx;
+            g[0] = ((b - a) * (1 - sy) + (d - c) * sy) * 6 * tx * (1 - tx) / JITTER_CELL;
+            g[1] = (hi - lo) * 6 * ty * (1 - ty) / JITTER_CELL;
+            return lo * (1 - sy) + hi * sy;
+        }
+
+        static readonly double[] JG1 = new double[2], JG2 = new double[2];
+
+        static double cellBlend(double t)
+        {
+            double z = Math.Min(1, Math.Max(0, (t - 0.4) / 0.2));
+            return z * z * (3 - 2 * z);
+        }
+
+        static double cellBlendD(double t)
+        {
+            double z = (t - 0.4) / 0.2;
+            return z <= 0 || z >= 1 ? 0 : 30 * z * (1 - z);
+        }
+
+        /// <summary>one pattern region's rider lines (FEAT-147)</summary>
+        sealed class Region
+        {
+            public int rx, ry, dom, domOff;
+            public double lam, w, order, phi;
+        }
+
+        static Region region(int rx, int ry, Region o)
+        {
+            o.rx = rx; o.ry = ry;
+            o.lam = MOGUL_TURN_MIN + (MOGUL_TURN_MAX - MOGUL_TURN_MIN) * h01(rx, ry, 11);
+            o.w = o.lam * (0.62 + 0.2 * h01(rx, ry, 12));
+            o.order = h01(rx, ry, 13);
+            o.dom = h01(rx, ry, 16) < 0.3 ? 0 : 3 + floor(h01(rx, ry, 14) * 2.999);
+            o.domOff = floor(h01(rx, ry, 15) * 4.999);
+            o.phi = 6.2831853 * h01(rx, ry, 17);
+            return o;
+        }
+
+        /// <summary>line i of region r at distance U down the fall line: [v across, dv/dU] into `o`</summary>
+        static void line(Region r, int i, double U, double[] o)
+        {
+            bool dom = r.dom > 0 && (((i + r.domOff) % r.dom) + r.dom) % r.dom == 0;
+            double loose = dom ? 0 : 1 - r.order;
+            double lam = r.lam * (1 + 0.36 * loose * (h01(r.rx * 97 + i, r.ry, 21) - 0.5));
+            double phi = r.phi + i * Math.PI + 2.2 * loose * (h01(r.rx * 97 + i, r.ry, 22) - 0.5);
+            double a = r.w * (dom ? 0.42 : 0.24 + 0.14 * h01(r.rx * 97 + i, r.ry, 23));
+            double kap = 6.2831853 / lam;
+            double th = kap * U + phi;
+            o[0] = i * r.w + a * Math.Sin(th);
+            o[1] = a * kap * Math.Cos(th);
+        }
+
+        static readonly Region[] REG = { new Region(), new Region(), new Region(), new Region() };
+        static readonly double[] LA = new double[2], LB = new double[2], LC = new double[2];
+        static readonly double[] CELL = new double[3];
+
+        /// <summary>one cell's field at local (U, V): [n, dn/dU, dn/dV] into CELL; `L` the tree line's pattern weight</summary>
+        static void cellField(Region r, double U0, double V0, double L, double fadeP)
+        {
+            double U = U0, V = V0, uU = 1, vU = 0;
+            if (L > 0)
+            {
+                double p = 2 * U0 / r.lam, pmd = Math.Floor(p), pf = p - pmd, ps = pf * pf * (3 - 2 * pf), pd = 6 * pf * (1 - pf);
+                int pm = (int)pmd;
+                double sa = hash(r.rx * 97, r.ry * 89 + pm, 32), sb = hash(r.rx * 97, r.ry * 89 + pm + 1, 32);
+                double oa = hash(r.rx * 97, r.ry * 89 + pm, 33), ob = hash(r.rx * 97, r.ry * 89 + pm + 1, 33);
+                U = U0 + L * LINE_SPACING * 0.5 * r.lam * (sa + (sb - sa) * ps);
+                uU = 1 + L * LINE_SPACING * (sb - sa) * pd;
+                V = V0 + L * LINE_SIDE * (oa + (ob - oa) * ps);
+                vU = 2 * L * LINE_SIDE * (ob - oa) * pd / r.lam;
+            }
+            int i0 = floor(V / r.w);
+            line(r, i0, U, LA); line(r, i0 + 1, U, LB);
+            int j = i0;
+            double[] lo = LA, hi = LB;
+            if (V < LA[0]) { line(r, i0 - 1, U, LC); j = i0 - 1; lo = LC; hi = LA; }
+            else if (V >= LB[0]) { line(r, i0 + 2, U, LC); j = i0 + 1; lo = LB; hi = LC; }
+            double g = hi[0] - lo[0], gU = hi[1] - lo[1];
+            double t = Math.Min(1, Math.Max(0, (V - lo[0]) / g));
+            double tU = -(lo[1] + t * gU) / g, tV = 1 / g;
+            double s = Math.Max(Math.Sin(Math.PI * t), 1e-6);
+            double sh = Math.Pow(s, 1.5), shT = 1.5 * Math.Sqrt(s) * Math.PI * Math.Cos(Math.PI * t);
+            double q = g / (r.w * WF_REF);
+            double wf = q >= 1 ? 1 : Math.Pow(q, 1.5), wfG = q >= 1 ? 0 : 1.5 * Math.Sqrt(q) / (r.w * WF_REF);
+            double kb = U / r.lam, md = Math.Floor(kb), f = kb - md;
+            int m = (int)md;
+            double vr = VAR + L * (LINE_VAR - VAR);
+            double ka = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m, 31), kz = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m + 1, 31);
+            if (L > 0)
+            {
+                ka *= 1 - L * LINE_FADE * smoothstep(-FADE_EDGE, FADE_EDGE, fadeP - h01(r.rx * 97 + j, r.ry * 89 + m, 34));
+                kz *= 1 - L * LINE_FADE * smoothstep(-FADE_EDGE, FADE_EDGE, fadeP - h01(r.rx * 97 + j, r.ry * 89 + m + 1, 34));
+            }
+            double sf = f * f * (3 - 2 * f);
+            double mult = ka + (kz - ka) * sf, multU = (kz - ka) * 6 * f * (1 - f) / r.lam;
+            double nU = multU * wf * sh + mult * wfG * gU * sh + mult * wf * shT * tU, nV = mult * wf * shT * tV;
+            CELL[0] = mult * wf * sh;
+            CELL[1] = nU * uU + nV * vU;
+            CELL[2] = nV;
+        }
+
+        /// <summary>
+        /// Bump height (0..MOGUL_MAX_AMP m) at pack (x, y). `fallX, fallY` the downhill vector with the slope as its length,
+        /// `amp` the field strength 0..1, `creepM` the uphill shift, `line` 0..1 how much of a tree line's pattern applies.
+        /// </summary>
+        public static double mogulHeight(double x, double y, double amp, double fallX, double fallY, double creepM, double line = 0) =>
+            mogulEval(x, y, amp, fallX, fallY, creepM, line, null);
+
+        /// <summary>height and its slope in one evaluation: [h, dh/dx, dh/dy] into `o`, returns h</summary>
+        public static double mogulHeightGrad(double x, double y, double amp, double fallX, double fallY, double creepM, double[] o, double line = 0) =>
+            mogulEval(x, y, amp, fallX, fallY, creepM, line, o);
+
+        static double mogulEval(double x, double y, double amp, double fallX, double fallY, double creepM, double line, double[] o)
+        {
+            if (o != null) { o[0] = 0; o[1] = 0; o[2] = 0; }
+            if (amp <= 0) return 0;
+            double l = Js.hypot(fallX, fallY);
+            double a = Math.Min(1, amp) * mogulSize(l) * lineEase(l, line);
+            double steep = line > 0 ? lineSteep(l) : 1, fadeP = LINE_FADE_P_FLAT + (LINE_FADE_P - LINE_FADE_P_FLAT) * steep;
+            double sU = 1 / (1 + line * (LINE_STEEP_SPACING - 1) * steep);
+            double fx = 1, fy = 0;
+            if (l > 1e-6) { fx = fallX / l; fy = fallY / l; }
+            double ju = JITTER_U * jitter(x, y, 1, JG1), jv = JITTER_V * jitter(x, y, 2, JG2);
+            double Ux = (fx + JITTER_U * JG1[0]) * sU, Uy = (fy + JITTER_U * JG1[1]) * sU, Vx = -fy + JITTER_V * JG2[0], Vy = fx + JITTER_V * JG2[1];
+            double gx = x / MOGUL_CELL - 0.5, gy = y / MOGUL_CELL - 0.5;
+            double fix = Math.Floor(gx), fiy = Math.Floor(gy);
+            int ix = (int)fix, iy = (int)fiy;
+            double wx = cellBlend(gx - fix), wy = cellBlend(gy - fiy);
+            double dwx = cellBlendD(gx - fix) / MOGUL_CELL, dwy = cellBlendD(gy - fiy) / MOGUL_CELL;
+            double acc = 0, ww = 0, dax = 0, day = 0, dwx2 = 0, dwy2 = 0;
+            for (int c = 0; c < 4; c++)
+            {
+                int ox = c & 1, oy = c >> 1;
+                double wxc = ox != 0 ? wx : 1 - wx, wyc = oy != 0 ? wy : 1 - wy;
+                double w = wxc * wyc;
+                double dwdx = (ox != 0 ? dwx : -dwx) * wyc, dwdy = wxc * (oy != 0 ? dwy : -dwy);
+                if (w <= 0 && dwdx == 0 && dwdy == 0) continue;
+                double dx = x - (ix + ox + 0.5) * MOGUL_CELL, dy = y - (iy + oy + 0.5) * MOGUL_CELL;
+                double u = dx * fx + dy * fy;
+                double v = -dx * fy + dy * fx;
+                var r = region(floor((ix + ox) / (double)MOGUL_REGION), floor((iy + oy) / (double)MOGUL_REGION), REG[c]);
+                cellField(r, (u + creepM + ju) * sU, v + jv, line, fadeP);
+                double dev = CELL[0] - N_MEAN;
+                acc += w * dev; ww += w * w;
+                if (o != null)
+                {
+                    double hx = CELL[1] * Ux + CELL[2] * Vx, hy = CELL[1] * Uy + CELL[2] * Vy;
+                    dax += dwdx * dev + w * hx; day += dwdy * dev + w * hy;
+                    dwx2 += w * dwdx; dwy2 += w * dwdy;
+                }
+            }
+            double rs = 1 / Math.Sqrt(ww);
+            double n = N_MEAN + acc * rs, k = 1;
+            if (n > CAP_KNEE) { double d = (n - CAP_KNEE) / (CAP_TOP - CAP_KNEE); n = CAP_KNEE + (CAP_TOP - CAP_KNEE) * d / (1 + d); k = 1 / ((1 + d) * (1 + d)); }
+            double h = a * n;
+            if (o != null)
+            {
+                double s = a * k * rs, t = acc * rs * rs;
+                o[0] = h; o[1] = s * (dax - t * dwx2); o[2] = s * (day - t * dwy2);
+            }
+            return h;
+        }
+
+        /// <summary>downhill vector at (x, y), slope as its length, from central differences of `baseH` at +-d m, into `o`</summary>
+        public static double[] downhillFrom(Func<double, double, double> baseH, double x, double y, double[] o, double d = MOGUL_FALL_D)
+        {
+            o[0] = -(baseH(x + d, y) - baseH(x - d, y)) / (2 * d);
+            o[1] = -(baseH(x, y + d) - baseH(x, y - d)) / (2 * d);
+            return o;
+        }
+    }
+}

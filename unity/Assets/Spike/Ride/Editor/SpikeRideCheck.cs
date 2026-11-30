@@ -8,6 +8,7 @@
 using System;
 using System.IO;
 using System.Text;
+using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Sim;
 using UnityEditor;
 using UnityEditor.SceneManagement;
