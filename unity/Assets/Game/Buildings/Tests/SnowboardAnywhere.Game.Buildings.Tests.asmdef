@@ -1,0 +1,23 @@
+{
+    "name": "SnowboardAnywhere.Game.Buildings.Tests",
+    "rootNamespace": "SnowboardAnywhere.Game.Buildings.Tests",
+    "references": [
+        "SnowboardAnywhere.Game.Buildings",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

@@ -3,14 +3,13 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Threading.Tasks;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.World
 {
     /// <summary>
     /// FEAT-429 (U-40): a pack and its tiles streaming in off the main thread; what terrain, trees and the rest subscribe to.
-    /// Request asks for the tiles of a set under a rect; the PNG read and decode run on the thread pool (HeightSet.Decode
+    /// Request asks for the tiles of a set under a rect; the PNG read and decode run on <see cref="Workers"/> (HeightSet.Decode
     /// and MaskSet.Decode are pure), and <see cref="Apply"/>, once a frame on the main thread, hands them to their sets
     /// (SetTile is not thread-safe) and raises <see cref="TileLoaded"/>. A tile with no file counts as in, as the TS
     /// loader's "missing" does. Grown from the U-11 spike's TileStreamer.
@@ -96,7 +95,7 @@ namespace SnowboardAnywhere.Game.World
                     if (failed.Contains(key) || !pending.Add(key)) continue;
                     string path = Path.Combine(dir, $"{tx}_{ty}.png");
                     int x = tx, y = ty;
-                    Task.Run(() =>
+                    Workers.Run(() =>
                     {
                         long t0 = Stopwatch.GetTimestamp();
                         object data = null;
