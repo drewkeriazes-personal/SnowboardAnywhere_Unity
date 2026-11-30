@@ -45,7 +45,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public readonly Transform ankleL, ankleR;
         public readonly Material[] mats;
         /// <summary>the head and torso meshes, hidden in first person (U-59)</summary>
-        public readonly SkinnedMeshRenderer head, core, limbs;
+        public readonly SkinnedMeshRenderer head, core;
 
         public Transform this[B b] => bones[(int)b];
 
@@ -134,7 +134,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             head = Skin("body head", headM);
             core = Skin("body core", coreM);
-            limbs = Skin("body limbs", limbsM);
+            Skin("body limbs", limbsM);
 
             // ---- the snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bendable in the next story); 0.13 m
             // half-width at the nose tapering to 0.92 of that at the tail, rounded tips. FEAT-139: goofy's nose is three.js +z.

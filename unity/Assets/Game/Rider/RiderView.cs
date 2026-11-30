@@ -82,16 +82,6 @@ namespace SnowboardAnywhere.Game.RiderBody
             visLive = false;
         }
 
-        /// <summary>BUG-147: drop what carries over from earlier frames, so the next frame draws the rider as a new view would</summary>
-        public void Restart()
-        {
-            foreach (var f in new[] { rollF, yawF, leanF, yawLeadF, edgeUpperF, edgeHipsF }) f.Snap(0);
-            prevGround = true; visLive = false; restarted = true;
-            twist = 0; breathT = 0;
-            pose.Copy(Poses.neutral);
-            footGap = 0;
-        }
-
         /// <summary>one frame: the sim's state (its render pose applied), the frame's dt and the tuck and grab inputs</summary>
         public void Update(SimRider r, float dt, bool tuck, bool grab)
         {

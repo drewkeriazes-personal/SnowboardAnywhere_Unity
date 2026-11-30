@@ -27,9 +27,6 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         public static Quaternion Euler(Vector3 e, bool yxz = false) => Euler(e.x, e.y, e.z, yxz);
 
-        /// <summary>a three.js axis-angle rotation (axis in three.js's frame, rad) as a Unity rotation</summary>
-        public static Quaternion AxisAngle(Vector3 threeAxis, float rad) => Mirror(Axis(threeAxis, rad));
-
         static Quaternion Axis(Vector3 axis, float rad) => Quaternion.AngleAxis(rad * Mathf.Rad2Deg, axis);
 
         public static float Smooth(float a, float b, float x)
