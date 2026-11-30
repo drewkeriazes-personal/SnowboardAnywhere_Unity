@@ -13,6 +13,7 @@ using System.IO;
 using System.Threading;
 using SnowboardAnywhere.Game.Cameras.Harness;
 using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Spike.Terrain;
 using UnityEditor;
@@ -24,6 +25,8 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
 {
     public static class CameraStills
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         const float DT = 1 / 60f;
 
         struct Shot
@@ -57,17 +60,16 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
         static int Shoot()
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            string outDir = Path.GetFullPath(Path.Combine(repo, StillCapture.Arg("-out") ?? Path.Combine("docs", "compare", "unity", "cameras", "vail-born-free")));
+            string outDir = Path.GetFullPath(Path.Combine(repo, Args.Get("-out") ?? Path.Combine("docs", "compare", "unity", "cameras", "vail-born-free")));
             Directory.CreateDirectory(outDir);
-            double seconds = double.Parse(StillCapture.Arg("-t") ?? "8", CultureInfo.InvariantCulture);
-            string[] wh = (StillCapture.Arg("-size") ?? "1280x720").Split('x');
-            int w = int.Parse(wh[0]), h = int.Parse(wh[1]);
+            double seconds = Args.Number("-t", 8);
+            var (w, h) = Args.Size(1280, 720);
             int frames = (int)Math.Round(seconds * 60);
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var ride = CameraHarness.Build(AssetDatabase.LoadAssetAtPath<Material>(CamerasScene.TerrainMaterial));
-            ride.packsDir = StillCapture.Arg("-packs") ?? "";
+            ride.packsDir = Args.Get("-packs") ?? "";
             ride.Open();
             var cam = ride.rideCamera.GetComponent<Camera>();
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };

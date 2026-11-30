@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.Ride;
 using UnityEngine;
@@ -23,6 +24,8 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
     /// </summary>
     public sealed class TerrainRide : MonoBehaviour
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         public TerrainLod terrain;
         public Camera cam;
         public float speed = 15, eye = 2.5f, pitch = -8, maxSeconds = 120, straightMetres = 1200;
@@ -51,24 +54,17 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void PacksFromArgs()
         {
-            string p = Arg("-packs");
+            string p = Args.Get("-packs");
             if (p != null) Environment.SetEnvironmentVariable("SBA_PACKS", Path.GetFullPath(p));
-        }
-
-        static string Arg(string name)
-        {
-            var a = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(a, name);
-            return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
         }
 
         IEnumerator Start()
         {
-            bool vsync = Environment.GetCommandLineArgs().Contains("-vsync");
+            bool vsync = Args.Has("-vsync");
             QualitySettings.vSyncCount = vsync ? 1 : 0;
             Application.targetFrameRate = -1;
-            if (float.TryParse(Arg("-speed"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sp)) speed = sp;
-            if (float.TryParse(Arg("-seconds"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms)) maxSeconds = ms;
+            speed = (float)Args.Number("-speed", speed);
+            maxSeconds = (float)Args.Number("-seconds", maxSeconds);
             if (terrain.Pack == null) terrain.Init();
             terrain.focus = cam.transform;
             var p = terrain.Pack;
@@ -87,7 +83,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
                 mode = Application.isEditor ? "play mode (Editor)" : "player", gpu = SystemInfo.graphicsDeviceName, api = SystemInfo.graphicsDeviceType.ToString(),
                 cpu = SystemInfo.processorType, size = $"{Screen.width}x{Screen.height}", packBuild = p.Meta.Build, speed = speed, vsync = vsync, refreshHz = Screen.currentResolution.refreshRateRatio.value, legs = legs.ToArray(),
             };
-            string outPath = Arg("-out") ?? Path.Combine(Path.GetDirectoryName(Application.dataPath), $"terrain-ride-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            string outPath = Args.Get("-out") ?? Path.Combine(Path.GetDirectoryName(Application.dataPath), $"terrain-ride-{DateTime.Now:yyyyMMdd-HHmmss}.json");
             File.WriteAllText(outPath, JsonUtility.ToJson(log, true));
             Debug.Log($"[terrain-ride] wrote {outPath}");
             if (!Application.isEditor) Application.Quit();

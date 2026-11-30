@@ -14,6 +14,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
@@ -25,6 +26,8 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class RideCheck
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         /// <summary>shoot.mjs's ride: (label, frames at 1/60 s, input); the jump is released on the first frame of "06_jump"</summary>
         static readonly (string label, int frames, Func<Sim.Input> input)[] ShootScript =
         {
@@ -47,10 +50,10 @@ namespace SnowboardAnywhere.Game.EditorTools
         static int Ride()
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            string slug = Arg("-pack") ?? throw new ArgumentException("give -pack <slug> -out <ride.json>");
-            string outFile = Path.GetFullPath(Path.Combine(repo, Arg("-out") ?? throw new ArgumentException("give -out <ride.json>")));
+            string slug = Args.Get("-pack") ?? throw new ArgumentException("give -pack <slug> -out <ride.json>");
+            string outFile = Path.GetFullPath(Path.Combine(repo, Args.Get("-out") ?? throw new ArgumentException("give -out <ride.json>")));
             var wall = Stopwatch.StartNew();
-            var stream = PackStream.Open(slug, Arg("-packs"));
+            var stream = PackStream.Open(slug, Args.Get("-packs"));
             var meta = stream.Reader.Meta;
             var session = new RideSession(stream);
             var r = session.Rider;
@@ -58,7 +61,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 
             // the frames to ride: (dt, input, the stage it ends, if any)
             var frames = new List<(double dt, Sim.Input input, string stage)>();
-            string inputName = Arg("-trace");
+            string inputName = Args.Get("-trace");
             if (inputName != null)
             {
                 var trace = (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.Combine(repo, inputName)));
@@ -137,12 +140,5 @@ namespace SnowboardAnywhere.Game.EditorTools
         static bool Finite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
 
         static string F(string format, params object[] args) => string.Format(CultureInfo.InvariantCulture, format, args);
-
-        static string Arg(string name)
-        {
-            var a = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(a, name);
-            return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
-        }
     }
 }

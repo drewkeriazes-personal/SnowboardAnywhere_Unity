@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.Editor.Tests",
     "rootNamespace": "SnowboardAnywhere.Game.EditorTests",
     "references": [
+        "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Trees.Generation",

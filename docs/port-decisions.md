@@ -1,6 +1,6 @@
 # Port decisions: how to choose, and what to revisit
 
-How sessions decide between matching the TS game and doing something better in Unity, and a register of the choices made only to keep the port moving. Set by Drew on Nov 30, 2026. The C# style rules are in `developer-guide.md` > C# conventions; this file is about what to build.
+How sessions decide between matching the TS game and doing something better in Unity, and a register of the choices made only to keep the port moving. Set by Drew on Nov 30, 2026. The C# style rules are in `dev/csharp-conventions.md`; this file is about what to build.
 
 ## The rule
 

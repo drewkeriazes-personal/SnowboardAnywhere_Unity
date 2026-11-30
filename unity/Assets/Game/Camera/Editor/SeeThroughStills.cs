@@ -18,6 +18,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
@@ -30,6 +31,8 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
 {
     public static class SeeThroughStills
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         const string Probe = "Assets/Game/Camera/Editor/TreeFadeProbe.compute";
         /// <summary>pass marks: a fade (0..1) and the strength, and the run's points (m; TS's are doubles uploaded as float32 at a few km)</summary>
         const double Tol = 1e-3, TolM = 0.01;
@@ -59,15 +62,15 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
         static int Replay()
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            string tracePath = Path.Combine(repo, StillCapture.Arg("-trace") ?? Path.Combine("fixtures", "seethrough", "ts-seethrough.json"));
+            string tracePath = Path.Combine(repo, Args.Get("-trace") ?? Path.Combine("fixtures", "seethrough", "ts-seethrough.json"));
             var trace = JsonUtility.FromJson<Trace>(File.ReadAllText(tracePath));
-            string outDir = Path.GetFullPath(Path.Combine(repo, StillCapture.Arg("-out") ?? Path.Combine("docs", "compare", "unity", "seethrough")));
+            string outDir = Path.GetFullPath(Path.Combine(repo, Args.Get("-out") ?? Path.Combine("docs", "compare", "unity", "seethrough")));
             Directory.CreateDirectory(outDir);
             const int w = 1280, h = 720;
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open("vail", StillCapture.Arg("-packs"));
+            var stream = PackStream.Open("vail", Args.Get("-packs"));
             var cam = StillCapture.MakeScene(stream, out var terrain, out _);
             cam.aspect = (float)w / h;
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
@@ -79,7 +82,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
             var at = new Dictionary<int, (Shot s, string what)>();
             foreach (var s in trace.shots) { at[s.fades.frame] = (s, "fades"); at[s.onFrame] = (s, "on"); at[s.offFrame] = (s, "off"); }
 
-            bool tsGround = Array.IndexOf(Environment.GetCommandLineArgs(), "-tsground") >= 0;
+            bool tsGround = Args.Has("-tsground");
             double worstU = 0, worstK = 0, worstFade = 0;
             int worstUAt = -1, misses = 0;
             for (int i = 0; i < trace.frames.Length; i++)

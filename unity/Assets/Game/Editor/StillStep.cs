@@ -1,0 +1,54 @@
+using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Game.Terrain;
+using SnowboardAnywhere.Game.World;
+using UnityEngine;
+
+namespace SnowboardAnywhere.Game.EditorTools
+{
+    /// <summary>
+    /// One feature's part of a <see cref="StillCapture"/> shot. StillCapture finds every subclass, makes a fresh one per
+    /// spot and runs each hook in <see cref="Order"/>, so a feature's stills live in a file in its own editor folder.
+    /// </summary>
+    public abstract class StillStep
+    {
+        /// <summary>Where the step runs among the others, lowest first; ties go by type name.</summary>
+        public abstract int Order { get; }
+
+        /// <summary>Once per spot, after the camera, sky, terrain and buildings are built.</summary>
+        public virtual void Setup(StillScene scene) { }
+
+        /// <summary>Per view, once the eye is placed and before its pose is checked; may move the eye.</summary>
+        public virtual void PlaceEye(StillScene scene, EyePose pose) { }
+
+        /// <summary>Per view, once the terrain has settled round the eye.</summary>
+        public virtual void Settle(StillScene scene, EyePose pose) { }
+
+        /// <summary>Per view, after every step's <see cref="Settle"/>, just before the render.</summary>
+        public virtual void BeforeRender(StillScene scene, EyePose pose) { }
+
+        /// <summary>Per view, after the render, before the still is written.</summary>
+        public virtual void AfterRender(StillScene scene, EyePose pose) { }
+    }
+
+    /// <summary>What a <see cref="StillStep"/> works on: one spot's scene, and the eye of the view being shot.</summary>
+    public sealed class StillScene
+    {
+        public StillScene(PackStream stream, Camera camera, TerrainLod terrain, SkyRig sky)
+        {
+            Stream = stream;
+            Camera = camera;
+            Terrain = terrain;
+            Sky = sky;
+        }
+
+        public PackStream Stream { get; }
+        public Camera Camera { get; }
+        public TerrainLod Terrain { get; }
+        public SkyRig Sky { get; }
+        public CommandArgs Args => CommandArgs.Current;
+
+        /// <summary>The ground height under the eye for this view, in metres; a step that moves the eye sets it.</summary>
+        public double Ground { get; set; }
+    }
+}

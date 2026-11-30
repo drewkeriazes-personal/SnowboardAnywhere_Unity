@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.Roads.Bench",
     "rootNamespace": "SnowboardAnywhere.Game.Roads.Bench",
     "references": [
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.Roads",
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.World",
