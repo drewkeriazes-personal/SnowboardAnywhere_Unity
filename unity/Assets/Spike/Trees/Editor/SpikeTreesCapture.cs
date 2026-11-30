@@ -2,7 +2,7 @@
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Spike.Trees.EditorTools.SpikeTreesCapture.Run -logFile -
 // It (re)builds Assets/Scenes/SpikeTrees.unity, loads the pack (SBA_PACKS or the repo's packs/), renders each view of
 // docs/compare/<pack>/<spot>/spot.json (-spot <slug>, default mid-vail-wildwood) with the TS eye camera, 1280 x 720,
-// into docs/compare/unity/<pack>/<spot>/eye-<view>.png, and logs the frame time, the instances drawn and the buffer memory
+// into docs/compare/unity/<pack>/<spot>/eye-<view>.jpg (and .png), and logs the frame time, the instances drawn and the buffer memory
 // (also written to stats.json there).
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -70,6 +70,7 @@ namespace SnowboardAnywhere.Spike.Trees.EditorTools
 
         static void Capture(string spotSlug)
         {
+            ShaderUtil.allowAsyncCompilation = false; // no placeholder shaders in the first still
             if (File.Exists(ScenePath)) EditorSceneManager.OpenScene(ScenePath);
             else BuildScene();
             var spike = Object.FindFirstObjectByType<TreeSpike>();
@@ -99,7 +100,7 @@ namespace SnowboardAnywhere.Spike.Trees.EditorTools
                 cam.fieldOfView = fov;
 
                 Render(spike, cam, rt, true);
-                SavePng(rt, Path.Combine(outDir, $"eye-{v["id"]}.png"));
+                SavePng(rt, Path.Combine(outDir, $"eye-{v["id"]}.png"), true);
                 var drawn = spike.DrawnCounts();
                 uint near = 0;
                 for (int d = 0; d < TreeKit.Count; d++) near += drawn[d];
@@ -132,7 +133,8 @@ namespace SnowboardAnywhere.Spike.Trees.EditorTools
             return sw.Elapsed.TotalMilliseconds / TimedFrames;
         }
 
-        static void SavePng(RenderTexture rt, string path)
+        /// <summary>the PNG, and with <paramref name="jpg"/> the committed JPEG 90 beside it (as TS shoot_spots.mjs; docs/compare ignores eye-*.png)</summary>
+        static void SavePng(RenderTexture rt, string path, bool jpg = false)
         {
             var prev = RenderTexture.active;
             RenderTexture.active = rt;
@@ -141,6 +143,7 @@ namespace SnowboardAnywhere.Spike.Trees.EditorTools
             tex.Apply();
             RenderTexture.active = prev;
             File.WriteAllBytes(path, tex.EncodeToPNG());
+            if (jpg) File.WriteAllBytes(Path.ChangeExtension(path, ".jpg"), tex.EncodeToJPG(90));
             Object.DestroyImmediate(tex);
             Debug.Log($"[trees] wrote {path}");
         }
