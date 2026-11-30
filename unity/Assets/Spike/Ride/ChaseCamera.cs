@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Spike.Ride
     public sealed class ChaseCamera : MonoBehaviour
     {
         public RideDriver driver;
-        public float distance = 7, height = 2.6f, lookAhead = 4, follow = 4;
+        public float distance = 7, height = 2.6f, lookAhead = 4, follow = 4, clearance = 1.8f;
         float yaw;
         bool placed;
 
@@ -24,7 +24,10 @@ namespace SnowboardAnywhere.Spike.Ride
             yaw = placed && dt > 0 ? Mathf.LerpAngle(yaw, want, 1 - Mathf.Exp(-follow * dt)) : want;
             placed = true;
             var back = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
-            transform.position = target - back * distance + Vector3.up * height;
+            var pos = target - back * distance + Vector3.up * height;
+            // never under the snow on the slope behind the rider
+            pos.y = Mathf.Max(pos.y, (float)driver.dem.groundHeight(pos.x, pos.z) + clearance);
+            transform.position = pos;
             transform.LookAt(target + back * lookAhead + Vector3.up * 0.8f);
         }
     }

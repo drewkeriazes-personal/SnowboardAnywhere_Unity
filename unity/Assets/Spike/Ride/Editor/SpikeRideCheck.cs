@@ -3,6 +3,8 @@
 // chase camera stills. Exit code 0 when it passes. From the repo root (the Editor closed on this project):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Spike.Ride.Editor.SpikeRideCheck.Run -logFile -
 // Stills land in unity/Logs/SpikeRide/ (or SBA_SHOTS). Add -nographics to skip them on a machine with no GPU.
+// SpikeRideCheck.Play (run it without -quit) enters Play mode in the scene for 5 s instead: Start, the Input System actions
+// and Update stepping the sim with no keys down, then exits 0 when the sim stepped.
 using System;
 using System.IO;
 using System.Text;
@@ -25,6 +27,34 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
             try { ok = Ride(); }
             catch (Exception e) { Debug.LogException(e); }
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        const string PlayKey = "SpikeRideCheck.Play";
+
+        public static void Play()
+        {
+            EditorSceneManager.OpenScene(SpikeRideScene.ScenePath);
+            SessionState.SetBool(PlayKey, true);
+            EditorApplication.isPlaying = true;
+        }
+
+        /// <summary>after the domain reload that entering Play mode does: wait 5 s of play, log, exit</summary>
+        [InitializeOnLoadMethod]
+        static void WatchPlay()
+        {
+            if (!SessionState.GetBool(PlayKey, false)) return;
+            double t0 = -1;
+            EditorApplication.update += () =>
+            {
+                var d = EditorApplication.isPlaying ? UnityEngine.Object.FindAnyObjectByType<RideDriver>() : null;
+                if (d == null || d.sim == null) return;
+                if (t0 < 0) t0 = EditorApplication.timeSinceStartup;
+                if (EditorApplication.timeSinceStartup - t0 < 5) return;
+                SessionState.EraseBool(PlayKey);
+                var r = d.sim;
+                Debug.Log($"SpikeRideCheck.Play: {r.steps} sim steps in Play mode, {r.distance:F1} m, speed {r.speed:F1} m/s, frame {Time.deltaTime * 1000:F1} ms");
+                EditorApplication.Exit(r.steps > 0 ? 0 : 1);
+            };
         }
 
         static bool Ride()
@@ -64,7 +94,11 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
                 if (shot < Shots.Length && t >= Shots[shot] - 1e-9)
                 {
                     if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
-                        log.AppendLine($"  still: {Still(chase.GetComponent<Camera>(), Path.Combine(shotDir, $"born-free-{Shots[shot]:F0}s.png"))}");
+                    {
+                        var cam = chase.GetComponent<Camera>();
+                        var cp = cam.transform.position;
+                        log.AppendLine($"  still: {Still(cam, Path.Combine(shotDir, $"born-free-{Shots[shot]:F0}s.png"))}, camera {cp.y - driver.dem.groundHeight(cp.x, cp.z):F1} m above the snow");
+                    }
                     shot++;
                 }
             }
