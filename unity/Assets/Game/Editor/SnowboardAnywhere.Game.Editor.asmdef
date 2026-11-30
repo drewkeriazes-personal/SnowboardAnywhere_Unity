@@ -6,6 +6,7 @@
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Lifts",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Trees.Kit",
         "SnowboardAnywhere.Game.Trees.Generation",
