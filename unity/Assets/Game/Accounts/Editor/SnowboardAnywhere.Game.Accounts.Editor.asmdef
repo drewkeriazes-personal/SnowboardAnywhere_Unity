@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.Accounts.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Accounts",
+    "references": [
+        "SnowboardAnywhere.Game.Accounts",
+        "SnowboardAnywhere.Game.Accounts.Model"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
