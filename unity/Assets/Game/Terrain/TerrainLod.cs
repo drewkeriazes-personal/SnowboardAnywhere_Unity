@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Terrain
         internal enum State { None, Building, Ready, Built }
         internal State state;
         internal int lastUsed, shownFrame = -1, retryAfter;
-        internal bool on, failed, stale, rebuilding; // stale: built with an older mogul season, rebuilt (rebuilding) while it stays drawn
+        internal bool on, failed, stale, rebuilding; // stale: built with an older mogul season or tree wells, rebuilt (rebuilding) while it stays drawn
         internal int season; // the TerrainMoguls.Season its last build started with
         internal double dist;
         internal readonly ChunkMesh.Output built = new ChunkMesh.Output();
@@ -59,8 +59,9 @@ namespace SnowboardAnywhere.Game.Terrain
     /// for what floats cannot hold.
     ///
     /// Moguls (U-43, <see cref="TerrainMoguls"/>): the trench and bumps in the 1 and 2 m chunks' heights, the field's
-    /// inputs for the shader on chunks up to 16 m. Not here yet (TS has them): the tracks (U-49), cover and AO darkening
-    /// (U-42, U-46).
+    /// inputs for the shader on chunks up to 16 m. Tree wells (U-48, <see cref="TerrainWells"/>): in the heights of every
+    /// chunk over the wells' window, after <see cref="SetTrees"/>. Not here yet (TS has them): the tracks (U-49), cover and
+    /// AO darkening (U-42, U-46).
     /// </summary>
     public sealed class TerrainLod : MonoBehaviour
     {
@@ -88,6 +89,8 @@ namespace SnowboardAnywhere.Game.Terrain
         public PackReader Pack => Tiles?.Reader;
         /// <summary>the mogul fields as drawn (U-43); Moguls.Ground is the ground a sim riding this terrain should read</summary>
         public TerrainMoguls Moguls { get; private set; }
+        /// <summary>the tree wells (U-48) once <see cref="SetTrees"/> gave the trees, else null; Wells.Follow the rider each frame</summary>
+        public TerrainWells Wells { get; private set; }
         /// <summary>the chunks drawn this frame: a cut of the quadtree, no overlaps</summary>
         public IReadOnlyList<TerrainChunk> Shown => shown;
 
@@ -107,6 +110,7 @@ namespace SnowboardAnywhere.Game.Terrain
         HeightSet[][] setsAt;
         long cutHash;
         int frame;
+        bool restitch; // a built chunk was rebuilt: its edges are its own until stitched again
         long buildTicks, uploadTicks, stitchTicks;
 
         public int Unbuilt { get; private set; }
@@ -124,7 +128,10 @@ namespace SnowboardAnywhere.Game.Terrain
         public double StitchMs => stitchTicks * 1000.0 / Stopwatch.Frequency;
         public bool Busy => Volatile.Read(ref inFlight) > 0 || batch.Count > 0;
         /// <summary>every wanted chunk built, uploaded and stitched, no tile on its way</summary>
-        public bool Settled => Pack != null && !Busy && ready.Count == 0 && Unbuilt == 0 && Tiles.Pending == 0;
+        public bool Settled => Pack != null && !Busy && ready.Count == 0 && Unbuilt == 0 && Tiles.Pending == 0 && Look.Ready;
+
+        /// <summary>FEAT-431 (U-42): the per-pixel pack data the terrain shader reads (cover levels, ao)</summary>
+        public TerrainLook Look { get; private set; }
 
         /// <summary>stream the given pack, else open packsDir / slug</summary>
         public void Init(PackStream stream = null)
@@ -140,6 +147,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 setsAt[l] = ChunkMesh.SetsFor(Pack, sizeAt[l] / N);
             }
             eps = Pack.Sets[0].Meta.Res / 4;
+            Look = TerrainLook.Begin(Pack);
             Moguls = new TerrainMoguls(Pack);
             SetMoguls(Moguls.Scale, Moguls.Creep);
             if (material == null) material = new Material(Shader.Find("SnowboardAnywhere/Terrain"));
@@ -163,7 +171,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 foreach (var c in batch) { if (!c.rebuilding) c.state = TerrainChunk.State.Ready; ready.Enqueue(c); }
                 batch.Clear();
             }
-            if (!Busy) Tiles.Apply();
+            if (!Busy) { Tiles.Apply(); TakeWells(); }
 
             long t0 = Stopwatch.GetTimestamp();
             int uploads = 0;
@@ -189,9 +197,10 @@ namespace SnowboardAnywhere.Game.Terrain
                 MaxLevelShown = Math.Max(MaxLevelShown, c.Level);
             }
             StitchesLastFrame = 0;
-            if (hash != cutHash)
+            if (hash != cutHash || restitch)
             {
                 cutHash = hash;
+                restitch = false;
                 aboveShown.Clear();
                 foreach (var c in shown)
                     for (int l = c.Level - 1, x = c.X >> 1, y = c.Y >> 1; l >= 0 && aboveShown.Add(Key(l, x, y)); l--, x >>= 1, y >>= 1) { }
@@ -208,6 +217,7 @@ namespace SnowboardAnywhere.Game.Terrain
             Unbuilt = unbuilt;
             if (!Busy) StartBatch();
             if (frame % 30 == 0) Evict();
+            Look.Poll();
             Shader.SetGlobalVector(PackOriginId, new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
             LastTickMs = (Stopwatch.GetTimestamp() - tick0) * 1000.0 / Stopwatch.Frequency;
         }
@@ -334,7 +344,7 @@ namespace SnowboardAnywhere.Game.Terrain
             long t0 = Stopwatch.GetTimestamp();
             try
             {
-                ChunkMesh.Build(c.built, setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, Pack.Meta.ZMin, c.MinX, c.MinY, c.Res, c.Level, Moguls);
+                ChunkMesh.Build(c.built, setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, Pack.Meta.ZMin, c.MinX, c.MinY, c.Res, c.Level, Moguls, Wells?.Drawn);
                 c.failed = false;
             }
             catch (Exception e) { c.failed = true; Debug.LogException(e); }
@@ -376,6 +386,7 @@ namespace SnowboardAnywhere.Game.Terrain
             ChunkMesh.Return(o.verts);
             o.verts = null;
             c.stitch = OwnStitch(c.Level);
+            restitch |= c.rebuilding;
             c.stale = c.Res <= DemGround.MOGUL_MAX_RES && c.season != Moguls.Season; // the season changed mid-build: build again
             c.rebuilding = false;
             c.go.transform.localPosition = WorldFrame.ToUnity(c.MinX, c.MinY, 0);
@@ -472,7 +483,7 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary>a chunk of this level's vertex height at a point: the DEM, and the trench and bumps on 1 and 2 m chunks</summary>
         double LevelHeight(int level, double x, double y) =>
-            ChunkMesh.Height(setsAt[level], Pack.Meta.ZMin, x, y) + Moguls.Delta(x, y, sizeAt[level] / N);
+            ChunkMesh.Height(setsAt[level], Pack.Meta.ZMin, x, y) + Moguls.Delta(x, y, sizeAt[level] / N) + (Wells != null ? Wells.Drawn.at(x, y) : 0);
 
         /// <summary>
         /// Where a boundary point's vertex goes on the GPU: onto the nearest grid vertex of the coarsest drawn chunk
@@ -597,18 +608,42 @@ namespace SnowboardAnywhere.Game.Terrain
                 if (c.Res <= DemGround.MOGUL_MAX_RES && c.state == TerrainChunk.State.Built) c.stale = true;
         }
 
+        // --- tree wells (U-48) ---
+
+        /// <summary>
+        /// Give the wells their trees (U-45's TreeStream cells through <see cref="TreeCellSource"/>): from now on
+        /// <see cref="Moguls"/>.Ground sinks into them and the chunks over them draw them. The season is TreeWells' own
+        /// default (TS's February) until Wells.Sim.setSnow.
+        /// </summary>
+        public void SetTrees(ITreeSource trees)
+        {
+            Wells = new TerrainWells(Moguls.Ground, trees);
+            Moguls.Ground.wells = Wells.Sim;
+        }
+
+        /// <summary>
+        /// between batches, with every built chunk uploaded (an upload clears stale): draw the wells' latest stamp,
+        /// rebuilding the built chunks under the old and new windows
+        /// </summary>
+        void TakeWells()
+        {
+            if (Wells == null || ready.Count > 0 || !Wells.Take(out double x0, out double y0, out double x1, out double y1)) return;
+            foreach (var c in chunks.Values)
+                if (c.state == TerrainChunk.State.Built && c.MinX < x1 && c.MinX + c.Size > x0 && c.MinY < y1 && c.MinY + c.Size > y0) c.stale = true;
+        }
+
         /// <summary>TS `?debug=moguls` (BUG-062): tint the amplitude, green where the bumps are in the geometry, red where
         /// the shader alone draws them, faint magenta on chunks too coarse for either (a global, so every terrain material)</summary>
         public static void SetMogulDebug(bool on) => Shader.SetGlobalFloat("_DebugMoguls", on ? 1 : 0);
 
         /// <summary>
-        /// The ground a sim rides at a point (the DEM, trench and bumps; what the 1 and 2 m chunks draw at their vertices),
+        /// The ground a sim rides at a point (the DEM, trench, bumps and wells; what the 1 and 2 m chunks draw at their vertices),
         /// loading its tiles on the calling thread: to place a camera before anything has streamed (PackStream.GroundNow
         /// with the moguls). Main thread, while no build runs.
         /// </summary>
         public double GroundNow(double x, double y)
         {
-            double g = Tiles.GroundNow(x, y);
+            double g = Tiles.GroundNow(x, y) + (Wells != null ? Wells.Sim.at(x, y) : 0);
             if (!Moguls.Any) return g;
             double d = Sim.Moguls.MOGUL_FALL_D; // the fall line's samples
             Tiles.GroundNow(x + d, y); Tiles.GroundNow(x - d, y); Tiles.GroundNow(x, y + d); Tiles.GroundNow(x, y - d);

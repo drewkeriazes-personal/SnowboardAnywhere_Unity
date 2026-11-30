@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- U-72: the settings model and rows (unity/Assets/Game/UI/Settings/, no UnityEngine) against the TS settings -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/SavesIO.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+  </ItemGroup>
+</Project>

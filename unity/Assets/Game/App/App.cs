@@ -1,12 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using SnowboardAnywhere.Game.Monster;
+using SnowboardAnywhere.Game.Packs;
+using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.UI.Picker;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using SnowboardAnywhere.Spike.Terrain;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.App
@@ -15,18 +23,22 @@ namespace SnowboardAnywhere.Game.App
     /// FEAT-454 (U-71): the game's bootstrap and state machine, the one component in Main.unity. Two states for now, as
     /// TS AttractState and RideState: Menu, the main menu over the live resort (the eye camera on the backdrop shot,
     /// drifting, with the attract ghosts), and Ride (RideSession, RideControls) in the mode on the cards (Modes.cs). RIDE goes
-    /// from Menu to Ride; Esc comes back (a stand-in for the pause menu's Quit to main menu, U-72). The resort is the U-11
+    /// from Menu to Ride; Esc, Options / Start pauses (FEAT-455, U-72: the pause menu, whose Quit comes back). The resort is the U-11
     /// spike terrain until U-41; the rider and the ghosts are stand-in figures until U-61; the camera a plain chase until U-59.
     /// Command line (a player or the Editor): `-menuStill &lt;png&gt; [-menuStillAt &lt;s&gt;]` saves the screen once the menu has
-    /// been live that long (default 8 s) and quits. FEAT-456 (U-73): the HUD (Game/UI/Hud) rides over the Ride state, fed by
-    /// RunStats, the rider's tricks and presses and the modes' news; `-inputView` turns the input display on (the TS
-    /// setting, off by default, until U-72's Settings). Units are imperial, the TS default.
+    /// been live that long (default 8 s) and quits; `-menuPicker` opens Change resort first. FEAT-456 (U-73): the HUD (Game/UI/Hud) rides over the Ride state, fed by
+    /// RunStats, the rider's tricks and presses and the modes' news; `-inputView` turns the input display on whatever the
+    /// setting says. FEAT-455 (U-72): the settings (Game/UI/Settings) load from the save store under `settings`, open from
+    /// the menu's corner and the pause menu, and apply live through <see cref="ApplySettings"/>.
+    /// FEAT-457 (U-74): Change resort opens the resort picker over the cards (`PackLibrary`: packs install in
+    /// `persistentDataPath/packs`, and SBA_PACKS or the checkout's packs/ are read too); picking a resort reloads the scene
+    /// into it (<see cref="nextPack"/>, as TS reloads the page with ?pack=). The release toasts sit over the menu and the ride.
     /// </summary>
     public sealed class App : MonoBehaviour
     {
         public enum State { Menu, Ride }
 
-        [Tooltip("Folder holding the packs (packs/<slug>/meta.json). Blank: the SBA_PACKS variable, else <repo>/../packs")]
+        [Tooltip("A folder of packs (packs/<slug>/meta.json) read after the installed ones. Blank: the SBA_PACKS variable, else <repo>/../packs")]
         public string packsDir = "";
         public string packSlug = "vail";
         [Tooltip("The run RIDE starts at (RunStart, the TS time trial's way)")]
@@ -35,6 +47,9 @@ namespace SnowboardAnywhere.Game.App
         [Tooltip("A URP Lit material for the stand-in rider and ghosts (their colours come from a property block)")]
         public Material figureMaterial;
         public InputActionAsset actions;
+        /// <summary>the resort the picker chose: Start loads it instead of <see cref="packSlug"/></summary>
+        public static string nextPack;
+        static readonly HttpClient http = new HttpClient();
 
         public State state { get; private set; }
         public MainMenu menu { get; private set; }
@@ -42,13 +57,32 @@ namespace SnowboardAnywhere.Game.App
         public Hud hud { get; private set; }
         /// <summary>FEAT-055: the run so far and the run card's summary (made on the first RIDE)</summary>
         public RunStats runStats { get; private set; }
-        public bool metric = false;
-        public bool inputView;
+        /// <summary>FEAT-455: the player settings (TS Settings), saved under `settings` in the save store</summary>
+        public Settings settings { get; private set; }
+        public SettingsScreen settingsScreen { get; private set; }
+        public PauseMenu pause { get; private set; }
+        public bool paused => pause != null && pause.open;
+        public bool metric => settings.metric;
+        public bool inputView => inputViewArg || settings.inputView;
+        bool inputViewArg;
         /// <summary>made on the first RIDE, kept for the next</summary>
         public RideSession ride { get; private set; }
+        public PackLibrary packs { get; private set; }
+        public ResortPicker picker { get; private set; }
+        public ReleaseToasts releases { get; private set; }
         /// <summary>the mode sims, made on their first RIDE (null before)</summary>
         public TimeTrial trial => trialMode?.trial;
         public Outrun outrun => outrunMode?.outrun;
+        /// <summary>Outrun's monsters, its eat sequence and the end card's line (null before its first RIDE; the card null until the end)</summary>
+        public Monsters monsters => outrunMode?.monsters;
+        public MonsterEat eat => outrunMode?.eat;
+        public string outrunCard => outrunMode?.card;
+        /// <summary>fixes every Outrun run's seed (tests, `-outrunSeed n`); null: a fresh seed each run, as TS</summary>
+        public uint? outrunSeed;
+        /// <summary>tests: the TS default settings in place of the saved ones, and none saved (set before Main.unity loads)</summary>
+        public static bool defaultSettings;
+        /// <summary>U-63: the static people, made with the ride (null before the first RIDE)</summary>
+        public StaticPeople people { get; private set; }
 
         PackStream stream;
         ChunkTerrain terrain;
@@ -59,29 +93,44 @@ namespace SnowboardAnywhere.Game.App
         RideMode mode;
         TrialMode trialMode;
         OutrunMode outrunMode;
-        ISaveStore saves;
+        FileSaveStore saves;
         Figure rider;
+        Light sun;
+        PanelSettings panel;
+        /// <summary>the ride bindings: a copy of `actions`, rebound from the settings (the asset itself stays as committed)</summary>
+        InputActionAsset rideActions;
+        List<Course> courses;
+        int unpausedFrame = -1;
         float chaseYaw;
         /// <summary>seconds on the shot (from the menu going live)</summary>
         double t;
         string stillPath;
+        bool stillPicker;
         float stillAt = 8;
         int stillFrames = -1;
         /// <summary>the ride's clock (s, the conditions hold) and the smoothed frame rate</summary>
         double rideT, fps = 60;
         HudStill hudStill;
-        PanelSettings panel;
+        UiStill uiStill;
+        /// <summary>the device pixel ratio the panel scales by before Settings > UI scale (1 for the stills)</summary>
+        float dpr = 1;
 
         void Start()
         {
-            stream = PackStream.Open(packSlug, packsDir);
+            if (nextPack != null) packSlug = nextPack;
+            string dev = string.IsNullOrEmpty(packsDir) ? PackStream.DefaultPacksDir() : packsDir;
+            packs = new PackLibrary(Path.Combine(Application.persistentDataPath, "packs"), new[] { dev }, http, Environment.GetEnvironmentVariable("SBA_CATALOG"));
+            stream = PackStream.Open(packSlug, packs.Find(packSlug) ?? dev);
             var pack = stream.Reader;
+            // another resort has no Born Free: its highest named run
+            if (RunStart.Find(pack.Features, startRun) == null) startRun = TopRun(pack.Features) ?? startRun;
             start = RunStart.Find(pack.Features, startRun) ?? throw new InvalidOperationException($"{packSlug} has no run named {startRun}");
+            saves = FileSaveStore.inFolder(Application.persistentDataPath);
 
             cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.42f, 0.62f, 0.88f); // StillCapture's sky until U-56
-            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1, 0.97f, 0.92f);
             sun.shadows = LightShadows.Soft;
@@ -99,33 +148,66 @@ namespace SnowboardAnywhere.Game.App
             rider.visible = false;
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
 
-            menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}"));
+            settings = defaultSettings ? Settings.Defaults() : Settings.Load(saves);
+            rideActions = Instantiate(actions);
+            menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}", packs.Local().Count));
             menu.Ride += OnRide;
+            picker = new ResortPicker(packs, saves, packSlug, SwitchResort);
+            menu.el.Add(picker.el);
+            menu.ChangeResort += picker.Toggle;
+            menu.OpenSettings += cat =>
+            {
+                // TS blurs the menu behind the screen; UI Toolkit has no blur, so the menu steps out while it is open
+                menu.el.style.visibility = Visibility.Hidden;
+                settingsScreen.Open(new SettingsOpen { overGame = false, onChange = OnSetting, cat = cat, onClose = () => menu.el.style.visibility = Visibility.Visible });
+            };
+            menu.DisciplineChanged += d => { settings["discipline"] = d; OnSetting("save"); OnSetting("discipline"); };
             var doc = gameObject.AddComponent<UIDocument>();
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-menuStill");
             if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
+            i = Array.IndexOf(args, "-menuStillAt");
+            if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            i = Array.IndexOf(args, "-outrunSeed");
+            if (i >= 0 && i + 1 < args.Length) outrunSeed = uint.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            inputViewArg = Array.IndexOf(args, "-inputView") >= 0;
+            stillPicker = args.Contains("-menuPicker");
             hudStill = HudStill.FromArgs(args);
+            uiStill = UiStill.FromArgs(args);
 
             panel = ScriptableObject.CreateInstance<PanelSettings>();
             panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
             // CSS px times the device pixel ratio, as the TS menu: Screen.dpi / 96 (Windows display scaling, Retina);
-            // 1 for the menu and HUD stills, which compare against the TS menu at a ratio of 1. U-72's UI scale multiplies this.
+            // 1 for the menu, HUD and UI stills, which compare against the TS menu at a ratio of 1. Settings > UI scale multiplies this.
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
-            panel.scale = stillPath == null && hudStill == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
+            dpr = stillPath == null && hudStill == null && uiStill == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
+            panel.scale = dpr;
             doc.panelSettings = panel;
             hud = new Hud { onRetry = () => { mode.End(ride); Place(); }, onExit = () => { mode.End(ride); mode = new FreeRide(); } };
+            settingsScreen = new SettingsScreen(settings)
+            {
+                exportSaves = () => SavesIO.Export(saves, System.IO.Path.Combine(Application.persistentDataPath, "exports")),
+                importSaves = p => SavesIO.Import(p, saves),
+                pickFile = SavesIO.PickFile,
+            };
+            pause = new PauseMenu(settings, OnSetting, () => Time.realtimeSinceStartup) { onAction = OnPause };
+            pause.openSettings = () => OpenSettingsOverGame();
+            settingsScreen.peeked += on => pause.el.style.opacity = on ? 0 : 1;
             doc.rootVisualElement.Add(hud.el);
             doc.rootVisualElement.Add(menu.el);
-            i = Array.IndexOf(args, "-menuStillAt");
-            if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
-            inputView = Array.IndexOf(args, "-inputView") >= 0;
+            doc.rootVisualElement.Add(pause.el);
+            doc.rootVisualElement.Add(settingsScreen.el);
+            var toasts = new ToastStack();
+            doc.rootVisualElement.Add(toasts.el);
+            releases = new ReleaseToasts(packs, toasts, saves, () => packSlug, SwitchResort);
+            _ = releases.CheckStale();
+            ApplySettings("init");
 
             EnterMenu();
         }
 
         /// <summary>the title, facts and the resort card's line, as TS MainMenu builds them (imperial, the TS default)</summary>
-        static MenuInfo Info(SnowboardAnywhere.Pack.PackReader pack, AttractShot shot, string startLabel)
+        static MenuInfo Info(SnowboardAnywhere.Pack.PackReader pack, AttractShot shot, string startLabel, int built)
         {
             var n = ResortNumbers.Count(pack.Features);
             string H(double m) => Units.Height(m, false);
@@ -142,7 +224,7 @@ namespace SnowboardAnywhere.Game.App
             return new MenuInfo
             {
                 place = shot.place, region = shot.region, facts = string.Join(" · ", facts),
-                resortName = pack.Meta.Name ?? pack.Meta.Slug, resortMeta = string.Join(" · ", meta), start = startLabel, built = 1,
+                resortName = pack.Meta.Name ?? pack.Meta.Slug, resortMeta = string.Join(" · ", meta), start = startLabel, built = built,
             };
         }
 
@@ -151,15 +233,123 @@ namespace SnowboardAnywhere.Game.App
             controls?.Dispose();
             menu?.Dispose();
             if (panel != null) Destroy(panel);
+            GraphicsApply.Restore();
+            if (rideActions != null) Destroy(rideActions);
+            // a scene reload (SwitchResort) builds a new library and toasts: the old ones must not install or ride on
+            releases?.Stop();
+            packs?.CancelAll();
         }
+
+        /// <summary>the named run whose top is highest, or null</summary>
+        static string TopRun(SnowboardAnywhere.Pack.Features f) => f.Runs
+            .Where(r => !r.Area && !string.IsNullOrEmpty(r.Name) && r.Points != null && r.Points.Length >= 2)
+            .OrderByDescending(r => r.Points.Max(p => p.Length > 2 ? p[2] : 0)).FirstOrDefault()?.Name;
+
+        /// <summary>ride another resort: the scene reloads into it</summary>
+        public void SwitchResort(string slug)
+        {
+            nextPack = slug;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        // ---------------------------------------------------------------- FEAT-455 (U-72): settings and the pause menu
+
+        /// <summary>a setting changed (TS onChange): "save" writes them, anything else applies them</summary>
+        void OnSetting(string what)
+        {
+            if (what == "save") { if (!defaultSettings) settings.Save(saves); }
+            else ApplySettings(what);
+        }
+
+        /// <summary>
+        /// The settings onto the systems the Unity version has (TS Session applySettings): UI scale, the rider's feel and
+        /// stance, the trial's jump mode, the controls' bindings, dead zones and invert steer, the field of view (Chase) and
+        /// the graphics (GraphicsApply). Units and the input display are read by the HUD each frame, Outrun's options when
+        /// a chase starts, the volumes by the audio (U-76: settings.num("sfx"), num("music"), on("mute")). The rest is
+        /// saved for the card named in SettingsScreen.Waiting.
+        /// </summary>
+        public void ApplySettings(string what)
+        {
+            panel.scale = dpr * settings.uiScale;
+            if (ride != null)
+            {
+                var r = ride.sim;
+                r.pressMode = (PressMode)Enum.Parse(typeof(PressMode), settings.str("pressBalance") ?? "on");
+                r.goofy = settings.str("stance") == "goofy";
+                r.fallLine = Settings.FALL_LINE(settings.str("fallLine"));
+                r.jumpMode = jumpMode;
+                r.discipline = settings.str("discipline") == "ski" ? Discipline.ski : Discipline.board;
+            }
+            trialMode?.trial.setMode(jumpMode);
+            if (controls != null) { controls.dead = (float)settings.num("padDead"); controls.trigDead = (float)settings.num("padTrigDead"); controls.invertSteer = settings.on("invertSteer"); }
+            if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(rideActions, settings);
+            if (what == "init" || what == "discipline" || what == "reset") menu.SetDiscipline(settings.str("discipline"));
+            GraphicsApply.Apply(settings, sun);
+        }
+
+        JumpMode jumpMode => settings.str("jumpMode") == "arcade" ? JumpMode.arcade : JumpMode.real;
+
+        OutrunConfig OutrunOptions()
+        {
+            var o = settings.obj("outrun");
+            return new OutrunConfig
+            {
+                difficulty = (OutrunDifficulty)Enum.Parse(typeof(OutrunDifficulty), o["difficulty"] as string ?? "normal"),
+                escape = o["escape"] as string == "endless" ? Escape.endless : Escape.@base,
+                gentle = o["gentle"] is bool g && g,
+            };
+        }
+
+        /// <summary>Settings from the pause menu: over the live game, with the frame rate and Peek</summary>
+        internal void OpenSettingsOverGame(string cat = null)
+        {
+            pause.Behind(true);
+            settingsScreen.Open(new SettingsOpen { overGame = true, onChange = OnSetting, fps = () => fps, cat = cat, onClose = () => { pause.Behind(false); pause.Refresh(); } });
+        }
+
+        public void OpenPause() => Pause();
+
+        /// <summary>Esc or Options / Start while riding: the pause menu over the ride, which stands still (TS PauseInfo)</summary>
+        void Pause()
+        {
+            var s = ride.sim;
+            var info = new PauseInfo
+            {
+                resort = stream.Reader.Meta.Name ?? packSlug, place = runStats.placeAt(s.x, s.y), metric = metric,
+                run = runStats.active ? (runStats.time, runStats.distance, runStats.vertical, runStats.topSpeed) : ((double, double, double, double)?)null,
+                dayRuns = runStats.day?.runs ?? 0, dayVertical = runStats.day?.vertical ?? 0,
+                mode = mode is TrialMode ? Mode.trial : mode is OutrunMode ? Mode.outrun : Mode.free, course = (mode as TrialMode)?.course?.id,
+                replayBlocked = "Not ported yet",
+            };
+            var trial = TrialFor().trial;
+            trial.setMode(jumpMode);
+            foreach (var c in courses) info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time });
+            pause.Show(info);
+        }
+
+        void OnPause(PauseAction a, string arg)
+        {
+            unpausedFrame = Time.frameCount;
+            switch (a)
+            {
+                case PauseAction.restart: mode.End(ride); Place(); break;
+                case PauseAction.quit: BackToMenu(); break;
+                case PauseAction.freeride: case PauseAction.outrunStop: mode.End(ride); mode = new FreeRide(); break;
+                case PauseAction.trial: mode.End(ride); mode = TrialFor(); trialMode.Pick(arg); Place(); break;
+                case PauseAction.outrunStart: mode.End(ride); mode = OutrunFor(); Place(); break;
+            }
+        }
+
+        TrialMode TrialFor() => trialMode ??= new TrialMode(packSlug, courses ??= Courses.buildCourses(stream.Reader.Features), startRun, saves, hud.OnTrialEvent);
+        OutrunMode OutrunFor() => outrunMode ??= new OutrunMode(ride, packSlug, saves, e => { if (e.kind == OutrunEventKind.second) hud.Toast(HudText.Second, HudText.SecondMs); }, OutrunOptions, outrunSeed);
 
         /// <summary>RIDE: the ride in the mode on the cards</summary>
         void OnRide(Mode m)
         {
-            saves ??= FileSaveStore.inFolder(Application.persistentDataPath);
             if (ride == null)
             {
                 ride = new RideSession(stream);
+                people = new StaticPeople(stream.Reader, ride.ground, ride.colliders);
                 // the HUD's side of the news (TS HudEvents): toasts and the after-run card
                 var r = ride.sim;
                 r.onTrick = n => hud.Toast(n, HudText.TrickMs);
@@ -167,15 +357,14 @@ namespace SnowboardAnywhere.Game.App
                 r.onPress = (how, dir, time, dist, sw, from) => hud.Toast(HudText.PressToast(how, dir, time, dist, sw, from, metric, saves, packSlug), HudText.PressMs);
                 runStats = new RunStats(stream.Reader.Features, saves) { onRunEnd = s => hud.ShowRunCard(s, metric) };
             }
-            mode = m == Mode.trial ? trialMode ??= new TrialMode(packSlug, stream.Reader.Features, startRun, saves, hud.OnTrialEvent)
-                : m == Mode.outrun ? outrunMode ??= new OutrunMode(ride, packSlug, saves, figureMaterial, e => { if (e.kind == OutrunEventKind.second) hud.Toast(HudText.Second, HudText.SecondMs); })
-                : (RideMode)new FreeRide();
+            mode = m == Mode.trial ? TrialFor() : m == Mode.outrun ? OutrunFor() : (RideMode)new FreeRide();
             EnterRide();
         }
 
         /// <summary>Esc while riding (and the play mode test): end the mode and go back to the menu</summary>
         public void BackToMenu()
         {
+            pause.Hide();
             mode?.End(ride);
             mode = null;
             runStats?.end();
@@ -191,6 +380,7 @@ namespace SnowboardAnywhere.Game.App
             ghosts.visible = true;
             hud.Hide();
             menu.Show();
+            MenuNav.Push(menu.nav);
             t = 0;
             PlaceEye();
             if (menu.ready) ghosts.Restart(cam);
@@ -200,9 +390,11 @@ namespace SnowboardAnywhere.Game.App
         {
             state = State.Ride;
             menu.Hide();
+            picker.Close();
+            MenuNav.Pop(menu.nav);
             ghosts.visible = false;
-            ride.sim.discipline = menu.discipline == "ski" ? Discipline.ski : Discipline.board;
-            controls = new RideControls(actions);
+            controls = new RideControls(rideActions);
+            ApplySettings("ride");
             rider.visible = true;
             Place();
             Chase(0);
@@ -221,6 +413,9 @@ namespace SnowboardAnywhere.Game.App
         void Update()
         {
             float dt = Time.deltaTime;
+            MenuNav.Frame(Time.unscaledDeltaTime);
+            settingsScreen.Tick(Time.unscaledDeltaTime);
+            if (uiStill != null && menu.ready) uiStill.Frame(this, Time.unscaledDeltaTime);
             if (state == State.Menu) MenuFrame(dt);
             else RideFrame(dt);
         }
@@ -236,6 +431,7 @@ namespace SnowboardAnywhere.Game.App
                 PlaceEye();
                 ghosts.Restart(cam);
                 menu.SetReady();
+                if (stillPicker) picker.Open();
                 if (hudStill != null) { menu.Pick(hudStill.mode); OnRide(hudStill.mode); }
                 return;
             }
@@ -256,20 +452,42 @@ namespace SnowboardAnywhere.Game.App
 
         void RideFrame(float dt)
         {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { BackToMenu(); return; }
-            if (controls.restartPressed) { mode.End(ride); Place(); }
+            var pad = Gamepad.current;
+            bool start = pad != null && pad.startButton.wasPressedThisFrame;
+            hud.el.style.visibility = paused ? Visibility.Hidden : Visibility.Visible; // the HUD steps back behind the menu (TS body.paused)
+            if (paused)
+            {
+                if (start && !settingsScreen.isOpen) { pause.Hide(); unpausedFrame = Time.frameCount; }
+                return; // the ride stands still behind the menu
+            }
+            if ((start || Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) && Time.frameCount != unpausedFrame) { Pause(); return; }
+            if (controls.restartPressed) { mode.End(ride); Place(); Chase(dt); }
             else
             {
                 var input = controls.Read(ride.sim);
                 hudStill?.Drive(input);
-                ride.Tick(dt, input);
-                mode.Frame(ride, dt, input.tuck);
-                if (!(mode is OutrunMode)) runStats.update(dt, ride.sim, false); // TS Modes.countsRunStats
-                rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
+                Step(dt, input);
             }
-            Chase(dt);
             HudFrame(dt);
             hudStill?.Frame(this, dt);
+        }
+
+        /// <summary>
+        /// One ride frame with this input (the play mode tests call it with scripted input): the mode first, then the
+        /// rider's steps, as TS RideFrame runs modes.update before rider.update; then the run stats, the people round the
+        /// rider (TS people.maintain), the rider drawn and the camera. While the mode holds the rider (Outrun's eat
+        /// sequence), it draws the rider and the camera and the rider takes no steps.
+        /// </summary>
+        public void Step(double dt, Sim.Input input)
+        {
+            mode.Frame(ride, dt, input.tuck);
+            if (mode.Holds(rider, cam, (float)dt)) return;
+            ride.Tick(dt, input);
+            if (!(mode is OutrunMode)) runStats.update(dt, ride.sim, false); // TS Modes.countsRunStats
+            people.Maintain(ride.sim.x, ride.sim.y);
+            rider.visible = true;
+            rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
+            Chase((float)dt);
         }
 
         /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>
@@ -284,8 +502,8 @@ namespace SnowboardAnywhere.Game.App
             hud.Trial(dt, trial, metric, cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], ride.ground.groundHeight(f[0], f[1]) + 6));
             var o = mode is OutrunMode ? outrunMode.outrun : null;
             hud.Outrun(o, metric, "F");
-            // the end card: TS shows EATEN once the eat sequence is done (not ported: 1.5 s caught), ESCAPED 2.5 s in
-            if (o != null && !hud.outrunCardOpen && (o.phase == OutrunPhase.caught && o.t > 1.5 || o.phase == OutrunPhase.escaped && o.t > 2.5))
+            // the end card: TS shows EATEN once the eat sequence is done, ESCAPED 2.5 s in (OutrunMode.card)
+            if (o != null && !hud.outrunCardOpen && outrunMode.card != null)
                 hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
             hud.input.Update(inputView, controls.input, Gamepad.current);
         }
@@ -304,7 +522,7 @@ namespace SnowboardAnywhere.Game.App
             pos.y = Mathf.Max(pos.y, WorldFrame.ToUnity(px, py, stream.Reader.DemHeight(px, py) + Clearance).y);
             cam.transform.position = pos;
             cam.transform.LookAt(target + back * LookAhead + Vector3.up * 0.8f);
-            cam.fieldOfView = 68; // TS Settings fov
+            cam.fieldOfView = (float)settings.num("fov"); // Settings > Camera > Field of view
             cam.nearClipPlane = 0.1f;
         }
     }
