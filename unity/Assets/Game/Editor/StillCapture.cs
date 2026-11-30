@@ -7,7 +7,8 @@
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
-// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41.
+// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41;
+// the pack's buildings (U-53) stand on it.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -27,7 +28,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class StillCapture
     {
-        const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat";
+        const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat", BuildingsMaterial = "Assets/Game/Buildings/Buildings.mat";
         /// <summary>the most a read-back pose may differ from the asked one: metres (float steps at a few km) and degrees</summary>
         const double TolM = 1e-3, TolDeg = 1e-3;
 
@@ -120,6 +121,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
+            var buildings = new GameObject("Buildings").AddComponent<Buildings.Buildings>(); // U-53
+            buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
+            buildings.Build(stream.Reader.Features);
             return cam;
         }
 

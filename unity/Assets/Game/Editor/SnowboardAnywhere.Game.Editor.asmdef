@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.EditorTools",
     "references": [
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Buildings",
         "SnowboardAnywhere.Game.Props",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Pack",
