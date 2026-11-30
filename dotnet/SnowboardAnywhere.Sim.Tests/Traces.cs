@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
     /// The FEAT-398 golden traces (fixtures/traces/, recorded by the TS repo's game/tools/trace_record.mjs; the format is in
-    /// docs/developer-guide.md > Physics traces) as the C# tests read them: the fields as slots on a Rider, the inputs,
+    /// docs/dev/testing.md > Physics traces) as the C# tests read them: the fields as slots on a Rider, the inputs,
     /// and the trace's ground and collider built the way the recorder builds them.
     /// </summary>
     sealed class Trace
