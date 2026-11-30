@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
     /// start (pack meta.start, the Back Bowls gateway) straight down its heading, and "born-free", U-13's Born Free
     /// polyline (RunStart). The camera sits eye metres over the drawn surface and looks down the path. Every frame of the
     /// ride: the frame time (unscaled delta), and from FrameTimingManager the main thread's CPU time and the GPU time.
-    /// Arguments (player or Play mode): -packs dir, -speed m/s (default 15), -out file.json (default terrain-ride-&lt;time&gt;.json
+    /// Arguments (player or Play mode): -packs dir, -speed m/s (default 15), -seconds per leg at most (default 120), -out file.json (default terrain-ride-&lt;time&gt;.json
     /// beside the exe, or in the project folder in the Editor); the player quits when done.
     /// </summary>
     public sealed class TerrainRide : MonoBehaviour
@@ -35,8 +35,12 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
             public int frames, over33, over16;
             public double worstMs, worstAtMetres, medianMs, p99Ms, worstCpuMainMs, medianCpuMainMs, worstGpuMs, medianGpuMs;
             public int maxUploadsPerFrame, maxStitchesPerFrame, chunksShownMax;
-            public double mainThreadUploadAndStitchMs, workerBuildMs;
+            public double mainThreadUploadAndStitchMs, workerBuildMs, worstTickMs;
+            public Hitch[] hitches; // the frames over 16.7 ms
         }
+
+        [Serializable]
+        public sealed class Hitch { public double atMetres, ms, cpuMainMs, tickMs; public int uploads, stitches, gcs; }
 
         [Serializable]
         sealed class Log { public string mode, gpu, api, cpu, size, packBuild; public float speed; public Leg[] legs; }
@@ -62,6 +66,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             if (float.TryParse(Arg("-speed"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sp)) speed = sp;
+            if (float.TryParse(Arg("-seconds"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ms)) maxSeconds = ms;
             if (terrain.Pack == null) terrain.Init();
             terrain.focus = cam.transform;
             var p = terrain.Pack;
@@ -126,6 +131,8 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
             for (var w = Stopwatch.StartNew(); w.Elapsed.TotalSeconds < 1;) yield return null;
 
             var frame = new List<double>(20000); var main = new List<double>(20000); var gpu = new List<double>(20000);
+            var hitches = new List<Hitch>();
+            int gc0 = GC.CollectionCount(0);
             double s = 0, upload0 = terrain.UploadMs + terrain.StitchMs, build0 = terrain.BuildMs;
             var ride = Stopwatch.StartNew();
             FrameTimingManager.CaptureFrameTimings();
@@ -146,6 +153,11 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
                 leg.maxUploadsPerFrame = Math.Max(leg.maxUploadsPerFrame, terrain.UploadsLastFrame);
                 leg.maxStitchesPerFrame = Math.Max(leg.maxStitchesPerFrame, terrain.StitchesLastFrame);
                 leg.chunksShownMax = Math.Max(leg.chunksShownMax, terrain.Built);
+                leg.worstTickMs = Math.Max(leg.worstTickMs, terrain.LastTickMs);
+                int gcs = GC.CollectionCount(0);
+                if (dt * 1000 > 1000.0 / 60)
+                    hitches.Add(new Hitch { atMetres = s, ms = dt * 1000, cpuMainMs = main.Count > 0 ? main[main.Count - 1] : -1, tickMs = terrain.LastTickMs, uploads = terrain.UploadsLastFrame, stitches = terrain.StitchesLastFrame, gcs = gcs - gc0 });
+                gc0 = gcs;
             }
             leg.seconds = ride.Elapsed.TotalSeconds;
             leg.metres = Math.Min(s, cum[cum.Length - 1]);
@@ -157,10 +169,11 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
             leg.worstGpuMs = gpu.Count > 0 ? gpu.Max() : -1; leg.medianGpuMs = Q(gpu, 0.5);
             leg.mainThreadUploadAndStitchMs = terrain.UploadMs + terrain.StitchMs - upload0;
             leg.workerBuildMs = terrain.BuildMs - build0;
+            leg.hitches = hitches.ToArray();
             legs.Add(leg);
             Debug.Log($"[terrain-ride] {id}: {leg.metres:F0} m in {leg.seconds:F1} s, {leg.frames} frames, worst {leg.worstMs:F2} ms at {leg.worstAtMetres:F0} m, " +
                       $"{leg.over33} over 33 ms, {leg.over16} over 16.7 ms, median {leg.medianMs:F2} ms, p99 {leg.p99Ms:F2} ms; CPU main worst {leg.worstCpuMainMs:F2} ms, GPU worst {leg.worstGpuMs:F2} ms; " +
-                      $"uploads/frame max {leg.maxUploadsPerFrame}, stitches/frame max {leg.maxStitchesPerFrame}, main thread upload+stitch {leg.mainThreadUploadAndStitchMs:F0} ms, worker builds {leg.workerBuildMs:F0} ms; settled in {leg.settleMs:F0} ms");
+                      $"uploads/frame max {leg.maxUploadsPerFrame}, stitches/frame max {leg.maxStitchesPerFrame}, main thread upload+stitch {leg.mainThreadUploadAndStitchMs:F0} ms, worst Tick {leg.worstTickMs:F2} ms, worker builds {leg.workerBuildMs:F0} ms; settled in {leg.settleMs:F0} ms");
         }
 
         static double Q(List<double> a, double q)

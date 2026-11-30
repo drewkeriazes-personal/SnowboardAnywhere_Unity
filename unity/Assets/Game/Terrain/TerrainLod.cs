@@ -108,6 +108,8 @@ namespace SnowboardAnywhere.Game.Terrain
         public int MaxLevelShown { get; private set; }
         public int UploadsLastFrame { get; private set; }
         public int StitchesLastFrame { get; private set; }
+        /// <summary>main thread time of the last Tick, ms</summary>
+        public double LastTickMs { get; private set; }
         /// <summary>worker time building chunks, summed over threads, ms</summary>
         public double BuildMs => buildTicks * 1000.0 / Stopwatch.Frequency;
         /// <summary>main thread time uploading chunks and stitching edges, ms</summary>
@@ -145,6 +147,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>One frame: take finished builds, upload some, take new tiles when no build runs, pick chunks, stitch, start a batch.</summary>
         public void Tick(Vector3 focusUnity)
         {
+            long tick0 = Stopwatch.GetTimestamp();
             frame++;
             if (running != null && running.IsCompleted)
             {
@@ -196,6 +199,7 @@ namespace SnowboardAnywhere.Game.Terrain
             if (running == null) StartBatch();
             if (frame % 30 == 0) Evict();
             Shader.SetGlobalVector("_TerrainPackOrigin", new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
+            LastTickMs = (Stopwatch.GetTimestamp() - tick0) * 1000.0 / Stopwatch.Frequency;
         }
 
         static long Key(int level, int x, int y) => ((long)level << 56) | ((long)x << 28) | (long)y;
