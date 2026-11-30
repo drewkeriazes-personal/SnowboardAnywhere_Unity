@@ -8,14 +8,15 @@
 // arrives already divided by pi (SkyRig), so diffuse is albedo x colour as in U-41's shader, and the GGX and glint terms,
 // which three.js does not divide, take pi back.
 // Inputs (U-41, ChunkMesh.TerrainVertex): NORMAL; COLOR = pack mask on chunks of 8 m and finer (r rock, g scree, b groomed,
-// a canopy; zero coarser); TEXCOORD0 chunk uv; TEXCOORD1 (level, spacing m, 1 on skirts); _TerrainPackOrigin (TerrainLod).
+// a canopy; zero coarser); TEXCOORD0 chunk uv; TEXCOORD1 (level, spacing m, 1 on skirts); _TerrainPackOrigin (TerrainLod);
+// TEXCOORD2 / TEXCOORD3 the mogul field's inputs on chunks up to 16 m (U-43, Moguls.hlsl: keep MogulShade and MogulDebug).
 // Per-pixel pack data (TerrainLook): _TerrainCov0..2 / _TerrainCovRect (cover levels: forest, and rock on coarse chunks)
 // and _TerrainAo / _TerrainAoRect (baked sky visibility).
 // Globals others set (weather ones default 0, TS's clear day): _TerrainFlat (flat light, U-57), _TerrainSnowCover and
 // _TerrainSnowLee (new snow, FEAT-105), _TerrainSkied (0 fresh corduroy .. 1 tracked out), and from the trees (U-45)
 // _TerrainTreeRect (pack rect holding drawn trees; outside it the ground carries the forest, as TS outside uTreeRect),
 // _TerrainTreeReach (TS uLiftNear; 0, TerrainLook's default: no trees drawn) and _TerrainStemReach (TS uStemReach).
-// Left to their cards: moguls (U-43, the marked spot in frag), sag, tree wells and old tracks (U-49), the drawn trees'
+// Left to their cards: sag, tree wells and old tracks (U-49), the drawn trees'
 // shade map and the far canopy lift (U-45), the far vegetation through thin snowpack (BUG-081).
 // Debug: _LevelTint 1 tints LOD levels and draws the quad grid and chunk borders; _HideSkirts 1 drops the skirts (seam check).
 Shader "SnowboardAnywhere/Terrain"
@@ -54,6 +55,7 @@ Shader "SnowboardAnywhere/Terrain"
 
             // TS TerrainMaterial uniforms' values (three.js linear colours) and rockUniforms tints
             static const float3 _RockTint = float3(0.135, 0.14, 0.15), _ScreeTint = float3(0.17, 0.172, 0.18);
+            #include "Moguls.hlsl" // U-43; declares _TerrainPackOrigin
             #include "Shaders/TerrainNoise.hlsl"
             #include "Shaders/TerrainRock.hlsl"
             #define SNOW float3(0.93, 0.95, 1.0)
@@ -78,7 +80,6 @@ Shader "SnowboardAnywhere/Terrain"
             #define CORD_FREQ 3.3
             #define PASS_W 4.2
 
-            float4 _TerrainPackOrigin;
             TEXTURE2D(_TerrainCov0); TEXTURE2D(_TerrainCov1); TEXTURE2D(_TerrainCov2); SAMPLER(sampler_TerrainCov0);
             float4 _TerrainCovRect[3];
             TEXTURE2D(_TerrainAo); SAMPLER(sampler_TerrainAo);
@@ -86,8 +87,8 @@ Shader "SnowboardAnywhere/Terrain"
             float2 _TerrainSnowLee;
             float _TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainTreeReach, _TerrainStemReach;
 
-            struct A { float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1; };
-            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2; float3 lod : TEXCOORD3; };
+            struct A { float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1; float4 mogul : TEXCOORD2; float mogLine : TEXCOORD3; };
+            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2; float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; };
 
             V vert(A a)
             {
@@ -98,6 +99,8 @@ Shader "SnowboardAnywhere/Terrain"
                 o.mask = a.mask;
                 o.uv = a.uv;
                 o.lod = a.lod;
+                o.mogul = a.mogul;
+                o.mogLine = a.mogLine;
                 return o;
             }
 
@@ -235,7 +238,14 @@ Shader "SnowboardAnywhere/Terrain"
                 float wSnow = 1.0 - rockCov - screeCov;
                 float3 base = snow * wSnow + rockAlb * rockCov + screeAlb * screeCov;
                 base = lerp(base, groomed, wGroom * wSnow);
-                // U-43: the mogul field's colouring and bump normal go here (TS BUG-062), scaled by wSnow
+                // U-43 (TS BUG-062): the mogul field colours the snow and tilts the geometric normal (Unity frame); the tilt is
+                // added to the detail normal below, and its strength k eases the wrap light and the flat-light pull, as TS
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+                float3 nMog = normalize(i.nor); half3 baseH = (half3)base;
+                float mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sun.direction, nMog, baseH);
+                MogulDebug(i.mogul, baseH);
+                base = baseH;
+                float3 mogTilt = float3(nMog.x, nMog.y, -nMog.z) - ngW; // TS frame
 
                 // crystal glints: one 4 cm cell in twelve holds a facet tilted at random; FEAT-236: none past a pixel per cell
                 float3 gc = wp * 25.0;
@@ -291,8 +301,9 @@ Shader "SnowboardAnywhere/Terrain"
                 float3 across = float3(cd.z, 0.0, cd.w);
                 across = normalize(across - ngW * dot(across, ngW));
                 nn = normalize(nn - across * cd.y * 0.15 * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied));
+                nn = normalize(nn + mogTilt);
                 nn = normalize(nn * max(wSnow, 1e-3) + rockN * rockCov + screeN * screeCov);
-                nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * flatL * wSnow)); // flat light loses the snow's shape
+                nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * flatL * wSnow * (1.0 - 0.6 * mogK))); // flat light loses the snow's shape
                 float rough = lerp(0.9 * lerp(0.6, 1.1, flatL) * wSnow + rockR * rockCov + screeR * screeCov, 1.0, fd);
 
                 // baked sky visibility (a contrast curve, faded out by 5 km as TS's per-vertex ao) and shade under the canopy
@@ -303,10 +314,9 @@ Shader "SnowboardAnywhere/Terrain"
 
                 // lighting (Unity frame): sun with wrap and subsurface on snow (FEAT-047), GGX sheen, glints; hemisphere fill
                 float3 n = float3(nn.x, nn.y, -nn.z), v = normalize(_WorldSpaceCameraPos - i.ws);
-                Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 float3 col = sun.color * sun.shadowAttenuation;
                 float nlr = dot(n, sun.direction), nl = saturate(nlr);
-                float wrapNL = saturate((nlr + WRAP) / (1.0 + WRAP));
+                float wrap = WRAP * (1.0 - 0.6 * mogK), wrapNL = saturate((nlr + wrap) / (1.0 + wrap));
                 float3 irr = nl * col + max(wrapNL - nl, 0.0) * snowW * SSS * col;
                 float3 diffuse = irr * base * lerp(1.0, aoT, AO_DIRECT) * lerp(1.0, CANOPY_SUN, fd);
                 float3 gn = float3(glintN.x, glintN.y, -glintN.z);
