@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.UI
@@ -29,41 +30,28 @@ namespace SnowboardAnywhere.Game.UI
     }
 
     /// <summary>
-    /// A resort's attract content (TS AttractManifest entry): its shots and its ghost takes. FEAT-454 reads the game's own
-    /// copy first, `StreamingAssets/attract/&lt;slug&gt;/` (Vail's hand-made shot and 54 takes, copied from the TS
-    /// game/public/attract; the game's entry wins in TS too), else the pack's `attract/` (MapPacker gen_content.py, FEAT-175).
-    /// Each folder holds index.json (the entry: `shots`, `ghosts`), shots.json and the take files. A minimal reader until
-    /// U-28 ports the TS loader.
+    /// A resort's attract content: its shots and its ghost takes. The entry and the takes come from U-28's loader
+    /// (`AttractEntry.find`): the game's own `StreamingAssets/attract/` (the TS game/public/attract copied in its layout,
+    /// index.json keyed by slug, Vail's and Breckenridge's hand-made shots and takes) wins, else the pack's `attract/`
+    /// (MapPacker gen_content.py, FEAT-175). The shots are read here (TS loadAttractShots), from the entry's shots.json.
     /// </summary>
     public sealed class AttractContent
     {
         public readonly List<AttractShot> shots = new List<AttractShot>();
-        public readonly List<AttractTake> takes = new List<AttractTake>();
+        public List<AttractGhost> ghosts = new List<AttractGhost>();
         public string dir;
 
         public static AttractContent Load(PackReader pack)
         {
             var a = new AttractContent();
-            string slug = pack.Meta.Slug ?? Path.GetFileName(pack.Dir);
-            foreach (var d in new[] { Path.Combine(Application.streamingAssetsPath, "attract", slug), Path.Combine(pack.Dir, "attract") })
-            {
-                string index = Path.Combine(d, "index.json");
-                if (!File.Exists(index)) continue;
-                a.dir = d;
-                var entry = (Dictionary<string, object>)Json.Parse(File.ReadAllText(index));
-                string shots = Path.Combine(d, "shots.json");
-                if (File.Exists(shots))
-                    foreach (Dictionary<string, object> s in (List<object>)Json.Parse(File.ReadAllText(shots)))
-                        a.shots.Add(Shot(s));
-                if (entry.TryGetValue("ghosts", out var g) && g is List<object> files)
-                    foreach (string f in files)
-                    {
-                        // a missing or broken take is skipped, as TS fetchTakes does
-                        try { var t = AttractTake.Read(File.ReadAllText(Path.Combine(d, f))); if (t != null) a.takes.Add(t); }
-                        catch (Exception e) { Debug.LogWarning($"attract take {f}: {e.Message}"); }
-                    }
-                break;
-            }
+            var entry = AttractEntry.find(Path.Combine(Application.streamingAssetsPath, "attract"), pack.Meta.Slug ?? Path.GetFileName(pack.Dir), pack.Dir);
+            if (entry == null) return a;
+            a.dir = entry.dir;
+            a.ghosts = entry.load();
+            string shots = Path.Combine(entry.dir, "shots.json");
+            if (entry.shots && File.Exists(shots))
+                foreach (Dictionary<string, object> s in (List<object>)Json.Parse(File.ReadAllText(shots)))
+                    a.shots.Add(Shot(s));
             return a;
         }
 
@@ -87,7 +75,7 @@ namespace SnowboardAnywhere.Game.UI
             };
         }
 
-        internal static double Num(Dictionary<string, object> d, string k, double fallback) => d.TryGetValue(k, out var v) && v is double n ? n : fallback;
+        static double Num(Dictionary<string, object> d, string k, double fallback) => d.TryGetValue(k, out var v) && v is double n ? n : fallback;
         static string Str(Dictionary<string, object> d, string k) => d.TryGetValue(k, out var v) && v is string s ? s : "";
     }
 

@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.UI
             board.localRotation = boardLocal;
         }
 
+        public float scale { set => root.localScale = Vector3.one * value; }
+
         public bool visible { get => root.gameObject.activeSelf; set { if (root.gameObject.activeSelf != value) root.gameObject.SetActive(value); } }
 
         static void Part(PrimitiveType type, Transform parent, Vector3 pos, Vector3 scale, string hex, Material material)

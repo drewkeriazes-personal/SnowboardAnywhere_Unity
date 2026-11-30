@@ -1,6 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -10,8 +11,8 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// FEAT-454 (U-71): Main.unity boots to the menu over the live resort with its ghosts, and RIDE starts each mode:
-    /// Free ride rides (the sim steps away from the start), Time trial and Outrun say they are not ported yet (U-27)
-    /// and stay on the menu. Play mode, on the GPU, with packs/vail (SBA_PACKS or packs/ beside the checkout).
+    /// the rider steps away from its start in Free ride, Time trial (the trial arms at its gate) and Outrun (the chase
+    /// runs), and Esc's way back reaches the menu each time. Play mode, on the GPU, with packs/vail (SBA_PACKS or packs/ beside the checkout).
     /// </summary>
     public sealed class MenuRideTests
     {
@@ -36,23 +37,23 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(most, 0, "a ghost rides through the shot");
 
             var ride = app.menu.el.Q<Button>("ride");
-            foreach (var m in new[] { Mode.trial, Mode.outrun })
+            foreach (var m in new[] { Mode.free, Mode.trial, Mode.outrun })
             {
                 app.menu.Pick(m);
                 Submit(ride);
                 yield return null;
-                Assert.AreEqual(App.State.Menu, app.state, $"{m} stays on the menu");
-                StringAssert.Contains("not ported yet", app.menu.note);
+                Assert.AreEqual(App.State.Ride, app.state, $"RIDE on {m} rides");
+                Assert.False(app.menu.shown, "the menu is away");
+                double x = app.ride.sim.x, y = app.ride.sim.y;
+                for (int i = 0; i < 120; i++) yield return null;
+                Assert.Greater(System.Math.Abs(app.ride.sim.x - x) + System.Math.Abs(app.ride.sim.y - y), 0.01, $"{m}: the rider moves off the start");
+                if (m == Mode.trial) Assert.AreNotEqual(TrialState.idle, app.trial.state, "the trial arms at its start gate");
+                if (m == Mode.outrun) Assert.True(app.outrun.active, "Outrun runs");
+                app.BackToMenu();
+                yield return null;
+                Assert.AreEqual(App.State.Menu, app.state, "back on the menu");
+                Assert.True(app.menu.shown);
             }
-
-            app.menu.Pick(Mode.free);
-            Submit(ride);
-            yield return null;
-            Assert.AreEqual(App.State.Ride, app.state, "RIDE on Free ride rides");
-            Assert.False(app.menu.shown, "the menu is away");
-            double x = app.ride.sim.x, y = app.ride.sim.y;
-            for (int i = 0; i < 120; i++) yield return null;
-            Assert.Greater(System.Math.Abs(app.ride.sim.x - x) + System.Math.Abs(app.ride.sim.y - y), 0.01, "the rider moves off the start");
         }
 
         /// <summary>Enter / Space / Cross on a focused button: the same path a keyboard or pad takes</summary>

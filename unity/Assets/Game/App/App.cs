@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// FEAT-454 (U-71): the game's bootstrap and state machine, the one component in Main.unity. Two states for now, as
     /// TS AttractState and RideState: Menu, the main menu over the live resort (the eye camera on the backdrop shot,
-    /// drifting, with the attract ghosts), and Ride, a free ride from the start run (RideSession, RideControls). RIDE goes
+    /// drifting, with the attract ghosts), and Ride (RideSession, RideControls) in the mode on the cards (Modes.cs). RIDE goes
     /// from Menu to Ride; Esc comes back (a stand-in for the pause menu's Quit to main menu, U-72). The resort is the U-11
     /// spike terrain until U-41; the rider and the ghosts are stand-in figures until U-61; the camera a plain chase until U-59.
     /// Command line (a player or the Editor): `-menuStill &lt;png&gt; [-menuStillAt &lt;s&gt;]` saves the screen once the menu has
@@ -39,6 +39,9 @@ namespace SnowboardAnywhere.Game.App
         public AttractGhosts ghosts { get; private set; }
         /// <summary>made on the first RIDE, kept for the next</summary>
         public RideSession ride { get; private set; }
+        /// <summary>the mode sims, made on their first RIDE (null before)</summary>
+        public TimeTrial trial => trialMode?.trial;
+        public Outrun outrun => outrunMode?.outrun;
 
         PackStream stream;
         ChunkTerrain terrain;
@@ -46,6 +49,10 @@ namespace SnowboardAnywhere.Game.App
         AttractShot shot;
         Camera cam;
         RideControls controls;
+        RideMode mode;
+        TrialMode trialMode;
+        OutrunMode outrunMode;
+        ISaveStore saves;
         Figure rider;
         float chaseYaw;
         /// <summary>seconds on the shot (from the menu going live)</summary>
@@ -76,7 +83,7 @@ namespace SnowboardAnywhere.Game.App
 
             var content = AttractContent.Load(pack);
             shot = content.Shot(pack.Meta.Name ?? packSlug, start.x, start.y, start.heading);
-            ghosts = new AttractGhosts(content.takes, figureMaterial);
+            ghosts = new AttractGhosts(content.ghosts, figureMaterial);
             rider = new Figure("Rider", "Classic red", 0, null, figureMaterial);
             rider.visible = false;
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
@@ -123,10 +130,23 @@ namespace SnowboardAnywhere.Game.App
 
         void OnDestroy() => controls?.Dispose();
 
-        void OnRide(Mode mode)
+        /// <summary>RIDE: the ride in the mode on the cards</summary>
+        void OnRide(Mode m)
         {
-            if (mode == Mode.free) { EnterRide(); return; }
-            menu.Note($"{(mode == Mode.trial ? "Time trial" : "Outrun")} is not ported yet (U-27): pick Free ride.");
+            ride ??= new RideSession(stream);
+            saves ??= FileSaveStore.inFolder(Application.persistentDataPath);
+            mode = m == Mode.trial ? trialMode ??= new TrialMode(packSlug, stream.Reader.Features, startRun, saves)
+                : m == Mode.outrun ? outrunMode ??= new OutrunMode(ride, packSlug, saves, figureMaterial)
+                : (RideMode)new FreeRide();
+            EnterRide();
+        }
+
+        /// <summary>Esc while riding (and the play mode test): end the mode and go back to the menu</summary>
+        public void BackToMenu()
+        {
+            mode?.End(ride);
+            mode = null;
+            EnterMenu();
         }
 
         void EnterMenu()
@@ -147,7 +167,6 @@ namespace SnowboardAnywhere.Game.App
             state = State.Ride;
             menu.Hide();
             ghosts.visible = false;
-            ride ??= new RideSession(stream);
             ride.sim.discipline = menu.discipline == "ski" ? Discipline.ski : Discipline.board;
             controls = new RideControls(actions);
             rider.visible = true;
@@ -157,7 +176,7 @@ namespace SnowboardAnywhere.Game.App
 
         void Place()
         {
-            ride.Place(start.x, start.y, start.heading, start.groomed);
+            mode.Begin(ride, start);
             rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
         }
 
@@ -198,11 +217,13 @@ namespace SnowboardAnywhere.Game.App
 
         void RideFrame(float dt)
         {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { EnterMenu(); return; }
-            if (controls.restartPressed) Place();
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { BackToMenu(); return; }
+            if (controls.restartPressed) { mode.End(ride); Place(); }
             else
             {
-                ride.Tick(dt, controls.Read(ride.sim));
+                var input = controls.Read(ride.sim);
+                ride.Tick(dt, input);
+                mode.Frame(ride, dt, input.tuck);
                 rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
             }
             Chase(dt);

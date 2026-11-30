@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.UI
     /// (the resort with Snowboard / Skis, Free ride, Time trial, Outrun, Change resort), Settings, Controls and Credits in
     /// the corner, the hint bar and a slim load bar. RIDE pressed while loading waits for <see cref="SetReady"/>.
     /// What is not ported yet says so on the line under RIDE (<see cref="Note"/>): the map (U-70), Settings and Controls
-    /// (U-72), Change resort (U-74), and the course and Outrun panels with their sims (U-27).
+    /// (U-72), Change resort (U-74), and the course list and Outrun options panels (U-72).
     /// </summary>
     public sealed class MainMenu
     {
