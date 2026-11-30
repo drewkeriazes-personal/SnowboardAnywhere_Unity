@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Sim.Tests
         public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN) { o ??= new double[3]; n(x, y, o); return o; }
         public double mogulAmp(double x, double y, bool render, double[] line) => 0;
         public double wornAt(double x, double y) => 0;
+        public double[] maskSample(double x, double y, double[] o) => null;
+        public double[] exposureAt(double x, double y, double[] o) => o;
         public int coarseFallbacks => 0;
         public bool physicsSampling { get; set; }
     }
