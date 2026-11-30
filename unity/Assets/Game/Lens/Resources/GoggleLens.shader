@@ -18,7 +18,6 @@ Shader "Hidden/SnowboardAnywhere/GoggleLens"
         float4 _SA_Lens1; // rgb the lens-weighted luminance weights, w the local contrast exponent
         float4 _SA_Lens2; // x, y the two blur mip levels, z the mid-tone exponent
         float4 _SA_Lens3; // xy, zw the texel sizes at the two levels
-        SamplerState sampler_TrilinearClamp;
 
         // TS dec: the target holds sRGB-encoded display values
         float3 Dec(float3 c) { c = max(c, 0.0); return lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); }
