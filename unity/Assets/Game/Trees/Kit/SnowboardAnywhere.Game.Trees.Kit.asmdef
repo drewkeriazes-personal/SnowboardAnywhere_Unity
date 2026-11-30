@@ -1,0 +1,10 @@
+{
+    "name": "SnowboardAnywhere.Game.Trees.Kit",
+    "rootNamespace": "SnowboardAnywhere.Game.Trees.Kit",
+    "references": [
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Trees.Generation"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
