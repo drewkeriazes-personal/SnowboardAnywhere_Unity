@@ -3,7 +3,7 @@
 // kRoot and kCore; per instance the tree. The vertex stage keeps a widened crown's trunk at its natural width (FEAT-298),
 // works the glade trim (FEAT-303) and the lean over a tree line (FEAT-373), sinks the trunk's base (BUG-177) and sways
 // LOD0 in the wind; the fragment dithers the LOD crossfade, thins trimmed boughs, fades see-through trees (U-60's hook),
-// lays the snow (FEAT-157) and lights the needles with URP's main light and ambient. Back faces keep the bent normal.
+// lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light and ambient. Back faces keep the bent normal.
 Shader "Game/Trees/Near"
 {
     Properties
@@ -30,6 +30,10 @@ Shader "Game/Trees/Near"
         float _Lod, _WindK, _SnowK, _A2C;
         float _TreeKitCore, _TreeTrimK, _TreeWindTime;
         TEXTURE2D(_TreeAtlas); SAMPLER(sampler_TreeAtlas);
+        // FEAT-217 (TreeSnowShed): the shaken trees nearest the rider, two a tree: (base x, z (Unity), the share of the near
+        // side's snow gone, the contact height over the drawn base) and (the near side's direction x, z, the share all round)
+        float4 _TreeShed[16];
+        float _TreeShedN;
 
         struct Attributes
         {
@@ -43,7 +47,35 @@ Shader "Game/Trees/Near"
             float4 lod : TEXCOORD4;  // vis, isIn, see-through fade, fog
             float4 snow : TEXCOORD5; // hold, height in the tree, load, ghost
             float2 trim : TEXCOORD6; // low, bare
+            float4 shed : TEXCOORD7; // FEAT-217: near side xz, share gone, contact height
+            float shedAll : TEXCOORD8; // and how much of it is all round the tree
         };
+
+        // FEAT-217 TS treeSnowShed: the shaken tree based at o, if any
+        void TreeShedOf(float3 o, out float4 shed, out float all)
+        {
+            shed = 0; all = 0;
+            for (int k = 0; k < 8; k++)
+            {
+                if (k >= (int)_TreeShedN) break;
+                float4 a = _TreeShed[2 * k];
+                float2 d = o.xz - a.xy;
+                if (dot(d, d) < 0.04) { float4 b = _TreeShed[2 * k + 1]; shed = float4(b.xy, a.zw); all = b.z; break; }
+            }
+        }
+
+        // FEAT-217: a shaken tree is bare where its snow fell: the near side, from a little under the contact height to about
+        // 2.5 m over it (the shaken boughs above let go too), soft at the edges and broken up by the noise; after a slam into
+        // the trunk, every side top to bottom. 0..1, the share of the fragment's snow gone
+        float TreeShedK(float4 shed, float all, float3 rel, float sn)
+        {
+            if (shed.z <= 0.0) return 0.0;
+            float rl = length(rel.xz);
+            float side = rl > 0.05 ? smoothstep(-0.25, 0.45, dot(rel.xz / rl, shed.xy)) : 0.6;
+            float dy = rel.y - shed.w;
+            float band = smoothstep(-1.4, -0.4, dy) * (1.0 - smoothstep(1.6, 3.0, dy + 0.6 * sn));
+            return saturate(shed.z * 1.6) * lerp(side * band, 1.0, all);
+        }
 
         // FEAT-303 TS TRIM_GLSL: (low, up) at kY m above the base of a kH m tree with trim (t, bare, hs)
         float2 TrimLowUp(float3 tr, float kH, float kY)
@@ -121,21 +153,24 @@ Shader "Game/Trees/Near"
             o.uv = v.uv;
             o.color = v.color.rgb * t.tint;
             o.snow = float4(v.holdRoot.x, P.y, TreeSnowLoad(t.pos));
+            TreeShedOf(t.pos, o.shed, o.shedAll);
             o.lod.z = TreeFade(t.pos, t.h, t.r, P.y);
             o.lod.w = ComputeFogFactor(o.positionCS.z);
             if (o.lod.x <= 0.0) o.positionCS = float4(0, 0, -2, 1); // outside its band: collapse
             return o;
         }
 
-        // the crossfade, the trim's thinning, the see-through fade and the alpha test; the atlas alpha (with a ghost's fill)
-        float Clip(Varyings i, float2 px, bool fade, out float4 tex, out float sn)
+        // the crossfade, the trim's thinning, the see-through fade and the alpha test; the atlas alpha (with a ghost's fill,
+        // less where it was shaken off) and the share of the snow shaken off
+        float Clip(Varyings i, float2 px, bool fade, out float4 tex, out float sn, out float shed)
         {
             if (TreeDitherOut(px, i.lod.x, i.lod.y)) discard;
             sn = TreeSnowNoise(i.snowRel * 3.3);
             if (i.trim.x > 0.01 && TreeSnowNoise(i.snowRel * 2.3 + 11.0) < lerp(0.9, 1.3, i.trim.y) * i.trim.x) discard;
             if (fade && i.lod.z > 0.001 && TreeIgn(px) < i.lod.z * 0.75) discard;
             tex = SAMPLE_TEXTURE2D(_TreeAtlas, sampler_TreeAtlas, i.uv);
-            return i.snow.z > 0.001 ? TreeSnowAlpha(tex.a, sn, i.snow.w * i.snow.z) : tex.a;
+            shed = i.snow.z > 0.001 ? TreeShedK(i.shed, i.shedAll, i.snowRel, sn) : 0.0;
+            return i.snow.z > 0.001 ? TreeSnowAlpha(tex.a, sn, i.snow.w * (1.0 - shed) * i.snow.z) : tex.a;
         }
         ENDHLSL
 
@@ -155,8 +190,8 @@ Shader "Game/Trees/Near"
 
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
-                float4 tex; float sn;
-                float a = Clip(i, i.positionCS.xy, _A2C < 0.5, tex, sn);
+                float4 tex; float sn, shed;
+                float a = Clip(i, i.positionCS.xy, _A2C < 0.5, tex, sn, shed);
                 if (_A2C > 0.5)
                 {
                     a = smoothstep(0.5, 0.5 + fwidth(a), a);
@@ -172,9 +207,10 @@ Shader "Game/Trees/Near"
                 {
                     float3 gN = normalize(cross(ddx(i.snowRel), ddy(i.snowRel)));
                     if (dot(gN, view) < 0.0) gN = -gN;
-                    float l2 = load * (1.0 - _TreeSnow.y * saturate(dot(bent.xz, sun.direction.xz) * 1.5) * (1.0 - ghost));
-                    cov = TreeSnowCov(0.75 * gN.y + 0.25 * bent.y, i.snow.x, i.snow.y, sn, l2, ghost, _SnowK);
-                    cov = max(cov, ghost * (1.0 - smoothstep(0.3, 0.5, tex.a)));
+                    float l2 = load * (1.0 - _TreeSnow.y * saturate(dot(bent.xz, sun.direction.xz) * 1.5) * (1.0 - ghost)) * (1.0 - shed);
+                    float ghostK = ghost * (1.0 - shed);
+                    cov = TreeSnowCov(0.75 * gN.y + 0.25 * bent.y, i.snow.x, i.snow.y, sn, l2, ghostK, _SnowK);
+                    cov = max(cov, ghostK * (1.0 - smoothstep(0.3, 0.5, tex.a)));
                     alb = lerp(alb, TREE_SNOW_ALB * (0.88 + 0.12 * sn), cov);
                 }
                 float3 n = cov > 0.0 ? normalize(lerp(bent, float3(0, 1, 0), 0.6 * cov * (1.0 - 0.7 * ghost))) : bent;
@@ -216,8 +252,8 @@ Shader "Game/Trees/Near"
             }
             half ShadowFrag(Varyings i) : SV_Target
             {
-                float4 tex; float sn;
-                clip(Clip(i, i.positionCS.xy, false, tex, sn) - 0.5);
+                float4 tex; float sn, shed;
+                clip(Clip(i, i.positionCS.xy, false, tex, sn, shed) - 0.5);
                 return 0;
             }
             ENDHLSL
@@ -234,8 +270,8 @@ Shader "Game/Trees/Near"
             #pragma target 4.5
             half DepthFrag(Varyings i) : SV_Target
             {
-                float4 tex; float sn;
-                clip(Clip(i, i.positionCS.xy, true, tex, sn) - 0.5);
+                float4 tex; float sn, shed;
+                clip(Clip(i, i.positionCS.xy, true, tex, sn, shed) - 0.5);
                 return i.positionCS.z;
             }
             ENDHLSL
@@ -251,8 +287,8 @@ Shader "Game/Trees/Near"
             #pragma target 4.5
             half4 NormalsFrag(Varyings i) : SV_Target
             {
-                float4 tex; float sn;
-                clip(Clip(i, i.positionCS.xy, true, tex, sn) - 0.5);
+                float4 tex; float sn, shed;
+                clip(Clip(i, i.positionCS.xy, true, tex, sn, shed) - 0.5);
                 return half4(NormalizeNormalPerPixel(i.normalWS), 0);
             }
             ENDHLSL

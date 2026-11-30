@@ -7,6 +7,8 @@
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Trees.Kit",
+        "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Game.Trees.Measure",
         "SnowboardAnywhere.Game.Buildings",
         "SnowboardAnywhere.Game.Props",
