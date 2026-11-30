@@ -79,16 +79,23 @@ namespace SnowboardAnywhere.TreeKit.Tests
             }
         }
 
+        /// <summary>
+        /// The load after the per-tree hash matches TS's. Unity's hash is Hash.position01, not TS's sin hash (#77), so
+        /// the TS share is worked out here from the TS formula and LoadFor checked against the TS load with it.
+        /// </summary>
         [Test]
         public void LoadMatchesTs()
         {
+            static double M(double v) => (v % 4096 + 4096) % 4096;
             int i = 0;
             foreach (var o in L(Fixture()["load"]))
             {
                 var c = D(o);
                 var s = Nums(c["snow"]); var b = Nums(c["band"]); var a = Nums(c["in"]);
                 var day = new TreeSnowDay { Load = s[0], Melt = s[1], Ghost = s[2], GhostLo = b[0], GhostHi = b[1] };
-                Near(N(c["out"]), day.LoadAt(a[0], a[1], a[2]), $"load {i++}");
+                double sin = Math.Sin(M(a[0]) * 12.9898 + M(-a[1]) * 78.233) * 43758.5453, tsShare = sin - Math.Floor(sin);
+                Near(N(c["out"]), day.LoadFor(tsShare, a[2]), $"load {i++}");
+                Assert.That(day.LoadAt(a[0], a[1], a[2]), Is.EqualTo(day.LoadFor(Hash.position01(a[0], a[1]), a[2])));
             }
         }
 

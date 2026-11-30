@@ -4,7 +4,8 @@ namespace SnowboardAnywhere.Sim
 {
     /// <summary>
     /// U-20: the TS game's stateless hashes, bit for bit (fixtures/sim/rng-hash-vectors.json). Each takes doubles where
-    /// the TS one takes a number, so a caller passes what the TS caller passes and gets JS's ToInt32 on it.
+    /// the TS one takes a number, so a caller passes what the TS caller passes and gets JS's ToInt32 on it. The one
+    /// exception is <see cref="position01"/>, which replaces TS's sin hash on purpose.
     /// </summary>
     public static class Hash
     {
@@ -43,9 +44,18 @@ namespace SnowboardAnywhere.Sim
             unchecked
             {
                 int h = Js.imul(Js.toInt32(Js.round(x * 10)), 0x27d4eb2d) ^ Js.imul(Js.toInt32(Js.round(y * 10)), 0x165667b1) ^ Js.imul(salt + 1, (int)0x9e3779b9);
-                h = Js.imul(h ^ (int)((uint)h >> 15), (int)0x85ebca6b);
-                h = Js.imul(h ^ (int)((uint)h >> 13), (int)0xc2b2ae35);
-                return (uint)(h ^ (int)((uint)h >> 16)) / 4294967296.0;
+                return avalanche((uint)h) / 4294967296.0;
+            }
+        }
+
+        /// <summary>species01's finish (murmur3's fmix32, its first shift 15): every input bit reaches every output bit</summary>
+        static uint avalanche(uint h)
+        {
+            unchecked
+            {
+                h = (h ^ (h >> 15)) * 0x85ebca6b;
+                h = (h ^ (h >> 13)) * 0xc2b2ae35;
+                return h ^ (h >> 16);
             }
         }
 
@@ -60,15 +70,23 @@ namespace SnowboardAnywhere.Sim
         /// <summary>world/slowSignSites.ts `hash01`: FNV-1a as 0..1 (lift and sign keys)</summary>
         public static double fnv01(string s) => fnv1a(s) / 4294967296.0;
 
-        /// <summary>world/Rocks.ts `hash01`: fract(sin(v) * 43758.5453)</summary>
-        public static double sin01(double v)
+        /// <summary>
+        /// FEAT-475: a stable 0..1 (2^-24 steps) of a pack position as stored (float32 x and y), for rock variants and
+        /// each tree's snow load. TS used fract(sin(v) * 43758.5453), which differs between platforms' sin; this hashes
+        /// the float bits with integer ops only, so it is bit-identical everywhere and TreeKit.hlsl's TreeSnowHash01
+        /// gives the same value on the GPU. It does not match TS's variants (port-decisions.md, #77).
+        /// </summary>
+        public static double position01(double x, double y)
         {
-            double s = Math.Sin(v) * 43758.5453;
-            return s - Math.Floor(s);
+            unchecked
+            {
+                uint h = avalanche((uint)BitConverter.SingleToInt32Bits((float)x) + 0x9e3779b9);
+                return (avalanche(h ^ (uint)BitConverter.SingleToInt32Bits((float)y)) >> 8) / 16777216.0;
+            }
         }
 
-        /// <summary>world/Rocks.ts `hashIndex`: a rock's variant draw, 0..9999</summary>
-        public static double rockIndex(double x, double y) => Math.Floor(sin01(x * 12.9898 + y * 78.233) * 1e4);
+        /// <summary>a rock's variant draw, 0..9999 (world/Rocks.ts `hashIndex`, on <see cref="position01"/>)</summary>
+        public static double rockIndex(double x, double y) => Math.Floor(position01(x, y) * 1e4);
 
         /// <summary>
         /// terrain/rockCover.ts `hash3` (rockShader.ts NOISE_GLSL's hash) in float32 steps, each op rounded to float as

@@ -80,11 +80,25 @@ float2 _TreeGhostZ; // the snow-ghost band (Unity y)
 static const float3 TREE_SNOW_ALB = float3(0.83, 0.86, 0.94);
 static const float3 TREE_SNOW_SHADE = float3(0.80, 0.93, 1.22);
 
-// the tree's load and ghost share from its base (the hash on the three.js x, z, as TS, so a tree carries the TS load)
+// Hash.position01 (FEAT-475, #77): the float bits of a pack x, y through Hash.avalanche twice, 0..1 in 2^-24 steps,
+// so the load here is bit for bit the one TreeSnowDay.LoadAt gives the brush (o.xz is pack x, y while the origin is
+// the pack centre)
+uint TreeSnowAvalanche(uint h)
+{
+    h = (h ^ (h >> 15)) * 0x85ebca6bu;
+    h = (h ^ (h >> 13)) * 0xc2b2ae35u;
+    return h ^ (h >> 16);
+}
+float TreeSnowHash01(float2 xy)
+{
+    uint h = TreeSnowAvalanche(asuint(xy.x) + 0x9e3779b9u);
+    return (TreeSnowAvalanche(h ^ asuint(xy.y)) >> 8) / 16777216.0;
+}
+
+// the tree's load and ghost share from its base
 float2 TreeSnowLoad(float3 o)
 {
-    float2 p = float2(o.x, -o.z);
-    float h = frac(sin(dot(p - 4096.0 * floor(p / 4096.0), float2(12.9898, 78.233))) * 43758.5453);
+    float h = TreeSnowHash01(o.xz);
     float g = _TreeSnow.z * smoothstep(_TreeGhostZ.x, _TreeGhostZ.y, o.y + (h - 0.5) * 50.0);
     return float2(max(saturate(_TreeSnow.x * (0.85 + 0.3 * h)), g), g);
 }

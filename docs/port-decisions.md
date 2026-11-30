@@ -52,6 +52,8 @@ Each row was a reasonable call at the time, not a final design. Revisit it when 
 | Settings kept as a JSON object that round-trips unknown fields | TS saves must import unchanged | With typed JSON; the import must still pass | #156 |
 | Trees lit only by StillCapture's fixed sun in checks | No production scene yet | When #91 merges | #91, #169 |
 | Unity tests and builds run only on Drew's PC | Unity Personal on CI runners is a licence grey area (D7) | If a Pro seat or a clear licence answer appears | U-90 |
+| TS's sin hash (rock variants, each tree's snow load) replaced by the integer `Hash.position01`; those variants differ from TS by design | `sin` differs between platforms (fdlibm in V8, the C runtime's in .NET, each GPU's own), so a pack would look different on Windows and Mac; porting fdlibm cost more, and no player can tell which variant sits where | If Drew wants the exact TS variants at the compare spots | #77 |
+| Tree lines planned from the runs (packs without baked lines, TS `?treelines=runs`) not ported; older packs without baked lines are unsupported | Every current pack bakes its tree lines (synth/v5, Vail 20261125) | If an unbaked pack matters again | #79 (closed, Nov 30) |
 | Unity pinned to 6000.3.29f1 | Matching GameCI images exist | When moving the pin, check Docker Hub first | none |
 
 Researched decisions that stand on their own (D4 custom chunked terrain over Unity Terrain, D5 `RenderMeshIndirect` trees, D6 double-precision sim) are not shortcuts. Revisit them only with new evidence, such as a profile or a Unity release that changes the trade.
