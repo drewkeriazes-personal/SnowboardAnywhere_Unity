@@ -180,7 +180,7 @@ namespace SnowboardAnywhere.Game.Lifts
                     float d = new Vector2(p.x - hide.Value.x, p.z - hide.Value.z).magnitude;
                     if (d < hideD) { hideD = d; hideI = k; }
                 }
-                tr[k].gameObject.SetActive(true);
+                if (!tr[k].gameObject.activeSelf) tr[k].gameObject.SetActive(true);
             }
             if (hideI >= 0) tr[hideI].gameObject.SetActive(false);
         }
@@ -220,6 +220,24 @@ namespace SnowboardAnywhere.Game.Lifts
             if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);
         }
 
+        /// <summary>destroy a lift's GameObject and the meshes made for it alone (its solid and cables; carrier models are shared)</summary>
+        static void Drop(GameObject go)
+        {
+            if (go == null) return;
+            foreach (Transform c in go.transform) if (c.TryGetComponent<MeshFilter>(out var mf)) Gone(mf.sharedMesh);
+            Gone(go);
+        }
+
+        /// <summary>destroy every lift, ring and marker, and the materials and meshes this network made</summary>
+        public void Dispose()
+        {
+            foreach (var go in objects) Drop(go);
+            Gone(Root);
+            foreach (var m in models.Values) Gone(m);
+            models.Clear();
+            Gone(ringMesh); Gone(lit); Gone(cable); Gone(ring);
+        }
+
         Mesh Model(string key, Func<Mesh> make)
         {
             if (!models.TryGetValue(key, out var m)) models[key] = m = make();
@@ -232,7 +250,7 @@ namespace SnowboardAnywhere.Game.Lifts
         void Draw(int i)
         {
             var l = lifts[i];
-            Gone(objects[i]);
+            Drop(objects[i]);
             var a = l.feature.Stations[0];
             var b = l.feature.Stations[l.feature.Stations.Length - 1];
             var go = new GameObject($"lift {l.feature.Name ?? "(unnamed)"}");
