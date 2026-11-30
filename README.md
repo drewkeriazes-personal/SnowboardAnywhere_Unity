@@ -47,6 +47,8 @@ no resort pack yet. With no pack in `packs/` at all (a fresh clone), http://loca
 
 Signing in is optional and changes nothing about riding: the game starts as a guest and plays everything. Sign in (in the corner of the main menu) opens the account panel: Sign in with GitHub, or an email and password (Make an account sends a link to verify the address first; Forgot your password? under the form emails a link to set a new one). Signed in, the corner's Account link opens the same panel, where you can add the other method to your account and sign out. Sign-in works on this PC, through the launcher or `npm run dev`, not from another computer, and only at `http://localhost:5173` (another port is refused until it is added to the browser key's website list; see [developer guide > Accounts](docs/developer-guide.md#accounts-feat-273)).
 
+In the Unity build (U-78), the same accounts sign in from a panel shown with the `-accounts` player flag: GitHub by a code you type at github.com/login/device (the panel opens it and copies the code), or an email and password. The build stays signed in between runs until Sign out. Setup: [developer guide > Accounts over the Firebase Auth REST API](docs/developer-guide.md#accounts-over-the-firebase-auth-rest-api-feat-461-u-78).
+
 ### Getting a resort
 
 Resort packs are not in this repo. Published ones (Vail, Breckenridge, Big Sky) are release downloads in
