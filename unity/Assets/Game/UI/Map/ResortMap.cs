@@ -192,7 +192,12 @@ namespace SnowboardAnywhere.Game.UI.Map
             if (padHelp == null && sx == 0 && sy == 0 && z == 0 && !pick) return;
             bool first = padHelp == null;
             double s = View().s, speed = 700 * dt;
-            if (sx != 0 || sy != 0) { cx += sx * speed / s * raster.scale; cy -= sy * speed / s * raster.scale; }
+            if (sx != 0 || sy != 0)
+            {
+                // the crosshair stays on the map, so Cross always has a spot under it (TS lets it run off, where Cross does nothing)
+                cx = Math.Max(raster.minX, Math.Min(raster.minX + (raster.width - 0.5) * raster.scale, cx + sx * speed / s * raster.scale));
+                cy = Math.Max(raster.maxY - (raster.height - 0.5) * raster.scale, Math.Min(raster.maxY, cy - sy * speed / s * raster.scale));
+            }
             if (z != 0) ZoomAt(mid, Math.Exp(z * dt * 1.6));
             padHelp = $"L stick move · R2 L2 zoom ({zoom:F1}x) · Cross drop in · Triangle 3D view · Circle close";
             hover = ToPack(mid);
