@@ -22,14 +22,27 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _RockAlb:
+        m_Texture: {fileID: 2800000, guid: 99ca7b4538f7431bac975239d20fa80b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockNrm:
+        m_Texture: {fileID: 2800000, guid: cd45c12768a542579958d559abf2f013, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ScreeAlb:
+        m_Texture: {fileID: 2800000, guid: 02040572be3c4891a7510ebe01ea1f96, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ScreeNrm:
+        m_Texture: {fileID: 2800000, guid: 56e40e49996d47758bb2f6d4d4782634, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _HideSkirts: 0
     - _LevelTint: 0
-    m_Colors:
-    - _Rock: {r: 0.35999998, g: 0.33999997, b: 0.31999996, a: 1}
-    - _Snow: {r: 0.95, g: 0.96, b: 1, a: 1}
-    - _SteepRock: {r: 0.5, g: 0.62, b: 0, a: 0}
+    m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

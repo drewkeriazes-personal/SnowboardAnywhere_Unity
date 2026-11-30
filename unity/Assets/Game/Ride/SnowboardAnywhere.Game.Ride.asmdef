@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Trees.Kit",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

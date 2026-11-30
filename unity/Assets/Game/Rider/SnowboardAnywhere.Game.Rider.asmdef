@@ -1,0 +1,19 @@
+{
+    "name": "SnowboardAnywhere.Game.Rider",
+    "rootNamespace": "SnowboardAnywhere.Game.RiderBody",
+    "references": [
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Cameras"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

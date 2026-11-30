@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Sim
     }
 
     /// <summary>JSON.stringify for the saves: numbers as JS writes them (Number::toString), non-finite as null.</summary>
-    static class JsonOut
+    public static class JsonOut
     {
         public static string num(double v)
         {

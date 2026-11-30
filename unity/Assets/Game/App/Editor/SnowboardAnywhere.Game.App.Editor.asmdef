@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.App.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.App.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.App",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}
