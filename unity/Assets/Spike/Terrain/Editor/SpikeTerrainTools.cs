@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Spike.Terrain.Editor
         const float EyeHeight = 1.7f; // TS ChaseCamera.setEye default
 
         /// <summary>a spot view's eye pose: pack metres, heading clockwise from north, pitch up, vertical FOV (degrees)</summary>
-        struct Pose { public double x, y, h, pitch, fov; }
+        struct Pose { public string id; public double x, y, h, pitch, fov; }
 
         [MenuItem("Tools/Spike/Build terrain scene")]
         public static void BuildScene()
@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Spike.Terrain.Editor
                 $"{terrain.Selected} chunks selected ({terrain.FarChunks} on the far set, deepest level {terrain.MaxLevelSelected}), {terrain.Built} drawn, {terrain.Triangles} triangles; " +
                 $"chunk builds {terrain.BuildMs:F0} ms on the main thread, tile reads and decodes {terrain.Tiles.DecodeMs:F0} ms over the workers ({terrain.Tiles.Loaded} tiles)");
 
-            string still = Path.Combine(outDir, $"unity-eye-{view ?? "view"}.png");
+            string still = Path.Combine(outDir, $"unity-eye-{pose.id}.png");
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             Save(Render(cam, rt), still);
             Debug.Log($"SpikeTerrain: wrote {still}");
@@ -119,7 +119,7 @@ namespace SnowboardAnywhere.Spike.Terrain.Editor
             cam.nearClipPlane = 0.5f; cam.farClipPlane = 300000; // TS PerspectiveCamera(.., 0.5, 300000)
             var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1, 0.97, 0.92);
+            sun.color = new Color(1, 0.97f, 0.92f);
             sun.transform.rotation = Quaternion.Euler(32, 330, 0); // from the south-south-east, as the TS still's shadows fall
             var terrain = new GameObject("Terrain").AddComponent<ChunkTerrain>();
             terrain.material = mat;
@@ -157,6 +157,7 @@ namespace SnowboardAnywhere.Spike.Terrain.Editor
             double Num(Dictionary<string, object> d, string k, double fb) => d != null && d.TryGetValue(k, out var x) && x is double n ? n : fb;
             return new Pose
             {
+                id = (string)v["id"],
                 x = Num(v, "x", Num(game, "x", 0)), y = Num(v, "y", Num(game, "y", 0)),
                 h = Num(v, "h", Num(v, "heading", 0)), pitch = Num(v, "pitch", 0), fov = Num(v, "fov", 75),
             };
