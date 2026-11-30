@@ -172,6 +172,26 @@ namespace SnowboardAnywhere.Game.Trees
             UnityEngine.Object.DestroyImmediate(tileSrgb); UnityEngine.Object.DestroyImmediate(tileLin); UnityEngine.Object.DestroyImmediate(mat);
         }
 
+        /// <summary>the card atlas and the three impostor atlases as PNGs in dir (a look at the bake)</summary>
+        public void Dump(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            void Save(Texture t, string name, bool srgb)
+            {
+                var rt = RenderTexture.GetTemporary(t.width, t.height, 0, RenderTextureFormat.ARGB32, srgb ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear);
+                Graphics.Blit(t, rt);
+                var prev = RenderTexture.active;
+                RenderTexture.active = rt;
+                var tex = new Texture2D(t.width, t.height, TextureFormat.RGBA32, false, !srgb);
+                tex.ReadPixels(new Rect(0, 0, t.width, t.height), 0, 0);
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
+            Save(Atlas, "tree-atlas", true); Save(ImpAlbedo, "impostor-albedo", true); Save(ImpNormal, "impostor-normal", false); Save(ImpSnow, "impostor-snow", false);
+        }
+
         public void Dispose()
         {
             foreach (var rt in new[] { ImpAlbedo, ImpNormal, ImpSnow }) if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }

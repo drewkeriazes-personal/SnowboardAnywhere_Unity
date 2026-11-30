@@ -8,7 +8,8 @@
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
 // Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41.
-// Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out.
+// Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out,
+// -treedump <dir> writes the card atlas and the impostor atlases there.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -80,6 +81,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
                 if (trees != null) SettleTrees(trees, cam);
+                if (trees != null && Arg("-treedump") is string dump) trees.Kit.Dump(dump);
                 var tex = Render(cam, rt);
                 if (trees != null)
                 {
