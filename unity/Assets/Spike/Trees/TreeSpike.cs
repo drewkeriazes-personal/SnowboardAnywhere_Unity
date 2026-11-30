@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Spike.Trees
         public Shader treeShader, impostorShader, groundShader;
         [Tooltip("Build the coarse stand-in ground; off when another terrain draws the ground (SpikeAll, U-14)")]
         public bool placeholderGround = true;
+        [Tooltip("Near trees cast into the main light's shadow map (U-14's shadows pass)")]
+        public bool castShadows;
 
         [Header("Bands (m), as the TS High preset")]
         public float nearDist = 1000, thinStart = 4500, stemReach = 2500, farEnd = 9700, farFade = 1500, groundReach = 11000, stemReload = 500;
@@ -245,7 +247,7 @@ namespace SnowboardAnywhere.Spike.Trees
                 var rp = new RenderParams(d < TreeKit.Count ? treeMat : impostorMat)
                 {
                     worldBounds = bounds, matProps = props[d], camera = cam,
-                    shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false,
+                    shadowCastingMode = castShadows && d < TreeKit.Count ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = false,
                 };
                 Graphics.RenderMeshIndirect(rp, meshes[d], args, 1, d);
             }

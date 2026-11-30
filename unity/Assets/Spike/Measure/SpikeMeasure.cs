@@ -9,6 +9,8 @@ using SnowboardAnywhere.Spike.Terrain;
 using SnowboardAnywhere.Spike.Trees;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Debug = UnityEngine.Debug;
 
 namespace SnowboardAnywhere.Spike.Measure
@@ -20,6 +22,9 @@ namespace SnowboardAnywhere.Spike.Measure
     /// from FrameTimingManager, draw calls and triangles where the player has the counters, memory; written as JSON to
     /// -out (default measure-unity-&lt;time&gt;.json beside the exe), then the player quits. While it runs, -status gets the
     /// current phase, for tools/spike_measure's memory sampler. Packs: -packs, else SBA_PACKS, else packs/ beside the exe.
+    /// Two passes: "spike" (the spike as merged, sun shadows off) and, with -tslike, "tslike": the TS High shadow and tree
+    /// settings (TS world/Sky.ts: one 4096 map over a 520 m box round the rider, so one cascade to TsShadowDistance; near
+    /// tree meshes to 1500 m, TS trees/index.ts b2), with the terrain and the near trees casting and receiving.
     /// </summary>
     public sealed class SpikeMeasure : MonoBehaviour
     {
@@ -30,6 +35,7 @@ namespace SnowboardAnywhere.Spike.Measure
         public ChaseCamera chase;
         public Camera cam;
         public float warmup = 3, hold = 10, settleTimeout = 180;
+        const float TsShadowDistance = 300, TsNearTrees = 1500;
 
         [Serializable] public sealed class View { public string id, note; public double x, y, h, pitch, fov, eye; }
         [Serializable] sealed class ViewList { public View[] items; }
@@ -53,7 +59,7 @@ namespace SnowboardAnywhere.Spike.Measure
         [Serializable]
         public sealed class Result
         {
-            public string game = "unity-spike", gpu, api, cpu, os, machine, started, size, packs, packBuild;
+            public string game = "unity-spike", pass, gpu, api, cpu, os, machine, started, size, packs, packBuild;
             public int systemMemoryMB, graphicsMemoryMB;
             public float warmupS, holdS;
             public bool frameTimingAvailable;
@@ -97,13 +103,25 @@ namespace SnowboardAnywhere.Spike.Measure
                 if (float.TryParse(Arg("-hold"), out var hs)) hold = hs;
                 if (float.TryParse(Arg("-warmup"), out var ws)) warmup = ws;
             }
+            bool tsLike = Has("-tslike");
+            if (tsLike)
+            {
+                var urp = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+                urp.shadowDistance = TsShadowDistance;
+                urp.shadowCascadeCount = 1;
+                urp.mainLightShadowmapResolution = 4096;
+                RenderSettings.sun.shadows = LightShadows.Soft;
+                trees.nearDist = TsNearTrees;
+                trees.castShadows = true;
+            }
+            else if (measure) RenderSettings.sun.shadows = LightShadows.None;
             Status("load");
             var started = Process.GetCurrentProcess().StartTime;
             int frames = 0;
             while (!Ready) { frames++; yield return null; }
             var r = new Result
             {
-                firstRideMs = (DateTime.Now - started).TotalMilliseconds, firstRideFrames = frames,
+                pass = tsLike ? "tslike" : "spike", firstRideMs = (DateTime.Now - started).TotalMilliseconds, firstRideFrames = frames,
                 gpu = SystemInfo.graphicsDeviceName, api = SystemInfo.graphicsDeviceType.ToString(), cpu = SystemInfo.processorType,
                 os = SystemInfo.operatingSystem, machine = Environment.MachineName, started = started.ToString("s"),
                 systemMemoryMB = SystemInfo.systemMemorySize, graphicsMemoryMB = SystemInfo.graphicsMemorySize,
