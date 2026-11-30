@@ -1,0 +1,409 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Game.Trees.Kit
+{
+    /// <summary>a needled crown the rider is in (pack metres), from <see cref="ICrownSource"/></summary>
+    public sealed class CrownHit
+    {
+        /// <summary>the tree's base and height (m), its drawn crown radius (m) and kit species</summary>
+        public double X, Y, Z, H, Cr;
+        public int Species;
+        /// <summary>0 (at the crown's edge) .. 1 (CONTACT_DEEP m in, or more)</summary>
+        public double Overlap;
+        /// <summary>the height (pack z) of the body sample that is deepest in, and the crown's radius there</summary>
+        public double At, R;
+
+        public void Set(double x, double y, double z, double h, double cr, int species, double overlap, double at, double r)
+        {
+            X = x; Y = y; Z = z; H = h; Cr = cr; Species = species; Overlap = overlap; At = at; R = r;
+        }
+    }
+
+    /// <summary>the trees a rider can brush (TS Vegetation.crownContact and trunkAt; <see cref="TreeCrowns"/> over the streamed cells)</summary>
+    public interface ICrownSource
+    {
+        /// <summary>the needled crown a rider at (x, y, z) (the board, pack metres) is deepest in, into hit; false when none</summary>
+        bool CrownContact(double x, double y, double z, CrownHit hit);
+        /// <summary>the tree whose trunk the rider is up against (within its collider radius plus reach m), any species</summary>
+        bool TrunkAt(double x, double y, double z, double reach, CrownHit hit);
+    }
+
+    /// <summary>
+    /// where the snow goes: U-50's Spray (TS PuffSink). Pack metres (x east, y north, z up) and m/s, life (s), size (m),
+    /// kind 0 a falling clump, 1 a hanging cloud; Commit uploads the frame's batch.
+    /// </summary>
+    public interface IPuffSink
+    {
+        void Emit(double x, double y, double z, double vx, double vy, double vz, double life, double size, int kind);
+        void Commit();
+    }
+
+    /// <summary>the rider as TreeBrush reads it each frame: pack metres and m/s at the render pose, and this frame's collision</summary>
+    public struct BrushRider
+    {
+        public double X, Y, Z, Vx, Vy, Vz;
+        /// <summary>Rider.lastHit ("wall", "graze", ...) and hitSpeed (m/s into it), cleared each frame (TS RideFrame)</summary>
+        public string LastHit;
+        public double HitSpeed;
+
+        /// <summary>the sim's rider at its render pose (interpolated between the last two steps, as TS RideFrame.syncView reads it)</summary>
+        public static BrushRider Of(Rider r)
+        {
+            r.applyRenderPose();
+            try { return new BrushRider { X = r.x, Y = r.y, Z = r.z, Vx = r.vx, Vy = r.vy, Vz = r.vz, LastHit = r.lastHit, HitSpeed = r.hitSpeed }; }
+            finally { r.restoreSimPose(); }
+        }
+    }
+
+    /// <summary>
+    /// U-47: what the ride tells the trees each frame (U-29's RideDriver implements it): the rider after the frame's steps
+    /// and whether it can brush anything (false on a lift or with the camera detached: only the regrowth clock runs).
+    /// </summary>
+    public interface ITreeSnowRide
+    {
+        BrushRider Brush { get; }
+        bool Brushing { get; }
+    }
+
+    /// <summary>the day's snow on the trees (TS treeSnowUniforms uTreeSnow and uGhostZ, pack z) and one tree's load (treeSnowLoadAt)</summary>
+    public sealed class TreeSnowDay
+    {
+        public double Load = 0.4, Melt, Ghost, GhostLo = 3450, GhostHi = 3560;
+
+        /// <summary>
+        /// FEAT-217: the load on a tree based at (x, y, z) (pack metres), 0..1, as the shader gives it (TreeKit.hlsl
+        /// TreeSnowLoad): the day's load +-15 % by the tree, or the snow-ghost load in the ghost band
+        /// </summary>
+        public double LoadAt(double x, double y, double z)
+        {
+            static double M(double v) => (v % 4096 + 4096) % 4096; // GLSL mod of the three.js x and z (= -north)
+            double s = Math.Sin(M(x) * 12.9898 + M(-y) * 78.233) * 43758.5453, h = s - Math.Floor(s);
+            double g = Ghost * TreeBrush.Smooth(GhostLo, GhostHi, z + (h - 0.5) * 50);
+            return Math.Max(TreeBrush.Clamp01(Load * (0.85 + 0.3 * h)), g);
+        }
+    }
+
+    /// <summary>
+    /// U-47 (FEAT-217, TS world/TreeBrush.ts): snow puffs off the boughs when the rider brushes a tree, and the whole tree
+    /// shakes when they hit its trunk. Each frame <see cref="Update"/> asks the trees (<see cref="ICrownSource"/>) for the
+    /// needled crown the rider's body is deepest in. The first touch drops a share of the snow on its near side and riding on
+    /// through it keeps shaking more down, faster and deeper in; standing still drops nothing. What falls goes out through
+    /// the spray (<see cref="IPuffSink"/>): clumps from bough height and a fine cloud that hangs, from the near side of the
+    /// crown, carried a little along with the rider.
+    ///
+    /// How much: the tree's snow load (<see cref="TreeSnowDay.LoadAt"/>, the one the shader draws; nothing under LOAD_FROM)
+    /// less what has melted, times its size. A tree remembers what it has shed (SHED_KEEP trees at most) and builds back to
+    /// full over RECOVER_S, so a second pass drops less. Aspen, snags and bare hardwoods hold no snow.
+    ///
+    /// The unload: the <see cref="ShedMax"/> shaken trees nearest the rider go to the near tree shader (<see cref="Shown"/>,
+    /// TreeNear's _TreeShed), which draws each bare on the side the snow fell from, filling back in as it builds back.
+    ///
+    /// A slam: riding into a trunk (lastHit "wall" or "graze", hitSpeed the speed into it) shakes the whole tree, TrunkAt
+    /// finding which. From SLAM_FROM m/s some of it, from SLAM_FULL all of it: bare all round top to bottom, its snow coming
+    /// down from the whole crown over the next few frames, clumps falling all the way to the snow.
+    ///
+    /// Plain C# so dotnet test checks it against the TS vectors (fixtures/trees/snow.json); the random draws come from
+    /// <c>random</c> (TS Math.random).
+    /// </summary>
+    public sealed class TreeBrush
+    {
+        /// <summary>TS TREE_SHED_MAX: the most shaken trees the near LODs draw bare</summary>
+        public const int ShedMax = 8;
+        /// <summary>heights on the body (m above the board) tested against the crown, and its half width (m)</summary>
+        static readonly double[] BODY = { 0.3, 0.9, 1.6 };
+        const double HALF_W = 0.35, CONTACT_DEEP = 0.8;
+        /// <summary>no puff below this load (a spring day's 0.1), full from LOAD_FULL</summary>
+        const double LOAD_FROM = 0.15, LOAD_FULL = 0.75;
+        /// <summary>the share of the near side's snow the first touch drops (full overlap and speed), and a second riding on through it</summary>
+        const double ENTRY = 0.45, RATE = 1.6;
+        /// <summary>particles from shedding the near side of a full-loaded tree with a 2 m crown; most in one frame</summary>
+        const double FULL = 320;
+        const int FRAME_CAP = 96;
+        /// <summary>the shed snow builds back over this many seconds; the most trees remembered</summary>
+        public const double RECOVER_S = 240;
+        const int SHED_KEEP = 256;
+        /// <summary>clumps' share of the particles (the rest is the fine cloud)</summary>
+        const double CLUMPS = 0.6;
+        /// <summary>a slam into the trunk: the speed (m/s) that starts shaking the whole tree, and that shakes all of it off</summary>
+        const double SLAM_FROM = 2.5, SLAM_FULL = 7;
+        /// <summary>past the trunk's collider radius, how far the rider can be and still have hit it (the collider keeps them 0.4 m out)</summary>
+        const double TRUNK_REACH = 0.7;
+        /// <summary>the whole tree's snow, in near sides</summary>
+        const double WHOLE = 4;
+
+        /// <summary>the species that hold snow (aspen, bare hardwood and snags have no needles)</summary>
+        static readonly bool[] HOLDS = Array.ConvertAll(TreeSpecies.All, s => s.Form != TreeForm.Aspen && s.Form != TreeForm.Snag && s.Form != TreeForm.Hardwood);
+
+        internal static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
+        internal static double Smooth(double a, double b, double x) { double t = Clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+
+        /// <summary>
+        /// 0..1 how deep a rider at (x, y, z) (the board, pack metres) is in the crown of a tree of kit species sp, base
+        /// (tx, ty, tz), height h and crown radius cr; writes the contact height and the crown's radius there into hit. reach
+        /// gives the drawn radius at y m above the base from the profile's r (the glade trim, the lean), at most grow m past cr.
+        /// </summary>
+        public static double CrownOverlap(int sp, double tx, double ty, double tz, double h, double cr, double x, double y, double z, CrownHit hit,
+            Func<double, double, double> reach = null, double grow = 0)
+        {
+            if (!HOLDS[sp] || h <= 0) return 0;
+            double d = Js.hypot(x - tx, y - ty);
+            if (d >= cr + grow + HALF_W) return 0;
+            var s = TreeSpecies.All[sp];
+            double bse = s.CrownBase, best = 0;
+            foreach (double b in BODY)
+            {
+                double t = ((z + b - tz) / h - bse) / (1 - bse);
+                if (t < 0 || t > 1) continue;
+                double r0 = cr * TreeShapes.CrownProfile(s.Form, t), r = reach != null ? reach(z + b - tz, r0) : r0, o = r > 0 ? Clamp01((r + HALF_W - d) / CONTACT_DEEP) : 0;
+                if (o > best) { best = o; hit.At = z + b; hit.R = r; }
+            }
+            return best;
+        }
+
+        /// <summary>what a tree remembers: the share of its near-side snow left and when, its base, the near side (unit), the contact height above its drawn base, and how much of it is all round</summary>
+        sealed class Shed { public double Left, T, X, Y, Dx, Dy, At, All; }
+
+        /// <summary>a shaken tree as the near shader draws it (pack metres): base, share gone, contact height over the drawn base, near side, share all round</summary>
+        public struct ShedView { public double X, Y, Gone, At, Dx, Dy, All; }
+
+        /// <summary>particles released in the last update, and in all</summary>
+        public int Released, Total;
+        /// <summary>the shaken trees nearest the rider after the last update, nearest first (the first <see cref="ShownCount"/>)</summary>
+        public readonly ShedView[] Shown = new ShedView[ShedMax];
+        public int ShownCount;
+
+        readonly ICrownSource trees;
+        readonly IPuffSink sink;
+        readonly TreeSnowDay day;
+        readonly Func<double> random;
+        readonly CrownHit hit = new CrownHit(), slamHit = new CrownHit();
+        /// <summary>the tree in contact last frame (NaN none)</summary>
+        double cur = double.NaN;
+        /// <summary>per tree, in the order last touched (TS Map: re-inserted on each touch, the oldest dropped first)</summary>
+        readonly Memory shed = new Memory(), replayShed = new Memory();
+        bool wasLive = true;
+        Memory drawn;
+        readonly List<(double d, Shed s, double gone)> near = new List<(double, Shed, double)>();
+        double time, acc, slamAcc;
+
+        public TreeBrush(ICrownSource trees, IPuffSink sink, TreeSnowDay day, Func<double> random = null)
+        {
+            this.trees = trees; this.sink = sink; this.day = day;
+            this.random = random ?? new Random().NextDouble;
+            drawn = shed;
+        }
+
+        /// <summary>insertion-ordered tree memory: TS's Map semantics</summary>
+        sealed class Memory
+        {
+            readonly Dictionary<double, LinkedListNode<(double id, Shed s)>> at = new Dictionary<double, LinkedListNode<(double, Shed)>>();
+            public readonly LinkedList<(double id, Shed s)> Order = new LinkedList<(double, Shed)>();
+            public Shed Get(double id) => at.TryGetValue(id, out var n) ? n.Value.s : null;
+            public void Set(double id, Shed s)
+            {
+                if (at.TryGetValue(id, out var n)) Order.Remove(n);
+                at[id] = Order.AddLast((id, s));
+            }
+            public void DropOldest() { at.Remove(Order.First.Value.id); Order.RemoveFirst(); }
+            public int Count => Order.Count;
+            public void Clear() { at.Clear(); Order.Clear(); }
+        }
+
+        /// <summary>a stable id for a tree from its base (pack metres, 0.25 m)</summary>
+        static double TreeId(double x, double y) => (Js.round(x * 4) + 2e5) * 1e6 + Js.round(y * 4) + 2e5;
+
+        /// <summary>the share of a tree's near-side snow left (1 untouched or built back)</summary>
+        public double Left(double x, double y) => LeftIn(shed, x, y);
+
+        double LeftIn(Memory mem, double x, double y)
+        {
+            var s = mem.Get(TreeId(x, y));
+            return s != null ? Math.Min(1, s.Left + (time - s.T) / RECOVER_S) : 1;
+        }
+
+        /// <summary>
+        /// Per frame, at the render pose. active false (on a lift, the camera detached) only runs the clock; live false (a
+        /// replay playing back) shakes the trees without taking their snow. Returns how hard a puff started this frame (0..1, the thump).
+        /// </summary>
+        public double Update(in BrushRider r, double dt, bool active = true, bool live = true)
+        {
+            time += dt;
+            Released = 0;
+            if (!live && wasLive) replayShed.Clear();
+            wasLive = live;
+            var mem = live ? shed : replayShed;
+            if (active) drawn = mem;
+            double k = Math.Max(Brush(r, dt, active, mem), active ? Slam(r, mem) : 0);
+            if (slamAcc >= 1)
+            {
+                int n = Math.Min(FRAME_CAP - Released, (int)Math.Floor(slamAcc));
+                if (n > 0) { slamAcc -= n; Shake(slamHit, n); }
+            }
+            if (Released > 0) sink.Commit();
+            Show(r);
+            return k;
+        }
+
+        /// <summary>the share of a tree's near-side snow that is gone</summary>
+        double Gone(Shed s) => s != null ? Math.Max(0, 1 - (s.Left + (time - s.T) / RECOVER_S)) : 0;
+
+        /// <summary>the tree's snow load as the shader draws it less the melt, times its size (0 .. 1.6)</summary>
+        double SnowOn(CrownHit h) => Smooth(LOAD_FROM, LOAD_FULL, day.LoadAt(h.X, h.Y, h.Z)) * (1 - 0.5 * day.Melt) * Math.Max(0.6, Math.Min(1.6, h.Cr / 2));
+
+        /// <summary>a slam into a trunk this frame: shake the whole tree (some of it under SLAM_FULL); the thump (0..1)</summary>
+        double Slam(in BrushRider r, Memory mem)
+        {
+            if (r.LastHit != "wall" && r.LastHit != "graze") return 0;
+            double k = Smooth(SLAM_FROM, SLAM_FULL, r.HitSpeed);
+            var h = slamHit;
+            if (k <= 0 || !trees.TrunkAt(r.X, r.Y, r.Z, TRUNK_REACH, h) || !HOLDS[h.Species]) return 0;
+            double snow = SnowOn(h);
+            if (snow <= 0) return 0;
+            double id = TreeId(h.X, h.Y);
+            var old = mem.Get(id);
+            double gone = Gone(old), all = gone > 0 && old != null ? old.All : 0, l = 1 - gone;
+            // what is still on the tree, in near sides: the rest of a tree that was only brushed is full
+            double still = all > 0 ? l * WHOLE : WHOLE - 1 + l;
+            Remember(mem, id, l * (1 - k), l * k, r, h, Math.Max(all, k));
+            slamAcc = Math.Min(slamAcc + still * k * snow * FULL, 16 * FRAME_CAP);
+            return Clamp01(0.4 + 0.6 * k) * Clamp01(snow * 1.5);
+        }
+
+        double Brush(in BrushRider r, double dt, bool active, Memory mem)
+        {
+            var h = hit;
+            if (!active || !trees.CrownContact(r.X, r.Y, r.Z, h)) { cur = double.NaN; acc = 0; return 0; }
+            double id = TreeId(h.X, h.Y);
+            bool entry = id != cur;
+            cur = id;
+            double sp = Js.hypot(r.Vx, r.Vy, r.Vz), move = Clamp01(0.2 + sp / 10);
+            double frac = entry ? ENTRY * (0.5 + 0.5 * h.Overlap) * move : RATE * h.Overlap * move * Clamp01(sp / 3) * dt;
+            double left = LeftIn(mem, h.X, h.Y), drop = left * Math.Min(1, frac);
+            if (drop <= 0) return 0;
+            var old = mem.Get(id);
+            Remember(mem, id, left - drop, drop, r, h, old != null && Gone(old) > 0 ? old.All : 0);
+            double snow = SnowOn(h);
+            acc += drop * snow * FULL;
+            int n = Math.Min(FRAME_CAP, (int)Math.Floor(acc));
+            acc = Math.Min(FRAME_CAP, acc - n);
+            if (n > 0) Puff(r, h, n);
+            return entry ? Clamp01(drop * snow * 2.5) : 0;
+        }
+
+        void Remember(Memory mem, double id, double left, double drop, in BrushRider r, CrownHit h, double all)
+        {
+            // the near side and height: the last shed's, blended with what the tree already lost so a second side adds to the first
+            double dx = r.X - h.X, dy = r.Y - h.Y, d = Js.hypot(dx, dy);
+            if (d > 0.05) { dx /= d; dy /= d; } else { dx = 1; dy = 0; }
+            double at = h.At - (h.Z - 0.3); // above the drawn base (sunk 0.3 m under the ground)
+            var old = mem.Get(id);
+            if (old != null)
+            {
+                double gone = Math.Max(0, 1 - (old.Left + (time - old.T) / RECOVER_S)), w = gone / (gone + drop);
+                double bx = old.Dx * w + dx * (1 - w), by = old.Dy * w + dy * (1 - w), bl = Js.hypot(bx, by);
+                if (bl > 0.05) { dx = bx / bl; dy = by / bl; }
+                at = old.At * w + at * (1 - w);
+            }
+            mem.Set(id, new Shed { Left = left, T = time, X = h.X, Y = h.Y, Dx = dx, Dy = dy, At = at, All = all });
+            if (mem.Count > SHED_KEEP) mem.DropOldest();
+        }
+
+        /// <summary>the shaken trees nearest the rider into <see cref="Shown"/> (stable by distance, as TS's sort)</summary>
+        void Show(in BrushRider r)
+        {
+            near.Clear();
+            foreach (var (_, s) in drawn.Order)
+            {
+                double gone = 1 - Math.Min(1, s.Left + (time - s.T) / RECOVER_S);
+                if (gone <= 0.01) continue;
+                near.Add((Js.hypot(s.X - r.X, s.Y - r.Y), s, gone));
+            }
+            if (near.Count > ShedMax)
+                for (int i = 1; i < near.Count; i++) // insertion sort: stable, and SHED_KEEP at most
+                {
+                    var e = near[i];
+                    int j = i - 1;
+                    for (; j >= 0 && near[j].d > e.d; j--) near[j + 1] = near[j];
+                    near[j + 1] = e;
+                }
+            ShownCount = Math.Min(ShedMax, near.Count);
+            for (int i = 0; i < ShownCount; i++)
+            {
+                var (_, s, gone) = near[i];
+                Shown[i] = new ShedView { X = s.X, Y = s.Y, Gone = gone, At = s.At, Dx = s.Dx, Dy = s.Dy, All = s.All };
+            }
+        }
+
+        double Rnd() => random();
+
+        /// <summary>n particles off the near side of the crown, from the contact height up</summary>
+        void Puff(in BrushRider r, CrownHit h, int n)
+        {
+            double ux = r.X - h.X, uy = r.Y - h.Y, d = Js.hypot(ux, uy);
+            if (d > 0.05) { ux /= d; uy /= d; } else { ux = 1; uy = 0; }
+            var s = TreeSpecies.All[h.Species];
+            double bse = s.CrownBase, top = h.Z + h.H;
+            for (int i = 0; i < n; i++)
+            {
+                double pz = Math.Min(top - 0.1, h.At - 0.2 + 1.8 * Rnd());
+                double t = Clamp01(((pz - h.Z) / h.H - bse) / (1 - bse));
+                double rr = h.Cr * TreeShapes.CrownProfile(s.Form, t) * (0.55 + 0.45 * Rnd());
+                double side = (Rnd() - 0.5) * 1.6;
+                double px = h.X + ux * rr - uy * side, py = h.Y + uy * rr + ux * side;
+                double outk = Rnd();
+                if (Rnd() < CLUMPS)
+                {
+                    // a clump: knocked out toward the rider and along with them, then falls
+                    double keep = 0.2 + 0.2 * Rnd(), o = 0.3 + 0.9 * outk;
+                    double vx = ux * o + r.Vx * keep, vz = -0.6 + 1.2 * Rnd() + r.Vz * keep * 0.5, vy = uy * o + r.Vy * keep;
+                    double life = 0.9 + 0.7 * Rnd(), size = 0.16 + 0.12 * Rnd();
+                    size += Rnd() < 0.15 ? 0.12 : 0;
+                    sink.Emit(px, py, pz, vx, vy, vz, life, size, 0);
+                }
+                else
+                {
+                    // the fine cloud: slow, hangs and drifts on the wind
+                    double keep = 0.08 + 0.1 * Rnd();
+                    double vx = ux * 0.4 * outk + r.Vx * keep + (Rnd() - 0.5) * 0.6, vz = 0.2 + 0.6 * Rnd();
+                    double vy = uy * 0.4 * outk + r.Vy * keep - (Rnd() - 0.5) * 0.6;
+                    double life = 2 + 1.5 * Rnd(), size = 0.35 + 0.25 * Rnd();
+                    sink.Emit(px, py, pz, vx, vy, vz, life, size, 1);
+                }
+            }
+            Released += n; Total += n;
+        }
+
+        /// <summary>n particles off the whole crown (a slam): all round, crown base to top, clumps falling to the snow</summary>
+        void Shake(CrownHit h, int n)
+        {
+            var s = TreeSpecies.All[h.Species];
+            double bse = s.CrownBase;
+            for (int i = 0; i < n; i++)
+            {
+                double t = Math.Pow(Rnd(), 0.8); // a little more low down, where the crown is wide
+                double pz = h.Z + h.H * (bse + (1 - bse) * t);
+                double rr = h.Cr * TreeShapes.CrownProfile(s.Form, t) * (0.5 + 0.5 * Rnd());
+                double a = Rnd() * Math.PI * 2, ux = Math.Cos(a), uy = Math.Sin(a);
+                double px = h.X + ux * rr, py = h.Y + uy * rr, outk = Rnd(), fall = pz - h.Z;
+                if (Rnd() < CLUMPS)
+                {
+                    // a clump: shaken out, then falls the whole way (the wisp settles at 3.5 m/s)
+                    double o = 0.3 + 1.2 * outk, vz = -0.5 + 1.0 * Rnd();
+                    double life = Math.Min(6, 0.8 + fall / 3.5) * (0.85 + 0.3 * Rnd()), size = 0.18 + 0.14 * Rnd();
+                    size += Rnd() < 0.2 ? 0.15 : 0;
+                    sink.Emit(px, py, pz, ux * o, uy * o, vz, life, size, 0);
+                }
+                else
+                {
+                    // the cloud the tree stands in for a while
+                    double vx = ux * 0.5 * outk + (Rnd() - 0.5) * 0.6, vz = 0.1 + 0.5 * Rnd(), vy = uy * 0.5 * outk - (Rnd() - 0.5) * 0.6;
+                    double life = 2.5 + 2 * Rnd(), size = 0.45 + 0.35 * Rnd();
+                    sink.Emit(px, py, pz, vx, vy, vz, life, size, 1);
+                }
+            }
+            Released += n; Total += n;
+        }
+    }
+}
