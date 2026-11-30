@@ -33,6 +33,9 @@ Shader "SnowboardAnywhere/SpikeTerrain"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            // U-14's shadows pass (SpikeMeasure -tslike): the main light's shadow map, when URP renders one
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct A { float4 pos : POSITION; float3 nor : NORMAL; half4 col : COLOR; };
@@ -59,13 +62,37 @@ Shader "SnowboardAnywhere/SpikeTerrain"
                 float3 n = normalize(i.nor);
                 half rock = max(i.col.r, 1 - smoothstep(_SteepRock.x, _SteepRock.y, n.y));
                 half3 alb = lerp(_Snow.rgb, _Rock.rgb, smoothstep(0.35, 0.6, rock));
-                Light sun = GetMainLight();
-                half3 c = alb * (sun.color * saturate(dot(n, sun.direction)) + _Fill.rgb * (0.6 + 0.4 * n.y));
+                Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+                half3 c = alb * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + _Fill.rgb * (0.6 + 0.4 * n.y));
                 c = lerp(c, c * 0.5 + LevelHue(i.col.g) * 0.5, _LevelTint);
                 float d = distance(i.ws, _WorldSpaceCameraPos);
                 c = lerp(c, _Haze.rgb, (1 - exp(-d / _HazeDist)) * (1 - _LevelTint));
                 return half4(c, 1);
             }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            float4 vert(float4 pos : POSITION, float3 nor : NORMAL) : SV_POSITION
+            {
+                float4 cs = TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(pos.xyz), TransformObjectToWorldNormal(nor), _LightDirection));
+#if UNITY_REVERSED_Z
+                cs.z = min(cs.z, UNITY_NEAR_CLIP_VALUE);
+#else
+                cs.z = max(cs.z, UNITY_NEAR_CLIP_VALUE);
+#endif
+                return cs;
+            }
+            half frag() : SV_Target { return 0; }
             ENDHLSL
         }
 

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
-namespace SnowboardAnywhere.Spike.Ride
+namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
     /// A named run's start the way the TS time trial finds it (sim/Courses.ts buildCourses, modes/TimeTrialMode.ts): the

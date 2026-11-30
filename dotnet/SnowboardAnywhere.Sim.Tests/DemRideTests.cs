@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using NUnit.Framework;
-using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Sim.Tests
 {
@@ -27,10 +26,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [OneTimeSetUp]
         public void Load()
         {
-            string dir = SynthDir();
-            var pack = PackReader.Load(dir);
-            pack.LoadAllTiles();
-            ground = new DemGround(pack);
+            ground = Synth.World.ground;
         }
 
         [TestCase(0.0)]

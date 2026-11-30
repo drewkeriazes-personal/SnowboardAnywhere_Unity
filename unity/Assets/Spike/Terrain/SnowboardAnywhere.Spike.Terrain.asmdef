@@ -2,7 +2,8 @@
     "name": "SnowboardAnywhere.Spike.Terrain",
     "rootNamespace": "SnowboardAnywhere.Spike.Terrain",
     "references": [
-        "SnowboardAnywhere.Pack"
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.World"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
