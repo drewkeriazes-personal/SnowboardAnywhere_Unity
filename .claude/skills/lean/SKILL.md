@@ -26,6 +26,7 @@ Take the first rung that holds and flag the code if a higher rung was available:
 - **Spaghetti:** one-off `if` checks for a special case dropped into shared code; a feature's logic leaking into `terrain/`, `pack/` or `sim/` modules that do not own it.
 - **Magic:** clever indirection, string-keyed dispatch, or hidden state where a direct call would read plainly.
 - **Types:** new `as` casts, `any`, `unknown`, `!` or `?` that hide a real case instead of handling it.
+- **TS idioms in new C# (FEAT-494):** in any added or rewritten C# (small fixes inside a file still waiting for its Phase 8 card keep that file's style), flag lowercase public members, `Dictionary<string, object>` used as a JS object, `Sim.Js` math with no determinism need, strings standing in for enums, and `Action<>` callbacks with more than two parameters. The rule is in `docs/developer-guide.md` > C# conventions.
 - **Names and numbers:** a bare number with units gets a named constant (`CLUMP_REACH_E`); a name that needs a comment to explain it gets renamed.
 - **Comments:** keep the why, cut the what. A known limit taken on purpose gets `// shortcut: <limit>, <when to revisit>` and a board card (BOARD.md rule 3), not just the comment.
 
