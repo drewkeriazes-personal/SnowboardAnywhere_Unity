@@ -46,6 +46,7 @@ namespace SnowboardAnywhere.Game.Sky
             if (time == "now") rig.Clock.TimeParam = SkyClock.Mode.Now;
             else if (time != null) { rig.Clock.TimeParam = SkyClock.Mode.Hour; rig.Clock.TimeHour = double.Parse(time, System.Globalization.CultureInfo.InvariantCulture); }
             rig.Light = new SkyLight(meta.ZMin, (meta.ZMin + meta.ZMax) / 2);
+            rig.Light.Bluebird = true; // TS Session: setBluebird(!storm && !overcast), so every clear or cloudy-sky preset
             rig.Sun = new GameObject("Sun", typeof(UnityEngine.Light)).GetComponent<UnityEngine.Light>();
             rig.Sun.transform.SetParent(rig.transform, false);
             rig.Sun.type = LightType.Directional;
