@@ -27,6 +27,7 @@ namespace SnowboardAnywhere.Game.DualSense
             DualSenseReports.TriggerOff(), DualSenseReports.TriggerFeedback(1, 2), DualSenseReports.TriggerFeedback(1, 8),
             DualSenseReports.TriggerFeedback(5, 8), DualSenseReports.TriggerWeapon(2, 4, 3), DualSenseReports.TriggerWeapon(4, 8, 8),
         };
+        static readonly string[] Names = { "Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "Create", "Options", "L3", "R3", "Up", "Down", "Left", "Right", "PS", "Touchpad" };
         static int left, right;
         static float rumbleUntil;
         static readonly DsInput input = new DsInput();
@@ -68,8 +69,7 @@ namespace SnowboardAnywhere.Game.DualSense
             GUILayout.Label($"Accel g     x {input.accel[0],6:F2}  y {input.accel[1],6:F2}  z {input.accel[2],6:F2}");
             GUILayout.Label($"Touch {(input.touchActive ? $"{input.touchX}, {input.touchY}" : "none")}   battery {input.battery}%");
             GUILayout.Label($"Sticks {input.axes[0]:F2} {input.axes[1]:F2}  {input.axes[2]:F2} {input.axes[3]:F2}   L2 {input.value[Pad.LT]:F2}  R2 {input.value[Pad.RT]:F2}");
-            string[] names = { "Cross", "Circle", "Square", "Triangle", "L1", "R1", "L2", "R2", "Create", "Options", "L3", "R3", "Up", "Down", "Left", "Right", "PS", "Touchpad" };
-            GUILayout.Label("Held: " + string.Join(" ", Enumerable.Range(0, Pad.COUNT).Where(i => input.pressed[i]).Select(i => names[i])));
+            GUILayout.Label("Held: " + string.Join(" ", Enumerable.Range(0, Pad.COUNT).Where(i => input.pressed[i]).Select(i => Names[i])));
         }
 
         static void Rumble(DualSenseDevice d, double strong, double weak)

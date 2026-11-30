@@ -19,11 +19,10 @@ namespace SnowboardAnywhere.Game.DualSense
         public ushort ProductId { get; }
         public bool Bluetooth { get; }
         public int OutputLength { get; }
-        public string Path { get; }
 
-        WindowsHid(string path, ushort product, HIDP_CAPS caps, SafeFileHandle read, SafeFileHandle write)
+        WindowsHid(ushort product, HIDP_CAPS caps, SafeFileHandle read, SafeFileHandle write)
         {
-            Path = path; ProductId = product; this.read = read; this.write = write;
+            ProductId = product; this.read = read; this.write = write;
             inputLength = caps.InputReportByteLength; featureLength = caps.FeatureReportByteLength; OutputLength = caps.OutputReportByteLength;
             Bluetooth = inputLength >= 78; // USB input is 64 bytes with the id, Bluetooth 78
         }
@@ -82,7 +81,7 @@ namespace SnowboardAnywhere.Game.DualSense
             var r = CreateFile(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
             var w = CreateFile(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
             if (r.IsInvalid || w.IsInvalid) { r.Dispose(); w.Dispose(); return null; }
-            return new WindowsHid(path, product, caps, r, w);
+            return new WindowsHid(product, caps, r, w);
         }
 
         public int Read(byte[] buffer)

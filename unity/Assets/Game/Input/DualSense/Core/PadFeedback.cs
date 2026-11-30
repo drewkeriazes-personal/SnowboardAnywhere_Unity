@@ -50,12 +50,8 @@ namespace SnowboardAnywhere.Game.DualSense
         /// <summary>the rock texture's grit (TS Math.random)</summary>
         public Func<double> random = new Random().NextDouble;
 
-        /// <summary>the motors this frame before the strength setting, 0..1</summary>
-        public double strongNow, weakNow;
-        public double jolt;
-
         readonly List<Effect> pulses = new List<Effect>();
-        double prevShock, prevCrash, vzPrev = double.NaN, bumpEnv, prevChop, pressPhase, flashT, t;
+        double jolt, prevShock, prevCrash, vzPrev = double.NaN, bumpEnv, prevChop, pressPhase, flashT, t;
         bool prevPressing;
         double lastStrong = -1, lastWeak = -1;
         readonly byte[] rgb = new byte[3];
@@ -141,7 +137,6 @@ namespace SnowboardAnywhere.Game.DualSense
                 if (p.t >= p.dur) { pulses.RemoveAt(i); continue; }
                 sm = Math.Max(sm, p.strong); wm = Math.Max(wm, p.weak);
             }
-            strongNow = sm; weakNow = wm;
             Output(Math.Min(1, sm * strength), Math.Min(1, wm * strength));
             Extras(dt, f);
         }
