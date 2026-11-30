@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.Audio
         /// <summary>the now-playing text and until when it shows (unscaled time)</summary>
         public string toast;
         float toastUntil;
+        GUIStyle toastStyle;
+        Vector2 toastSize;
 
         readonly object gate = new object();
         AudioSource src;
@@ -103,6 +105,7 @@ namespace SnowboardAnywhere.Game.Audio
         {
             toast = "♫ " + text;
             toastUntil = Time.unscaledTime + 4;
+            toastSize = default;
             Debug.Log($"[music] {text}");
         }
 
@@ -209,9 +212,10 @@ namespace SnowboardAnywhere.Game.Audio
         void OnGUI()
         {
             if (toast == null || Time.unscaledTime > toastUntil) return;
-            var style = new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            var size = style.CalcSize(new GUIContent(toast)) + new Vector2(24, 12);
-            GUI.Box(new Rect((Screen.width - size.x) / 2, Screen.height - size.y - 48, size.x, size.y), toast, style);
+            toastStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 18, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            if (toastSize.x == 0) toastSize = toastStyle.CalcSize(new GUIContent(toast)) + new Vector2(24, 12);
+            var size = toastSize;
+            GUI.Box(new Rect((Screen.width - size.x) / 2, Screen.height - size.y - 48, size.x, size.y), toast, toastStyle);
         }
     }
 }
