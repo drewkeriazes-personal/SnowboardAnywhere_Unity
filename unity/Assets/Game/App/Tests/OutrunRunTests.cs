@@ -75,6 +75,16 @@ namespace SnowboardAnywhere.Game.App.Tests
             for (int frame = 0; frame <= endFrame; frame++)
             {
                 app.Step(dt, Script(frame * dt));
+                if (frame == endFrame - 60 && !string.IsNullOrEmpty(StillsTests.Dir) && app.outrun.nearest != null)
+                {
+                    // mid chase, a second before the catch: the eye camera at the rider (eye 2.5 m, pitch -5, fov 60) turned to the
+                    // monster, as the TS still in U-63's PR frames it
+                    var cam = Camera.main;
+                    var m = app.outrun.nearest;
+                    double rx = app.ride.sim.x, ry = app.ride.sim.y;
+                    World.EyeCamera.Place(cam, new World.EyePose { x = rx, y = ry, h = Math.Atan2(m.x - rx, m.y - ry) * 180 / Math.PI, pitch = -5, fov = 60, eye = 2.5 }, app.ride.stream.GroundNow);
+                    StillsTests.Shot(cam, "unity-monster-chase");
+                }
                 var o = app.outrun;
                 if (frame % 30 == 0)
                 {
@@ -120,7 +130,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(app.monsters.Prints, 0, "its big prints are on the snow");
             // caught: the eat sequence, then the EATEN card
             Assert.True(app.eat.active, "caught starts the eat sequence");
-            for (int i = 0; i < 60 * 8 && app.outrunCard == null; i++) { app.Step(dt, Script(99)); if (i % 10 == 0) yield return null; }
+            for (int i = 0; i < 60 * 8 && app.outrunCard == null; i++) {
+                app.Step(dt, Script(99));
+                if (i == 90 && !string.IsNullOrEmpty(StillsTests.Dir)) StillsTests.Shot(Camera.main, "unity-monster-eat");
+                if (i % 10 == 0) yield return null;
+            }
             StringAssert.StartsWith("Outrun: EATEN", app.outrunCard, "the end card");
             TestContext.WriteLine($"{or.phase} at {or.time:F3} s (TS {D(end["time"]):F3}), score {or.score:F3} (TS {D(end["score"]):F3}); worst position or score difference {worst:E2}; people placed {app.people.Placed}; {app.outrunCard}");
             app.BackToMenu();
@@ -128,7 +142,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(App.State.Menu, app.state, "back on the menu");
         }
 
-        static void Preload(PackReader pack, double x, double y, double r)
+        internal static void Preload(PackReader pack, double x, double y, double r)
         {
             void Grid(GridMeta g, double size, Func<int, int, bool> load)
             {
