@@ -60,6 +60,7 @@ namespace SnowboardAnywhere.Game.App
         string stillPath;
         float stillAt = 8;
         int stillFrames = -1;
+        PanelSettings panel;
 
         void Start()
         {
@@ -91,15 +92,18 @@ namespace SnowboardAnywhere.Game.App
             menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}"));
             menu.Ride += OnRide;
             var doc = gameObject.AddComponent<UIDocument>();
-            var ps = ScriptableObject.CreateInstance<PanelSettings>();
-            ps.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
-            ps.scaleMode = PanelScaleMode.ConstantPixelSize; // CSS px, as the TS menu at a device pixel ratio of 1
-            doc.panelSettings = ps;
-            doc.rootVisualElement.Add(menu.el);
-
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-menuStill");
             if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
+
+            panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
+            // CSS px times the device pixel ratio, as the TS menu: Screen.dpi / 96 (Windows display scaling, Retina);
+            // 1 for the menu still, which compares against the TS menu at a ratio of 1. U-72's UI scale multiplies this.
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            panel.scale = stillPath == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
+            doc.panelSettings = panel;
+            doc.rootVisualElement.Add(menu.el);
             i = Array.IndexOf(args, "-menuStillAt");
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
 
@@ -128,7 +132,12 @@ namespace SnowboardAnywhere.Game.App
             };
         }
 
-        void OnDestroy() => controls?.Dispose();
+        void OnDestroy()
+        {
+            controls?.Dispose();
+            menu?.Dispose();
+            if (panel != null) Destroy(panel);
+        }
 
         /// <summary>RIDE: the ride in the mode on the cards</summary>
         void OnRide(Mode m)
