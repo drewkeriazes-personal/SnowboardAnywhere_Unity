@@ -6,8 +6,8 @@ namespace SnowboardAnywhere.Sim
     /// FEAT-059 / FEAT-147 / FEAT-268: the shape of a mogul field, a port of TS game/src/terrain/Moguls.ts (the GLSL copy
     /// is the renderer's, U-43). The pack says where fields are and how strong; this turns that into a height in pack metres,
     /// aligned to the local downhill direction: rider lines down the fall line in 40 m anchor cells, blended with a
-    /// variance-preserving mix, sized by the slope, and broken up on a worn tree line. Pure functions; not thread safe
-    /// (shared scratch, as in TS).
+    /// variance-preserving mix, sized by the slope, and broken up on a worn tree line. Pure functions, safe on any thread
+    /// (the scratch is per thread: the terrain's workers build the bumps while the sim rides them, U-43).
     /// </summary>
     public static class Moguls
     {
@@ -78,8 +78,6 @@ namespace SnowboardAnywhere.Sim
             return lo * (1 - sy) + hi * sy;
         }
 
-        static readonly double[] JG1 = new double[2], JG2 = new double[2];
-
         static double cellBlend(double t)
         {
             double z = Math.Min(1, Math.Max(0, (t - 0.4) / 0.2));
@@ -125,13 +123,19 @@ namespace SnowboardAnywhere.Sim
             o[1] = a * kap * Math.Cos(th);
         }
 
-        static readonly Region[] REG = { new Region(), new Region(), new Region(), new Region() };
-        static readonly double[] LA = new double[2], LB = new double[2], LC = new double[2];
-        static readonly double[] CELL = new double[3];
+        /// <summary>one thread's scratch (TS keeps these as module arrays)</summary>
+        sealed class Scratch
+        {
+            public readonly Region[] REG = { new Region(), new Region(), new Region(), new Region() };
+            public readonly double[] JG1 = new double[2], JG2 = new double[2], LA = new double[2], LB = new double[2], LC = new double[2], CELL = new double[3];
+        }
+
+        [ThreadStatic] static Scratch tls;
 
         /// <summary>one cell's field at local (U, V): [n, dn/dU, dn/dV] into CELL; `L` the tree line's pattern weight</summary>
-        static void cellField(Region r, double U0, double V0, double L, double fadeP)
+        static void cellField(Scratch z, Region r, double U0, double V0, double L, double fadeP)
         {
+            double[] LA = z.LA, LB = z.LB, LC = z.LC, CELL = z.CELL;
             double U = U0, V = V0, uU = 1, vU = 0;
             if (L > 0)
             {
@@ -189,6 +193,8 @@ namespace SnowboardAnywhere.Sim
         {
             if (o != null) { o[0] = 0; o[1] = 0; o[2] = 0; }
             if (amp <= 0) return 0;
+            var z = tls ??= new Scratch();
+            double[] JG1 = z.JG1, JG2 = z.JG2, CELL = z.CELL;
             double l = Js.hypot(fallX, fallY);
             double a = Math.Min(1, amp) * mogulSize(l) * lineEase(l, line);
             double steep = line > 0 ? lineSteep(l) : 1, fadeP = LINE_FADE_P_FLAT + (LINE_FADE_P - LINE_FADE_P_FLAT) * steep;
@@ -213,8 +219,8 @@ namespace SnowboardAnywhere.Sim
                 double dx = x - (ix + ox + 0.5) * MOGUL_CELL, dy = y - (iy + oy + 0.5) * MOGUL_CELL;
                 double u = dx * fx + dy * fy;
                 double v = -dx * fy + dy * fx;
-                var r = region(floor((ix + ox) / (double)MOGUL_REGION), floor((iy + oy) / (double)MOGUL_REGION), REG[c]);
-                cellField(r, (u + creepM + ju) * sU, v + jv, line, fadeP);
+                var r = region(floor((ix + ox) / (double)MOGUL_REGION), floor((iy + oy) / (double)MOGUL_REGION), z.REG[c]);
+                cellField(z, r, (u + creepM + ju) * sU, v + jv, line, fadeP);
                 double dev = CELL[0] - N_MEAN;
                 acc += w * dev; ww += w * w;
                 if (o != null)
