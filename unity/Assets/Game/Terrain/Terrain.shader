@@ -1,5 +1,7 @@
 // FEAT-430 (U-41): the production terrain's plain look, U-11's spike shader on TerrainLod's vertex layout. Snow, rock
-// where the pack mask says (mask r) or the face is too steep to hold snow, sun plus a flat sky fill, distance haze.
+// where the pack mask says (mask r) or the face is too steep to hold snow; URP's main light (with its shadows) plus
+// ambient (SampleSH). It outputs linear light with no fog or haze: U-56's atmosphere pass adds haze and tone mapping.
+// Depth: the DepthOnly and ShadowCaster passes write it like the forward pass, so _CameraDepthTexture holds the terrain.
 // U-42 replaces the look; it keeps the inputs (ChunkMesh.TerrainVertex):
 //   NORMAL     smooth normal from the chunk's heights
 //   COLOR      pack mask on chunks of 8 m and finer: r rock, g scree, b groomed, a canopy (zero on coarser chunks)
@@ -14,9 +16,7 @@ Shader "SnowboardAnywhere/Terrain"
     {
         _Snow ("Snow", Color) = (0.95, 0.96, 1, 1)
         _Rock ("Rock", Color) = (0.36, 0.34, 0.32, 1)
-        _Fill ("Sky fill", Color) = (0.42, 0.48, 0.6, 1)
-        _Haze ("Haze", Color) = (0.62, 0.74, 0.9, 1)
-        _HazeDist ("Haze distance (m)", Float) = 45000
+
         _SteepRock ("Steep rock (slope cos min, max)", Vector) = (0.5, 0.62, 0, 0)
         _LevelTint ("Debug: LOD level tint and grid", Float) = 0
         _HideSkirts ("Debug: hide skirts", Float) = 0
@@ -28,8 +28,8 @@ Shader "SnowboardAnywhere/Terrain"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            half4 _Snow, _Rock, _Fill, _Haze;
-            float _HazeDist, _LevelTint, _HideSkirts;
+            half4 _Snow, _Rock;
+            float _LevelTint, _HideSkirts;
             float4 _SteepRock;
         CBUFFER_END
         ENDHLSL
@@ -73,7 +73,7 @@ Shader "SnowboardAnywhere/Terrain"
                 half rock = max(i.mask.r, 1 - smoothstep(_SteepRock.x, _SteepRock.y, n.y));
                 half3 alb = lerp(_Snow.rgb, _Rock.rgb, smoothstep(0.35, 0.6, rock));
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
-                half3 c = alb * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + _Fill.rgb * (0.6 + 0.4 * n.y));
+                half3 c = alb * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + SampleSH(n));
                 if (_LevelTint > 0.5)
                 {
                     c = c * 0.5 + LevelHue(i.lod.x) * 0.5;
@@ -84,9 +84,7 @@ Shader "SnowboardAnywhere/Terrain"
                     c = lerp(half3(0, 0, 0), c, saturate(min(e.x, e.y) - 0.5)); // chunk border, dark
                     return half4(c, 1);
                 }
-                float d = distance(i.ws, _WorldSpaceCameraPos);
-                c = lerp(c, _Haze.rgb, 1 - exp(-d / _HazeDist));
-                return half4(c, 1);
+                return half4(c, 1); // linear light, no fog or haze: the atmosphere pass (U-56) adds those and tone maps
             }
             ENDHLSL
         }

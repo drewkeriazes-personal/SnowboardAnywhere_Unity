@@ -21,6 +21,7 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace SnowboardAnywhere.Game.Terrain.EditorTools
@@ -71,6 +72,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
                 var (worst, over, points) = terrain.SeamCheck();
 
                 Save(StillCapture.Render(cam, rt), Path.Combine(outDir, $"eye-{pose.id}.png"));
+                Debug.Log($"TerrainTools: {pose.id} _CameraDepthTexture: {DepthCheck(cam, rt)}");
                 foreach (var c in terrain.Shown) c.Renderer.sharedMaterial = debug;
                 cam.backgroundColor = Hole;
                 var tex = StillCapture.Render(cam, crisp);
@@ -88,6 +90,35 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
             rt.Release();
             crisp.Release();
             return code;
+        }
+
+        /// <summary>
+        /// For U-56's sky pass: render once with the camera's depth texture on, then read _CameraDepthTexture back and
+        /// count the pixels nearer than the far plane (reversed Z on D3D: far is 0).
+        /// </summary>
+        static string DepthCheck(Camera cam, RenderTexture rt)
+        {
+            var data = cam.GetUniversalAdditionalCameraData();
+            bool was = data.requiresDepthTexture;
+            data.requiresDepthTexture = true;
+            Object.DestroyImmediate(StillCapture.Render(cam, rt));
+            data.requiresDepthTexture = was;
+            var depth = Shader.GetGlobalTexture("_CameraDepthTexture");
+            if (depth == null) return "not bound after the render";
+            var tmp = RenderTexture.GetTemporary(depth.width, depth.height, 0, RenderTextureFormat.RFloat);
+            Graphics.Blit(depth, tmp);
+            var prev = RenderTexture.active;
+            RenderTexture.active = tmp;
+            var tex = new Texture2D(tmp.width, tmp.height, TextureFormat.RFloat, false);
+            tex.ReadPixels(new Rect(0, 0, tmp.width, tmp.height), 0, 0);
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(tmp);
+            var px = tex.GetPixels();
+            Object.DestroyImmediate(tex);
+            int near = 0;
+            float far = SystemInfo.usesReversedZBuffer ? 0 : 1;
+            foreach (var p in px) if (p.r != far) near++;
+            return $"{depth.width}x{depth.height}, {near:N0} of {px.Length:N0} pixels nearer than the far plane ({100.0 * near / px.Length:F1}%)";
         }
 
         /// <summary>clear-colour pixels under the first ground pixel of their column: where the sky shows through the ground</summary>

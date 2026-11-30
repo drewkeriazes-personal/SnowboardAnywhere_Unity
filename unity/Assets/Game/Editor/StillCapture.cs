@@ -112,6 +112,11 @@ namespace SnowboardAnywhere.Game.EditorTools
             sun.type = LightType.Directional;
             sun.color = new Color(1, 0.97f, 0.92f);
             sun.transform.rotation = Quaternion.Euler(32, 330, 0);
+            // ambient: U-11's flat sky fill as the ambient probe, which the terrain shader reads (SampleSH), until U-56's sky sets it
+            var sh = new SphericalHarmonicsL2();
+            sh.AddAmbientLight(new Color(0.42f, 0.48f, 0.6f) * 0.8f);
+            RenderSettings.ambientMode = AmbientMode.Custom;
+            RenderSettings.ambientProbe = sh;
             terrain = new GameObject("Terrain").AddComponent<TerrainLod>();
             terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             terrain.maxBuilds = int.MaxValue;

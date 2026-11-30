@@ -25,12 +25,9 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _HazeDist: 45000
     - _HideSkirts: 0
     - _LevelTint: 0
     m_Colors:
-    - _Fill: {r: 0.41999996, g: 0.47999996, b: 0.6, a: 1}
-    - _Haze: {r: 0.62, g: 0.74, b: 0.9, a: 1}
     - _Rock: {r: 0.35999998, g: 0.33999997, b: 0.31999996, a: 1}
     - _Snow: {r: 0.95, g: 0.96, b: 1, a: 1}
     - _SteepRock: {r: 0.5, g: 0.62, b: 0, a: 0}
