@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -247,7 +248,7 @@ namespace SnowboardAnywhere.Game.UI.Map
                     cands.Add((r.Name, m[0], m[1], r.Points.Length * 0.01, false));
                 }
             }
-            cands.Sort((p, q) => q.prio.CompareTo(p.prio));
+            cands = cands.OrderByDescending(c => c.prio).ToList(); // stable, as JS sort: equal-priority labels keep pack order
             var S = Size;
             bool Inside(float x, float y) => x >= 0 && y >= 0 && x <= S.x && y <= S.y;
             labels.Begin();

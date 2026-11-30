@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
@@ -207,8 +208,7 @@ namespace SnowboardAnywhere.Game.Lifts
                 double d = Js.hypot(l.bottom[0] - x, l.bottom[1] - y);
                 if (d < maxDist) o.Add((d, l));
             }
-            o.Sort((a, b) => a.d.CompareTo(b.d));
-            return o.ConvertAll(e => e.l);
+            return o.OrderBy(e => e.d).Select(e => e.l).ToList(); // stable, as JS sort: lifts sharing a loading point keep pack order
         }
 
         // ---------------------------------------------------------------- drawing

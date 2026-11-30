@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using SnowboardAnywhere.Pack;
 
@@ -80,7 +81,7 @@ namespace SnowboardAnywhere.Game.Trees
             foreach (var list in new[] { Inst.TreeCells, Inst.FarTreeCells, Pack.Meta.Stands?.Cells })
                 if (list != null)
                     foreach (var k in list)
-                        if (seen.Add(k)) { var p = k.Split('_'); yield return (int.Parse(p[0]), int.Parse(p[1])); }
+                        if (seen.Add(k)) { var p = k.Split('_'); yield return (int.Parse(p[0], CultureInfo.InvariantCulture), int.Parse(p[1], CultureInfo.InvariantCulture)); }
         }
 
         /// <summary>the cell's stand image, decoded (null: none)</summary>
