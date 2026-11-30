@@ -201,6 +201,28 @@ namespace SnowboardAnywhere.Packs.Tests
         }
 
         [Test]
+        public async Task PickAgainAfterCancelWaitsForTheCancelledInstall()
+        {
+            Publish(("vail", 1, FakePack.Zip("vail")));
+            await Get("vail");
+            var zip = FakePack.Zip("vail", tile: new string('x', 300000));
+            var slow = new SlowStream(zip, zip.Length / 2) { lingerMs = 500 };
+            http.Text(CAT, FakePack.Catalog(FakePack.Entry("vail", 2, zip)));
+            http.routes[$"{FakePack.URL}vail/v2.zip"] = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(slow) };
+            var j = lib.Download("vail");
+            Assert.That(await Task.WhenAny(slow.reached.Task, Task.Delay(5000)), Is.SameAs(slow.reached.Task), $"{j.phase} {j.error}");
+            lib.Cancel("vail");
+            http.Bytes($"{FakePack.URL}vail/v2.zip", zip);
+            var again = lib.Download("vail");
+            await again.task;
+            Assert.That(j.task.IsCompleted, "the second install started after the first stopped");
+            Assert.That(j.phase, Is.EqualTo("cancelled"));
+            Assert.That(again.phase, Is.EqualTo("done"), again.error);
+            Assert.That(lib.Local()["vail"].version, Is.EqualTo(2));
+            Assert.That(Directory.GetFileSystemEntries(install).Select(Path.GetFileName), Is.EquivalentTo(new[] { "vail" }));
+        }
+
+        [Test]
         public async Task CatalogFallsBackToTheRawFile()
         {
             var direct = new PackLibrary(install, new string[0], new HttpClient(http));

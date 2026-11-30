@@ -44,6 +44,8 @@ namespace SnowboardAnywhere.Game.Packs
         readonly HttpClient http;
         readonly string catalogSrc;
         readonly ConcurrentDictionary<string, PackJob> jobs = new ConcurrentDictionary<string, PackJob>();
+        /// <summary>cancelled installs by pack folder, still running until their next check; across libraries, since a scene reload makes a new one</summary>
+        static readonly ConcurrentDictionary<string, Task> stopping = new ConcurrentDictionary<string, Task>();
 
         /// <summary>the last catalog read (null before one, or when every read failed)</summary>
         public Catalog catalog { get; private set; }
@@ -79,15 +81,27 @@ namespace SnowboardAnywhere.Game.Packs
             if (j != null && j.running) return j;
             j = new PackJob(slug);
             jobs[slug] = j;
-            j.task = Task.Run(() => Run(j, replace));
+            // a cancelled install of this slug may still be using its temp folders: start once it has stopped
+            var prev = stopping.TryGetValue(Stopping(slug), out var t) ? t : Task.CompletedTask;
+            j.task = Task.Run(async () => { await prev.ConfigureAwait(false); await Run(j, replace).ConfigureAwait(false); });
             return j;
         }
 
         /// <summary>stop a download; its job goes</summary>
         public void Cancel(string slug)
         {
-            if (jobs.TryRemove(slug, out var j)) j.cancel.Cancel();
+            if (!jobs.TryRemove(slug, out var j)) return;
+            j.cancel.Cancel();
+            stopping[Stopping(slug)] = j.task;
         }
+
+        /// <summary>stop every download (the scene is going)</summary>
+        public void CancelAll()
+        {
+            foreach (var slug in jobs.Keys.ToList()) Cancel(slug);
+        }
+
+        string Stopping(string slug) => Path.GetFullPath(Path.Combine(installDir, slug));
 
         async Task Run(PackJob j, bool replace)
         {

@@ -158,7 +158,13 @@ namespace SnowboardAnywhere.Game.App
             };
         }
 
-        void OnDestroy() => controls?.Dispose();
+        void OnDestroy()
+        {
+            controls?.Dispose();
+            // a scene reload (SwitchResort) builds a new library and toasts: the old ones must not install or ride on
+            releases?.Stop();
+            packs?.CancelAll();
+        }
 
         /// <summary>the named run whose top is highest, or null</summary>
         static string TopRun(SnowboardAnywhere.Pack.Features f) => f.Runs

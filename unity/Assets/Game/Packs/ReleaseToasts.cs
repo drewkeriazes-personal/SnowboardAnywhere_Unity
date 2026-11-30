@@ -60,6 +60,7 @@ namespace SnowboardAnywhere.Game.Packs
         readonly Func<DateTime> now;
         readonly Func<int, Task> sleep;
         readonly HashSet<long> handled = new HashSet<long>();
+        volatile bool stopped;
 
         /// <summary>`ride(slug)`: go to that resort (App reloads into it); `sleep` and `now` are for tests</summary>
         public ReleaseToasts(PackLibrary lib, IToastView view, ISaveStore store, Func<string> current, Action<string> ride, Func<DateTime> now = null, Func<int, Task> sleep = null)
@@ -68,6 +69,9 @@ namespace SnowboardAnywhere.Game.Packs
             this.now = now ?? (() => DateTime.UtcNow);
             this.sleep = sleep ?? Task.Delay;
         }
+
+        /// <summary>the scene is going: no more toasts, catalog retries or rides (App cancels the downloads)</summary>
+        public void Stop() => stopped = true;
 
         public List<string> Announced()
         {
@@ -117,7 +121,7 @@ namespace SnowboardAnywhere.Game.Packs
         public async Task CheckStale()
         {
             var cat = await lib.ReadCatalog();
-            if (cat == null) return;
+            if (cat == null || stopped) return;
             var local = lib.Local();
             foreach (var e in cat.resorts.Concat(cat.test).Where(x => x.pack != null))
             {
@@ -149,6 +153,7 @@ namespace SnowboardAnywhere.Game.Packs
                 if (j.phase != "error" || !j.waitCatalog || attempt >= CATALOG_RETRIES) return j;
                 progress("Waiting for the catalog...");
                 await sleep(CATALOG_RETRY_MS);
+                if (stopped) return j;
             }
         }
 
@@ -163,7 +168,7 @@ namespace SnowboardAnywhere.Game.Packs
             lib.Local().TryGetValue(slug, out var local);
             name = local?.name ?? entries.FirstOrDefault()?.name ?? name;
             var ok = entries.FirstOrDefault(e => e.pack.formatVersion == Catalog.Format);
-            if (j.phase == "cancelled") { view.Drop(id); return; }
+            if (stopped || j.phase == "cancelled") { view.Drop(id); return; }
             var m = new ToastModel { id = id, linkHref = href, linkText = text };
             if (j.local != null)
             {
