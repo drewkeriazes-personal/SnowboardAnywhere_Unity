@@ -1,0 +1,10 @@
+{
+  "views": [
+    { "id": "east", "near": 31073, "impostors": 400491, "perSpecies": [12430, 414, 0, 16345, 1793, 0, 36, 55, 0, 0], "frameMs": 4.07, "groundOnlyMs": 1.58 },
+    { "id": "south", "near": 16181, "impostors": 244722, "perSpecies": [7387, 150, 0, 8512, 123, 0, 2, 7, 0, 0], "frameMs": 3.21, "groundOnlyMs": 1.33 },
+    { "id": "southwest", "near": 9405, "impostors": 323879, "perSpecies": [3301, 458, 0, 5607, 20, 0, 0, 19, 0, 0], "frameMs": 3.24, "groundOnlyMs": 1.30 },
+    { "id": "north", "near": 31319, "impostors": 331067, "perSpecies": [7866, 997, 0, 14535, 7681, 14, 10, 216, 0, 0], "frameMs": 4.26, "groundOnlyMs": 1.32 }
+  ],
+  "trees": 2559593, "crowns": 1827827, "stems": 731766, "cells": 484,
+  "bufferMB": 50.1, "gpu": "NVIDIA GeForce RTX 2070 SUPER", "api": "Direct3D12", "size": "1280x720"
+}

@@ -26,6 +26,11 @@ Open and build:
   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.EditorTools.Build.Windows -logFile -
   ```
 - Plain C# tests (no Unity): `dotnet test dotnet/<Project>.Tests`.
+- Tree spike (U-12, FEAT-404; `unity/Assets/Spike/Trees/`, scene `Assets/Scenes/SpikeTrees.unity`): every tree of a pack drawn with `Graphics.RenderMeshIndirect` after per-1 km-cell compute culling. Packs come from `SBA_PACKS` (else the repo's `packs/`). Compare stills of a spot, on the GPU (no `-nographics`; add `-spot <slug>` for another spot), written to `docs/compare/unity/<pack>/<spot>/` with `stats.json` (frame ms, instances drawn, buffer MB):
+  ```
+  set SBA_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
+  "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Spike.Trees.EditorTools.SpikeTreesCapture.Run -logFile -
+  ```
 - Unity's Claude Code plugin: `claude plugin install unity@claude-plugins-official --scope local`; its skills need the Editor open. See `CLAUDE.md` > Setup, Editor, builds.
 
 ## Features in detail
