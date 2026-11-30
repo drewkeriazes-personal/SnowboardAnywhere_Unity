@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Game.Snow
             {
                 deform = new SnowDeform();
                 tracks = new SnowTracks(s.ground, new Material(tracksShader), new Material(stampShader), deform, transform);
-                if (printsShader != null) prints = new BootTrail(s.ground, printsShader, printStampShader, deform, transform);
+                if (printsShader != null && printStampShader != null) prints = new BootTrail(s.ground, printsShader, printStampShader, deform, transform);
             }
             deform.enabled = snowDents;
             Frame(tracks, deform, s.sim, Time.deltaTime, prints);
