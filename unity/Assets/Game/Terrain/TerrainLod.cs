@@ -487,22 +487,43 @@ namespace SnowboardAnywhere.Game.Terrain
             int[] side = { s, e, n, w };
             int[] corner = { sw, se, ne, nw };
             var g = c.built.grid;
+            for (int k = 0; k < Ring; k++)
+            {
+                var (i, j) = ChunkMesh.Perimeter(k);
+                float h = g[j * ChunkMesh.GridSide + i];
+                c.ring[k].pos = new Vector3((float)(i * c.Res), h, (float)(j * c.Res));
+                c.ringH[k] = h;
+            }
+            for (int q = 0; q < 4; q++) if (corner[q] < c.Level) StitchVertex(c, q * N, corner[q]);
+            for (int sd = 0; sd < 4; sd++)
+            {
+                int lv = side[sd];
+                if (lv >= c.Level) continue;
+                int ratio = 1 << (c.Level - lv);
+                if (ratio > N) { for (int t = 1; t < N; t++) StitchVertex(c, sd * N + t, lv); continue; }
+                // the coarser chunk's vertices along this side fall on every ratio-th of ours; its ends are our corners,
+                // stitched above. Ours between them sit on the line between two (SurfaceHeight) and snap to the nearer.
+                int ends = N / ratio, k0 = sd * N, k1 = (sd + 1) * N % Ring;
+                sideH[0] = c.ringH[k0]; sideP[0] = c.ring[k0].pos;
+                sideH[ends] = c.ringH[k1]; sideP[ends] = c.ring[k1].pos;
+                for (int p = 1; p < ends; p++)
+                {
+                    var (i, j) = ChunkMesh.Perimeter(k0 + p * ratio);
+                    sideH[p] = ChunkMesh.Height(setsAt[lv], Pack.Meta.ZMin, c.MinX + i * c.Res, c.MinY + j * c.Res);
+                    sideP[p] = new Vector3((float)(i * c.Res), (float)sideH[p], (float)(j * c.Res));
+                }
+                for (int t = 1; t < N; t++)
+                {
+                    int a = t / ratio, m = t % ratio;
+                    c.ringH[k0 + t] = (float)Lerp(sideH[a], sideH[Math.Min(ends, a + 1)], (double)m / ratio);
+                    c.ring[k0 + t].pos = sideP[2 * m >= ratio ? a + 1 : a];
+                }
+            }
             float skirt = ChunkMesh.Skirt(c.Res);
             float lo = float.MaxValue, hi = float.MinValue;
             for (int k = 0; k < Ring; k++)
             {
-                var (i, j) = ChunkMesh.Perimeter(k);
-                int lv = k % N == 0 ? corner[k / N] : side[k / N];
-                double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
-                var p = new Vector3((float)(i * c.Res), g[j * ChunkMesh.GridSide + i], (float)(j * c.Res));
-                c.ringH[k] = p.y;
-                if (lv < c.Level)
-                {
-                    c.ringH[k] = (float)DrawnHeight(x, y, lv);
-                    var (sx, sy, sl) = Snap(x, y, lv);
-                    p = new Vector3((float)(sx - c.MinX), (float)ChunkMesh.Height(setsAt[sl], Pack.Meta.ZMin, sx, sy), (float)(sy - c.MinY));
-                }
-                c.ring[k].pos = p;
+                var p = c.ring[k].pos;
                 c.ring[Ring + k].pos = new Vector3(p.x, p.y - skirt, p.z);
                 lo = Math.Min(lo, p.y); hi = Math.Max(hi, p.y);
             }
@@ -511,6 +532,19 @@ namespace SnowboardAnywhere.Game.Terrain
             var b2 = Bounds(c, Math.Min(bb.min.y, lo - skirt), Math.Max(bb.max.y, hi));
             c.mesh.SetSubMesh(0, new SubMeshDescriptor(0, ChunkMesh.IndexCount) { bounds = b2, vertexCount = ChunkMesh.VertexCount }, Quiet);
             c.mesh.bounds = b2;
+        }
+
+        readonly double[] sideH = new double[N + 1];
+        readonly Vector3[] sideP = new Vector3[N + 1];
+
+        /// <summary>one perimeter vertex onto the coarsest drawn chunk at level lv touching it</summary>
+        void StitchVertex(TerrainChunk c, int k, int lv)
+        {
+            var (i, j) = ChunkMesh.Perimeter(k);
+            double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
+            c.ringH[k] = (float)DrawnHeight(x, y, lv);
+            var (sx, sy, sl) = Snap(x, y, lv);
+            c.ring[k].pos = new Vector3((float)(sx - c.MinX), (float)ChunkMesh.Height(setsAt[sl], Pack.Meta.ZMin, sx, sy), (float)(sy - c.MinY));
         }
 
         // --- queries ---
