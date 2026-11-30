@@ -7,6 +7,8 @@
 > Change resort (the last card) opens the resort list, as in the TS game: the resorts on this PC first (Ride; "needs rebuild" for a pack built here in an older format; "Update (size)" when a newer release of one you downloaded is out), then every published resort you don't have, with "Download (size)". A download shows its progress on its row (pick the row again to cancel) and, when it is unpacked, the game reloads into that resort. Find a resort filters the list by name, and the star beside a row makes that resort a favorite: favorites list first and stay starred (they are saved with your other saves, so a TS save export brings its favorites). Downloaded packs go in your user folder (`%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\packs` on Windows, `~/Library/Application Support/SnowboardAnywhere/SnowboardAnywhere/packs` on a Mac), never in the game's folder; `SBA_PACKS` adds a folder of packs for development. A pack you built yourself that is older than the published one gets a toast on the right at start: Replace downloads the published one, Keep mine leaves yours.
 >
 > The map works as described under Controls below: M (or D-pad right) while riding, or "or drop in from the map" on the menu, opens the 2D map (click, or Cross under the crosshair, to drop in; scroll, + / - or R2 / L2 zoom; drag or the left stick pans; Home or 0 resets), and V, △ or the 3D view button switches to the mountain view with Vail's drop zones (drag, right drag, WASD, arrows, Q / E, scroll, Tab / Shift Tab, Enter, Home; on a pad both sticks, R2 / L2, L1 / R1, Cross, △). Esc, M or ○ closes it, also mid flight. A drop-in is where the next Free ride or Outrun starts (the menu says "Continues at your map drop-in", with "reset to resort start" beside it); a drop at a yellow flag rides that course. Not in the Unity build yet: the minimap, the landmarks, the piste lines in the 3D view, touch, and the trees (the drops land clear of them all the same).
+>
+> First run: with no resort on this PC the game opens on "No resorts yet", the same resort list over a plain background (Vail's row is picked first). Pick one to download it; when it is in, the game opens the menu over it. With no internet it says it could not reach the resort list, with Retry. A resort picked earlier that is no longer on disk opens the same screen as "Resort not found". Later starts open the last resort you rode.
 
 A browser snowboarding game set on real mountains, rebuilt at 1:1 from public data: lidar terrain,
 real trees, and the actual lifts, runs and buildings from OpenStreetMap. Ride Vail top to bottom,
@@ -36,6 +38,8 @@ npm run dev
 Open http://localhost:5173/?pack=vail. Use `?pack=synth` for a synthetic test mountain if you have
 no resort pack yet. With no pack in `packs/` at all (a fresh clone), http://localhost:5173/ opens a
 "No resorts yet" screen with the resort list: pick one to download it (below).
+
+**The Unity port** takes the URL parameters below as command-line options with the same names: `SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather cirrus -time 16 -debug moguls` (every option: [developer guide > Command-line options](docs/developer-guide.md#command-line-options-and-the-dev-console-feat-463-u-80)). F1 opens the dev console, which sets the live ones mid-game (`weather storm`, `time 16`, `help`).
 
 Signing in is optional and changes nothing about riding: the game starts as a guest and plays everything. Sign in (in the corner of the main menu) opens the account panel: Sign in with GitHub, or an email and password (Make an account sends a link to verify the address first; Forgot your password? under the form emails a link to set a new one). Signed in, the corner's Account link opens the same panel, where you can add the other method to your account and sign out. Sign-in works on this PC, through the launcher or `npm run dev`, not from another computer, and only at `http://localhost:5173` (another port is refused until it is added to the browser key's website list; see [developer guide > Accounts](docs/developer-guide.md#accounts-feat-273)).
 
@@ -207,6 +211,13 @@ your line ahead turns see-through (trees off to the side stay solid); a tree you
 A PS5 DualSense, an Xbox pad or any controller the browser maps the standard way plays the whole game,
 menus included. The hints, prompts and settings show the buttons of the controller in use (PlayStation
 shapes on a DualSense or DualShock); press a key and they switch back to the keyboard.
+
+In the Unity build on Windows the game talks to a DualSense directly, over USB or Bluetooth: rumble on its own motors,
+the lightbar, the adaptive triggers, the gyro and the touchpad (Unity alone gives only rumble and the lightbar, and only
+over USB). The ride does not drive them yet (FEAT-485). Pair it in Windows Settings > Bluetooth or plug it in; the game
+finds it within a couple of seconds. Other programs that drive the controller (Steam Input, DSX, DS4Windows) can fight over the lightbar and rumble, so close them
+if it misbehaves. `SnowboardAnywhere.exe -dualsenseTest` opens a test panel: each motor, lightbar colours, each trigger
+effect, and a live gyro, accelerometer, touch and button readout. On macOS these extras are not built yet (FEAT-486).
 
 | DualSense (Xbox) | Action |
 | --- | --- |

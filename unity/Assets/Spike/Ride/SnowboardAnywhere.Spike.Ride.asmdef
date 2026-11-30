@@ -6,7 +6,9 @@
         "SnowboardAnywhere.Pack",
         "Unity.InputSystem",
         "SnowboardAnywhere.Game.World",
-        "SnowboardAnywhere.Game.Ride"
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Audio",
+        "SnowboardAnywhere.Game.Audio.Dsp"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

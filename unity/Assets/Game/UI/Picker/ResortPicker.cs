@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -30,8 +31,9 @@ namespace SnowboardAnywhere.Game.UI.Picker
         readonly ISaveStore store;
         readonly string current;
         readonly Action<string> go;
+        readonly bool pinned;
         readonly TextField find;
-        readonly VisualElement list;
+        readonly ScrollView list;
         /// <summary>the rows drawn now, by slug: the button and its note</summary>
         readonly Dictionary<string, (Button b, Label note, Row row)> shown = new Dictionary<string, (Button, Label, Row)>();
         /// <summary>downloads started from this panel: it goes to the resort when one is done</summary>
@@ -40,10 +42,10 @@ namespace SnowboardAnywhere.Game.UI.Picker
 
         public bool open => el.style.display == DisplayStyle.Flex;
 
-        /// <summary>`go(slug)`: ride that resort (App reloads into it)</summary>
-        public ResortPicker(PackLibrary lib, ISaveStore store, string current, Action<string> go)
+        /// <summary>`go(slug)`: ride that resort (App reloads into it). `pinned`: Esc leaves it open (the first-run screen, FEAT-487)</summary>
+        public ResortPicker(PackLibrary lib, ISaveStore store, string current, Action<string> go, bool pinned = false)
         {
-            this.lib = lib; this.store = store; this.current = current; this.go = go;
+            this.lib = lib; this.store = store; this.current = current; this.go = go; this.pinned = pinned;
             el = new VisualElement { name = "resort-picker" };
             el.AddToClassList("pop");
             el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/Picker"));
@@ -58,7 +60,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
             nav = new NavScreen(el)
             {
                 primary = () => shown.Values.FirstOrDefault(s => s.row.on).b ?? shown.Values.FirstOrDefault().b ?? (VisualElement)find,
-                onBack = Close,
+                onBack = () => { if (!pinned) Close(); }, // pinned (first run): nothing to go back to
                 // Enter in Find a resort goes to the first row; the field takes the keys while it has the focus
                 onIntent = (i, down) => { if (!down || i != Intent.select || nav.focused != find) return false; nav.Focus(shown.Values.FirstOrDefault().b ?? (VisualElement)find); return true; },
                 onFocus = e => { if (e == find) find.Focus(); else find.Blur(); },
@@ -68,7 +70,8 @@ namespace SnowboardAnywhere.Game.UI.Picker
 
         public void Toggle() { if (open) Close(); else Open(); }
 
-        public async void Open()
+        /// <summary>show the panel; the task ends when the catalog answers, with it (null offline)</summary>
+        public async Task<Catalog> Open()
         {
             el.style.display = DisplayStyle.Flex;
             started.Clear();
@@ -77,8 +80,17 @@ namespace SnowboardAnywhere.Game.UI.Picker
             tick.Resume();
             MenuNav.typing = find;
             MenuNav.Push(nav);
-            await lib.ReadCatalog();
+            var cat = await lib.ReadCatalog();
             if (open) Draw();
+            return cat;
+        }
+
+        /// <summary>focus the row of `slug` if it is listed (the first-run screen's suggestion)</summary>
+        public void Focus(string slug)
+        {
+            if (!shown.TryGetValue(slug, out var s)) return;
+            list.schedule.Execute(() => list.ScrollTo(s.b)); // after the rows are laid out
+            nav.Focus(s.b, false);
         }
 
         public void Close()
