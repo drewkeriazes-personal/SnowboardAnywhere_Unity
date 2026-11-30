@@ -87,11 +87,12 @@ namespace SnowboardAnywhere.Pack
             return o;
         }
 
-        readonly double[] corner = new double[4];
+        [ThreadStatic] static double[] corner; // per thread: the terrain's workers read the moguls set while the sim does (U-43)
 
-        /// <summary>Bilinear Sample between the four nearest cell centres (across tile edges)</summary>
+        /// <summary>Bilinear Sample between the four nearest cell centres (across tile edges); safe off the main thread</summary>
         public double[] SampleBilinear(double x, double y, double[] o)
         {
+            corner ??= new double[4];
             double fx = (x - Meta.MinX) / Meta.Res - 0.5, fy = (y - Meta.MinY) / Meta.Res - 0.5;
             double x0 = Math.Floor(fx), y0 = Math.Floor(fy);
             double tx = fx - x0, ty = fy - y0;

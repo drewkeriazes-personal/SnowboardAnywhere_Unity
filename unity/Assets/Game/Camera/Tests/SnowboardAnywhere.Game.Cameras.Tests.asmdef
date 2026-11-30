@@ -1,0 +1,24 @@
+{
+    "name": "SnowboardAnywhere.Game.Cameras.Tests",
+    "rootNamespace": "SnowboardAnywhere.Game.Cameras.Tests",
+    "references": [
+        "SnowboardAnywhere.Game.Cameras",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Sim",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
