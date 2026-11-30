@@ -23,8 +23,6 @@ namespace SnowboardAnywhere.Game.Audio
         RiderSounds fromDriver;
         float[] mono = new float[0];
 
-        public RideAudio Audio => audio;
-
         void Awake() => Init();
 
         /// <summary>build the synth and start the source (Awake; an edit mode test calls it, Awake does not run there)</summary>
@@ -72,7 +70,8 @@ namespace SnowboardAnywhere.Game.Audio
 
     /// <summary>
     /// The GameAudio mixer (Resources/GameAudio.mixer, built by Game/Audio/Editor/GameMixerBuild): Master with SFX and
-    /// Music under it, as TS's master, sfx and music gains. Its defaults are TS's settings defaults (sfx 0.8, music 0.5).
+    /// Music under it, as TS's master, sfx and music gains, at TS's settings defaults (sfx 0.8, music 0.5). The
+    /// volume settings and the pause duck (TS setVolumes, setDuck) set its exposed SfxVolume and MusicVolume (dB) when they are ported.
     /// </summary>
     public static class GameMixer
     {
@@ -83,13 +82,6 @@ namespace SnowboardAnywhere.Game.Audio
         {
             var g = Mixer != null ? Mixer.FindMatchingGroups(name) : null;
             return g != null && g.Length > 0 ? g[0] : null;
-        }
-
-        /// <summary>TS setVolumes / setDuck: the sfx and music volumes 0..1; `duck` below 1 (paused) silences the sfx and scales the music</summary>
-        public static void SetVolumes(float sfx, float music, float duck = 1)
-        {
-            Mixer.SetFloat("SfxVolume", Db(duck < 1 ? 0 : sfx));
-            Mixer.SetFloat("MusicVolume", Db(music * duck));
         }
 
         /// <summary>a gain as mixer dB (the mixer's floor is -80 dB)</summary>

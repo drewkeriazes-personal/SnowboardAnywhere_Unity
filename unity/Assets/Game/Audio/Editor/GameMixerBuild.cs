@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.Audio.Editor
     /// <summary>
     /// U-76: builds Assets/Game/Audio/Resources/GameAudio.mixer, the TS bus layout: Master (TS master gain 1) with SFX
     /// (TS sfx gain, settings default 0.8) and Music (music gain, default 0.5) under it, their volumes exposed as
-    /// SfxVolume and MusicVolume for GameMixer.SetVolumes. Unity has no public API for making mixers, so this goes
+    /// SfxVolume and MusicVolume. Unity has no public API for making mixers, so this goes
     /// through UnityEditor.Audio.AudioMixerController by reflection, as the mixer window does.
     /// Run: Unity.exe -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Audio.Editor.GameMixerBuild.Run
     /// </summary>
