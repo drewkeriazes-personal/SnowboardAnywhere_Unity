@@ -1,0 +1,66 @@
+using System.Collections;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.App.Tests
+{
+    /// <summary>
+    /// FEAT-454 (U-71): Main.unity boots to the menu over the live resort with its ghosts, and RIDE starts each mode:
+    /// the rider steps away from its start in Free ride, Time trial (the trial arms at its gate) and Outrun (the chase
+    /// runs), and Esc's way back reaches the menu each time. Play mode, on the GPU, with packs/vail (SBA_PACKS or packs/ beside the checkout).
+    /// </summary>
+    public sealed class MenuRideTests
+    {
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RideStartsEachMode()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            var app = Object.FindAnyObjectByType<App>();
+            Assert.NotNull(app, "Main.unity has an App");
+            float t0 = Time.realtimeSinceStartup;
+            while (app.menu == null || !app.menu.ready)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
+                yield return null;
+            }
+            Assert.AreEqual(App.State.Menu, app.state);
+            Assert.Greater(app.ghosts.count, 0, "the menu has ghosts");
+            // the ghosts ride in over the first seconds
+            int most = 0;
+            for (float s = Time.realtimeSinceStartup; Time.realtimeSinceStartup - s < 10;) { most = Mathf.Max(most, app.ghosts.shown); yield return null; }
+            Assert.Greater(most, 0, "a ghost rides through the shot");
+
+            var ride = app.menu.el.Q<Button>("ride");
+            foreach (var m in new[] { Mode.free, Mode.trial, Mode.outrun })
+            {
+                app.menu.Pick(m);
+                Submit(ride);
+                yield return null;
+                Assert.AreEqual(App.State.Ride, app.state, $"RIDE on {m} rides");
+                Assert.False(app.menu.shown, "the menu is away");
+                double x = app.ride.sim.x, y = app.ride.sim.y;
+                for (int i = 0; i < 120; i++) yield return null;
+                Assert.Greater(System.Math.Abs(app.ride.sim.x - x) + System.Math.Abs(app.ride.sim.y - y), 0.01, $"{m}: the rider moves off the start");
+                if (m == Mode.trial) Assert.AreNotEqual(TrialState.idle, app.trial.state, "the trial arms at its start gate");
+                if (m == Mode.outrun) Assert.True(app.outrun.active, "Outrun runs");
+                app.BackToMenu();
+                yield return null;
+                Assert.AreEqual(App.State.Menu, app.state, "back on the menu");
+                Assert.True(app.menu.shown);
+            }
+        }
+
+        /// <summary>Enter / Space / Cross on a focused button: the same path a keyboard or pad takes</summary>
+        static void Submit(Button b)
+        {
+            b.Focus();
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
+        }
+    }
+}
