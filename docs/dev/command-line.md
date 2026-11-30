@@ -1,0 +1,80 @@
+# Command-line options
+
+Every command-line option and the dev console. Part of the [developer guide](../developer-guide.md).
+
+## Command-line options and the dev console (FEAT-463, U-80)
+
+`unity/Assets/Game/Options/` (`SnowboardAnywhere.Game.Options`, plain C# with no UnityEngine, so `dotnet test dotnet/SnowboardAnywhere.Options.Tests` covers it on CI) is the port of TS `params.ts`: every URL parameter is a command-line option with the same name and meaning, for the player and for batchmode tools alike. `?pack=vail&spot=china-bowl-north-rim/southwest&weather=cirrus&time=16&debug=moguls` is
+
+```
+SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather cirrus -time 16 -debug moguls
+```
+
+- `GameOptions.Current` is the run's options, parsed once from the process's command line; read the typed properties (`Pack`, `Spot`, `Weather`, `Cover`, `Hour`, `TimeNow`, `Debug`, `DebugHud`, `NoMoguls`, `X`, `Pitch`, ...), never `Environment.GetCommandLineArgs()`. A new option goes in `GameOptions.Specs` and in the table below.
+- Spellings: `-name value`, `--name value`, `-name=value`, names in any case. A number takes the next word even when it starts with `-` (`-pitch -9.6`); bare `-debug` does not swallow a following option. The last of a repeated option wins.
+- As in TS, a value that does not parse (a word not in the list, a number out of range, a time that is not `now` or 0 to 24) is left out; here each one, and each unknown option, also adds a line to `GameOptions.Warnings`, which the game logs at boot (`GameOptions:` lines in the player log). Unity's own flags (`-batchmode`, `-logFile`, `-screen-*`, `-force-*`, ...) and other tools' flags (`-out`, `-size`, `-month`, `-cloudtime`, `-helmet`, `-notrees`, `-nowells`, `-hidetrees`, `-treedump`, `-density`, the see-through still's `-trace` and `-tsground`, StillCapture's `-compare`, the tree measurer's `-views` and `-spots`, the Editor stills' and benches' `-t`, `-ride`, `-walk`, `-bench`, `-benchat`, `-speed`, `-seconds`, `-vsync`, SpikeMeasure's) pass through quietly.
+- A release player (scripting define `SBA_RELEASE`, for U-93's packaging; no build sets it yet) is TS's hosted build: `-account` reads null, `-debug` gives no debug HUD (`DebugHud`), and there is no dev console.
+- `-spot`: `SpotAt(docs/compare)` resolves `<spot>/<view>` of `-pack` (the TS form), `<pack>/<spot>` with `-view` (StillCapture's form, every view without it), or `<pack>/<spot>/<view>`. StillCapture reads it, so `-pack vail -spot china-bowl-north-rim/southwest` shoots that view; for its comma list (U-91) it resolves each piece the same way with the static `GameOptions.SpotAt(spot, pack, view, isSpot)`, where `isSpot` looks under `-compare` when given. Until a scene places the eye camera, the player only parses it. `App` lays `-rider`, `-lens`, `-stance` and `-lowgfx` over the loaded settings at boot, as TS `Game.ts` does.
+- The options other cards still parse themselves (`-nomoguls`, `-debugMoguls`, `-roadsOnSnow`, `-menuStill`, `-menuPicker`, `-menuStillAt`, `-hudStill`, `-hudStillAt`, `-hudStillMode`, `-inputView`, `-accounts`, `-uiStill`, `-outrunSeed`, StillCapture's `-weather`, `-time`, `-view`, `-x`, `-y`, `-h`, `-pitch`, `-fov`, `-eye`, `-packs`) are in the table with the same spellings, so moving them onto `GameOptions` changes nothing on the command line.
+
+**Dev console** (`Options/Console/DevConsole.cs`, made at boot from code in every scene of the player and the Editor's play mode, not in batchmode or a release player): **F1** opens and closes it (TS has no console; Backquote is free fly). A line is the same words as the command line, the first dash optional: `weather storm`, `time 16.5 -debug moguls`; `help` lists the live options, `show` the options set now, `reset weather` puts one back to its default; Up and Down walk the lines typed before, Escape closes it. Only the options marked live below can change mid-game (the rest are read at boot or when the world is built, and the console says so); whatever reads a live option reads it each frame or listens to `GameOptions.Changed`. `DevConsole.IsOpen` tells input code the keyboard is the console's.
+
+| Option | Takes | Console | What |
+| --- | --- | --- | --- |
+| `-pack` | a slug | boot | resort pack to load (vail, breckenridge, bigsky, synth); none: the last played |
+| `-headless` | flag | boot | test tools drive the loop |
+| `-menuframe` | flag | boot | keep the live frame at the main menu's crossfade (FEAT-177) |
+| `-account` | guest, player, maintainer, rider, unconfigured | boot | a fake account for the tools; ignored on a release build (FEAT-273) |
+| `-debug` | flag, or moguls, pad | live | bare: the debug HUD lines and tuning panels (not on a release build); moguls: tint the terrain by mogul amplitude (BUG-062); pad: the controller overlay (FEAT-137) |
+| `-rider` | ski, board | live | ski or board |
+| `-lens` | auto, rose, orange, yellow, green, blue, purple, clear, off | live | goggle lens, over Settings > Camera (FEAT-130) |
+| `-stance` | regular, goofy | live | over Settings > Gameplay > Stance (FEAT-139) |
+| `-lowgfx` | flag | boot | the low preset, no shadows, sparse trees |
+| `-cam` | eye, fp | live | fp: start in first person; eye: the still camera at eye height over x, y (DATA-008) |
+| `-pitch` | number -90 to 90 | live | eye camera degrees up (negative is down); default 0 |
+| `-fov` | number 1 to 179 | live | eye camera vertical degrees; default 75 |
+| `-eye` | number >= 0 | live | eye camera metres above the ground; default 1.7 (no cap, BUG-126) |
+| `-spot` | `<spot>/<view>` | live | the compare spot `<spot>/<view>` under `docs/compare/<pack>/` (TS: where P saves); StillCapture shoots that view's pose. `<pack>/<spot>[/<view>]` works too (StillCapture's form), and StillCapture takes a comma list of them |
+| `-time` | now, or 0 to 24 | live | now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting |
+| `-weather` | clear, off, cirrus, few, scattered, broken, overcast, flurries, storm | live | the cloud cover, over the setting (FEAT-078) |
+| `-touch` | flag | boot | force the touch controls (TS only: the Unity port has none, so it does nothing) |
+| `-bridgeguess` | flag | boot | add the segment-chord bridge detector |
+| `-noimpostors` | flag | boot | no tree impostors (LOD2 crossed quads to the far edge instead) |
+| `-nodeform` | flag | live | no snow deformation (FEAT-044) |
+| `-valleyfog` | flag | live | force valley fog on |
+| `-csm` | flag | boot | force cascaded shadows on |
+| `-nocsm` | flag | boot | force cascaded shadows off |
+| `-nomoguls` | flag | boot | flatten the mogul fields (FEAT-059) |
+| `-notreelines` | flag | boot | no worn tree lines and no glade trim (FEAT-333, FEAT-303) |
+| `-treelines` | runs | boot | runs: plan the tree lines from the runs even when the pack has baked ones (FEAT-334) |
+| `-notrim` | flag | boot | the glade trees keep their low branches (FEAT-303) |
+| `-evenstems` | flag | boot | the generated stems scatter evenly, without clumps (FEAT-337) |
+| `-snowdepth` | number >= 0 | boot | one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159) |
+| `-noclumps` | flag | boot | no clump impostors in the far forest (FEAT-292) |
+| `-clumpfar` | number >= 0 | boot | metres the clump impostors reach at least; default 9000 (FEAT-292) |
+| `-lod0` | number >= 0 | live | metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low) |
+| `-shadowahead` | number 0 to 250 (clamped) | live | metres ahead along the view the sun's shadow box is centred; default 200, 0 on the rider, at most 250 (FEAT-304) |
+| `-shadowtype` | basic, pcf, soft, off | live | the sun shadow filter; off: no sun shadows (FEAT-237) |
+| `-shadowsize` | number >= 1 | live | the sun shadow map's side in texels; default 4096 High, 2048 otherwise (FEAT-237) |
+| `-yetiodds` | number 0 to 1 (clamped) | live | the chance a boundary rope crossing wakes the yeti, 0 to 1; default 1/30 (FEAT-305) |
+| `-people` | center, sitters, off | boot | center: a skier pair across every static-people spot; sitters: a sitting snowboarder; off: none (FEAT-307) |
+| `-boardRange` | number > 0 | live | the lift boarding zone radius, metres; default 28 (FEAT-323) |
+| `-x` | number | live | spawn (or eye camera) pack metres east |
+| `-y` | number | live | spawn (or eye camera) pack metres north |
+| `-h` | number | live | spawn (or eye camera) heading, degrees clockwise from north |
+| `-view` | a view id | live | the view of a `<pack>/<spot>` given to -spot (StillCapture's spelling) |
+| `-packs` | a path | boot | the folder holding the packs; default `SBA_PACKS`, else `packs/` beside the checkout |
+| `-debugMoguls` | flag | live | the same as `-debug moguls` (U-43's spelling) |
+| `-roadsOnSnow` | flag | boot | the Roads and trails on snow setting on (U-54's StillCapture flag) |
+| `-menuStill` | a path | boot | save the main menu's screen to this PNG (U-71) |
+| `-menuPicker` | flag | boot | -menuStill shoots the menu with the resort picker open (U-74) |
+| `-menuStillAt` | number >= 0 | boot | seconds the menu is live before `-menuStill` saves; default 8 (U-71) |
+| `-hudStill` | a path | boot | save a HUD still to this PNG (U-73) |
+| `-hudStillAt` | number >= 0 | boot | seconds before `-hudStill` saves (U-73) |
+| `-hudStillMode` | a mode | boot | the mode -hudStill rides (U-73) |
+| `-inputView` | flag | live | the input display on (U-73) |
+| `-accounts` | flag | boot | open the account panel at boot (U-78) |
+| `-uiStill` | a path | boot | save the settings and pause stills into this folder (U-72) |
+| `-outrunSeed` | number 0 to 4294967295 | boot | fix every Outrun run's seed (tests); none: a fresh seed each run (U-63) |
+
+Not ported: `touch` is read but does nothing (the port has no touch controls). TS `hosted` is not an option: it is the build type.

@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
@@ -26,6 +27,8 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
 {
     public static class SnowVfxStill
     {
+        static CommandArgs Args => CommandArgs.Current;
+
 #pragma warning disable 0649 // filled by JsonUtility
         [Serializable] class Frame
         {
@@ -48,19 +51,18 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
 
         static void Capture()
         {
-            string path = Path.GetFullPath(StillCapture.Arg("-ride") ?? throw new ArgumentException("give -ride <ride.json>"));
+            string path = Path.GetFullPath(Args.Get("-ride") ?? throw new ArgumentException("give -ride <ride.json>"));
             var ride = JsonUtility.FromJson<RideFile>(File.ReadAllText(path));
-            string outDir = Path.GetFullPath(StillCapture.Arg("-out") ?? Path.GetDirectoryName(path));
+            string outDir = Path.GetFullPath(Args.Get("-out") ?? Path.GetDirectoryName(path));
             Directory.CreateDirectory(outDir);
-            string[] wh = (StillCapture.Arg("-size") ?? "1280x720").Split('x');
-            int w = int.Parse(wh[0]), h = int.Parse(wh[1]);
+            var (w, h) = Args.Size(1280, 720);
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open(StillCapture.Arg("-pack") ?? "synth", StillCapture.Arg("-packs"));
+            var stream = PackStream.Open(Args.Get("-pack") ?? "synth", Args.Get("-packs"));
             var cam = StillCapture.MakeScene(stream, out var terrain, out var sky);
             sky.CloudTime = 0;
-            string weather = StillCapture.Arg("-weather") ?? "off";
+            string weather = Args.Get("-weather") ?? "off";
             sky.SetWeather(Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}"), false);
             cam.nearClipPlane = 0.1f;
             var vfx = SnowVfx.Create(sky, stream.GroundNow, seed: 1);
@@ -89,10 +91,10 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
                 Object.DestroyImmediate(tex);
                 Debug.Log(string.Format(CultureInfo.InvariantCulture, "SnowVfxStill: {0} frame {1}: speed {2:F1} edge {3:F0} deg depth {4:F2} powder {5:F2} ground {6} shock {7:F2}, {8} spawned, light {10}; wrote {9}",
                     s.label, i, f.speed, f.edge * 180 / Math.PI, f.depth, f.powder, f.onGround, f.landingShock, vfx.Spray.Spawned, png, vfx.SprayColor));
-                if (s.label == StillCapture.Arg("-benchat")) break;
+                if (s.label == Args.Get("-benchat")) break;
             }
             Debug.Log($"SnowVfxStill: particles spawned the same as TS on {same} of {ride.frames.Length} frames");
-            int bench = (int)StillCapture.Num("-bench", 0);
+            int bench = (int)Args.Number("-bench", 0);
             if (bench <= 0) { rt.Release(); EditorApplication.Exit(0); return; }
             Bench(cam, rt, vfx, bench);
         }

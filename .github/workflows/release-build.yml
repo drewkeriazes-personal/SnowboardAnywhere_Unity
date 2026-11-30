@@ -3,7 +3,7 @@
 # version is bundleVersion on main, runs tools/release/package.mjs in the runner's checkout of main (Build.Release:
 # the Windows player and the Apple Silicon .app), uploads the three files as the draft release <version> at this
 # commit, then starts release.yml with dry_run, which checks the draft. It never publishes: after the dry run passes,
-# Drew runs Release without dry_run (docs/developer-guide.md > Releases).
+# Drew runs Release without dry_run (docs/dev/releases.md).
 
 name: Release build
 

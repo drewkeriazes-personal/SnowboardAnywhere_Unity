@@ -1,0 +1,15 @@
+{
+    "name": "SnowboardAnywhere.Game.Props.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Props.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.Props",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Pack"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

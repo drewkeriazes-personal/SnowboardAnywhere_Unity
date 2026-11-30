@@ -14,6 +14,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
@@ -28,6 +29,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
 {
     public static class SnowTools
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         const string TracksShader = "Assets/Game/Snow/Tracks.shader", StampShader = "Assets/Game/Snow/Stamp.shader";
         const float Dt = 1 / 60f;
         const double BoardW = 0.26, BoardL = 1.55;
@@ -49,11 +52,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
 
         static int Run()
         {
-            var log = JsonUtility.FromJson<Log>(File.ReadAllText(StillCapture.Arg("-ride")));
-            string outDir = Path.GetFullPath(StillCapture.Arg("-out") ?? "."), packs = StillCapture.Arg("-packs");
+            var log = JsonUtility.FromJson<Log>(File.ReadAllText(Args.Get("-ride")));
+            string outDir = Path.GetFullPath(Args.Get("-out") ?? "."), packs = Args.Get("-packs");
             Directory.CreateDirectory(outDir);
-            string[] wh = (StillCapture.Arg("-size") ?? "960x720").Split('x');
-            int w = int.Parse(wh[0]), h = int.Parse(wh[1]);
+            var (w, h) = Args.Size(960, 720);
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -65,7 +67,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             terrain.SetMoguls(log.start.moguls[0], log.start.moguls[1]);
             session.Ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
             var deform = new SnowDeform();
-            deform.enabled = !StillCapture.Flag("-nodeform");
+            deform.enabled = !Args.Has("-nodeform");
             var tracks = new SnowTracks(session.Ground, new Material(Load(TracksShader)), new Material(Load(StampShader)), deform);
             session.Place(log.spawn.x, log.spawn.y, log.spawn.heading, log.mode == "groomer");
             var wd = log.start.world;

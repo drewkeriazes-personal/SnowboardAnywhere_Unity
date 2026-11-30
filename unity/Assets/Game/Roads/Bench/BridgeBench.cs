@@ -3,6 +3,7 @@ using System.Collections;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.World;
 using Unity.Profiling;
@@ -19,6 +20,8 @@ namespace SnowboardAnywhere.Game.Roads.Bench
     /// </summary>
     public sealed class BridgeBench : MonoBehaviour
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         public const int Budget = 20;
         public TerrainLod terrain;
         public Roads roads;
@@ -34,20 +37,13 @@ namespace SnowboardAnywhere.Game.Roads.Bench
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void PacksFromArgs()
         {
-            string p = Arg("-packs");
+            string p = Args.Get("-packs");
             if (p != null) Environment.SetEnvironmentVariable("SBA_PACKS", Path.GetFullPath(p)); // TerrainLod opens vail from it at Start
-        }
-
-        static string Arg(string name)
-        {
-            var a = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(a, name);
-            return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
         }
 
         IEnumerator Start()
         {
-            string outDir = Path.GetFullPath(Arg("-out") ?? Path.Combine(Application.dataPath, ".."));
+            string outDir = Path.GetFullPath(Args.Get("-out") ?? Path.Combine(Application.dataPath, ".."));
             Directory.CreateDirectory(outDir);
             yield return null; // TerrainLod.Start has opened the pack
             var stream = terrain.Tiles;

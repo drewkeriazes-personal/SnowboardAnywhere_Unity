@@ -1,6 +1,6 @@
 # Unity jobs on Drew's PC (FEAT-512)
 
-CI has no Unity license (D7, `docs/developer-guide.md` > Unity tests and the CI license), so Unity builds, Unity
+CI has no Unity license (D7, `docs/dev/testing.md` > Unity tests and the CI license), so Unity builds, Unity
 tests and GPU stills run on Drew's PC. Four workflows run them there from the Actions tab, on a self-hosted runner
 named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `docs/pc-runner.md`):
 
@@ -9,7 +9,7 @@ named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `
 | `unity-verify.yml` (Unity verify) | `pr` | Merges the PR's head into `main` in the runner's workspace, then every `dotnet test` (with the packs), the batchmode compile (fails on `error CS` or `Shader error in`) and `node tools/unity_tests.mjs` with `SBA_PACKS`, `SBA_STILLS` and `SBA_MUSIC` set, failing when any test is skipped. Posts the commit status `unity-verify` on the PR's head; the stills, compile log and test results are the run's artifact |
 | `player-build.yml` (Player build) | none | `Build.Windows` of `main`; `unity/Builds/Windows` is the artifact `SnowboardAnywhere-win-<commit>` |
 | `unity-stills.yml` (Unity stills) | `pack`, `spots` | `node tools/unity_spots.mjs <pack> [spots]` with the spots under `docs/compare/<pack>/` on `main`; `docs/compare/unity/<pack>/` is the artifact `unity-stills-<pack>` |
-| `release-build.yml` (Release build) | `version` | Checks `version` is `bundleVersion` on `main` and no release has it, runs `node tools/release/package.mjs`, uploads the three files as the draft release `<version>` at the commit (`gh release create --draft --target`), then starts `release.yml` with `dry_run`. It never publishes: after the dry run passes, run Release without `dry_run` (`docs/developer-guide.md` > Releases) |
+| `release-build.yml` (Release build) | `version` | Checks `version` is `bundleVersion` on `main` and no release has it, runs `node tools/release/package.mjs`, uploads the three files as the draft release `<version>` at the commit (`gh release create --draft --target`), then starts `release.yml` with `dry_run`. It never publishes: after the dry run passes, run Release without `dry_run` (`docs/dev/releases.md`) |
 
 Each job first runs `tools/pc-runner/preflight.ps1`: the actor must be in `.github/maintainers.txt`,
 `unity license status` must show an active license, and an open Editor (a `Unity.exe` from the Hub's Editor folder

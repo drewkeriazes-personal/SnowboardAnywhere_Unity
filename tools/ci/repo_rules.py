@@ -8,7 +8,8 @@ Fails (exit 1) on:
   - a commit in the PR with a Co-Authored-By or session-link trailer ("Commit messages: plain").
 Warns only (exit 0), as a GitHub annotation, when the PR adds a URL parameter (game/src/core/params.ts),
 changes a key binding (the key tables in game/src/ui/Settings.ts) or adds a game/tools script, and
-touches neither README.md nor docs/developer-guide.md ("Docs travel with the change").
+touches neither README.md nor the developer guide (docs/developer-guide.md and its docs/dev/ pages; "Docs travel
+with the change").
 Only the PR's diff and commits are read, so older text on main never fails a PR. Standard library only.
 """
 import argparse
@@ -79,7 +80,7 @@ def main():
     # 3. docs heuristic (warning only)
     changed = set(git("diff", "--name-only", f"{a.base}...{a.head}").split())
     added_files = set(git("diff", "--name-only", "--diff-filter=A", f"{a.base}...{a.head}").split())
-    if not (changed & DOCS):
+    if not any(f in DOCS or f.startswith("docs/dev/") for f in changed):
         reasons = []
         new_tools = sorted(f for f in added_files if re.fullmatch(r"game/tools/[^/]+\.(mjs|js|ps1)", f))
         if new_tools:
@@ -91,7 +92,7 @@ def main():
         if keys:
             reasons.append(f"changes key bindings (game/src/ui/Settings.ts line {keys[0][1]})")
         for r in reasons:
-            annotate("warning", f"This PR {r} but touches neither README.md nor docs/developer-guide.md "
+            annotate("warning", f"This PR {r} but touches neither README.md nor the developer guide (docs/dev/) "
                      "(CLAUDE.md: docs travel with the change). Ignore if nothing user-facing changed.")
 
     print(f"repo rules: {fails} failure(s)")

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
@@ -25,24 +26,19 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
     /// </summary>
     public sealed class TerrainGpuBench : MonoBehaviour
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         public Material material;
         static readonly EyePose Start0 = new EyePose { id = "vail-start", x = -722.64, y = 510.17, h = 162, pitch = -8, fov = 75, eye = 1.7 };
 
         [Serializable] sealed class Pass { public string id; public int frames; public double gpuMedianMs, gpuP15Ms, gpuP85Ms, cpuMainMedianMs; }
         [Serializable] sealed class Log { public string gpu, api, size, packBuild, view; public double settleMs; public Pass[] passes; }
 
-        static string Arg(string name)
-        {
-            var a = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(a, name);
-            return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
-        }
-
         IEnumerator Start()
         {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
-            var stream = PackStream.Open("vail", Arg("-packs"));
+            var stream = PackStream.Open("vail", Args.Get("-packs"));
             SkyRig.Create(stream.Reader.Meta);
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -61,7 +57,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
             terrain.gameObject.SetActive(false);
             yield return Measure("no terrain", passes);
             log.passes = passes.ToArray();
-            string outPath = Arg("-out") ?? Path.Combine(Path.GetDirectoryName(Application.dataPath), "terrain-gpu.json");
+            string outPath = Args.Get("-out") ?? Path.Combine(Path.GetDirectoryName(Application.dataPath), "terrain-gpu.json");
             File.WriteAllText(outPath, JsonUtility.ToJson(log, true));
             foreach (var p in passes) Debug.Log($"[terrain-gpu] {p.id}: GPU median {p.gpuMedianMs:F2} ms (p15 {p.gpuP15Ms:F2}, p85 {p.gpuP85Ms:F2}) over {p.frames} frames; CPU main {p.cpuMainMedianMs:F2} ms");
             if (!Application.isEditor) Application.Quit();

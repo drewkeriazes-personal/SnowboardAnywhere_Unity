@@ -11,6 +11,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEditor;
@@ -24,6 +25,8 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
 {
     public static class LensCheck
     {
+        static CommandArgs Args => CommandArgs.Current;
+
         const double Tol = 1e-4;
 
         static string Repo => Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
@@ -98,21 +101,21 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
 
         static void StartBench()
         {
-            string spot = StillCapture.Arg("-spot") ?? throw new ArgumentException("give -spot <pack>/<spot>");
+            string spot = Args.Get("-spot") ?? throw new ArgumentException("give -spot <pack>/<spot>");
             var poses = EyePose.FromSpot(Path.Combine(Repo, "docs", "compare", spot, "spot.json"));
-            var pose = poses.Find(p => p.id == (StillCapture.Arg("-view") ?? poses[0].id));
-            string[] wh = (StillCapture.Arg("-size") ?? "1280x720").Split('x');
-            int n = (int)StillCapture.Num("-bench", 300);
+            var pose = poses.Find(p => p.id == (Args.Get("-view") ?? poses[0].id));
+            var (w, h) = Args.Size(1280, 720);
+            int n = (int)Args.Number("-bench", 300);
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
-            var stream = PackStream.Open(spot.Split('/')[0], StillCapture.Arg("-packs"));
+            var stream = PackStream.Open(spot.Split('/')[0], Args.Get("-packs"));
             var cam = StillCapture.MakeScene(stream, out var terrain, out _);
             EyeCamera.Place(cam, pose, terrain.GroundNow);
             StillCapture.Settle(terrain, cam);
             var lens = cam.gameObject.AddComponent<GoggleLens>();
-            lens.Setting = StillCapture.Arg("-lens") ?? "rose";
-            var rt = new RenderTexture(int.Parse(wh[0]), int.Parse(wh[1]), 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            lens.Setting = Args.Get("-lens") ?? "rose";
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
 
             var recs = LensPass.Samplers.Select(s => { var r = Recorder.Get(s.name); r.enabled = true; return r; }).ToArray();
             var ms = recs.Select(_ => new List<double>()).ToArray();

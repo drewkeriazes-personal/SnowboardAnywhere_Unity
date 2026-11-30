@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.Rider.Editor",
     "rootNamespace": "SnowboardAnywhere.Game.RiderBody.EditorTools",
     "references": [
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Sim",
