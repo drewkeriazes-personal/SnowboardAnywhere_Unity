@@ -1,5 +1,5 @@
-using System;
 using System.Globalization;
+using SnowboardAnywhere.Game.Options;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.App
@@ -25,19 +25,14 @@ namespace SnowboardAnywhere.Game.App
 
         public AppArgs(string[] args, float menuStillAt)
         {
-            string Value(string name)
-            {
-                int i = Array.IndexOf(args, name);
-                return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
-            }
-            if (Value("-menuStill") is string still)
-                MenuStill = new ScreenStill(still, Value("-menuStillAt") is string at ? float.Parse(at, CultureInfo.InvariantCulture) : menuStillAt);
-            MenuPicker = Array.IndexOf(args, "-menuPicker") >= 0;
-            MapStillDir = Value("-mapStill");
-            if (Value("-outrunSeed") is string seed) OutrunSeed = uint.Parse(seed, CultureInfo.InvariantCulture);
+            var words = new CommandArgs(args);
+            if (words.Get("-menuStill") is string still) MenuStill = new ScreenStill(still, (float)words.Number("-menuStillAt", menuStillAt));
+            MenuPicker = words.Has("-menuPicker");
+            MapStillDir = words.Get("-mapStill");
+            if (words.Get("-outrunSeed") is string seed) OutrunSeed = uint.Parse(seed, CultureInfo.InvariantCulture);
             HudStill = HudStill.FromArgs(args);
             UiStill = UiStill.FromArgs(args);
-            InputView = Array.IndexOf(args, "-inputView") >= 0;
+            InputView = words.Has("-inputView");
         }
     }
 
