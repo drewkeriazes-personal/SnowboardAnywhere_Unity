@@ -32,8 +32,6 @@ namespace SnowboardAnywhere.Game.Buildings
         /// <summary>BUG-045: canopy posts go at corners turning more than POST_TURN (radians), no closer than POST_GAP (m)</summary>
         const double POST_TURN = 30 * Math.PI / 180, POST_GAP = 3;
 
-        public static double Js.hypot(double x, double y) => Math.Sqrt(x * x + y * y);
-
         /// <summary>twice the signed shoelace area: positive for a counter-clockwise footprint</summary>
         public static double SignedArea2(IReadOnlyList<double[]> pts)
         {
