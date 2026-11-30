@@ -3,6 +3,8 @@
     "rootNamespace": "SnowboardAnywhere.Game.EditorTools",
     "references": [
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Trees.Measure",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.Terrain",
         "Unity.RenderPipelines.Core.Runtime",

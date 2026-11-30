@@ -3,6 +3,9 @@
     "rootNamespace": "SnowboardAnywhere.Game.EditorTests",
     "references": [
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Trees.Generation",
+        "SnowboardAnywhere.Pack",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
