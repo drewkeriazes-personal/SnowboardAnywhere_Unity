@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.Props",
+    "rootNamespace": "SnowboardAnywhere.Game.Props",
+    "references": [
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Ride"
+    ],
+    "autoReferenced": true
+}

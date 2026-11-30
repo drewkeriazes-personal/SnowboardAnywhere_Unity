@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
+using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.Terrain;
@@ -74,6 +75,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             var cam = MakeScene(stream, out var terrain);
             terrain.SetMoguls(Flag("-nomoguls") ? 0 : 1, TerrainMoguls.SeasonCreep(2, DateTime.UtcNow.Year));
             TerrainLod.SetMogulDebug(Flag("-debugMoguls"));
+            var props = new WorldProps(stream.Reader, null); // U-55: signs, rope, landmarks (trial gates stay off, as in TS)
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             foreach (var pose in poses)
@@ -81,6 +83,8 @@ namespace SnowboardAnywhere.Game.EditorTools
                 double ground = EyeCamera.Place(cam, pose, terrain.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
+                LoadMask(stream.Reader.Mask, pose.x, pose.y);
+                props.Maintain(0, pose.x, pose.y, pose.x, pose.y);
                 var tex = Render(cam, rt);
                 string png = Path.Combine(outDir, $"eye-{pose.id}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());
@@ -132,6 +136,18 @@ namespace SnowboardAnywhere.Game.EditorTools
                 if ((DateTime.UtcNow - t0).TotalSeconds > 600) throw new TimeoutException("terrain not settled after 600 s");
                 if (terrain.Tiles.Pending > 0 || terrain.Busy) Thread.Sleep(1);
             }
+        }
+
+        /// <summary>the surface mask tiles within 1 km, now (the SLOW signs move to the groomed edge once it is in)</summary>
+        static void LoadMask(SnowboardAnywhere.Pack.MaskSet m, double x, double y)
+        {
+            if (m == null) return;
+            for (double v = y - 1000; v <= y + 1000; v += m.Size)
+                for (double u = x - 1000; u <= x + 1000; u += m.Size)
+                {
+                    int tx = (int)Math.Floor((u - m.Meta.MinX) / m.Size), ty = (int)Math.Floor((v - m.Meta.MinY) / m.Size);
+                    if (m.Contains(u, v) && !m.Has(u, v)) m.LoadTile(tx, ty);
+                }
         }
 
         public static Texture2D Render(Camera cam, RenderTexture rt)
