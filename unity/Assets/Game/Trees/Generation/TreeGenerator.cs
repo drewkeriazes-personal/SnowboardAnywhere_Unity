@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using SnowboardAnywhere.Pack;
+
+namespace SnowboardAnywhere.Game.Trees
+{
+    /// <summary>
+    /// One 1 km instance cell's trees, ready to draw (TS Vegetation's Cell after load, regenerate and prepare): the records
+    /// (the pack's detected crowns from trees/ and farTrees/, then the stand's generated stems) and per tree its kit species,
+    /// variant, drawn crown radius, yaw, colour variation, impostor thinning draw, crown growth past the stems (BUG-123),
+    /// glade trim and crown lean. Pack metres (x east, y north, z up); <see cref="Records"/> is float32 as the TS records.
+    /// </summary>
+    public sealed class TreeCell
+    {
+        public int Cx, Cy;
+        /// <summary>the cell's south-west corner and side (pack metres)</summary>
+        public double MinX, MinY, Size;
+        /// <summary>RecordFloats per tree: x, y, z, height, crown (record), pack species id; the first CrownCount are the pack's</summary>
+        public float[] Records;
+        public int CrownCount;
+        /// <summary>the Forest density the stems were generated at (0: none)</summary>
+        public double Density;
+        public byte[] Species, Variant;
+        /// <summary>drawn crown radius (m), yaw (rad), the impostor thinning draw 0..1, the crown's squared growth less one past the stems</summary>
+        public float[] Crown, Yaw, Thin, Grow;
+        /// <summary>3 per tree: brightness and slight hue shift (r, g, b multipliers)</summary>
+        public float[] Tint;
+        /// <summary>3 per tree: (t, bare, hs) of the glade trim (TrimLean.TreeTrim); zero untrimmed</summary>
+        public float[] Trim;
+        /// <summary>2 per tree: the lean's three.js xz angle and its reach (m); null when no tree in the cell leans</summary>
+        public float[] Lean;
+        /// <summary>the stand's stem crown area per 100 m block (null: no stand)</summary>
+        public float[] StemArea;
+        /// <summary>lowest base and highest top (m)</summary>
+        public float ZMin, ZMax;
+
+        public int Count => Records.Length / PackReader.RecordFloats;
+        public int StemCount => Count - CrownCount;
+        public string Key => $"{Cx}_{Cy}";
+    }
+
+    /// <summary>
+    /// U-44: the production tree generator, the port of what TS world/Vegetation.ts and world/trees/ do to a cell before it
+    /// draws, plain C# so it runs off the main thread and under dotnet test. U-45's instancing draws a TreeCell; U-29's
+    /// collider takes the trunks from its records. Same pack, same cell, same density: the same trees as TS, bit for bit.
+    /// </summary>
+    public sealed class TreeGenerator
+    {
+        /// <summary>FEAT-303: the bins (m) the trim reads a tree's stand cover from</summary>
+        const double TRIM_BIN = 8;
+
+        public readonly PackReader Pack;
+        /// <summary>the pack's crown widths (FEAT-298), or null</summary>
+        public readonly CrownWidths Widths;
+        /// <summary>a pack from before DATA-020 (no treeSpecies): ids 0 conifer, 1 aspen, 2 krummholz</summary>
+        public readonly bool Legacy;
+        /// <summary>the baked tree lines (FEAT-334), or null (off, none in the pack, or no cover levels to gate them)</summary>
+        public readonly TreeLineIndex Lines;
+        /// <summary>FEAT-337: stems in clumps (TS default); false scatters them evenly (`?evenstems`)</summary>
+        public readonly bool Clumps;
+        readonly HashSet<string> standCells;
+
+        public TreeGenerator(PackReader pack, bool treeLines = true, bool clumps = true)
+        {
+            Pack = pack;
+            Widths = CrownWidths.Of(pack.Meta);
+            Legacy = !pack.Meta.Raw.ContainsKey("treeSpecies");
+            Lines = treeLines ? TreeLineIndex.Of(pack) : null;
+            Clumps = clumps;
+            standCells = new HashSet<string>(pack.Meta.Stands?.Cells ?? new string[0]);
+        }
+
+        InstancesMeta Inst => Pack.Meta.Instances;
+
+        /// <summary>every cell that has trees to draw: detected crowns, the far ring's, or a stand</summary>
+        public IEnumerable<(int cx, int cy)> Cells()
+        {
+            var seen = new HashSet<string>();
+            foreach (var list in new[] { Inst.TreeCells, Inst.FarTreeCells, Pack.Meta.Stands?.Cells })
+                if (list != null)
+                    foreach (var k in list)
+                        if (seen.Add(k)) { var p = k.Split('_'); yield return (int.Parse(p[0]), int.Parse(p[1])); }
+        }
+
+        /// <summary>the cell's stand image, decoded (null: none)</summary>
+        public StandGrid Stand(int cx, int cy)
+        {
+            var st = Pack.Meta.Stands;
+            string path = Path.Combine(Pack.Dir, "stands", $"{cx}_{cy}.png");
+            if (st == null || !standCells.Contains($"{cx}_{cy}") || !File.Exists(path)) return null;
+            return StandGrid.From(st, Png.DecodeRgba(File.ReadAllBytes(path), out _, out _), Inst.MinX + cx * Inst.CellSize, Inst.MinY + cy * Inst.CellSize);
+        }
+
+        /// <summary>the generated stems of a stand at a density (TS generateStems with the pack's widths, tree lines and clumps)</summary>
+        public float[] Stems(StandGrid g, double density) =>
+            Stands.Generate(g, density, Widths, Lines != null ? Lines.PlaceStem : (StemPlacer)null, Clumps);
+
+        /// <summary>
+        /// Cell (cx, cy) with its stand's stems at <paramref name="density"/> (the Forest setting, 0..1; 0: the pack's crowns
+        /// only, as TS draws past the stems' reach).
+        /// </summary>
+        public TreeCell Build(int cx, int cy, double density)
+        {
+            string key = $"{cx}_{cy}";
+            var own = Pack.ReadRecords("trees", key);
+            var far = Pack.ReadRecords("farTrees", key);
+            var g = Stand(cx, cy);
+            var stems = g != null && density > 0 ? Stems(g, density) : new float[0];
+            var d = new float[own.Length + far.Length + stems.Length];
+            own.CopyTo(d, 0); far.CopyTo(d, own.Length); stems.CopyTo(d, own.Length + far.Length);
+            var c = new TreeCell
+            {
+                Cx = cx, Cy = cy, MinX = Inst.MinX + cx * Inst.CellSize, MinY = Inst.MinY + cy * Inst.CellSize, Size = Inst.CellSize,
+                Records = d, CrownCount = (own.Length + far.Length) / PackReader.RecordFloats, Density = stems.Length > 0 ? density : 0,
+                StemArea = g != null ? Stands.Area(g, Widths) : null,
+            };
+            Prepare(c);
+            // BUG-123: no stands in the pack, nothing grows; a cell without one grows only its far-ring crowns
+            c.Grow = Stands.GrowRatio(d, c.Crown, c.CrownCount, c.MinX, c.MinY, Pack.Meta.Stands != null ? c.StemArea ?? new float[0] : null,
+                Pack.Meta.Bounds, Widths?.CrownArea ?? 1);
+            return c;
+        }
+
+        /// <summary>TS Vegetation.prepare and trimTile (every sub-tile at once): the per-tree draws</summary>
+        void Prepare(TreeCell c)
+        {
+            var d = c.Records;
+            int n = c.Count;
+            c.Species = new byte[n]; c.Variant = new byte[n]; c.Crown = new float[n]; c.Yaw = new float[n]; c.Tint = new float[n * 3];
+            c.Thin = new float[n]; c.Trim = new float[n * 3];
+            float zMin = float.PositiveInfinity, zMax = float.NegativeInfinity;
+            for (int i = 0; i < n; i++)
+            {
+                int o = i * 6;
+                double x = d[o], y = d[o + 1], h = d[o + 3];
+                int s = TreeSpecies.SpeciesFor(d[o + 5], x, y, Legacy);
+                c.Species[i] = (byte)s; c.Variant[i] = (byte)TreeSpecies.VariantFor(s, x, y);
+                c.Crown[i] = (float)TreeSpecies.CrownRadius(s, h, d[o + 4], Widths != null);
+                c.Yaw[i] = (float)TreeSpecies.Yaw(s, x, y);
+                double b = 0.94 + 0.12 * TreeSpecies.Hash01(x, y, 13);
+                c.Tint[i * 3] = (float)(b * (0.97 + 0.06 * TreeSpecies.Hash01(x, y, 17))); c.Tint[i * 3 + 1] = (float)b;
+                c.Tint[i * 3 + 2] = (float)(b * (0.97 + 0.06 * TreeSpecies.Hash01(x, y, 19)));
+                c.Thin[i] = (float)TreeSpecies.Hash01(x, y, 23);
+                zMin = Math.Min(zMin, d[o + 2]); zMax = Math.Max(zMax, (float)(d[o + 2] + h));
+            }
+            c.ZMin = n > 0 ? zMin : 0; c.ZMax = n > 0 ? zMax : 0;
+            if (Lines == null || n == 0) return;
+            // FEAT-303: the trim's stand cover (crown cover over TRIM_BIN m bins), then each tree's trim and lean
+            int nb = (int)Math.Ceiling(c.Size / TRIM_BIN);
+            var area = new float[nb * nb];
+            int Bin(double v, double m) => (int)Math.Max(0, Math.Min(nb - 1, Math.Floor((v - m) / TRIM_BIN)));
+            for (int i = 0; i < n; i++)
+            {
+                int at = Bin(d[i * 6 + 1], c.MinY) * nb + Bin(d[i * 6], c.MinX);
+                area[at] = (float)(area[at] + Math.PI * c.Crown[i] * c.Crown[i]);
+            }
+            var hit = new double[5];
+            for (int i = 0; i < n; i++)
+            {
+                double x = d[i * 6], y = d[i * 6 + 1], level = Lines.TrimAt(x, y);
+                if (level <= 0) continue;
+                int bx = Bin(x, c.MinX), by = Bin(y, c.MinY);
+                double a = 0;
+                int k = 0;
+                for (int q = Math.Max(0, by - 1); q <= Math.Min(nb - 1, by + 1); q++)
+                    for (int j = Math.Max(0, bx - 1); j <= Math.Min(nb - 1, bx + 1); j++) { a += area[q * nb + j]; k++; }
+                TrimLean.TreeTrim(level, TrimLean.StandGate(a / (k * TRIM_BIN * TRIM_BIN)), x, y, c.Trim, i * 3);
+                c.Lean = TrimLean.LineCanopy(Lines, x, y, c.Crown[i], c.Trim, i, c.Lean, n, hit);
+            }
+        }
+    }
+}
