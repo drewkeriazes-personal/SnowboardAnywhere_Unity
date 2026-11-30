@@ -173,6 +173,32 @@ namespace SnowboardAnywhere.Settings.Tests
             }
         }
 
+        /// <summary>Gameplay > Saves: the browser export imports, Export writes the same format, and that imports into a fresh store as the same saves</summary>
+        [Test]
+        public void ExportImportRoundTrips()
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "sba-saves-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var a = new FileSaveStore(Path.Combine(tmp, "a"));
+                string browser = Path.Combine(fixtureDir, "..", "saves", "snowboardanywhere-saves-synth.json");
+                StringAssert.StartsWith("8 imported, 0 kept", SavesIO.Import(browser, a));
+                string status = SavesIO.Export(a, Path.Combine(tmp, "exports"));
+                StringAssert.StartsWith("8 saves exported to ", status);
+                string file = status.Substring("8 saves exported to ".Length);
+                var b = new FileSaveStore(Path.Combine(tmp, "b"));
+                StringAssert.StartsWith("8 imported, 0 kept", SavesIO.Import(file, b));
+                foreach (var p in Directory.GetFiles(a.dir))
+                    Assert.AreEqual(File.ReadAllText(p), File.ReadAllText(Path.Combine(b.dir, Path.GetFileName(p))), Path.GetFileName(p));
+                StringAssert.StartsWith("8 imported, 0 kept", SavesIO.Import(file, new MemorySaveStore()));
+                // the bests stay (equal, not better); the day totals, records, favourites and starts are the file's again
+                StringAssert.StartsWith("4 imported, 4 kept", SavesIO.Import(file, b));
+                StringAssert.StartsWith("Not imported", SavesIO.Import(Path.Combine(fixtureDir, "settings-ts.json"), b));
+                StringAssert.StartsWith("No file", SavesIO.Import(Path.Combine(tmp, "none.json"), b));
+            }
+            finally { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); }
+        }
+
         [Test]
         public void PresetsAreTs()
         {

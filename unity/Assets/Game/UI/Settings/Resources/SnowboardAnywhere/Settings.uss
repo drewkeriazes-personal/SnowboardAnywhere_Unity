@@ -77,7 +77,7 @@
 /* segmented */
 #settings .seg { flex-direction: row; flex-grow: 1; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
 #settings .seg Button { flex-grow: 1; flex-basis: 0; min-height: 32px; padding: 0 var(--sp-2); border-left-width: 1px; border-color: var(--line); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: middle-center; white-space: nowrap; }
-#settings .seg Button:first-child { border-left-width: 0; }
+#settings .seg Button.first { border-left-width: 0; }
 #settings .seg Button.on { background-color: var(--fill-hi); color: var(--text); border-bottom-width: 2px; border-bottom-color: var(--accent); }
 /* left / right picker */
 #settings .pv, #pause .pv { flex-grow: 1; -unity-text-align: middle-center; -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -152,7 +152,7 @@
 #pause .quit.armed { background-color: var(--danger); border-color: var(--danger); color: var(--text); }
 #pause .tabs { flex-direction: row; margin: var(--sp-2) 0 var(--sp-3) 0; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
 #pause .tabs Button { flex-grow: 1; flex-basis: 0; min-height: 40px; border-left-width: 1px; border-color: var(--line); -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-md); color: var(--dim); -unity-text-align: middle-center; }
-#pause .tabs Button:first-child { border-left-width: 0; }
+#pause .tabs Button.first { border-left-width: 0; }
 #pause .tabs Button.on { color: var(--text); background-color: var(--fill-hi); border-bottom-width: 2px; border-bottom-color: var(--accent); }
 #pause .tabs Button.nav-focus { border-width: 2px; border-color: var(--accent); }
 #pause .mbody .p { margin: var(--sp-2) 0 var(--sp-3) 0; font-size: var(--fs-sm); color: var(--dim); }

@@ -112,6 +112,7 @@ namespace SnowboardAnywhere.Game.UI
                 b.AddToClassList("nav");
                 b.userData = m;
             }
+            tabs[0].AddToClassList("first");
             var free = Body(Mode.free, "Ride anywhere. Time trial gates show only if they are on in Settings.");
             Go(free, "freeride", "FREE RIDE", true);
             coursesEl = SettingsScreen.Add(Body(Mode.trial, "Pick a course: you start just above its start gate."), "courses");

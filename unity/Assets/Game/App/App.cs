@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Game.App
         RideMode mode;
         TrialMode trialMode;
         OutrunMode outrunMode;
-        ISaveStore saves;
+        FileSaveStore saves;
         Figure rider;
         Light sun;
         PanelSettings panel;

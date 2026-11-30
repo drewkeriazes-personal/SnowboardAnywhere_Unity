@@ -279,6 +279,7 @@ namespace SnowboardAnywhere.Game.UI
                 case RowKind.seg:
                     var seg = Add(ctl, "seg");
                     foreach (var op in r.opts(s)) { var v = op.v; Btn(seg, "segb", op.label, () => { screen.Focus(e, false); Change(r, v); }).userData = SettingsRows.Str(v); }
+                    seg[0].AddToClassList("first");
                     break;
                 case RowKind.pick:
                     Btn(ctl, "arr", "‹", () => { screen.Focus(e, false); Adjust(r, -1); }).name = "prev";
