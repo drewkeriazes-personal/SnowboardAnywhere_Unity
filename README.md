@@ -1,6 +1,8 @@
 # SnowboardAnywhere
 
 > **Unity port in progress (EPIC-19).** This repo is the C# / Unity 6.3 port of SnowboardAnywhere. The playable game is still the TS version at https://github.com/drewkeriazes-personal/SnowboardAnywhere; the text below describes that game until the port reaches parity. Plan: `docs/unity-port-plan.md`.
+>
+> **Music in the Unity port (U-77):** put tracks in the music folder: `%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\music` on Windows, `~/Library/Application Support/SnowboardAnywhere/SnowboardAnywhere/music` on a Mac, or any folder named by the `SBA_MUSIC` environment variable. Copy the TS game's `game/public/music` folder in as it is (its `playlist.json` names the stations' tracks), or make one subfolder per playlist (`ska`, `house`, `metal`, `hiphop` or a station's name fill that station; any other name is a playlist of its own). Formats: `.ogg`, `.wav`, `.mp3`, `.aif` / `.aiff`. A station with no files plays the built-in jukebox. **N** (or D-pad down) skips to the next song, and each song shows its name for 4 s. The playlist, Music source and volume come from Settings once the Unity settings screen is merged; until then it plays Lofi hip-hop at half volume. No Spotify.
 
 A browser snowboarding game set on real mountains, rebuilt at 1:1 from public data: lidar terrain,
 real trees, and the actual lifts, runs and buildings from OpenStreetMap. Ride Vail top to bottom,

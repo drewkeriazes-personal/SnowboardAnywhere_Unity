@@ -79,6 +79,7 @@ namespace SnowboardAnywhere.Game.Audio.Music
         readonly List<Voice> voices = new List<Voice>();
         readonly Compressor comp;
         readonly Func<double> random;
+        readonly float[] direct = new float[BLOCK], shaped = new float[BLOCK];
         /// <summary>seconds since the synth started: the score's clock</summary>
         public double time;
 
@@ -119,8 +120,6 @@ namespace SnowboardAnywhere.Game.Audio.Music
         /// <summary>render `n` mono samples into `o` from `off`</summary>
         public void Render(float[] o, int off, int n)
         {
-            var direct = new float[BLOCK];
-            var shaped = new float[BLOCK];
             double dt = 1 / sampleRate;
             for (int b = 0; b < n; b += BLOCK)
             {

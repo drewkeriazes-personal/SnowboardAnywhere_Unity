@@ -64,6 +64,27 @@ namespace SnowboardAnywhere.Audio.Tests
             }
         }
 
+        [Test]
+        public void FolderPlaylists()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "sba-music-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                foreach (var f in new[] { "ska/02 b.ogg", "ska/01 a.MP3", "ska/notes.txt", "Road trip/x.wav", "Metal/y.aiff", "empty/readme.md" })
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dir, f)));
+                    File.WriteAllText(Path.Combine(dir, f), "");
+                }
+                var got = Playlists.FromFolder(dir).Select(p => $"{p.name}: {string.Join(", ", p.tracks.Select(t => $"{t.file} ({t.title})"))}");
+                Assert.That(got, Is.EqualTo(new[] { "Metal: Metal/y.aiff (Metal/y)", "Road trip: Road trip/x.wav (Road trip/x)", "Ska-punk: ska/01 a.MP3 (ska/01 a), ska/02 b.ogg (ska/02 b)" }));
+                // a playlist.json wins over the subfolders
+                File.WriteAllText(Path.Combine(dir, "playlist.json"), Root.GetProperty("playlist").GetRawText());
+                Assert.That(Playlists.FromFolder(dir).Select(p => p.name), Is.EqualTo(new[] { "Ska-punk", "Metal", "Road trip" }));
+                Assert.That(Playlists.FromFolder(Path.Combine(dir, "none")), Is.Empty);
+            }
+            finally { Directory.Delete(dir, true); }
+        }
+
         /// <summary>records what the queue plays, as the TS recorder's fake &lt;audio&gt; and jukebox did</summary>
         sealed class Out : IMusicOut
         {

@@ -77,8 +77,9 @@ namespace SnowboardAnywhere.Game.Audio.Music
                     .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).Select(f => Path.GetFileName(sub) + "/" + Path.GetFileName(f)).ToList();
                 if (files.Count == 0) continue;
                 var name = Path.GetFileName(sub);
-                int k = Array.FindIndex(STATIONS, s => string.Equals(s.name, name, StringComparison.OrdinalIgnoreCase) || string.Equals(STATION_FOLDERS[Array.IndexOf(STATIONS, s)], name, StringComparison.OrdinalIgnoreCase));
-                o.Add((k >= 0 ? STATIONS[k].name : name, List(files.Cast<object>().ToList())));
+                for (int k = 0; k < STATIONS.Length; k++)
+                    if (name.Equals(STATIONS[k].name, StringComparison.OrdinalIgnoreCase) || name.Equals(STATION_FOLDERS[k], StringComparison.OrdinalIgnoreCase)) name = STATIONS[k].name;
+                o.Add((name, List(files.Cast<object>().ToList())));
             }
             return o;
         }

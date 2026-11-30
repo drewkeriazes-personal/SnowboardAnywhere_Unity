@@ -148,7 +148,7 @@ namespace SnowboardAnywhere.Game.Audio
             src.Stop();
             var old = src.clip;
             src.clip = null;
-            if (old != null && old != silent) Destroy(old);
+            if (old != null && old != silent) { if (Application.isPlaying) Destroy(old); else DestroyImmediate(old); }
             lock (gate) jukebox.Stop();
         }
 
