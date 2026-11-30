@@ -3,11 +3,12 @@
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.StillCapture.Run -logFile -
 //     -spot vail/back-bowls-campbells [-view east]            every view of docs/compare/<pack>/<spot>/spot.json, or one
 //     | -pack vail -x -620 -y 93.9 -h 99.7 [-pitch -9.6] [-fov 75] [-eye 1.7]   or one pose
-//     [-size 1280x720] [-out <dir>] [-packs <dir>]
+//     [-size 1280x720] [-out <dir>] [-packs <dir>] [-roadsOnSnow]
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
-// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-41's TerrainLod.
+// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-41's TerrainLod, with U-54's
+// roads (-roadsOnSnow: the "Roads and trails on snow" setting, default off as in TS) and bridges on it.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -15,6 +16,7 @@ using System.IO;
 using System.Threading;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.Terrain;
+using SnowboardAnywhere.Game.Roads;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -69,6 +71,10 @@ namespace SnowboardAnywhere.Game.EditorTools
             var stream = PackStream.Open(slug, Arg("-packs"));
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
             var cam = MakeScene(stream, out var terrain);
+            var roads = new GameObject("Roads").AddComponent<Roads.Roads>();
+            roads.Init(terrain, Array.IndexOf(Environment.GetCommandLineArgs(), "-roadsOnSnow") >= 0);
+            var bridges = new GameObject("Bridges").AddComponent<Bridges>();
+            bridges.Init(stream.Reader, null);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             foreach (var pose in poses)
@@ -76,6 +82,9 @@ namespace SnowboardAnywhere.Game.EditorTools
                 double ground = EyeCamera.Place(cam, pose, stream.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
+                roads.Tick(cam.transform.position);
+                var (px, py, _) = WorldFrame.ToPack(cam.transform.position);
+                bridges.Maintain(1, px, py); // the creek-bed dips under the now loaded fine tiles
                 var tex = Render(cam, rt);
                 string png = Path.Combine(outDir, $"eye-{pose.id}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());
