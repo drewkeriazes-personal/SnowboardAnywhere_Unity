@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var stream = PackStream.Open(slug, StillCapture.Arg("-packs"));
-            var cam = StillCapture.MakeScene(stream, out var terrain);
+            var cam = StillCapture.MakeScene(stream, out var terrain, out _);
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
             trees.snowLoad = 1; trees.snowMelt = 0; // after a storm (TS treeSnowState(1, 'fresh', Feb))
             cam.transform.position = WorldFrame.ToUnity(cx, cy, stream.GroundNow(cx, cy) + 2);
