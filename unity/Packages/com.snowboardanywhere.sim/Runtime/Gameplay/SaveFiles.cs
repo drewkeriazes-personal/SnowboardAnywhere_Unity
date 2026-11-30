@@ -70,8 +70,8 @@ namespace SnowboardAnywhere.Sim
     {
         public const string FORMAT = "snowboardanywhere-saves";
         public const int VERSION = 1;
-        static readonly string[] PREFIXES = { "ghost:", "outrun:", "pressBest:", "spawn:" };
-        static readonly string[] KEYS = { "run-pbs", "session-day", "favoriteResorts" };
+        public static readonly string[] PREFIXES = { "ghost:", "outrun:", "pressBest:", "spawn:" };
+        public static readonly string[] KEYS = { "run-pbs", "session-day", "favoriteResorts" };
 
         public sealed class Result
         {

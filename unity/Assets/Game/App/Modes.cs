@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Monster;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
@@ -9,8 +10,8 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// FEAT-454 (U-71): the mode RIDE starts, on top of the ride (TS modes/TimeTrialMode.ts and OutrunMode.ts, minus their
-    /// views): where the rider drops in and the U-27 sim that runs alongside. The trial's and Outrun's news goes to the log
-    /// until the HUD (U-73); the monster is a stand-in figure until U-63. Saves go to `FileSaveStore.inFolder(persistentDataPath)` (U-28).
+    /// views): where the rider drops in and the U-27 sim that runs alongside. The trial's and Outrun's news goes to the HUD
+    /// (U-73); the monster is U-63's MonsterView. Saves go to `FileSaveStore.inFolder(persistentDataPath)` (U-28).
     /// </summary>
     /// <summary>where a ride starts: the start run's top, or the map drop-in (U-70, TS spawn.ts); pack metres, radians</summary>
     struct StartPoint
@@ -23,10 +24,12 @@ namespace SnowboardAnywhere.Game.App
     {
         /// <summary>drop the rider in and start the mode's sim</summary>
         public abstract void Begin(RideSession ride, StartPoint start);
-        /// <summary>once a frame, after the rider's steps</summary>
+        /// <summary>once a frame, before the rider's steps (TS RideFrame runs modes.update first)</summary>
         public virtual void Frame(RideSession ride, double dt, bool tuck) { }
         /// <summary>leaving the ride (Esc to the menu)</summary>
         public virtual void End(RideSession ride) { }
+        /// <summary>after Frame: true when the mode holds the rider this frame (no ride step) and draws it and the camera itself</summary>
+        public virtual bool Holds(Figure rider, Camera cam, float dt) => false;
 
         protected static void Place(RideSession ride, StartPoint start) => ride.Place(start.x, start.y, start.heading, start.groomed);
     }
@@ -39,19 +42,19 @@ namespace SnowboardAnywhere.Game.App
 
     /// <summary>
     /// Time trial: the course on the start run (else the first), a few metres above its start gate on its line, facing down
-    /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.onStep, BUG-187). The course
-    /// picker is U-72's panel.
+    /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.onStep, BUG-187). The pause
+    /// menu's Mode picks another course (<see cref="Pick"/>, U-72).
     /// </summary>
     sealed class TrialMode : RideMode
     {
         public readonly TimeTrial trial;
+        public Course course { get; private set; }
         readonly List<Course> courses;
-        Course course;
         bool tuck;
 
-        public TrialMode(string slug, SnowboardAnywhere.Pack.Features features, string run, ISaveStore store, Action<TrialEvent, int> news)
+        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news)
         {
-            courses = Courses.buildCourses(features);
+            this.courses = courses;
             course = courses.Find(c => c.name == run) ?? (courses.Count > 0 ? courses[0] : null);
             trial = new TimeTrial(slug, courses, store);
             trial.onEvent = e =>
@@ -64,8 +67,8 @@ namespace SnowboardAnywhere.Game.App
         public string courseName => course?.name;
         public IReadOnlyList<Course> all => courses;
 
-        /// <summary>U-70: ride the course of this id next (a map drop at its start)</summary>
-        public void Use(string id) => course = courses.Find(c => c.id == id) ?? course;
+        /// <summary>the course the next Begin starts above</summary>
+        public void Pick(string id) => course = courses.Find(c => c.id == id) ?? course;
 
         public override void Begin(RideSession ride, StartPoint start)
         {
@@ -89,22 +92,29 @@ namespace SnowboardAnywhere.Game.App
     }
 
     /// <summary>
-    /// Outrun: from the top of the start run (or the map drop-in) with the TS default options (normal, reach the base); the monster drawn as a
-    /// big dark stand-in. No lifts in the Unity ride yet, so the monster never follows a chair.
+    /// Outrun: from the top of the start run (or the map drop-in, U-70) with the settings' options (Gameplay > Modes, TS
+    /// defaults normal and reach the base), the monsters drawn by U-63's MonsterView (chase pose, big prints) and, caught, the eat sequence; `card` is set
+    /// (and logged) when the HUD's end card is due: EATEN once the eat sequence is done, ESCAPED 2.5 s in. `seed` fixes the
+    /// run (null: a fresh seed each run, as TS). No lifts in the Unity ride yet, so the monster never follows a chair.
     /// </summary>
     sealed class OutrunMode : RideMode, ILiftNetwork, IRideState
     {
         public readonly Outrun outrun;
-        readonly Material material;
-        readonly List<Figure> monsters = new List<Figure>();
+        public readonly Monsters monsters = new Monsters();
+        public readonly MonsterEat eat = new MonsterEat();
+        /// <summary>the end card's line, once it is due (null before)</summary>
+        public string card { get; private set; }
+        readonly IGround ground;
 
         readonly Action<OutrunEvent> news;
+        readonly Func<OutrunConfig> config;
 
-        public OutrunMode(RideSession ride, string slug, ISaveStore store, Material material, Action<OutrunEvent> news)
+        public OutrunMode(RideSession ride, string slug, ISaveStore store, Action<OutrunEvent> news, Func<OutrunConfig> config, uint? seed)
         {
-            outrun = new Outrun(ride.ground, ride.pack.Features, slug, this, store);
-            this.material = material;
+            ground = ride.ground;
+            this.config = config;
             this.news = news;
+            outrun = new Outrun(ride.ground, ride.pack.Features, slug, this, store) { seed = seed };
         }
 
         public override void Begin(RideSession ride, StartPoint start)
@@ -114,32 +124,53 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>the chase from where the rider is (U-70: Outrun picked with the map starts once the map has closed)</summary>
-        public void StartHere(RideSession ride) => outrun.start(new OutrunConfig(), ride.sim);
+        public void StartHere(RideSession ride)
+        {
+            End(ride);
+            outrun.start(config(), ride.sim);
+        }
 
         public override void Frame(RideSession ride, double dt, bool tuck)
         {
-            outrun.update(dt, ride.sim, this);
-            foreach (var e in outrun.events) news(e);
-            outrun.events.Clear();
-            for (int i = 0; i < outrun.monsters.Count; i++)
+            if (!outrun.active) return;
+            outrun.update(dt, ride.sim, null);
+            foreach (var e in outrun.events)
             {
-                if (i == monsters.Count)
-                {
-                    var f = new Figure($"Monster {i}", "All black", 0, null, material);
-                    f.scale = 3;
-                    monsters.Add(f);
-                }
-                var m = outrun.monsters[i];
-                monsters[i].visible = true;
-                monsters[i].Pose(World.WorldFrame.ToUnity(m.x, m.y, m.z), Quaternion.Euler(0, World.WorldFrame.Yaw(m.heading), 0), Quaternion.identity);
+                news(e);
+                if (e.kind == OutrunEventKind.footfall) continue;
+                Debug.Log($"Outrun: {e.kind} at {outrun.time:F2} s");
+                if (e.kind == OutrunEventKind.caught && e.m != null) eat.Start(e.m, ride.sim.x, ride.sim.y, ride.sim.z);
             }
-            for (int i = outrun.monsters.Count; i < monsters.Count; i++) monsters[i].visible = false;
+            outrun.events.Clear();
+            monsters.Update(outrun, ride.ground, (float)dt, eat.active ? eat.monster : -1);
+            if (card != null) return;
+            if (eat.done) Card("EATEN");
+            else if (outrun.phase == OutrunPhase.escaped && outrun.t > 2.5) Card("ESCAPED");
+        }
+
+        void Card(string what)
+        {
+            card = $"Outrun: {what}. Score {outrun.score:F0}, {outrun.time:F1} s, {outrun.closeCalls} close calls{(outrun.isBest ? ", a new best" : "")}. R to retry, Esc for the menu.";
+            Debug.Log(card);
+        }
+
+        public override bool Holds(Figure rider, Camera cam, float dt)
+        {
+            if (!eat.active) return false;
+            var v = monsters.View(eat.monster);
+            if (v == null) return false;
+            eat.Update(v, ground, cam, dt);
+            rider.visible = eat.riderShown;
+            rider.Pose(eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0), Quaternion.identity);
+            return true;
         }
 
         public override void End(RideSession ride)
         {
             outrun.stop();
-            foreach (var f in monsters) f.visible = false;
+            eat.End();
+            monsters.Clear();
+            card = null;
         }
 
         LiftLine ILiftNetwork.nearestBoardable(double x, double y, double maxDist) => null;

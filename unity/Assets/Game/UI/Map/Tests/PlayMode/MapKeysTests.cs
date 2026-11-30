@@ -36,6 +36,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         [UnitySetUp]
         public IEnumerator Boot()
         {
+            App.App.defaultSettings = true; // the TS default settings (UI scale 1, imperial), whatever this PC saved
             // batchmode has no window focus: by default a keyboard is reset and off without it, and in the Editor its input goes
             // to the Editor unless the Game view has focus (a pad's always reaches the game)
             background = InputSystem.settings.backgroundBehavior;
@@ -57,6 +58,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         public IEnumerator Down()
         {
             if (app != null) { if (kept != null) app.saves.setItem(Spawn.Key(app.packSlug), kept); else Spawn.Reset(app.saves, app.packSlug); }
+            App.App.defaultSettings = false;
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
             InputSystem.RemoveDevice(kb);
