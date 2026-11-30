@@ -3,6 +3,8 @@
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.StillCapture.Run -logFile -
 //     -spot vail/back-bowls-campbells [-view east]            every view of docs/compare/<pack>/<spot>/spot.json, or one
 //     | -pack vail -spot china-bowl-north-rim/southwest         the same in the TS ?spot= form (GameOptions, U-80)
+//       (U-91: a comma list of spots of one pack, shot one after another in this Editor; -compare <dir> reads <dir>/<spot>/spot.json, relative to the repo;
+//       with -view, a spot in the list that lacks that view is skipped)
 //     | -pack vail -x -620 -y 93.9 -h 99.7 [-pitch -9.6] [-fov 75] [-eye 1.7]   or one pose
 //     [-size 1280x720] [-out <dir>] [-packs <dir>] [-roadsOnSnow] [-time <hour>|now] [-month 2]   the sun as TS ?time= (U-56; default the pack's sun)
 //     [-weather <cover>] [-valleyfog] [-cloudtime 0]   the weather as TS ?weather= and ?valleyfog (U-57; default the view's,
@@ -53,24 +55,29 @@ namespace SnowboardAnywhere.Game.EditorTools
 
         public static void Run()
         {
-            int code = 1;
-            try { code = Capture(); } catch (Exception e) { Debug.LogException(e); }
+            Debug.Log($"StillCapture: options {GameOptions.Current}; {string.Join("; ", GameOptions.Current.Warnings)}");
+            int code = 0;
+            foreach (string spot in (Arg("-spot") ?? "").Split(','))
+                try { code |= Capture(spot.Length > 0 ? spot : null); } catch (Exception e) { Debug.LogException(e); code = 1; }
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
 
-        static int Capture()
+        static int Capture(string spot)
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            var at = GameOptions.Current.SpotAt(Path.Combine(repo, "docs", "compare")); // U-80: -spot in the TS form too
-            string spot = at?.Folder, view = at?.View, slug;
-            Debug.Log($"StillCapture: options {GameOptions.Current}; {string.Join("; ", GameOptions.Current.Warnings)}");
+            string compare = Arg("-compare"); // U-91: <compare>/<spot>/spot.json instead of docs/compare/<pack>/<spot>/
+            var at = GameOptions.SpotAt(spot, GameOptions.Current.Pack, Arg("-view"), (pk, sp) => // U-80: -spot in the TS form too
+                Directory.Exists(compare != null ? Path.Combine(repo, compare, sp) : Path.Combine(repo, "docs", "compare", pk, sp)));
+            spot = at?.Folder;
+            string view = at?.View, slug;
             List<EyePose> poses;
             string outDir;
             if (spot != null)
             {
                 slug = spot.Split('/')[0];
-                poses = EyePose.FromSpot(Path.Combine(repo, "docs", "compare", spot, "spot.json"));
+                poses = EyePose.FromSpot(Path.Combine(repo, compare ?? Path.Combine("docs", "compare", slug), spot.Substring(slug.Length + 1), "spot.json"));
                 if (view != null) poses = poses.FindAll(p => p.id == view);
+                if (poses.Count == 0 && view != null && Arg("-spot").Contains(",")) { Debug.Log($"StillCapture: {spot} has no view {view}, skipped"); return 0; }
                 if (poses.Count == 0) throw new ArgumentException($"{spot} has no view {view}");
                 outDir = Path.Combine("docs", "compare", "unity", spot);
             }

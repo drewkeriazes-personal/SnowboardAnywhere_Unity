@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("pitch", OptionKind.Number, true, "eye camera degrees up (negative is down); default 0", min: -90, max: 90),
             new OptionSpec("fov", OptionKind.Number, true, "eye camera vertical degrees; default 75", min: 1, max: 179),
             new OptionSpec("eye", OptionKind.Number, true, "eye camera metres above the ground; default 1.7 (no cap, BUG-126)", min: 0),
-            new OptionSpec("spot", OptionKind.Text, true, "the compare spot <spot>/<view> under docs/compare/<pack>/ (TS: where P saves); StillCapture shoots that view's pose. <pack>/<spot>[/<view>] works too (StillCapture's form)"),
+            new OptionSpec("spot", OptionKind.Text, true, "the compare spot <spot>/<view> under docs/compare/<pack>/ (TS: where P saves); StillCapture shoots that view's pose. <pack>/<spot>[/<view>] works too (StillCapture's form), or a comma list of them for StillCapture"),
             new OptionSpec("time", OptionKind.Text, true, "now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting"),
             new OptionSpec("weather", OptionKind.Text, true, "the cloud cover, over the setting (FEAT-078)", Covers),
             new OptionSpec("touch", OptionKind.Flag, false, "force the touch controls (TS only: the Unity port has none, so it does nothing)"),
@@ -118,7 +118,7 @@ namespace SnowboardAnywhere.Game.Options
 
         /// <summary>
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
-        /// -month, -helmet, -notrees, -treedump, -density; the see-through still's -trace, -tsground; the tree measurer's -views, -spots; the Editor stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
+        /// -month, -helmet, -notrees, -treedump, -density; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views, -spots; the Editor stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
         /// </summary>
         static readonly HashSet<string> PassThrough = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -127,7 +127,7 @@ namespace SnowboardAnywhere.Game.Options
             "window-mode", "monitor", "adapter", "parentHWND", "nolog", "single-instance", "timestamps", "stackTraceLogType",
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
             "out", "size", "month", "cloudtime", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
-            "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground",
+            "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground", "compare",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
@@ -235,7 +235,7 @@ namespace SnowboardAnywhere.Game.Options
             else if (spec.Choices != null && !spec.Choices.Contains(value, StringComparer.OrdinalIgnoreCase))
                 return $"-{n} {value} is not one of {string.Join(", ", spec.Choices.Where(c => c != ""))} (ignored)";
             else if (n == "time" && !IsTime(value)) return $"-time {value} is not now or an hour 0 to 24 (ignored)";
-            else if (n == "spot" && !IsSpot(value)) return $"-spot {value} is not <spot>/<view> or <pack>/<spot>[/<view>] (ignored)";
+            else if (n == "spot" && !IsSpot(value)) return $"-spot {value} is not <spot>/<view> or <pack>/<spot>[/<view>], or a comma list of them (ignored)";
             if (spec.Choices != null) value = value.ToLowerInvariant();
             if (n == "debugMoguls") { spec = ByName["debug"]; value = "moguls"; }
             values[spec.Name] = value;
@@ -256,7 +256,9 @@ namespace SnowboardAnywhere.Game.Options
         static bool IsTime(string v) => v == "now" ||
             double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out double h) && h >= 0 && h <= 24;
 
-        static bool IsSpot(string v)
+        static bool IsSpot(string v) => v.Split(',').All(IsOneSpot); // StillCapture takes a comma list (U-91)
+
+        static bool IsOneSpot(string v)
         {
             var parts = v.Split('/');
             return parts.Length <= 3 && parts.All(p => p.Length > 0 && p.All(c => char.IsLetterOrDigit(c) || c == '-' || c == '_' || c == '.') && p != "." && p != "..");
@@ -337,20 +339,28 @@ namespace SnowboardAnywhere.Game.Options
         public double? OutrunSeed => Num("outrunSeed");
 
         /// <summary>
-        /// -spot resolved against the compare folder (docs/compare): `<spot>/<view>` of -pack (the TS form), or
+        /// -spot (one spot; StillCapture resolves each piece of a comma list with the static overload) resolved against the compare folder (docs/compare): `<spot>/<view>` of -pack (the TS form), or
         /// `<pack>/<spot>` with -view (StillCapture's), or `<pack>/<spot>/<view>`; a bare `<spot>` is every view of -pack's
         /// spot (or -view). Two words are the TS form when -pack has that spot folder, else StillCapture's when the first
         /// word is a pack folder. Null without -spot, or when no pack is known.
         /// </summary>
-        public SpotRef SpotAt(string compareRoot)
+        public SpotRef SpotAt(string compareRoot) =>
+            SpotAt(Spot, Pack, View, (pack, spot) => Directory.Exists(Path.Combine(compareRoot, pack, spot)));
+
+        /// <summary>
+        /// One spot (a piece of StillCapture's comma list) resolved as <see cref="SpotAt(string)"/>; `isSpot(pack, spot)`
+        /// says whether that compare spot folder exists (StillCapture's -compare puts it elsewhere).
+        /// </summary>
+        public static SpotRef SpotAt(string spot, string pack, string view, Func<string, string, bool> isSpot)
         {
-            if (Spot == "") return null;
-            var p = Spot.Split('/');
+            if (string.IsNullOrEmpty(spot)) return null;
+            pack = pack ?? "";
+            var p = spot.Split('/');
             if (p.Length == 3) return new SpotRef(p[0], p[1], p[2]);
-            if (p.Length == 1) return Pack == "" ? null : new SpotRef(Pack, p[0], View);
-            bool tsForm = Pack != "" && Directory.Exists(Path.Combine(compareRoot, Pack, p[0]));
-            if (!tsForm && Directory.Exists(Path.Combine(compareRoot, p[0], p[1]))) return new SpotRef(p[0], p[1], View);
-            return Pack == "" ? null : new SpotRef(Pack, p[0], p[1]);
+            if (p.Length == 1) return pack == "" ? null : new SpotRef(pack, p[0], view);
+            bool tsForm = pack != "" && isSpot(pack, p[0]);
+            if (!tsForm && isSpot(p[0], p[1])) return new SpotRef(p[0], p[1], view);
+            return pack == "" ? null : new SpotRef(pack, p[0], p[1]);
         }
 
         /// <summary>the options given, one `-name value` each, in table order</summary>

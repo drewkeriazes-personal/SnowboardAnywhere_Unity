@@ -205,6 +205,21 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void SpotCommaListAndStaticResolve()
+        {
+            var o = Args("-pack", "vail", "-spot", "vail/a,vail/b", "-view", "east", "-compare", "captures");
+            Assert.That((o.Spot, o.Warnings.Count), Is.EqualTo(("vail/a,vail/b", 0)), "StillCapture's comma list and -compare (U-91)");
+            Assert.That(Args("-spot", "vail/a,,vail/b").Warnings.Single(), Does.Contain("comma list"), "an empty piece");
+            Assert.That(Args("-spot", "vail/a,../b").Spot, Is.EqualTo(""), "each piece is checked");
+            // -compare: the spot folder is <compare>/<spot>, whatever the pack
+            Func<string, string, bool> isSpot = (pack, spot) => spot == "a" || spot == "b";
+            Assert.That(GameOptions.SpotAt("vail/a", "vail", "east", isSpot)?.ToString(), Is.EqualTo("vail/a/east"), "StillCapture form, -view");
+            Assert.That(GameOptions.SpotAt("a/north", "vail", null, isSpot)?.ToString(), Is.EqualTo("vail/a/north"), "TS form");
+            Assert.That(GameOptions.SpotAt("", "vail", null, isSpot), Is.Null);
+            Assert.That(GameOptions.SpotAt("a", "", null, isSpot), Is.Null, "no pack known");
+        }
+
+        [Test]
         public void ToStringRoundTrips()
         {
             var o = Args("-pack", "vail", "-x", "-620", "-debug", "-weather", "Cirrus", "-time", "16", "-nomoguls");
