@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>the valley floor (pack z, m) where the haze is densest, and the altitude the sky is computed from</summary>
         public readonly double ValleyY, ViewerAlt;
 
-        // weather (U-57 sets these; the sky dome's overcast deck and cirrus are U-57's to draw)
+        // weather (Weather.Set sets these from a preset)
         /// <summary>bluebird: a clear day, deep blue sky (less aerosol, half the valley haze)</summary>
         public bool Bluebird;
         /// <summary>snowstorm: no sky, grey dome, fog to about 400 m, flat light</summary>
@@ -54,7 +54,8 @@ namespace SnowboardAnywhere.Game.Sky
         public readonly double[] StormColor = new double[3];
         /// <summary>the light in the open before the canopy, and the canopy score (0..1) applied</summary>
         public double BaseSun, BaseHemi, Canopy;
-        readonly double[] baseHemiColor = new double[3];
+        /// <summary>the hemisphere colour before the canopy</summary>
+        public readonly double[] BaseHemiColor = new double[3];
 
         // atmosphere (TS Atmosphere)
         /// <summary>the shared uniform, 10 vec4 (layout in TS Atmosphere.ts): float32 as TS</summary>
@@ -110,7 +111,7 @@ namespace SnowboardAnywhere.Game.Sky
             }
             Shadow = Overcast && !Storm ? 0 : 1;
             BaseSun = SunIntensity; BaseHemi = HemiIntensity;
-            Array.Copy(HemiColor, baseHemiColor, 3);
+            Array.Copy(HemiColor, BaseHemiColor, 3);
             ApplyCanopy();
         }
 
@@ -128,7 +129,7 @@ namespace SnowboardAnywhere.Game.Sky
             double c = Canopy;
             SunIntensity = BaseSun * (1 - CanopySun * c);
             HemiIntensity = BaseHemi * (1 - CanopyHemi * c);
-            Rgb(HemiColor, baseHemiColor[0] * (1 - CanopyCool[0] * c), baseHemiColor[1] * (1 - CanopyCool[1] * c), baseHemiColor[2]);
+            Rgb(HemiColor, BaseHemiColor[0] * (1 - CanopyCool[0] * c), BaseHemiColor[1] * (1 - CanopyCool[1] * c), BaseHemiColor[2]);
         }
 
         void UpdateAtmosphere(double elDeg, double[] deck, bool overcast)

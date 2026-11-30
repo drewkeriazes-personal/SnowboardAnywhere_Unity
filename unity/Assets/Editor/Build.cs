@@ -1,6 +1,9 @@
 // Batchmode player builds (FEAT-400). From the repo root:
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.EditorTools.Build.Windows -logFile -
 // Players land in unity/Builds/<platform>/ (gitignored). The scenes are the enabled ones in Build Settings.
+// FEAT-467 (U-93): Release builds both (Windows x64 and the Apple Silicon .app, Mono, unsigned) in one Unity run, for
+// tools/release/package.mjs, with the SBA_RELEASE define (U-80: the hosted build, no dev console or debug HUD); Windows
+// and Mac leave it off. The version is PlayerSettings.bundleVersion (ProjectSettings.asset), the one source.
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -10,11 +13,24 @@ namespace SnowboardAnywhere.EditorTools
 {
     public static class Build
     {
-        public static void Windows() => Run(BuildTarget.StandaloneWindows64, "Builds/Windows/SnowboardAnywhere.exe");
+        static readonly string[] ReleaseDefines = { "SBA_RELEASE" };
 
-        public static void Mac() => Run(BuildTarget.StandaloneOSX, "Builds/Mac/SnowboardAnywhere.app");
+        public static void Windows() => Exit(BuildWindows(null));
 
-        static void Run(BuildTarget target, string path)
+        public static void Mac() => Exit(BuildMac(null));
+
+        public static void Release() => Exit(BuildWindows(ReleaseDefines) && BuildMac(ReleaseDefines));
+
+        static bool BuildWindows(string[] defines) => Run(BuildTarget.StandaloneWindows64, "Builds/Windows/SnowboardAnywhere.exe", defines);
+
+        static bool BuildMac(string[] defines)
+        {
+            // Apple Silicon only (D3); a string setting, so this compiles without the Mac Build Support module
+            EditorUserBuildSettings.SetPlatformSettings(BuildPipeline.GetBuildTargetName(BuildTarget.StandaloneOSX), "Architecture", "ARM64");
+            return Run(BuildTarget.StandaloneOSX, "Builds/Mac/SnowboardAnywhere.app", defines);
+        }
+
+        static bool Run(BuildTarget target, string path, string[] defines)
         {
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -23,11 +39,16 @@ namespace SnowboardAnywhere.EditorTools
                 locationPathName = path,
                 target = target,
                 options = BuildOptions.None,
+                extraScriptingDefines = defines,
             });
             var summary = report.summary;
-            Debug.Log($"Build {target}: {summary.result}, {summary.totalErrors} errors, {summary.totalSize} bytes, {summary.totalTime} -> {path}");
-            if (Application.isBatchMode)
-                EditorApplication.Exit(summary.result == BuildResult.Succeeded ? 0 : 1);
+            Debug.Log($"Build {target} {PlayerSettings.bundleVersion}{(defines == null ? "" : " " + string.Join(" ", defines))}: {summary.result}, {summary.totalErrors} errors, {summary.totalSize} bytes, {summary.totalTime} -> {path}");
+            return summary.result == BuildResult.Succeeded;
+        }
+
+        static void Exit(bool ok)
+        {
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
     }
 }
