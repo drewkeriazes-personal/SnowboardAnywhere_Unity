@@ -18,7 +18,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly Mesh mesh;
         readonly Vector3[] rest, restN, pos, nrm;
         readonly Transform[] bindings;
-        readonly float[] bindY, bindZ, bindAng;
+        /// <summary>each binding's rest height and z (three.js) and its rest rotation, which the bend tilts</summary>
+        readonly float[] bindY, bindZ;
+        readonly Quaternion[] bindQ;
         /// <summary>each station's bent z and height (three.js frame, board local), and its bend angle about x</summary>
         readonly float[] zs = new float[N], ys = new float[N], ang = new float[N];
         float oz, oy, oa;
@@ -27,13 +29,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         public float amount { get; private set; }
         public int dir { get; private set; } = -1;
 
-        /// <summary>`mesh` is the deck (every vertex bends); each binding with its rest height, z (three.js) and yaw (rad)</summary>
-        public BoardFlex(Mesh mesh, Transform[] bindings, float[] y, float[] z, float[] yaw)
+        /// <summary>`mesh` is the deck (every vertex bends); the bindings are children of the deck, in their rest place</summary>
+        public BoardFlex(Mesh mesh, Transform[] bindings)
         {
             this.mesh = mesh;
             rest = mesh.vertices; restN = mesh.normals;
             pos = (Vector3[])rest.Clone(); nrm = (Vector3[])restN.Clone();
-            this.bindings = bindings; bindY = y; bindZ = z; bindAng = yaw;
+            this.bindings = bindings;
+            bindY = new float[bindings.Length]; bindZ = new float[bindings.Length]; bindQ = new Quaternion[bindings.Length];
+            for (int i = 0; i < bindings.Length; i++)
+            {
+                var p = bindings[i].localPosition;
+                bindY[i] = p.y; bindZ[i] = -p.z; bindQ[i] = bindings[i].localRotation;
+            }
             // room for the bend, so the board is never culled while its tip is up
             var b = mesh.bounds;
             b.Expand(2 * (RISE + 0.05f));
@@ -85,7 +93,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 At(s, bindZ[i]);
                 bindings[i].localPosition = V(0, oy + bindY[i] * Mathf.Cos(oa), oz + bindY[i] * Mathf.Sin(oa));
-                bindings[i].localRotation = Euler(oa, bindAng[i], 0);
+                bindings[i].localRotation = Euler(oa, 0, 0) * bindQ[i];
             }
         }
 

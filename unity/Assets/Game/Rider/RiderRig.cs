@@ -169,12 +169,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
             var anchor = new Transform[2];
             var binds = new Transform[2];
-            float[] bz = new float[2], byaw = new float[2];
             for (int i = 0; i < 2; i++)
             {
                 var (z, ang, which) = stance[i];
                 var b = binds[i] = New($"binding {which}", deck);
-                bz[i] = z; byaw[i] = ang * D2R;
                 b.localPosition = V(0, 0.025f, z);
                 b.localRotation = Euler(0, ang * D2R, 0);
                 Rigid("binding", b, bindingMesh, bootMat);
@@ -184,7 +182,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 anchor[i].localRotation = Euler(0, -Mathf.PI / 2, 0);
             }
             ankleL = anchor[0]; ankleR = anchor[1];
-            flex = new BoardFlex(deckMesh, binds, new[] { 0.025f, 0.025f }, bz, byaw);
+            flex = new BoardFlex(deckMesh, binds);
         }
 
         static RigMesh.Piece Moved(RigMesh.Piece p, float x, float y, float z) { p.Translate(new Vector3(x, y, z)); return p; }
