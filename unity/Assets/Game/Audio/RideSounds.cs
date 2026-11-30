@@ -48,7 +48,7 @@ namespace SnowboardAnywhere.Game.Audio
             if (sounds == null)
             {
                 if (driver == null) driver = FindAnyObjectByType<RideDriver>();
-                if (driver?.session == null) return;
+                if (driver == null || driver.session == null) return;
                 if (fromDriver?.r != driver.session.sim) fromDriver = new RiderSounds(driver.session.sim);
                 fromDriver.tuck = driver.input?.tuck ?? false;
             }
