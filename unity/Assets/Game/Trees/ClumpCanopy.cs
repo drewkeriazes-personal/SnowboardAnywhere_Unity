@@ -39,12 +39,13 @@ namespace SnowboardAnywhere.Game.Trees
         int count, version, packedVersion = -1;
         Vector3 packedAt = new Vector3(float.NaN, 0, 0);
         Vector4 packedBand;
-        bool off = true;
+        bool off = true, failed;
+        volatile bool disposed;
 
         /// <summary>clumps drawn after the last pack</summary>
         public int Count => count;
         /// <summary>blocks in reach still to place, or the atlas mips still building</summary>
-        public int Busy => asked.Count + (albedo == null ? 1 : 0);
+        public int Busy => asked.Count + (albedo == null && !failed ? 1 : 0);
         readonly double[][] mix;
         public int BakedTrees { get; private set; }
 
@@ -163,23 +164,23 @@ namespace SnowboardAnywhere.Game.Trees
             return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
-        double HeightAt(HeightSet hs, double x, double y)
+        double HeightAt(HeightSet hs, double x, double y) =>
+            TrySample(hs, x, y, out var h) || TrySample(mid, x, y, out h) || TrySample(far, x, y, out h) ? h : 0;
+
+        static bool TrySample(HeightSet s, double x, double y, out double h)
         {
-            foreach (var s in new[] { hs, mid, far })
-            {
-                if (s == null || !s.Contains(x, y)) continue;
-                int tx = (int)Math.Floor((x - s.Meta.MinX) / s.Size), ty = (int)Math.Floor((y - s.Meta.MinY) / s.Size);
-                if (!s.IsLoaded(tx, ty)) s.LoadTile(tx, ty);
-                double h = s.Sample(x, y);
-                if (!double.IsNaN(h)) return h;
-            }
-            return 0;
+            h = double.NaN;
+            if (s == null || !s.Contains(x, y)) return false;
+            int tx = (int)Math.Floor((x - s.Meta.MinX) / s.Size), ty = (int)Math.Floor((y - s.Meta.MinY) / s.Size);
+            if (!s.IsLoaded(tx, ty)) s.LoadTile(tx, ty);
+            h = s.Sample(x, y);
+            return !double.IsNaN(h);
         }
 
         /// <summary>the pool worker: blocks one after another (its height sets are its own, filled as it goes)</summary>
         void Place()
         {
-            while (toPlace.TryDequeue(out var key))
+            while (!disposed && toPlace.TryDequeue(out var key))
             {
                 var hs = Clumps.BlockHeights(mid, far, key.Item1, key.Item2);
                 placed.Enqueue((key, Clumps.PlaceBlock(key.Item1, key.Item2, (x, y) => CoverShare.At(pack.Cover, x, y), pack.Cover, (x, y) => HeightAt(hs, x, y))));
@@ -193,10 +194,11 @@ namespace SnowboardAnywhere.Game.Trees
         /// </summary>
         public void Update(Vector3 cam, float near, float fade, float far, bool coverIn)
         {
+            if (failed) return;
             off = false;
             if (albedo == null && mips.IsCompleted)
             {
-                if (mips.IsFaulted) { Debug.LogException(mips.Exception); mips = Task.FromResult(new List<byte[]>[0]); off = true; return; }
+                if (mips.IsFaulted) { Debug.LogException(mips.Exception); failed = true; off = true; return; }
                 albedo = Upload(mips.Result[0], true, "clump albedo"); snow = Upload(mips.Result[1], false, "clump snow");
                 mat.SetTexture("_ClumpAlbedo", albedo); mat.SetTexture("_ClumpNormal", normal); mat.SetTexture("_ClumpSnow", snow);
             }
@@ -288,6 +290,9 @@ namespace SnowboardAnywhere.Game.Trees
 
         public void Dispose()
         {
+            // the worker reads the pack's cover and the height sets: let it finish the block it is on
+            disposed = true;
+            try { worker.Wait(); } catch (AggregateException e) { Debug.LogException(e); }
             buffer?.Release(); buffer = null;
             if (normal != null) { normal.Release(); UnityEngine.Object.DestroyImmediate(normal); }
             if (albedo != null) UnityEngine.Object.DestroyImmediate(albedo);

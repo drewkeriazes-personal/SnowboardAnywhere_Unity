@@ -88,9 +88,11 @@ namespace SnowboardAnywhere.Game.Trees
             return t;
         }
 
+        /// <summary>frees the textures and sets the globals back to no cover data</summary>
         public void Dispose()
         {
-            for (int i = 0; i < 3; i++) if (tex[i] != null) { UnityEngine.Object.DestroyImmediate(tex[i]); tex[i] = null; }
+            Bind(new Vector4[] { Off, Off, Off }, Vector3.zero, Vector3.zero, 500);
+            for (int i = 0; i < 3; i++) { Shader.SetGlobalTexture(TexIds[i], Texture2D.blackTexture); if (tex[i] != null) { UnityEngine.Object.DestroyImmediate(tex[i]); tex[i] = null; } }
         }
     }
 }

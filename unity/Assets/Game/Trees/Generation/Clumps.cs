@@ -202,8 +202,8 @@ namespace SnowboardAnywhere.Game.Trees
         public static HeightSet BlockHeights(HeightSet mid, HeightSet far, int bx, int by)
         {
             double c = Block / 2, cx = bx * Block + c, cy = by * Block + c;
-            foreach (var s in new[] { mid, far }) if (s != null && s.Contains(cx, cy)) return s;
-            return null;
+            if (mid != null && mid.Contains(cx, cy)) return mid;
+            return far != null && far.Contains(cx, cy) ? far : null;
         }
 
         /// <summary>
