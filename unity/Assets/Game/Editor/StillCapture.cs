@@ -4,12 +4,15 @@
 //     -spot vail/back-bowls-campbells [-view east]            every view of docs/compare/<pack>/<spot>/spot.json, or one
 //     | -pack vail -x -620 -y 93.9 -h 99.7 [-pitch -9.6] [-fov 75] [-eye 1.7]   or one pose
 //     [-size 1280x720] [-out <dir>] [-packs <dir>] [-time <hour>|now] [-month 2]   the sun as TS ?time= (U-56; default the pack's sun)
-//     [-lens auto|rose|orange|yellow|green|blue|purple|clear|off [-weather <cover>] [-helmet]]   the goggle lens (U-58; -weather
-//     feeds only Auto until U-57, -helmet shoots the helmet cam's untinted view)
+//     [-weather <cover>] [-valleyfog] [-cloudtime 0]   the weather as TS ?weather= and ?valleyfog (U-57; default the view's,
+//     else the spot's, else scattered), and the seconds of wind the cumulus are at
+//     [-lens auto|rose|orange|yellow|green|blue|purple|clear|off [-helmet]]   the goggle lens (U-58; Auto reads the weather
+//     above, -helmet shoots the helmet cam's untinted view)
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
-// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41.
+// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41;
+// the pack's buildings (U-53) stand on it.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -31,7 +34,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class StillCapture
     {
-        const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat";
+        const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat", BuildingsMaterial = "Assets/Game/Buildings/Buildings.mat";
         /// <summary>the most a read-back pose may differ from the asked one: metres (float steps at a few km) and degrees</summary>
         const double TolM = 1e-3, TolDeg = 1e-3;
 
@@ -73,12 +76,19 @@ namespace SnowboardAnywhere.Game.EditorTools
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var stream = PackStream.Open(slug, Arg("-packs"));
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
-            var cam = MakeScene(stream, out var terrain);
+            var cam = MakeScene(stream, out var terrain, out var sky);
             var props = new WorldProps(stream.Reader, null); // U-55: signs, rope, landmarks (trial gates stay off, as in TS)
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
+            sky.CloudTime = Num("-cloudtime", 0);
             foreach (var pose in poses)
             {
+                string weather = Arg("-weather") ?? pose.weather ?? "scattered";
+                var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
+                sky.SetWeather(cover, Array.IndexOf(Environment.GetCommandLineArgs(), "-valleyfog") >= 0);
+                terrain.material.SetColor("_Fill", RenderSettings.ambientSkyColor); // the weather changes the fill
+                Debug.Log($"StillCapture: weather {weather}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
+                if (cam.TryGetComponent<GoggleLens>(out var lens)) lens.Weather = Weather.Names[(int)cover]; // what Auto reads
                 double ground = EyeCamera.Place(cam, pose, stream.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
                 Settle(terrain, cam);
@@ -111,27 +121,28 @@ namespace SnowboardAnywhere.Game.EditorTools
             return ok;
         }
 
-        public static Camera MakeScene(PackStream stream, out ChunkTerrain terrain)
+        public static Camera MakeScene(PackStream stream, out ChunkTerrain terrain, out SkyRig sky)
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            var sky = SkyRig.Create(stream.Reader.Meta, Arg("-time"), (int)Num("-month", 2)); // U-56
+            sky = SkyRig.Create(stream.Reader.Meta, Arg("-time"), (int)Num("-month", 2)); // U-56
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
                 sky.Light.Azimuth, sky.Light.Elevation, Arg("-time") ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
             terrain = new GameObject("Terrain (U-11 spike)").AddComponent<ChunkTerrain>();
             // the spike shader's own haze off (the sky pass fogs) and its flat fill at the sky's ambient
             terrain.material = new Material(AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial));
             terrain.material.SetFloat("_HazeDist", 1e12f);
-            terrain.material.SetColor("_Fill", RenderSettings.ambientSkyColor);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
-            if (Arg("-lens") != null) // U-58
+            var buildings = new GameObject("Buildings").AddComponent<Buildings.Buildings>(); // U-53
+            buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
+            buildings.Build(stream.Reader.Features);
+            if (Arg("-lens") != null) // U-58; Capture sets its Weather per view
             {
                 var lens = cam.gameObject.AddComponent<GoggleLens>();
                 lens.Setting = Arg("-lens");
-                lens.Weather = Arg("-weather") ?? lens.Weather;
                 lens.ThroughGoggles = Array.IndexOf(Environment.GetCommandLineArgs(), "-helmet") < 0;
-                Debug.Log($"StillCapture: lens {lens.Setting} (weather {lens.Weather}{(lens.ThroughGoggles ? "" : ", helmet cam")})");
+                Debug.Log($"StillCapture: lens {lens.Setting}{(lens.ThroughGoggles ? "" : " (helmet cam)")}");
             }
             return cam;
         }

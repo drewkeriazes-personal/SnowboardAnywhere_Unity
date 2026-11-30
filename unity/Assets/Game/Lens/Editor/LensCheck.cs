@@ -107,7 +107,7 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             var stream = PackStream.Open(spot.Split('/')[0], StillCapture.Arg("-packs"));
-            var cam = StillCapture.MakeScene(stream, out var terrain);
+            var cam = StillCapture.MakeScene(stream, out var terrain, out _);
             EyeCamera.Place(cam, pose, stream.GroundNow);
             StillCapture.Settle(terrain, cam);
             var lens = cam.gameObject.AddComponent<GoggleLens>();
