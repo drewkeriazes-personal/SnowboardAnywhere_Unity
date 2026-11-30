@@ -11,10 +11,10 @@
 // a canopy; zero coarser); TEXCOORD0 chunk uv; TEXCOORD1 (level, spacing m, 1 on skirts); _TerrainPackOrigin (TerrainLod).
 // Per-pixel pack data (TerrainLook): _TerrainCov0..2 / _TerrainCovRect (cover levels: forest, and rock on coarse chunks)
 // and _TerrainAo / _TerrainAoRect (baked sky visibility).
-// Globals others set (all default 0, which is TS's default look): _TerrainFlat (flat light, U-57), _TerrainSnowCover and
+// Globals others set (weather ones default 0, TS's clear day): _TerrainFlat (flat light, U-57), _TerrainSnowCover and
 // _TerrainSnowLee (new snow, FEAT-105), _TerrainSkied (0 fresh corduroy .. 1 tracked out), and from the trees (U-45)
-// _TerrainTreeRect (pack rect holding drawn trees; none: the ground carries the forest everywhere, TS outside uTreeRect),
-// _TerrainTreeReach (TS uLiftNear) and _TerrainStemReach (TS uStemReach).
+// _TerrainTreeRect (pack rect holding drawn trees; outside it the ground carries the forest, as TS outside uTreeRect),
+// _TerrainTreeReach (TS uLiftNear) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's High defaults for those.
 // Left to their cards: moguls (U-43, the marked spot in frag), sag, tree wells and old tracks (U-49), the drawn trees'
 // shade map and the far canopy lift (U-45), the far vegetation through thin snowpack (BUG-081).
 // Debug: _LevelTint 1 tints LOD levels and draws the quad grid and chunk borders; _HideSkirts 1 drops the skirts (seam check).
@@ -109,7 +109,7 @@ Shader "SnowboardAnywhere/Terrain"
             float2 covUV(float2 p, float4 r) { return float2((p.x - r.x) / (r.z - r.x), (r.w - p.y) / (r.w - r.y)); }
             float3 coverForest(float2 p, float dist)
             {
-                float stemR = _TerrainStemReach > 0.0 ? _TerrainStemReach : 0.0;
+                float stemR = _TerrainStemReach < 1e7 ? _TerrainStemReach : 0.0; // 1e8: no stems drawn
                 float farK = smoothstep(max(STAND_NEAR, stemR), max(STAND_FAR, 1.5 * stemR), dist);
                 float3 t0 = SAMPLE_TEXTURE2D(_TerrainCov0, sampler_TerrainCov0, covUV(p, _TerrainCovRect[0])).rgb;
                 float3 t1 = SAMPLE_TEXTURE2D(_TerrainCov1, sampler_TerrainCov0, covUV(p, _TerrainCovRect[1])).rgb;
