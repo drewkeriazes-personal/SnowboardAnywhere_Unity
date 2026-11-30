@@ -36,6 +36,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>BUG-066: the leg bones' least height over the deck (m) where they pass over the board, and the board's extent</summary>
         const float DECK_CLEAR = 0.115f, DECK_HALF_W = 0.13f + 0.05f, DECK_HALF_L = 0.8f, DECK_TOP = 0.022f;
         static readonly float[] SHIN_TS = { 0.35f, 0.55f, 0.75f, 1 }, THIGH_TS = { 0.25f, 0.5f, 0.75f };
+        static readonly B[] ARM = { B.LeftArm, B.RightArm }, FORE_ARM = { B.LeftForeArm, B.RightForeArm }, HAND = { B.LeftHand, B.RightHand };
         /// <summary>BUG-056 lead / lag chain (s): the head and shoulders pose this far ahead, the hips this far, the board drawn this far behind</summary>
         public float leadUpper = 0.2f, leadHips = 0.12f, boardLag = 0.08f;
         const float LEAD_BLEND = 0.2f, YAW_LEAD_CAP = 0.5f, HIP_YAW_SHARE = 0.5f, BODY_RESPONSE = 0.09f;
@@ -297,8 +298,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             var chestQ = rig[B.Spine2].rotation;
             float drag = hard * Smooth(HAND_DRAG_FROM, HAND_DRAG_FULL, Mathf.Abs(leanAngle));
             int inside = SnowHeight(B.LeftHand) < SnowHeight(B.RightHand) ? -1 : 1;
-            foreach (var (s, up, lo, end) in new[] { (-1, B.LeftArm, B.LeftForeArm, B.LeftHand), (1, B.RightArm, B.RightForeArm, B.RightHand) })
+            for (int i = 0; i < 2; i++)
             {
+                int s = 2 * i - 1;
+                B up = ARM[i], lo = FORE_ARM[i], end = HAND[i];
                 var local = group.InverseTransformPoint(rig[end].position);
                 float w = s == inside ? drag : 0;
                 if (local.y >= CLEAR_HAND && w <= 0) continue;
