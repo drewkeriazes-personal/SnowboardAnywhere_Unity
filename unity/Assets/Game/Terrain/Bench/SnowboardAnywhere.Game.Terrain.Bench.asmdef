@@ -5,7 +5,7 @@
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Pack",
-        "SnowboardAnywhere.Spike.Ride"
+        "SnowboardAnywhere.Game.Ride"
     ],
     "autoReferenced": false
 }

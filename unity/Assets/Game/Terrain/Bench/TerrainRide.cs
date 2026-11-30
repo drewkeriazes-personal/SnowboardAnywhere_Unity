@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.World;
-using SnowboardAnywhere.Spike.Ride;
+using SnowboardAnywhere.Game.Ride;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
     /// FEAT-430 (U-41): the hitch log for "no hitch over 33 ms while riding the start". A scripted eye camera moves at
     /// riding speed along two legs, each after the terrain has settled at its first point: "vail-start", the TS game's
     /// start (pack meta.start, the Back Bowls gateway) straight down its heading, and "born-free", U-13's Born Free
-    /// polyline (RunStart). The camera sits eye metres over the drawn surface and looks down the path. Every frame of the
+    /// polyline (Game/Ride RunStart). The camera sits eye metres over the drawn surface and looks down the path. Every frame of the
     /// ride: the frame time (unscaled delta), and from FrameTimingManager the main thread's CPU time and the GPU time.
     /// Arguments (player or Play mode): -packs dir, -speed m/s (default 15), -seconds per leg at most (default 120), -out file.json (default terrain-ride-&lt;time&gt;.json
     /// beside the exe, or in the project folder in the Editor), -vsync to cap at the display rate as a game would (else uncapped);
@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
         }
 
         [Serializable]
-        public sealed class Hitch { public double atMetres, ms, cpuMainMs, tickMs; public int uploads, stitches, gcs; }
+        public sealed class Hitch { public double atMetres, ms, tickMs; public int uploads, stitches, gcs; } // tickMs: TerrainLod.Tick that frame; gcs: collections that frame
 
         [Serializable]
         sealed class Log { public string mode, gpu, api, cpu, size, packBuild; public bool vsync; public double refreshHz; public float speed; public Leg[] legs; }
@@ -158,7 +158,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
                 leg.worstTickMs = Math.Max(leg.worstTickMs, terrain.LastTickMs);
                 int gcs = GC.CollectionCount(0);
                 if (dt * 1000 > 1000.0 / 60)
-                    hitches.Add(new Hitch { atMetres = s, ms = dt * 1000, cpuMainMs = main.Count > 0 ? main[main.Count - 1] : -1, tickMs = terrain.LastTickMs, uploads = terrain.UploadsLastFrame, stitches = terrain.StitchesLastFrame, gcs = gcs - gc0 });
+                    hitches.Add(new Hitch { atMetres = s, ms = dt * 1000, tickMs = terrain.LastTickMs, uploads = terrain.UploadsLastFrame, stitches = terrain.StitchesLastFrame, gcs = gcs - gc0 });
                 gc0 = gcs;
             }
             leg.seconds = ride.Elapsed.TotalSeconds;
