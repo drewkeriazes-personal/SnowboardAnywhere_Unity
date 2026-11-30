@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -13,6 +14,8 @@ namespace SnowboardAnywhere.Game.Terrain
     /// the pack mask (R rock, G scree, B groomed, A canopy; zero on chunks coarser than 8 m), the chunk UV (0..1 across
     /// the chunk, south-west corner 0) and lod = (level, grid spacing in metres, 1 on skirt vertices, 0 elsewhere).
     /// The world position comes from the object transform; pack x, y = world x, z plus the global _TerrainPackOrigin.
+    /// U-43: mogul = the mogul field's inputs (<see cref="TerrainMoguls.Vertex"/>: raw amplitude, draw path, downhill
+    /// vector) and mogLine its tree line weight, zero on chunks coarser than 16 m.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct TerrainVertex
@@ -21,6 +24,8 @@ namespace SnowboardAnywhere.Game.Terrain
         public Color32 mask;
         public Vector2 uv;
         public Vector3 lod;
+        public Vector4 mogul;
+        public float mogLine;
     }
 
     /// <summary>
@@ -44,6 +49,8 @@ namespace SnowboardAnywhere.Game.Terrain
             new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 1),
         };
 
         /// <summary>the same for every chunk</summary>
@@ -139,15 +146,22 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary>
         /// Worker thread: heights (with a one-sample border for the normals), normals, masks, skirt of max(2, 3 * res) m.
-        /// Positions are relative to the chunk's south-west corner, so they stay small floats.
+        /// Positions are relative to the chunk's south-west corner, so they stay small floats. With `moguls` (U-43, TS
+        /// Terrain.build): the tree lines' trench in every height on chunks of 2 m and finer, the bumps in the vertex
+        /// heights only (normals from the surface without them), and the shader's mogul inputs on chunks up to 16 m.
         /// </summary>
-        public static void Build(Output o, HeightSet[] sets, MaskSet mask, double zMin, double minX, double minY, double res, int level)
+        public static void Build(Output o, HeightSet[] sets, MaskSet mask, double zMin, double minX, double minY, double res, int level, TerrainMoguls moguls = null)
         {
             const int b = N + 3;
             var hb = border ??= new double[b * b];
+            bool geo = moguls != null && moguls.Any && res <= DemGround.MOGUL_MAX_RES;
+            DemGround g = geo ? moguls.Local : null;
             for (int j = -1; j <= N + 1; j++)
                 for (int i = -1; i <= N + 1; i++)
-                    hb[(j + 1) * b + i + 1] = Height(sets, zMin, minX + i * res, minY + j * res);
+                {
+                    double x = minX + i * res, y = minY + j * res;
+                    hb[(j + 1) * b + i + 1] = Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0);
+                }
             double H(int i, int j) => hb[(j + 1) * b + i + 1];
 
             var v = o.verts ??= Rent();
@@ -160,16 +174,22 @@ namespace SnowboardAnywhere.Game.Terrain
                 {
                     double nx = -(H(i + 1, j) - H(i - 1, j)) / (2 * res), ny = -(H(i, j + 1) - H(i, j - 1)) / (2 * res);
                     double len = Math.Sqrt(nx * nx + ny * ny + 1);
-                    float h = (float)H(i, j);
+                    double x = minX + i * res, y = minY + j * res;
+                    float h = (float)(H(i, j) + (geo ? g.bumpAt(x, y) : 0));
+                    var m = mask != null ? MaskAt(mask, x, y) : default;
+                    float line = 0;
+                    var mog = moguls != null ? moguls.Vertex(x, y, res, m.r / 255.0, out line) : default;
                     grid[j * GridSide + i] = h;
                     lo = Math.Min(lo, h); hi = Math.Max(hi, h);
                     v[Vi(i, j)] = new TerrainVertex
                     {
                         pos = new Vector3((float)(i * res), h, (float)(j * res)),
                         normal = new Vector3((float)(nx / len), (float)(1 / len), (float)(ny / len)),
-                        mask = mask != null ? MaskAt(mask, minX + i * res, minY + j * res) : default,
+                        mask = m,
                         uv = new Vector2((float)i / N, (float)j / N),
                         lod = new Vector3(level, (float)res, 0),
+                        mogul = mog,
+                        mogLine = line,
                     };
                 }
             float skirt = Skirt(res);

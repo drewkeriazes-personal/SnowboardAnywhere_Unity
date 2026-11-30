@@ -1,0 +1,10 @@
+{
+    "name": "SnowboardAnywhere.Game.Cameras",
+    "rootNamespace": "SnowboardAnywhere.Game.Cameras",
+    "references": [
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Sim",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}
