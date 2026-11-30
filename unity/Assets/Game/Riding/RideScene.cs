@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.Riding
     /// and <see cref="LateFrame"/> from LateUpdate in every state (the camera, then the lens, tree fade and canopy light
     /// that read it, then the world kept round the rider, or the camera when it is detached or on the menu). The terrain,
     /// trees, roads, bridges, sky clouds and falling snow stream round the camera in their own updates.
-    /// Not here yet: riding a lift (no card; the lifts run and their ropes are solid), the storm's growing new snow, the
+    /// Not here yet: riding a lift (#172; the lifts run and their ropes are solid), and (#173) the storm's growing new snow, the
     /// trees' snow of the day (TS treeSnowState), the landmark toast.
     /// </summary>
     public sealed class RideScene : MonoBehaviour
@@ -186,6 +186,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>U-53: the buildings, solid; shown at once (TerrainLod has no TS groundReady for BUG-088's wait yet)</summary>
         void BuildBuildings(SnowboardAnywhere.Pack.PackReader pack, Material material)
         {
+            // shortcut: no GroundReady, so the buildings show before the ground under them is real (TS BUG-088); revisit when TerrainLod has groundReady, #173
             var buildings = Child<Buildings.Buildings>("Buildings");
             buildings.material = material;
             buildings.Build(pack.Features, Session.Colliders);
@@ -276,6 +277,7 @@ namespace SnowboardAnywhere.Game.Riding
             _roads.SetOnSnow(s.on("roadsOnSnow") || _options.RoadsOnSnow);
             _liftLines.SetEnabled(s.on("liftLines"));
             _lifts.Markers.SetActive(s.on("showMarkers"));
+            // shortcut: the storm's new snow does not grow as you ride, and the trees keep TreeRenderer's default snow (TS treeSnowState), #173
             if (all || what == "newSnow") _snowCover = NewSnowCover.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0;
             ApplyConditions(s);
             _music.Apply(s.num("music"), s.on("mute"), s.str("musicSource"), s.str("playlist"));
@@ -373,7 +375,7 @@ namespace SnowboardAnywhere.Game.Riding
             _lifts.Update(_elapsed);
             _lifts.Maintain(dt, fx, fy);
             _liftLines.Maintain(fx, fy);
-            _props.Maintain(dt, fx, fy, rx, ry);
+            _props.Maintain(dt, fx, fy, rx, ry); // shortcut: the landmark it returns gets no HUD toast yet, #173
         }
 
         /// <summary>the streaming focus (TS RideFrame fx, fy): the rider, or the camera when it is off the rider</summary>
