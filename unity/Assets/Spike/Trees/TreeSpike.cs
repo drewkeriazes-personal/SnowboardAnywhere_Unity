@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Spike.Trees
             uint slot = 0;
             for (int b = 0; b < Draws; b++)
             {
-                uint cap = b < TreeKit.Count ? NearCap : ImpostorCap;
+                uint cap = (uint)(b < TreeKit.Count ? NearCap : ImpostorCap);
                 bucketData[b * 2] = slot; bucketData[b * 2 + 1] = cap;
                 slot += cap;
                 argsInit[b * 5] = meshes[b].GetIndexCount(0);
