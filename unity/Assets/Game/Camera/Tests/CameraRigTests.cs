@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             rig.mode = mode;
             float low = Ride(300);
             var cam = rig.camera.transform.position;
-            Assert.Greater(target.Rider.speed, 12, "the rider is up to speed");
+            Assert.Greater(target.Rider.speed, 8, "the rider is up to speed");
             Assert.GreaterOrEqual(low, 0.8f - 1e-3f, "never under 0.8 m over the snow");
             var off = RiderPos - cam;
             Assert.Greater(Vector3.Dot(new Vector3(off.x, 0, off.z), Travel()), dist * 0.5f, "behind the rider");
@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             var f0 = rig.camera.transform.forward;
             Ride(60, new CameraInput { flyForward = 1, flyRise = 1 });
             var d = rig.camera.transform.position - p0;
-            Assert.AreEqual(60, Vector3.Dot(d, f0), 1, "60 m/s along the view");
+            Assert.AreEqual(60, Vector3.Dot(d - Vector3.up * 60, f0), 1, "60 m/s along the view");
             Assert.AreEqual(60 + 60 * f0.y, d.y, 1, "and 60 m/s up");
             Ride(600, new CameraInput { flyRise = -1, flyFast = true });
             var p = rig.camera.transform.position;

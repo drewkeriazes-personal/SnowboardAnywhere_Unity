@@ -446,7 +446,7 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>move `want` toward the rider's head until the line to it clears the trunks, rocks and walls; true when it moved</summary>
         bool PullIn(Rider r, ref Vector3 want)
         {
-            if (!(r.collider is Collider c)) return false;
+            if (!(r.collider is Sim.Collider c)) return false;
             var head = WorldFrame.ToUnity(r.x, r.y, r.z + 1.2);
             var (wx, wy, wz) = WorldFrame.ToPack(want);
             double hit = c.segmentHit(r.x, r.y, r.z + 1.2, wx, wy, wz, CAM_PAD);
