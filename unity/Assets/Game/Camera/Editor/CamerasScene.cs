@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                 if (t0 < 0) t0 = EditorApplication.timeSinceStartup;
                 if (EditorApplication.timeSinceStartup - t0 < 5) return;
                 SessionState.EraseBool(PlayKey);
-                var rig = ride.rideCamera.rig;
+                var rig = ride.rideCamera.Rig;
                 var cam = ride.rideCamera.transform.position;
                 var r = ride.sim;
                 double behind = rig == null ? 0 : (r.vx * (r.x - (cam.x + World.WorldFrame.Origin.x)) + r.vy * (r.y - (cam.z + World.WorldFrame.Origin.y))) / System.Math.Max(1e-6, r.speed);

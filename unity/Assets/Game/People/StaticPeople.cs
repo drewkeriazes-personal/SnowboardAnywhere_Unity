@@ -180,8 +180,8 @@ namespace SnowboardAnywhere.Game.People
                 }
             double z = ground.terrainHeight(x, y);
             if (feed == null) return true;
-            double floor = feed.collider.floorAt(x, y, z, 3); // a roof or a deck
-            return !feed.collider.blocked(x, y, z, 2) && (double.IsNaN(floor) || double.IsInfinity(floor));
+            double floor = feed.Collider.floorAt(x, y, z, 3); // a roof or a deck
+            return !feed.Collider.blocked(x, y, z, 2) && (double.IsNaN(floor) || double.IsInfinity(floor));
         }
 
         /// <summary>the snow height, fall line and collider parts at its spot, on the terrain loaded now</summary>

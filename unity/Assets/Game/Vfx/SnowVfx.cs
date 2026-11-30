@@ -67,8 +67,8 @@ namespace SnowboardAnywhere.Game.Vfx
 
         void OnPosed(RidePose pose)
         {
-            var r = followed.session.sim;
-            var surface = pose.position;
+            var r = followed.Session.Rider;
+            var surface = pose.Position;
             if (!r.onGround && Ground != null)
             {
                 double g = Ground(r.x, r.y);

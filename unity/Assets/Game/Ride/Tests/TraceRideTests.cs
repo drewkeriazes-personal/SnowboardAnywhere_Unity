@@ -64,8 +64,8 @@ namespace SnowboardAnywhere.Game.Ride.Tests
                 var driver = go.AddComponent<RideDriver>();
                 driver.Open(stream);
                 driver.Place((double)st["x"], (double)st["y"], h, groomed);
-                var r = driver.session.sim;
-                var n = driver.session.ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
+                var r = driver.Session.Rider;
+                var n = driver.Session.Ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
                 r.vx = Math.Sin(h) * v; r.vy = Math.Cos(h) * v; r.vz = -(n[0] * r.vx + n[1] * r.vy) / n[2]; // along the snow
 
                 double worst = 0; int worstAt = -1, f = 0;
@@ -83,7 +83,7 @@ namespace SnowboardAnywhere.Game.Ride.Tests
                     hit |= r.lastHit == "wall";
                     f++;
                 }
-                Debug.Log($"TraceRideTests {name}: {f} frames, {r.steps} steps, {driver.session.trees.CellCount} tree cells ({driver.session.colliders.collider.cylinderCount} trunks), " +
+                Debug.Log($"TraceRideTests {name}: {f} frames, {r.steps} steps, {driver.Session.Trees.CellCount} tree cells ({driver.Session.Colliders.Collider.cylinderCount} trunks), " +
                           $"worst position error {worst:E2} m{(worstAt >= 0 ? $" at frame {worstAt}" : "")}, hit a tree {hit}");
                 Assert.That(worst, Is.LessThan(1e-9), $"worst position error at frame {worstAt}");
                 if (name == "crash-synth") Assert.That(hit, Is.True, "the crash trace rides into a tree the driver streamed in");
@@ -116,8 +116,8 @@ namespace SnowboardAnywhere.Game.Ride.Tests
                 var driver = go.AddComponent<RideDriver>();
                 driver.Open(stream);
                 driver.Place((double)st["x"], (double)st["y"], h, true);
-                var r = driver.session.sim;
-                var n = driver.session.ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
+                var r = driver.Session.Rider;
+                var n = driver.Session.Ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
                 r.vx = Math.Sin(h) * v; r.vy = Math.Cos(h) * v; r.vz = -(n[0] * r.vx + n[1] * r.vy) / n[2];
                 var gen = new TreeGenerator(stream.Reader, treeLines: false);
                 var inst = stream.Reader.Meta.Instances;
@@ -155,15 +155,15 @@ namespace SnowboardAnywhere.Game.Ride.Tests
             feed.Cylinder("post", 0, 0, 0.3, 0, 2);
             var trees = new TreeColliders(stream.Reader, feed) { Reach = 200 };
             trees.Stream(0, 0);
-            int cells = trees.CellCount, count = feed.collider.cylinderCount;
+            int cells = trees.CellCount, count = feed.Collider.cylinderCount;
             Assert.That(cells, Is.GreaterThan(0));
             trees.Stream(1e5, 1e5);
             Assert.That(trees.CellCount, Is.EqualTo(0));
-            Assert.That(feed.collider.cylinderCount, Is.EqualTo(1), "only the post stays");
+            Assert.That(feed.Collider.cylinderCount, Is.EqualTo(1), "only the post stays");
             trees.Stream(0, 0);
-            Assert.That(feed.collider.cylinderCount, Is.EqualTo(count), "the same trunks, once");
+            Assert.That(feed.Collider.cylinderCount, Is.EqualTo(count), "the same trunks, once");
             feed.Drop("post");
-            Assert.That(feed.collider.cylinderCount, Is.EqualTo(count - 1));
+            Assert.That(feed.Collider.cylinderCount, Is.EqualTo(count - 1));
         }
     }
 }

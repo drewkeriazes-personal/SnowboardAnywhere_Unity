@@ -61,12 +61,12 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             var cam = StillCapture.MakeScene(PackStream.Open("synth", packs), out var terrain);
             cam.fieldOfView = 70; cam.nearClipPlane = 0.05f; cam.farClipPlane = 20000;
             var session = new RideSession(PackStream.Open("synth", packs));
-            var sim = session.sim;
+            var sim = session.Rider;
             terrain.SetMoguls(log.start.moguls[0], log.start.moguls[1]);
-            session.ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
+            session.Ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
             var deform = new SnowDeform();
             deform.enabled = !StillCapture.Flag("-nodeform");
-            var tracks = new SnowTracks(session.ground, new Material(Load(TracksShader)), new Material(Load(StampShader)), deform);
+            var tracks = new SnowTracks(session.Ground, new Material(Load(TracksShader)), new Material(Load(StampShader)), deform);
             session.Place(log.spawn.x, log.spawn.y, log.spawn.heading, log.mode == "groomer");
             var wd = log.start.world;
             var sw = sim.snowWorld;
@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 {
                     // TS places the shot camera from the rider before the shot frame, then runs that frame and draws it
                     bool shoot = shot < log.shots.Length && log.shots[shot].step == step + 1;
-                    if (shoot) Aim(cam, session.ground, sim, log.shots[shot], s);
+                    if (shoot) Aim(cam, session.Ground, sim, log.shots[shot], s);
                     input.steer = s.steer; input.tuck = s.tuck; input.brake = s.brake;
                     session.Tick(Dt, input);
                     SnowTrail.Frame(tracks, deform, sim, Dt);

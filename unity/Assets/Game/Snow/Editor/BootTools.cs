@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             cam.fieldOfView = 70; cam.nearClipPlane = 0.05f; cam.farClipPlane = 20000;
             var session = new RideSession(PackStream.Open("synth", packs));
             terrain.SetMoguls(log.start.moguls[0], log.start.moguls[1]);
-            session.ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
+            session.Ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
 
             bool traced = Trace(log, session);
             Replay(log, session, cam, terrain, w, h, outDir);
@@ -70,8 +70,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         /// <summary>TS's render-pose rider, frame by frame, into FootSteps; every plant against TS's</summary>
         static bool Trace(Log log, RideSession session)
         {
-            var r = new Rider(session.ground, session.colliders.collider);
-            var steps = new FootSteps((x, y) => session.ground.groundHeight(x, y));
+            var r = new Rider(session.Ground, session.Colliders.Collider);
+            var steps = new FootSteps((x, y) => session.Ground.groundHeight(x, y));
             var got = new List<(int f, Plant p, double sink)>();
             int frame = 0;
             steps.onPlant = (p, sink) => got.Add((frame, p, sink));
@@ -107,10 +107,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         /// <summary>the TS keys and strap press on the Unity sim, with stills, the plants and the deformation at each print</summary>
         static void Replay(Log log, RideSession session, Camera cam, Terrain.TerrainLod terrain, int w, int h, string outDir)
         {
-            var sim = session.sim;
+            var sim = session.Rider;
             var deform = new SnowDeform();
-            var tracks = new SnowTracks(session.ground, new Material(Load("Tracks.shader")), new Material(Load("Stamp.shader")), deform);
-            var boots = new BootTrail(session.ground, Load("Bootprints.shader"), Load("PrintStamp.shader"), deform);
+            var tracks = new SnowTracks(session.Ground, new Material(Load("Tracks.shader")), new Material(Load("Stamp.shader")), deform);
+            var boots = new BootTrail(session.Ground, Load("Bootprints.shader"), Load("PrintStamp.shader"), deform);
             var got = new List<(int f, Plant p)>();
             int step = 0, shot = 0, strapStep = -1;
             double strapX = 0, strapY = 0;
@@ -133,7 +133,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 for (int k = 0; k < s.steps; k++)
                 {
                     bool shoot = shot < log.shots.Length && log.shots[shot].step == step + 1;
-                    if (shoot) Aim(cam, session.ground, sim, log.shots[shot], s);
+                    if (shoot) Aim(cam, session.Ground, sim, log.shots[shot], s);
                     input.steer = s.steer; input.tuck = s.tuck; input.brake = s.brake;
                     session.Tick(Dt, input);
                     step++;

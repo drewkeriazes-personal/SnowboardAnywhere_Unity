@@ -30,9 +30,9 @@ namespace SnowboardAnywhere.Spike.Ride
         public GroundPatch ground;
 
         public RideSession session { get; private set; }
-        public PackReader pack => session?.pack;
-        public DemGround dem => session?.ground;
-        public Rider sim => session?.sim;
+        public PackReader pack => session?.Pack;
+        public DemGround dem => session?.Ground;
+        public Rider sim => session?.Rider;
         public RunStart start { get; private set; }
         RideControls controls;
         /// <summary>the ride sounds' view of the rider (U-76), in Play mode</summary>
@@ -53,7 +53,7 @@ namespace SnowboardAnywhere.Spike.Ride
 
         void Update()
         {
-            if (controls.restartPressed) Restart();
+            if (controls.RestartPressed) Restart();
             Tick(Time.deltaTime, controls.Read(sim));
         }
 
@@ -65,12 +65,12 @@ namespace SnowboardAnywhere.Spike.Ride
             session = new RideSession(stream);
             if (ground != null) ground.Init(pack);
             Restart();
-            Debug.Log($"RideDriver: {pack.Meta.Name} from {pack.Dir}, {runName} starts at ({start.x:F1}, {start.y:F1}) heading {start.heading * 180 / Math.PI:F1} deg, {start.points.Count} points, groomed {start.groomed}; {pack.Fine.LoadedCount} fine tiles, {session.trees.CellCount} tree cells in the collider");
+            Debug.Log($"RideDriver: {pack.Meta.Name} from {pack.Dir}, {runName} starts at ({start.X:F1}, {start.Y:F1}) heading {start.Heading * 180 / Math.PI:F1} deg, {start.Points.Count} points, groomed {start.Groomed}; {pack.Fine.LoadedCount} fine tiles, {session.Trees.CellCount} tree cells in the collider");
         }
 
         public void Restart()
         {
-            session.Place(start.x, start.y, start.heading, start.groomed);
+            session.Place(start.X, start.Y, start.Heading, start.Groomed);
             Draw();
         }
 
@@ -84,9 +84,9 @@ namespace SnowboardAnywhere.Spike.Ride
 
         void Draw()
         {
-            var p = session.pose;
-            rider.SetPositionAndRotation(p.position, p.rotation);
-            board.localRotation = p.board;
+            var p = session.Pose;
+            rider.SetPositionAndRotation(p.Position, p.Rotation);
+            board.localRotation = p.Board;
             if (ground != null) ground.Follow(sim.x, sim.y);
         }
     }

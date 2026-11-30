@@ -99,8 +99,8 @@ namespace SnowboardAnywhere.Game.Cameras
 
         void LateUpdate()
         {
-            var rig = rideCamera.rig;
-            if (rig == null || !(rideCamera.target is ICameraTarget t)) return;
+            var rig = rideCamera.Rig;
+            if (rig == null || !(rideCamera.Target is ICameraTarget t)) return;
             var r = t.Rider;
             fade.Update(rig.camera, r.x, r.y, r.z, r.vx, r.vy, t.GroundHeight, Time.deltaTime, seeThroughTrees && !rig.Detached && !rig.FirstPerson);
         }

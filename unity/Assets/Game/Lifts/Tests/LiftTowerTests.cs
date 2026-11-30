@@ -143,7 +143,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             var colliders = new LiftLineColliders
             {
                 Wall = (x1, y1, x2, y2, z0, z1) => { spans.Add(new[] { x1, y1, x2, y2, z0, z1 }); return feed.Wall(x1, y1, x2, y2, z0, z1); },
-                SetWall = feed.SetWall, Blocked = feed.collider.blocked,
+                SetWall = feed.SetWall, Blocked = feed.Collider.blocked,
             };
             var lifts = new LiftNetwork(stream);
             var lines = new LiftLines(stream, lifts.All, colliders);
@@ -155,10 +155,10 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
                 Assert.That(spans.Count, Is.GreaterThan(20), "rope spans near Pete's Express");
                 var s = spans[0];
                 double mx = (s[0] + s[2]) / 2, my = (s[1] + s[3]) / 2, z = s[4] + 0.5;
-                Assert.IsTrue(feed.collider.blocked(mx, my, z, 0.2), "a rider at a rope is blocked");
+                Assert.IsTrue(feed.Collider.blocked(mx, my, z, 0.2), "a rider at a rope is blocked");
                 Assert.IsTrue(lines.InGate(pete, pete.bottom[0], pete.bottom[1]), "the loading point is in the gate");
                 lines.SetEnabled(false);
-                Assert.IsFalse(feed.collider.blocked(mx, my, z, 0.2), "the setting off drops the ropes");
+                Assert.IsFalse(feed.Collider.blocked(mx, my, z, 0.2), "the setting off drops the ropes");
                 Debug.Log($"LiftTowerTests: {spans.Count} rope walls into ColliderFeed within 900 m of Pete's Express");
             }
             finally { Object.DestroyImmediate(lines.Root); Object.DestroyImmediate(lifts.Root); }

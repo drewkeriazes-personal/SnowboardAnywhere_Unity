@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
             string shotDir = Environment.GetEnvironmentVariable("SBA_SHOTS");
             if (string.IsNullOrEmpty(shotDir)) shotDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "SpikeRide"));
             var log = new StringBuilder();
-            log.AppendLine($"SpikeRideCheck: {start.points.Count}-point line, start ({start.x:F1}, {start.y:F1}, {z0:F1}) heading {start.heading * 180 / Math.PI:F1} deg");
+            log.AppendLine($"SpikeRideCheck: {start.Points.Count}-point line, start ({start.X:F1}, {start.Y:F1}, {z0:F1}) heading {start.Heading * 180 / Math.PI:F1} deg");
             log.AppendLine("   t      x       y       z   speed  dist  ground  offRun  crashed");
             chase.Follow(0);
             for (int f = 1; t < SECONDS - 1e-9; f++)
@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
         static void Autopilot(Rider r, RunStart run, Sim.Input input)
         {
             run.DistanceTo(r.x, r.y, out int seg);
-            var p = run.points;
+            var p = run.Points;
             double left = LOOK, tx = p[p.Count - 1][0], ty = p[p.Count - 1][1];
             double ax = r.x, ay = r.y;
             for (int i = seg; i < p.Count; i++)

@@ -36,17 +36,17 @@ namespace SnowboardAnywhere.Game.PlayModeTests
             var go = new GameObject("Rider");
             go.SetActive(false);
             var driver = go.AddComponent<RideDriver>();
-            driver.packSlug = "synth";
-            driver.runName = "Fall Line";
-            driver.actions = actions;
+            driver.PackSlug = "synth";
+            driver.RunName = "Fall Line";
+            driver.Actions = actions;
             go.SetActive(true);
             try
             {
                 yield return null; // Start places the rider at the top of the run
                 Assert.That(driver.enabled, Is.True, "the driver opened synth and found Fall Line");
-                double z0 = driver.session.sim.z;
+                double z0 = driver.Session.Rider.z;
                 for (int i = 0; i < 120; i++) yield return null;
-                Assert.That(driver.session.sim.z, Is.LessThan(z0 - 0.5), "two seconds with no input carry the rider down the hill");
+                Assert.That(driver.Session.Rider.z, Is.LessThan(z0 - 0.5), "two seconds with no input carry the rider down the hill");
             }
             finally
             {

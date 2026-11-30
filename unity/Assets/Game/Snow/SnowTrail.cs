@@ -23,18 +23,18 @@ namespace SnowboardAnywhere.Game.Snow
 
         void LateUpdate()
         {
-            var s = driver != null ? driver.session : null;
+            var s = driver != null ? driver.Session : null;
             if (s == null) return;
             if (tracks == null)
             {
                 if (tracksShader == null || stampShader == null) { enabled = false; Debug.LogError("SnowTrail: assign tracksShader and stampShader", this); return; }
                 deform = new SnowDeform();
                 tracksMat = new Material(tracksShader); stampMat = new Material(stampShader);
-                tracks = new SnowTracks(s.ground, tracksMat, stampMat, deform, transform);
-                if (printsShader != null && printStampShader != null) prints = new BootTrail(s.ground, printsShader, printStampShader, deform, transform);
+                tracks = new SnowTracks(s.Ground, tracksMat, stampMat, deform, transform);
+                if (printsShader != null && printStampShader != null) prints = new BootTrail(s.Ground, printsShader, printStampShader, deform, transform);
             }
             deform.enabled = snowDents;
-            Frame(tracks, deform, s.sim, Time.deltaTime, prints);
+            Frame(tracks, deform, s.Rider, Time.deltaTime, prints);
         }
 
         /// <summary>one frame after the physics: lanes on the render pose, then the window on the sim pose</summary>

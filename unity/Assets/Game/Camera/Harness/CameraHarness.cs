@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
             ride.terrain = terrain;
             ride.body = body;
             ride.board = board;
-            rideCam.target = ride;
+            rideCam.Target = ride;
             return ride;
         }
 

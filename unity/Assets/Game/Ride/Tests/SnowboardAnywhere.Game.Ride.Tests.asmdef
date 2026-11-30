@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.Ride.Tests",
     "references": [
         "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees.Kit",
         "SnowboardAnywhere.Game.Trees.Generation",

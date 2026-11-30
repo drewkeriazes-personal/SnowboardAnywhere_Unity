@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.Lifts
     /// <summary>
     /// The colliders the mazes use, from U-29's ColliderFeed (Game.Ride will reference this assembly to put the rider on a
     /// chair, so this one can't reference it back; they come in as its methods):
-    /// `new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.collider.blocked }`.
+    /// `new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.Collider.blocked }`.
     /// </summary>
     public sealed class LiftLineColliders
     {

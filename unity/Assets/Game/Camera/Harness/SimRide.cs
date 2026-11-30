@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
 
         void Update()
         {
-            var rig = rideCamera != null ? rideCamera.rig : null;
+            var rig = rideCamera != null ? rideCamera.Rig : null;
             if (rig == null || !rig.Detached) Tick(Time.deltaTime);
             if (time > restartAfter)
             {
