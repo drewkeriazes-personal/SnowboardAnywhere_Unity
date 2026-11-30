@@ -16,7 +16,7 @@
 
 /* ---------------------------------------------------------------- the settings screen */
 #settings-screen { flex-direction: column; padding: var(--sp-5) var(--sp-6) var(--sp-4) var(--sp-6); background-color: rgba(6, 10, 20, 0.9); }
-#settings-screen.over-menu { background-color: rgba(6, 10, 20, 0.97); } /* blending is linear here: 0.97 hides the menu about as TS's 0.55 and blur do */
+#settings-screen.over-menu { background-color: rgba(6, 10, 20, 0.85); } /* over the resort: App hides the menu, which TS blurs */
 #settings-screen.over-game { background-color: rgba(6, 10, 20, 0.8); }
 #settings-screen .top { flex-direction: row; align-items: center; margin-bottom: var(--sp-4); }
 #settings-screen .title { -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xxl); letter-spacing: 1.4px; margin-right: var(--sp-4); }

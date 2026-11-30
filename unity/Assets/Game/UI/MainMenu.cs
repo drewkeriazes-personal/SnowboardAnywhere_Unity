@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.UI
             if (!string.IsNullOrEmpty(o.facts)) Text(title, "facts", o.facts);
             var corner = Add(top, "corner");
             foreach (var (label, cat) in new[] { ("Settings", null), ("Controls", "controls"), ("Credits", "credits") })
-                Link(corner, label.ToUpperInvariant(), () => OpenSettings?.Invoke(cat));
+                Link(corner, label.ToUpperInvariant(), () => OpenSettingsFor(cat));
 
             var go = Add(el, "go");
             var row = Add(go, "ride-row");
@@ -164,6 +164,9 @@ namespace SnowboardAnywhere.Game.UI
             Note("");
             DrawModes();
         }
+
+        /// <summary>the corner's Settings, Controls or Credits, by category (null: the last one)</summary>
+        public void OpenSettingsFor(string cat) => OpenSettings?.Invoke(cat);
 
         /// <summary>Snowboard / Skis on the resort card (the settings' Ride)</summary>
         public void SetDiscipline(string d)

@@ -117,7 +117,12 @@ namespace SnowboardAnywhere.Game.App
             rideActions = Instantiate(actions);
             menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}"));
             menu.Ride += OnRide;
-            menu.OpenSettings += cat => settingsScreen.Open(new SettingsOpen { overGame = false, onChange = OnSetting, cat = cat });
+            menu.OpenSettings += cat =>
+            {
+                // TS blurs the menu behind the screen; UI Toolkit has no blur, so the menu steps out while it is open
+                menu.el.style.visibility = Visibility.Hidden;
+                settingsScreen.Open(new SettingsOpen { overGame = false, onChange = OnSetting, cat = cat, onClose = () => menu.el.style.visibility = Visibility.Visible });
+            };
             menu.DisciplineChanged += d => { settings["discipline"] = d; OnSetting("save"); OnSetting("discipline"); };
             var doc = gameObject.AddComponent<UIDocument>();
             panel = ScriptableObject.CreateInstance<PanelSettings>();
@@ -242,7 +247,6 @@ namespace SnowboardAnywhere.Game.App
         void Pause()
         {
             var s = ride.sim;
-            courses ??= Courses.buildCourses(stream.Reader.Features);
             var info = new PauseInfo
             {
                 resort = stream.Reader.Meta.Name ?? packSlug, place = runStats.placeAt(s.x, s.y), metric = metric,
@@ -251,7 +255,8 @@ namespace SnowboardAnywhere.Game.App
                 mode = mode is TrialMode ? Mode.trial : mode is OutrunMode ? Mode.outrun : Mode.free, course = (mode as TrialMode)?.course?.id,
                 replayBlocked = "Not ported yet",
             };
-            var trial = trialMode?.trial ?? new TimeTrial(packSlug, courses, saves) { mode = jumpMode };
+            var trial = TrialFor().trial;
+            trial.setMode(jumpMode);
             foreach (var c in courses) info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time });
             pause.Show(info);
         }
