@@ -1,0 +1,3 @@
+# GitHub logins allowed to start the jobs on Drew's PC runner, sba-pc-unity (FEAT-512, docs/pc-runner.md). The
+# workflows check main's copy; the runner's job-started hook checks its own copy (tools/pc-runner/install_hook.ps1).
+drewkeriazes

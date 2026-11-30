@@ -1,0 +1,78 @@
+# FEAT-512: build a release's zips on Drew's PC (sba-pc-unity, docs/pc-runner.md) and hand them to release.yml:
+# Actions > Release build > Run workflow > version, or `gh workflow run release-build.yml -f version=X.Y.Z`. Checks that
+# version is bundleVersion on main, runs tools/release/package.mjs in the runner's checkout of main (Build.Release:
+# the Windows player and the Apple Silicon .app), uploads the three files as the draft release <version> at this
+# commit, then starts release.yml with dry_run, which checks the draft. It never publishes: after the dry run passes,
+# Drew runs Release without dry_run (docs/developer-guide.md > Releases).
+
+name: Release build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version to build, X.Y.Z: bundleVersion on main'
+        type: string
+        required: true
+
+run-name: Release build ${{ inputs.version }}
+
+permissions:
+  contents: write     # the draft release
+  actions: write      # start release.yml
+
+concurrency: sba-pc-unity
+
+env:
+  VER: ${{ inputs.version }}                    # through env, never ${{ }} in a script
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, sba-pc-unity]
+    environment:
+      name: sba-pc-unity
+      deployment: false
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # unity/Library stays between runs (unity-verify.yml)
+      - uses: actions/checkout@v6
+        with:
+          clean: false
+          lfs: true
+          persist-credentials: false
+      - name: Maintainer, Unity license, Editor closed
+        shell: powershell
+        run: tools/pc-runner/preflight.ps1
+      - name: Clean the tree, keep unity/Library
+        run: git clean -ffdq
+      - name: The version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [[ "$VER" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::version is '$VER', not X.Y.Z"; exit 1; }
+          bv=$(sed -n 's/^ *bundleVersion: *//p' unity/ProjectSettings/ProjectSettings.asset | tr -d '\r')
+          [ "$bv" = "$VER" ] || { echo "::error::bundleVersion on main is '$bv', not $VER: bump it in a PR first"; exit 1; }
+          if gh release view "$VER" > /dev/null 2>&1; then echo "::error::A release $VER already exists (draft or published)"; exit 1; fi
+          echo "Building $VER at ${GITHUB_SHA:0:7}"
+      - name: package.mjs
+        run: node tools/release/package.mjs
+      - name: The draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$VER" --draft --target "$GITHUB_SHA" --title "$VER" \
+            release/SnowboardAnywhere-win.zip release/SnowboardAnywhere-mac.zip release/SHA256SUMS.txt
+          gh workflow run release.yml --ref main -f version="$VER" -f dry_run=true
+          echo "Draft $VER at ${GITHUB_SHA:0:7}; Release (dry run) started: $GITHUB_SERVER_URL/$GH_REPO/actions/workflows/release.yml. Publish by running Release again without dry run." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: unity-build-log
+          path: release/unity-build.log
+          if-no-files-found: ignore
