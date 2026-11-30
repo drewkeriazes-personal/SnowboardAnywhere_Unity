@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// TS repo's game/tools/trace_record.mjs): for every recorded 1/120 s step, load the TS state before it into the C#
     /// rider by field name, run one step with that frame's input, and compare every field with the TS state after it.
     /// Not the U-26 harness (no synth traces, no envelope test). crash-plane rides into a tree in the Collider (U-23);
-    /// moguls-plane needs the mogul field and a mask (U-22), so it waits.
+    /// moguls-plane over the mogul field with an all-zero mask (U-22, MogulPlane).
     /// </summary>
     public class TraceStepTests
     {
@@ -97,18 +97,20 @@ namespace SnowboardAnywhere.Sim.Tests
         [TestCase("brake-plane")]
         [TestCase("jump-plane")]
         [TestCase("crash-plane")]
+        [TestCase("moguls-plane")]
         public void OneStepMatchesTs(string name)
         {
             var trace = (Dictionary<string, object>)Json.Parse(File.ReadAllText(FixturePath(name)));
             var ground = (Dictionary<string, object>)trace["ground"];
-            Assert.That(ground["kind"], Is.EqualTo("plane"));
+            bool moguls = (string)ground["kind"] == "mogulPlane";
+            if (!moguls) Assert.That(ground["kind"], Is.EqualTo("plane"));
             Collider collider = null;
             if (ground.TryGetValue("cylinders", out var cyls)) // crash-plane's tree, kind 0 and no ground as the recorder adds it
             {
                 collider = new Collider();
                 foreach (List<object> c in (List<object>)cyls) collider.add((double)c[0], (double)c[1], (double)c[2], (double)c[3], (double)c[4]);
             }
-            var rider = new Rider(new PlaneGround((double)ground["deg"]), collider);
+            var rider = new Rider(moguls ? new MogulPlane((double)ground["deg"], (double)ground["amp"]) : new PlaneGround((double)ground["deg"]), collider);
             var names = (List<object>)trace["fields"];
             var slots = new Slot[names.Count];
             for (int i = 0; i < slots.Length; i++) slots[i] = new Slot((string)names[i]);

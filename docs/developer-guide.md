@@ -36,7 +36,7 @@ Open and build:
 
 ### The spike ride (FEAT-405, U-13)
 
-`unity/Assets/Scenes/SpikeRide.unity` rides Born Free on Vail with the ported sim (`com.snowboardanywhere.sim`) on the bare DEM, with the pack's trees in the collider, a capsule and a board for the rider, one 1.2 km grid of DEM heights for the ground (U-14 moves it onto U-11's terrain). The code is in `unity/Assets/Spike/Ride/`: `RideDriver` (the stand-in drawn from a `Game/Ride` `RideSession`, below), `GroundPatch`, `ChaseCamera`.
+`unity/Assets/Scenes/SpikeRide.unity` rides Born Free on Vail with the ported sim (`com.snowboardanywhere.sim`) on `DemGround`: the DEM plus the tree lines' trench and the mogul bumps (U-22), with the pack's trees in the collider, a capsule and a board for the rider, and one 1.2 km grid of bare DEM heights for the ground drawn, so the board sits up to about a metre off it in a tree line or on bumps (U-14 moves it onto U-11's terrain). The code is in `unity/Assets/Spike/Ride/`: `RideDriver` (the stand-in drawn from a `Game/Ride` `RideSession`, below), `GroundPatch`, `ChaseCamera`.
 
 - Packs: the scene reads `<SBA_PACKS>/vail/` (`SBA_PACKS` an environment variable), else `packs/` beside the checkout's folder (`C:\Users\Drew\Projects\SA_Unity\packs`), or the RideDriver's Packs Dir field. Never copy or junction packs into a worktree.
 - Play: open `SpikeRide.unity`, press Play. Keys as the TS game's defaults: A / D (or the arrows) steer, W tuck, S brake, hold and let go of Space to jump (W / S while holding lean), Shift squat and grab, Q / Z nose and tail press, X skate, R back to the start. Pad: left stick steers (up / down tuck and brake), RT tuck, LT brake, A / Cross jump, X / Square grab, RB / LB press, B / Circle skate, View / Create back to the start.

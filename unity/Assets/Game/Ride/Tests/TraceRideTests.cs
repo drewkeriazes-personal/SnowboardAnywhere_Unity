@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Game.Ride.Tests
         [TestCase("brake-synth")]
         [TestCase("jump-synth")]
         [TestCase("crash-synth")]
-        [TestCase("moguls-synth", Ignore = "the mogul field and the surface mask are U-22's (DemGround has neither)")]
+        [TestCase("moguls-synth")]
         public void DriverRideMatchesTrace(string name)
         {
             var trace = Trace(name);
