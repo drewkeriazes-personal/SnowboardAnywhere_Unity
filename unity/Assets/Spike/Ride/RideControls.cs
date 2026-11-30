@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Spike.Ride
             if (padY < -0.5) br = true;
             if (!jp && jumpPrev) i.jumpReleased = true;
             jumpPrev = jp;
-            double lean = Math.Max(-1, Math.Min(1, (held(pressNose) ? 1 : 0) - (held(pressTail) ? 1 : 0)));
+            double lean = (held(pressNose) ? 1 : 0) - (held(pressTail) ? 1 : 0);
             i.steer = steer;
             i.tuck = tk; i.brake = br; i.jumpHeld = jp;
             i.grab = held(grab);

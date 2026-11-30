@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Spike.Ride
 {
     /// <summary>
     /// A named run's start the way the TS time trial finds it (sim/Courses.ts buildCourses, modes/TimeTrialMode.ts): the
     /// run's segments in features.json oriented downhill, chained top to bottom where one ends within 25 m of the next's
-    /// start (and no more than 5 m above it), the longest chain kept; the rider drops in 6 m back up the first leg from its first point,
-    /// facing down its first leg. The time trial's length and drop thresholds are left out (one run, by name).
+    /// start (and no more than 5 m above it), the longest chain kept; the rider drops in 6 m back up the first leg from its
+    /// first point, facing down that leg. The time trial's length and drop thresholds are left out (one run, by name).
     /// </summary>
     public sealed class RunStart
     {
@@ -22,7 +23,7 @@ namespace SnowboardAnywhere.Spike.Ride
         RunStart(List<double[]> points, bool groomed)
         {
             this.points = points; this.groomed = groomed;
-            double dx = points[1][0] - points[0][0], dy = points[1][1] - points[0][1], dl = Math.Sqrt(dx * dx + dy * dy);
+            double dx = points[1][0] - points[0][0], dy = points[1][1] - points[0][1], dl = Js.hypot(dx, dy);
             if (dl == 0) dl = 1;
             x = points[0][0] - dx / dl * BACK; y = points[0][1] - dy / dl * BACK;
             heading = Math.Atan2(dx / dl, dy / dl);
@@ -54,7 +55,7 @@ namespace SnowboardAnywhere.Spike.Ride
                     for (int i = 0; i < segs.Count; i++)
                     {
                         if (used.Contains(i)) continue;
-                        double d = Hypot(segs[i][0][0] - end[0], segs[i][0][1] - end[1]);
+                        double d = Js.hypot(segs[i][0][0] - end[0], segs[i][0][1] - end[1]);
                         if (d < pd && segs[i][0][2] <= end[2] + 5) { pd = d; pick = i; }
                     }
                     if (pick < 0) break;
@@ -62,7 +63,7 @@ namespace SnowboardAnywhere.Spike.Ride
                     chain.AddRange(segs[pick].GetRange(1, segs[pick].Count - 1));
                 }
                 double len = 0;
-                for (int i = 1; i < chain.Count; i++) len += Hypot(chain[i][0] - chain[i - 1][0], chain[i][1] - chain[i - 1][1]);
+                for (int i = 1; i < chain.Count; i++) len += Js.hypot(chain[i][0] - chain[i - 1][0], chain[i][1] - chain[i - 1][1]);
                 if (len > bestLen) { bestLen = len; best = chain; }
             }
             return best == null ? null : new RunStart(best, groomed);
@@ -76,12 +77,10 @@ namespace SnowboardAnywhere.Spike.Ride
             {
                 double ax = points[i - 1][0], ay = points[i - 1][1], bx = points[i][0] - ax, by = points[i][1] - ay;
                 double t = Math.Max(0, Math.Min(1, ((px - ax) * bx + (py - ay) * by) / (bx * bx + by * by)));
-                double d = Hypot(px - ax - t * bx, py - ay - t * by);
+                double d = Js.hypot(px - ax - t * bx, py - ay - t * by);
                 if (d < bd) { bd = d; seg = i; }
             }
             return bd;
         }
-
-        static double Hypot(double a, double b) => Math.Sqrt(a * a + b * b);
     }
 }
