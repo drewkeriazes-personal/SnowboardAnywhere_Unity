@@ -3,11 +3,12 @@
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.StillCapture.Run -logFile -
 //     -spot vail/back-bowls-campbells [-view east]            every view of docs/compare/<pack>/<spot>/spot.json, or one
 //     | -pack vail -x -620 -y 93.9 -h 99.7 [-pitch -9.6] [-fov 75] [-eye 1.7]   or one pose
-//     [-size 1280x720] [-out <dir>] [-packs <dir>] [-time <hour>|now] [-month 2] [-nomoguls] [-debugMoguls]   the sun as TS ?time= (U-56; default the pack's sun)
+//     [-size 1280x720] [-out <dir>] [-packs <dir>] [-time <hour>|now] [-month 2]   the sun as TS ?time= (U-56; default the pack's sun)
 //     [-weather <cover>] [-valleyfog] [-cloudtime 0]   the weather as TS ?weather= and ?valleyfog (U-57; default the view's,
 //     else the spot's, else scattered), and the seconds of wind the cumulus are at
-// Moguls (U-43): TS's default season (February, 7.36 m of creep, full size); -nomoguls is TS ?nomoguls, -debugMoguls TS
-// ?debug=moguls (amplitude tint: green bumps in the geometry, red shader only). The eye sits over the ground with the bumps.
+//     [-nomoguls] [-debugMoguls]   moguls (U-43): TS's default season (February, 7.36 m of creep, full size); -nomoguls is
+// TS ?nomoguls, -debugMoguls TS ?debug=moguls (amplitude tint: green bumps in the geometry, red shader only). The eye
+// sits over the ground with the bumps.
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
@@ -206,7 +207,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             return tex;
         }
 
-        static string Arg(string name)
+        public static string Arg(string name)
         {
             var a = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(a, name);

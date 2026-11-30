@@ -171,6 +171,33 @@ Checks: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter DrawnGroundTest
 - `ColliderFeed`: the one `Collider`, and the calls the world modules make as they stream: `Cylinder` and `Brush` per owner (dropped together with `Drop(owner)`, BUG-082), `Wall` and `SetWall`, `Footprint`. `TreeColliders` feeds the pack's trees (`trees/<cx>_<cy>.bin`, r = max(0.15, 0.02 h), from z - 1 to z + h) for the 1 km cells within 600 m plus a half-diagonal of the rider. The doc comment on `ColliderFeed` lists which TS module calls what; rocks, shrubs, buildings, bridges, lift lines, signs, landmarks and generated stems are hooks for their render ports.
 - Trace test (edit mode, needs `packs/synth`): `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Ride.Tests -testResults <file>`. It rides each FEAT-398 synth trace through `RideDriver.Tick` with the trace's per-frame dt and input and fails on any step count or position that differs from TS. moguls-synth is skipped until U-22 brings the mogul field and the surface mask.
 
+### Cameras (FEAT-448, U-59)
+
+`Game/Camera/` (`SnowboardAnywhere.Game.Cameras`; the namespace is plural so it never hides `UnityEngine.Camera`) is TS `world/ChaseCamera.ts` ported line for line, with the camera keys of README > Controls:
+
+- `CameraRig`: plain C# on a Unity `Camera`. Chase, close, far and cinematic (TS `FRAMING`: distance, height, clearance over the snow, look-ahead, tuck drop, side offset, lag and lead), first person and the helmet cam (on the posed head, rolled into carves, the height steadied, the slope pitch eased), free fly, look behind (G) and free look (Alt, right mouse, right stick) in every camera, the speed FOV (Widen view with speed, off by default as in TS), the trunk pull-in, the chair framing on an airborne lift, the rumble and landing shake, and the Outrun kick. `Frame(dt, input)` is TS `RideFrame.cameras` plus the camera keys as `RidingState` reads them after it: C cycles chase, close, far, cine, fp, helmet, free; ` toggles free fly and back to the camera C last picked (`home`, TS `settings.camera`). `Detached` is true in free fly: the driver must not step the rider then (TS `RideFrame.detached`). Settings fields (`baseFov`, `speedFov`, `camShake`, `fpShake`) start at TS's defaults.
+- `ICameraTarget`: what the rig reads of the ride: the sim `Rider` (read at the render pose: the rig calls `applyRenderPose` / `restoreSimPose` round its update), this frame's tuck, on a lift and whether the lift is airborne, the posed head (false until U-61's rider rig: first person then sits 1.6 m over the board as TS does without a head), the drawn ground height and mogul bump (TS `Pack.groundHeight`, `bumpAt`), and the bump absorb (TS `BumpAbsorb`, false until moguls). The trunk pull-in uses `Rider.collider` when it is the sim's `Collider`. U-29's driver implements it.
+- `CameraControls`: the Input System actions, built in code: C / D-pad up, G / R3, left or right Alt / right mouse button / right stick (TS per-axis dead zone 0.18, 840 and 600 px a second), `, and the free fly keys (W / S / A / D or the arrows, Q / E, left Shift). Not yet: rebinding, look speed and invert Y, the DualSense swipe and gyro.
+- `RideCamera`: the MonoBehaviour. Each `LateUpdate` it reads the keys and runs one `Frame`; a click in free fly or first person locks the cursor (TS pointer lock).
+
+Why not Cinemachine (the plan's wording): the TS rig is a hand-tuned set of exponential follows, a lead that cancels the follow lag, ground clamps applied before and after the follow, a look point clamped to the slope, an alpha-beta filter on the first person height and FOV easing. Cinemachine's body and aim stages and their damping are different maths, so matching TS would mean switching them all off and writing the rig as a Cinemachine extension anyway, a package dependency for nothing. The manifest is unchanged.
+
+The camera harness, `Assets/Scenes/Cameras.unity`, is built from code (`Game/Camera/Harness/CameraHarness.cs`, saved by `Editor/CamerasScene.cs`):
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Cameras.EditorTools.CamerasScene.Build -logFile -
+```
+
+Open it and press Play: `SimRide` (a stand-in for U-29's driver: the sim on `DemGround`, no colliders) rides straight down from the top of Born Free, tucked under 12 m/s, back to the top every 40 s, and stands still in free fly. Every camera key works on it. The ground is U-11's spike terrain until U-41; the rider is a capsule on a board.
+
+Stills of every camera at the same moment of that ride (`Editor/CameraStills.cs`, on the GPU, the project closed in the Editor):
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Cameras.EditorTools.CameraStills.Run -logFile - [-t 8] [-size 1280x720] [-out <dir>] [-packs <dir>]
+```
+
+Each shot rides 8 s of 60 Hz frames with its camera from the start (look behind held for the last 1.2 s in the `-behind` shots; free fly entered at 8 s and flown 1 s forward), writes `cam-<shot>.jpg` into `docs/compare/unity/cameras/vail-born-free/` and logs the rider and camera pose. The TS stills beside them (`ts-cam-<shot>.jpg`, and `side-<shot>.jpg` with TS above) come from the same script run through the TS game's `__step` and `__shot`. Edit mode tests (every camera key on virtual devices through the Input System test fixture, and each camera on TS's 15 degree test plane): `-runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Cameras.Tests`.
+
 ### Saves and the menu ghosts (FEAT-418, U-28)
 
 Plain C# in `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/`, checked by `SaveImportTests` and `AttractTests` in `dotnet/SnowboardAnywhere.Sim.Tests`.
