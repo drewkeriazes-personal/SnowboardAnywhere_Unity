@@ -6,27 +6,63 @@ using System.IO;
 using System.Threading.Tasks;
 using SnowboardAnywhere.Pack;
 
-namespace SnowboardAnywhere.Spike.Terrain
+namespace SnowboardAnywhere.Game.World
 {
     /// <summary>
-    /// FEAT-403 (U-11 spike): loads pack height and mask tiles off the main thread. The PNG read and decode run on the
-    /// thread pool (HeightSet.Decode and MaskSet.Decode are pure); SetTile, which is not thread-safe, runs in Apply on the
-    /// main thread. A tile with no file counts as in, as the TS loader's "missing" does.
+    /// FEAT-429 (U-40): a pack and its tiles streaming in off the main thread; what terrain, trees and the rest subscribe to.
+    /// Request asks for the tiles of a set under a rect; the PNG read and decode run on the thread pool (HeightSet.Decode
+    /// and MaskSet.Decode are pure), and <see cref="Apply"/>, once a frame on the main thread, hands them to their sets
+    /// (SetTile is not thread-safe) and raises <see cref="TileLoaded"/>. A tile with no file counts as in, as the TS
+    /// loader's "missing" does. Grown from the U-11 spike's TileStreamer.
     /// </summary>
-    public sealed class TileStreamer
+    public sealed class PackStream
     {
+        public readonly PackReader Reader;
+
+        /// <summary>main thread, from Apply: a tile of a HeightSet or MaskSet is in (tx, ty its tile index); not raised for a missing file</summary>
+        public event Action<object, int, int> TileLoaded;
+
         readonly ConcurrentQueue<Action> landed = new ConcurrentQueue<Action>();
         readonly HashSet<(object set, int tx, int ty)> pending = new HashSet<(object, int, int)>();
         readonly HashSet<(object set, int tx, int ty)> ready = new HashSet<(object, int, int)>();
-        // a tile whose read or decode threw: never ready, never retried, so its chunk waits instead of building flat
+        // a tile whose read or decode threw: never ready, never retried, so whatever waits on it waits instead of drawing flat
         readonly HashSet<(object set, int tx, int ty)> failed = new HashSet<(object, int, int)>();
         long decodeTicks;
+
+        public PackStream(PackReader reader) { Reader = reader; }
+
+        /// <summary>packs/&lt;slug&gt;/ under <paramref name="packsDir"/> (empty: <see cref="DefaultPacksDir"/>); meta and features, no tiles yet</summary>
+        public static PackStream Open(string slug, string packsDir = null) =>
+            new PackStream(PackReader.Load(Path.Combine(string.IsNullOrEmpty(packsDir) ? DefaultPacksDir() : packsDir, slug)));
+
+        /// <summary>the SBA_PACKS environment variable, else packs/ beside the checkout's folder (read only; never inside a worktree)</summary>
+        public static string DefaultPacksDir()
+        {
+            string env = Environment.GetEnvironmentVariable("SBA_PACKS");
+            return !string.IsNullOrEmpty(env) ? env : Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, "..", "..", "..", "packs"));
+        }
 
         public int Pending => pending.Count;
         public int Loaded => ready.Count;
         public int Failed => failed.Count;
         /// <summary>summed worker time reading and decoding tiles, ms (the threads overlap, so more than wall time)</summary>
         public double DecodeMs => decodeTicks * 1000.0 / Stopwatch.Frequency;
+
+        /// <summary>
+        /// The ground under a point now, on the calling thread: loads the tile under it in every height set that holds it
+        /// (so the finest set answers, as TS Pack.groundHeight reads the finest loaded), then the DEM height. For a camera
+        /// that must be placed before anything has streamed (the eye camera, a still capture).
+        /// </summary>
+        public double GroundNow(double x, double y)
+        {
+            foreach (var s in Reader.Sets)
+            {
+                if (!s.Contains(x, y)) continue;
+                int tx = (int)Math.Floor((x - s.Meta.MinX) / s.Size), ty = (int)Math.Floor((y - s.Meta.MinY) / s.Size);
+                if (!s.IsLoaded(tx, ty)) s.LoadTile(tx, ty);
+            }
+            return Reader.DemHeight(x, y);
+        }
 
         /// <summary>main thread: hand the decoded tiles to their sets; the number handed over</summary>
         public int Apply()
@@ -72,7 +108,7 @@ namespace SnowboardAnywhere.Spike.Terrain
                         {
                             pending.Remove(key);
                             if (threw) { failed.Add(key); return; }
-                            if (data != null) put(x, y, data);
+                            if (data != null) { put(x, y, data); TileLoaded?.Invoke(set, x, y); }
                             ready.Add(key);
                         });
                     });
