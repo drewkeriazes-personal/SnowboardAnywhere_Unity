@@ -1,4 +1,6 @@
 using System;
+using SnowboardAnywhere.Game.Audio;
+using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
@@ -33,6 +35,8 @@ namespace SnowboardAnywhere.Spike.Ride
         public Rider sim => session?.sim;
         public RunStart start { get; private set; }
         RideControls controls;
+        /// <summary>the ride sounds' view of the rider (U-76), in Play mode</summary>
+        RiderSounds sounds;
 
         void Start()
         {
@@ -40,6 +44,8 @@ namespace SnowboardAnywhere.Spike.Ride
             try { Init(); }
             catch (Exception e) { Debug.LogException(e, this); enabled = false; return; }
             controls = new RideControls(actions);
+            sounds = new RiderSounds(sim);
+            gameObject.AddComponent<RideSounds>().sounds = sounds;
         }
 
         void OnDestroy() => controls?.Dispose();
@@ -70,6 +76,7 @@ namespace SnowboardAnywhere.Spike.Ride
         /// <summary>One frame: real time dt with this frame's input, then the stand-in and the ground follow.</summary>
         public void Tick(double dt, Sim.Input input)
         {
+            if (sounds != null) sounds.tuck = input.tuck;
             session.Tick(dt, input);
             Draw();
         }

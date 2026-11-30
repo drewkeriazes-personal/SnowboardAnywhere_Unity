@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.Audio.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Audio.Editor",
+    "references": [
+        "SnowboardAnywhere.Game.Audio"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}
