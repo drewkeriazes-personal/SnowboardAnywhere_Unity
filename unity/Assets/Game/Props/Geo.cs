@@ -198,11 +198,11 @@ namespace SnowboardAnywhere.Game.Props
             return m;
         }
 
-        /// <summary>the indices from `start` (or all of them) wound for Unity: each triangle's last two swapped</summary>
-        public List<int> Tris(int start = 0, int count = -1, int offset = 0)
+        /// <summary>the indices from `start` (or all of them) wound for Unity: each triangle's last two swapped, appended to `into` when given</summary>
+        public List<int> Tris(int start = 0, int count = -1, int offset = 0, List<int> into = null)
         {
             if (count < 0) count = idx.Count - start;
-            var t = new List<int>(count);
+            var t = into ?? new List<int>(count);
             for (int i = start; i < start + count; i += 3) { t.Add(idx[i] + offset); t.Add(idx[i + 2] + offset); t.Add(idx[i + 1] + offset); }
             return t;
         }

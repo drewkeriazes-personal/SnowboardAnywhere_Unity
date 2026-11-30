@@ -30,6 +30,10 @@ namespace SnowboardAnywhere.Game.Props
         public readonly Dictionary<int, GameObject> gates = new Dictionary<int, GameObject>();
         readonly IPropGround ground;
         readonly Material pole = PropMaterial.Lit("gate pole", "#dddddd", 0.5f, 0.4f);
+        readonly List<(int i, double d)> near = new List<(int, double)>(); // UpdateGates' buffers, kept between frames
+        readonly List<int> drop = new List<int>();
+        // nearest first, ties by index: stable, as Array.prototype.sort
+        static readonly Comparison<(int i, double d)> ByDistance = (a, b) => a.d != b.d ? a.d.CompareTo(b.d) : a.i.CompareTo(b.i);
         bool enabled;
 
         public TrialGates(List<Course> courses, IPropGround ground)
@@ -60,7 +64,7 @@ namespace SnowboardAnywhere.Game.Props
             set
             {
                 enabled = value;
-                if (!value) { foreach (var g in gates.Values) PropMaterial.Destroy(g); gates.Clear(); }
+                if (!value) { foreach (var g in gates.Values) Drop(g); gates.Clear(); }
             }
         }
 
@@ -68,12 +72,32 @@ namespace SnowboardAnywhere.Game.Props
         public void UpdateGates(double x, double y)
         {
             if (!enabled) return;
-            var near = clusters.Select((k, i) => (i, k, d: Js.hypot(k.x - x, k.y - y))).Where(e => e.d < GATE_RANGE)
-                .OrderBy(e => e.d).Take(MAX_GATES).ToList(); // OrderBy is stable, as Array.prototype.sort
-            var keep = new HashSet<int>(near.Select(e => e.i));
-            foreach (int id in gates.Keys.Where(id => !keep.Contains(id)).ToList()) { PropMaterial.Destroy(gates[id]); gates.Remove(id); }
-            foreach (var (i, k, _) in near)
+            near.Clear();
+            for (int i = 0; i < clusters.Count; i++) { double d = Js.hypot(clusters[i].x - x, clusters[i].y - y); if (d < GATE_RANGE) near.Add((i, d)); }
+            near.Sort(ByDistance);
+            if (near.Count > MAX_GATES) near.RemoveRange(MAX_GATES, near.Count - MAX_GATES);
+            drop.Clear();
+            foreach (int id in gates.Keys) if (!Keeps(id)) drop.Add(id);
+            foreach (int id in drop) { Drop(gates[id]); gates.Remove(id); }
+            foreach (var (i, _) in near)
+            {
+                var k = clusters[i];
                 if (!gates.ContainsKey(i) && !double.IsNaN(ground.Height(k.x, k.y))) gates[i] = BuildSign(k); // none on ground not yet loaded
+            }
+        }
+
+        bool Keeps(int id) { foreach (var e in near) if (e.i == id) return true; return false; }
+
+        /// <summary>a gate with the meshes, sign material and texture BuildSign made for it (the pole material is shared)</summary>
+        void Drop(GameObject g)
+        {
+            var owned = new HashSet<UnityEngine.Object>();
+            foreach (var f in g.GetComponentsInChildren<MeshFilter>()) owned.Add(f.sharedMesh);
+            foreach (var r in g.GetComponentsInChildren<MeshRenderer>())
+                foreach (var m in r.sharedMaterials)
+                    if (m != pole) { owned.Add(m); var t = m.GetTexture("_BaseMap"); if (t != null) owned.Add(t); }
+            foreach (var o in owned) PropMaterial.Destroy(o);
+            PropMaterial.Destroy(g);
         }
 
         /// <summary>the sign texture's height for its rows (TS signTexture's canvas height)</summary>

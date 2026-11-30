@@ -63,6 +63,8 @@ namespace SnowboardAnywhere.Pack
             foreach (var v in a) yield return (Dictionary<string, object>)v;
         }
 
+        /// <summary>a value as JS String() prints it; "R" matches JS for integers below 1e21 (every OSM id), not past
+        /// 1e21 or under 1e-6, where .NET writes 1E+21 and 1E-07 for JS 1e+21 and 1e-7</summary>
         static string JsText(Dictionary<string, object> o, string k) =>
             !o.TryGetValue(k, out var v) || v == null ? null : v is double d ? d.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : v.ToString();
 

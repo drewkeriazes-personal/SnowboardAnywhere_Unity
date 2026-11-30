@@ -31,6 +31,8 @@ namespace SnowboardAnywhere.Game.Props
         readonly Mesh ropeMesh = new Mesh { name = "boundary rope", indexFormat = IndexFormat.UInt32 };
         readonly Geo postGeo = Geo.Cylinder(POST_R, POST_R * 1.2f, 1, 6).Translate(0, 0.5f, 0);
         readonly Geo ropeGeo = Geo.Cylinder(ROPE_R, ROPE_R, 1, 5, true).Translate(0, 0.5f, 0);
+        readonly List<Vector3> pv = new List<Vector3>(), pn = new List<Vector3>();
+        readonly List<int> pi = new List<int>(); // Draw's buffers, kept between refills
         double fx = double.PositiveInfinity, fy = double.PositiveInfinity, t;
         bool on = true;
 
@@ -104,7 +106,7 @@ namespace SnowboardAnywhere.Game.Props
 
         void Draw()
         {
-            var pv = new List<Vector3>(); var pn = new List<Vector3>(); var pi = new List<int>();
+            pv.Clear(); pn.Clear(); pi.Clear();
             foreach (var p in posts) Add(postGeo, U(p), Quaternion.identity, (float)POST_H, pv, pn, pi);
             Set(postMesh, pv, pn, pi);
             pv.Clear(); pn.Clear(); pi.Clear();
@@ -127,7 +129,7 @@ namespace SnowboardAnywhere.Game.Props
                 v.Add(at + q * new Vector3(p.x, p.y * len, -p.z));
                 n.Add(q * new Vector3(g.nrm[k].x, g.nrm[k].y, -g.nrm[k].z));
             }
-            idx.AddRange(g.Tris(offset: o));
+            g.Tris(offset: o, into: idx);
         }
 
         static void Set(Mesh m, List<Vector3> v, List<Vector3> n, List<int> idx)
