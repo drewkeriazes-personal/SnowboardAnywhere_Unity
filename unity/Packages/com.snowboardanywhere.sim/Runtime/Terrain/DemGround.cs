@@ -7,9 +7,9 @@ namespace SnowboardAnywhere.Sim
     /// A pack's ground as the physics reads it (TS Pack.groundHeight, terrainHeight, height, mogulAmp, groundNormal): the
     /// DEM from the finest loaded set, plus the baked tree lines' trench (FEAT-333) and the mogul bumps (FEAT-059, the
     /// moguls set and the worn lines), normals by central differences of that at the finest resolution, the surface mask
-    /// and the exposure the terrain draws. Not yet: bridge decks (registered by render modules, U-29), and
-    /// the coarse-fallback counts. Tree wells (FEAT-216): <see cref="wells"/>, when set, sinks the ground as TS
-    /// Pack.wells does, and the ground is the wells' <see cref="IWellGround"/> (fall line and groomed share).
+    /// and the exposure the terrain draws, and the tree wells (FEAT-216) when <see cref="wells"/> is set, as TS Pack.wells;
+    /// it is the wells' <see cref="IWellGround"/> too (fall line and groomed share). Not yet: bridge decks (registered by
+    /// render modules, U-29), and the coarse-fallback counts.
     /// </summary>
     public sealed class DemGround : IGround, IWellGround
     {

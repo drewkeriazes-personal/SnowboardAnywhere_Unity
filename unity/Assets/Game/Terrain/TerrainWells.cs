@@ -33,11 +33,9 @@ namespace SnowboardAnywhere.Game.Terrain
             x0 = y0 = x1 = y1 = 0;
             if (!changed) return false;
             changed = false;
-            bool had = !double.IsNaN(Drawn.x0);
-            x0 = had ? Math.Min(Drawn.x0, Sim.x0) : Sim.x0;
-            y0 = had ? Math.Min(Drawn.y0, Sim.y0) : Sim.y0;
-            x1 = (had ? Math.Max(Drawn.x0, Sim.x0) : Sim.x0) + TreeWells.SIZE;
-            y1 = (had ? Math.Max(Drawn.y0, Sim.y0) : Sim.y0) + TreeWells.SIZE;
+            double ox = double.IsNaN(Drawn.x0) ? Sim.x0 : Drawn.x0, oy = double.IsNaN(Drawn.y0) ? Sim.y0 : Drawn.y0; // the old window, if any
+            x0 = Math.Min(ox, Sim.x0); y0 = Math.Min(oy, Sim.y0);
+            x1 = Math.Max(ox, Sim.x0) + TreeWells.SIZE; y1 = Math.Max(oy, Sim.y0) + TreeWells.SIZE;
             Array.Copy(Sim.data, Drawn.data, Sim.data.Length);
             Drawn.x0 = Sim.x0; Drawn.y0 = Sim.y0;
             return true;

@@ -202,7 +202,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             // the same ride on the pack's ground, the wells following the board
             Func<double, double, double> noWell = (x, y) => g.groundHeight(x, y) - wells.at(x, y);
             var real = Ride(g, rx, ry, ux, uy, slope, secs, noWell, r => terrain.Wells.Follow(r.x, r.y));
-            var realClear = Ride(new GridGroundOff(g), rx, ry, ux, uy, slope, secs, noWell);
+            var realClear = Ride(new NoWells(g), rx, ry, ux, uy, slope, secs, noWell);
             Debug.Log($"TerrainWellTests: on the pack's ground the board's lowest {real.low:F4} m at ({real.lx:F2}, {real.ly:F2}) against {realClear.low:F4} m with no well");
             Assert.Less(real.low, realClear.low - 0.1, "the board drops into the well on the pack's ground");
 
@@ -226,10 +226,10 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         }
 
         /// <summary>the pack's ground with its wells left out (the no-well ride)</summary>
-        sealed class GridGroundOff : IGround
+        sealed class NoWells : IGround
         {
             readonly DemGround g;
-            public GridGroundOff(DemGround g) { this.g = g; }
+            public NoWells(DemGround g) { this.g = g; }
             T Off<T>(Func<T> f) { var w = g.wells; g.wells = null; try { return f(); } finally { g.wells = w; } }
             public double groundHeight(double x, double y, double z = double.NaN) => Off(() => g.groundHeight(x, y, z));
             public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN) => Off(() => g.groundNormal(x, y, o, z));
@@ -270,7 +270,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 under = Math.Min(under, wells.at(r.x, r.y));
                 groomed = Math.Min(groomed, g.maskSample(r.x, r.y, tmp)[2]);
             });
-            var without = Go(new GridGroundOff(g), null);
+            var without = Go(new NoWells(g), null);
             Debug.Log($"TerrainWellTests: Born Free, 12 s from ({run.x:F1}, {run.y:F1}): {with.distance:F0} m, groomed share under the board at least {groomed:F2}; " +
                       $"up to {maxCount} wells in the window off the piste, the deepest under the board {under:F4} m; end z {with.z:F4} against {without.z:F4} m with no wells");
             Assert.Greater(with.distance, 50, "rode down Born Free");
