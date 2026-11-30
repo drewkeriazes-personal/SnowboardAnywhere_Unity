@@ -29,7 +29,7 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
             float4 _SA_CloudSunDir; // three.js world
             float4 _SA_CloudSun, _SA_CloudSky, _SA_CloudGround, _SA_CloudHaze; // linear, three.js units
 
-            float Remap(float v, float a, float b, float c, float d) { return c + (v - a) / (b - a) * (d - c); }
+            float RemapTs(float v, float a, float b, float c, float d) { return c + (v - a) / (b - a) * (d - c); }
             float Hg(float c, float g) { float g2 = g * g; return 0.0795775 * (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }
             float Phase(float c, float k) { return lerp(Hg(c, 0.8 * k), Hg(c, -0.3 * k), 0.25); }
 
@@ -42,18 +42,18 @@ Shader "Hidden/SnowboardAnywhere/SkyClouds"
                 // weather: where clouds are (very low frequency), and how tall they get there
                 float2 q = (p.xz + w.xz * 0.5) * 0.00007;
                 float wx = SAMPLE_TEXTURE3D_LOD(_SA_CloudBase, sampler_SA_CloudBase, float3(q.x, 0.37, q.y), 0).g;
-                float cov = saturate(Remap(wx, 1.0 - cover - 0.08, 1.0 - cover + 0.22, 0.0, 1.0));
+                float cov = saturate(RemapTs(wx, 1.0 - cover - 0.08, 1.0 - cover + 0.22, 0.0, 1.0));
                 if (cov <= 0.0) return 0.0;
                 float topH = 0.45 + 0.55 * cov; // bigger towers where coverage is high
                 float grad = smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(topH * 0.55, topH, h));
                 float2 b = SAMPLE_TEXTURE3D_LOD(_SA_CloudBase, sampler_SA_CloudBase, (p + w) * 0.00032, 0).rg;
-                float shape = Remap(b.r, b.g - 1.0, 1.0, 0.0, 1.0) * grad;
-                float c = saturate(Remap(shape, 1.0 - cov, 1.0, 0.0, 1.0)) * cov;
+                float shape = RemapTs(b.r, b.g - 1.0, 1.0, 0.0, 1.0) * grad;
+                float c = saturate(RemapTs(shape, 1.0 - cov, 1.0, 0.0, 1.0)) * cov;
                 if (detail && c > 0.0)
                 {
                     float dn = SAMPLE_TEXTURE3D_LOD(_SA_CloudDetail, sampler_SA_CloudDetail, (p + w * 1.6) * 0.0022, 0).r;
                     float m = lerp(dn, 1.0 - dn, saturate(h * 4.0)); // wispy base, billowy top
-                    c = saturate(Remap(c, m * 0.45, 1.0, 0.0, 1.0));
+                    c = saturate(RemapTs(c, m * 0.45, 1.0, 0.0, 1.0));
                 }
                 return c;
             }
