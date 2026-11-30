@@ -1,0 +1,381 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Pack;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace SnowboardAnywhere.Game.Trees
+{
+    /// <summary>
+    /// U-45 (D5): the production forest. Streams cells round the camera with <see cref="TreeStream"/> (built on the thread
+    /// pool, staged to <see cref="TreeGpu"/> there too), uploads them into one GPU buffer in 1024-tree pages a budget per frame,
+    /// and each camera's frame culls every page in view in one TreeCull dispatch into 82 buckets drawn by
+    /// Graphics.RenderMeshIndirect: LOD0 cards and LOD1 cones per species x variant, LOD2 crossed quads and the impostors,
+    /// with the TS bands and dither crossfades (TS trees/index.ts setBands, Vegetation edges) for the Trees setting.
+    /// Nothing waits on the main thread: the kit (atlas and meshes) and the generator (tree lines) build on the pool too.
+    /// </summary>
+    public sealed class TreeRenderer : MonoBehaviour
+    {
+        public ComputeShader cull;
+        public Shader nearShader, farShader, bakeShader;
+        [Tooltip("draw for this camera only; null: every game and scene camera")]
+        public Camera targetCamera;
+        [Tooltip("the TS Trees setting, 0.25..1 (1 High: LOD0 to 800 m, impostors thinning from 4500 m to 9700 m)")]
+        [Range(0.25f, 1)] public float density = 1;
+        [Tooltip("the Forest setting: the share of the stand density drawn as stems")]
+        [Range(0, 1)] public float forest = 1;
+        [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]
+        public bool castShadows = true;
+        [Tooltip("trees uploaded per frame (28 B each); 0 uploads everything at once")]
+        public int uploadBudget = 131072;
+        [Header("FEAT-157 snow on the trees (TS treeSnowState)")]
+        [Range(0, 1)] public float snowLoad = 0.35f;
+        [Range(0, 1)] public float snowMelt = 0, snowGhost = 1;
+        [Tooltip("LOD0 sway (0 off); the stills keep it still")]
+        public float wind = 1;
+        [Tooltip("off: queue no draws (a measure's trees-off pass)")]
+        public bool drawTrees = true;
+
+        public const int Page = 1024, Draws = 162, NearKits = 40, ShadowDraws = 82;
+        /// <summary>bucket capacity per LOD (0..3), and per shadow caster draw</summary>
+        static readonly int[] Caps = { 32768, 32768, 262144, 1048576 };
+        const int ShadowCap = 8192;
+
+        public TreeStream Stream { get; private set; }
+        public TreeKitGpu Kit { get; private set; }
+        public PackReader Pack { get; private set; }
+        /// <summary>ms the kit and the generator took on the pool (logged once ready)</summary>
+        public double KitMs { get; private set; }
+        public double GeneratorMs { get; private set; }
+
+        Task<TreeKitGpu.Cpu> kitTask;
+        Task<TreeGenerator> genTask;
+        Material[] mats; // lod0, lod1, lod2, impostor
+        MaterialPropertyBlock[] props;
+        Mesh[] meshes;
+        GraphicsBuffer trees, visible, buckets, args, pages;
+        uint[] argsInit;
+        int capPages;
+        readonly Stack<int> free = new Stack<int>();
+        readonly Dictionary<(int, int), Slot> live = new Dictionary<(int, int), Slot>();
+        readonly Dictionary<(int, int), Task<Slot>> staging = new Dictionary<(int, int), Task<Slot>>();
+        readonly List<Slot> queue = new List<Slot>();
+        readonly List<Vector2Int> pageList = new List<Vector2Int>();
+        readonly Plane[] planes = new Plane[6];
+        readonly Vector4[] planeVecs = new Vector4[6];
+        readonly float[] edges = new float[4];
+        bool subscribed;
+        int ticks;
+
+        sealed class Slot
+        {
+            public (int, int) Key;
+            public TreeCell Cell;
+            public TreeGpu[] Data;
+            public int[] Pages;
+            public int Uploaded;
+            public Bounds Bounds;
+            public int Count => Cell.Count;
+        }
+
+        static int Id(string n) => Shader.PropertyToID(n);
+
+        /// <summary>start the kit and the generator on the thread pool; the stream starts once both are in</summary>
+        public void Init(PackReader pack)
+        {
+            Release();
+            Pack = pack;
+            var t0 = DateTime.UtcNow;
+            kitTask = Task.Run(() => { var k = TreeKitGpu.Cpu.Build(); KitMs = (DateTime.UtcNow - t0).TotalMilliseconds; return k; });
+            genTask = Task.Run(() => { var g = new TreeGenerator(pack); GeneratorMs = (DateTime.UtcNow - t0).TotalMilliseconds; return g; });
+            if (!subscribed) { RenderPipelineManager.beginCameraRendering += OnCamera; subscribed = true; }
+        }
+
+        /// <summary>kit baked, stream started, every cell in reach built, staged and uploaded</summary>
+        public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && queue.Count == 0;
+
+        void Update()
+        {
+            var cam = targetCamera != null ? targetCamera : Camera.main;
+            if (cam != null && Pack != null) Tick(cam.transform.position);
+        }
+
+        /// <summary>per frame with the camera (Unity): stream, stage, upload</summary>
+        public void Tick(Vector3 cam)
+        {
+            if (Kit == null && kitTask != null && kitTask.IsCompleted)
+            {
+                if (kitTask.Status == TaskStatus.RanToCompletion) MakeGpu(kitTask.Result);
+                else { Debug.LogException(kitTask.Exception); kitTask = null; }
+            }
+            if (Stream == null && genTask != null && genTask.IsCompleted)
+            {
+                if (genTask.Status != TaskStatus.RanToCompletion) { Debug.LogException(genTask.Exception); genTask = null; return; }
+                Stream = new TreeStream(genTask.Result);
+                Stream.CellReady += OnReady;
+                Stream.CellDropped += OnDropped;
+                Debug.Log($"[trees] kit {KitMs:F0} ms, generator (tree lines) {GeneratorMs:F0} ms on the pool");
+            }
+            if (Stream == null || Kit == null) return;
+            SetBands();
+            Stream.Forest = forest;
+            Stream.StemReach = nearRadius + 1000;
+            Stream.Reach = edges[3] + 250;
+            var (px, py, _) = WorldFrame.ToPack(cam);
+            Stream.Update(px, py);
+            ticks++;
+            var done = new List<(int, int)>();
+            foreach (var kv in staging) if (kv.Value.IsCompleted) done.Add(kv.Key);
+            foreach (var key in done)
+            {
+                var t = staging[key];
+                staging.Remove(key);
+                if (t.Status != TaskStatus.RanToCompletion) { Debug.LogException(t.Exception); continue; }
+                var s = t.Result;
+                s.Pages = new int[(s.Count + Page - 1) / Page];
+                for (int i = 0; i < s.Pages.Length; i++) s.Pages[i] = Alloc();
+                queue.Add(s);
+            }
+            Upload();
+        }
+
+        void OnReady(TreeCell c)
+        {
+            var key = (c.Cx, c.Cy);
+            staging[key] = Task.Run(() =>
+            {
+                var a = WorldFrame.ToUnity(c.MinX, c.MinY, c.ZMin - 1);
+                var b = WorldFrame.ToUnity(c.MinX + c.Size, c.MinY + c.Size, c.ZMax);
+                var bounds = new Bounds((a + b) / 2, b - a);
+                return new Slot { Key = key, Cell = c, Data = TreeGpu.Stage(c), Bounds = bounds };
+            });
+            Unqueue(key);
+        }
+
+        /// <summary>a cell waiting for upload under key gives its pages back</summary>
+        void Unqueue((int, int) key) => queue.RemoveAll(s => { if (!s.Key.Equals(key)) return false; FreePages(s); return true; });
+
+        void OnDropped(TreeCell c)
+        {
+            var key = (c.Cx, c.Cy);
+            staging.Remove(key);
+            Unqueue(key);
+            if (live.TryGetValue(key, out var old)) { FreePages(old); live.Remove(key); }
+        }
+
+        void FreePages(Slot s) { if (s.Pages != null) foreach (int p in s.Pages) free.Push(p); s.Pages = null; }
+
+        int Alloc()
+        {
+            if (free.Count == 0) Grow(Math.Max(1024, capPages + capPages / 2));
+            return free.Pop();
+        }
+
+        /// <summary>a bigger instance buffer, the trees already up copied across on the GPU</summary>
+        void Grow(int pagesNew)
+        {
+            var nb = new GraphicsBuffer(GraphicsBuffer.Target.Structured, pagesNew * Page, TreeGpu.Stride) { name = "trees" };
+            if (trees != null)
+            {
+                int k = cull.FindKernel("Copy");
+                cull.SetBuffer(k, Id("_From"), trees); cull.SetBuffer(k, Id("_To"), nb);
+                cull.SetInt(Id("_CopyCount"), capPages * Page);
+                cull.Dispatch(k, (capPages * Page + 255) / 256, 1, 1);
+                trees.Release();
+            }
+            for (int p = pagesNew - 1; p >= capPages; p--) free.Push(p);
+            capPages = pagesNew;
+            trees = nb;
+            foreach (var pr in props) pr.SetBuffer(Id("_Trees"), trees);
+        }
+
+        void Upload()
+        {
+            int budget = uploadBudget > 0 ? uploadBudget : int.MaxValue;
+            while (queue.Count > 0 && budget > 0)
+            {
+                var s = queue[0];
+                while (s.Uploaded < s.Pages.Length && budget > 0)
+                {
+                    int i = s.Uploaded++, n = Math.Min(Page, s.Count - i * Page);
+                    trees.SetData(s.Data, i * Page, s.Pages[i] * Page, n);
+                    budget -= n;
+                }
+                if (s.Uploaded < s.Pages.Length) break;
+                queue.RemoveAt(0);
+                if (live.TryGetValue(s.Key, out var old)) FreePages(old);
+                s.Data = null;
+                live[s.Key] = s;
+            }
+        }
+
+        void MakeGpu(TreeKitGpu.Cpu cpu)
+        {
+            Kit = TreeKitGpu.Create(cpu, bakeShader);
+            mats = new[] { new Material(nearShader), new Material(nearShader), new Material(farShader), new Material(farShader) };
+            for (int l = 0; l < 4; l++) { mats[l].hideFlags = HideFlags.DontSave; mats[l].SetFloat("_Lod", l); }
+            foreach (var m in new[] { mats[0], mats[1] }) m.SetTexture("_TreeAtlas", Kit.Atlas);
+            mats[1].SetFloat("_WindK", 0); mats[1].SetFloat("_SnowK", 0.6f); // FEAT-157 LOD1_SNOW: a cone's whole top stands in for some boughs
+            meshes = new Mesh[Draws];
+            Array.Copy(Kit.Lod0, 0, meshes, 0, NearKits); Array.Copy(Kit.Lod1, 0, meshes, NearKits, NearKits);
+            Array.Copy(Kit.Lod0, 0, meshes, ShadowDraws, NearKits); Array.Copy(Kit.Lod1, 0, meshes, ShadowDraws + NearKits, NearKits);
+            meshes[80] = Kit.Crossed; meshes[81] = Kit.Billboard;
+            var bucketData = new uint[Draws * 2];
+            argsInit = new uint[Draws * 5];
+            uint slot = 0;
+            for (int d = 0; d < Draws; d++)
+            {
+                uint cap = (uint)(d >= ShadowDraws ? ShadowCap : Caps[DrawLod(d)]);
+                bucketData[d * 2] = slot; bucketData[d * 2 + 1] = cap;
+                slot += cap;
+                argsInit[d * 5] = meshes[d].GetIndexCount(0);
+            }
+            buckets = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Draws, 8);
+            buckets.SetData(bucketData);
+            visible = new GraphicsBuffer(GraphicsBuffer.Target.Structured, (int)slot, 4) { name = "trees visible" };
+            args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments | GraphicsBuffer.Target.Raw, Draws, GraphicsBuffer.IndirectDrawIndexedArgs.size);
+            props = new MaterialPropertyBlock[Draws];
+            for (int d = 0; d < Draws; d++)
+            {
+                props[d] = new MaterialPropertyBlock();
+                props[d].SetBuffer(Id("_Visible"), visible);
+                props[d].SetInt(Id("_Base"), (int)bucketData[d * 2]);
+            }
+            Grow(1024);
+            Shader.SetGlobalTexture(Id("_TreeImpAlbedo"), Kit.ImpAlbedo);
+            Shader.SetGlobalTexture(Id("_TreeImpNormal"), Kit.ImpNormal);
+            Shader.SetGlobalTexture(Id("_TreeImpSnow"), Kit.ImpSnow);
+            var hw = new float[10];
+            Array.Copy(Kit.HalfW, hw, Math.Min(10, Kit.HalfW.Length));
+            Shader.SetGlobalFloatArray(Id("_TreeHalfW"), hw);
+        }
+
+        /// <summary>the LOD of draw d: 0..39 LOD0, 40..79 LOD1, 80 LOD2, 81 impostors, then the shadow casters: 82..121 LOD0, 122..161 LOD1</summary>
+        static int DrawLod(int d) => d >= ShadowDraws ? (d - ShadowDraws) / NearKits : d < NearKits ? 0 : d < 2 * NearKits ? 1 : d - 2 * NearKits + 2;
+
+        /// <summary>TS NEAR_RADIUS for the setting: the stems reach 1000 m past it</summary>
+        float nearRadius;
+
+        static float FadeWidth(float e) => Mathf.Max(10, e * 0.05f);
+        static float FarFadeWidth(float e) => Mathf.Max(60, e * 0.2f);
+
+        /// <summary>TS setVegetationDensity, Vegetation edges and TreeKit.setBands: the band edges and the far terms</summary>
+        void SetBands()
+        {
+            float k = Mathf.Clamp(density, 0.25f, 1), near = 1500 * k, thin = 4500 * k, far = thin * 2, lodK = 0.6f + 0.4f * k;
+            float lod0 = k >= 0.6f ? 400 + (k - 0.6f) / 0.4f * 400 : 200 + Mathf.Max(0, k - 0.3f) / 0.3f * 200;
+            float b2 = near, b0 = Mathf.Min(lod0, b2 * 0.8f), b1 = Mathf.Min(Mathf.Max(400 * lodK, b0), b2 * 0.8f), b3 = far + 700;
+            edges[0] = b0; edges[1] = b1; edges[2] = b2; edges[3] = b3;
+            nearRadius = near;
+            float f0 = FadeWidth(b0) / 2, f1 = FadeWidth(b1) / 2, f2 = FadeWidth(b2) / 2, f3 = FarFadeWidth(b3);
+            Shader.SetGlobalVector(Id("_TreeBand0"), new Vector4(-2, -1, b0 - f0, b0 + f0));
+            Shader.SetGlobalVector(Id("_TreeBand1"), new Vector4(b0 - f0, b0 + f0, b1 - f1, b1 + f1));
+            Shader.SetGlobalVector(Id("_TreeBand2"), new Vector4(b1 - f1, b1 + f1, b2 - f2, b2 + f2));
+            Shader.SetGlobalVector(Id("_TreeBand3"), new Vector4(b2 - f2, b2 + f2, 1e8f, 1e8f + 1));
+            Shader.SetGlobalFloat(Id("_TreeThin"), thin);
+            Shader.SetGlobalVector(Id("_TreeFarEdge"), new Vector2(b3 - f3, b3));
+            Shader.SetGlobalVector(Id("_TreeLeanFar"), new Vector2(0.6f * (b1 - f1), b1 - f1));
+            Shader.SetGlobalVector(Id("_TreeStemGrow"), new Vector2(Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f, forest));
+            Shader.SetGlobalFloat(Id("_TreeKitCore"), Stream.Generator.Widths != null ? 1 : 0);
+            Shader.SetGlobalFloat(Id("_TreeTrimK"), 1);
+            Shader.SetGlobalFloat(Id("_TreeFatOpen"), 1);
+            Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
+            mats[0].SetFloat("_WindK", wind);
+            Shader.SetGlobalVector(Id("_TreeSnow"), new Vector3(snowLoad, snowMelt, snowGhost));
+            // DATA-021: the snow-ghost band at the pack's treeline (none for a pack that measured none)
+            var tl = Pack.Meta.Raw.TryGetValue("treeline", out var v) ? v : 3480.0;
+            float oz = (float)WorldFrame.Origin.z;
+            Shader.SetGlobalVector(Id("_TreeGhostZ"), tl is double t ? new Vector2((float)t - 30 - oz, (float)t + 80 - oz) : new Vector2(1e5f, 1e5f + 110));
+        }
+
+        void OnCamera(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
+            if (targetCamera != null && cam != targetCamera && cam.cameraType == CameraType.Game) return;
+            Draw(cam);
+        }
+
+        /// <summary>cull every page in view for <paramref name="cam"/> on the GPU and queue its 82 indirect draws</summary>
+        public void Draw(Camera cam)
+        {
+            if (!drawTrees || Kit == null || live.Count == 0) return;
+            var pos = cam.transform.position;
+            Shader.SetGlobalVector(Id("_TreeLodCam"), pos);
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            mats[0].SetFloat("_A2C", urp != null && urp.msaaSampleCount > 1 && cam.allowMSAA ? 1 : 0);
+            GeometryUtility.CalculateFrustumPlanes(cam, planes);
+            for (int p = 0; p < 6; p++) planeVecs[p] = new Vector4(planes[p].normal.x, planes[p].normal.y, planes[p].normal.z, planes[p].distance);
+            pageList.Clear();
+            float far = edges[3];
+            // the near trees cast within the main light's shadow distance (and a crown's reach past it), in view or not
+            float shadowDist = castShadows && urp != null && urp.supportsMainLightShadows ? urp.shadowDistance + 20 : -1;
+            foreach (var s in live.Values)
+            {
+                var b = s.Bounds;
+                float dx = Mathf.Max(0, Mathf.Abs(pos.x - b.center.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(pos.z - b.center.z) - b.extents.z);
+                if (dx * dx + dz * dz > far * far) continue;
+                // far crowns grow, thin and widen: pad by what the farthest impostor can reach past its cell
+                float d = Mathf.Sqrt(dx * dx + dz * dz), pad = 30 + d * 0.02f;
+                b.Expand(new Vector3(pad * 2, pad * 6, pad * 2));
+                if (d > shadowDist && !GeometryUtility.TestPlanesAABB(planes, b)) continue;
+                for (int i = 0; i < s.Pages.Length; i++) pageList.Add(new Vector2Int(s.Pages[i] * Page, Math.Min(Page, s.Count - i * Page)));
+            }
+            if (pageList.Count == 0) return;
+            if (pages == null || pages.count < pageList.Count) { pages?.Release(); pages = new GraphicsBuffer(GraphicsBuffer.Target.Structured, pageList.Count * 2, 8); }
+            pages.SetData(pageList);
+            args.SetData(argsInit);
+            int k = cull.FindKernel("Cull");
+            cull.SetBuffer(k, Id("_Trees"), trees); cull.SetBuffer(k, Id("_Pages"), pages); cull.SetBuffer(k, Id("_Buckets"), buckets);
+            cull.SetBuffer(k, Id("_Visible"), visible); cull.SetBuffer(k, Id("_Args"), args);
+            cull.SetVectorArray(Id("_Planes"), planeVecs);
+            cull.SetFloat(Id("_HalfWMax"), Kit.HalfWMax);
+            cull.SetFloat(Id("_TreeShadowDist"), shadowDist);
+            cull.Dispatch(k, pageList.Count * 4, 1, 1);
+            int c = cull.FindKernel("Clamp");
+            cull.SetBuffer(c, Id("_Buckets"), buckets); cull.SetBuffer(c, Id("_Args"), args); cull.SetInt(Id("_Draws"), Draws);
+            cull.Dispatch(c, (Draws + 63) / 64, 1, 1);
+            var bounds = new Bounds(pos, Vector3.one * far * 2.5f);
+            for (int d = 0; d < (shadowDist > 0 ? Draws : ShadowDraws); d++)
+            {
+                int lod = DrawLod(d);
+                var rp = new RenderParams(mats[lod])
+                {
+                    worldBounds = bounds, matProps = props[d], camera = cam, receiveShadows = true,
+                    shadowCastingMode = d >= ShadowDraws ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.Off,
+                };
+                Graphics.RenderMeshIndirect(rp, meshes[d], args, 1, d);
+            }
+        }
+
+        /// <summary>instances per LOD after the last Draw (a GPU readback; stats only): LOD0, LOD1, LOD2, impostors</summary>
+        public long[] DrawnPerLod()
+        {
+            var a = new uint[Draws * 5];
+            args.GetData(a);
+            var n = new long[4];
+            for (int d = 0; d < ShadowDraws; d++) n[DrawLod(d)] += a[d * 5 + 1];
+            return n;
+        }
+
+        public long LiveTrees { get { long n = 0; foreach (var s in live.Values) n += s.Count; return n; } }
+        public int LiveCells => live.Count;
+        /// <summary>bytes of the instance, visible-index, bucket and argument buffers</summary>
+        public long BufferBytes => trees == null ? 0 : (long)trees.count * trees.stride + (long)visible.count * visible.stride + args.count * args.stride + buckets.count * buckets.stride;
+
+        void OnDestroy() => Release();
+
+        void Release()
+        {
+            if (subscribed) { RenderPipelineManager.beginCameraRendering -= OnCamera; subscribed = false; }
+            foreach (var b in new[] { trees, visible, buckets, args, pages }) b?.Release();
+            trees = visible = buckets = args = pages = null;
+            capPages = 0; free.Clear(); live.Clear(); staging.Clear(); queue.Clear(); ticks = 0;
+            if (mats != null) foreach (var m in mats) DestroyImmediate(m);
+            mats = null;
+            Kit?.Dispose(); Kit = null; Stream = null; kitTask = null; genTask = null;
+        }
+    }
+}

@@ -43,5 +43,21 @@ namespace SnowboardAnywhere.Game.EditorTests
             Assert.That(stream.Cells.Count, Is.GreaterThan(0), "the other cells are in");
             LogAssert.NoUnexpectedReceived();
         }
+
+        /// <summary>U-45: a cell asked for stems that has none (no stand image) is built once, not again every frame</summary>
+        [Test]
+        public void StemlessCellIsBuiltOnce()
+        {
+            var pack = PackReader.Load(dir);
+            var stream = new TreeStream(new TreeGenerator(pack, treeLines: false)) { Forest = 1 };
+            var inst = pack.Meta.Instances;
+            double x = inst.MinX + inst.CellSize * 1.5, y = inst.MinY + inst.CellSize * 1.5;
+            int ready = 0;
+            stream.CellReady += _ => ready++;
+            LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
+            for (int i = 0; i < 100; i++) { stream.Update(x, y); Thread.Sleep(10); }
+            Assert.That(stream.Cells.Count, Is.GreaterThan(0));
+            Assert.AreEqual(stream.Cells.Count, ready, "one CellReady a cell");
+        }
     }
 }
