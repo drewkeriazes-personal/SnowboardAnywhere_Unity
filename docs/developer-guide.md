@@ -87,7 +87,26 @@ set SBA_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
 "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.StillCapture.Run -logFile - -spot vail/back-bowls-campbells -size 1919x910
 ```
 
-`-view <id>` shoots one view; `-pack vail -x -620 -y 93.9 -h 99.7 [-pitch] [-fov] [-eye]` shoots a pose instead of a spot; `-out <dir>` and `-packs <dir>` override the defaults. It writes `eye-<view>.png` and `eye-<view>.jpg` into `docs/compare/unity/<pack>/<spot>/` (only the JPEG is committed), logs `StillCapture:` lines with the pose asked for and the pose the camera is at (read back through `WorldFrame`), and exits 1 if they differ by more than 1 mm or 0.001 degrees. The ground is the U-11 spike terrain until U-41. Edit mode tests for the frame and the eye camera: `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Editor.Tests -testResults <file>`.
+`-view <id>` shoots one view; `-pack vail -x -620 -y 93.9 -h 99.7 [-pitch] [-fov] [-eye]` shoots a pose instead of a spot; `-out <dir>` and `-packs <dir>` override the defaults. It writes `eye-<view>.png` and `eye-<view>.jpg` into `docs/compare/unity/<pack>/<spot>/` (only the JPEG is committed), logs `StillCapture:` lines with the pose asked for and the pose the camera is at (read back through `WorldFrame`), and exits 1 if they differ by more than 1 mm or 0.001 degrees. The ground is U-41's `TerrainLod` (below). Edit mode tests for the frame and the eye camera: `-batchmode -projectPath unity -runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Editor.Tests -testResults <file>`.
+
+### Production terrain (FEAT-430, U-41)
+
+`unity/Assets/Game/Terrain/` (`SnowboardAnywhere.Game.Terrain`) draws the pack's heights as a quadtree of 32 x 32 quad chunks over the far set (262 km on Vail), chosen each frame as TS `Terrain.ts` does (split nearer than size x 2.6, down to 1 m in the fine set). Add a `TerrainLod` with `Game/Terrain/Terrain.mat`; it streams through `PackStream` around `focus` (else the main camera), or call `Init(stream)` and `Tick(focusUnity)` yourself.
+
+- Off the main thread: tile decodes and every chunk's heights, normals, masks and vertices (`ChunkMesh.Build`), on `Game/World/Workers` (half the cores, below normal priority, so Unity's main and render threads always have a core). On it: choosing chunks, one vertex buffer write per chunk (24 a frame at most), edge stitching. New tiles go into the sets only between build batches, so workers never read a set being written. Anything else that writes tiles (`PackStream.GroundNow`, `LoadTile`) calls `terrain.Finish()` first.
+- No seams: the drawn set is always a cut of the tree (a chunk or its four children, never both; a chunk waiting for its build shows its built parent or children). Each chunk reads a fixed list of height sets for its spacing (`ChunkMesh.SetsFor`), so equal neighbours share vertices exactly. Where a neighbour is coarser, the edge vertices snap onto the coarser chunk's vertices (no T-junctions). Skirts stay under every edge.
+- Hooks: `Shown` (the drawn chunks: level, pack rect, renderer), `ChunkBuilt` (after each upload), `SurfaceHeight(x, y)` (the drawn surface, stitched edges included, for roads, overlays and tracks laid on it), `SeamCheck()`. Vertex inputs for the terrain shader (U-42): normal, mask (rock, scree, groomed, canopy on chunks of 8 m and finer), chunk UV, lod (level, spacing, skirt flag), and the global `_TerrainPackOrigin` (world x, z plus it is pack x, y). `Terrain.shader` is U-11's plain look on URP's main light and `SampleSH` ambient, in linear light with no haze (the atmosphere pass adds it); it has ShadowCaster, DepthOnly and DepthNormals passes, the last needed for `_CameraDepthTexture` under the PC renderer's SSAO prepass. `_LevelTint` and `_HideSkirts` are the debug view.
+- Not yet: moguls (U-43), trench and tracks (U-49), cover and AO (U-42, U-46), a floating origin.
+
+Checks, from the repo root with `SBA_PACKS` set (the project closed in the Editor):
+
+```
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Terrain.EditorTools.TerrainTools.SeamCheck -logFile - [-view aerial]
+"C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Terrain.EditorTools.TerrainTools.BuildPlayer -logFile -
+unity\Builds\TerrainBench\TerrainBench.exe -packs <packs> -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 [-vsync] [-speed 15] -out ride.json -logFile ride.log
+```
+
+`SeamCheck` settles the terrain at each view of `Assets/Spike/Measure/views.json` (the 700 m aerial among them), checks the drawn height on both sides of every chunk edge, and renders `eye-<view>` and `lod-<view>` (levels tinted, grid drawn, skirts hidden, magenta clear colour) into `docs/compare/unity/vail/terrain-lod/`, counting magenta pixels under the skyline; it exits 1 on any hole or step. `BuildPlayer` writes `Assets/Scenes/Terrain.unity` (camera, sun, terrain, `TerrainRide`) and the player; the player rides the Vail start and Born Free with a scripted eye camera and logs every frame (unscaled delta, FrameTimingManager CPU and GPU times, the frames over 16.7 ms) to JSON. Edit mode tests: `-runTests -testPlatform EditMode -assemblyNames SnowboardAnywhere.Game.Terrain.Editor.Tests`.
 
 ### Sky, sun and atmosphere (FEAT-445, U-56)
 
