@@ -1,0 +1,12 @@
+{
+    "name": "SnowboardAnywhere.Game.Cameras.Harness",
+    "rootNamespace": "SnowboardAnywhere.Game.Cameras.Harness",
+    "references": [
+        "SnowboardAnywhere.Game.Cameras",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Spike.Terrain"
+    ],
+    "autoReferenced": true
+}
