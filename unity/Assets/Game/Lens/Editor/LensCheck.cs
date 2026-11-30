@@ -14,6 +14,7 @@ using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Profiling;
 using UnityEngine.Rendering;
@@ -104,7 +105,7 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
             int n = (int)StillCapture.Num("-bench", 300);
 
             ShaderUtil.allowAsyncCompilation = false;
-            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             var stream = PackStream.Open(spot.Split('/')[0], StillCapture.Arg("-packs"));
             var cam = StillCapture.MakeScene(stream, out var terrain);
             EyeCamera.Place(cam, pose, stream.GroundNow);
