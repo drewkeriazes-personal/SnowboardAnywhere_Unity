@@ -3,17 +3,19 @@
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.StillCapture.Run -logFile -
 //     -spot vail/back-bowls-campbells [-view east]            every view of docs/compare/<pack>/<spot>/spot.json, or one
 //     | -pack vail -x -620 -y 93.9 -h 99.7 [-pitch -9.6] [-fov 75] [-eye 1.7]   or one pose
-//     [-size 1280x720] [-out <dir>] [-packs <dir>]
+//     [-size 1280x720] [-out <dir>] [-packs <dir>] [-time <hour>|now] [-month 2]   the sun as TS ?time= (U-56; default the pack's sun)
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
-// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41.
+// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41;
+// the pack's buildings (U-53) stand on it.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
 using SnowboardAnywhere.Game.Props;
+using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Spike.Terrain;
 using UnityEditor;
@@ -27,7 +29,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class StillCapture
     {
-        const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat";
+        const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat", BuildingsMaterial = "Assets/Game/Buildings/Buildings.mat";
         /// <summary>the most a read-back pose may differ from the asked one: metres (float steps at a few km) and degrees</summary>
         const double TolM = 1e-3, TolDeg = 1e-3;
 
@@ -111,15 +113,19 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.42f, 0.62f, 0.88f);
-            var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.color = new Color(1, 0.97f, 0.92f);
-            sun.transform.rotation = Quaternion.Euler(32, 330, 0);
+            var sky = SkyRig.Create(stream.Reader.Meta, Arg("-time"), (int)Num("-month", 2)); // U-56
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
+                sky.Light.Azimuth, sky.Light.Elevation, Arg("-time") ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
             terrain = new GameObject("Terrain (U-11 spike)").AddComponent<ChunkTerrain>();
-            terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
+            // the spike shader's own haze off (the sky pass fogs) and its flat fill at the sky's ambient
+            terrain.material = new Material(AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial));
+            terrain.material.SetFloat("_HazeDist", 1e12f);
+            terrain.material.SetColor("_Fill", RenderSettings.ambientSkyColor);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
+            var buildings = new GameObject("Buildings").AddComponent<Buildings.Buildings>(); // U-53
+            buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
+            buildings.Build(stream.Reader.Features);
             return cam;
         }
 
