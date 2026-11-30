@@ -70,6 +70,8 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
             var cam = ride.rideCamera.GetComponent<Camera>();
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             cam.aspect = (float)w / h;
+            // a ride first, so the fine tiles along the line are in before the first shot (the sim reads a coarser set without them)
+            for (int f = 0; f < frames; f++) ride.Tick(DT);
             foreach (var s in Shots)
             {
                 ride.Restart();
