@@ -9,8 +9,8 @@
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
-// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41;
-// the pack's buildings (U-53) stand on it.
+// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-41's TerrainLod; the pack's
+// buildings (U-53) stand on it.
 // Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out,
 // -treedump <dir> writes the card atlas and the impostor atlases there.
 using System;
@@ -22,7 +22,7 @@ using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
-using SnowboardAnywhere.Spike.Terrain;
+using SnowboardAnywhere.Game.Terrain;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class StillCapture
     {
-        const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat", BuildingsMaterial = "Assets/Game/Buildings/Buildings.mat";
+        public const string TerrainMaterial = "Assets/Game/Terrain/Terrain.mat", BuildingsMaterial = "Assets/Game/Buildings/Buildings.mat";
         /// <summary>the most a read-back pose may differ from the asked one: metres (float steps at a few km) and degrees</summary>
         const double TolM = 1e-3, TolDeg = 1e-3;
 
@@ -87,7 +87,6 @@ namespace SnowboardAnywhere.Game.EditorTools
                 string weather = Arg("-weather") ?? pose.weather ?? "scattered";
                 var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
                 sky.SetWeather(cover, Array.IndexOf(Environment.GetCommandLineArgs(), "-valleyfog") >= 0);
-                terrain.material.SetColor("_Fill", RenderSettings.ambientSkyColor); // the weather changes the fill
                 Debug.Log($"StillCapture: weather {weather}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
                 double ground = EyeCamera.Place(cam, pose, stream.GroundNow);
                 if (!Check(pose, cam, ground, w, h)) code = 1;
@@ -128,23 +127,52 @@ namespace SnowboardAnywhere.Game.EditorTools
             return ok;
         }
 
-        public static Camera MakeScene(PackStream stream, out ChunkTerrain terrain, out SkyRig sky)
+        /// <summary>the eye camera, terrain and buildings under U-11's flat sun and fill (the snow, boot and terrain tools' stills)</summary>
+        public static Camera MakeScene(PackStream stream, out TerrainLod terrain)
         {
-            var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
+            var cam = Eye();
+            cam.backgroundColor = new Color(0.42f, 0.62f, 0.88f);
+            var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.color = new Color(1, 0.97f, 0.92f);
+            sun.transform.rotation = Quaternion.Euler(32, 330, 0);
+            // ambient: U-11's flat sky fill as the ambient probe, which the terrain shader reads (SampleSH)
+            var sh = new SphericalHarmonicsL2();
+            sh.AddAmbientLight(new Color(0.42f, 0.48f, 0.6f) * 0.8f);
+            RenderSettings.ambientMode = AmbientMode.Custom;
+            RenderSettings.ambientProbe = sh;
+            terrain = Ground(stream);
+            return cam;
+        }
+
+        /// <summary>the same under U-56's sky, which sets the sun, the ambient probe the terrain shader reads, and the haze</summary>
+        public static Camera MakeScene(PackStream stream, out TerrainLod terrain, out SkyRig sky)
+        {
+            var cam = Eye();
             sky = SkyRig.Create(stream.Reader.Meta, Arg("-time"), (int)Num("-month", 2)); // U-56
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
                 sky.Light.Azimuth, sky.Light.Elevation, Arg("-time") ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
-            terrain = new GameObject("Terrain (U-11 spike)").AddComponent<ChunkTerrain>();
-            // the spike shader's own haze off (the sky pass fogs) and its flat fill at the sky's ambient
-            terrain.material = new Material(AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial));
-            terrain.material.SetFloat("_HazeDist", 1e12f);
+            terrain = Ground(stream);
+            return cam;
+        }
+
+        static Camera Eye()
+        {
+            var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            return cam;
+        }
+
+        static TerrainLod Ground(PackStream stream)
+        {
+            var terrain = new GameObject("Terrain").AddComponent<TerrainLod>();
+            terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
             var buildings = new GameObject("Buildings").AddComponent<Buildings.Buildings>(); // U-53
             buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
             buildings.Build(stream.Reader.Features);
-            return cam;
+            return terrain;
         }
 
         const string TreesDir = "Assets/Game/Trees/Shaders/";
@@ -177,7 +205,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             Debug.Log($"StillCapture: trees settled in {(DateTime.UtcNow - t0).TotalMilliseconds:F0} ms");
         }
 
-        static void Settle(ChunkTerrain terrain, Camera cam)
+        public static void Settle(TerrainLod terrain, Camera cam)
         {
             var t0 = DateTime.UtcNow;
             while (true)
@@ -185,7 +213,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 terrain.Tick(cam.transform.position);
                 if (terrain.Settled) return;
                 if ((DateTime.UtcNow - t0).TotalSeconds > 600) throw new TimeoutException("terrain not settled after 600 s");
-                if (terrain.Tiles.Pending > 0) Thread.Sleep(2);
+                if (terrain.Tiles.Pending > 0 || terrain.Busy) Thread.Sleep(1);
             }
         }
 
@@ -201,7 +229,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 }
         }
 
-        static Texture2D Render(Camera cam, RenderTexture rt)
+        public static Texture2D Render(Camera cam, RenderTexture rt)
         {
             var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
             if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
