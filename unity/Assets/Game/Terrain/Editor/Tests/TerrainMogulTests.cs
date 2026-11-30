@@ -107,9 +107,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         }
 
         /// <summary>
-        /// A rebuild batch bigger than one frame's uploads, as on StillCapture's second view of a spot: the rebuilt
-        /// chunks still waiting to upload must not go back to the workers, who would write the mesh being uploaded.
-        /// Settle waits for each batch, so a chunk batched twice always uploads twice, the second time with no vertices.
+        /// A rebuild batch longer than a frame's uploads (StillCapture's second view): a chunk waiting to upload is not
+        /// built again. Settle waits for each batch, so a second build always shows as a second upload.
         /// </summary>
         [Test]
         public void RebuildsWaitingToUploadAreNotBuiltAgain()
