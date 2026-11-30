@@ -30,6 +30,8 @@ namespace SnowboardAnywhere.Game.Trees
 
         readonly Dictionary<(int, int), TreeCell> cells = new Dictionary<(int, int), TreeCell>();
         readonly Dictionary<(int, int), (double density, Task<TreeCell> task)> building = new Dictionary<(int, int), (double, Task<TreeCell>)>();
+        /// <summary>the density a cell's build last failed at: not retried (a bad .bin or stand PNG would re-read and log every frame) until the wanted density changes</summary>
+        readonly Dictionary<(int, int), double> failed = new Dictionary<(int, int), double>();
         readonly List<(int cx, int cy)> all;
         readonly List<(int, int)> scratch = new List<(int, int)>();
 
@@ -54,16 +56,22 @@ namespace SnowboardAnywhere.Game.Trees
                 if (d > Reach) continue;
                 double want = d < (have && cell.Density > 0 ? StemReach + StemHyst : StemReach) ? Forest : 0;
                 if (building.TryGetValue(key, out var b)) { if (b.density == want) continue; }
-                else if (have && cell.Density == want) continue;
+                else if (have && cell.Density == want || failed.TryGetValue(key, out var f) && f == want) continue;
                 building[key] = (want, Task.Run(() => Generator.Build(cx, cy, want, trim: want > 0)));
             }
             scratch.Clear();
             foreach (var kv in building) if (kv.Value.task.IsCompleted) scratch.Add(kv.Key);
             foreach (var key in scratch)
             {
-                var t = building[key].task;
+                var (density, t) = building[key];
                 building.Remove(key);
-                if (t.Status != TaskStatus.RanToCompletion) { Debug.LogException(t.Exception); continue; }
+                if (t.Status != TaskStatus.RanToCompletion)
+                {
+                    failed[key] = density;
+                    Debug.LogException(t.Exception?.GetBaseException() ?? new TaskCanceledException(t));
+                    continue;
+                }
+                failed.Remove(key);
                 cells[key] = t.Result;
                 CellReady?.Invoke(t.Result);
             }
