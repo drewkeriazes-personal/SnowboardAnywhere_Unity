@@ -27,14 +27,13 @@ namespace SnowboardAnywhere.Game.UI
         public readonly VisualElement el;
         /// <summary>RIDE with the mode on the cards, once the resort is ready</summary>
         public event Action<Mode> Ride;
-        public event Action<string> DisciplineChanged;
         public Mode mode { get; private set; } = Mode.free;
         public string discipline { get; private set; } = "board";
         public bool ready { get; private set; }
         public string note => noteEl.text;
 
         readonly Button ride;
-        readonly Label rideMode, where, noteEl, loadLabel;
+        readonly Label rideMode, noteEl, loadLabel;
         readonly VisualElement loadFill, seg;
         bool waiting;
 
@@ -64,7 +63,7 @@ namespace SnowboardAnywhere.Game.UI
             ride.Add(rideMode);
             row.Add(ride);
             Link(row, "or drop in from the map", () => Note("The map is not ported yet (U-70)."));
-            where = Text(Add(go, "start"), "where", o.start);
+            Text(Add(go, "start"), "where", o.start);
             noteEl = Text(go, "note", "");
 
             Add(el, "spacer");
@@ -118,8 +117,6 @@ namespace SnowboardAnywhere.Game.UI
             if (waiting) { waiting = false; PressRide(); }
         }
 
-        public void SetStart(string label) => where.text = label;
-
         /// <summary>a line under RIDE (what is not ported yet); "" clears it</summary>
         public void Note(string text) => noteEl.text = text;
 
@@ -153,7 +150,6 @@ namespace SnowboardAnywhere.Game.UI
         {
             discipline = d;
             foreach (var b in seg.Children()) b.EnableInClassList("on", b.name == d);
-            DisciplineChanged?.Invoke(d);
         }
 
         void DrawModes()

@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.UI
         };
         static readonly string[] Names = new List<string>(Outfits.Keys).ToArray();
 
-        public readonly Transform root, board;
+        readonly Transform root, board;
 
         /// <summary>an outfit by name; an unknown one picks a preset by <paramref name="index"/>, as TS AttractGhosts.build</summary>
         public Figure(string name, string outfit, int index, Transform parent, Material material)

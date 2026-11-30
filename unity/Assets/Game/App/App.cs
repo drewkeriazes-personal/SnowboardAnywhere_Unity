@@ -39,9 +39,9 @@ namespace SnowboardAnywhere.Game.App
         public AttractGhosts ghosts { get; private set; }
         /// <summary>made on the first RIDE, kept for the next</summary>
         public RideSession ride { get; private set; }
-        public ChunkTerrain terrain { get; private set; }
 
         PackStream stream;
+        ChunkTerrain terrain;
         RunStart start;
         AttractShot shot;
         Camera cam;
@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.App
             rider.visible = false;
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
 
-            menu = new MainMenu(Info(pack, shot));
+            menu = new MainMenu(Info(pack, shot, $"Starts at {startRun}"));
             menu.Ride += OnRide;
             var doc = gameObject.AddComponent<UIDocument>();
             var ps = ScriptableObject.CreateInstance<PanelSettings>();
@@ -100,7 +100,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>the title, facts and the resort card's line, as TS MainMenu builds them (imperial, the TS default)</summary>
-        static MenuInfo Info(SnowboardAnywhere.Pack.PackReader pack, AttractShot shot)
+        static MenuInfo Info(SnowboardAnywhere.Pack.PackReader pack, AttractShot shot, string startLabel)
         {
             var n = ResortNumbers.Count(pack.Features);
             string H(double m) => Units.Height(m, false);
@@ -117,7 +117,7 @@ namespace SnowboardAnywhere.Game.App
             return new MenuInfo
             {
                 place = shot.place, region = shot.region, facts = string.Join(" · ", facts),
-                resortName = pack.Meta.Name ?? pack.Meta.Slug, resortMeta = string.Join(" · ", meta), built = 1,
+                resortName = pack.Meta.Name ?? pack.Meta.Slug, resortMeta = string.Join(" · ", meta), start = startLabel, built = 1,
             };
         }
 
@@ -136,7 +136,6 @@ namespace SnowboardAnywhere.Game.App
             controls = null;
             rider.visible = false;
             ghosts.visible = true;
-            menu.SetStart($"Starts at {startRun}");
             menu.Show();
             t = 0;
             PlaceEye();
