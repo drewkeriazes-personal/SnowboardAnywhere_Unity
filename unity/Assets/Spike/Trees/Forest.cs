@@ -58,7 +58,7 @@ namespace SnowboardAnywhere.Spike.Trees
                 var ins = gen.Pack.Meta.Instances;
                 double minX = ins.MinX + cx * cs, minY = ins.MinY + cy * cs;
                 double ddx = Math.Max(0, Math.Max(minX - camX, camX - (minX + cs))), ddy = Math.Max(0, Math.Max(minY - camY, camY - (minY + cs)));
-                var c = gen.Build(cx, cy, Math.Sqrt(ddx * ddx + ddy * ddy) < stemReach ? 1 : 0);
+                var c = gen.Build(cx, cy, Math.Sqrt(ddx * ddx + ddy * ddy) < stemReach ? 1 : 0, trim: false);
                 var d = c.Records;
                 var outp = new TreeGpu[c.Count];
                 float zMin = float.MaxValue, zMax = float.MinValue;

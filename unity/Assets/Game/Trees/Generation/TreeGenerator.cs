@@ -98,9 +98,10 @@ namespace SnowboardAnywhere.Game.Trees
 
         /// <summary>
         /// Cell (cx, cy) with its stand's stems at <paramref name="density"/> (the Forest setting, 0..1; 0: the pack's crowns
-        /// only, as TS draws past the stems' reach).
+        /// only, as TS draws past the stems' reach). <paramref name="trim"/>: the glade trim and lean too (the near LODs' only;
+        /// TS works them out per sub-tile as those first read them), else Trim stays zero and Lean null.
         /// </summary>
-        public TreeCell Build(int cx, int cy, double density)
+        public TreeCell Build(int cx, int cy, double density, bool trim = true)
         {
             string key = $"{cx}_{cy}";
             var own = Pack.ReadRecords("trees", key);
@@ -115,7 +116,7 @@ namespace SnowboardAnywhere.Game.Trees
                 Records = d, CrownCount = (own.Length + far.Length) / PackReader.RecordFloats, Density = stems.Length > 0 ? density : 0,
                 StemArea = g != null ? Stands.Area(g, Widths) : null,
             };
-            Prepare(c);
+            Prepare(c, trim);
             // BUG-123: no stands in the pack, nothing grows; a cell without one grows only its far-ring crowns
             c.Grow = Stands.GrowRatio(d, c.Crown, c.CrownCount, c.MinX, c.MinY, Pack.Meta.Stands != null ? c.StemArea ?? new float[0] : null,
                 Pack.Meta.Bounds, Widths?.CrownArea ?? 1);
@@ -123,7 +124,7 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>TS Vegetation.prepare and trimTile (every sub-tile at once): the per-tree draws</summary>
-        void Prepare(TreeCell c)
+        void Prepare(TreeCell c, bool trim)
         {
             var d = c.Records;
             int n = c.Count;
@@ -145,7 +146,7 @@ namespace SnowboardAnywhere.Game.Trees
                 zMin = Math.Min(zMin, d[o + 2]); zMax = Math.Max(zMax, (float)(d[o + 2] + h));
             }
             c.ZMin = n > 0 ? zMin : 0; c.ZMax = n > 0 ? zMax : 0;
-            if (Lines == null || n == 0) return;
+            if (!trim || Lines == null || n == 0) return;
             // FEAT-303: the trim's stand cover (crown cover over TRIM_BIN m bins), then each tree's trim and lean
             int nb = (int)Math.Ceiling(c.Size / TRIM_BIN);
             var area = new float[nb * nb];

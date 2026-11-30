@@ -99,10 +99,12 @@ namespace SnowboardAnywhere.Game.Trees
         {
             var baked = pack.LoadTreeLines();
             if (baked == null || pack.Cover == null) return null;
-            foreach (var l in pack.Cover.Levels) if (!l.Loaded) l.Load(pack.Dir);
             var cover = pack.Cover;
+            bool loaded = false;
+            // the cover levels load on the first gated read (only the lean reads the gate)
             return new TreeLineIndex(pack.Features.Runs, baked, (x, y) =>
             {
+                if (!loaded) lock (cover) { foreach (var l in cover.Levels) if (!l.Loaded) l.Load(pack.Dir); loaded = true; }
                 var t = coverTmp ??= new double[4];
                 return cover.Sample(x, y, t) > 0 ? t[0] : 0;
             });

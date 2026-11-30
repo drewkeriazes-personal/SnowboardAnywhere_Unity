@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Game.Trees
                 double want = d < (have && cell.Density > 0 ? StemReach + StemHyst : StemReach) ? Forest : 0;
                 if (building.TryGetValue(key, out var b)) { if (b.density == want) continue; }
                 else if (have && cell.Density == want) continue;
-                building[key] = (want, Task.Run(() => Generator.Build(cx, cy, want)));
+                building[key] = (want, Task.Run(() => Generator.Build(cx, cy, want, trim: want > 0)));
             }
             scratch.Clear();
             foreach (var kv in building) if (kv.Value.task.IsCompleted) scratch.Add(kv.Key);
