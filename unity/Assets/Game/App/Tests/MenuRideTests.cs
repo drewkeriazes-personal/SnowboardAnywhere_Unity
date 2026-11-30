@@ -17,6 +17,10 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// </summary>
     public sealed class MenuRideTests
     {
+        // the TS defaults, not this machine's saved settings (stance, jump mode, Outrun options...), and nothing saved
+        [SetUp] public void DefaultSettings() => App.defaultSettings = true;
+        [TearDown] public void SavedSettings() => App.defaultSettings = false;
+
         [UnityTest, Timeout(600000)]
         public IEnumerator RideStartsEachMode()
         {
