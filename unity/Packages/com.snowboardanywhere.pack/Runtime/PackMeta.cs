@@ -15,27 +15,92 @@ namespace SnowboardAnywhere.Pack
         };
     }
 
-    /// <summary>meta.json's instance grid: trees/, shrubs/, rocks/ as cx_cy.bin per listed cell</summary>
+    /// <summary>A rectangle in pack metres</summary>
+    public sealed class Box
+    {
+        public double MinX, MinY, MaxX, MaxY;
+
+        internal static Box From(Dictionary<string, object> o) => o == null ? null : new Box { MinX = o.Num("minX"), MinY = o.Num("minY"), MaxX = o.Num("maxX"), MaxY = o.Num("maxY") };
+        /// <summary>from [minX, minY, maxX, maxY]</summary>
+        internal static Box From(List<object> a) => a == null ? null : new Box { MinX = (double)a[0], MinY = (double)a[1], MaxX = (double)a[2], MaxY = (double)a[3] };
+    }
+
+    /// <summary>FEAT-298: instances.crownWidths (TS world/trees/widths.ts CrownWidthsMeta)</summary>
+    public sealed class CrownWidthsMeta
+    {
+        public double Open, Jitter;
+        /// <summary>the neighbours' crown cover at which a tree is fully open, and fully closed</summary>
+        public double[] Cover;
+        /// <summary>the species ids that widen, and the hand multipliers per species id</summary>
+        public double[] Widen, K;
+        /// <summary>null in packs that predate it (the TS reads 1)</summary>
+        public double? CrownArea;
+
+        internal static CrownWidthsMeta From(Dictionary<string, object> o) => o == null ? null : new CrownWidthsMeta
+        {
+            Open = o.Num("open"), Jitter = o.Num("jitter"), Cover = o.NumsOrNull("cover"), Widen = o.NumsOrNull("widen"),
+            K = o.NumsOrNull("k"), CrownArea = o.NumOrNull("crownArea"),
+        };
+    }
+
+    /// <summary>meta.json's instance grid: trees/, shrubs/, rocks/ as cx_cy.bin per listed cell, and farTrees/ on the same grid</summary>
     public sealed class InstancesMeta
     {
         public double CellSize, MinX, MinY;
         public int CellsX, CellsY;
-        public double? TreeCount, RockCount, ShrubCount;
+        public double? TreeCount, RockCount, ShrubCount, FarTreeCount;
         /// <summary>cells with a file, as "cx_cy"; null in packs built before BUG-036 (every cell is requested)</summary>
         public string[] TreeCells, RockCells, ShrubCells;
+        /// <summary>BUG-081: farTrees/ cells (cx, cy may be negative, up to TreeRing cells past the grid); null without a far ring</summary>
+        public string[] FarTreeCells;
+        public int TreeRing;
+        /// <summary>the far ring's extent; null without one</summary>
+        public Box FarTreeBox;
+        /// <summary>null in older packs (record field 4 is then not the crown radius)</summary>
+        public CrownWidthsMeta CrownWidths;
 
         internal static InstancesMeta From(Dictionary<string, object> o) => o == null ? null : new InstancesMeta
         {
             CellSize = o.Num("cellSize"), MinX = o.Num("minX"), MinY = o.Num("minY"),
             CellsX = (int)o.Num("cellsX"), CellsY = (int)o.Num("cellsY"),
             TreeCount = o.NumOrNull("treeCount"), RockCount = o.NumOrNull("rockCount"), ShrubCount = o.NumOrNull("shrubCount"),
+            FarTreeCount = o.NumOrNull("farTreeCount"),
             TreeCells = o.Texts("treeCells"), RockCells = o.Texts("rockCells"), ShrubCells = o.Texts("shrubCells"),
+            FarTreeCells = o.Texts("farTreeCells"), TreeRing = (int)o.Num("treeRing"), FarTreeBox = Box.From(o.Arr("farTreeBox")),
+            CrownWidths = CrownWidthsMeta.From(o.Obj("crownWidths")),
         };
     }
 
+    /// <summary>FEAT-074: stand density per 4 m cell, stands/cx_cy.png per tree cell (TS pack/types.ts StandsMeta)</summary>
+    public sealed class StandsMeta
+    {
+        /// <summary>cell size (m) and cells per tree cell side</summary>
+        public double Res;
+        public int Size;
+        /// <summary>ground height = byte pair / ZScale + ZBase (m); stand height = G * HStep (m)</summary>
+        public double ZBase, ZScale, HStep, Stems;
+        public string[] Cells;
+
+        internal static StandsMeta From(Dictionary<string, object> o) => o == null ? null : new StandsMeta
+        {
+            Res = o.Num("res"), Size = (int)o.Num("size"), ZBase = o.Num("zBase"), ZScale = o.Num("zScale"), HStep = o.Num("hStep"),
+            Stems = o.Num("stems"), Cells = o.Texts("cells"),
+        };
+    }
+
+    /// <summary>FEAT-334: meta.treeLines, the baked lines file (<see cref="BakedTreeLines"/>)</summary>
+    public sealed class TreeLinesMeta
+    {
+        public string File;
+        public int Lines;
+        public double Km;
+
+        internal static TreeLinesMeta From(Dictionary<string, object> o) => o == null ? null : new TreeLinesMeta { File = o.Text("file"), Lines = (int)o.Num("lines"), Km = o.Num("km") };
+    }
+
     /// <summary>
-    /// meta.json (TS game/src/pack/types.ts PackMeta; the spec is MapPacker's docs/pack-format.md). The fields the reader
-    /// uses are typed; everything else (cover, canopy, stands, treeLines, landmarks, vegetation) is in <see cref="Raw"/>.
+    /// meta.json (TS game/src/pack/types.ts PackMeta; the spec is MapPacker's docs/pack-format.md). The fields the game
+    /// reads are typed; the rest (landmarks, vegetation, attract, the pipeline's logs) is in <see cref="Raw"/>.
     /// </summary>
     public sealed class PackMeta
     {
@@ -47,8 +112,15 @@ namespace SnowboardAnywhere.Pack
         public double ZMin, ZMax;
         public GridMeta Fine, Coarse, Mid, Far, Mask, Ao, Dir, Moguls, Traffic;
         public InstancesMeta Instances;
+        public StandsMeta Stands;
+        public CoverMeta Cover;
+        public CanopyMeta Canopy;
+        public TreeLinesMeta TreeLines;
+        public Box Bounds;
         public int TreeSpecies;
         public double StartX, StartY, StartHeading;
+        /// <summary>degrees</summary>
+        public double SunAzimuth, SunElevation;
         public Dictionary<string, object> Raw;
 
         public static PackMeta Parse(string json)
@@ -57,6 +129,7 @@ namespace SnowboardAnywhere.Pack
             var t = o.Obj("terrain") ?? new Dictionary<string, object>();
             var z = o.Arr("zRange");
             var s = o.Obj("start") ?? new Dictionary<string, object>();
+            var sun = o.Obj("sun") ?? new Dictionary<string, object>();
             return new PackMeta
             {
                 Raw = o,
@@ -67,9 +140,12 @@ namespace SnowboardAnywhere.Pack
                 Mid = GridMeta.From(t.Obj("mid")), Far = GridMeta.From(t.Obj("far")),
                 Mask = GridMeta.From(o.Obj("mask")), Ao = GridMeta.From(o.Obj("ao")), Dir = GridMeta.From(o.Obj("dir")),
                 Moguls = GridMeta.From(o.Obj("moguls")), Traffic = GridMeta.From(o.Obj("traffic")),
-                Instances = InstancesMeta.From(o.Obj("instances")),
+                Instances = InstancesMeta.From(o.Obj("instances")), Stands = StandsMeta.From(o.Obj("stands")),
+                Cover = CoverMeta.From(o.Obj("cover")), Canopy = CanopyMeta.From(o.Obj("canopy")),
+                TreeLines = TreeLinesMeta.From(o.Obj("treeLines")), Bounds = Box.From(o.Obj("bounds")),
                 TreeSpecies = (int)o.Num("treeSpecies"),
                 StartX = s.Num("x"), StartY = s.Num("y"), StartHeading = s.Num("heading"),
+                SunAzimuth = sun.Num("azimuth"), SunElevation = sun.Num("elevation"),
             };
         }
     }

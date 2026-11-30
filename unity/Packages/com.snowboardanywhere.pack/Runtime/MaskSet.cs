@@ -15,12 +15,13 @@ namespace SnowboardAnywhere.Pack
         public readonly double Size;
         /// <summary>one byte per pixel (ao, dir, moguls); else four (mask, traffic)</summary>
         public readonly bool Single;
-        readonly string dir;
+        /// <summary>the tile folder, &lt;pack&gt;/&lt;set&gt;</summary>
+        public readonly string Dir;
         readonly Dictionary<int, byte[]> tiles = new Dictionary<int, byte[]>();
 
         public MaskSet(string dir, GridMeta meta, bool single)
         {
-            this.dir = dir;
+            Dir = dir;
             Meta = meta;
             Single = single;
             Size = meta.Res * meta.TileSize;
@@ -49,7 +50,7 @@ namespace SnowboardAnywhere.Pack
 
         public bool LoadTile(int tx, int ty)
         {
-            string p = Path.Combine(dir, $"{tx}_{ty}.png");
+            string p = Path.Combine(Dir, $"{tx}_{ty}.png");
             if (!File.Exists(p)) return false;
             SetTile(tx, ty, Decode(File.ReadAllBytes(p), Meta.TileSize, Single));
             return true;

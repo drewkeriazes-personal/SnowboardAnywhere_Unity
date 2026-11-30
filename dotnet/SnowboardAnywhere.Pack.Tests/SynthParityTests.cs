@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace SnowboardAnywhere.Pack.Tests
 {
     /// <summary>
-    /// U-10 done-when: the C# reader against the TS game's reads of the synthetic pack (fixtures/pack/synth.json, written
+    /// U-10 and U-21 done-when: the C# reader against the TS game's reads of the synthetic pack (fixtures/pack/synth.json, written
     /// by the TS repo's game/tools/pack_export.mjs on MapPacker release synth/v5). Needs packs/synth (or SBA_SYNTH_PACK):
     /// `gh release download synth/v5 -R drewkeriazes-personal/MapPacker-SnowboardAnywhere`, unzipped there.
     /// </summary>
@@ -102,6 +102,94 @@ namespace SnowboardAnywhere.Pack.Tests
                 }
             }
             TestContext.WriteLine($"{checks} mask reads equal");
+        }
+
+        /// <summary>U-21: within 1e-12 (TS Math.hypot and the C# square root may differ in the last bits)</summary>
+        const double Tol = 1e-12;
+
+        [Test]
+        public void NormalsAndHeightByResolutionMatchTs()
+        {
+            var reads = O(fixture["reads"]);
+            var res = A(reads["res"]).Cast<double>().ToArray();
+            var n = new double[3];
+            double worst = 0;
+            var samples = A(reads["samples"]);
+            foreach (var s in samples)
+            {
+                var r = A(s).Cast<double>().ToArray();
+                double x = r[0], y = r[1];
+                pack.GroundNormal(x, y, n);
+                for (int k = 0; k < 3; k++)
+                {
+                    worst = Math.Max(worst, Math.Abs(n[k] - r[2 + k]));
+                    Assert.That(n[k], Is.EqualTo(r[2 + k]).Within(Tol), $"normal[{k}] at ({x:R}, {y:R})");
+                }
+                Assert.That(pack.FinestRes(x, y), Is.EqualTo(r[5]), $"finestRes at ({x:R}, {y:R})");
+                for (int i = 0; i < res.Length; i++)
+                {
+                    Assert.That(pack.Height(x, y, res[i]), Is.EqualTo(r[6 + i]), $"height at ({x:R}, {y:R}) res {res[i]}");
+                    Assert.That(pack.FinestRes(x, y, res[i]), Is.EqualTo(r[6 + res.Length + i]), $"finestRes at ({x:R}, {y:R}) res {res[i]}");
+                }
+            }
+            TestContext.WriteLine($"{samples.Count} normals, worst component error {worst:E2}; heights at {res.Length} resolutions equal");
+        }
+
+        [Test]
+        public void CoverAndCanopyMatchTs()
+        {
+            var o = new double[4];
+            double worst = 0;
+            void Near(double got, double want, string what)
+            {
+                worst = Math.Max(worst, Math.Abs(got - want));
+                Assert.That(got, Is.EqualTo(want).Within(Tol), what);
+            }
+            foreach (var s in A(O(fixture["cover"])["samples"]))
+            {
+                var r = A(s).Cast<double>().ToArray();
+                Near(pack.Cover.Sample(r[0], r[1], o), r[2], $"coverage at ({r[0]:R}, {r[1]:R})");
+                for (int k = 0; k < 4; k++) Near(o[k], r[3 + k], $"cover[{k}] at ({r[0]:R}, {r[1]:R})");
+            }
+            foreach (var s in A(O(fixture["canopy"])["samples"]))
+            {
+                var r = A(s).Cast<double>().ToArray();
+                Near(pack.CanopyAt(r[0], r[1]), r[2], $"canopy at ({r[0]:R}, {r[1]:R})");
+            }
+            TestContext.WriteLine($"cover and canopy, worst error {worst:E2}");
+        }
+
+        [Test]
+        public void BakedTreeLinesMatchTs()
+        {
+            var want = O(fixture["treeLines"]);
+            var tl = pack.LoadTreeLines();
+            Assert.That(tl, Is.Not.Null);
+            Assert.That(tl.Step, Is.EqualTo((double)want["step"]));
+            Assert.That(tl.Lines.Length, Is.EqualTo((double)want["lines"]));
+            Assert.That(pack.Meta.TreeLines.Lines, Is.EqualTo(tl.Lines.Length));
+            Assert.That(tl.Lines.Sum(l => l.P.Length / 4), Is.EqualTo((double)want["points"]));
+            var sums = new double[4];
+            foreach (var l in tl.Lines) for (int i = 0; i < l.P.Length; i++) sums[i % 4] += l.P[i];
+            Assert.That(sums, Is.EqualTo(A(want["sums"]).Cast<double>().ToArray()), "per-field sums, in the TS order");
+            Assert.That(tl.Lines.Count(l => l.Open != null), Is.EqualTo((double)want["opens"]));
+            Assert.That(tl.Lines.Sum(l => l.Open ?? 0), Is.EqualTo((double)want["openSum"]));
+        }
+
+        [Test]
+        public void MetaFieldsAreTyped()
+        {
+            var m = pack.Meta;
+            Assert.That(new[] { m.Bounds.MinX, m.Bounds.MinY, m.Bounds.MaxX, m.Bounds.MaxY }, Is.EqualTo(new[] { -2048.0, -1024, 2048, 3072 }));
+            Assert.That((m.SunAzimuth, m.SunElevation), Is.EqualTo((150.0, 35.0)));
+            Assert.That(m.Stands.Size, Is.EqualTo(250));
+            Assert.That(m.Stands.Cells.Length, Is.EqualTo(16));
+            Assert.That(m.Instances.CrownWidths.Widen, Is.EqualTo(new[] { 0.0, 3, 5, 9 }));
+            Assert.That(m.Instances.CrownWidths.CrownArea, Is.EqualTo(1.0677));
+            Assert.That(m.Instances.FarTreeCells, Is.Null, "synth has no far ring");
+            Assert.That(m.Cover.Levels.Single().Stands, Is.EqualTo("cover/pack-stands.png"));
+            Assert.That(pack.Cover.Levels.Single().StandsPixels, Is.Not.Null);
+            Assert.That(pack.Mask.Dir, Is.EqualTo(Path.Combine(pack.Dir, "mask")));
         }
 
         [Test]
