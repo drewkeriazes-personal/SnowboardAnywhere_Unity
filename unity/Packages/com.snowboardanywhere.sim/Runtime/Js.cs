@@ -14,8 +14,15 @@ namespace SnowboardAnywhere.Sim
         /// <summary>JS `v || alt` for a number: alt when v is 0 or NaN</summary>
         public static double orElse(double v, double alt) => v == 0 || double.IsNaN(v) ? alt : v;
 
-        /// <summary>JS Math.round: half rounds up (toward +Infinity), not to even</summary>
-        public static double round(double x) => Math.Floor(x + 0.5);
+        /// <summary>
+        /// JS Math.round: half rounds up (toward +Infinity), not to even. V8's form (ceil, then step back when that went
+        /// more than half up), since floor(x + 0.5) is wrong at 0.49999999999999994 and odd integers past 2^52.
+        /// </summary>
+        public static double round(double x)
+        {
+            double r = Math.Ceiling(x);
+            return r - 0.5 > x ? r - 1 : r;
+        }
 
         public static int imul(int a, int b) => unchecked(a * b);
 
