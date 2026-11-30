@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Snow
 {
@@ -104,7 +105,7 @@ namespace SnowboardAnywhere.Game.Snow
 
         public void Update(double dt, GaitInput g)
         {
-            double spd = Math.Sqrt(g.vx * g.vx + g.vy * g.vy);
+            double spd = Js.hypot(g.vx, g.vy);
             speed += (spd - speed) * Math.Min(1, dt * 8);
             // in the air: feet tucked under the body; both land together
             if (!g.onGround)
@@ -170,15 +171,15 @@ namespace SnowboardAnywhere.Game.Snow
                         double q = (phase - i * 0.5 + 1) % 1;
                         bool due = q >= d && f.t >= 0.5 * d / freq;
                         // left behind (a slip, a hitch, a sudden sprint): step now
-                        bool behind = Hyp(f.x - g.x, f.y - g.y) > 0.8;
+                        bool behind = Js.hypot(f.x - g.x, f.y - g.y) > 0.8;
                         if ((due || behind) && (d < 0.5 || other.planted || behind)) Lift(i, freq / (1 - d), false);
                     }
                     else if (other.planted)
                     {
                         RestPose(i, g);
-                        double err = Hyp(f.x - restX, f.y - restY), yawErr = Math.Abs(Wrap(f.yaw - restYaw));
+                        double err = Js.hypot(f.x - restX, f.y - restY), yawErr = Math.Abs(Wrap(f.yaw - restYaw));
                         RestPose(1 - i, g);
-                        double errO = Hyp(other.x - restX, other.y - restY) + Math.Abs(Wrap(other.yaw - restYaw)) * 0.3;
+                        double errO = Js.hypot(other.x - restX, other.y - restY) + Math.Abs(Wrap(other.yaw - restYaw)) * 0.3;
                         if ((err > 0.16 || yawErr > 0.45) && err + yawErr * 0.3 >= errO) Lift(i, 1 / AdjustTime, true);
                     }
                     continue;
@@ -193,7 +194,7 @@ namespace SnowboardAnywhere.Game.Snow
                 {
                     // land where the body will be when the foot comes down, plus the half stance it then rolls over
                     double lead = (1 - f.s) / f.rate + d / (2 * freq);
-                    double dx = g.vx * lead, dy = g.vy * lead, dl = Hyp(dx, dy);
+                    double dx = g.vx * lead, dy = g.vy * lead, dl = Js.hypot(dx, dy);
                     if (dl > 0.95) { dx *= 0.95 / dl; dy *= 0.95 / dl; }
                     tx += dx; ty += dy;
                 }
@@ -208,7 +209,5 @@ namespace SnowboardAnywhere.Game.Snow
                 if (f.s >= 1) { f.x = tx; f.y = ty; f.z = tz; f.yaw = tyaw; PlantFoot(i, g); }
             }
         }
-
-        static double Hyp(double a, double b) => Math.Sqrt(a * a + b * b);
     }
 }

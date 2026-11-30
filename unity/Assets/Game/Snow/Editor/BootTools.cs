@@ -170,12 +170,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         static void Depressions(SnowDeform d, Bootprints prints, string path)
         {
             d.Capture();
-            var prev = RenderTexture.active;
-            RenderTexture.active = d.Texture;
-            var t = new Texture2D(d.Resolution, d.Resolution, TextureFormat.RGBA32, false, true);
-            t.ReadPixels(new Rect(0, 0, d.Resolution, d.Resolution), 0, 0);
-            RenderTexture.active = prev;
-            var px = t.GetPixels32();
+            var px = SnowTools.Read(d);
             var o = WorldFrame.Origin;
             for (int s = 0; s < prints.Count; s++)
             {
@@ -184,12 +179,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 string at = i < 0 || j < 0 || i >= d.Resolution || j >= d.Resolution ? "outside the window" : F("{0:F1} cm", px[j * d.Resolution + i].r / 255.0 * 50);
                 Debug.Log(F("BootTools: print {0} depth {1:F3} m fill {2:F2}: the target's depression under its centre {3} (texel {4:F3} m)", s, depth, fill, at, d.size / d.Resolution));
             }
-            byte mr = 1, mg = 1;
-            foreach (var c in px) { mr = Math.Max(mr, c.r); mg = Math.Max(mg, c.g); }
-            for (int k = 0; k < px.Length; k++) px[k] = new Color32((byte)(px[k].r * 255 / mr), (byte)(px[k].g * 255 / mg), px[k].b, 255);
-            t.SetPixels32(px);
-            File.WriteAllBytes(path, t.EncodeToPNG());
-            Object.DestroyImmediate(t);
+            SnowTools.SaveImage(px, d.Resolution, path);
         }
 
         static Shader Load(string file) => AssetDatabase.LoadAssetAtPath<Shader>(Dir + file) ?? throw new FileNotFoundException(Dir + file);

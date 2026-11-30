@@ -172,7 +172,7 @@ namespace SnowboardAnywhere.Game.Snow
         {
             // BUG-020: a foot that has hardly moved, or lands in an existing print, presses that print instead
             int last = lastOf[p.side];
-            if (last >= 0 && Live(last) && Hyp(p.x - px[last], p.y - py[last]) < MinStep * scale) { Press(last); return; }
+            if (last >= 0 && Live(last) && Js.hypot(p.x - px[last], p.y - py[last]) < MinStep * scale) { Press(last); return; }
             int hit = Overlapping(p.x, p.y);
             if (hit >= 0) { Press(hit); lastOf[p.side] = hit; return; }
             int s = head;
@@ -199,7 +199,8 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>a print that is still a visible dent (not filled back in or overwritten)</summary>
         bool Live(int s) => cellOf[s] != NoCell && prints[s].fill > 0.3f;
 
-        static long Cell(double x, double y) => ((long)Math.Floor(x / Grid) << 32) ^ (uint)(int)Math.Floor(y / Grid);
+        static long Cell(long cx, long cy) => (cx << 32) ^ (uint)cy;
+        static long Cell(double x, double y) => Cell((long)Math.Floor(x / Grid), (long)Math.Floor(y / Grid));
 
         /// <summary>the live print whose centre is within Overlap of (x, y), or -1</summary>
         int Overlapping(double x, double y)
@@ -210,10 +211,10 @@ namespace SnowboardAnywhere.Game.Snow
             for (long j = -1; j <= 1; j++)
                 for (long i = -1; i <= 1; i++)
                 {
-                    if (!grid.TryGetValue(((cx + i) << 32) ^ (uint)(int)(cy + j), out var set)) continue;
+                    if (!grid.TryGetValue(Cell(cx + i, cy + j), out var set)) continue;
                     foreach (int s in set)
                     {
-                        double d = Hyp(x - px[s], y - py[s]);
+                        double d = Js.hypot(x - px[s], y - py[s]);
                         if (d < bd && Live(s)) { bd = d; best = s; }
                     }
                 }
@@ -295,8 +296,6 @@ namespace SnowboardAnywhere.Game.Snow
             SetDrawn();
             SnowDeform.MarkDirty();
         }
-
-        static double Hyp(double a, double b) => Math.Sqrt(a * a + b * b);
 
         public void Dispose()
         {
