@@ -185,7 +185,7 @@ namespace SnowboardAnywhere.Game.Options
                 if (value == null && spec.Kind != OptionKind.Flag && i + 1 < args.Count)
                 {
                     // a number takes the next word even when it looks like an option (-pitch -9.6); a word only when it does not
-                    if (spec.Kind == OptionKind.Number ? true : nextIsWord) value = args[++i];
+                    if (spec.Kind == OptionKind.Number || nextIsWord) value = args[++i];
                 }
                 if (liveOnly && !spec.Live) { Warn($"-{spec.Name} is read at boot: start the game with it"); continue; }
                 string err = Set(spec, value);

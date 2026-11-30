@@ -34,7 +34,8 @@ namespace SnowboardAnywhere.Game.Options
         static void Boot()
         {
             var o = GameOptions.Current = GameOptions.FromCommandLine(hosted: Release);
-            Debug.Log($"GameOptions: {(o.ToString() == "" ? "(none)" : o.ToString())}");
+            string given = o.ToString();
+            Debug.Log($"GameOptions: {(given == "" ? "(none)" : given)}");
             foreach (var w in o.Warnings) Debug.LogWarning($"GameOptions: {w}");
             if (o.Hosted || Application.isBatchMode) return;
             var go = new GameObject("Dev console");
