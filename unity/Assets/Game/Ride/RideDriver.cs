@@ -23,6 +23,8 @@ namespace SnowboardAnywhere.Game.Ride
         public RunStart start { get; private set; }
         /// <summary>after every frame (and a Place), with the pose to draw</summary>
         public event Action<RidePose> Posed;
+        /// <summary>the input of the last frame (the ride sounds read its tuck)</summary>
+        public Sim.Input input { get; private set; }
         RideControls controls;
 
         void Start()
@@ -60,6 +62,7 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>one frame: real time dt with this frame's input</summary>
         public void Tick(double dt, Sim.Input input)
         {
+            this.input = input;
             session.Tick(dt, input);
             Posed?.Invoke(session.pose);
         }

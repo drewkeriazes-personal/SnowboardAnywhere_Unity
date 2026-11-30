@@ -1,0 +1,290 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Game.Audio.Dsp
+{
+    /// <summary>
+    /// U-76: the TS GameAudio ride sounds (audio/Audio.ts update and its one-shots), line for line, writing the Synth's
+    /// params. Runs on the main thread once a frame. Every random draw happens in TS's order from one `random` source,
+    /// so a seeded run draws what TS draws; TS's setTimeout one-shots wait in a queue that Update runs before the frame,
+    /// as the browser fires timers between frames. Music (the jukebox and playlists, U-77) and the Outrun chase sounds
+    /// are not here.
+    /// </summary>
+    public sealed class RideAudio
+    {
+        /// <summary>FEAT-103: reference rider weight (kg) for the rock scrape level</summary>
+        const double RIDER_KG = 82;
+
+        public readonly Synth synth;
+        readonly float[] p;
+        readonly Func<double> random;
+        /// <summary>when set, every one-shot played is added here (the parity tests)</summary>
+        public List<Voice> log;
+        /// <summary>frames updated so far; a voice records it</summary>
+        public int frame = -1;
+
+        readonly List<(double at, Action fn)> timers = new List<(double, Action)>();
+        double now = double.NaN;
+        double breathT, crackleT, skipT, skipV = 1, tickT, brushT, wasShrub, creakT;
+        StrapState wasStrap = StrapState.none;
+        SkateState wasSkate = SkateState.none;
+        bool wasOnGround = true, wasRiding;
+
+        public RideAudio(double sampleRate, Func<double> random)
+        {
+            this.random = random;
+            synth = new Synth(sampleRate, random);
+            p = synth.p;
+        }
+
+        // ---------------------------------------------------------------- one-shots
+        double Jitter() => 0.92 + random() * 0.16;
+        int Pick(int n) => (int)Math.Floor(random() * n);
+        void Later(double secs, Action fn) => timers.Add((now + secs, fn));
+
+        /// <summary>filtered noise burst; `sweep` glides the filter from freq to sweep over the burst</summary>
+        void Burst(FilterType type, double freq, double dur, double gain, double q = 0.7, double sweep = 0)
+        {
+            var v = new Voice { filter = type, arg = freq, freq = freq * Jitter(), dur = dur, gain = gain, q = q, sweep = sweep, frame = frame };
+            v.loopStart = random() * 1.5; v.offset = random() * 1.5;
+            Emit(v);
+        }
+
+        void Tone(double freq, double dur, double gain, OscType type = OscType.sine, double glide = 0) =>
+            Emit(new Voice { tone = true, osc = type, arg = freq, freq = freq * Jitter(), dur = dur, gain = gain, sweep = glide, frame = frame });
+
+        void Emit(Voice v) { log?.Add(v); synth.Play(v); }
+
+        public void Chime() { Tone(880, 0.25, 0.15); Later(0.12, () => Tone(1320, 0.35, 0.12)); }
+        public void UnloadChime() { Tone(1320, 0.2, 0.12); Later(0.11, () => Tone(880, 0.3, 0.1)); }
+
+        void Jump(double charge)
+        {
+            switch (Pick(3)) { case 0: Tone(180, 0.12, 0.12, OscType.sawtooth, 240); break; case 1: Tone(150, 0.14, 0.1, OscType.sawtooth, 260); break; default: Tone(210, 0.1, 0.11, OscType.sawtooth, 280); break; }
+            Burst(FilterType.bandpass, 900 + 600 * charge, 0.14, 0.25 + 0.2 * charge, 1.2, 300);
+        }
+
+        static readonly double[][,] Thumps =
+        {
+            new double[,] { { 420, 0.18, 0.35 }, { 360, 0.2, 0.32 }, { 480, 0.16, 0.3 } },
+            new double[,] { { 260, 0.28, 0.6 }, { 300, 0.26, 0.6 }, { 230, 0.3, 0.65 } },
+            new double[,] { { 160, 0.42, 0.95 }, { 190, 0.4, 0.9 }, { 140, 0.45, 1.0 } },
+        };
+
+        /// <summary>a low-pass thump picked from three variants (f, dur, gain), gain scaled by `k`</summary>
+        void Thump(double[,] v, double k = 1) { int i = Pick(3); Burst(FilterType.lowpass, v[i, 0], v[i, 1], v[i, 2] * k); }
+
+        void Landing(double shock, double powder)
+        {
+            Thump(Thumps[shock < 0.25 ? 0 : shock < 0.6 ? 1 : 2]);
+            Burst(FilterType.bandpass, 1500, 0.25 + 0.3 * shock, (0.1 + 0.3 * shock) * (0.6 + 0.6 * powder), 0.6, 500); // spray whoosh, bigger in powder
+        }
+
+        /// <summary>FEAT-140: a flex creak, rougher and louder the nearer the press is to losing it (k 0..1)</summary>
+        void Creak(double k)
+        {
+            double g = 0.05 + 0.05 * k;
+            switch (Pick(3)) { case 0: Tone(120, 0.16, g, OscType.sawtooth, 165); break; case 1: Tone(105, 0.18, g, OscType.sawtooth, 150); break; default: Tone(140, 0.14, g, OscType.sawtooth, 185); break; }
+            Burst(FilterType.bandpass, 700 + 500 * k, 0.12, 0.04 + 0.05 * k, 3);
+        }
+
+        static readonly double[,] CrashThump = { { 110, 0.55, 1.0 }, { 130, 0.5, 0.95 }, { 95, 0.6, 1.0 } };
+        static readonly double[,] GrazeThump = { { 420, 0.16, 0.4 }, { 380, 0.18, 0.4 }, { 460, 0.15, 0.38 } };
+        static readonly double[,] PuffThump = { { 220, 0.22, 0.3 }, { 190, 0.25, 0.32 }, { 250, 0.2, 0.28 } };
+
+        void Crash()
+        {
+            Thump(CrashThump);
+            Burst(FilterType.bandpass, 2400, 0.35, 0.3, 1.5, 700); // crunch
+            Later(0.14, () => Burst(FilterType.lowpass, 500, 0.35, 0.3)); // tumble
+        }
+
+        void Ramp()
+        {
+            switch (Pick(3)) { case 0: Burst(FilterType.bandpass, 650, 0.2, 0.5, 1.0, 1200); break; case 1: Burst(FilterType.bandpass, 560, 0.22, 0.5, 1.0, 1100); break; default: Burst(FilterType.bandpass, 720, 0.18, 0.45, 1.0, 1300); break; }
+        }
+
+        /// <summary>FEAT-159: the board through brush: a twiggy scratch and a soft swish (k 0..1)</summary>
+        void ShrubBrush(double k, double v)
+        {
+            double g = (0.4 + 0.6 * k) * (0.4 + 0.6 * v);
+            Burst(FilterType.highpass, 2200 + random() * 2200, 0.08 + 0.06 * random(), 0.16 * g, 0.6);
+            Burst(FilterType.bandpass, 700 + random() * 500, 0.16, 0.12 * g, 0.7, 2400);
+        }
+
+        /// <summary>FEAT-217: snow off a bough onto the rider: a soft low thump and the hiss of it sifting down (k 0..1)</summary>
+        public void TreePuff(double k)
+        {
+            double g = 0.3 + 0.7 * Math.Min(1, k);
+            Thump(PuffThump, g);
+            Burst(FilterType.bandpass, 1600 + random() * 900, 0.45 + 0.3 * k, 0.05 * g, 0.8, 700);
+        }
+
+        void TowerClunk()
+        {
+            switch (Pick(3)) { case 0: Tone(140, 0.18, 0.2, OscType.square, 90); break; case 1: Tone(160, 0.16, 0.2, OscType.square, 95); break; default: Tone(125, 0.2, 0.22, OscType.square, 85); break; }
+            Burst(FilterType.bandpass, 1800, 0.08, 0.1, 2);
+        }
+
+        void BullWheel() { Burst(FilterType.lowpass, 120, 1.2, 0.3); Tone(70, 1.0, 0.1, OscType.triangle); }
+
+        /// <summary>
+        /// FEAT-067 / FEAT-053: one footstep on the frame the boot comes down: groomed squeaks, powder whumps (deeper the
+        /// more the boot sinks), ice and rock scrape, slush squelches; a sprint lands harder.
+        /// </summary>
+        public void Footstep(SurfaceInfo s, double speed, double sink, SnowState snow)
+        {
+            double hard = Math.Min(1, s.rock + s.scree + 0.8 * snow.ice);
+            double groomed = snow.groomed + 0.5 * snow.chop, powder = snow.powder + 0.5 * snow.chop;
+            double g = 0.5 + 0.5 * Math.Min(1, speed / 3.8);
+            if (snow.slush > 0.3) Burst(FilterType.lowpass, 420, 0.12, 0.3 * snow.slush * g, 0.5, 200);
+            if (groomed > 0.3)
+            {
+                Burst(FilterType.bandpass, 2600, 0.09, 0.22 * groomed * g, 2.2, 1800);
+                Tone(1400 + random() * 500, 0.05, 0.025 * groomed * g, OscType.triangle, 1900);
+            }
+            if (powder > 0.3) Burst(FilterType.lowpass, 260 + 200 * (1 - Math.Min(1, sink / 0.2)), 0.2, 0.4 * powder * g, 0.6, 120);
+            if (hard > 0.3) Burst(FilterType.highpass, 3200, 0.07, 0.25 * hard * g, 0.8);
+            Burst(FilterType.lowpass, 500, 0.07, 0.12 * g); // the boot heel itself
+        }
+
+        /// <summary>binding ratchets: a run of clicks strapping in, a couple of releases unstrapping</summary>
+        void Bindings(bool on)
+        {
+            var clicks = on ? new[] { 0.45, 0.52, 0.59, 0.66, 0.8, 0.87, 0.94 } : new[] { 0.12, 0.3 };
+            foreach (var t in clicks) Later(t, () => { Burst(FilterType.highpass, on ? 4200 : 3000, 0.025, 0.25, 1.5); Tone(2400, 0.02, 0.04, OscType.square); });
+        }
+
+        /// <summary>BUG-054: the back binding opening to skate (a release click) or ratcheting shut</summary>
+        void SkateClip(bool on)
+        {
+            var clicks = on ? new[] { 0.22, 0.27, 0.32, 0.37 } : new[] { 0.1 };
+            foreach (var t in clicks) Later(t, () => { Burst(FilterType.highpass, on ? 4200 : 3000, 0.025, 0.2, 1.5); Tone(2400, 0.02, 0.035, OscType.square); });
+        }
+
+        // ---------------------------------------------------------------- continuous layers
+        void Lerp(int i, double target, double k) => p[i] = (float)(p[i] + (target - p[i]) * k);
+        void Ease(int i, double target, double dt) => p[i] = (float)(p[i] + (target - p[i]) * Math.Min(1, dt / (target > p[i] ? 0.03 : 0.12)));
+        void Freq(Synth.L l, double f) => p[Synth.FREQ + (int)l] = (float)f;
+        static int G(Synth.L l) => Synth.GAIN + (int)l;
+
+        /// <summary>FEAT-103 / FEAT-328: board on exposed rock or scree: edge grind, base drag, a sideways skid scrape, the low body, ticks and pebbles</summary>
+        void RockScrape(IRideSounds r, bool onSnow, double dt)
+        {
+            var s = r.surface; double spd = r.speed;
+            double rock = onSnow ? s.rock : 0, scree = onSnow ? s.scree : 0;
+            double v = spd > 0.3 ? Math.Max(0.35, Math.Min(1, spd / 14)) : 0;
+            double edge = Math.Min(1, Math.Abs(r.edgeAngle));
+            double scrub = Math.Min(1, Math.Max(r.skid, r.scrape));
+            double load = (RIDER_KG / 82) * (1 + 0.5 * Math.Min(1.5, Math.Abs(r.lateralG)) + r.landingShock);
+            skipT -= dt;
+            if (skipT <= 0) { skipT = 1 / (8 + 22 * v) * (0.6 + 0.8 * random()); skipV = 0.45 + 0.55 * random(); }
+            double metal = rock + 0.25 * scree;
+            Ease(Synth.SGAIN + Synth.GRIND, Math.Min(0.7, metal * v * (0.55 + 0.45 * edge) * load * 0.7), dt);
+            p[Synth.SRATE + Synth.GRIND] = (float)(0.6 + 0.8 * v);
+            Ease(Synth.SGAIN + Synth.DRAG, Math.Min(0.6, (rock + 0.7 * scree) * v * (1 - 0.3 * edge) * load * 0.6 * (0.75 + 0.25 * skipV)), dt);
+            p[Synth.SRATE + Synth.DRAG] = (float)(0.35 + 1.1 * v);
+            Ease(G(Synth.L.rockBody), Math.Min(0.16, (rock + 0.5 * scree) * v * load * 0.16 * (0.7 + 0.3 * skipV)), dt);
+            Freq(Synth.L.rockBody, 110 + 110 * v);
+            Ease(Synth.SGAIN + Synth.SKID, Math.Min(0.45, (rock + 0.5 * scree) * scrub * (0.5 + 0.5 * v) * load * 0.55), dt);
+            p[Synth.SRATE + Synth.SKID] = (float)(0.7 + 0.6 * scrub + 0.5 * v);
+            double hit = rock + 1.6 * scree;
+            if (hit > 0.15 && spd > 0.3)
+            {
+                tickT -= dt;
+                if (tickT <= 0)
+                {
+                    tickT = (1 / (8 + 40 * v + 30 * scrub)) * (0.4 + 1.2 * random()) / Math.Min(1.5, hit);
+                    double looseness = scree / Math.Max(1e-3, rock + scree);
+                    Burst(FilterType.bandpass, 1200 + 2300 * random() * (1 - 0.4 * looseness), 0.012 + 0.025 * random(), 0.2 * Math.Min(1, hit) * (0.5 + 0.5 * v), 0.9);
+                    if (random() < 0.2 * (1 - 0.5 * looseness)) Burst(FilterType.lowpass, 250 + 300 * random(), 0.05 + 0.04 * random(), 0.22 * Math.Min(1, hit) * v, 0.8);
+                }
+            }
+            else tickT = 0;
+        }
+
+        /// <summary>one frame of `dt` seconds (TS GameAudio.update)</summary>
+        public void Update(IRideSounds r, double dt)
+        {
+            frame++;
+            now = double.IsNaN(now) ? 0 : now + dt;
+            for (int i = 0; i < timers.Count;)
+                if (timers[i].at <= now + 1e-9) { var fn = timers[i].fn; timers.RemoveAt(i); fn(); }
+                else i++;
+            bool riding = r.onLift;
+            double k = Math.Min(1, dt * 12), spd = r.speed;
+            bool onSnow = r.onGround && !riding && spd > 0.3 && !r.unstrapped;
+            var s = r.surface; var sn = r.snow;
+            double hard = Math.Min(1, s.rock + s.scree + 0.8 * sn.ice);
+            double snowLeft = 1 - Math.Min(1, s.rock + 0.6 * s.scree);
+            double groomed = sn.groomed, powder = Math.Min(1, sn.powder + 0.8 * sn.slush);
+            double crust = Math.Min(1, sn.chop + Math.Max(0, 1 - groomed - hard) * Math.Min(1, Math.Max(0, (r.slopeDeg - 25) / 15)) * (s.canopy < 0.3 ? 1 : 0.3));
+            double v = Math.Min(1, spd / 25);
+            // flow layers
+            Lerp(G(Synth.L.flowGroom), onSnow ? (0.05 + 0.3 * v * groomed) * snowLeft : 0, k);
+            Freq(Synth.L.flowGroom, 1800 + 60 * spd);
+            Lerp(G(Synth.L.flowPow), onSnow ? (0.05 + 0.35 * v * powder) * snowLeft : 0, k);
+            Freq(Synth.L.flowPow, 250 + 20 * spd + 350 * sn.slush);
+            Lerp(Synth.RUMBLE, onSnow ? 0.08 * v * powder * snowLeft : 0, k);
+            p[Synth.RUMBLE_F] = (float)(38 + spd * 0.6);
+            Lerp(G(Synth.L.flowHard), onSnow ? (0.04 + 0.3 * v * hard) * snowLeft : 0, k);
+            Freq(Synth.L.flowHard, 3000 + 120 * spd);
+            // crust: crackle by gating the layer with random pops
+            crackleT -= dt;
+            if (onSnow && crust > 0.1 && crackleT <= 0) { crackleT = 0.03 + random() * 0.12 / Math.Max(0.2, crust * v); p[G(Synth.L.flowCrust)] = (float)(0.12 * crust * v * snowLeft); }
+            else Lerp(G(Synth.L.flowCrust), 0, k);
+            // carve: toe vs heel by edge sign; skid chatter
+            double edge = Math.Abs(r.edgeAngle);
+            double hiss = onSnow ? r.hardCarve * Math.Min(1, Math.Abs(r.lateralG) / 2.5) : 0;
+            double carveG = onSnow ? Math.Min(0.5 + 0.2 * hiss, (0.03 + 0.5 * edge * v) * (0.5 + 0.5 * groomed + 0.6 * hard) * (1 + 0.6 * hiss)) * snowLeft : 0;
+            double toe = r.edgeAngle * r.toeSign;
+            Lerp(G(Synth.L.carveToe), toe > 0 ? carveG : 0, k);
+            Lerp(G(Synth.L.carveHeel), toe < 0 ? carveG : 0, k);
+            Freq(Synth.L.carveToe, 2600 + 1200 * edge + 30 * spd + 1500 * hiss);
+            Freq(Synth.L.carveHeel, 1700 + 900 * edge + 30 * spd + 1200 * hiss);
+            double scrub = Math.Max(r.skid, r.scrape);
+            Lerp(G(Synth.L.skidL), onSnow ? Math.Min(0.5, scrub * 0.5 * (0.6 + 0.4 * v) * (1 + hard)) * snowLeft : 0, k);
+            Freq(Synth.L.skidL, 4500 + 2000 * scrub);
+            RockScrape(r, onSnow, dt);
+            // wind
+            double windV = (riding ? 0.25 : 1) * (onSnow ? 1 - 0.45 * Math.Min(1, s.rock + 0.5 * s.scree) : 1);
+            Lerp(G(Synth.L.windLo), Math.Min(0.5, Math.Max(0, spd - 6) * 0.018 * (r.tuck ? 1.4 : 1)) * windV, k);
+            Freq(Synth.L.windLo, 200 + 25 * spd);
+            Lerp(G(Synth.L.windHi), Math.Min(0.12, Math.Max(0, spd - 20) * 0.012) * windV * (onSnow ? snowLeft : 1), k);
+            Freq(Synth.L.windHi, 2000 + 40 * spd);
+            Lerp(Synth.LIFT, riding ? 0.08 : 0, k);
+            // breathing on foot
+            double ex = r.onFoot ? r.exertion : 0;
+            breathT += dt * (0.3 + 0.6 * ex);
+            double env = Math.Max(0, Math.Sin(breathT * Math.PI * 2));
+            Lerp(G(Synth.L.breath), r.onFoot ? (0.006 + 0.07 * ex) * env * env : 0, k);
+            Freq(Synth.L.breath, 650 + 350 * env);
+            if (r.strapState != wasStrap && r.strapState != StrapState.none) Bindings(r.strapState == StrapState.on);
+            wasStrap = r.strapState;
+            if (r.discipline == Discipline.board && r.skate != wasSkate && (r.skate == SkateState.unclip || r.skate == SkateState.clip)) SkateClip(r.skate == SkateState.clip);
+            wasSkate = r.skate;
+            // one-shots
+            if (wasOnGround && !r.onGround && r.airTime < 0.05 && r.lastHit != "ramp")
+            {
+                if (r.onFoot) Burst(FilterType.lowpass, 600, 0.1, 0.15); else Jump(Math.Min(1, r.vz / 7));
+            }
+            if (!wasOnGround && r.onGround && !r.onFoot) Landing(r.landingShock, powder);
+            if (r.crashed > 1.15) Crash();
+            if (r.lastHit == "ramp") Ramp();
+            else if (r.lastHit == "graze") Thump(GrazeThump);
+            brushT -= dt;
+            creakT -= dt;
+            double pb = r.pressing && onSnow ? Math.Abs(r.pressBalance) : 0;
+            if (pb > 0.65 && creakT <= 0) { double ck = Math.Min(1, (pb - 0.65) / 0.35); creakT = 0.45 - 0.25 * ck + random() * 0.12; Creak(ck); }
+            double shrub = onSnow && spd > 1.5 ? s.shrub : 0;
+            if (shrub > 0.05 && (brushT <= 0 || wasShrub <= 0.05)) { brushT = 0.1 + random() * 0.15; ShrubBrush(shrub, Math.Min(1, spd / 15)); }
+            wasShrub = shrub;
+            if (riding && !wasRiding) { Chime(); BullWheel(); }
+            if (!riding && wasRiding) { UnloadChime(); BullWheel(); }
+            if (r.chairPassed) TowerClunk();
+            wasOnGround = r.onGround;
+            wasRiding = riding;
+        }
+    }
+}
