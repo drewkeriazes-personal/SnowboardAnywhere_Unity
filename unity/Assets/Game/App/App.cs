@@ -69,6 +69,7 @@ namespace SnowboardAnywhere.Game.App
         int stillFrames = -1;
         /// <summary>the ride's clock (s, the conditions hold) and the smoothed frame rate</summary>
         double rideT, fps = 60;
+        HudStill hudStill;
 
         void Start()
         {
@@ -114,6 +115,7 @@ namespace SnowboardAnywhere.Game.App
             i = Array.IndexOf(args, "-menuStillAt");
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
             inputView = Array.IndexOf(args, "-inputView") >= 0;
+            hudStill = HudStill.FromArgs(args);
 
             EnterMenu();
         }
@@ -225,6 +227,7 @@ namespace SnowboardAnywhere.Game.App
                 PlaceEye();
                 ghosts.Restart(cam);
                 menu.SetReady();
+                if (hudStill != null) { menu.Pick(hudStill.mode); OnRide(hudStill.mode); }
                 return;
             }
             t += dt;
@@ -249,6 +252,7 @@ namespace SnowboardAnywhere.Game.App
             else
             {
                 var input = controls.Read(ride.sim);
+                hudStill?.Drive(input);
                 ride.Tick(dt, input);
                 mode.Frame(ride, dt, input.tuck);
                 if (!(mode is OutrunMode)) runStats.update(dt, ride.sim, false); // TS Modes.countsRunStats
@@ -256,6 +260,7 @@ namespace SnowboardAnywhere.Game.App
             }
             Chase(dt);
             HudFrame(dt);
+            hudStill?.Frame(this, dt);
         }
 
         /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>

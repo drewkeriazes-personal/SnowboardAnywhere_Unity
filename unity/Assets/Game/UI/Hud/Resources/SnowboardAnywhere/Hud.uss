@@ -44,7 +44,7 @@
 #outrun-card #sub { opacity: 0.75; margin-bottom: 14px; -unity-text-align: middle-center; }
 #outrun-card .row { flex-direction: row; justify-content: space-between; margin: 4px 0; }
 #outrun-card .row Label { font-size: 15px; }
-#outrun-card .row > Label:last-child { -unity-font-style: bold; }
+#outrun-card .row .v { -unity-font-style: bold; }
 #outrun-card .row.total { border-top-width: 1px; border-color: rgba(255, 255, 255, 0.2); margin-top: 8px; padding-top: 8px; }
 #outrun-card .row.total Label { font-size: 18px; }
 #outrun-card Button { margin: 8px 0; padding: 12px; font-size: 16px; border-width: 1px; border-color: rgba(255, 255, 255, 0.3); border-radius: 10px; background-color: rgba(255, 255, 255, 0.1); color: #fff; }

@@ -12,7 +12,8 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// <summary>
     /// FEAT-454 (U-71): Main.unity boots to the menu over the live resort with its ghosts, and RIDE starts each mode:
     /// the rider steps away from its start in Free ride, Time trial (the trial arms at its gate) and Outrun (the chase
-    /// runs), and Esc's way back reaches the menu each time. Play mode, on the GPU, with packs/vail (SBA_PACKS or packs/ beside the checkout).
+    /// runs), and Esc's way back reaches the menu each time. FEAT-456 (U-73): the HUD line reads speed, slope and the snow
+    /// while riding, the trial and Outrun panels show in their modes, and the HUD clears on the menu. Play mode, on the GPU, with packs/vail (SBA_PACKS or packs/ beside the checkout).
     /// </summary>
     public sealed class MenuRideTests
     {
@@ -49,10 +50,16 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.Greater(System.Math.Abs(app.ride.sim.x - x) + System.Math.Abs(app.ride.sim.y - y), 0.01, $"{m}: the rider moves off the start");
                 if (m == Mode.trial) Assert.AreNotEqual(TrialState.idle, app.trial.state, "the trial arms at its start gate");
                 if (m == Mode.outrun) Assert.True(app.outrun.active, "Outrun runs");
+                StringAssert.Contains("slope", app.hud.lineText, $"{m}: the HUD line");
+                TestContext.WriteLine($"{m}: HUD line {app.hud.lineText.Replace('
+', '|')}");
+                Assert.AreEqual(m == Mode.trial, app.hud.el.Q("trial").style.display.value == DisplayStyle.Flex, $"{m}: the trial panel");
+                Assert.AreEqual(m == Mode.outrun, app.hud.el.Q("outrun").style.display.value == DisplayStyle.Flex, $"{m}: the Outrun panel");
                 app.BackToMenu();
                 yield return null;
                 Assert.AreEqual(App.State.Menu, app.state, "back on the menu");
                 Assert.True(app.menu.shown);
+                Assert.AreEqual("", app.hud.lineText, "the HUD is away on the menu");
             }
         }
 

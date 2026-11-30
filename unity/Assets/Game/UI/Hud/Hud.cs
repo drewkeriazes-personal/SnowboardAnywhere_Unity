@@ -152,6 +152,7 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public string toastText => toastLeft > 0 ? toast.text : "";
+        public string lineText => line.text;
 
         /// <summary>FEAT-055: the after-run card for 10 s (or until clicked)</summary>
         public void ShowRunCard(RunSummary s, bool metric)
@@ -197,7 +198,9 @@ namespace SnowboardAnywhere.Game.UI
                 row.AddToClassList("row");
                 if (f.rows[i].pb) row.AddToClassList("total");
                 row.Add(new Label(f.rows[i].k));
-                row.Add(new Label(f.rows[i].v + (i == f.rows.Count - 1 && f.isBest ? " <color=#fbbf24>new!</color>" : "")) { enableRichText = true });
+                var v = new Label(f.rows[i].v + (i == f.rows.Count - 1 && f.isBest ? " <color=#fbbf24>new!</color>" : "")) { enableRichText = true };
+                v.AddToClassList("v");
+                row.Add(v);
                 panel.Add(row);
             }
             var retry = new Button(() => { HideOutrunCard(); onRetry?.Invoke(); }) { text = "Retry" };
