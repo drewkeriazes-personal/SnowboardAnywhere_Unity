@@ -124,7 +124,7 @@ U-10 and U-13's code are keepers; U-11 and U-12 may be rebuilt in Phase 4.
 | U-24 | Rider riding: Rider, tuning, Ride, EdgeModel, Brake, Press, SnowConditions, Snowpack | M | Ported fall, carve, hard carve, brake, press, mogul and conditions checks pass |
 | U-25 | Rider air, crash, on foot: Jumps, Tricks, Crash, OnFoot, Collision | M | Ported jump, lip, fakie, skate, climb, rock, shrub, well and boundary checks pass |
 | U-26 | Golden trace harness: NUnit replay of T-01 traces | M | One-step error under 1e-9 on planes and synth; 30 s envelope test passes |
-| U-27 | Gameplay sims: lift line and ride, Outrun, out of bounds and boundary, courses and time trial, run stats, replay | M | Course ids match TS; Outrun traces match with a fixed seed; frame-rate quirk in TimeTrial kept or fixed by Drew's call |
+| U-27 | Gameplay sims: lift line and ride, Outrun, out of bounds and boundary, courses and time trial, run stats, replay | M | Course ids match TS; Outrun traces match with a fixed seed; the TimeTrial sample timer fixed (samples every 0.1 s whatever the frame rate; BUG-187, SnowboardAnywhere#893) |
 | U-28 | Saves: ghost and best JSON with the legacy migration, attract take loader; plus a TS export button (T-02) | S | A browser export loads in Unity and every attract take plays |
 | U-29 | Unity driver: own accumulator in `Update`, render interpolation, Input System mapping, colliders fed from streamed trees, rocks, shrubs, buildings, decks, lift walls and wells | M | Synth ride matches a recorded input trace |
 
@@ -153,7 +153,7 @@ Every "matches" means a Unity still from the same `spot.json` camera, judged bes
 | U-42 | Terrain snow, rock, scree and groomed shader in URP HLSL, keeping FEAT-236's per-pixel cuts | L | `prima-browns-face` and `mongolia-bowl` read like the TS stills; GPU time at the start no worse than TS on the same GPU |
 | U-43 | Moguls in geometry and shader | M | `nomoguls` toggle and `debug=moguls` tint match TS |
 | U-44 | Tree generator port, 10 species | M | Same seeds give the same stem positions as TS |
-| U-45 | Tree instancing, LOD and impostors (production) | L | `mid-vail-wildwood` and `bigsky/top-of-dakota-3` match density |
+| U-45 | Tree instancing, LOD and impostors (production), starting from the TS impostor atlases and improved where Unity allows | L | `mid-vail-wildwood` and `bigsky/top-of-dakota-3` match density |
 | U-46 | Far clumps, cover share, canopy darkness | M | Far forest edges at `blue-sky-the-divide` match |
 | U-47 | Snow on trees and brush drop | M | Puff on brush, full shake on a trunk hit, regrowth over minutes |
 | U-48 | Tree wells | S | Board drops in near a spruce in midwinter, none on groomers |
@@ -205,7 +205,7 @@ Every "matches" means a Unity still from the same `spot.json` camera, judged bes
 | --- | --- | --- | --- |
 | U-98 | Parity audit: README feature list, every ported check, every compare spot | L (Drew's sign-off) | A table of every feature marked done, changed or dropped, with Drew's sign-off |
 | M-9 | Make Unity a blocking consumer in MapPacker; Unity renders attract stills | S | A format bump now needs both games |
-| U-99 | First Unity release, PLAY.md for the native build | S | Release published by hand from the Actions tab |
+| U-99 | First Unity release (its own numbering, restarting), PLAY.md for the native build | S | Release published by hand from the Actions tab |
 | T-04 | (TS repo) Decide the TS game's future: maintained or archived | S | Decision recorded; if archived, README points to Unity, releases stay downloadable, Build it lives in the companion service |
 | U-100 | Handoff: HANDOFF.md, BOARD.md, CLAUDE.md in both games, project docs | S | A new session can pick up any open card from the docs alone |
 
@@ -348,12 +348,12 @@ What does not carry over: Spotify (browser-only SDK, and Spotify's policy bans g
 
 **Open questions for Drew**
 
-- [ ] Repo name: `SnowboardAnywhere-Unity`, or another?
-- [ ] Unity release numbering: restart at 0.1.0, or continue from the TS 0.0.x line?
+- [x] Repo name: `SnowboardAnywhere_Unity` (as created; public since Nov 30).
+- [x] Unity release numbering (Drew, Nov 30): the Unity game has its own releases and restarts its numbering; it does not continue the TS line.
 - [ ] Is a non-gaming laptop available for U-14's measurement (your brother's or your wife's)?
-- [ ] TimeTrial's sample timer is frame-rate dependent in TS: keep it, or fix it in the port?
-- [ ] Budget for Amplify Impostors, or port the existing impostors?
-- [ ] File all about 75 cards now, or only Phases 0 and 1 until the go/no-go?
+- [x] TimeTrial's sample timer (Drew, Nov 30): fix it in the port. Tracked in the TS repo as SnowboardAnywhere#893 (BUG-187).
+- [x] Impostors (Drew, Nov 30): start from the existing TS impostor atlases, no Amplify for now. The goal is a game that performs and looks better than TS, so expect to adjust them in U-45.
+- [x] Cards: only Phases 0 and 1 until the go/no-go (filed Nov 29); Phases 2 to 7 after the gate, each blocked by U-14.
 
 ## Sources
 
