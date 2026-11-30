@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     ///
     /// The press (board flex and tip, the press pose, balance arms, the hips over the loaded end, the head kept level)
     /// is in RiderPress.cs. Not ported: skating one-footed, the flip in the air, the snow set-down in powder, bump
-    /// absorption, on foot and seated, skis, first person.
+    /// absorption, on foot and seated, skis. First person is RiderFirstPerson.cs.
     /// </summary>
     public sealed partial class RiderView
     {
@@ -78,6 +78,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             goofy = g;
             rig.Destroy();
             rig = new RiderRig(lean, mats, goofy);
+            ShowFirstPerson();
             ResetPress();
             visLive = false;
         }
@@ -245,6 +246,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             yawLeadF.To(Mathf.Clamp(ahead, -YAW_LEAD_CAP, YAW_LEAD_CAP), BODY_RESPONSE, dt);
             t.hipsRot.y -= yawLeadF.x * HIP_YAW_SHARE;
             t.torso.y += twist - yawLeadF.x * (1 - HIP_YAW_SHARE);
+            FirstPersonArms(t);
             pose.LerpTo(t, Mathf.Min(1, dt * (r.crashed > 0 ? 6 : 10)));
             pressRoll += (roll - pressRoll) * Mathf.Min(1, dt * 10);
         }
