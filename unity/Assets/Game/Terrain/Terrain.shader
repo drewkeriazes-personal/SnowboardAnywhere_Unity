@@ -113,6 +113,35 @@ Shader "SnowboardAnywhere/Terrain"
             ENDHLSL
         }
 
+        // the depth prepass URP runs when a feature needs normals (the PC renderer's SSAO): without this pass the terrain
+        // was missing from _CameraDepthTexture (U-56's report; a Lit cube showed, the terrain read the far plane)
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
+            struct V { float4 cs : SV_POSITION; float3 nor : TEXCOORD0; float skirt : TEXCOORD1; };
+            V vert(float4 pos : POSITION, float3 nor : NORMAL, float3 lod : TEXCOORD1)
+            {
+                V o; o.cs = TransformObjectToHClip(pos.xyz); o.nor = TransformObjectToWorldNormal(nor); o.skirt = lod.z; return o;
+            }
+            half4 frag(V i) : SV_Target
+            {
+                if (_HideSkirts > 0.5 && i.skirt > 0) discard;
+                float3 n = normalize(i.nor);
+            #if defined(_GBUFFER_NORMALS_OCT)
+                return half4(PackFloat2To888(saturate(PackNormalOctQuadEncode(n) * 0.5 + 0.5)), 0);
+            #else
+                return half4(n, 0);
+            #endif
+            }
+            ENDHLSL
+        }
+
         Pass
         {
             Name "DepthOnly"
@@ -123,7 +152,9 @@ Shader "SnowboardAnywhere/Terrain"
             #pragma fragment frag
             struct V { float4 cs : SV_POSITION; float skirt : TEXCOORD0; };
             V vert(float4 pos : POSITION, float3 lod : TEXCOORD1) { V o; o.cs = TransformObjectToHClip(pos.xyz); o.skirt = lod.z; return o; }
-            half frag(V i) : SV_Target { if (_HideSkirts > 0.5 && i.skirt > 0) discard; return 0; }
+            // URP may render the depth texture as a colour target (a depth prepass, MSAA): the colour must be the depth, as
+            // URP's own DepthOnlyFragment returns; "return 0" left _CameraDepthTexture at the far plane (U-56's report)
+            float frag(V i) : SV_Target { if (_HideSkirts > 0.5 && i.skirt > 0) discard; return i.cs.z; }
             ENDHLSL
         }
     }
