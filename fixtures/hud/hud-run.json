@@ -1,0 +1,2944 @@
+{
+ "note": "U-73: the HUD's text, printed from TS game/src (commit 5c6113d) by gen.mjs in Node",
+ "frames": {
+  "imperial": [
+   {
+    "i": 14,
+    "line": "2 mph   -0 ft   slope 20°   Groomed\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 0"
+   },
+   {
+    "i": 29,
+    "line": "3 mph   -0 ft   slope 20°   Groomed\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 0"
+   },
+   {
+    "i": 44,
+    "line": "5 mph   -1 ft   slope 20°   Groomed\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 1"
+   },
+   {
+    "i": 59,
+    "line": "7 mph   -2 ft   slope 20°   Groomed\nUpper Way · top 7 mph · 0 ft vert · 0 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 2"
+   },
+   {
+    "i": 74,
+    "line": "9 mph   -3 ft   slope 20°   Groomed\nUpper Way · top 9 mph · 1 ft vert · 3 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 2"
+   },
+   {
+    "i": 89,
+    "line": "10 mph   -4 ft   slope 20°   Groomed\nUpper Way · top 10 mph · 2 ft vert · 7 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 3"
+   },
+   {
+    "i": 104,
+    "line": "12 mph   -6 ft   slope 20°   Groomed\nUpper Way · top 12 mph · 4 ft vert · 11 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 5"
+   },
+   {
+    "i": 119,
+    "line": "13 mph   -7 ft   slope 20°   Groomed\nUpper Way · top 13 mph · 6 ft vert · 15 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 6"
+   },
+   {
+    "i": 134,
+    "line": "15 mph   -9 ft   slope 20°   Groomed\nUpper Way · top 15 mph · 7 ft vert · 21 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 8"
+   },
+   {
+    "i": 149,
+    "line": "16 mph   -11 ft   slope 20°   Groomed\nUpper Way · top 16 mph · 9 ft vert · 26 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 1, 9"
+   },
+   {
+    "i": 164,
+    "line": "17 mph   -13 ft   slope 20°   Groomed\nUpper Way · top 17 mph · 11 ft vert · 32 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 2, 11"
+   },
+   {
+    "i": 179,
+    "line": "17 mph   -14 ft   slope 20°   Groomed\nUpper Way · top 17 mph · 12 ft vert · 38 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 4, 11"
+   },
+   {
+    "i": 194,
+    "line": "16 mph   -14 ft   slope 20°   Groomed\nUpper Way · top 17 mph · 12 ft vert · 45 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 6, 12"
+   },
+   {
+    "i": 209,
+    "line": "16 mph   -14 ft   slope 20°   Groomed\nUpper Way · top 17 mph · 12 ft vert · 51 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 7, 12"
+   },
+   {
+    "i": 224,
+    "line": "17 mph   -15 ft   slope 20°   Groomed\nUpper Way · top 17 mph · 13 ft vert · 57 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 9, 13"
+   },
+   {
+    "i": 239,
+    "line": "17 mph   -17 ft   slope 20°   Groomed\nUpper Way · top 17 mph · 15 ft vert · 63 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 10, 14"
+   },
+   {
+    "i": 254,
+    "line": "19 mph   -19 ft   slope 20°   Groomed\nUpper Way · top 19 mph · 18 ft vert · 69 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 11, 16"
+   },
+   {
+    "i": 269,
+    "line": "20 mph   -22 ft   slope 20°   Groomed\nUpper Way · top 20 mph · 20 ft vert · 76 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 11, 18"
+   },
+   {
+    "i": 284,
+    "line": "21 mph   -24 ft   slope 20°   Groomed\nUpper Way · top 21 mph · 23 ft vert · 84 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 10, 20"
+   },
+   {
+    "i": 299,
+    "line": "22 mph   -27 ft   slope 20°   Groomed\nUpper Way · top 22 mph · 25 ft vert · 92 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 9, 23"
+   },
+   {
+    "i": 314,
+    "line": "23 mph   -30 ft   slope 20°   Groomed\nUpper Way · top 23 mph · 28 ft vert · 100 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 8, 25"
+   },
+   {
+    "i": 329,
+    "line": "24 mph   -33 ft   slope 20°   Groomed\nUpper Way · top 24 mph · 31 ft vert · 109 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 7, 27"
+   },
+   {
+    "i": 344,
+    "line": "25 mph   -36 ft   slope 20°   Groomed\nUpper Way · top 25 mph · 34 ft vert · 118 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 7, 30"
+   },
+   {
+    "i": 359,
+    "line": "26 mph   -39 ft   slope 20°   Groomed\nUpper Way · top 26 mph · 38 ft vert · 128 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 8, 33"
+   },
+   {
+    "i": 374,
+    "line": "27 mph   -43 ft   slope 20°   Groomed\nUpper Way · top 27 mph · 41 ft vert · 138 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 10, 36"
+   },
+   {
+    "i": 389,
+    "line": "29 mph   -45 ft   slope 20°   AIR 0.1s\nUpper Way · top 29 mph · 43 ft vert · 148 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 38"
+   },
+   {
+    "i": 404,
+    "line": "31 mph   -47 ft   slope 20°   AIR 0.3s\nUpper Way · top 29 mph · 46 ft vert · 158 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 14, 40"
+   },
+   {
+    "i": 419,
+    "line": "13 mph   -51 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 49 ft vert · 167 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 43"
+   },
+   {
+    "i": 434,
+    "line": "15 mph   -52 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 51 ft vert · 172 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 44"
+   },
+   {
+    "i": 449,
+    "line": "16 mph   -54 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 53 ft vert · 178 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 46"
+   },
+   {
+    "i": 464,
+    "line": "17 mph   -57 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 55 ft vert · 184 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 47"
+   },
+   {
+    "i": 479,
+    "line": "18 mph   -58 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 57 ft vert · 190 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 15, 49"
+   },
+   {
+    "i": 494,
+    "line": "19 mph   -60 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 58 ft vert · 197 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 13, 50"
+   },
+   {
+    "i": 509,
+    "line": "20 mph   -62 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 61 ft vert · 204 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 52"
+   },
+   {
+    "i": 524,
+    "line": "21 mph   -65 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 63 ft vert · 211 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 54"
+   },
+   {
+    "i": 539,
+    "line": "22 mph   -68 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 66 ft vert · 219 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 57"
+   },
+   {
+    "i": 554,
+    "line": "23 mph   -71 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 69 ft vert · 227 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 59"
+   },
+   {
+    "i": 569,
+    "line": "24 mph   -73 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 72 ft vert · 236 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 14, 61"
+   },
+   {
+    "i": 584,
+    "line": "25 mph   -76 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 74 ft vert · 245 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 15, 63"
+   },
+   {
+    "i": 599,
+    "line": "26 mph   -78 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 77 ft vert · 254 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 17, 66"
+   },
+   {
+    "i": 614,
+    "line": "27 mph   -82 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 80 ft vert · 264 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 18, 68"
+   },
+   {
+    "i": 629,
+    "line": "28 mph   -85 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 29 mph · 84 ft vert · 274 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 19, 71"
+   },
+   {
+    "i": 644,
+    "line": "30 mph   -89 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 30 mph · 87 ft vert · 285 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 19, 75"
+   },
+   {
+    "i": 659,
+    "line": "31 mph   -93 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 31 mph · 91 ft vert · 296 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 19, 78"
+   },
+   {
+    "i": 674,
+    "line": "32 mph   -97 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 32 mph · 95 ft vert · 307 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 18, 81"
+   },
+   {
+    "i": 689,
+    "line": "33 mph   -101 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 33 mph · 100 ft vert · 319 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 85"
+   },
+   {
+    "i": 704,
+    "line": "35 mph   -106 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 35 mph · 104 ft vert · 332 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 15, 89"
+   },
+   {
+    "i": 719,
+    "line": "36 mph   -110 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 36 mph · 109 ft vert · 345 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 15, 92"
+   },
+   {
+    "i": 734,
+    "line": "37 mph   -115 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 37 mph · 114 ft vert · 358 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 96"
+   },
+   {
+    "i": 749,
+    "line": "38 mph   -120 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 38 mph · 118 ft vert · 372 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 17, 101"
+   },
+   {
+    "i": 764,
+    "line": "39 mph   -125 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 39 mph · 123 ft vert · 386 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 19, 105"
+   },
+   {
+    "i": 779,
+    "line": "40 mph   -130 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 40 mph · 128 ft vert · 401 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 21, 108"
+   },
+   {
+    "i": 794,
+    "line": "41 mph   -135 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 41 mph · 133 ft vert · 416 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 22, 113"
+   },
+   {
+    "i": 809,
+    "line": "42 mph   -140 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 42 mph · 138 ft vert · 431 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 23, 117"
+   },
+   {
+    "i": 824,
+    "line": "43 mph   -146 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 43 mph · 144 ft vert · 447 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 24, 122"
+   },
+   {
+    "i": 839,
+    "line": "44 mph   -152 ft   slope 20°   Groomed   SWITCH\nUpper Way · top 44 mph · 150 ft vert · 463 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 24, 127"
+   },
+   {
+    "i": 854,
+    "line": "45 mph   -157 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 45 mph · 156 ft vert · 480 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 23, 132"
+   },
+   {
+    "i": 869,
+    "line": "45 mph   -163 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 45 mph · 162 ft vert · 496 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 22, 137"
+   },
+   {
+    "i": 884,
+    "line": "45 mph   -169 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 45 mph · 168 ft vert · 513 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 22, 142"
+   },
+   {
+    "i": 899,
+    "line": "46 mph   -175 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 46 mph · 174 ft vert · 529 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 21, 147"
+   },
+   {
+    "i": 914,
+    "line": "46 mph   -181 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 46 mph · 180 ft vert · 546 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 21, 152"
+   },
+   {
+    "i": 929,
+    "line": "46 mph   -188 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 46 mph · 186 ft vert · 563 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 22, 157"
+   },
+   {
+    "i": 944,
+    "line": "46 mph   -194 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 46 mph · 192 ft vert · 580 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 23, 162"
+   },
+   {
+    "i": 959,
+    "line": "46 mph   -199 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 46 mph · 198 ft vert · 597 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 25, 167"
+   },
+   {
+    "i": 974,
+    "line": "47 mph   -205 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 47 mph · 204 ft vert · 614 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 172"
+   },
+   {
+    "i": 989,
+    "line": "47 mph   -211 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 47 mph · 210 ft vert · 631 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 177"
+   },
+   {
+    "i": 1004,
+    "line": "47 mph   -217 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 47 mph · 216 ft vert · 648 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 29, 182"
+   },
+   {
+    "i": 1019,
+    "line": "47 mph   -224 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 47 mph · 222 ft vert · 665 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 29, 187"
+   },
+   {
+    "i": 1034,
+    "line": "47 mph   -230 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 47 mph · 228 ft vert · 683 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 29, 193"
+   },
+   {
+    "i": 1049,
+    "line": "47 mph   -236 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 47 mph · 235 ft vert · 700 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 198"
+   },
+   {
+    "i": 1064,
+    "line": "47 mph   -242 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 47 mph · 241 ft vert · 717 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 27, 203"
+   },
+   {
+    "i": 1079,
+    "line": "48 mph   -249 ft   slope 20°   Powder 6 in · floating   SWITCH\nUpper Way · top 48 mph · 247 ft vert · 735 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 208"
+   },
+   {
+    "i": 1094,
+    "line": "48 mph   -255 ft   slope 20°   Powder 6 in · floating   SWITCH\nLower Way & Back · top 48 mph · 253 ft vert · 752 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 214"
+   },
+   {
+    "i": 1109,
+    "line": "48 mph   -261 ft   slope 20°   Powder 6 in · floating   SWITCH\nLower Way & Back · top 48 mph · 260 ft vert · 770 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 219"
+   },
+   {
+    "i": 1124,
+    "line": "48 mph   -268 ft   slope 20°   Powder 6 in · floating   SWITCH\nLower Way & Back · top 48 mph · 266 ft vert · 787 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 27, 224"
+   },
+   {
+    "i": 1139,
+    "line": "48 mph   -274 ft   slope 20°   Powder 6 in · floating   SWITCH\nLower Way & Back · top 48 mph · 272 ft vert · 805 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 230"
+   },
+   {
+    "i": 1154,
+    "line": "48 mph   -280 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 48 mph · 279 ft vert · 823 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 30, 235"
+   },
+   {
+    "i": 1169,
+    "line": "48 mph   -286 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 48 mph · 285 ft vert · 840 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 240"
+   },
+   {
+    "i": 1184,
+    "line": "48 mph   -293 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 48 mph · 291 ft vert · 858 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 245"
+   },
+   {
+    "i": 1199,
+    "line": "48 mph   -299 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 48 mph · 297 ft vert · 875 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 250"
+   },
+   {
+    "i": 1214,
+    "line": "48 mph   -305 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 48 mph · 304 ft vert · 893 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 256"
+   },
+   {
+    "i": 1229,
+    "line": "48 mph   -312 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 48 mph · 310 ft vert · 911 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 261"
+   },
+   {
+    "i": 1244,
+    "line": "48 mph   -318 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 48 mph · 317 ft vert · 929 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 267"
+   },
+   {
+    "i": 1259,
+    "line": "49 mph   -325 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 323 ft vert · 946 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 272"
+   },
+   {
+    "i": 1274,
+    "line": "49 mph   -331 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 329 ft vert · 964 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 277"
+   },
+   {
+    "i": 1289,
+    "line": "49 mph   -338 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 336 ft vert · 982 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 283"
+   },
+   {
+    "i": 1304,
+    "line": "49 mph   -344 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 342 ft vert · 1000 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 288"
+   },
+   {
+    "i": 1319,
+    "line": "49 mph   -350 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 349 ft vert · 1018 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 294"
+   },
+   {
+    "i": 1334,
+    "line": "49 mph   -357 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 355 ft vert · 1036 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 299"
+   },
+   {
+    "i": 1349,
+    "line": "49 mph   -363 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 361 ft vert · 1053 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 34, 304"
+   },
+   {
+    "i": 1364,
+    "line": "49 mph   -369 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 368 ft vert · 1071 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 36, 309"
+   },
+   {
+    "i": 1379,
+    "line": "49 mph   -376 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 374 ft vert · 1089 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 37, 315"
+   },
+   {
+    "i": 1394,
+    "line": "49 mph   -382 ft   slope 20°   Powder 12 in · floating, in the trees   SWITCH\nLower Way & Back · top 49 mph · 381 ft vert · 1107 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 37, 320"
+   },
+   {
+    "i": 1409,
+    "line": "49 mph   -389 ft   slope 20°   Moguls 1 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 387 ft vert · 1125 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 36, 326"
+   },
+   {
+    "i": 1424,
+    "line": "49 mph   -395 ft   slope 20°   Moguls 1 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 393 ft vert · 1143 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 35, 331"
+   },
+   {
+    "i": 1439,
+    "line": "49 mph   -401 ft   slope 20°   Moguls 1 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 399 ft vert · 1161 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 336"
+   },
+   {
+    "i": 1454,
+    "line": "49 mph   -407 ft   slope 20°   Moguls 1.5 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 405 ft vert · 1179 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 30, 341"
+   },
+   {
+    "i": 1469,
+    "line": "49 mph   -413 ft   slope 20°   Moguls 1.5 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 411 ft vert · 1197 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 346"
+   },
+   {
+    "i": 1484,
+    "line": "49 mph   -419 ft   slope 20°   Moguls 1.5 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 418 ft vert · 1215 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 27, 351"
+   },
+   {
+    "i": 1499,
+    "line": "49 mph   -426 ft   slope 20°   Moguls 1.5 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 424 ft vert · 1233 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 357"
+   },
+   {
+    "i": 1514,
+    "line": "49 mph   -432 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 431 ft vert · 1251 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 27, 362"
+   },
+   {
+    "i": 1529,
+    "line": "49 mph   -439 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 437 ft vert · 1269 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 367"
+   },
+   {
+    "i": 1544,
+    "line": "49 mph   -445 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 443 ft vert · 1287 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 30, 373"
+   },
+   {
+    "i": 1559,
+    "line": "49 mph   -451 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 450 ft vert · 1306 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 378"
+   },
+   {
+    "i": 1574,
+    "line": "47 mph   -458 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 456 ft vert · 0.25 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 383"
+   },
+   {
+    "i": 1589,
+    "line": "42 mph   -463 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 462 ft vert · 0.25 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 34, 388"
+   },
+   {
+    "i": 1604,
+    "line": "37 mph   -469 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 467 ft vert · 0.26 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 34, 392"
+   },
+   {
+    "i": 1619,
+    "line": "33 mph   -473 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 472 ft vert · 0.26 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 35, 396"
+   },
+   {
+    "i": 1634,
+    "line": "29 mph   -477 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 476 ft vert · 0.26 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 36, 400"
+   },
+   {
+    "i": 1649,
+    "line": "25 mph   -481 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 479 ft vert · 0.26 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 37, 402"
+   },
+   {
+    "i": 1664,
+    "line": "20 mph   -483 ft   slope 20°   Moguls 2 ft · Groomed   SWITCH\nLower Way & Back · top 49 mph · 482 ft vert · 0.26 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 38, 405"
+   },
+   {
+    "i": 1679,
+    "line": "16 mph   -486 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 484 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 39, 407"
+   },
+   {
+    "i": 1694,
+    "line": "13 mph   -488 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 486 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 39, 408"
+   },
+   {
+    "i": 1709,
+    "line": "9 mph   -489 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 487 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 409"
+   },
+   {
+    "i": 1724,
+    "line": "5 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1739,
+    "line": "1 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1754,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1769,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1784,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1799,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1814,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1829,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1844,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1859,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1874,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1889,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1904,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1919,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1934,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1949,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1964,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1979,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\nLower Way & Back · top 49 mph · 488 ft vert · 0.27 mi\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1994,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2009,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2024,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2039,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2054,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2069,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2084,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2099,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2114,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2129,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2144,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2159,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2174,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2189,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2204,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2219,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2234,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2249,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2264,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2279,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2294,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2309,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2324,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2339,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2354,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2369,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2384,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2399,
+    "line": "0 mph   -490 ft   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   }
+  ],
+  "metric": [
+   {
+    "i": 14,
+    "line": "3 km/h   -0 m   slope 20°   Groomed\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 0"
+   },
+   {
+    "i": 29,
+    "line": "6 km/h   -0 m   slope 20°   Groomed\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 0"
+   },
+   {
+    "i": 44,
+    "line": "8 km/h   -0 m   slope 20°   Groomed\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 1"
+   },
+   {
+    "i": 59,
+    "line": "11 km/h   -1 m   slope 20°   Groomed\nUpper Way · top 11 km/h · 0 m vert · 0 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 2"
+   },
+   {
+    "i": 74,
+    "line": "14 km/h   -1 m   slope 20°   Groomed\nUpper Way · top 14 km/h · 0 m vert · 1 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 2"
+   },
+   {
+    "i": 89,
+    "line": "16 km/h   -1 m   slope 20°   Groomed\nUpper Way · top 16 km/h · 1 m vert · 2 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 3"
+   },
+   {
+    "i": 104,
+    "line": "19 km/h   -2 m   slope 20°   Groomed\nUpper Way · top 19 km/h · 1 m vert · 3 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 5"
+   },
+   {
+    "i": 119,
+    "line": "22 km/h   -2 m   slope 20°   Groomed\nUpper Way · top 22 km/h · 2 m vert · 5 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 6"
+   },
+   {
+    "i": 134,
+    "line": "24 km/h   -3 m   slope 20°   Groomed\nUpper Way · top 24 km/h · 2 m vert · 6 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 0, 8"
+   },
+   {
+    "i": 149,
+    "line": "26 km/h   -3 m   slope 20°   Groomed\nUpper Way · top 26 km/h · 3 m vert · 8 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 1, 9"
+   },
+   {
+    "i": 164,
+    "line": "27 km/h   -4 m   slope 20°   Groomed\nUpper Way · top 27 km/h · 3 m vert · 10 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 2, 11"
+   },
+   {
+    "i": 179,
+    "line": "27 km/h   -4 m   slope 20°   Groomed\nUpper Way · top 27 km/h · 4 m vert · 12 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 4, 11"
+   },
+   {
+    "i": 194,
+    "line": "26 km/h   -4 m   slope 20°   Groomed\nUpper Way · top 27 km/h · 4 m vert · 14 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 6, 12"
+   },
+   {
+    "i": 209,
+    "line": "26 km/h   -4 m   slope 20°   Groomed\nUpper Way · top 27 km/h · 4 m vert · 15 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 7, 12"
+   },
+   {
+    "i": 224,
+    "line": "27 km/h   -5 m   slope 20°   Groomed\nUpper Way · top 27 km/h · 4 m vert · 17 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 9, 13"
+   },
+   {
+    "i": 239,
+    "line": "28 km/h   -5 m   slope 20°   Groomed\nUpper Way · top 28 km/h · 5 m vert · 19 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 10, 14"
+   },
+   {
+    "i": 254,
+    "line": "30 km/h   -6 m   slope 20°   Groomed\nUpper Way · top 30 km/h · 5 m vert · 21 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 11, 16"
+   },
+   {
+    "i": 269,
+    "line": "32 km/h   -7 m   slope 20°   Groomed\nUpper Way · top 32 km/h · 6 m vert · 23 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 11, 18"
+   },
+   {
+    "i": 284,
+    "line": "34 km/h   -7 m   slope 20°   Groomed\nUpper Way · top 34 km/h · 7 m vert · 26 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 10, 20"
+   },
+   {
+    "i": 299,
+    "line": "36 km/h   -8 m   slope 20°   Groomed\nUpper Way · top 36 km/h · 8 m vert · 28 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 9, 23"
+   },
+   {
+    "i": 314,
+    "line": "37 km/h   -9 m   slope 20°   Groomed\nUpper Way · top 37 km/h · 9 m vert · 31 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 8, 25"
+   },
+   {
+    "i": 329,
+    "line": "39 km/h   -10 m   slope 20°   Groomed\nUpper Way · top 39 km/h · 9 m vert · 33 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 7, 27"
+   },
+   {
+    "i": 344,
+    "line": "41 km/h   -11 m   slope 20°   Groomed\nUpper Way · top 41 km/h · 10 m vert · 36 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 7, 30"
+   },
+   {
+    "i": 359,
+    "line": "43 km/h   -12 m   slope 20°   Groomed\nUpper Way · top 43 km/h · 11 m vert · 39 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 8, 33"
+   },
+   {
+    "i": 374,
+    "line": "44 km/h   -13 m   slope 20°   Groomed\nUpper Way · top 44 km/h · 12 m vert · 42 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 10, 36"
+   },
+   {
+    "i": 389,
+    "line": "47 km/h   -14 m   slope 20°   AIR 0.1s\nUpper Way · top 47 km/h · 13 m vert · 45 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 38"
+   },
+   {
+    "i": 404,
+    "line": "49 km/h   -14 m   slope 20°   AIR 0.3s\nUpper Way · top 47 km/h · 14 m vert · 48 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 14, 40"
+   },
+   {
+    "i": 419,
+    "line": "22 km/h   -15 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 15 m vert · 51 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 43"
+   },
+   {
+    "i": 434,
+    "line": "24 km/h   -16 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 15 m vert · 52 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 44"
+   },
+   {
+    "i": 449,
+    "line": "26 km/h   -17 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 16 m vert · 54 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 46"
+   },
+   {
+    "i": 464,
+    "line": "27 km/h   -17 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 17 m vert · 56 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 47"
+   },
+   {
+    "i": 479,
+    "line": "29 km/h   -18 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 17 m vert · 58 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 15, 49"
+   },
+   {
+    "i": 494,
+    "line": "30 km/h   -18 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 18 m vert · 60 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 13, 50"
+   },
+   {
+    "i": 509,
+    "line": "32 km/h   -19 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 18 m vert · 62 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 52"
+   },
+   {
+    "i": 524,
+    "line": "34 km/h   -20 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 19 m vert · 64 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 54"
+   },
+   {
+    "i": 539,
+    "line": "36 km/h   -21 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 20 m vert · 67 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 57"
+   },
+   {
+    "i": 554,
+    "line": "37 km/h   -22 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 21 m vert · 69 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 59"
+   },
+   {
+    "i": 569,
+    "line": "39 km/h   -22 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 22 m vert · 72 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 14, 61"
+   },
+   {
+    "i": 584,
+    "line": "40 km/h   -23 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 23 m vert · 75 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 15, 63"
+   },
+   {
+    "i": 599,
+    "line": "41 km/h   -24 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 23 m vert · 78 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 17, 66"
+   },
+   {
+    "i": 614,
+    "line": "43 km/h   -25 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 24 m vert · 80 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 18, 68"
+   },
+   {
+    "i": 629,
+    "line": "46 km/h   -26 m   slope 20°   Groomed   SWITCH\nUpper Way · top 47 km/h · 25 m vert · 84 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 19, 71"
+   },
+   {
+    "i": 644,
+    "line": "48 km/h   -27 m   slope 20°   Groomed   SWITCH\nUpper Way · top 48 km/h · 27 m vert · 87 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 19, 75"
+   },
+   {
+    "i": 659,
+    "line": "50 km/h   -28 m   slope 20°   Groomed   SWITCH\nUpper Way · top 50 km/h · 28 m vert · 90 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 19, 78"
+   },
+   {
+    "i": 674,
+    "line": "52 km/h   -30 m   slope 20°   Groomed   SWITCH\nUpper Way · top 52 km/h · 29 m vert · 94 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 18, 81"
+   },
+   {
+    "i": 689,
+    "line": "54 km/h   -31 m   slope 20°   Groomed   SWITCH\nUpper Way · top 54 km/h · 30 m vert · 97 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 85"
+   },
+   {
+    "i": 704,
+    "line": "56 km/h   -32 m   slope 20°   Groomed   SWITCH\nUpper Way · top 56 km/h · 32 m vert · 101 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 15, 89"
+   },
+   {
+    "i": 719,
+    "line": "58 km/h   -34 m   slope 20°   Groomed   SWITCH\nUpper Way · top 58 km/h · 33 m vert · 105 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 15, 92"
+   },
+   {
+    "i": 734,
+    "line": "60 km/h   -35 m   slope 20°   Groomed   SWITCH\nUpper Way · top 60 km/h · 35 m vert · 109 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 16, 96"
+   },
+   {
+    "i": 749,
+    "line": "62 km/h   -37 m   slope 20°   Groomed   SWITCH\nUpper Way · top 62 km/h · 36 m vert · 113 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 17, 101"
+   },
+   {
+    "i": 764,
+    "line": "63 km/h   -38 m   slope 20°   Groomed   SWITCH\nUpper Way · top 63 km/h · 38 m vert · 118 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 19, 105"
+   },
+   {
+    "i": 779,
+    "line": "65 km/h   -39 m   slope 20°   Groomed   SWITCH\nUpper Way · top 65 km/h · 39 m vert · 122 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 21, 108"
+   },
+   {
+    "i": 794,
+    "line": "66 km/h   -41 m   slope 20°   Groomed   SWITCH\nUpper Way · top 66 km/h · 41 m vert · 127 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 22, 113"
+   },
+   {
+    "i": 809,
+    "line": "68 km/h   -43 m   slope 20°   Groomed   SWITCH\nUpper Way · top 68 km/h · 42 m vert · 131 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 23, 117"
+   },
+   {
+    "i": 824,
+    "line": "70 km/h   -44 m   slope 20°   Groomed   SWITCH\nUpper Way · top 70 km/h · 44 m vert · 136 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 24, 122"
+   },
+   {
+    "i": 839,
+    "line": "72 km/h   -46 m   slope 20°   Groomed   SWITCH\nUpper Way · top 72 km/h · 46 m vert · 141 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 24, 127"
+   },
+   {
+    "i": 854,
+    "line": "72 km/h   -48 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 72 km/h · 47 m vert · 146 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 23, 132"
+   },
+   {
+    "i": 869,
+    "line": "72 km/h   -50 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 72 km/h · 49 m vert · 151 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 22, 137"
+   },
+   {
+    "i": 884,
+    "line": "73 km/h   -52 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 73 km/h · 51 m vert · 156 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 22, 142"
+   },
+   {
+    "i": 899,
+    "line": "73 km/h   -53 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 73 km/h · 53 m vert · 161 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 21, 147"
+   },
+   {
+    "i": 914,
+    "line": "74 km/h   -55 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 74 km/h · 55 m vert · 166 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 21, 152"
+   },
+   {
+    "i": 929,
+    "line": "74 km/h   -57 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 74 km/h · 57 m vert · 172 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 22, 157"
+   },
+   {
+    "i": 944,
+    "line": "74 km/h   -59 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 74 km/h · 58 m vert · 177 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 23, 162"
+   },
+   {
+    "i": 959,
+    "line": "75 km/h   -61 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 75 km/h · 60 m vert · 182 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 25, 167"
+   },
+   {
+    "i": 974,
+    "line": "75 km/h   -63 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 75 km/h · 62 m vert · 187 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 172"
+   },
+   {
+    "i": 989,
+    "line": "75 km/h   -64 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 75 km/h · 64 m vert · 192 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 177"
+   },
+   {
+    "i": 1004,
+    "line": "75 km/h   -66 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 75 km/h · 66 m vert · 198 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 29, 182"
+   },
+   {
+    "i": 1019,
+    "line": "76 km/h   -68 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 76 km/h · 68 m vert · 203 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 29, 187"
+   },
+   {
+    "i": 1034,
+    "line": "76 km/h   -70 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 76 km/h · 70 m vert · 208 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 29, 193"
+   },
+   {
+    "i": 1049,
+    "line": "76 km/h   -72 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 76 km/h · 72 m vert · 213 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 198"
+   },
+   {
+    "i": 1064,
+    "line": "76 km/h   -74 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 76 km/h · 73 m vert · 219 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 27, 203"
+   },
+   {
+    "i": 1079,
+    "line": "77 km/h   -76 m   slope 20°   Powder 15 cm · floating   SWITCH\nUpper Way · top 77 km/h · 75 m vert · 224 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 208"
+   },
+   {
+    "i": 1094,
+    "line": "77 km/h   -78 m   slope 20°   Powder 15 cm · floating   SWITCH\nLower Way & Back · top 77 km/h · 77 m vert · 229 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 214"
+   },
+   {
+    "i": 1109,
+    "line": "77 km/h   -80 m   slope 20°   Powder 15 cm · floating   SWITCH\nLower Way & Back · top 77 km/h · 79 m vert · 235 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 219"
+   },
+   {
+    "i": 1124,
+    "line": "77 km/h   -82 m   slope 20°   Powder 15 cm · floating   SWITCH\nLower Way & Back · top 77 km/h · 81 m vert · 240 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 27, 224"
+   },
+   {
+    "i": 1139,
+    "line": "77 km/h   -84 m   slope 20°   Powder 15 cm · floating   SWITCH\nLower Way & Back · top 77 km/h · 83 m vert · 245 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 230"
+   },
+   {
+    "i": 1154,
+    "line": "77 km/h   -85 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 77 km/h · 85 m vert · 251 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 30, 235"
+   },
+   {
+    "i": 1169,
+    "line": "77 km/h   -87 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 77 km/h · 87 m vert · 256 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 240"
+   },
+   {
+    "i": 1184,
+    "line": "77 km/h   -89 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 77 km/h · 89 m vert · 261 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 245"
+   },
+   {
+    "i": 1199,
+    "line": "78 km/h   -91 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 91 m vert · 267 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 250"
+   },
+   {
+    "i": 1214,
+    "line": "78 km/h   -93 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 93 m vert · 272 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 256"
+   },
+   {
+    "i": 1229,
+    "line": "78 km/h   -95 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 95 m vert · 278 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 261"
+   },
+   {
+    "i": 1244,
+    "line": "78 km/h   -97 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 97 m vert · 283 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 267"
+   },
+   {
+    "i": 1259,
+    "line": "78 km/h   -99 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 98 m vert · 288 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 272"
+   },
+   {
+    "i": 1274,
+    "line": "78 km/h   -101 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 100 m vert · 294 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 277"
+   },
+   {
+    "i": 1289,
+    "line": "78 km/h   -103 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 102 m vert · 299 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 283"
+   },
+   {
+    "i": 1304,
+    "line": "78 km/h   -105 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 104 m vert · 305 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 31, 288"
+   },
+   {
+    "i": 1319,
+    "line": "78 km/h   -107 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 106 m vert · 310 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 294"
+   },
+   {
+    "i": 1334,
+    "line": "78 km/h   -109 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 78 km/h · 108 m vert · 316 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 299"
+   },
+   {
+    "i": 1349,
+    "line": "79 km/h   -111 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 79 km/h · 110 m vert · 321 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 34, 304"
+   },
+   {
+    "i": 1364,
+    "line": "79 km/h   -113 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 79 km/h · 112 m vert · 327 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 36, 309"
+   },
+   {
+    "i": 1379,
+    "line": "79 km/h   -115 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 79 km/h · 114 m vert · 332 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 37, 315"
+   },
+   {
+    "i": 1394,
+    "line": "79 km/h   -117 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 79 km/h · 116 m vert · 337 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 37, 320"
+   },
+   {
+    "i": 1409,
+    "line": "79 km/h   -118 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 79 km/h · 118 m vert · 343 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 36, 326"
+   },
+   {
+    "i": 1424,
+    "line": "79 km/h   -120 m   slope 20°   Powder 30 cm · floating, in the trees   SWITCH\nLower Way & Back · top 79 km/h · 120 m vert · 348 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 35, 331"
+   },
+   {
+    "i": 1439,
+    "line": "79 km/h   -122 m   slope 20°   Moguls 0.4 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 122 m vert · 354 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 336"
+   },
+   {
+    "i": 1454,
+    "line": "79 km/h   -124 m   slope 20°   Moguls 0.4 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 123 m vert · 359 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 30, 341"
+   },
+   {
+    "i": 1469,
+    "line": "79 km/h   -126 m   slope 20°   Moguls 0.5 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 125 m vert · 365 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 346"
+   },
+   {
+    "i": 1484,
+    "line": "79 km/h   -128 m   slope 20°   Moguls 0.5 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 127 m vert · 370 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 27, 351"
+   },
+   {
+    "i": 1499,
+    "line": "79 km/h   -130 m   slope 20°   Moguls 0.5 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 129 m vert · 376 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 26, 357"
+   },
+   {
+    "i": 1514,
+    "line": "79 km/h   -132 m   slope 20°   Moguls 0.5 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 131 m vert · 381 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 27, 362"
+   },
+   {
+    "i": 1529,
+    "line": "79 km/h   -134 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 133 m vert · 387 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 28, 367"
+   },
+   {
+    "i": 1544,
+    "line": "79 km/h   -136 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 135 m vert · 392 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 30, 373"
+   },
+   {
+    "i": 1559,
+    "line": "79 km/h   -138 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 137 m vert · 398 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 32, 378"
+   },
+   {
+    "i": 1574,
+    "line": "76 km/h   -139 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 139 m vert · 403 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 33, 383"
+   },
+   {
+    "i": 1589,
+    "line": "68 km/h   -141 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 141 m vert · 408 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 34, 388"
+   },
+   {
+    "i": 1604,
+    "line": "60 km/h   -143 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 142 m vert · 413 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 34, 392"
+   },
+   {
+    "i": 1619,
+    "line": "53 km/h   -144 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 144 m vert · 417 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 35, 396"
+   },
+   {
+    "i": 1634,
+    "line": "46 km/h   -145 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 145 m vert · 420 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 36, 400"
+   },
+   {
+    "i": 1649,
+    "line": "39 km/h   -146 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 146 m vert · 423 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 37, 402"
+   },
+   {
+    "i": 1664,
+    "line": "33 km/h   -147 m   slope 20°   Moguls 0.6 m · Groomed   SWITCH\nLower Way & Back · top 79 km/h · 147 m vert · 426 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 38, 405"
+   },
+   {
+    "i": 1679,
+    "line": "27 km/h   -148 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 148 m vert · 428 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 39, 407"
+   },
+   {
+    "i": 1694,
+    "line": "20 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 148 m vert · 429 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 39, 408"
+   },
+   {
+    "i": 1709,
+    "line": "14 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 148 m vert · 430 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 409"
+   },
+   {
+    "i": 1724,
+    "line": "8 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1739,
+    "line": "2 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1754,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1769,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1784,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1799,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1814,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1829,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1844,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1859,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1874,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1889,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1904,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1919,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1934,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1949,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1964,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1979,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\nLower Way & Back · top 79 km/h · 149 m vert · 431 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 1994,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2009,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2024,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2039,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2054,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2069,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2084,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2099,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2114,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2129,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2144,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2159,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2174,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2189,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2204,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2219,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2234,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2249,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2264,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2279,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2294,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2309,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2324,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2339,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2354,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2369,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2384,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   },
+   {
+    "i": 2399,
+    "line": "0 km/h   -149 m   slope 20°   Groomed   SWITCH\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 40, 410"
+   }
+  ]
+ },
+ "summaries": [
+  {
+   "names": [
+    "Upper Way",
+    "Lower Way & Back"
+   ],
+   "time": 32.049999999999464,
+   "topSpeed": 22.061512883778608,
+   "distance": 431.47020629061194,
+   "vertical": 148.84134864602987,
+   "maxAir": 0.49166666666666736,
+   "maxDrop": 1.8857919280779463,
+   "maxG": 1.3718978909848092,
+   "pbTime": false,
+   "pbSpeed": false,
+   "day": {
+    "date": "2026-11-30",
+    "vertical": 148.84134864602987,
+    "runs": 1,
+    "lifts": 0
+   }
+  },
+  {
+   "names": [
+    "Born Free",
+    "Simba",
+    "Lionsway"
+   ],
+   "time": 754.6,
+   "topSpeed": 21.37,
+   "distance": 3456.7,
+   "vertical": 912.4,
+   "maxAir": 2.349,
+   "maxDrop": 7.86,
+   "maxG": 1.849,
+   "pbTime": true,
+   "pbSpeed": true,
+   "day": {
+    "date": "d",
+    "vertical": 4321.9,
+    "runs": 5,
+    "lifts": 4
+   }
+  },
+  {
+   "names": [],
+   "time": 59.99,
+   "topSpeed": 9.9,
+   "distance": 402.2,
+   "vertical": 61,
+   "maxAir": 0,
+   "maxDrop": -3,
+   "maxG": 0.04,
+   "pbTime": false,
+   "pbSpeed": false,
+   "day": {
+    "date": "d",
+    "vertical": 0,
+    "runs": 1,
+    "lifts": 1
+   }
+  },
+  {
+   "names": [
+    "Riva Ridge"
+   ],
+   "time": 61,
+   "topSpeed": 30.5,
+   "distance": 999.6,
+   "vertical": 1500,
+   "maxAir": 0.95,
+   "maxDrop": 0.4,
+   "maxG": 2.05,
+   "pbTime": false,
+   "pbSpeed": true,
+   "day": {
+    "date": "d",
+    "vertical": 1500,
+    "runs": 1,
+    "lifts": 0
+   }
+  }
+ ],
+ "runCards": [
+  {
+   "metric": false,
+   "name": "Upper Way → Lower Way & Back",
+   "rows": [
+    {
+     "k": "Time",
+     "v": "0:32",
+     "pb": false
+    },
+    {
+     "k": "Top speed",
+     "v": "49 mph",
+     "pb": false
+    },
+    {
+     "k": "Distance",
+     "v": "0.27 mi",
+     "pb": false
+    },
+    {
+     "k": "Vertical",
+     "v": "488 ft",
+     "pb": false
+    },
+    {
+     "k": "Longest air",
+     "v": "0.5 s",
+     "pb": false
+    },
+    {
+     "k": "Biggest drop",
+     "v": "6 ft",
+     "pb": false
+    },
+    {
+     "k": "Max g",
+     "v": "1.4",
+     "pb": false
+    }
+   ],
+   "today": "Today: 1 run · 488 ft · 0 lifts"
+  },
+  {
+   "metric": true,
+   "name": "Upper Way → Lower Way & Back",
+   "rows": [
+    {
+     "k": "Time",
+     "v": "0:32",
+     "pb": false
+    },
+    {
+     "k": "Top speed",
+     "v": "79 km/h",
+     "pb": false
+    },
+    {
+     "k": "Distance",
+     "v": "431 m",
+     "pb": false
+    },
+    {
+     "k": "Vertical",
+     "v": "149 m",
+     "pb": false
+    },
+    {
+     "k": "Longest air",
+     "v": "0.5 s",
+     "pb": false
+    },
+    {
+     "k": "Biggest drop",
+     "v": "2 m",
+     "pb": false
+    },
+    {
+     "k": "Max g",
+     "v": "1.4",
+     "pb": false
+    }
+   ],
+   "today": "Today: 1 run · 149 m · 0 lifts"
+  },
+  {
+   "metric": false,
+   "name": "Born Free → Simba → Lionsway",
+   "rows": [
+    {
+     "k": "Time",
+     "v": "12:34",
+     "pb": true
+    },
+    {
+     "k": "Top speed",
+     "v": "48 mph",
+     "pb": true
+    },
+    {
+     "k": "Distance",
+     "v": "2.15 mi",
+     "pb": false
+    },
+    {
+     "k": "Vertical",
+     "v": "2,993 ft",
+     "pb": false
+    },
+    {
+     "k": "Longest air",
+     "v": "2.3 s",
+     "pb": false
+    },
+    {
+     "k": "Biggest drop",
+     "v": "26 ft",
+     "pb": false
+    },
+    {
+     "k": "Max g",
+     "v": "1.8",
+     "pb": false
+    }
+   ],
+   "today": "Today: 5 runs · 14,179 ft · 4 lifts"
+  },
+  {
+   "metric": true,
+   "name": "Born Free → Simba → Lionsway",
+   "rows": [
+    {
+     "k": "Time",
+     "v": "12:34",
+     "pb": true
+    },
+    {
+     "k": "Top speed",
+     "v": "77 km/h",
+     "pb": true
+    },
+    {
+     "k": "Distance",
+     "v": "3.46 km",
+     "pb": false
+    },
+    {
+     "k": "Vertical",
+     "v": "912 m",
+     "pb": false
+    },
+    {
+     "k": "Longest air",
+     "v": "2.3 s",
+     "pb": false
+    },
+    {
+     "k": "Biggest drop",
+     "v": "8 m",
+     "pb": false
+    },
+    {
+     "k": "Max g",
+     "v": "1.8",
+     "pb": false
+    }
+   ],
+   "today": "Today: 5 runs · 4322 m · 4 lifts"
+  },
+  {
+   "metric": false,
+   "name": "Off-piste",
+   "rows": [
+    {
+     "k": "Time",
+     "v": "0:59",
+     "pb": false
+    },
+    {
+     "k": "Top speed",
+     "v": "22 mph",
+     "pb": false
+    },
+    {
+     "k": "Distance",
+     "v": "1320 ft",
+     "pb": false
+    },
+    {
+     "k": "Vertical",
+     "v": "200 ft",
+     "pb": false
+    },
+    {
+     "k": "Longest air",
+     "v": "0.0 s",
+     "pb": false
+    },
+    {
+     "k": "Biggest drop",
+     "v": "0 ft",
+     "pb": false
+    },
+    {
+     "k": "Max g",
+     "v": "0.0",
+     "pb": false
+    }
+   ],
+   "today": "Today: 1 run · 0 ft · 1 lift"
+  },
+  {
+   "metric": true,
+   "name": "Off-piste",
+   "rows": [
+    {
+     "k": "Time",
+     "v": "0:59",
+     "pb": false
+    },
+    {
+     "k": "Top speed",
+     "v": "36 km/h",
+     "pb": false
+    },
+    {
+     "k": "Distance",
+     "v": "402 m",
+     "pb": false
+    },
+    {
+     "k": "Vertical",
+     "v": "61 m",
+     "pb": false
+    },
+    {
+     "k": "Longest air",
+     "v": "0.0 s",
+     "pb": false
+    },
+    {
+     "k": "Biggest drop",
+     "v": "0 m",
+     "pb": false
+    },
+    {
+     "k": "Max g",
+     "v": "0.0",
+     "pb": false
+    }
+   ],
+   "today": "Today: 1 run · 0 m · 1 lift"
+  },
+  {
+   "metric": false,
+   "name": "Riva Ridge",
+   "rows": [
+    {
+     "k": "Time",
+     "v": "1:01",
+     "pb": false
+    },
+    {
+     "k": "Top speed",
+     "v": "68 mph",
+     "pb": true
+    },
+    {
+     "k": "Distance",
+     "v": "0.62 mi",
+     "pb": false
+    },
+    {
+     "k": "Vertical",
+     "v": "4,921 ft",
+     "pb": false
+    },
+    {
+     "k": "Longest air",
+     "v": "0.9 s",
+     "pb": false
+    },
+    {
+     "k": "Biggest drop",
+     "v": "1 ft",
+     "pb": false
+    },
+    {
+     "k": "Max g",
+     "v": "2.0",
+     "pb": false
+    }
+   ],
+   "today": "Today: 1 run · 4,921 ft · 0 lifts"
+  },
+  {
+   "metric": true,
+   "name": "Riva Ridge",
+   "rows": [
+    {
+     "k": "Time",
+     "v": "1:01",
+     "pb": false
+    },
+    {
+     "k": "Top speed",
+     "v": "110 km/h",
+     "pb": true
+    },
+    {
+     "k": "Distance",
+     "v": "1000 m",
+     "pb": false
+    },
+    {
+     "k": "Vertical",
+     "v": "1500 m",
+     "pb": false
+    },
+    {
+     "k": "Longest air",
+     "v": "0.9 s",
+     "pb": false
+    },
+    {
+     "k": "Biggest drop",
+     "v": "0 m",
+     "pb": false
+    },
+    {
+     "k": "Max g",
+     "v": "2.0",
+     "pb": false
+    }
+   ],
+   "today": "Today: 1 run · 1500 m · 0 lifts"
+  }
+ ],
+ "trial": [
+  {
+   "what": "state",
+   "metric": false,
+   "st": {
+    "state": "armed",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 0,
+    "best": null,
+    "along": 0,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": [
+     "Born Free"
+    ]
+   },
+   "text": "Born Free"
+  },
+  {
+   "what": "state",
+   "metric": false,
+   "st": {
+    "state": "armed",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 0,
+    "best": {
+     "time": 83.21
+    },
+    "along": 0,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": [
+     "Born Free",
+     "Simba",
+     "Lionsway"
+    ]
+   },
+   "text": "Born Free · Simba · Lionsway\nBest 1:23.21"
+  },
+  {
+   "what": "state",
+   "metric": false,
+   "st": {
+    "state": "running",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 12.345,
+    "best": {
+     "time": 83.21
+    },
+    "along": 210.4,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": []
+   },
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21"
+  },
+  {
+   "what": "state",
+   "metric": false,
+   "st": {
+    "state": "running",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 65.5,
+    "best": null,
+    "along": 1500.2,
+    "outside": 1.2,
+    "graceLeft": 3.8,
+    "candidates": []
+   },
+   "text": "Born Free\n1:05.50\n1097 ft to the finish\nOut of bounds: back in 3.8 s"
+  },
+  {
+   "what": "state",
+   "metric": false,
+   "st": {
+    "state": "running",
+    "course": {
+     "name": "Born Free",
+     "length": 3200
+    },
+    "time": 125.07,
+    "best": {
+     "time": 140.5
+    },
+    "along": 400,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": []
+   },
+   "text": "Born Free\n2:05.07\n1.74 mi to the finish\nBest 2:20.50"
+  },
+  {
+   "what": "state",
+   "metric": false,
+   "st": {
+    "state": "idle",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 0,
+    "best": {
+     "time": 83.21
+    },
+    "along": 0,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": []
+   },
+   "text": ""
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "armed"
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\nRide through the gate to start"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "armed"
+   },
+   "candidates": 3,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\n3 courses start here: follow the one you want"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "start",
+    "best": null
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\nNo ghost yet: set the time"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "start",
+    "best": {
+     "time": 83.21
+    }
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\nGhost: 1:23.21"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "split",
+    "index": 0,
+    "time": 21.456,
+    "delta": null
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\nSplit 1: 21.46"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "split",
+    "index": 1,
+    "time": 42.5,
+    "delta": -0.734
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\n-0.73"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "split",
+    "index": 2,
+    "time": 62.5,
+    "delta": 1.2
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\n+1.20"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "split",
+    "index": 2,
+    "time": 62.5,
+    "delta": 0
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\n0.00"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "finish",
+    "time": 81.03,
+    "isBest": true,
+    "best": {
+     "time": 81.03
+    }
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\nNew best 1:21.03"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "finish",
+    "time": 85.5,
+    "isBest": false,
+    "best": {
+     "time": 81.03
+    }
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\nFinished 1:25.50 (best 1:21.03)"
+  },
+  {
+   "what": "event",
+   "metric": false,
+   "e": {
+    "kind": "cancel",
+    "reason": "Off course"
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.01 mi to the finish\nBest 1:23.21\nOff course"
+  },
+  {
+   "what": "state",
+   "metric": true,
+   "st": {
+    "state": "armed",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 0,
+    "best": null,
+    "along": 0,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": [
+     "Born Free"
+    ]
+   },
+   "text": "Born Free"
+  },
+  {
+   "what": "state",
+   "metric": true,
+   "st": {
+    "state": "armed",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 0,
+    "best": {
+     "time": 83.21
+    },
+    "along": 0,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": [
+     "Born Free",
+     "Simba",
+     "Lionsway"
+    ]
+   },
+   "text": "Born Free · Simba · Lionsway\nBest 1:23.21"
+  },
+  {
+   "what": "state",
+   "metric": true,
+   "st": {
+    "state": "running",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 12.345,
+    "best": {
+     "time": 83.21
+    },
+    "along": 210.4,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": []
+   },
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21"
+  },
+  {
+   "what": "state",
+   "metric": true,
+   "st": {
+    "state": "running",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 65.5,
+    "best": null,
+    "along": 1500.2,
+    "outside": 1.2,
+    "graceLeft": 3.8,
+    "candidates": []
+   },
+   "text": "Born Free\n1:05.50\n334 m to the finish\nOut of bounds: back in 3.8 s"
+  },
+  {
+   "what": "state",
+   "metric": true,
+   "st": {
+    "state": "running",
+    "course": {
+     "name": "Born Free",
+     "length": 3200
+    },
+    "time": 125.07,
+    "best": {
+     "time": 140.5
+    },
+    "along": 400,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": []
+   },
+   "text": "Born Free\n2:05.07\n2.80 km to the finish\nBest 2:20.50"
+  },
+  {
+   "what": "state",
+   "metric": true,
+   "st": {
+    "state": "idle",
+    "course": {
+     "name": "Born Free",
+     "length": 1834.5
+    },
+    "time": 0,
+    "best": {
+     "time": 83.21
+    },
+    "along": 0,
+    "outside": 0,
+    "graceLeft": 5,
+    "candidates": []
+   },
+   "text": ""
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "armed"
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\nRide through the gate to start"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "armed"
+   },
+   "candidates": 3,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\n3 courses start here: follow the one you want"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "start",
+    "best": null
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\nNo ghost yet: set the time"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "start",
+    "best": {
+     "time": 83.21
+    }
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\nGhost: 1:23.21"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "split",
+    "index": 0,
+    "time": 21.456,
+    "delta": null
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\nSplit 1: 21.46"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "split",
+    "index": 1,
+    "time": 42.5,
+    "delta": -0.734
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\n-0.73"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "split",
+    "index": 2,
+    "time": 62.5,
+    "delta": 1.2
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\n+1.20"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "split",
+    "index": 2,
+    "time": 62.5,
+    "delta": 0
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\n0.00"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "finish",
+    "time": 81.03,
+    "isBest": true,
+    "best": {
+     "time": 81.03
+    }
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\nNew best 1:21.03"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "finish",
+    "time": 85.5,
+    "isBest": false,
+    "best": {
+     "time": 81.03
+    }
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\nFinished 1:25.50 (best 1:21.03)"
+  },
+  {
+   "what": "event",
+   "metric": true,
+   "e": {
+    "kind": "cancel",
+    "reason": "Off course"
+   },
+   "candidates": 1,
+   "text": "Born Free\n12.35\n1.62 km to the finish\nBest 1:23.21\nOff course"
+  }
+ ],
+ "outrun": [
+  {
+   "what": "panel",
+   "metric": false,
+   "o": {
+    "active": true,
+    "phase": "countdown",
+    "t": 0.2,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "Outrun · normal\n3\nreach the base"
+  },
+  {
+   "what": "panel",
+   "metric": false,
+   "o": {
+    "active": true,
+    "phase": "countdown",
+    "t": 2.5,
+    "cfg": {
+     "difficulty": "skifree",
+     "escape": "endless"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 5
+   },
+   "text": "Outrun · skifree\n1\nsurvive"
+  },
+  {
+   "what": "panel",
+   "metric": false,
+   "o": {
+    "active": true,
+    "phase": "countdown",
+    "t": 1,
+    "cfg": {
+     "difficulty": "chill",
+     "escape": "base"
+    },
+    "base": null,
+    "baseMissing": true,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 10
+   },
+   "text": "Outrun · chill\n2\nno base on this pack: endless"
+  },
+  {
+   "what": "panel",
+   "metric": false,
+   "o": {
+    "active": true,
+    "phase": "headstart",
+    "t": 0.5,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "Head start\n6.5\nride"
+  },
+  {
+   "what": "panel",
+   "metric": false,
+   "o": {
+    "active": true,
+    "phase": "headstart",
+    "t": 4,
+    "cfg": {
+     "difficulty": "chill",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 10
+   },
+   "text": "Head start\n6.0\nride"
+  },
+  {
+   "what": "panel",
+   "metric": false,
+   "o": {
+    "active": true,
+    "phase": "chase",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": null,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 3.2,
+    "score": 12.4,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "behind you\n3.2 · 12 pts"
+  },
+  {
+   "what": "panel",
+   "metric": false,
+   "o": {
+    "active": true,
+    "phase": "chase",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 512,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0.6,
+    "time": 75.25,
+    "score": 901.6,
+    "closeCalls": 0,
+    "best": {
+     "score": 1200
+    },
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "far behind\n1:15.3 · 902 pts · best 1200\nB boost"
+  },
+  {
+   "what": "panel",
+   "metric": false,
+   "o": {
+    "active": true,
+    "phase": "chase",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 45.3,
+    "monsters": 2,
+    "boosting": true,
+    "adrenaline": 0.2,
+    "time": 30,
+    "score": 300.5,
+    "closeCalls": 2,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "149 ft · 2 of them\n30.0 · 301 pts · 2 close\nBOOST"
+  },
+  {
+   "what": "panel",
+   "metric": false,
+   "o": {
+    "active": true,
+    "phase": "chase",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 200,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0.49,
+    "time": 10,
+    "score": 50,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "656 ft\n10.0 · 50 pts"
+  },
+  {
+   "what": "panel",
+   "metric": true,
+   "o": {
+    "active": true,
+    "phase": "countdown",
+    "t": 0.2,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "Outrun · normal\n3\nreach the base"
+  },
+  {
+   "what": "panel",
+   "metric": true,
+   "o": {
+    "active": true,
+    "phase": "countdown",
+    "t": 2.5,
+    "cfg": {
+     "difficulty": "skifree",
+     "escape": "endless"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 5
+   },
+   "text": "Outrun · skifree\n1\nsurvive"
+  },
+  {
+   "what": "panel",
+   "metric": true,
+   "o": {
+    "active": true,
+    "phase": "countdown",
+    "t": 1,
+    "cfg": {
+     "difficulty": "chill",
+     "escape": "base"
+    },
+    "base": null,
+    "baseMissing": true,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 10
+   },
+   "text": "Outrun · chill\n2\nno base on this pack: endless"
+  },
+  {
+   "what": "panel",
+   "metric": true,
+   "o": {
+    "active": true,
+    "phase": "headstart",
+    "t": 0.5,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "Head start\n6.5\nride"
+  },
+  {
+   "what": "panel",
+   "metric": true,
+   "o": {
+    "active": true,
+    "phase": "headstart",
+    "t": 4,
+    "cfg": {
+     "difficulty": "chill",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 150,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 0,
+    "score": 0,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 10
+   },
+   "text": "Head start\n6.0\nride"
+  },
+  {
+   "what": "panel",
+   "metric": true,
+   "o": {
+    "active": true,
+    "phase": "chase",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": null,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 3.2,
+    "score": 12.4,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "behind you\n3.2 · 12 pts"
+  },
+  {
+   "what": "panel",
+   "metric": true,
+   "o": {
+    "active": true,
+    "phase": "chase",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 512,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0.6,
+    "time": 75.25,
+    "score": 901.6,
+    "closeCalls": 0,
+    "best": {
+     "score": 1200
+    },
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "far behind\n1:15.3 · 902 pts · best 1200\nB boost"
+  },
+  {
+   "what": "panel",
+   "metric": true,
+   "o": {
+    "active": true,
+    "phase": "chase",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 45.3,
+    "monsters": 2,
+    "boosting": true,
+    "adrenaline": 0.2,
+    "time": 30,
+    "score": 300.5,
+    "closeCalls": 2,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "45 m · 2 of them\n30.0 · 301 pts · 2 close\nBOOST"
+  },
+  {
+   "what": "panel",
+   "metric": true,
+   "o": {
+    "active": true,
+    "phase": "chase",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": 200,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0.49,
+    "time": 10,
+    "score": 50,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "200 m\n10.0 · 50 pts"
+  },
+  {
+   "what": "card",
+   "kind": "eaten",
+   "o": {
+    "active": true,
+    "phase": "caught",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": null,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 95.44,
+    "score": 1834.5,
+    "closeCalls": 3,
+    "best": {
+     "score": 2000
+    },
+    "descended": 812.6,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "EATEN\nBurp.\nSurvived: 1:35.4\nDescended: 813 m\nClose calls: 3\nScore: 1835\nBest (normal, base): 2000\nRetry\nExit Outrun"
+  },
+  {
+   "what": "card",
+   "kind": "escaped",
+   "o": {
+    "active": true,
+    "phase": "escaped",
+    "t": 0,
+    "cfg": {
+     "difficulty": "chill",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": null,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 31.2,
+    "score": 455,
+    "closeCalls": 0,
+    "best": {
+     "score": 455
+    },
+    "descended": 300.2,
+    "isBest": true,
+    "headStart": 10
+   },
+   "text": "ESCAPED\nIt gave up at the treeline.\nSurvived: 31.2 s\nDescended: 300 m\nClose calls: 0\nScore: 455\nBest (chill, base): 455 new!\nRetry\nExit Outrun"
+  },
+  {
+   "what": "card",
+   "kind": "eaten",
+   "o": {
+    "active": true,
+    "phase": "caught",
+    "t": 0,
+    "cfg": {
+     "difficulty": "normal",
+     "escape": "base"
+    },
+    "base": [
+     0,
+     0
+    ],
+    "baseMissing": false,
+    "dist": null,
+    "monsters": 1,
+    "boosting": false,
+    "adrenaline": 0,
+    "time": 5,
+    "score": 2,
+    "closeCalls": 0,
+    "best": null,
+    "descended": 0,
+    "isBest": false,
+    "headStart": 7
+   },
+   "text": "EATEN\nBurp.\nSurvived: 5.0 s\nDescended: 0 m\nClose calls: 0\nScore: 2\nBest (normal, base): -\nRetry\nExit Outrun"
+  }
+ ],
+ "toasts": [
+  {
+   "units": "imperial",
+   "text": "Backside 360",
+   "ms": 1800
+  },
+  {
+   "units": "imperial",
+   "text": "Washed out onto the hip",
+   "ms": 1800
+  },
+  {
+   "units": "imperial",
+   "text": "Washed out onto the butt",
+   "ms": 1800
+  },
+  {
+   "units": "imperial",
+   "text": "Nose press 1.8 s, 40 ft",
+   "ms": 2600
+  },
+  {
+   "units": "imperial",
+   "text": "Switch tail press 1.2 s, 26 ft · dropped flat · best 1.8 s",
+   "ms": 2600
+  },
+  {
+   "units": "imperial",
+   "text": "Frontside 180 to nose press 2.6 s, 0.32 mi · slammed · new best!",
+   "ms": 2600
+  },
+  {
+   "units": "imperial",
+   "text": "Tail press 0.9 s, 11 ft · stalled · best 2.6 s",
+   "ms": 2600
+  },
+  {
+   "units": "imperial",
+   "text": "Two Elk Lodge",
+   "ms": 3000
+  },
+  {
+   "units": "imperial",
+   "text": "♫ Powder Day",
+   "ms": 4000
+  },
+  {
+   "units": "imperial",
+   "text": "Another one.",
+   "ms": 2500
+  },
+  {
+   "units": "metric",
+   "text": "Backside 360",
+   "ms": 1800
+  },
+  {
+   "units": "metric",
+   "text": "Washed out onto the hip",
+   "ms": 1800
+  },
+  {
+   "units": "metric",
+   "text": "Washed out onto the butt",
+   "ms": 1800
+  },
+  {
+   "units": "metric",
+   "text": "Nose press 1.8 s, 12 m",
+   "ms": 2600
+  },
+  {
+   "units": "metric",
+   "text": "Switch tail press 1.2 s, 8 m · dropped flat · best 1.8 s",
+   "ms": 2600
+  },
+  {
+   "units": "metric",
+   "text": "Frontside 180 to nose press 2.6 s, 520 m · slammed · new best!",
+   "ms": 2600
+  },
+  {
+   "units": "metric",
+   "text": "Tail press 0.9 s, 3 m · stalled · best 2.6 s",
+   "ms": 2600
+  },
+  {
+   "units": "metric",
+   "text": "Two Elk Lodge",
+   "ms": 3000
+  },
+  {
+   "units": "metric",
+   "text": "♫ Powder Day",
+   "ms": 4000
+  },
+  {
+   "units": "metric",
+   "text": "Another one.",
+   "ms": 2500
+  }
+ ]
+}
