@@ -15,6 +15,8 @@ namespace SnowboardAnywhere.Game.Sky
     /// map, PC_RPAsset), the ambient probe (TS's hemisphere fill), and <see cref="AtmospherePass"/>, the full-screen pass
     /// that draws the scattering sky, the aerial perspective and TS's tone mapping. Three.js light units are pi times URP's
     /// (three's Lambert divides by pi), so intensities are divided by pi here.
+    /// U-57: <see cref="SetWeather"/> picks a preset (TS Session applySettings): the light's weather flags, the sky's deck,
+    /// cirrus or storm grey, the cumulus march (<see cref="CloudTime"/> moves it with the wind) and the storm's far plane.
     /// </summary>
     [ExecuteAlways]
     public sealed class SkyRig : MonoBehaviour
@@ -22,6 +24,13 @@ namespace SnowboardAnywhere.Game.Sky
         public SkyClock Clock { get; private set; }
         public SkyLight Light { get; private set; }
         public UnityEngine.Light Sun { get; private set; }
+        /// <summary>the weather drawn, and the valley fog toggle (TS Settings clouds and valleyFog)</summary>
+        public Cover Cover { get; private set; } = Cover.Scattered;
+        public bool ValleyFog { get; private set; }
+        /// <summary>seconds of wind: where the cumulus are (TS Clouds.time; advances in play mode, 0 for a still)</summary>
+        public double CloudTime;
+        /// <summary>cumulus march steps (TS Quality: high 64, medium 44, low 28)</summary>
+        public int CloudSteps = 44;
 
         /// <summary>the sun direction in Unity world (toward the sun)</summary>
         public Vector3 SunDir => WorldFrame.Dir(Light.SunDirPack);
@@ -30,6 +39,13 @@ namespace SnowboardAnywhere.Game.Sky
         Texture2D skyView;
         int skyViewVersion = -1;
         AtmospherePass pass;
+        Material clouds;
+        static Texture3D cloudBase, cloudDetail;
+        static readonly int DeckId = Shader.PropertyToID("_SA_Deck"), WeatherId = Shader.PropertyToID("_SA_Weather"),
+            CloudBaseId = Shader.PropertyToID("_SA_CloudBase"), CloudDetailId = Shader.PropertyToID("_SA_CloudDetail"),
+            CloudParamsId = Shader.PropertyToID("_SA_CloudParams"), CloudSunDirId = Shader.PropertyToID("_SA_CloudSunDir"),
+            CloudSunId = Shader.PropertyToID("_SA_CloudSun"), CloudSkyId = Shader.PropertyToID("_SA_CloudSky"),
+            CloudGroundId = Shader.PropertyToID("_SA_CloudGround"), CloudHazeId = Shader.PropertyToID("_SA_CloudHaze");
         static readonly int AtmoId = Shader.PropertyToID("_SA_Atmo"), SkyViewId = Shader.PropertyToID("_SA_SkyView"),
             SunDiscId = Shader.PropertyToID("_SA_SunDisc"), ParamsId = Shader.PropertyToID("_SA_AtmoParams");
         readonly Vector4[] atmo = new Vector4[10];
@@ -46,7 +62,7 @@ namespace SnowboardAnywhere.Game.Sky
             if (time == "now") rig.Clock.TimeParam = SkyClock.Mode.Now;
             else if (time != null) { rig.Clock.TimeParam = SkyClock.Mode.Hour; rig.Clock.TimeHour = double.Parse(time, System.Globalization.CultureInfo.InvariantCulture); }
             rig.Light = new SkyLight(meta.ZMin, (meta.ZMin + meta.ZMax) / 2);
-            rig.Light.Bluebird = true; // TS Session: setBluebird(!storm && !overcast), so every clear or cloudy-sky preset
+            Weather.Set(rig.Light, rig.Cover, false);
             rig.Sun = new GameObject("Sun", typeof(UnityEngine.Light)).GetComponent<UnityEngine.Light>();
             rig.Sun.transform.SetParent(rig.transform, false);
             rig.Sun.type = LightType.Directional;
@@ -63,6 +79,14 @@ namespace SnowboardAnywhere.Game.Sky
             var s = Clock.SunAt(DateTime.UtcNow);
             Light.Set(s.azimuth, s.elevation);
             Apply();
+        }
+
+        /// <summary>TS Session applySettings: draw a weather preset (and the valley fog toggle)</summary>
+        public void SetWeather(Cover cover, bool valleyFog)
+        {
+            Cover = cover; ValleyFog = valleyFog;
+            Weather.Set(Light, cover, valleyFog);
+            ApplyClock(); // TS env.setStorm etc. re-run setSun
         }
 
         /// <summary>
@@ -104,7 +128,47 @@ namespace SnowboardAnywhere.Game.Sky
             m.SetVector(SunDiscId, new Vector4((float)L.SunDisc[0], (float)L.SunDisc[1], (float)L.SunDisc[2], (float)L.Exposure));
             // x: pack z of Unity y 0 (the shader's heights are pack z, as TS's three.js y)
             m.SetVector(ParamsId, new Vector4((float)WorldFrame.Origin.z, 0, 0, 0));
+            m.SetVector(DeckId, new Vector4((float)L.Deck[0], (float)L.Deck[1], (float)L.Deck[2], (float)L.Deck[3]));
+            bool cumulus = Weather.Coverage(Cover) > 0;
+            m.SetVector(WeatherId, new Vector4((float)L.CirrusOn, L.Storm ? 1 : 0, cumulus ? 1 : 0, 0));
+            pass.Clouds = cumulus ? CloudMaterial() : null;
+            if (!cumulus) return;
+            var (sun, skyCol, groundCol) = Weather.CloudLight(L);
+            clouds.SetVector(CloudSunDirId, new Vector4((float)L.SunDirThree[0], (float)L.SunDirThree[1], (float)L.SunDirThree[2], 0));
+            clouds.SetVector(CloudSunId, V(sun));
+            clouds.SetVector(CloudSkyId, V(skyCol));
+            clouds.SetVector(CloudGroundId, V(groundCol));
+            clouds.SetVector(CloudHazeId, V(L.HazeLinear));
         }
+
+        /// <summary>the march material, with TS's noise textures (built once per run: CloudNoise, byte for byte TS's)</summary>
+        Material CloudMaterial()
+        {
+            if (cloudBase == null)
+            {
+                var (b, d) = CloudNoise.Make();
+                cloudBase = Noise3D(CloudNoise.BaseN, TextureFormat.RG16, b, "Cloud base noise");
+                cloudDetail = Noise3D(CloudNoise.DetailN, TextureFormat.R8, d, "Cloud detail noise");
+            }
+            if (clouds == null)
+            {
+                clouds = new Material(Resources.Load<Shader>("SkyClouds"));
+                clouds.SetTexture(CloudBaseId, cloudBase);
+                clouds.SetTexture(CloudDetailId, cloudDetail);
+            }
+            return clouds;
+        }
+
+        static Texture3D Noise3D(int n, TextureFormat f, byte[] data, string name)
+        {
+            var t = new Texture3D(n, n, n, f, false)
+            { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear, name = name, hideFlags = HideFlags.DontSave };
+            t.SetPixelData(data, 0);
+            t.Apply(false, true);
+            return t;
+        }
+
+        static Vector4 V(double[] c) => new Vector4((float)c[0], (float)c[1], (float)c[2], 0);
 
         /// <summary>an ambient probe equal to a hemisphere light of sky and ground irradiance (URP units)</summary>
         static SphericalHarmonicsL2 Hemisphere(Color sky, Color ground)
@@ -142,12 +206,15 @@ namespace SnowboardAnywhere.Game.Sky
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
             if (pass == null || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+            if (cam.cameraType == CameraType.Game) cam.farClipPlane = (float)Weather.FarPlane(Cover); // TS: the storm draws nothing past its fog
+            if (pass.Clouds != null) pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudTime, (float)Weather.Coverage(Cover), CloudSteps, 0));
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
 
-        /// <summary>on the live clock, move the sun once a minute (TS SunClock.update)</summary>
+        /// <summary>in play mode the wind moves the cumulus; on the live clock the sun moves once a minute (TS SunClock.update)</summary>
         void Update()
         {
+            if (Application.isPlaying) CloudTime += Time.deltaTime;
             if (Clock == null || !Clock.Live) return;
             clockTimer += Time.deltaTime;
             if (clockTimer > 60) { clockTimer = 0; ApplyClock(); }
@@ -157,6 +224,7 @@ namespace SnowboardAnywhere.Game.Sky
         {
             Free(skyView);
             if (pass != null) Free(pass.Material);
+            Free(clouds);
         }
     }
 }

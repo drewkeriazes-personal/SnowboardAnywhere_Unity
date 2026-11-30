@@ -3,7 +3,8 @@
 // tone mapping (ACESFilmic at the exposure, then sRGB), which this pass also does. The input is URP's linear HDR colour;
 // the output is linear again so URP's final sRGB write gives TS's display value.
 // _SA_Atmo is TS's uAtmo (SkyLight.Atmo) with the sun direction in Unity world; its heights are pack z (TS three.js y).
-// U-57 hooks: the overcast deck and cirrus (SkyLight.Deck, CirrusOn) go in Sky() after the horizon blend, as in TS.
+// U-57: the weather on the sky as TS's sky dome draws it (the overcast deck, cirrus and contrails, the storm dome's flat
+// grey), and the cumulus from SkyClouds.shader composited over sky pixels as TS's cloud dome does.
 Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
 {
     SubShader
@@ -25,6 +26,18 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
             float4 _SA_Frustum[3]; // right * tan, up * tan, forward
             TEXTURE2D(_SA_SkyView); SAMPLER(sampler_SA_SkyView);
             TEXTURE2D_X(_SA_Depth); // the camera depth attachment, bound by AtmospherePass
+            float4 _SA_Deck;    // overcast: the deck's horizon grey (display), w 1 when on
+            float4 _SA_Weather; // x cirrus on, y storm on, z cumulus on
+            TEXTURE2D(_SA_Clouds); // SkyClouds.shader's half-resolution march, premultiplied linear
+
+            // TS Atmosphere.ts cHash / cNoise / cFbm
+            float CHash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+            float CNoise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(CHash(i), CHash(i + float2(1.0, 0.0)), f.x), lerp(CHash(i + float2(0.0, 1.0)), CHash(i + float2(1.0, 1.0)), f.x), f.y);
+            }
+            float CFbm(float2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * CNoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
 
             // TS scattering.ts toDisplay / three.js ACESFilmicToneMapping + sRGB
             float3 Rrt(float3 v) { return (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081); }
@@ -73,6 +86,7 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
 
             float3 Sky(float3 rd, float2 pixel)
             {
+                if (_SA_Weather.y > 0.5) return _SA_Atmo[9].rgb; // the storm dome: the fog's grey, past the short far plane
                 float3 s = _SA_Atmo[1].xyz;
                 float e = asin(clamp(rd.y, -1.0, 1.0)) / 1.5707963;
                 float v = 0.5 + 0.5 * sign(e) * sqrt(abs(e));
@@ -84,6 +98,37 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 // at and below the horizon: exactly the colour the terrain fog converges to in this azimuth
                 float k = exp(-max(rd.y, 0.0) * 30.0) * (1.0 - disc);
                 d = lerp(d, AtmoHorizon(rd), k);
+                if (_SA_Deck.w > 0.5)
+                {
+                    // overcast: a uniform grey deck, a little darker overhead, no sun disc, only a faint brighter
+                    // patch where the sun is behind the cloud (kept off the horizon so distant ridges still meet it)
+                    float up = max(rd.y, 0.0);
+                    d = _SA_Deck.rgb * lerp(1.0, 0.95, smoothstep(0.0, 0.8, up));
+                    d += _SA_Deck.rgb * 0.07 * pow(max(dot(rd, s), 0.0), 4.0) * smoothstep(0.0, 0.25, up);
+                }
+                else if (_SA_Weather.x > 0.5 && rd.y > 0.0)
+                {
+                    // FEAT-084 thin high cloud: the sky goes a touch milky, with streaky cirrus on a layer far above
+                    // (mapped onto a plane, so streaks converge toward the horizon) and two faint straight contrails
+                    float up = rd.y;
+                    float2 p = float2(rd.x, -rd.z) / max(up, 0.06); // TS's three.js xz (z south)
+                    d = lerp(d, float3(0.86, 0.9, 0.95), 0.1 * (1.0 - smoothstep(0.0, 0.9, up)));
+                    float2 w = float2(0.82, 0.57); // streaks run along the high wind
+                    float2 q = float2(dot(p, w), dot(p, float2(-w.y, w.x)));
+                    // wisps: stretched about 3:1 along the wind and bent by a slow warp, in a few patches
+                    float warp = CFbm(q * float2(0.5, 0.8) + 3.0);
+                    float streak = CFbm(q * float2(0.9, 2.8) + float2(warp * 3.0, warp * 1.5));
+                    float patchy = smoothstep(0.45, 0.68, CFbm(q * 0.3 + 11.0));
+                    float cir = smoothstep(0.52, 0.8, streak) * patchy;
+                    // contrails: thin straight lines on the layer, softened and broken along their length
+                    float2 n1 = normalize(float2(-0.3, 1.0)), n2 = normalize(float2(1.0, 0.45));
+                    float d1 = abs(dot(p - float2(0.4, -0.6), n1)), d2 = abs(dot(p - float2(-1.2, 0.9), n2));
+                    float con = exp(-d1 * d1 / 0.0016) * smoothstep(0.35, 0.6, CNoise(float2(dot(p, float2(n1.y, -n1.x)) * 1.5, 1.0)));
+                    con += 0.7 * exp(-d2 * d2 / 0.003) * smoothstep(0.3, 0.6, CNoise(float2(dot(p, float2(n2.y, -n2.x)) * 1.2, 7.0)));
+                    float a = clamp(cir * 0.45 + con * 0.45, 0.0, 0.6) * smoothstep(0.02, 0.15, up);
+                    float sunGlow = pow(max(dot(rd, s), 0.0), 8.0);
+                    d = lerp(d, float3(0.97, 0.98, 1.0) + float3(0.25, 0.2, 0.1) * sunGlow, a);
+                }
                 return d + (frac(sin(dot(pixel, float2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
             }
 
@@ -93,7 +138,16 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 float raw = SAMPLE_TEXTURE2D_X_LOD(_SA_Depth, sampler_PointClamp, uv, 0).r;
                 float3 dir = _SA_Frustum[2].xyz + (2 * uv.x - 1) * _SA_Frustum[0].xyz + (2 * uv.y - 1) * _SA_Frustum[1].xyz;
                 float3 d;
-                if (raw == UNITY_RAW_FAR_CLIP_VALUE) d = Sky(normalize(dir), i.positionCS.xy);
+                if (raw == UNITY_RAW_FAR_CLIP_VALUE)
+                {
+                    d = Sky(normalize(dir), i.positionCS.xy);
+                    if (_SA_Weather.z > 0.5)
+                    {
+                        // TS's cloud dome: behind every surface, tone mapped, blended in display space
+                        float4 c = SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv, 0);
+                        if (c.a >= 0.004) d = lerp(d, AtmoDisplay(c.rgb / c.a), c.a);
+                    }
+                }
                 else
                 {
                     float3 col = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0).rgb;
