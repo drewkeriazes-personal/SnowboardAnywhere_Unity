@@ -24,10 +24,13 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: trusted
     steps:
-      # unity/Library stays between runs (unity-verify.yml)
+      # trusted/: main only, never a PR's code, so its unity/Library (kept between runs) is only main's
+      # (docs/pc-runner.md > The workspaces)
       - uses: actions/checkout@v6
         with:
+          path: trusted
           clean: false
           lfs: true
           persist-credentials: false
@@ -47,8 +50,8 @@ jobs:
         with:
           name: SnowboardAnywhere-win-${{ env.SHORT_SHA }}
           path: |
-            unity/Builds/Windows
-            !unity/Builds/Windows/*DoNotShip*
+            trusted/unity/Builds/Windows
+            !trusted/unity/Builds/Windows/*DoNotShip*
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: failure()

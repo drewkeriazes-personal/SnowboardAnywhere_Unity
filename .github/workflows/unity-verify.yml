@@ -46,11 +46,13 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: verify
     steps:
-      # main as dispatched; unity/Library and the other ignored folders stay between runs (a cold import takes many
-      # minutes), the rest is reset
+      # verify/: the PR's code builds here, so its unity/Library is never the one release-build and player-build use
+      # (trusted/). Ignored folders stay between runs (a cold import takes many minutes), the rest is reset
       - uses: actions/checkout@v6
         with:
+          path: verify
           clean: false
           lfs: true
           persist-credentials: false
@@ -113,7 +115,7 @@ jobs:
           path: |
             ${{ runner.temp }}/stills
             ${{ runner.temp }}/compile.log
-            unity/Logs/TestResults
+            verify/unity/Logs/TestResults
           if-no-files-found: ignore
           retention-days: 14
 

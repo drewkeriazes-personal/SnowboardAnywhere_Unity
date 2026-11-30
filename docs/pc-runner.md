@@ -6,7 +6,7 @@ named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `
 
 | Workflow | Input | What it does |
 | --- | --- | --- |
-| `unity-verify.yml` (Unity verify) | `pr` | Merges the PR's head into `main` in the runner's workspace, then every `dotnet test` (with the packs), the batchmode compile (fails on `error CS` or `Shader error in`) and `node tools/unity_tests.mjs` with `SBA_PACKS`, `SBA_STILLS` and `SBA_MUSIC` set, failing when any test is skipped. Posts the commit status `unity-verify` on the PR's head; the stills, compile log and test results are the run's artifact |
+| `unity-verify.yml` (Unity verify) | `pr` | Merges the PR's head into `main` in the runner's `verify\` folder, then every `dotnet test` (with the packs), the batchmode compile (fails on `error CS` or `Shader error in`) and `node tools/unity_tests.mjs` with `SBA_PACKS`, `SBA_STILLS` and `SBA_MUSIC` set, failing when any test is skipped. Posts the commit status `unity-verify` on the PR's head; the stills, compile log and test results are the run's artifact |
 | `player-build.yml` (Player build) | none | `Build.Windows` of `main`; `unity/Builds/Windows` is the artifact `SnowboardAnywhere-win-<commit>` |
 | `unity-stills.yml` (Unity stills) | `pack`, `spots` | `node tools/unity_spots.mjs <pack> [spots]` with the spots under `docs/compare/<pack>/` on `main`; `docs/compare/unity/<pack>/` is the artifact `unity-stills-<pack>` |
 | `release-build.yml` (Release build) | `version` | Checks `version` is `bundleVersion` on `main` and no release has it, runs `node tools/release/package.mjs`, uploads the three files as the draft release `<version>` at the commit (`gh release create --draft --target`), then starts `release.yml` with `dry_run`. It never publishes: after the dry run passes, run Release without `dry_run` (`docs/dev/releases.md`) |
@@ -36,15 +36,23 @@ to 24 hours.
 Unity verify runs the PR's C# and tools on the PC (its tests, editor scripts, `tools/unity_tests.mjs`): dispatch it
 for a PR you have read. The workflow itself always comes from `main`; a PR's own workflow files never run here.
 
-## The workspace
+## The workspaces
 
-The runner's checkout is `C:\actions-runner-unity\_work\SnowboardAnywhere_Unity\SnowboardAnywhere_Unity`. Every
-job checks out `main` there with `clean: false` and then `git clean -ffd`, so tracked and untracked files are
-reset but the gitignored `unity/Library` stays between runs (the first job imports the whole project, many
-minutes; later ones reuse it). To start over, stop the runner and delete that folder.
+Each workflow checks out `main` into its own folder under
+`C:\actions-runner-unity\_work\SnowboardAnywhere_Unity\SnowboardAnywhere_Unity\`: `verify\` (unity-verify, which
+then merges the PR), `stills\` (unity-stills) and `trusted\` (player-build and release-build). Each job checks out
+with `clean: false` and then `git clean -ffd`, so tracked and untracked files are reset but the gitignored
+`unity/Library` stays between runs (the first job in a folder imports the whole project, many minutes; later ones
+reuse it). To start one over, stop the runner and delete its folder.
+
+The folders are kept apart because `git clean -ffd` keeps ignored folders: a PR's compiled assemblies and imported
+assets in `verify\unity\Library` would otherwise reach the next player build and a shipped release zip. Only
+`main` is ever checked out in `trusted\`, so players and release zips are built from `main`'s own import.
+unity-stills builds only `main` too, but it can be dispatched with any inputs, so it stays out of `trusted\` as
+well.
 
 Packs are read in place from `C:\Users\Drew\Projects\SA_Unity\packs` (`SBA_PACKS`, `SBA_SYNTH_PACK`) and never
-written. Nothing is linked into the workspace's `packs/` (`git worktree remove` and `git clean` follow a junction
+written. Nothing is linked into a checkout's `packs/` (`git worktree remove` and `git clean` follow a junction
 and empty its target). `SBA_MUSIC` is the TS checkout's `game\public\music`, read only. Stills from unity-verify go
 to the job's temp folder (`SBA_STILLS`).
 
@@ -71,6 +79,12 @@ edit a workflow file to ask for the runner's label. The runner therefore takes o
 Tokens: the workflow token is in the environment only of the steps that call `gh` (the PR's head and the commit
 status, the draft release); no step that runs Unity or the repo's tools gets it, and the checkout keeps no
 credentials (`persist-credentials: false`).
+
+Builds that ship: player-build and release-build check out into `trusted\`, where no PR's code is ever checked
+out or built, so nothing a PR compiled or imported reaches a player or a release zip through a shared
+`unity/Library` (The workspaces, above). This keeps PR build output apart; it is not a sandbox. unity-verify runs
+the PR's code as Drew, with his files and network, so that code could still write anywhere on the PC. That is why
+Unity verify is dispatched only for a PR Drew has read.
 
 ## Setup (done once, Nov 30)
 

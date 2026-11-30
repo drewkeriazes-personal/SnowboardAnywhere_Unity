@@ -40,10 +40,12 @@ jobs:
     defaults:
       run:
         shell: bash
+        working-directory: stills
     steps:
-      # unity/Library stays between runs (unity-verify.yml)
+      # stills/: its own folder, off release-build's and player-build's trusted/ (docs/pc-runner.md > The workspaces)
       - uses: actions/checkout@v6
         with:
+          path: stills
           clean: false
           lfs: true
           persist-credentials: false
@@ -64,7 +66,7 @@ jobs:
         with:
           name: unity-stills-${{ inputs.pack }}
           path: |
-            docs/compare/unity/${{ inputs.pack }}
-            unity/Logs/unity_spots-${{ inputs.pack }}.log
+            stills/docs/compare/unity/${{ inputs.pack }}
+            stills/unity/Logs/unity_spots-${{ inputs.pack }}.log
           if-no-files-found: ignore
           retention-days: 30
