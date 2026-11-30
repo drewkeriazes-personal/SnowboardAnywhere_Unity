@@ -152,6 +152,18 @@ The mogul fields are drawn as TS draws them (`terrain/Terrain.ts`, `TerrainMater
 
 Checks: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter DrawnGroundTests` (mogulcheck's three drawn-snow lines, identical to TS; its six legs and chase camera lines wait for the rider view's `BumpAbsorb`), and in the terrain's edit mode tests `TerrainMogulTests` (on Vail's Back Bowls gateway field: drawn = ridden at the vertices, drawn = `DrawnGround` between them up to the DEM's own triangle error, no seams, `-nomoguls` rebuilds flat) and `MogulShaderTests` (`Moguls.hlsl` in a compute shader against `Sim.Moguls.mogulHeightGrad` at 4,096 points; needs the GPU).
 
+### Tree wells (FEAT-437, U-48)
+
+In deep snow the snow dips round a spruce or fir trunk (TS `world/TreeWells.ts`, FEAT-216). The sim half is #82's `Sim.TreeWells` (the stamp, the bilinear `at`); U-48 rides it and draws it:
+
+- `DemGround.wells`: when set, `terrainHeight` (and so `groundHeight`) adds `wells.at`, as TS `Pack.wells`. `DemGround` is also the wells' `IWellGround` (`fallAt`, and `groomedAt`, the mask's groomed share).
+- `Game/Terrain/TerrainWells`: `Sim` is the `TreeWells` the sim rides; `Follow(x, y)` each frame with the rider (or the camera while detached) is TS `wells.update`. TS sinks each terrain vertex by the wells texture in its vertex shader; here `Drawn`, a copy of `Sim`'s texels taken only between build batches (so the workers never read a changing copy), goes into the heights of every chunk over the window in `ChunkMesh.Build`, normals included (TS tilts the normal in the shader; `Terrain.shader` is untouched). When the stamp changes, the built chunks under the old and new 128 m windows rebuild and are stitched again; `LevelHeight` (stitching), `SurfaceHeight` and `GroundNow` include the wells, so at every vertex the drawn snow is the ridden snow.
+- `TreeCellSource`: TS `Vegetation.forEachTree` over U-44's `TreeStream` cells (base, height, the drawn crown radius, the kit species).
+- `TerrainLod.SetTrees(source)` turns it on: it makes `Wells` and sets `Moguls.Ground.wells`. The season is `TreeWells`' default, TS's February (`snowpackState(2, mid, 0)`), until `Wells.Sim.setSnow(Snowpack.snowpackState(month, day, newSnow), day)`, which TS RideFrame calls with the day's conditions.
+- StillCapture: the wells round the eye from the trees it draws; `-nowells` leaves them out, `-hidetrees` streams the trees but does not draw them, to see the wells under the boughs.
+
+Checks: `TerrainWellTests` in the terrain's edit mode tests (needs `packs/vail`). Beside a lone 17 m Engelmann spruce at (523.6, -43.76) in February: the wells and a board ridden 0.8 m past the trunk on a 0.25 m grid of the ground against TS's `TreeWells` and `Rider` in Node (`fixtures/wells/vail-spruce.json`); the same ride on the pack's ground; drawn = ridden at the 1 m vertices round the trunk, no seams. Down Born Free: no well under the board, and the ride the same with and without wells. The TS vectors come from `node tools/wells/well_vectors.mjs <TS game dir> fixtures/wells/vail-spruce.in.json fixtures/wells/vail-spruce.json <ts commit>`; the test writes that input file (the trees the wells read, with the fall line and groomed share at each base, the window, the grid and the ride) when the output is missing or `SBA_WELLS_WRITE=1`.
+
 ### Bootprints and the board step-off (FEAT-440, U-51)
 
 Also in `unity/Assets/Game/Snow/`, ported from TS `world/Gait.ts`, `world/Bootprints.ts` and the print part of `world/riderView/FootPose.ts` (FEAT-067, BUG-020):

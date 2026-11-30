@@ -148,9 +148,10 @@ namespace SnowboardAnywhere.Game.Terrain
         /// Worker thread: heights (with a one-sample border for the normals), normals, masks, skirt of max(2, 3 * res) m.
         /// Positions are relative to the chunk's south-west corner, so they stay small floats. With `moguls` (U-43, TS
         /// Terrain.build): the tree lines' trench in every height on chunks of 2 m and finer, the bumps in the vertex
-        /// heights only (normals from the surface without them), and the shader's mogul inputs on chunks up to 16 m.
+        /// heights only (normals from the surface without them), and the shader's mogul inputs on chunks up to 16 m. With
+        /// `wells` (U-48, TerrainWells.Drawn): the tree wells in every height, normals included (TS tilts them in the shader).
         /// </summary>
-        public static void Build(Output o, HeightSet[] sets, MaskSet mask, double zMin, double minX, double minY, double res, int level, TerrainMoguls moguls = null)
+        public static void Build(Output o, HeightSet[] sets, MaskSet mask, double zMin, double minX, double minY, double res, int level, TerrainMoguls moguls = null, TreeWells wells = null)
         {
             const int b = N + 3;
             var hb = border ??= new double[b * b];
@@ -160,7 +161,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 for (int i = -1; i <= N + 1; i++)
                 {
                     double x = minX + i * res, y = minY + j * res;
-                    hb[(j + 1) * b + i + 1] = Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0);
+                    hb[(j + 1) * b + i + 1] = Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0) + (wells != null ? wells.at(x, y) : 0);
                 }
             double H(int i, int j) => hb[(j + 1) * b + i + 1];
 
