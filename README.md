@@ -97,31 +97,23 @@ pack. How packs are built: "How a resort gets built" below.
 
 ### Play on another computer
 
-Host the game on the PC that has the packs and play it from any computer on the same home network:
+The Unity build has no host server (FEAT-468, U-94, replaces the TS game's `npm run host`): the other computer runs its own copy of the game and reads the packs from a shared folder on the PC that has them.
+
+On the PC with the packs, share the `packs` folder read-only once (an admin PowerShell; `packs` is the share name):
 
 ```
-cd game
-npm run host
+New-SmbShare -Name packs -Path C:\Users\Drew\Projects\SA_Unity\packs -ReadAccess Everyone
 ```
 
-It builds the game, serves it on port 5173 and prints the address to open on the other computer,
-e.g. `http://192.168.1.42:5173/?pack=vail`. The packs stream from the PC, and the main menu shows
-"Hosted from <PC name>" with the address so it is easy to read off. Ctrl+C stops it. With no resort in
-`packs/` yet it starts anyway and says so: get one with `npm run get vail`, or from Change resort > Download
-on the main menu, which works through the host too.
+On the other computer, start the game with that share as its pack folder:
 
-- **Controllers:** some browsers (Firefox, and Chrome as it phases in the rule) only let a page see a
-  gamepad over https. If a controller on the other computer is not seen, run `npm run host -- --https`
-  instead and open the `https://` address. The certificate is self-signed, so the browser warns once:
-  click Advanced > Proceed. It is renewed every 30 days, and then it warns once more.
-- **Windows Firewall:** the first time, allow Node.js on **Private networks**. If you missed the prompt:
-  Windows Security > Firewall & network protection > Allow an app through firewall > Node.js, Private.
-- The PC's wifi or ethernet must be set to a **Private** network, not Public.
-- Guest networks often block devices from seeing each other: use the main network.
-- The game renders on the other computer's GPU, so a weak laptop runs slower than the PC.
-- The address can change after a router reboot: check what `npm run host` prints.
-- Settings, best times and saved spots are kept per browser, so the other computer starts with defaults.
-- `npm run host -- --port 8080` picks another port.
+- **Windows:** `SnowboardAnywhere.exe -packs \\<PC name>\packs` (a shortcut with that target works too).
+- **Mac:** Finder > Go > Connect to Server, `smb://<PC name>/packs`, then `SnowboardAnywhere.app/Contents/MacOS/SnowboardAnywhere -packs /Volumes/packs`.
+
+- The packs stream over the network as you ride, so wired or good wifi helps the first ride of an area; everything else (rendering, settings, saves, best times) is on the other computer.
+- The PC's network must be set to **Private** (Windows does not share files on a Public network), and both computers on the main network, not a guest one.
+- `-packs` takes any folder, so a pack folder on a NAS or a USB drive works the same way.
+- Tested on Nov 30 through `\\localhost\C$` on the PC itself (every Unity test, including the play mode rides on Vail, passed with the packs read over the share); a real second PC is not tested yet.
 
 ## Controls
 
