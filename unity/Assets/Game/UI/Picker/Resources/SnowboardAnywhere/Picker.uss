@@ -20,7 +20,7 @@
     background-color: #232834; color: var(--text);
     -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-md);
 }
-#resort-picker #find:focus > .unity-base-text-field__input { border-color: var(--accent); }
+#resort-picker #find:focus > .unity-base-text-field__input, #resort-picker #find.nav-focus > .unity-base-text-field__input { border-color: var(--accent); }
 #resort-picker #find .unity-text-element--placeholder { color: var(--dim); }
 #resort-picker #courses { flex-shrink: 1; }
 #resort-picker .rrow { flex-direction: row; align-items: stretch; margin-bottom: var(--sp-1); }
@@ -31,7 +31,7 @@
     background-color: #232834;
 }
 #resort-picker Button.course:hover { background-color: #40444f; }
-#resort-picker Button.course:focus { border-color: var(--accent); }
+#resort-picker Button.course:focus, #resort-picker Button.course.nav-focus { border-color: var(--accent); }
 #resort-picker Button.course.on { border-color: var(--accent); }
 #resort-picker Button.course:disabled { opacity: 0.55; }
 #resort-picker .cn { flex-grow: 1; flex-shrink: 1; min-width: 0; flex-direction: row; align-items: center; overflow: hidden; }
@@ -45,7 +45,7 @@
     font-size: var(--fs-lg); -unity-text-align: middle-center;
 }
 #resort-picker Button.star.on { color: var(--accent); border-color: var(--accent); }
-#resort-picker Button.star:focus { border-color: var(--accent); }
+#resort-picker Button.star:focus, #resort-picker Button.star.nav-focus { border-color: var(--accent); }
 #resort-picker .tier { margin: var(--sp-2) 0 var(--sp-1) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-xs); letter-spacing: 1.5px; color: var(--dim); }
 #resort-picker .tier.first { margin-top: 0; }
 .badge-preview {

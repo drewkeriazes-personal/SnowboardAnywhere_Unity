@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.UI.Picker",
     "references": [
         "SnowboardAnywhere.Game.Packs",
+        "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Sim"
     ],
     "autoReferenced": true

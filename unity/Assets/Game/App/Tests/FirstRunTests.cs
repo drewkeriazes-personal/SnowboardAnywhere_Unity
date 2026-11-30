@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             http.routes[ZIP] = zip;
             Submit(fr.retry);
             yield return Until(() => fr.note.text.StartsWith("Pick one"), "Retry lists the catalog");
-            Assert.AreEqual("vail", (app.firstRun.el.focusController.focusedElement as VisualElement)?.userData, "Vail's row has the focus");
+            Assert.AreEqual("vail", app.firstRun.picker.nav.focused?.userData, "Vail's row has the focus");
 
             var row = fr.el.Query<Button>(className: "course").Where(b => (string)b.userData == "tinyhill").First();
             Assert.NotNull(row, "the tiny pack is listed to download");

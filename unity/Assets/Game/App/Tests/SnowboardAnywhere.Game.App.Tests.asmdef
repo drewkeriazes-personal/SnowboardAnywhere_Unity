@@ -7,6 +7,10 @@
         "SnowboardAnywhere.Game.UI.Picker",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Monster",
+        "SnowboardAnywhere.Game.People",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

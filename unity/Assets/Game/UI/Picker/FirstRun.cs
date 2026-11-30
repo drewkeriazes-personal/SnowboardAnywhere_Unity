@@ -33,8 +33,9 @@ namespace SnowboardAnywhere.Game.UI.Picker
             picker = new ResortPicker(lib, store, "", go, pinned: true);
             picker.el.Q<Label>("ph").text = error != null ? "PICK A RESORT" : "GET A RESORT";
             note = Text(picker.el, "fr-note", "");
-            retry = new Button(Load) { name = "retry", text = "RETRY" };
+            retry = new Button(Load) { name = "retry", text = "RETRY", focusable = false };
             retry.AddToClassList("link");
+            retry.AddToClassList("nav");
             picker.el.Add(retry);
             el.Add(picker.el);
 
@@ -58,7 +59,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
             note.text = online ? "Pick one: it downloads and opens when it is ready."
                 : "Could not reach the resort list. Check your internet connection, then Retry.";
             retry.style.display = online ? DisplayStyle.None : DisplayStyle.Flex;
-            if (!online) retry.Focus();
+            if (!online) picker.nav.Focus(retry);
             else picker.Focus(Suggested);
         }
 

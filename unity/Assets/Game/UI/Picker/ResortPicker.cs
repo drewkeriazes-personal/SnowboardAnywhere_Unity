@@ -9,6 +9,9 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI.Picker
 {
+    // Game.UI has a Row of its own (the settings rows): this one is the picker's
+    using Row = SnowboardAnywhere.Game.Packs.Row;
+
     /// <summary>
     /// FEAT-457 (U-74): the TS "Change resort" panel (ui/ResortPicker.ts, FEAT-222/246/302) in UI Toolkit, over the card row.
     /// A Find a resort field, then the rows of <see cref="ResortRows"/>: the packs on disk (Ride; "needs rebuild"; Update)
@@ -16,11 +19,14 @@ namespace SnowboardAnywhere.Game.UI.Picker
     /// A Download or Update row shows its download's progress (it runs off the main thread in <see cref="PackLibrary"/>)
     /// and, done, goes to the resort; picked again while it runs, it cancels. The panel shows the packs on disk at once
     /// and adds the catalog when it answers (offline: the packs on disk only). Not ported: the maintainer's search of
-    /// OpenSkiData and Build it, and the build progress on rows (U-75).
+    /// OpenSkiData and Build it, and the build progress on rows (U-75). Open, it is the top MenuNav screen (<see cref="nav"/>),
+    /// so the keys and the pad move through its rows and Esc / B closes it, never reaching the menu behind it.
     /// </summary>
     public sealed class ResortPicker
     {
         public readonly VisualElement el;
+        /// <summary>the picker's MenuNav screen: Find a resort, the rows and their stars</summary>
+        public readonly NavScreen nav;
         readonly PackLibrary lib;
         readonly ISaveStore store;
         readonly string current;
@@ -45,12 +51,20 @@ namespace SnowboardAnywhere.Game.UI.Picker
             el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/Picker"));
             el.Add(new Label("CHANGE RESORT") { name = "ph" });
             find = new TextField { name = "find", maxLength = 100 };
+            find.AddToClassList("nav");
             find.textEdition.placeholder = "Find a resort";
             find.RegisterValueChangedCallback(_ => Draw());
             el.Add(find);
             list = new ScrollView(ScrollViewMode.Vertical) { name = "courses", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             el.Add(list);
-            el.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Escape && !pinned) { Close(); e.StopPropagation(); } });
+            nav = new NavScreen(el)
+            {
+                primary = () => shown.Values.FirstOrDefault(s => s.row.on).b ?? shown.Values.FirstOrDefault().b ?? (VisualElement)find,
+                onBack = () => { if (!pinned) Close(); }, // pinned (first run): nothing to go back to
+                // Enter in Find a resort goes to the first row; the field takes the keys while it has the focus
+                onIntent = (i, down) => { if (!down || i != Intent.select || nav.focused != find) return false; nav.Focus(shown.Values.FirstOrDefault().b ?? (VisualElement)find); return true; },
+                onFocus = e => { if (e == find) find.Focus(); else find.Blur(); },
+            };
             el.style.display = DisplayStyle.None;
         }
 
@@ -64,7 +78,8 @@ namespace SnowboardAnywhere.Game.UI.Picker
             Draw();
             tick ??= el.schedule.Execute(Tick).Every(200);
             tick.Resume();
-            (shown.Values.FirstOrDefault(s => s.row.on).b ?? shown.Values.FirstOrDefault().b)?.Focus();
+            MenuNav.typing = find;
+            MenuNav.Push(nav);
             var cat = await lib.ReadCatalog();
             if (open) Draw();
             return cat;
@@ -75,18 +90,22 @@ namespace SnowboardAnywhere.Game.UI.Picker
         {
             if (!shown.TryGetValue(slug, out var s)) return;
             list.schedule.Execute(() => list.ScrollTo(s.b)); // after the rows are laid out
-            s.b.Focus();
+            nav.Focus(s.b, false);
         }
 
         public void Close()
         {
+            if (!open) return;
             el.style.display = DisplayStyle.None;
             tick?.Pause();
+            MenuNav.Pop(nav);
+            if (MenuNav.typing == find) MenuNav.typing = null;
+            find.Blur();
         }
 
         void Draw()
         {
-            var focused = el.focusController?.focusedElement as VisualElement;
+            var focused = nav.focused;
             string focusSlug = focused?.userData as string, focusStar = focused?.name == "star" ? focusSlug : null;
             list.Clear();
             shown.Clear();
@@ -101,9 +120,9 @@ namespace SnowboardAnywhere.Game.UI.Picker
             }
             if (rows.Count == 0) Tier(q == "" ? "NO RESORTS YET: CONNECT TO DOWNLOAD ONE" : "NO RESORT BY THAT NAME", true);
             Tick();
-            if (focusSlug == null) return;
-            var again = list.Query<Button>().Where(b => (string)b.userData == focusSlug && (focusStar != null) == (b.name == "star")).First();
-            again?.Focus();
+            var again = focusSlug == null ? null : list.Query<Button>().Where(b => (string)b.userData == focusSlug && (focusStar != null) == (b.name == "star")).First();
+            if (again != null) nav.Focus(again, false);
+            else nav.Refresh();
         }
 
         void Tier(string text, bool first)
@@ -118,8 +137,9 @@ namespace SnowboardAnywhere.Game.UI.Picker
         {
             var line = new VisualElement();
             line.AddToClassList("rrow");
-            var b = new Button(() => Pick(r)) { userData = r.slug };
+            var b = new Button(() => Pick(r)) { userData = r.slug, focusable = false };
             b.AddToClassList("course");
+            if (r.act != RowAct.none) b.AddToClassList("nav");
             b.EnableInClassList("on", r.on);
             b.EnableInClassList("get", r.act == RowAct.get);
             b.SetEnabled(r.act != RowAct.none);
@@ -133,8 +153,9 @@ namespace SnowboardAnywhere.Game.UI.Picker
             b.Add(note);
             line.Add(b);
             string what = r.fav ? $"Remove {r.name} from favorites" : $"Add {r.name} to favorites";
-            var star = new Button(() => { ResortRows.ToggleFavorite(store, r.slug); Draw(); }) { name = "star", text = r.fav ? "★" : "☆", tooltip = what, userData = r.slug };
+            var star = new Button(() => { ResortRows.ToggleFavorite(store, r.slug); Draw(); }) { name = "star", text = r.fav ? "★" : "☆", tooltip = what, userData = r.slug, focusable = false };
             star.AddToClassList("star");
+            star.AddToClassList("nav");
             star.EnableInClassList("on", r.fav);
             line.Add(star);
             list.Add(line);
