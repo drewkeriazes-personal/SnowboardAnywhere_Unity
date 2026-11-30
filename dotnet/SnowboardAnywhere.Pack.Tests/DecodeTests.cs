@@ -55,8 +55,8 @@ namespace SnowboardAnywhere.Pack.Tests
         [Test]
         public void MaskKeepsRgbaBytesAndGreyKeepsItsChannel()
         {
-            byte[] rgba = { 10, 20, 30, 0, 200, 100, 50, 255 };
-            Assert.That(MaskSet.Decode(MakePng(1, 2, 6, 4, rgba, new[] { 0, 2 }), 1, false), Is.EqualTo(rgba));
+            byte[] rgba = { 10, 20, 30, 0, 200, 100, 50, 255, 1, 2, 3, 4, 250, 240, 230, 0 };
+            Assert.That(MaskSet.Decode(MakePng(2, 2, 6, 4, rgba, new[] { 1, 2 }), 2, false), Is.EqualTo(rgba));
             byte[] png = MakePng(2, 2, 0, 1, new byte[] { 0, 7, 255, 9 }, new[] { 1, 2 });
             Assert.That(MaskSet.Decode(png, 2, true), Is.EqualTo(new byte[] { 0, 7, 255, 9 }));
             Assert.That(Png.DecodeRgba(png, out _, out _)[4..8], Is.EqualTo(new byte[] { 7, 7, 7, 255 }));
