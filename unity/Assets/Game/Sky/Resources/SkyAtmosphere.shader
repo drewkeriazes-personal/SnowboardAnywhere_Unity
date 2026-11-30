@@ -18,13 +18,13 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
             float4 _SA_Atmo[10];
             float4 _SA_SunDisc;    // rgb the disc's radiance, w the exposure
             float4 _SA_AtmoParams; // x pack z of Unity y 0
             float4 _SA_Frustum[3]; // right * tan, up * tan, forward
             TEXTURE2D(_SA_SkyView); SAMPLER(sampler_SA_SkyView);
+            TEXTURE2D_X(_SA_Depth); // the camera depth attachment, bound by AtmospherePass
 
             // TS scattering.ts toDisplay / three.js ACESFilmicToneMapping + sRGB
             float3 Rrt(float3 v) { return (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081); }
@@ -90,7 +90,7 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
             float4 Frag(Varyings i) : SV_Target
             {
                 float2 uv = i.texcoord;
-                float raw = SampleSceneDepth(uv);
+                float raw = SAMPLE_TEXTURE2D_X_LOD(_SA_Depth, sampler_PointClamp, uv, 0).r;
                 float3 dir = _SA_Frustum[2].xyz + (2 * uv.x - 1) * _SA_Frustum[0].xyz + (2 * uv.y - 1) * _SA_Frustum[1].xyz;
                 float3 d;
                 if (raw == UNITY_RAW_FAR_CLIP_VALUE) d = Sky(normalize(dir), i.positionCS.xy);
