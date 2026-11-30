@@ -35,8 +35,7 @@ namespace SnowboardAnywhere.Game.Packs
     /// FEAT-457 (U-74): TS tools/get_pack.mjs getPack in C#. Download a catalog pack's release zip, check its sha256, unzip it
     /// next to the pack folder, check its meta.json (slug and the game's format), write the `.catalog.json` marker and swap
     /// it in for the old pack, which comes back if the swap fails. A pack with no marker (built here, or a TS `--from`
-    /// copy) is replaced only with `force`. Runs on the calling thread pool task; `cancel` stops it at any point before the
-    /// swap and leaves the old pack as it was.
+    /// copy) is replaced only with `force`. `cancel` stops it at any point before the swap and leaves the old pack as it was.
     /// </summary>
     public static class PackInstall
     {

@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Game.Packs
         {
             var cat = catalog?.resorts ?? new List<CatalogEntry>();
             var rows = new List<Row>();
-            foreach (var l in local.Values.OrderBy(l => l.slug, StringComparer.Ordinal))
+            // TS resortsFromIndex: by name, the synthetic mountain last
+            foreach (var l in local.Values.OrderBy(l => l.slug == "synth").ThenBy(l => l.name, StringComparer.CurrentCultureIgnoreCase))
             {
                 var c = cat.FirstOrDefault(e => e.slug == l.slug && e.pack != null && e.pack.formatVersion == Catalog.Format);
                 string stale = StaleNote(l, c);
@@ -52,7 +53,7 @@ namespace SnowboardAnywhere.Game.Packs
             }
             foreach (var c in cat)
             {
-                if (c.pack == null || local.ContainsKey(c.slug) || rows.Any(r => r.slug == c.slug)) continue;
+                if (c.pack == null || local.ContainsKey(c.slug)) continue;
                 int f = c.pack.formatVersion;
                 rows.Add(new Row
                 {

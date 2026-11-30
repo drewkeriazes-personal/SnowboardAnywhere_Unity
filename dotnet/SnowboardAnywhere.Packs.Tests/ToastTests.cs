@@ -103,7 +103,7 @@ namespace SnowboardAnywhere.Packs.Tests
         }
 
         [Test]
-        public async Task NoChangeFailedAndOldBuilds()
+        public void NoChangeFailedAndOldBuilds()
         {
             var t = Toasts();
             t.Changed(new[]
@@ -115,7 +115,6 @@ namespace SnowboardAnywhere.Packs.Tests
             Assert.That(view.shown.Keys, Is.EquivalentTo(new[] { "10", "11" }));
             Assert.That(view.shown["10"].kind, Is.EqualTo(ToastKind.noChange));
             Assert.That(view.shown["11"].title, Is.EqualTo("Vail: the build failed"));
-            await Task.CompletedTask;
         }
 
         [Test]

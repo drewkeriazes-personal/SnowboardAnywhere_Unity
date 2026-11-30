@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.Packs
     static class JsonText
     {
         public static string Str(Dictionary<string, object> o, string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
-        public static double Num(Dictionary<string, object> o, string k, double fallback = 0) => o != null && o.TryGetValue(k, out var v) && v is double d ? d : fallback;
+        public static double Num(Dictionary<string, object> o, string k) => o != null && o.TryGetValue(k, out var v) && v is double d ? d : 0;
 
         /// <summary>the file's JSON object, or null (missing, unreadable, not an object)</summary>
         public static Dictionary<string, object> ReadFile(string path)
