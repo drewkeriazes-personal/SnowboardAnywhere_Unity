@@ -16,18 +16,22 @@ namespace SnowboardAnywhere.Game.Ride
 
         /// <summary>kept across frames like TS Controls.input: the sim clears jumpReleased when a step consumes it</summary>
         public readonly Input input = new Input();
+        readonly InputActionMap map;
         readonly InputAction left, right, tuck, brake, jump, grab, pressNose, pressTail, skate, restart, stickX, stickY;
         bool jumpPrev;
 
         public RideControls(InputActionAsset asset)
         {
-            var m = asset.FindActionMap("Ride", true);
+            var m = map = asset.FindActionMap("Ride", true);
             InputAction A(string n) => m.FindAction(n, true);
             left = A("Left"); right = A("Right"); tuck = A("Tuck"); brake = A("Brake"); jump = A("Jump"); grab = A("Grab");
             pressNose = A("PressNose"); pressTail = A("PressTail"); skate = A("Skate"); restart = A("Restart");
             stickX = A("StickX"); stickY = A("StickY");
             m.Enable();
         }
+
+        /// <summary>the map lives on the shared asset, so turn it off when the driver goes</summary>
+        public void Dispose() => map.Disable();
 
         public bool restartPressed => restart.WasPressedThisFrame();
 

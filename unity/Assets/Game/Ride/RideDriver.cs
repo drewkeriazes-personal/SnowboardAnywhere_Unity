@@ -38,6 +38,8 @@ namespace SnowboardAnywhere.Game.Ride
             controls = new RideControls(actions);
         }
 
+        void OnDestroy() => controls?.Dispose();
+
         void Update()
         {
             if (controls.restartPressed) Restart();

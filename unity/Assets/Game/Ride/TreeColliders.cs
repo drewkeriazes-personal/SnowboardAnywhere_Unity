@@ -50,8 +50,8 @@ namespace SnowboardAnywhere.Game.Ride
                     if (loaded.ContainsKey((cx, cy)) || !Near(ccx, ccy, x, y, r)) continue;
                     string key = $"{cx}_{cy}";
                     if (listed != null && !listed.Contains(key)) continue;
+                    var d = pack.ReadRecords("trees", key); // read first: a cell that throws is not marked loaded, so it is retried
                     loaded.Add((cx, cy), (key, ccx, ccy));
-                    var d = pack.ReadRecords("trees", key);
                     for (int i = 0; i < d.Length; i += PackReader.RecordFloats)
                     {
                         double h = d[i + 3];
