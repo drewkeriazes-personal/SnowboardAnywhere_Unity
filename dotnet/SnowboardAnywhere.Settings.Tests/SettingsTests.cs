@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Settings.Tests
+{
+    /// <summary>
+    /// U-72's done-when: every setting in the README exists and persists. fixtures/settings/settings-ts.json was printed
+    /// by the TS settings (ui/Settings.ts, ui/SettingsRows.ts) in Node (the generator is in FEAT-455's PR): every row of
+    /// every category at the defaults and at a changed object, the defaults' JSON, loadSettings then saveSettings for a
+    /// set of saved values (current, old keymaps, legacy keys, renames, junk), the presets and the key names.
+    /// </summary>
+    public class SettingsTests
+    {
+        static JsonElement fx;
+        static string fixtureDir;
+
+        /// <summary>the rows Unity changes on purpose: the WebHID rows are gone (U-79 does the DualSense natively), Import is new</summary>
+        static readonly string[] Dropped = { "hid-none", "hid" };
+        static readonly string[] Added = { "saves-import" };
+        /// <summary>descriptions that name the browser where Unity has none</summary>
+        static readonly string[] OwnDesc = { "saves-export", "rumble-test" };
+
+        [OneTimeSetUp]
+        public void Load()
+        {
+            for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
+            {
+                string p = Path.Combine(d.FullName, "fixtures", "settings", "settings-ts.json");
+                if (File.Exists(p)) { fx = JsonDocument.Parse(File.ReadAllText(p)).RootElement; fixtureDir = Path.GetDirectoryName(p); return; }
+            }
+            throw new FileNotFoundException("no fixtures/settings/settings-ts.json above the test directory");
+        }
+
+        static Game.UI.Settings FromJson(string json) => Game.UI.Settings.Load(new MemorySaveStore { items = { ["settings"] = json } });
+        static string Js(JsonElement e) => e.ValueKind == JsonValueKind.Null ? null : e.ValueKind == JsonValueKind.String ? e.GetString() : e.GetRawText();
+        /// <summary>a JS value from the fixture as SettingsRows.Str shows it</summary>
+        static string JsStr(JsonElement e) => e.ValueKind == JsonValueKind.True ? "true" : e.ValueKind == JsonValueKind.False ? "false" : e.ValueKind == JsonValueKind.Number ? JsonOut.num(e.GetDouble()) : e.GetString();
+
+        [Test]
+        public void DefaultsAreTs() => Assert.AreEqual(fx.GetProperty("defaults").GetString(), Game.UI.Settings.Defaults().json);
+
+        [Test]
+        public void CategoriesAreTs()
+        {
+            var ts = fx.GetProperty("categories").EnumerateArray().Select(c => (c.GetProperty("id").GetString(), c.GetProperty("label").GetString(), c.GetProperty("hidden").GetBoolean())).ToArray();
+            Assert.AreEqual(ts, SettingsRows.CATEGORIES.Select(c => (c.id, c.label, SettingsRows.CatHidden(c.id))).ToArray());
+        }
+
+        /// <summary>every TS row, in its section and order, with the same control, words, options, ranges and preset lines</summary>
+        [TestCase("sections", "defaults")]
+        [TestCase("sectionsChanged", "changed")]
+        public void RowsAreTs(string sections, string settings)
+        {
+            var s = settings == "defaults" ? Game.UI.Settings.Defaults() : FromJson(fx.GetProperty(settings).GetString());
+            var ts = fx.GetProperty(sections).EnumerateArray().ToArray();
+            Assert.AreEqual(ts.Select(x => (x.GetProperty("cat").GetString(), x.GetProperty("title").GetString())).ToArray(), SettingsRows.SECTIONS.Select(x => (x.cat, x.title)).ToArray(), "sections");
+            int n = 0;
+            for (int i = 0; i < ts.Length; i++)
+            {
+                var tsRows = ts[i].GetProperty("rows").EnumerateArray().Where(r => !Dropped.Contains(r.GetProperty("id").GetString())).ToArray();
+                var rows = SettingsRows.SECTIONS[i].rows.Where(r => !Added.Contains(r.id)).ToArray();
+                Assert.AreEqual(tsRows.Select(r => r.GetProperty("id").GetString()).ToArray(), rows.Select(r => r.id).ToArray(), SettingsRows.SECTIONS[i].title);
+                for (int j = 0; j < rows.Length; j++, n++)
+                {
+                    var t = tsRows[j];
+                    var r = rows[j];
+                    string at = $"{r.id} ({settings})";
+                    Assert.AreEqual(t.GetProperty("kind").GetString(), r.kind.ToString(), at);
+                    Assert.AreEqual(t.GetProperty("label").GetString(), r.label, at);
+                    Assert.AreEqual(Js(t.GetProperty("what")), r.what, at);
+                    Assert.AreEqual(t.GetProperty("held").GetBoolean(), r.held, at);
+                    Assert.AreEqual(t.GetProperty("external").GetBoolean(), r.external, at);
+                    if (!OwnDesc.Contains(r.id)) Assert.AreEqual(t.GetProperty("desc").GetString(), r.desc(s), at);
+                    Assert.AreEqual(Js(t.GetProperty("cost")), r.cost, at);
+                    Assert.AreEqual(Js(t.GetProperty("note")), r.note?.Invoke(s), at);
+                    Assert.AreEqual(Js(t.GetProperty("presets")), SettingsRows.PresetLine(r, s), at);
+                    if (t.TryGetProperty("value", out var value))
+                    {
+                        object v = r.get(s);
+                        Assert.AreEqual(value.GetString(), v is Dictionary<string, object> || v is List<object> ? JsonOut.value(v) : SettingsRows.Str(v), at);
+                    }
+                    if (t.TryGetProperty("opts", out var opts))
+                        Assert.AreEqual(opts.EnumerateArray().Select(o => (JsStr(o[0]), o[1].GetString())).ToArray(), r.opts(s).Select(o => (SettingsRows.Str(o.v), o.label)).ToArray(), at);
+                    else Assert.IsNull(r.opts, at);
+                    if (r.kind == RowKind.slider)
+                    {
+                        Assert.AreEqual((t.GetProperty("min").GetDouble(), t.GetProperty("max").GetDouble(), t.GetProperty("step").GetDouble()), (r.min, r.max, r.step), at);
+                        foreach (var f in t.GetProperty("fmt").EnumerateArray()) Assert.AreEqual(f[1].GetString(), r.fmt(f[0].GetDouble()), at);
+                    }
+                    if (r.kind == RowKind.action) Assert.AreEqual((t.GetProperty("button").GetString(), t.GetProperty("action").GetString()), (r.button, r.action), at);
+                    if (r.kind == RowKind.custom) Assert.AreEqual(t.GetProperty("mount").GetString(), r.mount, at);
+                }
+            }
+            Assert.AreEqual(83 - Dropped.Length, n, "every TS row but the WebHID ones");
+        }
+
+        /// <summary>a TS `settings` value loads with every migration and saves back as TS writes it</summary>
+        [Test]
+        public void TsSettingsLoad()
+        {
+            foreach (var l in fx.GetProperty("loads").EnumerateArray())
+            {
+                var store = new MemorySaveStore();
+                foreach (var k in new[] { "settings", "audio", "gfx" })
+                    if (l.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String) store.setItem(k, v.GetString());
+                var s = Game.UI.Settings.Load(store);
+                s.Save(store);
+                Assert.AreEqual(l.GetProperty("saved").GetString(), store.getItem("settings"), l.GetProperty("name").GetString());
+            }
+        }
+
+        /// <summary>every valued row, changed to a value other than its default, is still that value after a save to disk and a fresh load</summary>
+        [Test]
+        public void EverySettingPersists()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "sba-settings-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var s = Game.UI.Settings.Defaults();
+                var want = new Dictionary<string, string>();
+                foreach (var r in SettingsRows.All.Where(r => r.valued && !r.external && r.id != "gfx" && r.id != "feel" && r.id != "outfit.preset" && r.id != "quality"))
+                {
+                    object v = r.get(s), nv;
+                    if (r.kind == RowKind.toggle) nv = !(v is bool b && b);
+                    else if (r.kind == RowKind.slider) nv = Math.Abs((double)v - r.min) > 1e-9 ? r.min : r.max;
+                    else if (r.kind == RowKind.color) nv = "#123456";
+                    else { var o = r.opts(s); nv = o[(SettingsRows.IndexOf(o, v) + 1) % o.Length].v; }
+                    r.set(s, nv);
+                    want[r.id] = SettingsRows.Str(nv);
+                }
+                Assert.Greater(want.Count, 60);
+                s.Save(new FileSaveStore(dir));
+                var back = Game.UI.Settings.Load(new FileSaveStore(dir));
+                foreach (var kv in want) Assert.AreEqual(kv.Value, SettingsRows.Str(SettingsRows.ById(kv.Key).get(back)), kv.Key);
+                Assert.AreEqual(s.json, back.json);
+                // the key and controller slots
+                var keys = (List<object>)back.obj("keys")["left"];
+                keys[0] = "KeyJ";
+                back.Save(new FileSaveStore(dir));
+                Assert.AreEqual(new[] { "KeyJ", "ArrowLeft" }, Game.UI.Settings.Load(new FileSaveStore(dir)).keys("left").ToArray());
+            }
+            finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        }
+
+        /// <summary>each setting the TS README names, by the label it has on the settings screen</summary>
+        static readonly (string where, string label)[] Readme =
+        {
+            ("Gameplay", "Feel"), ("Gameplay", "Press balance"), ("Gameplay", "Fall line"), ("Gameplay", "Jump height"), ("Gameplay", "Stance"), ("Gameplay", "Ride"), ("Gameplay", "Time trials"),
+            ("Gameplay", "Outrun difficulty"), ("Gameplay", "Outrun escape"), ("Gameplay", "Outrun gentle"), ("Gameplay", "Export saves"),
+            ("Controls", "Keys"), ("Controls", "Vibration"), ("Controls", "Vibration strength"), ("Controls", "Test vibration"), ("Controls", "Stick dead zone"), ("Controls", "Trigger dead zone"),
+            ("Controls", "Look speed"), ("Controls", "Invert look Y"), ("Controls", "Buttons"), ("Controls", "Input display"),
+            ("Controls", "Adaptive triggers"), ("Controls", "Lightbar"), ("Controls", "Gyro look"), ("Controls", "Gyro speed"),
+            ("Camera", "Goggle lens"), ("Camera", "Goggle frame"), ("Camera", "See-through trees"), ("Camera", "Camera shake"), ("Camera", "Speed lines"), ("Camera", "Widen view with speed"), ("Camera", "First person shake"), ("Camera", "Default camera"),
+            ("Graphics", "Preset"), ("Graphics", "Frame cap"), ("Graphics", "Detail"), ("Graphics", "Shadows"), ("Graphics", "Cascaded shadows (beta)"), ("Graphics", "Trees"), ("Graphics", "Forest"),
+            ("Graphics", "Resolution"), ("Graphics", "Snow dents"), ("Graphics", "Apply"), ("Graphics", "Cache resort files"), ("Graphics", "Keep built resort data"), ("Graphics", "Built resort data"),
+            ("Conditions", "Weather"), ("Conditions", "Valley fog"), ("Conditions", "Snow conditions"), ("Conditions", "New snow"), ("Conditions", "Time of day"),
+            ("Map and world", "Units"), ("Audio", "Station"), ("Accessibility", "UI scale"), ("Accessibility", "Reduce motion"), ("Launcher", "Browser"),
+        };
+
+        [Test]
+        public void EveryReadmeSettingExists()
+        {
+            foreach (var (where, label) in Readme)
+            {
+                var r = SettingsRows.All.FirstOrDefault(x => x.label == label && SettingsRows.CatLabel(SettingsRows.CatOf(x)) == where);
+                Assert.NotNull(r, $"Settings > {where} > {label}");
+            }
+        }
+
+        [Test]
+        public void PresetsAreTs()
+        {
+            var p = fx.GetProperty("presets");
+            foreach (var g in p.GetProperty("gfx").EnumerateObject())
+            {
+                var s = Game.UI.Settings.Defaults();
+                SettingsRows.ApplyGfxPreset(s, g.Name);
+                foreach (var f in g.Value.EnumerateObject())
+                    Assert.AreEqual(JsStr(f.Value), f.Name == "of" ? SettingsRows.GfxPresetOf(s) : SettingsRows.Str(s[f.Name]), $"{g.Name}.{f.Name}");
+            }
+            foreach (var g in p.GetProperty("feel").EnumerateObject())
+            {
+                var s = Game.UI.Settings.Defaults();
+                SettingsRows.ApplyFeelPreset(s, g.Name);
+                foreach (var f in g.Value.EnumerateObject())
+                    Assert.AreEqual(JsStr(f.Value), f.Name == "of" ? SettingsRows.FeelPresetOf(s) : SettingsRows.Str(s[f.Name]), $"{g.Name}.{f.Name}");
+            }
+            var c = Game.UI.Settings.Defaults(); c["treeDensity"] = 0.65;
+            Assert.AreEqual(p.GetProperty("customGfx").GetString(), SettingsRows.GfxPresetOf(c));
+            c = Game.UI.Settings.Defaults(); c["pressBalance"] = "hard";
+            Assert.AreEqual(p.GetProperty("customFeel").GetString(), SettingsRows.FeelPresetOf(c));
+            CollectionAssert.AreEqual(fx.GetProperty("heldFields").EnumerateArray().Select(x => x.GetString()), SettingsRows.HELD_FIELDS);
+        }
+
+        [Test]
+        public void KeysAreTs()
+        {
+            foreach (var k in fx.GetProperty("keyNames").EnumerateObject()) Assert.AreEqual(k.Value.GetString(), Game.UI.Settings.KeyName(k.Name), k.Name);
+            string groups((string group, (string action, string label)[] list)[] g) => JsonOut.arr(g.Select(x => JsonOut.arr(new[] { JsonOut.str(x.group), JsonOut.arr(x.list.Select(a => JsonOut.arr(new[] { JsonOut.str(a.action), JsonOut.str(a.label) }))) })));
+            Assert.AreEqual(fx.GetProperty("keyGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.KEY_GROUPS).Replace(" ", ""));
+            Assert.AreEqual(fx.GetProperty("padGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.PAD_GROUPS).Replace(" ", ""));
+        }
+    }
+}
