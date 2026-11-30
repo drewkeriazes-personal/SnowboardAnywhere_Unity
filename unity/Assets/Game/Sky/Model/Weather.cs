@@ -38,8 +38,8 @@ namespace SnowboardAnywhere.Game.Sky
             light.ValleyFog = valleyFog;
         }
 
-        /// <summary>the camera's far plane (m): nothing past the storm's fog is drawn</summary>
-        public static double FarPlane(Cover c) => c == Cover.Storm ? 1200 : 300000;
+        /// <summary>the eye camera's far plane in a storm (m): nothing past its fog is drawn (else EyeCamera.Far)</summary>
+        public const double StormFar = 1200;
 
         /// <summary>U-42 hook (TS terrain.setFlatLight): how flat the snow surface reads</summary>
         public static double FlatLight(Cover c) => c == Cover.Storm ? 1 : IsOvercast(c) ? 0.85 : 0;

@@ -129,10 +129,9 @@ namespace SnowboardAnywhere.Game.Sky
             // x: pack z of Unity y 0 (the shader's heights are pack z, as TS's three.js y)
             m.SetVector(ParamsId, new Vector4((float)WorldFrame.Origin.z, 0, 0, 0));
             m.SetVector(DeckId, new Vector4((float)L.Deck[0], (float)L.Deck[1], (float)L.Deck[2], (float)L.Deck[3]));
-            bool cumulus = Weather.Coverage(Cover) > 0;
-            m.SetVector(WeatherId, new Vector4((float)L.CirrusOn, L.Storm ? 1 : 0, cumulus ? 1 : 0, 0));
-            pass.Clouds = cumulus ? CloudMaterial() : null;
-            if (!cumulus) return;
+            pass.Clouds = Weather.Coverage(Cover) > 0 ? CloudMaterial() : null;
+            m.SetVector(WeatherId, new Vector4((float)L.CirrusOn, L.Storm ? 1 : 0, pass.Clouds != null ? 1 : 0, 0));
+            if (pass.Clouds == null) return;
             var (sun, skyCol, groundCol) = Weather.CloudLight(L);
             clouds.SetVector(CloudSunDirId, new Vector4((float)L.SunDirThree[0], (float)L.SunDirThree[1], (float)L.SunDirThree[2], 0));
             clouds.SetVector(CloudSunId, V(sun));
@@ -152,7 +151,9 @@ namespace SnowboardAnywhere.Game.Sky
             }
             if (clouds == null)
             {
-                clouds = new Material(Resources.Load<Shader>("SkyClouds"));
+                var shader = Resources.Load<Shader>("SkyClouds");
+                if (shader == null) { Debug.LogError("SkyRig: SkyClouds.shader missing, drawing no cumulus"); return null; }
+                clouds = new Material(shader);
                 clouds.SetTexture(CloudBaseId, cloudBase);
                 clouds.SetTexture(CloudDetailId, cloudDetail);
             }
@@ -206,7 +207,11 @@ namespace SnowboardAnywhere.Game.Sky
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
             if (pass == null || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
-            if (cam.cameraType == CameraType.Game) cam.farClipPlane = (float)Weather.FarPlane(Cover); // TS: the storm draws nothing past its fog
+            if (cam.CompareTag("MainCamera")) // the eye camera only: TS's storm draws nothing past its fog
+            {
+                float far = Cover == Cover.Storm ? (float)Weather.StormFar : EyeCamera.Far;
+                if (cam.farClipPlane != far) cam.farClipPlane = far;
+            }
             if (pass.Clouds != null) pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudTime, (float)Weather.Coverage(Cover), CloudSteps, 0));
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
