@@ -34,6 +34,9 @@ const resorts = ['vail', 'bigsky', 'synth'].map((slug) => {
   return { slug, build: m.build, lonlat: m.lonlat, sun: m.sun, zRange: m.zRange };
 });
 
+/** JSON with each row of the arrays named in `rows` on a line of its own */
+const rowsJson = (o, rows) => '{\n' + Object.entries(o).map(([k, v]) => `"${k}": ` + (rows.includes(k) ? '[\n' + v.map((r) => JSON.stringify(r)).join(',\n') + '\n]' : JSON.stringify(v))).join(',\n') + '\n}\n';
+
 // ---------------------------------------------------------------- sun.json
 const dates = [[2026, 2, 15], [2026, 11, 29], [2025, 12, 21], [2026, 6, 21], [2024, 2, 29], [2024, 3, 20], [2026, 1, 1], [2026, 12, 31]];
 const hours = [0, 3, 5.5, 6.25, 7, 8.5, 9, 10, 11.75, 12, 13, 14.5, 16, 16.5, 17.25, 18, 19.5, 21, 23.9];
@@ -66,7 +69,7 @@ for (const r of resorts) {
   }
 }
 fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(OUT, 'sun.json'), JSON.stringify({ ts: COMMIT, year, resorts, position, clock }, null, 1) + '\n');
+fs.writeFileSync(path.join(OUT, 'sun.json'), rowsJson({ ts: COMMIT, year, resorts, position, clock }, ['resorts', 'position', 'clock']));
 
 // ---------------------------------------------------------------- light.json
 const rgb = (c) => [c.r, c.g, c.b];
@@ -98,5 +101,5 @@ for (const w of weathers) for (const [az, el] of suns) {
   env.setCanopy(0);
   light.push(row);
 }
-fs.writeFileSync(path.join(OUT, 'light.json'), JSON.stringify({ ts: COMMIT, slug: vail.slug, valleyY: z0, viewerAlt: (z0 + z1) / 2, light }, null, 1) + '\n');
+fs.writeFileSync(path.join(OUT, 'light.json'), rowsJson({ ts: COMMIT, slug: vail.slug, valleyY: z0, viewerAlt: (z0 + z1) / 2, light }, ['light']));
 console.log(`sun.json: ${position.length} positions, ${clock.length} clock rows (year ${year}); light.json: ${light.length} rows`);

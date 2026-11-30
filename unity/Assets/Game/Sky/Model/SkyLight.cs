@@ -12,10 +12,6 @@ namespace SnowboardAnywhere.Game.Sky
     /// </summary>
     public sealed class SkyLight
     {
-        /// <summary>FEAT-304: half the side of the sun's shadow box, and how far ahead of the rider it is centred (m)</summary>
-        public const double ShadowHalf = 260, ShadowAhead = 200;
-        /// <summary>TS Sky.ts: the shadow map's side (High quality)</summary>
-        public const int ShadowMapSize = 4096;
         /// <summary>FEAT-330: under a full canopy the sun keeps 1 - this, the sky fill 1 - CanopyHemi, cooler by CanopyCool</summary>
         public const double CanopySun = 0.65, CanopyHemi = 0.3;
         static readonly double[] CanopyCool = { 0.16, 0.07 };
