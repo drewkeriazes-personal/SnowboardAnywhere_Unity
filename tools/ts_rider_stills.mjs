@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2), pos = args.filter((a) => !a.startsWith('--'));
 const ts = path.resolve(pos[0] ?? 'C:/Users/Drew/git/SnowboardAnywhere');
-const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.resolve(pos[1] ?? path.join(repo, 'docs', 'compare', 'unity', 'rider'));
 const { launchBrowser } = await import(pathToFileURL(path.join(ts, 'game', 'tools', 'browser.mjs')).href);
 const { DIST, PACKS } = await import(pathToFileURL(path.join(ts, 'game', 'tools', 'paths.mjs')).href);
