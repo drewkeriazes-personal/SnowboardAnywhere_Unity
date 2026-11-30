@@ -74,3 +74,6 @@ baselines/
 # .NET build output (dotnet/)
 bin/
 obj/
+
+# Release zips, checksums and the build log (FEAT-467, tools/release/package.mjs)
+/release/
