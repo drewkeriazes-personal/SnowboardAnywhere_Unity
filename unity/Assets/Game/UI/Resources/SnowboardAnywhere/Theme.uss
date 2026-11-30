@@ -70,7 +70,7 @@
 #menu .top { flex-direction: row; justify-content: space-between; align-items: flex-start; }
 #menu .title { flex-shrink: 1; text-shadow: 0 2px 22px rgba(0, 0, 0, 0.5); }
 #menu .region { -unity-font-definition: url("../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 3.9px; color: rgba(255, 255, 255, 0.88); }
-#menu .h1 { margin: 18px 0 var(--sp-2) 0; -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: 104px; letter-spacing: 1px; height: 84px; -unity-text-align: upper-left; }
+#menu .h1 { margin: -12px 0 var(--sp-2) 0; -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: 104px; letter-spacing: 1px; height: 112px; -unity-text-align: upper-left; }
 #menu .facts { -unity-font-definition: url("../../Fonts/barlow-500.ttf"); font-size: var(--fs-md); color: rgba(255, 255, 255, 0.88); }
 #menu .corner { flex-direction: row; align-items: center; }
 #menu .corner .link { -unity-font-definition: url("../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 1px; padding: 0 var(--sp-3); min-height: 36px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
