@@ -312,10 +312,19 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
             mats[0].SetFloat("_WindK", wind);
             Shader.SetGlobalVector(Id("_TreeSnow"), new Vector3(snowLoad, snowMelt, snowGhost));
-            // DATA-021: the snow-ghost band at the pack's treeline (none for a pack that measured none)
-            var tl = Pack.Meta.Raw.TryGetValue("treeline", out var v) ? v : 3480.0;
+            var (lo, hi) = GhostBand;
             float oz = (float)WorldFrame.Origin.z;
-            Shader.SetGlobalVector(Id("_TreeGhostZ"), tl is double t ? new Vector2((float)t - 30 - oz, (float)t + 80 - oz) : new Vector2(1e5f, 1e5f + 110));
+            Shader.SetGlobalVector(Id("_TreeGhostZ"), new Vector2((float)(lo - oz), (float)(hi - oz)));
+        }
+
+        /// <summary>DATA-021: the snow-ghost band (pack z, m) at the pack's treeline; above any ground for a pack that measured none</summary>
+        public (double lo, double hi) GhostBand
+        {
+            get
+            {
+                var tl = Pack.Meta.Raw.TryGetValue("treeline", out var v) ? v : 3480.0;
+                return tl is double t ? (t - 30, t + 80) : (1e5, 1e5 + 110);
+            }
         }
 
         void OnCamera(ScriptableRenderContext ctx, Camera cam)
