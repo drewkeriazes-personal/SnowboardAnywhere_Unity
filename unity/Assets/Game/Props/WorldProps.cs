@@ -1,0 +1,45 @@
+using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+
+namespace SnowboardAnywhere.Game.Props
+{
+    /// <summary>
+    /// U-55: a pack's props, as TS session/World.ts builds them and states/RideFrame.ts maintains them: the landmarks,
+    /// the SLOW signs, the boundary rope (on the sim's Boundary.fromFeatures, the rope the out of bounds dice read) and
+    /// the time trial gates (on Courses.buildCourses). Posts go into `feed` (null: drawn, not solid).
+    /// </summary>
+    public sealed class WorldProps
+    {
+        public readonly GameObject root = new GameObject("props");
+        public readonly Landmarks landmarks;
+        public readonly SlowSigns slowSigns;
+        public readonly BoundaryRope rope;
+        public readonly TrialGates gates;
+
+        public WorldProps(PackReader pack, ColliderFeed feed, IPropGround ground = null)
+        {
+            ground = ground ?? new PackGround(pack);
+            landmarks = new Landmarks(pack.Meta, ground, feed);
+            slowSigns = new SlowSigns(pack.Features, pack.Meta.Slug, ground, feed);
+            var boundary = Boundary.fromFeatures(pack.Features, pack.Meta.Bounds);
+            if (boundary != null) rope = new BoundaryRope(boundary, ground);
+            gates = new TrialGates(Courses.buildCourses(pack.Features), ground);
+            foreach (var go in new[] { landmarks.root, slowSigns.root, rope?.root, gates.root }) if (go != null) go.transform.SetParent(root.transform, false);
+        }
+
+        /// <summary>
+        /// each frame (RideFrame's order): the rope round the streaming focus (fx, fy), the landmarks and signs re-seated,
+        /// sign posts near the rider (rx, ry), the gates near the rider while trials are on; the landmark just passed through
+        /// </summary>
+        public Landmark Maintain(double dt, double fx, double fy, double rx, double ry)
+        {
+            rope?.Update(dt, fx, fy);
+            var passed = landmarks.Maintain(rx, ry);
+            slowSigns.Maintain(fx, fy, rx, ry);
+            gates.UpdateGates(rx, ry);
+            return passed;
+        }
+    }
+}
