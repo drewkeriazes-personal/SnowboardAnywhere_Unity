@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Game.Trees
         public IEnumerable<(int cx, int cy)> Cells()
         {
             var seen = new HashSet<(int, int)>();
-            foreach (var list in new[] { Inst.TreeCells, Inst.FarTreeCells, Pack.Meta.Stands?.Cells })
+            foreach (var list in new[] { Inst?.TreeCells, Inst?.FarTreeCells, Pack.Meta.Stands?.Cells }) // a pack with no instances has no detected trees
                 foreach (var c in ParseCells(list))
                     if (seen.Add(c)) yield return c;
         }

@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Game.Audio.Dsp",
         "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.Audio.Music",
         "Unity.InputSystem"

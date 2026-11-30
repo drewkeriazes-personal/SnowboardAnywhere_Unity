@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.App.EditorTools",
     "references": [
         "SnowboardAnywhere.Game.App",
+        "SnowboardAnywhere.Game.Riding",
         "Unity.InputSystem"
     ],
     "includePlatforms": [

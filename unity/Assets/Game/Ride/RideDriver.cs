@@ -1,77 +1,126 @@
 using System;
+using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 
 namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
-    /// U-29: the production ride. Start opens the pack and drops the rider at the top of a named run; each Update reads
-    /// keyboard and pad (RideControls) and runs one RideSession frame on Time.deltaTime; `Posed` hands the interpolated
-    /// pose to whatever draws the rider. It is the trees' <see cref="ITreeSnowRide"/> (U-47): a brushed crown or a trunk hit
-    /// this frame shakes snow off them.
+    /// U-29: the rider's driver. On its own (a test, a tool) Start opens the pack and drops the rider at the top of a named
+    /// run, and each Update reads keyboard and pad (RideControls) and runs one RideSession frame on Time.deltaTime. Hosted
+    /// (<see cref="Host"/>: the production scene, FEAT-478) it reads nothing itself and the host calls <see cref="Tick"/>
+    /// and <see cref="Place"/>. `Posed` hands the interpolated pose to whatever draws the rider.
+    /// It is what the cameras follow (U-59's <see cref="ICameraTarget"/>: the eye from <see cref="EyeSource"/>, U-61's head
+    /// bone) and the trees' <see cref="ITreeSnowRide"/> (U-47): a brushed crown or a trunk hit this frame shakes snow off them.
     /// </summary>
-    public sealed class RideDriver : MonoBehaviour, ITreeSnowRide
+    public sealed class RideDriver : MonoBehaviour, ITreeSnowRide, ICameraTarget
     {
         [Tooltip("Folder holding the packs (packs/<slug>/meta.json). Blank: the SBA_PACKS variable, else <repo>/../packs")]
-        public string packsDir = "";
-        public string packSlug = "vail";
-        public string runName = "Born Free";
-        public InputActionAsset actions;
+        [SerializeField, FormerlySerializedAs("packsDir")] string _packsDir = "";
+        [SerializeField, FormerlySerializedAs("packSlug")] string _packSlug = "vail";
+        [SerializeField, FormerlySerializedAs("runName")] string _runName = "Born Free";
+        [SerializeField, FormerlySerializedAs("actions")] InputActionAsset _actions;
 
-        public RideSession session { get; private set; }
-        public RunStart start { get; private set; }
+        public string PacksDir { get => _packsDir; set => _packsDir = value; }
+        public string PackSlug { get => _packSlug; set => _packSlug = value; }
+        public string RunName { get => _runName; set => _runName = value; }
+        public InputActionAsset Actions { get => _actions; set => _actions = value; }
+
+        public RideSession Session { get; private set; }
+        /// <summary>the run Start drops the rider at (null when hosted)</summary>
+        public RunStart RunStart { get; private set; }
         /// <summary>after every frame (and a Place), with the pose to draw</summary>
         public event Action<RidePose> Posed;
         /// <summary>the input of the last Tick (null before the first), for what the sim does not keep: the rider view's tuck and grab, the ride sounds' tuck</summary>
-        public Sim.Input input { get; private set; }
-        RideControls controls;
+        public Sim.Input LastInput { get; private set; }
+        /// <summary>the posed eyes in Unity world (U-61 RiderView.Eye), or null with no rider body: first person then sits a helmet height over the board</summary>
+        public Func<Vector3> EyeSource { get; set; }
+        /// <summary>the free camera is off the rider (TS RideFrame.detached): the host does not step the sim and nothing is brushed</summary>
+        public bool Detached { get; set; }
+
+        RideControls _controls;
+        bool _hosted;
 
         /// <summary>U-47: the rider at the render pose with this frame's collision (lastHit, hitSpeed: cleared at each Tick); pack (0, 0) before a ride opens</summary>
-        public BrushRider Brush => session != null ? BrushRider.Of(session.sim) : new BrushRider { LastHit = "" };
-        /// <summary>U-47: whether the rider can brush a tree; false until a ride is open (lifts and a detached camera come later)</summary>
-        public bool Brushing => session != null && enabled;
+        public BrushRider Brush => Session != null ? BrushRider.Of(Session.Rider) : new BrushRider { LastHit = "" };
+        /// <summary>U-47: whether the rider can brush a tree: a ride is open and the camera is on the rider (lifts come later)</summary>
+        public bool Brushing => Session != null && (enabled || _hosted) && !Detached;
+
+        /// <summary>drive this session from outside: no pack opened, no input read; the host calls Tick and Place</summary>
+        public void Host(RideSession session)
+        {
+            Session = session;
+            _hosted = true;
+        }
 
         void Start()
         {
+            if (_hosted) return;
             // a missing pack or run throws: log it once and stop, instead of a null error every frame
             try
             {
-                Open(PackStream.Open(packSlug, packsDir));
-                start = RunStart.Find(session.pack.Features, runName) ?? throw new InvalidOperationException($"{packSlug} has no run named {runName}");
+                Open(PackStream.Open(_packSlug, _packsDir));
+                RunStart = RunStart.Find(Session.Pack.Features, _runName) ?? throw new InvalidOperationException($"{_packSlug} has no run named {_runName}");
                 Restart();
             }
             catch (Exception e) { Debug.LogException(e, this); enabled = false; return; }
-            controls = new RideControls(actions);
+            _controls = new RideControls(_actions);
         }
 
-        void OnDestroy() => controls?.Dispose();
+        void OnDestroy() => _controls?.Dispose();
 
         void Update()
         {
-            if (controls.restartPressed) Restart();
-            Tick(Time.deltaTime, controls.Read(session.sim));
+            if (_controls == null) return; // hosted, or Start failed
+            if (_controls.RestartPressed) Restart();
+            Tick(Time.deltaTime, _controls.Read(Session.Rider));
         }
 
         /// <summary>ride this pack (Start calls it; a test calls it with its own pack)</summary>
-        public void Open(PackStream stream) => session = new RideSession(stream);
+        public void Open(PackStream stream) => Session = new RideSession(stream);
 
-        public void Restart() => Place(start.x, start.y, start.heading, start.groomed);
+        public void Restart() => Place(RunStart.X, RunStart.Y, RunStart.Heading, RunStart.Groomed);
 
         public void Place(double x, double y, double heading, bool groomed)
         {
-            session.Place(x, y, heading, groomed);
-            Posed?.Invoke(session.pose);
+            Session.Place(x, y, heading, groomed);
+            Posed?.Invoke(Session.Pose);
         }
 
         /// <summary>one frame: real time dt with this frame's input</summary>
         public void Tick(double dt, Sim.Input input)
         {
-            this.input = input;
-            session.Tick(dt, input);
-            Posed?.Invoke(session.pose);
+            LastInput = input;
+            Session.Tick(dt, input);
+            Posed?.Invoke(Session.Pose);
+        }
+
+        // ---------------------------------------------------------------- ICameraTarget (U-59)
+
+        public Rider Rider => Session?.Rider;
+        public bool Tuck => LastInput != null && LastInput.tuck;
+        /// <summary>no lift riding in the Unity ride yet</summary>
+        public bool OnLift => false; // shortcut: a stand-in until the rider can ride a lift, #172
+        public bool LiftAirborne => false;
+
+        public bool Eye(out Vector3 eye)
+        {
+            eye = EyeSource != null ? EyeSource() : default;
+            return EyeSource != null;
+        }
+
+        public double GroundHeight(double x, double y) => Session.RiderGround.groundHeight(x, y);
+        public double BumpAt(double x, double y) => Session.Ground.bumpAt(x, y);
+
+        /// <summary>no bump absorb yet (FEAT-483, #107)</summary>
+        public bool Absorb(double x, double y, out double z, out double vz, out double weight)
+        {
+            z = vz = weight = 0;
+            return false;
         }
     }
 }

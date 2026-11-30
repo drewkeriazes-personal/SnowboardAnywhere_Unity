@@ -11,39 +11,41 @@ namespace SnowboardAnywhere.Game.Ride
     /// FEAT-455 (U-72): the settings rebind the actions (Game/UI/Settings/Bindings.cs) and set the dead zones and invert steer.
     /// Not here: touch, the riding keys that are not Input (lift, board, camera, map...).
     /// </summary>
-    public sealed class RideControls
+    public sealed class RideControls : IDisposable
     {
-        /// <summary>Settings > Controls: Stick dead zone, Trigger dead zone, Gameplay > Invert steer</summary>
-        public float dead = 0.18f, trigDead = 0.3f;
-        public bool invertSteer;
+        /// <summary>Settings > Controls: Stick dead zone and Trigger dead zone</summary>
+        public float Dead { get; set; } = 0.18f;
+        public float TrigDead { get; set; } = 0.3f;
+        /// <summary>Settings > Gameplay > Invert steer</summary>
+        public bool InvertSteer { get; set; }
 
         /// <summary>kept across frames like TS Controls.input: the sim clears jumpReleased when a step consumes it</summary>
-        public readonly Input input = new Input();
-        readonly InputActionMap map;
-        readonly InputAction left, right, tuck, brake, jump, grab, pressNose, pressTail, skate, restart, stickX, stickY;
-        bool jumpPrev;
+        public Input Input { get; } = new Input();
+        readonly InputActionMap _map;
+        readonly InputAction _left, _right, _tuck, _brake, _jump, _grab, _pressNose, _pressTail, _skate, _restart, _stickX, _stickY;
+        bool _jumpPrev;
 
         public RideControls(InputActionAsset asset)
         {
-            var m = map = asset.FindActionMap("Ride", true);
+            var m = _map = asset.FindActionMap("Ride", true);
             InputAction A(string n) => m.FindAction(n, true);
-            left = A("Left"); right = A("Right"); tuck = A("Tuck"); brake = A("Brake"); jump = A("Jump"); grab = A("Grab");
-            pressNose = A("PressNose"); pressTail = A("PressTail"); skate = A("Skate"); restart = A("Restart");
-            stickX = A("StickX"); stickY = A("StickY");
+            _left = A("Left"); _right = A("Right"); _tuck = A("Tuck"); _brake = A("Brake"); _jump = A("Jump"); _grab = A("Grab");
+            _pressNose = A("PressNose"); _pressTail = A("PressTail"); _skate = A("Skate"); _restart = A("Restart");
+            _stickX = A("StickX"); _stickY = A("StickY");
             m.Enable();
         }
 
         /// <summary>the map lives on the shared asset, so turn it off when the driver goes</summary>
-        public void Dispose() => map.Disable();
+        public void Dispose() => _map.Disable();
 
-        public bool restartPressed => restart.WasPressedThisFrame();
+        public bool RestartPressed => _restart.WasPressedThisFrame();
 
-        bool held(InputAction a) => a.ReadValue<float>() > trigDead;
+        bool Held(InputAction a) => a.ReadValue<float>() > TrigDead;
 
-        double ax(InputAction a)
+        double Axis(InputAction a)
         {
             double v = a.ReadValue<float>();
-            return Math.Abs(v) > dead ? (v - Math.Sign(v) * dead) / (1 - dead) : 0;
+            return Math.Abs(v) > Dead ? (v - Math.Sign(v) * Dead) / (1 - Dead) : 0;
         }
 
         /// <summary>
@@ -53,35 +55,35 @@ namespace SnowboardAnywhere.Game.Ride
         public Input Read(Rider r)
         {
             bool balancing = !r.onFoot && r.onGround && r.pressMode != PressMode.off;
-            var i = input;
-            double steer = (held(right) ? 1 : 0) - (held(left) ? 1 : 0);
-            bool tk = held(tuck), br = held(brake), jp = held(jump);
+            var i = Input;
+            double steer = (Held(_right) ? 1 : 0) - (Held(_left) ? 1 : 0);
+            bool tk = Held(_tuck), br = Held(_brake), jp = Held(_jump);
             // the left stick steers and leans; up / down past half tuck and brake (Input System y is up, the Gamepad API's down)
-            double sx = ax(stickX), padY = ax(stickY);
+            double sx = Axis(_stickX), padY = Axis(_stickY);
             if (sx != 0) steer = Math.Max(-1, Math.Min(1, steer + sx));
             if (padY > 0.5) tk = true;
             if (padY < -0.5) br = true;
-            if (!jp && jumpPrev) i.jumpReleased = true;
-            jumpPrev = jp;
-            double lean = (held(pressNose) ? 1 : 0) - (held(pressTail) ? 1 : 0);
+            if (!jp && _jumpPrev) i.jumpReleased = true;
+            _jumpPrev = jp;
+            double lean = (Held(_pressNose) ? 1 : 0) - (Held(_pressTail) ? 1 : 0);
             i.steer = steer;
             i.tuck = tk; i.brake = br; i.jumpHeld = jp;
-            i.grab = held(grab);
+            i.grab = Held(_grab);
             i.squat = i.grab; // TS: one "get small" key; the separate squat action has no default binding
-            i.skate = held(skate);
+            i.skate = Held(_skate);
             // FEAT-112: while charging a jump, W / S lean forward / back instead of tucking or braking
             if (i.jumpHeld && (i.tuck || i.brake))
             {
                 lean = (i.tuck ? 1 : 0) - (i.brake ? 1 : 0);
                 i.tuck = false; i.brake = false;
             }
-            if (invertSteer) i.steer = -i.steer;
+            if (InvertSteer) i.steer = -i.steer;
             i.lean = lean;
             // FEAT-140: holding a press, weight forward / back balances it
             i.balance = 0;
             if (balancing && lean != 0 && !i.jumpHeld)
             {
-                double keys = (held(tuck) ? 1 : 0) - (held(brake) ? 1 : 0);
+                double keys = (Held(_tuck) ? 1 : 0) - (Held(_brake) ? 1 : 0);
                 i.balance = Math.Max(-1, Math.Min(1, keys + padY));
                 i.tuck = false; i.brake = false;
             }

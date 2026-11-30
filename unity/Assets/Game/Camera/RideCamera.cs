@@ -1,44 +1,57 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace SnowboardAnywhere.Game.Cameras
 {
     /// <summary>
     /// FEAT-448 (U-59): the ride's camera. Each LateUpdate (after the driver's Update has stepped the sim) it reads the
     /// camera keys and runs one <see cref="CameraRig.Frame"/> on the target. A click in free fly or first person locks the
-    /// cursor so the mouse looks round (TS pointer lock); Esc in the Editor frees it.
+    /// cursor so the mouse looks round (TS pointer lock); Esc in the Editor frees it. A host that keeps the frame order
+    /// itself (the production ride scene, FEAT-478) sets <see cref="HostDriven"/> and calls <see cref="Frame"/>.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class RideCamera : MonoBehaviour
     {
         [Tooltip("The ride: a component that implements ICameraTarget (U-29's driver, or the camera harness)")]
-        public MonoBehaviour target;
-        public CameraMode startMode = CameraMode.chase;
+        [SerializeField, FormerlySerializedAs("target")] MonoBehaviour _target;
+        [SerializeField, FormerlySerializedAs("startMode")] CameraMode _startMode = CameraMode.chase;
+
+        public MonoBehaviour Target { get => _target; set => _target = value; }
+        /// <summary>the camera the rig starts in (TS settings.camera)</summary>
+        public CameraMode StartMode { get => _startMode; set => _startMode = value; }
+        /// <summary>LateUpdate does nothing; the host calls Frame</summary>
+        public bool HostDriven { get; set; }
 
         /// <summary>null until the target has a rider</summary>
-        public CameraRig rig { get; private set; }
-        CameraControls controls;
+        public CameraRig Rig { get; private set; }
+        CameraControls _controls;
 
-        void OnEnable() => controls = new CameraControls();
+        void OnEnable() => _controls = new CameraControls();
 
         void OnDisable()
         {
-            controls.Dispose();
-            controls = null;
+            _controls.Dispose();
+            _controls = null;
         }
 
         void LateUpdate()
         {
-            if (rig == null)
+            if (!HostDriven) Frame(Time.deltaTime);
+        }
+
+        /// <summary>one camera frame: the rig made (and snapped behind the rider) the first time the target has one, the keys read, the rig run</summary>
+        public void Frame(float dt)
+        {
+            if (Rig == null)
             {
-                if (!(target is ICameraTarget t) || t.Rider == null) return;
-                rig = new CameraRig(GetComponent<Camera>(), t) { mode = startMode, home = startMode == CameraMode.free ? CameraMode.chase : startMode };
-                rig.Snap();
-                if (startMode == CameraMode.free) rig.EnterFree(); // the free pose starts at the snapped camera, as on every other way into free
+                if (!(_target is ICameraTarget t) || t.Rider == null) return;
+                Rig = new CameraRig(GetComponent<Camera>(), t) { mode = _startMode, home = _startMode == CameraMode.free ? CameraMode.chase : _startMode };
+                Rig.Snap();
+                if (_startMode == CameraMode.free) Rig.EnterFree(); // the free pose starts at the snapped camera, as on every other way into free
             }
-            float dt = Time.deltaTime;
-            var i = controls.Read(dt, Cursor.lockState == CursorLockMode.Locked);
-            if (controls.click.WasPressedThisFrame() && (rig.mode == CameraMode.free || rig.FirstPerson)) Cursor.lockState = CursorLockMode.Locked;
-            rig.Frame(dt, i);
+            var i = _controls.Read(dt, Cursor.lockState == CursorLockMode.Locked);
+            if (_controls.click.WasPressedThisFrame() && (Rig.mode == CameraMode.free || Rig.FirstPerson)) Cursor.lockState = CursorLockMode.Locked;
+            Rig.Frame(dt, i);
         }
     }
 }

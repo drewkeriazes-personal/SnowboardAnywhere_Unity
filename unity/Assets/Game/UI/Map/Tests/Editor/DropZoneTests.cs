@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         public void EachZoneDropsWhereTsDoes()
         {
             var ride = new RideSession(stream);
-            var lr = new LiftRide(ride.ground, stream.Reader.Features.Buildings, null, ride.colliders.collider.blocked);
+            var lr = new LiftRide(ride.Ground, stream.Reader.Features.Buildings, null, ride.Colliders.Collider.blocked);
             int far = 0;
             string worst = "";
             for (int i = 0; i < zones.Count; i++)

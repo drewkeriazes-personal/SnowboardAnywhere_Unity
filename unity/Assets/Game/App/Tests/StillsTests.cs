@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             ride.Focus();
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
             var cam = Camera.main;
-            var pack = app.ride.pack;
+            var pack = app.ride.Pack;
             foreach (var (id, label) in new[] { ("1.1", "pair-centre"), ("12.1", "pair-side"), ("1.0", "sitter") })
             {
                 var s = app.people.spots.Find(q => q.plan.id == id);
@@ -80,7 +80,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Shot(cam, $"unity-{label}-near");
                 // close side: the eye camera 6 m to its side, looking at it
                 double ex = s.x - s.fy * 6, ey = s.y + s.fx * 6;
-                EyeCamera.Place(cam, new EyePose { x = ex, y = ey, h = Math.Atan2(s.x - ex, s.y - ey) * 180 / Math.PI, pitch = -4, fov = 45, eye = 1.3 }, app.ride.stream.GroundNow);
+                EyeCamera.Place(cam, new EyePose { x = ex, y = ey, h = Math.Atan2(s.x - ex, s.y - ey) * 180 / Math.PI, pitch = -4, fov = 45, eye = 1.3 }, app.ride.Stream.GroundNow);
                 for (int f = 0; f < 60; f++) yield return null;
                 Shot(cam, $"unity-{label}-close-side");
             }

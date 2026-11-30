@@ -13,20 +13,24 @@ namespace SnowboardAnywhere.Game.Ride
     /// </summary>
     public sealed class RunStart
     {
-        const double JOIN = 25, BACK = 6;
+        const double Join = 25, Back = 6;
 
         /// <summary>the chained downhill polyline, pack metres (x, y, z)</summary>
-        public readonly List<double[]> points;
-        public readonly double x, y, heading;
-        public readonly bool groomed;
+        public IReadOnlyList<double[]> Points { get; }
+        /// <summary>where the rider drops in (pack metres) and its heading (radians, clockwise from north)</summary>
+        public double X { get; }
+        public double Y { get; }
+        public double Heading { get; }
+        /// <summary>the run is groomed: the snow under the rider until the first step reads the mask</summary>
+        public bool Groomed { get; }
 
         RunStart(List<double[]> points, bool groomed)
         {
-            this.points = points; this.groomed = groomed;
+            Points = points; Groomed = groomed;
             double dx = points[1][0] - points[0][0], dy = points[1][1] - points[0][1], dl = Js.hypot(dx, dy);
             if (dl == 0) dl = 1;
-            x = points[0][0] - dx / dl * BACK; y = points[0][1] - dy / dl * BACK;
-            heading = Math.Atan2(dx / dl, dy / dl);
+            X = points[0][0] - dx / dl * Back; Y = points[0][1] - dy / dl * Back;
+            Heading = Math.Atan2(dx / dl, dy / dl);
         }
 
         /// <summary>null when the pack has no run of that name</summary>
@@ -51,7 +55,7 @@ namespace SnowboardAnywhere.Game.Ride
                 for (;;)
                 {
                     var end = chain[chain.Count - 1];
-                    int pick = -1; double pd = JOIN;
+                    int pick = -1; double pd = Join;
                     for (int i = 0; i < segs.Count; i++)
                     {
                         if (used.Contains(i)) continue;
@@ -73,9 +77,9 @@ namespace SnowboardAnywhere.Game.Ride
         public double DistanceTo(double px, double py, out int seg)
         {
             double bd = double.PositiveInfinity; seg = 0;
-            for (int i = 1; i < points.Count; i++)
+            for (int i = 1; i < Points.Count; i++)
             {
-                double ax = points[i - 1][0], ay = points[i - 1][1], bx = points[i][0] - ax, by = points[i][1] - ay;
+                double ax = Points[i - 1][0], ay = Points[i - 1][1], bx = Points[i][0] - ax, by = Points[i][1] - ay;
                 double t = Math.Max(0, Math.Min(1, ((px - ax) * bx + (py - ay) * by) / (bx * bx + by * by)));
                 double d = Js.hypot(px - ax - t * bx, py - ay - t * by);
                 if (d < bd) { bd = d; seg = i; }

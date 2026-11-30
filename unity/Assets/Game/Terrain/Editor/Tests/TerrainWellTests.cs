@@ -248,14 +248,14 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             var run = RunStart.Find(terrain.Pack.Features, "Born Free");
             Assert.NotNull(run, "Born Free");
             double lx = double.MaxValue, ly = double.MaxValue, hx = double.MinValue, hy = double.MinValue;
-            foreach (var p in run.points) { lx = Math.Min(lx, p[0]); ly = Math.Min(ly, p[1]); hx = Math.Max(hx, p[0]); hy = Math.Max(hy, p[1]); }
-            Cells(Math.Max(lx, run.x - 400), Math.Max(ly, run.y - 400), Math.Min(hx, run.x + 400), Math.Min(hy, run.y + 400));
+            foreach (var p in run.Points) { lx = Math.Min(lx, p[0]); ly = Math.Min(ly, p[1]); hx = Math.Max(hx, p[0]); hy = Math.Max(hy, p[1]); }
+            Cells(Math.Max(lx, run.X - 400), Math.Max(ly, run.Y - 400), Math.Min(hx, run.X + 400), Math.Min(hy, run.Y + 400));
             var wells = terrain.Wells.Sim;
             Rider Go(IGround ground, Action<Rider> each)
             {
                 var r = new Rider(ground, null);
-                r.reset(run.x, run.y, run.heading);
-                r.surface.groomed = run.groomed ? 1 : 0;
+                r.reset(run.X, run.Y, run.Heading);
+                r.surface.groomed = run.Groomed ? 1 : 0;
                 var inp = new Sim.Input();
                 for (int k = 0; k / 120.0 < 12; k++) { each?.Invoke(r); r.update(DT, inp); }
                 return r;
@@ -271,7 +271,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 groomed = Math.Min(groomed, g.maskSample(r.x, r.y, tmp)[2]);
             });
             var without = Go(new NoWells(g), null);
-            Debug.Log($"TerrainWellTests: Born Free, 12 s from ({run.x:F1}, {run.y:F1}): {with.distance:F0} m, groomed share under the board at least {groomed:F2}; " +
+            Debug.Log($"TerrainWellTests: Born Free, 12 s from ({run.X:F1}, {run.Y:F1}): {with.distance:F0} m, groomed share under the board at least {groomed:F2}; " +
                       $"up to {maxCount} wells in the window off the piste, the deepest under the board {under:F4} m; end z {with.z:F4} against {without.z:F4} m with no wells");
             Assert.Greater(with.distance, 50, "rode down Born Free");
             Assert.Greater(maxCount, 0, "wells in the trees beside the piste");

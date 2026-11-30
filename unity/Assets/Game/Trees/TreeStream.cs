@@ -52,6 +52,7 @@ namespace SnowboardAnywhere.Game.Trees
         public void Update(double camX, double camY)
         {
             var inst = Generator.Pack.Meta.Instances;
+            if (inst == null) return; // a pack with no instances: no cells
             double cs = inst.CellSize;
             foreach (var (cx, cy) in all)
             {

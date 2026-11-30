@@ -16,91 +16,106 @@ namespace SnowboardAnywhere.Game.Ride
     public sealed class RideSession
     {
         /// <summary>fine tiles are asked for this far round the rider (m); the ones under it are read now if still out</summary>
-        const double FINE_AHEAD = 1000;
+        const double FineAhead = 1000;
 
-        public readonly PackStream stream;
-        public readonly DemGround ground;
-        public readonly ColliderFeed colliders = new ColliderFeed();
-        public readonly TreeColliders trees;
-        public readonly Rider sim;
+        public PackStream Stream { get; }
+        /// <summary>the snow: the DEM with the tree lines' trench and the mogul bumps (and, on the production terrain, the tree wells)</summary>
+        public DemGround Ground { get; }
+        /// <summary>what the rider rides: <see cref="Ground"/>, or it with the bridge decks over it (TS Pack.groundHeight)</summary>
+        public IGround RiderGround { get; }
+        public ColliderFeed Colliders { get; } = new ColliderFeed();
+        public TreeColliders Trees { get; }
+        public Rider Rider { get; }
         /// <summary>the interpolated pose after the last Tick or Place, in Unity terms</summary>
-        public RidePose pose;
+        public RidePose Pose { get; private set; }
 
-        public PackReader pack => stream.Reader;
+        public PackReader Pack => Stream.Reader;
         /// <summary>the mask sets the sim reads each step (the surface mask and the mogul amplitude, U-22), streamed like the fine heights</summary>
-        readonly MaskSet[] masks;
+        readonly MaskSet[] _masks;
 
-        public RideSession(PackStream stream)
+        /// <summary>a ride on the pack's own ground (the trace tests, the tools)</summary>
+        public RideSession(PackStream stream) : this(stream, null, null) { }
+
+        /// <summary>
+        /// A ride on <paramref name="ground"/> (null: a new <see cref="DemGround"/> on the pack), riding
+        /// <paramref name="riderGround"/> (null: the ground itself). The production scene passes the terrain's ground and
+        /// the bridge decks over it, so the rider stands on what is drawn.
+        /// </summary>
+        public RideSession(PackStream stream, DemGround ground, IGround riderGround)
         {
-            this.stream = stream;
-            foreach (var s in pack.Sets) if (s != pack.Fine) s.LoadAll();
-            ground = new DemGround(pack);
-            masks = Array.FindAll(new[] { pack.Mask, pack.Moguls }, k => k != null);
-            trees = new TreeColliders(pack, colliders);
-            sim = new Rider(ground, colliders.collider);
+            Stream = stream;
+            foreach (var s in Pack.Sets) if (s != Pack.Fine) s.LoadAll();
+            Ground = ground ?? new DemGround(Pack);
+            RiderGround = riderGround ?? Ground;
+            _masks = Array.FindAll(new[] { Pack.Mask, Pack.Moguls }, k => k != null);
+            Trees = new TreeColliders(Pack, Colliders);
+            Rider = new Rider(RiderGround, Colliders.Collider);
         }
 
         /// <summary>the rider at (x, y) facing `heading`, at rest; `groomed` the snow under it until the first step reads the mask</summary>
         public void Place(double x, double y, double heading, bool groomed)
         {
             Surround(x, y);
-            sim.reset(x, y, heading);
-            sim.surface.groomed = groomed ? 1 : 0;
-            Pose();
+            Rider.reset(x, y, heading);
+            Rider.surface.groomed = groomed ? 1 : 0;
+            UpdatePose();
         }
 
         /// <summary>one frame of real time `dt` with this frame's input</summary>
         public void Tick(double dt, Sim.Input input)
         {
-            Surround(sim.x, sim.y);
-            sim.lastHit = ""; sim.hitSpeed = 0; // TS RideFrame clears these before each frame
-            sim.update(dt, input);
-            Pose();
+            Surround(Rider.x, Rider.y);
+            Rider.lastHit = ""; Rider.hitSpeed = 0; // TS RideFrame clears these before each frame
+            Rider.update(dt, input);
+            UpdatePose();
         }
 
         /// <summary>the ground, masks and tree trunks round (x, y) brought in now (U-70: a map drop finds its spot after this)</summary>
         public void Surround(double x, double y)
         {
-            var f = pack.Fine;
-            stream.Apply();
-            stream.Request(f, x - FINE_AHEAD, y - FINE_AHEAD, x + FINE_AHEAD, y + FINE_AHEAD);
+            var f = Pack.Fine;
+            Stream.Apply();
+            Stream.Request(f, x - FineAhead, y - FineAhead, x + FineAhead, y + FineAhead);
             // the rider never rides on a coarser set for want of a tile that is still decoding: the 3 x 3 under it, now
             var m = f.Meta;
             int tx = (int)Math.Floor((x - m.MinX) / f.Size), ty = (int)Math.Floor((y - m.MinY) / f.Size);
             for (int j = ty - 1; j <= ty + 1; j++)
                 for (int i = tx - 1; i <= tx + 1; i++)
                     if (i >= 0 && j >= 0 && i < m.TilesX && j < m.TilesY && !f.IsLoaded(i, j)) f.LoadTile(i, j);
-            foreach (var k in masks)
+            foreach (var k in _masks)
             {
-                stream.Request(k, x - FINE_AHEAD, y - FINE_AHEAD, x + FINE_AHEAD, y + FINE_AHEAD, k.Dir);
+                Stream.Request(k, x - FineAhead, y - FineAhead, x + FineAhead, y + FineAhead, k.Dir);
                 var km = k.Meta;
                 int kx = (int)Math.Floor((x - km.MinX) / k.Size), ky = (int)Math.Floor((y - km.MinY) / k.Size);
                 for (int j = ky - 1; j <= ky + 1; j++)
                     for (int i = kx - 1; i <= kx + 1; i++)
                         if (i >= 0 && j >= 0 && i < km.TilesX && j < km.TilesY && !k.Has(km.MinX + (i + 0.5) * k.Size, km.MinY + (j + 0.5) * k.Size)) k.LoadTile(i, j);
             }
-            trees.Stream(x, y);
+            Trees.Stream(x, y);
         }
 
-        void Pose()
+        void UpdatePose()
         {
-            sim.applyRenderPose();
+            Rider.applyRenderPose();
             try
             {
-                var up = WorldFrame.Dir(sim.normal);
-                var fwd = Quaternion.Euler(0, WorldFrame.Yaw(sim.heading), 0) * Vector3.forward;
-                pose.position = WorldFrame.ToUnity(sim.x, sim.y, sim.z);
-                pose.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, up), up);
-                pose.board = Quaternion.Euler(0, WorldFrame.Yaw(sim.boardYaw - sim.heading), (float)(-sim.edge * 180 / Math.PI));
+                var up = WorldFrame.Dir(Rider.normal);
+                var fwd = Quaternion.Euler(0, WorldFrame.Yaw(Rider.heading), 0) * Vector3.forward;
+                Pose = new RidePose
+                {
+                    Position = WorldFrame.ToUnity(Rider.x, Rider.y, Rider.z),
+                    Rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, up), up),
+                    Board = Quaternion.Euler(0, WorldFrame.Yaw(Rider.boardYaw - Rider.heading), (float)(-Rider.edge * 180 / Math.PI)),
+                };
             }
-            finally { sim.restoreSimPose(); }
+            finally { Rider.restoreSimPose(); }
         }
     }
 
     /// <summary>the rider as drawn: turned to its heading on the ground normal, and the board's local turn and edge roll</summary>
     public struct RidePose
     {
-        public Vector3 position;
-        public Quaternion rotation, board;
+        public Vector3 Position;
+        public Quaternion Rotation, Board;
     }
 }

@@ -53,7 +53,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             var stream = PackStream.Open(slug, Arg("-packs"));
             var meta = stream.Reader.Meta;
             var session = new RideSession(stream);
-            var r = session.sim;
+            var r = session.Rider;
             double sx = meta.StartX, sy = meta.StartY, sh = meta.StartHeading, sv = 0;
 
             // the frames to ride: (dt, input, the stage it ends, if any)
@@ -90,7 +90,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             session.Place(sx, sy, sh, false);
             if (sv != 0) // the trace recorder's start speed, along the snow (TraceRideTests)
             {
-                var nrm = session.ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
+                var nrm = session.Ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
                 r.vx = Math.Sin(sh) * sv; r.vy = Math.Cos(sh) * sv; r.vz = -(nrm[0] * r.vx + nrm[1] * r.vy) / nrm[2];
             }
             double z0 = r.z, moved = 0, simT = 0;

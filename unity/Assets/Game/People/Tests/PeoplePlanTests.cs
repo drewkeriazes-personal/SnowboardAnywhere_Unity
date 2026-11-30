@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.People.Tests
             var ground = new DemGround(pack);
             var feed = new ColliderFeed();
             new TreeColliders(pack, feed) { Reach = 1e6 }.Stream(0, 0);
-            Assert.That(feed.collider.cylinderCount, Is.EqualTo((int)D(want["trees"])), "every trunk in the collider");
+            Assert.That(feed.Collider.cylinderCount, Is.EqualTo((int)D(want["trees"])), "every trunk in the collider");
             foreach (var s in pack.Sets) if (s != pack.Fine) s.LoadAll();
             var people = new StaticPeople(pack, ground, feed);
             try

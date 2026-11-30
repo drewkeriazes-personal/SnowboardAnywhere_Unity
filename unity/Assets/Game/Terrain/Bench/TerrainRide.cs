@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
             for (double t = 0; t <= straightMetres; t += 50) straight.Add(new[] { p.Meta.StartX + Math.Sin(h0) * t, p.Meta.StartY + Math.Cos(h0) * t });
             yield return Ride("vail-start", straight, legs);
             var bf = RunStart.Find(p.Features, "Born Free");
-            if (bf != null) yield return Ride("born-free", bf.points, legs);
+            if (bf != null) yield return Ride("born-free", new List<double[]>(bf.Points), legs);
             else Debug.LogWarning("[terrain-ride] no Born Free in this pack");
 
             var log = new Log

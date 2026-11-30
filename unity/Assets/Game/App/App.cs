@@ -8,12 +8,12 @@ using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.UI.Map;
 using SnowboardAnywhere.Game.UI.Picker;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
-using SnowboardAnywhere.Spike.Terrain;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -25,8 +25,9 @@ namespace SnowboardAnywhere.Game.App
     /// FEAT-454 (U-71): the game's bootstrap and state machine, the one component in Main.unity. Two states for now, as
     /// TS AttractState and RideState: Menu, the main menu over the live resort (the eye camera on the backdrop shot,
     /// drifting, with the attract ghosts), and Ride (RideSession, RideControls) in the mode on the cards (Modes.cs). RIDE goes
-    /// from Menu to Ride; Esc, Options / Start pauses (FEAT-455, U-72: the pause menu, whose Quit comes back). The resort is the U-11
-    /// spike terrain until U-41; the rider and the ghosts are stand-in figures until U-61; the camera a plain chase until U-59.
+    /// from Menu to Ride; Esc, Options / Start pauses (FEAT-455, U-72: the pause menu, whose Quit comes back). FEAT-478: the
+    /// resort, the rider's body and the ride camera are the production <see cref="RideScene"/>, made at start and called
+    /// from Update (the ride frame) and LateUpdate (the camera and the world); the ghosts are stand-in figures.
     /// Command line (a player or the Editor): `-menuStill &lt;png&gt; [-menuStillAt &lt;s&gt;]` saves the screen once the menu has
     /// been live that long (default 8 s) and quits; `-menuPicker` opens Change resort first; `-mapStill &lt;dir&gt;` (U-70) opens
     /// the map from the menu once it is live and saves `unity-map2d.png` and, once the terrain has settled under it, the
@@ -53,8 +54,10 @@ namespace SnowboardAnywhere.Game.App
         public string packSlug = "vail";
         [Tooltip("The run RIDE starts at (RunStart, the TS time trial's way)")]
         public string startRun = "Born Free";
-        public Material terrainMaterial;
-        [Tooltip("A URP Lit material for the stand-in rider and ghosts (their colours come from a property block)")]
+        [SerializeField] RideAssets _rideAssets = new RideAssets();
+        /// <summary>FEAT-478: what the ride scene draws with (set by MainScene.Build)</summary>
+        public RideAssets RideAssets { get => _rideAssets; set => _rideAssets = value; }
+        [Tooltip("A URP Lit material for the menu's stand-in ghosts (their colours come from a property block)")]
         public Material figureMaterial;
         public InputActionAsset actions;
         /// <summary>the resort the picker chose: Start loads it instead of <see cref="packSlug"/></summary>
@@ -104,7 +107,8 @@ namespace SnowboardAnywhere.Game.App
         public StaticPeople people { get; private set; }
 
         PackStream stream;
-        ChunkTerrain terrain;
+        /// <summary>FEAT-478: the resort, the rider and the ride camera (null on the first-run screen)</summary>
+        public RideScene scene { get; private set; }
         RunStart start;
         AttractShot shot;
         Camera cam;
@@ -115,14 +119,11 @@ namespace SnowboardAnywhere.Game.App
         LiftRide dropSpots;
         /// <summary>TS outrun.afterMap: Outrun picked with "or drop in from the map" starts once the map has closed</summary>
         bool outrunAfterMap;
-        Figure rider;
-        Light sun;
         PanelSettings panel;
         /// <summary>the ride bindings: a copy of `actions`, rebound from the settings (the asset itself stays as committed)</summary>
         InputActionAsset rideActions;
         List<Course> courses;
         int unpausedFrame = -1;
-        float chaseYaw;
         /// <summary>seconds on the shot (from the menu going live)</summary>
         double t;
         string stillPath;
@@ -183,24 +184,11 @@ namespace SnowboardAnywhere.Game.App
             saves.setItem(LastPack, slug);
 
             cam = new GameObject("Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.42f, 0.62f, 0.88f); // StillCapture's sky until U-56
-            sun = new GameObject("Sun").AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.color = new Color(1, 0.97f, 0.92f);
-            sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(32, 330, 0);
-            RenderSettings.sun = sun;
-
-            terrain = new GameObject("Terrain (U-11 spike)").AddComponent<ChunkTerrain>();
-            terrain.material = terrainMaterial;
-            terrain.Init(stream);
+            scene = RideScene.Build(stream, cam, _rideAssets, GameOptions.Current);
 
             var content = AttractContent.Load(pack);
-            shot = content.Shot(pack.Meta.Name ?? packSlug, start.x, start.y, start.heading);
+            shot = content.Shot(pack.Meta.Name ?? packSlug, start.X, start.Y, start.Heading);
             ghosts = new AttractGhosts(content.ghosts, figureMaterial);
-            rider = new Figure("Rider", "Classic red", 0, null, figureMaterial);
-            rider.visible = false;
             Debug.Log($"App: {packSlug} shot {shot.id} ({content.dir ?? "no attract folder"}), {ghosts.count} ghosts");
 
             settings = defaultSettings ? Settings.Defaults() : Settings.Load(saves);
@@ -335,7 +323,8 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// The settings onto the systems the Unity version has (TS Session applySettings): UI scale, the rider's feel and
-        /// stance, the trial's jump mode, the controls' bindings, dead zones and invert steer, the field of view (Chase) and
+        /// stance, the trial's jump mode, the controls' bindings, dead zones and invert steer, the ride scene's share (FEAT-478:
+        /// cameras, lens, trees, weather, sun, snow, music; RideScene.ApplySettings) and
         /// the graphics (GraphicsApply). Units and the input display are read by the HUD each frame, Outrun's options when
         /// a chase starts, the volumes by the audio (U-76: settings.num("sfx"), num("music"), on("mute")). The rest is
         /// saved for the card named in SettingsScreen.Waiting.
@@ -345,7 +334,7 @@ namespace SnowboardAnywhere.Game.App
             panel.scale = dpr * settings.uiScale;
             if (ride != null)
             {
-                var r = ride.sim;
+                var r = ride.Rider;
                 r.pressMode = (PressMode)Enum.Parse(typeof(PressMode), settings.str("pressBalance") ?? "on");
                 r.goofy = settings.str("stance") == "goofy";
                 r.fallLine = Settings.FALL_LINE(settings.str("fallLine"));
@@ -353,10 +342,11 @@ namespace SnowboardAnywhere.Game.App
                 r.discipline = settings.str("discipline") == "ski" ? Discipline.ski : Discipline.board;
             }
             trialMode?.trial.setMode(jumpMode);
-            if (controls != null) { controls.dead = (float)settings.num("padDead"); controls.trigDead = (float)settings.num("padTrigDead"); controls.invertSteer = settings.on("invertSteer"); }
+            if (controls != null) { controls.Dead = (float)settings.num("padDead"); controls.TrigDead = (float)settings.num("padTrigDead"); controls.InvertSteer = settings.on("invertSteer"); }
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(rideActions, settings);
             if (what == "init" || what == "discipline" || what == "reset") menu.SetDiscipline(settings.str("discipline"));
-            GraphicsApply.Apply(settings, sun);
+            scene.ApplySettings(settings, what);
+            GraphicsApply.Apply(settings, scene.Sky.Sun);
         }
 
         JumpMode jumpMode => settings.str("jumpMode") == "arcade" ? JumpMode.arcade : JumpMode.real;
@@ -384,7 +374,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>Esc or Options / Start while riding: the pause menu over the ride, which stands still (TS PauseInfo)</summary>
         void Pause()
         {
-            var s = ride.sim;
+            var s = ride.Rider;
             var info = new PauseInfo
             {
                 resort = stream.Reader.Meta.Name ?? packSlug, place = runStats.placeAt(s.x, s.y), metric = metric,
@@ -428,9 +418,9 @@ namespace SnowboardAnywhere.Game.App
         RideSession Ride()
         {
             if (ride != null) return ride;
-            ride = new RideSession(stream);
-            people = new StaticPeople(stream.Reader, ride.ground, ride.colliders);
-            var r = ride.sim;
+            ride = scene.Session;
+            people = new StaticPeople(stream.Reader, ride.Ground, ride.Colliders);
+            var r = ride.Rider;
             r.onTrick = n => hud.Toast(n, HudText.TrickMs);
             r.onWashout = side => hud.Toast(HudText.Washout(side), HudText.TrickMs);
             r.onPress = (how, dir, time, dist, sw, from) => hud.Toast(HudText.PressToast(how, dir, time, dist, sw, from, metric, saves, packSlug), HudText.PressMs);
@@ -467,9 +457,9 @@ namespace SnowboardAnywhere.Game.App
             state = State.Menu;
             controls?.Dispose();
             controls = null;
-            rider.visible = false;
             ghosts.visible = true;
             hud.Hide();
+            UnityEngine.Cursor.lockState = CursorLockMode.None; // the ride camera's mouse look let go
             menu.Show();
             MenuNav.Push(menu.nav);
             t = 0;
@@ -486,9 +476,7 @@ namespace SnowboardAnywhere.Game.App
             ghosts.visible = false;
             controls = new RideControls(rideActions);
             ApplySettings("ride");
-            rider.visible = true;
             Place();
-            Chase(0);
         }
 
         /// <summary>the rider at the ride's start: the map drop-in if there is one, else the top of the start run</summary>
@@ -496,10 +484,10 @@ namespace SnowboardAnywhere.Game.App
         {
             runStats.end(); // a restart closes the run (it counts if it was a real one)
             hud.HideOutrunCard();
-            var at = spawn != null ? new StartPoint { x = spawn[0], y = spawn[1], heading = spawn[2] } : new StartPoint { x = start.x, y = start.y, heading = start.heading, groomed = start.groomed };
+            var at = spawn != null ? new StartPoint { x = spawn[0], y = spawn[1], heading = spawn[2] } : new StartPoint { x = start.X, y = start.Y, heading = start.Heading, groomed = start.Groomed };
             mode.Begin(ride, at);
             if (mode is OutrunMode) OutrunToast();
-            rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
+            scene.OnPlaced();
         }
 
         void Update()
@@ -522,8 +510,8 @@ namespace SnowboardAnywhere.Game.App
             var parts = new MountainParts
             {
                 pack = pack, cam = cam, lifts = lifts, zones = DropZones.Build(pack, lifts, Courses.buildCourses(pack.Features)), ground = Ground,
-                busy = () => !terrain.Settled, metric = () => this.metric, // Settings > Units
-                rider = () => ride == null ? Vector3.zero : new Vector3((float)ride.sim.x, (float)ride.sim.y, (float)ride.sim.z),
+                busy = () => !scene.Terrain.Settled, metric = () => this.metric, // Settings > Units
+                rider = () => ride == null ? Vector3.zero : new Vector3((float)ride.Rider.x, (float)ride.Rider.y, (float)ride.Rider.z),
                 spot = DropSpot,
             };
             var screen = new MapScreen(new ResortMap(pack, Ground, s => stream.Request(s, pack.Meta.Bounds.MinX, pack.Meta.Bounds.MinY, pack.Meta.Bounds.MaxX, pack.Meta.Bounds.MaxY)), parts, Downhill);
@@ -537,7 +525,7 @@ namespace SnowboardAnywhere.Game.App
         double[] DropSpot(DropZone z)
         {
             Ride();
-            dropSpots ??= new LiftRide(ride.ground, stream.Reader.Features.Buildings, null, ride.colliders.collider.blocked);
+            dropSpots ??= new LiftRide(ride.Ground, stream.Reader.Features.Buildings, null, ride.Colliders.Collider.blocked);
             ride.Surround(z.x, z.y);
             return DropZones.Spot(z, dropSpots);
         }
@@ -549,7 +537,7 @@ namespace SnowboardAnywhere.Game.App
         double Downhill(double x, double y)
         {
             ride.Surround(x, y);
-            var n = ride.ground.groundNormal(x, y, new double[3]);
+            var n = ride.Ground.groundNormal(x, y, new double[3]);
             return Js.hypot(n[0], n[1]) > 0.02 ? Math.Atan2(n[0], n[1]) : 0;
         }
 
@@ -559,9 +547,9 @@ namespace SnowboardAnywhere.Game.App
             if (state != State.Ride) return;
             state = State.Map;
             var m = map.map;
-            m.riderX = ride.sim.x; m.riderY = ride.sim.y;
+            m.riderX = ride.Rider.x; m.riderY = ride.Rider.y;
             m.metric = metric;
-            m.spawnPos = spawn != null ? new[] { spawn[0], spawn[1] } : new[] { start.x, start.y };
+            m.spawnPos = spawn != null ? new[] { spawn[0], spawn[1] } : new[] { start.X, start.Y };
             m.courseStarts.Clear();
             if (mode is TrialMode tm) foreach (var c in tm.all) m.courseStarts.Add((c.start[0], c.start[1], c.name));
             map.Open();
@@ -575,8 +563,6 @@ namespace SnowboardAnywhere.Game.App
             // the key that opened the map is not its close key this frame
             if (justOpened) justOpened = false;
             else map.Update(dt);
-            // the 2D map hides the world under its dark wash; the chase camera stays put behind the rider (held still)
-            if (state == State.Map && !map.mountain.on) Chase(0);
         }
 
         /// <summary>a drop-in: the rider there, the new start saved (spawn:&lt;slug&gt;); a trial start rides that course</summary>
@@ -599,7 +585,7 @@ namespace SnowboardAnywhere.Game.App
                 if (mode is TrialMode tm && tm.trial.state != TrialState.idle) tm.trial.cancel("Moved"); // TS modes.interrupt
                 ride.Place(x, y, h, false);
             }
-            rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
+            scene.OnPlaced();
         }
 
         /// <summary>`-mapStill dir`: the 2D map from the menu's link, then the mountain view's overview once the terrain has settled</summary>
@@ -610,7 +596,7 @@ namespace SnowboardAnywhere.Game.App
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(mapStillDir, "unity-map2d.png"));
             for (int i = 0; i < 3; i++) yield return null;
             map.Toggle3d();
-            for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 2 || (!terrain.Settled && Time.realtimeSinceStartup - t0 < 120);) yield return null;
+            for (float t0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t0 < 2 || (!scene.Terrain.Settled && Time.realtimeSinceStartup - t0 < 120);) yield return null;
             yield return new WaitForSeconds(2);
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(mapStillDir, "unity-mountain.png"));
             Debug.Log($"App: map stills in {mapStillDir}");
@@ -621,7 +607,6 @@ namespace SnowboardAnywhere.Game.App
         void OnMapClosed()
         {
             state = State.Ride;
-            Chase(0);
             if (!outrunAfterMap) return;
             outrunAfterMap = false;
             outrunMode.StartHere(ride);
@@ -639,7 +624,9 @@ namespace SnowboardAnywhere.Game.App
         {
             if (!menu.ready)
             {
-                menu.SetProgress(terrain.Selected == 0 ? 0 : 1 - (float)terrain.Unbuilt / terrain.Selected, "Loading the resort");
+                var terrain = scene.Terrain;
+                int wanted = terrain.Built + terrain.Unbuilt;
+                menu.SetProgress(wanted == 0 ? 0 : 1 - (float)terrain.Unbuilt / wanted, "Loading the resort");
                 if (!terrain.Settled) return;
                 // live: the shot and the ghosts from their start (TS AttractState.restart)
                 t = 0;
@@ -685,10 +672,10 @@ namespace SnowboardAnywhere.Game.App
             if ((start || Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) && Time.frameCount != unpausedFrame) { Pause(); return; }
             // U-70: M, or D-pad right on a pad (README), opens the map
             if ((Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame)) { OpenMap(); return; }
-            if (controls.restartPressed) { mode.End(ride); Place(); Chase(dt); }
+            if (controls.RestartPressed) { mode.End(ride); Place(); }
             else
             {
-                var input = controls.Read(ride.sim);
+                var input = controls.Read(ride.Rider);
                 hudStill?.Drive(input);
                 Step(dt, input);
             }
@@ -697,21 +684,26 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// One ride frame with this input (the play mode tests call it with scripted input): the mode first, then the
-        /// rider's steps, as TS RideFrame runs modes.update before rider.update; then the run stats, the people round the
-        /// rider (TS people.maintain), the rider drawn and the camera. While the mode holds the rider (Outrun's eat
-        /// sequence), it draws the rider and the camera and the rider takes no steps.
+        /// One ride frame with this input (the play mode tests call it with scripted input): the mode first, as App has
+        /// always run it, then the ride scene's frame (the rider's steps and what follows the rider), then the run stats and
+        /// the people round the rider (TS people.maintain); LateUpdate runs the camera. While the mode holds the rider
+        /// (Outrun's eat sequence), it draws the rider and the camera and the rider takes no steps.
         /// </summary>
         public void Step(double dt, Sim.Input input)
         {
             mode.Frame(ride, dt, input.tuck);
-            if (mode.Holds(rider, cam, (float)dt)) return;
-            ride.Tick(dt, input);
-            if (!(mode is OutrunMode)) runStats.update(dt, ride.sim, false); // TS Modes.countsRunStats
-            people.Maintain(ride.sim.x, ride.sim.y);
-            rider.visible = true;
-            rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
-            Chase((float)dt);
+            if (mode.Holds(scene.RiderBody, cam, (float)dt)) return;
+            scene.Ride(dt, input);
+            if (!(mode is OutrunMode)) runStats.update(dt, ride.Rider, false); // TS Modes.countsRunStats
+            people.Maintain(ride.Rider.x, ride.Rider.y);
+        }
+
+        /// <summary>FEAT-478: after every Update, the ride camera (riding) and the world round the rider or the camera</summary>
+        void LateUpdate()
+        {
+            if (scene == null) return; // the first-run screen
+            var view = state == State.Menu ? RideView.Menu : state == State.Map ? RideView.Held : paused ? RideView.Paused : RideView.Riding;
+            scene.LateFrame(Time.deltaTime, view);
         }
 
         /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>
@@ -720,34 +712,16 @@ namespace SnowboardAnywhere.Game.App
             rideT += dt;
             if (dt > 0) fps += (1 / dt - fps) * Math.Min(1, dt * 2);
             hud.Tick(dt);
-            hud.Line(ride.sim, runStats, metric, rideT, new HudStats { fps = fps, chunks = terrain.Selected, triangles = terrain.Triangles, trees = 0, camMode = "chase" });
+            hud.Line(ride.Rider, runStats, metric, rideT, new HudStats { fps = fps, chunks = scene.Terrain.Built, triangles = scene.Terrain.Triangles, trees = (int)scene.Trees.LiveTrees, camMode = scene.Rig?.mode.ToString() ?? "chase" });
             var trial = mode is TrialMode ? trialMode.trial : null;
             var f = trial?.course?.finish;
-            hud.Trial(dt, trial, metric, cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], ride.ground.groundHeight(f[0], f[1]) + 6));
+            hud.Trial(dt, trial, metric, cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], ride.Ground.groundHeight(f[0], f[1]) + 6));
             var o = mode is OutrunMode ? outrunMode.outrun : null;
             hud.Outrun(o, metric, "F");
             // the end card: TS shows EATEN once the eat sequence is done, ESCAPED 2.5 s in (OutrunMode.card)
             if (o != null && !hud.outrunCardOpen && outrunMode.card != null)
                 hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
-            hud.input.Update(inputView, controls.input, Gamepad.current);
-        }
-
-        /// <summary>a plain chase camera behind the rider, swung to the direction of travel (the spike's; U-59 replaces it)</summary>
-        void Chase(float dt)
-        {
-            const float Distance = 7, Height = 2.6f, LookAhead = 4, Follow = 4, Clearance = 1.8f;
-            var s = ride.sim;
-            float want = s.speed > 1.5 ? Mathf.Atan2((float)s.vx, (float)s.vy) * Mathf.Rad2Deg : WorldFrame.Yaw(s.heading);
-            chaseYaw = dt > 0 ? Mathf.LerpAngle(chaseYaw, want, 1 - Mathf.Exp(-Follow * dt)) : want;
-            var target = ride.pose.position;
-            var back = Quaternion.Euler(0, chaseYaw, 0) * Vector3.forward;
-            var pos = target - back * Distance + Vector3.up * Height;
-            var (px, py, _) = WorldFrame.ToPack(pos);
-            pos.y = Mathf.Max(pos.y, WorldFrame.ToUnity(px, py, stream.Reader.DemHeight(px, py) + Clearance).y);
-            cam.transform.position = pos;
-            cam.transform.LookAt(target + back * LookAhead + Vector3.up * 0.8f);
-            cam.fieldOfView = (float)settings.num("fov"); // Settings > Camera > Field of view
-            cam.nearClipPlane = 0.1f;
+            hud.input.Update(inputView, controls.Input, Gamepad.current);
         }
     }
 }

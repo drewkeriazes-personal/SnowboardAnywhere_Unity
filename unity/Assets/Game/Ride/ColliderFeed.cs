@@ -21,9 +21,9 @@ namespace SnowboardAnywhere.Game.Ride
     /// </summary>
     public sealed class ColliderFeed
     {
-        public readonly Collider collider = new Collider();
-        readonly Dictionary<object, List<float[]>> cylinders = new Dictionary<object, List<float[]>>();
-        readonly Dictionary<object, List<float[]>> brush = new Dictionary<object, List<float[]>>();
+        public Collider Collider { get; } = new Collider();
+        readonly Dictionary<object, List<float[]>> _cylinders = new Dictionary<object, List<float[]>>();
+        readonly Dictionary<object, List<float[]>> _brush = new Dictionary<object, List<float[]>>();
 
         static List<float[]> Of(Dictionary<object, List<float[]>> map, object owner)
         {
@@ -34,32 +34,32 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>a trunk, post or rock (TS Collider.add); kind 1 is a rideable rock with its snow height `ground`</summary>
         public float[] Cylinder(object owner, double x, double y, double radius, double zBase, double zTop, int kind = 0, double ground = double.NaN)
         {
-            var e = collider.add(x, y, radius, zBase, zTop, kind, ground);
-            Of(cylinders, owner).Add(e);
+            var e = Collider.add(x, y, radius, zBase, zTop, kind, ground);
+            Of(_cylinders, owner).Add(e);
             return e;
         }
 
         /// <summary>brush the board slows through (TS Collider.addBrush)</summary>
         public float[] Brush(object owner, double x, double y, double radius, double zTop, double drag)
         {
-            var e = collider.addBrush(x, y, radius, zTop, drag);
-            Of(brush, owner).Add(e);
+            var e = Collider.addBrush(x, y, radius, zTop, drag);
+            Of(_brush, owner).Add(e);
             return e;
         }
 
         /// <summary>a railing or rope span for the session; switch it with SetWall</summary>
-        public float[] Wall(double x1, double y1, double x2, double y2, double zBase, double zTop) => collider.addWall(x1, y1, x2, y2, zBase, zTop);
+        public float[] Wall(double x1, double y1, double x2, double y2, double zBase, double zTop) => Collider.addWall(x1, y1, x2, y2, zBase, zTop);
 
-        public void SetWall(float[] wall, bool on) => collider.setWallActive(wall, on);
+        public void SetWall(float[] wall, bool on) => Collider.setWallActive(wall, on);
 
         /// <summary>a building, counter-clockwise, for the session</summary>
-        public void Footprint(double[][] pts, double zBase, double zTop) => collider.addFootprint(pts, zBase, zTop);
+        public void Footprint(double[][] pts, double zBase, double zTop) => Collider.addFootprint(pts, zBase, zTop);
 
         /// <summary>take out everything `owner` added, and only that</summary>
         public void Drop(object owner)
         {
-            if (cylinders.TryGetValue(owner, out var c)) { collider.removeAll(c); cylinders.Remove(owner); }
-            if (brush.TryGetValue(owner, out var b)) { foreach (var e in b) collider.removeBrush(e); brush.Remove(owner); }
+            if (_cylinders.TryGetValue(owner, out var c)) { Collider.removeAll(c); _cylinders.Remove(owner); }
+            if (_brush.TryGetValue(owner, out var b)) { foreach (var e in b) Collider.removeBrush(e); _brush.Remove(owner); }
         }
     }
 }

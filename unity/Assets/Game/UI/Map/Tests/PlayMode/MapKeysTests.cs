@@ -143,9 +143,9 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         void AssertAt(string zone)
         {
             var z = ts.zones.First(k => k.name == zone);
-            Assert.AreEqual(z.dropX, app.ride.sim.x, 0.01, $"{zone}: x as TS");
-            Assert.AreEqual(z.dropY, app.ride.sim.y, 0.01, $"{zone}: y as TS");
-            Assert.AreEqual(0, Math.Atan2(Math.Sin(app.ride.sim.heading - z.dropH), Math.Cos(app.ride.sim.heading - z.dropH)), 1e-3, $"{zone}: heading as TS");
+            Assert.AreEqual(z.dropX, app.ride.Rider.x, 0.01, $"{zone}: x as TS");
+            Assert.AreEqual(z.dropY, app.ride.Rider.y, 0.01, $"{zone}: y as TS");
+            Assert.AreEqual(0, Math.Atan2(Math.Sin(app.ride.Rider.heading - z.dropH), Math.Cos(app.ride.Rider.heading - z.dropH)), 1e-3, $"{zone}: heading as TS");
             var s = Spawn.Load(app.saves, app.packSlug);
             Assert.NotNull(s, "the drop is saved as spawn:vail");
             Assert.AreEqual(z.dropX, s[0], 1e-6); Assert.AreEqual(z.dropY, s[1], 1e-6);
@@ -164,12 +164,12 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         public IEnumerator FlatMapKeys()
         {
             yield return Ride();
-            double x0 = app.ride.sim.x, y0 = app.ride.sim.y;
+            double x0 = app.ride.Rider.x, y0 = app.ride.Rider.y;
             yield return Press(Key.M);
             Assert.AreEqual(AppState.Map, app.state, "M opens the map");
             Assert.True(screen.open && !map2d.in3d, "the 2D map");
             for (int i = 0; i < 30; i++) yield return null;
-            Assert.AreEqual(x0, app.ride.sim.x, 1e-9, "the rider holds still under the map");
+            Assert.AreEqual(x0, app.ride.Rider.x, 1e-9, "the rider holds still under the map");
 
             yield return Press(Key.Equals);
             Assert.AreEqual(1.5, map2d.zoom, 1e-9, "+ zooms in");
@@ -212,8 +212,8 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             var p = map2d.ToPack(at);
             yield return Click(map2d.el, at);
             Assert.AreEqual(AppState.Ride, app.state, "a click drops in");
-            Assert.AreEqual(p[0], app.ride.sim.x, 0.01); Assert.AreEqual(p[1], app.ride.sim.y, 0.01);
-            var n = app.ride.ground.groundNormal(p[0], p[1], new double[3]);
+            Assert.AreEqual(p[0], app.ride.Rider.x, 0.01); Assert.AreEqual(p[1], app.ride.Rider.y, 0.01);
+            var n = app.ride.Ground.groundNormal(p[0], p[1], new double[3]);
             var saved = Spawn.Load(app.saves, app.packSlug);
             Assert.AreEqual(p[0], saved[0], 1e-9, "saved as spawn:vail"); Assert.AreEqual(p[1], saved[1], 1e-9);
             Assert.AreEqual(Math.Atan2(n[0], n[1]), saved[2], 1e-9, "facing downhill");
@@ -222,7 +222,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             app.BackToMenu(); yield return null;
             Assert.AreEqual("Continues at your map drop-in", app.menu.el.Q<Label>(className: "where").text, "the menu names the drop-in");
             yield return Ride();
-            Assert.AreEqual(p[0], app.ride.sim.x, 0.01, "Free ride starts at the drop-in");
+            Assert.AreEqual(p[0], app.ride.Rider.x, 0.01, "Free ride starts at the drop-in");
             app.BackToMenu(); yield return null;
             Submit(app.menu.el.Query<Button>().Where(b => b.text == "reset to resort start").First()); yield return null;
             Assert.IsNull(Spawn.Load(app.saves, app.packSlug), "reset forgets the drop-in");
@@ -254,7 +254,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             var p = map2d.ToPack(new Vector2(map2d.el.layout.width / 2, map2d.el.layout.height / 2));
             yield return Pad(Button(GamepadButton.South));
             Assert.AreEqual(AppState.Ride, app.state, "Cross drops in under the crosshair");
-            Assert.AreEqual(p[0], app.ride.sim.x, 1); Assert.AreEqual(p[1], app.ride.sim.y, 1);
+            Assert.AreEqual(p[0], app.ride.Rider.x, 1); Assert.AreEqual(p[1], app.ride.Rider.y, 1);
         }
 
         // ---------------------------------------------------------------- the mountain view
@@ -304,13 +304,13 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.AreEqual(0, view.focus, "Shift Tab steps back");
 
             // Esc mid flight: back to riding where the rider was
-            double x0 = app.ride.sim.x, y0 = app.ride.sim.y;
+            double x0 = app.ride.Rider.x, y0 = app.ride.Rider.y;
             yield return Press(Key.Enter);
             Assert.NotNull(view.flight, "Enter flies to the zone picked out");
             for (int i = 0; i < 10; i++) yield return null;
             yield return Press(Key.Escape);
             Assert.True(app.state == AppState.Ride && !view.on && view.flight == null, "Esc mid flight closes the map");
-            Assert.AreEqual(x0, app.ride.sim.x, 0.5); Assert.AreEqual(y0, app.ride.sim.y, 0.5); // riding on for a frame
+            Assert.AreEqual(x0, app.ride.Rider.x, 0.5); Assert.AreEqual(y0, app.ride.Rider.y, 0.5); // riding on for a frame
 
             // a lift top by a click on its dot (the README's example), a peak by Enter, a run top by Cross, a trial start by a click
             yield return Press(Key.M); yield return Press(Key.V);
@@ -386,11 +386,11 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             yield return Press(Key.Escape);
             Assert.True(app.outrun.active, "and starts when it closes");
             yield return Press(Key.M); yield return Press(Key.V);
-            double x0 = app.ride.sim.x;
+            double x0 = app.ride.Rider.x;
             view.Pick(view.zones[0]);
             Assert.IsNull(view.flight, "no drop-ins during Outrun");
             yield return Press(Key.Escape);
-            Assert.AreEqual(x0, app.ride.sim.x, 0.5, "no drop: the rider rides on from where it was");
+            Assert.AreEqual(x0, app.ride.Rider.x, 0.5, "no drop: the rider rides on from where it was");
         }
     }
 }

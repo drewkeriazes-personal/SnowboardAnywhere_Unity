@@ -77,6 +77,17 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>upload what <see cref="Emit"/> wrote this frame</summary>
         public void Commit() => Flush();
 
+        /// <summary>every particle gone and the clock back to 0 (a ride restarts: TS BUG-147)</summary>
+        public void Clear()
+        {
+            Array.Clear(ring, 0, Max);
+            Buffer.SetData(ring);
+            head = 0; start = -1; written = 0;
+            acc = deepAcc = 0;
+            prevGround = true;
+            Time = 0;
+        }
+
         /// <summary>a wisp or a cloud by the snow's softness: kind, life, size</summary>
         (float kind, float life, float size) Pick(double soft)
         {

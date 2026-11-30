@@ -28,8 +28,8 @@ namespace SnowboardAnywhere.Game.App
         public virtual void Frame(RideSession ride, double dt, bool tuck) { }
         /// <summary>leaving the ride (Esc to the menu)</summary>
         public virtual void End(RideSession ride) { }
-        /// <summary>after Frame: true when the mode holds the rider this frame (no ride step) and draws it and the camera itself</summary>
-        public virtual bool Holds(Figure rider, Camera cam, float dt) => false;
+        /// <summary>after Frame: true when the mode holds the rider this frame (no ride step) and draws it (its body's root) and the camera itself</summary>
+        public virtual bool Holds(Transform rider, Camera cam, float dt) => false;
 
         protected static void Place(RideSession ride, StartPoint start) => ride.Place(start.x, start.y, start.heading, start.groomed);
     }
@@ -75,19 +75,19 @@ namespace SnowboardAnywhere.Game.App
             if (course == null) { Place(ride, start); return; }
             double x = course.start[0] - course.dir[0] * 6, y = course.start[1] - course.dir[1] * 6;
             ride.Place(x, y, System.Math.Atan2(course.dir[0], course.dir[1]), start.groomed);
-            ride.sim.onStep = () => trial.step(ride.sim, tuck);
+            ride.Rider.onStep = () => trial.step(ride.Rider, tuck);
         }
 
         public override void Frame(RideSession ride, double dt, bool tuck)
         {
             this.tuck = tuck;
-            trial.update(ride.sim, dt, tuck);
+            trial.update(ride.Rider, dt, tuck);
         }
 
         public override void End(RideSession ride)
         {
             if (trial.state != TrialState.idle) trial.cancel("menu");
-            ride.sim.onStep = null;
+            ride.Rider.onStep = null;
         }
     }
 
@@ -111,10 +111,10 @@ namespace SnowboardAnywhere.Game.App
 
         public OutrunMode(RideSession ride, string slug, ISaveStore store, Action<OutrunEvent> news, Func<OutrunConfig> config, uint? seed)
         {
-            ground = ride.ground;
+            ground = ride.Ground;
             this.config = config;
             this.news = news;
-            outrun = new Outrun(ride.ground, ride.pack.Features, slug, this, store) { seed = seed };
+            outrun = new Outrun(ride.Ground, ride.Pack.Features, slug, this, store) { seed = seed };
         }
 
         public override void Begin(RideSession ride, StartPoint start)
@@ -127,22 +127,22 @@ namespace SnowboardAnywhere.Game.App
         public void StartHere(RideSession ride)
         {
             End(ride);
-            outrun.start(config(), ride.sim);
+            outrun.start(config(), ride.Rider);
         }
 
         public override void Frame(RideSession ride, double dt, bool tuck)
         {
             if (!outrun.active) return;
-            outrun.update(dt, ride.sim, null);
+            outrun.update(dt, ride.Rider, null);
             foreach (var e in outrun.events)
             {
                 news(e);
                 if (e.kind == OutrunEventKind.footfall) continue;
                 Debug.Log($"Outrun: {e.kind} at {outrun.time:F2} s");
-                if (e.kind == OutrunEventKind.caught && e.m != null) eat.Start(e.m, ride.sim.x, ride.sim.y, ride.sim.z);
+                if (e.kind == OutrunEventKind.caught && e.m != null) eat.Start(e.m, ride.Rider.x, ride.Rider.y, ride.Rider.z);
             }
             outrun.events.Clear();
-            monsters.Update(outrun, ride.ground, (float)dt, eat.active ? eat.monster : -1);
+            monsters.Update(outrun, ride.Ground, (float)dt, eat.active ? eat.monster : -1);
             if (card != null) return;
             if (eat.done) Card("EATEN");
             else if (outrun.phase == OutrunPhase.escaped && outrun.t > 2.5) Card("ESCAPED");
@@ -154,14 +154,14 @@ namespace SnowboardAnywhere.Game.App
             Debug.Log(card);
         }
 
-        public override bool Holds(Figure rider, Camera cam, float dt)
+        public override bool Holds(Transform rider, Camera cam, float dt)
         {
             if (!eat.active) return false;
             var v = monsters.View(eat.monster);
             if (v == null) return false;
             eat.Update(v, ground, cam, dt);
-            rider.visible = eat.riderShown;
-            rider.Pose(eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0), Quaternion.identity);
+            if (rider.gameObject.activeSelf != eat.riderShown) rider.gameObject.SetActive(eat.riderShown);
+            rider.SetPositionAndRotation(eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0));
             return true;
         }
 
