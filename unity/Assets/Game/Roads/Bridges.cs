@@ -50,7 +50,8 @@ namespace SnowboardAnywhere.Game.Roads
         double acc;
         bool dirty;
 
-        static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f).linear;
+        /// <summary>an sRGB hex colour as the linear vertex colour three.js makes of it</summary>
+        internal static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f).linear;
 
         /// <summary>the tagged bridges now, the dips and (with `guess`) chords queued for when their fine tiles are in</summary>
         public void Init(PackReader pack, bool guess = false)

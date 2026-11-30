@@ -127,7 +127,7 @@ namespace SnowboardAnywhere.Game.Roads
                 var p = pts[i];
                 // on the mountain: near a run (BUG-014), or well above the base area (BUG-026: Belle's Camp's cat track)
                 bool snow = onMountain.Contains(Cell(p[0], p[1])) || p[2] > snowLine;
-                Color c = snow ? SNOW : spec.color * (snow ? 1 : v);
+                Color c = snow ? SNOW : spec.color * v;
                 c.a = 1;
                 bool kept = !snow || (onSnow && !summer); // on the mountain: only with the setting, never summer trails
                 double[] a = pts[Math.Max(0, i - 1)], b = pts[Math.Min(pts.Count - 1, i + 1)];

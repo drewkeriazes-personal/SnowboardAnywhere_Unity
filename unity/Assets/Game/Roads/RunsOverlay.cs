@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Roads
             ["expert"] = 0x111111, ["extreme"] = 0xf97316, ["freeride"] = 0xf97316,
         };
 
-        public TerrainLod terrain;
+        TerrainLod terrain;
         [Tooltip("RunLines.shader (a reference keeps it in a player build); empty: found by name")]
         public Shader shader;
         Drape lines;
@@ -55,11 +55,7 @@ namespace SnowboardAnywhere.Game.Roads
             transform.position = Drape.Anchor;
         }
 
-        static Color Tint(string difficulty)
-        {
-            int h = COLORS.TryGetValue(difficulty, out var v) ? v : 0x888888;
-            return new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f).linear;
-        }
+        static Color Tint(string difficulty) => Bridges.Hex(COLORS.TryGetValue(difficulty, out var v) ? v : 0x888888);
 
         public void Toggle() => view.enabled = !view.enabled;
 

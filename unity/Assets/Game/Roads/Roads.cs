@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.Roads
     {
         public const string ShaderName = "SnowboardAnywhere/Roads";
 
-        public TerrainLod terrain;
+        TerrainLod terrain;
         [Tooltip("Roads.shader (a reference keeps it in a player build); empty: found by name")]
         public Shader shader;
         [Tooltip("The transform whose position hides the minor roads; empty: the main camera")]
@@ -66,8 +66,6 @@ namespace SnowboardAnywhere.Game.Roads
             mf.sharedMesh = d.mesh;
             return d;
         }
-
-        void Start() { if (pack == null && terrain != null && terrain.Pack != null) Init(terrain); }
 
         void LateUpdate()
         {
