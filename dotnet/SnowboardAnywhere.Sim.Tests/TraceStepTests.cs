@@ -11,8 +11,8 @@ namespace SnowboardAnywhere.Sim.Tests
     /// One-step error against the FEAT-398 golden traces on the exact planes (fixtures/traces/*-plane.json, recorded by the
     /// TS repo's game/tools/trace_record.mjs): for every recorded 1/120 s step, load the TS state before it into the C#
     /// rider by field name, run one step with that frame's input, and compare every field with the TS state after it.
-    /// Not the U-26 harness (no synth traces, no envelope test). crash-plane needs the Collider (U-23) and moguls-plane
-    /// the mogul field and a mask (U-22), so they wait.
+    /// Not the U-26 harness (no synth traces, no envelope test). crash-plane rides into a tree in the Collider (U-23);
+    /// moguls-plane needs the mogul field and a mask (U-22), so it waits.
     /// </summary>
     public class TraceStepTests
     {
@@ -23,14 +23,14 @@ namespace SnowboardAnywhere.Sim.Tests
         static readonly MethodInfo runSteps = typeof(Rider).GetMethod("runSteps", ALL);
         static readonly FieldInfo accum = typeof(Rider).GetField("accum", ALL);
 
-        static string TracePath(string name)
+        internal static string FixturePath(string name, string dir = "traces")
         {
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
             {
-                string p = Path.Combine(d.FullName, "fixtures", "traces", name + ".json");
+                string p = Path.Combine(d.FullName, "fixtures", dir, name + ".json");
                 if (File.Exists(p)) return p;
             }
-            throw new FileNotFoundException("no fixtures/traces above the test directory", name);
+            throw new FileNotFoundException($"no fixtures/{dir} above the test directory", name);
         }
 
         /// <summary>one dotted trace field ("x", "surface.rock", "normal.2", "rng.s") as a getter and setter on a rider</summary>
@@ -96,12 +96,19 @@ namespace SnowboardAnywhere.Sim.Tests
         [TestCase("carve-plane")]
         [TestCase("brake-plane")]
         [TestCase("jump-plane")]
+        [TestCase("crash-plane")]
         public void OneStepMatchesTs(string name)
         {
-            var trace = (Dictionary<string, object>)Json.Parse(File.ReadAllText(TracePath(name)));
+            var trace = (Dictionary<string, object>)Json.Parse(File.ReadAllText(FixturePath(name)));
             var ground = (Dictionary<string, object>)trace["ground"];
             Assert.That(ground["kind"], Is.EqualTo("plane"));
-            var rider = new Rider(new PlaneGround((double)ground["deg"]), null);
+            Collider collider = null;
+            if (ground.TryGetValue("cylinders", out var cyls)) // crash-plane's tree, kind 0 and no ground as the recorder adds it
+            {
+                collider = new Collider();
+                foreach (List<object> c in (List<object>)cyls) collider.add((double)c[0], (double)c[1], (double)c[2], (double)c[3], (double)c[4]);
+            }
+            var rider = new Rider(new PlaneGround((double)ground["deg"]), collider);
             var names = (List<object>)trace["fields"];
             var slots = new Slot[names.Count];
             for (int i = 0; i < slots.Length; i++) slots[i] = new Slot((string)names[i]);
