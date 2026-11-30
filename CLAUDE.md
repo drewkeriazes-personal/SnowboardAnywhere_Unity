@@ -27,6 +27,7 @@
 | `.vscode/extensions.json`, `unity/.vscode/` | The VS Code Unity extension recommendation, and explorer and search settings that hide `Library/`, `Temp/`, `obj/` and the `.meta` files (the rest of `.vscode/` stays gitignored) |
 | `fixtures/` | Golden physics traces (FEAT-398) and pack fixtures the tests compare against |
 | `.github/workflows/checks.yml` | `dotnet test` on every `dotnet/*.Tests/*.csproj`, plus the repo rules (U-03). Keep the name: `pr-review.yml` waits for it |
+| `.github/workflows/unity.yml` | GameCI EditMode and PlayMode tests and players, off: manual only and needs a Pro seat's `UNITY_SERIAL` (U-90) |
 
 The `.csproj` files live outside `unity/` because `dotnet build` writes `bin/` and `obj/` next to the project, and Unity would import those DLLs and fail on duplicate types.
 
@@ -66,7 +67,8 @@ Update the path when the pin moves. Git LFS (`git lfs install` once) stores text
 ## Checks
 
 - CI (`.github/workflows/checks.yml`, U-03) runs only license-free work: `dotnet test` on every `dotnet/*.Tests/*.csproj` and the repo rules (D7). Before pushing a change under `dotnet/` or a package's `Runtime/`, run `dotnet test dotnet/<Project>.Tests`.
-- Unity builds, play mode and edit mode tests, and anything on the GPU run on Drew's PC. Say in the PR what you ran (the build command and its exit code, the tests) and what needs Drew's GPU. Batch Drew's GPU checks: let 3 or 4 PRs stack up, then one round of compare stills and rides.
+- Unity builds, play mode and edit mode tests, and anything on the GPU run on Drew's PC. Before pushing a change under `unity/`, run every Unity test assembly with `node tools/unity_tests.mjs` (Editor closed on that checkout, `SBA_PACKS` set; it finds new test assemblies itself, prints per-assembly counts and exits 1 on a failure). Say in the PR what you ran (the build command and its exit code, the tests and their totals) and what needs Drew's GPU. Batch Drew's GPU checks: let 3 or 4 PRs stack up, then one round of compare stills and rides.
+- CI never activates Unity Personal (U-90, D7): `.github/workflows/unity.yml` (GameCI) is manual only and refuses to start without a paid seat's `UNITY_SERIAL`. Never add Unity secrets; the license reasoning is in `docs/developer-guide.md` > Unity tests and the CI license.
 
 ## Board, git and docs
 

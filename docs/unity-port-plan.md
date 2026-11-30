@@ -315,7 +315,7 @@ What does not carry over: Spotify (browser-only SDK, and Spotify's policy bans g
 
 ### CI, licensing and tools
 
-- GameCI activates Personal with `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`. Unity's terms allow Personal on a primary and secondary computer for one person and forbid Unity Build Server with Personal; Personal on ephemeral CI runners is not explicitly endorsed. Hence D7.
+- GameCI activates Personal with `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`. Unity's terms allow Personal on a primary and secondary computer for one person and forbid Unity Build Server with Personal; Personal on ephemeral CI runners is not explicitly endorsed. Hence D7. U-90 wrote it down: CI never activates Personal; `.github/workflows/unity.yml` stays manual and needs a paid seat's serial (`docs/developer-guide.md` > Unity tests and the CI license).
 - If CI builds are ever wanted: Mono players for Windows and macOS build from ubuntu-latest (GameCI images about 5.7 GB); IL2CPP for macOS needs a macOS runner; free runners have 14 GB disk (ubuntu reclaimable to about 22 GB+).
 - `-nographics` tests run without a GPU; compute shaders should be assumed not to run there. Stills, shader checks and perf stay on Drew's PC.
 - Unity's official Claude Code plugin (Sep 2026) ships 29 skills through the Unity CLI (1.0 on Nov 17, 2026), no MCP server; the CLI and its MCP mode are free. Unity AI Assistant MCP needs a subscription.
