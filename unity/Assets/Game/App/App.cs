@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Monster;
+using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
@@ -42,6 +44,14 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the mode sims, made on their first RIDE (null before)</summary>
         public TimeTrial trial => trialMode?.trial;
         public Outrun outrun => outrunMode?.outrun;
+        /// <summary>Outrun's monsters, its eat sequence and the end card's line (null before its first RIDE; the card null until the end)</summary>
+        public Monsters monsters => outrunMode?.monsters;
+        public MonsterEat eat => outrunMode?.eat;
+        public string outrunCard => outrunMode?.card;
+        /// <summary>fixes every Outrun run's seed (tests, `-outrunSeed n`); null: a fresh seed each run, as TS</summary>
+        public uint? outrunSeed;
+        /// <summary>U-63: the static people, made with the ride (null before the first RIDE)</summary>
+        public StaticPeople people { get; private set; }
 
         PackStream stream;
         ChunkTerrain terrain;
@@ -102,6 +112,8 @@ namespace SnowboardAnywhere.Game.App
             if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
             i = Array.IndexOf(args, "-menuStillAt");
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+            i = Array.IndexOf(args, "-outrunSeed");
+            if (i >= 0 && i + 1 < args.Length) outrunSeed = uint.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
 
             EnterMenu();
         }
@@ -134,9 +146,10 @@ namespace SnowboardAnywhere.Game.App
         void OnRide(Mode m)
         {
             ride ??= new RideSession(stream);
+            people ??= new StaticPeople(stream.Reader, ride.ground, ride.colliders);
             saves ??= FileSaveStore.inFolder(Application.persistentDataPath);
             mode = m == Mode.trial ? trialMode ??= new TrialMode(packSlug, stream.Reader.Features, startRun, saves)
-                : m == Mode.outrun ? outrunMode ??= new OutrunMode(ride, packSlug, saves, figureMaterial)
+                : m == Mode.outrun ? outrunMode ??= new OutrunMode(ride, packSlug, saves, outrunSeed)
                 : (RideMode)new FreeRide();
             EnterRide();
         }
@@ -218,15 +231,25 @@ namespace SnowboardAnywhere.Game.App
         void RideFrame(float dt)
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { BackToMenu(); return; }
-            if (controls.restartPressed) { mode.End(ride); Place(); }
-            else
-            {
-                var input = controls.Read(ride.sim);
-                ride.Tick(dt, input);
-                mode.Frame(ride, dt, input.tuck);
-                rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
-            }
-            Chase(dt);
+            if (controls.restartPressed) { mode.End(ride); Place(); Chase(dt); }
+            else Step(dt, controls.Read(ride.sim));
+        }
+
+        /// <summary>
+        /// One ride frame with this input (the play mode tests call it with scripted input): the mode first, then the
+        /// rider's steps, as TS RideFrame runs modes.update before rider.update; then the people round the rider (TS
+        /// people.maintain), the rider drawn and the camera. While the mode holds the rider (Outrun's eat sequence), it
+        /// draws the rider and the camera and the rider takes no steps.
+        /// </summary>
+        public void Step(double dt, Sim.Input input)
+        {
+            mode.Frame(ride, dt, input.tuck);
+            if (mode.Holds(rider, cam, (float)dt)) return;
+            ride.Tick(dt, input);
+            people.Maintain(ride.sim.x, ride.sim.y);
+            rider.visible = true;
+            rider.Pose(ride.pose.position, ride.pose.rotation, ride.pose.board);
+            Chase((float)dt);
         }
 
         /// <summary>a plain chase camera behind the rider, swung to the direction of travel (the spike's; U-59 replaces it)</summary>

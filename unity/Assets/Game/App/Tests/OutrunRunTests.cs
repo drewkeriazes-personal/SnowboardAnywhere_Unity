@@ -1,0 +1,145 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Pack;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.App.Tests
+{
+    /// <summary>
+    /// U-63 done-when, "Outrun playable end to end": Main.unity boots, RIDE on Outrun with a fixed seed starts the run at
+    /// the top of Born Free, and the app's own ride frame (App.Step, 1/60 s, a scripted rider: tuck, a few turns, then a
+    /// brake to a stop) plays it through the countdown, the head start, the spawn, the chase and the catch, then the eat
+    /// sequence to the EATEN card. fixtures/outrun/vail-outrun.json is the same run in TS (sim/Outrun.ts, sim/Rider.ts,
+    /// world/StaticPeople.ts in Node, frame for frame as TS RideFrame runs them; the script is in U-63's PR): the phase,
+    /// clocks, score, rider and monsters every 30 frames, the events, and the end must match. Play mode, needs packs/vail.
+    /// </summary>
+    public sealed class OutrunRunTests
+    {
+        static Sim.Input Script(double t) => new Sim.Input
+        {
+            steer = t >= 6 && t < 16 ? 0.35 * Math.Sin((t - 6) * 0.9) : 0, tuck = t >= 3 && t < 12, brake = t >= 16,
+        };
+
+        static List<object> L(object o) => (List<object>)o;
+        static double D(object o) => (double)o;
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator RunMatchesTs()
+        {
+            var want = (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "outrun", "vail-outrun.json"))));
+            SceneManager.LoadScene("Main");
+            yield return null;
+            var app = UnityEngine.Object.FindAnyObjectByType<App>();
+            Assert.NotNull(app, "Main.unity has an App");
+            float t0 = Time.realtimeSinceStartup;
+            while (app.menu == null || !app.menu.ready)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
+                yield return null;
+            }
+            app.outrunSeed = (uint)D(want["seed"]);
+            app.enabled = false; // the test runs the ride frames itself
+            app.menu.Pick(Mode.outrun);
+            var ride = app.menu.el.Q<Button>("ride");
+            ride.Focus();
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
+            Assert.AreEqual(App.State.Ride, app.state, "RIDE on Outrun rides");
+            Assert.True(app.outrun.active, "the run is on");
+            var start = (Dictionary<string, object>)want["start"];
+            Assert.That(app.ride.sim.x, Is.EqualTo(D(start["x"])).Within(1e-9), "starts where TS does");
+            Assert.That(app.ride.sim.y, Is.EqualTo(D(start["y"])).Within(1e-9), "starts where TS does");
+
+            // the tiles TS had in: the fine heights, mask and moguls within fineR of the start
+            Preload(app.ride.pack, D(start["x"]), D(start["y"]), D(want["fineR"]));
+
+            var rows = L(want["rows"]);
+            var events = L(want["events"]);
+            var end = (Dictionary<string, object>)want["end"];
+            int endFrame = (int)D(end["frame"]), row = 0, seenMonster = 0;
+            // the mode's news, as it logs it ("Outrun: <kind> at <time> s")
+            var got = new List<(string kind, double time)>();
+            void Log(string msg, string trace, LogType type)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(msg, @"^Outrun: (\w+) at ([0-9.]+) s$");
+                if (m.Success) got.Add((m.Groups[1].Value, double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)));
+            }
+            Application.logMessageReceived += Log;
+            double dt = D(want["dt"]), worst = 0;
+            for (int frame = 0; frame <= endFrame; frame++)
+            {
+                app.Step(dt, Script(frame * dt));
+                var o = app.outrun;
+                if (frame % 30 == 0)
+                {
+                    var w = L(rows[row++]);
+                    string at = $"frame {frame}";
+                    Assert.That(o.phase.ToString(), Is.EqualTo(w[1]), $"{at}: phase");
+                    Assert.That(o.t, Is.EqualTo(D(w[2])).Within(1e-5), $"{at}: t");
+                    Assert.That(o.time, Is.EqualTo(D(w[3])).Within(1e-5), $"{at}: time");
+                    Assert.That(o.closeCalls, Is.EqualTo((int)D(w[5])), $"{at}: close calls");
+                    var s = app.ride.sim;
+                    foreach (var (name, v, k) in new[] { ("score", o.score, 4), ("x", s.x, 7), ("y", s.y, 8), ("z", s.z, 9), ("speed", s.speed, 10) })
+                    {
+                        worst = Math.Max(worst, Math.Abs(v - D(w[k])));
+                        Assert.That(v, Is.EqualTo(D(w[k])).Within(1e-3), $"{at}: {name}");
+                    }
+                    var ms = L(w[11]);
+                    Assert.That(o.monsters.Count, Is.EqualTo(ms.Count), $"{at}: monsters");
+                    for (int i = 0; i < ms.Count; i++)
+                    {
+                        var q = L(ms[i]);
+                        Assert.That(o.monsters[i].mode.ToString(), Is.EqualTo(q[1]), $"{at}: monster mode");
+                        Assert.That(o.monsters[i].x, Is.EqualTo(D(q[2])).Within(1e-3), $"{at}: monster x");
+                        Assert.That(o.monsters[i].y, Is.EqualTo(D(q[3])).Within(1e-3), $"{at}: monster y");
+                        worst = Math.Max(worst, Math.Max(Math.Abs(o.monsters[i].x - D(q[2])), Math.Abs(o.monsters[i].y - D(q[3]))));
+                    }
+                    if (ms.Count > 0) seenMonster = Math.Max(seenMonster, app.monsters.Shown);
+                    yield return null; // draw a frame now and then
+                }
+            }
+            var or = app.outrun;
+            Assert.That(or.phase.ToString(), Is.EqualTo(end["phase"]), "ends as TS");
+            Assert.That(or.time, Is.EqualTo(D(end["time"])).Within(1e-5), "at TS's time");
+            Assert.That(or.score, Is.EqualTo(D(end["score"])).Within(1e-3), "with TS's score");
+            Application.logMessageReceived -= Log;
+            Assert.That(got.Count, Is.EqualTo(events.Count), "as many events as TS: " + string.Join(" ", got));
+            for (int i = 0; i < events.Count; i++)
+            {
+                var e = L(events[i]);
+                Assert.That(got[i].kind, Is.EqualTo(e[1]), $"event {i}");
+                Assert.That(got[i].time, Is.EqualTo(D(e[3])).Within(0.006), $"event {i} ({e[1]}) time"); // logged to 0.01 s
+            }
+            Assert.Greater(seenMonster, 0, "the monster is drawn in the chase");
+            Assert.Greater(app.monsters.Prints, 0, "its big prints are on the snow");
+            // caught: the eat sequence, then the EATEN card
+            Assert.True(app.eat.active, "caught starts the eat sequence");
+            for (int i = 0; i < 60 * 8 && app.outrunCard == null; i++) { app.Step(dt, Script(99)); if (i % 10 == 0) yield return null; }
+            StringAssert.StartsWith("Outrun: EATEN", app.outrunCard, "the end card");
+            TestContext.WriteLine($"{or.phase} at {or.time:F3} s (TS {D(end["time"]):F3}), score {or.score:F3} (TS {D(end["score"]):F3}); worst position or score difference {worst:E2}; people placed {app.people.Placed}; {app.outrunCard}");
+            app.BackToMenu();
+            yield return null;
+            Assert.AreEqual(App.State.Menu, app.state, "back on the menu");
+        }
+
+        static void Preload(PackReader pack, double x, double y, double r)
+        {
+            void Grid(GridMeta g, double size, Func<int, int, bool> load)
+            {
+                int tx0 = Math.Max(0, (int)Math.Floor((x - r - g.MinX) / size)), tx1 = Math.Min(g.TilesX - 1, (int)Math.Floor((x + r - g.MinX) / size));
+                int ty0 = Math.Max(0, (int)Math.Floor((y - r - g.MinY) / size)), ty1 = Math.Min(g.TilesY - 1, (int)Math.Floor((y + r - g.MinY) / size));
+                for (int ty = ty0; ty <= ty1; ty++) for (int tx = tx0; tx <= tx1; tx++) load(tx, ty);
+            }
+            var f = pack.Fine;
+            Grid(f.Meta, f.Size, (tx, ty) => f.IsLoaded(tx, ty) || f.LoadTile(tx, ty));
+            foreach (var m in new[] { pack.Mask, pack.Moguls })
+                if (m != null) Grid(m.Meta, m.Size, (tx, ty) => m.Has(m.Meta.MinX + (tx + 0.5) * m.Size, m.Meta.MinY + (ty + 0.5) * m.Size) || m.LoadTile(tx, ty));
+        }
+    }
+}

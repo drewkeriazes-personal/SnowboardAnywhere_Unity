@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Monster;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
@@ -19,6 +20,8 @@ namespace SnowboardAnywhere.Game.App
         public virtual void Frame(RideSession ride, double dt, bool tuck) { }
         /// <summary>leaving the ride (Esc to the menu)</summary>
         public virtual void End(RideSession ride) { }
+        /// <summary>after Frame: true when the mode holds the rider this frame (no ride step) and draws it and the camera itself</summary>
+        public virtual bool Holds(Figure rider, Camera cam, float dt) => false;
 
         protected static void Place(RideSession ride, RunStart start) => ride.Place(start.x, start.y, start.heading, start.groomed);
     }
@@ -71,51 +74,74 @@ namespace SnowboardAnywhere.Game.App
     }
 
     /// <summary>
-    /// Outrun: from the top of the start run with the TS default options (normal, reach the base); the monster drawn as a
-    /// big dark stand-in. No lifts in the Unity ride yet, so the monster never follows a chair.
+    /// Outrun: from the top of the start run with the TS default options (normal, reach the base), the monsters drawn by
+    /// U-63's MonsterView (chase pose, big prints) and, caught, the eat sequence; the end card is a log line until the HUD
+    /// (U-73): EATEN or ESCAPED with the score and time, then R retries and Esc goes to the menu. `seed` fixes the run (null:
+    /// a fresh seed each run, as TS). No lifts in the Unity ride yet, so the monster never follows a chair.
     /// </summary>
     sealed class OutrunMode : RideMode, ILiftNetwork, IRideState
     {
         public readonly Outrun outrun;
-        readonly Material material;
-        readonly List<Figure> monsters = new List<Figure>();
+        public readonly Monsters monsters = new Monsters();
+        public readonly MonsterEat eat = new MonsterEat();
+        /// <summary>the end card has gone out (the log line)</summary>
+        public string card { get; private set; }
+        readonly IGround ground;
 
-        public OutrunMode(RideSession ride, string slug, ISaveStore store, Material material)
+        public OutrunMode(RideSession ride, string slug, ISaveStore store, uint? seed)
         {
-            outrun = new Outrun(ride.ground, ride.pack.Features, slug, this, store);
-            this.material = material;
+            ground = ride.ground;
+            outrun = new Outrun(ride.ground, ride.pack.Features, slug, this, store) { seed = seed };
         }
 
         public override void Begin(RideSession ride, RunStart start)
         {
             Place(ride, start);
+            End(ride);
             outrun.start(new OutrunConfig(), ride.sim);
+            Debug.Log(outrun.baseMissing ? "Outrun: no base on this pack, so it is endless" : outrun.cfg.escape == Escape.@base ? "Outrun: reach the base" : "Outrun: survive");
         }
 
         public override void Frame(RideSession ride, double dt, bool tuck)
         {
-            outrun.update(dt, ride.sim, this);
-            foreach (var e in outrun.events) Debug.Log($"Outrun: {e.kind}");
-            outrun.events.Clear();
-            for (int i = 0; i < outrun.monsters.Count; i++)
+            if (!outrun.active) return;
+            outrun.update(dt, ride.sim, null);
+            foreach (var e in outrun.events)
             {
-                if (i == monsters.Count)
-                {
-                    var f = new Figure($"Monster {i}", "All black", 0, null, material);
-                    f.scale = 3;
-                    monsters.Add(f);
-                }
-                var m = outrun.monsters[i];
-                monsters[i].visible = true;
-                monsters[i].Pose(World.WorldFrame.ToUnity(m.x, m.y, m.z), Quaternion.Euler(0, World.WorldFrame.Yaw(m.heading), 0), Quaternion.identity);
+                if (e.kind == OutrunEventKind.footfall) continue;
+                Debug.Log($"Outrun: {e.kind} at {outrun.time:F2} s");
+                if (e.kind == OutrunEventKind.caught && e.m != null) eat.Start(e.m, ride.sim.x, ride.sim.y, ride.sim.z);
             }
-            for (int i = outrun.monsters.Count; i < monsters.Count; i++) monsters[i].visible = false;
+            outrun.events.Clear();
+            monsters.Update(outrun, ride.ground, (float)dt, eat.active ? eat.monster : -1);
+            if (card != null) return;
+            if (eat.done) Card("EATEN");
+            else if (outrun.phase == OutrunPhase.escaped && outrun.t > 2.5) Card("ESCAPED");
+        }
+
+        void Card(string what)
+        {
+            card = $"Outrun: {what}. Score {outrun.score:F0}, {outrun.time:F1} s, {outrun.closeCalls} close calls{(outrun.isBest ? ", a new best" : "")}. R to retry, Esc for the menu.";
+            Debug.Log(card);
+        }
+
+        public override bool Holds(Figure rider, Camera cam, float dt)
+        {
+            if (!eat.active) return false;
+            var v = monsters.View(eat.monster);
+            if (v == null) return false;
+            eat.Update(v, ground, cam, dt);
+            rider.visible = eat.riderShown;
+            rider.Pose(eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0), Quaternion.identity);
+            return true;
         }
 
         public override void End(RideSession ride)
         {
             outrun.stop();
-            foreach (var f in monsters) f.visible = false;
+            eat.End();
+            monsters.Clear();
+            card = null;
         }
 
         LiftLine ILiftNetwork.nearestBoardable(double x, double y, double maxDist) => null;
