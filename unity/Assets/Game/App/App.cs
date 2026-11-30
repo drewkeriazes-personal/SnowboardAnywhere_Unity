@@ -72,6 +72,7 @@ namespace SnowboardAnywhere.Game.App
         float stillAt = 8;
         int stillFrames = -1;
         string mapStillDir;
+        PanelSettings panel;
 
         void Start()
         {
@@ -108,18 +109,21 @@ namespace SnowboardAnywhere.Game.App
             SetSpawn(Spawn.Load(saves, packSlug));
             map = BuildMap(pack);
             var doc = gameObject.AddComponent<UIDocument>();
-            var ps = ScriptableObject.CreateInstance<PanelSettings>();
-            ps.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
-            ps.scaleMode = PanelScaleMode.ConstantPixelSize; // CSS px, as the TS menu at a device pixel ratio of 1
-            doc.panelSettings = ps;
-            doc.rootVisualElement.Add(menu.el);
-            doc.rootVisualElement.Add(map.el);
-
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "-menuStill");
             if (i >= 0 && i + 1 < args.Length) stillPath = args[i + 1];
             i = Array.IndexOf(args, "-mapStill");
             if (i >= 0 && i + 1 < args.Length) mapStillDir = args[i + 1];
+
+            panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
+            // CSS px times the device pixel ratio, as the TS menu: Screen.dpi / 96 (Windows display scaling, Retina);
+            // 1 for the menu and map stills, which compare against TS at a ratio of 1. U-72's UI scale multiplies this.
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            panel.scale = stillPath == null && mapStillDir == null && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
+            doc.panelSettings = panel;
+            doc.rootVisualElement.Add(menu.el);
+            doc.rootVisualElement.Add(map.el);
             i = Array.IndexOf(args, "-menuStillAt");
             if (i >= 0 && i + 1 < args.Length) stillAt = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
 
@@ -148,7 +152,12 @@ namespace SnowboardAnywhere.Game.App
             };
         }
 
-        void OnDestroy() => controls?.Dispose();
+        void OnDestroy()
+        {
+            controls?.Dispose();
+            menu?.Dispose();
+            if (panel != null) Destroy(panel);
+        }
 
         /// <summary>RIDE: the ride in the mode on the cards</summary>
         void OnRide(Mode m)

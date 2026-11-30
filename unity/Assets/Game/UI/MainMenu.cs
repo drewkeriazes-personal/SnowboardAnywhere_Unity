@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -44,14 +45,15 @@ namespace SnowboardAnywhere.Game.UI
         Action<Mode> waiting;
         readonly Label whereEl;
         readonly VisualElement resetEl;
+        readonly List<Texture2D> textures = new List<Texture2D>();
 
         static readonly string[] ModeLabel = { "Free ride", "Time trial", "Outrun" };
 
         public MainMenu(MenuInfo o)
         {
             el = new VisualElement { name = "menu" };
-            el.Add(Shade("shade-left", true));
-            el.Add(Shade("shade-bottom", false));
+            el.Add(Shade("shade-left", true, textures));
+            el.Add(Shade("shade-bottom", false, textures));
 
             var top = Add(el, "top");
             var title = Add(top, "title");
@@ -223,7 +225,7 @@ namespace SnowboardAnywhere.Game.UI
         /// TS #menu .shade: a dark wash from the left (to clear at 68% of the width) and from the bottom (to clear at
         /// half the height) behind the text. USS has no gradients, so each is a 1-pixel-wide ramp stretched over the menu.
         /// </summary>
-        static VisualElement Shade(string cls, bool fromLeft)
+        static VisualElement Shade(string cls, bool fromLeft, List<Texture2D> made)
         {
             // TS stops: left .72 at 0, .3 at 42%, 0 at 68%; bottom .88 at 0, .35 at 28%, 0 at 50%
             float[] at = fromLeft ? new[] { 0f, 0.42f, 0.68f } : new[] { 0f, 0.28f, 0.5f };
@@ -241,11 +243,19 @@ namespace SnowboardAnywhere.Game.UI
             }
             tex.SetPixels32(px);
             tex.Apply();
+            made.Add(tex);
             var e = new VisualElement { pickingMode = PickingMode.Ignore };
             e.AddToClassList("shade");
             e.AddToClassList(cls);
             e.style.backgroundImage = tex;
             return e;
+        }
+
+        /// <summary>frees the shade textures (the menu's owner calls it when it goes)</summary>
+        public void Dispose()
+        {
+            foreach (var tex in textures) UnityEngine.Object.Destroy(tex);
+            textures.Clear();
         }
     }
 }
