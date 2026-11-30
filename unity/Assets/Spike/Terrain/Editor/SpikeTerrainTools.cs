@@ -111,7 +111,6 @@ namespace SnowboardAnywhere.Spike.Terrain.Editor
             var cam = camGo.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.42f, 0.62f, 0.88f);
-            cam.nearClipPlane = 0.5f; cam.farClipPlane = 300000; // TS PerspectiveCamera(.., 0.5, 300000)
             var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = new Color(1, 0.97f, 0.92f);
