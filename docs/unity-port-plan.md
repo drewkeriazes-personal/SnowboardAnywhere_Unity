@@ -4,7 +4,7 @@ Plan of record for EPIC-19 (#882). Written Nov 29, 2026 from six research audits
 
 **Filed so far (Nov 29):** the epic is SnowboardAnywhere#882 (EPIC-19). T-01 is SnowboardAnywhere#883 (FEAT-398, merged in #885). The Unity repo turned out as `drewkeriazes-personal/SnowboardAnywhere_Unity` (private, underscore), and its cards are U-01 #1 (FEAT-399), U-02 #2 (FEAT-400), U-03 #3 (FEAT-401), U-10 #4 (FEAT-402), U-11 #5 (FEAT-403), U-12 #6 (FEAT-404), U-13 #7 (FEAT-405) and U-14 #8 (FEAT-406). SnowboardAnywhere#886 (FEAT-407) makes `card_id.py` read this repo. Blocked by: U-02, U-03 and U-10 wait on U-01, since its mirror push deletes branches; U-11, U-12 and U-13 wait on U-10; U-14 waits on U-11, U-12 and U-13; every Phase 2 to 7 card is filed after the gate and blocked by U-14. Ids still shown as U-, M- or T- below are placeholders until filed.
 
-Port SnowboardAnywhere to Unity 6.3 LTS (URP, C#, Windows and Apple Silicon) in a new repo, keep one MapPacker serving both games, and start with a 1 to 2 day spike that decides go or no-go from fps and load time at the same views.
+Port SnowboardAnywhere to Unity 6.3 LTS (URP, C#, Windows and Apple Silicon) in a new repo, and keep one MapPacker serving both games. The port is the goal; better performance is a hoped-for result, not a condition (Drew, Nov 30). A 1 to 2 day spike came first, and its measurement (U-14) is a performance baseline, not a go/no-go.
 
 ## Decisions
 
@@ -65,7 +65,7 @@ The game gets a standalone copy with history; MapPacker stays one repo with two 
 ## Roadmap
 
 ```
-Phase 0 Setup (1 hour) -> Phase 1 Spike (1 to 2 days) -> GATE: go or no-go (fps, load time, memory)
+Phase 0 Setup (1 hour) -> Phase 1 Spike (1 to 2 days) -> baseline: TS beside Unity (fps, load time, memory)
                                                            |
             +----------------------------------------------+
             | in parallel sessions:
@@ -78,7 +78,7 @@ Phase 0 Setup (1 hour) -> Phase 1 Spike (1 to 2 days) -> GATE: go or no-go (fps,
           Phase 7 Completion (1 day)
 ```
 
-Setup and the spike come first; nothing past the gate is built until U-14's numbers say go. Phases 2 to 6 can run in parallel sessions, with Phase 4 the long pole.
+Setup and the spike come first. There is no gate (Drew, Nov 30): U-14's numbers are a baseline to beat. Phases 2 to 6 can run in parallel sessions, with Phase 4 the long pole.
 
 ## Epic and stories
 
@@ -101,7 +101,7 @@ The limits are not agent time. They are Drew's review and merge, checks that onl
 | U-03 | License-free CI: `dotnet test` workflow on ubuntu for the plain C# assemblies | S | A PR runs the tests in under 5 minutes with no Unity license |
 | T-01 | (TS repo) Physics trace recorder: seed, each frame's dt and input, rider state after every 1/120 s step | M | Five golden traces committed (carve, brake, jump, moguls, crash) on planes and synth, all tiles preloaded, colliders frozen |
 
-### Phase 1: Spike (priority, 1 to 2 days, ends in the go/no-go gate)
+### Phase 1: Spike (priority, 1 to 2 days, ends in a performance baseline)
 
 | ID | Story | Size | Done when |
 | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ The limits are not agent time. They are Drew's review and merge, checks that onl
 | U-11 | Spike terrain: chunked LOD over all four height sets, a plain snow and rock shader | L | Vail streams out to the far ring; from the `china-bowl-north-rim` spot.json camera the ridgelines match the TS still |
 | U-12 | Spike trees: `RenderMeshIndirect` with compute culling, 1.2 M instances, a basic impostor | L | `mid-vail-wildwood` forest density reads like the TS still |
 | U-13 | Spike physics: sim core plus riding (subset of U-20, U-24), driven from Unity | M | Ported `carvecheck` and `brakecheck` pass; Born Free rideable with keyboard and pad |
-| U-14 | Measure and decide | M (needs the laptop) | Table of GPU frame time at the Vail start, Born Free, The Slot corner and the aerial, time to first ride and memory, on the RTX 2070 SUPER and a non-gaming laptop, TS beside Unity; Drew calls go or no-go |
+| U-14 | Performance baseline (was "measure and decide"; no gate since Nov 30) | M | Table of GPU frame time at the Vail start, Born Free, The Slot corner and the aerial, time to first ride and memory, TS beside Unity on the RTX 2070 SUPER (a non-gaming laptop column when one is available), in `docs/research/unity-spike-measure.md` |
 
 U-10 and U-13's code are keepers; U-11 and U-12 may be rebuilt in Phase 4.
 
@@ -244,7 +244,7 @@ One lead session plus up to 5 worker sessions, one card each.
 | 2 | U-11, U-12, U-13 | 3 | Workers, after U-10 merges |
 | 3 | U-14 | 1 | Drew, on the PC and the laptop |
 
-Phase 2 to 7 cards are filed only after the gate.
+All phases were filed on Nov 30, once Drew dropped the gate. Blocked-by links follow the real dependencies (for example, Phase 4 waits on U-40).
 
 **Lead prompt**
 
@@ -278,7 +278,7 @@ The first-pass table, refined by the code audits. About 40,000 lines of game TS 
 | Menus and UI (`ui/`) | 6,300 | Rewrite in UI Toolkit; `theme.css` maps closely to USS | U-70 to U-75 | 6 M |
 | Audio, accounts, core, states | 4,100 | Audio is synthesized WebAudio, so C# DSP; accounts via Firebase REST; core becomes a bootstrap and state machine | U-76 to U-80 | 2 S, 1 M, 2 L |
 | Test and check tooling (`game/tools/`) | 19,000 | Physics checks become NUnit tests run by `dotnet test` (inside U-24 to U-26); render, compare and perf tools become Unity batchmode captures on Drew's PC | U-03, T-01, U-90 to U-92 | 2 S, 3 M |
-| Repo, MapPacker, spike gate, release, completion | n/a | Copy and setup, contract and consumers, go/no-go, packaging, parity audit | U-01, U-02, U-14, M-1 to M-9, T-03, T-04, U-93, U-94, U-98 to U-100 | 12 S, 6 M, 1 L |
+| Repo, MapPacker, spike baseline, release, completion | n/a | Copy and setup, contract and consumers, performance baseline, packaging, parity audit | U-01, U-02, U-14, M-1 to M-9, T-03, T-04, U-93, U-94, U-98 to U-100 | 12 S, 6 M, 1 L |
 
 What does not carry over: Spotify (browser-only SDK, and Spotify's policy bans games), `npm run host` LAN play in a browser (replaced by U-94), browser storage (save files, plus U-28's import), URL parameters (U-80), the exe launcher and browser picker (the game is the exe), touch controls (out of scope for desktop).
 
@@ -350,10 +350,10 @@ What does not carry over: Spotify (browser-only SDK, and Spotify's policy bans g
 
 - [x] Repo name: `SnowboardAnywhere_Unity` (as created; public since Nov 30).
 - [x] Unity release numbering (Drew, Nov 30): the Unity game has its own releases and restarts its numbering; it does not continue the TS line.
-- [ ] Is a non-gaming laptop available for U-14's measurement (your brother's or your wife's)?
+- [ ] Is a non-gaming laptop available for U-14's baseline (optional now; your brother's or your wife's)?
 - [x] TimeTrial's sample timer (Drew, Nov 30): fix it in the port. Tracked in the TS repo as SnowboardAnywhere#893 (BUG-187).
 - [x] Impostors (Drew, Nov 30): start from the existing TS impostor atlases, no Amplify for now. The goal is a game that performs and looks better than TS, so expect to adjust them in U-45.
-- [x] Cards: only Phases 0 and 1 until the go/no-go (filed Nov 29); Phases 2 to 7 after the gate, each blocked by U-14.
+- [x] Gate and cards (Drew, Nov 30): no go/no-go. The port is the goal, and performance gains are a by-product. Phases 0 and 1 were filed Nov 29 and Phases 2 to 7 on Nov 30, none of them blocked by U-14.
 
 ## Sources
 
