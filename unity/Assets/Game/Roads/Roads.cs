@@ -16,14 +16,15 @@ namespace SnowboardAnywhere.Game.Roads
         public const string ShaderName = "SnowboardAnywhere/Roads";
 
         public TerrainLod terrain;
-        [Tooltip("The roads material (Roads.shader, double sided, pulled toward the camera); empty: one made from the shader")]
-        public Material material;
+        [Tooltip("Roads.shader (a reference keeps it in a player build); empty: found by name")]
+        public Shader shader;
         [Tooltip("The transform whose position hides the minor roads; empty: the main camera")]
         public Transform focus;
         /// <summary>the bridge decks, whose plane is the normal of a road on a bridge (TS reads the pack's, which has them)</summary>
         public BridgeDecks decks;
 
         public bool OnSnow { get; private set; }
+        Material material;
         Drape major, minor;
         GameObject majorGo, minorGo;
         PackReader pack;
@@ -32,7 +33,7 @@ namespace SnowboardAnywhere.Game.Roads
         {
             this.terrain = terrain;
             pack = terrain.Pack;
-            if (material == null) material = new Material(Shader.Find(ShaderName)) { name = "Roads" };
+            material = new Material(shader != null ? shader : Shader.Find(ShaderName)) { name = "Roads" };
             majorGo = Part("roads major");
             minorGo = Part("roads minor");
             SetOnSnow(onSnow, true);

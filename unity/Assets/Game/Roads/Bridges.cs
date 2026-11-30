@@ -27,8 +27,8 @@ namespace SnowboardAnywhere.Game.Roads
 
         sealed class Candidate { public double[] a, b; public double hw, cx, cy, steep; }
 
-        [Tooltip("The bridges material (Roads.shader with Cull Back and no offset); empty: one made from the shader")]
-        public Material material;
+        [Tooltip("Roads.shader (a reference keeps it in a player build); empty: found by name")]
+        public Shader shader;
         [Tooltip("The transform whose position picks the dips to test; empty: the main camera")]
         public Transform focus;
 
@@ -56,13 +56,10 @@ namespace SnowboardAnywhere.Game.Roads
         public void Init(PackReader pack, bool guess = false)
         {
             this.pack = pack;
-            if (material == null)
-            {
-                material = new Material(Shader.Find(Roads.ShaderName)) { name = "Bridges" };
-                material.SetFloat("_Cull", (float)CullMode.Back);
-                material.SetFloat("_OffsetFactor", 0);
-                material.SetFloat("_OffsetUnits", 0);
-            }
+            var material = new Material(shader != null ? shader : Shader.Find(Roads.ShaderName)) { name = "Bridges" };
+            material.SetFloat("_Cull", (float)CullMode.Back);
+            material.SetFloat("_OffsetFactor", 0);
+            material.SetFloat("_OffsetUnits", 0);
             Mesh = new Mesh { name = "bridges", indexFormat = IndexFormat.UInt32 };
             var go = new GameObject("bridges", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(transform, false);

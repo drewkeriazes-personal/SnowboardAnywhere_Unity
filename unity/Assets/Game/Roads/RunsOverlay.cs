@@ -21,6 +21,8 @@ namespace SnowboardAnywhere.Game.Roads
         };
 
         public TerrainLod terrain;
+        [Tooltip("RunLines.shader (a reference keeps it in a player build); empty: found by name")]
+        public Shader shader;
         Drape lines;
         MeshRenderer view;
 
@@ -47,7 +49,7 @@ namespace SnowboardAnywhere.Game.Roads
             go.transform.SetParent(transform, false);
             go.GetComponent<MeshFilter>().sharedMesh = lines.mesh;
             view = go.GetComponent<MeshRenderer>();
-            view.sharedMaterial = new Material(Shader.Find("SnowboardAnywhere/RunLines")) { name = "Run lines" };
+            view.sharedMaterial = new Material(shader != null ? shader : Shader.Find("SnowboardAnywhere/RunLines")) { name = "Run lines" };
             view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             view.enabled = false;
             transform.position = Drape.Anchor;

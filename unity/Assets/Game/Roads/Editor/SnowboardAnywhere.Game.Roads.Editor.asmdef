@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.Roads.EditorTools",
     "references": [
         "SnowboardAnywhere.Game.Roads",
+        "SnowboardAnywhere.Game.Roads.Bench",
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Editor",
