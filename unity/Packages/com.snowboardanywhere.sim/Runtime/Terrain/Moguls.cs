@@ -236,6 +236,16 @@ namespace SnowboardAnywhere.Sim
             return h;
         }
 
+        /// <summary>unit fall direction at (x, y) from central differences of `baseH` at +-d m, into `o`; east on flat ground</summary>
+        public static double[] fallFrom(Func<double, double, double> baseH, double x, double y, double[] o, double d = 6)
+        {
+            downhillFrom(baseH, x, y, o, d);
+            double l = Js.hypot(o[0], o[1]);
+            if (l < 1e-6) { o[0] = 1; o[1] = 0; return o; }
+            o[0] /= l; o[1] /= l;
+            return o;
+        }
+
         /// <summary>downhill vector at (x, y), slope as its length, from central differences of `baseH` at +-d m, into `o`</summary>
         public static double[] downhillFrom(Func<double, double, double> baseH, double x, double y, double[] o, double d = MOGUL_FALL_D)
         {
