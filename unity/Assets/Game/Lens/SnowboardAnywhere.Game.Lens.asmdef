@@ -1,0 +1,10 @@
+{
+    "name": "SnowboardAnywhere.Game.Lens",
+    "rootNamespace": "SnowboardAnywhere.Game.Lens",
+    "references": [
+        "SnowboardAnywhere.Game.Lens.Model",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "autoReferenced": true
+}

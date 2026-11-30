@@ -1,0 +1,10 @@
+{
+    "name": "SnowboardAnywhere.Game.Monster",
+    "rootNamespace": "SnowboardAnywhere.Game.Monster",
+    "references": [
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Rider"
+    ],
+    "autoReferenced": true
+}

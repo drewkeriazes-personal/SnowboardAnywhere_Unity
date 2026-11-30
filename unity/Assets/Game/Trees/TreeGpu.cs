@@ -1,0 +1,53 @@
+using System;
+using System.Runtime.InteropServices;
+using SnowboardAnywhere.Game.World;
+using UnityEngine;
+
+namespace SnowboardAnywhere.Game.Trees
+{
+    /// <summary>
+    /// One tree on the GPU, 28 bytes (Shaders/TreeKit.hlsl UnpackTree): its base in the Unity frame (sunk 0.3 m, as TS),
+    /// height and crown radius as halves, then packed: the Unity yaw (10 bits of a turn), kit species and variant, the
+    /// BUG-081 thinning draw and the BUG-123 crown growth, the tint, and the near LODs' trim and lean (TS aTrim, 4 x 8 bits).
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct TreeGpu
+    {
+        public Vector3 Pos;
+        public uint Hr, Bits, Tint, Trim;
+
+        public const int Stride = 28;
+
+        static uint Q(double v, double max, uint steps = 255) => (uint)Math.Max(0, Math.Min(steps, Math.Round(v / max * steps)));
+
+        /// <summary>a lean component (m): 0.02 m steps round 128</summary>
+        static uint S(double v) => (uint)Math.Max(0, Math.Min(255, Math.Round(v / 0.02) + 128));
+
+        /// <summary>a cell's trees, staged off the main thread</summary>
+        public static TreeGpu[] Stage(TreeCell c)
+        {
+            int n = c.Count;
+            var o = new TreeGpu[n];
+            var d = c.Records;
+            var trim = new float[4];
+            for (int i = 0; i < n; i++)
+            {
+                int r = i * 6;
+                // TS yaws turn the three.js frame (z = -north); the kit meshes are flipped to Unity's z, so the yaw flips sign
+                double turns = -c.Yaw[i] / (2 * Math.PI);
+                TrimLean.StageTrim(c.Trim, c.Lean, i, c.Yaw[i], trim, 0);
+                o[i] = new TreeGpu
+                {
+                    Pos = WorldFrame.ToUnity(d[r], d[r + 1], d[r + 2] - 0.3),
+                    Hr = Mathf.FloatToHalf(d[r + 3]) | (uint)Mathf.FloatToHalf(c.Crown[i]) << 16,
+                    Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)c.Species[i] << 10 | (uint)c.Variant[i] << 14
+                        | (uint)Math.Min(255, (int)(c.Thin[i] * 256)) << 16 | Q(c.Grow[i], 255 / 16.0) << 24,
+                    Tint = Q(c.Tint[i * 3] - 0.85, 0.3) | Q(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8 | Q(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16,
+                    // the lean vector is in the three.js instance frame: its z flips too
+                    Trim = Q(trim[0], 3) | Q(trim[1], 2.55) << 8 | S(trim[2]) << 16 | S(-trim[3]) << 24,
+                };
+            }
+            return o;
+        }
+    }
+}

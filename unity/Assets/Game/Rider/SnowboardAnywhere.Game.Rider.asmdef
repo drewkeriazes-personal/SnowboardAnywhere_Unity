@@ -4,7 +4,8 @@
     "references": [
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.World",
-        "SnowboardAnywhere.Game.Ride"
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.Cameras"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

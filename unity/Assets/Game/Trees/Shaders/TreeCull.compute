@@ -1,0 +1,80 @@
+// U-45 (D5): the per-frame tree cull. One dispatch over the pages of every cell the CPU found in view (TreeRenderer): four
+// groups of 256 per 1024-tree page. Each tree is tested against the LOD bands (all four, so a tree on a band edge goes
+// into both LODs for the dither crossfade), the impostors' thinning and far edge, and the frustum with its drawn size;
+// it goes into its draw's bucket of _Visible and bumps that draw's instance count. Draws: LOD0 per species x variant
+// (0..39), LOD1 the same (40..79), LOD2 crossed quads (80), impostors (81); and the shadow casters, LOD0 (82..121) and
+// LOD1 (122..161) within _TreeShadowDist whether in view or not, so the shadow cascades draw only those.
+#pragma kernel Cull
+#pragma kernel Clamp
+#pragma kernel Copy
+
+#include "TreeKit.hlsl"
+
+StructuredBuffer<TreeGpu> _Trees;
+StructuredBuffer<uint2> _Pages;   // per page in view: first tree, count
+StructuredBuffer<uint2> _Buckets; // per draw: first slot in _Visible, capacity
+RWStructuredBuffer<uint> _Visible;
+RWByteAddressBuffer _Args;        // per draw IndirectDrawIndexedArgs (5 uints): instanceCount at +4
+uint _Draws;
+float4 _Planes[6];
+float _HalfWMax, _TreeShadowDist;
+
+void Append(uint b, uint i)
+{
+    uint slot;
+    _Args.InterlockedAdd(b * 20 + 4, 1, slot);
+    uint2 bucket = _Buckets[b];
+    if (slot < bucket.y) _Visible[bucket.x + slot] = i;
+}
+
+[numthreads(256, 1, 1)]
+void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
+{
+    uint2 page = _Pages[gid.x >> 2];
+    uint k = (gid.x & 3u) * 256u + tid.x;
+    if (k >= page.y) return;
+    uint i = page.x + k;
+    Tree t = UnpackTree(_Trees[i]);
+    float d = distance(t.pos, _TreeLodCam), dxz = distance(t.pos.xz, _TreeLodCam.xz);
+    bool on[4];
+    [unroll] for (uint l = 0; l < 4; l++) { float4 b = TreeBandOf(l); on[l] = d > b.x && d < b.w; }
+    // the impostors thin past _TreeThin and end at the far edge: a tree whose draw is over the share kept is gone
+    if (on[3] && t.thin >= TreeKeep(dxz)) on[3] = false;
+    if (!(on[0] || on[1] || on[2] || on[3])) return;
+    uint kit = t.species * 4u + t.variant;
+    if (d < _TreeShadowDist)
+    {
+        if (on[0]) Append(82u + kit, i);
+        if (on[1]) Append(122u + kit, i);
+    }
+    // the drawn size: impostors grow with the stems they stand in for, the thinning and the widening; near crowns lean
+    float g = on[3] ? TreeStemGrowth(dxz, t.grow) * TreeThinGrowth(dxz) : 1.0;
+    float h = t.h * g, w = t.r * g * _HalfWMax * (on[3] ? TreeFatMax(dxz) : 1.0) + 2.5;
+    float3 c = t.pos + float3(0, h * 0.5, 0);
+    float rad = sqrt(h * h * 0.25 + w * w);
+    [unroll] for (uint p = 0; p < 6; p++)
+        if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
+    if (on[0]) Append(kit, i);
+    if (on[1]) Append(40u + kit, i);
+    if (on[2]) Append(80u, i);
+    if (on[3]) Append(81u, i);
+}
+
+// a bucket that overflowed draws only what it holds
+[numthreads(64, 1, 1)]
+void Clamp(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Draws) return;
+    uint n = _Args.Load(id.x * 20 + 4);
+    _Args.Store(id.x * 20 + 4, min(n, _Buckets[id.x].y));
+}
+
+// growing the instance buffer: the old trees into the new one
+StructuredBuffer<TreeGpu> _From;
+RWStructuredBuffer<TreeGpu> _To;
+uint _CopyCount;
+[numthreads(256, 1, 1)]
+void Copy(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _CopyCount) _To[id.x] = _From[id.x];
+}

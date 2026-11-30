@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Spike.Trees
@@ -44,89 +44,27 @@ namespace SnowboardAnywhere.Spike.Trees
         public Cell[] Cells;
         public int Crowns, StemCount;
 
-        static IEnumerable<string> Keys(string dir, string ext) =>
-            Directory.Exists(dir) ? Directory.GetFiles(dir, "*" + ext).Select(f => Path.GetFileNameWithoutExtension(f)) : Enumerable.Empty<string>();
-
-        public static Forest Load(PackReader pack, double camX, double camY, double stemReach)
+        /// <summary>every cell's trees from the production generator (U-44): crowns everywhere, stems within stemReach of (camX, camY)</summary>
+        public static Forest Load(TreeGenerator gen, double camX, double camY, double stemReach)
         {
-            var ins = pack.Meta.Instances;
-            var raw = pack.Meta.Raw;
-            var widths = CrownWidths.From(raw);
-            var stands = PackJson.Get(raw, "stands") as Dictionary<string, object>;
-            var b = PackJson.Get(raw, "bounds") as Dictionary<string, object>;
-            double bx0 = PackJson.Num(b, "minX"), by0 = PackJson.Num(b, "minY"), bx1 = PackJson.Num(b, "maxX"), by1 = PackJson.Num(b, "maxY");
-            double ring = Stems.STEM_GROW * Stems.STEM_GROW / (widths?.CrownArea ?? 1) - 1, growMax = Stems.GROW_MAX * Stems.GROW_MAX - 1;
-            double cs = ins.CellSize;
-
-            var keys = Keys(Path.Combine(pack.Dir, "trees"), ".bin").Union(Keys(Path.Combine(pack.Dir, "farTrees"), ".bin"))
-                .Union(stands != null ? Keys(Path.Combine(pack.Dir, "stands"), ".png") : Enumerable.Empty<string>()).ToArray();
+            var keys = gen.Cells().ToArray();
             var parts = new TreeGpu[keys.Length][];
             var cells = new Cell[keys.Length];
+            double cs = gen.Pack.Meta.Instances.CellSize;
 
             Parallel.For(0, keys.Length, k =>
             {
-                var xy = keys[k].Split('_');
-                int cx = int.Parse(xy[0]), cy = int.Parse(xy[1]);
+                var (cx, cy) = keys[k];
+                var ins = gen.Pack.Meta.Instances;
                 double minX = ins.MinX + cx * cs, minY = ins.MinY + cy * cs;
-                var own = pack.ReadRecords("trees", keys[k]);
-                var far = pack.ReadRecords("farTrees", keys[k]);
-                var d = own.Concat(far).ToArray();
-                int nCrowns = d.Length / PackReader.RecordFloats;
-
-                // the stand: its stems near the camera, and its stems' area for the crowns' growth past them (BUG-123)
-                float[] area = null;
-                List<float> stems = null;
-                string sp = Path.Combine(pack.Dir, "stands", keys[k] + ".png");
-                if (stands != null && File.Exists(sp))
-                {
-                    int size = (int)PackJson.Num(stands, "size");
-                    var g = new StandGrid
-                    {
-                        Px = Png.DecodeRgba(File.ReadAllBytes(sp), out _, out _), Size = size, Res = PackJson.Num(stands, "res"),
-                        MinX = minX, MinY = minY, ZBase = PackJson.Num(stands, "zBase"), ZScale = PackJson.Num(stands, "zScale"), HStep = PackJson.Num(stands, "hStep"),
-                    };
-                    area = Stems.Area(g, widths);
-                    double ddx = Math.Max(0, Math.Max(minX - camX, camX - (minX + cs))), ddy = Math.Max(0, Math.Max(minY - camY, camY - (minY + cs)));
-                    if (Math.Sqrt(ddx * ddx + ddy * ddy) < stemReach) stems = Stems.Generate(g, widths);
-                }
-                int nStems = stems == null ? 0 : stems.Count / PackReader.RecordFloats;
-
-                var species = new int[nCrowns];
-                var cr = new double[nCrowns];
-                for (int i = 0; i < nCrowns; i++)
-                {
-                    int o = i * PackReader.RecordFloats;
-                    species[i] = TreeKit.SpeciesFor(d[o + 5]);
-                    cr[i] = TreeKit.CrownRadius(species[i], d[o + 3], d[o + 4], widths != null);
-                }
-                // BUG-123: each crown grows by its 100 m block's stem area over its crowns' area; the far ring by one factor
-                int nb = area == null ? 0 : (int)Math.Round(Math.Sqrt(area.Length));
-                var crownArea = new double[nb * nb];
-                int Block(int i) => Math.Min(nb - 1, Math.Max(0, (int)Math.Floor((d[i * 6 + 1] - minY) / Stems.GROW_BLOCK))) * nb
-                    + Math.Min(nb - 1, Math.Max(0, (int)Math.Floor((d[i * 6] - minX) / Stems.GROW_BLOCK)));
-                bool Inside(int i) => d[i * 6] >= bx0 && d[i * 6] <= bx1 && d[i * 6 + 1] >= by0 && d[i * 6 + 1] <= by1;
-                if (nb > 0) for (int i = 0; i < nCrowns; i++) if (Inside(i)) crownArea[Block(i)] += Math.PI * cr[i] * cr[i];
-
-                var outp = new TreeGpu[nCrowns + nStems];
-                float zMin = float.MaxValue, zMax = float.MinValue;
-                void Put(int at, double x, double y, double z, double h, double r, int s, double grow)
-                {
-                    outp[at] = new TreeGpu { X = (float)x, Y = (float)z, Z = (float)y, Bits = TreeGpu.Pack(h, r, s, TreeKit.Yaw(s, x, y), grow) };
-                    zMin = Math.Min(zMin, (float)z); zMax = Math.Max(zMax, (float)(z + h));
-                }
-                for (int i = 0; i < nCrowns; i++)
-                {
-                    int o = i * 6;
-                    double grow = !Inside(i) ? ring : nb > 0 ? Math.Min(growMax, area[Block(i)] / crownArea[Block(i)]) : 0;
-                    Put(i, d[o], d[o + 1], d[o + 2], d[o + 3], cr[i], species[i], grow);
-                }
-                for (int i = 0; i < nStems; i++)
-                {
-                    int o = i * 6, s = TreeKit.SpeciesFor(stems[o + 5]);
-                    Put(nCrowns + i, stems[o], stems[o + 1], stems[o + 2], stems[o + 3], TreeKit.CrownRadius(s, stems[o + 3], stems[o + 4], widths != null), s, 0);
-                }
+                double ddx = Math.Max(0, Math.Max(minX - camX, camX - (minX + cs))), ddy = Math.Max(0, Math.Max(minY - camY, camY - (minY + cs)));
+                var c = gen.Build(cx, cy, Math.Sqrt(ddx * ddx + ddy * ddy) < stemReach ? 1 : 0, trim: false);
+                var d = c.Records;
+                var outp = new TreeGpu[c.Count];
+                for (int i = 0, o = 0; i < c.Count; i++, o += PackReader.RecordFloats)
+                    outp[i] = new TreeGpu { X = d[o], Y = d[o + 2], Z = d[o + 1], Bits = TreeGpu.Pack(d[o + 3], c.Crown[i], c.Species[i], c.Yaw[i], c.Grow[i]) };
                 parts[k] = outp;
-                cells[k] = new Cell { Count = outp.Length, Stems = nStems, MinX = (float)minX, MinY = (float)minY, Size = (float)cs, ZMin = zMin, ZMax = zMax };
+                cells[k] = new Cell { Count = outp.Length, Stems = c.StemCount, MinX = (float)minX, MinY = (float)minY, Size = (float)cs, ZMin = c.ZMin, ZMax = c.ZMax };
             });
 
             var f = new Forest { Trees = new TreeGpu[parts.Sum(p => p.Length)] };
