@@ -55,8 +55,8 @@ namespace SnowboardAnywhere.Spike.Ride
             var stream = PackStream.Open(packSlug, packsDir);
             start = RunStart.Find(stream.Reader.Features, runName) ?? throw new InvalidOperationException($"{packSlug} has no run named {runName}");
             session = new RideSession(stream);
-            Restart();
             if (ground != null) ground.Init(pack);
+            Restart();
             Debug.Log($"RideDriver: {pack.Meta.Name} from {pack.Dir}, {runName} starts at ({start.x:F1}, {start.y:F1}) heading {start.heading * 180 / Math.PI:F1} deg, {start.points.Count} points, groomed {start.groomed}; {pack.Fine.LoadedCount} fine tiles, {session.trees.CellCount} tree cells in the collider");
         }
 
