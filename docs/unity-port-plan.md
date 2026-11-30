@@ -211,7 +211,7 @@ Every "matches" means a Unity still from the same `spot.json` camera, judged bes
 
 ### Phase 8: Clean C# (added Nov 30, cards under SnowboardAnywhere#906; runs now, beside Phases 4 to 7)
 
-The goal, from Drew (Nov 30): the Unity game plays as close as possible to the latest TS game, and the code is clean, well-architected C# that a senior reviewer would approve. The first ports translated TS line for line and kept TS names, which is a side effect of how they were ported, not the target. Fidelity lives in the golden traces and parity tests, so the code is free to be idiomatic. New ports follow the conventions from FEAT-494 on. These cards convert what already landed. Each conversion lands when no open PR touches the folder it renames, and must pass the traces and parity tests with no tolerance change.
+The goal, from Drew (Nov 30): the Unity game plays as close as possible to the latest TS game, and the code is clean, well-architected C# that a senior reviewer would approve. The first ports translated TS line for line and kept TS names, which is a side effect of how they were ported, not the target. Fidelity lives in the golden traces and parity tests, so the code is free to be idiomatic. New ports follow the conventions from FEAT-494 on. These cards convert what already landed. Each conversion lands when no open PR touches the folder it renames, and must pass the traces and parity tests with no tolerance change. Pending cards fold conversions in where it's cheap (the fold-in rule in `docs/developer-guide.md` > C# conventions; each card's "Clean C#" section names its files) and tick them on these checklists.
 
 | ID | Story | Size | Done when |
 | --- | --- | --- | --- |
@@ -222,6 +222,8 @@ The goal, from Drew (Nov 30): the Unity game plays as close as possible to the l
 | FEAT-498 (#156) | Typed JSON on Newtonsoft; `Json.cs` and `Dictionary<string, object>` deleted | M | None left outside tests; sign-in still works |
 | FEAT-499 (#157) | `App.cs` split into a composition root; tuning moved into ScriptableObjects; prefabs where scenes are no longer contested | M | `App.cs` under 200 lines; a ride plays the same |
 | FEAT-500 (#158) | Delete `Assets/Spike/` once Phase 4 replaces it | S | No Spike assembly or reference left |
+| FEAT-501 (#160) | View-layer rename pass over `Assets/Game/`, per folder; mostly ticked by fold-ins | M | Checklist done; the idiom check is clean under `Game/` |
+| FEAT-502 (#161) | repo-rules flags TS idioms in added C# lines (fails new files, warns in files not yet converted) | S | A lowercase public field in a new file fails CI |
 
 **Estimated calendar at 5 agents in parallel** (active working days; Drew's review, GPU checks and playtests set the pace):
 
