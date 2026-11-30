@@ -22,6 +22,8 @@ namespace SnowboardAnywhere.Spike.Trees
         public Vector2 start = new Vector2(-1568.4f, 1608f);
         public ComputeShader cull;
         public Shader treeShader, impostorShader, groundShader;
+        [Tooltip("Build the coarse stand-in ground; off when another terrain draws the ground (SpikeAll, U-14)")]
+        public bool placeholderGround = true;
 
         [Header("Bands (m), as the TS High preset")]
         public float nearDist = 1000, thinStart = 4500, stemReach = 2500, farEnd = 9700, farFade = 1500, groundReach = 11000, stemReload = 500;
@@ -31,6 +33,8 @@ namespace SnowboardAnywhere.Spike.Trees
         public PackReader Pack { get; private set; }
         public Forest Forest { get; private set; }
         public int Draws => meshes.Length;
+        /// <summary>a stem rebuild for a new camera spot is still running</summary>
+        public bool Reloading => reloading != null;
 
         Mesh[] meshes;
         Material treeMat, impostorMat, groundMat;
@@ -66,7 +70,7 @@ namespace SnowboardAnywhere.Spike.Trees
             treeMat = new Material(treeShader) { hideFlags = HideFlags.DontSave };
             impostorMat = new Material(impostorShader) { hideFlags = HideFlags.DontSave };
             groundMat = new Material(groundShader) { hideFlags = HideFlags.DontSave };
-            BuildGround();
+            if (placeholderGround) BuildGround();
 
             meshes = new Mesh[TreeKit.Count + 1];
             for (int s = 0; s < TreeKit.Count; s++) meshes[s] = TreeMeshes.Build(s);
