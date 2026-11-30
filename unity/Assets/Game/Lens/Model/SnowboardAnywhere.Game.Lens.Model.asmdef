@@ -1,0 +1,7 @@
+{
+    "name": "SnowboardAnywhere.Game.Lens.Model",
+    "rootNamespace": "SnowboardAnywhere.Game.Lens",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
