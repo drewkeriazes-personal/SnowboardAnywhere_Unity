@@ -1,0 +1,19 @@
+{
+  "files.exclude": {
+    "**/*.meta": true,
+    "Library/": true,
+    "Temp/": true,
+    "Logs/": true,
+    "obj/": true,
+    "UserSettings/": true,
+    "Builds/": true
+  },
+  "search.exclude": {
+    "Library/": true,
+    "Temp/": true,
+    "Logs/": true,
+    "obj/": true,
+    "Builds/": true
+  },
+  "dotnet.defaultSolution": "unity.slnx"
+}
