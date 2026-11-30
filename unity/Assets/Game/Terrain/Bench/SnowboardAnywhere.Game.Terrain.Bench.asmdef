@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.Terrain.Bench",
+    "rootNamespace": "SnowboardAnywhere.Game.Terrain.Bench",
+    "references": [
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Spike.Ride"
+    ],
+    "autoReferenced": false
+}

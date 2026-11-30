@@ -1,0 +1,14 @@
+{
+    "name": "SnowboardAnywhere.Game.Terrain.Editor",
+    "rootNamespace": "SnowboardAnywhere.Game.Terrain.EditorTools",
+    "references": [
+        "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Terrain.Bench",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Pack"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ]
+}

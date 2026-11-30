@@ -7,14 +7,14 @@
 // Writes eye-<view>.png and eye-<view>.jpg (quality 90, the committed copy, as TS shoot_spots.mjs) into -out (default
 // docs/compare/unity/<pack>/<spot>/, or docs/compare/unity/<pack>/ for a pose). Logs "StillCapture:" lines with the pose
 // asked for and the pose the camera is at, read back through WorldFrame; exits 1 if they differ (or anything throws).
-// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-11's spike terrain until U-41.
+// Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-41's TerrainLod.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
 using SnowboardAnywhere.Game.World;
-using SnowboardAnywhere.Spike.Terrain;
+using SnowboardAnywhere.Game.Terrain;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 {
     public static class StillCapture
     {
-        const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat";
+        public const string TerrainMaterial = "Assets/Game/Terrain/Terrain.mat";
         /// <summary>the most a read-back pose may differ from the asked one: metres (float steps at a few km) and degrees</summary>
         const double TolM = 1e-3, TolDeg = 1e-3;
 
@@ -103,7 +103,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             return ok;
         }
 
-        static Camera MakeScene(PackStream stream, out ChunkTerrain terrain)
+        public static Camera MakeScene(PackStream stream, out TerrainLod terrain)
         {
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -112,14 +112,14 @@ namespace SnowboardAnywhere.Game.EditorTools
             sun.type = LightType.Directional;
             sun.color = new Color(1, 0.97f, 0.92f);
             sun.transform.rotation = Quaternion.Euler(32, 330, 0);
-            terrain = new GameObject("Terrain (U-11 spike)").AddComponent<ChunkTerrain>();
+            terrain = new GameObject("Terrain").AddComponent<TerrainLod>();
             terrain.material = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
             return cam;
         }
 
-        static void Settle(ChunkTerrain terrain, Camera cam)
+        public static void Settle(TerrainLod terrain, Camera cam)
         {
             var t0 = DateTime.UtcNow;
             while (true)
@@ -127,11 +127,11 @@ namespace SnowboardAnywhere.Game.EditorTools
                 terrain.Tick(cam.transform.position);
                 if (terrain.Settled) return;
                 if ((DateTime.UtcNow - t0).TotalSeconds > 600) throw new TimeoutException("terrain not settled after 600 s");
-                if (terrain.Tiles.Pending > 0) Thread.Sleep(2);
+                if (terrain.Tiles.Pending > 0 || terrain.Busy) Thread.Sleep(1);
             }
         }
 
-        static Texture2D Render(Camera cam, RenderTexture rt)
+        public static Texture2D Render(Camera cam, RenderTexture rt)
         {
             var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
             if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
