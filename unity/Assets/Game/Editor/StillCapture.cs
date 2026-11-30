@@ -12,7 +12,8 @@
 // Packs: -packs, else SBA_PACKS, else packs/ beside the checkout's folder. The ground is U-41's TerrainLod.
 // Trees (U-45): the production TreeRenderer at the TS High setting, settled before each still; -notrees leaves them out,
 // -treedump <dir> writes the card atlas and the impostor atlases there.
-// Tree wells (U-48): round the eye, from those trees, in TS's default February snowpack; -nowells leaves them out.
+// Tree wells (U-48): round the eye, from those trees, in TS's default February snowpack; -nowells leaves them out,
+// -hidetrees keeps the trees (and their wells) but does not draw them, to see the wells under the boughs.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -79,6 +80,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             TerrainLod.SetMogulDebug(Flag("-debugMoguls"));
             var trees = Flag("-notrees") ? null : MakeTrees(stream.Reader, cam);
             if (trees != null && !Flag("-nowells")) terrain.SetTrees(new TreeCellSource(stream.Reader, () => trees.Stream?.Cells));
+            if (trees != null) trees.drawTrees = !Flag("-hidetrees");
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             foreach (var pose in poses)
