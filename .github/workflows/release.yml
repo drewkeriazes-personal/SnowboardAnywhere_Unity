@@ -131,8 +131,9 @@ jobs:
           NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail
-          # notes since the last published release; the first one has none here (the TS 0.0.x tags came with the copy, not their releases)
-          last=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)
+          # notes since the last published release; the first one has none here (the TS 0.0.x tags came with the copy, not their releases).
+          # Not releases/latest: with no release it 404s and gh still prints the error JSON to stdout, which then went in as the tag.
+          last=$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft | not)][0].tag_name // empty')
           prev=()
           [ -n "$last" ] && prev=(-f previous_tag_name="$last")
           gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$VER" -f target_commitish="$SHA" "${prev[@]}" --jq .body > generated.md
