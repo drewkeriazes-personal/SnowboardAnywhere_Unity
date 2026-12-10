@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Sim
                 {
                     // the edge lets go: down on the inside of the turn
                     double side = r.Edge < 0 ? -1 : 1;
-                    r.Crash(1.3); r.CrashSide = side; r.CrashFall = 0;
+                    r.Crash(1.3, why: FallReason.Washout); r.CrashSide = side; r.CrashFall = 0;
                     r.RaiseWashedOut(side * r.ToeSign);
                     r.HardCarve = r.HardDrive = r.CarveShort = r.Washout = 0;
                     r.Edge *= 0.3; r.EdgeTarget = 0;
@@ -144,13 +144,13 @@ namespace SnowboardAnywhere.Sim
                     r.CatchRisk = (CatchDig * dig + CatchFlat * bare * rough) * exposed;
                     if (r.Rng.next() < r.CatchRisk * dt)
                     {
-                        r.Crash(1.3); r.CrashSide = Geom2D.Sign(vLat); r.CrashFall = 0; r.LastHit = "catch";
+                        r.Crash(1.3, why: FallReason.Catch); r.CrashSide = Geom2D.Sign(vLat); r.CrashFall = 0; r.LastHit = "catch";
                     }
                 }
             }
             ax += latAcc * lx; ay += latAcc * ly;
             r.LateralG += ((latAcc / G) - r.LateralG) * Math.Min(1, dt * 12);
-            c.Ax = ax; c.Ay = ay; c.VAlong = vAlong; c.LatAcc = latAcc;
+            c.Ax = ax; c.Ay = ay; c.VAlong = vAlong; c.LatAcc = latAcc; c.Skidding = skidding;
         }
 
         /// <summary>BUG-056: where the edge will be `lead` seconds from now if the steer holds (visual only)</summary>

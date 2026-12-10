@@ -50,6 +50,45 @@ namespace SnowboardAnywhere.Sim
         }
     }
 
+    /// <summary>
+    /// A turn that ended: on-snow riding between two edge sign changes. Its on-snow time (s), the share of that time the
+    /// board was not skidding (0..1), the peak edge angle (degrees), the mean speed (m/s), whether it ended riding switch,
+    /// the mean powder share under the board (0..1) and the biggest mogul amplitude under it (m).
+    /// </summary>
+    public readonly struct TurnEnded
+    {
+        public readonly double Time, Carve, EdgePeak, Speed;
+        public readonly bool Switch;
+        public readonly double Powder, Moguls;
+
+        public TurnEnded(double time, double carve, double edgePeak, double speed, bool @switch, double powder, double moguls)
+        {
+            Time = time; Carve = carve; EdgePeak = edgePeak; Speed = speed; Switch = @switch; Powder = powder; Moguls = moguls;
+        }
+    }
+
+    /// <summary>How a landing went: clean, a wobble, or a slam that crashed</summary>
+    public enum LandingQuality { Clean, Sketchy, Crash }
+
+    /// <summary>
+    /// A touchdown from the air: the air time (s), the spin and flip turned through (degrees, unsigned), whether grab was
+    /// held as the board touched down, and how it went.
+    /// </summary>
+    public readonly struct Landing
+    {
+        public readonly double Air, Spin, Flip;
+        public readonly bool Grab;
+        public readonly LandingQuality Quality;
+
+        public Landing(double air, double spin, double flip, bool grab, LandingQuality quality)
+        {
+            Air = air; Spin = spin; Flip = flip; Grab = grab; Quality = quality;
+        }
+    }
+
+    /// <summary>Why the rider went down: a slam or hit, a hard carve washing out, or an edge catch</summary>
+    public enum FallReason { Crash, Washout, Catch }
+
     /// <summary>FEAT-140: Settings > Game > Press balance</summary>
     public enum PressMode { On, Easy, Hard, Off }
     /// <summary>FEAT-311 / BUG-055: Real (lifelike) or Arcade (big air) pops</summary>
