@@ -70,14 +70,6 @@ namespace SnowboardAnywhere.Game.People
             return (avoid, signs);
         }
 
-        static double SegDist(double px, double py, double ax, double ay, double bx, double by)
-        {
-            double ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
-            if (l2 == 0) l2 = 1e-9;
-            double t = Math.Max(0, Math.Min(1, ((px - ax) * ex + (py - ay) * ey) / l2));
-            return Js.hypot(px - ax - ex * t, py - ay - ey * t);
-        }
-
         /// <summary>true when (x, y) is on a lift's line or at its stations</summary>
         public static bool NearLift(Features f, double x, double y)
         {
@@ -89,8 +81,10 @@ namespace SnowboardAnywhere.Game.People
                 var hi = lo == s[0] ? s[s.Length - 1] : s[0];
                 if (Js.hypot(x - lo[0], y - lo[1]) < BOTTOM_CLEAR || Js.hypot(x - hi[0], y - hi[1]) < TOP_CLEAR) return true;
                 var line = l.Cable != null && l.Cable.Length >= 2 ? l.Cable : s;
-                for (int i = 1; i < line.Length; i++) if (SegDist(x, y, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1]) < LIFT_CLEAR) return true;
-                for (int i = 1; i < s.Length; i++) if (SegDist(x, y, s[i - 1][0], s[i - 1][1], s[i][0], s[i][1]) < LIFT_CLEAR) return true;
+                for (int i = 1; i < line.Length; i++)
+                    if (Geom2D.SegDist(x, y, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1]) < LIFT_CLEAR) return true;
+                for (int i = 1; i < s.Length; i++)
+                    if (Geom2D.SegDist(x, y, s[i - 1][0], s[i - 1][1], s[i][0], s[i][1]) < LIFT_CLEAR) return true;
             }
             return false;
         }

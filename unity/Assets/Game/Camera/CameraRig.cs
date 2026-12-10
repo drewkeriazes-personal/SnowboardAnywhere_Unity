@@ -357,7 +357,7 @@ namespace SnowboardAnywhere.Game.Cameras
             if (mode == CameraMode.chase)
             {
                 // FEAT-122: relaxes back a little when slow or stopped
-                float b = SmoothStep(spd, CHASE_BLEND_LO, CHASE_BLEND_HI);
+                float b = (float)Geom2D.SmoothStep(spd, CHASE_BLEND_LO, CHASE_BLEND_HI);
                 dist = SLOW_DIST + (f.dist - SLOW_DIST) * b;
                 height = SLOW_HEIGHT + (f.height - SLOW_HEIGHT) * b;
             }
@@ -468,15 +468,6 @@ namespace SnowboardAnywhere.Game.Cameras
         static Vector3 HeadingDir(double heading) => new Vector3((float)Math.Sin(heading), 0, (float)Math.Cos(heading));
 
         static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
-
-        /// <summary>THREE.MathUtils.smoothstep</summary>
-        static float SmoothStep(float x, float lo, float hi)
-        {
-            if (x <= lo) return 0;
-            if (x >= hi) return 1;
-            x = (x - lo) / (hi - lo);
-            return x * x * (3 - 2 * x);
-        }
 
         /// <summary>FEAT-122: for p += (target - p) * kf each frame of dt, the time to lead a steady target by so p lands on it</summary>
         static float LagTime(float dt, float kf) => kf > 1e-6f ? dt * (1 - kf) / kf : 0;

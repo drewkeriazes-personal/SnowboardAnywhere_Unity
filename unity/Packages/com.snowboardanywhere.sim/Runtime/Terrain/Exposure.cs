@@ -13,15 +13,6 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the shortest distance the ridge test compares a point's height over, m</summary>
         public const double RIDGE_D = 12;
 
-        /// <summary>three.js MathUtils.smoothstep (x first)</summary>
-        static double smoothstep(double x, double min, double max)
-        {
-            if (x <= min) return 0;
-            if (x >= max) return 1;
-            x = (x - min) / (max - min);
-            return x * x * (3 - 2 * x);
-        }
-
         /// <summary>Math.log2, exact on powers of two as V8's is (.NET Standard 2.1 has no Math.Log2)</summary>
         static double log2(double v)
         {
@@ -39,16 +30,16 @@ namespace SnowboardAnywhere.Sim
             double resB = Math.Max(res, DemGround.MOGUL_MAX_RES * 2); // auxiliary samples without the mogul bumps
             double slope = Math.Acos(1 / Js.hypot(nxp, nyp, 1));
             double steepLo = 0.68 - 0.022 * log2(Math.Max(1, res));
-            double steep = smoothstep(slope, steepLo, steepLo + 0.2);
+            double steep = Geom2D.SmoothStep(slope, steepLo, steepLo + 0.2);
             double d = Math.Max(RIDGE_D, res);
             double relief = h - 0.25 * (g.height(x + d, y, resB) + g.height(x - d, y, resB) + g.height(x, y + d, resB) + g.height(x, y - d, resB));
-            double scour = smoothstep(relief / d, 0.06, 0.2) * smoothstep(h, 3250, 3550) * (1 - fo);
+            double scour = Geom2D.SmoothStep(relief / d, 0.06, 0.2) * Geom2D.SmoothStep(h, 3250, 3550) * (1 - fo);
             rock = Math.Max(rock, Math.Max(steep, scour * 0.8));
             if (res <= 8 && slope > 0.2)
             {
                 double du = 15, gl = Js.hypot(nxp, nyp);
                 double up = g.height(x - (nxp / gl) * du, y - (nyp / gl) * du, resB);
-                double talus = smoothstep((up - h) / du, 0.95, 1.4) * (1 - steep);
+                double talus = Geom2D.SmoothStep((up - h) / du, 0.95, 1.4) * (1 - steep);
                 scree = Math.Max(scree, talus * 0.9);
             }
             o[0] = rock; o[1] = scree * (1 - rock);

@@ -12,6 +12,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Terrain from a pack's DEM: `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/DemGround.cs#DemGround`
 - JS number semantics for bit-exact parity: `unity/Packages/com.snowboardanywhere.sim/Runtime/Js.cs#Js`
 - Seeded random numbers: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rng.cs#Rng`
+- Shared SmoothStep, segment distance and point in polygon: `unity/Packages/com.snowboardanywhere.sim/Runtime/Geom2D.cs#Geom2D`
 - Modes (time trial, Outrun, replays, saves): `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/`
 
 ## Sim tests and golden traces

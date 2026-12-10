@@ -41,18 +41,6 @@ namespace SnowboardAnywhere.Sim
             return arr;
         }
 
-        /// <summary>Even-odd point-in-polygon test.</summary>
-        static bool insidePoly(double[][] pts, double x, double y)
-        {
-            bool c = false;
-            for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
-            {
-                double xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
-                if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
-            }
-            return c;
-        }
-
         /// <summary>Add a cylinder; returns its entry, which the caller may change in place (zBase [3], zTop [4]) or `remove`.
         /// `ground`: BUG-141, a rideable rock's snow height at its centre, for its dome; NaN for none.</summary>
         public float[] add(double x, double y, double radius, double zBase, double zTop, int kind = 0, double ground = double.NaN)
@@ -156,7 +144,7 @@ namespace SnowboardAnywhere.Sim
         Footprint footprintAt(double x, double y, double z)
         {
             if (!footprints.TryGetValue(keyAt(x, y), out var arr)) return null;
-            foreach (var f in arr) if (z < f.zTop - ON_TOP && z + 1.5 >= f.zBase && insidePoly(f.pts, x, y)) return f;
+            foreach (var f in arr) if (z < f.zTop - ON_TOP && z + 1.5 >= f.zBase && Geom2D.PointInPolygon(f.pts, x, y)) return f;
             return null;
         }
 
@@ -167,7 +155,7 @@ namespace SnowboardAnywhere.Sim
             double best = double.NegativeInfinity;
             if (footprints.TryGetValue(keyAt(x, y), out var arr))
                 foreach (var f in arr)
-                    if (f.zTop <= z + reach && f.zTop >= z - 2 && f.zTop > best && insidePoly(f.pts, x, y)) best = f.zTop;
+                    if (f.zTop <= z + reach && f.zTop >= z - 2 && f.zTop > best && Geom2D.PointInPolygon(f.pts, x, y)) best = f.zTop;
             return best;
         }
 

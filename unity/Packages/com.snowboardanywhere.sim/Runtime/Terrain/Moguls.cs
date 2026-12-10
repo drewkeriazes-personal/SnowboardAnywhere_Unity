@@ -36,17 +36,11 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>FEAT-268: 0 at LINE_FLAT_DEG of pitch and gentler .. 1 from LINE_STEEP_DEG</summary>
-        public static double lineSteep(double slopeTan) => smoothstep(LINE_FLAT_DEG, LINE_STEEP_DEG, Math.Atan(Math.Abs(slopeTan)) * (180 / Math.PI));
+        public static double lineSteep(double slopeTan) =>
+            Geom2D.SmoothStep(Math.Atan(Math.Abs(slopeTan)) * (180 / Math.PI), LINE_FLAT_DEG, LINE_STEEP_DEG);
 
         /// <summary>the share of a tree line's bump height left at this pitch, `line` its pattern weight (1 off the lines)</summary>
         public static double lineEase(double slopeTan, double line) => line > 0 ? 1 - line * (1 - LINE_FLAT_AMP) * (1 - lineSteep(slopeTan)) : 1;
-
-        /// <summary>GLSL's smoothstep (the terrain files share it)</summary>
-        internal static double smoothstep(double e0, double e1, double x)
-        {
-            double t = Math.Min(1, Math.Max(0, (x - e0) / (e1 - e0)));
-            return t * t * (3 - 2 * t);
-        }
 
         /// <summary>the integer hash the mogul field and the tree lines share, in uint32 arithmetic (the shader's mogHash)</summary>
         internal static uint hashBits(int a, int b, int c)
@@ -167,8 +161,8 @@ namespace SnowboardAnywhere.Sim
             double ka = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m, 31), kz = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m + 1, 31);
             if (L > 0)
             {
-                ka *= 1 - L * LINE_FADE * smoothstep(-FADE_EDGE, FADE_EDGE, fadeP - h01(r.rx * 97 + j, r.ry * 89 + m, 34));
-                kz *= 1 - L * LINE_FADE * smoothstep(-FADE_EDGE, FADE_EDGE, fadeP - h01(r.rx * 97 + j, r.ry * 89 + m + 1, 34));
+                ka *= 1 - L * LINE_FADE * Geom2D.SmoothStep(fadeP - h01(r.rx * 97 + j, r.ry * 89 + m, 34), -FADE_EDGE, FADE_EDGE);
+                kz *= 1 - L * LINE_FADE * Geom2D.SmoothStep(fadeP - h01(r.rx * 97 + j, r.ry * 89 + m + 1, 34), -FADE_EDGE, FADE_EDGE);
             }
             double sf = f * f * (3 - 2 * f);
             double mult = ka + (kz - ka) * sf, multU = (kz - ka) * 6 * f * (1 - f) / r.lam;

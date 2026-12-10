@@ -142,7 +142,8 @@ namespace SnowboardAnywhere.Sim
                     if (l == null) { brake.Add(0); continue; }
                     int j = l.rev ? p.Length - 2 - i : i;
                     double s = (l.s[j] + l.s[j + 1]) / 2, p1 = pitchAt(l, s + PILE_AHEAD);
-                    brake.Add((float)(Moguls.smoothstep(PILE_DROP0, PILE_DROP1, pitchAt(l, s) - p1) * (1 - Moguls.smoothstep(FLAT_TAN, STEEP_TAN, p1))));
+                    brake.Add((float)(Geom2D.SmoothStep(pitchAt(l, s) - p1, PILE_DROP0, PILE_DROP1)
+                        * (1 - Geom2D.SmoothStep(p1, FLAT_TAN, STEEP_TAN))));
                 }
             }
             runSeg = rs.ToArray(); runBrake = brake.ToArray();
@@ -224,7 +225,9 @@ namespace SnowboardAnywhere.Sim
                     size = h01(li, cell, 33) < PILE_GAP ? 0 : PILE_SIZE + PILE_SIZE_RANGE * h01(li, cell, 34);
                 }
                 if (size == 0) continue;
-                double v = PILE_H * size * Math.Sin(Math.PI * (s - c0) / cLen) * p.str[i] * Moguls.smoothstep(PILE_K0, PILE_K1, Math.Abs(kappa)) * (1 + PILE_BRAKE * brakeAt(X[i], Y[i]));
+                double v = PILE_H * size * Math.Sin(Math.PI * (s - c0) / cLen) * p.str[i]
+                    * Geom2D.SmoothStep(Math.Abs(kappa), PILE_K0, PILE_K1)
+                    * (1 + PILE_BRAKE * brakeAt(X[i], Y[i]));
                 h[i] = (float)(-sign * Math.Min(PILE_CAP - BERM_H * p.str[i], v));
             }
             return h;
@@ -242,7 +245,7 @@ namespace SnowboardAnywhere.Sim
                 double d2 = segClosest(x, y, rs[o], rs[o + 1], rs[o + 2], rs[o + 3]);
                 if (d2 < best) { best = d2; br = runBrake[q]; }
             }
-            return br * (1 - Moguls.smoothstep(PILE_RUN_NEAR, PILE_RUN_FAR, Math.Sqrt(best)));
+            return br * (1 - Geom2D.SmoothStep(Math.Sqrt(best), PILE_RUN_NEAR, PILE_RUN_FAR));
         }
 
         /// <summary>the forest the lines are gated by (TS Pack.forestGate); without one they count everywhere</summary>
@@ -267,7 +270,7 @@ namespace SnowboardAnywhere.Sim
                 if (str <= w && (open[i] == 0 || str <= rawOpen)) continue;
                 double r = hw + EDGE, d2 = segClosest(x, y, s[o], s[o + 1], s[o + 2], s[o + 3]);
                 if (d2 >= r * r) continue;
-                double v = str * (1 - Moguls.smoothstep(hw * 0.5, r, Math.Sqrt(d2)));
+                double v = str * (1 - Geom2D.SmoothStep(Math.Sqrt(d2), hw * 0.5, r));
                 if (v > w) w = v;
                 if (open[i] != 0 && v > rawOpen) rawOpen = v;
             }
@@ -291,9 +294,11 @@ namespace SnowboardAnywhere.Sim
                 if (d2 >= r * r) continue;
                 double f = segF, ex = segEx, ey = segEy, dx = s[o + 2] - (double)s[o], dy = s[o + 3] - (double)s[o + 1], l2 = dx * dx + dy * dy;
                 double d = Math.Sqrt(d2);
-                double t = -TRENCH_DEPTH * str * Math.Min(1, (hw + 0.2) / 1.2) * (1 - Moguls.smoothstep(0.3 * rim, rim, d));
+                double t = -TRENCH_DEPTH * str * Math.Min(1, (hw + 0.2) / 1.2) * (1 - Geom2D.SmoothStep(d, 0.3 * rim, rim));
                 double pl = pile[i * 2] + (pile[i * 2 + 1] - (double)pile[i * 2]) * f;
-                double ph = pl != 0 && d > 0 && l2 > 0 ? Math.Abs(pl) * Moguls.smoothstep(0, PILE_END_SIN, Js.sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d)) : 0;
+                double ph = pl != 0 && d > 0 && l2 > 0
+                    ? Math.Abs(pl) * Geom2D.SmoothStep(Js.sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d), 0, PILE_END_SIN)
+                    : 0;
                 double bw = BERM_W + PILE_W * ph;
                 double u = (d - rim + 0.3) / (bw + 0.3), sn = Math.Sin(Math.PI * u), b = u > 0 && u < 1 ? (BERM_H * str + ph) * (sn * sn) : 0;
                 if (open[i] != 0) { if (t < digOpen) digOpen = t; if (b > bermOpen) bermOpen = b; }
@@ -305,7 +310,7 @@ namespace SnowboardAnywhere.Sim
             return dd + bb * Math.Max(0, 1 + dd / Math.Min(PILE_FADE, Math.Max(BERM_H, bb)));
         }
 
-        double gate(double x, double y) => canopy != null ? Moguls.smoothstep(CANOPY_LO, CANOPY_HI, canopy(x, y)) : 1;
+        double gate(double x, double y) => canopy != null ? Geom2D.SmoothStep(canopy(x, y), CANOPY_LO, CANOPY_HI) : 1;
 
         /// <summary>0..1 how worn the snow is here by a tree line (0 off them and outside the forest)</summary>
         public double wornAt(double x, double y)
