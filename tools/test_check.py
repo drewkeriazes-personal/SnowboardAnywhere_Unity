@@ -82,6 +82,18 @@ class SkipAndPacksTests(unittest.TestCase):
         self.assertFalse(call("packsFail", [], {**none, "unity": ["unity/Assets/A.cs"]}))
 
 
+class PassedAtTests(unittest.TestCase):
+    LOG = "check 273 at 746f2b70 on issue-273-office\npacks: SBA_PACKS=p\n\ncheck 273: {}\n"
+
+    def test_a_pass_at_the_same_commit_is_not_rerun(self):
+        self.assertTrue(call("passedAt", self.LOG.format("PASS"), "746f2b70"))
+
+    def test_a_new_commit_or_a_failed_run_is_run_again(self):
+        self.assertFalse(call("passedAt", self.LOG.format("PASS"), "0e775cb6"))
+        self.assertFalse(call("passedAt", self.LOG.format("FAIL (1)"), "746f2b70"))
+        self.assertFalse(call("passedAt", "", "746f2b70"))
+
+
 def with_lock(lock_dir):
     """withUnityLock with no wait: (status, whether fn ran, whether the lock folder is left)"""
     script = (f"import fs from 'node:fs'; import {{ withUnityLock }} from 'file:///{CHECK.lstrip('/')}';"
