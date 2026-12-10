@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Packs.Tests
     public class NetworkTests
     {
         [Test]
-        public async Task DownloadsSynthFromMapPacker()
+        public async Task DownloadsSynthFromTheReleasesRepo()
         {
             string dir = FakePack.TempDir();
             try

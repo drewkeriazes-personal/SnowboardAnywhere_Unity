@@ -23,16 +23,22 @@ namespace SnowboardAnywhere.Game.Packs
     }
 
     /// <summary>
-    /// FEAT-457 (U-74): MapPacker's catalog.json, as TS tools/get_pack.mjs reads it. `resorts` is what the picker lists;
+    /// FEAT-457 (U-74): the published packs' catalog.json, as TS tools/get_pack.mjs reads it. `resorts` is what the picker lists;
     /// `test` holds the test packs (synth), one entry per pack format, which the picker never shows (FEAT-241).
     /// </summary>
     public sealed class Catalog
     {
-        public const string RESORTS_REPO = "drewkeriazes-personal/MapPacker-SnowboardAnywhere";
+        /// <summary>
+        /// the public releases repo: MapPacker mirrors every published pack and the catalog there, so the game keeps its
+        /// resorts if MapPacker goes private
+        /// </summary>
+        public const string RESORTS_REPO = "drewkeriazes/releases";
+        /// <summary>the catalog's path in <see cref="RESORTS_REPO"/>, which holds other apps' downloads too</summary>
+        public const string CATALOG_PATH = "snowboardanywhere/catalog.json";
         /// <summary>the raw file on main: the fallback (GitHub's CDN caches it for 5 minutes)</summary>
-        public const string RAW_URL = "https://raw.githubusercontent.com/" + RESORTS_REPO + "/main/catalog.json";
+        public const string RAW_URL = "https://raw.githubusercontent.com/" + RESORTS_REPO + "/main/" + CATALOG_PATH;
         /// <summary>BUG-096: the same file through the contents API, which reads main as it is now</summary>
-        public const string API_URL = "https://api.github.com/repos/" + RESORTS_REPO + "/contents/catalog.json";
+        public const string API_URL = "https://api.github.com/repos/" + RESORTS_REPO + "/contents/" + CATALOG_PATH;
         public static readonly Regex SLUG = new Regex("^[a-z0-9][a-z0-9_-]*$");
         /// <summary>the pack format this game reads (TS PACK_FORMAT)</summary>
         public static int Format => PackMeta.PackFormat;

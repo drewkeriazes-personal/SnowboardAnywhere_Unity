@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Game.Packs
         /// <summary>the last catalog read (null before one, or when every read failed)</summary>
         public Catalog catalog { get; private set; }
 
-        /// <summary>`catalogSrc`: a catalog URL instead of MapPacker's (SBA_CATALOG, tests)</summary>
+        /// <summary>`catalogSrc`: a catalog URL instead of the releases repo's (SBA_CATALOG, tests)</summary>
         public PackLibrary(string installDir, IEnumerable<string> devDirs, HttpClient http, string catalogSrc = null)
         {
             this.installDir = installDir;
