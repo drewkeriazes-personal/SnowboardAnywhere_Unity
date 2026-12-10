@@ -34,6 +34,7 @@ The rule files you will touch, and the ones that already cover the area: `CLAUDE
 - Read `office/jobs/*/job.md` (the logs and their "Lesson:" lines), the PR comments the lead put in the brief (the guard blocks `gh`), and `git log --format='%h %ad %s' --date=short -- <rule paths>`.
 - A finding seen on 2 or more cards with no rule yet: propose one (above).
 - A rule change older than 2 weeks: did its finding come back since? If it stopped, keep it. If it kept recurring, sharpen it or make it a check. If it never applied to any card, propose cutting it.
+- **Drift sweep:** every path, script, label and command the rule files name still exists (Glob or Grep for each; skip placeholders like `<n>`), and no two rule files now say different things about the same step. Each break is a finding with its file:line.
 - Write the report to `office/jobs/curate-<yyyy-mm-dd>.md`. Rule edits from it are one per topic, so each can be its own PR.
 
 ## Result (your final message, nothing after it)
