@@ -26,7 +26,7 @@ Take only open cards labelled `agent-ok` and `status: ready`, through `tools/off
 - The code area (paths), inside the pilot scope.
 - Small enough for one PR.
 
-Anything missing: comment the gaps on the card ("Not ready for the agent team: ..."), skip it and tell Drew. Never guess past an unclear criterion.
+Anything missing: comment the gaps on the card ("Not ready for the agent team: ..."), release it (Loop step 1) and tell Drew. Never guess past an unclear criterion.
 
 ## Loop (one card at a time; several sessions may run it at once)
 "Run the board" repeats the loop: after each card ends (PR open, or stopped with a card comment), claim the next. Stop when `claim.mjs` exits 3 (nothing free, or the WIP limit), and tell Drew what each card ended as. "office FEAT-n" runs that one card.
