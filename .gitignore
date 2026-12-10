@@ -56,6 +56,9 @@ CLAUDE.local.md
 Thumbs.db
 desktop.ini
 
+# Agent team job files (docs/dev/agent-team.md), local to the main checkout
+/office/
+
 # Logs
 *.log
 npm-debug.log*

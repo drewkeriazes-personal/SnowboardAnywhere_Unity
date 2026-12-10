@@ -1,0 +1,27 @@
+# Wiki map: where things live
+
+Pointers only: a path, and after `#` a symbol that must appear in that file. How something behaves is in the code and its tests, so open the file before you answer. CI (`tools/ci/repo_rules.py`) fails when a path here is gone or its symbol has left the file. A broken pointer gets fixed in the same PR; never guess the new home. The agent team (`docs/dev/agent-team.md`) reads this first. Rules for working here are in `CLAUDE.md`, and area pages are in `docs/developer-guide.md`.
+
+## Sim (physics, plain C#, double precision)
+- Package root: `unity/Packages/com.snowboardanywhere.sim/Runtime/`, built outside Unity by `dotnet/SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj`
+- Rider state and the per-step entry point: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider.cs#update`
+- One physics step: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Ride.cs#RideStep`
+- Tuning constants: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Tuning.cs#Tuning`
+- Crashes: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Crash.cs#Crash`
+- Ground and colliders: `unity/Packages/com.snowboardanywhere.sim/Runtime/Ground.cs#IGround`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Collider.cs#Collider`
+- Terrain from a pack's DEM: `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/DemGround.cs#DemGround`
+- JS number semantics for bit-exact parity: `unity/Packages/com.snowboardanywhere.sim/Runtime/Js.cs#Js`
+- Seeded random numbers: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rng.cs#Rng`
+- Modes (time trial, Outrun, replays, saves): `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/`
+
+## Sim tests and golden traces
+- Tests: `dotnet/SnowboardAnywhere.Sim.Tests/`, run with `dotnet test dotnet/SnowboardAnywhere.Sim.Tests`
+- Trace loader: `dotnet/SnowboardAnywhere.Sim.Tests/Traces.cs#Trace`
+- Step-by-step trace comparison: `dotnet/SnowboardAnywhere.Sim.Tests/TraceStepTests.cs#TraceStepTests`
+- Golden traces, recorded in the TS repo: `fixtures/traces/`
+- Format and how to re-record: `docs/dev/testing.md#Physics traces`
+
+## Where the sim meets Unity
+- Pack and Unity coordinates: `unity/Assets/Game/World/WorldFrame.cs#WorldFrame`
+- The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`
+- The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
