@@ -112,7 +112,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
             var (hd, pitch, roll) = WorldFrame.HeadingPitchRoll(cam.transform.rotation);
             Debug.Log(string.Format(CultureInfo.InvariantCulture,
                 "CameraStills: {0,-14} t {1:F2} rider x {2:F2} y {3:F2} z {4:F2} speed {5:F2} | camera x {6:F2} y {7:F2} z {8:F2} h {9:F2} pitch {10:F2} roll {11:F2} fov {12:F2}",
-                name, ride.time, r.x, r.y, r.z, r.speed, x, y, z, hd, pitch, roll, cam.fieldOfView));
+                name, ride.time, r.X, r.Y, r.Z, r.Speed, x, y, z, hd, pitch, roll, cam.fieldOfView));
         }
 
         /// <summary>the harness's spike terrain settled round the camera (StillCapture.Settle takes U-41's TerrainLod now)</summary>

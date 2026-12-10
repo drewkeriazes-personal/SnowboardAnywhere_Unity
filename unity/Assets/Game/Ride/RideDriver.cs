@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Game.Ride
         // ---------------------------------------------------------------- ICameraTarget (U-59)
 
         public Rider Rider => Session?.Rider;
-        public bool Tuck => LastInput != null && LastInput.tuck;
+        public bool Tuck => LastInput != null && LastInput.Tuck;
         /// <summary>no lift riding in the Unity ride yet</summary>
         public bool OnLift => false; // shortcut: a stand-in until the rider can ride a lift, #172
         public bool LiftAirborne => false;

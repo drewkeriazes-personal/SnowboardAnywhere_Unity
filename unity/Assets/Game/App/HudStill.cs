@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>the scripted hands: tuck straight down</summary>
-        public void Drive(Sim.Input i) { i.tuck = true; i.steer = 0; }
+        public void Drive(Sim.Input i) { i.Tuck = true; i.Steer = 0; }
 
         /// <summary>once a ride frame, after the HUD</summary>
         public void Frame(Hud hud, bool metric, double dt)

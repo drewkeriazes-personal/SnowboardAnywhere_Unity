@@ -83,51 +83,51 @@ namespace SnowboardAnywhere.Game.DualSense
             t += dt;
             var r = f.rider;
             // landings: a real landing thumps in full; the small touchdowns between bumps and rollers are riding texture
-            if (r.landingShock > prevShock + 0.05)
+            if (r.LandingShock > prevShock + 0.05)
             {
-                double s = Math.Min(1, r.landingShock), k = RIDE_RUMBLE + (1 - RIDE_RUMBLE) * Smooth(0.25, 0.6, s);
+                double s = Math.Min(1, r.LandingShock), k = RIDE_RUMBLE + (1 - RIDE_RUMBLE) * Smooth(0.25, 0.6, s);
                 Pulse(0.08 + 0.16 * s, k * (0.25 + 0.75 * s), k * (0.2 + 0.4 * s));
             }
-            prevShock = r.landingShock;
-            if (r.crashed > 0 && prevCrash <= 0) Pulse(0.35, 1, 0.8);
-            prevCrash = r.crashed;
+            prevShock = r.LandingShock;
+            if (r.Crashed > 0 && prevCrash <= 0) Pulse(0.35, 1, 0.8);
+            prevCrash = r.Crashed;
             // textures: rock and scree under the board (a gritty high buzz)
             double ts = 0, tw = 0;
-            bool onSnow = f.riding && r.onGround && !r.onFoot;
-            if (onSnow && r.speed > 1)
+            bool onSnow = f.riding && r.OnGround && !r.IsOnFoot;
+            if (onSnow && r.Speed > 1)
             {
-                double v = Math.Min(1, r.speed / 18), rock = Math.Min(1, r.surface.rock + 0.6 * r.surface.scree);
+                double v = Math.Min(1, r.Speed / 18), rock = Math.Min(1, r.Surface.Rock + 0.6 * r.Surface.Scree);
                 if (rock > 0.05) { tw += RIDE_RUMBLE * rock * v * (0.35 + 0.35 * random()); ts += RIDE_RUMBLE * 0.25 * rock * v; }
             }
             // bumps at speed: the rate of change of the surface's vertical speed, smoothed over about 70 ms
             if (onSnow && dt > 0)
             {
-                if (!double.IsNaN(vzPrev)) jolt += (Math.Abs(r.vz - vzPrev) / dt - jolt) * Math.Min(1, dt * 15);
-                vzPrev = r.vz;
+                if (!double.IsNaN(vzPrev)) jolt += (Math.Abs(r.Vz - vzPrev) / dt - jolt) * Math.Min(1, dt * 15);
+                vzPrev = r.Vz;
             }
             else { vzPrev = double.NaN; jolt *= Math.Exp(-dt * 15); }
             // none on groomed snow (the elevation model's own undulation under a groomer read as bumps at speed)
-            double rough = 1 - Smooth(0.3, 0.7, r.surface.groomed);
-            double bump = onSnow ? Math.Pow(Math.Max(0, Math.Min(1, (jolt - BUMP_A0) / BUMP_A1)), 0.7) * Math.Min(1, r.speed / 8) * rough : 0;
+            double rough = 1 - Smooth(0.3, 0.7, r.Surface.Groomed);
+            double bump = onSnow ? Math.Pow(Math.Max(0, Math.Min(1, (jolt - BUMP_A0) / BUMP_A1)), 0.7) * Math.Min(1, r.Speed / 8) * rough : 0;
             bumpEnv = Math.Max(bumpEnv * Math.Exp(-dt * 10), bump);
             double be = bumpEnv * rough;
             ts += RIDE_RUMBLE * 0.8 * be; tw += RIDE_RUMBLE * 0.25 * be;
             // chop: each rattle of the board in tracked-out snow
-            if (onSnow && r.chop > prevChop + 0.05) { double c = Math.Min(1, (r.chop - prevChop) * 2); Pulse(0.06, RIDE_RUMBLE * 0.25 * c, RIDE_RUMBLE * 0.45 * c); }
-            prevChop = r.chop;
+            if (onSnow && r.Chop > prevChop + 0.05) { double c = Math.Min(1, (r.Chop - prevChop) * 2); Pulse(0.06, RIDE_RUMBLE * 0.25 * c, RIDE_RUMBLE * 0.45 * c); }
+            prevChop = r.Chop;
             // a press being balanced: a hum, then a beat that quickens and hardens toward either end; the heavy motor toward
             // the loaded end catching (a slam), the light one toward the board dropping flat
-            if (onSnow && r.pressing)
+            if (onSnow && r.Pressing)
             {
                 if (!prevPressing) Pulse(0.06, 0.15, 0.3);
-                double over = r.pressBalance * r.pressDir, warn = Smooth(PRESS_WARN, 1, Math.Abs(over));
+                double over = r.PressBalance * r.PressDir, warn = Smooth(PRESS_WARN, 1, Math.Abs(over));
                 pressPhase += dt * (1.5 + 8.5 * warn);
                 double beat = Math.Pow(0.5 + 0.5 * Math.Sin(pressPhase * Math.PI * 2), 2);
                 tw += 0.07;
                 if (over > 0) ts += warn * (0.25 + 0.6 * beat); else tw += warn * (0.25 + 0.6 * beat);
             }
-            else if (prevPressing && r.crashed <= 0) Pulse(0.08, 0.1, 0.35); // the board settles back flat
-            prevPressing = onSnow && r.pressing;
+            else if (prevPressing && r.Crashed <= 0) Pulse(0.08, 0.1, 0.35); // the board settles back flat
+            prevPressing = onSnow && r.Pressing;
             // combine
             double sm = ts, wm = tw;
             for (int i = pulses.Count - 1; i >= 0; i--)
@@ -186,10 +186,10 @@ namespace SnowboardAnywhere.Game.DualSense
                 pad.SetLight(rgb); // SetLight copies the values
             }
             // adaptive triggers: quantised so a report goes out only when the feel changes
-            if (!triggers || !f.riding || r.onFoot) pad.SetTriggers(OFF, OFF);
+            if (!triggers || !f.riding || r.IsOnFoot) pad.SetTriggers(OFF, OFF);
             else
             {
-                double dig = r.onGround ? Math.Min(1, Math.Max(r.scrape * 1.4, r.brakeAmt * 0.35)) : 0;
+                double dig = r.OnGround ? Math.Min(1, Math.Max(r.Scrape * 1.4, r.BrakeAmt * 0.35)) : 0;
                 pad.SetTriggers(LEFT_FX[(int)DualSenseReports.JsRound(7 * dig)], RIGHT_CLICK);
             }
             pad.Flush();

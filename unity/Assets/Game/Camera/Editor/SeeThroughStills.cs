@@ -152,10 +152,10 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
         /// <summary>the rider at TS's render pose, for the body</summary>
         static void SetPose(Rider r, RiderPose p)
         {
-            r.x = p.x; r.y = p.y; r.z = p.z; r.vx = p.vx; r.vy = p.vy; r.vz = p.vz;
-            r.heading = p.heading; r.boardYaw = p.boardYaw; r.edge = p.edge; r.speed = p.speed; r.lateralG = p.lateralG; r.turnRate = p.turnRate;
-            r.onGround = p.onGround;
-            for (int k = 0; k < 3; k++) r.normal[k] = p.normal[k];
+            r.X = p.x; r.Y = p.y; r.Z = p.z; r.Vx = p.vx; r.Vy = p.vy; r.Vz = p.vz;
+            r.Heading = p.heading; r.BoardYaw = p.boardYaw; r.Edge = p.edge; r.Speed = p.speed; r.LateralG = p.lateralG; r.TurnRate = p.turnRate;
+            r.OnGround = p.onGround;
+            for (int k = 0; k < 3; k++) r.Normal[k] = p.normal[k];
         }
 
         /// <summary>TS's trees through TreeFade.hlsl on the GPU with this frame's globals and view; the worst difference</summary>

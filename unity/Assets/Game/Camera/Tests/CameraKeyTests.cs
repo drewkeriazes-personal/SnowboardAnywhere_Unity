@@ -159,7 +159,7 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
                 Press(kb.gKey);
                 for (int i = 0; i < 72; i++) Frame();
                 var f = rig.camera.transform.forward;
-                var travel = new Vector3((float)target.Rider.vx, 0, (float)target.Rider.vy).normalized;
+                var travel = new Vector3((float)target.Rider.Vx, 0, (float)target.Rider.Vy).normalized;
                 Assert.Less(Vector3.Dot(new Vector3(f.x, 0, f.z).normalized, travel), -0.7f, "G held looks behind");
             }
             finally { Object.DestroyImmediate(go); }

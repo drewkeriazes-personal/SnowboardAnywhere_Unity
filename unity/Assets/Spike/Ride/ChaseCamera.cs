@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Spike.Ride
             var s = driver.sim;
             if (s == null) return; // the driver failed to start and logged why
             var target = driver.rider.position;
-            float want = s.speed > 1.5 ? Mathf.Atan2((float)s.vx, (float)s.vy) * Mathf.Rad2Deg : PackFrame.Yaw(s.heading);
+            float want = s.Speed > 1.5 ? Mathf.Atan2((float)s.Vx, (float)s.Vy) * Mathf.Rad2Deg : PackFrame.Yaw(s.Heading);
             yaw = placed && dt > 0 ? Mathf.LerpAngle(yaw, want, 1 - Mathf.Exp(-follow * dt)) : want;
             placed = true;
             var back = Quaternion.Euler(0, yaw, 0) * Vector3.forward;

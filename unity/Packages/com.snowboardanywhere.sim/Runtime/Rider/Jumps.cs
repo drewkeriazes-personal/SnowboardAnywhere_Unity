@@ -9,131 +9,131 @@ namespace SnowboardAnywhere.Sim
         static readonly double[] N2 = new double[3], NT = new double[3];
 
         /// <summary>One step in the air: gravity, spin and flip control, then the landing when the ground comes up.</summary>
-        public static void airStep(Rider r, double dt, Input input)
+        public static void AirStep(Rider r, double dt, Input input)
         {
-            r.lateralG *= Math.Exp(-dt * 4);
+            r.LateralG *= Math.Exp(-dt * 4);
             // the board squares up quickly once off the snow
-            r.brakeAmt = Math.Max(0, r.brakeAmt - dt / 0.15);
-            r.brakeAcc = 0; r.scrape *= Math.Exp(-dt * 10); r.slip = 0;
-            r.edge *= Math.Exp(-dt * 5); r.edgeTarget = 0; r.brakePsi *= Math.Exp(-dt * 8); r.turnRadius = double.PositiveInfinity; r.turnRate = 0; r.carveAcc = 0;
-            if (r.brakeAmt == 0) r.brakeSide = 0;
-            r.hardCarve = Math.Max(0, r.hardCarve - dt / HARD_IN); r.hardDrive = 0; r.carveShort = 0; // FEAT-148
-            r.vz -= G * dt;
+            r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / 0.15);
+            r.BrakeAcc = 0; r.Scrape *= Math.Exp(-dt * 10); r.Slip = 0;
+            r.Edge *= Math.Exp(-dt * 5); r.EdgeTarget = 0; r.BrakePsi *= Math.Exp(-dt * 8); r.TurnRadius = double.PositiveInfinity; r.TurnRate = 0; r.CarveAcc = 0;
+            if (r.BrakeAmt == 0) r.BrakeSide = 0;
+            r.HardCarve = Math.Max(0, r.HardCarve - dt / HardIn); r.HardDrive = 0; r.CarveShort = 0; // FEAT-148
+            r.Vz -= G * dt;
             // air control: spin with steer
-            double spinRate = input.steer * JUMP_POP(r.jumpMode).spin;
-            r.spin += spinRate * dt;
-            r.heading += spinRate * dt;
+            double spinRate = input.Steer * JumpPopFor(r.JumpMode).Spin;
+            r.Spin += spinRate * dt;
+            r.Heading += spinRate * dt;
             // FEAT-110: Up/W pitches forward (front flip), Down/S back (backflip)
-            double want = (input.tuck ? 1 : 0) - (input.brake ? 1 : 0);
+            double want = (input.Tuck ? 1 : 0) - (input.Brake ? 1 : 0);
             // FEAT-311: the tuck speeds up only the rotation there was when it started (angular momentum conserved)
-            if (want != r.tuckDir) { r.tuckDir = want; r.tuckT = want * r.flipRate >= 0 ? 0 : TUCK_TIME; r.tuckRate = Math.Abs(r.flipRate); }
-            if (want != 0 && r.tuckT < TUCK_TIME)
+            if (want != r.TuckDir) { r.TuckDir = want; r.TuckT = want * r.FlipRate >= 0 ? 0 : TuckTime; r.TuckRate = Math.Abs(r.FlipRate); }
+            if (want != 0 && r.TuckT < TuckTime)
             {
-                r.tuckT += dt;
-                double t = Math.Min(1, r.tuckT / TUCK_TIME), s = t * t * (3 - 2 * t);
-                r.flipRate = want * Math.Min(FLIP_RATE, r.tuckRate * I_OPEN / (I_OPEN + (I_TUCK - I_OPEN) * s));
+                r.TuckT += dt;
+                double t = Math.Min(1, r.TuckT / TuckTime), s = t * t * (3 - 2 * t);
+                r.FlipRate = want * Math.Min(FlipRate, r.TuckRate * InertiaOpen / (InertiaOpen + (InertiaTuck - InertiaOpen) * s));
             }
-            else if (want != 0) r.flipRate += (want * FLIP_RATE - r.flipRate) * Math.Min(1, dt * FLIP_EASE);
-            else r.flipRate *= Math.Exp(-dt * FLIP_DECAY);
-            r.flip += r.flipRate * dt;
-            r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt;
-            r.travelYaw += spinRate * dt; // spin carries the swung board round with it
-            Brake.poseBoard(r);
-            r.airTime += dt;
-            double g2 = Collision.groundAt(r, r.x, r.y, r.z);
-            if (r.z <= g2) Tricks.land(r, g2, input);
-            r.speed = Geom2D.Length(r.vx, r.vy, r.vz);
+            else if (want != 0) r.FlipRate += (want * FlipRate - r.FlipRate) * Math.Min(1, dt * FlipEase);
+            else r.FlipRate *= Math.Exp(-dt * FlipDecay);
+            r.Flip += r.FlipRate * dt;
+            r.X += r.Vx * dt; r.Y += r.Vy * dt; r.Z += r.Vz * dt;
+            r.TravelYaw += spinRate * dt; // spin carries the swung board round with it
+            Brake.PoseBoard(r);
+            r.AirTime += dt;
+            double g2 = Collision.GroundAt(r, r.X, r.Y, r.Z);
+            if (r.Z <= g2) Tricks.Land(r, g2, input);
+            r.Speed = Geom2D.Length(r.Vx, r.Vy, r.Vz);
         }
 
         /// <summary>Hold to charge, release to pop (impulse along the normal plus the slope direction). True when it popped.</summary>
-        public static bool jump(Rider r, double dt, Input input, double[] n, double ground)
+        public static bool Jump(Rider r, double dt, Input input, double[] n, double ground)
         {
-            if (input.jumpHeld) r.jumpCharge = Math.Min(1, r.jumpCharge + dt * 1.6);
-            if (input.jumpReleased && r.jumpCharge > 0.1)
+            if (input.JumpHeld) r.JumpCharge = Math.Min(1, r.JumpCharge + dt * 1.6);
+            if (input.JumpReleased && r.JumpCharge > 0.1)
             {
-                var P = JUMP_POP(r.jumpMode);
-                double spring = r.squat >= 0.6 || r.squatUp < SQUAT_SPRING_WINDOW ? P.squat : 1;
-                double flex = Math.Abs(r.lean) > 0.5 ? P.ollie : 1;
-                double pop = (P.@base + P.charge * r.jumpCharge) * spring * flex;
-                if (P.slopeKick) { r.vx += n[0] * pop; r.vy += n[1] * pop; r.vz = n[2] * pop + Math.Max(0, -(r.vx * n[0] + r.vy * n[1])); }
-                else { r.vx += n[0] * pop; r.vy += n[1] * pop; r.vz += n[2] * pop; }
-                r.onGround = false; r.airTime = 0; r.spin = 0; r.flip = 0; r.flipRate = 0; r.jumpCharge = 0;
-                r.flipRate = flex > 1 ? r.lean * P.pitch : 0; // an ollie leaves you rotating back a little, a nollie forward
-                r.tuckDir = 0;
-                if (r.pressing) Press.endPress(r, PressEnd.clean); // FEAT-140: popped out of a press
-                r.z = ground + 0.05;
+                var P = JumpPopFor(r.JumpMode);
+                double spring = r.Squat >= 0.6 || r.SquatUp < SquatSpringWindow ? P.Squat : 1;
+                double flex = Math.Abs(r.Lean) > 0.5 ? P.Ollie : 1;
+                double pop = (P.Base + P.Charge * r.JumpCharge) * spring * flex;
+                if (P.SlopeKick) { r.Vx += n[0] * pop; r.Vy += n[1] * pop; r.Vz = n[2] * pop + Math.Max(0, -(r.Vx * n[0] + r.Vy * n[1])); }
+                else { r.Vx += n[0] * pop; r.Vy += n[1] * pop; r.Vz += n[2] * pop; }
+                r.OnGround = false; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0; r.JumpCharge = 0;
+                r.FlipRate = flex > 1 ? r.Lean * P.Pitch : 0; // an ollie leaves you rotating back a little, a nollie forward
+                r.TuckDir = 0;
+                if (r.Pressing) Press.EndPress(r, PressEnd.Clean); // FEAT-140: popped out of a press
+                r.Z = ground + 0.05;
                 return true;
             }
-            if (!input.jumpHeld) r.jumpCharge = Math.Max(0, r.jumpCharge - dt * 3);
+            if (!input.JumpHeld) r.JumpCharge = Math.Max(0, r.JumpCharge - dt * 3);
             return false;
         }
 
         /// <summary>Follow the ground after a step on the snow, and leave it over a convex rollover at speed (`spd` the
         /// speed before the step, `n` the ground normal it started on).</summary>
-        public static void followGround(Rider r, double dt, double spd, double[] n)
+        public static void FollowGround(Rider r, double dt, double spd, double[] n)
         {
-            var pack = r.pack;
-            double g2 = Collision.groundAt(r, r.x, r.y, r.z);
-            var n2 = Collision.groundNormalAt(r, r.x, r.y, r.z, N2);
-            double vzSurf = -(r.vx * n2[0] + r.vy * n2[1]) / Math.Max(0.2, n2[2]);
-            double ballistic = r.vz - G * dt;
+            var pack = r.Pack;
+            double g2 = Collision.GroundAt(r, r.X, r.Y, r.Z);
+            var n2 = Collision.GroundNormalAt(r, r.X, r.Y, r.Z, N2);
+            double vzSurf = -(r.Vx * n2[0] + r.Vy * n2[1]) / Math.Max(0.2, n2[2]);
+            double ballistic = r.Vz - G * dt;
             // FEAT-059: on a bump field the legs absorb only about 2 g
-            double bumps = Math.Min(1, r.surface.moguls / 0.4);
-            double lift = TAKEOFF_LIFT - (TAKEOFF_LIFT - 0.2) * bumps;
+            double bumps = Math.Min(1, r.Surface.Moguls / 0.4);
+            double lift = TakeoffLift - (TakeoffLift - 0.2) * bumps;
             // FEAT-277: a real lip bends over sharply along the line of travel; there the margin shrinks
-            if (bumps < 1 && ballistic > spd * LIP_RISE && ballistic > vzSurf + LIP_LIFT && ballistic <= vzSurf + lift && spd > 6)
-                lift += (LIP_LIFT - lift) * lipShare(r) * (1 - bumps);
+            if (bumps < 1 && ballistic > spd * LipRise && ballistic > vzSurf + LipLift && ballistic <= vzSurf + lift && spd > 6)
+                lift += (LipLift - lift) * LipShare(r) * (1 - bumps);
             if (ballistic > vzSurf + lift && spd > 6)
             {
                 // the ground drops away faster than we fall: airborne
-                r.onGround = false; r.airTime = 0; r.spin = 0; r.flip = 0; r.flipRate = 0; r.tuckDir = 0;
-                r.z = Math.Max(r.z, g2 + 0.02);
-                double vzFace = -(r.vx * n[0] + r.vy * n[1]) / Math.Max(0.2, n[2]) - G * dt;
+                r.OnGround = false; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
+                r.Z = Math.Max(r.Z, g2 + 0.02);
+                double vzFace = -(r.Vx * n[0] + r.Vy * n[1]) / Math.Max(0.2, n[2]) - G * dt;
                 double keep = Math.Max(vzSurf, Math.Min(ballistic, vzFace));
-                r.vz = vzSurf + (keep - vzSurf) * (1 - bumps);
+                r.Vz = vzSurf + (keep - vzSurf) * (1 - bumps);
                 // BUG-141: off a rock's dome you never leave climbing faster than the snow under it
-                var rb = Collision.rockBumpAt(r, r.x, r.y);
-                if (rb != null && rb.b > 0)
+                var rb = Collision.RockBumpAt(r, r.X, r.Y);
+                if (rb != null && rb.B > 0)
                 {
-                    var nt = pack.groundNormal(r.x, r.y, NT, r.z);
-                    r.vz = Math.Min(r.vz, -(r.vx * nt[0] + r.vy * nt[1]) / Math.Max(0.2, nt[2]));
+                    var nt = pack.groundNormal(r.X, r.Y, NT, r.Z);
+                    r.Vz = Math.Min(r.Vz, -(r.Vx * nt[0] + r.Vy * nt[1]) / Math.Max(0.2, nt[2]));
                 }
                 // leaving a lip climbing with the board pre-loaded springs you up a little more
-                if (bumps < 1 && r.vz > spd * LIP_RISE)
+                if (bumps < 1 && r.Vz > spd * LipRise)
                 {
-                    double flex = LIP_FLEX * Math.Max(0, Math.Abs(r.lean) - 0.5) / 0.5;
-                    r.vz += LIP_PRELOAD * Math.Max(r.jumpCharge, flex) * (1 - bumps);
-                    r.jumpCharge = 0; // the held jump is spent on the lip
+                    double flex = LipFlex * Math.Max(0, Math.Abs(r.Lean) - 0.5) / 0.5;
+                    r.Vz += LipPreload * Math.Max(r.JumpCharge, flex) * (1 - bumps);
+                    r.JumpCharge = 0; // the held jump is spent on the lip
                 }
             }
             else
             {
-                r.z = g2;
-                r.vz = vzSurf;
+                r.Z = g2;
+                r.Vz = vzSurf;
             }
-            r.speed = Geom2D.Length(r.vx, r.vy);
-            r.maxSpeed = Math.Max(r.maxSpeed, r.speed);
-            r.distance += spd * dt;
-            r.landingShock = Math.Max(0, r.landingShock - dt * 3);
+            r.Speed = Geom2D.Length(r.Vx, r.Vy);
+            r.MaxSpeed = Math.Max(r.MaxSpeed, r.Speed);
+            r.Distance += spd * dt;
+            r.LandingShock = Math.Max(0, r.LandingShock - dt * 3);
         }
 
         /// <summary>FEAT-277: how much the snow here is a lip, 0 (open snow) to 1: the slope behind minus the slope ahead
-        /// along the line of travel, each a least-squares fit at 1 to LIP_SPAN m. Terrain only.</summary>
-        static double lipShare(Rider r)
+        /// along the line of travel, each a least-squares fit at 1 to LipSpan m. Terrain only.</summary>
+        static double LipShare(Rider r)
         {
-            var p = r.pack;
-            double h = Geom2D.Length(r.vx, r.vy), ux = r.vx / h, uy = r.vy / h;
-            double h0 = p.groundHeight(r.x, r.y, r.z);
+            var p = r.Pack;
+            double h = Geom2D.Length(r.Vx, r.Vy), ux = r.Vx / h, uy = r.Vy / h;
+            double h0 = p.groundHeight(r.X, r.Y, r.Z);
             double back = 0, ahead = 0, kk = 0;
-            for (int i = 1; i <= LIP_SAMPLES; i++)
+            for (int i = 1; i <= LipSamples; i++)
             {
-                double d = LIP_SPAN * i / LIP_SAMPLES;
-                back += (h0 - p.groundHeight(r.x - ux * d, r.y - uy * d, r.z)) * d;
-                ahead += (p.groundHeight(r.x + ux * d, r.y + uy * d, r.z) - h0) * d;
+                double d = LipSpan * i / LipSamples;
+                back += (h0 - p.groundHeight(r.X - ux * d, r.Y - uy * d, r.Z)) * d;
+                ahead += (p.groundHeight(r.X + ux * d, r.Y + uy * d, r.Z) - h0) * d;
                 kk += d * d;
             }
             double bend = (back - ahead) / kk;
-            double t = Math.Min(1, Math.Max(0, (bend - LIP_BEND0) / (LIP_BEND1 - LIP_BEND0)));
+            double t = Math.Min(1, Math.Max(0, (bend - LipBend0) / (LipBend1 - LipBend0)));
             return t * t * (3 - 2 * t);
         }
     }

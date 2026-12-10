@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Game.Cameras
             var rig = rideCamera.Rig;
             if (rig == null || !(rideCamera.Target is ICameraTarget t)) return;
             var r = t.Rider;
-            fade.Update(rig.camera, r.x, r.y, r.z, r.vx, r.vy, t.GroundHeight, Time.deltaTime, seeThroughTrees && !rig.Detached && !rig.FirstPerson);
+            fade.Update(rig.camera, r.X, r.Y, r.Z, r.Vx, r.Vy, t.GroundHeight, Time.deltaTime, seeThroughTrees && !rig.Detached && !rig.FirstPerson);
         }
     }
 }

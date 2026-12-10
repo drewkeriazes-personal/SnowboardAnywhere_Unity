@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     public sealed class RagdollBody
     {
         const double STEP = 1.0 / 120, G = 9.81, DAMP = 0.995;
-        /// <summary>FEAT-288: the friction until the sim gives its own (Rider.crashMu)</summary>
+        /// <summary>FEAT-288: the friction until the sim gives its own (Rider.CrashMu)</summary>
         const double DEFAULT_MU = 0.3;
         /// <summary>pull of the whole body toward the sim's crash position (1/s)</summary>
         const double TETHER = 2.5;

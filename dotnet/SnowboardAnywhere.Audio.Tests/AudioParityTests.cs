@@ -75,10 +75,10 @@ namespace SnowboardAnywhere.Audio.Tests
                 edgeAngle = D("edgeAngle"); toeSign = D("toeSign"); hardCarve = D("hardCarve"); lateralG = D("lateralG"); skid = D("skid"); scrape = D("scrape");
                 landingShock = D("landingShock"); slopeDeg = D("slopeDeg"); airTime = D("airTime"); vz = D("vz"); crashed = D("crashed"); lastHit = e.GetProperty("lastHit").GetString();
                 unstrapped = B("unstrapped"); onFoot = B("onFoot"); exertion = D("exertion"); pressing = B("pressing"); pressBalance = D("pressBalance");
-                strapState = Enum.Parse<StrapState>(e.GetProperty("strapState").GetString());
-                skate = Enum.Parse<SkateState>(e.GetProperty("skate").GetString());
-                discipline = Enum.Parse<Discipline>(e.GetProperty("discipline").GetString());
-                var s = e.GetProperty("surface"); surface.rock = s.GetProperty("rock").GetDouble(); surface.scree = s.GetProperty("scree").GetDouble(); surface.canopy = s.GetProperty("canopy").GetDouble(); surface.shrub = s.GetProperty("shrub").GetDouble();
+                strapState = WireText.Parse<StrapState>(e.GetProperty("strapState").GetString());
+                skate = WireText.Parse<SkateState>(e.GetProperty("skate").GetString());
+                discipline = WireText.Parse<Discipline>(e.GetProperty("discipline").GetString());
+                var s = e.GetProperty("surface"); surface.Rock = s.GetProperty("rock").GetDouble(); surface.Scree = s.GetProperty("scree").GetDouble(); surface.Canopy = s.GetProperty("canopy").GetDouble(); surface.Shrub = s.GetProperty("shrub").GetDouble();
                 var n = e.GetProperty("snow"); snow.groomed = n.GetProperty("groomed").GetDouble(); snow.powder = n.GetProperty("powder").GetDouble(); snow.slush = n.GetProperty("slush").GetDouble(); snow.chop = n.GetProperty("chop").GetDouble(); snow.ice = n.GetProperty("ice").GetDouble();
             }
         }

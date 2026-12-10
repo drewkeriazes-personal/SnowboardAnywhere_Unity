@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 pack = pack, cam = cam, lifts = lifts, zones = DropZones.Build(pack, lifts, Courses.buildCourses(pack.Features)), ground = Ground,
                 busy = () => !scene.Terrain.Settled, metric = () => settings.metric, // Settings > Units
-                rider = () => rides.Session?.Rider is { } r ? new Vector3((float)r.x, (float)r.y, (float)r.z) : Vector3.zero,
+                rider = () => rides.Session?.Rider is { } r ? new Vector3((float)r.X, (float)r.Y, (float)r.Z) : Vector3.zero,
                 spot = DropSpot,
             };
             var b = pack.Meta.Bounds;
@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Game.App
         {
             var m = Screen.map;
             var r = _rides.Session.Rider;
-            m.riderX = r.x; m.riderY = r.y;
+            m.riderX = r.X; m.riderY = r.Y;
             m.metric = _settings.metric;
             var spawn = _rides.SpawnPoint;
             m.spawnPos = spawn != null ? new[] { spawn[0], spawn[1] } : new[] { _resort.Start.X, _resort.Start.Y };

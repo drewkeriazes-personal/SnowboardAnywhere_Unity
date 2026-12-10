@@ -24,17 +24,17 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the tags in order, first match wins, at most two shown</summary>
         static readonly (string tag, Func<Rider, bool> when)[] TAGS =
         {
-            ("edge letting go", r => r.washout > 0.5),
-            ("bogging down", r => r.snow.powder > 0.5 && r.speed < 0.6 * Tuning.PLANE_SPEED),
-            ("nose sinking", r => r.noseSink > 0.3),
-            ("floating", r => r.snow.powder > 0.5 && r.speed >= Tuning.PLANE_SPEED),
-            ("edges skittering", r => r.snow.grip < 0.75),
+            ("edge letting go", r => r.Washout > 0.5),
+            ("bogging down", r => r.Snow.powder > 0.5 && r.Speed < 0.6 * Tuning.PlaneSpeed),
+            ("nose sinking", r => r.NoseSink > 0.3),
+            ("floating", r => r.Snow.powder > 0.5 && r.Speed >= Tuning.PlaneSpeed),
+            ("edges skittering", r => r.Snow.grip < 0.75),
             // a bump field already reads "Moguls 4 ft" in front, so the bumps from moguls go without saying
-            ("bumpy", r => r.snow.jolt > 0.3),
-            ("heavy and slow", r => r.snow.slush > 0.5),
-            ("catchy", r => r.catchRisk > 0.5),
-            ("brushing shrubs", r => r.surface.shrub > 0.2),
-            ("in the trees", r => r.surface.canopy > 0.4),
+            ("bumpy", r => r.Snow.jolt > 0.3),
+            ("heavy and slow", r => r.Snow.slush > 0.5),
+            ("catchy", r => r.CatchRisk > 0.5),
+            ("brushing shrubs", r => r.Surface.Shrub > 0.2),
+            ("in the trees", r => r.Surface.Canopy > 0.4),
         };
 
         /// <summary>the tags that apply, at most two</summary>
@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>the bump height (m) of the field under the rider at this slope</summary>
-        public static double mogulHeightAt(Rider r) => Math.Min(1, r.surface.moguls) * Moguls.mogulSize(Math.Tan(r.slopeDeg * Math.PI / 180));
+        public static double mogulHeightAt(Rider r) => Math.Min(1, r.Surface.Moguls) * Moguls.mogulSize(Math.Tan(r.SlopeDeg * Math.PI / 180));
 
         /// <summary>TS snowLabel</summary>
         public static string snowLabel(SnowKind k)
@@ -62,12 +62,12 @@ namespace SnowboardAnywhere.Sim
             if (double.IsNaN(mogulM)) mogulM = mogulHeightAt(r);
             var parts = new List<string>();
             var inv = CultureInfo.InvariantCulture;
-            if (r.surface.moguls >= MOGUL_SHOW)
+            if (r.Surface.Moguls >= MOGUL_SHOW)
                 parts.Add("Moguls " + (metric
                     ? (Math.Floor(mogulM * 10 + 0.5) / 10).ToString("F1", inv) + " m"
                     : (Math.Floor(mogulM * 3.28084 * 2 + 0.5) / 2).ToString(inv) + " ft"));
-            var k = r.snow.kind;
-            double d = r.snow.depth;
+            var k = r.Snow.kind;
+            double d = r.Snow.depth;
             string snow = snowLabel(k);
             if (k == SnowKind.powder || ((k == SnowKind.chop || k == SnowKind.slush) && d > DEPTH_SHOW))
             {
@@ -99,7 +99,7 @@ namespace SnowboardAnywhere.Sim
             bool fresh = !(dt >= 0 && dt < 0.25);
             last = now;
             double target = mogulHeightAt(r);
-            mogulM = fresh || r.surface.moguls < MOGUL_SHOW ? target : mogulM + (target - mogulM) * (1 - Math.Exp(-dt / MOGUL_TAU));
+            mogulM = fresh || r.Surface.Moguls < MOGUL_SHOW ? target : mogulM + (target - mogulM) * (1 - Math.Exp(-dt / MOGUL_TAU));
             string text = conditionsNow(r, metric, mogulM);
             if (fresh || shown == "") { shown = text; pending = ""; return shown; }
             if (text == shown) { pending = ""; return shown; }

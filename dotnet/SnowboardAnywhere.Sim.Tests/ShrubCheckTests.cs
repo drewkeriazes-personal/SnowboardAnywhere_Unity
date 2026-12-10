@@ -17,11 +17,11 @@ namespace SnowboardAnywhere.Sim.Tests
         static (Rider r, double brush) ride(Collider collider, double to = 40)
         {
             var r = new Rider(new PlaneGround(15), collider);
-            r.surface.groomed = 1;
-            r.reset(0, 0, 0);
-            r.vy = 12; r.vz = -T * 12;
+            r.Surface.Groomed = 1;
+            r.Reset(0, 0, 0);
+            r.Vy = 12; r.Vz = -T * 12;
             double brush = 0, t = 0;
-            while (r.y < to && t < 8) { r.update(DT, input()); brush = Math.Max(brush, r.surface.shrub); t += DT; }
+            while (r.Y < to && t < 8) { r.Update(DT, input()); brush = Math.Max(brush, r.Surface.Shrub); t += DT; }
             return (r, brush);
         }
 
@@ -38,25 +38,25 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var clear = ride(new Collider());
             var thru = ride(clump(1.5));
-            double loss = clear.r.speed - thru.r.speed;
-            check("willow clump slows a little", loss > 0.1 && loss < 1, $"{f(clear.r.speed)} m/s clear, {f(thru.r.speed)} through the willow (loss {f(loss)})");
+            double loss = clear.r.Speed - thru.r.Speed;
+            check("willow clump slows a little", loss > 0.1 && loss < 1, $"{f(clear.r.Speed)} m/s clear, {f(thru.r.Speed)} through the willow (loss {f(loss)})");
             check("the board feels the brush", thru.brush > 0.4, $"surface.shrub peak {f(thru.brush)}");
-            check("no deflection or crash in brush", Math.Abs(thru.r.x - clear.r.x) < 0.05 && thru.r.crashed <= 0, $"x {f(thru.r.x, 3)} vs {f(clear.r.x, 3)}, crashed {f(thru.r.crashed)}");
+            check("no deflection or crash in brush", Math.Abs(thru.r.X - clear.r.X) < 0.05 && thru.r.Crashed <= 0, $"x {f(thru.r.X, 3)} vs {f(clear.r.X, 3)}, crashed {f(thru.r.Crashed)}");
             var under = ride(clump(-0.5)); // well under: a 0.9 m clump on 15 degrees drops 0.24 m across its downhill side
-            check("buried willow costs nothing", Math.Abs(clear.r.speed - under.r.speed) < 1e-6 && under.brush == 0, $"{f(under.r.speed, 3)} m/s, brush {under.brush}");
+            check("buried willow costs nothing", Math.Abs(clear.r.Speed - under.r.Speed) < 1e-6 && under.brush == 0, $"{f(under.r.Speed, 3)} m/s, brush {under.brush}");
 
             // a young conifer standing 2.2 m above the snow: a trunk (radius 0.12 m) on the line at y 20
             double zg = -T * 20;
             var tree = new Collider();
             tree.add(0, 20, 0.12, zg - 1, zg + 2.2);
             var hit = ride(tree, 25);
-            check("a tall young conifer is a trunk", hit.r.y < 21 || hit.r.crashed > 0 || Math.Abs(hit.r.x) > 0.3, $"y {f(hit.r.y)}, x {f(hit.r.x)}, crashed {f(hit.r.crashed)}, speed {f(hit.r.speed)}");
+            check("a tall young conifer is a trunk", hit.r.Y < 21 || hit.r.Crashed > 0 || Math.Abs(hit.r.X) > 0.3, $"y {f(hit.r.Y)}, x {f(hit.r.X)}, crashed {f(hit.r.Crashed)}, speed {f(hit.r.Speed)}");
             // and one the snow has buried below 1.5 m: its entry switched off in place (as Shrubs does)
             var low = new Collider();
             var e = low.add(0, 20, 0.12, zg - 1, zg + 2.2);
             e[3] = e[4] = -1e9f;
             var pass = ride(low);
-            check("a switched-off trunk lets the board by", Math.Abs(pass.r.speed - clear.r.speed) < 1e-6, $"{f(pass.r.speed, 3)} m/s");
+            check("a switched-off trunk lets the board by", Math.Abs(pass.r.Speed - clear.r.Speed) < 1e-6, $"{f(pass.r.Speed, 3)} m/s");
             var gone = new Collider();
             var e2 = gone.add(0, 20, 0.12, zg - 1, zg + 2.2);
             var b2 = gone.addBrush(0, 20, 0.5, zg + 1, 1);

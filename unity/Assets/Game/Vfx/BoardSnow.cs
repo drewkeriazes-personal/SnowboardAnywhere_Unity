@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>the edge angle to the snow (rad, + the heading's right-hand edge)</summary>
         public double Edge;
         public bool OnGround;
-        /// <summary>0..1, set on touchdown and eased away (Rider.landingShock); the burst reads it on the frame the board lands</summary>
+        /// <summary>0..1, set on touchdown and eased away (Rider.LandingShock); the burst reads it on the frame the board lands</summary>
         public double LandingShock;
         /// <summary>the skid share, the hockey stop's scrape, the hard carve and the press lean (-1 nose up .. +1 tail up)</summary>
         public double Skid, Scrape, HardCarve, Lean;
@@ -42,21 +42,21 @@ namespace SnowboardAnywhere.Game.Vfx
         /// </summary>
         public static BoardSnow FromRider(Rider r, Vector3 surface, bool seated = false)
         {
-            float fl = (float)r.toeSign;
-            double yaw = r.boardYaw + (fl < 0 ? Math.PI : 0);
-            var n = WorldFrame.Dir(r.normal).normalized;
-            if (!r.onGround) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
+            float fl = (float)r.ToeSign;
+            double yaw = r.BoardYaw + (fl < 0 ? Math.PI : 0);
+            var n = WorldFrame.Dir(r.Normal).normalized;
+            if (!r.OnGround) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
             var f = new Vector3((float)Math.Sin(yaw), 0, (float)Math.Cos(yaw));
             f = (f - Vector3.Dot(f, n) * n).normalized;
             return new BoardSnow
             {
-                Emitting = !seated && !r.onFoot && r.crashed <= 0,
+                Emitting = !seated && !r.IsOnFoot && r.Crashed <= 0,
                 Surface = surface, Forward = f, Right = Vector3.Cross(n, f).normalized, Flip = fl,
-                Velocity = WorldFrame.Dir(r.vx, r.vy, r.vz), Speed = r.speed, Edge = r.edge,
-                OnGround = r.onGround, LandingShock = r.landingShock,
-                Skid = r.skid, Scrape = r.scrape, HardCarve = r.hardCarve, Lean = r.lean,
-                Powder = r.snow.powder, Slush = r.snow.slush, Chop = r.snow.chop, Ice = r.snow.ice, Depth = r.snow.depth,
-                Rock = r.surface.rock, Scree = r.surface.scree,
+                Velocity = WorldFrame.Dir(r.Vx, r.Vy, r.Vz), Speed = r.Speed, Edge = r.Edge,
+                OnGround = r.OnGround, LandingShock = r.LandingShock,
+                Skid = r.Skid, Scrape = r.Scrape, HardCarve = r.HardCarve, Lean = r.Lean,
+                Powder = r.Snow.powder, Slush = r.Snow.slush, Chop = r.Snow.chop, Ice = r.Snow.ice, Depth = r.Snow.depth,
+                Rock = r.Surface.Rock, Scree = r.Surface.Scree,
             };
         }
     }

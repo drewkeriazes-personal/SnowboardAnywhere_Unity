@@ -52,14 +52,14 @@ namespace SnowboardAnywhere.Game.App.Tests
                 scene.OnPlaced();
                 for (int f = 0; f < Frames; f++)
                 {
-                    input.tuck = app.Rides.Session.Rider.speed < 12;
+                    input.Tuck = app.Rides.Session.Rider.Speed < 12;
                     app.Rides.Step(Dt, input);
                     scene.LateFrame((float)Dt, RideView.Riding);
                     yield return null;
                 }
                 for (float s = Time.realtimeSinceStartup; Time.realtimeSinceStartup - s < 120 && !(scene.Terrain.Settled && scene.Trees.Settled);) yield return null;
                 var r = app.Rides.Session.Rider;
-                TestContext.WriteLine($"RideStillsTests: {mode} rider x {r.x:F2} y {r.y:F2} z {r.z:F2} speed {r.speed:F2}, terrain settled {scene.Terrain.Settled}, trees settled {scene.Trees.Settled}");
+                TestContext.WriteLine($"RideStillsTests: {mode} rider x {r.X:F2} y {r.Y:F2} z {r.Z:F2} speed {r.Speed:F2}, terrain settled {scene.Terrain.Settled}, trees settled {scene.Trees.Settled}");
                 StillsTests.Shot(Camera.main, $"prod-cam-{mode}");
             }
         }

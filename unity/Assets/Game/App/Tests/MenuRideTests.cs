@@ -49,11 +49,11 @@ namespace SnowboardAnywhere.Game.App.Tests
                 yield return null;
                 Assert.AreEqual(AppState.Ride, app.State, $"RIDE on {m} rides");
                 Assert.False(app.Menu.shown, "the menu is away");
-                double x = app.Rides.Session.Rider.x, y = app.Rides.Session.Rider.y;
+                double x = app.Rides.Session.Rider.X, y = app.Rides.Session.Rider.Y;
                 // a second of game time, not a frame count: the ride steps on Time.deltaTime, and once the tiles are in a
                 // batchmode frame can take about 1 ms (120 frames were 0.13 s, 1.5 cm from a standing start)
                 for (float s = Time.time; Time.time - s < 1;) yield return null;
-                double moved = System.Math.Abs(app.Rides.Session.Rider.x - x) + System.Math.Abs(app.Rides.Session.Rider.y - y);
+                double moved = System.Math.Abs(app.Rides.Session.Rider.X - x) + System.Math.Abs(app.Rides.Session.Rider.Y - y);
                 Assert.Greater(moved, 0.1, $"{m}: the rider moves off the start");
                 if (m == Mode.trial) Assert.AreNotEqual(TrialState.idle, app.Rides.Trial.state, "the trial arms at its start gate");
                 if (m == Mode.outrun) Assert.True(app.Rides.Outrun.active, "Outrun runs");
@@ -65,9 +65,9 @@ namespace SnowboardAnywhere.Game.App.Tests
                 app.Rides.OpenPause();
                 yield return null;
                 Assert.True(app.Rides.Paused, $"{m}: paused");
-                double px = app.Rides.Session.Rider.x, py = app.Rides.Session.Rider.y;
+                double px = app.Rides.Session.Rider.X, py = app.Rides.Session.Rider.Y;
                 for (int i = 0; i < 30; i++) yield return null;
-                Assert.AreEqual((px, py), (app.Rides.Session.Rider.x, app.Rides.Session.Rider.y), $"{m}: the ride stands still while paused");
+                Assert.AreEqual((px, py), (app.Rides.Session.Rider.X, app.Rides.Session.Rider.Y), $"{m}: the ride stands still while paused");
                 app.BackToMenu();
                 yield return null;
                 Assert.AreEqual(AppState.Menu, app.State, "back on the menu");

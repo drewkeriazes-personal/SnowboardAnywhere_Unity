@@ -66,10 +66,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             for (float s = Time.time; Time.time - s < 2;)
             {
                 yield return null;
-                if (!r.onGround) continue;
-                worstRide = Math.Max(worstRide, Math.Abs(r.z - scene.Session.RiderGround.groundHeight(r.x, r.y)));
-                double drawn = scene.Terrain.SurfaceHeight(r.x, r.y);
-                if (!double.IsNaN(drawn)) worstDrawn = Math.Max(worstDrawn, Math.Abs(r.z - drawn));
+                if (!r.OnGround) continue;
+                worstRide = Math.Max(worstRide, Math.Abs(r.Z - scene.Session.RiderGround.groundHeight(r.X, r.Y)));
+                double drawn = scene.Terrain.SurfaceHeight(r.X, r.Y);
+                if (!double.IsNaN(drawn)) worstDrawn = Math.Max(worstDrawn, Math.Abs(r.Z - drawn));
             }
             TestContext.WriteLine($"RideSceneTests: rider off its ground by at most {worstRide:F3} m, off the drawn terrain by {worstDrawn:F3} m");
             Assert.Less(worstRide, 0.05, "the rider is on the ground it rides");
@@ -81,13 +81,13 @@ namespace SnowboardAnywhere.Game.App.Tests
             {
                 rig.Cycle();
                 Assert.AreEqual(want, rig.mode);
-                double x = r.x, y = r.y;
+                double x = r.X, y = r.Y;
                 for (int i = 0; i < 30; i++) yield return null;
                 Assert.AreEqual(want == CameraMode.fp, lens.ThroughGoggles, $"{want}: the goggle lens");
                 var rider = scene.Session.Pose.Position;
                 float far = Vector3.Distance(cam.transform.position, rider);
                 TestContext.WriteLine($"RideSceneTests: {want} camera {far:F2} m from the rider");
-                if (want == CameraMode.free) Assert.AreEqual((x, y), (r.x, r.y), "the rider stands still in free fly");
+                if (want == CameraMode.free) Assert.AreEqual((x, y), (r.X, r.Y), "the rider stands still in free fly");
                 else if (rig.FirstPerson)
                 {
                     Assert.True(scene.Driver.Eye(out var eye), "the eye is the head bone's");

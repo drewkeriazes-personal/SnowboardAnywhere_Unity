@@ -9,12 +9,12 @@ namespace SnowboardAnywhere.Sim
     /// </summary>
     public sealed class RideStep
     {
-        public double[] n = { 0, 0, 1 };
-        public double ax, ay, hx, hy, lx, ly, spd;
-        public Feel F = FEEL_BOARD;
-        public double rock;
-        public SnowState snow = new SnowState();
-        public double powder, deepPow, gripBase, H, hardHold, bite, fall, gLat, dHeading, swing, plough, vAlong, latAcc;
+        public double[] N = { 0, 0, 1 };
+        public double Ax, Ay, Hx, Hy, Lx, Ly, Spd;
+        public Feel F = FeelBoard;
+        public double Rock;
+        public SnowState Snow = new SnowState();
+        public double Powder, DeepPow, GripBase, H, HardHold, Bite, Fall, GLat, DHeading, Swing, Plough, VAlong, LatAcc;
     }
 
     /// <summary>Riding on the snow, one physics step (sim/rider/Ride.ts)</summary>
@@ -24,99 +24,99 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>One physics step riding on the snow: gravity along the slope, then the phases in order, the jump,
         /// following the ground and the collisions.</summary>
-        public static void rideStep(Rider r, double dt, Input input, double[] n, double ground)
+        public static void RideStep(Rider r, double dt, Input input, double[] n, double ground)
         {
             // gravity projected onto the slope plane: g_t = g - (g.n) n where g = (0,0,-G)
             double gn = -G * n[2];
             double ax = -gn * n[0], ay = -gn * n[1];
-            double hx = Math.Sin(r.heading), hy = Math.Cos(r.heading);
+            double hx = Math.Sin(r.Heading), hy = Math.Cos(r.Heading);
             double lx = hy, ly = -hx; // right-hand lateral
-            double spd = Geom2D.Length(r.vx, r.vy);
-            var F = FEEL(r.discipline);
+            double spd = Geom2D.Length(r.Vx, r.Vy);
+            var F = FeelFor(r.Discipline);
 
-            double groomed = r.surface.groomed;
-            double rock = r.surface.rock;
-            var snow = r.snow;
+            double groomed = r.Surface.Groomed;
+            double rock = r.Surface.Rock;
+            var snow = r.Snow;
             double powder = Math.Min(1, snow.powder + 0.5 * snow.chop + 0.5 * snow.slush);
-            double deepPow = snow.powder * Math.Min(1, snow.depth / HARD_DEEP);
-            double gripBase = (1.0 + GROOMED_BONUS * groomed - 0.5 * rock) * snow.grip * (1 + SQUAT_GRIP * r.squat) * (1 - PRESS_GRIP * Math.Abs(r.lean))
-                * (r.@switch ? 1 - SWITCH_GRIP : 1);
+            double deepPow = snow.powder * Math.Min(1, snow.depth / HardDeep);
+            double gripBase = (1.0 + GroomedBonus * groomed - 0.5 * rock) * snow.grip * (1 + SquatGrip * r.Squat) * (1 - PressGrip * Math.Abs(r.Lean))
+                * (r.Switch ? 1 - SwitchGrip : 1);
             var c = RS;
-            c.n = n; c.ax = ax; c.ay = ay; c.hx = hx; c.hy = hy; c.lx = lx; c.ly = ly; c.spd = spd; c.F = F;
-            c.rock = rock; c.snow = snow; c.powder = powder; c.deepPow = deepPow; c.gripBase = gripBase;
-            if (EdgeModel.carve(r, c, dt, input)) return;
-            Brake.brake(r, c, dt, input);
-            EdgeModel.grip(r, c, dt);
-            drag(r, c, dt, input);
-            glide(r, c, dt, input);
-            if (Jumps.jump(r, dt, input, n, ground)) return;
-            Jumps.followGround(r, dt, spd, n);
-            Collision.rideCollide(r);
+            c.N = n; c.Ax = ax; c.Ay = ay; c.Hx = hx; c.Hy = hy; c.Lx = lx; c.Ly = ly; c.Spd = spd; c.F = F;
+            c.Rock = rock; c.Snow = snow; c.Powder = powder; c.DeepPow = deepPow; c.GripBase = gripBase;
+            if (EdgeModel.Carve(r, c, dt, input)) return;
+            Brake.BrakeStep(r, c, dt, input);
+            EdgeModel.Grip(r, c, dt);
+            Drag(r, c, dt, input);
+            Glide(r, c, dt, input);
+            if (Jumps.Jump(r, dt, input, n, ground)) return;
+            Jumps.FollowGround(r, dt, spd, n);
+            Collision.RideCollide(r);
         }
 
         /// <summary>The drag, aerodynamic and snow (FEAT-053, FEAT-112, FEAT-148, FEAT-152), one on-snow step.</summary>
-        static void drag(Rider r, RideStep c, double dt, Input input)
+        static void Drag(Rider r, RideStep c, double dt, Input input)
         {
-            double spd = c.spd, H = c.H, latAcc = c.latAcc, plough = c.plough;
-            var F = c.F; var snow = c.snow;
-            double ax = c.ax, ay = c.ay;
-            double aeroK = input.tuck ? F.aeroTuck : F.aero + (F.aeroTuck - F.aero) * SQUAT_AERO * r.squat;
+            double spd = c.Spd, H = c.H, latAcc = c.LatAcc, plough = c.Plough;
+            var F = c.F; var snow = c.Snow;
+            double ax = c.Ax, ay = c.Ay;
+            double aeroK = input.Tuck ? F.AeroTuck : F.Aero + (F.AeroTuck - F.Aero) * SquatAero * r.Squat;
             double deep = Math.Min(1, snow.depth / 0.3);
-            double pd = snow.powder * deep, fwd = Math.Max(0, r.lean), back = Math.Max(0, -r.lean);
-            double pressDrag = PRESS_DRAG * Math.Abs(r.lean) * spd * (1 + PD_NOSE_DRAG * pd * fwd - PD_TAIL_EASE * pd * back);
-            double aero = aeroK * spd * spd * (r.boost ? 0.55 : 1) + pressDrag;
-            double sinkSpeed = SINK_SPEED * (1 + SINK_NOSE_SPEED * fwd - SINK_TAIL * back);
-            double sinkNow = Math.Min(1, pd * Math.Max(0, 1 - spd / sinkSpeed) * (1 + SINK_NOSE * fwd - SINK_TAIL * back));
-            r.noseSink += (sinkNow - r.noseSink) * Math.Min(1, dt * 6);
+            double pd = snow.powder * deep, fwd = Math.Max(0, r.Lean), back = Math.Max(0, -r.Lean);
+            double pressDrag = PressDrag * Math.Abs(r.Lean) * spd * (1 + PdNoseDrag * pd * fwd - PdTailEase * pd * back);
+            double aero = aeroK * spd * spd * (r.Boost ? 0.55 : 1) + pressDrag;
+            double sinkSpeed = SinkSpeed * (1 + SinkNoseSpeed * fwd - SinkTail * back);
+            double sinkNow = Math.Min(1, pd * Math.Max(0, 1 - spd / sinkSpeed) * (1 + SinkNose * fwd - SinkTail * back));
+            r.NoseSink += (sinkNow - r.NoseSink) * Math.Min(1, dt * 6);
             double snowDrag = snow.drag0 + snow.drag1 * spd
-                + snow.powder * POWDER_DRAG * Math.Min(spd, PLANE_SPEED) * (0.6 + 0.6 * deep) + sinkNow * SINK_DRAG * G
-                + 0.35 * r.skid * G * snow.skidScrub * (1 + H)
-                + HARD_DRAG * H * Math.Abs(latAcc)
-                + r.surface.shrub * (SHRUB_DRAG + SHRUB_DRAG_V * spd);
+                + snow.powder * PowderDrag * Math.Min(spd, PlaneSpeed) * (0.6 + 0.6 * deep) + sinkNow * SinkDrag * G
+                + 0.35 * r.Skid * G * snow.skidScrub * (1 + H)
+                + HardDrag * H * Math.Abs(latAcc)
+                + r.Surface.Shrub * (ShrubDrag + ShrubDragV * spd);
             double dragAcc = aero + snowDrag + plough;
             if (spd > 0.01)
             {
                 double d = Math.Min(dragAcc * dt, spd);
-                ax -= (r.vx / spd) * (d / dt); ay -= (r.vy / spd) * (d / dt);
+                ax -= (r.Vx / spd) * (d / dt); ay -= (r.Vy / spd) * (d / dt);
             }
-            c.ax = ax; c.ay = ay;
+            c.Ax = ax; c.Ay = ay;
         }
 
         /// <summary>The tuck push and skating (FEAT-085), standing on the uphill edge, riding switch (FEAT-139), then the velocity and position.</summary>
-        static void glide(Rider r, RideStep c, double dt, Input input)
+        static void Glide(Rider r, RideStep c, double dt, Input input)
         {
-            var n = c.n; var F = c.F;
-            double hx = c.hx, hy = c.hy, spd = c.spd, fall = c.fall, gLat = c.gLat, vAlong = c.vAlong;
-            double ax = c.ax, ay = c.ay;
+            var n = c.N; var F = c.F;
+            double hx = c.Hx, hy = c.Hy, spd = c.Spd, fall = c.Fall, gLat = c.GLat, vAlong = c.VAlong;
+            double ax = c.Ax, ay = c.Ay;
             // push on the flat when tucking below 3 m/s (skating)
-            if (input.tuck && spd < 3 && r.slopeDeg < 8)
+            if (input.Tuck && spd < 3 && r.SlopeDeg < 8)
             {
                 ax += hx * 2.0; ay += hy * 2.0;
             }
-            // FEAT-085 / BUG-054: skate with the back foot out, a stroke every SKATE_PERIOD s
-            if (r.skate == SkateState.on)
+            // FEAT-085 / BUG-054: skate with the back foot out, a stroke every SkatePeriod s
+            if (r.Skate == SkateState.On)
             {
-                double before = r.skatePhase;
-                r.skatePhase = (r.skatePhase + dt / SKATE_PERIOD) % 1;
-                if (r.skatePhase < before) r.onSkateStroke?.Invoke(); // the boot plants
-                double s = r.skatePhase < SKATE_PUSH ? Math.Sin(Math.PI * r.skatePhase / SKATE_PUSH) : 0;
-                double a = SKATE_ACC * (0.55 / (0.5 * SKATE_PUSH)) * s * s * Math.Max(0, 1 - spd / SKATE_MAX);
+                double before = r.SkatePhase;
+                r.SkatePhase = (r.SkatePhase + dt / SkatePeriod) % 1;
+                if (r.SkatePhase < before) r.RaiseSkateStroked(); // the boot plants
+                double s = r.SkatePhase < SkatePush ? Math.Sin(Math.PI * r.SkatePhase / SkatePush) : 0;
+                double a = SkateAcc * (0.55 / (0.5 * SkatePush)) * s * s * Math.Max(0, 1 - spd / SkateMax);
                 ax += hx * a; ay += hy * a;
-                r.heading += input.steer * SKATE_YAW * s * dt;
+                r.Heading += input.Steer * SkateYaw * s * dt;
             }
             // standing on the uphill edge: nearly stopped with the board across the fall line the edge holds (FEAT-134)
-            if (spd < 0.3 && !input.tuck && fall > 0.03 && r.slopeDeg < 55 && r.skate == SkateState.none)
+            if (spd < 0.3 && !input.Tuck && fall > 0.03 && r.SlopeDeg < 55 && r.Skate == SkateState.None)
             {
-                double across = Math.Abs(Math.Sin(r.boardYaw - Math.Atan2(n[0], n[1])));
-                bool held = r.fallLine <= 0 || -Geom2D.Sign(gLat) * r.edge > STAND_EDGE * r.fallLine || r.brakeAmt > 0.5;
-                if (across > 0.75 && held) { r.vx = r.vy = 0; ax = ay = 0; }
+                double across = Math.Abs(Math.Sin(r.BoardYaw - Math.Atan2(n[0], n[1])));
+                bool held = r.FallLine <= 0 || -Geom2D.Sign(gLat) * r.Edge > StandEdge * r.FallLine || r.BrakeAmt > 0.5;
+                if (across > 0.75 && held) { r.Vx = r.Vy = 0; ax = ay = 0; }
             }
             // FEAT-139: going backwards along the heading, the steering axis turns round to the direction of travel
-            if (F.fakie && vAlong < -FAKIE_SPEED && r.brakeAmt == 0) r.turnRound();
-            else if (!F.fakie && vAlong < -1 && spd > 2) { r.vx *= 0.97; r.vy *= 0.97; } // skis sliding backwards scrub speed
+            if (F.Fakie && vAlong < -FakieSpeed && r.BrakeAmt == 0) r.TurnRound();
+            else if (!F.Fakie && vAlong < -1 && spd > 2) { r.Vx *= 0.97; r.Vy *= 0.97; } // skis sliding backwards scrub speed
 
-            r.vx += ax * dt; r.vy += ay * dt;
-            r.x += r.vx * dt; r.y += r.vy * dt;
+            r.Vx += ax * dt; r.Vy += ay * dt;
+            r.X += r.Vx * dt; r.Y += r.Vy * dt;
         }
     }
 }

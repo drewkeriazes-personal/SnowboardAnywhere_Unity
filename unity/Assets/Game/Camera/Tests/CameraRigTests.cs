@@ -27,10 +27,10 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         Vector3 Travel()
         {
             var r = target.Rider;
-            return new Vector3((float)r.vx, 0, (float)r.vy).normalized;
+            return new Vector3((float)r.Vx, 0, (float)r.Vy).normalized;
         }
 
-        Vector3 RiderPos => WorldFrame.ToUnity(target.Rider.x, target.Rider.y, target.Rider.z);
+        Vector3 RiderPos => WorldFrame.ToUnity(target.Rider.X, target.Rider.Y, target.Rider.Z);
 
         float GroundUnder(Vector3 p)
         {
@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             rig.mode = mode;
             float low = Ride(300);
             var cam = rig.camera.transform.position;
-            Assert.Greater(target.Rider.speed, 8, "the rider is up to speed");
+            Assert.Greater(target.Rider.Speed, 8, "the rider is up to speed");
             Assert.GreaterOrEqual(low, 0.8f - 1e-3f, "never under 0.8 m over the snow");
             var off = RiderPos - cam;
             Assert.Greater(Vector3.Dot(new Vector3(off.x, 0, off.z), Travel()), dist * 0.5f, "behind the rider");
@@ -137,7 +137,7 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             rig.speedFov = true;
             target.Tuck = true;
             Ride(300);
-            float want = 68 + Mathf.Min(22, (float)target.Rider.speed * 0.6f) + 4;
+            float want = 68 + Mathf.Min(22, (float)target.Rider.Speed * 0.6f) + 4;
             Assert.Greater(want, 78, "fast enough to tell");
             Assert.AreEqual(want, rig.camera.fieldOfView, 1.0f);
         }

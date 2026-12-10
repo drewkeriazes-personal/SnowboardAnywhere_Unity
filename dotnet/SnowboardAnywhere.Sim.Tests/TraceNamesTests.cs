@@ -45,12 +45,12 @@ namespace SnowboardAnywhere.Sim.Tests
             StringAssert.Contains(nameof(Rider), e.Message);
         }
 
-        /// <summary>Rider has a `pack` field, but the traces never hold it, so the map has no entry and must not find it</summary>
+        /// <summary>Rider has a `Pack` field, but the traces never hold it, so the map has no entry and must not find it</summary>
         [Test]
         public void NoFallbackToSameNamedMember()
         {
-            Assert.That(typeof(Rider).GetField("pack", TraceNames.Members), Is.Not.Null);
-            Assert.Throws<KeyNotFoundException>(() => TraceNames.Field(typeof(Rider), "pack"));
+            Assert.That(typeof(Rider).GetField(nameof(Rider.Pack), TraceNames.Members), Is.Not.Null);
+            Assert.Throws<KeyNotFoundException>(() => TraceNames.Field(typeof(Rider), nameof(Rider.Pack)));
         }
 
         /// <summary>resolves every field of every fixture in fixtures/traces/, collecting misses and each (type, TS name) used</summary>

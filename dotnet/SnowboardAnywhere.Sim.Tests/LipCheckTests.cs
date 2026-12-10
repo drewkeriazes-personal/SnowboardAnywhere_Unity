@@ -117,13 +117,13 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>ride `p` from (x, y) along `heading` at horizontal speed `v` on groomed snow for `secs`, `drive` setting the input</summary>
         static RunResult ride(IGround p, double v, double secs, double x = 0, double y = 0, double heading = 0, Action<double, Rider, Input> drive = null, double? lip = null)
         {
-            var r = new Rider(p, null) { pressMode = PressMode.off }; // the press balance is presscheck's; here only the lean counts
-            r.surface.groomed = 1;
-            r.reset(x, y, heading);
-            r.z = p.groundHeight(x, y);
-            r.vx = Math.Sin(heading) * v; r.vy = Math.Cos(heading) * v;
+            var r = new Rider(p, null) { PressMode = PressMode.Off }; // the press balance is presscheck's; here only the lean counts
+            r.Surface.Groomed = 1;
+            r.Reset(x, y, heading);
+            r.Z = p.groundHeight(x, y);
+            r.Vx = Math.Sin(heading) * v; r.Vy = Math.Cos(heading) * v;
             var n = p.groundNormal(x, y);
-            r.vz = -(r.vx * n[0] + r.vy * n[1]) / n[2];
+            r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
             var inp = input();
             var res = new RunResult();
             Air air = null;
@@ -131,13 +131,13 @@ namespace SnowboardAnywhere.Sim.Tests
             for (double t = 0; t < secs; t += DT)
             {
                 drive?.Invoke(t, r, inp);
-                r.update(DT, inp);
-                if (r.crashed > 0) res.crashed = true;
-                if (r.onGround && lip.HasValue && r.y < lip.Value) { res.lipVh = DetMath.hypot(r.vx, r.vy); res.lipV = DetMath.hypot(r.vx, r.vy, r.vz); }
-                if (wasOn && !r.onGround) { air = new Air { x = r.x, y = r.y, vz = r.vz, v = r.speed, bend = bendAt(p, r.x, r.y, r.vx, r.vy) }; res.airs.Add(air); }
-                if (!r.onGround && air != null) { air.t += DT; air.peak = Math.Max(air.peak, r.z - p.groundHeight(r.x, r.y)); }
-                wasOn = r.onGround;
-                res.vMin = Math.Min(res.vMin, r.speed); res.vMax = Math.Max(res.vMax, r.speed);
+                r.Update(DT, inp);
+                if (r.Crashed > 0) res.crashed = true;
+                if (r.OnGround && lip.HasValue && r.Y < lip.Value) { res.lipVh = DetMath.hypot(r.Vx, r.Vy); res.lipV = DetMath.hypot(r.Vx, r.Vy, r.Vz); }
+                if (wasOn && !r.OnGround) { air = new Air { x = r.X, y = r.Y, vz = r.Vz, v = r.Speed, bend = bendAt(p, r.X, r.Y, r.Vx, r.Vy) }; res.airs.Add(air); }
+                if (!r.OnGround && air != null) { air.t += DT; air.peak = Math.Max(air.peak, r.Z - p.groundHeight(r.X, r.Y)); }
+                wasOn = r.OnGround;
+                res.vMin = Math.Min(res.vMin, r.Speed); res.vMax = Math.Max(res.vMax, r.Speed);
             }
             res.takeoffs = res.airs.Count;
             res.@long = res.airs.Count(a => a.t > 0.15);
@@ -190,7 +190,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double LIP = P.at(3), v0 = 11;
             var p = alongY(P);
             RunResult go(Action<double, Rider, Input> drive) => ride(p, v0, 4, drive: drive, lip: LIP);
-            RunResult plain = go(null), jumped = go((t, r, i) => i.jumpHeld = true), pressed = go((t, r, i) => i.lean = 0.8);
+            RunResult plain = go(null), jumped = go((t, r, i) => i.JumpHeld = true), pressed = go((t, r, i) => i.Lean = 0.8);
             Air a1 = offLip(plain, LIP), a2 = offLip(jumped, LIP), a3 = offLip(pressed, LIP);
             var want = flight(P, LIP, P.z(LIP), plain.lipVh, plain.lipVh * Math.Tan(15 * D));
             TestContext.WriteLine($"side hit, 15 deg face 2.5 m long, 4 m transition, flat beyond (physics at {f(plain.lipVh)} m/s: {f(want.t)} s, peak {f(want.peak)} m):");
@@ -209,7 +209,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var P = new Profile(new[] { line(12, -15), bend(12, -15, 25), line(2, 25), line(12, 0), line(70, -32), bend(30, -32, 0), line(60, 0) });
             double LIP = P.at(3), v0 = 20.6;
             var p = alongY(P);
-            RunResult plain = ride(p, v0, 8, lip: LIP), jumped = ride(p, v0, 8, lip: LIP, drive: (t, r, i) => i.jumpHeld = true);
+            RunResult plain = ride(p, v0, 8, lip: LIP), jumped = ride(p, v0, 8, lip: LIP, drive: (t, r, i) => i.JumpHeld = true);
             Air a1 = offLip(plain, LIP), a2 = offLip(jumped, LIP);
             var want = flight(P, LIP, P.z(LIP), plain.lipVh, plain.lipVh * Math.Tan(25 * D));
             TestContext.WriteLine($"kicker, 25 deg lip, 12 m table, 32 deg landing (physics at {f(plain.lipVh)} m/s: {f(want.t)} s, peak {f(want.peak)} m):");
@@ -229,8 +229,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 foreach (int seed in new[] { 1, 2, 3 })
                 {
                     var p = demPlane(20, sd, seed);
-                    addRun(s, ride(p, 15, 15, x: 0.37 + seed * 11, drive: (t, r, i) => i.tuck = r.speed < 25), $"seed {seed} ");
-                    addRun(c, ride(p, 15, 15, x: 0.37 + seed * 11, drive: (t, r, i) => { i.steer = Math.Floor(t / 1.25) % 2 != 0 ? -0.7 : 0.7; i.tuck = r.speed < 20; }), $"seed {seed} ");
+                    addRun(s, ride(p, 15, 15, x: 0.37 + seed * 11, drive: (t, r, i) => i.Tuck = r.Speed < 25), $"seed {seed} ");
+                    addRun(c, ride(p, 15, 15, x: 0.37 + seed * 11, drive: (t, r, i) => { i.Steer = Math.Floor(t / 1.25) % 2 != 0 ? -0.7 : 0.7; i.Tuck = r.Speed < 20; }), $"seed {seed} ");
                 }
                 string cm = f(sd * 100, 0);
                 TestContext.WriteLine($"20 deg groomer, {cm} cm noise on a 1 m grid, 3 seeds x 15 s: straight {s.takeoffs} takeoffs, longest {f(s.longest)} s ({f(s.vMin)} to {f(s.vMax)} m/s); linked carves {c.takeoffs} takeoffs, longest {f(c.longest)} s ({f(c.vMin)} to {f(c.vMax)} m/s)");

@@ -280,7 +280,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var p = new MogulPlane(deg, amp);
             var r = new Rider(p, null);
-            r.reset(0, 0, Math.PI, 1);
+            r.Reset(0, 0, Math.PI, 1);
             const double dt = 1.0 / 120;
             var inp = new Input();
             int airEdges = 0;
@@ -290,16 +290,16 @@ namespace SnowboardAnywhere.Sim.Tests
             for (double t = 0; t < secs; t += dt)
             {
                 onStep?.Invoke(t, p);
-                r.update(dt, inp);
-                if (r.onFoot || r.crashed > 0) break;
-                if (wasOn && !r.onGround) airEdges++;
-                if (!r.onGround) { airT += dt; maxAir = Math.Max(maxAir, airT); } else airT = 0;
-                wasOn = r.onGround;
-                maxAcc = Math.Max(maxAcc, Math.Abs(r.vz - lastVz) / dt); lastVz = r.vz;
-                maxDrop = Math.Max(maxDrop, p.groundHeight(r.x, r.y) - r.z); // how far below the snow the rider sinks
-                if (t > secs - 6) speeds.Add(r.speed);
+                r.Update(dt, inp);
+                if (r.IsOnFoot || r.Crashed > 0) break;
+                if (wasOn && !r.OnGround) airEdges++;
+                if (!r.OnGround) { airT += dt; maxAir = Math.Max(maxAir, airT); } else airT = 0;
+                wasOn = r.OnGround;
+                maxAcc = Math.Max(maxAcc, Math.Abs(r.Vz - lastVz) / dt); lastVz = r.Vz;
+                maxDrop = Math.Max(maxDrop, p.groundHeight(r.X, r.Y) - r.Z); // how far below the snow the rider sinks
+                if (t > secs - 6) speeds.Add(r.Speed);
             }
-            return new RideOut { airEdges = airEdges, maxAcc = maxAcc, meanSpeed = speeds.Sum() / Math.Max(1, speeds.Count), maxAir = maxAir, maxDrop = maxDrop, crashed = r.crashed > 0 };
+            return new RideOut { airEdges = airEdges, maxAcc = maxAcc, meanSpeed = speeds.Sum() / Math.Max(1, speeds.Count), maxAir = maxAir, maxDrop = maxDrop, crashed = r.Crashed > 0 };
         }
 
         [Test]

@@ -117,11 +117,11 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
             foreach (var f in L(pf["frames"]).Select(M))
             {
                 var tr = M(f["rider"]);
-                r.landingShock = D(tr["landingShock"]); r.crashed = D(tr["crashed"]); r.onGround = (bool)tr["onGround"]; r.onFoot = (bool)tr["onFoot"];
-                r.speed = D(tr["speed"]); r.vz = D(tr["vz"]); r.chop = D(tr["chop"]); r.pressing = (bool)tr["pressing"];
-                r.pressBalance = D(tr["pressBalance"]); r.pressDir = D(tr["pressDir"]); r.scrape = D(tr["scrape"]); r.brakeAmt = D(tr["brakeAmt"]);
+                r.LandingShock = D(tr["landingShock"]); r.Crashed = D(tr["crashed"]); r.OnGround = (bool)tr["onGround"]; r.IsOnFoot = (bool)tr["onFoot"];
+                r.Speed = D(tr["speed"]); r.Vz = D(tr["vz"]); r.Chop = D(tr["chop"]); r.Pressing = (bool)tr["pressing"];
+                r.PressBalance = D(tr["pressBalance"]); r.PressDir = D(tr["pressDir"]); r.Scrape = D(tr["scrape"]); r.BrakeAmt = D(tr["brakeAmt"]);
                 var s = M(tr["surface"]);
-                r.surface.rock = D(s["rock"]); r.surface.scree = D(s["scree"]); r.surface.groomed = D(s["groomed"]);
+                r.Surface.Rock = D(s["rock"]); r.Surface.Scree = D(s["scree"]); r.Surface.Groomed = D(s["groomed"]);
                 fb.lightbar = (bool)f["lightbar"];
                 var ev = (string)f["event"];
                 if (ev == "start" || ev == "split") fb.TrialEvent(false);

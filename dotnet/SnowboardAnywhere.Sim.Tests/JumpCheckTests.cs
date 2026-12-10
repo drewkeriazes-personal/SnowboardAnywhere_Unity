@@ -13,13 +13,13 @@ namespace SnowboardAnywhere.Sim.Tests
         const double FRAME = 1.0 / 60;
 
         static Input inp(double steer = 0, bool tuck = false, bool brake = false, bool jumpHeld = false, bool jumpReleased = false, bool squat = false, double lean = 0) =>
-            new Input { steer = steer, tuck = tuck, brake = brake, jumpHeld = jumpHeld, jumpReleased = jumpReleased, squat = squat, lean = lean };
+            new Input { Steer = steer, Tuck = tuck, Brake = brake, JumpHeld = jumpHeld, JumpReleased = jumpReleased, Squat = squat, Lean = lean };
 
         static Rider flatRider(JumpMode mode)
         {
-            var r = new Rider(new PlaneGround(0), null) { jumpMode = mode };
-            r.reset(0, 0, 0);
-            r.vy = 8;
+            var r = new Rider(new PlaneGround(0), null) { JumpMode = mode };
+            r.Reset(0, 0, 0);
+            r.Vy = 8;
             return r;
         }
 
@@ -29,14 +29,14 @@ namespace SnowboardAnywhere.Sim.Tests
         static Pop pop(JumpMode mode, double hold, double lean = 0, bool squat = false)
         {
             var r = flatRider(mode);
-            for (int i = 0; i < 60; i++) r.update(FRAME, inp(squat: squat, lean: lean));
+            for (int i = 0; i < 60; i++) r.Update(FRAME, inp(squat: squat, lean: lean));
             int frames = (int)DetMath.round(hold / FRAME);
-            for (int i = 0; i < frames; i++) r.update(FRAME, inp(jumpHeld: true, squat: squat, lean: lean));
+            for (int i = 0; i < frames; i++) r.Update(FRAME, inp(jumpHeld: true, squat: squat, lean: lean));
             double peak = 0;
             int k = 0;
-            r.update(FRAME, inp(jumpReleased: true, squat: squat, lean: lean));
-            double vz = r.vz;
-            while (!r.onGround && k++ < 600) { r.update(FRAME, inp()); peak = Math.Max(peak, r.z); }
+            r.Update(FRAME, inp(jumpReleased: true, squat: squat, lean: lean));
+            double vz = r.Vz;
+            while (!r.OnGround && k++ < 600) { r.Update(FRAME, inp()); peak = Math.Max(peak, r.Z); }
             return new Pop { peak = peak, vz = vz, popped = k > 0 };
         }
 
@@ -46,18 +46,18 @@ namespace SnowboardAnywhere.Sim.Tests
         static Nollie nollie(JumpMode mode, string how, double at = 0.15)
         {
             var r = flatRider(mode);
-            for (int i = 0; i < 60; i++) r.update(FRAME, inp(squat: true));
-            for (int i = 0; i < 60; i++) r.update(FRAME, inp(lean: 1, squat: true, jumpHeld: true));
-            r.update(FRAME, inp(lean: 1, squat: true, tuck: true, jumpReleased: true));
-            if (how == "again") r.update(FRAME, inp());
+            for (int i = 0; i < 60; i++) r.Update(FRAME, inp(squat: true));
+            for (int i = 0; i < 60; i++) r.Update(FRAME, inp(lean: 1, squat: true, jumpHeld: true));
+            r.Update(FRAME, inp(lean: 1, squat: true, tuck: true, jumpReleased: true));
+            if (how == "again") r.Update(FRAME, inp());
             double f = 0, last = 0, fAt = double.NaN;
-            for (int k = 0; k < 600 && !r.onGround; k++)
+            for (int k = 0; k < 600 && !r.OnGround; k++)
             {
-                f = Math.Max(f, r.flip); last = r.flip;
-                if (double.IsNaN(fAt) && r.airTime >= at) fAt = r.flip;
-                r.update(FRAME, inp(tuck: how != "off"));
+                f = Math.Max(f, r.Flip); last = r.Flip;
+                if (double.IsNaN(fAt) && r.AirTime >= at) fAt = r.Flip;
+                r.Update(FRAME, inp(tuck: how != "off"));
             }
-            return new Nollie { f = f, fAt = fAt, last = last, crashed = r.crashed > 0 };
+            return new Nollie { f = f, fAt = fAt, last = last, crashed = r.Crashed > 0 };
         }
 
         /// <summary>a full charge (squat ollie if `big`) with full steer through the air: the spin on the landing</summary>
@@ -65,11 +65,11 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var r = flatRider(mode);
             double lean = big ? -1 : 0;
-            for (int i = 0; i < 60; i++) r.update(FRAME, inp(squat: big));
-            for (int i = 0; i < 60; i++) r.update(FRAME, inp(lean: lean, squat: big, jumpHeld: true));
-            r.update(FRAME, inp(lean: lean, squat: big, jumpReleased: true));
+            for (int i = 0; i < 60; i++) r.Update(FRAME, inp(squat: big));
+            for (int i = 0; i < 60; i++) r.Update(FRAME, inp(lean: lean, squat: big, jumpHeld: true));
+            r.Update(FRAME, inp(lean: lean, squat: big, jumpReleased: true));
             double s = 0;
-            for (int k = 0; k < 600 && !r.onGround; k++) { s = r.spin; r.update(FRAME, inp(steer: 1)); }
+            for (int k = 0; k < 600 && !r.OnGround; k++) { s = r.Spin; r.Update(FRAME, inp(steer: 1)); }
             return Math.Abs(s);
         }
 
@@ -77,13 +77,13 @@ namespace SnowboardAnywhere.Sim.Tests
         static (double clear, double air) slopePop(JumpMode mode, double deg, double v)
         {
             double a = deg * D, t = Math.Tan(a), c = Math.Cos(a);
-            var r = new Rider(new PlaneGround(deg), null) { jumpMode = mode };
-            r.reset(0, 0, 0); r.vy = v * c; r.vz = -v * Math.Sin(a);
-            for (int i = 0; i < 60; i++) r.update(FRAME, inp(jumpHeld: true));
-            r.update(FRAME, inp(jumpReleased: true));
+            var r = new Rider(new PlaneGround(deg), null) { JumpMode = mode };
+            r.Reset(0, 0, 0); r.Vy = v * c; r.Vz = -v * Math.Sin(a);
+            for (int i = 0; i < 60; i++) r.Update(FRAME, inp(jumpHeld: true));
+            r.Update(FRAME, inp(jumpReleased: true));
             double clear = 0;
             int k = 0;
-            for (; k < 900 && !r.onGround; k++) { clear = Math.Max(clear, (r.z + t * r.y) * c); r.update(FRAME, inp()); }
+            for (; k < 900 && !r.OnGround; k++) { clear = Math.Max(clear, (r.Z + t * r.Y) * c); r.Update(FRAME, inp()); }
             return (clear, k * FRAME);
         }
 
@@ -94,9 +94,9 @@ namespace SnowboardAnywhere.Sim.Tests
         public void PopHeights()
         {
             const double TAP = 0.1, FULL = 1.0;
-            Pop at = pop(JumpMode.arcade, TAP), af = pop(JumpMode.arcade, FULL);
-            Pop rt = pop(JumpMode.real, TAP), rf = pop(JumpMode.real, FULL), ro = pop(JumpMode.real, FULL, lean: -1), rs = pop(JumpMode.real, FULL, lean: -1, squat: true);
-            foreach (var (name, p) in new[] { ("arcade tap", at), ("arcade full", af), ("arcade full ollie", pop(JumpMode.arcade, FULL, lean: -1)), ("arcade full squat ollie", pop(JumpMode.arcade, FULL, lean: -1, squat: true)), ("real   tap", rt), ("real   full", rf), ("real   full ollie", ro), ("real   full squat ollie", rs) })
+            Pop at = pop(JumpMode.Arcade, TAP), af = pop(JumpMode.Arcade, FULL);
+            Pop rt = pop(JumpMode.Real, TAP), rf = pop(JumpMode.Real, FULL), ro = pop(JumpMode.Real, FULL, lean: -1), rs = pop(JumpMode.Real, FULL, lean: -1, squat: true);
+            foreach (var (name, p) in new[] { ("arcade tap", at), ("arcade full", af), ("arcade full ollie", pop(JumpMode.Arcade, FULL, lean: -1)), ("arcade full squat ollie", pop(JumpMode.Arcade, FULL, lean: -1, squat: true)), ("real   tap", rt), ("real   full", rf), ("real   full ollie", ro), ("real   full squat ollie", rs) })
                 TestContext.WriteLine($"     {name,-24} peak {m(p.peak)}  takeoff {f(p.vz)} m/s");
             check("arcade tap unchanged", Math.Abs(at.peak - 0.57) < 0.06, m(at.peak));
             check("arcade full charge unchanged", Math.Abs(af.peak - 2.52) < 0.1, m(af.peak));
@@ -110,18 +110,18 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void FlipsAndSpins()
         {
-            double fr = nollie(JumpMode.real, "again").f, fa = nollie(JumpMode.arcade, "again").f;
+            double fr = nollie(JumpMode.Real, "again").f, fa = nollie(JumpMode.Arcade, "again").f;
             check("real: no front flip off flat snow (short of 300 deg, the crash window)", fr < 300 * D, deg(fr));
             check("arcade: a front flip off flat snow still goes round", fa > 2 * Math.PI, deg(fa));
-            var held = nollie(JumpMode.real, "held");
+            var held = nollie(JumpMode.Real, "held");
             check("real: W kept down from a nollie barely turns before the tuck is in (under 12 deg at 0.15 s)", held.fAt < 12 * D, deg(held.fAt));
             check("real: and then flips on, too late to land off flat snow (you land on your face)", held.crashed && held.last > 60 * D, $"{deg(held.last)} at the landing");
-            foreach (var mode in new[] { JumpMode.real, JumpMode.arcade })
+            foreach (var mode in new[] { JumpMode.Real, JumpMode.Arcade })
             {
                 var h = nollie(mode, "off");
                 check($"{mode}: a nollie with W let go at the pop lands near level", !h.crashed && Math.Abs(h.last) < 35 * D, $"{deg(h.last)} at the landing{(h.crashed ? ", crashed" : "")}");
             }
-            double s1 = spin(JumpMode.real, false), s2 = spin(JumpMode.real, true);
+            double s1 = spin(JumpMode.Real, false), s2 = spin(JumpMode.Real, true);
             check("real: a full charge spins a 180", s1 > Math.PI, deg(s1));
             check("real: no 360 off flat snow, even from a squat ollie", s2 < 300 * D, deg(s2));
         }
@@ -129,9 +129,9 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void PopDownASlope()
         {
-            var slow = slopePop(JumpMode.real, 20, 5);
-            var fast = slopePop(JumpMode.real, 20, 20);
-            var arc = slopePop(JumpMode.arcade, 20, 20);
+            var slow = slopePop(JumpMode.Real, 20, 5);
+            var fast = slopePop(JumpMode.Real, 20, 20);
+            var arc = slopePop(JumpMode.Arcade, 20, 20);
             check("real: a pop down a 20 deg slope at 20 m/s clears about what it does slowly", fast.clear < 0.65 && fast.clear < slow.clear + 0.1, $"{m(fast.clear)} at 20 m/s, {m(slow.clear)} at 5 m/s, {f(fast.air)} s of air");
             check("arcade: keeps the big air down a slope at speed", arc.clear > 5, m(arc.clear));
         }
@@ -141,13 +141,13 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             (double before, double after, double top) go(Input mid)
             {
-                var r = new Rider(new PlaneGround(0), null) { jumpMode = JumpMode.arcade };
-                r.reset(0, 0, 0); r.vy = 8; r.onGround = false; r.vz = 12; r.z = 0.1; r.airTime = 0;
-                for (int i = 0; i < 60; i++) r.update(FRAME, inp(tuck: true));
-                double before = r.flipRate, top = 0;
-                r.update(FRAME, mid);
-                double after = r.flipRate;
-                for (int i = 0; i < 30 && !r.onGround; i++) { r.update(FRAME, inp(tuck: true)); top = Math.Max(top, r.flipRate); }
+                var r = new Rider(new PlaneGround(0), null) { JumpMode = JumpMode.Arcade };
+                r.Reset(0, 0, 0); r.Vy = 8; r.OnGround = false; r.Vz = 12; r.Z = 0.1; r.AirTime = 0;
+                for (int i = 0; i < 60; i++) r.Update(FRAME, inp(tuck: true));
+                double before = r.FlipRate, top = 0;
+                r.Update(FRAME, mid);
+                double after = r.FlipRate;
+                for (int i = 0; i < 30 && !r.OnGround; i++) { r.Update(FRAME, inp(tuck: true)); top = Math.Max(top, r.FlipRate); }
                 return (before, after, top);
             }
             var rev = go(inp(brake: true));

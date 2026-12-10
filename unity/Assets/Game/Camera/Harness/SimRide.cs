@@ -66,18 +66,18 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
         public void Restart()
         {
             Surround(startX, startY);
-            sim.reset(startX, startY, startHeadingDeg * Math.PI / 180);
-            sim.surface.groomed = 1;
+            sim.Reset(startX, startY, startHeadingDeg * Math.PI / 180);
+            sim.Surface.Groomed = 1;
             time = 0;
         }
 
         /// <summary>one frame of the scripted ride: straight, tucked below tuckBelow</summary>
         public void Tick(double dt)
         {
-            Surround(sim.x, sim.y);
-            input.steer = 0;
-            input.tuck = sim.speed < tuckBelow;
-            sim.update(dt, input);
+            Surround(sim.X, sim.Y);
+            input.Steer = 0;
+            input.Tuck = sim.Speed < tuckBelow;
+            sim.Update(dt, input);
             time += dt;
         }
 
@@ -94,19 +94,19 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
         public void Draw()
         {
             if (body == null) return;
-            sim.applyRenderPose();
+            sim.ApplyRenderPose();
             try
             {
-                var up = WorldFrame.Dir(sim.normal);
-                var fwd = Quaternion.Euler(0, WorldFrame.Yaw(sim.heading), 0) * Vector3.forward;
-                body.SetPositionAndRotation(WorldFrame.ToUnity(sim.x, sim.y, sim.z), Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, up), up));
-                if (board != null) board.localRotation = Quaternion.Euler(0, WorldFrame.Yaw(sim.boardYaw - sim.heading), (float)(-sim.edge * 180 / Math.PI));
+                var up = WorldFrame.Dir(sim.Normal);
+                var fwd = Quaternion.Euler(0, WorldFrame.Yaw(sim.Heading), 0) * Vector3.forward;
+                body.SetPositionAndRotation(WorldFrame.ToUnity(sim.X, sim.Y, sim.Z), Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, up), up));
+                if (board != null) board.localRotation = Quaternion.Euler(0, WorldFrame.Yaw(sim.BoardYaw - sim.Heading), (float)(-sim.Edge * 180 / Math.PI));
             }
-            finally { sim.restoreSimPose(); }
+            finally { sim.RestoreSimPose(); }
         }
 
         public Rider Rider => sim;
-        public bool Tuck => input.tuck;
+        public bool Tuck => input.Tuck;
         public bool OnLift => false;
         public bool LiftAirborne => false;
 

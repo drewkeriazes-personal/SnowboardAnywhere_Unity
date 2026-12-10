@@ -32,10 +32,10 @@ namespace SnowboardAnywhere.Game.EditorTools
         static readonly (string label, int frames, Func<Sim.Input> input)[] ShootScript =
         {
             ("01_start", 30, () => new Sim.Input()),
-            ("02_tuck_4s", 240, () => new Sim.Input { tuck = true }),
-            ("03_carve_right", 120, () => new Sim.Input { steer = 1 }),
-            ("04_carve_left", 120, () => new Sim.Input { steer = -1 }),
-            ("05_charge", 40, () => new Sim.Input { jumpHeld = true }),
+            ("02_tuck_4s", 240, () => new Sim.Input { Tuck = true }),
+            ("03_carve_right", 120, () => new Sim.Input { Steer = 1 }),
+            ("04_carve_left", 120, () => new Sim.Input { Steer = -1 }),
+            ("05_charge", 40, () => new Sim.Input { JumpHeld = true }),
             ("06_jump", 30, () => new Sim.Input()),
             ("07_later", 300, () => new Sim.Input()),
         };
@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                     for (int i = 0; i < n; i++)
                     {
                         var inp = input();
-                        inp.jumpReleased = label == "06_jump" && i == 0;
+                        inp.JumpReleased = label == "06_jump" && i == 0;
                         frames.Add((1.0 / 60, inp, i == n - 1 ? label : null));
                     }
             }
@@ -93,10 +93,10 @@ namespace SnowboardAnywhere.Game.EditorTools
             session.Place(sx, sy, sh, false);
             if (sv != 0) // the trace recorder's start speed, along the snow (TraceRideTests)
             {
-                var nrm = session.Ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
-                r.vx = Math.Sin(sh) * sv; r.vy = Math.Cos(sh) * sv; r.vz = -(nrm[0] * r.vx + nrm[1] * r.vy) / nrm[2];
+                var nrm = session.Ground.groundNormal(r.X, r.Y, new double[] { 0, 0, 1 });
+                r.Vx = Math.Sin(sh) * sv; r.Vy = Math.Cos(sh) * sv; r.Vz = -(nrm[0] * r.Vx + nrm[1] * r.Vy) / nrm[2];
             }
-            double z0 = r.z, moved = 0, simT = 0;
+            double z0 = r.Z, moved = 0, simT = 0;
             var problems = new List<string>();
             var stages = new StringBuilder();
             Debug.Log(F("RideCheck: pack {0} build {1}, start x {2:F2} y {3:F2} heading {4:F4} z {5:F2}, input {6} ({7} frames); loaded in {8} ms",
@@ -106,18 +106,18 @@ namespace SnowboardAnywhere.Game.EditorTools
             {
                 session.Tick(frames[i].dt, frames[i].input);
                 simT += frames[i].dt;
-                if (!(Finite(r.x) && Finite(r.y) && Finite(r.z) && Finite(r.speed))) { problems.Add($"pose not finite at frame {i}"); break; }
-                moved = Math.Max(moved, Math.Sqrt((r.x - sx) * (r.x - sx) + (r.y - sy) * (r.y - sy)));
+                if (!(Finite(r.X) && Finite(r.Y) && Finite(r.Z) && Finite(r.Speed))) { problems.Add($"pose not finite at frame {i}"); break; }
+                moved = Math.Max(moved, Math.Sqrt((r.X - sx) * (r.X - sx) + (r.Y - sy) * (r.Y - sy)));
                 if (frames[i].stage == null) continue;
                 string line = F("{{\"label\": \"{0}\", \"frame\": {1}, \"x\": {2:F2}, \"y\": {3:F2}, \"z\": {4:F2}, \"speed\": {5:F2}, \"onGround\": {6}, \"crashed\": {7}}}",
-                    frames[i].stage, i + 1, r.x, r.y, r.z, r.speed, r.onGround ? "true" : "false", r.crashed > 0 ? "true" : "false");
+                    frames[i].stage, i + 1, r.X, r.Y, r.Z, r.Speed, r.OnGround ? "true" : "false", r.Crashed > 0 ? "true" : "false");
                 Debug.Log("RideCheck: " + line);
                 stages.Append(stages.Length > 0 ? ",\n    " : "").Append(line);
             }
             long rideMs = rideClock.ElapsedMilliseconds;
             if (moved < 5) problems.Add(F("the rider moved only {0:F2} m from the start", moved));
             Debug.Log(F("RideCheck: {0} frames ({1:F1} s of sim, {2} steps) in {3} ms; moved {4:F1} m, dropped {5:F1} m; {6}",
-                frames.Count, simT, r.steps, rideMs, moved, z0 - r.z, problems.Count == 0 ? "ride ok" : "RIDE FAILED: " + string.Join("; ", problems)));
+                frames.Count, simT, r.Steps, rideMs, moved, z0 - r.Z, problems.Count == 0 ? "ride ok" : "RIDE FAILED: " + string.Join("; ", problems)));
             if (problems.Count > 0) return 1;
 
             Directory.CreateDirectory(Path.GetDirectoryName(outFile));
@@ -125,16 +125,16 @@ namespace SnowboardAnywhere.Game.EditorTools
                 "  \"input\": \"{4}\",\n  \"start\": {{\"x\": {5}, \"y\": {6}, \"heading\": {7}}},\n  \"frames\": {8},\n  \"steps\": {9},\n  \"simSeconds\": {10:F3},\n" +
                 "  \"rideMs\": {11},\n  \"wallMs\": {12},\n  \"moved\": {13:F2},\n  \"dropped\": {14:F2},\n  \"stages\": [\n    {15}\n  ]\n}}\n",
                 meta.Build, DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture), Application.unityVersion, slug,
-                inputName.Replace("\\", "/"), sx, sy, sh, frames.Count, r.steps, simT, rideMs, wall.ElapsedMilliseconds, moved, z0 - r.z, stages));
+                inputName.Replace("\\", "/"), sx, sy, sh, frames.Count, r.Steps, simT, rideMs, wall.ElapsedMilliseconds, moved, z0 - r.Z, stages));
             Debug.Log($"RideCheck: wrote {outFile}");
             return 0;
         }
 
         static Sim.Input ToInput(Dictionary<string, object> o) => new Sim.Input
         {
-            steer = (double)o["steer"], tuck = (bool)o["tuck"], brake = (bool)o["brake"], jumpHeld = (bool)o["jumpHeld"],
-            jumpReleased = (bool)o["jumpReleased"], grab = (bool)o["grab"], squat = (bool)o["squat"], skate = (bool)o["skate"],
-            lean = (double)o["lean"], balance = (double)o["balance"],
+            Steer = (double)o["steer"], Tuck = (bool)o["tuck"], Brake = (bool)o["brake"], JumpHeld = (bool)o["jumpHeld"],
+            JumpReleased = (bool)o["jumpReleased"], Grab = (bool)o["grab"], Squat = (bool)o["squat"], Skate = (bool)o["skate"],
+            Lean = (double)o["lean"], Balance = (double)o["balance"],
         };
 
         static bool Finite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);

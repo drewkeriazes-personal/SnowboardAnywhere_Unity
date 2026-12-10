@@ -80,13 +80,13 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             foreach (var t in log.trace)
             {
                 frame = t.f;
-                r.x = t.x; r.y = t.y; r.z = t.z; r.heading = t.heading; r.vx = t.vx; r.vy = t.vy; r.onGround = t.onGround; r.sink = t.sink;
-                Array.Copy(t.normal, r.normal, 3);
-                r.slopeDeg = t.slopeDeg; r.slideVx = t.slideSpeed; r.slideVy = 0;
-                r.strapState = (StrapState)Enum.Parse(typeof(StrapState), t.strapState);
-                r.onFoot = r.strapState == StrapState.none && t.footU >= 1;
-                r.strapT = r.strapState == StrapState.off ? t.footU * Tuning.UNSTRAP_TIME : r.strapState == StrapState.on ? (1 - t.footU) * Tuning.STRAP_TIME : 0;
-                r.slipT = t.slipping && t.slideSpeed <= 0.6 ? 1 : 0;
+                r.X = t.x; r.Y = t.y; r.Z = t.z; r.Heading = t.heading; r.Vx = t.vx; r.Vy = t.vy; r.OnGround = t.onGround; r.Sink = t.sink;
+                Array.Copy(t.normal, r.Normal, 3);
+                r.SlopeDeg = t.slopeDeg; r.SlideVx = t.slideSpeed; r.SlideVy = 0;
+                r.StrapState = WireText.Parse<StrapState>(t.strapState);
+                r.IsOnFoot = r.StrapState == StrapState.None && t.footU >= 1;
+                r.StrapT = r.StrapState == StrapState.Off ? t.footU * Tuning.UnstrapTime : r.StrapState == StrapState.On ? (1 - t.footU) * Tuning.StrapTime : 0;
+                r.SlipT = t.slipping && t.slideSpeed <= 0.6 ? 1 : 0;
                 steps.Update(r, t.dt);
             }
             double worst = 0;
@@ -120,7 +120,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             boots.steps.onPlant = (p, sink) => { got.Add((step, p)); add(p, sink); };
             session.Place(log.spawn.x, log.spawn.y, log.spawn.heading, false);
             var wd = log.start.world;
-            var sw = sim.snowWorld;
+            var sw = sim.SnowWorld;
             sw.hour = wd.hour; sw.storm = wd.storm; sw.newSnow = wd.newSnow; sw.zLow = wd.zLow; sw.zHigh = wd.zHigh;
             sw.day = (SnowDay)Enum.Parse(typeof(SnowDay), wd.day);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
@@ -129,14 +129,14 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             {
                 if (s.strap)
                 {
-                    Debug.Log(F("BootTools: strap at frame {0}: \"{1}\" (speed {2:F2} m/s)", step + 1, sim.toggleBoard(), sim.speed));
-                    strapStep = step + 1; strapX = sim.x; strapY = sim.y;
+                    Debug.Log(F("BootTools: strap at frame {0}: \"{1}\" (speed {2:F2} m/s)", step + 1, sim.ToggleBoard(), sim.Speed));
+                    strapStep = step + 1; strapX = sim.X; strapY = sim.Y;
                 }
                 for (int k = 0; k < s.steps; k++)
                 {
                     bool shoot = shot < log.shots.Length && log.shots[shot].step == step + 1;
                     if (shoot) Aim(cam, session.Ground, sim, log.shots[shot], s);
-                    input.steer = s.steer; input.tuck = s.tuck; input.brake = s.brake;
+                    input.Steer = s.steer; input.Tuck = s.tuck; input.Brake = s.brake;
                     session.Tick(Dt, input);
                     step++;
                     SnowTrail.Frame(tracks, deform, sim, Dt, boots);
@@ -147,8 +147,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     File.WriteAllBytes(Path.Combine(outDir, $"{log.mode}_{sh.label}.png"), tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
                     Debug.Log(F("BootTools: {0} {1} frame {2}: Unity rider x {3:F2} y {4:F2} z {5:F2} speed {6:F2}, on foot {7}, {8} prints; TS x {9:F2} y {10:F2} z {11:F2} speed {12:F2}; apart {13:F2} m",
-                        log.mode, sh.label, step, sim.x, sim.y, sim.z, sim.speed, sim.onFoot, boots.prints.Count,
-                        sh.after.x, sh.after.y, sh.after.z, sh.after.speed, Geom2D.Length(sim.x - sh.after.x, sim.y - sh.after.y)));
+                        log.mode, sh.label, step, sim.X, sim.Y, sim.Z, sim.Speed, sim.IsOnFoot, boots.prints.Count,
+                        sh.after.x, sh.after.y, sh.after.z, sh.after.speed, Geom2D.Length(sim.X - sh.after.x, sim.Y - sh.after.y)));
                 }
             }
             // TS's rider where the board came off: the trace frame before the strap frame
@@ -191,10 +191,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         /// <summary>the TS shot camera (SnowTools.Aim): `back` m behind the rider along its travel (its heading when slow), `side` m right, `up` m above, looking `ahead` m on; the arrow keys held move it 1 m and it stays 1.5 m over the ground</summary>
         static void Aim(Camera cam, DemGround g, Rider r, Shot s, Step keys)
         {
-            double sp = Geom2D.Length(r.vx, r.vy), yaw = sp > 0.5 ? Math.Atan2(r.vx, r.vy) : r.heading;
+            double sp = Geom2D.Length(r.Vx, r.Vy), yaw = sp > 0.5 ? Math.Atan2(r.Vx, r.Vy) : r.Heading;
             double fx = Math.Sin(yaw), fy = Math.Cos(yaw), rx = fy, ry = -fx;
-            var eye = WorldFrame.ToUnity(r.x - fx * s.back + rx * s.side, r.y - fy * s.back + ry * s.side, r.z + s.up);
-            var dir = (WorldFrame.ToUnity(r.x + fx * s.ahead, r.y + fy * s.ahead, r.z + 0.1) - eye).normalized;
+            var eye = WorldFrame.ToUnity(r.X - fx * s.back + rx * s.side, r.Y - fy * s.back + ry * s.side, r.Z + s.up);
+            var dir = (WorldFrame.ToUnity(r.X + fx * s.ahead, r.Y + fy * s.ahead, r.Z + 0.1) - eye).normalized;
             var right = new Vector3(dir.z, 0, -dir.x).normalized;
             float step = 60 * Dt;
             eye += dir * step * ((keys.tuck ? 1 : 0) - (keys.brake ? 1 : 0)) + right * step * keys.steer;

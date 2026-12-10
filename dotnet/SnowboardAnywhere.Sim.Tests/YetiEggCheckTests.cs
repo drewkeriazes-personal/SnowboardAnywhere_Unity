@@ -47,12 +47,12 @@ namespace SnowboardAnywhere.Sim.Tests
                 e.onEnd = (sim, gaveUp) => puffs += sim.monsters.Count;
                 return e;
             }
-            var rider = new Rider(ground, null) { x = 0, y = 560, vy = 12, speed = 12 };
+            var rider = new Rider(ground, null) { X = 0, Y = 560, Vy = 12, Speed = 12 };
             int views(YetiEgg e) => e.on ? e.sim.monsters.Count : 0; // world.monsters draws the sim's monsters while it is out
             const double dt = 1.0 / 60;
             void ride(YetiEgg e, double secs, bool outrun = false)
             {
-                for (int i = 0; i < secs * 60; i++) { rider.y += rider.vy / 60; rider.z = tan * rider.y; e.update(rider, dt, outrun, false, false); }
+                for (int i = 0; i < secs * 60; i++) { rider.Y += rider.Vy / 60; rider.Z = tan * rider.Y; e.update(rider, dt, outrun, false, false); }
             }
 
             var egg1 = egg(1);
@@ -60,27 +60,27 @@ namespace SnowboardAnywhere.Sim.Tests
             check(toasts.Count == 1 && toasts[0] == YetiEgg.OOB_TOAST && YetiEgg.OOB_TOAST == "Bad boy, that's out of bounds.", $"one toast: \"{toasts.FirstOrDefault()}\"");
             check(egg1.wakes == 1 && egg1.on && views(egg1) == 1, $"the yeti woke once and is drawn ({egg1.wakes} wakes, {views(egg1)} view)");
             var m = egg1.sim.monsters[0];
-            check(egg1.sim.phase == OutrunPhase.chase && m.y < rider.y && m.speed > 3, $"it chases from behind ({rider.y - m.y:F0} m back at {m.speed:F1} m/s)");
+            check(egg1.sim.phase == OutrunPhase.chase && m.y < rider.Y && m.speed > 3, $"it chases from behind ({rider.Y - m.y:F0} m back at {m.speed:F1} m/s)");
             ride(egg1, 1);
-            rider.y = 600; egg1.update(rider, dt, false, false, false); egg1.moved(); ride(egg1, 6); // back in, out again inside the cooldown (a map teleport ends this yeti)
+            rider.Y = 600; egg1.update(rider, dt, false, false, false); egg1.moved(); ride(egg1, 6); // back in, out again inside the cooldown (a map teleport ends this yeti)
             check(toasts.Count == 1 && egg1.wakes == 1, "crossing again inside the cooldown: no second toast or yeti");
             check(!egg1.on && views(egg1) == 0 && puffs > 0, "a teleport ends the chase in a puff of snow");
 
             var egg2 = egg(1);
-            rider.y = 560; egg2.update(rider, dt, false, false, false);
+            rider.Y = 560; egg2.update(rider, dt, false, false, false);
             ride(egg2, 10);
             check(egg2.on, "a second session wakes it again");
             ride(egg2, 1, true);
             check(!egg2.on && views(egg2) == 0, "a real Outrun starting ends the egg chase");
 
             var egg3 = egg(1);
-            rider.y = 560; rider.vy = 30; egg3.update(rider, dt, false, false, false);
+            rider.Y = 560; rider.Vy = 30; egg3.update(rider, dt, false, false, false);
             ride(egg3, 60);
             check(egg3.wakes == 1 && !egg3.on, "left far behind (30 m/s), it gives up");
             check(!store.items.Keys.Any(k => k.StartsWith("outrun:")), "no Outrun best score written");
 
             var egg0 = egg(0);
-            rider.y = 560; rider.vy = 12; egg0.update(rider, dt, false, false, false); ride(egg0, 10);
+            rider.Y = 560; rider.Vy = 12; egg0.update(rider, dt, false, false, false); ride(egg0, 10);
             check(egg0.wakes == 0 && egg0.last != Crossed.hit, "?yetiodds=0: never");
         }
 
@@ -94,7 +94,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var r = new Rider(ground, null);
             sim.startChase(new OutrunConfig { difficulty = OutrunDifficulty.chill, escape = Escape.endless }, r, 45);
             var m = sim.monsters[0];
-            double d = DetMath.hypot(m.x - r.x, m.y - r.y);
+            double d = DetMath.hypot(m.x - r.X, m.y - r.Y);
             check(m.y > 0 && d >= 19 && d <= 31, $"standing below a crest, the yeti starts uphill on this side of it ({d:F0} m away, not 45)");
         }
     }

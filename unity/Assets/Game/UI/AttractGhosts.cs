@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.UI
                 if (s == null) continue;
                 // TS RiderView turns a goofy rider's board round; the stand-in is symmetric, so only the yaw and edge show
                 figs[i].Pose(WorldFrame.ToUnity(s.x, s.y, s.z), Quaternion.Euler(0, WorldFrame.Yaw(s.hd), 0),
-                    Quaternion.Euler(0, WorldFrame.Yaw(s.h - s.hd), (float)(-s.e * Tuning.EDGE_FULL * 180 / System.Math.PI)));
+                    Quaternion.Euler(0, WorldFrame.Yaw(s.h - s.hd), (float)(-s.e * Tuning.EdgeFull * 180 / System.Math.PI)));
             }
         }
 

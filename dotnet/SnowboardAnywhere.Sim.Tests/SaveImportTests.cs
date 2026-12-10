@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var want = (Dictionary<string, object>)saves["ghost:synth:ridge-run-top:real"];
             var ws = (List<object>)want["samples"];
             Assert.That(best.time, Is.EqualTo((double)want["time"]));
-            Assert.That(best.jumpMode, Is.EqualTo(JumpMode.real));
+            Assert.That(best.jumpMode, Is.EqualTo(JumpMode.Real));
             Assert.That(best.samples.Length, Is.EqualTo(ws.Count).And.EqualTo(392));
             for (int i = 0; i < ws.Count; i++)
             {
@@ -74,11 +74,11 @@ namespace SnowboardAnywhere.Sim.Tests
 
             // the legacy best was dated before Real jumps: it is an Arcade best now, and the old key is gone
             Assert.That(store.getItem("ghost:synth:fall-line"), Is.Null);
-            trial.mode = JumpMode.arcade;
+            trial.mode = JumpMode.Arcade;
             var legacy = trial.loadBest(new Course { id = "fall-line" });
-            Assert.That(legacy.jumpMode, Is.EqualTo(JumpMode.arcade));
+            Assert.That(legacy.jumpMode, Is.EqualTo(JumpMode.Arcade));
             Assert.That(legacy.samples.Length, Is.EqualTo(40));
-            Assert.That(trial.loadBest(new Course { id = "fall-line" }, JumpMode.real), Is.Null);
+            Assert.That(trial.loadBest(new Course { id = "fall-line" }, JumpMode.Real), Is.Null);
         }
 
         [Test]

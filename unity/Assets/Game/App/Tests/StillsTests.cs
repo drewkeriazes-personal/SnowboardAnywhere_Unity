@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 for (int f = 0; f < 90; f++)
                 {
                     app.Rides.Session.Place(x, y, h, true);
-                    app.Rides.Step(1.0 / 60, new Sim.Input { brake = true });
+                    app.Rides.Step(1.0 / 60, new Sim.Input { Brake = true });
                     yield return null;
                 }
                 Shot(cam, $"unity-{label}-near");

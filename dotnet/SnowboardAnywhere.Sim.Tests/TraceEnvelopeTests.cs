@@ -37,10 +37,10 @@ namespace SnowboardAnywhere.Sim.Tests
             var i = new Input();
             switch (c)
             {
-                case "carve": i.steer = t < 0.5 ? 0 : Math.Sin(Math.PI * (t - 0.5) / 1.2) > 0 ? 0.8 : -0.8; break;
-                case "brake": i.brake = t >= 1; break;
-                case "jump": i.jumpHeld = t >= 0.5 && t < 1; i.jumpReleased = t >= 1 && prevJumpHeld; i.steer = t >= 1 && t < 1.6 ? 1 : 0; break;
-                case "moguls": i.steer = 0.3 * Math.Sin(2 * Math.PI * t / 1.5); break;
+                case "carve": i.Steer = t < 0.5 ? 0 : Math.Sin(Math.PI * (t - 0.5) / 1.2) > 0 ? 0.8 : -0.8; break;
+                case "brake": i.Brake = t >= 1; break;
+                case "jump": i.JumpHeld = t >= 0.5 && t < 1; i.JumpReleased = t >= 1 && prevJumpHeld; i.Steer = t >= 1 && t < 1.6 ? 1 : 0; break;
+                case "moguls": i.Steer = 0.3 * Math.Sin(2 * Math.PI * t / 1.5); break;
                 case "crash": break;
                 default: throw new NotSupportedException(c);
             }
@@ -61,17 +61,17 @@ namespace SnowboardAnywhere.Sim.Tests
 
             var r = new Rider(ground, collider);
             double heading = (double)trace.start["heading"], v = (double)trace.start["v"];
-            r.reset((double)trace.start["x"], (double)trace.start["y"], heading, 1);
-            if (!trace.synth && c != "moguls") r.surface.groomed = 1;
-            var n = ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
-            r.vx = Math.Sin(heading) * v; r.vy = Math.Cos(heading) * v;
-            r.vz = -(n[0] * r.vx + n[1] * r.vy) / n[2];
-            Assert.That(r.x, Is.EqualTo(Trace.Convert(trace.initial[Array.IndexOf(trace.fields, "x")], typeof(double))), "starts where the trace does");
-            Assert.That(r.vz, Is.EqualTo(Trace.Convert(trace.initial[Array.IndexOf(trace.fields, "vz")], typeof(double))), "starts as fast as the trace");
+            r.Reset((double)trace.start["x"], (double)trace.start["y"], heading, 1);
+            if (!trace.synth && c != "moguls") r.Surface.Groomed = 1;
+            var n = ground.groundNormal(r.X, r.Y, new double[] { 0, 0, 1 });
+            r.Vx = Math.Sin(heading) * v; r.Vy = Math.Cos(heading) * v;
+            r.Vz = -(n[0] * r.Vx + n[1] * r.Vy) / n[2];
+            Assert.That(r.X, Is.EqualTo(Trace.Convert(trace.initial[Array.IndexOf(trace.fields, "x")], typeof(double))), "starts where the trace does");
+            Assert.That(r.Vz, Is.EqualTo(Trace.Convert(trace.initial[Array.IndexOf(trace.fields, "vz")], typeof(double))), "starts as fast as the trace");
 
             var path = new List<double[]>();
             int k = 0;
-            r.onStep = () => { if (++k % every == 0) path.Add(new[] { k / 120.0, r.x, r.y, r.z }); };
+            r.OnStep = () => { if (++k % every == 0) path.Add(new[] { k / 120.0, r.X, r.Y, r.Z }); };
             double t = 0;
             bool prevJumpHeld = false;
             for (int f = 0; t < secs; f++)
@@ -82,12 +82,12 @@ namespace SnowboardAnywhere.Sim.Tests
                 {
                     Assert.That(dt, Is.EqualTo((double)trace.frames[f]["dt"]), $"frame {f} dt");
                     var want = Trace.ToInput((Dictionary<string, object>)trace.frames[f]["input"]);
-                    Assert.That(inp.steer, Is.EqualTo(want.steer).Within(1e-15), $"frame {f} steer"); // moguls' Math.Sin can differ in the last bit
-                    Assert.That(new[] { inp.brake, inp.jumpHeld, inp.jumpReleased }, Is.EqualTo(new[] { want.brake, want.jumpHeld, want.jumpReleased }), $"frame {f} input");
+                    Assert.That(inp.Steer, Is.EqualTo(want.Steer).Within(1e-15), $"frame {f} steer"); // moguls' Math.Sin can differ in the last bit
+                    Assert.That(new[] { inp.Brake, inp.JumpHeld, inp.JumpReleased }, Is.EqualTo(new[] { want.Brake, want.JumpHeld, want.JumpReleased }), $"frame {f} input");
                 }
-                prevJumpHeld = inp.jumpHeld;
-                r.lastHit = ""; r.hitSpeed = 0; // as the recorder (RideFrame) does
-                r.update(dt, inp);
+                prevJumpHeld = inp.JumpHeld;
+                r.LastHit = ""; r.HitSpeed = 0; // as the recorder (RideFrame) does
+                r.Update(dt, inp);
                 t += dt;
             }
             Assert.That(path.Count, Is.EqualTo(samples.Count), "samples");
@@ -103,7 +103,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (s % 50 == 49) TestContext.WriteLine($"  t {path[s][0],5:F1} s: off the TS path by {d:E2} m");
             }
             double bound = ENVELOPE[name];
-            TestContext.WriteLine($"{name}: {secs} s, {r.distance:F0} m ridden, worst {worst:E2} m off the TS path at {worstT:F1} s (envelope {bound:E0} m)");
+            TestContext.WriteLine($"{name}: {secs} s, {r.Distance:F0} m ridden, worst {worst:E2} m off the TS path at {worstT:F1} s (envelope {bound:E0} m)");
             Assert.That(worst, Is.LessThanOrEqualTo(bound), $"off the TS path at {worstT:F1} s");
         }
     }

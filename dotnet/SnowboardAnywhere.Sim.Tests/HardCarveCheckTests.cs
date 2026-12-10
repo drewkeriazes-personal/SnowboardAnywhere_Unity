@@ -24,26 +24,26 @@ namespace SnowboardAnywhere.Sim.Tests
         static Arc arc(double v, Mode mode, Snow snow = Snow.groomed, double steer = 1)
         {
             var r = new Rider(new PlaneGround(0), null);
-            r.surface.groomed = snow == Snow.powder ? 0 : 1;
-            if (snow == Snow.ice) { r.snowWorld.day = SnowDay.spring; r.snowWorld.hour = 7; }
-            if (snow == Snow.powder) { r.snowWorld.day = SnowDay.fresh; r.snowWorld.newSnow = 1; }
-            if (snow == Snow.offpiste) { r.surface.groomed = 0; r.snowWorld.zLow = -2500; r.snowWorld.zHigh = 500; }
-            r.reset(0, 0, 0); r.vy = v;
-            double washed = 0; r.onWashout = s => washed = s;
-            var inp = input(); inp.steer = steer;
+            r.Surface.Groomed = snow == Snow.powder ? 0 : 1;
+            if (snow == Snow.ice) { r.SnowWorld.day = SnowDay.spring; r.SnowWorld.hour = 7; }
+            if (snow == Snow.powder) { r.SnowWorld.day = SnowDay.fresh; r.SnowWorld.newSnow = 1; }
+            if (snow == Snow.offpiste) { r.Surface.Groomed = 0; r.SnowWorld.zLow = -2500; r.SnowWorld.zHigh = 500; }
+            r.Reset(0, 0, 0); r.Vy = v;
+            double washed = 0; r.WashedOut += s => washed = s;
+            var inp = input(); inp.Steer = steer;
             double t = 0;
-            if (mode == Mode.committed) while (t < 0.35) { r.update(DT, inp); t += DT; }
-            double v0 = Math.Max(v, r.speed);
-            double turned = 0, dist = 0, T = 0, skid = 0, g = 0, prev = Math.Atan2(r.vx, r.vy);
-            while (turned < 90 * D && T < 4 && r.crashed <= 0)
+            if (mode == Mode.committed) while (t < 0.35) { r.Update(DT, inp); t += DT; }
+            double v0 = Math.Max(v, r.Speed);
+            double turned = 0, dist = 0, T = 0, skid = 0, g = 0, prev = Math.Atan2(r.Vx, r.Vy);
+            while (turned < 90 * D && T < 4 && r.Crashed <= 0)
             {
-                inp.squat = mode != Mode.normal;
-                r.update(DT, inp); T += DT;
-                double d = Math.Atan2(r.vx, r.vy);
-                turned += Math.Abs(wrap(d - prev)); dist += r.speed * DT; prev = d;
-                skid = Math.Max(skid, r.skid); g = Math.Max(g, Math.Abs(r.lateralG));
+                inp.Squat = mode != Mode.normal;
+                r.Update(DT, inp); T += DT;
+                double d = Math.Atan2(r.Vx, r.Vy);
+                turned += Math.Abs(wrap(d - prev)); dist += r.Speed * DT; prev = d;
+                skid = Math.Max(skid, r.Skid); g = Math.Max(g, Math.Abs(r.LateralG));
             }
-            return new Arc { R = dist / turned, T = T, lost = 1 - r.speed / v0, skid = skid, g = g, washed = washed, crashSide = r.crashSide, snowKind = r.snow.kind, edge = Math.Abs(r.edge) / D };
+            return new Arc { R = dist / turned, T = T, lost = 1 - r.Speed / v0, skid = skid, g = g, washed = washed, crashSide = r.CrashSide, snowKind = r.Snow.kind, edge = Math.Abs(r.Edge) / D };
         }
 
         static void show(string label, Arc o) =>
@@ -101,12 +101,12 @@ namespace SnowboardAnywhere.Sim.Tests
         public void SquatAloneIsJustASquat()
         {
             var r = new Rider(new PlaneGround(10), null);
-            r.surface.groomed = 1; r.reset(0, 0, 0); r.vy = 12;
-            var inp = input(); inp.squat = true;
+            r.Surface.Groomed = 1; r.Reset(0, 0, 0); r.Vy = 12;
+            var inp = input(); inp.Squat = true;
             double worst = 0;
-            for (int i = 0; i < 120; i++) { r.update(DT, inp); worst = Math.Max(worst, r.hardCarve); }
-            inp.steer = 0.2;
-            for (int i = 0; i < 60; i++) { r.update(DT, inp); worst = Math.Max(worst, r.hardCarve); }
+            for (int i = 0; i < 120; i++) { r.Update(DT, inp); worst = Math.Max(worst, r.HardCarve); }
+            inp.Steer = 0.2;
+            for (int i = 0; i < 60; i++) { r.Update(DT, inp); worst = Math.Max(worst, r.HardCarve); }
             check("squat with no steer (or a light one) is just a squat", worst == 0, $"hardCarve {f(worst)}");
         }
 
@@ -117,8 +117,8 @@ namespace SnowboardAnywhere.Sim.Tests
         static (double mean, int washed) linked(bool hard)
         {
             var r = new Rider(new PlaneGround(15), null);
-            r.surface.groomed = 1; r.reset(0, 0, 0); r.vy = 15;
-            int washed = 0; r.onWashout = _ => washed++;
+            r.Surface.Groomed = 1; r.Reset(0, 0, 0); r.Vy = 15;
+            int washed = 0; r.WashedOut += _ => washed++;
             var inp = input();
             double side = -1, t = 0, sum = 0;
             int n = 0;
@@ -126,9 +126,9 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 double phase = t % 0.4;
                 if (phase < DT) side = -side;
-                inp.steer = t < 0.35 ? 0.5 * side : side; inp.squat = hard && phase > 0.12 && phase < 0.32;
-                r.update(DT, inp); t += DT;
-                if (t > 2) { sum += r.speed; n++; }
+                inp.Steer = t < 0.35 ? 0.5 * side : side; inp.Squat = hard && phase > 0.12 && phase < 0.32;
+                r.Update(DT, inp); t += DT;
+                if (t > 2) { sum += r.Speed; n++; }
             }
             return (sum / n, washed);
         }

@@ -36,9 +36,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             view.FirstPerson = rideCamera != null && rideCamera.Rig != null && rideCamera.Rig.FirstPerson;
             var sim = driver.Session.Rider;
             var input = driver.LastInput;
-            sim.applyRenderPose();
-            try { view.Update(sim, Time.deltaTime, input != null && input.tuck, input != null && input.grab); }
-            finally { sim.restoreSimPose(); }
+            sim.ApplyRenderPose();
+            try { view.Update(sim, Time.deltaTime, input != null && input.Tuck, input != null && input.Grab); }
+            finally { sim.RestoreSimPose(); }
         }
     }
 }

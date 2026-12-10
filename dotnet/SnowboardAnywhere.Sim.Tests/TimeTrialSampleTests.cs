@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// <summary>
     /// U-27's done-when, BUG-187 (SnowboardAnywhere#893): the time trial's ghost samples are 0.1 s apart whatever the frame
     /// rate. A real rider tucks down a 15 degree groomer through a 400 m course at 30, 60 and 144 fps frame steps (and 50 and 75, which split the 12 steps unevenly), with
-    /// TimeTrial.step on Rider.onStep: every sample after the start sits exactly 12 fixed steps after the last, at the
+    /// TimeTrial.step on Rider.OnStep: every sample after the start sits exactly 12 fixed steps after the last, at the
     /// rider's pose on that step. TS's timer at the same frame steps is printed for contrast. An old ghost (8.6 Hz, saved
     /// before bests were per mode) still migrates, loads and plays.
     /// </summary>
@@ -31,26 +31,26 @@ namespace SnowboardAnywhere.Sim.Tests
 
         sealed class Run { public Best best; public int startStep; public Dictionary<int, double[]> poses = new Dictionary<int, double[]>(); public double finish; }
 
-        static Run ride(int fps, MemorySaveStore store = null, JumpMode mode = JumpMode.real, Action<TimeTrial> during = null)
+        static Run ride(int fps, MemorySaveStore store = null, JumpMode mode = JumpMode.Real, Action<TimeTrial> during = null)
         {
             var c = straight(15);
             var trial = new TimeTrial("plane", new List<Course> { c }, store ?? new MemorySaveStore()) { mode = mode };
             var r = new Rider(new PlaneGround(15), null);
-            r.surface.groomed = 1;
-            r.reset(0, -10, 0);
-            r.vy = 8;
+            r.Surface.Groomed = 1;
+            r.Reset(0, -10, 0);
+            r.Vy = 8;
             var run = new Run();
-            var inp = new Input { tuck = true };
-            r.onStep = () => { trial.step(r, true); run.poses[r.steps] = new[] { r.x, r.y, r.z }; };
+            var inp = new Input { Tuck = true };
+            r.OnStep = () => { trial.step(r, true); run.poses[r.Steps] = new[] { r.X, r.Y, r.Z }; };
             trial.onEvent = e =>
             {
-                if (e.kind == TrialEventKind.start) run.startStep = r.steps;
+                if (e.kind == TrialEventKind.start) run.startStep = r.Steps;
                 if (e.kind == TrialEventKind.finish) { run.best = e.best; run.finish = e.time; }
             };
             double dt = 1.0 / fps;
             for (int i = 0; i < fps * 120 && run.best == null; i++)
             {
-                r.update(dt, inp);
+                r.Update(dt, inp);
                 trial.update(r, dt, true);
                 if (trial.state == TrialState.running) during?.Invoke(trial);
             }
@@ -75,7 +75,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 Assert.That(new[] { s[k].x, s[k].y, s[k].z }, Is.EqualTo(p.Select(v => Math.Round(v, 2, MidpointRounding.AwayFromZero))).Within(1e-9), $"{fps} fps: sample {k} is the pose 12 steps on");
             }
             // one sample per 0.1 s of the run, the last within a step of the finish
-            Assert.That(s.Length - 1, Is.EqualTo((int)Math.Floor((run.finish + Tuning.STEP) / 0.1)).Within(1), "sample count");
+            Assert.That(s.Length - 1, Is.EqualTo((int)Math.Floor((run.finish + Tuning.Step) / 0.1)).Within(1), "sample count");
             TestContext.WriteLine($"{fps} fps: {s.Length} samples over {run.finish:F2} s, every {(s[s.Length - 1].t - s[0].t) / (s.Length - 1):F4} s (TS's timer at this frame step: every {tsSpacing(1.0 / fps):F4} s)");
         }
 
@@ -97,13 +97,13 @@ namespace SnowboardAnywhere.Sim.Tests
             var old = Enumerable.Range(0, 400).Select(k => $"{{\"t\":{Math.Round(k * 7 / 60.0, 2).ToString(System.Globalization.CultureInfo.InvariantCulture)},\"x\":0,\"y\":{k * 2},\"z\":0,\"h\":0,\"lg\":0,\"e\":0,\"f\":1}}");
             store.setItem("ghost:plane:straight", $"{{\"time\":99,\"splits\":[40,80],\"samples\":[{string.Join(",", old)}],\"date\":\"2026-11-01T10:00:00.000Z\"}}");
             GhostSample mid = null;
-            var run = ride(60, store, JumpMode.arcade, t => { if (mid == null && t.time >= 1) mid = t.ghostAt(1.0); });
+            var run = ride(60, store, JumpMode.Arcade, t => { if (mid == null && t.time >= 1) mid = t.ghostAt(1.0); });
             Assert.That(store.getItem("ghost:plane:straight"), Is.Null, "the old key moved");
             // t 0.93 (y 16) and 1.05 (y 18): 1.0 is 7/12 of the way
             Assert.That(mid, Is.Not.Null, "the old ghost plays");
             Assert.That(mid.y, Is.EqualTo(16 + 2 * (1.0 - 0.93) / (1.05 - 0.93)).Within(1e-9), "interpolated on its own t");
             Assert.That(run.best.time, Is.LessThan(99), "and the new run beats it");
-            var saved = new TimeTrial("plane", new List<Course> { straight(15) }, store).loadBest(straight(15), JumpMode.arcade);
+            var saved = new TimeTrial("plane", new List<Course> { straight(15) }, store).loadBest(straight(15), JumpMode.Arcade);
             Assert.That(saved.time, Is.EqualTo(run.best.time), "saved under the arcade key");
             Assert.That(saved.samples.Length, Is.EqualTo(run.best.samples.Length), "with its samples");
         }

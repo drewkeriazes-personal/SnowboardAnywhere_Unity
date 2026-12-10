@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             var tracks = new SnowTracks(session.Ground, new Material(Load(TracksShader)), new Material(Load(StampShader)), deform);
             session.Place(log.spawn.x, log.spawn.y, log.spawn.heading, log.mode == "groomer");
             var wd = log.start.world;
-            var sw = sim.snowWorld;
+            var sw = sim.SnowWorld;
             sw.hour = wd.hour; sw.storm = wd.storm; sw.newSnow = wd.newSnow; sw.zLow = wd.zLow; sw.zHigh = wd.zHigh;
             sw.day = (SnowDay)Enum.Parse(typeof(SnowDay), wd.day);
 
@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     // TS places the shot camera from the rider before the shot frame, then runs that frame and draws it
                     bool shoot = shot < log.shots.Length && log.shots[shot].step == step + 1;
                     if (shoot) Aim(cam, session.Ground, sim, log.shots[shot], s);
-                    input.steer = s.steer; input.tuck = s.tuck; input.brake = s.brake;
+                    input.Steer = s.steer; input.Tuck = s.tuck; input.Brake = s.brake;
                     session.Tick(Dt, input);
                     SnowTrail.Frame(tracks, deform, sim, Dt);
                     step++;
@@ -95,8 +95,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     File.WriteAllBytes(Path.Combine(outDir, $"{log.mode}_{sh.label}.png"), tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
                     Debug.Log(F("SnowTools: {0} {1} step {2}: Unity rider x {3:F2} y {4:F2} z {5:F2} speed {6:F2} m/s edge {7:F0} deg snow {8} {9:F2} m; TS x {10:F2} y {11:F2} z {12:F2} speed {13:F2}; apart {14:F2} m",
-                        log.mode, sh.label, step, sim.x, sim.y, sim.z, sim.speed, Math.Abs(sim.edge) * 180 / Math.PI, sim.snow.kind, sim.snow.depth,
-                        sh.after.x, sh.after.y, sh.after.z, sh.after.speed, Geom2D.Length(sim.x - sh.after.x, sim.y - sh.after.y)));
+                        log.mode, sh.label, step, sim.X, sim.Y, sim.Z, sim.Speed, Math.Abs(sim.Edge) * 180 / Math.PI, sim.Snow.kind, sim.Snow.depth,
+                        sh.after.x, sh.after.y, sh.after.z, sh.after.speed, Geom2D.Length(sim.X - sh.after.x, sim.Y - sh.after.y)));
                     Measure(log.mode, sh.label, deform, sim, outDir);
                 }
             TimePass(deform);
@@ -115,10 +115,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         /// </summary>
         static void Aim(Camera cam, DemGround g, Rider r, Shot s, Step keys)
         {
-            double sp = Geom2D.Length(r.vx, r.vy), yaw = sp > 0.5 ? Math.Atan2(r.vx, r.vy) : r.heading;
+            double sp = Geom2D.Length(r.Vx, r.Vy), yaw = sp > 0.5 ? Math.Atan2(r.Vx, r.Vy) : r.Heading;
             double fx = Math.Sin(yaw), fy = Math.Cos(yaw), rx = fy, ry = -fx;
-            var eye = WorldFrame.ToUnity(r.x - fx * s.back + rx * s.side, r.y - fy * s.back + ry * s.side, r.z + s.up);
-            var dir = (WorldFrame.ToUnity(r.x + fx * s.ahead, r.y + fy * s.ahead, r.z + 0.1) - eye).normalized;
+            var eye = WorldFrame.ToUnity(r.X - fx * s.back + rx * s.side, r.Y - fy * s.back + ry * s.side, r.Z + s.up);
+            var dir = (WorldFrame.ToUnity(r.X + fx * s.ahead, r.Y + fy * s.ahead, r.Z + 0.1) - eye).normalized;
             var right = new Vector3(dir.z, 0, -dir.x).normalized;
             float step = 60 * Dt;
             eye += dir * step * ((keys.tuck ? 1 : 0) - (keys.brake ? 1 : 0)) + right * step * keys.steer;
@@ -134,9 +134,9 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             const double back = 3;
             var full = Read(deform);
             SaveImage(full, deform.Resolution, Path.Combine(outDir, $"deform_{mode}_{label}.png"));
-            double sp = Geom2D.Length(r.vx, r.vy);
+            double sp = Geom2D.Length(r.Vx, r.Vy);
             if (sp < 2) return; // stopped: the travel direction, and so "across", is gone
-            double fx = r.vx / sp, fy = r.vy / sp, px = r.x - fx * back, py = r.y - fy * back;
+            double fx = r.Vx / sp, fy = r.Vy / sp, px = r.X - fx * back, py = r.Y - fy * back;
             var coarse = new StringBuilder();
             for (int k = -4; k <= 4; k++)
             {
@@ -164,7 +164,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             int hlo = (int)deepAt + 450, hhi = hlo;
             while (hlo > 0 && depth[hlo - 1] >= deepest / 2) hlo--;
             while (hhi < 900 && depth[hhi + 1] >= deepest / 2) hhi++;
-            double footprint = BoardL * Math.Abs(Math.Sin(r.slip)) + BoardW * Math.Abs(Math.Cos(r.slip));
+            double footprint = BoardL * Math.Abs(Math.Sin(r.Slip)) + BoardW * Math.Abs(Math.Cos(r.Slip));
             Debug.Log(F("SnowTools: {0} {1} trench {2} m behind: deepest {3:F1} cm, depressed width {4:F3} m (at half depth {5:F3} m), lip {6:F1} cm; board {7} m wide, its footprint across the travel now {8:F3} m (the section 3 m back was laid with its own slip and skid); 64 m target every 12.5 cm across (cm):{9}",
                 mode, label, back, deepest * 100, (hi - lo + 1) * 0.002, (hhi - hlo + 1) * 0.002, lip * 100, BoardW, footprint,
                 coarse));

@@ -44,10 +44,10 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             Func<double, double, double> g = (x, y) => plane(x, y) + (w != null ? w.at(x, y) : 0);
             var r = new Rider(FnGround.Central(g, 0.25), null);
-            r.reset(0.8, 0, 0);
-            r.vy = 8; r.vz = -T * 8;
+            r.Reset(0.8, 0, 0);
+            r.Vy = 8; r.Vz = -T * 8;
             double low = 0, t = 0;
-            while (r.y < 30 && t < 8) { r.update(DT, input()); if (r.y > 18 && r.y < 22) low = Math.Min(low, r.z - plane(r.x, r.y)); t += DT; }
+            while (r.Y < 30 && t < 8) { r.Update(DT, input()); if (r.Y > 18 && r.Y < 22) low = Math.Min(low, r.Z - plane(r.X, r.Y)); t += DT; }
             return low;
         }
 

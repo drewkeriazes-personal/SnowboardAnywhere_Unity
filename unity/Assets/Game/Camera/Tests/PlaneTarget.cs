@@ -17,13 +17,13 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         {
             plane = new PlaneGround(deg);
             Rider = new Rider(plane, null);
-            Rider.reset(0, 0, 0);
+            Rider.Reset(0, 0, 0);
         }
 
         public void Tick(float dt)
         {
-            input.tuck = Tuck;
-            Rider.update(dt, input);
+            input.Tuck = Tuck;
+            Rider.Update(dt, input);
         }
 
         public bool Eye(out Vector3 eye)

@@ -38,8 +38,8 @@ namespace SnowboardAnywhere.Sim
             acc = 0;
             samples.Add(new ReplaySample
             {
-                t = t, x = r.x, y = r.y, z = r.z, h = r.boardYaw, lg = r.lateralG, e = r.edgeAngle, f = GhostSample.flags(r, tuck),
-                hd = r.heading, vx = r.vx, vy = r.vy, vz = r.vz, ln = r.lean, fl = r.flip, sq = r.squat, jc = r.jumpCharge, on = r.onFoot ? 1 : 0, hc = r.hardCarve, cf = r.crashFall, cs = r.crashSide,
+                t = t, x = r.X, y = r.Y, z = r.Z, h = r.BoardYaw, lg = r.LateralG, e = r.EdgeAngle, f = GhostSample.flags(r, tuck),
+                hd = r.Heading, vx = r.Vx, vy = r.Vy, vz = r.Vz, ln = r.Lean, fl = r.Flip, sq = r.Squat, jc = r.JumpCharge, on = r.IsOnFoot ? 1 : 0, hc = r.HardCarve, cf = r.CrashFall, cs = r.CrashSide,
             });
             if (samples.Count > MAX + 1200) samples.RemoveRange(0, 1200);
         }
@@ -95,31 +95,31 @@ namespace SnowboardAnywhere.Sim
         {
             if (!overlaid)
             {
-                sx = r.x; sy = r.y; sz = r.z; svx = r.vx; svy = r.vy; svz = r.vz; sHeading = r.heading; sBoardYaw = r.boardYaw; sOnGround = r.onGround;
-                sLateralG = r.lateralG; sEdge = r.edge; sLean = r.lean; sFlip = r.flip; sSquat = r.squat; sJumpCharge = r.jumpCharge; sCrashed = r.crashed;
-                sSpeed = r.speed; sOnFoot = r.onFoot; sTurnRate = r.turnRate; sSwitch = r.@switch; sGoofy = r.goofy; sPressBalance = r.pressBalance;
-                sPressing = r.pressing; sHardCarve = r.hardCarve; sCrashFall = r.crashFall; sCrashSide = r.crashSide;
-                Array.Copy(r.normal, savedN, 3);
+                sx = r.X; sy = r.Y; sz = r.Z; svx = r.Vx; svy = r.Vy; svz = r.Vz; sHeading = r.Heading; sBoardYaw = r.BoardYaw; sOnGround = r.OnGround;
+                sLateralG = r.LateralG; sEdge = r.Edge; sLean = r.Lean; sFlip = r.Flip; sSquat = r.Squat; sJumpCharge = r.JumpCharge; sCrashed = r.Crashed;
+                sSpeed = r.Speed; sOnFoot = r.IsOnFoot; sTurnRate = r.TurnRate; sSwitch = r.Switch; sGoofy = r.Goofy; sPressBalance = r.PressBalance;
+                sPressing = r.Pressing; sHardCarve = r.HardCarve; sCrashFall = r.CrashFall; sCrashSide = r.CrashSide;
+                Array.Copy(r.Normal, savedN, 3);
                 overlaid = true;
             }
-            r.x = s.x; r.y = s.y; r.z = s.z; r.vx = s.vx; r.vy = s.vy; r.vz = s.vz; r.heading = s.hd; r.boardYaw = s.h;
-            r.onGround = (s.f & 1) != 0; r.lateralG = s.lg; r.edgeAngle = s.e; r.lean = s.ln; r.flip = s.fl; r.squat = s.sq; r.jumpCharge = s.jc; r.hardCarve = s.hc;
-            r.edgeTarget = r.edge; r.leanTarget = r.lean; r.turnRate = 0; // BUG-056: the steer target and turn rate are not recorded
-            r.@switch = (s.f & 8) != 0; r.goofy = (s.f & 16) != 0; // FEAT-139
-            r.pressBalance = 0; r.pressing = false; // FEAT-140: the balance is not recorded
-            r.crashed = (s.f & 4) != 0 ? 0.5 : 0; r.crashFall = s.cf; r.crashSide = s.cs; // FEAT-148
-            r.speed = Geom2D.Length(s.vx, s.vy); r.onFoot = s.on != 0;
-            pack.groundNormal(s.x, s.y, r.normal);
+            r.X = s.x; r.Y = s.y; r.Z = s.z; r.Vx = s.vx; r.Vy = s.vy; r.Vz = s.vz; r.Heading = s.hd; r.BoardYaw = s.h;
+            r.OnGround = (s.f & 1) != 0; r.LateralG = s.lg; r.EdgeAngle = s.e; r.Lean = s.ln; r.Flip = s.fl; r.Squat = s.sq; r.JumpCharge = s.jc; r.HardCarve = s.hc;
+            r.EdgeTarget = r.Edge; r.LeanTarget = r.Lean; r.TurnRate = 0; // BUG-056: the steer target and turn rate are not recorded
+            r.Switch = (s.f & 8) != 0; r.Goofy = (s.f & 16) != 0; // FEAT-139
+            r.PressBalance = 0; r.Pressing = false; // FEAT-140: the balance is not recorded
+            r.Crashed = (s.f & 4) != 0 ? 0.5 : 0; r.CrashFall = s.cf; r.CrashSide = s.cs; // FEAT-148
+            r.Speed = Geom2D.Length(s.vx, s.vy); r.IsOnFoot = s.on != 0;
+            pack.groundNormal(s.x, s.y, r.Normal);
         }
 
         public void restore(Rider r)
         {
             if (!overlaid) return;
-            r.x = sx; r.y = sy; r.z = sz; r.vx = svx; r.vy = svy; r.vz = svz; r.heading = sHeading; r.boardYaw = sBoardYaw; r.onGround = sOnGround;
-            r.lateralG = sLateralG; r.edge = sEdge; r.lean = sLean; r.flip = sFlip; r.squat = sSquat; r.jumpCharge = sJumpCharge; r.crashed = sCrashed;
-            r.speed = sSpeed; r.onFoot = sOnFoot; r.turnRate = sTurnRate; r.@switch = sSwitch; r.goofy = sGoofy; r.pressBalance = sPressBalance;
-            r.pressing = sPressing; r.hardCarve = sHardCarve; r.crashFall = sCrashFall; r.crashSide = sCrashSide;
-            Array.Copy(savedN, r.normal, 3);
+            r.X = sx; r.Y = sy; r.Z = sz; r.Vx = svx; r.Vy = svy; r.Vz = svz; r.Heading = sHeading; r.BoardYaw = sBoardYaw; r.OnGround = sOnGround;
+            r.LateralG = sLateralG; r.Edge = sEdge; r.Lean = sLean; r.Flip = sFlip; r.Squat = sSquat; r.JumpCharge = sJumpCharge; r.Crashed = sCrashed;
+            r.Speed = sSpeed; r.IsOnFoot = sOnFoot; r.TurnRate = sTurnRate; r.Switch = sSwitch; r.Goofy = sGoofy; r.PressBalance = sPressBalance;
+            r.Pressing = sPressing; r.HardCarve = sHardCarve; r.CrashFall = sCrashFall; r.CrashSide = sCrashSide;
+            Array.Copy(savedN, r.Normal, 3);
             overlaid = false;
         }
     }
