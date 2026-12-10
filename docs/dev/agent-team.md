@@ -6,7 +6,9 @@ A main Claude session, the **lead**, runs each `agent-ok` card through a writer 
 
 ## Running it
 - Label a Ready card `agent-ok`. It needs a one-line goal, testable acceptance criteria, its code paths and a size of one PR (the card contract in `.claude/skills/office/SKILL.md`). `human-only` and `pair` mark cards the team leaves alone.
-- In a session on the main checkout, say "run the board" or "office FEAT-123". The `office` skill holds the route table and the loop.
+- In a session on the main checkout, say "run the board" or "office FEAT-123". The `office` skill holds the route table and the loop. "Run the board" keeps taking cards until none is free or 3 `agent-ok` cards are in progress (`claim.mjs --max`), so your review queue stays short.
+- **Several sessions at once:** start as many "run the board" sessions as you like, all on the main checkout. Each takes the next free card through `node tools/office/claim.mjs next`, which pushes `issue-<n>-office`. GitHub accepts the first push, and a second session's push is not a fast-forward, so that session moves on to the next card. Cards with any `issue-<n>-*` branch on origin are skipped, and a card whose files overlap another in-flight job goes back to Ready. `claim.mjs next --dry-run` lists what is free.
+- **A dead session's claim** keeps its card: the branch, the `status: in progress` label and `office/jobs/<n>/job.md` (its handoff) stay. To resume it, say "office #n" in a new session (it reuses `../wt<n>` and the branch). To release it, `git push origin --delete issue-<n>-office`, `node tools/rm_worktree.mjs ../wt<n>` and set the card back to `status: ready`.
 - Cards that change a golden trace, a tuning constant or more than about 300 lines stop after the plan for your OK (the plan gate).
 - A card the team can't finish gets a card comment with the question or findings, and the lead stops. One rework is allowed, then it comes to you.
 
@@ -27,6 +29,7 @@ A main Claude session, the **lead**, runs each `agent-ok` card through a writer 
 | `.claude/agents/author.md` | Edit-mode worker. Works only in `../wt<n>` |
 | `.claude/agents/gatekeeper.md` | Read-only checker. Returns ACCEPT or REJECT and the review package for the PR body |
 | `tools/office/guard.mjs` | PreToolUse hook in both agent files. Blocks git writes, `gh`, installs, secret files, and writes outside `../wt<n>` or `office/jobs/` |
+| `tools/office/claim.mjs` | Atomic claim of the next free card, WIP limit |
 | `tools/office/check.mjs` | Gate 1 |
 | `docs/wiki-map.md` | Pointers from topics to code paths and symbols. `tools/ci/repo_rules.py` fails CI when one breaks |
 | `office/jobs/<issue>/` | Gitignored, main checkout: `job.md` (plan, one log line per step, the handoff) and `check.log` |
