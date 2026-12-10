@@ -28,10 +28,10 @@ class SurveyTests(unittest.TestCase):
             with open(gh, "w", newline="\n") as f:
                 f.write(FAKE_GH)
             os.chmod(gh, 0o755)
-            env = dict(os.environ, ROWS=PR_ROWS, SHEPHERD_REPOS=f"T|o/r|{d}")
-            path = subprocess.run(["bash", "-c", "cygpath -u \"$0\" 2>/dev/null || echo \"$0\"", d],
-                                  capture_output=True, text=True).stdout.strip()
-            out = subprocess.run(["bash", "-c", f'PATH="{path}:$PATH" bash "$0" 1 0', SURVEY.replace("\\", "/")],
+            env = dict(os.environ, ROWS=PR_ROWS, SHEPHERD_REPOS=f"T|o/r|{d}", FAKE_DIR=d)
+            # cygpath: Git Bash on Windows needs a POSIX path on PATH.
+            run = 'PATH="$(cygpath -u "$FAKE_DIR" 2>/dev/null || echo "$FAKE_DIR"):$PATH" bash "$0" 1 0'
+            out = subprocess.run(["bash", "-c", run, SURVEY.replace("\\", "/")],
                                  capture_output=True, text=True, env=env, check=True).stdout
         return {r[1]: r for r in (line.split("\t") for line in out.splitlines()) if r[0] == "T"}
 
