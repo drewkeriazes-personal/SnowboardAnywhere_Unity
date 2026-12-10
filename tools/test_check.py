@@ -29,12 +29,12 @@ class TestsForTests(unittest.TestCase):
                   "unity/Packages/com.snowboardanywhere.sim/Runtime/SnowboardAnywhere.Sim.asmdef"]:
             self.assertEqual(tests_for(f)["unity"], [f], f)
 
-    def test_tools_scripts_run_the_tools_tests(self):
-        self.assertTrue(tests_for("tools/office/guard.mjs")["tools"])
-        self.assertTrue(tests_for("tools/ci/repo_rules.py")["tools"])
+    def test_tools_and_rule_files_are_left_to_ci(self):
+        self.assertEqual(tests_for("tools/office/guard.mjs", "tools/ci/repo_rules.py", ".claude/agents/author.md"),
+                         {"dotnet": [], "unity": []})
 
     def test_docs_only_needs_no_tests(self):
-        self.assertEqual(tests_for("docs/dev/agent-team.md", "README.md"), {"dotnet": [], "tools": False, "unity": []})
+        self.assertEqual(tests_for("docs/dev/agent-team.md", "README.md"), {"dotnet": [], "unity": []})
 
 
 def call(fn, *args):
@@ -75,7 +75,7 @@ class SkipAndPacksTests(unittest.TestCase):
         self.assertEqual(call("skippedCount", "  7 tests: 7 passed, 0 failed, 0 skipped (Unity exit 0, 60s)"), 0)
 
     def test_missing_packs_fail_only_when_a_pack_backed_suite_runs(self):
-        none = {"dotnet": [], "tools": True, "unity": []}
+        none = {"dotnet": [], "unity": []}
         self.assertFalse(call("packsFail", ["packs/vail"], none))
         self.assertTrue(call("packsFail", ["packs/vail"], {**none, "dotnet": ["SnowboardAnywhere.Sim.Tests"]}))
         self.assertTrue(call("packsFail", ["packs/vail"], {**none, "unity": ["unity/Assets/A.cs"]}))

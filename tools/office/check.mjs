@@ -4,9 +4,9 @@
 //
 //   node tools/office/check.mjs <issue>        (cwd: the card's worktree, the author's work committed)
 //
-// Repo rules, `dotnet test` on each test project compiling a changed file, tools tests, and tools/unity_tests.mjs for any
-// change under unity/ (one Unity run at a time across sessions), all with the packs set (packEnv). Log:
-// office/jobs/<issue>/check.log in the main checkout. Exit 1 on any failure.
+// Only what CI can't run: `dotnet test` with the packs (packEnv) on each test project compiling a changed file, and
+// tools/unity_tests.mjs for any change under unity/ (one Unity run at a time across sessions). Repo rules and tools tests
+// are CI's (checks.yml). Log: office/jobs/<issue>/check.log in the main checkout. Exit 1 on any failure.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,18 +30,14 @@ function sourceRoots(repo, csproj, seen = new Set()) {
   return roots.map((r) => path.relative(repo, r).replace(/\\/g, '/'));
 }
 
-/** Which checks a list of changed repo paths needs: dotnet test projects, the tools tests, the Unity tests. */
+/** Which gate-1 suites a list of changed repo paths needs: dotnet test projects and the Unity tests. */
 export function testsFor(repo, changed) {
   const under = (f, root) => f === root || f.startsWith(`${root.replace(/\/$/, '')}/`);
   const dotnet = fs.readdirSync(path.join(repo, 'dotnet')).filter((d) => d.endsWith('.Tests')).filter((d) => {
     const roots = sourceRoots(repo, path.join(repo, 'dotnet', d, `${d}.csproj`));
     return changed.some((f) => roots.some((r) => under(f, r)));
   });
-  return {
-    dotnet,
-    tools: changed.some((f) => /^tools\/.*\.(py|mjs)$/.test(f)),
-    unity: changed.filter((f) => f.startsWith('unity/')),
-  };
+  return { dotnet, unity: changed.filter((f) => f.startsWith('unity/')) };
 }
 
 /**
@@ -179,14 +175,12 @@ function main(issue) {
   const changed = git('diff', '--name-only', 'origin/main...HEAD').split('\n').filter(Boolean);
   log.push(`\nchanged (${changed.length}): ${changed.join(', ') || 'none'}`);
 
-  step('repo rules', 'python', ['tools/ci/repo_rules.py', '--base', 'origin/main', '--head', 'HEAD']);
   const tests = testsFor(repo, changed);
   if (packsFail(missing, tests)) {
     fails++;
     log.push(`\n## FAIL packs\nThe pack-backed tests would skip and pass: no meta.json in ${missing.join(', ')}. Set SBA_PACKS.`);
   }
   for (const d of tests.dotnet) step(`dotnet test ${d}`, 'dotnet', ['test', path.join('dotnet', d), '--configuration', 'Release']);
-  if (tests.tools) step('tools tests', 'python', ['-m', 'unittest', 'discover', '-s', 'tools', '-p', 'test_*.py']);
   if (tests.unity.length) {
     const args = ['tools/unity_tests.mjs'];
     record('Unity tests', 'node', args, withUnityLock(path.join(mainCheckout, 'office', 'unity.lock'), () => run('node', args)));

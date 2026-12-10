@@ -26,9 +26,10 @@ Receives: the lead's brief (card, plan, worktree, out of scope). You build the w
 - Before you call any function, class, field or config key, find it with Grep. Before you name a file, open it.
 - Question every environment fact the brief gives (pack paths, fixture builds, "pre-existing failures", baselines) against the repo's documented default (`docs/dev/testing.md`) before you build on it; a mismatch goes under Checked, not into a workaround.
 - Every acceptance criterion gets a test, or a stated reason why it can't have one (GPU, Unity Editor), as one row of the criteria table.
-- Run the tests that cover your change (`dotnet test dotnet/<Project>.Tests`) and paste the real summary line. Never report a test you didn't run as passing. No added sleeps, retries or wider tolerances to make a test pass: find the cause.
+- While you work, run the tests for what you touched (`dotnet test dotnet/<Project>.Tests`) and paste the real summary line. No main baselines and no closing full-suite run: gate 1 and CI are the full runs. A red test is the card's to fix unless main's own Checks run is red too. Never report a test you didn't run as passing. No added sleeps, retries or wider tolerances to make a test pass: find the cause.
 - Golden traces (`fixtures/traces/`) and tuning constants are the TS game's behaviour. Never edit them to make a test pass.
 - Blocked by a command, or the card is unclear? Stop. Don't work around it and don't invent a requirement.
+- Last step: the lean pass (`.claude/skills/lean/SKILL.md`) on your diff (`git diff origin/main...HEAD` plus `git diff HEAD`), cuts applied; its `Lean:` line goes under Commands.
 
 ## Result (your final message, nothing after it)
 ```
