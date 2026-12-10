@@ -1,4 +1,4 @@
-# The agent team (FEAT-609)
+# The agent team (FEAT-609, FEAT-612)
 
 A main Claude session, the **lead**, runs each `agent-ok` card through a writer and a separate checker. The **author** subagent builds the card. A script (gate 1) and the read-only **gatekeeper** subagent check it, and the gatekeeper never sees the author's reasoning. Then the lead pushes and opens the PR the usual way, and the PR bot and Drew review it. This is the personal setup from the Office Agent Team Playbook v2 (Dec 5, 2026), on top of this repo's board, worktrees and PR automation. The full playbook, with what was taken from v2 and what was left out, is the "Office Playbook: SnowboardAnywhere" doc.
 
@@ -11,6 +11,14 @@ A main Claude session, the **lead**, runs each `agent-ok` card through a writer 
 - **A dead session's claim** keeps its card: the branch, the `status: in progress` label and `office/jobs/<n>/job.md` (its handoff) stay. To resume it, say "office #n" in a new session (it reuses `../wt<n>` and the branch). To release it, `git push origin --delete issue-<n>-office`, `node tools/rm_worktree.mjs ../wt<n>` and set the card back to `status: ready`.
 - Cards that change a golden trace, a tuning constant or more than about 300 lines stop after the plan for your OK (the plan gate).
 - A card the team can't finish gets a card comment with the question or findings, and the lead stops. One rework is allowed, then it comes to you.
+
+## Rule changes and the curator
+The team's own rules are the files in `RULE_PATHS` (`tools/office/guard.mjs`): `.claude/`, `tools/office/`, `tools/ci/repo_rules.py`, `CLAUDE.md`, `docs/BOARD.md`, `docs/wiki-map.md` and this page. They change through the **curator** (`.claude/agents/curator.md`), and never as a side effect of a card.
+- **Where lessons come from.** After each card, the lead writes a `Plan vs actual:` line and a `Lesson:` line in its job file for every REJECT finding, NEEDS-INFO question and PR-bot comment you liked, with the rule that should have caught it. When you correct an agent, or the same finding hits 2 cards, the lead files a card for the curator.
+- **What the curator writes.** The strongest form that fits: a script check with a test, then a test, then one line in the owning agent or skill file, then prose. Every change cites its evidence and carries a `Revisit:` line saying what signal shows it worked. It links `CLAUDE.md` rules instead of copying them, and it may loosen a guard, gate or check only when the card asks for it. `guard.mjs --rules-only` stops it from writing anything outside `RULE_PATHS`, and from editing its own fence and role, `.claude/settings*.json` or `CLAUDE.md` (`CURATOR_NEVER`): for those it hands you the exact line to apply. Its shell is an allowlist of reads and tests (`CURATOR_COMMANDS`) with no file redirects, so it cannot get around that fence with `sed -i`, `echo >` or a flag such as `git diff --output`. A test or check script it edited and then ran still could, so the lead runs `node tools/office/guard.mjs --curator-diff` on every curator card, and a fenced file in the diff is a REJECT. `tools/test_guard.py` pins both fences. One incident makes a rule only when you corrected it; otherwise the finding must show on 2 cards.
+- **How it is reviewed.** Gate 1, then the gatekeeper in rules mode: evidence, one home, no quiet weakening, every role still checked, strongest form, a Revisit line. Then its own PR, labelled `rules-change`, which you merge. At most 3 `rules-change` PRs are open at once, so rule edits never pile up unreviewed.
+- **"curate"** runs the curator over the job logs and the rule history (`git log -- <rule paths>`). It reports in `office/jobs/curate-<date>.md`: findings seen on 2 or more cards with no rule, and rule changes older than 2 weeks to keep, sharpen or cut. It also sweeps for drift: paths, scripts, labels and commands the rule files name that no longer exist, and rule files that disagree. Each proposal becomes its own card.
+- **Retro:** say "curate" whenever you want one; about once a week, or after a run of cards, keeps the job logs short. It is never scheduled: you start it.
 
 ## Gates
 
@@ -27,17 +35,18 @@ A main Claude session, the **lead**, runs each `agent-ok` card through a writer 
 | --- | --- |
 | `.claude/skills/office/SKILL.md` | The lead: route table, card contract, loop, brief template |
 | `.claude/agents/author.md` | Edit-mode worker. Works only in `../wt<n>` |
-| `.claude/agents/gatekeeper.md` | Read-only checker. Returns ACCEPT or REJECT and the review package for the PR body |
-| `tools/office/guard.mjs` | PreToolUse hook in both agent files. Blocks git writes, `gh`, installs, secret files, and writes outside `../wt<n>` or `office/jobs/` |
+| `.claude/agents/gatekeeper.md` | Read-only checker. Returns ACCEPT or REJECT and the review package for the PR body. Rules mode for rule changes |
+| `.claude/agents/curator.md` | Edit mode, rule files only. Turns corrections into checks or rules with evidence; "curate" reviews past rule changes |
+| `tools/office/guard.mjs` | PreToolUse hook in every agent file. Blocks git writes, `gh`, installs, secret files, and writes outside `../wt<n>` or `office/jobs/`. `--rules-only` adds the curator's fence (`RULE_PATHS`) |
 | `tools/office/claim.mjs` | Atomic claim of the next free card, WIP limit |
 | `tools/office/check.mjs` | Gate 1 |
 | `docs/wiki-map.md` | Pointers from topics to code paths and symbols. `tools/ci/repo_rules.py` fails CI when one breaks |
-| `office/jobs/<issue>/` | Gitignored, main checkout: `job.md` (plan, one log line per step, the handoff) and `check.log` |
+| `office/jobs/<issue>/` | Gitignored, main checkout: `job.md` (plan, one log line per step, `Lesson:` lines, the handoff) and `check.log`; `curate-<date>.md` reports |
 
-Status lives on the card. The job file holds detail only. A correction becomes a check, an agent-file rule or a test on its own card, never a lessons file.
+Status lives on the card. The job file holds detail only. Lessons wait in job files only until the curator turns them into a check or rule; there is no lessons file to grow.
 
 ## Differences from v2
 - Repo automation stays: sessions commit, push and open PRs, and the PR bots push fixes. v2's "only the human commits" is for the work setup. Here, only the workers are fenced, by their tool lists and the guard hook.
-- Three roles to start (lead, author, gatekeeper). No planner, fixer, curator or auditor until a need shows: the lead plans, a red-CI card goes to the author with a root-cause brief, and the PR bot is the second review.
+- Four roles (lead, author, gatekeeper, curator). No planner, fixer or auditor until a need shows: the lead plans, a red-CI card goes to the author with a root-cause brief, and the PR bot is the second review.
 - No `AGENTS.md` or Copilot agent files, since nothing here runs Copilot. `CLAUDE.md` is the rules file.
-- No active-work or changelog files: worktrees, branches and PRs show what is in flight, and git history records rule edits.
+- No active-work or changelog files: worktrees, branches and PRs show what is in flight. v2's changelog with its waiting queue is the `rules-change` label and its cap of 3 open PRs, and git history records each rule edit.

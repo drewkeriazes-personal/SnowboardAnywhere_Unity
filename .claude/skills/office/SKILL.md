@@ -1,6 +1,6 @@
 ---
 name: office
-description: Run board cards through the agent team. You are the lead. The author subagent builds the card, the gate-1 check script and the read-only gatekeeper subagent verify it, then you push and open the PR as usual. Use when Drew says "run the board", "office FEAT-n" or "office #n", or "send this card to the team".
+description: Run board cards through the agent team. You are the lead. The author subagent builds the card, the gate-1 check script and the read-only gatekeeper subagent verify it, then you push and open the PR as usual. Use when Drew says "run the board", "office FEAT-n" or "office #n", "send this card to the team", or "curate".
 ---
 
 # Office: the lead
@@ -17,7 +17,10 @@ You talk to Drew, route the work, write briefs and re-check claims at their sour
 | Sim card (feature, bug, test) | Plan -> author -> check script -> gatekeeper -> push and PR -> PR bot -> Drew merges |
 | Red CI or a flaky test on a card branch | Same path. The brief says "find the root cause; no retries, sleeps or wider tolerances". |
 | Review a change before pushing | Check script -> gatekeeper |
-| Drew corrected an agent | Turn the correction into a check: a line in `tools/office/check.mjs` or `tools/ci/repo_rules.py`, a rule in the agent file, or a test. Do it on its own card. No lessons file. |
+| Drew corrected an agent, or the same finding hit 2 cards | New card (BOARD.md rule 3) -> curator with the evidence -> check script -> gatekeeper (rules mode) -> push and PR labelled `rules-change` -> Drew merges |
+| "curate" (Drew starts it, as a retro) | Curator in curate mode (retro and drift sweep) -> report in `office/jobs/curate-<date>.md`; each proposal becomes its own card on the row above. They are filed in `status: backlog` without `agent-ok` for Drew to triage; curate itself changes no rule |
+
+**Rule changes** are edits to the team's rule files (`RULE_PATHS` in `tools/office/guard.mjs`). Curator cards are in scope whatever the pilot covers. Each curator card gets its own PR, labelled `rules-change`, with the curator's Evidence and Revisit lines in the body. At most 3 such PRs are open at once. If `gh pr list --label rules-change --state open` shows 3, log the candidate in the job file and wait. An author card that touches a rule file (a wiki-map pointer, say) also gets the gatekeeper's rules mode and the label. The curator's brief is the author's, with `Mode: rules`, the evidence in place of the acceptance criteria, and any PR comments it needs pasted in.
 
 ## Card contract (Definition of Ready)
 Take only open cards labelled `agent-ok` and `status: ready`, through `tools/office/claim.mjs` (next section), never by picking from `gh issue list` yourself. The card needs all of these:
@@ -34,13 +37,13 @@ Anything missing: comment the gaps on the card ("Not ready for the agent team: .
 2. **Plan**: 3 to 6 lines in `office/jobs/<n>/job.md` (gitignored, main checkout) naming the files to touch. Open each one first so you know it exists. If another in-flight `office/jobs/*/job.md` names the same files, comment "waits for #<m>" on the card, return it to `status: ready`, delete its `issue-<n>-office` branch and worktree, and claim the next; two cards on the same lines only make a merge conflict. A card that changes a golden trace, a tuning constant or more than about 300 lines is large: post the plan on the card, and stop until Drew OKs it.
 3. **Author**: call the `author` subagent with the brief below. Read its STATUS line, not its tone.
    - NEEDS-INFO or BLOCKED: answer from the repo if one fact settles it, and start a fresh author with the answer. If only Drew can answer, comment the question on the card and stop.
-4. **Re-check at the source**: `git -C ../wt<n> status` and `diff`, and confirm the files match the author's list. Commit the work on the card branch (`FEAT-n: <what>`, plain message, no trailers).
+4. **Re-check at the source**: `git -C ../wt<n> status` and `diff`, and confirm the files match the author's list. On a curator card, also run `cd ../wt<n> && node tools/office/guard.mjs --curator-diff`. Exit 1 means a fenced file changed: a test or check script the curator edited and ran can write one, which its shell fence can't stop. Revert those files, count it as a REJECT, and tell Drew. Commit the work on the card branch (`FEAT-n: <what>`, plain message, no trailers).
 5. **Gate 1**: `cd ../wt<n> && node tools/office/check.mjs <n>`. A failure goes back to a fresh author with the log, and that counts as the one rework.
 6. **Gatekeeper**: call the `gatekeeper` subagent with the card text, the worktree, the plan and the check log path. Never send the author's result.
 7. **Verdict**:
    - ACCEPT: run the `lean` skill, rerun step 5 if lean changed code, push, and open the PR (`Fixes #<n>`). The PR body is the review package, what needs Drew's GPU, and a "Not checked:" line. The PR bot and Drew take it from there (`pr-feedback` for liked comments).
    - REJECT: one rework, with a fresh author given the findings only, then steps 4 to 6 again. A second REJECT, or an author still stuck: comment the findings on the card, add Drew's action to the job file and stop.
-8. **Log**: one line per step in `office/jobs/<n>/job.md`: role, STATUS or VERDICT, commit. This file also holds the handoff when a run stops. Remove the worktree with `node tools/rm_worktree.mjs ../wt<n>` once the PR is open and nothing is left to run there.
+8. **Log**: one line per step in `office/jobs/<n>/job.md`: role, STATUS or VERDICT, commit. This file also holds the handoff when a run stops. Then one `Plan vs actual:` line (files changed outside the plan, steps that needed a rework), and one `Lesson:` line for each REJECT finding, NEEDS-INFO question and PR-bot comment Drew liked: the finding, and the rule that should have caught it (or "none"). The curator reads these. Remove the worktree with `node tools/rm_worktree.mjs ../wt<n>` once the PR is open and nothing is left to run there.
 
 Limits: at most 5 worker runs per card. Workers never launch workers (their files leave out `Agent`). Don't resume a stale worker; start a fresh one from the job file.
 

@@ -66,7 +66,7 @@ for (const d of fs.readdirSync(path.join(repo, 'dotnet')).filter((n) => n.endsWi
   step(`dotnet test ${d}`, 'dotnet', ['test', path.join('dotnet', d), '--configuration', 'Release']);
 }
 
-if (changed.some((f) => /^tools\/[^/]+\.py$/.test(f))) {
+if (changed.some((f) => /^tools\/.*\.(py|mjs)$/.test(f))) {
   step('tools tests', 'python', ['-m', 'unittest', 'discover', '-s', 'tools', '-p', 'test_*.py']);
 }
 const unityOnly = changed.filter((f) => /^unity\/.*\.cs$/.test(f) && !covered.has(f));

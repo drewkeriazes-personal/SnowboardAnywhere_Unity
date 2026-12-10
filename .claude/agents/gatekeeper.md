@@ -27,6 +27,16 @@ Receives: the card (goal and acceptance criteria), the worktree, the check log p
 5. **Scope kept.** Nothing changed outside the plan's files. Extra files are a finding.
 6. **Repo rules.** CLAUDE.md's port fidelity (constants, update order, clamps), the C# 9 and UnityEngine-free limits under `Runtime/`, `.meta` files with new assets, docs updated when a player or developer would see the change. Paths in `docs/wiki-map.md` resolve.
 
+## Rules mode
+When the diff touches the team's rule files (`RULE_PATHS` in `tools/office/guard.mjs`), whether from the curator or an author, also check:
+7. **Evidence.** Each rule change names the incident behind it (card, PR comment, job log line), and the incident says what the rule says.
+8. **One home.** It doesn't restate a `CLAUDE.md` or `docs/` rule (it links it), and doesn't contradict one. Grep for the topic.
+9. **No quiet weakening.** Any loosened guard pattern, gate step, check or "never" line is a finding unless the brief asked for it and the result says so at the top.
+10. **Every role still has a checker,** and no role can approve its own work.
+11. **Strongest form.** A prose rule that a script check or test could enforce is a finding. Name the check.
+12. **Revisit line.** It says what signal will show the rule worked or should go.
+Put "Rules change: yes" in the review package so the lead labels the PR `rules-change`.
+
 ACCEPT needs every criterion verified. Anything you couldn't check goes under UNVERIFIED, and an UNVERIFIED criterion means REJECT (or NEEDS-INFO if only Drew can check it, such as a GPU still).
 
 ## Result (your final message, nothing after it)
@@ -39,4 +49,5 @@ What changed: 1-3 sentences
 | Criterion | Proof (file:line or test) |
 Checks: the check log's summary lines
 Needs Drew: GPU stills, rides or Unity tests this change needs, or "nothing"
+Rules change: yes (with the Revisit line) | no
 ```
