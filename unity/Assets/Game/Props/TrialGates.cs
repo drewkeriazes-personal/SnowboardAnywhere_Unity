@@ -43,11 +43,11 @@ namespace SnowboardAnywhere.Game.Props
             {
                 int n = c.points.Length;
                 double fx = c.points[n - 1][0] - c.points[n - 2][0], fy = c.points[n - 1][1] - c.points[n - 2][1];
-                double fl = DetMath.hypot(fx, fy);
+                double fl = Geom2D.Length(fx, fy);
                 if (fl == 0) fl = 1;
                 foreach (var (kind, p, dir) in new[] { ("start", c.start, c.dir), ("finish", c.finish, new[] { fx / fl, fy / fl }) })
                 {
-                    var hit = clusters.FirstOrDefault(k => k.kind == kind && DetMath.hypot(k.x - p[0], k.y - p[1]) < CLUSTER);
+                    var hit = clusters.FirstOrDefault(k => k.kind == kind && Geom2D.Length(k.x - p[0], k.y - p[1]) < CLUSTER);
                     if (hit != null)
                     {
                         hit.courses.Add(c);
@@ -74,7 +74,11 @@ namespace SnowboardAnywhere.Game.Props
         {
             if (!enabled) return;
             near.Clear();
-            for (int i = 0; i < clusters.Count; i++) { double d = DetMath.hypot(clusters[i].x - x, clusters[i].y - y); if (d < GATE_RANGE) near.Add((i, d)); }
+            for (int i = 0; i < clusters.Count; i++)
+            {
+                double d = Geom2D.Length(clusters[i].x - x, clusters[i].y - y);
+                if (d < GATE_RANGE) near.Add((i, d));
+            }
             near.Sort(ByDistance);
             if (near.Count > MAX_GATES) near.RemoveRange(MAX_GATES, near.Count - MAX_GATES);
             drop.Clear();

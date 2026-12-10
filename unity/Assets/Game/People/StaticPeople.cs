@@ -90,7 +90,7 @@ namespace SnowboardAnywhere.Game.People
             foreach (var s in spots)
             {
                 if (s.state == State.dropped) continue;
-                double d = DetMath.hypot(rx - s.x, ry - s.y);
+                double d = Geom2D.Length(rx - s.x, ry - s.y);
                 if (s.state == State.planned)
                 {
                     if (d > PLACE_R || budget <= 0) continue;
@@ -118,6 +118,7 @@ namespace SnowboardAnywhere.Game.People
         {
             const double e = 3;
             double gx = (pack.DemHeight(x + e, y) - pack.DemHeight(x - e, y)) / (2 * e), gy = (pack.DemHeight(x, y + e) - pack.DemHeight(x, y - e)) / (2 * e);
+            // DetMath: the fall line settles TS's seeded people where TS does
             double g = DetMath.hypot(gx, gy);
             fx = fy = slope = 0;
             if (g < Math.Tan(3 * Math.PI / 180)) return false;

@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Game.Snow
             if (u <= 0) { active = gaitLive = false; return; }
             if (!active) { active = true; gaitLive = false; prevStep[0] = prevStep[1] = u >= 1 ? 1 : 0; }
             sink = r.sink;
-            double fall = DetMath.hypot(r.normal[0], r.normal[1]);
+            double fall = Geom2D.Length(r.normal[0], r.normal[1]);
             // slipping or kicking up steep snow smears the print downhill
             double smear = fall > 0.02 ? 0.12 * Smooth(25, 40, r.slopeDeg) + 0.15 * Math.Min(1, r.slideSpeed / 2) : 0;
             gin.x = r.x; gin.y = r.y; gin.z = r.z; gin.heading = r.heading; gin.vx = r.vx; gin.vy = r.vy; gin.onGround = r.onGround;

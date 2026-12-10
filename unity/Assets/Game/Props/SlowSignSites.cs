@@ -34,6 +34,7 @@ namespace SnowboardAnywhere.Game.Props
     /// U-55: FEAT-306's SLOW sign sites, a line for line port of TS world/slowSignSites.ts (pure: runs and lifts only).
     /// A site is the bottom end of a green or blue run that merges into another run or comes near a lift's bottom, set a
     /// little uphill and off to the side; a hash of the run's id (U-20's Hash.fnv01) keeps a share, SPACING apart.
+    /// Distances use DetMath: the sites are seeded placement and PeoplePlan clears people from them, so they stay TS's.
     /// </summary>
     public static class SlowSignSites
     {

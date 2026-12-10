@@ -150,7 +150,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         float HipsAlong(SimRider r, float dt, bool free)
         {
             float leanH = free && r.onGround ? fl * (float)r.predictLean(leadHips) : 0;
-            float ahead = DetMath.sign(leanH) == flexDir ? 0.6f * Mathf.Abs(leanH) : 0;
+            // leaning toward the loaded end (flexDir is -1 or 1; a NaN lean is not)
+            float ahead = leanH * flexDir > 0 ? 0.6f * Mathf.Abs(leanH) : 0;
             hipZF.To(Mathf.Clamp01(Mathf.Max(flex, ahead) / PRESS_FLEX), BODY_RESPONSE, dt);
             balF.To(free && r.pressing ? fl * (float)r.pressBalance : 0, BODY_RESPONSE, dt);
             return -flexDir * HIP_SHIFT * hipZF.x - BAL_SHIFT * balF.x - flexDir * TIP_SHIFT * Mathf.Max(0, tipF.x) / PRESS_TIP;

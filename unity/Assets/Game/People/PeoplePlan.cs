@@ -79,6 +79,7 @@ namespace SnowboardAnywhere.Game.People
                 if (s == null || s.Length < 2) continue;
                 var lo = s[0][2] <= s[s.Length - 1][2] ? s[0] : s[s.Length - 1];
                 var hi = lo == s[0] ? s[s.Length - 1] : s[0];
+                // DetMath in the clearances: a seeded spot near a threshold is kept or dropped as TS does
                 if (DetMath.hypot(x - lo[0], y - lo[1]) < BOTTOM_CLEAR || DetMath.hypot(x - hi[0], y - hi[1]) < TOP_CLEAR) return true;
                 var line = l.Cable != null && l.Cable.Length >= 2 ? l.Cable : s;
                 for (int i = 1; i < line.Length; i++)
@@ -111,6 +112,7 @@ namespace SnowboardAnywhere.Game.People
                 var p = run.Points;
                 if (run.Area || p == null || p.Length < 2 || PARK_RE.IsMatch(run.Name ?? "")) continue;
                 var cum = new double[p.Length];
+                // DetMath here and below: the seeded spots land on TS's, bit for bit
                 for (int i = 1; i < p.Length; i++) cum[i] = cum[i - 1] + DetMath.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
                 double len = cum[p.Length - 1];
                 string key = run.OsmId ?? $"{ri}:{run.Name ?? ""}";
@@ -154,6 +156,7 @@ namespace SnowboardAnywhere.Game.People
 
         static bool Within(List<double[]> pts, double x, double y, double r)
         {
+            // DetMath: as NearLift, a clearance on the seeded spots
             if (pts != null) foreach (var q in pts) if (DetMath.hypot(x - q[0], y - q[1]) < r) return true;
             return false;
         }

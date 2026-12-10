@@ -92,6 +92,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN)
             {
                 o ??= new double[3];
+                // DetMath: the TS script's Math.hypot, as the ride is held to TS's at 1e-9
                 double d = 0.25, nx_ = -(groundHeight(x + d, y) - groundHeight(x - d, y)) / (2 * d), ny_ = -(groundHeight(x, y + d) - groundHeight(x, y - d)) / (2 * d), l = DetMath.hypot(nx_, ny_, 1);
                 o[0] = nx_ / l; o[1] = ny_ / l; o[2] = 1 / l;
                 return o;
@@ -154,6 +155,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
 
             // the ride: from 20 m up the fall line, 0.8 m to the trunk's side, 8 m/s down it for 4 s
             g.fallAt(tx, ty, fall);
+            // DetMath: the TS script's Math.hypot; the ride's start is in the fixture's inputs
             double slope = DetMath.hypot(fall[0], fall[1]), ux = fall[0] / slope, uy = fall[1] / slope;
             double rx = tx - 20 * ux - 0.8 * uy, ry = ty - 20 * uy + 0.8 * ux, secs = 4;
             // a 0.25 m grid of the ground without the wells round the line, for both games to ride

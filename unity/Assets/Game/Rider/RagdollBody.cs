@@ -139,7 +139,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 {
                     int a = la[l], b = lb[l];
                     double dx = px[b] - px[a], dy = py[b] - py[a], dz = pz[b] - pz[a];
-                    double d = DetMath.hypot(dx, dy, dz);
+                    double d = Geom2D.Length(dx, dy, dz);
                     if (d == 0) d = 1e-6;
                     if (minOnly[l] && d >= rest[l]) continue;
                     double k = (d - rest[l]) / d * 0.5;
@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     py[i] = g;
                     // friction: the slide along the snow loses mu g STEP of speed (as displacement per step), never past a stop;
                     // Collide runs ITER times a step, so it is taken once, at the particle's first touch
-                    double sx = px[i] - ox[i], sz = pz[i] - oz[i], s = DetMath.hypot(sx, sz);
+                    double sx = px[i] - ox[i], sz = pz[i] - oz[i], s = Geom2D.Length(sx, sz);
                     double keep = rubbed[i] ? 1 : s > 1e-9 ? Math.Max(0, s - fric) / s : 0;
                     rubbed[i] = true;
                     ox[i] = px[i] - sx * keep; oz[i] = pz[i] - sz * keep;

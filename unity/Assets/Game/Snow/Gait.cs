@@ -105,7 +105,7 @@ namespace SnowboardAnywhere.Game.Snow
 
         public void Update(double dt, GaitInput g)
         {
-            double spd = DetMath.hypot(g.vx, g.vy);
+            double spd = Geom2D.Length(g.vx, g.vy);
             speed += (spd - speed) * Math.Min(1, dt * 8);
             // in the air: feet tucked under the body; both land together
             if (!g.onGround)
@@ -171,15 +171,15 @@ namespace SnowboardAnywhere.Game.Snow
                         double q = (phase - i * 0.5 + 1) % 1;
                         bool due = q >= d && f.t >= 0.5 * d / freq;
                         // left behind (a slip, a hitch, a sudden sprint): step now
-                        bool behind = DetMath.hypot(f.x - g.x, f.y - g.y) > 0.8;
+                        bool behind = Geom2D.Length(f.x - g.x, f.y - g.y) > 0.8;
                         if ((due || behind) && (d < 0.5 || other.planted || behind)) Lift(i, freq / (1 - d), false);
                     }
                     else if (other.planted)
                     {
                         RestPose(i, g);
-                        double err = DetMath.hypot(f.x - restX, f.y - restY), yawErr = Math.Abs(Wrap(f.yaw - restYaw));
+                        double err = Geom2D.Length(f.x - restX, f.y - restY), yawErr = Math.Abs(Wrap(f.yaw - restYaw));
                         RestPose(1 - i, g);
-                        double errO = DetMath.hypot(other.x - restX, other.y - restY) + Math.Abs(Wrap(other.yaw - restYaw)) * 0.3;
+                        double errO = Geom2D.Length(other.x - restX, other.y - restY) + Math.Abs(Wrap(other.yaw - restYaw)) * 0.3;
                         if ((err > 0.16 || yawErr > 0.45) && err + yawErr * 0.3 >= errO) Lift(i, 1 / AdjustTime, true);
                     }
                     continue;
@@ -194,7 +194,7 @@ namespace SnowboardAnywhere.Game.Snow
                 {
                     // land where the body will be when the foot comes down, plus the half stance it then rolls over
                     double lead = (1 - f.s) / f.rate + d / (2 * freq);
-                    double dx = g.vx * lead, dy = g.vy * lead, dl = DetMath.hypot(dx, dy);
+                    double dx = g.vx * lead, dy = g.vy * lead, dl = Geom2D.Length(dx, dy);
                     if (dl > 0.95) { dx *= 0.95 / dl; dy *= 0.95 / dl; }
                     tx += dx; ty += dy;
                 }
