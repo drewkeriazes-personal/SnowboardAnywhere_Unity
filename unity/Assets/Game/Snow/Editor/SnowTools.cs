@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     Object.DestroyImmediate(tex);
                     Debug.Log(F("SnowTools: {0} {1} step {2}: Unity rider x {3:F2} y {4:F2} z {5:F2} speed {6:F2} m/s edge {7:F0} deg snow {8} {9:F2} m; TS x {10:F2} y {11:F2} z {12:F2} speed {13:F2}; apart {14:F2} m",
                         log.mode, sh.label, step, sim.x, sim.y, sim.z, sim.speed, Math.Abs(sim.edge) * 180 / Math.PI, sim.snow.kind, sim.snow.depth,
-                        sh.after.x, sh.after.y, sh.after.z, sh.after.speed, DetMath.hypot(sim.x - sh.after.x, sim.y - sh.after.y)));
+                        sh.after.x, sh.after.y, sh.after.z, sh.after.speed, Geom2D.Length(sim.x - sh.after.x, sim.y - sh.after.y)));
                     Measure(log.mode, sh.label, deform, sim, outDir);
                 }
             TimePass(deform);
@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         /// </summary>
         static void Aim(Camera cam, DemGround g, Rider r, Shot s, Step keys)
         {
-            double sp = DetMath.hypot(r.vx, r.vy), yaw = sp > 0.5 ? Math.Atan2(r.vx, r.vy) : r.heading;
+            double sp = Geom2D.Length(r.vx, r.vy), yaw = sp > 0.5 ? Math.Atan2(r.vx, r.vy) : r.heading;
             double fx = Math.Sin(yaw), fy = Math.Cos(yaw), rx = fy, ry = -fx;
             var eye = WorldFrame.ToUnity(r.x - fx * s.back + rx * s.side, r.y - fy * s.back + ry * s.side, r.z + s.up);
             var dir = (WorldFrame.ToUnity(r.x + fx * s.ahead, r.y + fy * s.ahead, r.z + 0.1) - eye).normalized;
@@ -134,7 +134,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             const double back = 3;
             var full = Read(deform);
             SaveImage(full, deform.Resolution, Path.Combine(outDir, $"deform_{mode}_{label}.png"));
-            double sp = DetMath.hypot(r.vx, r.vy);
+            double sp = Geom2D.Length(r.vx, r.vy);
             if (sp < 2) return; // stopped: the travel direction, and so "across", is gone
             double fx = r.vx / sp, fy = r.vy / sp, px = r.x - fx * back, py = r.y - fy * back;
             var coarse = new StringBuilder();

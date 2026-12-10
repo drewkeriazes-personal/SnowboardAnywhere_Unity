@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.Game.Roads
                 for (int i = 0; i + 1 < w.pts.Length; i++)
                 {
                     double[] a = w.pts[i], b = w.pts[i + 1];
-                    double l = DetMath.hypot(b[0] - a[0], b[1] - a[1]);
+                    double l = Geom2D.Length(b[0] - a[0], b[1] - a[1]);
                     if (l < 6 || l > MAX_SPAN) continue;
                     pending.Add(new Candidate { a = a, b = b, hw = w.hw, cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, steep = 0.06 });
                 }
@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Game.Roads
                 double dist = 0;
                 for (int i = k + dir; i >= 0 && i < pts.Length; i += dir)
                 {
-                    dist += DetMath.hypot(pts[i][0] - pts[i - dir][0], pts[i][1] - pts[i - dir][1]);
+                    dist += Geom2D.Length(pts[i][0] - pts[i - dir][0], pts[i][1] - pts[i - dir][1]);
                     if (dist > DIP_REACH) break;
                     if (pts[i][2] - pts[k][2] >= MIN_SAG) return i;
                 }
@@ -120,7 +120,7 @@ namespace SnowboardAnywhere.Game.Roads
                 int i = Rim(k, -1), j = Rim(k, 1);
                 if (i < 0 || j < 0) continue;
                 double[] a = pts[i], b = pts[j];
-                double l = DetMath.hypot(b[0] - a[0], b[1] - a[1]);
+                double l = Geom2D.Length(b[0] - a[0], b[1] - a[1]);
                 if (l < 6 || l > 2 * DIP_REACH) continue;
                 pending.Add(new Candidate { a = a, b = b, hw = hw, cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, steep = DIP_STEEP });
             }
@@ -155,8 +155,8 @@ namespace SnowboardAnywhere.Game.Roads
             {
                 var c = pending[i];
                 if ((c.steep == DIP_STEEP) != dips) continue;
-                if (DetMath.hypot(c.cx - rx, c.cy - ry) > SCAN_R) continue;
-                double l = DetMath.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]);
+                if (Geom2D.Length(c.cx - rx, c.cy - ry) > SCAN_R) continue;
+                double l = Geom2D.Length(c.b[0] - c.a[0], c.b[1] - c.a[1]);
                 int n = (int)Math.Ceiling(l);
                 double maxSag = 0; int gap = 0; bool loaded = true;
                 for (int k = 0; k <= n; k++)
@@ -176,7 +176,7 @@ namespace SnowboardAnywhere.Game.Roads
         }
 
         static string SpanKey(double a, double b, double c, double d) =>
-            $"{DetMath.round(a)},{DetMath.round(b)},{DetMath.round(c)},{DetMath.round(d)}";
+            $"{Math.Floor(a + 0.5)},{Math.Floor(b + 0.5)},{Math.Floor(c + 0.5)},{Math.Floor(d + 0.5)}";
 
         void AddBridge(double[] a, double[] b, double hw)
         {
@@ -195,7 +195,7 @@ namespace SnowboardAnywhere.Game.Roads
         void Build(Deck d)
         {
             double dx = d.bx - d.ax, dy = d.by - d.ay, dz = d.bz - d.az;
-            double lh = DetMath.hypot(dx, dy), l3 = DetMath.hypot(lh, dz);
+            double lh = Geom2D.Length(dx, dy), l3 = Geom2D.Length(lh, dz);
             // the span's frame in pack metres: u along the deck, s across it (TS local +z), v its up
             var mid = new Vector3d((d.ax + d.bx) / 2, (d.ay + d.by) / 2, (d.az + d.bz) / 2);
             var u = new Vector3d(dx / l3, dy / l3, dz / l3);

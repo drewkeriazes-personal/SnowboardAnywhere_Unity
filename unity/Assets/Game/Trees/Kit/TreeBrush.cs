@@ -150,7 +150,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             Func<double, double, double> reach = null, double grow = 0)
         {
             if (!HOLDS[sp] || h <= 0) return 0;
-            double d = DetMath.hypot(x - tx, y - ty);
+            double d = Geom2D.Length(x - tx, y - ty);
             if (d >= cr + grow + HALF_W) return 0;
             var s = TreeSpecies.All[sp];
             double bse = s.CrownBase, best = 0;
@@ -214,7 +214,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         /// <summary>a stable id for a tree from its base (pack metres, 0.25 m)</summary>
-        static double TreeId(double x, double y) => (DetMath.round(x * 4) + 2e5) * 1e6 + DetMath.round(y * 4) + 2e5;
+        static double TreeId(double x, double y) => (Math.Floor(x * 4 + 0.5) + 2e5) * 1e6 + Math.Floor(y * 4 + 0.5) + 2e5;
 
         /// <summary>the share of a tree's near-side snow left (1 untouched or built back)</summary>
         public double Left(double x, double y) => LeftIn(shed, x, y);
@@ -280,7 +280,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             double id = TreeId(h.X, h.Y);
             bool entry = id != cur;
             cur = id;
-            double sp = DetMath.hypot(r.Vx, r.Vy, r.Vz), move = Clamp01(0.2 + sp / 10);
+            double sp = Geom2D.Length(r.Vx, r.Vy, r.Vz), move = Clamp01(0.2 + sp / 10);
             double frac = entry ? ENTRY * (0.5 + 0.5 * h.Overlap) * move : RATE * h.Overlap * move * Clamp01(sp / 3) * dt;
             double left = LeftIn(mem, h.X, h.Y), drop = left * Math.Min(1, frac);
             if (drop <= 0) return 0;
@@ -297,14 +297,14 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         void Remember(Memory mem, double id, double left, double drop, in BrushRider r, CrownHit h, double all)
         {
             // the near side and height: the last shed's, blended with what the tree already lost so a second side adds to the first
-            double dx = r.X - h.X, dy = r.Y - h.Y, d = DetMath.hypot(dx, dy);
+            double dx = r.X - h.X, dy = r.Y - h.Y, d = Geom2D.Length(dx, dy);
             if (d > 0.05) { dx /= d; dy /= d; } else { dx = 1; dy = 0; }
             double at = h.At - (h.Z - 0.3); // above the drawn base (sunk 0.3 m under the ground)
             var old = mem.Get(id);
             if (old != null)
             {
                 double gone = Math.Max(0, 1 - (old.Left + (time - old.T) / RECOVER_S)), w = gone / (gone + drop);
-                double bx = old.Dx * w + dx * (1 - w), by = old.Dy * w + dy * (1 - w), bl = DetMath.hypot(bx, by);
+                double bx = old.Dx * w + dx * (1 - w), by = old.Dy * w + dy * (1 - w), bl = Geom2D.Length(bx, by);
                 if (bl > 0.05) { dx = bx / bl; dy = by / bl; }
                 at = old.At * w + at * (1 - w);
             }
@@ -320,7 +320,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 double gone = 1 - Math.Min(1, s.Left + (time - s.T) / RECOVER_S);
                 if (gone <= 0.01) continue;
-                near.Add((DetMath.hypot(s.X - r.X, s.Y - r.Y), s, gone));
+                near.Add((Geom2D.Length(s.X - r.X, s.Y - r.Y), s, gone));
             }
             if (near.Count > ShedMax)
                 for (int i = 1; i < near.Count; i++) // insertion sort: stable, and SHED_KEEP at most
@@ -341,7 +341,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>n particles off the near side of the crown, from the contact height up</summary>
         void Puff(in BrushRider r, CrownHit h, int n)
         {
-            double ux = r.X - h.X, uy = r.Y - h.Y, d = DetMath.hypot(ux, uy);
+            double ux = r.X - h.X, uy = r.Y - h.Y, d = Geom2D.Length(ux, uy);
             if (d > 0.05) { ux /= d; uy /= d; } else { ux = 1; uy = 0; }
             var s = TreeSpecies.All[h.Species];
             double bse = s.CrownBase, top = h.Z + h.H;

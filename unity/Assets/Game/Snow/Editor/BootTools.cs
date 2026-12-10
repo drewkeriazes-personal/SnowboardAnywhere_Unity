@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 if (i >= got.Count || i >= log.plants.Length) { Debug.Log(F("BootTools: trace plant {0}: missing on the {1} side", i, i >= got.Count ? "Unity" : "TS")); frameOff++; continue; }
                 var (f, p, sink) = got[i];
                 var ts = log.plants[i];
-                double d = DetMath.hypot(p.x - ts.x, p.y - ts.y);
+                double d = Geom2D.Length(p.x - ts.x, p.y - ts.y);
                 worst = Math.Max(worst, d);
                 if (f != ts.f || p.side != ts.side) frameOff++;
                 Debug.Log(F("BootTools: trace plant {0} side {1} frame {2} (TS {3}): x {4:F4} y {5:F4} yaw {6:F4} sink {7:F3} kick {8:F2}; TS x {9:F4} y {10:F4} yaw {11:F4} sink {12:F3}; apart {13:F2} cm",
@@ -147,7 +147,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     File.WriteAllBytes(Path.Combine(outDir, $"{log.mode}_{sh.label}.png"), tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
                     Debug.Log(F("BootTools: {0} {1} frame {2}: Unity rider x {3:F2} y {4:F2} z {5:F2} speed {6:F2}, on foot {7}, {8} prints; TS x {9:F2} y {10:F2} z {11:F2} speed {12:F2}; apart {13:F2} m",
-                        log.mode, sh.label, step, sim.x, sim.y, sim.z, sim.speed, sim.onFoot, boots.prints.Count, sh.after.x, sh.after.y, sh.after.z, sh.after.speed, DetMath.hypot(sim.x - sh.after.x, sim.y - sh.after.y)));
+                        log.mode, sh.label, step, sim.x, sim.y, sim.z, sim.speed, sim.onFoot, boots.prints.Count,
+                        sh.after.x, sh.after.y, sh.after.z, sh.after.speed, Geom2D.Length(sim.x - sh.after.x, sim.y - sh.after.y)));
                 }
             }
             // TS's rider where the board came off: the trace frame before the strap frame
@@ -159,7 +160,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 var ts = log.plants[i];
                 double ux = p.x - strapX, uy = p.y - strapY, tx = ts.x - tsAt.x, ty = ts.y - tsAt.y;
                 Debug.Log(F("BootTools: replay plant {0} side {1} frame {2} (TS {3}): x {4:F3} y {5:F3} yaw {6:F3} (TS {7:F3} {8:F3} yaw {9:F3}), {10:F2} m apart; from where the board came off ({11:F3}, {12:F3}) m (TS ({13:F3}, {14:F3})), {15:F1} cm apart",
-                    i, p.side, f, ts.f, p.x, p.y, p.yaw, ts.x, ts.y, ts.yaw, DetMath.hypot(p.x - ts.x, p.y - ts.y), ux, uy, tx, ty, DetMath.hypot(ux - tx, uy - ty) * 100));
+                    i, p.side, f, ts.f, p.x, p.y, p.yaw, ts.x, ts.y, ts.yaw, Geom2D.Length(p.x - ts.x, p.y - ts.y),
+                    ux, uy, tx, ty, Geom2D.Length(ux - tx, uy - ty) * 100));
             }
             Depressions(deform, boots.prints, Path.Combine(outDir, $"deform_{log.mode}.png"));
             rt.Release();
@@ -189,7 +191,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         /// <summary>the TS shot camera (SnowTools.Aim): `back` m behind the rider along its travel (its heading when slow), `side` m right, `up` m above, looking `ahead` m on; the arrow keys held move it 1 m and it stays 1.5 m over the ground</summary>
         static void Aim(Camera cam, DemGround g, Rider r, Shot s, Step keys)
         {
-            double sp = DetMath.hypot(r.vx, r.vy), yaw = sp > 0.5 ? Math.Atan2(r.vx, r.vy) : r.heading;
+            double sp = Geom2D.Length(r.vx, r.vy), yaw = sp > 0.5 ? Math.Atan2(r.vx, r.vy) : r.heading;
             double fx = Math.Sin(yaw), fy = Math.Cos(yaw), rx = fy, ry = -fx;
             var eye = WorldFrame.ToUnity(r.x - fx * s.back + rx * s.side, r.y - fy * s.back + ry * s.side, r.z + s.up);
             var dir = (WorldFrame.ToUnity(r.x + fx * s.ahead, r.y + fy * s.ahead, r.z + 0.1) - eye).normalized;

@@ -56,6 +56,7 @@ namespace SnowboardAnywhere.Game.Trees
                 for (int i = 0; i < n; i++)
                 {
                     int o = i * 4;
+                    // DetMath: the open stretch is measured as TS measures it, so the same stems stand
                     if (i > 0) s += DetMath.hypot(p[o] - p[o - 4], p[o + 1] - p[o - 3]);
                     po[i] = ln.Open is double m && m != 0 && !double.IsNaN(m) && s < m;
                 }
@@ -148,6 +149,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             unchecked
             {
+                // DetMath: TS's 32-bit hash ops
                 long sum = (long)DetMath.imul(DetMath.toInt32(a), 374761393) + DetMath.imul(DetMath.toInt32(b), 668265263)
                     + DetMath.imul(DetMath.toInt32(c), 1442695041);
                 uint h = (uint)sum;
@@ -174,6 +176,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             o[0] = x; o[1] = y;
             var s = seg;
+            // DetMath here and in the passes below: placed stems stand where TS's do, bit for bit
             double jit = STEM_JITTER * H01(DetMath.round(x * 16), DetMath.round(y * 16), 77);
             for (int pass = 0; pass < 4; pass++)
             {
@@ -236,6 +239,7 @@ namespace SnowboardAnywhere.Game.Trees
                 double ax = s[q], ay = s[q + 1], dx = s[q + 2] - ax, dy = s[q + 3] - ay, l2 = dx * dx + dy * dy;
                 double t = l2 > 0 ? ((x - ax) * dx + (y - ay) * dy) / l2 : 0;
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
+                // DetMath: the trim level at a line's rim matches TS's
                 double qx = ax + dx * t - x, qy = ay + dy * t - y, d = DetMath.hypot(qx, qy);
                 if (d - hw >= best) continue;
                 best = d - hw; op = open[i];

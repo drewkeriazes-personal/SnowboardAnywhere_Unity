@@ -76,6 +76,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>TS rng (mulberry32), bit for bit</summary>
         public static Func<double> Rng(double seed)
         {
+            // DetMath: mulberry32's 32-bit integer ops, as JS does them
             uint a = DetMath.toUint32(seed);
             return () =>
             {
@@ -95,6 +96,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             unchecked
             {
+                // DetMath: JS rounding and 32-bit ops, so every tree draws TS's species, variant and yaw
                 uint h = (uint)DetMath.imul(DetMath.toInt32(DetMath.round(x * 10)), 0x27d4eb2d)
                     ^ (uint)DetMath.imul(DetMath.toInt32(DetMath.round(y * 10)), 0x165667b1)
                     ^ (uint)DetMath.imul(salt + 1, (int)0x9e3779b9);
@@ -111,6 +113,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// </summary>
         public static int SpeciesFor(double packId, double x, double y, bool legacy)
         {
+            // DetMath: JS rounding, so a fractional pack id picks TS's species
             double s = DetMath.round(packId);
             if (legacy) return s == 0 ? (Hash01(x, y, 7) < 0.6 ? 0 : 3) : s == 1 ? 1 : s == 2 ? 2 : 0;
             return s >= 0 && s < Count ? (int)s : 0;

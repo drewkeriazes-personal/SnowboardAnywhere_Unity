@@ -97,12 +97,12 @@ namespace SnowboardAnywhere.Game.Snow
         void Lay(Rider r, bool riding)
         {
             if (!r.onGround || riding || r.crashed > 0 || r.unstrapped) { foreach (var l in lanes) l.Gap(); lastX = double.NaN; return; }
-            if (!double.IsNaN(lastX) && DetMath.hypot(r.x - lastX, r.y - lastY) < Step) return;
+            if (!double.IsNaN(lastX) && Geom2D.Length(r.x - lastX, r.y - lastY) < Step) return;
             // a jump in position (teleport, restart) starts a new track instead of a long straight groove
-            double moved = double.IsNaN(lastX) ? double.PositiveInfinity : DetMath.hypot(r.x - lastX, r.y - lastY);
+            double moved = double.IsNaN(lastX) ? double.PositiveInfinity : Geom2D.Length(r.x - lastX, r.y - lastY);
             if (moved > 6) foreach (var l in lanes) l.Gap();
             lastX = r.x; lastY = r.y;
-            double sp = DetMath.hypot(r.vx, r.vy);
+            double sp = Geom2D.Length(r.vx, r.vy);
             // BUG-019: below AcrossFreeze the velocity direction is noise: keep the last good one (a fresh stroke takes the heading)
             if (sp > AcrossFreeze || moved > 6 || double.IsNaN(dirX) || (dirFromHeading && sp > 0.3))
             {
@@ -132,7 +132,7 @@ namespace SnowboardAnywhere.Game.Snow
                 * (1 - 0.6 * scrape) * (r.surface.rock + r.surface.scree > 0.5 ? 0.3 : 1);
             double shift = 0.5 * W * gc * ec * Math.Sign(tilt); // the cut sits under the engaged edge
             double ridge = 0.07 * r.scrape * (0.4 + 0.6 * Math.Max(0, 1 - sp / 12)) * (0.6 + 0.6 * powder);
-            double dn = DetMath.hypot(r.normal[0], r.normal[1]);
+            double dn = Geom2D.Length(r.normal[0], r.normal[1]);
             double ridgeSide = dn > 0.02 ? (ax * r.normal[0] + ay * r.normal[1]) / dn : 0;
             // BUG-044: overlapping ski bands become one band (merge at overlap, split at 80 %)
             double spread = offsets.Length > 1 ? Math.Abs(offsets[1] - offsets[0]) * 0.5 * gc : 0;
@@ -159,12 +159,12 @@ namespace SnowboardAnywhere.Game.Snow
         void BootSkid(Rider r)
         {
             if (!r.slipping) { foreach (var l in bootLanes) l.Gap(); bootX = double.NaN; return; }
-            double moved = double.IsNaN(bootX) ? double.PositiveInfinity : DetMath.hypot(r.x - bootX, r.y - bootY);
+            double moved = double.IsNaN(bootX) ? double.PositiveInfinity : Geom2D.Length(r.x - bootX, r.y - bootY);
             if (moved < 0.25) return;
             if (moved > 6) foreach (var l in bootLanes) l.Gap();
             bootX = r.x; bootY = r.y;
-            double sp = DetMath.hypot(r.vx, r.vy);
-            double fx = sp > 0.1 ? r.vx / sp : -r.normal[0], fy = sp > 0.1 ? r.vy / sp : -r.normal[1], fl = DetMath.hypot(fx, fy);
+            double sp = Geom2D.Length(r.vx, r.vy);
+            double fx = sp > 0.1 ? r.vx / sp : -r.normal[0], fy = sp > 0.1 ? r.vy / sp : -r.normal[1], fl = Geom2D.Length(fx, fy);
             if (fl == 0) fl = 1;
             double ax = fy / fl, ay = -fx / fl, rx = Math.Cos(r.heading), ry = -Math.Sin(r.heading);
             double depth = Math.Max(0.015, r.sink * 0.7);

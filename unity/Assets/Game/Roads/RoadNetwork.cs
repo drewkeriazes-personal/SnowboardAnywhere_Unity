@@ -76,7 +76,7 @@ namespace SnowboardAnywhere.Game.Roads
                 for (int i = 0; i < pts.Length; i++)
                 {
                     double[] a = pts[i], b = pts[Math.Min(pts.Length - 1, i + 1)];
-                    int n = Math.Max(1, (int)Math.Ceiling(DetMath.hypot(b[0] - a[0], b[1] - a[1]) / CELL));
+                    int n = Math.Max(1, (int)Math.Ceiling(Geom2D.Length(b[0] - a[0], b[1] - a[1]) / CELL));
                     for (int k = 0; k <= n; k++)
                     {
                         long cx = (long)Math.Floor((a[0] + (b[0] - a[0]) * k / n) / CELL), cy = (long)Math.Floor((a[1] + (b[1] - a[1]) * k / n) / CELL);
@@ -97,7 +97,9 @@ namespace SnowboardAnywhere.Game.Roads
 
         void Ribbon(RoadFeature r, bool onSnow, Ribbons o)
         {
-            var spec = r.Kind != null && KINDS.TryGetValue(r.Kind, out var k) ? k : new Kind(DetMath.orElse(r.Width, 4), 0.5f, 0.5f, 0.53f, true);
+            // an unknown kind: the road's own width, or 4 m when it has none (0 or NaN)
+            double width = r.Width != 0 && !double.IsNaN(r.Width) ? r.Width : 4;
+            var spec = r.Kind != null && KINDS.TryGetValue(r.Kind, out var k) ? k : new Kind(width, 0.5f, 0.5f, 0.53f, true);
             double w = (r.Width > 0 ? Math.Max(r.Width, spec.width * 0.6) : spec.width) / 2;
             // densify long segments so the ribbon follows the terrain
             var pts = new List<double[]>();
@@ -107,7 +109,7 @@ namespace SnowboardAnywhere.Game.Roads
                 if (i > 0)
                 {
                     var q = r.Points[i - 1];
-                    double d = DetMath.hypot(p[0] - q[0], p[1] - q[1]);
+                    double d = Geom2D.Length(p[0] - q[0], p[1] - q[1]);
                     int n = Math.Min(40, (int)Math.Floor(d / 12));
                     for (int s = 1; s < n; s++)
                     {
@@ -132,7 +134,7 @@ namespace SnowboardAnywhere.Game.Roads
                 bool kept = !snow || (onSnow && !summer); // on the mountain: only with the setting, never summer trails
                 double[] a = pts[Math.Max(0, i - 1)], b = pts[Math.Min(pts.Count - 1, i + 1)];
                 double dx = b[0] - a[0], dy = b[1] - a[1];
-                double dl = DetMath.orElse(DetMath.hypot(dx, dy), 1); dx /= dl; dy /= dl;
+                double len = Geom2D.Length(dx, dy), dl = len > 0 ? len : 1; dx /= dl; dy /= dl;
                 double lx = -dy, ly = dx;
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -145,7 +147,7 @@ namespace SnowboardAnywhere.Game.Roads
                 {
                     int q = baseIdx + (i - 1) * 2, n = baseIdx + i * 2;
                     // skip the quad across a long jump (disconnected pieces in the same way)
-                    if (DetMath.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) > 200) continue;
+                    if (Geom2D.Length(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) > 200) continue;
                     o.index.Add(q); o.index.Add(n); o.index.Add(q + 1);
                     o.index.Add(q + 1); o.index.Add(n); o.index.Add(n + 1);
                 }

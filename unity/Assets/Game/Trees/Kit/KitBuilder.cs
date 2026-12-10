@@ -63,7 +63,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         public int Vert(double x, double y, double z, double nx, double ny, double nz, double u, double v, Rgb c, double ao, double hold = 1)
         {
-            double l = DetMath.hypot(nx, ny, nz);
+            double l = Geom2D.Length(nx, ny, nz);
             if (l == 0) l = 1;
             Pos.Add(x); Pos.Add(y); Pos.Add(z); Nor.Add(nx / l); Nor.Add(ny / l); Nor.Add(nz / l); Uv.Add(u); Uv.Add(v);
             Col.Add(c.R * ao); Col.Add(c.G * ao); Col.Add(c.B * ao);
@@ -90,7 +90,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             for (int i = 0; i < p.Length; i += 3)
             {
                 p[i] = (float)(p[i] / radius); p[i + 1] = (float)(p[i + 1] / top); p[i + 2] = (float)(p[i + 2] / radius);
-                double nx = nr[i] * radius, ny = nr[i + 1] * top, nz = nr[i + 2] * radius, l = DetMath.hypot(nx, ny, nz);
+                double nx = nr[i] * radius, ny = nr[i + 1] * top, nz = nr[i + 2] * radius, l = Geom2D.Length(nx, ny, nz);
                 if (l == 0) l = 1;
                 nr[i] = (float)(nx / l); nr[i + 1] = (float)(ny / l); nr[i + 2] = (float)(nz / l);
             }
@@ -131,13 +131,13 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             for (int s = 0; s < path.Count - 1; s++)
             {
                 Pt p0 = path[s], p1 = path[s + 1];
-                double ax = p1.X - p0.X, ay = p1.Y - p0.Y, az = p1.Z - p0.Z, al = DetMath.hypot(ax, ay, az);
+                double ax = p1.X - p0.X, ay = p1.Y - p0.Y, az = p1.Z - p0.Z, al = Geom2D.Length(ax, ay, az);
                 if (al == 0) al = 1;
                 double dx = ax / al, dy = ay / al, dz = az / al;
                 double ux = 0, uy = 0, uz = 1;
                 if (Math.Abs(dz) > 0.9) { ux = 1; uz = 0; }
                 double px = dy * uz - dz * uy, py = dz * ux - dx * uz, pz = dx * uy - dy * ux;
-                double pl = DetMath.hypot(px, py, pz); px /= pl; py /= pl; pz /= pl;
+                double pl = Geom2D.Length(px, py, pz); px /= pl; py /= pl; pz /= pl;
                 double qx = dy * pz - dz * py, qy = dz * px - dx * pz, qz = dx * py - dy * px;
                 int bas = b.Count;
                 for (int ring = 0; ring < 2; ring++)

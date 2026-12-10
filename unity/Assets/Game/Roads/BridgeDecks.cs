@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Game.Roads
         public static double[] Plane(Deck k, double[] o)
         {
             double ex = k.bx - k.ax, ey = k.by - k.ay, l2 = ex * ex + ey * ey, g = (k.bz - k.az) / l2;
-            double nx = -g * ex, ny = -g * ey, len = DetMath.hypot(nx, ny, 1);
+            double nx = -g * ex, ny = -g * ey, len = Geom2D.Length(nx, ny, 1);
             o[0] = nx / len; o[1] = ny / len; o[2] = 1 / len;
             return o;
         }

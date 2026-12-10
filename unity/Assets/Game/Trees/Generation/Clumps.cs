@@ -115,6 +115,7 @@ namespace SnowboardAnywhere.Game.Trees
             double hk = widths != null ? 1 - (1 - OPEN_H) * Openness(widths, c) : 1;
             double meanA = 0;
             foreach (var m in mix) { double h = (m[2] + m[3]) / 2 * hk, cr = TreeSpecies.All[(int)m[0]].Radius * h; meanA += m[1] * Math.PI * cr * cr; }
+            // DetMath here and in the disc test below: the seeded patch plants TS's trees bit for bit
             int n = (int)DetMath.round(-Math.Log(1 - c) / meanA * Cell * Cell);
             double cluster = c < 0.6 ? 0.65 : 0.35;
             var trees = new List<PatchTree>();
