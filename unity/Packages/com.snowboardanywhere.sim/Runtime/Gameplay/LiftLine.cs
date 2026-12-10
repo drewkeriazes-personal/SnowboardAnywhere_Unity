@@ -52,30 +52,16 @@ namespace SnowboardAnywhere.Sim
     /// <summary>The one helper LiftRide takes from world/Buildings.ts.</summary>
     public static class Buildings
     {
-        static bool pointInPoly(double[][] pts, double x, double y)
-        {
-            bool c = false;
-            for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
-            {
-                double xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
-                if ((yi > y) != (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
-            }
-            return c;
-        }
-
-        static double segDist(double x, double y, double[] a, double[] b)
-        {
-            double dx = b[0] - a[0], dy = b[1] - a[1];
-            double t = Math.Max(0, Math.Min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / Js.orElse(dx * dx + dy * dy, 1)));
-            return Js.hypot(a[0] + dx * t - x, a[1] + dy * t - y);
-        }
-
         /// <summary>distance from a point to a footprint (0 inside)</summary>
         public static double polyDist(double[][] pts, double x, double y)
         {
-            if (pointInPoly(pts, x, y)) return 0;
+            if (Geom2D.PointInPolygon(pts, x, y)) return 0;
             double d = double.PositiveInfinity;
-            for (int i = 0; i < pts.Length; i++) d = Math.Min(d, segDist(x, y, pts[i], pts[(i + 1) % pts.Length]));
+            for (int i = 0; i < pts.Length; i++)
+            {
+                double[] a = pts[i], b = pts[(i + 1) % pts.Length];
+                d = Math.Min(d, Geom2D.SegDist(x, y, a[0], a[1], b[0], b[1]));
+            }
             return d;
         }
     }

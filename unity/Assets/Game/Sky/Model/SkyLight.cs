@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Sky
 {
@@ -208,7 +209,7 @@ namespace SnowboardAnywhere.Game.Sky
                 Atmo[36] = (float)deck[0]; Atmo[37] = (float)deck[1]; Atmo[38] = (float)deck[2]; Atmo[39] = 1;
             }
             // morning valley fog: a layer a hundred metres deep that burns off as the sun climbs
-            double fog = ValleyFog ? 0.15 + 0.85 * (1 - SmoothStep(elDeg, 8, 40)) : 0;
+            double fog = ValleyFog ? 0.15 + 0.85 * (1 - Geom2D.SmoothStep(elDeg, 8, 40)) : 0;
             Atmo[32] = (float)(fog / 500); Atmo[33] = (float)(1 / 100.0); Atmo[34] = (float)(ValleyY + 150);
         }
 
@@ -226,13 +227,6 @@ namespace SnowboardAnywhere.Game.Sky
         static double Lum(double r, double g, double b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
         static double Lerp(double a, double b, double t) => a + (b - a) * t;
         static double Clamp01(double v) => Math.Min(1, Math.Max(0, v));
-        static double SmoothStep(double x, double min, double max)
-        {
-            if (x <= min) return 0;
-            if (x >= max) return 1;
-            x = (x - min) / (max - min);
-            return x * x * (3 - 2 * x);
-        }
         static void Rgb(double[] o, double r, double g, double b) { o[0] = r; o[1] = g; o[2] = b; }
         /// <summary>three.js SRGBToLinear of an 8-bit channel (a hex colour)</summary>
         static double SrgbToLinear(int v)

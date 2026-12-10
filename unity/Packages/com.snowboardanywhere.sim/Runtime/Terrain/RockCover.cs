@@ -50,15 +50,15 @@ namespace SnowboardAnywhere.Sim
             if (wRock > 0.15) // under this the noise (+/- 0.3) can never lift it past 0.5
             {
                 double bn = vnoise(x * 0.09, y * 0.09, z * 0.09) * 0.5 + vnoise(x * 0.31 + 3.1, y * 0.31 + 3.1, z * 0.31 + 3.1) * 0.3 + vnoise(x * 1.1 + 7.7, y * 1.1 + 7.7, z * 1.1 + 7.7) * 0.2;
-                rock = Moguls.smoothstep(0.5 - EDGE, 0.5 + EDGE, wRock + (bn - 0.5) * 0.6);
-                double ledge = Moguls.smoothstep(0.8, 0.93, ny + (vnoise(x * 0.6, y * 0.6, z * 0.6) - 0.5) * 0.12);
+                rock = Geom2D.SmoothStep(wRock + (bn - 0.5) * 0.6, 0.5 - EDGE, 0.5 + EDGE);
+                double ledge = Geom2D.SmoothStep(ny + (vnoise(x * 0.6, y * 0.6, z * 0.6) - 0.5) * 0.12, 0.8, 0.93);
                 rock *= 1 - 0.9 * ledge;
             }
             double scree = 0;
             if (wScree > 0.05)
             {
                 double bn2 = vnoise(x * 0.17 + 11, y * 0.17 + 11, z * 0.17 + 11) * 0.6 + vnoise(x * 0.8 + 5, y * 0.8 + 5, z * 0.8 + 5) * 0.4;
-                scree = Moguls.smoothstep(0.5 - EDGE, 0.5 + EDGE, wScree * 0.65 + (bn2 - 0.5) * 0.7) * (1 - rock);
+                scree = Geom2D.SmoothStep(wScree * 0.65 + (bn2 - 0.5) * 0.7, 0.5 - EDGE, 0.5 + EDGE) * (1 - rock);
             }
             o[0] = rock; o[1] = scree;
             return o;

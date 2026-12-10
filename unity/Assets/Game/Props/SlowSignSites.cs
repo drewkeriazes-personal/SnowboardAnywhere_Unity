@@ -49,17 +49,11 @@ namespace SnowboardAnywhere.Game.Props
 
         static double Keep(string reason) => reason == "base" ? 0.5 : 0.25;
 
-        static double SegDist(double px, double py, double ax, double ay, double bx, double by)
-        {
-            double ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
-            double t = l2 > 0 ? Math.Max(0, Math.Min(1, ((px - ax) * ex + (py - ay) * ey) / l2)) : 0;
-            return Js.hypot(px - ax - ex * t, py - ay - ey * t);
-        }
-
         static double LineDist(double px, double py, double[][] pts)
         {
             double d = double.PositiveInfinity;
-            for (int i = 1; i < pts.Length; i++) d = Math.Min(d, SegDist(px, py, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
+            for (int i = 1; i < pts.Length; i++)
+                d = Math.Min(d, Geom2D.SegDist(px, py, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
             return d;
         }
 

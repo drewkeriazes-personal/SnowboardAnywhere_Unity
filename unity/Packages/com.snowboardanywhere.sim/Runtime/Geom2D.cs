@@ -1,0 +1,45 @@
+using System;
+
+namespace SnowboardAnywhere.Sim
+{
+    /// <summary>
+    /// The easing and 2D geometry helpers the sim and the game share, in double precision so a fix lands once.
+    /// </summary>
+    public static class Geom2D
+    {
+        /// <summary>
+        /// three.js MathUtils.smoothstep: 0 at lo, 1 at hi, Hermite between (lo &gt; hi runs it backwards, as GLSL's
+        /// does). Equal edges are a step at lo rather than NaN. Not Mathf.SmoothStep, which eases between its first two
+        /// arguments instead.
+        /// </summary>
+        public static double SmoothStep(double x, double lo, double hi)
+        {
+            if (lo == hi) return x < lo ? 0 : 1;
+            double t = Math.Min(1, Math.Max(0, (x - lo) / (hi - lo)));
+            return t * t * (3 - 2 * t);
+        }
+
+        /// <summary>distance from (px, py) to the segment a-b; a zero-length segment is the point a</summary>
+        public static double SegDist(double px, double py, double ax, double ay, double bx, double by)
+        {
+            double ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
+            double t = l2 > 0 ? Math.Max(0, Math.Min(1, ((px - ax) * ex + (py - ay) * ey) / l2)) : 0;
+            return Js.hypot(px - ax - ex * t, py - ay - ey * t);
+        }
+
+        /// <summary>
+        /// even-odd test of (x, y) against a ring of [x, y] points (closed implicitly). A point exactly on the ring is
+        /// half-open: on an axis-aligned box, the low-x and low-y edges count as inside and the high ones as outside.
+        /// </summary>
+        public static bool PointInPolygon(double[][] pts, double x, double y)
+        {
+            bool inside = false;
+            for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
+            {
+                double xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+                if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+            }
+            return inside;
+        }
+    }
+}

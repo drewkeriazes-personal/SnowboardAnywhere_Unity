@@ -111,7 +111,9 @@ namespace SnowboardAnywhere.Sim
             if (given.Count > 0)
             {
                 // a ring inside an odd number of the others is a hole: wound clockwise, so it reads as out of bounds
-                var hole = given.Select((b, i) => given.Where((o, j) => j != i && inPolygon(o.Points, b.Points[0][0], b.Points[0][1])).Count() % 2 == 1).ToList();
+                var hole = given.Select((b, i) => given
+                    .Where((o, j) => j != i && Geom2D.PointInPolygon(o.Points, b.Points[0][0], b.Points[0][1]))
+                    .Count() % 2 == 1).ToList();
                 var packRings = given.Select((b, i) =>
                 {
                     var r = ccw(b.Points.SelectMany(p => new[] { p[0], p[1] }).ToArray());
@@ -170,11 +172,11 @@ namespace SnowboardAnywhere.Sim
                 if (!items.TryGetValue(key(fl(x), fl(y)), out var a)) return false;
                 foreach (int id in a)
                 {
-                    if (id >= 0) { if (inPolygon(f.Buildings[id].Points, x, y)) return true; continue; }
+                    if (id >= 0) { if (Geom2D.PointInPolygon(f.Buildings[id].Points, x, y)) return true; continue; }
                     int v = ~id, p = v % 4096;
                     var r = f.Roads[v / 4096];
                     double[] A = r.Points[p], B = r.Points[p + 1];
-                    if (segDist(x, y, A[0], A[1], B[0], B[1]) < roadWidth(r) / 2 + ROAD_PAD) return true;
+                    if (Geom2D.SegDist(x, y, A[0], A[1], B[0], B[1]) < roadWidth(r) / 2 + ROAD_PAD) return true;
                 }
                 return false;
             }
@@ -186,24 +188,6 @@ namespace SnowboardAnywhere.Sim
                 for (int i = 0; i < n; i++) if (blocked(r[2 * i], r[2 * i + 1])) { o[i] = 1; o[(i + n - 1) % n] = 1; }
             }
             return this;
-        }
-
-        static bool inPolygon(double[][] pts, double x, double y)
-        {
-            bool c = false;
-            for (int i = 0, j = pts.Length - 1; i < pts.Length; j = i++)
-            {
-                double[] a = pts[i], b = pts[j];
-                if ((a[1] > y) != (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c;
-            }
-            return c;
-        }
-
-        static double segDist(double x, double y, double ax, double ay, double bx, double by)
-        {
-            double ex = bx - ax, ey = by - ay, L = ex * ex + ey * ey;
-            double u = L > 0 ? Math.Max(0, Math.Min(1, ((x - ax) * ex + (y - ay) * ey) / L)) : 0;
-            return Js.hypot(x - ax - ex * u, y - ay - ey * u);
         }
 
         /// <summary>chamfer (3-4) distance in thirds of a cell from every cell where `seed` is 1</summary>
