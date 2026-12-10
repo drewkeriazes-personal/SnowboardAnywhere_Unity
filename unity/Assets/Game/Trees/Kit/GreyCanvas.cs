@@ -155,7 +155,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         public void Line(double x0, double y0, double x1, double y1, double grey, double width)
         {
-            var key = ((int)Math.Max(0, Math.Min(255, Sim.Js.round(grey / 8) * 8)), Math.Max(0.5, Sim.Js.round(width * 4) / 4));
+            var key = ((int)Math.Max(0, Math.Min(255, Sim.DetMath.round(grey / 8) * 8)), Math.Max(0.5, Sim.DetMath.round(width * 4) / 4));
             if (!paths.TryGetValue(key, out var p)) { paths[key] = p = new List<double>(); order.Add(key); }
             p.Add(x0); p.Add(y0); p.Add(x1); p.Add(y1);
         }

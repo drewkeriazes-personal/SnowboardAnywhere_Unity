@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Props
         public static Texture2D BoardTexture(string text, string[] sub, float aspect)
         {
             const int H = 192;
-            int W = (int)Js.round(H * aspect);
+            int W = (int)DetMath.round(H * aspect);
             var g = new Canvas2D(W, H);
             Color32 ink = Canvas2D.Hex("#f2f0ea"), black = Canvas2D.Hex("#121418");
             g.FillRect(0, 0, W, H, black);
@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Game.Props
                     double yy = y + 2.5 * Math.Sin(x * 0.013 + ph * 0.3);
                     double streak = 0.5 + 0.5 * Math.Sin(yy * 1.7 + row[(int)Math.Floor(Math.Abs(yy)) % H] * 4);
                     double v = 0.8 + 0.16 * streak + 0.06 * (Rnd() - 0.5);
-                    byte b = (byte)Js.round(255 * Math.Min(1, v));
+                    byte b = (byte)DetMath.round(255 * Math.Min(1, v));
                     px[(H - 1 - y) * W + x] = new Color32(b, b, b, 255); // canvas rows run down, texture rows up
                 }
             }
@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>a lumpy snow pile along the top of a box, x along the length, its base at y = 0; `profile` the thickness (0..1 of h) from t = 0 (left) to 1</summary>
         public static Geo SnowPile(float len, float depth, float h, float seed, Func<double, double> profile = null)
         {
-            var g = Geo.Box(len, 1, depth, Math.Max(4, (int)Js.round(len * 6)), 1, 3);
+            var g = Geo.Box(len, 1, depth, Math.Max(4, (int)DetMath.round(len * 6)), 1, 3);
             for (int i = 0; i < g.Count; i++)
             {
                 var p = g.pos[i];
@@ -103,7 +103,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>snow hanging over a vertical face, x along the length: the top edge at y = 0.04, the lumpy lower edge `drop` m down times `profile`</summary>
         public static Geo SnowDrape(float len, float drop, float thick, float seed, Func<double, double> profile)
         {
-            var g = Geo.Box(len, 1, thick, Math.Max(4, (int)Js.round(len * 8)), 1, 1);
+            var g = Geo.Box(len, 1, thick, Math.Max(4, (int)DetMath.round(len * 8)), 1, 1);
             for (int i = 0; i < g.Count; i++)
             {
                 var p = g.pos[i];

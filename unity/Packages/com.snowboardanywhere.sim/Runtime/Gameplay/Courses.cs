@@ -26,6 +26,7 @@ namespace SnowboardAnywhere.Sim
     /// same name, so segments with one name are oriented downhill and chained top to bottom where one ends within JOIN m
     /// of the next start; the longest chain per name becomes the course, with checkpoints every CHECK_SPACING m. FEAT-232:
     /// the minimum length and drop scale with the resort (MapPacker pack_report.py `course_thresholds` is the same rule).
+    /// Lengths are DetMath: CourseBoundaryTests holds the courses and nearestOnCourse to TS bit for bit.
     /// </summary>
     public static class Courses
     {
@@ -69,7 +70,7 @@ namespace SnowboardAnywhere.Sim
                         {
                             if (used.Contains(i)) continue;
                             var sg = segs[i];
-                            double d = Js.hypot(sg[0][0] - end[0], sg[0][1] - end[1]);
+                            double d = DetMath.hypot(sg[0][0] - end[0], sg[0][1] - end[1]);
                             if (d < pd && sg[0][2] <= end[2] + 5) { pd = d; pick = i; }
                         }
                         if (pick < 0) break;
@@ -88,10 +89,11 @@ namespace SnowboardAnywhere.Sim
             {
                 if (bestLen < th[0] || drop < th[1]) continue;
                 var cum = new double[best.Count];
-                for (int i = 1; i < best.Count; i++) cum[i] = cum[i - 1] + Js.hypot(best[i][0] - best[i - 1][0], best[i][1] - best[i - 1][1]);
+                for (int i = 1; i < best.Count; i++)
+                    cum[i] = cum[i - 1] + DetMath.hypot(best[i][0] - best[i - 1][0], best[i][1] - best[i - 1][1]);
                 var checkpoints = new List<double>();
                 for (double d = CHECK_SPACING; d < bestLen - 40; d += CHECK_SPACING) checkpoints.Add(d);
-                double dx = best[1][0] - best[0][0], dy = best[1][1] - best[0][1], dl = Js.orElse(Js.hypot(dx, dy), 1);
+                double dx = best[1][0] - best[0][0], dy = best[1][1] - best[0][1], len = DetMath.hypot(dx, dy), dl = len > 0 ? len : 1;
                 courses.Add(new Course
                 {
                     id = NOT_SLUG.Replace(name.ToLowerInvariant(), "-"), name = name, difficulty = difficulty, points = best.ToArray(), cum = cum,
@@ -104,7 +106,7 @@ namespace SnowboardAnywhere.Sim
         static double polyLength(List<double[]> p)
         {
             double l = 0;
-            for (int i = 1; i < p.Count; i++) l += Js.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+            for (int i = 1; i < p.Count; i++) l += DetMath.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
             return l;
         }
 
@@ -129,10 +131,10 @@ namespace SnowboardAnywhere.Sim
             {
                 double[] a = c.points[i - 1], b = c.points[i];
                 double ex = b[0] - a[0], ey = b[1] - a[1];
-                double l2 = Js.orElse(ex * ex + ey * ey, 1e-6);
+                double e2 = ex * ex + ey * ey, l2 = e2 > 0 ? e2 : 1e-6;
                 double t = Math.Max(0, Math.Min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l2));
                 double px = a[0] + ex * t, py = a[1] + ey * t;
-                double d = Js.hypot(x - px, y - py);
+                double d = DetMath.hypot(x - px, y - py);
                 if (d < best) { best = d; along = c.cum[i - 1] + Math.Sqrt(l2) * t; }
             }
             return (best, along);

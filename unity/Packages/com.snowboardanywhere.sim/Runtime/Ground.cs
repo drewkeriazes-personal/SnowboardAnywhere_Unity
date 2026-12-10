@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Sim
         public PlaneGround(double deg)
         {
             t = Math.Tan(deg * Tuning.D2R);
-            k = 1 / Js.hypot(t, 1);
+            k = 1 / Geom2D.Length(t, 1);
         }
 
         public double groundHeight(double x, double y, double z = double.NaN) => -t * y;

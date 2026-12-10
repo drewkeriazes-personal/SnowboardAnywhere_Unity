@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Sim
             r.vx *= f; r.vy *= f;
             r.x += r.vx * dt; r.y += r.vy * dt;
             r.z = ground; r.vz = 0; r.onGround = true;
-            r.speed = Js.hypot(r.vx, r.vy);
+            r.speed = Geom2D.Length(r.vx, r.vy);
             r.edge = 0; r.turnRadius = double.PositiveInfinity; r.turnRate = 0; r.carveAcc = 0; r.lateralG = 0; r.skid = 0; r.jumpCharge = 0; r.landingShock = 0;
             r.sink = bootSink(r.snow);
             r.squareBoard();
@@ -76,7 +76,7 @@ namespace SnowboardAnywhere.Sim
                 r.x = a[0] + (b[0] - a[0]) * m; r.y = a[1] + (b[1] - a[1]) * m;
                 r.z = a[2] + (b[2] - a[2]) * ease(up);
                 r.vz = 0; r.onGround = true;
-                r.speed = Js.hypot(r.walkVx, r.walkVy);
+                r.speed = Geom2D.Length(r.walkVx, r.walkVy);
                 r.distance += r.speed * dt;
                 if (r.stepT >= 1) r.stepT = 0;
                 return;
@@ -104,7 +104,7 @@ namespace SnowboardAnywhere.Sim
                 double g2 = Collision.groundAt(r, r.x, r.y, r.z);
                 if (r.z <= g2) { r.z = g2; r.vz = 0; r.onGround = true; r.airTime = 0; r.landingShock = 0.3; }
                 Collision.collide(r, 0.3);
-                r.speed = Js.hypot(r.vx, r.vy);
+                r.speed = Geom2D.Length(r.vx, r.vy);
                 return;
             }
             r.heading += input.steer * (r.sprinting ? 2.0 : 2.6) * dt;
@@ -145,7 +145,7 @@ namespace SnowboardAnywhere.Sim
             double k = 1 - Math.Exp(-dt * (@base == 0 ? 10 : 6));
             r.walkVx += (tx - r.walkVx) * k; r.walkVy += (ty - r.walkVy) * k;
             // slipping: too steep to climb (and trying to) or to stand on at all, both at body scale
-            double fall = Js.hypot(n[0], n[1]);
+            double fall = Geom2D.Length(n[0], n[1]);
             double fallDeg = 0;
             if (fall > 0.05)
             {
@@ -158,7 +158,7 @@ namespace SnowboardAnywhere.Sim
                 double th = Math.Max(steep, fallDeg) * D2R;
                 double a = Math.Max(2.5, G * (Math.Sin(th) - Math.Cos(th) * Math.Tan(30 * D2R)));
                 r.slideVx += (n[0] / fall) * a * dt; r.slideVy += (n[1] / fall) * a * dt;
-                double sl = Js.hypot(r.slideVx, r.slideVy);
+                double sl = Geom2D.Length(r.slideVx, r.slideVy);
                 if (sl > 5) { r.slideVx *= 5 / sl; r.slideVy *= 5 / sl; }
             }
             else
@@ -172,7 +172,7 @@ namespace SnowboardAnywhere.Sim
             r.vz = 0;
             if (hop) { r.vz = 2.6; r.onGround = false; r.airTime = 0; r.z += 0.02; }
             Collision.collide(r, 0.3, true);
-            r.speed = Js.hypot(r.vx, r.vy);
+            r.speed = Geom2D.Length(r.vx, r.vy);
             r.distance += r.speed * dt;
             double work = r.sprinting || r.crawling ? 1 : (fwd != 0 && grade > 0.15 ? Math.Min(0.7, grade) : 0) + (r.tired ? 0.4 : 0);
             r.exertion += (Math.Min(1, work) - r.exertion) * Math.Min(1, dt * (work > r.exertion ? 0.8 : 0.25));

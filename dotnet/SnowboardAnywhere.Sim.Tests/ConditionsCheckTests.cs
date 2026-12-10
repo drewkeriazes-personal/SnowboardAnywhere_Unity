@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Sim.Tests
 
             // moguls: the size in front, feet in 0.5 ft steps (m in metric); the bumps alone add no "bumpy"
             double h = Conditions.mogulHeightAt(rider(moguls(1, 33)));
-            expect("moguls on ice", rider(both(ice, moguls(1, 33))), $"Moguls {Js.round(h * 3.28084 * 2) / 2} ft · Ice · edges skittering");
+            expect("moguls on ice", rider(both(ice, moguls(1, 33))), $"Moguls {DetMath.round(h * 3.28084 * 2) / 2} ft · Ice · edges skittering");
             check("steep full field is head high", h > 1.2 && h < 1.5, $"{f(h)} m = {f(h * 3.28084, 1)} ft");
             expect("moguls metric", rider(moguls(1, 33)), $"Moguls {f(h, 1)} m · Groomed", true);
             expect("a weak field reads as snow", rider(moguls(0.29, 33)), "Groomed");

@@ -90,7 +90,8 @@ namespace SnowboardAnywhere.Game.Trees
             double tx = fj - j0, ty = fi - i0;
             double a = SampleZ(g, i0, j0), b = SampleZ(g, i0, j0 + 1), c = SampleZ(g, i0 + 1, j0), d = SampleZ(g, i0 + 1, j0 + 1);
             if (!double.IsNaN(a + b + c + d)) return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
-            double own = SampleZ(g, Math.Max(0, Math.Min(n - 1, (int)Js.round(fi))), Math.Max(0, Math.Min(n - 1, (int)Js.round(fj))));
+            double own = SampleZ(g, Math.Max(0, Math.Min(n - 1, (int)DetMath.round(fi))),
+                Math.Max(0, Math.Min(n - 1, (int)DetMath.round(fj))));
             if (!double.IsNaN(own)) return own;
             if (!double.IsNaN(a)) return a;
             if (!double.IsNaN(b)) return b;
@@ -120,7 +121,7 @@ namespace SnowboardAnywhere.Game.Trees
                         {
                             double x = ox + TreeSpecies.Hash01(ox + q, oy, S_CX) * CLUMP_CELL, y = oy + TreeSpecies.Hash01(ox, oy + q, S_CY) * CLUMP_CELL;
                             double gx = GroundAt(g, x + 6, y) - GroundAt(g, x - 6, y), gy = GroundAt(g, x, y + 6) - GroundAt(g, x, y - 6);
-                            double l = Js.hypot(gx, gy);
+                            double l = DetMath.hypot(gx, gy);
                             bool ok = !double.IsNaN(l) && !double.IsInfinity(l) && l > 1e-3;
                             int id = c.Count / 4;
                             c.Add(x); c.Add(y); c.Add(ok ? gx / l : 1); c.Add(ok ? gy / l : 0);
@@ -194,7 +195,7 @@ namespace SnowboardAnywhere.Game.Trees
                 double closed = 1 - Math.Min(1, Math.Max(0, (CLUMP_CLOSED - p / 255.0) / (CLUMP_CLOSED - CLUMP_OPEN)));
                 if (field != null && closed > 0 && TreeSpecies.Hash01(cx, cy, S_SINGLE) >= CLUMP_SINGLE && field.Nearest(x, y, out double kx, out double ky))
                 {
-                    double dx = kx - x, dy = ky - y, l = Js.hypot(dx, dy), m = Math.Min(CLUMP_PULL_MAX, l * CLUMP_PULL) * closed;
+                    double dx = kx - x, dy = ky - y, l = DetMath.hypot(dx, dy), m = Math.Min(CLUMP_PULL_MAX, l * CLUMP_PULL) * closed;
                     if (l > 1e-3)
                     {
                         double nx = x + dx / l * m, ny = y + dy / l * m;
@@ -260,7 +261,7 @@ namespace SnowboardAnywhere.Game.Trees
             var outp = new float[n];
             if (stems == null) return outp;
             double ring = StemGrow * StemGrow / crownArea - 1;
-            int nb = (int)Js.round(Math.Sqrt(stems.Length));
+            int nb = (int)DetMath.round(Math.Sqrt(stems.Length));
             var crowns = new float[stems.Length];
             int BlockOf(int i) => Math.Min(nb - 1, Math.Max(0, (int)Math.Floor((d[i * 6 + 1] - minY) / GrowBlock))) * nb
                 + Math.Min(nb - 1, Math.Max(0, (int)Math.Floor((d[i * 6] - minX) / GrowBlock)));

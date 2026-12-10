@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>fallcheck's plane(deg, moguls): falling toward +y at `deg`, the exact normal</summary>
         public static RideGround Incline(double deg, double moguls = 0)
         {
-            double t = Math.Tan(deg * Plane.D), k = 1 / Js.hypot(t, 1);
+            double t = Math.Tan(deg * Plane.D), k = 1 / DetMath.hypot(t, 1);
             return new RideGround((x, y) => -t * y, (x, y, o) => { o[0] = 0; o[1] = t * k; o[2] = k; }) { amp = (x, y) => moguls };
         }
 
@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Sim.Tests
             new RideGround(g, (x, y, o) =>
             {
                 const double e = 0.25;
-                double dx = (g(x + e, y) - g(x - e, y)) / (2 * e), dy = (g(x, y + e) - g(x, y - e)) / (2 * e), l = Js.hypot(dx, dy, 1);
+                double dx = (g(x + e, y) - g(x - e, y)) / (2 * e), dy = (g(x, y + e) - g(x, y - e)) / (2 * e), l = DetMath.hypot(dx, dy, 1);
                 o[0] = -dx / l; o[1] = -dy / l; o[2] = 1 / l;
             });
 

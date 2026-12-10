@@ -135,7 +135,7 @@ namespace SnowboardAnywhere.Game.Lifts
                 if (level[i] < 2 && r.Fine != null)
                 {
                     var b = lifts[i].bottom;
-                    if (Js.hypot(b[0] - riderX, b[1] - riderY) > 400) continue;
+                    if (DetMath.hypot(b[0] - riderX, b[1] - riderY) > 400) continue;
                     if ((x1 - x0) * (y1 - y0) > 4e6) continue; // very long lines: level 1 is enough
                     if (stream.Request(r.Fine, x0, y0, x1, y1)) { Rebuild(i, 2); rebuilt++; } else waiting = true;
                 }
@@ -193,7 +193,7 @@ namespace SnowboardAnywhere.Game.Lifts
             double bd = maxDist;
             foreach (var l in lifts)
             {
-                double d = Js.hypot(l.bottom[0] - x, l.bottom[1] - y);
+                double d = DetMath.hypot(l.bottom[0] - x, l.bottom[1] - y);
                 if (d < bd) { bd = d; best = l; }
             }
             return best;
@@ -205,7 +205,7 @@ namespace SnowboardAnywhere.Game.Lifts
             var o = new List<(double d, LiftRuntime l)>();
             foreach (var l in lifts)
             {
-                double d = Js.hypot(l.bottom[0] - x, l.bottom[1] - y);
+                double d = DetMath.hypot(l.bottom[0] - x, l.bottom[1] - y);
                 if (d < maxDist) o.Add((d, l));
             }
             return o.OrderBy(e => e.d).Select(e => e.l).ToList(); // stable, as JS sort: lifts sharing a loading point keep pack order

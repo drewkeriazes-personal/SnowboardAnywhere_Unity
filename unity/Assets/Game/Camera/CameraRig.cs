@@ -190,7 +190,7 @@ namespace SnowboardAnywhere.Game.Cameras
             if (!camShake) return (0, 0, 0);
             var s = r.surface;
             var sn = r.snow;
-            float spd = (float)Js.hypot(r.vx, r.vy);
+            float spd = (float)DetMath.hypot(r.vx, r.vy);
             float rough = r.onGround && !r.onFoot
                 ? (float)((1 - 0.8 * s.groomed) * (1 + 1.5 * Math.Min(1, s.rock + s.scree)) * Math.Max(0.15, 1 + 1.0 * sn.jolt + 0.6 * r.chop - 0.7 * sn.powder - 0.6 * sn.ice)) * Mathf.Min(1, spd / 25)
                 : 0;
@@ -209,7 +209,7 @@ namespace SnowboardAnywhere.Game.Cameras
         /// </summary>
         void UpdateFirstPerson(Rider r, float dt, bool tuck, bool onLift, float dx, float dy, Vector3? eye)
         {
-            float spd = (float)Js.hypot(r.vx, r.vy);
+            float spd = (float)DetMath.hypot(r.vx, r.vy);
             // heading to look along: velocity when moving, board heading when slow or airborne
             float hx = (float)Math.Sin(r.heading), hy = (float)Math.Cos(r.heading);
             float fx = hx, fy = hy;
@@ -335,7 +335,7 @@ namespace SnowboardAnywhere.Game.Cameras
             if (onLift)
             {
                 // chair: behind and a little above the seat, looking up the line
-                float ls = (float)Js.hypot(r.vx, r.vy);
+                float ls = (float)DetMath.hypot(r.vx, r.vy);
                 if (ls == 0) ls = 1;
                 fwd = new Vector3((float)r.vx / ls, 0, (float)r.vy / ls);
                 var seat = WorldFrame.ToUnity(r.x, r.y, r.z);
@@ -352,7 +352,7 @@ namespace SnowboardAnywhere.Game.Cameras
             }
             bool cine = mode == CameraMode.cine;
             var f = mode == CameraMode.close ? Close : mode == CameraMode.far ? Far : cine ? Cine : Chase;
-            float spd = (float)Js.hypot(r.vx, r.vy);
+            float spd = (float)DetMath.hypot(r.vx, r.vy);
             float dist = f.dist, height = f.height;
             if (mode == CameraMode.chase)
             {

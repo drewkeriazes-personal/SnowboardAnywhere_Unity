@@ -121,7 +121,7 @@ namespace SnowboardAnywhere.Game.Buildings
             string kind = b.Kind ?? "yes";
             bool named = !string.IsNullOrEmpty(b.Name);
             var style = StyleOf(b, kind, named, area);
-            double height = Math.Max(3, Js.orElse(b.Height, 5));
+            double height = Math.Max(3, DetMath.orElse(b.Height, 5));
             // older packs: a big named lodge with only the 5.5 m default is 3 to 4 storeys (Eagle's Nest); packs with zMax
             // already apply this in MapPacker's build_pack.py
             if (b.ZMax == null && named && height <= 5.5 && area > BIG_LODGE_M2) height = BIG_LODGE_H;
@@ -148,11 +148,11 @@ namespace SnowboardAnywhere.Game.Buildings
                 {
                     double[] a = w[i], c = w[(i + 1) % w.Length];
                     double dx = c[0] - a[0], dy = c[1] - a[1];
-                    double t = Math.Max(0, Math.Min(1, ((cx - a[0]) * dx + (cy - a[1]) * dy) / Js.orElse(dx * dx + dy * dy, 1)));
-                    double qx = a[0] + dx * t, qy = a[1] + dy * t, d = Js.hypot(cx - qx, cy - qy);
+                    double t = Math.Max(0, Math.Min(1, ((cx - a[0]) * dx + (cy - a[1]) * dy) / DetMath.orElse(dx * dx + dy * dy, 1)));
+                    double qx = a[0] + dx * t, qy = a[1] + dy * t, d = DetMath.hypot(cx - qx, cy - qy);
                     if (d < wd) { wd = d; wx = qx; wy = qy; }
                 }
-                double nl = Js.orElse(Js.hypot(cx - wx, cy - wy), 1);
+                double nl = DetMath.orElse(DetMath.hypot(cx - wx, cy - wy), 1);
                 lnx = (cx - wx) / nl; lny = (cy - wy) / nl;
                 double v0 = double.PositiveInfinity, v1 = double.NegativeInfinity;
                 foreach (var p in pts) { double v = p[0] * lnx + p[1] * lny; v0 = Math.Min(v0, v); v1 = Math.Max(v1, v); }
@@ -187,11 +187,11 @@ namespace SnowboardAnywhere.Game.Buildings
         static void Walls(List<double[]> pts, MeshBuf m, bool canopy, Func<double, double, double> roofZ, double bse, double top, double g, Style style, float[][] P)
         {
             int n = pts.Count;
-            int storeys = Math.Max(1, (int)Js.round((top - g) / STOREY));
+            int storeys = Math.Max(1, (int)DetMath.round((top - g) / STOREY));
             for (int i = 0; i < n; i++)
             {
                 double[] a = pts[i], c = pts[(i + 1) % n];
-                double ex = c[0] - a[0], ey = c[1] - a[1], len = Js.orElse(Js.hypot(ex, ey), 1);
+                double ex = c[0] - a[0], ey = c[1] - a[1], len = DetMath.orElse(DetMath.hypot(ex, ey), 1);
                 double nx = ey / len, ny = -ex / len; // outward for a CCW footprint
                 if (canopy)
                 {
@@ -234,7 +234,7 @@ namespace SnowboardAnywhere.Game.Buildings
             for (int i = 0; i < n; i++)
             {
                 double[] a = pts[i], c = pts[(i + 1) % n];
-                double l = Js.hypot(c[0] - a[0], c[1] - a[1]);
+                double l = DetMath.hypot(c[0] - a[0], c[1] - a[1]);
                 if (l > best) { best = l; ax = (c[0] - a[0]) / l; ay = (c[1] - a[1]) / l; }
             }
             double px = -ay, py = ax;
@@ -262,7 +262,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 {
                     double vE = side < 0 ? va - e : vb + e;
                     double[] q0 = At(ua - e, vE), q1 = At(ub + e, vE), q2 = At(ub + e, mid), q3 = At(ua - e, mid);
-                    double nh = Js.hypot(rise, half), sx = qx * side * rise / nh, sy = qy * side * rise / nh, sz = half / nh, ez = top - drop;
+                    double nh = DetMath.hypot(rise, half), sx = qx * side * rise / nh, sy = qy * side * rise / nh, sz = half / nh, ez = top - drop;
                     m.Quad(side < 0
                         ? new[] { new[] { q0[0], q0[1], ez }, new[] { q1[0], q1[1], ez }, new[] { q2[0], q2[1], peak }, new[] { q3[0], q3[1], peak } }
                         : new[] { new[] { q1[0], q1[1], ez }, new[] { q0[0], q0[1], ez }, new[] { q3[0], q3[1], peak }, new[] { q2[0], q2[1], peak } }, sx, sy, sz, RoofSnow);
@@ -288,7 +288,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 return;
             }
             // the roof's up normal: level, or for a lean-to tilted away from its wall
-            double rl = lean != null ? Js.hypot(lean[2], 1) : 1;
+            double rl = lean != null ? DetMath.hypot(lean[2], 1) : 1;
             double rx = lean != null ? lean[2] * lean[0] / rl : 0, ry = lean != null ? lean[2] * lean[1] / rl : 0, rz = 1 / rl;
             if (canopy) Lid(pts, tris, m, (x, y) => roofZ(x, y) - CANOPY_FASCIA, -rx, -ry, -rz, under, true); // the underside, seen from the deck
             Lid(pts, tris, m, roofZ, rx, ry, rz, RoofSnow, false);
@@ -297,7 +297,7 @@ namespace SnowboardAnywhere.Game.Buildings
             for (int i = 0; i < n; i++)
             {
                 double[] a = pts[i], c = pts[(i + 1) % n];
-                double ex = c[0] - a[0], ey = c[1] - a[1], len = Js.orElse(Js.hypot(ex, ey), 1);
+                double ex = c[0] - a[0], ey = c[1] - a[1], len = DetMath.orElse(DetMath.hypot(ex, ey), 1);
                 double nx = ey / len, ny = -ex / len, ox = nx * 0.15, oy = ny * 0.15;
                 m.Quad(new[] { new[] { a[0] + ox, a[1] + oy, top - 0.5 }, new[] { c[0] + ox, c[1] + oy, top - 0.5 }, new[] { c[0] + ox, c[1] + oy, top + 0.05 }, new[] { a[0] + ox, a[1] + oy, top + 0.05 } }, nx, ny, 0, Eave);
             }

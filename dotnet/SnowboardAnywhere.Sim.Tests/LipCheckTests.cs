@@ -75,8 +75,8 @@ namespace SnowboardAnywhere.Sim.Tests
             double t = Math.Tan(deg * D);
             double hash(double i, double j, double k)
             {
-                int h = Js.toInt32(i * 374761393 + j * 668265263 + (seed * 3 + k) * 2147483647);
-                h = Js.imul(h ^ (int)((uint)h >> 13), 1274126177);
+                int h = DetMath.toInt32(i * 374761393 + j * 668265263 + (seed * 3 + k) * 2147483647);
+                h = DetMath.imul(h ^ (int)((uint)h >> 13), 1274126177);
                 h ^= (int)((uint)h >> 16);
                 return ((uint)h + 0.5) / 4294967296;
             }
@@ -93,7 +93,7 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>the bend along the travel at (x, y), for the takeoff report only (FEAT-277's lipShare)</summary>
         static double bendAt(IGround p, double x, double y, double vx, double vy)
         {
-            double l = Js.orElse(Js.hypot(vx, vy), 1), ux = vx / l, uy = vy / l, h0 = p.groundHeight(x, y);
+            double l = DetMath.orElse(DetMath.hypot(vx, vy), 1), ux = vx / l, uy = vy / l, h0 = p.groundHeight(x, y);
             double back = 0, ahead = 0, kk = 0;
             foreach (double d in new double[] { 1, 2, 3 })
             {
@@ -133,7 +133,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 drive?.Invoke(t, r, inp);
                 r.update(DT, inp);
                 if (r.crashed > 0) res.crashed = true;
-                if (r.onGround && lip.HasValue && r.y < lip.Value) { res.lipVh = Js.hypot(r.vx, r.vy); res.lipV = Js.hypot(r.vx, r.vy, r.vz); }
+                if (r.onGround && lip.HasValue && r.y < lip.Value) { res.lipVh = DetMath.hypot(r.vx, r.vy); res.lipV = DetMath.hypot(r.vx, r.vy, r.vz); }
                 if (wasOn && !r.onGround) { air = new Air { x = r.x, y = r.y, vz = r.vz, v = r.speed, bend = bendAt(p, r.x, r.y, r.vx, r.vy) }; res.airs.Add(air); }
                 if (!r.onGround && air != null) { air.t += DT; air.peak = Math.Max(air.peak, r.z - p.groundHeight(r.x, r.y)); }
                 wasOn = r.onGround;

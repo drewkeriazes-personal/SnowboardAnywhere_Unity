@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Hud.Tests
 
         sealed class BandGround : IGround
         {
-            static readonly double T = Math.Tan(20 * Math.PI / 180), K = 1 / Js.hypot(T, 1);
+            static readonly double T = Math.Tan(20 * Math.PI / 180), K = 1 / DetMath.hypot(T, 1);
             static int band(double y) => y < 120 ? 0 : y < 220 ? 1 : y < 300 ? 2 : y < 400 ? 3 : 0;
             public double groundHeight(double x, double y, double z = double.NaN) => -T * y;
             public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN) { o ??= new double[3]; o[0] = 0; o[1] = T * K; o[2] = K; return o; }

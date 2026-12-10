@@ -25,12 +25,12 @@ namespace SnowboardAnywhere.Sim.Tests
         public static readonly FnGround ground = new FnGround(height, (x, y, o) =>
         {
             double u = bump(y), hy = -0.35 + (u * u < 400 ? -12 * u / 400 : 0), hx = 0.04;
-            double L = Js.hypot(hx, hy, 1); o[0] = -hx / L; o[1] = -hy / L; o[2] = 1 / L;
+            double L = DetMath.hypot(hx, hy, 1); o[0] = -hx / L; o[1] = -hy / L; o[2] = 1 / L;
         });
 
         static LiftLine lift(LiftKind kind, double bx, double by, double tx, double ty, double speed, double[] towers)
         {
-            double d = Js.hypot(tx - bx, ty - by);
+            double d = DetMath.hypot(tx - bx, ty - by);
             return new LiftLine
             {
                 kind = kind, speed = speed, riderDrop = 2, length = d + 16, lateral = new[] { (ty - by) / d, -(tx - bx) / d }, upFromA = true,
@@ -49,11 +49,11 @@ namespace SnowboardAnywhere.Sim.Tests
             public LiftLine nearestBoardable(double x, double y, double maxDist = double.PositiveInfinity)
             {
                 LiftLine best = null; double bd = maxDist;
-                foreach (var l in LIFTS) { double d = Js.hypot(l.bottom[0] - x, l.bottom[1] - y); if (d < bd) { bd = d; best = l; } }
+                foreach (var l in LIFTS) { double d = DetMath.hypot(l.bottom[0] - x, l.bottom[1] - y); if (d < bd) { bd = d; best = l; } }
                 return best;
             }
             public IReadOnlyList<LiftLine> boardableNear(double x, double y, double maxDist) =>
-                LIFTS.Select(l => (l, d: Js.hypot(l.bottom[0] - x, l.bottom[1] - y))).Where(e => e.d < maxDist).OrderBy(e => e.d).Select(e => e.l).ToList();
+                LIFTS.Select(l => (l, d: DetMath.hypot(l.bottom[0] - x, l.bottom[1] - y))).Where(e => e.d < maxDist).OrderBy(e => e.d).Select(e => e.l).ToList();
             public double rideLength(LiftLine l) => l.length - 16;
             public Vec3 seatAt(LiftLine l, double up, Vec3 o)
             {
@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         static readonly double[][] rocks = { new[] { 6, 95, 3.0 }, new[] { 12, 101, 2.0 }, new[] { -14, 100, 2.5 }, new[] { 325, 122, 3.0 } };
-        public static bool blocked(double x, double y, double z, double clear) => rocks.Any(r => Js.hypot(x - r[0], y - r[1]) < r[2] + clear);
+        public static bool blocked(double x, double y, double z, double clear) => rocks.Any(r => DetMath.hypot(x - r[0], y - r[1]) < r[2] + clear);
 
         public sealed class Ride : IRideState
         {
@@ -114,7 +114,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 }
                 else if (kind(li) == "go" || kind(li) == "air")
                 {
-                    double v = num(li, 3), dx = num(li, 1) - r.x, dy = num(li, 2) - r.y, d = Js.hypot(dx, dy), st = Math.Min(d, v * dt);
+                    double v = num(li, 3), dx = num(li, 1) - r.x, dy = num(li, 2) - r.y;
+                    double d = DetMath.hypot(dx, dy), st = Math.Min(d, v * dt);
                     if (d > 0) { r.x += dx / d * st; r.y += dy / d * st; r.vx = dx / d * v; r.vy = dy / d * v; }
                     r.speed = v;
                     bool air = kind(li) == "air";

@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Sim.Tests
             return r =>
             {
                 hist.Add(r.pressing ? r.pressBalance : 0);
-                double b = hist[(int)Math.Max(0, hist.Count - 1 - Js.round(delay * 60))];
+                double b = hist[(int)Math.Max(0, hist.Count - 1 - DetMath.round(delay * 60))];
                 if (b > band) held = -1; else if (b < -band) held = 1; else if (Math.Abs(b) < 0.05) held = 0;
                 return held;
             };
@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var reports = new List<Report>();
             r.onPress = (how, d, t, dist, sw, from) => reports.Add(new Report { how = how, d = d, t = t, dist = dist });
             r.reset(0, 0, Math.PI, seed);
-            void hold() { if (!double.IsNaN(speed)) { double s = Js.orElse(Js.hypot(r.vx, r.vy), 1); r.vx *= speed / s; r.vy *= speed / s; } }
+            void hold() { if (!double.IsNaN(speed)) { double s = DetMath.orElse(DetMath.hypot(r.vx, r.vy), 1); r.vx *= speed / s; r.vy *= speed / s; } }
             for (int k = 0; k < pre * 60; k++) { r.update(S, inp()); hold(); }
             double startSpeed = r.speed, tt = 0;
             Report end = null;

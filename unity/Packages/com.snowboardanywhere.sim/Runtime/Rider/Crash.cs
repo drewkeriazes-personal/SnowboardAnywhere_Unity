@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Sim
             {
                 r.crashT = 0; r.crashAir = false;
                 r.vx *= 1 - loss; r.vy *= 1 - loss;
-                r.speed = Js.hypot(r.vx, r.vy);
+                r.speed = Geom2D.Length(r.vx, r.vy);
             }
             r.crashed = Math.Max(r.crashed, minTime);
         }
@@ -65,7 +65,7 @@ namespace SnowboardAnywhere.Sim
                 double mu = r.crashMu = crashMu(r);
                 double gx = G * n[2] * n[0], gy = G * n[2] * n[1];
                 double vx = r.vx + gx * dt, vy = r.vy + gy * dt;
-                double spd = Js.hypot(vx, vy);
+                double spd = Geom2D.Length(vx, vy);
                 double arrest = r.crashT > CRASH_ARREST_T ? CRASH_ARREST * Math.Min(1, r.crashT - CRASH_ARREST_T) : 0;
                 double dec = (mu * G * n[2] + CRASH_DRAG * spd * spd + arrest) * dt;
                 double k = spd > 1e-6 ? Math.Max(0, spd - dec) / spd : 0;
@@ -97,7 +97,7 @@ namespace SnowboardAnywhere.Sim
                     double vn = r.vx * hit.nx + r.vy * hit.ny;
                     if (vn < 0)
                     {
-                        double spd = Js.orElse(Js.hypot(r.vx, r.vy), 1);
+                        double sp = Geom2D.Length(r.vx, r.vy), spd = sp > 0 ? sp : 1;
                         double headOn = -vn / spd;
                         r.vx -= vn * hit.nx; r.vy -= vn * hit.ny;
                         r.vx *= 1 - CRASH_HIT_LOSS * headOn; r.vy *= 1 - CRASH_HIT_LOSS * headOn;
@@ -105,7 +105,7 @@ namespace SnowboardAnywhere.Sim
                     }
                 }
             }
-            r.speed = Js.hypot(r.vx, r.vy);
+            r.speed = Geom2D.Length(r.vx, r.vy);
             r.squareBoard();
             bool capped = r.crashT >= CRASH_MAX;
             if (r.crashed > 0) return;

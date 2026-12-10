@@ -43,7 +43,9 @@ Each row was a reasonable call at the time, not a final design. Revisit it when 
 | Decision | Why it was taken | Revisit when | Card |
 | --- | --- | --- | --- |
 | Ports kept TS names and structure | Fastest faithful port; traces read fields by name | Now | #153 to #158, #160 |
-| JS number semantics (`Sim.Js`) everywhere in `sim/` | Bit-exact traces during the port | Now; keep only for RNG, hashes and seeded placement | #155 |
+| JS number semantics (`Sim.DetMath`) at the `Game/` call sites | Bit-exact traces during the port | Now; keep only for RNG, hashes and seeded placement | #323 |
+| `DetMath` kept in `Collider` (`brushAt`, `resolve`), `Courses` and `Boundary.resample`, outside RNG, hashes and placement | Their TS parity fixtures (`ColliderQueryTests`, `CourseBoundaryTests`) compare bit for bit, and `System.Math` misses by the last bit | If those tests move to a tolerance | #155 |
+| `DetMath` kept in `Geom2D.SegDist`, which the sim also calls (`Boundary`, `LiftLine`) | People placement (`PeoplePlan`) is seeded and needs it bit for bit; `Geom2DTests.SegDistMatchesTheCopiesItReplaced` pins it | When #323 moves people placement to its own copy, or the sim callers move to a tolerance | #155 |
 | Hand-written JSON parser, `Dictionary<string, object>` | No dependency in the plain C# packages | Now | #142 (step 1), #156 |
 | Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | Copied TS's browser canvas look exactly | Now | #169, #170, #171 |
 | Scenes and most objects built from code; `Main.unity` rebuilt by `MainScene.Build`, only the main camera a prefab | Parallel agents can't merge `.unity` and `.prefab` YAML; #157 moved App's wiring into a composition root and its tuning into `GameConfig.asset` | When parallel agents drop to about 2 | #157 |

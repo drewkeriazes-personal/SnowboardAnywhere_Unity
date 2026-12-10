@@ -62,7 +62,15 @@ namespace SnowboardAnywhere.Sim
             get
             {
                 double L = 0;
-                foreach (var r in rings) { int n = r.Length / 2; for (int i = 0; i < n; i++) { int j = (i + 1) % n; L += Js.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]); } }
+                foreach (var r in rings)
+                {
+                    int n = r.Length / 2;
+                    for (int i = 0; i < n; i++)
+                    {
+                        int j = (i + 1) % n;
+                        L += Geom2D.Length(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]);
+                    }
+                }
                 return L;
             }
         }
@@ -101,7 +109,7 @@ namespace SnowboardAnywhere.Sim
                     net += s0 > 0 ? 1 : -1; // left (in) to right (out) is out
                 }
             }
-            return Js.sign(net);
+            return Geom2D.Sign(net);
         }
 
         /// <summary>The pack's polygon when it ships one, else the outline of its runs and lifts; null with nothing to go on.</summary>
@@ -230,7 +238,7 @@ namespace SnowboardAnywhere.Sim
             foreach (var l in lines) for (int p = 0; p + 3 < l.Length; p += 2)
             {
                 double ax = l[p], ay = l[p + 1], bx = l[p + 2], by = l[p + 3];
-                int n = (int)Math.Max(1, Math.Ceiling(Js.hypot(bx - ax, by - ay) / (CELL / 2)));
+                int n = (int)Math.Max(1, Math.Ceiling(Geom2D.Length(bx - ax, by - ay) / (CELL / 2)));
                 for (int s = 0; s <= n; s++)
                 {
                     double i = Math.Floor((ax + (bx - ax) * s / n - x0) / CELL), j = Math.Floor((ay + (by - ay) * s / n - y0) / CELL);
@@ -366,21 +374,29 @@ namespace SnowboardAnywhere.Sim
             return o;
         }
 
-        /// <summary>posts every `step` m along the closed ring (the last span evened out)</summary>
+        /// <summary>
+        /// posts every `step` m along the closed ring (the last span evened out); DetMath, as CourseBoundaryTests holds the
+        /// posts to TS bit for bit
+        /// </summary>
         static double[] resample(double[] r, double step)
         {
             int n = r.Length / 2;
             double L = 0;
-            for (int i = 0; i < n; i++) { int j = (i + 1) % n; L += Js.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]); }
-            int m = (int)Math.Max(3, Js.round(L / step));
+            for (int i = 0; i < n; i++) { int j = (i + 1) % n; L += DetMath.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]); }
+            int m = (int)Math.Max(3, DetMath.round(L / step));
             double ds = L / m;
             var o = new double[m * 2];
             int seg = 0;
-            double segStart = 0, segLen = Js.hypot(r[2] - r[0], r[3] - r[1]);
+            double segStart = 0, segLen = DetMath.hypot(r[2] - r[0], r[3] - r[1]);
             for (int k = 0; k < m; k++)
             {
                 double s = k * ds;
-                while (s > segStart + segLen && seg < n - 1) { segStart += segLen; seg++; int jj = (seg + 1) % n; segLen = Js.hypot(r[2 * jj] - r[2 * seg], r[2 * jj + 1] - r[2 * seg + 1]); }
+                while (s > segStart + segLen && seg < n - 1)
+                {
+                    segStart += segLen; seg++;
+                    int jj = (seg + 1) % n;
+                    segLen = DetMath.hypot(r[2 * jj] - r[2 * seg], r[2 * jj + 1] - r[2 * seg + 1]);
+                }
                 int j = (seg + 1) % n;
                 double u = segLen > 0 ? (s - segStart) / segLen : 0;
                 o[2 * k] = r[2 * seg] + (r[2 * j] - r[2 * seg]) * u; o[2 * k + 1] = r[2 * seg + 1] + (r[2 * j + 1] - r[2 * seg + 1]) * u;

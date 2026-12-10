@@ -189,7 +189,7 @@ namespace SnowboardAnywhere.Sim
             if (amp <= 0) return 0;
             var z = tls ??= new Scratch();
             double[] JG1 = z.JG1, JG2 = z.JG2, CELL = z.CELL;
-            double l = Js.hypot(fallX, fallY);
+            double l = Geom2D.Length(fallX, fallY);
             double a = Math.Min(1, amp) * mogulSize(l) * lineEase(l, line);
             double steep = line > 0 ? lineSteep(l) : 1, fadeP = LINE_FADE_P_FLAT + (LINE_FADE_P - LINE_FADE_P_FLAT) * steep;
             double sU = 1 / (1 + line * (LINE_STEEP_SPACING - 1) * steep);
@@ -240,7 +240,7 @@ namespace SnowboardAnywhere.Sim
         public static double[] fallFrom(Func<double, double, double> baseH, double x, double y, double[] o, double d = 6)
         {
             downhillFrom(baseH, x, y, o, d);
-            double l = Js.hypot(o[0], o[1]);
+            double l = Geom2D.Length(o[0], o[1]);
             if (l < 1e-6) { o[0] = 1; o[1] = 0; return o; }
             o[0] /= l; o[1] /= l;
             return o;

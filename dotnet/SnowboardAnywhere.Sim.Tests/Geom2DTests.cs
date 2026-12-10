@@ -30,14 +30,14 @@ namespace SnowboardAnywhere.Sim.Tests
             double ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
             if (l2 == 0) l2 = 1e-9;
             double t = Math.Max(0, Math.Min(1, ((px - ax) * ex + (py - ay) * ey) / l2));
-            return Js.hypot(px - ax - ex * t, py - ay - ey * t);
+            return DetMath.hypot(px - ax - ex * t, py - ay - ey * t);
         }
 
         static double SegDistFromA(double x, double y, double[] a, double[] b)
         {
             double dx = b[0] - a[0], dy = b[1] - a[1];
-            double t = Math.Max(0, Math.Min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / Js.orElse(dx * dx + dy * dy, 1)));
-            return Js.hypot(a[0] + dx * t - x, a[1] + dy * t - y);
+            double t = Math.Max(0, Math.Min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / DetMath.orElse(dx * dx + dy * dy, 1)));
+            return DetMath.hypot(a[0] + dx * t - x, a[1] + dy * t - y);
         }
 
         [Test]
@@ -129,6 +129,15 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             Assert.That(Geom2D.PointInPolygon(new double[0][], 0, 0), Is.False);
             Assert.That(Geom2D.PointInPolygon(new[] { new[] { 0.0, 0 }, new[] { 1.0, 1 } }, 0.5, 0.5), Is.False);
+        }
+
+        [Test]
+        public void SignMatchesMathSignAndGivesZeroForNaN()
+        {
+            double[] notNaN = { -2.5, -double.Epsilon, -0.0, 0.0, double.Epsilon, 3.0, double.NegativeInfinity, double.PositiveInfinity };
+            foreach (double x in notNaN)
+                Assert.That(Geom2D.Sign(x), Is.EqualTo(Math.Sign(x)), x.ToString("R"));
+            Assert.That(Geom2D.Sign(double.NaN), Is.EqualTo(0));
         }
     }
 }

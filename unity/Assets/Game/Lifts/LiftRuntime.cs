@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.Lifts
             var b = lift.Stations[lift.Stations.Length - 1];
             var kind = KindOf(lift.Type);
             double dirX = b[0] - a[0], dirY = b[1] - a[1];
-            double dl = Js.orElse(Js.hypot(dirX, dirY), 1);
+            double dl = DetMath.orElse(DetMath.hypot(dirX, dirY), 1);
             double lx = dirY / dl, ly = -dirX / dl;
             // ground along the line: loaded terrain where there is some, else straight between the station heights
             double LineZ(double x, double y)
@@ -145,7 +145,7 @@ namespace SnowboardAnywhere.Game.Lifts
                 {
                     var p0 = anchors[i];
                     var p1 = anchors[i + 1];
-                    double span = Js.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+                    double span = DetMath.hypot(p1[0] - p0[0], p1[1] - p0[1]);
                     if (span < 25) continue;
                     double sag = Sag(span, kind);
                     int n = Math.Min(60, Math.Max(4, (int)Math.Floor(span / 8)));
@@ -171,9 +171,9 @@ namespace SnowboardAnywhere.Game.Lifts
             {
                 var p0 = anchors[i];
                 var p1 = anchors[i + 1];
-                double span = Js.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+                double span = DetMath.hypot(p1[0] - p0[0], p1[1] - p0[1]);
                 double sag = Sag(span, kind);
-                int segs = (int)Math.Max(4, Math.Min(12, Js.round(span / 20)));
+                int segs = (int)Math.Max(4, Math.Min(12, DetMath.round(span / 20)));
                 for (int k = 0; k < segs; k++)
                 {
                     double t = (double)k / segs;
@@ -191,7 +191,7 @@ namespace SnowboardAnywhere.Game.Lifts
             rt.seats = cap >= 3000 ? 6 : cap >= 1800 ? 4 : 2;
             rt.riderDrop = kind == LiftKind.gondola ? GONDOLA_RIDER_DROP : kind == LiftKind.surface ? 0 : SEAT_DROP;
             var up = new double[towers.Count];
-            for (int i = 0; i < up.Length; i++) up[i] = Js.hypot(towers[i][0] - lo[0], towers[i][1] - lo[1]);
+            for (int i = 0; i < up.Length; i++) up[i] = DetMath.hypot(towers[i][0] - lo[0], towers[i][1] - lo[1]);
             Array.Sort(up);
             rt.towerUp = up;
             rt.offset = Phase(lift) * rt.spacing;
@@ -215,7 +215,7 @@ namespace SnowboardAnywhere.Game.Lifts
         {
             var st = lift.Stations[0];
             var parts = new string[st.Length];
-            for (int i = 0; i < st.Length; i++) parts[i] = ((long)Js.round(st[i])).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            for (int i = 0; i < st.Length; i++) parts[i] = ((long)DetMath.round(st[i])).ToString(System.Globalization.CultureInfo.InvariantCulture);
             return Hash.fnv01($"{lift.Name ?? ""}|{lift.Type}|{string.Join(",", parts)}");
         }
 

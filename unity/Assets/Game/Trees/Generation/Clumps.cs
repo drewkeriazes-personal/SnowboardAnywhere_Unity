@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Game.Trees
             double hk = widths != null ? 1 - (1 - OPEN_H) * Openness(widths, c) : 1;
             double meanA = 0;
             foreach (var m in mix) { double h = (m[2] + m[3]) / 2 * hk, cr = TreeSpecies.All[(int)m[0]].Radius * h; meanA += m[1] * Math.PI * cr * cr; }
-            int n = (int)Js.round(-Math.Log(1 - c) / meanA * Cell * Cell);
+            int n = (int)DetMath.round(-Math.Log(1 - c) / meanA * Cell * Cell);
             double cluster = c < 0.6 ? 0.65 : 0.35;
             var trees = new List<PatchTree>();
             var grid = new Dictionary<double, List<PatchTree>>();
@@ -129,7 +129,7 @@ namespace SnowboardAnywhere.Game.Trees
                     x = p.X + Math.Cos(a) * d; y = p.Y + Math.Sin(a) * d;
                 }
                 else { double a = r() * Math.PI * 2, d = RD * Math.Sqrt(r()); x = Math.Cos(a) * d; y = Math.Sin(a) * d; }
-                double rr = Js.hypot(x, y) / RD;
+                double rr = DetMath.hypot(x, y) / RD;
                 if (rr > 1 || r() > 1 - (1 - RIM_KEEP) * Math.Max(0, Math.Min(1, (rr - RIM) / (1 - RIM)))) continue;
                 double u = r(), acc = 0;
                 var mm = mix[0];

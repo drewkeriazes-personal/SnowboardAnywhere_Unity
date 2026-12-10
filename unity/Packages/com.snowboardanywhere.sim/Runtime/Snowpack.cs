@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the day's snowpack: month 1..12, FEAT-077's snow conditions, FEAT-105's new snow cover 0..1</summary>
         public static SnowpackState snowpackState(double month, SnowDay day, double newSnow, double? @override = null)
         {
-            double m = Js.round(month);
+            double m = Math.Floor(month + 0.5);
             int i = m >= 1 && m <= 12 ? (int)m : 0;
             return new SnowpackState
             {
@@ -53,7 +53,7 @@ namespace SnowboardAnywhere.Sim
         public static double[] aspectOf(double nx, double ny, double[] @out = null)
         {
             @out ??= new double[2];
-            double s = Js.hypot(nx, ny);
+            double s = Geom2D.Length(nx, ny);
             if (s < 1e-4) { @out[0] = @out[1] = 0; return @out; }
             double k = Math.Min(1, s / ASPECT_SLOPE), south = -ny / s; // the normal leans south on a south-facing slope
             @out[0] = Math.Max(0, south) * k; @out[1] = Math.Max(0, -south) * k;

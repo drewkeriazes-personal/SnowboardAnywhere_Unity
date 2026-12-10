@@ -36,7 +36,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var features = BoundaryCheckTests.resort();
             var b = Boundary.fromFeatures(features, BoundaryCheckTests.bounds);
-            var ground = new FnGround((x, y) => tan * y, (x, y, o) => { double k = 1 / Js.hypot(tan, 1); o[0] = 0; o[1] = -tan * k; o[2] = k; });
+            var ground = new FnGround((x, y) => tan * y, (x, y, o) => { double k = 1 / DetMath.hypot(tan, 1); o[0] = 0; o[1] = -tan * k; o[2] = k; });
             var store = new MemorySaveStore();
             var toasts = new List<string>();
             int puffs = 0;
@@ -89,12 +89,12 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             // a standstill below a crest 30 m uphill: at 45 m the yeti would be hidden behind it
             Func<double, double, double> crest = (x, y) => y < 30 ? Math.Max(0, y) * 0.5 : 15 - (y - 30);
-            var ground = new FnGround(crest, (x, y, o) => { double k = 1 / Js.hypot(0.5, 1); o[0] = 0; o[1] = -0.5 * k; o[2] = k; });
+            var ground = new FnGround(crest, (x, y, o) => { double k = 1 / DetMath.hypot(0.5, 1); o[0] = 0; o[1] = -0.5 * k; o[2] = k; });
             var sim = new Outrun(ground, BoundaryCheckTests.resort(), "test", new NoLifts(), null);
             var r = new Rider(ground, null);
             sim.startChase(new OutrunConfig { difficulty = OutrunDifficulty.chill, escape = Escape.endless }, r, 45);
             var m = sim.monsters[0];
-            double d = Js.hypot(m.x - r.x, m.y - r.y);
+            double d = DetMath.hypot(m.x - r.x, m.y - r.y);
             check(m.y > 0 && d >= 19 && d <= 31, $"standing below a crest, the yeti starts uphill on this side of it ({d:F0} m away, not 45)");
         }
     }

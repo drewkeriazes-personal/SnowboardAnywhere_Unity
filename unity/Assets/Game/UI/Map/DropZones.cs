@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             {
                 if (l.Stations == null || l.Stations.Length < 2) continue;
                 double[] a = l.Stations[0], b = l.Stations[l.Stations.Length - 1];
-                double dirX = b[0] - a[0], dirY = b[1] - a[1], dl = Js.orElse(Js.hypot(dirX, dirY), 1);
+                double dirX = b[0] - a[0], dirY = b[1] - a[1], dl = DetMath.orElse(DetMath.hypot(dirX, dirY), 1);
                 double LineZ(double x, double y) => a[2] + (b[2] - a[2]) * Math.Max(0, Math.Min(1, ((x - a[0]) * dirX + (y - a[1]) * dirY) / (dl * dl)));
                 bool upFromA = a[2] <= b[2];
                 double[] lo = upFromA ? a : b, hi = upFromA ? b : a;
@@ -121,7 +121,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             var o = new List<DropZone>();
             foreach (var c in cands)
             {
-                var near = o.FirstOrDefault(z => Js.hypot(z.x - c.x, z.y - c.y) < CLUSTER_M);
+                var near = o.FirstOrDefault(z => DetMath.hypot(z.x - c.x, z.y - c.y) < CLUSTER_M);
                 if (near == null) o.Add(c);
                 else if (near.name != c.name && !near.also.Contains(c.name)) near.also.Add(c.name);
             }

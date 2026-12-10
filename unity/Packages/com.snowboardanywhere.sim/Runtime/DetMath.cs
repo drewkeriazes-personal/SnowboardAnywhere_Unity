@@ -3,11 +3,12 @@ using System;
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>
-    /// U-20: the JavaScript number semantics the TS sim relies on, where System.Math differs. Math.sign keeps 0 and NaN
-    /// (System.Math.Sign returns an int and throws on NaN), Math.hypot is V8's Kahan-summed scaled form, Math.round rounds
-    /// half up, `||` treats 0 and NaN as false, and imul / ToInt32 wrap like JS's 32-bit integer ops.
+    /// JavaScript number semantics, kept to match the TS game bit for bit where a result must: RNG, hashes and seeded
+    /// placement. Everything else uses System.Math. Where they differ: Math.sign keeps 0 and NaN (System.Math.Sign returns
+    /// an int and throws on NaN), Math.hypot is V8's Kahan-summed scaled form, Math.round rounds half up, `||` treats 0
+    /// and NaN as false, and imul / ToInt32 wrap like JS's 32-bit integer ops.
     /// </summary>
-    public static class Js
+    public static class DetMath
     {
         public static double sign(double x) => x > 0 ? 1 : x < 0 ? -1 : x;
 

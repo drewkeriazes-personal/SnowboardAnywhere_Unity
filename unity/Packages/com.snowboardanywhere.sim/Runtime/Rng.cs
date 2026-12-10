@@ -9,8 +9,8 @@ namespace SnowboardAnywhere.Sim
     public sealed class Rng
     {
         uint s;
-        public Rng(double seed = 1) { s = Js.toUint32(seed); }
-        public void seed(double seed) { s = Js.toUint32(seed); }
+        public Rng(double seed = 1) { s = DetMath.toUint32(seed); }
+        public void seed(double seed) { s = DetMath.toUint32(seed); }
 
         /// <summary>uniform in [0, 1)</summary>
         public double next()
@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Sim
     public sealed class Lcg
     {
         uint s;
-        public Lcg(double seed) { s = Js.toUint32(seed); }
+        public Lcg(double seed) { s = DetMath.toUint32(seed); }
 
         /// <summary>uniform in [0, 1)</summary>
         public double next() => (s = unchecked(s * 1664525u + 1013904223u)) / 4294967296.0;

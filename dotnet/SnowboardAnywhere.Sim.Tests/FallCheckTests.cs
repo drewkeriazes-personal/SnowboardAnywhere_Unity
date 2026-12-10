@@ -101,7 +101,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 var inp = input(); inp.steer = steer;
                 double t = 0, skid = 0;
                 while (t < T && r.crashed <= 0) { r.update(DT, inp); t += DT; skid = Math.Max(skid, r.skid); }
-                return (r.crashed > 0, t, skid, r.lastHit, r.crashSide, Js.hypot(r.x, r.y));
+                return (r.crashed > 0, t, skid, r.lastHit, r.crashSide, DetMath.hypot(r.x, r.y));
             }
             var bumps = slip(1, 0, 0.4); var bumpsHeld = slip(1, 0.3, 0.4); var bumpsAssist = slip(0.5, 0, 0.4); var groomed = slip(1, 0, 0);
             TestContext.WriteLine($"flat side-slip from a stand on 30 deg: moguls {(bumps.crashed ? $"catch at {f(bumps.t)} s ({bumps.hit}, side {bumps.side})" : "no catch")}, skid {f(bumps.skid)}; with a little uphill edge {(bumpsHeld.crashed ? "catch" : $"no catch, {f(bumpsHeld.moved)} m")}; assisted {(bumpsAssist.crashed ? "catch" : "no catch")}; groomer {(groomed.crashed ? $"catch at {f(groomed.t)} s" : "no catch")} in 4 s");
@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     if (steer < 0 && Math.Abs(wrap(r.heading)) < 20 * D) inp.steer = 0;
                     r.update(DT, inp);
                 }
-                return (Js.hypot(r.x, r.y), r.y, Math.Abs(wrap(r.heading - EAST)) / D, r.speed);
+                return (DetMath.hypot(r.x, r.y), r.y, Math.Abs(wrap(r.heading - EAST)) / D, r.speed);
             }
             var loose = stand(1, 0); var held = stand(1, 1); var off = stand(0, 0); var run = stand(1, -1);
             var aLoose = stand(0.5, 0); var aLight = stand(0.5, 0.3); var rLight = stand(1, 0.3); var aFull = stand(0.5, 1);
@@ -246,7 +246,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (r.crashAir) wasAir = true;
                 trail.Add(r.x); trail.Add(r.y); trail.Add(r.z);
             }
-            return new Slide { r = r, t = t, v0 = v0, speed1 = speed1, speed3 = speed3, end = r.speed, dist = Js.hypot(r.x, r.y), drop = z0 - r.z, maxVUp = maxVUp, wasAir = wasAir, maxY = maxY, trail = trail };
+            return new Slide { r = r, t = t, v0 = v0, speed1 = speed1, speed3 = speed3, end = r.speed, dist = DetMath.hypot(r.x, r.y), drop = z0 - r.z, maxVUp = maxVUp, wasAir = wasAir, maxY = maxY, trail = trail };
         }
 
         static string fmt(Slide s) => $"{f(s.dist, 1)} m in {f(s.t)} s, {f(s.v0, 1)} m/s after the impact, {(double.IsNaN(s.speed1) ? "-" : f(s.speed1, 1))} m/s at 1 s, {(double.IsNaN(s.speed3) ? "-" : f(s.speed3, 1))} at 3 s, up at {f(s.end, 1)} m/s";
@@ -260,7 +260,7 @@ namespace SnowboardAnywhere.Sim.Tests
             public double brushAt(double x, double y, double z, double r) => 0;
             public Hit resolve(double x, double y, double z, double rad)
             {
-                double dx = x, dy = y - Y, d = Js.hypot(dx, dy), R = 0.3 + rad;
+                double dx = x, dy = y - Y, d = DetMath.hypot(dx, dy), R = 0.3 + rad;
                 if (d >= R) return null;
                 double nx = d > 1e-6 ? dx / d : 0, ny = d > 1e-6 ? dy / d : -1;
                 return new Hit { x = nx * R, y = Y + ny * R, nx = nx, ny = ny, kind = 0, inside = false, top = z + 10, ledge = false, ground = double.NaN };
@@ -300,7 +300,7 @@ namespace SnowboardAnywhere.Sim.Tests
             check("a crash into a static person stops at the person, like a trunk", person.maxY < Trunk.Y && person.dist < Trunk.Y + 1, $"furthest {f(person.maxY, 1)} m down, ends {f(person.r.y, 1)} m");
 
             // a 20 deg slope with a 12 m cliff band 15 m down
-            double t20 = Math.Tan(20 * D), k20 = 1 / Js.hypot(t20, 1);
+            double t20 = Math.Tan(20 * D), k20 = 1 / DetMath.hypot(t20, 1);
             const double CLIFF_Y = 15;
             Func<double, double, double> cliffH = (x, y) => -t20 * y - (y > CLIFF_Y ? 12 : 0);
             var cliff = new RideGround(cliffH, (x, y, o) => { o[0] = 0; o[1] = t20 * k20; o[2] = k20; });

@@ -172,7 +172,7 @@ namespace SnowboardAnywhere.Game.Snow
         {
             // BUG-020: a foot that has hardly moved, or lands in an existing print, presses that print instead
             int last = lastOf[p.side];
-            if (last >= 0 && Live(last) && Js.hypot(p.x - px[last], p.y - py[last]) < MinStep * scale) { Press(last); return; }
+            if (last >= 0 && Live(last) && DetMath.hypot(p.x - px[last], p.y - py[last]) < MinStep * scale) { Press(last); return; }
             int hit = Overlapping(p.x, p.y);
             if (hit >= 0) { Press(hit); lastOf[p.side] = hit; return; }
             int s = head;
@@ -214,7 +214,7 @@ namespace SnowboardAnywhere.Game.Snow
                     if (!grid.TryGetValue(Cell(cx + i, cy + j), out var set)) continue;
                     foreach (int s in set)
                     {
-                        double d = Js.hypot(x - px[s], y - py[s]);
+                        double d = DetMath.hypot(x - px[s], y - py[s]);
                         if (d < bd && Live(s)) { bd = d; best = s; }
                     }
                 }

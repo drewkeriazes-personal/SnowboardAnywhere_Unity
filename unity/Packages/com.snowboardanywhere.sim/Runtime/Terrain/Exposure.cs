@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Sim
         public static double[] exposure(DemGround g, double x, double y, double h, double nxp, double nyp, double res, double fo, double rock, double scree, double[] o)
         {
             double resB = Math.Max(res, DemGround.MOGUL_MAX_RES * 2); // auxiliary samples without the mogul bumps
-            double slope = Math.Acos(1 / Js.hypot(nxp, nyp, 1));
+            double slope = Math.Acos(1 / Geom2D.Length(nxp, nyp, 1));
             double steepLo = 0.68 - 0.022 * log2(Math.Max(1, res));
             double steep = Geom2D.SmoothStep(slope, steepLo, steepLo + 0.2);
             double d = Math.Max(RIDGE_D, res);
@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Sim
             rock = Math.Max(rock, Math.Max(steep, scour * 0.8));
             if (res <= 8 && slope > 0.2)
             {
-                double du = 15, gl = Js.hypot(nxp, nyp);
+                double du = 15, gl = Geom2D.Length(nxp, nyp);
                 double up = g.height(x - (nxp / gl) * du, y - (nyp / gl) * du, resB);
                 double talus = Geom2D.SmoothStep((up - h) / du, 0.95, 1.4) * (1 - steep);
                 scree = Math.Max(scree, talus * 0.9);

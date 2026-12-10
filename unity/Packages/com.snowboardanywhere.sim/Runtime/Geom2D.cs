@@ -19,12 +19,27 @@ namespace SnowboardAnywhere.Sim
             return t * t * (3 - 2 * t);
         }
 
-        /// <summary>distance from (px, py) to the segment a-b; a zero-length segment is the point a</summary>
+        /// <summary>
+        /// -1, 0 or 1 like Math.Sign, but NaN gives 0 where Math.Sign throws: a NaN in rider state must not throw every
+        /// frame. DetMath.sign instead where the NaN must carry through as in TS.
+        /// </summary>
+        public static int Sign(double x) => x > 0 ? 1 : x < 0 ? -1 : 0;
+
+        /// <summary>length of the vector (x, y); DetMath.hypot instead where a result must match TS bit for bit</summary>
+        public static double Length(double x, double y) => Math.Sqrt(x * x + y * y);
+
+        /// <summary>length of the vector (x, y, z)</summary>
+        public static double Length(double x, double y, double z) => Math.Sqrt(x * x + y * y + z * z);
+
+        /// <summary>
+        /// distance from (px, py) to the segment a-b; a zero-length segment is the point a. DetMath, as people placement
+        /// compares it with a clearance and must keep TS's seeded spots.
+        /// </summary>
         public static double SegDist(double px, double py, double ax, double ay, double bx, double by)
         {
             double ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
             double t = l2 > 0 ? Math.Max(0, Math.Min(1, ((px - ax) * ex + (py - ay) * ey) / l2)) : 0;
-            return Js.hypot(px - ax - ex * t, py - ay - ey * t);
+            return DetMath.hypot(px - ax - ex * t, py - ay - ey * t);
         }
 
         /// <summary>

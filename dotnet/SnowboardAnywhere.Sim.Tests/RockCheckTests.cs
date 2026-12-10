@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (r.y > at + R) a.peakAir = Math.Max(a.peakAir, (r.z - snow) * c);
                 a.back |= r.vy < -0.2; a.crashed |= r.crashed > 0; a.onRock |= r.surface.rock > 0.5;
                 if (a.hit == "" && r.lastHit != "") a.hit = r.lastHit;
-                if (a.kept == 0 && r.y > at + R + 1) a.kept = Js.hypot(r.vx, r.vy, r.vz) / v;
+                if (a.kept == 0 && r.y > at + R + 1) a.kept = DetMath.hypot(r.vx, r.vy, r.vz) / v;
             }
             a.crossed = r.y > at + R;
             return a;

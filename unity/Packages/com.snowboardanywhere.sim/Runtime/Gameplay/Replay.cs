@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Sim
             r.@switch = (s.f & 8) != 0; r.goofy = (s.f & 16) != 0; // FEAT-139
             r.pressBalance = 0; r.pressing = false; // FEAT-140: the balance is not recorded
             r.crashed = (s.f & 4) != 0 ? 0.5 : 0; r.crashFall = s.cf; r.crashSide = s.cs; // FEAT-148
-            r.speed = Js.hypot(s.vx, s.vy); r.onFoot = s.on != 0;
+            r.speed = Geom2D.Length(s.vx, s.vy); r.onFoot = s.on != 0;
             pack.groundNormal(s.x, s.y, r.normal);
         }
 

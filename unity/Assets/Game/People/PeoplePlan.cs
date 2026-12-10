@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Game.People
                 if (s == null || s.Length < 2) continue;
                 var lo = s[0][2] <= s[s.Length - 1][2] ? s[0] : s[s.Length - 1];
                 var hi = lo == s[0] ? s[s.Length - 1] : s[0];
-                if (Js.hypot(x - lo[0], y - lo[1]) < BOTTOM_CLEAR || Js.hypot(x - hi[0], y - hi[1]) < TOP_CLEAR) return true;
+                if (DetMath.hypot(x - lo[0], y - lo[1]) < BOTTOM_CLEAR || DetMath.hypot(x - hi[0], y - hi[1]) < TOP_CLEAR) return true;
                 var line = l.Cable != null && l.Cable.Length >= 2 ? l.Cable : s;
                 for (int i = 1; i < line.Length; i++)
                     if (Geom2D.SegDist(x, y, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1]) < LIFT_CLEAR) return true;
@@ -111,7 +111,7 @@ namespace SnowboardAnywhere.Game.People
                 var p = run.Points;
                 if (run.Area || p == null || p.Length < 2 || PARK_RE.IsMatch(run.Name ?? "")) continue;
                 var cum = new double[p.Length];
-                for (int i = 1; i < p.Length; i++) cum[i] = cum[i - 1] + Js.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+                for (int i = 1; i < p.Length; i++) cum[i] = cum[i - 1] + DetMath.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
                 double len = cum[p.Length - 1];
                 string key = run.OsmId ?? $"{ri}:{run.Name ?? ""}";
                 var rand = new Rng(Hash.fnv1a($"{slug}:{key}"));
@@ -135,12 +135,12 @@ namespace SnowboardAnywhere.Game.People
                     double seg = cum[s] - cum[s - 1];
                     if (seg == 0) seg = 1e-9;
                     double u = Math.Max(0, Math.Min(1, (d - cum[s - 1]) / seg));
-                    double ex = b[0] - a[0], ey = b[1] - a[1], el = Js.hypot(ex, ey);
+                    double ex = b[0] - a[0], ey = b[1] - a[1], el = DetMath.hypot(ex, ey);
                     if (el == 0) el = 1;
                     double x = a[0] + ex * u, y = a[1] + ey * u;
                     if (NearLift(features, x, y) || Within(avoid, x, y, AVOID_CLEAR) || Within(signs, x, y, SIGN_CLEAR)) continue;
                     bool crowded = false;
-                    foreach (var o in output) if (Js.hypot(o.x - x, o.y - y) < PEOPLE_GAP) { crowded = true; break; }
+                    foreach (var o in output) if (DetMath.hypot(o.x - x, o.y - y) < PEOPLE_GAP) { crowded = true; break; }
                     if (crowded) continue;
                     output.Add(new PlannedPerson
                     {
@@ -154,7 +154,7 @@ namespace SnowboardAnywhere.Game.People
 
         static bool Within(List<double[]> pts, double x, double y, double r)
         {
-            if (pts != null) foreach (var q in pts) if (Js.hypot(x - q[0], y - q[1]) < r) return true;
+            if (pts != null) foreach (var q in pts) if (DetMath.hypot(x - q[0], y - q[1]) < r) return true;
             return false;
         }
     }

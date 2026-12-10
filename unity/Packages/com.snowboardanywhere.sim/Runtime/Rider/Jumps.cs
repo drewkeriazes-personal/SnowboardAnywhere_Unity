@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Sim
             r.airTime += dt;
             double g2 = Collision.groundAt(r, r.x, r.y, r.z);
             if (r.z <= g2) Tricks.land(r, g2, input);
-            r.speed = Js.hypot(r.vx, r.vy, r.vz);
+            r.speed = Geom2D.Length(r.vx, r.vy, r.vz);
         }
 
         /// <summary>Hold to charge, release to pop (impulse along the normal plus the slope direction). True when it popped.</summary>
@@ -111,7 +111,7 @@ namespace SnowboardAnywhere.Sim
                 r.z = g2;
                 r.vz = vzSurf;
             }
-            r.speed = Js.hypot(r.vx, r.vy);
+            r.speed = Geom2D.Length(r.vx, r.vy);
             r.maxSpeed = Math.Max(r.maxSpeed, r.speed);
             r.distance += spd * dt;
             r.landingShock = Math.Max(0, r.landingShock - dt * 3);
@@ -122,7 +122,7 @@ namespace SnowboardAnywhere.Sim
         static double lipShare(Rider r)
         {
             var p = r.pack;
-            double h = Js.hypot(r.vx, r.vy), ux = r.vx / h, uy = r.vy / h;
+            double h = Geom2D.Length(r.vx, r.vy), ux = r.vx / h, uy = r.vy / h;
             double h0 = p.groundHeight(r.x, r.y, r.z);
             double back = 0, ahead = 0, kk = 0;
             for (int i = 1; i <= LIP_SAMPLES; i++)

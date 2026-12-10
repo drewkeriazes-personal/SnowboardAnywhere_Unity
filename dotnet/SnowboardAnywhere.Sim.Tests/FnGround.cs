@@ -12,13 +12,14 @@ namespace SnowboardAnywhere.Sim.Tests
 
         /// <summary>lipcheck's pack(height, grad): the normal from the gradient [dz/dx, dz/dy]</summary>
         public static FnGround FromGrad(Func<double, double, double> height, Func<double, double, (double gx, double gy)> grad) =>
-            new FnGround(height, (x, y, o) => { var (gx, gy) = grad(x, y); double l = Js.hypot(gx, gy, 1); o[0] = -gx / l; o[1] = -gy / l; o[2] = 1 / l; });
+            new FnGround(height, (x, y, o) => { var (gx, gy) = grad(x, y); double l = DetMath.hypot(gx, gy, 1); o[0] = -gx / l; o[1] = -gy / l; o[2] = 1 / l; });
 
         /// <summary>wellcheck's ground: the normal by central differences over +-d</summary>
         public static FnGround Central(Func<double, double, double> g, double d) =>
             new FnGround(g, (x, y, o) =>
             {
-                double nx = -(g(x + d, y) - g(x - d, y)) / (2 * d), ny = -(g(x, y + d) - g(x, y - d)) / (2 * d), l = Js.hypot(nx, ny, 1);
+                double nx = -(g(x + d, y) - g(x - d, y)) / (2 * d), ny = -(g(x, y + d) - g(x, y - d)) / (2 * d);
+                double l = DetMath.hypot(nx, ny, 1);
                 o[0] = nx / l; o[1] = ny / l; o[2] = 1 / l;
             });
 

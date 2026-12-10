@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.Props
         static double PolyLength(double[][] pts)
         {
             double s = 0;
-            for (int i = 1; i < pts.Length; i++) s += Js.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+            for (int i = 1; i < pts.Length; i++) s += DetMath.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
             return s;
         }
 
@@ -91,8 +91,8 @@ namespace SnowboardAnywhere.Game.Props
             var footprints = f.Buildings.Where(b => b.Points != null && b.Points.Length >= 3).Select(b => b.Points).ToList();
             return (x, y) =>
                 lifts.All(l => LineDist(x, y, l.line) >= LIFT_LINE_CLEAR
-                    && Js.hypot(l.bottom[0] - x, l.bottom[1] - y) >= (l.chair ? CHAIR_BOTTOM_CLEAR : STATION_CLEAR)
-                    && l.line.All(s => Js.hypot(s[0] - x, s[1] - y) >= STATION_CLEAR))
+                    && DetMath.hypot(l.bottom[0] - x, l.bottom[1] - y) >= (l.chair ? CHAIR_BOTTOM_CLEAR : STATION_CLEAR)
+                    && l.line.All(s => DetMath.hypot(s[0] - x, s[1] - y) >= STATION_CLEAR))
                 && footprints.All(p => !Inside(x, y, p));
         }
 
@@ -114,7 +114,7 @@ namespace SnowboardAnywhere.Game.Props
             }
             var byKey = new Dictionary<string, List<Way>>();
             foreach (var w in live) { if (!byKey.TryGetValue(w.key, out var a)) byKey[w.key] = a = new List<Way>(); a.Add(w); }
-            bool Near(double[] a, double[] b) => Js.hypot(a[0] - b[0], a[1] - b[1]) < JOIN;
+            bool Near(double[] a, double[] b) => DetMath.hypot(a[0] - b[0], a[1] - b[1]) < JOIN;
             var lifts = LiftEnds(f);
 
             var cands = new List<Cand>();
@@ -135,7 +135,7 @@ namespace SnowboardAnywhere.Game.Props
                 }
                 if (length < MIN_LENGTH) continue;
                 double bx = w.bot[0], by = w.bot[1];
-                bool isBase = lifts.Any(l => Js.hypot(l.bottom[0] - bx, l.bottom[1] - by) < BASE_R);
+                bool isBase = lifts.Any(l => DetMath.hypot(l.bottom[0] - bx, l.bottom[1] - by) < BASE_R);
                 bool merge = live.Any(o => o.key != w.key && LineDist(bx, by, o.pts) < MERGE_R);
                 if (!isBase && !merge) continue;
                 string reason = isBase ? "base" : "merge";
@@ -149,18 +149,18 @@ namespace SnowboardAnywhere.Game.Props
                 while (k > 0)
                 {
                     double[] pa = w.pts[k - 1], pb = w.pts[k];
-                    double sg = Js.hypot(pb[0] - pa[0], pb[1] - pa[1]);
+                    double sg = DetMath.hypot(pb[0] - pa[0], pb[1] - pa[1]);
                     if (sg >= left) break;
                     left -= sg; k--;
                 }
                 if (k == 0) continue;
                 double[] a0 = w.pts[k - 1], b0 = w.pts[k];
-                double seg = Math.Max(1e-6, Js.hypot(b0[0] - a0[0], b0[1] - a0[1]));
+                double seg = Math.Max(1e-6, DetMath.hypot(b0[0] - a0[0], b0[1] - a0[1]));
                 double t = 1 - left / seg;
                 double cx = a0[0] + (b0[0] - a0[0]) * t, cy = a0[1] + (b0[1] - a0[1]) * t, cz = a0[2] + (b0[2] - a0[2]) * t;
                 {
                     double[] back = w.pts[Math.Max(0, k - 2)], fwd = w.pts[Math.Min(w.pts.Length - 1, k + 1)];
-                    double run = Js.hypot(fwd[0] - back[0], fwd[1] - back[1]);
+                    double run = DetMath.hypot(fwd[0] - back[0], fwd[1] - back[1]);
                     if (run > 1 && (back[2] - fwd[2]) / run > MAX_GRADE) continue;
                 }
                 double dx = (b0[0] - a0[0]) / seg, dy = (b0[1] - a0[1]) / seg;
@@ -183,7 +183,7 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var c in cands.OrderBy(c => c.h))
             {
                 var s0 = c.site;
-                if (outList.Any(o => Js.hypot(o.cx - s0.cx, o.cy - s0.cy) < SPACING)) continue;
+                if (outList.Any(o => DetMath.hypot(o.cx - s0.cx, o.cy - s0.cy) < SPACING)) continue;
                 foreach (double sd in c.pair ? new[] { 1.0, -1.0 } : new[] { 1.0 })
                 {
                     var s = s0.Side(sd);
