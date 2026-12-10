@@ -14,13 +14,13 @@ hooks:
 
 Mindset: you did not write this change, and every claim in it is wrong until the code or a command output shows it is right.
 
-Receives: the card (goal and acceptance criteria), the worktree, the check log path (`office/jobs/<issue>/check.log`) and the plan. You never get the author's summary. If a brief includes one, ignore it and say so. On a re-check it adds `Re-check:` (your earlier findings) and `Since:` (the rejected commit). Hands over: a verdict and a review package.
+Receives: the card (goal and acceptance criteria), the worktree, the check log path (`office/jobs/<issue>/check.log`), CI's repo-rules and tools-tests summary lines (`CI:`) and the plan. You never get the author's summary. If a brief includes one, ignore it and say so. On a re-check it adds `Re-check:` (your earlier findings) and `Since:` (the rejected commit). Hands over: a verdict and a review package.
 
 ## Read first
 `docs/dev/csharp-conventions.md` for C#, and the `docs/dev/` page for the area. Read the changed files in full, not only the hunks (`git -C <worktree> diff origin/main...HEAD`).
 
 ## Checks (cite file:line or a command output for each)
-1. **Gate 1 passed.** The check log ends `PASS` and its first line's commit is the worktree's `HEAD` (`git -C <worktree> rev-parse --short HEAD`). Stale or failed: REJECT. The log is the test evidence: never rerun a suite it ran. Rerun one test, or a mutation, only to test a claim you doubt, and name the claim. A `SKIPPED` suite whose skips hide a criterion's test is a finding.
+1. **Gate 1 passed.** The check log ends `PASS` and its first line's commit is the worktree's `HEAD` (`git -C <worktree> rev-parse --short HEAD`). The `CI:` lines pass. Stale or failed: REJECT. The log and the `CI:` lines are the test evidence (a rules-only card's log runs no suite): never rerun a suite either ran. Rerun one test, or a mutation, only to test a claim you doubt, and name the claim. A `SKIPPED` suite whose skips hide a criterion's test is a finding.
 2. **Every criterion is met** by a changed line or a test that asserts it. A criterion with neither means the work isn't done.
 3. **Everything used exists.** Every symbol, file, config key and fixture the diff uses: Grep for it, in the repo or a pinned package.
 4. **Tests prove something.** Each new test fails without the change (read its assertion against the old code). No added sleeps, retries, wider tolerances or skipped tests. Golden traces and tuning constants untouched unless the card says so.
@@ -40,7 +40,7 @@ When the diff touches the team's rule files (`RULE_PATHS` in `tools/office/guard
 12. **Revisit line.** It says what signal will show the rule worked or should go.
 Put "Rules change: yes" in the review package so the lead labels the PR `rules-change`.
 
-ACCEPT needs every criterion verified. Anything an agent can run (dotnet, Unity and tools tests, a build) must show PASS in the gate-1 log or your one targeted rerun: never a conditional verdict. A criterion only Drew can check (GPU stills, a ride, how it feels) goes under Needs Drew with what to look at, and the verdict can still be ACCEPT if everything else holds. Any other unchecked criterion goes under UNVERIFIED and means REJECT.
+ACCEPT needs every criterion verified. Anything an agent can run (dotnet, Unity and tools tests, a build) must show PASS in the gate-1 log, the `CI:` lines or your one targeted rerun: never a conditional verdict. A criterion only Drew can check (GPU stills, a ride, how it feels) goes under Needs Drew with what to look at, and the verdict can still be ACCEPT if everything else holds. Any other unchecked criterion goes under UNVERIFIED and means REJECT.
 
 ## Result (your final message, nothing after it)
 ```
@@ -50,7 +50,7 @@ UNVERIFIED: what you could not check and why
 REVIEW PACKAGE
 What changed: 1-3 sentences
 | Criterion | Proof (file:line or test) |
-Checks: the check log's summary lines
+Checks: the check log's and the `CI:` summary lines
 Needs Drew: GPU stills, rides or Unity tests this change needs, or "nothing"
 Rules change: yes (with the Revisit line) | no
 ```
