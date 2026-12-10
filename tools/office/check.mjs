@@ -14,7 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const UNITY_LOCK_WAIT_MS = 90 * 60 * 1000; // a cold worktree's first Unity import can take most of an hour
-const UNITY_LOCK_STALE_MS = 3 * 60 * 60 * 1000;
+const UNITY_LOCK_EMPTY_MS = 60 * 1000;
 
 // Every folder a .csproj compiles from: its own folder plus its Compile includes, then its project references'.
 function sourceRoots(repo, csproj, seen = new Set()) {
@@ -48,24 +48,77 @@ function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-// mkdir is atomic, so the first session to make the folder holds the lock; a lock older than the stale age is taken over.
-function withUnityLock(lockDir, fn) {
+const readOwner = (lockDir) => {
+  try {
+    return Number(fs.readFileSync(path.join(lockDir, 'pid'), 'utf8')) || undefined;
+  } catch {
+    return undefined;
+  }
+};
+const isAlive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+};
+
+// A lock is stale only when its owner process is gone, so a long Unity run is never taken over. A folder with no pid
+// file yet is a lock being made, unless it is older than a minute (its owner died between mkdir and the write).
+function staleOwner(lockDir) {
+  const owner = readOwner(lockDir);
+  if (owner !== undefined) return isAlive(owner) ? undefined : owner;
+  const made = fs.statSync(lockDir, { throwIfNoEntry: false })?.mtimeMs ?? Date.now();
+  return Date.now() - made > UNITY_LOCK_EMPTY_MS ? 0 : undefined;
+}
+
+// Moves a stale lock aside by an atomic rename, so only one session can move a given folder. If what got moved is not
+// the dead owner's (another session took over first and made a fresh lock), it goes back.
+function takeOver(lockDir, dead) {
+  const aside = `${lockDir}.stale-${process.pid}-${Date.now()}`;
+  try {
+    fs.renameSync(lockDir, aside);
+  } catch {
+    return; // another session moved it first
+  }
+  const moved = readOwner(aside);
+  if (moved !== undefined && moved !== dead && isAlive(moved)) {
+    try {
+      fs.renameSync(aside, lockDir);
+      return;
+    } catch {
+      // lockDir was made again meanwhile; the live owner's run goes on, its release finds no lock
+    }
+  }
+  fs.rmSync(aside, { recursive: true, force: true });
+}
+
+/** Runs fn holding the machine-wide Unity lock: mkdir is atomic, so the first session to make lockDir owns it. */
+export function withUnityLock(lockDir, fn, waitMs = UNITY_LOCK_WAIT_MS, pollMs = 30_000) {
   const start = Date.now();
   for (;;) {
     try {
       fs.mkdirSync(lockDir);
+      fs.writeFileSync(path.join(lockDir, 'pid'), String(process.pid));
       break;
-    } catch {
-      const age = Date.now() - (fs.statSync(lockDir, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
-      if (age > UNITY_LOCK_STALE_MS) fs.rmSync(lockDir, { recursive: true, force: true });
-      else if (Date.now() - start > UNITY_LOCK_WAIT_MS) return { status: 1, stdout: '', stderr: `still locked: ${lockDir}` };
-      else sleep(30_000);
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      const dead = staleOwner(lockDir);
+      if (dead !== undefined) {
+        takeOver(lockDir, dead);
+        continue;
+      }
+      if (Date.now() - start >= waitMs) {
+        return { status: 1, stdout: '', stderr: `still locked by pid ${readOwner(lockDir)}: ${lockDir}` };
+      }
+      sleep(pollMs);
     }
   }
   try {
     return fn();
   } finally {
-    fs.rmSync(lockDir, { recursive: true, force: true });
+    if (readOwner(lockDir) === process.pid) fs.rmSync(lockDir, { recursive: true, force: true });
   }
 }
 

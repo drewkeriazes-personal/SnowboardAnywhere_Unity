@@ -1,7 +1,9 @@
-"""Tests for testsFor in tools/office/check.mjs: which gate-1 checks a list of changed paths needs."""
+"""Tests for tools/office/check.mjs: which gate-1 checks a list of changed paths needs, and the machine-wide Unity lock."""
 import json
 import os
 import subprocess
+import sys
+import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +35,53 @@ class TestsForTests(unittest.TestCase):
 
     def test_docs_only_needs_no_tests(self):
         self.assertEqual(tests_for("docs/dev/agent-team.md", "README.md"), {"dotnet": [], "tools": False, "unity": []})
+
+
+def with_lock(lock_dir):
+    """withUnityLock with no wait: (status, whether fn ran, whether the lock folder is left)"""
+    script = (f"import fs from 'node:fs'; import {{ withUnityLock }} from 'file:///{CHECK.lstrip('/')}';"
+              f"let ran = false; const r = withUnityLock({json.dumps(lock_dir)}, () => {{ ran = true; return {{ status: 0 }}; }}, 0, 0);"
+              f"console.log(JSON.stringify([r.status, ran, fs.existsSync({json.dumps(lock_dir)})]));")
+    out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
+    return tuple(json.loads(out.stdout))
+
+
+def make_lock(lock_dir, pid):
+    os.makedirs(lock_dir)
+    if pid is not None:
+        with open(os.path.join(lock_dir, "pid"), "w") as f:
+            f.write(str(pid))
+
+
+class UnityLockTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.lock = os.path.join(self.tmp.name, "unity.lock")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_a_free_lock_is_taken_and_released(self):
+        self.assertEqual(with_lock(self.lock), (0, True, False))
+
+    def test_a_live_owner_keeps_it(self):
+        make_lock(self.lock, os.getpid())
+        self.assertEqual(with_lock(self.lock), (1, False, True))
+
+    def test_a_dead_owner_is_taken_over(self):
+        done = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"], capture_output=True, text=True)
+        make_lock(self.lock, int(done.stdout))
+        self.assertEqual(with_lock(self.lock), (0, True, False))
+
+    def test_a_lock_being_made_counts_as_live(self):
+        make_lock(self.lock, None)
+        self.assertEqual(with_lock(self.lock), (1, False, True))
+
+    def test_an_empty_lock_older_than_a_minute_is_taken_over(self):
+        make_lock(self.lock, None)
+        old = os.path.getmtime(self.lock) - 120
+        os.utime(self.lock, (old, old))
+        self.assertEqual(with_lock(self.lock), (0, True, False))
 
 
 if __name__ == "__main__":
