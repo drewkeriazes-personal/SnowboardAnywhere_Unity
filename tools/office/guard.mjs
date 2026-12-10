@@ -5,6 +5,7 @@
 // Reads the hook's JSON on stdin; exit 2 blocks the call and the reason on stderr goes back to the worker.
 
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
 const GIT_WRITES = 'commit|push|pull|fetch|checkout|switch|reset|rebase|merge|cherry-pick|revert|stash|tag|worktree|clean|rm'
   + '|branch\\s+-[dDmM]';
@@ -32,16 +33,19 @@ const rulesOnly = process.argv.includes('--rules-only');
 // The curator's shell is read and test only, as an allowlist: a blocklist of write tricks (sed -i, tee, node -e) leaks.
 // Every segment of a chain or pipe must start with one of these, with no file redirect and no command substitution.
 const CURATOR_COMMANDS = new RegExp('^(' + [
-  'cd\\s', 'git\\s+(-C\\s+\\S+\\s+)?(log|diff|show|status|grep|rev-parse|ls-files)\\b', '(grep|rg|ls|cat|head|tail|wc)\\b',
-  'find\\s(?!.*\\s-(exec|execdir|ok|delete|fprint))', 'python3?\\s+-m\\s+unittest\\b', 'python3?\\s+tools/ci/repo_rules\\.py\\b',
+  'cd\\s', 'git\\s+(-C\\s+\\S+\\s+)?(log|diff|show|status|grep|rev-parse|ls-files)\\b', '(grep|ls|cat|head|tail|wc)\\b',
+  'find\\s', 'python3?\\s+-m\\s+unittest\\b', 'python3?\\s+tools/ci/repo_rules\\.py\\b',
   'node\\s+--test\\b', 'node\\s+tools/office/check\\.mjs\\b', 'dotnet\\s+test\\b',
 ].join('|') + ')');
 const FILE_REDIRECT = />(?!&\d|\s*\/dev\/null)/;
+// Flags that make an allowed read write a file or run a program: git's --output, pager and external diff, find's actions.
+const WRITING_FLAGS = /\s(--output\b|-O\S*|--open-files-in-pager\b|--ext-diff\b|-(exec|execdir|ok|okdir|delete|fls|fprint\w*)\b)/;
 
 function curatorShellReason(command) {
   if (FILE_REDIRECT.test(command.replace(/\d>&\d/g, '')) || /\$\(|`/.test(command)) {
     return 'the curator\'s shell may not redirect into files or substitute commands';
   }
+  if (WRITING_FLAGS.test(command)) return `the curator's shell may not use flags that write files or run programs: ${command}`;
   const bad = command.split(/&&|\|\||[;|\n]/).map((s) => s.trim()).find((s) => s && !CURATOR_COMMANDS.test(s));
   return bad && `the curator's shell runs only reads and tests (CURATOR_COMMANDS), not: ${bad}`;
 }
@@ -65,6 +69,16 @@ function reasonFor({ tool_name: tool, tool_input: input = {} }) {
     return `the curator never edits its own fence, settings or CLAUDE.md; put the suggested line in your result: ${file}`;
   }
   return undefined;
+}
+
+// --curator-diff (the lead, in a curator card's worktree): the shell fence can't stop a test or check script the
+// curator edited and then ran from writing a fenced file, so the diff is checked for CURATOR_NEVER files afterwards.
+if (process.argv.includes('--curator-diff')) {
+  const git = (...a) => spawnSync('git', a, { encoding: 'utf8' }).stdout.split('\n');
+  const changed = [...git('diff', '--name-only', 'origin/main...HEAD'), ...git('status', '--porcelain', '-uall').map((l) => l.slice(3))];
+  const hits = [...new Set(changed.filter((f) => f && CURATOR_NEVER.test(`/${f}`)))];
+  console.log(hits.length ? `curator diff touches fenced files: ${hits.join(', ')}` : 'curator diff: no fenced files');
+  process.exit(hits.length ? 1 : 0);
 }
 
 const reason = reasonFor(JSON.parse(fs.readFileSync(0, 'utf8') || '{}'));
