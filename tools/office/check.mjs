@@ -5,8 +5,8 @@
 //   node tools/office/check.mjs <issue>        (cwd: the card's worktree, the author's work committed)
 //
 // Repo rules, `dotnet test` on each test project compiling a changed file, tools tests, and tools/unity_tests.mjs for any
-// change under unity/ (one Unity run at a time across sessions). Log: office/jobs/<issue>/check.log in the main
-// checkout. Exit 1 on any failure.
+// change under unity/ (one Unity run at a time across sessions), all with the packs set (packEnv). Log:
+// office/jobs/<issue>/check.log in the main checkout. Exit 1 on any failure.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,6 +43,31 @@ export function testsFor(repo, changed) {
     unity: changed.filter((f) => f.startsWith('unity/')),
   };
 }
+
+/**
+ * The pack paths the tests run with: SBA_PACKS, else packs/ beside the main checkout (docs/dev/testing.md), and
+ * SBA_SYNTH_PACK, else its synth/. A worktree has no packs/ of its own, so without these the pack-backed parity tests
+ * skip and the suite still passes. `missing` lists the pack folders those tests need that have no meta.json.
+ */
+export function packEnv(env, mainCheckout) {
+  const packs = env.SBA_PACKS || path.join(path.dirname(mainCheckout), 'packs');
+  const synth = env.SBA_SYNTH_PACK || path.join(packs, 'synth');
+  const missing = [synth, path.join(packs, 'vail')].filter((d) => !fs.existsSync(path.join(d, 'meta.json')));
+  return { SBA_PACKS: packs, SBA_SYNTH_PACK: synth, missing };
+}
+
+/**
+ * Tests a run skipped: dotnet's `Skipped: N` summed over suites, plus the total line of tools/unity_tests.mjs
+ * (`N tests: p passed, f failed, s skipped`). Its per-assembly lines repeat those skips, so they are not counted.
+ */
+export function skippedCount(out) {
+  const dotnet = [...out.matchAll(/Skipped:\s*(\d+)/g)];
+  const unity = [...out.matchAll(/\d+ tests: \d+ passed, \d+ failed, (\d+) skipped/g)];
+  return [...dotnet, ...unity].reduce((n, m) => n + Number(m[1]), 0);
+}
+
+/** Missing packs fail gate 1 only when a pack-backed suite (dotnet or Unity) would run and silently skip. */
+export const packsFail = (missing, tests) => missing.length > 0 && (tests.dotnet.length > 0 || tests.unity.length > 0);
 
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -123,19 +148,26 @@ export function withUnityLock(lockDir, fn, waitMs = UNITY_LOCK_WAIT_MS, pollMs =
 }
 
 function main(issue) {
-  const run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20 });
+  const env = { ...process.env };
+  const run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, env });
   const git = (...args) => run('git', args).stdout.trim();
   const repo = git('rev-parse', '--show-toplevel');
   const mainCheckout = path.dirname(path.resolve(repo, git('rev-parse', '--git-common-dir')));
   const jobDir = path.join(mainCheckout, 'office', 'jobs', issue);
   fs.mkdirSync(jobDir, { recursive: true });
+  const { missing, ...packs } = packEnv(process.env, mainCheckout);
+  Object.assign(env, packs);
 
   const log = [`check ${issue} at ${git('rev-parse', '--short', 'HEAD')} on ${git('branch', '--show-current')}`];
+  log.push(`packs: SBA_PACKS=${packs.SBA_PACKS} SBA_SYNTH_PACK=${packs.SBA_SYNTH_PACK}`);
   let fails = 0;
   const record = (name, cmd, args, r) => {
     const ok = r.status === 0;
     if (!ok) fails++;
-    log.push(`\n## ${ok ? 'PASS' : 'FAIL'} ${name}\n$ ${[cmd, ...args].join(' ')}\n${(r.stdout ?? '') + (r.stderr ?? '')}`.trimEnd());
+    const out = (r.stdout ?? '') + (r.stderr ?? '');
+    const skipped = skippedCount(out);
+    const head = `${ok ? 'PASS' : 'FAIL'} ${name}${skipped ? ` (SKIPPED ${skipped}: read why before trusting the pass)` : ''}`;
+    log.push(`\n## ${head}\n$ ${[cmd, ...args].join(' ')}\n${out}`.trimEnd());
   };
   const step = (name, cmd, args) => record(name, cmd, args, run(cmd, args));
 
@@ -149,6 +181,10 @@ function main(issue) {
 
   step('repo rules', 'python', ['tools/ci/repo_rules.py', '--base', 'origin/main', '--head', 'HEAD']);
   const tests = testsFor(repo, changed);
+  if (packsFail(missing, tests)) {
+    fails++;
+    log.push(`\n## FAIL packs\nThe pack-backed tests would skip and pass: no meta.json in ${missing.join(', ')}. Set SBA_PACKS.`);
+  }
   for (const d of tests.dotnet) step(`dotnet test ${d}`, 'dotnet', ['test', path.join('dotnet', d), '--configuration', 'Release']);
   if (tests.tools) step('tools tests', 'python', ['-m', 'unittest', 'discover', '-s', 'tools', '-p', 'test_*.py']);
   if (tests.unity.length) {
