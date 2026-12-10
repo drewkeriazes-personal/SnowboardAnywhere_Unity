@@ -1,4 +1,4 @@
-"""Tests for tools/office/check.mjs: which gate-1 checks a list of changed paths needs, and the machine-wide Unity lock."""
+"""Tests for tools/office/check.mjs: which checks a list of changed paths needs, and the machine-wide Unity lock."""
 import json
 import os
 import subprocess
@@ -30,7 +30,7 @@ class TestsForTests(unittest.TestCase):
             self.assertEqual(tests_for(f)["unity"], [f], f)
 
     def test_tools_and_rule_files_are_left_to_ci(self):
-        self.assertEqual(tests_for("tools/office/guard.mjs", "tools/ci/repo_rules.py", ".claude/agents/author.md"),
+        self.assertEqual(tests_for("tools/office/guard.mjs", "tools/ci/repo_rules.py", ".claude/agents/builder.md"),
                          {"dotnet": [], "unity": []})
 
     def test_docs_only_needs_no_tests(self):
