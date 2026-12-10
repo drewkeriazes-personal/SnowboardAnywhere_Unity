@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# pr-shepherd watcher (FEAT-324, FEAT-326). Polls main and the open PR list of
-# every repo in repos.sh (the game and MapPacker) and exits, printing what
+# pr-shepherd watcher (FEAT-324, FEAT-326, FEAT-645). Polls main and the open PR list of
+# every repo in repos.sh (by default each repo where Drew has an open PR) and exits, printing what
 # changed, when a main moves or an open PR closes, so a background run wakes
 # the coordinator. A newly opened PR does not wake it (in the first live run,
 # PRs opening were the only false wakes); it joins the watched list and shows
 # in the next report. Usage: bash watch.sh [interval-s] [max-minutes]
 # A failed gh call (network blip, rate limit, a repo the token can't read)
 # leaves that repo reading unchanged instead of counting as a change, and the
-# other repo is still watched; an empty list from a successful call is real (every
+# other repos are still watched; an empty list from a successful call is real (every
 # PR closed) and does count.
 interval=${1:-60}
 max=${2:-240}

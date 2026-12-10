@@ -1,4 +1,4 @@
-"""Tests for .claude/skills/pr-shepherd/survey.sh: agent-team drafts are marked so dispatch skips them."""
+"""Tests for tools/pr-shepherd: survey.sh marks agent-team drafts, and repos.sh finds Drew's repos from gh search."""
 import os
 import shutil
 import subprocess
@@ -6,7 +6,8 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SURVEY = os.path.join(REPO, ".claude", "skills", "pr-shepherd", "survey.sh")
+SURVEY = os.path.join(REPO, "tools", "pr-shepherd", "survey.sh")
+REPOS = os.path.join(REPO, "tools", "pr-shepherd", "repos.sh")
 
 # Rows as survey.sh's jq query shapes them: number, mergeable, draft, branch, failed checks.
 PR_ROWS = "\n".join([
@@ -18,6 +19,9 @@ PR_ROWS = "\n".join([
 
 # A fake gh: `pr list` prints the rows above, every other call prints nothing (no comments).
 FAKE_GH = "#!/usr/bin/env bash\nif [ \"$1 $2\" = \"pr list\" ]; then printf '%s\\n' \"$ROWS\"; fi\nexit 0\n"
+
+# A fake gh for repos.sh: `search prs` prints $SEARCH (repo names, one per line, duplicates kept), or fails if unset.
+FAKE_SEARCH = "#!/usr/bin/env bash\n[ -n \"$SEARCH\" ] || exit 1\nprintf '%s\\n' \"$SEARCH\"\n"
 
 
 @unittest.skipUnless(shutil.which("bash"), "needs bash")
@@ -43,6 +47,31 @@ class SurveyTests(unittest.TestCase):
         self.assertEqual(rows["3"][3], "draft")
         self.assertEqual(rows["4"][3], "draft")
         self.assertEqual(rows["3"][6], "0")
+
+
+@unittest.skipUnless(shutil.which("bash"), "needs bash")
+class RepoListTests(unittest.TestCase):
+    def repo_lines(self, search):
+        with tempfile.TemporaryDirectory() as d:
+            gh = os.path.join(d, "gh")
+            with open(gh, "w", newline="\n") as f:
+                f.write(FAKE_SEARCH)
+            os.chmod(gh, 0o755)
+            env = dict(os.environ, SEARCH=search, FAKE_DIR=d, HOME=d)
+            env.pop("SHEPHERD_REPOS", None)
+            run = 'PATH="$(cygpath -u "$FAKE_DIR" 2>/dev/null || echo "$FAKE_DIR"):$PATH"; . "$0"; repo_lines'
+            out = subprocess.run(["bash", "-c", run, REPOS.replace("\\", "/")],
+                                 capture_output=True, text=True, env=env, check=True).stdout
+        return out.splitlines()
+
+    def test_repos_come_from_search_with_known_tags(self):
+        lines = self.repo_lines("drewkeriazes-personal/SnowboardAnywhere_Unity\ndrewkeriazes-personal/SnowboardAnywhere_Unity\nx/other")
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines[0].startswith("UN|drewkeriazes-personal/SnowboardAnywhere_Unity|"))
+        self.assertEqual(lines[1], "other|x/other|-")  # unknown repo, no clone: tagged by name, no checkout
+
+    def test_a_failed_search_falls_back_to_the_known_repos(self):
+        self.assertEqual([line.split("|")[0] for line in self.repo_lines("")], ["SA", "UN", "MP", "RL"])
 
 
 if __name__ == "__main__":

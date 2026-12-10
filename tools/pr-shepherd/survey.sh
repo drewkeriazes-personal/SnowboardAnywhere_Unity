@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# pr-shepherd survey (FEAT-324, FEAT-326). Lists every open PR in every repo of
-# repos.sh (the game and MapPacker) with its mergeable state, failed checks,
+# pr-shepherd survey (FEAT-324, FEAT-326, FEAT-645). Lists every open PR in every repo of
+# repos.sh (by default each repo where Drew has an open PR) with its mergeable state, failed checks,
 # unanswered claude[bot] review items and worktree, waiting until GitHub has
 # finished computing `mergeable` (it reads UNKNOWN for 20 s or more after each
 # merge to main).
@@ -54,7 +54,7 @@ while IFS='|' read -r tag repo path; do
   echo "# $tag $repo main: $main"
   [ "$ok" = 1 ] || { echo "# $tag: gh failed (check gh auth status)"; continue; }
   [ -z "$out" ] && { echo "# $tag: no open PRs"; continue; }
-  # Worktree per branch, from that repo's own clone.
+  # Worktree per branch, from that repo's own clone ("-" when this PC has none).
   wt=$(git -C "$path" worktree list --porcelain 2>/dev/null | awk '/^worktree /{p=substr($0,10)} /^branch /{sub("refs/heads/","",$2); print $2"\t"p}')
   while IFS=$'\t' read -r n m d b f; do
     w=$(printf '%s\n' "$wt" | awk -F'\t' -v b="$b" '$1==b{print $2; exit}')
