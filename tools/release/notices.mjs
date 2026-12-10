@@ -34,7 +34,7 @@ function packageSections(project) {
   const out = [];
   for (const [name, pkg] of Object.entries(lock).sort(([a], [b]) => a.localeCompare(b))) {
     if (name.startsWith('com.unity.modules.') || name.startsWith('com.snowboardanywhere.')) continue;
-    const dir = packageDir(project, cache, cached, name, pkg);
+    const dir = packageDir(cache, cached, name, pkg);
     if (!shipsInPlayer(dir)) continue;
     const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
     const files = licenceFiles(dir);
@@ -48,10 +48,7 @@ function packageSections(project) {
   return out;
 }
 
-function packageDir(project, cache, cached, name, pkg) {
-  if (pkg.source === 'embedded' || pkg.source === 'local') {
-    return path.resolve(project, 'Packages', pkg.version.replace(/^file:/, ''));
-  }
+function packageDir(cache, cached, name, pkg) {
   const dirs = cached.filter((d) => d.startsWith(`${name}@`)).map((d) => path.join(cache, d));
   const dir = dirs.find((d) => JSON.parse(fs.readFileSync(path.join(d, 'package.json'), 'utf8')).version === pkg.version);
   if (!dir) throw new Error(`${name} ${pkg.version} is not in ${cache}: open the project in Unity once so it resolves the packages`);
