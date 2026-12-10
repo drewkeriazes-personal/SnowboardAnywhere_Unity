@@ -25,9 +25,9 @@ The team's own rules are the files in `RULE_PATHS` (`tools/office/guard.mjs`): `
 
 | Gate | Run by | Checks |
 | --- | --- | --- |
-| 0. Plan | Lead; you for large cards | Files to touch exist, scope, size |
-| 1. Check script | `node tools/office/check.mjs <issue>` in the card worktree | Clean tree, repo rules (with wiki-map pointers), `dotnet test` on every test project that compiles a changed file, tools tests, and `tools/unity_tests.mjs` for any change under `unity/` (one session at a time, `office/unity.lock`). Writes `office/jobs/<issue>/check.log` |
-| 2. Gatekeeper | `.claude/agents/gatekeeper.md`, fresh context, read-only | Check log is fresh and green, every criterion has a test or line, every symbol used exists, tests prove something, scope, CLAUDE.md rules |
+| 0. Plan | Lead; you for large cards | Files to touch exist, a whole-repo grep for what the card changes, scope, size, tier (mechanical or behaviour, in the office skill) |
+| 1. Check script | `node tools/office/check.mjs <issue>` in the card worktree | Clean tree, repo rules (with wiki-map pointers), `dotnet test` on every test project that compiles a changed file, tools tests, and `tools/unity_tests.mjs` for any change under `unity/` (one session at a time, `office/unity.lock`). Tests run with the packs (`SBA_PACKS`, else `packs/` beside the checkout, as in `docs/dev/testing.md`); missing synth or vail fails, and a suite with skips says `SKIPPED`. Writes `office/jobs/<issue>/check.log` |
+| 2. Gatekeeper | `.claude/agents/gatekeeper.md`, fresh context, read-only; behaviour tier only | Check log is fresh and green (it never reruns those suites), every criterion has a test or line, every symbol used exists, tests prove something, scope, CLAUDE.md rules. After a rework, only its findings and the rework diff |
 | 3. Review | The PR bot, then you | As for every PR. You merge |
 
 ## Files

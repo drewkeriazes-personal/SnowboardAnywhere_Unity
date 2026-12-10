@@ -37,6 +37,30 @@ class TestsForTests(unittest.TestCase):
         self.assertEqual(tests_for("docs/dev/agent-team.md", "README.md"), {"dotnet": [], "tools": False, "unity": []})
 
 
+def pack_env(env, main):
+    script = (f"import {{ packEnv }} from 'file:///{CHECK.lstrip('/')}';"
+              f"console.log(JSON.stringify(packEnv({json.dumps(env)}, {json.dumps(main)})));")
+    out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+class PackEnvTests(unittest.TestCase):
+    def test_defaults_beside_the_checkout_and_lists_missing_packs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            got = pack_env({}, os.path.join(tmp, "checkout"))
+            packs = os.path.join(tmp, "packs")
+            self.assertEqual((got["SBA_PACKS"], got["SBA_SYNTH_PACK"]), (packs, os.path.join(packs, "synth")))
+            self.assertEqual(got["missing"], [os.path.join(packs, "synth"), os.path.join(packs, "vail")])
+
+    def test_the_environment_wins_and_present_packs_are_not_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d in ["p/vail", "s"]:
+                os.makedirs(os.path.join(tmp, d))
+                open(os.path.join(tmp, d, "meta.json"), "w").close()
+            env = {"SBA_PACKS": os.path.join(tmp, "p"), "SBA_SYNTH_PACK": os.path.join(tmp, "s")}
+            self.assertEqual(pack_env(env, tmp), {**env, "missing": []})
+
+
 def with_lock(lock_dir):
     """withUnityLock with no wait: (status, whether fn ran, whether the lock folder is left)"""
     script = (f"import fs from 'node:fs'; import {{ withUnityLock }} from 'file:///{CHECK.lstrip('/')}';"
