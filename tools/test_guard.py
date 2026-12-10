@@ -24,7 +24,8 @@ class GuardTests(unittest.TestCase):
         for path in [WT + "unity/Assets/X.cs", "C:\\Users\\x\\wt323a\\docs\\BOARD.md", "C:/Users/x/AppData/Local/Temp/pr.md"]:
             self.assertEqual(run("Write", file_path=path), 0, path)
         self.assertEqual(run("Edit", file_path=MAIN + "unity/Assets/X.cs"), 2)
-        self.assertEqual(run("Write", file_path=MAIN + "unity/Temp/X.cs"), 2)  # Unity's Temp, not the user temp folder
+        self.assertEqual(run("Write", file_path=MAIN + "unity/Temp/X.cs"), 2)
+        self.assertEqual(run("Write", file_path=WT + "../SnowboardAnywhere_Unity/X.cs"), 2)  # ../ out of a worktree  # Unity's Temp, not the user temp folder
 
     def test_secret_files_are_blocked(self):
         self.assertEqual(run("Read", file_path="C:/x/.env.local"), 2)

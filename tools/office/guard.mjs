@@ -4,6 +4,7 @@
 // limits. Reads the hook's JSON on stdin; exit 2 blocks the call and the reason on stderr goes back to the builder.
 
 import fs from 'node:fs';
+import path from 'node:path';
 
 const SECRET_COMMAND = /(^|[\s'"=\\/])\.env(\.\w+)?(?=$|[\s'";|&])|credentials\S*\.json|secrets\S*\.json|\.netrc|\.npmrc/;
 const SECRET_PATH = /(^|[\\/])(\.env(\.[^\\/]*)?|credentials[^\\/]*\.json|secrets[^\\/]*\.json|\.netrc|\.npmrc)$/i;
@@ -17,7 +18,8 @@ function reasonFor({ tool_name: tool, tool_input: input = {} }) {
   }
   const file = input.file_path ?? input.notebook_path ?? input.path ?? '';
   if (SECRET_PATH.test(file)) return `secret files are off limits: ${file}`;
-  if (['Edit', 'Write', 'NotebookEdit'].includes(tool) && !WRITABLE.test(file)) {
+  // Resolved, so a ../ step can't climb out of a worktree into the main checkout.
+  if (['Edit', 'Write', 'NotebookEdit'].includes(tool) && !WRITABLE.test(path.resolve(file))) {
     return `the builder edits only inside its card worktree (../wt<n>) or a temp folder: ${file}`;
   }
   return undefined;
