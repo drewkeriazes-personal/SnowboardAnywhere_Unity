@@ -6,6 +6,7 @@ using System.Text.Json;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Sim;
+using SnowboardAnywhere.Sim.Tests;
 
 namespace SnowboardAnywhere.Audio.Tests
 {
@@ -89,7 +90,7 @@ namespace SnowboardAnywhere.Audio.Tests
             return l;
         }
 
-        static readonly FieldInfo RngState = typeof(Rng).GetField("s", BindingFlags.NonPublic | BindingFlags.Instance);
+        static readonly FieldInfo RngState = TraceNames.Field(typeof(Rng), "s");
 
         [Test]
         public void ParamsRngAndOneShotsMatchTsEveryFrame()

@@ -13,9 +13,10 @@ namespace SnowboardAnywhere.Sim.Tests
     /// </summary>
     public class TraceNamesTests
     {
-        /// <summary>the harness's by-name reads that are not trace fields themselves (TraceStepTests, HashVectorTests)</summary>
+        /// <summary>the harness's by-name reads that are not trace fields themselves</summary>
         static readonly (Type Type, string TsName)[] HarnessReads =
         {
+            // runSteps and accum: TraceStepTests; Rng.s: HashVectorTests and Audio.Tests' AudioParityTests
             (typeof(Rider), "runSteps"), (typeof(Rider), "accum"), (typeof(Rng), "s"),
         };
 
