@@ -95,8 +95,9 @@ namespace SnowboardAnywhere.Sim
         public JumpMode JumpMode = JumpMode.Real;
         public double CatchRisk;
         /// <summary>
-        /// Called after every 1/120 s step. One hook, not an event: the time trial replaces it each time a run is placed
-        /// and clears it when the mode ends.
+        /// Called after every 1/120 s step, for samples evenly spaced at any frame rate (StepSampler). One hook, not an
+        /// event: the mode in play (the time trial's ghost, Outrun's crumbs) sets it when a run starts and clears it when
+        /// the mode ends.
         /// </summary>
         public Action OnStep;
         /// <summary>raised with the coarse-terrain warning (TS console.warn)</summary>

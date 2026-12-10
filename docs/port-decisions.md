@@ -50,7 +50,6 @@ Each row was a reasonable call at the time, not a final design. Revisit it when 
 | Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | Copied TS's browser canvas look exactly | Now | #169, #170, #171 |
 | Scenes and most objects built from code; `Main.unity` rebuilt by `MainScene.Build`, only the main camera a prefab | Parallel agents can't merge `.unity` and `.prefab` YAML; #157 moved App's wiring into a composition root and its tuning into `GameConfig.asset` | When parallel agents drop to about 2 | #157 |
 | The spike scenes and `Assets/Spike/` stay (the menu and ride left them in #91) | The production pieces landed separately | Now: nothing in the game path uses them | #158 |
-| Outrun and Replay crumb timers drop the remainder | Traces match TS; only the time trial's was ruled on | When fixing it, check the Outrun trace | #86 |
 | Settings kept as a JSON object that round-trips unknown fields | TS saves must import unchanged | With typed JSON; the import must still pass | #156 |
 | Trees lit only by StillCapture's fixed sun in checks | No production scene yet | #91 lights them with SkyRig in the ride; compare forest tone and near-tree shadows on Drew's GPU | #169 |
 | No lift riding in the production ride (`RideDriver.OnLift` is a stand-in) | #91 wires the scene, not the lift ride port | Next | #172 |
