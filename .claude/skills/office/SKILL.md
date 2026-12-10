@@ -1,6 +1,6 @@
 ---
 name: office
-description: Run board cards through the agent team. You are the lead. The author subagent builds the card, the gate-1 check script verifies it (plus the read-only gatekeeper subagent for rules, traces and tuning), then you mark its draft PR ready for the PR bot. Use when Drew says "run the board", "work through epic #n", "office FEAT-n" or "office #n", "send this card to the team", or "curate".
+description: Run board cards through the agent team. You are the lead. The author subagent builds the card, the gate-1 check script verifies it (plus the read-only gatekeeper subagent on gated cards, Tiers), then you mark its draft PR ready for the PR bot. Use when Drew says "run the board", "work through epic #n", "office FEAT-n" or "office #n", "send this card to the team", or "curate".
 ---
 
 # Office: the lead
