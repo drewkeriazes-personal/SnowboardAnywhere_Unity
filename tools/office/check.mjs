@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Gate 1 of the agent team (docs/dev/agent-team.md): the mechanical checks, run by the lead in a card's worktree
-// before the gatekeeper sees the change, so no agent can claim a pass the script did not see.
+// The agent team's check script (docs/dev/agent-team.md): the builder runs it in a card's worktree before it opens the
+// PR, so the PR quotes a pass the script saw, not one an agent claims.
 //
-//   node tools/office/check.mjs <issue>        (cwd: the card's worktree, the author's work committed)
+//   node tools/office/check.mjs <issue>        (cwd: the card's worktree, the work committed)
 //
 // Only what CI can't run: `dotnet test` with the packs (packEnv) on each test project compiling a changed file, and
 // tools/unity_tests.mjs for any change under unity/ (one Unity run at a time across sessions). Repo rules and tools tests
@@ -30,7 +30,7 @@ function sourceRoots(repo, csproj, seen = new Set()) {
   return roots.map((r) => path.relative(repo, r).replace(/\\/g, '/'));
 }
 
-/** Which gate-1 suites a list of changed repo paths needs: dotnet test projects and the Unity tests. */
+/** Which suites a list of changed repo paths needs: dotnet test projects and the Unity tests. */
 export function testsFor(repo, changed) {
   const under = (f, root) => f === root || f.startsWith(`${root.replace(/\/$/, '')}/`);
   const dotnet = fs.readdirSync(path.join(repo, 'dotnet')).filter((d) => d.endsWith('.Tests')).filter((d) => {
@@ -62,7 +62,7 @@ export function skippedCount(out) {
   return [...dotnet, ...unity].reduce((n, m) => n + Number(m[1]), 0);
 }
 
-/** Missing packs fail gate 1 only when a pack-backed suite (dotnet or Unity) would run and silently skip. */
+/** Missing packs fail the check only when a pack-backed suite (dotnet or Unity) would run and silently skip. */
 export const packsFail = (missing, tests) => missing.length > 0 && (tests.dotnet.length > 0 || tests.unity.length > 0);
 
 function sleep(ms) {
@@ -170,7 +170,7 @@ function main(issue) {
   const dirty = git('status', '--porcelain');
   if (dirty) {
     fails++;
-    log.push(`\n## FAIL clean tree\nCommit the author's work first so the checks and the gatekeeper see the same diff:\n${dirty}`);
+    log.push(`\n## FAIL clean tree\nCommit the work first so the checks see the PR's diff:\n${dirty}`);
   }
   const changed = git('diff', '--name-only', 'origin/main...HEAD').split('\n').filter(Boolean);
   log.push(`\nchanged (${changed.length}): ${changed.join(', ') || 'none'}`);

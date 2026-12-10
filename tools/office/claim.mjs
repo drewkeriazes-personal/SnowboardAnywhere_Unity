@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Claims the next free card for a lead session, safe with several sessions at once (docs/dev/agent-team.md). A free card
+// Claims the next free card for an office session, safe with several sessions at once (docs/dev/agent-team.md). A free card
 // is any open card but an epic, one in progress, one with a branch already, or one waiting on Drew. A session works
 // through one epic's cards (Ready first, then the rest, oldest first) before taking the next epic.
 //
