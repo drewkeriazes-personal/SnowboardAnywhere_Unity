@@ -76,14 +76,14 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>TS rng (mulberry32), bit for bit</summary>
         public static Func<double> Rng(double seed)
         {
-            uint a = Js.toUint32(seed);
+            uint a = DetMath.toUint32(seed);
             return () =>
             {
                 unchecked
                 {
                     a += 0x6d2b79f5;
-                    int t = Js.imul((int)(a ^ (a >> 15)), (int)(1 | a));
-                    t = (t + Js.imul(t ^ (int)((uint)t >> 7), 61 | t)) ^ t;
+                    int t = DetMath.imul((int)(a ^ (a >> 15)), (int)(1 | a));
+                    t = (t + DetMath.imul(t ^ (int)((uint)t >> 7), 61 | t)) ^ t;
                     uint u = (uint)t;
                     return (u ^ (u >> 14)) / 4294967296.0;
                 }
@@ -95,8 +95,9 @@ namespace SnowboardAnywhere.Game.Trees
         {
             unchecked
             {
-                uint h = (uint)Js.imul(Js.toInt32(Js.round(x * 10)), 0x27d4eb2d) ^ (uint)Js.imul(Js.toInt32(Js.round(y * 10)), 0x165667b1)
-                    ^ (uint)Js.imul(salt + 1, (int)0x9e3779b9);
+                uint h = (uint)DetMath.imul(DetMath.toInt32(DetMath.round(x * 10)), 0x27d4eb2d)
+                    ^ (uint)DetMath.imul(DetMath.toInt32(DetMath.round(y * 10)), 0x165667b1)
+                    ^ (uint)DetMath.imul(salt + 1, (int)0x9e3779b9);
                 h = (h ^ (h >> 15)) * 0x85ebca6bu;
                 h = (h ^ (h >> 13)) * 0xc2b2ae35u;
                 return (h ^ (h >> 16)) / 4294967296.0;
@@ -110,7 +111,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// </summary>
         public static int SpeciesFor(double packId, double x, double y, bool legacy)
         {
-            double s = Js.round(packId);
+            double s = DetMath.round(packId);
             if (legacy) return s == 0 ? (Hash01(x, y, 7) < 0.6 ? 0 : 3) : s == 1 ? 1 : s == 2 ? 2 : 0;
             return s >= 0 && s < Count ? (int)s : 0;
         }

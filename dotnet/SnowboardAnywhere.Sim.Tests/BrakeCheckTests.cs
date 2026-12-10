@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 peak = Math.Max(peak, r.brakeAcc);
                 if (r.speed < 0.3) break;
             }
-            return new Stop { r = r, t = t, dist = Js.hypot(r.x - x0, r.y - y0), gamma03 = gamma03, peak = peak };
+            return new Stop { r = r, t = t, dist = DetMath.hypot(r.x - x0, r.y - y0), gamma03 = gamma03, peak = peak };
         }
 
         [Test]
@@ -55,23 +55,23 @@ namespace SnowboardAnywhere.Sim.Tests
             for (int i = 0; i < 30; i++) r.update(DT, inp);
             inp.brake = false;
             // FEAT-134: standing on the slope means holding the uphill edge (steer into the hill)
-            inp.steer = Js.sign(Math.Sin(r.boardYaw));
+            inp.steer = DetMath.sign(Math.Sin(r.boardYaw));
             double x0 = r.x, y0 = r.y;
             for (int i = 0; i < 360; i++) r.update(DT, inp);
-            double moved = Js.hypot(r.x - x0, r.y - y0), across = Math.Abs(Math.Sin(r.boardYaw));
+            double moved = DetMath.hypot(r.x - x0, r.y - y0), across = Math.Abs(Math.Sin(r.boardYaw));
             check("stands still across the hill after release, holding the uphill edge", moved < 0.05 && across > 0.9, $"moved {f(moved * 100, 1)} cm in 3 s, board {f(angle(r.boardYaw), 0)} deg from the fall line");
             // let go of the edge and the board starts to slide (fall line realistic); with it off it stands as before
             inp.steer = 0;
             for (int i = 0; i < 240; i++) r.update(DT, inp);
-            double crept = Js.hypot(r.x - x0, r.y - y0);
+            double crept = DetMath.hypot(r.x - x0, r.y - y0);
             var r0 = stop(15, 10).r; r0.fallLine = 0;
             var held = input(); held.brake = true;
             for (int i = 0; i < 30; i++) r0.update(DT, held);
             double x1 = r0.x, y1 = r0.y;
             for (int i = 0; i < 360; i++) r0.update(DT, input());
-            double stood = Js.hypot(r0.x - x1, r0.y - y1);
+            double stood = DetMath.hypot(r0.x - x1, r0.y - y1);
             check("letting the edge go starts a slide (realistic); fall line off stands with no input", crept > 0.3 && stood < 0.05, $"{f(crept)} m in 2 s realistic, {f(stood * 100, 1)} cm in 3 s off");
-            inp.steer = Js.sign(Math.Sin(r.boardYaw));
+            inp.steer = DetMath.sign(Math.Sin(r.boardYaw));
             for (int i = 0; i < 240; i++) r.update(DT, inp); // back on the edge, slowing to a stand
             // turn back down the fall line and ride off
             inp.steer = r.boardYaw > 0 ? -1 : 1;
@@ -131,7 +131,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 if (Math.Abs(t - tAt) < DT / 2) { turnAt = turnEnd; speedAt = r.speed; }
                 if (r.speed < 0.3) { tStop = t; break; }
             }
-            return new Mod { r = r, t = tStop, dist = Js.hypot(r.x - x0, r.y - y0), turnAt = turnAt, speedAt = speedAt, turnEnd = turnEnd, side = r.brakeSide };
+            return new Mod { r = r, t = tStop, dist = DetMath.hypot(r.x - x0, r.y - y0), turnAt = turnAt, speedAt = speedAt, turnEnd = turnEnd, side = r.brakeSide };
         }
 
         [Test]
@@ -142,7 +142,7 @@ namespace SnowboardAnywhere.Sim.Tests
             check("a plain brake stops about as quickly as before (1.3 to 2.0 s)", plain.t > 1.3 && plain.t < 2.0, $"{f(plain.t)} s");
             check("a plain hockey stop runs nearly straight (hook under 15 deg)", Math.Abs(plain.turnEnd) < 15, $"{f(plain.turnEnd, 0)} deg");
             check("steering away from the edge lets off the brake: no stop on 15 deg", double.IsNaN(away.t) || away.t > 2 * plain.t, double.IsNaN(away.t) ? "still moving at 6 s" : $"{f(away.t)} s");
-            check("steering away gives a skidded turn toward the edge side", Js.sign(away.turnAt) == away.side && Math.Abs(away.turnAt) > 15 && Math.Abs(away.turnEnd) > 40, $"{f(away.turnAt, 0)} deg at 1.5 s, {f(away.turnEnd, 0)} deg by the stop (side {away.side})");
+            check("steering away gives a skidded turn toward the edge side", DetMath.sign(away.turnAt) == away.side && Math.Abs(away.turnAt) > 15 && Math.Abs(away.turnEnd) > 40, $"{f(away.turnAt, 0)} deg at 1.5 s, {f(away.turnEnd, 0)} deg by the stop (side {away.side})");
         }
 
         [Test]

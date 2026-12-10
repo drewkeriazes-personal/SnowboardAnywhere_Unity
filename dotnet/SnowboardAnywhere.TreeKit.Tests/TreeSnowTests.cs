@@ -108,8 +108,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 unchecked
                 {
                     a += 0x6d2b79f5;
-                    int t = Js.imul((int)(a ^ (a >> 15)), (int)(a | 1));
-                    t ^= t + Js.imul(t ^ (int)((uint)t >> 7), t | 61);
+                    int t = DetMath.imul((int)(a ^ (a >> 15)), (int)(a | 1));
+                    t ^= t + DetMath.imul(t ^ (int)((uint)t >> 7), t | 61);
                     return ((uint)(t ^ (int)((uint)t >> 14))) / 4294967296.0;
                 }
             };
@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 foreach (var t in Trees)
                 {
                     if (z < t[3] - 1 || z > t[3] + t[4]) continue;
-                    double gap = Js.hypot(x - t[1], y - t[2]) - Math.Max(0.15, t[4] * 0.02);
+                    double gap = DetMath.hypot(x - t[1], y - t[2]) - Math.Max(0.15, t[4] * 0.02);
                     if (gap < reach && gap < best) { best = gap; o.Set(t[1], t[2], t[3], t[4], t[5], (int)t[0], 1, z + 0.9, t[5]); }
                 }
                 return best < double.PositiveInfinity;

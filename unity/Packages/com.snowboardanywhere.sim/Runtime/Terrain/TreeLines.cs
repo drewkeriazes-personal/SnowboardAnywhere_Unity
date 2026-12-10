@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Sim
             {
                 var q = p[rev ? n - 1 - i : i];
                 l.z[i] = z(q);
-                if (i > 0) l.s[i] = l.s[i - 1] + Js.hypot(q[0] - px, q[1] - py);
+                if (i > 0) l.s[i] = l.s[i - 1] + DetMath.hypot(q[0] - px, q[1] - py);
                 px = q[0]; py = q[1];
             }
             l.len = l.s[n - 1];
@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Sim
                 q = Math.Max(0, Math.Min(l.len, q));
                 int i = 0;
                 while (i + 2 < l.s.Length && l.s[i + 1] < q) i++;
-                double sl = Js.orElse(l.s[i + 1] - l.s[i], 1), t = Math.Min(1, Math.Max(0, (q - l.s[i]) / sl));
+                double sl = DetMath.orElse(l.s[i + 1] - l.s[i], 1), t = Math.Min(1, Math.Max(0, (q - l.s[i]) / sl));
                 return l.z[i] + (l.z[i + 1] - l.z[i]) * t;
             }
             double a = Math.Max(0, s - PITCH_SPAN / 2), b = Math.Min(l.len, s + PITCH_SPAN / 2);
@@ -125,7 +125,7 @@ namespace SnowboardAnywhere.Sim
                 for (int i = 0; i < n; i++)
                 {
                     int o = i * 4;
-                    if (i > 0) s += Js.hypot(p[o] - p[o - 4], p[o + 1] - p[o - 3]);
+                    if (i > 0) s += DetMath.hypot(p[o] - p[o - 4], p[o + 1] - p[o - 3]);
                     plan.x.Add(p[o]); plan.y.Add(p[o + 1]); plan.w.Add(p[o + 2]); plan.str.Add(p[o + 3]);
                     plan.open.Add((byte)(ln.Open is double op && op != 0 && s < op ? 1 : 0));
                 }
@@ -186,7 +186,7 @@ namespace SnowboardAnywhere.Sim
             for (int i = 0; i < count; i++)
             {
                 int k = i * LINE_SEG;
-                len += Js.hypot(seg[k + 2] - (double)seg[k], seg[k + 3] - (double)seg[k + 1]);
+                len += DetMath.hypot(seg[k + 2] - (double)seg[k], seg[k + 3] - (double)seg[k + 1]);
                 reach[i] = (float)(BERM_W + PILE_W * Math.Max(Math.Abs(pile[i * 2]), Math.Abs(pile[i * 2 + 1])));
                 AddToGrid(grid, i, seg[k], seg[k + 1], seg[k + 2], seg[k + 3], seg[k + 4] + EDGE + TRENCH_WALL + (double)reach[i], GRID);
             }
@@ -201,17 +201,17 @@ namespace SnowboardAnywhere.Sim
             if (n < 3) return h;
             var X = p.x; var Y = p.y;
             double len = 0;
-            for (int i = 1; i < n; i++) len += Js.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
-            int k = (int)Math.Max(1, Js.round(CURV_SPAN * (n - 1) / Math.Max(1, len)));
+            for (int i = 1; i < n; i++) len += DetMath.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
+            int k = (int)Math.Max(1, DetMath.round(CURV_SPAN * (n - 1) / Math.Max(1, len)));
             double s = 0, c0 = 0, cLen = 0, size = 0;
             int cell = -1, bend = 0, bendSign = 0;
             bool skip = false;
             for (int i = 0; i < n; i++)
             {
-                if (i > 0) s += Js.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
+                if (i > 0) s += DetMath.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
                 int a = Math.Max(0, i - k), b = Math.Min(n - 1, i + k);
                 if (a == i || b == i) continue;
-                double l0 = Js.hypot(X[i] - X[a], Y[i] - Y[a]), l1 = Js.hypot(X[b] - X[i], Y[b] - Y[i]);
+                double l0 = DetMath.hypot(X[i] - X[a], Y[i] - Y[a]), l1 = DetMath.hypot(X[b] - X[i], Y[b] - Y[i]);
                 double turn = Math.Atan2((X[i] - X[a]) * (Y[b] - Y[i]) - (Y[i] - Y[a]) * (X[b] - X[i]), (X[i] - X[a]) * (X[b] - X[i]) + (Y[i] - Y[a]) * (Y[b] - Y[i]));
                 double kappa = l0 + l1 > 0 ? turn / ((l0 + l1) / 2) : 0;
                 int sign = kappa > 0 ? 1 : -1;
@@ -297,7 +297,7 @@ namespace SnowboardAnywhere.Sim
                 double t = -TRENCH_DEPTH * str * Math.Min(1, (hw + 0.2) / 1.2) * (1 - Geom2D.SmoothStep(d, 0.3 * rim, rim));
                 double pl = pile[i * 2] + (pile[i * 2 + 1] - (double)pile[i * 2]) * f;
                 double ph = pl != 0 && d > 0 && l2 > 0
-                    ? Math.Abs(pl) * Geom2D.SmoothStep(Js.sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d), 0, PILE_END_SIN)
+                    ? Math.Abs(pl) * Geom2D.SmoothStep(DetMath.sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d), 0, PILE_END_SIN)
                     : 0;
                 double bw = BERM_W + PILE_W * ph;
                 double u = (d - rim + 0.3) / (bw + 0.3), sn = Math.Sin(Math.PI * u), b = u > 0 && u < 1 ? (BERM_H * str + ph) * (sn * sn) : 0;

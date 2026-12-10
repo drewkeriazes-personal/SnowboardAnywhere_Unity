@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.Buildings
             {
                 if (l.Stations == null || l.Stations.Length < 2) continue;
                 double[] a = l.Stations[0], z = l.Stations[l.Stations.Length - 1];
-                double d = Js.orElse(Js.hypot(z[0] - a[0], z[1] - a[1]), 1);
+                double d = DetMath.orElse(DetMath.hypot(z[0] - a[0], z[1] - a[1]), 1);
                 double ux = (z[0] - a[0]) / d, uy = (z[1] - a[1]) / d;
                 o.Add(new StationLine { x = a[0], y = a[1], ux = ux, uy = uy });
                 o.Add(new StationLine { x = z[0], y = z[1], ux = ux, uy = uy });
@@ -104,21 +104,21 @@ namespace SnowboardAnywhere.Game.Buildings
                 double[] a = pts[(i + n - 1) % n], p = pts[i], c = pts[(i + 1) % n];
                 double t = Math.Abs(Math.Atan2((p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0]), (p[0] - a[0]) * (c[0] - p[0]) + (p[1] - a[1]) * (c[1] - p[1])));
                 if (t < POST_TURN) continue;
-                if (o.Count == 0 || Js.hypot(p[0] - o[o.Count - 1][0], p[1] - o[o.Count - 1][1]) >= POST_GAP) o.Add(p);
+                if (o.Count == 0 || DetMath.hypot(p[0] - o[o.Count - 1][0], p[1] - o[o.Count - 1][1]) >= POST_GAP) o.Add(p);
             }
-            if (o.Count > 1 && Js.hypot(o[0][0] - o[o.Count - 1][0], o[0][1] - o[o.Count - 1][1]) < POST_GAP) o.RemoveAt(o.Count - 1);
+            if (o.Count > 1 && DetMath.hypot(o[0][0] - o[o.Count - 1][0], o[0][1] - o[o.Count - 1][1]) < POST_GAP) o.RemoveAt(o.Count - 1);
             if (o.Count >= 3) return o;
             double perim = 0;
-            for (int i = 0; i < n; i++) perim += Js.hypot(pts[(i + 1) % n][0] - pts[i][0], pts[(i + 1) % n][1] - pts[i][1]);
+            for (int i = 0; i < n; i++) perim += DetMath.hypot(pts[(i + 1) % n][0] - pts[i][0], pts[(i + 1) % n][1] - pts[i][1]);
             double spacing = Math.Max(POST_GAP, perim / 6), run = 0;
             var even = new List<double[]> { pts[0] };
             for (int i = 1; i < n; i++)
             {
-                run += Js.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+                run += DetMath.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
                 if (run >= spacing) { even.Add(pts[i]); run = 0; }
             }
             var last = even[even.Count - 1];
-            if (even.Count > 3 && Js.hypot(last[0] - pts[0][0], last[1] - pts[0][1]) < spacing / 2) even.RemoveAt(even.Count - 1);
+            if (even.Count > 3 && DetMath.hypot(last[0] - pts[0][0], last[1] - pts[0][1]) < spacing / 2) even.RemoveAt(even.Count - 1);
             return even.Count >= 3 ? even : new List<double[]>(pts);
         }
     }

@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 int j = (i + 1) % n;
                 area += r[2 * i] * r[2 * j + 1] - r[2 * j] * r[2 * i + 1];
                 minX = Math.Min(minX, r[2 * i]); maxX = Math.Max(maxX, r[2 * i]); minY = Math.Min(minY, r[2 * i + 1]); maxY = Math.Max(maxY, r[2 * i + 1]);
-                double g = Js.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]);
+                double g = DetMath.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]);
                 gapMax = Math.Max(gapMax, Boundary.SPACING - g); sum += g;
             }
             check("the ring runs counter-clockwise (in bounds on the left)", area > 0, $"{f(area / 2, 0)} m2");
@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     if (pb.open[ri][i] != 0) continue;
                     int j = (i + 1) % k;
                     double mx = (r[2 * i] + r[2 * j]) / 2, my = (r[2 * i + 1] + r[2 * j + 1]) / 2;
-                    double ex = r[2 * j] - r[2 * i], ey = r[2 * j + 1] - r[2 * i + 1], L = Js.hypot(ex, ey), nx = ey / L, ny = -ex / L; // right of the span: out
+                    double ex = r[2 * j] - r[2 * i], ey = r[2 * j + 1] - r[2 * i + 1], L = DetMath.hypot(ex, ey), nx = ey / L, ny = -ex / L; // right of the span: out
                     d.update(mx - nx * 5, my - ny * 5, OutOfBounds.COOLDOWN + 1);
                     if (d.update(mx + nx * 5, my + ny * 5, 0.5) != Crossed.none) outs++;
                     d.update(mx - nx * 5, my - ny * 5, 0.5);

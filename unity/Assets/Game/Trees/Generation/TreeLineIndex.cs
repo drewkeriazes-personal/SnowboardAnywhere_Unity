@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Game.Trees
                 for (int i = 0; i < n; i++)
                 {
                     int o = i * 4;
-                    if (i > 0) s += Js.hypot(p[o] - p[o - 4], p[o + 1] - p[o - 3]);
+                    if (i > 0) s += DetMath.hypot(p[o] - p[o - 4], p[o + 1] - p[o - 3]);
                     po[i] = ln.Open is double m && m != 0 && !double.IsNaN(m) && s < m;
                 }
                 for (int i = 0; i + 1 < n; i++)
@@ -148,7 +148,8 @@ namespace SnowboardAnywhere.Game.Trees
         {
             unchecked
             {
-                long sum = (long)Js.imul(Js.toInt32(a), 374761393) + Js.imul(Js.toInt32(b), 668265263) + Js.imul(Js.toInt32(c), 1442695041);
+                long sum = (long)DetMath.imul(DetMath.toInt32(a), 374761393) + DetMath.imul(DetMath.toInt32(b), 668265263)
+                    + DetMath.imul(DetMath.toInt32(c), 1442695041);
                 uint h = (uint)sum;
                 h = (h ^ (h >> 13)) * 1274126177u;
                 h ^= h >> 16;
@@ -173,7 +174,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             o[0] = x; o[1] = y;
             var s = seg;
-            double jit = STEM_JITTER * H01(Js.round(x * 16), Js.round(y * 16), 77);
+            double jit = STEM_JITTER * H01(DetMath.round(x * 16), DetMath.round(y * 16), 77);
             for (int pass = 0; pass < 4; pass++)
             {
                 double px = o[0], py = o[1];
@@ -189,15 +190,15 @@ namespace SnowboardAnywhere.Game.Trees
                         double ax = s[q], ay = s[q + 1], dx = s[q + 2] - ax, dy = s[q + 3] - ay, l2 = dx * dx + dy * dy;
                         double t = l2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
                         t = t < 0 ? 0 : t > 1 ? 1 : t;
-                        double qx = ax + dx * t, qy = ay + dy * t, d = Js.hypot(px - qx, py - qy);
+                        double qx = ax + dx * t, qy = ay + dy * t, d = DetMath.hypot(px - qx, py - qy);
                         if (r - d > worst) { worst = r - d; cx = qx; cy = qy; need = r; sg = q; }
                     }
                 if (sg < 0) return true;
-                double ux = o[0] - cx, uy = o[1] - cy, l = Js.hypot(ux, uy);
+                double ux = o[0] - cx, uy = o[1] - cy, l = DetMath.hypot(ux, uy);
                 if (l > 1e-3) { ux /= l; uy /= l; }
                 else
                 {
-                    double dx = s[sg + 2] - s[sg], dy = s[sg + 3] - s[sg + 1], dl = Js.orElse(Js.hypot(dx, dy), 1), side = jit < STEM_JITTER / 2 ? 1 : -1;
+                    double dx = s[sg + 2] - s[sg], dy = s[sg + 3] - s[sg + 1], dl = DetMath.orElse(DetMath.hypot(dx, dy), 1), side = jit < STEM_JITTER / 2 ? 1 : -1;
                     ux = -dy / dl * side; uy = dx / dl * side;
                 }
                 if (flip && pass == 0) { ux = -ux; uy = -uy; }
@@ -235,7 +236,7 @@ namespace SnowboardAnywhere.Game.Trees
                 double ax = s[q], ay = s[q + 1], dx = s[q + 2] - ax, dy = s[q + 3] - ay, l2 = dx * dx + dy * dy;
                 double t = l2 > 0 ? ((x - ax) * dx + (y - ay) * dy) / l2 : 0;
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
-                double qx = ax + dx * t - x, qy = ay + dy * t - y, d = Js.hypot(qx, qy);
+                double qx = ax + dx * t - x, qy = ay + dy * t - y, d = DetMath.hypot(qx, qy);
                 if (d - hw >= best) continue;
                 best = d - hw; op = open[i];
                 o[0] = d; o[1] = hw; o[2] = s[q + 5]; o[3] = d > 1e-6 ? qx / d : 0; o[4] = d > 1e-6 ? qy / d : 0;

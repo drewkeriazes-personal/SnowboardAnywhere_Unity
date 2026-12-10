@@ -81,7 +81,8 @@ namespace SnowboardAnywhere.Sim.Tests
             // the seeded dice, walking back and forth over the first span
             var o = (Dictionary<string, object>)want(slug)["oob"];
             var r = b.rings[0];
-            double px = r[0], py = r[1], qx = r[2], qy = r[3], ex = qx - px, ey = qy - py, L = Js.hypot(ex, ey), nx = ey / L, ny = -ex / L;
+            double px = r[0], py = r[1], qx = r[2], qy = r[3], ex = qx - px, ey = qy - py;
+            double L = DetMath.hypot(ex, ey), nx = ey / L, ny = -ex / L;
             var dice = new OutOfBounds(b, num(o["odds"]), num(o["seed"]));
             var got = new List<string>();
             for (int i = 0; i < 3000; i++)

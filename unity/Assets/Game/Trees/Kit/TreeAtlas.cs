@@ -67,13 +67,13 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 double rx = x - nx * w * (0.7 + 0.5 * r()), ry = y - ny * w * (0.7 + 0.5 * r());
                 right.Add((rx, ry));
             }
-            double g = Js.round(st.Lo - 25 + 15 * r());
+            double g = DetMath.round(st.Lo - 25 + 15 * r());
             // moveTo(left[0]), then lineTo every left point (left[0] again), the right ones back, closePath
             var poly = new List<double>(left);
             for (int i = right.Count - 1; i >= 0; i--) { poly.Add(right[i].Item1); poly.Add(right[i].Item2); }
             c.Fill(poly, g);
-            double len = Js.hypot(x1 - x0, y1 - y0) * (1 - from);
-            int n = (int)Math.Max(3, Js.round(len * st.Density));
+            double len = DetMath.hypot(x1 - x0, y1 - y0) * (1 - from);
+            int n = (int)Math.Max(3, DetMath.round(len * st.Density));
             for (int i = 0; i < n; i++)
             {
                 double t = from + (1 - from) * (i + r()) / n;
@@ -177,7 +177,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             double bas = kind == "aspen" ? 225 : kind == "smooth" ? 190 : kind == "grain" ? 185 : 150;
             c.Rect(ox, oy, W, H, bas);
             void Wrap(Action<double, double> f) { foreach (int dx in new[] { -W, 0, W }) foreach (int dy in new[] { -H, 0, H }) f(dx, dy); }
-            void Blob(double x, double y, double rx, double ry, double g) => Wrap((dx, dy) => c.Ellipse(ox + x + dx, oy + y + dy, rx, ry, Js.round(g)));
+            void Blob(double x, double y, double rx, double ry, double g) => Wrap((dx, dy) => c.Ellipse(ox + x + dx, oy + y + dy, rx, ry, DetMath.round(g)));
             var s = new Strokes();
             void Line(double x0, double y0, double x1, double y1, double g, double w) => Wrap((dx, dy) => s.Line(ox + x0 + dx, oy + y0 + dy, ox + x1 + dx, oy + y1 + dy, g, w));
             if (kind == "scaly" || kind == "plates")
@@ -275,7 +275,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     int row = (A - 1 - y) * A;
                     for (int x = x0; x < x0 + w; x++) { int o = (row + x) * 4; if (bas[o + 3] >= 128) { sum += bas[o]; sumLin += SrgbToLin(bas[o]); n++; } }
                 }
-                double g = n > 0 ? Js.round(sum / n) : 128;
+                double g = n > 0 ? DetMath.round(sum / n) : 128;
                 if (fill)
                     for (int y = yTop; y < yTop + h; y++)
                     {
@@ -283,7 +283,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                         for (int x = x0; x < x0 + w; x++)
                         {
                             int o = (row + x) * 4;
-                            if (bas[o + 3] < 128) { double a = bas[o + 3] / 255.0; byte v = (byte)Js.round(bas[o] * a + g * (1 - a)); bas[o] = bas[o + 1] = bas[o + 2] = v; }
+                            if (bas[o + 3] < 128) { double a = bas[o + 3] / 255.0; byte v = (byte)DetMath.round(bas[o] * a + g * (1 - a)); bas[o] = bas[o + 1] = bas[o + 2] = v; }
                         }
                     }
                 return n > 0 ? sumLin / n : 0.5;

@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Sim.Tests
         static List<double> crests(double cx, double cy, double side, double deg, double amp, double line = 0)
         {
             double t = Math.Tan(deg * D2R), px = 0.25;
-            int n = (int)Js.round(side / px);
+            int n = (int)DetMath.round(side / px);
             var H = new double[n * n];
             var @out = new List<double>();
             for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) H[j * n + i] = mogulHeight(cx - side / 2 + i * px, cy - side / 2 + j * px, amp, 0, -t, 0, line);
@@ -100,14 +100,15 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (var (ox, oy) in new[] { (3.0, 7.0), (700.0, -700.0), (-2900.0, 1100.0) })
             {
                 double worst = 1, ratio = double.PositiveInfinity;
-                double kx = Js.round(ox / MOGUL_CELL) * MOGUL_CELL, ky = Js.round(oy / MOGUL_CELL) * MOGUL_CELL, hc = MOGUL_CELL / 2;
+                double kx = DetMath.round(ox / MOGUL_CELL) * MOGUL_CELL, ky = DetMath.round(oy / MOGUL_CELL) * MOGUL_CELL;
+                double hc = MOGUL_CELL / 2;
                 for (double deg = 0; deg < 360; deg += 7.5)
                 {
                     worst = Math.Min(worst, corrOf(path(ox, oy, deg, 0), path(ox, oy, deg, 0.3)));
                     double lone = (patchSd(kx - hc, ky - hc, deg) + patchSd(kx + hc, ky - hc, deg) + patchSd(kx - hc, ky + hc, deg) + patchSd(kx + hc, ky + hc, deg)) / 4;
                     ratio = Math.Min(ratio, patchSd(kx, ky, deg) / lone);
                 }
-                double d = Js.round(Js.hypot(ox, oy));
+                double d = DetMath.round(DetMath.hypot(ox, oy));
                 check($"{d} m from the origin: a 0.3 deg turn of the fall line keeps the same bumps at every heading", worst > 0.95, f(worst, 3));
                 check($"{d} m from the origin: bumps where four cells blend keep at least 70% of the lone cells' relief at every heading", ratio > 0.7, f(ratio));
             }
@@ -127,8 +128,8 @@ namespace SnowboardAnywhere.Sim.Tests
                     double gx = (mogulHeight(x + e, y, 0.8, fx, fy, 0.4) - mogulHeight(x - e, y, 0.8, fx, fy, 0.4)) / (2 * e);
                     double gy = (mogulHeight(x, y + e, 0.8, fx, fy, 0.4) - mogulHeight(x, y - e, 0.8, fx, fy, 0.4)) / (2 * e);
                     if (Math.Abs(h - mogulHeight(x, y, 0.8, fx, fy, 0.4)) > 1e-12) worst = double.PositiveInfinity;
-                    worst = Math.Max(worst, Js.hypot(o[1] - gx, o[2] - gy));
-                    scale = Math.Max(scale, Js.hypot(gx, gy));
+                    worst = Math.Max(worst, DetMath.hypot(o[1] - gx, o[2] - gy));
+                    scale = Math.Max(scale, DetMath.hypot(gx, gy));
                 }
                 check("analytic slope matches the height within 6% of the steepest bump face", worst < 0.06 * scale, $"{f(worst, 3)} of {f(scale)}");
             }
@@ -216,8 +217,8 @@ namespace SnowboardAnywhere.Sim.Tests
                     mogulHeightGrad(x, y, 0.57, fx, fy, 0.4, o, 1);
                     double gx = (mogulHeight(x + e, y, 0.57, fx, fy, 0.4, 1) - mogulHeight(x - e, y, 0.57, fx, fy, 0.4, 1)) / (2 * e);
                     double gy = (mogulHeight(x, y + e, 0.57, fx, fy, 0.4, 1) - mogulHeight(x, y - e, 0.57, fx, fy, 0.4, 1)) / (2 * e);
-                    worst = Math.Max(worst, Js.hypot(o[1] - gx, o[2] - gy));
-                    scale = Math.Max(scale, Js.hypot(gx, gy));
+                    worst = Math.Max(worst, DetMath.hypot(o[1] - gx, o[2] - gy));
+                    scale = Math.Max(scale, DetMath.hypot(gx, gy));
                 }
                 for (double x = 1230; x < 1300; x += 0.5) for (double y = -560; y > -760; y -= 0.01) step = Math.Max(step, Math.Abs(mogulHeight(x, y, 0.57, 0, -SLx, 0, 1) - mogulHeight(x, y - 0.01, 0.57, 0, -SLx, 0, 1)));
                 check("tree line pattern: analytic slope matches the height within 6% of the steepest bump face", worst < 0.06 * scale, $"{f(worst, 3)} of {f(scale)}");
@@ -240,7 +241,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var tl = new TreeLines(runs, baked);
             var run = runs.First(r => r.Name == "Steep And Deep").Points;
             var cum = new List<double> { 0 };
-            for (int i = 1; i < run.Length; i++) cum.Add(cum[i - 1] + Js.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]));
+            for (int i = 1; i < run.Length; i++) cum.Add(cum[i - 1] + DetMath.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]));
             double len = cum[cum.Count - 1];
             // [distance from the run, distance along it, its pitch there (deg, from the run's point heights)]
             (double d, double s, double deg) onRun(double x, double y)
@@ -249,7 +250,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 for (int i = 1; i < run.Length; i++)
                 {
                     double ax = run[i - 1][0], ay = run[i - 1][1], dx = run[i][0] - ax, dy = run[i][1] - ay, l2 = dx * dx + dy * dy;
-                    double t = Math.Max(0, Math.Min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), d = Js.hypot(x - ax - dx * t, y - ay - dy * t);
+                    double t = Math.Max(0, Math.Min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), d = DetMath.hypot(x - ax - dx * t, y - ay - dy * t);
                     if (d < best) { best = d; s = cum[i - 1] + t * Math.Sqrt(l2); deg = Math.Atan((run[i - 1][2] - run[i][2]) / Math.Sqrt(l2)) / D2R; }
                 }
                 return (best, s, deg);

@@ -123,7 +123,7 @@ namespace SnowboardAnywhere.Game.App
             var session = _rides.Session;
             session.Surround(x, y);
             var n = session.Ground.groundNormal(x, y, new double[3]);
-            return Js.hypot(n[0], n[1]) > 0.02 ? Math.Atan2(n[0], n[1]) : 0;
+            return DetMath.hypot(n[0], n[1]) > 0.02 ? Math.Atan2(n[0], n[1]) : 0;
         }
 
         /// <summary>

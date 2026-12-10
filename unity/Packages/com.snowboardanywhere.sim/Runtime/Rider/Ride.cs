@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Sim
             double ax = -gn * n[0], ay = -gn * n[1];
             double hx = Math.Sin(r.heading), hy = Math.Cos(r.heading);
             double lx = hy, ly = -hx; // right-hand lateral
-            double spd = Js.hypot(r.vx, r.vy);
+            double spd = DetMath.hypot(r.vx, r.vy);
             var F = FEEL(r.discipline);
 
             double groomed = r.surface.groomed;
@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Sim
             if (spd < 0.3 && !input.tuck && fall > 0.03 && r.slopeDeg < 55 && r.skate == SkateState.none)
             {
                 double across = Math.Abs(Math.Sin(r.boardYaw - Math.Atan2(n[0], n[1])));
-                bool held = r.fallLine <= 0 || -Js.sign(gLat) * r.edge > STAND_EDGE * r.fallLine || r.brakeAmt > 0.5;
+                bool held = r.fallLine <= 0 || -DetMath.sign(gLat) * r.edge > STAND_EDGE * r.fallLine || r.brakeAmt > 0.5;
                 if (across > 0.75 && held) { r.vx = r.vy = 0; ax = ay = 0; }
             }
             // FEAT-139: going backwards along the heading, the steering axis turns round to the direction of travel

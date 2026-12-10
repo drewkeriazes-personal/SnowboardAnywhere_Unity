@@ -49,7 +49,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 {
                     if (!lr.riding)
                     {
-                        double dx = l.bottom[0] - r.x, dy = l.bottom[1] - r.y, d = Js.orElse(Js.hypot(dx, dy), 1), v = i < 30 ? 9 : 3;
+                        double dx = l.bottom[0] - r.x, dy = l.bottom[1] - r.y;
+                        double d = DetMath.orElse(DetMath.hypot(dx, dy), 1), v = i < 30 ? 9 : 3;
                         r.vx = dx / d * v; r.vy = dy / d * v; r.speed = v; r.x += r.vx * dt; r.y += r.vy * dt; r.z = height(r.x, r.y);
                     }
                     bool on = lr.update(r, dt, i == 200 || (lr.riding && i == 3000), i >= 300);

@@ -48,7 +48,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 for (int i = 0; i < 4; i++) Assert.That(pose(g.take.replay.at(g.dur * us[i])), Is.EqualTo(nums(poses[i])).Within(EPS), $"{at} pose at {us[i]}");
 
                 var c = nums(w["centre"]);
-                g.fitWindow(s => Js.hypot(s.x - c[0], s.y - c[1]) < 60);
+                g.fitWindow(s => DetMath.hypot(s.x - c[0], s.y - c[1]) < 60);
                 Assert.That(new[] { g.from, g.to, g.fadeIn ? 1 : 0, g.fadeOut ? 1 : 0 }, Is.EqualTo(new[] { n(w["from"]), n(w["to"]), n(w["fadeIn"]), n(w["fadeOut"]) }), $"{at} window");
 
                 // the menu clock: TS adds each frame's dt to its time, so this does too

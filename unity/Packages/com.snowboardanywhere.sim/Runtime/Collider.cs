@@ -100,7 +100,7 @@ namespace SnowboardAnywhere.Sim
                 {
                     double up = b[3] - z;
                     if (up <= 0) continue;
-                    double reach = b[2] + r, d = Js.hypot(x - b[0], y - b[1]);
+                    double reach = b[2] + r, d = DetMath.hypot(x - b[0], y - b[1]);
                     if (d >= reach) continue;
                     double v = b[4] * Math.Min(1, (reach - d) / (0.5 * b[2] + r)) * Math.Min(1, up / 0.4);
                     if (v > best) best = v;
@@ -163,7 +163,7 @@ namespace SnowboardAnywhere.Sim
         static double nearestOnWall(float[] w, double x, double y, out double ex, out double ey, out double len2)
         {
             ex = (double)w[2] - w[0]; ey = (double)w[3] - w[1];
-            len2 = Js.orElse(ex * ex + ey * ey, 1e-6);
+            len2 = DetMath.orElse(ex * ex + ey * ey, 1e-6);
             return Math.Max(0, Math.Min(1, ((x - w[0]) * ex + (y - w[1]) * ey) / len2));
         }
 
@@ -180,14 +180,14 @@ namespace SnowboardAnywhere.Sim
                     foreach (var c in cyl)
                     {
                         if (z > c[4] || z + 1.5 < c[3]) continue;
-                        if (Js.hypot(x - c[0], y - c[1]) < c[2] + clear) return true;
+                        if (DetMath.hypot(x - c[0], y - c[1]) < c[2] + clear) return true;
                     }
                 if (walls.TryGetValue(k, out var ws))
                     foreach (var w in ws)
                     {
                         if (z > w[5] - ON_TOP || z + 1.5 < w[4]) continue;
                         double t = nearestOnWall(w, x, y, out double ex, out double ey, out _);
-                        if (Js.hypot(x - w[0] - ex * t, y - w[1] - ey * t) < clear) return true;
+                        if (DetMath.hypot(x - w[0] - ex * t, y - w[1] - ey * t) < clear) return true;
                     }
             }
             return false;
@@ -223,7 +223,7 @@ namespace SnowboardAnywhere.Sim
             long cx = cellOf(x), cy = cellOf(y);
             for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
                 if (cells.TryGetValue(key(cx + i, cy + j), out var cyl))
-                    foreach (var c in cyl) if (Js.hypot(x - c[0], y - c[1]) < c[2] + r) @out.Add(c);
+                    foreach (var c in cyl) if (DetMath.hypot(x - c[0], y - c[1]) < c[2] + r) @out.Add(c);
             return @out;
         }
 
@@ -288,10 +288,10 @@ namespace SnowboardAnywhere.Sim
                 {
                     double[] a = p[i], c = p[(i + 1) % n];
                     double ex = c[0] - a[0], ey = c[1] - a[1];
-                    double len2 = Js.orElse(ex * ex + ey * ey, 1e-6);
+                    double len2 = DetMath.orElse(ex * ex + ey * ey, 1e-6);
                     double t = Math.Max(0, Math.Min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / len2));
                     double px = a[0] + ex * t, py = a[1] + ey * t;
-                    double d = Js.hypot(x - px, y - py);
+                    double d = DetMath.hypot(x - px, y - py);
                     if (d < bestD) { double l = Math.Sqrt(len2); bestD = d; bx = px; by = py; bnx = ey / l; bny = -ex / l; } // outward for CCW
                 }
                 x = bx + bnx * (r + 1e-3); y = by + bny * (r + 1e-3);
@@ -307,7 +307,7 @@ namespace SnowboardAnywhere.Sim
                 {
                     if (z > c[4] || z + 1.5 < c[3]) continue;
                     double dx = x - c[0], dy = y - c[1];
-                    double d = Js.hypot(dx, dy);
+                    double d = DetMath.hypot(dx, dy);
                     double min = c[2] + r;
                     if (d < min)
                     {
@@ -328,7 +328,7 @@ namespace SnowboardAnywhere.Sim
                     double t = nearestOnWall(w, x, y, out double ex, out double ey, out double len2);
                     double px = w[0] + ex * t, py = w[1] + ey * t;
                     double dx = x - px, dy = y - py;
-                    double d = Js.hypot(dx, dy);
+                    double d = DetMath.hypot(dx, dy);
                     if (d < r)
                     {
                         double nx, ny;

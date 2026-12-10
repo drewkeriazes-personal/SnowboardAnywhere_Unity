@@ -117,7 +117,7 @@ namespace SnowboardAnywhere.Sim
             double hl = terrainHeight(x - d, y), hr = terrainHeight(x + d, y);
             double hd = terrainHeight(x, y - d), hu = terrainHeight(x, y + d);
             double nx = -(hr - hl) / (2 * d), ny = -(hu - hd) / (2 * d), nz = 1;
-            double len = Js.hypot(nx, ny, nz);
+            double len = DetMath.hypot(nx, ny, nz);
             o[0] = nx / len; o[1] = ny / len; o[2] = nz / len;
             return o;
         }

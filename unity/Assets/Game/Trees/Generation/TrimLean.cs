@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             int o = i * 3;
             if (trim[o] > 0) r *= TrimReach(trim[o], (int)trim[o + 1], trim[o + 2], h, y);
-            double L = lean != null ? lean[i * 2 + 1] : 0, dl = Js.hypot(dx, dy);
+            double L = lean != null ? lean[i * 2 + 1] : 0, dl = DetMath.hypot(dx, dy);
             if (lean == null || L <= 0 || r <= 0 || dl < 1e-6) return r;
             double y0 = LeanFrom(trim, i, h), g = Smooth(y0, y0 + RISE, y);
             // the lean's world angle is in three.js x, z (z = -north)

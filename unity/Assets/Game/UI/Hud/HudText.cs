@@ -303,7 +303,7 @@ namespace SnowboardAnywhere.Game.UI
             double near = finite ? Math.Max(0, Math.Min(1, 1 - d / 300)) : 0;
             bool red = finite && d < 60;
             string head = (finite ? (d > 400 ? "far behind" : dist(d)) : "behind you") + (o.monsters.Count > 1 ? $" · {o.monsters.Count} of them" : "");
-            string stats = $"<size=13>{Fmt(o.time)} · {Js.round(o.score)} pts{(o.closeCalls > 0 ? $" · {o.closeCalls} close" : "")}{(o.best != null ? " · " + Dim($"best {Units.Num(o.best.score)}") : "")}</size>";
+            string stats = $"<size=13>{Fmt(o.time)} · {DetMath.round(o.score)} pts{(o.closeCalls > 0 ? $" · {o.closeCalls} close" : "")}{(o.best != null ? " · " + Dim($"best {Units.Num(o.best.score)}") : "")}</size>";
             string boost = o.boosting ? "<color=#fbbf24><b><size=13>BOOST</size></b></color>"
                 : o.adrenaline >= Outrun.BOOST_COST ? $"<size=12><color=#fde68a><b><color=#fbbf24>{boostKey}</color></b> boost</color></size>" : "";
             if (o.phase == OutrunPhase.chase) vignette = finite ? Math.Max(0, Math.Min(1, (120 - d) / 110)) : 0;
@@ -321,7 +321,7 @@ namespace SnowboardAnywhere.Game.UI
                 new CardRow("Survived", Fmt(o.time, " s")),
                 new CardRow("Descended", Units.F(o.descended, 0) + " m"),
                 new CardRow("Close calls", o.closeCalls.ToString(CultureInfo.InvariantCulture)),
-                new CardRow("Score", Js.round(o.score).ToString(CultureInfo.InvariantCulture), true),
+                new CardRow("Score", DetMath.round(o.score).ToString(CultureInfo.InvariantCulture), true),
                 new CardRow($"Best ({o.cfg.difficulty}, {(o.cfg.escape == Escape.@base ? "base" : "endless")})", o.best != null ? Units.Num(o.best.score) : "-"),
             },
         };

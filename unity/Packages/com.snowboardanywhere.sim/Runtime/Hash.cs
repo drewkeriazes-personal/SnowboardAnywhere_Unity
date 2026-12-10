@@ -14,8 +14,9 @@ namespace SnowboardAnywhere.Sim
         {
             unchecked
             {
-                uint h = (uint)(Js.imul(Js.toInt32(a), 374761393) + Js.imul(Js.toInt32(b), 668265263) + Js.imul(Js.toInt32(c), 1442695041));
-                h = (uint)Js.imul((int)(h ^ (h >> 13)), 1274126177);
+                uint h = (uint)(DetMath.imul(DetMath.toInt32(a), 374761393) + DetMath.imul(DetMath.toInt32(b), 668265263)
+                    + DetMath.imul(DetMath.toInt32(c), 1442695041));
+                h = (uint)DetMath.imul((int)(h ^ (h >> 13)), 1274126177);
                 return h ^ (h >> 16);
             }
         }
@@ -32,9 +33,9 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public static double terrain01(double ix, double iy)
         {
-            int h = Js.toInt32(ix * 374761393 + iy * 668265263);
+            int h = DetMath.toInt32(ix * 374761393 + iy * 668265263);
             double m = (h ^ (int)((uint)h >> 13)) * 1274126177.0;
-            uint u = Js.toUint32(m);
+            uint u = DetMath.toUint32(m);
             return (u ^ (u >> 16)) / 4294967296.0;
         }
 
@@ -43,7 +44,9 @@ namespace SnowboardAnywhere.Sim
         {
             unchecked
             {
-                int h = Js.imul(Js.toInt32(Js.round(x * 10)), 0x27d4eb2d) ^ Js.imul(Js.toInt32(Js.round(y * 10)), 0x165667b1) ^ Js.imul(salt + 1, (int)0x9e3779b9);
+                int h = DetMath.imul(DetMath.toInt32(DetMath.round(x * 10)), 0x27d4eb2d)
+                    ^ DetMath.imul(DetMath.toInt32(DetMath.round(y * 10)), 0x165667b1)
+                    ^ DetMath.imul(salt + 1, (int)0x9e3779b9);
                 return avalanche((uint)h) / 4294967296.0;
             }
         }

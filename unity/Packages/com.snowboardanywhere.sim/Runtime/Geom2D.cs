@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Sim
         {
             double ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;
             double t = l2 > 0 ? Math.Max(0, Math.Min(1, ((px - ax) * ex + (py - ay) * ey) / l2)) : 0;
-            return Js.hypot(px - ax - ex * t, py - ay - ey * t);
+            return DetMath.hypot(px - ax - ex * t, py - ay - ey * t);
         }
 
         /// <summary>

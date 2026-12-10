@@ -74,17 +74,17 @@ namespace SnowboardAnywhere.Rider.Tests
                 if (first) { fx = rd.px[0]; fz = rd.pz[0]; }
                 for (int i = 0; i < RagdollBody.N; i++)
                     low = Math.Min(low, rd.py[i] - ground.groundHeight(rd.px[i], -rd.pz[i]) - RagdollBody.Radius(i));
-                double g = Js.hypot(rd.px[0] - r.x, -rd.pz[0] - r.y);
+                double g = DetMath.hypot(rd.px[0] - r.x, -rd.pz[0] - r.y);
                 gaps += g; gapMax = Math.Max(gapMax, g); n++;
                 if (n % 30 == 0)
                 {
                     var e = trace[n / 30 - 1];
                     Assert.That(e[0], Is.EqualTo(n), "trace frame");
                     worstTrace = Math.Max(worstTrace, Math.Max(Math.Abs(e[1] - r.x), Math.Abs(e[2] - r.y)));
-                    worstTrace = Math.Max(worstTrace, Js.hypot(e[4] - rd.px[0], e[5] - rd.py[0], e[6] - rd.pz[0]));
+                    worstTrace = Math.Max(worstTrace, DetMath.hypot(e[4] - rd.px[0], e[5] - rd.py[0], e[6] - rd.pz[0]));
                 }
             }
-            double dist = Js.hypot(r.x, r.y), ragDist = Js.hypot(rd.px[0] - fx, rd.pz[0] - fz), gapMean = gaps / n;
+            double dist = DetMath.hypot(r.x, r.y), ragDist = DetMath.hypot(rd.px[0] - fx, rd.pz[0] - fz), gapMean = gaps / n;
             TestContext.WriteLine($"{name} {D(c, "deg")} deg {kind}: slide {F(dist)} m (TS {F(D(ts, "dist"))}) in {F(t)} s (TS {F(D(ts, "t"))}), " +
                 $"{F(z0 - r.z)} m down, up at {F(r.speed, 1)} m/s; ragdoll {F(ragDist)} m (TS {F(D(tr, "dist"))}), off the sim {F(gapMean)} m " +
                 $"on average ({F(gapMax)} at most; TS {F(D(tr, "gapMean"))}, {F(D(tr, "gapMax"))}), lowest {F(low, 4)} m; " +
@@ -97,7 +97,7 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.That(r.speed, Is.EqualTo(D(ts, "end")).Within(1e-6), "up at");
             // the ragdoll: TS's, the pelvis where TS puts it
             var pel = A(tr.GetProperty("pelvis"));
-            Assert.That(Js.hypot(rd.px[0] - pel[0], rd.py[0] - pel[1], rd.pz[0] - pel[2]), Is.LessThan(1e-3), "pelvis at the end");
+            Assert.That(DetMath.hypot(rd.px[0] - pel[0], rd.py[0] - pel[1], rd.pz[0] - pel[2]), Is.LessThan(1e-3), "pelvis at the end");
             Assert.That(worstTrace, Is.LessThan(1e-3), "the trace every 30 frames");
             Assert.That(ragDist, Is.EqualTo(D(tr, "dist")).Within(1e-3), "ragdoll travel");
             // crashcheck.mjs: the body carries the speed with the sim and gets up where it is; on the snow, not under it

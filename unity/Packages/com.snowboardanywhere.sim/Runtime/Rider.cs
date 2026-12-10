@@ -254,7 +254,7 @@ namespace SnowboardAnywhere.Sim
                 easeSquat(STEP, input.squat && onGround && !onFoot);
                 // FEAT-140: a lost press keeps the board flat until the press key is let go
                 double want = input.lean;
-                if (pressLock != 0 && Js.sign(want) != pressLock) pressLock = 0;
+                if (pressLock != 0 && DetMath.sign(want) != pressLock) pressLock = 0;
                 leanTarget = (onGround || !input.jumpHeld) && pressLock == 0 ? want : 0;
                 lean += (leanTarget - lean) * Math.Min(1, STEP / LEAN_IN);
                 Press.pressStep(this, STEP, input);
@@ -278,7 +278,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>BUG-054: the back foot out and back in (skis have no binding to open: they skate while held)</summary>
         void skateStep(double dt, Input input)
         {
-            double spd = Js.hypot(vx, vy);
+            double spd = DetMath.hypot(vx, vy);
             bool can = input.skate && onGround && slopeDeg < SKATE_SLOPE;
             bool keep = can && spd < SKATE_MAX, start = can && spd < SKATE_MAX - SKATE_HYST;
             if (discipline != Discipline.board)
@@ -396,7 +396,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>On foot and sliding down the snow (a slip): the boots skid instead of stepping.</summary>
         public bool slipping => onFoot && onGround && (slipT > 0 || slideSpeed > 0.6);
         /// <summary>Sliding speed (m/s) when slipping down a slope too steep to climb.</summary>
-        public double slideSpeed => Js.hypot(slideVx, slideVy);
+        public double slideSpeed => DetMath.hypot(slideVx, slideVy);
 
         /// <summary>BUG-056: where the edge will be `lead` seconds from now if the steer holds (visual only)</summary>
         public double predictEdge(double lead) => EdgeModel.edgeIn(this, lead);

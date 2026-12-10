@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             o ??= new double[3];
             const double e = 0.25;
-            double dx = (groundHeight(x + e, y) - groundHeight(x - e, y)) / (2 * e), dy = (groundHeight(x, y + e) - groundHeight(x, y - e)) / (2 * e), l = Js.hypot(dx, dy, 1);
+            double dx = (groundHeight(x + e, y) - groundHeight(x - e, y)) / (2 * e), dy = (groundHeight(x, y + e) - groundHeight(x, y - e)) / (2 * e), l = DetMath.hypot(dx, dy, 1);
             o[0] = -dx / l; o[1] = -dy / l; o[2] = 1 / l;
             return o;
         }

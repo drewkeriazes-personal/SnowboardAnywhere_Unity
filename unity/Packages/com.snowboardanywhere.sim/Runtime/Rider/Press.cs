@@ -18,8 +18,8 @@ namespace SnowboardAnywhere.Sim
             if (!r.pressing)
             {
                 // a press starts once the lean passes half way (not the lean a jump charge's W / S sets)
-                if (!live || Math.Abs(L) <= 0.5 || Js.sign(r.leanTarget) != Js.sign(L) || input.jumpHeld) return;
-                r.pressing = true; r.pressDir = Js.sign(L); r.pressBalance = 0; r.pressT = 0; r.pressDist = 0;
+                if (!live || Math.Abs(L) <= 0.5 || DetMath.sign(r.leanTarget) != DetMath.sign(L) || input.jumpHeld) return;
+                r.pressing = true; r.pressDir = DetMath.sign(L); r.pressBalance = 0; r.pressT = 0; r.pressDist = 0;
                 r.pressFrom = r.steps - r.landStep < PB_LAND_WINDOW / STEP ? r.landTrick : "";
                 r.pbDrift = (r.rng.next() + r.steps * 0.618034) % 1 < 0.5 ? -1 : 1;
                 r.pbPushT = pbGap(r); r.pbPushLeft = 0;
@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Sim
             }
             if (r.crashed > 0) { endPress(r, null); return; } // crashed into something else
             if (!r.onGround && r.airTime < PB_AIR && r.crashed <= 0) return; // a short hop: the press rides through it
-            if (!live || Math.Abs(L) < 0.5 || Js.sign(L) != r.pressDir) { endPress(r, PressEnd.clean); return; }
+            if (!live || Math.Abs(L) < 0.5 || DetMath.sign(L) != r.pressDir) { endPress(r, PressEnd.clean); return; }
             var (e, u) = PB_LEVEL(r.pressMode == PressMode.off ? PressMode.on : r.pressMode);
             double spd = r.speed;
             r.pressT += dt; r.pressDist += spd * dt;

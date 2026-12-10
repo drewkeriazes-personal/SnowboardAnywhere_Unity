@@ -109,7 +109,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 if (form == TreeForm.Limber) plan.Lean *= 2.2;
                 if (variant == 3 && (form == TreeForm.Spruce || form == TreeForm.Fir)) plan.Top = r() < 0.5 ? "double" : "broken";
                 if (plan.Top == "broken") { plan.CrownTop = 0.86; plan.TrunkTop = 0.9; }
-                int n = (int)Sim.Js.round(Lerp(sp.Whorls[0], sp.Whorls[1], (variant + r()) / 4));
+                int n = (int)Sim.DetMath.round(Lerp(sp.Whorls[0], sp.Whorls[1], (variant + r()) / 4));
                 double y0 = sp.CrownBase + (form == TreeForm.Lodgepole ? (r() - 0.5) * 0.06 : 0), y1 = plan.CrownTop - (plan.Top == "broken" ? 0 : 0.03);
                 for (int i = 0; i < n; i++)
                 {
@@ -118,7 +118,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     double y = Lerp(y0, y1, t);
                     double rr = R * CrownProfile(form, Clamp01(t)) * (form == TreeForm.Limber ? 0.7 + 0.6 * r() : 0.88 + 0.24 * r());
                     double rot = r() * Math.PI * 2;
-                    plan.Whorls.Add(new Whorl { Y = y, R = Math.Max(R * 0.12, rr), Rot = rot, Cards = (int)Sim.Js.round(Lerp(sp.Cards[0], sp.Cards[1], r())) });
+                    plan.Whorls.Add(new Whorl { Y = y, R = Math.Max(R * 0.12, rr), Rot = rot, Cards = (int)Sim.DetMath.round(Lerp(sp.Cards[0], sp.Cards[1], r())) });
                 }
                 if (form == TreeForm.Lodgepole)
                     for (int i = 0, k = 2 + (int)Math.Floor(r() * 3); i < k; i++)
@@ -142,11 +142,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             else if (form == TreeForm.Aspen)
             {
                 plan.TrunkTop = 0.95;
-                int n = (int)Sim.Js.round(Lerp(sp.Whorls[0], sp.Whorls[1], r()));
+                int n = (int)Sim.DetMath.round(Lerp(sp.Whorls[0], sp.Whorls[1], r()));
                 for (int i = 0; i < n; i++)
                 {
                     double y = Lerp(sp.CrownBase, 0.9, (i + r() * 0.6) / n), rr = R * (0.75 + 0.3 * r()) * (1 - 0.35 * i / n), rot = i * 2.4 + r();
-                    plan.Whorls.Add(new Whorl { Y = y, R = rr, Rot = rot, Cards = (int)Sim.Js.round(Lerp(sp.Cards[0], sp.Cards[1], r())) });
+                    int cards = (int)Sim.DetMath.round(Lerp(sp.Cards[0], sp.Cards[1], r()));
+                    plan.Whorls.Add(new Whorl { Y = y, R = rr, Rot = rot, Cards = cards });
                 }
             }
             else if (form == TreeForm.Hardwood) HardwoodPlan(plan, r);
@@ -213,7 +214,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var b = new KitBuilder { NormR = R, NormY = NormY(form) };
             var bark = TreeAtlas.BarkRect(sp.BarkSwatch);
             Func<double, double> trunkAo = y => form == TreeForm.Aspen || form == TreeForm.Snag || form == TreeForm.Lodgepole ? 0.85 + 0.15 * y : form == TreeForm.Hardwood ? 0.7 + 0.3 * y : 0.4 + 0.2 * y;
-            CardAo CardAoFor(double rLocal) => (x, y, z, t) => (0.5 + 0.5 * Clamp01(Sim.Js.hypot(x, z) / Math.Max(1e-3, rLocal))) * (0.78 + 0.22 * Clamp01(y)) * (0.9 + 0.1 * t);
+            CardAo CardAoFor(double rLocal) => (x, y, z, t) => (0.5 + 0.5 * Clamp01(Sim.DetMath.hypot(x, z) / Math.Max(1e-3, rLocal))) * (0.78 + 0.22 * Clamp01(y)) * (0.9 + 0.1 * t);
             CardAo Const(double k) => (x, y, z, t) => k;
 
             if (IsConifer(form))
@@ -340,7 +341,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     var dir = new V3(Math.Cos(s2.Az) * Math.Cos(s2.Up), Math.Sin(s2.Up), Math.Sin(s2.Az) * Math.Cos(s2.Up));
                     double roll = r() * 0.6;
                     for (int j = 0; j < 2; j++)
-                        Card(b, new V3(s2.X, s2.Y, s2.Z), dir, s2.Len, s2.Len * 0.85, roll + j * Math.PI / 2, -0.1, twig[(k + j) % 2], tn.Needle, (x, y, z, t) => 0.8 + 0.2 * Clamp01(Sim.Js.hypot(x, z) / R));
+                        Card(b, new V3(s2.X, s2.Y, s2.Z), dir, s2.Len, s2.Len * 0.85, roll + j * Math.PI / 2, -0.1, twig[(k + j) % 2], tn.Needle, (x, y, z, t) => 0.8 + 0.2 * Clamp01(Sim.DetMath.hypot(x, z) / R));
                 }
                 b.HoldK = 1;
             }

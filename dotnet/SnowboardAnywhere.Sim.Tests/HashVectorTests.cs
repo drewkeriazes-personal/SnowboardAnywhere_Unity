@@ -148,7 +148,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void JsRound() => Rows("round", r => Js.round(D(r[0])));
+        public void JsRound() => Rows("round", r => DetMath.round(D(r[0])));
 
         [Test]
         public void FreshSeedsDiffer()

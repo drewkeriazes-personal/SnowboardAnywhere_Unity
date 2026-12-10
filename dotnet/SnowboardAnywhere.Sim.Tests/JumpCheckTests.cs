@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var r = flatRider(mode);
             for (int i = 0; i < 60; i++) r.update(FRAME, inp(squat: squat, lean: lean));
-            int frames = (int)Js.round(hold / FRAME);
+            int frames = (int)DetMath.round(hold / FRAME);
             for (int i = 0; i < frames; i++) r.update(FRAME, inp(jumpHeld: true, squat: squat, lean: lean));
             double peak = 0;
             int k = 0;

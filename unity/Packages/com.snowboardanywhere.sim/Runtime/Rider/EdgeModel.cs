@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Sim
             double psi = Math.Abs(r.edge);
             // the arc R = Rsc cos(psi), balanced by the lean; the fall line helps the turn into it (gIn > 0)
             double phiMax = PHI_MAX + (HARD_PHI - PHI_MAX) * H;
-            double gInRaw = (ax * lx + ay * ly) * Js.sign(r.edge);
+            double gInRaw = (ax * lx + ay * ly) * DetMath.sign(r.edge);
             double gIn = gInRaw < 0 ? gInRaw * GIN_FIGHT : gInRaw;
             double aLat = balance(psi, spd, snow.turn, F, phiMax, n[2], gIn);
             // FEAT-148: the press asks for the turn of the target edge; more than the edge holds skids, far more washes out
@@ -46,14 +46,14 @@ namespace SnowboardAnywhere.Sim
                 if (r.washout >= 1)
                 {
                     // the edge lets go: down on the inside of the turn
-                    double side = Js.orElse(Js.sign(r.edge), 1);
+                    double side = DetMath.orElse(DetMath.sign(r.edge), 1);
                     r.crash(1.3); r.crashSide = side; r.crashFall = 0;
                     r.onWashout?.Invoke(side * r.toeSign);
                     r.hardCarve = r.hardDrive = r.carveShort = r.washout = 0;
                     r.edge *= 0.3; r.edgeTarget = 0;
                     r.x += r.vx * dt; r.y += r.vy * dt;
                     r.z = Collision.groundAt(r, r.x, r.y, r.z); r.vz = 0;
-                    r.speed = Js.hypot(r.vx, r.vy);
+                    r.speed = DetMath.hypot(r.vx, r.vy);
                     return true;
                 }
             }
@@ -63,13 +63,13 @@ namespace SnowboardAnywhere.Sim
             double hold = 1;
             if (spd > 0.5 && psi > 0)
             {
-                double ahead = RiderMath.wrap(r.heading - Math.Atan2(r.vx, r.vy)) * Js.sign(r.edge);
+                double ahead = RiderMath.wrap(r.heading - Math.Atan2(r.vx, r.vy)) * DetMath.sign(r.edge);
                 if (ahead > SLIP_HOLD && ahead < Math.PI / 2) hold = Math.Max(0, 1 - (ahead - SLIP_HOLD) / SLIP_WASH);
             }
-            double carveRate = spd > 0.1 ? Js.sign(r.edge) * (aLat / spd) * hold : 0;
+            double carveRate = spd > 0.1 ? DetMath.sign(r.edge) * (aLat / spd) * hold : 0;
             double bite = Math.Min(1, psi / GRIP_EDGE);
             // the fall line (FEAT-134)
-            double fall = Js.hypot(n[0], n[1]);
+            double fall = DetMath.hypot(n[0], n[1]);
             double gLat = ax * lx + ay * ly;
             double fallRate = 0;
             if (r.fallLine > 0 && spd > 0.3 && psi < FALL_EDGE)
@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Sim
                 double flat = fl * fl * (1 - r.brakeAmt) * r.fallLine;
                 double vA = r.vx * hx + r.vy * hy;
                 double lead = Math.Max(-1, Math.Min(1, vA / FALL_LEAD_V));
-                double down = Math.Cos(toFall) * Js.orElse(Js.sign(vA), 1);
+                double down = Math.Cos(toFall) * DetMath.orElse(DetMath.sign(vA), 1);
                 double climb = down >= 0 ? 1 : Math.Max(0, 1 + down / FALL_CLIMB);
                 fallRate = FALL_FOLLOW * ((r.vx * lx + r.vy * ly) / spd) * lead * climb * flat;
                 if (fall > 0.03) fallRate += FALL_YAW * fall * Math.Sin(toFall) * lead * climb * flat / (1 + spd / FALL_YAW_SPEED);
@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Sim
             if (H > 0) maxLat += (Math.Max(G * gripBase * gripFlat, hardHold * HARD_SLACK) - maxLat) * H;
             double latAcc = -vLat / Math.Max(0.04, 0.12 - 0.08 * bite);
             bool skidding = Math.Abs(latAcc) > maxLat;
-            if (skidding) latAcc = Js.sign(latAcc) * maxLat;
+            if (skidding) latAcc = DetMath.sign(latAcc) * maxLat;
             latAcc *= 1 - swing;
             r.skid += (Math.Max(skidding ? Math.Min(1, Math.Abs(vLat) / 6) : 0, Math.Min(1, r.carveShort / HARD_SKID)) - r.skid) * Math.Min(1, dt * 10);
             // the edge catch (FEAT-134, realistic only): the board sliding sideways toward an edge that meets the snow
@@ -137,12 +137,12 @@ namespace SnowboardAnywhere.Sim
                 double exposed = Math.Min(1, Math.Max(0, (Math.Abs(vLat) - CATCH_DRIFT) / CATCH_DRIFT_SPAN)) * Math.Min(1, Math.Max(0, (slipA - CATCH_SLIP) / CATCH_SLIP_SPAN));
                 if (exposed > 0)
                 {
-                    double lead = r.edge * Js.sign(vLat);
+                    double lead = r.edge * DetMath.sign(vLat);
                     double dig = Math.Min(1, Math.Max(0, lead / CATCH_EDGE));
                     double bare = (1 - dig) * (1 - Math.Min(1, Math.Max(0, -lead / CATCH_GUARD)));
                     double rough = CATCH_ROUGH + snow.jolt + Math.Min(1, r.surface.moguls / 0.4);
                     r.catchRisk = (CATCH_DIG * dig + CATCH_FLAT * bare * rough) * exposed;
-                    if (r.rng.next() < r.catchRisk * dt) { r.crash(1.3); r.crashSide = Js.sign(vLat); r.crashFall = 0; r.lastHit = "catch"; }
+                    if (r.rng.next() < r.catchRisk * dt) { r.crash(1.3); r.crashSide = DetMath.sign(vLat); r.crashFall = 0; r.lastHit = "catch"; }
                 }
             }
             ax += latAcc * lx; ay += latAcc * ly;
@@ -158,7 +158,7 @@ namespace SnowboardAnywhere.Sim
             double want = r.edgeTarget;
             int n = (int)Math.Ceiling(lead / 0.02);
             double h = lead / n, e = r.edge;
-            double rate = rollRate(r, F, Js.hypot(r.vx, r.vy));
+            double rate = rollRate(r, F, DetMath.hypot(r.vx, r.vy));
             for (int i = 0; i < n; i++)
             {
                 double roll = rate * h * (want * e < 0 ? EDGE_SNAP : 1);
@@ -172,10 +172,10 @@ namespace SnowboardAnywhere.Sim
         {
             double e = edgeIn(r, lead), psi = Math.Abs(e);
             var F = FEEL(r.discipline);
-            double spd = Js.hypot(r.vx, r.vy);
+            double spd = DetMath.hypot(r.vx, r.vy);
             double phi = Math.Min(PHI_MAX + (HARD_PHI - PHI_MAX) * r.hardCarve, psi * (1 - F.angulation));
             double aLat = Math.Min((spd * spd) / (F.sidecut * Math.Cos(psi)), G * r.normal[2] * Math.Tan(phi));
-            return Js.sign(e) * Math.Atan(aLat / G);
+            return DetMath.sign(e) * Math.Atan(aLat / G);
         }
 
         /// <summary>FEAT-127: the lateral acceleration (m/s^2) a board on edge angle p carves</summary>

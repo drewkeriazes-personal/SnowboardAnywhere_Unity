@@ -80,7 +80,7 @@ namespace SnowboardAnywhere.Sim
                 for (int i = 1; i < p.Length; i++)
                 {
                     double ax = p[i - 1][0], ay = p[i - 1][1], dx = p[i][0] - ax, dy = p[i][1] - ay;
-                    double l2 = Js.orElse(dx * dx + dy * dy, 1), t = Math.Max(0, Math.Min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
+                    double l2 = DetMath.orElse(dx * dx + dy * dy, 1), t = Math.Max(0, Math.Min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
                     double ex = ax + dx * t - x, ey = ay + dy * t - y, d = ex * ex + ey * ey;
                     if (d < best) { best = d; name = r.name; }
                 }
@@ -94,7 +94,7 @@ namespace SnowboardAnywhere.Sim
             if (onLift && !wasLift) { day.lifts++; saveDay(day); if (active) end(); }
             wasLift = onLift;
             if (onLift || r.onFoot) { lastZ = r.z; wasGround = true; return; }
-            double spd = Js.hypot(r.vx, r.vy);
+            double spd = DetMath.hypot(r.vx, r.vy);
             if (!active)
             {
                 if (spd > 3 && r.onGround) start(r);

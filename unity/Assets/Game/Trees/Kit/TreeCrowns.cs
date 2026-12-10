@@ -80,7 +80,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     int o = i * PackReader.RecordFloats;
                     double h = d[o + 3];
                     if (Math.Abs(d[o] - x) > reach + 1 || Math.Abs(d[o + 1] - y) > reach + 1 || z < d[o + 2] - 1 || z > d[o + 2] + h) continue;
-                    double gap = Js.hypot(d[o] - x, d[o + 1] - y) - Math.Max(0.15, h * 0.02);
+                    double gap = DetMath.hypot(d[o] - x, d[o + 1] - y) - Math.Max(0.15, h * 0.02);
                     if (gap < reach && gap < best)
                     {
                         best = gap;

@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             var pts = lifts.Count > 0 ? lifts.SelectMany(l => new[] { l.bottom, l.top }).ToList() : new List<double[]> { new[] { pack.Meta.StartX, pack.Meta.StartY, 0 } };
             double x0 = pts.Min(q => q[0]), x1 = pts.Max(q => q[0]), y0 = pts.Min(q => q[1]), y1 = pts.Max(q => q[1]);
             double ux = lifts.Sum(l => l.top[0] - l.bottom[0]), uy = lifts.Sum(l => l.top[1] - l.bottom[1]);
-            double r = Math.Max(800, Js.hypot(x1 - x0, y1 - y0) / 2);
+            double r = Math.Max(800, DetMath.hypot(x1 - x0, y1 - y0) / 2);
             home = ((x0 + x1) / 2, (y0 + y1) / 2, r / Math.Tan(FOV * Math.PI / 360) * 0.8, lifts.Count > 0 ? Math.Atan2(ux, uy) : 0);
             maxDist = home.dist * 2.5;
             Reset();
@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             {
                 if (string.IsNullOrEmpty(bld.Name) || bld.ZBase < baseZ + LODGE_ABOVE || bld.Points == null || bld.Points.Length == 0) continue;
                 double cx = bld.Points.Average(q => q[0]), cy = bld.Points.Average(q => q[1]);
-                if (!pack.Features.Runs.Any(run => run.Points != null && run.Points.Any(q => Js.hypot(q[0] - cx, q[1] - cy) < LODGE_NEAR_RUN))) continue;
+                if (!pack.Features.Runs.Any(run => run.Points != null && run.Points.Any(q => DetMath.hypot(q[0] - cx, q[1] - cy) < LODGE_NEAR_RUN))) continue;
                 marks.Add(new Mark { name = bld.Name, kind = MarkKind.lodge, x = cx, y = cy, z = bld.ZBase + bld.Height });
             }
             var runNames = new HashSet<string>();
@@ -221,7 +221,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             if (f.phase == Phase.fly || f.phase == Phase.land)
             {
                 double k = Math.Min(1, f.t / f.dur), e = k * k * (3 - 2 * k);
-                double arc = f.phase == Phase.fly ? Math.Sin(Math.PI * k) * 0.12 * Js.hypot(f.to.x - f.from.x, f.to.y - f.from.y) : 0;
+                double arc = f.phase == Phase.fly ? Math.Sin(Math.PI * k) * 0.12 * DetMath.hypot(f.to.x - f.from.x, f.to.y - f.from.y) : 0;
                 double dyaw = Math.Atan2(Math.Sin(f.to.yaw - f.from.yaw), Math.Cos(f.to.yaw - f.from.yaw));
                 Place(new Pose { x = f.from.x + (f.to.x - f.from.x) * e, y = f.from.y + (f.to.y - f.from.y) * e, z = f.from.z + (f.to.z - f.from.z) * e + arc, yaw = f.from.yaw + dyaw * e, pitch = f.from.pitch + (f.to.pitch - f.from.pitch) * e });
                 if (k >= 1) { f.phase = f.phase == Phase.fly ? Phase.wait : Phase.wait2; f.t = 0; f.quiet = 0; }
@@ -368,7 +368,7 @@ namespace SnowboardAnywhere.Game.UI.Map
                 if (float.IsNaN(m.sx) || !m.seen || (m.kind == MarkKind.run && dist >= RUN_NAMES_DIST)) continue;
                 m.hot = m.zone != null && m.zone == target;
                 m.rank = (int)m.kind * 10 + (m.zone != null ? (int)m.zone.kind : 0);
-                m.near = Js.hypot(m.x - cp.x, m.y - cp.y);
+                m.near = DetMath.hypot(m.x - cp.x, m.y - cp.y);
                 m.order = ranked.Count;
                 ranked.Add(m);
             }
@@ -454,7 +454,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         {
             var far = pack.Far ?? pack.Mid;
             if (far == null) return true;
-            double d = Js.hypot(x - cx, y - cy);
+            double d = DetMath.hypot(x - cx, y - cy);
             int n = (int)Math.Min(40, Math.Max(6, Math.Floor(d / 1500)));
             for (int i = 1; i < n; i++)
             {

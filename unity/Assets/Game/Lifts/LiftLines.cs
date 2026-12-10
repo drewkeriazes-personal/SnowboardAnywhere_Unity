@@ -86,7 +86,7 @@ namespace SnowboardAnywhere.Game.Lifts
             foreach (var l in lifts)
             {
                 double bx = l.bottom[0], by = l.bottom[1], tx = l.top[0], ty = l.top[1];
-                double d = Js.hypot(tx - bx, ty - by);
+                double d = DetMath.hypot(tx - bx, ty - by);
                 if (d > 1) lines.Add(new Corridor { bx = bx, by = by, ux = (tx - bx) / d, uy = (ty - by) / d, len = d });
                 if (l.kind != LiftKind.chair || d < 50) continue; // gondolas load inside their station; surface lifts and carpets have no maze
                 double cap = l.feature.Capacity ?? 2000;
@@ -107,7 +107,7 @@ namespace SnowboardAnywhere.Game.Lifts
             bool waiting = false;
             foreach (var m in mazes)
             {
-                if (m.built || Js.hypot(m.bx - x, m.by - y) > BUILD_R) continue;
+                if (m.built || DetMath.hypot(m.bx - x, m.by - y) > BUILD_R) continue;
                 const double r = 90; // the longest maze, its bend and its funnel
                 if (!stream.Request(fine, m.bx - r, m.by - r, m.bx + r, m.by + r)) { waiting = true; continue; }
                 if (double.IsNaN(Ground(m.bx, m.by))) continue;
@@ -153,9 +153,9 @@ namespace SnowboardAnywhere.Game.Lifts
             for (int i = 0; i + 1 < pts.Count; i++)
             {
                 double ax = pts[i][0], ay = pts[i][1], ex = pts[i + 1][0] - ax, ey = pts[i + 1][1] - ay;
-                double l2 = Js.orElse(ex * ex + ey * ey, 1e-9);
+                double l2 = DetMath.orElse(ex * ex + ey * ey, 1e-9);
                 double t = ((x - ax) * ex + (y - ay) * ey) / l2, c = Math.Max(0, Math.Min(1, t));
-                double d = Js.hypot(x - ax - ex * c, y - ay - ey * c);
+                double d = DetMath.hypot(x - ax - ex * c, y - ay - ey * c);
                 if (d < best) { best = d; @out = (i == 0 && t < 0) || (i + 2 == pts.Count && t > 1); }
             }
             return @out ? double.PositiveInfinity : best;
@@ -174,22 +174,22 @@ namespace SnowboardAnywhere.Game.Lifts
                 var p = r.Points;
                 int lowEnd = p[0][2] < p[p.Length - 1][2] ? 0 : p.Length - 1, step = lowEnd == 0 ? 1 : -1;
                 var lo = p[lowEnd];
-                if (Js.hypot(lo[0] - m.bx, lo[1] - m.by) > FEED_R) continue;
+                if (DetMath.hypot(lo[0] - m.bx, lo[1] - m.by) > FEED_R) continue;
                 double d = 0;
                 int i = lowEnd;
                 var q = lo;
-                while (i + step >= 0 && i + step < p.Length && d < ARRIVE) { var n = p[i + step]; d += Js.hypot(n[0] - q[0], n[1] - q[1]); q = n; i += step; }
+                while (i + step >= 0 && i + step < p.Length && d < ARRIVE) { var n = p[i + step]; d += DetMath.hypot(n[0] - q[0], n[1] - q[1]); q = n; i += step; }
                 if (q[2] <= lo[2]) continue;
                 double len = 0;
-                for (int k = 1; k < p.Length; k++) len += Js.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]);
-                double vx = q[0] - m.bx, vy = q[1] - m.by, l = Js.hypot(vx, vy);
+                for (int k = 1; k < p.Length; k++) len += DetMath.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]);
+                double vx = q[0] - m.bx, vy = q[1] - m.by, l = DetMath.hypot(vx, vy);
                 if (l < 1) continue;
                 double w = Math.Min(len, 2000);
                 int side = vx * m.uy - vy * m.ux >= 0 ? 0 : 1;
                 acc[side][0] += vx / l * w; acc[side][1] += vy / l * w; acc[side][2] += w;
             }
             var (a, b) = acc[0][2] >= acc[1][2] ? (acc[0], acc[1]) : (acc[1], acc[0]);
-            double[] Unit(double[] v) { double l = Js.hypot(v[0], v[1]); return v[2] > 0 && l > 1e-3 * v[2] ? new[] { v[0] / l, v[1] / l } : null; }
+            double[] Unit(double[] v) { double l = DetMath.hypot(v[0], v[1]); return v[2] > 0 && l > 1e-3 * v[2] ? new[] { v[0] / l, v[1] / l } : null; }
             return new Arrivals { main = Unit(a), minor = b[2] >= MINOR_SHARE * a[2] ? Unit(b) : null };
         }
 
@@ -204,7 +204,7 @@ namespace SnowboardAnywhere.Game.Lifts
                 double t = Math.Atan2(bx * ay - by * ax, bx * ax + by * ay);
                 if (Math.Abs(t) >= MIN_TURN)
                 {
-                    t = Js.sign(t) * Math.Min(Math.Abs(t), MAX_TURN);
+                    t = DetMath.sign(t) * Math.Min(Math.Abs(t), MAX_TURN);
                     turns.Add(t); turns.Add(t * 0.6);
                     if (Math.Abs(t) >= Math.PI / 2) turns.Add(-t); // the other side still opens uphill
                 }
@@ -256,7 +256,7 @@ namespace SnowboardAnywhere.Game.Lifts
                 var F = m.arrive?.main ?? new[] { tx, ty };
                 if (minor != null && (nx * minor[0] + ny * minor[1]) * so > 0) F = minor;
                 double fa = F[0] * tx + F[1] * ty, fo = (F[0] * nx + F[1] * ny) * so;
-                double la = Math.Max(Math.Max(fa, -fo), 0.15), lo = Math.Max(fo, 0) + FUNNEL_FLARE, l = Js.hypot(la, lo);
+                double la = Math.Max(Math.Max(fa, -fo), 0.15), lo = Math.Max(fo, 0) + FUNNEL_FLARE, l = DetMath.hypot(la, lo);
                 double dx = (tx * la + nx * so * lo) / l, dy = (ty * la + ny * so * lo) / l;
                 int len = 0;
                 while (len < FUNNEL && !Blocked(m, a[0] + dx * (len + 1), a[1] + dy * (len + 1))) len++;
@@ -279,7 +279,7 @@ namespace SnowboardAnywhere.Game.Lifts
             void Beam(double[] p, double[] q, double w, double h, Color c)
             {
                 double dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2];
-                double l = Js.orElse(Js.hypot(dx, dy), 1e-6), sx = -dy / l * w / 2, sy = dx / l * w / 2;
+                double l = DetMath.orElse(DetMath.hypot(dx, dy), 1e-6), sx = -dy / l * w / 2, sy = dx / l * w / 2;
                 var v = new[] { new[] { p[0] - sx, p[1] - sy, p[2] }, new[] { p[0] + sx, p[1] + sy, p[2] }, new[] { q[0] + sx, q[1] + sy, q[2] }, new[] { q[0] - sx, q[1] - sy, q[2] } };
                 var top = v.Select(a => new[] { a[0], a[1], a[2] + h }).ToArray();
                 var faces = new (double[][] quad, double[] n)[]
@@ -320,14 +320,14 @@ namespace SnowboardAnywhere.Game.Lifts
             }
             var p = m.path;
             double halfW = m.halfW;
-            int lanes = (int)Js.round(2 * halfW / LANE_W);
+            int lanes = (int)DetMath.round(2 * halfW / LANE_W);
             // outer webbing the full length; the lane ropes stop short of the stop line so the lanes merge
             foreach (int s in new[] { -1, 1 }) Rope(p.Line(0, p.total, s * halfW, POST_GAP), C_OUTER, true);
             for (int i = 1; i < lanes; i++) Rope(p.Line(MERGE, p.total, -halfW + i * LANE_W, POST_GAP), C_INNER, false);
             foreach (var f in m.fences)
             {
                 double[] a = f[0], b = f[1];
-                int n = Math.Max(1, (int)Js.round(Js.hypot(b[0] - a[0], b[1] - a[1]) / POST_GAP));
+                int n = Math.Max(1, (int)DetMath.round(DetMath.hypot(b[0] - a[0], b[1] - a[1]) / POST_GAP));
                 var pts = new List<double[]>();
                 for (int i = 0; i <= n; i++) pts.Add(new[] { a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n });
                 Rope(pts, C_OUTER, true);
@@ -421,7 +421,7 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>unit tangent at s, from the stop line toward the mouth</summary>
         public double[] Dir(double s)
         {
-            double phi = s <= LiftLines.STRAIGHT || turn == 0 ? 0 : Js.sign(turn) * Math.Min(s - LiftLines.STRAIGHT, arc) / R;
+            double phi = s <= LiftLines.STRAIGHT || turn == 0 ? 0 : DetMath.sign(turn) * Math.Min(s - LiftLines.STRAIGHT, arc) / R;
             double c = Math.Cos(phi), n = Math.Sin(phi), bx = -ux, by = -uy;
             return new[] { bx * c - by * n, bx * n + by * c };
         }
@@ -434,7 +434,7 @@ namespace SnowboardAnywhere.Game.Lifts
             if (s <= LiftLines.STRAIGHT || turn == 0) { x += bx * s; y += by * s; }
             else
             {
-                double g = Js.sign(turn);
+                double g = DetMath.sign(turn);
                 // the arc's centre is R to the inside of the bend from where it starts
                 double cx = x + bx * LiftLines.STRAIGHT - g * R * by, cy = y + by * LiftLines.STRAIGHT + g * R * bx;
                 x = cx + g * R * t[1]; y = cy - g * R * t[0];

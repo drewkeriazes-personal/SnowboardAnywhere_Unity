@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     var r = start(deg, h);
                     double x0 = r.x, y0 = r.y;
                     run(r, 3, skate());
-                    double moved = Js.hypot(r.x - x0, r.y - y0);
+                    double moved = DetMath.hypot(r.x - x0, r.y - y0);
                     bool climb = h == UP && deg > 3;
                     bool ok = climb ? moved > 0.3 && r.y < y0 : r.speed >= 2;
                     string name = h == DOWN ? "down the hill" : h == ACROSS ? "across the hill" : "up the hill";
@@ -119,7 +119,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 r.fallLine = fl;
                 double x0 = r.x, y0 = r.y;
                 run(r, 3, skate(false));
-                double moved = Js.hypot(r.x - x0, r.y - y0);
+                double moved = DetMath.hypot(r.x - x0, r.y - y0);
                 check($"{deg} deg across, nothing pressed, fall line {(fl != 0 ? "Realistic" : "Off")}, holds as before", moved < most, $"moved {f(moved, 3)} m (at most {most})");
             }
         }

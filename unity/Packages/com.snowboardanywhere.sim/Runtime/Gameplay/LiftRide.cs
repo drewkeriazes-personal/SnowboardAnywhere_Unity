@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public static Func<double, double, bool> unloadKeepOut(LiftLine l, IReadOnlyList<BuildingFeature> buildings)
         {
-            double dx = l.top[0] - l.bottom[0], dy = l.top[1] - l.bottom[1], d = Js.orElse(Js.hypot(dx, dy), 1);
+            double dx = l.top[0] - l.bottom[0], dy = l.top[1] - l.bottom[1], d = DetMath.orElse(DetMath.hypot(dx, dy), 1);
             double ux = dx / d, uy = dy / d;
             double nx = l.top[0] + ux * LiftLine.LOAD_OFFSET, ny = l.top[1] + uy * LiftLine.LOAD_OFFSET;
             double tl = l.kind == LiftKind.gondola ? 20 : l.kind == LiftKind.chair ? 14 : 4;
@@ -94,9 +94,9 @@ namespace SnowboardAnywhere.Sim
             {
                 var g = gate; double r = boardRange;
                 choices = lifts.boardableNear(rider.x, rider.y, g != null ? Math.Max(r, MAZE_REACH) : r)
-                    .Where(l => Js.hypot(l.bottom[0] - rider.x, l.bottom[1] - rider.y) < r || (g != null && g(l, rider.x, rider.y))).ToList();
+                    .Where(l => DetMath.hypot(l.bottom[0] - rider.x, l.bottom[1] - rider.y) < r || (g != null && g(l, rider.x, rider.y))).ToList();
                 nearby = choices.Count > 0 ? choices[0] : lifts.nearestBoardable(rider.x, rider.y, PROMPT_RANGE);
-                nearbyDist = nearby != null ? Js.hypot(nearby.bottom[0] - rider.x, nearby.bottom[1] - rider.y) : double.PositiveInfinity;
+                nearbyDist = nearby != null ? DetMath.hypot(nearby.bottom[0] - rider.x, nearby.bottom[1] - rider.y) : double.PositiveInfinity;
                 bool inZone = choices.Count > 0;
                 blocker = !inZone ? "" : !rider.onGround ? "air" : rider.speed > BOARD_SPEED ? "fast" : "";
                 canBoard = inZone && blocker == "";
@@ -153,8 +153,8 @@ namespace SnowboardAnywhere.Sim
             rider.onGround = true;
             rider.normal[0] = 0; rider.normal[1] = 0; rider.normal[2] = 1;
             double dx = seat2.x - seat.x, dy = seat2.y - seat.y;
-            if (Js.hypot(dx, dy) > 0.01) rider.heading = rider.boardYaw = Math.Atan2(dx, dy);
-            double dl = Js.orElse(Js.hypot(dx, dy), 1);
+            if (DetMath.hypot(dx, dy) > 0.01) rider.heading = rider.boardYaw = Math.Atan2(dx, dy);
+            double dl = DetMath.orElse(DetMath.hypot(dx, dy), 1);
             rider.vx = (dx / dl) * l.speed; rider.vy = (dy / dl) * l.speed;
             rider.speed = l.speed;
             if (onSnow) pack.groundNormal(rider.x, rider.y, rider.normal);
@@ -181,7 +181,7 @@ namespace SnowboardAnywhere.Sim
         public double[] unloadSpot(LiftLine l)
         {
             double dirX = l.top[0] - l.bottom[0], dirY = l.top[1] - l.bottom[1];
-            double dl = Js.orElse(Js.hypot(dirX, dirY), 1);
+            double dl = DetMath.orElse(DetMath.hypot(dirX, dirY), 1);
             double ux = dirX / dl, uy = dirY / dl;
             double side = l.upFromA ? 1 : -1;
             double nx = l.top[0] + ux * LiftLine.LOAD_OFFSET, ny = l.top[1] + uy * LiftLine.LOAD_OFFSET;
@@ -197,7 +197,7 @@ namespace SnowboardAnywhere.Sim
         double downhill(double x, double y, double fallback)
         {
             var n = pack.groundNormal(x, y, nrm);
-            return Js.hypot(n[0], n[1]) > 0.02 ? Math.Atan2(n[0], n[1]) : fallback;
+            return DetMath.hypot(n[0], n[1]) > 0.02 ? Math.Atan2(n[0], n[1]) : fallback;
         }
 
         /// <summary>
