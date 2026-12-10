@@ -7,7 +7,7 @@
 // Only what CI can't run: `dotnet test` with the packs (packEnv) on each test project compiling a changed file, and
 // tools/unity_tests.mjs for any change under unity/ (one Unity run at a time across sessions). Repo rules and tools tests
 // are CI's (checks.yml). Log: office/check.log in the checkout it runs in (gitignored), so a run never writes outside
-// its own worktree; only the Unity lock is shared, beside the main checkout's log. A pass is not rerun on the same
+// its own worktree; only the Unity lock is shared (office/unity.lock in the main checkout). A pass is not rerun on the same
 // commit: delete the log to force one. Exit 1 on any failure.
 
 import fs from 'node:fs';
