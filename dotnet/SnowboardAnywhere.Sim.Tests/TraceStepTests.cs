@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
     /// One-step error against the FEAT-398 golden traces (fixtures/traces/, all ten: five cases on an exact plane and on
-    /// synth): for every recorded 1/120 s step, load the TS state before it into the C# rider by field name, run one step
+    /// synth): for every recorded 1/120 s step, load the TS state before it into the C# rider through TraceNames, run one step
     /// with that frame's input, and compare every field with the TS state after it. Planes are the exact plane, the mogul
     /// plane (MogulPlane) and crash-plane's one tree; synth is DemGround with every tree in the Collider (Synth.World).
     /// The free-running 30 s rides are TraceEnvelopeTests.
@@ -19,8 +19,8 @@ namespace SnowboardAnywhere.Sim.Tests
         const double TOL = 1e-9;
         /// <summary>frame-level bookkeeping update() does around the steps, not part of one step</summary>
         static readonly HashSet<string> FRAME = new HashSet<string> { "accum", "end.0", "end.1", "end.2", "end.3", "stash.0", "stash.1", "stash.2", "stash.3", "stash.4", "alpha", "posed" };
-        static readonly MethodInfo runSteps = typeof(Rider).GetMethod("runSteps", Trace.ALL);
-        static readonly FieldInfo accum = typeof(Rider).GetField("accum", Trace.ALL);
+        static readonly MethodInfo runSteps = TraceNames.Method(typeof(Rider), "runSteps");
+        static readonly FieldInfo accum = TraceNames.Field(typeof(Rider), "accum");
 
         internal static string FixturePath(string name, string dir = "traces")
         {

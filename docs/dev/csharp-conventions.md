@@ -33,7 +33,7 @@ Every new or converted file:
 1. The card already edits that file.
 2. The renamed members' callers are in files the card already edits, or there are about 10 call sites or fewer in the same assembly.
 3. A test already covers the behaviour.
-4. No member the golden traces read by name is renamed before #153 lands (`Traces.cs` reads fields by reflection: `Rider` and the gameplay types in `fixtures/`).
+4. Renaming a member the golden traces read also changes its entry in `dotnet/SnowboardAnywhere.Sim.Tests/TraceNames.cs`, never a trace (`TraceNamesTests` fails until it does).
 5. No other open card owns that file's conversion. The card's "Clean C#" section says which card does.
 6. The conversion goes in its own commit, under about 300 changed lines.
 

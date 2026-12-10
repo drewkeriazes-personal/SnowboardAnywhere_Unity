@@ -14,8 +14,6 @@ namespace SnowboardAnywhere.Sim.Tests
     /// </summary>
     sealed class Trace
     {
-        public const BindingFlags ALL = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-
         public readonly string name;
         public readonly Dictionary<string, object> ground, start;
         public readonly string[] fields;
@@ -93,20 +91,9 @@ namespace SnowboardAnywhere.Sim.Tests
         public sealed class Slot
         {
             readonly FieldInfo[] path;
-            readonly int index = -1;
+            readonly int index;
 
-            public Slot(string name)
-            {
-                var list = new List<FieldInfo>();
-                Type t = typeof(Rider);
-                foreach (var p in name.Split('.'))
-                {
-                    if (int.TryParse(p, out int i)) { index = i; break; }
-                    var fi = t.GetField(p, ALL) ?? throw new MissingFieldException(t.Name, name);
-                    list.Add(fi); t = fi.FieldType;
-                }
-                path = list.ToArray();
-            }
+            public Slot(string name) { path = TraceNames.Path(name, out index); }
 
             public Type Type => index >= 0 ? typeof(double) : path[path.Length - 1].FieldType;
 
