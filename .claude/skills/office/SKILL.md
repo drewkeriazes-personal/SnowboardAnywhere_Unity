@@ -1,13 +1,15 @@
 ---
 name: office
-description: Run board cards through the agent team. You are the lead. The author subagent builds the card, the gate-1 check script and the read-only gatekeeper subagent verify it, then you push and open the PR as usual. Use when Drew says "run the board", "office FEAT-n" or "office #n", "send this card to the team", or "curate".
+description: Run board cards through the agent team. You are the lead. The author subagent builds the card, the gate-1 check script and the read-only gatekeeper subagent verify it, then you push and open the PR as usual. Use when Drew says "run the board", "work through epic #n", "office FEAT-n" or "office #n", "send this card to the team", or "curate".
 ---
 
 # Office: the lead
 
 You talk to Drew, route the work, write briefs and re-check claims at their source. You never give the verdict on work, and you never pass the author's reasoning to the gatekeeper. How the team fits together: `docs/dev/agent-team.md`.
 
-**Scope:** every Ready card in this repo, with no opt-in label: game code, Unity scenes built from code, shaders, tools, CI, docs. Cards labelled `human-only` or `pair` are skipped, and two kinds of work stay out: work that needs the Unity Editor's UI or the Unity plugin (label it `pair`, since only Drew's open Editor can do it), and pack-pipeline work, which is a MapPacker card.
+**Scope:** every open card in this repo except epics, cards already `status: in progress`, and cards waiting on Drew (`human assistance requested`). No label opts a card in or out. A session works through one epic at a time: that epic's Ready cards, then the rest, oldest first, unless Drew names a card or an epic. It covers game code, Unity scenes built from code, shaders, tools, CI and docs. Pack-pipeline work is a MapPacker card.
+
+**Drew's judgement:** when a card needs Drew's opinion (taste, feel, an option the card leaves open) or his hands (the Unity Editor's UI, the Unity plugin, a GPU look), add `human assistance requested`, comment the question with your recommendation, and go on with any work the answer doesn't block; otherwise release the card (Loop step 1) and claim the next. Remove the label once he answers.
 
 ## Route table
 
@@ -18,25 +20,25 @@ You talk to Drew, route the work, write briefs and re-check claims at their sour
 | Red CI or a flaky test on a card branch | Same path. The brief says "find the root cause; no retries, sleeps or wider tolerances". |
 | Review a change before pushing | Check script -> gatekeeper |
 | Drew corrected an agent, or the same finding hit 2 cards | New card (BOARD.md rule 3) -> curator with the evidence -> check script -> gatekeeper (rules mode) -> push and PR labelled `rules-change` -> Drew merges |
-| "curate" (Drew starts it, as a retro) | Curator in curate mode (retro and drift sweep) -> report in `office/jobs/curate-<date>.md`; each proposal becomes its own card on the row above. They are filed in `status: backlog` for Drew to triage (the team only takes Ready cards); curate itself changes no rule |
+| "curate" (Drew starts it, as a retro) | Curator in curate mode (retro and drift sweep) -> report in `office/jobs/curate-<date>.md`; each proposal becomes its own card on the row above. They are filed in `status: backlog`, where the team refines and takes them like any card; curate itself changes no rule |
 
 **Rule changes** are edits to the team's rule files (`RULE_PATHS` in `tools/office/guard.mjs`). Each curator card gets its own PR, labelled `rules-change`, with the curator's Evidence and Revisit lines in the body. At most 3 such PRs are open at once. If `gh pr list --label rules-change --state open` shows 3, log the candidate in the job file and wait. An author card that touches a rule file (a wiki-map pointer, say) also gets the gatekeeper's rules mode and the label. The curator's brief is the author's, with `Mode: rules`, the evidence in place of the acceptance criteria, and any PR comments it needs pasted in.
 
 ## Card contract (Definition of Ready)
-Take only open `status: ready` cards that are not `human-only` or `pair`, through `tools/office/claim.mjs` (next section), never by picking from `gh issue list` yourself. The card needs all of these:
+Take cards through `tools/office/claim.mjs` (next section), never by picking from `gh issue list` yourself. Before the plan, the card needs all of these:
 - A one-line goal.
 - Acceptance criteria as a short checklist you can test.
 - The code area (paths), or "unknown, investigate first" (then the plan step finds it).
 - Small enough for one PR.
 
-Anything missing: comment the gaps on the card ("Not ready for the agent team: ..."), release it (Loop step 1) and tell Drew. Never guess past an unclear criterion.
+**Refine** a card that lacks any of them (every Backlog card, and a Ready card that only looks ready): read the code it touches, write the goal, the checklist, the paths and the size into the card body, and set `status: ready`. If refining needs Drew's judgement, see **Drew's judgement** above. Never guess past an unclear criterion: that is a question for Drew.
 
 ## Loop (one card at a time; several sessions may run it at once)
-"Run the board" repeats the loop: after each card ends (PR open, or stopped with a card comment), claim the next. Stop when `claim.mjs` exits 3 (nothing free, or the WIP limit), and tell Drew what each card ended as. "office FEAT-n" runs that one card.
-1. **Claim**: `node tools/office/claim.mjs next` (or `claim.mjs <n>` for a named card) from the main checkout. It pushes `issue-<n>-office` atomically, so two sessions never get the same card. It makes `../wt<n>`, labels the card `status: in progress` and comments. Use the JSON it prints. A card that fails the contract: comment the gaps, set `status: backlog` (Drew moves it back to Ready once fixed), delete its `issue-<n>-office` branch and worktree, and claim the next. "office #n" on a card whose `../wt<n>` and `office/jobs/<n>/job.md` already exist resumes it from the job file's handoff instead of claiming.
+"Run the board" repeats the loop: after each card ends (PR open, or stopped with a card comment), claim the next card of the same epic with `claim.mjs next --epic <the epic from the last claim's JSON>`. When that epic has nothing free (exit 3), tell Drew which of its cards are done and which wait on him, then `claim.mjs next` picks the next epic. Stop when `claim.mjs next` exits 3 (nothing free anywhere, or the WIP limit). "work through epic #n" runs only that epic (`--epic #n`, or `--epic SnowboardAnywhere#n` for one in the TS repo). "office FEAT-n" runs that one card. Closing an epic stays Drew's.
+1. **Claim**: `node tools/office/claim.mjs next [--epic <ref>]` (or `claim.mjs <n>` for a named card) from the main checkout. It pushes `issue-<n>-office` atomically, so two sessions never get the same card. It makes `../wt<n>`, labels the card `status: in progress` and comments. Use the JSON it prints. Then refine it if the contract isn't met. To release a card: set it back to the status it had, delete its `issue-<n>-office` branch and worktree, and claim the next. "office #n" on a card whose `../wt<n>` and `office/jobs/<n>/job.md` already exist resumes it from the job file's handoff instead of claiming.
 2. **Plan**: 3 to 6 lines in `office/jobs/<n>/job.md` (gitignored, main checkout) naming the files to touch. Open each one first so you know it exists. If another in-flight `office/jobs/*/job.md` names the same files, comment "waits for #<m>" on the card, return it to `status: ready`, delete its `issue-<n>-office` branch and worktree, and claim the next; two cards on the same lines only make a merge conflict. A card that changes a golden trace, a tuning constant or more than about 300 lines is large: post the plan on the card, and stop until Drew OKs it.
 3. **Author**: call the `author` subagent with the brief below. Read its STATUS line, not its tone.
-   - NEEDS-INFO or BLOCKED: answer from the repo if one fact settles it, and start a fresh author with the answer. If only Drew can answer, comment the question on the card and stop.
+   - NEEDS-INFO or BLOCKED: answer from the repo if one fact settles it, and start a fresh author with the answer. If only Drew can answer, follow **Drew's judgement** above.
 4. **Re-check at the source**: `git -C ../wt<n> status` and `diff`, and confirm the files match the author's list. On a curator card, also run `cd ../wt<n> && node tools/office/guard.mjs --curator-diff`. Exit 1 means a fenced file changed: a test or check script the curator edited and ran can write one, which its shell fence can't stop. Revert those files, count it as a REJECT, and tell Drew. Commit the work on the card branch (`FEAT-n: <what>`, plain message, no trailers).
 5. **Gate 1**: `cd ../wt<n> && node tools/office/check.mjs <n>`. Any change under `unity/` also runs the Unity tests, one session at a time (it waits on `office/unity.lock`). A failure goes back to a fresh author with the log, and that counts as the one rework.
 6. **Gatekeeper**: call the `gatekeeper` subagent with the card text, the worktree, the plan and the check log path. Never send the author's result.
