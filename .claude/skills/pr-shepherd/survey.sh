@@ -58,7 +58,12 @@ while IFS='|' read -r tag repo path; do
   wt=$(git -C "$path" worktree list --porcelain 2>/dev/null | awk '/^worktree /{p=substr($0,10)} /^branch /{sub("refs/heads/","",$2); print $2"\t"p}')
   while IFS=$'\t' read -r n m d b f; do
     w=$(printf '%s\n' "$wt" | awk -F'\t' -v b="$b" '$1==b{print $2; exit}')
-    r=$(review_count "$repo" "$n")
+    # An agent-team draft belongs to its office lead until it is marked ready: dispatch skips it.
+    if [ "$d" = draft ] && [[ "$b" =~ ^issue-[0-9]+-office$ ]]; then
+      d=office-draft r=-
+    else
+      r=$(review_count "$repo" "$n")
+    fi
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$tag" "$n" "$m" "$d" "$b" "$f" "$r" "${w:--}"
   done <<< "$out"
   printf '%s\n' "$out" | grep -q $'\tUNKNOWN\t' && any_unknown=1
