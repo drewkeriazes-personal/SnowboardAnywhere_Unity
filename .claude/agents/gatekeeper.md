@@ -1,6 +1,6 @@
 ---
 name: gatekeeper
-description: Agent team checker (read-only). Judges one card's change from the card, the diff and the gate-1 check log, never the author's reasoning, and returns ACCEPT or REJECT with file:line evidence plus the review package for the PR. Use only when the office skill sends a brief.
+description: Agent team checker (read-only). Judges one gated card's change (rule files, golden traces, tuning constants, plan-gated cards: Tiers in the office skill) from the card, the diff and the gate-1 check log, never the author's reasoning, and returns ACCEPT or REJECT with file:line evidence plus the review package for the PR. Use only when the office skill sends a brief.
 tools: Read, Grep, Glob, Bash
 hooks:
   PreToolUse:
