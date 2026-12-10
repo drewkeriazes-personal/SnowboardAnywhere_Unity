@@ -54,6 +54,7 @@ namespace SnowboardAnywhere.Game.App
         readonly List<Course> courses;
         readonly Func<bool> tuck;
         readonly double runUp;
+        Action stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
 
         /// <summary>
         /// <paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps);
@@ -84,7 +85,9 @@ namespace SnowboardAnywhere.Game.App
             if (course == null) { Place(ride, start); return; }
             double x = course.start[0] - course.dir[0] * runUp, y = course.start[1] - course.dir[1] * runUp;
             ride.Place(x, y, System.Math.Atan2(course.dir[0], course.dir[1]), start.groomed);
-            ride.Rider.OnStep = () => trial.step(ride.Rider, tuck());
+            ride.Rider.OnStep -= stepHook;
+            stepHook = () => trial.step(ride.Rider, tuck());
+            ride.Rider.OnStep += stepHook;
         }
 
         public override void Frame(RideSession ride, double dt, bool tuck) => trial.update(ride.Rider, dt, tuck);
@@ -92,7 +95,8 @@ namespace SnowboardAnywhere.Game.App
         public override void End(RideSession ride)
         {
             if (trial.state != TrialState.idle) trial.cancel("menu");
-            ride.Rider.OnStep = null;
+            ride.Rider.OnStep -= stepHook;
+            stepHook = null;
         }
     }
 
@@ -114,6 +118,7 @@ namespace SnowboardAnywhere.Game.App
         readonly Action<OutrunEvent> news;
         readonly Func<OutrunConfig> config;
         readonly double escapedCardAfter;
+        Action stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
 
         /// <summary><paramref name="escapedCardAfter"/>: seconds after the escape before the end card</summary>
         public OutrunMode(RideSession ride, string slug, ISaveStore store, Action<OutrunEvent> news, Func<OutrunConfig> config, uint? seed, double escapedCardAfter)
@@ -136,7 +141,8 @@ namespace SnowboardAnywhere.Game.App
         {
             End(ride);
             outrun.start(config(), ride.Rider);
-            ride.Rider.OnStep = () => outrun.step(ride.Rider);
+            stepHook = () => outrun.step(ride.Rider);
+            ride.Rider.OnStep += stepHook;
         }
 
         public override void Frame(RideSession ride, double dt, bool tuck)
@@ -179,7 +185,8 @@ namespace SnowboardAnywhere.Game.App
         public override void End(RideSession ride)
         {
             outrun.stop();
-            ride.Rider.OnStep = null;
+            ride.Rider.OnStep -= stepHook;
+            stepHook = null;
             eat.End();
             monsters.Clear();
             card = null;

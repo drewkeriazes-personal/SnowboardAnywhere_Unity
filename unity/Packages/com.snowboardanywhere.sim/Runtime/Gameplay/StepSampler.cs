@@ -21,5 +21,8 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>Start counting again: the next sample is a full spacing away.</summary>
         public void Restart() => _steps = 0;
+
+        /// <summary>Start counting again with the next step a sample, as a TS timer that starts full does.</summary>
+        public void RestartOnNextStep() => _steps = _every - 1;
     }
 }
