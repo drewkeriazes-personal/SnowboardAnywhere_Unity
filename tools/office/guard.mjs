@@ -7,7 +7,8 @@ import fs from 'node:fs';
 
 const SECRET_COMMAND = /(^|[\s'"=\\/])\.env(\.\w+)?(?=$|[\s'";|&])|credentials\S*\.json|secrets\S*\.json|\.netrc|\.npmrc/;
 const SECRET_PATH = /(^|[\\/])(\.env(\.[^\\/]*)?|credentials[^\\/]*\.json|secrets[^\\/]*\.json|\.netrc|\.npmrc)$/i;
-const WRITABLE = /[\\/]wt\d+\w*[\\/]|[\\/](Temp|tmp)[\\/]/i;
+// Temp is the user's temp folder (scratchpads), never a Temp/ inside a checkout such as Unity's unity/Temp/.
+const WRITABLE = /[\\/]wt\d+\w*[\\/]|[\\/]AppData[\\/]Local[\\/]Temp[\\/]|^\/tmp\//i;
 
 function reasonFor({ tool_name: tool, tool_input: input = {} }) {
   if (tool === 'Bash' || tool === 'PowerShell') {
