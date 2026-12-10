@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import tempfile
 import unittest
 
 GUARD = os.path.join(os.path.dirname(__file__), "office", "guard.mjs")
@@ -62,6 +63,33 @@ class CuratorTests(unittest.TestCase):
                     "cat $(echo CLAUDE.md)", "find . -name x -delete"]:
             self.assertEqual(run("Bash", curator=True, command=cmd), 2, cmd)
         self.assertEqual(run("PowerShell", curator=True, command="Get-ChildItem"), 2)
+
+    def test_read_commands_cannot_write_through_their_flags(self):
+        for cmd in ["git diff --output=.claude/agents/curator.md", "git log --output=x.md", "git -C ../wt12 show --output x HEAD",
+                    "git grep -Ovim x", "git grep --open-files-in-pager=sh x", "git diff --ext-diff",
+                    "find . -fls .claude/agents/curator.md", "find . -fprintf CLAUDE.md %p", "find . -okdir rm {} ;",
+                    "rg --pre sh foo", "rg foo"]:
+            self.assertEqual(run("Bash", curator=True, command=cmd), 2, cmd)
+
+
+class CuratorDiffTests(unittest.TestCase):
+    def diff_check(self, edit):
+        with tempfile.TemporaryDirectory() as repo:
+            git = lambda *a: subprocess.run(["git", "-C", repo, *a], capture_output=True, check=True)  # noqa: E731
+            git("init", "-q")
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "base")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            os.makedirs(os.path.join(repo, os.path.dirname(edit)), exist_ok=True)
+            with open(os.path.join(repo, edit), "w") as f:
+                f.write("x")
+            return subprocess.run(["node", GUARD, "--curator-diff"], cwd=repo, capture_output=True, text=True).returncode
+
+    def test_fenced_files_in_the_diff_fail(self):
+        for edit in ["CLAUDE.md", "tools/office/guard.mjs", ".claude/agents/curator.md", ".claude/settings.json"]:
+            self.assertEqual(self.diff_check(edit), 1, edit)
+
+    def test_other_rule_files_pass(self):
+        self.assertEqual(self.diff_check(".claude/agents/gatekeeper.md"), 0)
 
 
 if __name__ == "__main__":
