@@ -63,7 +63,9 @@ namespace SnowboardAnywhere.Sim
             double spd = c.Spd, H = c.H, latAcc = c.LatAcc, plough = c.Plough;
             var F = c.F; var snow = c.Snow;
             double ax = c.Ax, ay = c.Ay;
-            double aeroK = input.Tuck ? F.AeroTuck : F.Aero + (F.AeroTuck - F.Aero) * SquatAero * r.Squat;
+            // a part tuck blends toward the tuck's drag, and never drags more than the squat (or the stand) under it
+            double aeroK = F.Aero + (F.AeroTuck - F.Aero) * SquatAero * r.Squat;
+            if (input.Tuck) aeroK = input.TuckDepth >= 1 ? F.AeroTuck : Math.Min(aeroK, F.Aero + (F.AeroTuck - F.Aero) * input.TuckDepth);
             double deep = Math.Min(1, snow.depth / 0.3);
             double pd = snow.powder * deep, fwd = Math.Max(0, r.Lean), back = Math.Max(0, -r.Lean);
             double pressDrag = PressDrag * Math.Abs(r.Lean) * spd * (1 + PdNoseDrag * pd * fwd - PdTailEase * pd * back);

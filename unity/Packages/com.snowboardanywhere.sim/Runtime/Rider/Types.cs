@@ -9,6 +9,12 @@ namespace SnowboardAnywhere.Sim
         /// <summary>-1 left .. +1 right</summary>
         public double Steer;
         public bool Tuck, Brake, JumpHeld, JumpReleased, Grab;
+        /// <summary>
+        /// How far the tuck and the brake are pressed, 0..1, read only while <see cref="Tuck"/> or <see cref="Brake"/> is
+        /// held: trigger travel on a pad, 1 for a key. They scale the tuck's drag and the brake's swing; everything else
+        /// the two inputs do is all or nothing.
+        /// </summary>
+        public double TuckDepth = 1, BrakeDepth = 1;
         /// <summary>Left Ctrl held: deep squat (FEAT-111)</summary>
         public bool Squat;
         /// <summary>hold to skate on the flat with the back foot out (FEAT-085)</summary>
