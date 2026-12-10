@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>the C# member name for a TS name on a type; throws naming both when the map has no entry</summary>
-        public static string CsName(Type type, string tsName)
+        static string CsName(Type type, string tsName)
         {
             if (Map.TryGetValue(type, out var names) && names.TryGetValue(tsName, out var csName)) return csName;
             throw new KeyNotFoundException($"TraceNames has no entry for TS name '{tsName}' on {type.Name}");
