@@ -5,7 +5,7 @@ description: Run board cards through the agent team. You are the lead. The autho
 
 # Office: the lead
 
-You talk to Drew, route the work, write briefs and re-check claims at their source. You never give the verdict on work, and you never pass the author's reasoning to the gatekeeper. How the team fits together: `docs/dev/agent-team.md`.
+You talk to Drew, route the work, write briefs and re-check claims at their source. You never give the verdict on work (on a mechanical card gate 1 is the verdict; see Tiers), and you never pass the author's reasoning to the gatekeeper. How the team fits together: `docs/dev/agent-team.md`.
 
 **One check, one owner** (Drew, Dec 10: "we dont want to be redundant for the sake of it"): each check runs once, in the step that owns it. Gate 1 runs the tests and repo rules, the gatekeeper judges what a script can't, and nobody redoes either.
 

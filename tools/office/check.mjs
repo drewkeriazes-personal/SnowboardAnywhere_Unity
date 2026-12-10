@@ -56,6 +56,19 @@ export function packEnv(env, mainCheckout) {
   return { SBA_PACKS: packs, SBA_SYNTH_PACK: synth, missing };
 }
 
+/**
+ * Tests a run skipped: dotnet's `Skipped: N` summed over suites, plus the total line of tools/unity_tests.mjs
+ * (`N tests: p passed, f failed, s skipped`). Its per-assembly lines repeat those skips, so they are not counted.
+ */
+export function skippedCount(out) {
+  const dotnet = [...out.matchAll(/Skipped:\s*(\d+)/g)];
+  const unity = [...out.matchAll(/\d+ tests: \d+ passed, \d+ failed, (\d+) skipped/g)];
+  return [...dotnet, ...unity].reduce((n, m) => n + Number(m[1]), 0);
+}
+
+/** Missing packs fail gate 1 only when a pack-backed suite (dotnet or Unity) would run and silently skip. */
+export const packsFail = (missing, tests) => missing.length > 0 && (tests.dotnet.length > 0 || tests.unity.length > 0);
+
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
@@ -152,7 +165,7 @@ function main(issue) {
     const ok = r.status === 0;
     if (!ok) fails++;
     const out = (r.stdout ?? '') + (r.stderr ?? '');
-    const skipped = [...out.matchAll(/Skipped:\s*(\d+)/g)].reduce((n, m) => n + Number(m[1]), 0);
+    const skipped = skippedCount(out);
     const head = `${ok ? 'PASS' : 'FAIL'} ${name}${skipped ? ` (SKIPPED ${skipped}: read why before trusting the pass)` : ''}`;
     log.push(`\n## ${head}\n$ ${[cmd, ...args].join(' ')}\n${out}`.trimEnd());
   };
@@ -168,7 +181,7 @@ function main(issue) {
 
   step('repo rules', 'python', ['tools/ci/repo_rules.py', '--base', 'origin/main', '--head', 'HEAD']);
   const tests = testsFor(repo, changed);
-  if (missing.length && (tests.dotnet.length || tests.unity.length)) {
+  if (packsFail(missing, tests)) {
     fails++;
     log.push(`\n## FAIL packs\nThe pack-backed tests would skip and pass: no meta.json in ${missing.join(', ')}. Set SBA_PACKS.`);
   }

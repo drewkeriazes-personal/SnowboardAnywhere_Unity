@@ -37,9 +37,9 @@ class TestsForTests(unittest.TestCase):
         self.assertEqual(tests_for("docs/dev/agent-team.md", "README.md"), {"dotnet": [], "tools": False, "unity": []})
 
 
-def pack_env(env, main):
-    script = (f"import {{ packEnv }} from 'file:///{CHECK.lstrip('/')}';"
-              f"console.log(JSON.stringify(packEnv({json.dumps(env)}, {json.dumps(main)})));")
+def call(fn, *args):
+    script = (f"import {{ {fn} }} from 'file:///{CHECK.lstrip('/')}';"
+              f"console.log(JSON.stringify({fn}(...{json.dumps(list(args))})));")
     out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
@@ -47,7 +47,7 @@ def pack_env(env, main):
 class PackEnvTests(unittest.TestCase):
     def test_defaults_beside_the_checkout_and_lists_missing_packs(self):
         with tempfile.TemporaryDirectory() as tmp:
-            got = pack_env({}, os.path.join(tmp, "checkout"))
+            got = call("packEnv", {}, os.path.join(tmp, "checkout"))
             packs = os.path.join(tmp, "packs")
             self.assertEqual((got["SBA_PACKS"], got["SBA_SYNTH_PACK"]), (packs, os.path.join(packs, "synth")))
             self.assertEqual(got["missing"], [os.path.join(packs, "synth"), os.path.join(packs, "vail")])
@@ -58,7 +58,28 @@ class PackEnvTests(unittest.TestCase):
                 os.makedirs(os.path.join(tmp, d))
                 open(os.path.join(tmp, d, "meta.json"), "w").close()
             env = {"SBA_PACKS": os.path.join(tmp, "p"), "SBA_SYNTH_PACK": os.path.join(tmp, "s")}
-            self.assertEqual(pack_env(env, tmp), {**env, "missing": []})
+            self.assertEqual(call("packEnv", env, tmp), {**env, "missing": []})
+
+
+class SkipAndPacksTests(unittest.TestCase):
+    def test_dotnet_skips_are_summed_over_suites(self):
+        out = "Passed!  - Failed: 0, Passed: 40, Skipped: 3, Total: 43\nPassed!  - Failed: 0, Passed: 9, Skipped: 2, Total: 11"
+        self.assertEqual(call("skippedCount", out), 5)
+
+    def test_unity_counts_the_total_line_not_the_assembly_lines(self):
+        out = ("  12 tests: 8 passed, 0 failed, 4 skipped (Unity exit 0, 90s)\n"
+               "  Game.Tests: 5/9 passed, 4 skipped\n  Pack.Tests: 3/3 passed")
+        self.assertEqual(call("skippedCount", out), 4)
+
+    def test_a_clean_run_skips_nothing(self):
+        self.assertEqual(call("skippedCount", "  7 tests: 7 passed, 0 failed, 0 skipped (Unity exit 0, 60s)"), 0)
+
+    def test_missing_packs_fail_only_when_a_pack_backed_suite_runs(self):
+        none = {"dotnet": [], "tools": True, "unity": []}
+        self.assertFalse(call("packsFail", ["packs/vail"], none))
+        self.assertTrue(call("packsFail", ["packs/vail"], {**none, "dotnet": ["SnowboardAnywhere.Sim.Tests"]}))
+        self.assertTrue(call("packsFail", ["packs/vail"], {**none, "unity": ["unity/Assets/A.cs"]}))
+        self.assertFalse(call("packsFail", [], {**none, "unity": ["unity/Assets/A.cs"]}))
 
 
 def with_lock(lock_dir):
