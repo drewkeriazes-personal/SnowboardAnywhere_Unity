@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Sim
         double depthAt(double x, double y, double z)
         {
             var f = pack.fallAt(x, y, tmp);
-            double l = DetMath.hypot(f[0], f[1], 1);
+            double l = Geom2D.Length(f[0], f[1], 1);
             var a = Snowpack.aspectOf(f[0] / l, f[1] / l, asp); // the normal leans downhill
             double groomed = pack.groomedAt(x, y);
             return Math.Min(WELL_MAX, WELL_K * Snowpack.snowpackDepth(snow, z, a[0], a[1])) * (1 - groomed) * (spring ? SPRING_K : 1);
@@ -122,7 +122,7 @@ namespace SnowboardAnywhere.Sim
             {
                 double dx = (i + 0.5) * TEXEL - lx, dy = (j + 0.5) * TEXEL - ly, q = 1 - (dx * dx + dy * dy) / (r * r);
                 if (q <= 0) continue;
-                double w = DetMath.round(v * q * q);
+                double w = Math.Floor(v * q * q + 0.5);
                 int k = j * RES + i;
                 if (w > d[k]) d[k] = (byte)w;
             }

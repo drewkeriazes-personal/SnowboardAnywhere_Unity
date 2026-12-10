@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Sim
             double groomedRaw = Math.Min(1, s.groomed) * (1 - hard);
             double off = Math.Max(0, 1 - Math.Min(1, s.groomed)) * (1 - hard);
             double trees = clamp01((s.canopy - 0.15) / 0.3);
-            double fall = DetMath.hypot(n[0], n[1]);
+            double fall = Geom2D.Length(n[0], n[1]);
             double shade = clamp01(0.5 + 0.5 * n[1] / Math.Max(0.2, fall));
             double steep = clamp01((fall - 0.25) / 0.4);
             double e = clamp01((z - w.zLow) / Math.Max(1, w.zHigh - w.zLow));

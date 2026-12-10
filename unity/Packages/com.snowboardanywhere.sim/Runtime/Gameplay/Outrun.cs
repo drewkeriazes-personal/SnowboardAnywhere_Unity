@@ -163,11 +163,11 @@ namespace SnowboardAnywhere.Sim
             start(e, rider);
             keepBest = false; best = null;
             phase = OutrunPhase.chase; t = 0;
-            double sp = DetMath.hypot(rider.vx, rider.vy), ux, uy;
+            double sp = Geom2D.Length(rider.vx, rider.vy), ux, uy;
             if (sp > 2) { ux = -rider.vx / sp; uy = -rider.vy / sp; }
             else
             {
-                var n = pack.groundNormal(rider.x, rider.y, nrm); double h = DetMath.hypot(n[0], n[1]);
+                var n = pack.groundNormal(rider.x, rider.y, nrm); double h = Geom2D.Length(n[0], n[1]);
                 ux = h > 0.02 ? -n[0] / h : 0; uy = h > 0.02 ? -n[1] / h : 1;
             }
             double d = Math.Min(CHASE_MIN, back), occl = double.NegativeInfinity;
@@ -208,7 +208,10 @@ namespace SnowboardAnywhere.Sim
         {
             if (!keepBest) return;
             if (best != null && best.score >= score) return;
-            best = new OutrunBest { score = DetMath.round(score), time = time, date = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
+            best = new OutrunBest
+            {
+                score = Math.Floor(score + 0.5), time = time, date = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            };
             isBest = true;
             store?.setItem(bestKey(), JsonOut.obj(("score", JsonOut.num(best.score)), ("time", JsonOut.num(best.time)), ("date", JsonOut.str(best.date))));
         }
@@ -234,12 +237,14 @@ namespace SnowboardAnywhere.Sim
             var clusters = keys.Select(k => cells[k]).Where(c => c[0] >= 5).Select(c => new[] { c[1] / c[0], c[2] / c[0], c[3] / c[0] }).ToList();
             if (clusters.Count == 0) return null;
             var bottoms = features.Lifts.Select(l => l.Stations.Aggregate((a, b) => b[2] < a[2] ? b : a)).ToList();
-            var bases = clusters.Where(c => bottoms.Any(b => DetMath.hypot(b[0] - c[0], b[1] - c[1]) < 250)).ToList();
+            var bases = clusters.Where(c => bottoms.Any(b => Geom2D.Length(b[0] - c[0], b[1] - c[1]) < 250)).ToList();
             double[] pick;
             if (bases.Count > 0)
             {
                 double lowest = bases.Min(c => c[2]);
-                pick = bases.Where(c => c[2] < lowest + 150).Aggregate((a, b) => DetMath.hypot(b[0] - rider.x, b[1] - rider.y) < DetMath.hypot(a[0] - rider.x, a[1] - rider.y) ? b : a);
+                pick = bases.Where(c => c[2] < lowest + 150)
+                    .Aggregate((a, b) =>
+                        Geom2D.Length(b[0] - rider.x, b[1] - rider.y) < Geom2D.Length(a[0] - rider.x, a[1] - rider.y) ? b : a);
             }
             else pick = clusters.Aggregate((a, b) => b[2] < a[2] ? b : a);
             return new[] { pick[0], pick[1] };
@@ -249,7 +254,7 @@ namespace SnowboardAnywhere.Sim
         void pushCrumb(Rider r, double at)
         {
             var last = crumbs.Count > 0 ? crumbs[crumbs.Count - 1] : null;
-            double d = last != null ? DetMath.hypot(r.x - last.x, r.y - last.y) : 0;
+            double d = last != null ? Geom2D.Length(r.x - last.x, r.y - last.y) : 0;
             if (last != null && d < 0.3) return; // standing still: no new crumb
             sLast += d;
             crumbs.Add(new Crumb { x = r.x, y = r.y, z = r.z, s = sLast, t = at });
@@ -276,14 +281,14 @@ namespace SnowboardAnywhere.Sim
         double nearestAlong(double x, double y)
         {
             double best = double.PositiveInfinity, s = trailStart;
-            foreach (var c in crumbs) { double d = DetMath.hypot(c.x - x, c.y - y); if (d < best) { best = d; s = c.s; } }
+            foreach (var c in crumbs) { double d = Geom2D.Length(c.x - x, c.y - y); if (d < best) { best = d; s = c.s; } }
             return s;
         }
 
         /// <summary>Line of sight between two points: 2 m march, the line must stay above the ground.</summary>
         bool lineOfSight(double x0, double y0, double z0, double x1, double y1, double z1)
         {
-            double L = DetMath.hypot(x1 - x0, y1 - y0);
+            double L = Geom2D.Length(x1 - x0, y1 - y0);
             double n = Math.Max(1, Math.Ceiling(L / 2));
             for (int i = 1; i < n; i++)
             {
@@ -308,7 +313,7 @@ namespace SnowboardAnywhere.Sim
                 // short trail (started from a standstill): the oldest crumb, then straight uphill for the rest
                 along = trailStart; trailAt(along, p);
                 var n = pack.groundNormal(p.x, p.y, nrm);
-                double h = DetMath.hypot(n[0], n[1]);
+                double h = Geom2D.Length(n[0], n[1]);
                 double ux = h > 0.02 ? -n[0] / h : 0, uy = h > 0.02 ? -n[1] / h : 1;
                 double extra = back - avail;
                 p.x += ux * extra; p.y += uy * extra;
@@ -368,7 +373,7 @@ namespace SnowboardAnywhere.Sim
             foreach (var m in monsters)
             {
                 m.footfall = false;
-                double d = DetMath.hypot(rider.x - m.x, rider.y - m.y);
+                double d = Geom2D.Length(rider.x - m.x, rider.y - m.y);
                 m.dist = d;
                 if (m.mode == MonsterMode.wait) continue;
                 double speed = Math.Max(P.min, Math.Min(P.max, riderAvg * kt + ramp));
@@ -395,7 +400,7 @@ namespace SnowboardAnywhere.Sim
             else if (closeState && nearestD > CLOSE_OUT) { closeState = false; closeCalls++; adrenaline = Math.Min(1, adrenaline + 0.25); events.Add(new OutrunEvent { kind = OutrunEventKind.closecall, m = near }); }
             score = time + descended / 10 + 50 * closeCalls;
             if (cfg.escape == Escape.endless && !secondDone && time > SECOND) { secondDone = true; spawn(250); events.Add(new OutrunEvent { kind = OutrunEventKind.second }); }
-            if (@base != null && DetMath.hypot(rider.x - @base[0], rider.y - @base[1]) < BASE_R)
+            if (@base != null && Geom2D.Length(rider.x - @base[0], rider.y - @base[1]) < BASE_R)
             {
                 phase = OutrunPhase.escaped; t = 0;
                 foreach (var m in monsters) { m.mode = MonsterMode.wait; m.speed = 0; }
@@ -417,7 +422,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>move m straight at (tx, ty) by up to speed * dt on the snow</summary>
         static void stepToward(MonsterState m, double tx, double ty, double dt)
         {
-            double dx = tx - m.x, dy = ty - m.y, L = DetMath.orElse(DetMath.hypot(dx, dy), 1);
+            double dx = tx - m.x, dy = ty - m.y, len = Geom2D.Length(dx, dy), L = len > 0 ? len : 1;
             double step = Math.Min(L, m.speed * dt);
             m.x += dx / L * step; m.y += dy / L * step;
         }
@@ -450,12 +455,12 @@ namespace SnowboardAnywhere.Sim
             // past the last crumb: straight at the rider's live position
             if (m.along >= sLast - 0.01)
             {
-                double dx = rider.x - p.x, dy = rider.y - p.y, L = DetMath.orElse(DetMath.hypot(dx, dy), 1);
+                double dx = rider.x - p.x, dy = rider.y - p.y, len = Geom2D.Length(dx, dy), L = len > 0 ? len : 1;
                 double step = Math.Min(L, m.speed * dt);
                 p.x += dx / L * step; p.y += dy / L * step;
             }
             double hx = p.x - m.x, hy = p.y - m.y;
-            if (DetMath.hypot(hx, hy) > 0.05) m.heading = Math.Atan2(hx, hy);
+            if (Geom2D.Length(hx, hy) > 0.05) m.heading = Math.Atan2(hx, hy);
             m.x = p.x; m.y = p.y;
             m.z = ground(m.x, m.y, p.z);
         }
@@ -467,13 +472,16 @@ namespace SnowboardAnywhere.Sim
             if (m.mode != MonsterMode.lift)
             {
                 double bx = l.bottom[0], by = l.bottom[1];
-                double d = DetMath.hypot(bx - m.x, by - m.y);
+                double d = Geom2D.Length(bx - m.x, by - m.y);
                 if (d > 6)
                 {
                     if (m.mode == MonsterMode.trail && m.along < sLast - 1)
                     {
                         var p = new Vec3(); m.along = Math.Min(sLast, m.along + m.speed * dt); trailAt(m.along, p);
-                        m.heading = DetMath.orElse(Math.Atan2(p.x - m.x, p.y - m.y), m.heading); m.x = p.x; m.y = p.y; m.z = ground(m.x, m.y, p.z);
+                        // JS `||`: a bearing of exactly 0 (due north, or no move) keeps the old heading
+                        double bearing = Math.Atan2(p.x - m.x, p.y - m.y);
+                        if (bearing != 0) m.heading = bearing;
+                        m.x = p.x; m.y = p.y; m.z = ground(m.x, m.y, p.z);
                     }
                     else
                     {
@@ -483,7 +491,7 @@ namespace SnowboardAnywhere.Sim
                     return;
                 }
                 m.mode = MonsterMode.lift; m.lift = l; m.liftRate = 0;
-                m.liftGap = Math.Max(25, Math.Min(150, DetMath.hypot(rider.x - m.x, rider.y - m.y)));
+                m.liftGap = Math.Max(25, Math.Min(150, Geom2D.Length(rider.x - m.x, rider.y - m.y)));
                 m.liftUp = Math.Max(0, ride.up - m.liftGap);
                 events.Add(new OutrunEvent { kind = OutrunEventKind.roar, m = m });
             }
@@ -516,7 +524,7 @@ namespace SnowboardAnywhere.Sim
             var l = m.lift;
             var s = lifts.seatAt(l, m.liftUp, seat);
             double hx = s.x - m.x, hy = s.y - m.y;
-            if (DetMath.hypot(hx, hy) > 0.05) m.heading = Math.Atan2(hx, hy);
+            if (Geom2D.Length(hx, hy) > 0.05) m.heading = Math.Atan2(hx, hy);
             m.x = s.x; m.y = s.y;
             // hops between towers: a bounce whose period is the tower spacing
             double prev = 0, next = l.length;

@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Sim
             var rb = rockBumpAt(r, x, y);
             if (rb != null && rb.b > 0)
             {
-                double nz = Math.Max(0.2, n[2]), hx = -n[0] / nz + rb.gx, hy = -n[1] / nz + rb.gy, l = DetMath.hypot(hx, hy, 1);
+                double nz = Math.Max(0.2, n[2]), hx = -n[0] / nz + rb.gx, hy = -n[1] / nz + rb.gy, l = Geom2D.Length(hx, hy, 1);
                 n[0] = -hx / l; n[1] = -hy / l; n[2] = 1 / l;
             }
             return n;
@@ -59,8 +59,8 @@ namespace SnowboardAnywhere.Sim
             bool was = r.rockOn; r.rockOn = on;
             if (!on || was) return false;
             var D = rb.dome;
-            double dx = r.x - D.cx, dy = r.y - D.cy, d = DetMath.orElse(DetMath.hypot(dx, dy), 1e-3), nx = dx / d, ny = dy / d;
-            double spd = DetMath.orElse(DetMath.hypot(r.vx, r.vy), 1), vn = r.vx * nx + r.vy * ny, headOn = Math.Max(0, -vn / spd);
+            double dx = r.x - D.cx, dy = r.y - D.cy, len = Geom2D.Length(dx, dy), d = len > 0 ? len : 1e-3, nx = dx / d, ny = dy / d;
+            double sp = Geom2D.Length(r.vx, r.vy), spd = sp > 0 ? sp : 1, vn = r.vx * nx + r.vy * ny, headOn = Math.Max(0, -vn / spd);
             if (2 * D.H / D.r * headOn <= ROCK_FACE) return false;
             r.lastHit = "wall"; r.hitSpeed = -vn; r.rockOn = false;
             r.x = D.cx + nx * (D.r + 0.01); r.y = D.cy + ny * (D.r + 0.01); r.z = r.pack.groundHeight(r.x, r.y);
@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Sim
             if (hit == null) return;
             if (hit.inside) { r.x = hit.x; r.y = hit.y; }
             double vn = r.vx * hit.nx + r.vy * hit.ny;
-            double spdNow = DetMath.orElse(DetMath.hypot(r.vx, r.vy), 1);
+            double sp = Geom2D.Length(r.vx, r.vy), spdNow = sp > 0 ? sp : 1;
             double headOn = -vn / spdNow;
             if (!(vn < 0)) return; // moving into the obstacle only
             bool real = r.jumpMode == JumpMode.real;

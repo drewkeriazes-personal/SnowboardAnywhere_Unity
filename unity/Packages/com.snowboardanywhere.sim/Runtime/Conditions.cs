@@ -63,14 +63,16 @@ namespace SnowboardAnywhere.Sim
             var parts = new List<string>();
             var inv = CultureInfo.InvariantCulture;
             if (r.surface.moguls >= MOGUL_SHOW)
-                parts.Add("Moguls " + (metric ? (DetMath.round(mogulM * 10) / 10).ToString("F1", inv) + " m" : (DetMath.round(mogulM * 3.28084 * 2) / 2).ToString(inv) + " ft"));
+                parts.Add("Moguls " + (metric
+                    ? (Math.Floor(mogulM * 10 + 0.5) / 10).ToString("F1", inv) + " m"
+                    : (Math.Floor(mogulM * 3.28084 * 2 + 0.5) / 2).ToString(inv) + " ft"));
             var k = r.snow.kind;
             double d = r.snow.depth;
             string snow = snowLabel(k);
             if (k == SnowKind.powder || ((k == SnowKind.chop || k == SnowKind.slush) && d > DEPTH_SHOW))
             {
                 // inches in 2 in steps, cm in 5 cm steps
-                double n = metric ? DetMath.round(d * 100 / 5) * 5 : DetMath.round(d * 39.3701 / 2) * 2;
+                double n = metric ? Math.Floor(d * 100 / 5 + 0.5) * 5 : Math.Floor(d * 39.3701 / 2 + 0.5) * 2;
                 if (n > 0) snow += " " + n.ToString(inv) + (metric ? " cm" : " in");
             }
             parts.Add(snow);

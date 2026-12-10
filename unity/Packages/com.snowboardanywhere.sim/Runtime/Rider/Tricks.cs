@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Sim
         public static string trickName(double flip, double spin, int rotations)
         {
             string n = COUNT[Math.Min(rotations, 4)];
-            double turns = DetMath.round(Math.Abs(spin) / Math.PI) * 180;
+            double turns = Math.Floor(Math.Abs(spin) / Math.PI + 0.5) * 180;
             string @base = flip < 0 ? (turns >= 360 ? "rodeo" : "backflip") : "front flip";
             string s = n + @base + (turns >= 180 ? " " + turns.ToString(CultureInfo.InvariantCulture) : "");
             return char.ToUpperInvariant(s[0]) + s.Substring(1);
@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>FEAT-139: a spin with no flip ("Frontside 180", "Backside 360"), or "" under a half turn</summary>
         public static string spinName(double spin, double toe)
         {
-            double turns = DetMath.round(Math.Abs(spin) / Math.PI) * 180;
+            double turns = Math.Floor(Math.Abs(spin) / Math.PI + 0.5) * 180;
             return turns < 180 ? "" : (spin * toe < 0 ? "Frontside" : "Backside") + " " + turns.ToString(CultureInfo.InvariantCulture);
         }
 
@@ -44,11 +44,11 @@ namespace SnowboardAnywhere.Sim
             r.vx -= vn * n[0]; r.vy -= vn * n[1]; r.vz -= vn * n[2];
             double impact = Math.Max(0, -vn);
             double hx = Math.Sin(r.heading), hy = Math.Cos(r.heading);
-            double spd = DetMath.hypot(r.vx, r.vy);
+            double spd = Geom2D.Length(r.vx, r.vy);
             double align = spd > 0.5 ? Math.Abs((r.vx * hx + r.vy * hy) / spd) : 1;
             double spinOff = Math.Abs(((r.spin % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             double flipOff = Math.Abs(((r.flip % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
-            int flipped = (int)DetMath.round(Math.Abs(r.flip) / (Math.PI * 2));
+            int flipped = (int)Math.Floor(Math.Abs(r.flip) / (Math.PI * 2) + 0.5);
             bool sketchy = flipOff > FLIP_CLEAN && flipOff <= FLIP_CRASH;
             bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FLIP_CLEAN;
             bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.grab) || flipOff > FLIP_CRASH;

@@ -19,7 +19,16 @@ namespace SnowboardAnywhere.Sim
             return t * t * (3 - 2 * t);
         }
 
-        /// <summary>distance from (px, py) to the segment a-b; a zero-length segment is the point a</summary>
+        /// <summary>length of the vector (x, y); DetMath.hypot instead where a result must match TS bit for bit</summary>
+        public static double Length(double x, double y) => Math.Sqrt(x * x + y * y);
+
+        /// <summary>length of the vector (x, y, z)</summary>
+        public static double Length(double x, double y, double z) => Math.Sqrt(x * x + y * y + z * z);
+
+        /// <summary>
+        /// distance from (px, py) to the segment a-b; a zero-length segment is the point a. DetMath, as people placement
+        /// compares it with a clearance and must keep TS's seeded spots.
+        /// </summary>
         public static double SegDist(double px, double py, double ax, double ay, double bx, double by)
         {
             double ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey;

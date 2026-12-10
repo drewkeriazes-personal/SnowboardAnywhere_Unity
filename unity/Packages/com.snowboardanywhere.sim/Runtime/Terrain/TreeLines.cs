@@ -45,7 +45,10 @@ namespace SnowboardAnywhere.Sim
 
         static long key(double x, double y, double cell) => (long)Math.Floor(y / cell) * 100003 + (long)Math.Floor(x / cell);
 
-        /// <summary>a run's centreline downhill first, with its cumulative length (TS runLine)</summary>
+        /// <summary>
+        /// a run's centreline downhill first, with its cumulative length (TS runLine). DetMath here and through the pile
+        /// planning below: the lengths pick the hashed pile cells and the open stretch, which must land where TS's do.
+        /// </summary>
         sealed class Line
         {
             public double[] z, s;
@@ -74,7 +77,7 @@ namespace SnowboardAnywhere.Sim
             return l.len > 20 ? l : null;
         }
 
-        /// <summary>the run's pitch (downhill positive) round arc length s, over PITCH_SPAN m</summary>
+        /// <summary>the run's pitch (downhill positive) round arc length s, over PITCH_SPAN m; DetMath, as it plans the piles</summary>
         static double pitchAt(Line l, double s)
         {
             double zAt(double q)
@@ -125,6 +128,7 @@ namespace SnowboardAnywhere.Sim
                 for (int i = 0; i < n; i++)
                 {
                     int o = i * 4;
+                    // DetMath: compared with the baked open distance, as TS does
                     if (i > 0) s += DetMath.hypot(p[o] - p[o - 4], p[o + 1] - p[o - 3]);
                     plan.x.Add(p[o]); plan.y.Add(p[o + 1]); plan.w.Add(p[o + 2]); plan.str.Add(p[o + 3]);
                     plan.open.Add((byte)(ln.Open is double op && op != 0 && s < op ? 1 : 0));
@@ -186,7 +190,7 @@ namespace SnowboardAnywhere.Sim
             for (int i = 0; i < count; i++)
             {
                 int k = i * LINE_SEG;
-                len += DetMath.hypot(seg[k + 2] - (double)seg[k], seg[k + 3] - (double)seg[k + 1]);
+                len += Geom2D.Length(seg[k + 2] - (double)seg[k], seg[k + 3] - (double)seg[k + 1]);
                 reach[i] = (float)(BERM_W + PILE_W * Math.Max(Math.Abs(pile[i * 2]), Math.Abs(pile[i * 2 + 1])));
                 AddToGrid(grid, i, seg[k], seg[k + 1], seg[k + 2], seg[k + 3], seg[k + 4] + EDGE + TRENCH_WALL + (double)reach[i], GRID);
             }
@@ -200,6 +204,7 @@ namespace SnowboardAnywhere.Sim
             var h = new float[n];
             if (n < 3) return h;
             var X = p.x; var Y = p.y;
+            // DetMath: these lengths pick the hashed pile cells (runLine)
             double len = 0;
             for (int i = 1; i < n; i++) len += DetMath.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]);
             int k = (int)Math.Max(1, DetMath.round(CURV_SPAN * (n - 1) / Math.Max(1, len)));
@@ -297,7 +302,7 @@ namespace SnowboardAnywhere.Sim
                 double t = -TRENCH_DEPTH * str * Math.Min(1, (hw + 0.2) / 1.2) * (1 - Geom2D.SmoothStep(d, 0.3 * rim, rim));
                 double pl = pile[i * 2] + (pile[i * 2 + 1] - (double)pile[i * 2]) * f;
                 double ph = pl != 0 && d > 0 && l2 > 0
-                    ? Math.Abs(pl) * Geom2D.SmoothStep(DetMath.sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d), 0, PILE_END_SIN)
+                    ? Math.Abs(pl) * Geom2D.SmoothStep(Math.Sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d), 0, PILE_END_SIN)
                     : 0;
                 double bw = BERM_W + PILE_W * ph;
                 double u = (d - rim + 0.3) / (bw + 0.3), sn = Math.Sin(Math.PI * u), b = u > 0 && u < 1 ? (BERM_H * str + ph) * (sn * sn) : 0;

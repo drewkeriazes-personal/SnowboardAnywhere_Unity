@@ -164,13 +164,14 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>All course starts within `maxDist` m.</summary>
-        public List<Course> startsNear(double x, double y, double maxDist) => courses.Where(c => DetMath.hypot(c.start[0] - x, c.start[1] - y) < maxDist).ToList();
+        public List<Course> startsNear(double x, double y, double maxDist) =>
+            courses.Where(c => Geom2D.Length(c.start[0] - x, c.start[1] - y) < maxDist).ToList();
 
         /// <summary>Nearest course start within `maxDist` m.</summary>
         public Course nearestStart(double x, double y, double maxDist = double.PositiveInfinity)
         {
             Course b = null; double bd = maxDist;
-            foreach (var c in courses) { double d = DetMath.hypot(c.start[0] - x, c.start[1] - y); if (d < bd) { bd = d; b = c; } }
+            foreach (var c in courses) { double d = Geom2D.Length(c.start[0] - x, c.start[1] - y); if (d < bd) { bd = d; b = c; } }
             return b;
         }
 
@@ -207,7 +208,7 @@ namespace SnowboardAnywhere.Sim
                     state = TrialState.armed;
                     candidates = cs.Select(c => (c, Courses.nearestOnCourse(c, r.x, r.y).along)).ToList();
                     // until the rider commits, show the nearest one (stable, as Array.prototype.sort)
-                    var first = cs.OrderBy(c => DetMath.hypot(c.start[0] - r.x, c.start[1] - r.y)).First();
+                    var first = cs.OrderBy(c => Geom2D.Length(c.start[0] - r.x, c.start[1] - r.y)).First();
                     course = first; best = loadBest(first);
                     next = 0; along = candidates.First(e => e.c == first).d0;
                     onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.armed, course = first, best = best });
@@ -216,7 +217,7 @@ namespace SnowboardAnywhere.Sim
             }
             if (state == TrialState.armed)
             {
-                if (candidates.Any(e => DetMath.hypot(e.c.start[0] - r.x, e.c.start[1] - r.y) <= START_R)) return;
+                if (candidates.Any(e => Geom2D.Length(e.c.start[0] - r.x, e.c.start[1] - r.y) <= START_R)) return;
                 // left the gate: start on the candidate route the rider is following, else disarm
                 Course pick = null; double pd = 25;
                 foreach (var e in candidates)
@@ -254,7 +255,7 @@ namespace SnowboardAnywhere.Sim
                 }
                 else break;
             }
-            if (next >= c0.checkpoints.Length && DetMath.hypot(c0.finish[0] - r.x, c0.finish[1] - r.y) < FINISH_R)
+            if (next >= c0.checkpoints.Length && Geom2D.Length(c0.finish[0] - r.x, c0.finish[1] - r.y) < FINISH_R)
             {
                 bool isBest = best == null || time < best.time;
                 var rec = new Best { time = time, splits = splits.ToArray(), samples = samples.ToArray(), date = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), jumpMode = mode };

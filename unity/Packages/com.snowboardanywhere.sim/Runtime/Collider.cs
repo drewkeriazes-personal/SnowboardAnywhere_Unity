@@ -100,6 +100,7 @@ namespace SnowboardAnywhere.Sim
                 {
                     double up = b[3] - z;
                     if (up <= 0) continue;
+                    // DetMath: ColliderQueryTests holds brushAt to TS bit for bit
                     double reach = b[2] + r, d = DetMath.hypot(x - b[0], y - b[1]);
                     if (d >= reach) continue;
                     double v = b[4] * Math.Min(1, (reach - d) / (0.5 * b[2] + r)) * Math.Min(1, up / 0.4);
@@ -163,7 +164,8 @@ namespace SnowboardAnywhere.Sim
         static double nearestOnWall(float[] w, double x, double y, out double ex, out double ey, out double len2)
         {
             ex = (double)w[2] - w[0]; ey = (double)w[3] - w[1];
-            len2 = DetMath.orElse(ex * ex + ey * ey, 1e-6);
+            double e2 = ex * ex + ey * ey;
+            len2 = e2 > 0 ? e2 : 1e-6;
             return Math.Max(0, Math.Min(1, ((x - w[0]) * ex + (y - w[1]) * ey) / len2));
         }
 
@@ -180,14 +182,14 @@ namespace SnowboardAnywhere.Sim
                     foreach (var c in cyl)
                     {
                         if (z > c[4] || z + 1.5 < c[3]) continue;
-                        if (DetMath.hypot(x - c[0], y - c[1]) < c[2] + clear) return true;
+                        if (Geom2D.Length(x - c[0], y - c[1]) < c[2] + clear) return true;
                     }
                 if (walls.TryGetValue(k, out var ws))
                     foreach (var w in ws)
                     {
                         if (z > w[5] - ON_TOP || z + 1.5 < w[4]) continue;
                         double t = nearestOnWall(w, x, y, out double ex, out double ey, out _);
-                        if (DetMath.hypot(x - w[0] - ex * t, y - w[1] - ey * t) < clear) return true;
+                        if (Geom2D.Length(x - w[0] - ex * t, y - w[1] - ey * t) < clear) return true;
                     }
             }
             return false;
@@ -223,7 +225,7 @@ namespace SnowboardAnywhere.Sim
             long cx = cellOf(x), cy = cellOf(y);
             for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
                 if (cells.TryGetValue(key(cx + i, cy + j), out var cyl))
-                    foreach (var c in cyl) if (DetMath.hypot(x - c[0], y - c[1]) < c[2] + r) @out.Add(c);
+                    foreach (var c in cyl) if (Geom2D.Length(x - c[0], y - c[1]) < c[2] + r) @out.Add(c);
             return @out;
         }
 
@@ -271,7 +273,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>Push a circle of radius r at (x, y, z) out of any cylinder or wall it overlaps. Returns the hit (one
-        /// object, reused by every call) or null.</summary>
+        /// object, reused by every call) or null. Its lengths are DetMath: ColliderQueryTests holds the hit to TS bit for bit.</summary>
         public Hit resolve(double x, double y, double z, double r)
         {
             Hit found = null;
@@ -288,7 +290,7 @@ namespace SnowboardAnywhere.Sim
                 {
                     double[] a = p[i], c = p[(i + 1) % n];
                     double ex = c[0] - a[0], ey = c[1] - a[1];
-                    double len2 = DetMath.orElse(ex * ex + ey * ey, 1e-6);
+                    double e2 = ex * ex + ey * ey, len2 = e2 > 0 ? e2 : 1e-6;
                     double t = Math.Max(0, Math.Min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / len2));
                     double px = a[0] + ex * t, py = a[1] + ey * t;
                     double d = DetMath.hypot(x - px, y - py);

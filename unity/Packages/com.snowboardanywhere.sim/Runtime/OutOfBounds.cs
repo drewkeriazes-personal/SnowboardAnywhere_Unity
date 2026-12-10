@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Sim
             sinceHit += dt; sinceCross += dt;
             double x0 = this.x, y0 = this.y;
             this.x = x; this.y = y;
-            if (!live || double.IsNaN(x0) || DetMath.hypot(x - x0, y - y0) > JUMP) return Crossed.none;
+            if (!live || double.IsNaN(x0) || Geom2D.Length(x - x0, y - y0) > JUMP) return Crossed.none;
             double c = boundary.crossing(x0, y0, x, y);
             if (c == 0) return Crossed.none;
             bool fresh = sinceCross > DEBOUNCE;
