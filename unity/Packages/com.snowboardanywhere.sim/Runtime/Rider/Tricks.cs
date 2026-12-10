@@ -52,6 +52,9 @@ namespace SnowboardAnywhere.Sim
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash;
             bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean;
             bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash;
+            // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
+            var quality = slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy;
+            r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, quality));
             if (slam) r.Crash(1.3);
             else
             {

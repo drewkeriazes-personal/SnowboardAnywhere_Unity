@@ -59,6 +59,12 @@ namespace SnowboardAnywhere.Sim
         public event Action SkateStroked;
         /// <summary>raised with the trick's name on a landing that is not a crash; a string, not an enum, because names are built from spin and flip counts</summary>
         public event Action<string> TrickLanded;
+        /// <summary>raised as each turn ends, when the edge crosses to the other side</summary>
+        public event Action<TurnEnded> TurnEnded;
+        /// <summary>raised on every touchdown from the air, a slam included (before its Fell)</summary>
+        public event Action<Landing> Landed;
+        /// <summary>raised as a crash starts</summary>
+        public event Action<FallReason> Fell;
         /// <summary>seconds remaining of a crash's minimum time; FEAT-288: held just above 0 while the body still slides</summary>
         public double Crashed, CrashT, CrashMu = 0.3;
         public bool CrashAir;
@@ -125,6 +131,7 @@ namespace SnowboardAnywhere.Sim
         double _alpha = 1;
         bool _posed;
         double _lastWarn = double.NegativeInfinity;
+        readonly TurnTracker _turn = new TurnTracker();
         static readonly Stopwatch _clock = Stopwatch.StartNew();
 
         public Rider(IGround pack, ICollider collider)
@@ -138,9 +145,14 @@ namespace SnowboardAnywhere.Sim
         internal void RaisePressEnded(PressEnded press) => PressEnded?.Invoke(press);
         internal void RaiseSkateStroked() => SkateStroked?.Invoke();
         internal void RaiseTrickLanded(string name) => TrickLanded?.Invoke(name);
+        internal void RaiseTurnEnded(TurnEnded turn) => TurnEnded?.Invoke(turn);
+        internal void RaiseLanded(Landing landing) => Landed?.Invoke(landing);
+        internal void RaiseFell(FallReason why) => Fell?.Invoke(why);
+        internal void TrackTurn(double dt, double speed, bool skidding) => _turn.Step(this, dt, speed, skidding);
 
         /// <summary>FEAT-288: crash, down for at least `minTime` s, the speed cut once by `loss`</summary>
-        public void Crash(double minTime, double loss = CrashLoss) => Sim.Crash.StartCrash(this, minTime, loss);
+        public void Crash(double minTime, double loss = CrashLoss, FallReason why = FallReason.Crash)
+            => Sim.Crash.StartCrash(this, minTime, loss, why);
 
         /// <summary>FEAT-139: which side of the heading the toe edge is on: +1 the right, -1 the left</summary>
         public double ToeSign => Discipline == Discipline.Board && Switch != Goofy ? -1 : 1;
@@ -152,6 +164,7 @@ namespace SnowboardAnywhere.Sim
             Edge = -Edge; EdgeTarget = -EdgeTarget;
             LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide;
             PressBalance = -PressBalance; PressDir = -PressDir; PbDrift = -PbDrift; PressLock = -PressLock;
+            _turn.TurnRound();
             if (Discipline == Discipline.Board) Switch = !Switch;
         }
 
@@ -167,6 +180,7 @@ namespace SnowboardAnywhere.Sim
             IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Stamina = Tuning.Stamina; Tired = false; Mantle = 0; StepT = 0;
             Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;
             Chop = 0; NoseSink = 0; ChopT = 0;
+            _turn.Drop();
             EndSkate();
             Rng.seed(seed);
             SquareBoard();
@@ -247,7 +261,7 @@ namespace SnowboardAnywhere.Sim
         public void Update(double dt, Input input)
         {
             // moved from outside since the last step (lift, reset, teleport): nothing to interpolate from
-            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) { SquareBoard(); SnapPose(); }
+            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) { SquareBoard(); SnapPose(); _turn.Drop(); }
             _accum += Math.Min(dt, 0.1);
             Pack.physicsSampling = true;
             try { RunSteps(input); } finally { Pack.physicsSampling = false; }
@@ -389,6 +403,7 @@ namespace SnowboardAnywhere.Sim
             Surface.Worn = Pack.wornAt(X, Y); // FEAT-333
             SnowConditions.snowAt(Surface, n, Z, SnowWorld, Snow); // FEAT-053
             Chop *= Math.Exp(-dt * 6);
+            if (Crashed > 0 || Unstrapped) _turn.Drop();
             if (StrapState != StrapState.None) { OnFoot.StrapStep(this, dt, ground); return; }
             if (IsOnFoot) { OnFoot.WalkStep(this, dt, input, n, ground); return; }
             if (Crashed > 0)

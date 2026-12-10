@@ -11,6 +11,10 @@ namespace SnowboardAnywhere.Sim
     {
         public List<string> names;
         public double time, topSpeed, distance, vertical, maxAir, maxDrop, maxG;
+        /// <summary>crashes, washouts and edge catches</summary>
+        public int falls;
+        /// <summary>distance over time (m/s), and the turns' carve share weighted by their time (0..1, 0 with no turns)</summary>
+        public double avgSpeed, carve;
         /// <summary>the line, pack x / y every couple of seconds</summary>
         public List<double[]> line;
         /// <summary>new personal bests on the first named run</summary>
@@ -23,7 +27,8 @@ namespace SnowboardAnywhere.Sim
     /// FEAT-055: what you just rode (sim/RunStats.ts). Per run: time, top speed, distance, vertical, longest air, biggest
     /// drop, max lateral g, the named runs ridden and the line. A run starts when the rider gets going on the board and
     /// ends on boarding a lift or stopping for a few seconds after a real descent; the summary goes to `onRunEnd`. Day
-    /// totals (`session-day`, local date) and personal bests per named run (`run-pbs`) are kept in the save store.
+    /// totals (`session-day`, local date) and personal bests per named run (`run-pbs`) are kept in the save store. Falls
+    /// and turns come from the events of the rider it is updated with.
     /// </summary>
     public sealed class RunStats
     {
@@ -41,6 +46,9 @@ namespace SnowboardAnywhere.Sim
         double lineT, nameT, stillT;
         double lastX = double.NaN, lastY = double.NaN, lastZ = double.NaN, takeoffZ;
         bool wasGround = true, wasLift;
+        int falls;
+        double turnTime, carveTime;
+        Rider rider;
         readonly List<RunLine> runs = new List<RunLine>();
         readonly ISaveStore store;
         public DayTotals day;
@@ -91,6 +99,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>Call once a frame after the sim. `onLift`: riding a lift this frame.</summary>
         public void update(double dt, Rider r, bool onLift)
         {
+            follow(r);
             if (onLift && !wasLift) { day.lifts++; saveDay(day); if (active) end(); }
             wasLift = onLift;
             if (onLift || r.IsOnFoot) { lastZ = r.Z; wasGround = true; return; }
@@ -125,6 +134,22 @@ namespace SnowboardAnywhere.Sim
             if (stillT > STOP_END) { if (vertical >= MIN_VERT) end(); else reset(); }
         }
 
+        void follow(Rider r)
+        {
+            if (r == rider) return;
+            if (rider != null) { rider.Fell -= onFell; rider.TurnEnded -= onTurnEnded; }
+            rider = r;
+            r.Fell += onFell; r.TurnEnded += onTurnEnded;
+        }
+
+        void onFell(FallReason why) { if (active) falls++; }
+
+        void onTurnEnded(TurnEnded t)
+        {
+            if (!active) return;
+            turnTime += t.Time; carveTime += t.Carve * t.Time;
+        }
+
         void start(Rider r)
         {
             reset();
@@ -137,6 +162,7 @@ namespace SnowboardAnywhere.Sim
         {
             active = false; time = 0; topSpeed = 0; distance = 0; vertical = 0;
             maxAir = 0; maxDrop = 0; maxG = 0; names = new List<string>(); line = new List<double[]>(); lineT = 0; nameT = 0; stillT = 0;
+            falls = 0; turnTime = 0; carveTime = 0;
             lastX = double.NaN; lastY = double.NaN;
         }
 
@@ -164,6 +190,7 @@ namespace SnowboardAnywhere.Sim
             var s = new RunSummary
             {
                 names = new List<string>(names), time = time, topSpeed = topSpeed, distance = distance, vertical = vertical, maxAir = maxAir, maxDrop = maxDrop, maxG = maxG,
+                falls = falls, avgSpeed = time > 0 ? distance / time : 0, carve = turnTime > 0 ? carveTime / turnTime : 0,
                 line = new List<double[]>(line), pbTime = pbTime, pbSpeed = pbSpeed, day = new DayTotals { date = day.date, vertical = day.vertical, runs = day.runs, lifts = day.lifts },
             };
             reset();

@@ -15,6 +15,8 @@ namespace SnowboardAnywhere.Sim
         public double Rock;
         public SnowState Snow = new SnowState();
         public double Powder, DeepPow, GripBase, H, HardHold, Bite, Fall, GLat, DHeading, Swing, Plough, VAlong, LatAcc;
+        /// <summary>the sideways grip let go this step</summary>
+        public bool Skidding;
     }
 
     /// <summary>Riding on the snow, one physics step (sim/rider/Ride.ts)</summary>
@@ -47,6 +49,7 @@ namespace SnowboardAnywhere.Sim
             if (EdgeModel.Carve(r, c, dt, input)) return;
             Brake.BrakeStep(r, c, dt, input);
             EdgeModel.Grip(r, c, dt);
+            if (r.Crashed <= 0) r.TrackTurn(dt, spd, c.Skidding);
             Drag(r, c, dt, input);
             Glide(r, c, dt, input);
             if (Jumps.Jump(r, dt, input, n, ground)) return;

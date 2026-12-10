@@ -1,6 +1,6 @@
 # The rider
 
-The rider's rig and pose, the crash ragdoll and the first person body. Part of the [developer guide](../developer-guide.md).
+The rider's rig and pose, the riding quality events, the crash ragdoll and the first person body. Part of the [developer guide](../developer-guide.md).
 
 ## The rider rig, pose and IK (FEAT-450, U-61)
 
@@ -20,6 +20,16 @@ Rider stills at fixed sim states (`fixtures/rider-states.json`: stand, tuck and 
 set SHOT_PACKS=C:\Users\Drew\Projects\SA_Unity\packs
 node tools/ts_rider_stills.mjs C:\Users\Drew\git\SnowboardAnywhere --gpu
 ```
+
+## Riding quality events (FEAT-588)
+
+The sim raises three events at the end of a thing, never per frame, for rider stats (#274), trick scoring and coach tips. They are typed args on `Rider`, beside `TrickLanded` and `PressEnded`; nothing in the game listens yet, so the player sees no change.
+
+- `TurnEnded` (`Rider/TurnTracker.cs`): a turn is on-snow riding between two edge sign changes. The edge counts as on a side past 3 degrees, so riding straight is no turn; turning round to ride switch flips the side with the edge, so it is not a turn end either. Air time is not counted, and a crash, getting off the board, a reset or a teleport drops the open turn unreported. The args: time (s), carve (the share of the time the grip did not let go, `EdgeModel.Grip`'s skid), the edge peak (degrees), mean speed, switch at the end, mean powder share and the biggest mogul amplitude.
+- `Landed` (`Tricks.Land`): every touchdown from the air, with air time, spin and flip (degrees, unsigned), grab held at touchdown, and the quality: `Crash` for a slam, `Clean`, else `Sketchy` (the wobble, or an off-line touchdown ridden away). A slam's `Landed` comes before its `Fell`.
+- `Fell` (`Crash.StartCrash`): once per crash, with the reason `Washout`, `Catch` (an edge catch) or `Crash` (everything else: slams, hits, a slammed press).
+
+`RunSummary` gains `falls`, `avgSpeed` (distance over time) and `carve` (the run's turns' carve share weighted by their time); `RunStats` listens to the rider it is updated with. The run card does not show them. Checks: `RidingQualityTests` in `dotnet/SnowboardAnywhere.Sim.Tests`.
 
 ## The crash ragdoll (FEAT-451, U-62)
 

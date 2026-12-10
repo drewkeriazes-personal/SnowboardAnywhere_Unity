@@ -8,14 +8,15 @@ namespace SnowboardAnywhere.Sim
     {
         static readonly double[] N2 = new double[3];
 
-        /// <summary>Start a crash: down for at least `minTime` s, the speed cut once by `loss`.</summary>
-        public static void StartCrash(Rider r, double minTime, double loss = CrashLoss)
+        /// <summary>Start a crash: down for at least `minTime` s, the speed cut once by `loss`. A new crash raises Fell.</summary>
+        public static void StartCrash(Rider r, double minTime, double loss = CrashLoss, FallReason why = FallReason.Crash)
         {
             if (r.Crashed <= 0)
             {
                 r.CrashT = 0; r.CrashAir = false;
                 r.Vx *= 1 - loss; r.Vy *= 1 - loss;
                 r.Speed = Geom2D.Length(r.Vx, r.Vy);
+                r.RaiseFell(why);
             }
             r.Crashed = Math.Max(r.Crashed, minTime);
         }
