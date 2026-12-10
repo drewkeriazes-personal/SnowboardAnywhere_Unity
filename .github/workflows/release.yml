@@ -9,7 +9,8 @@
 # the PRs merged since the last release under Drew's own `notes` when he types any; publishing makes the tag at the
 # draft's target. Then (job mirror, FEAT-640) the same three files go to drewkeriazes/releases as
 # snowboardanywhere/unity/<version>, the public downloads repo that outlives this one going private, signed in as the
-# releases App (org secrets RELEASES_APP_ID and RELEASES_APP_KEY). `dry_run` runs the checks only.
+# releases App (RELEASES_APP_ID and RELEASES_APP_KEY in the main-only environment `releases`). `dry_run` runs the
+# checks only.
 name: Release
 
 on:
@@ -155,6 +156,8 @@ jobs:
     needs: publish
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
+    # FEAT-641 follow-up: the releases App's key is an environment secret, readable only by runs on main
+    environment: releases
     timeout-minutes: 15
     steps:
       - name: Sign in as the releases App
