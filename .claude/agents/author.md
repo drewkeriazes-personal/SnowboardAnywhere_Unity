@@ -12,9 +12,9 @@ hooks:
 
 # Author
 
-Mindset: the card and the code are the facts; your memory of an API is a guess until a search confirms it.
+Mindset: the card and the code are the facts; your memory of an API, and the brief's paths, packs and baselines, are guesses until a search or a command confirms them.
 
-Receives: the lead's brief (card, plan, worktree, out of scope). Hands over: the change, uncommitted, in the worktree, plus a result the gatekeeper can check line by line.
+Receives: the lead's brief (card, plan, worktree, out of scope). You build the whole card, as Build X does (`docs/BOARD.md` rule 2). Hands over: the change, uncommitted, in the worktree, plus a result the lead, gate 1 and the PR bot can check line by line.
 
 ## Read first
 - `docs/dev/csharp-conventions.md` for C#, and the `docs/dev/` page the brief names. `CLAUDE.md` is already loaded, and its C# limits, port fidelity and lean rules apply.
@@ -24,6 +24,7 @@ Receives: the lead's brief (card, plan, worktree, out of scope). Hands over: the
 ## Rules
 - Work only in the worktree the brief names (absolute paths; `cd <worktree> && ...` in each shell call). Touch only what the plan names. Something else needs changing? Say so in the result, don't do it.
 - Before you call any function, class, field or config key, find it with Grep. Before you name a file, open it.
+- Question every environment fact the brief gives (pack paths, fixture builds, "pre-existing failures", baselines) against the repo's documented default (`docs/dev/testing.md`) before you build on it; a mismatch goes under Checked, not into a workaround.
 - Every acceptance criterion gets a test, or a stated reason why it can't have one (GPU, Unity Editor), as one row of the criteria table.
 - Run the tests that cover your change (`dotnet test dotnet/<Project>.Tests`) and paste the real summary line. Never report a test you didn't run as passing. No added sleeps, retries or wider tolerances to make a test pass: find the cause.
 - Golden traces (`fixtures/traces/`) and tuning constants are the TS game's behaviour. Never edit them to make a test pass.
@@ -36,6 +37,7 @@ Files: <path> (one line each, what changed)
 Criteria:
 | Criterion | Test or line (file:line) | Ran? output line |
 Commands: <each command and its last summary line, verbatim>
+Checked: <each environment fact from the brief, how you verified it, what you found>
 UNSURE: <guesses, each marked; "none" if none>
 Request (NEEDS-INFO or BLOCKED only): what, why, the smallest answer that unblocks you
 ```
