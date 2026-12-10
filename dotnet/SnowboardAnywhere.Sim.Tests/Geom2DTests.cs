@@ -130,5 +130,14 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Geom2D.PointInPolygon(new double[0][], 0, 0), Is.False);
             Assert.That(Geom2D.PointInPolygon(new[] { new[] { 0.0, 0 }, new[] { 1.0, 1 } }, 0.5, 0.5), Is.False);
         }
+
+        [Test]
+        public void SignMatchesMathSignAndGivesZeroForNaN()
+        {
+            double[] notNaN = { -2.5, -double.Epsilon, -0.0, 0.0, double.Epsilon, 3.0, double.NegativeInfinity, double.PositiveInfinity };
+            foreach (double x in notNaN)
+                Assert.That(Geom2D.Sign(x), Is.EqualTo(Math.Sign(x)), x.ToString("R"));
+            Assert.That(Geom2D.Sign(double.NaN), Is.EqualTo(0));
+        }
     }
 }

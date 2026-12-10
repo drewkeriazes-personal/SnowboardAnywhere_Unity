@@ -19,6 +19,12 @@ namespace SnowboardAnywhere.Sim
             return t * t * (3 - 2 * t);
         }
 
+        /// <summary>
+        /// -1, 0 or 1 like Math.Sign, but NaN gives 0 where Math.Sign throws: a NaN in rider state must not throw every
+        /// frame. DetMath.sign instead where the NaN must carry through as in TS.
+        /// </summary>
+        public static int Sign(double x) => x > 0 ? 1 : x < 0 ? -1 : 0;
+
         /// <summary>length of the vector (x, y); DetMath.hypot instead where a result must match TS bit for bit</summary>
         public static double Length(double x, double y) => Math.Sqrt(x * x + y * y);
 

@@ -109,7 +109,7 @@ namespace SnowboardAnywhere.Sim
                     net += s0 > 0 ? 1 : -1; // left (in) to right (out) is out
                 }
             }
-            return Math.Sign(net);
+            return Geom2D.Sign(net);
         }
 
         /// <summary>The pack's polygon when it ships one, else the outline of its runs and lifts; null with nothing to go on.</summary>

@@ -254,7 +254,7 @@ namespace SnowboardAnywhere.Sim
                 easeSquat(STEP, input.squat && onGround && !onFoot);
                 // FEAT-140: a lost press keeps the board flat until the press key is let go
                 double want = input.lean;
-                if (pressLock != 0 && Math.Sign(want) != pressLock) pressLock = 0;
+                if (pressLock != 0 && Geom2D.Sign(want) != pressLock) pressLock = 0;
                 leanTarget = (onGround || !input.jumpHeld) && pressLock == 0 ? want : 0;
                 lean += (leanTarget - lean) * Math.Min(1, STEP / LEAN_IN);
                 Press.pressStep(this, STEP, input);

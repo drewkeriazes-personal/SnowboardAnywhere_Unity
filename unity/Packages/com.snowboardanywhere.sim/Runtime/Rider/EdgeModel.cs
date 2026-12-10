@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Sim
             double psi = Math.Abs(r.edge);
             // the arc R = Rsc cos(psi), balanced by the lean; the fall line helps the turn into it (gIn > 0)
             double phiMax = PHI_MAX + (HARD_PHI - PHI_MAX) * H;
-            double gInRaw = (ax * lx + ay * ly) * Math.Sign(r.edge);
+            double gInRaw = (ax * lx + ay * ly) * Geom2D.Sign(r.edge);
             double gIn = gInRaw < 0 ? gInRaw * GIN_FIGHT : gInRaw;
             double aLat = balance(psi, spd, snow.turn, F, phiMax, n[2], gIn);
             // FEAT-148: the press asks for the turn of the target edge; more than the edge holds skids, far more washes out
@@ -63,10 +63,10 @@ namespace SnowboardAnywhere.Sim
             double hold = 1;
             if (spd > 0.5 && psi > 0)
             {
-                double ahead = RiderMath.wrap(r.heading - Math.Atan2(r.vx, r.vy)) * Math.Sign(r.edge);
+                double ahead = RiderMath.wrap(r.heading - Math.Atan2(r.vx, r.vy)) * Geom2D.Sign(r.edge);
                 if (ahead > SLIP_HOLD && ahead < Math.PI / 2) hold = Math.Max(0, 1 - (ahead - SLIP_HOLD) / SLIP_WASH);
             }
-            double carveRate = spd > 0.1 ? Math.Sign(r.edge) * (aLat / spd) * hold : 0;
+            double carveRate = spd > 0.1 ? Geom2D.Sign(r.edge) * (aLat / spd) * hold : 0;
             double bite = Math.Min(1, psi / GRIP_EDGE);
             // the fall line (FEAT-134)
             double fall = Geom2D.Length(n[0], n[1]);
@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Sim
             if (H > 0) maxLat += (Math.Max(G * gripBase * gripFlat, hardHold * HARD_SLACK) - maxLat) * H;
             double latAcc = -vLat / Math.Max(0.04, 0.12 - 0.08 * bite);
             bool skidding = Math.Abs(latAcc) > maxLat;
-            if (skidding) latAcc = Math.Sign(latAcc) * maxLat;
+            if (skidding) latAcc = Geom2D.Sign(latAcc) * maxLat;
             latAcc *= 1 - swing;
             r.skid += (Math.Max(skidding ? Math.Min(1, Math.Abs(vLat) / 6) : 0, Math.Min(1, r.carveShort / HARD_SKID)) - r.skid) * Math.Min(1, dt * 10);
             // the edge catch (FEAT-134, realistic only): the board sliding sideways toward an edge that meets the snow
@@ -137,14 +137,14 @@ namespace SnowboardAnywhere.Sim
                 double exposed = Math.Min(1, Math.Max(0, (Math.Abs(vLat) - CATCH_DRIFT) / CATCH_DRIFT_SPAN)) * Math.Min(1, Math.Max(0, (slipA - CATCH_SLIP) / CATCH_SLIP_SPAN));
                 if (exposed > 0)
                 {
-                    double lead = r.edge * Math.Sign(vLat);
+                    double lead = r.edge * Geom2D.Sign(vLat);
                     double dig = Math.Min(1, Math.Max(0, lead / CATCH_EDGE));
                     double bare = (1 - dig) * (1 - Math.Min(1, Math.Max(0, -lead / CATCH_GUARD)));
                     double rough = CATCH_ROUGH + snow.jolt + Math.Min(1, r.surface.moguls / 0.4);
                     r.catchRisk = (CATCH_DIG * dig + CATCH_FLAT * bare * rough) * exposed;
                     if (r.rng.next() < r.catchRisk * dt)
                     {
-                        r.crash(1.3); r.crashSide = Math.Sign(vLat); r.crashFall = 0; r.lastHit = "catch";
+                        r.crash(1.3); r.crashSide = Geom2D.Sign(vLat); r.crashFall = 0; r.lastHit = "catch";
                     }
                 }
             }
@@ -178,7 +178,7 @@ namespace SnowboardAnywhere.Sim
             double spd = Geom2D.Length(r.vx, r.vy);
             double phi = Math.Min(PHI_MAX + (HARD_PHI - PHI_MAX) * r.hardCarve, psi * (1 - F.angulation));
             double aLat = Math.Min((spd * spd) / (F.sidecut * Math.Cos(psi)), G * r.normal[2] * Math.Tan(phi));
-            return Math.Sign(e) * Math.Atan(aLat / G);
+            return Geom2D.Sign(e) * Math.Atan(aLat / G);
         }
 
         /// <summary>FEAT-127: the lateral acceleration (m/s^2) a board on edge angle p carves</summary>

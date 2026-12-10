@@ -302,7 +302,7 @@ namespace SnowboardAnywhere.Sim
                 double t = -TRENCH_DEPTH * str * Math.Min(1, (hw + 0.2) / 1.2) * (1 - Geom2D.SmoothStep(d, 0.3 * rim, rim));
                 double pl = pile[i * 2] + (pile[i * 2 + 1] - (double)pile[i * 2]) * f;
                 double ph = pl != 0 && d > 0 && l2 > 0
-                    ? Math.Abs(pl) * Geom2D.SmoothStep(Math.Sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d), 0, PILE_END_SIN)
+                    ? Math.Abs(pl) * Geom2D.SmoothStep(Geom2D.Sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d), 0, PILE_END_SIN)
                     : 0;
                 double bw = BERM_W + PILE_W * ph;
                 double u = (d - rim + 0.3) / (bw + 0.3), sn = Math.Sin(Math.PI * u), b = u > 0 && u < 1 ? (BERM_H * str + ph) * (sn * sn) : 0;
