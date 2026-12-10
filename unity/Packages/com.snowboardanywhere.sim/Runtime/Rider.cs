@@ -50,13 +50,14 @@ namespace SnowboardAnywhere.Sim
         public double PressBalance, PressDir, PressT, PressDist;
         /// <summary>raised when a press held long enough to report ends</summary>
         public event Action<PressEnded> PressEnded;
+        /// <summary>the trick the press started from; a string because trick names are built from spin and flip counts, an open set</summary>
         public string PressFrom = "";
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
         public SkateState Skate = SkateState.None;
         public double SkateT, SkatePhase;
         /// <summary>raised as the boot plants for a skate stroke</summary>
         public event Action SkateStroked;
-        /// <summary>raised with the trick's name on a landing that is not a crash</summary>
+        /// <summary>raised with the trick's name on a landing that is not a crash; a string, not an enum, because names are built from spin and flip counts</summary>
         public event Action<string> TrickLanded;
         /// <summary>seconds remaining of a crash's minimum time; FEAT-288: held just above 0 while the body still slides</summary>
         public double Crashed, CrashT, CrashMu = 0.3;
