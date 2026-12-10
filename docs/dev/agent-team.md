@@ -2,7 +2,7 @@
 
 A main Claude session, the **lead**, runs each `agent-ok` card through a writer and a separate checker. The **author** subagent builds the card. A script (gate 1) and the read-only **gatekeeper** subagent check it, and the gatekeeper never sees the author's reasoning. Then the lead pushes and opens the PR the usual way, and the PR bot and Drew review it. This is the personal setup from the Office Agent Team Playbook v2 (Dec 5, 2026), on top of this repo's board, worktrees and PR automation. The full playbook, with what was taken from v2 and what was left out, is the "Office Playbook: SnowboardAnywhere" doc.
 
-**Pilot:** sim cards only (`unity/Packages/com.snowboardanywhere.sim/`, `dotnet/SnowboardAnywhere.Sim*`). Their claims can all be checked without a GPU, by `dotnet test` and the golden traces. A second area gets added once the gatekeeper has caught real issues on sim cards.
+**Scope:** any `agent-ok` card in this repo. Work that needs the Unity Editor's UI or the Unity plugin is `pair` (only your open Editor can do it), and pack-pipeline work is a MapPacker card. Criteria only you can check (GPU stills, a ride, feel) go in the PR's "Needs Drew" line, batched as `CLAUDE.md` > Checks says.
 
 ## Running it
 - Label a Ready card `agent-ok`. It needs a one-line goal, testable acceptance criteria, its code paths and a size of one PR (the card contract in `.claude/skills/office/SKILL.md`). `human-only` and `pair` mark cards the team leaves alone.
@@ -25,7 +25,7 @@ The team's own rules are the files in `RULE_PATHS` (`tools/office/guard.mjs`): `
 | Gate | Run by | Checks |
 | --- | --- | --- |
 | 0. Plan | Lead; you for large cards | Files to touch exist, scope, size |
-| 1. Check script | `node tools/office/check.mjs <issue>` in the card worktree | Clean tree, repo rules (with wiki-map pointers), `dotnet test` on every test project that compiles a changed file, tools tests. Writes `office/jobs/<issue>/check.log` |
+| 1. Check script | `node tools/office/check.mjs <issue>` in the card worktree | Clean tree, repo rules (with wiki-map pointers), `dotnet test` on every test project that compiles a changed file, tools tests, and `tools/unity_tests.mjs` for any change under `unity/` (one session at a time, `office/unity.lock`). Writes `office/jobs/<issue>/check.log` |
 | 2. Gatekeeper | `.claude/agents/gatekeeper.md`, fresh context, read-only | Check log is fresh and green, every criterion has a test or line, every symbol used exists, tests prove something, scope, CLAUDE.md rules |
 | 3. Review | The PR bot, then you | As for every PR. You merge |
 

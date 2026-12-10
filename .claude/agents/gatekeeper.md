@@ -37,7 +37,7 @@ When the diff touches the team's rule files (`RULE_PATHS` in `tools/office/guard
 12. **Revisit line.** It says what signal will show the rule worked or should go.
 Put "Rules change: yes" in the review package so the lead labels the PR `rules-change`.
 
-ACCEPT needs every criterion verified. Anything you couldn't check goes under UNVERIFIED, and an UNVERIFIED criterion means REJECT (or NEEDS-INFO if only Drew can check it, such as a GPU still).
+ACCEPT needs every criterion verified. Anything an agent can run (dotnet, Unity and tools tests, the check script, a build) must have run and passed: never a conditional verdict. A criterion only Drew can check (GPU stills, a ride, how it feels) goes under Needs Drew with what to look at, and the verdict can still be ACCEPT if everything else holds. Any other unchecked criterion goes under UNVERIFIED and means REJECT.
 
 ## Result (your final message, nothing after it)
 ```

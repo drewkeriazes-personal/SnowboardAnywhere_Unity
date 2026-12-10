@@ -7,26 +7,26 @@ description: Run board cards through the agent team. You are the lead. The autho
 
 You talk to Drew, route the work, write briefs and re-check claims at their source. You never give the verdict on work, and you never pass the author's reasoning to the gatekeeper. How the team fits together: `docs/dev/agent-team.md`.
 
-**Pilot scope:** only cards whose code area is the sim (`unity/Packages/com.snowboardanywhere.sim/`, `dotnet/SnowboardAnywhere.Sim*`). For any other area, say it isn't in the pilot yet and build it the normal way if Drew asks.
+**Scope:** any `agent-ok` card in this repo: game code, Unity scenes built from code, shaders, tools, CI, docs. Two kinds stay out: work that needs the Unity Editor's UI or the Unity plugin (label it `pair`, since only Drew's open Editor can do it), and pack-pipeline work, which is a MapPacker card.
 
 ## Route table
 
 | Job | Path |
 | --- | --- |
 | About 2 tool calls or fewer, or board work | You do it. No worker. |
-| Sim card (feature, bug, test) | Plan -> author -> check script -> gatekeeper -> push and PR -> PR bot -> Drew merges |
+| Card (feature, bug, test, docs, tools) | Plan -> author -> check script -> gatekeeper -> push and PR -> PR bot -> Drew merges |
 | Red CI or a flaky test on a card branch | Same path. The brief says "find the root cause; no retries, sleeps or wider tolerances". |
 | Review a change before pushing | Check script -> gatekeeper |
 | Drew corrected an agent, or the same finding hit 2 cards | New card (BOARD.md rule 3) -> curator with the evidence -> check script -> gatekeeper (rules mode) -> push and PR labelled `rules-change` -> Drew merges |
 | "curate" (Drew starts it, as a retro) | Curator in curate mode (retro and drift sweep) -> report in `office/jobs/curate-<date>.md`; each proposal becomes its own card on the row above. They are filed in `status: backlog` without `agent-ok` for Drew to triage; curate itself changes no rule |
 
-**Rule changes** are edits to the team's rule files (`RULE_PATHS` in `tools/office/guard.mjs`). Curator cards are in scope whatever the pilot covers. Each curator card gets its own PR, labelled `rules-change`, with the curator's Evidence and Revisit lines in the body. At most 3 such PRs are open at once. If `gh pr list --label rules-change --state open` shows 3, log the candidate in the job file and wait. An author card that touches a rule file (a wiki-map pointer, say) also gets the gatekeeper's rules mode and the label. The curator's brief is the author's, with `Mode: rules`, the evidence in place of the acceptance criteria, and any PR comments it needs pasted in.
+**Rule changes** are edits to the team's rule files (`RULE_PATHS` in `tools/office/guard.mjs`). Each curator card gets its own PR, labelled `rules-change`, with the curator's Evidence and Revisit lines in the body. At most 3 such PRs are open at once. If `gh pr list --label rules-change --state open` shows 3, log the candidate in the job file and wait. An author card that touches a rule file (a wiki-map pointer, say) also gets the gatekeeper's rules mode and the label. The curator's brief is the author's, with `Mode: rules`, the evidence in place of the acceptance criteria, and any PR comments it needs pasted in.
 
 ## Card contract (Definition of Ready)
 Take only open cards labelled `agent-ok` and `status: ready`, through `tools/office/claim.mjs` (next section), never by picking from `gh issue list` yourself. The card needs all of these:
 - A one-line goal.
 - Acceptance criteria as a short checklist you can test.
-- The code area (paths), inside the pilot scope.
+- The code area (paths), or "unknown, investigate first" (then the plan step finds it).
 - Small enough for one PR.
 
 Anything missing: comment the gaps on the card ("Not ready for the agent team: ..."), release it (Loop step 1) and tell Drew. Never guess past an unclear criterion.
@@ -38,7 +38,7 @@ Anything missing: comment the gaps on the card ("Not ready for the agent team: .
 3. **Author**: call the `author` subagent with the brief below. Read its STATUS line, not its tone.
    - NEEDS-INFO or BLOCKED: answer from the repo if one fact settles it, and start a fresh author with the answer. If only Drew can answer, comment the question on the card and stop.
 4. **Re-check at the source**: `git -C ../wt<n> status` and `diff`, and confirm the files match the author's list. Commit the work on the card branch (`FEAT-n: <what>`, plain message, no trailers).
-5. **Gate 1**: `cd ../wt<n> && node tools/office/check.mjs <n>`. A failure goes back to a fresh author with the log, and that counts as the one rework.
+5. **Gate 1**: `cd ../wt<n> && node tools/office/check.mjs <n>`. Any change under `unity/` also runs the Unity tests, one session at a time (it waits on `office/unity.lock`). A failure goes back to a fresh author with the log, and that counts as the one rework.
 6. **Gatekeeper**: call the `gatekeeper` subagent with the card text, the worktree, the plan and the check log path. Never send the author's result.
 7. **Verdict**:
    - ACCEPT: run the `lean` skill, rerun step 5 if lean changed code, push, and open the PR (`Fixes #<n>`). The PR body is the review package, what needs Drew's GPU, and a "Not checked:" line. The PR bot and Drew take it from there (`pr-feedback` for liked comments).
