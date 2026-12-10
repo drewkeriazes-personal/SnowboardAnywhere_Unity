@@ -5,7 +5,9 @@ python tools/ci/repo_rules.py --base <ref> [--head <ref>]
 
 Fails (exit 1) on:
   - an em dash in a line the PR adds to a Markdown file ("No em dashes in prose");
-  - a commit in the PR with a Co-Authored-By or session-link trailer ("Commit messages: plain").
+  - a commit in the PR with a Co-Authored-By or session-link trailer ("Commit messages: plain");
+  - a pointer in docs/wiki-map.md whose path is gone, or whose `path#Symbol` symbol is no longer in that file
+    (the whole map is checked, since a PR that deletes or renames code is what breaks a pointer).
 Warns only (exit 0), as a GitHub annotation, when the PR adds a URL parameter (game/src/core/params.ts),
 changes a key binding (the key tables in game/src/ui/Settings.ts) or adds a game/tools script, and
 touches neither README.md nor the developer guide (docs/developer-guide.md and its docs/dev/ pages; "Docs travel
@@ -13,6 +15,7 @@ with the change").
 Only the PR's diff and commits are read, so older text on main never fails a PR. Standard library only.
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -26,6 +29,8 @@ TRAILERS = [
 PARAM_READ = re.compile(r"""\bp\.(get|has)\(\s*['"]([a-z0-9_]+)['"]""")
 KEY_CODE = re.compile(r"""['"](Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Space|Backspace|Enter|Escape|Shift(Left|Right)|Alt(Left|Right)|Control(Left|Right)|Tab)['"]""")
 DOCS = {"README.md", "docs/developer-guide.md"}
+WIKI_MAP = "docs/wiki-map.md"
+POINTER = re.compile(r"`([^`\s#]+(?:/[^`\s#]*|\.[A-Za-z]+))(?:#([^`]+))?`")
 
 
 def git(*args):
@@ -45,6 +50,25 @@ def added_lines(base, head, *paths):
         elif raw.startswith("+") and path:
             res.append((path, line, raw[1:]))
             line += 1
+    return res
+
+
+def wiki_map_breaks(root="."):
+    """(line, message) for each pointer in the wiki map that no longer resolves"""
+    path = os.path.join(root, WIKI_MAP)
+    if not os.path.exists(path):
+        return []
+    res = []
+    with open(path, encoding="utf-8") as f:
+        for n, text in enumerate(f, 1):
+            for target, symbol in POINTER.findall(text):
+                full = os.path.join(root, target)
+                if not os.path.exists(full):
+                    res.append((n, f"{target} does not exist"))
+                elif symbol and os.path.isfile(full):
+                    with open(full, encoding="utf-8") as g:
+                        if symbol not in g.read():
+                            res.append((n, f"{symbol} is not in {target}"))
     return res
 
 
@@ -77,7 +101,12 @@ def main():
                          "CLAUDE.md: plain commit messages. Reword it (git rebase, then push with --force-with-lease).")
                 break
 
-    # 3. docs heuristic (warning only)
+    # 3. wiki map pointers
+    for line, msg in wiki_map_breaks():
+        fails += 1
+        annotate("error", f"Broken pointer in {WIKI_MAP}: {msg}. Point it at the code's new home in this PR.", WIKI_MAP, line)
+
+    # 4. docs heuristic (warning only)
     changed = set(git("diff", "--name-only", f"{a.base}...{a.head}").split())
     added_files = set(git("diff", "--name-only", "--diff-filter=A", f"{a.base}...{a.head}").split())
     if not any(f in DOCS or f.startswith("docs/dev/") for f in changed):
