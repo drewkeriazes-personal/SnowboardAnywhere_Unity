@@ -7,7 +7,10 @@
 # tag <version> exists yet (a release is never overwritten). Job mac-check unpacks the Mac zip on a Mac and verifies
 # the app (arm64, exec bit, Unity's ad-hoc signature). Then (job publish) the draft is published as is, with notes from
 # the PRs merged since the last release under Drew's own `notes` when he types any; publishing makes the tag at the
-# draft's target. `dry_run` runs the checks only.
+# draft's target. Then (job mirror, FEAT-640) the same three files go to drewkeriazes/releases as
+# snowboardanywhere/unity/<version>, the public downloads repo that outlives this one going private, signed in as the
+# releases App (RELEASES_APP_ID and RELEASES_APP_KEY in the main-only environment `releases`). `dry_run` runs the
+# checks only.
 name: Release
 
 on:
@@ -147,3 +150,51 @@ jobs:
           cat notes.md
           gh release edit "$VER" --draft=false --latest --title "$VER" --notes-file notes.md
           echo "Released [$VER](https://github.com/$GH_REPO/releases/tag/$VER) at ${SHA:0:7}." >> "$GITHUB_STEP_SUMMARY"
+
+  # its own job, so a failed copy re-runs alone (Re-run failed jobs) without touching the published release
+  mirror:
+    needs: publish
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    # FEAT-641 follow-up: the releases App's key is an environment secret, readable only by runs on main
+    environment: releases
+    timeout-minutes: 15
+    steps:
+      - name: Sign in as the releases App
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.RELEASES_APP_ID }}
+          private-key: ${{ secrets.RELEASES_APP_KEY }}
+          owner: drewkeriazes
+          repositories: releases
+
+      - name: Copy the release to drewkeriazes/releases
+        shell: bash
+        env:
+          MIRROR_TOKEN: ${{ steps.app.outputs.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          mkdir zips && cd zips
+          gh release download "$VER" -p SnowboardAnywhere-win.zip -p SnowboardAnywhere-mac.zip -p SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          # Drew's notes only: the generated PR list links this repo, which may go private
+          if [ -n "${NOTES//[[:space:]]/}" ]; then
+            esc='\n'
+            printf '%s\n' "${NOTES//"$esc"/$'\n'}" > notes.md
+          else
+            printf 'The Unity version, %s.\n' "$VER" > notes.md
+          fi
+          tag="snowboardanywhere/unity/$VER"
+          # the tag lives in the releases repo, so it targets that repo's main; its own workflow moves the Latest badge
+          GH_TOKEN="$MIRROR_TOKEN" gh release create "$tag" -R drewkeriazes/releases --target main \
+            --title "SnowboardAnywhere Unity $VER" --notes-file notes.md \
+            SnowboardAnywhere-win.zip SnowboardAnywhere-mac.zip SHA256SUMS.txt
+          echo "Mirrored to [drewkeriazes/releases $tag](https://github.com/drewkeriazes/releases/releases/tag/$tag)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: How to copy it by hand
+        if: failure()
+        shell: bash
+        run: |
+          echo "::error::The release $VER is published here but not in drewkeriazes/releases. Re-run this job, or by hand: gh release download $VER -R $GH_REPO, then gh release create snowboardanywhere/unity/$VER -R drewkeriazes/releases --target main --title 'SnowboardAnywhere Unity $VER' --notes 'The Unity version, $VER.' SnowboardAnywhere-win.zip SnowboardAnywhere-mac.zip SHA256SUMS.txt (delete a half-made release there first)."

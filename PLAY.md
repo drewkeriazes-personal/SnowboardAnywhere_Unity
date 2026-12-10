@@ -8,7 +8,7 @@ The short version for riders. No coding and nothing to install. This is the nati
 
 Windows 10 or 11, 64-bit. You need about 1 GB of free space.
 
-1. Open the repo's **Releases** page (https://github.com/drewkeriazes-personal/SnowboardAnywhere_Unity/releases/latest) and download **SnowboardAnywhere-win.zip** (under Assets).
+1. Open the downloads page (https://github.com/drewkeriazes/releases) and, under **Unity version**, download **SnowboardAnywhere-win.zip**.
 2. Right-click the downloaded zip > **Extract All** > **Extract**.
 3. Open the folder it made (`SnowboardAnywhere-win`) and double-click **SnowboardAnywhere.exe**.
 4. If Windows says **"Windows protected your PC"**: click **More info**, then **Run anyway**. The game isn't code-signed yet, so Windows warns about it once.
@@ -21,7 +21,7 @@ The game opens full screen. **Alt+F4 quits.**
 
 For Macs with Apple Silicon (M1 or newer: Apple menu > About This Mac says "Chip Apple M..."). Intel Macs are not supported.
 
-1. Download **SnowboardAnywhere-mac.zip** from the same Releases page.
+1. Download **SnowboardAnywhere-mac.zip** from the same downloads page (https://github.com/drewkeriazes/releases, **Unity version**).
 2. Double-click the zip (in Downloads). It makes a folder, `SnowboardAnywhere-mac`, holding **SnowboardAnywhere** (the app).
 3. Clear the download block once, so macOS opens the app where it is (and finds the `packs` folder beside it): open **Terminal**, type `xattr -dr com.apple.quarantine ` (with the space at the end), drag the `SnowboardAnywhere-mac` folder onto the Terminal window, and press Enter.
 4. Double-click **SnowboardAnywhere**. **Cmd+Q quits.**
