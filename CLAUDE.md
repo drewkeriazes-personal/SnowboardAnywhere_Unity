@@ -71,6 +71,7 @@ Update the path when the pin moves. Git LFS (`git lfs install` once) stores text
 
 ## Checks
 
+- New code that reads a field (a rider's `Edge`, a mode's state) first greps every place that writes it, and handles or names each one: `Rider.TurnRound()` flips `Edge`, so a turn tracker that ignored it ended a turn on every switch.
 - Tests drive the shipped code path. When a change moves a TS-parity expectation, re-record it from TS with the same change applied; never make members internal or add `InternalsVisibleTo` to keep a test on the old behaviour.
 - CI (`.github/workflows/checks.yml`, U-03) runs only license-free work: `dotnet test` on every `dotnet/*.Tests/*.csproj` and the repo rules (D7). Before pushing a change under `dotnet/` or a package's `Runtime/`, run `dotnet test dotnet/<Project>.Tests`.
 - Unity builds, play mode and edit mode tests, and anything on the GPU run on Drew's PC. Before pushing a change under `unity/`, run every Unity test assembly with `node tools/unity_tests.mjs` (Editor closed on that checkout, `SBA_PACKS` set; it finds new test assemblies itself, prints per-assembly counts and exits 1 on a failure). Say in the PR what you ran (the build command and its exit code, the tests and their totals) and what needs Drew's GPU. Batch Drew's GPU checks: let 3 or 4 PRs stack up, then one round of compare stills and rides.
