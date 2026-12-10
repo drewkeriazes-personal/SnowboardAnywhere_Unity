@@ -478,9 +478,9 @@ namespace SnowboardAnywhere.Sim
                     if (m.mode == MonsterMode.trail && m.along < sLast - 1)
                     {
                         var p = new Vec3(); m.along = Math.Min(sLast, m.along + m.speed * dt); trailAt(m.along, p);
-                        // JS `||`: a bearing of exactly 0 (due north, or no move) keeps the old heading
+                        // JS `||`: a bearing of exactly 0 (due north, or no move) or NaN keeps the old heading
                         double bearing = Math.Atan2(p.x - m.x, p.y - m.y);
-                        if (bearing != 0) m.heading = bearing;
+                        if (bearing != 0 && !double.IsNaN(bearing)) m.heading = bearing;
                         m.x = p.x; m.y = p.y; m.z = ground(m.x, m.y, p.z);
                     }
                     else
