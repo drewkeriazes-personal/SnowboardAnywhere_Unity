@@ -1,19 +1,32 @@
 #!/usr/bin/env node
-// Claims the next free Ready card (not human-only or pair) for a lead session, safe with several sessions at once (docs/dev/agent-team.md).
+// Claims the next free card for a lead session, safe with several sessions at once (docs/dev/agent-team.md). A free card
+// is any open card but an epic, one in progress, one with a branch already, or one waiting on Drew. A session works
+// through one epic's cards (Ready first, then the rest, oldest first) before taking the next epic.
 //
-//   node tools/office/claim.mjs next [--max 3] [--dry-run]     (cwd: the main checkout)
-//   node tools/office/claim.mjs <issue>                        claim that card
+//   node tools/office/claim.mjs next [--epic <ref>] [--max 3] [--dry-run]     (cwd: the main checkout)
+//   node tools/office/claim.mjs <issue>                                       claim that card
 //
+// <ref> is the epic the printed JSON names (`SnowboardAnywhere#906`, or `#191` for one in this repo). Without --epic,
+// `next` picks the epic with a Ready card and the oldest free card; cards with no epic come last.
 // The claim is a push of a commit unique to this session to issue-<n>-office: GitHub takes the first, and a second
 // session's push is not a fast-forward, so it is rejected and that session tries the next card. Prints the claim as
-// JSON ({issue, title, branch, worktree}). Exit 3: nothing free, or the WIP limit of the team's cards in progress is hit.
+// JSON. Exit 3: nothing free (in that epic, with --epic), or the WIP limit of the team's cards in progress is hit.
 
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const REPO = 'drewkeriazes-personal/SnowboardAnywhere_Unity';
-const run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8' });
+const OWNER = 'drewkeriazes-personal';
+const NAME = 'SnowboardAnywhere_Unity';
+const REPO = `${OWNER}/${NAME}`;
+const SKIP = ['type: epic', 'status: in progress', 'human assistance requested'];
+const STATUS = ['status: ready', 'status: backlog'];
+const NO_EPIC = 'no epic';
+const QUERY = `query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){
+  issues(first:100,states:OPEN,after:$after){pageInfo{hasNextPage endCursor}
+  nodes{number title labels(first:30){nodes{name}} parent{number title repository{name}}}}}}`;
+
+const run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20 });
 const out = (cmd, args) => {
   const r = run(cmd, args);
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: ${r.stderr.trim()}`);
@@ -21,16 +34,45 @@ const out = (cmd, args) => {
 };
 const gh = (...args) => out('gh', args);
 const git = (...args) => out('git', args);
-const OPT_OUT = ['human-only', 'pair'];
-const issues = (label) => JSON.parse(gh('issue', 'list', '-R', REPO, '--state', 'open', '--label', label,
-  '--json', 'number,title,labels', '--limit', '200'))
-  .filter((c) => !c.labels.some((l) => OPT_OUT.includes(l.name))).sort((a, b) => a.number - b.number);
+const epicRef = (p) => (p.repository.name === NAME ? `#${p.number}` : `${p.repository.name}#${p.number}`);
+
+function openCards() {
+  const cards = [];
+  for (let after; ;) {
+    const page = JSON.parse(gh('api', 'graphql', '-F', `owner=${OWNER}`, '-F', `name=${NAME}`, '-f', `query=${QUERY}`,
+      ...(after ? ['-F', `after=${after}`] : []))).data.repository.issues;
+    for (const n of page.nodes) {
+      cards.push({ number: n.number, title: n.title, labels: n.labels.nodes.map((l) => l.name),
+        epic: n.parent ? epicRef(n.parent) : NO_EPIC, epicTitle: n.parent?.title ?? '' });
+    }
+    if (!page.pageInfo.hasNextPage) return cards;
+    after = page.pageInfo.endCursor;
+  }
+}
+const ready = (c) => (c.labels.includes('status: ready') ? 0 : 1);
+const byReadyThenAge = (a, b) => ready(a) - ready(b) || a.number - b.number;
+
+// One epic's free cards in order, or the next epic's: epics with a Ready card first, then by their oldest free card.
+function pickEpic(free, wanted) {
+  const groups = new Map();
+  for (const c of free) groups.set(c.epic, [...(groups.get(c.epic) ?? []), c]);
+  if (wanted) {
+    const key = [...groups.keys()].find((k) => k === wanted || k === `#${wanted.replace(/^#/, '')}`);
+    return key ? groups.get(key).sort(byReadyThenAge) : [];
+  }
+  const rank = ([epic, cs]) => [epic === NO_EPIC ? 1 : 0, Math.min(...cs.map(ready)), Math.min(...cs.map((c) => c.number))];
+  const order = [...groups].sort((a, b) => {
+    const [x, y] = [rank(a), rank(b)];
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  });
+  return order.length ? order[0][1].sort(byReadyThenAge) : [];
+}
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => (args.includes(name) ? args[args.indexOf(name) + 1] : dflt);
 const target = args[0];
 if (!target || !(target === 'next' || /^\d+$/.test(target))) {
-  console.error('usage: node tools/office/claim.mjs next|<issue> [--max 3] [--dry-run]');
+  console.error('usage: node tools/office/claim.mjs next|<issue> [--epic <ref>] [--max 3] [--dry-run]');
   process.exit(2);
 }
 
@@ -40,24 +82,28 @@ const heads = git('ls-remote', '--heads', 'origin').split('\n');
 const numbers = (re) => new Set(heads.map((l) => l.match(re)?.[1]).filter(Boolean).map(Number));
 const taken = numbers(/refs\/heads\/issue-(\d+)-/);
 const teamBranches = numbers(/refs\/heads\/issue-(\d+)-office$/);
+const cards = openCards();
 
 let candidates;
 if (target === 'next') {
-  const inFlight = issues('status: in progress').filter((c) => teamBranches.has(c.number)).length;
+  const inFlight = cards.filter((c) => c.labels.includes('status: in progress') && teamBranches.has(c.number)).length;
   const max = Number(opt('--max', 3));
   if (inFlight >= max) {
     console.log(`WIP limit: ${inFlight} of the team's cards in progress (max ${max}). Review or merge some first.`);
     process.exit(3);
   }
-  candidates = issues('status: ready').filter((c) => !taken.has(c.number));
+  const free = cards.filter((c) => !taken.has(c.number) && !c.labels.some((l) => SKIP.includes(l)));
+  candidates = pickEpic(free, opt('--epic'));
 } else if (taken.has(Number(target))) {
   console.log(`#${target} already has a branch on origin: someone is on it.`);
   process.exit(3);
 } else {
-  candidates = [{ number: Number(target), title: gh('issue', 'view', target, '-R', REPO, '--json', 'title', '-q', '.title') }];
+  candidates = cards.filter((c) => c.number === Number(target));
 }
 if (args.includes('--dry-run')) {
-  console.log(candidates.map((c) => `#${c.number} ${c.title}`).join('\n') || 'none free');
+  const status = (c) => c.labels.find((l) => STATUS.includes(l)) ?? 'no status';
+  const head = candidates.length ? `epic ${candidates[0].epic} ${candidates[0].epicTitle}\n` : '';
+  console.log(head + (candidates.map((c) => `#${c.number} [${status(c)}] ${c.title}`).join('\n') || 'none free'));
   process.exit(0);
 }
 
@@ -72,10 +118,13 @@ for (const card of candidates) {
   git('fetch', '-q', 'origin', branch);
   git('worktree', 'add', '-q', '-b', branch, worktree, `origin/${branch}`);
   git('-C', worktree, 'branch', '-q', '--set-upstream-to', `origin/${branch}`);
-  gh('issue', 'edit', String(card.number), '-R', REPO, '--add-label', 'status: in progress', '--remove-label', 'status: ready');
+  const was = card.labels.filter((l) => STATUS.includes(l));
+  gh('issue', 'edit', String(card.number), '-R', REPO, '--add-label', 'status: in progress',
+    ...was.flatMap((l) => ['--remove-label', l]));
   gh('issue', 'comment', String(card.number), '-R', REPO, '--body', `Started by the agent team, branch \`${branch}\`.`);
-  console.log(JSON.stringify({ issue: card.number, title: card.title, branch, worktree }));
+  console.log(JSON.stringify({ issue: card.number, title: card.title, epic: card.epic, branch, worktree, was: was[0] ?? 'none' }));
   process.exit(0);
 }
-console.log('none free: no unclaimed Ready card (human-only and pair are skipped)');
+console.log(`none free${opt('--epic') ? ` in epic ${opt('--epic')}` : ''}: every open card is an epic, in progress, claimed `
+  + 'or waiting on Drew');
 process.exit(3);
