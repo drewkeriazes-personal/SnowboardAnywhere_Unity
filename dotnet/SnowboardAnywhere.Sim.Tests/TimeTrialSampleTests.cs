@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Sim.Tests
             r.Vy = 8;
             var run = new Run();
             var inp = new Input { Tuck = true };
-            r.OnStep = () => { trial.step(r, true); run.poses[r.Steps] = new[] { r.X, r.Y, r.Z }; };
+            r.OnStep += () => { trial.step(r, true); run.poses[r.Steps] = new[] { r.X, r.Y, r.Z }; };
             trial.onEvent = e =>
             {
                 if (e.kind == TrialEventKind.start) run.startStep = r.Steps;

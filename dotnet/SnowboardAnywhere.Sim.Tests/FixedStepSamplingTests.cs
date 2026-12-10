@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Sim.Tests
             r.Surface.Groomed = 1;
             r.Reset(0, 0, 0);
             r.Vy = 8;
-            r.OnStep = () => onStep(r);
+            r.OnStep += () => onStep(r);
             var inp = new Input { Tuck = true };
             double dt = 1.0 / fps;
             for (int i = 0; i < fps * seconds; i++) { r.Update(dt, inp); onFrame?.Invoke(r, dt); }
@@ -43,11 +43,12 @@ namespace SnowboardAnywhere.Sim.Tests
             var poses = new Dictionary<int, double[]>();
             var r = Ride(fps, 20, q => { rp.step(q, true); poses[q.Steps] = new[] { q.X, q.Y, q.Z, q.Vy }; });
             var s = rp.samples;
-            Assert.That(s.Count, Is.EqualTo(r.Steps / Replay.SAMPLE_STEPS), $"{fps} fps: a sample per {Replay.SAMPLE_STEPS} steps");
+            Assert.That(s.Count, Is.EqualTo((r.Steps + Replay.SAMPLE_STEPS - 1) / Replay.SAMPLE_STEPS), $"{fps} fps: the first step, then one per {Replay.SAMPLE_STEPS}");
+            Assert.That(s[0].t, Is.EqualTo(Tuning.Step).Within(1e-12), $"{fps} fps: the first step records the start (TS acc = DT)");
             for (int k = 0; k < s.Count; k++)
             {
                 if (k > 0) Assert.That(s[k].t - s[k - 1].t, Is.EqualTo(0.05).Within(1e-9), $"{fps} fps: sample {k} spacing");
-                var p = poses[(k + 1) * Replay.SAMPLE_STEPS];
+                var p = poses[k * Replay.SAMPLE_STEPS + 1];
                 Assert.That(new[] { s[k].x, s[k].y, s[k].z, s[k].vy }, Is.EqualTo(p), $"{fps} fps: sample {k} is the pose on its step");
             }
             double every = (s[s.Count - 1].t - s[0].t) / (s.Count - 1), ts = TsSpacing(0.05, 1.0 / fps);
@@ -62,7 +63,8 @@ namespace SnowboardAnywhere.Sim.Tests
             double at = rp.samples[10].t;
             rp.truncate(at);
             Ride(60, 1, q => rp.step(q, true));
-            Assert.That(rp.samples[11].t - at, Is.EqualTo(0.05).Within(1e-9), "the first sample after the rewind is 0.05 s on");
+            Assert.That(rp.samples[11].t - at, Is.EqualTo(Tuning.Step).Within(1e-9), "the first step after the rewind records (TS truncate refills its timer)");
+            Assert.That(rp.samples[12].t - rp.samples[11].t, Is.EqualTo(0.05).Within(1e-9), "then 0.05 s apart");
         }
 
         [TestCaseSource(nameof(Fps))]

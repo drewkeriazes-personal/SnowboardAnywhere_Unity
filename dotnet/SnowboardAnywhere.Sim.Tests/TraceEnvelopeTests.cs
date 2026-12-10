@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Sim.Tests
 
             var path = new List<double[]>();
             int k = 0;
-            r.OnStep = () => { if (++k % every == 0) path.Add(new[] { k / 120.0, r.X, r.Y, r.Z }); };
+            r.OnStep += () => { if (++k % every == 0) path.Add(new[] { k / 120.0, r.X, r.Y, r.Z }); };
             double t = 0;
             bool prevJumpHeld = false;
             for (int f = 0; t < secs; f++)

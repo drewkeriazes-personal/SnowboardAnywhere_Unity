@@ -37,6 +37,9 @@ namespace SnowboardAnywhere.Sim
         readonly StepSampler sampler = new StepSampler(SAMPLE_STEPS);
         readonly ReplaySample cur = new ReplaySample();
 
+        // TS starts the timer full (acc = DT), so the first step records the starting pose
+        public Replay() => sampler.RestartOnNextStep();
+
         // the rider fields a frame drives, saved and put back around a replay or rewind frame (TS FIELDS)
         bool overlaid;
         double sx, sy, sz, svx, svy, svz, sHeading, sBoardYaw, sLateralG, sEdge, sLean, sFlip, sSquat, sJumpCharge, sCrashed, sSpeed, sTurnRate, sPressBalance, sHardCarve, sCrashFall, sCrashSide;
@@ -95,7 +98,7 @@ namespace SnowboardAnywhere.Sim
         {
             int i = index(at);
             if (samples.Count > i + 1) samples.RemoveRange(i + 1, samples.Count - i - 1);
-            t = at; sampler.Restart();
+            t = at; sampler.RestartOnNextStep();  // TS truncate refills the timer: the run resumes with a sample
         }
 
         /// <summary>Show a recorded state on the rider for this frame (`restore` puts the sim state back).</summary>
