@@ -23,6 +23,11 @@ const RULE_PATHS = new RegExp('[\\\\/]wt\\d+[\\\\/](' + [
   '\\.claude[\\\\/]', 'tools[\\\\/]office[\\\\/]', 'tools[\\\\/]ci[\\\\/]repo_rules\\.py$', 'tools[\\\\/]test_repo_rules\\.py$',
   'CLAUDE\\.md$', 'docs[\\\\/](BOARD|wiki-map)\\.md$', 'docs[\\\\/]dev[\\\\/]agent-team\\.md$',
 ].join('|') + ')|[\\\\/]office[\\\\/]jobs[\\\\/]', 'i');
+// Rule files the curator only suggests lines for: its own fence and role, settings and hooks, and the repo's rules.
+const CURATOR_NEVER = new RegExp('[\\\\/](' + [
+  'tools[\\\\/]office[\\\\/]guard\\.mjs', '\\.claude[\\\\/]agents[\\\\/]curator\\.md',
+  '\\.claude[\\\\/]settings[^\\\\/]*\\.json', 'CLAUDE\\.md',
+].join('|') + ')$', 'i');
 const rulesOnly = process.argv.includes('--rules-only');
 
 function reasonFor({ tool_name: tool, tool_input: input = {} }) {
@@ -37,6 +42,9 @@ function reasonFor({ tool_name: tool, tool_input: input = {} }) {
   }
   if (rulesOnly && ['Edit', 'Write', 'NotebookEdit'].includes(tool) && !RULE_PATHS.test(file)) {
     return `the curator edits only the team's rule files (RULE_PATHS in tools/office/guard.mjs): ${file}`;
+  }
+  if (rulesOnly && ['Edit', 'Write', 'NotebookEdit'].includes(tool) && CURATOR_NEVER.test(file)) {
+    return `the curator never edits its own fence, settings or CLAUDE.md; put the suggested line in your result: ${file}`;
   }
   return undefined;
 }

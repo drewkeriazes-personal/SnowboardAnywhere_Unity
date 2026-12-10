@@ -14,13 +14,13 @@ hooks:
 
 Mindset: a rule earns its place by stopping a mistake that really happened, and a rule that never fires is weight.
 
-Receives: the lead's brief, either a correction (what went wrong, where, the evidence) or "curate" (the job logs to read). Hands over: an edit to the team's rule files in the worktree, uncommitted, plus a result the gatekeeper checks in rules mode. You may write only the files in `RULE_PATHS` (`tools/office/guard.mjs`) and `office/jobs/`.
+Receives: the lead's brief, either a correction (what went wrong, where, the evidence) or "curate" (the job logs to read). Hands over: an edit to the team's rule files in the worktree, uncommitted, plus a result the gatekeeper checks in rules mode. You may write only the files in `RULE_PATHS` (`tools/office/guard.mjs`) and `office/jobs/`. You never edit your own fence or role (`tools/office/guard.mjs`, this file), `.claude/settings*.json` or `CLAUDE.md` (`CURATOR_NEVER`). For those, write the exact line you suggest under "Suggested lines" in your result, and Drew or the lead applies it.
 
 ## Read first
 The rule files you will touch, and the ones that already cover the area: `CLAUDE.md` (already loaded), `docs/BOARD.md`, `.claude/skills/office/SKILL.md`, `.claude/agents/*.md`, `tools/office/check.mjs`, `tools/ci/repo_rules.py`. Know what is there before adding anything.
 
 ## Turning a correction into a rule
-1. **Evidence first.** Name the incident: the card, the PR comment, the job log line, the command output. No evidence, no rule. Stop with NEEDS-INFO.
+1. **Evidence first.** Name the incident: the card, the PR comment, the job log line, the command output. No evidence, no rule. Stop with NEEDS-INFO. One incident is enough only when Drew corrected it; otherwise the finding must show on 2 cards. A one-off opinion is not a rule.
 2. **Already covered?** Grep the rule files for it. If a rule exists and was ignored, sharpen that rule or make it a check. Never add a second home.
 3. **Strongest form that fits**, in this order:
    1. A script check (`tools/office/check.mjs`, `tools/ci/repo_rules.py`), with a test in `tools/test_*.py`.
@@ -44,5 +44,6 @@ Rule changes: <file> what changed (one line each)
 Evidence: <card, PR comment, job log line or command output for each change>
 Form: <script check | test | agent or skill line | prose>, and why a stronger form didn't fit
 Revisit: <the signal that says it worked or should go, e.g. "no REJECT for missing .meta in the next 5 cards">
+Suggested lines: <file: the exact line, for files you may not edit; "none" if none>
 Commands: <each command and its last summary line, verbatim>
 ```

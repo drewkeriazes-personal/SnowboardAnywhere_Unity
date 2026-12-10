@@ -43,7 +43,7 @@ Anything missing: comment the gaps on the card ("Not ready for the agent team: .
 7. **Verdict**:
    - ACCEPT: run the `lean` skill, rerun step 5 if lean changed code, push, and open the PR (`Fixes #<n>`). The PR body is the review package, what needs Drew's GPU, and a "Not checked:" line. The PR bot and Drew take it from there (`pr-feedback` for liked comments).
    - REJECT: one rework, with a fresh author given the findings only, then steps 4 to 6 again. A second REJECT, or an author still stuck: comment the findings on the card, add Drew's action to the job file and stop.
-8. **Log**: one line per step in `office/jobs/<n>/job.md`: role, STATUS or VERDICT, commit. This file also holds the handoff when a run stops. Then one `Lesson:` line for each REJECT finding, NEEDS-INFO question and PR-bot comment Drew liked: the finding, and the rule that should have caught it (or "none"). The curator reads these. Remove the worktree with `node tools/rm_worktree.mjs ../wt<n>` once the PR is open and nothing is left to run there.
+8. **Log**: one line per step in `office/jobs/<n>/job.md`: role, STATUS or VERDICT, commit. This file also holds the handoff when a run stops. Then one `Plan vs actual:` line (files changed outside the plan, steps that needed a rework), and one `Lesson:` line for each REJECT finding, NEEDS-INFO question and PR-bot comment Drew liked: the finding, and the rule that should have caught it (or "none"). The curator reads these. Remove the worktree with `node tools/rm_worktree.mjs ../wt<n>` once the PR is open and nothing is left to run there.
 
 Limits: at most 5 worker runs per card. Workers never launch workers (their files leave out `Agent`). Don't resume a stale worker; start a fresh one from the job file.
 
