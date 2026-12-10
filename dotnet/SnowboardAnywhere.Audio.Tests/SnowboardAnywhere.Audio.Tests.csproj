@@ -12,4 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Audio/SnowboardAnywhere.Audio.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../SnowboardAnywhere.Sim.Tests/TraceNames.cs" Link="TraceNames.cs" />
+  </ItemGroup>
 </Project>

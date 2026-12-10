@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 var g = new Rng(seed);
                 var draws = (List<object>)c["draws"];
                 for (int i = 0; i < draws.Count; i++) Assert.That(g.next(), Is.EqualTo(D(draws[i])), $"seed {seed} draw {i}");
-                Assert.That(typeof(Rng).GetField("s", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(g), Is.EqualTo((uint)D(c["state"])));
+                Assert.That(TraceNames.Field(typeof(Rng), "s").GetValue(g), Is.EqualTo((uint)D(c["state"])));
             }
             var r = new Rng(7); r.next(); r.next(); r.seed(99);
             foreach (var w in Section("reseed")) Assert.That(r.next(), Is.EqualTo(D(w)));
