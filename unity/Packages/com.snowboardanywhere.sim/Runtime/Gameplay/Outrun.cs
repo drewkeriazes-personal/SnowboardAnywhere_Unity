@@ -65,12 +65,15 @@ namespace SnowboardAnywhere.Sim
     /// coordinates. It follows the rider's breadcrumbs (a 4 Hz ring) by arc length; inside SIGHT m with line of sight it
     /// charges straight. Speed is a rubber band on the rider's recent average. On a lift it follows the cable a fixed gap
     /// behind the chair. Reaching the base is the escape on 'base' runs; 'endless' runs add a second monster after SECOND s.
-    /// The crumb timer keeps TS's frame-rate quirk (it drops the remainder) so traces match TS; only TimeTrial's is fixed.
+    /// BUG-188, fixed here rather than ported: TS drops a crumb on the first frame at or after 0.25 s and drops the
+    /// remainder (16 frames, 0.267 s, at 60 fps). This port drops one every 30th fixed step (StepSampler): the driver calls
+    /// `step` from Rider.OnStep, so the monster follows crumbs 0.25 s apart at any frame rate.
     /// Every draw comes from `seed` (U-20 Rng); null draws a fresh one per run, as TS does.
     /// </summary>
     public sealed class Outrun
     {
-        const double SAMPLE_DT = 0.25;
+        /// <summary>fixed steps between crumbs: 30 x 1/120 s = 0.25 s</summary>
+        public const int CRUMB_STEPS = 30;
         const int MAX_CRUMBS = 600;
         const double SIGHT = 60, CHASE_MIN = 20, CHASE_GRADE = 0.8, CATCH = 2.4, CLOSE_IN = 10, CLOSE_OUT = 25, FAR = 200;
         const double SECOND = 180, STRIDE = 3.4, BASE_R = 120;
@@ -109,8 +112,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>false for the out of bounds yeti (FEAT-305): its runs keep no best score</summary>
         public bool keepBest = true;
 
-        List<Crumb> crumbs = new List<Crumb>();
-        double sLast, sampleAcc, riderAvg, lastZ, airStart;
+        internal List<Crumb> crumbs = new List<Crumb>();
+        readonly StepSampler crumbSteps = new StepSampler(CRUMB_STEPS);
+        double sLast, riderAvg, lastZ, airStart;
         bool closeState, wasAir, secondDone, wasRiding;
         int nextId = 1;
         readonly Rng prng = new Rng();
@@ -143,7 +147,7 @@ namespace SnowboardAnywhere.Sim
             closeCalls = 0; descended = 0; score = 0; isBest = false;
             monsters = new List<MonsterState>(); dist = double.PositiveInfinity; nearest = null;
             adrenaline = 0; boostT = 0; events.Clear();
-            crumbs = new List<Crumb>(); sLast = 0; sampleAcc = 0; riderAvg = rider.Speed;
+            crumbs = new List<Crumb>(); sLast = 0; crumbSteps.Restart(); riderAvg = rider.Speed;
             lastZ = rider.Z; closeState = false; wasAir = false; secondDone = false;
             wasRiding = false; keepBest = true;
             @base = c.escape == Escape.@base ? findBase(rider) : null;
@@ -251,7 +255,18 @@ namespace SnowboardAnywhere.Sim
         }
 
         // ---------------------------------------------------------------- breadcrumbs
-        void pushCrumb(Rider r, double at)
+        /// <summary>
+        /// One fixed sim step (hook to Rider.OnStep): from the head start on, every CRUMB_STEPS steps is a crumb. The rider
+        /// takes no steps on a lift, so none are dropped there, as in TS.
+        /// </summary>
+        public void step(Rider rider)
+        {
+            if (phase == OutrunPhase.off || phase == OutrunPhase.countdown) return;
+            if (crumbSteps.Step()) pushCrumb(rider, time);
+        }
+
+        /// <summary>internal: the TS parity test drops crumbs on TS's frame timer</summary>
+        internal void pushCrumb(Rider r, double at)
         {
             var last = crumbs.Count > 0 ? crumbs[crumbs.Count - 1] : null;
             double d = last != null ? Geom2D.Length(r.X - last.x, r.Y - last.y) : 0;
@@ -342,9 +357,7 @@ namespace SnowboardAnywhere.Sim
             var P = preset;
             if (phase == OutrunPhase.countdown) { if (t >= 3) { phase = OutrunPhase.headstart; t = 0; } return; }
             bool riding = ride != null && ride.riding;
-            sampleAcc += dt;
-            if (!riding && sampleAcc >= SAMPLE_DT) { sampleAcc = 0; pushCrumb(rider, time); }
-            if (wasRiding && !riding) { crumbs = new List<Crumb>(); pushCrumb(rider, time); }
+            if (wasRiding && !riding) { crumbs = new List<Crumb>(); pushCrumb(rider, time); crumbSteps.Restart(); }
             double k = Math.Min(1, dt / 5);
             double rs = riding ? rider.Speed * LiftRide.RIDE_SPEEDUP : rider.Speed;
             riderAvg += (rs - riderAvg) * k;

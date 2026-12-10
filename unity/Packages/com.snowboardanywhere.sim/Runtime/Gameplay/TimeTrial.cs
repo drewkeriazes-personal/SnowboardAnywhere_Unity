@@ -51,8 +51,8 @@ namespace SnowboardAnywhere.Sim
     ///
     /// BUG-187 (SnowboardAnywhere#893), fixed here rather than ported: TS samples the ghost on the first frame at or after
     /// 0.1 s and drops the remainder, so samples land 0.117 s apart at 60 fps and 0.133 s at 30. This port samples on the
-    /// sim's fixed step instead: the driver calls `step` from Rider.OnStep, and every 12th 1/120 s step after the start is
-    /// a sample stamped `n * 0.1` s, whatever the frame rate. `update` still runs once a frame. Old ghosts play as before,
+    /// sim's fixed step instead (StepSampler): the driver calls `step` from Rider.OnStep, and every 12th 1/120 s step after
+    /// the start is a sample stamped `n * 0.1` s, whatever the frame rate. `update` still runs once a frame. Old ghosts play as before,
     /// since ghostAt interpolates on each sample's own `t`.
     /// </summary>
     public sealed class TimeTrial
@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Sim
         int next;
         List<double> splits = new List<double>();
         List<GhostSample> samples = new List<GhostSample>();
-        int stepsRun;
+        readonly StepSampler sampler = new StepSampler(SAMPLE_STEPS);
         double offFor;
         /// <summary>courses whose start gate the rider is in, with the rider's progress along each when armed</summary>
         public List<(Course c, double d0)> candidates = new List<(Course, double)>();
@@ -187,7 +187,7 @@ namespace SnowboardAnywhere.Sim
         public void step(Rider r, bool tuck)
         {
             if (state != TrialState.running) return;
-            if (++stepsRun % SAMPLE_STEPS == 0) sample(r, tuck, stepsRun / SAMPLE_STEPS * 0.1);
+            if (sampler.Step()) sample(r, tuck, samples.Count * 0.1); // samples[0] is the start pose at 0 s
         }
 
         static double fix(double v, int digits) => double.Parse(v.ToString("F" + digits, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
@@ -228,7 +228,7 @@ namespace SnowboardAnywhere.Sim
                 if (pick != null && r.OnGround)
                 {
                     course = pick; best = loadBest(pick);
-                    state = TrialState.running; time = 0; next = 0; splits = new List<double>(); samples = new List<GhostSample>(); stepsRun = 0; offFor = 0;
+                    state = TrialState.running; time = 0; next = 0; splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart(); offFor = 0;
                     sample(r, tuck, 0); // the start pose; then one every SAMPLE_STEPS steps
                     candidates.Clear();
                     onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = pick, best = best });

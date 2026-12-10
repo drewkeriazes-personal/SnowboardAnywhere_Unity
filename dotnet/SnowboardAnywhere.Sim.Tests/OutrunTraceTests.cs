@@ -10,7 +10,8 @@ namespace SnowboardAnywhere.Sim.Tests
     /// U-27's done-when: Outrun with a fixed seed traces like TS. fixtures/sim/outrun-trace.json holds five runs printed from
     /// TS sim/Outrun.ts on scripted riders over GameplayWorld (caught after a stop, a lift ride with the monster on the
     /// cable, an escape to the base, the second monster of an endless run, the out of bounds yeti's startChase): the
-    /// phase, clocks, score and every monster's pose every 8th frame and on every event.
+    /// phase, clocks, score and every monster's pose every 8th frame and on every event. The crumbs are dropped on TS's
+    /// frame timer, as the port drops them on the fixed step (BUG-188, StepSampleTests).
     /// </summary>
     public class OutrunTraceTests
     {
@@ -26,11 +27,17 @@ namespace SnowboardAnywhere.Sim.Tests
             var o = new Outrun(ground, features(), "gameplay", network, store) { seed = (uint)num(sc["seed"]) };
             var rows = list(sc["rows"]);
             int row = 0, ff = 0, compared = 0;
+            double crumbAcc = 0; // TS Outrun.update's 4 Hz crumb timer: zeroed on each crumb
             double dt = 1.0 / 60;
             script(list(sc["legs"]), dt, (int)num(sc["frames"]), (i, r, ride) =>
             {
                 if (i == 0) { if (sc.ContainsKey("chase")) o.startChase(cfg, r, num(sc["chase"])); else o.start(cfg, r); }
                 if (i == 2400 && name == "lift") o.boost();
+                if (o.phase != OutrunPhase.off && o.phase != OutrunPhase.countdown)
+                {
+                    crumbAcc += dt;
+                    if (!ride.riding && crumbAcc >= 0.25) { crumbAcc = 0; o.pushCrumb(r, o.time); }
+                }
                 o.update(dt, r, ride.riding ? ride : null);
                 var loud = o.events.Where(e => e.kind != OutrunEventKind.footfall).ToList();
                 ff += o.events.Count - loud.Count;

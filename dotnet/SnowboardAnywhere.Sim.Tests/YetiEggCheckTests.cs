@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Sim.Tests
     {
         static readonly double tan = Math.Tan(20 * Math.PI / 180);
 
-        sealed class NoLifts : ILiftNetwork
+        internal sealed class NoLifts : ILiftNetwork
         {
             public LiftLine nearestBoardable(double x, double y, double maxDist = double.PositiveInfinity) => null;
             public IReadOnlyList<LiftLine> boardableNear(double x, double y, double maxDist) => new LiftLine[0];
@@ -52,7 +52,12 @@ namespace SnowboardAnywhere.Sim.Tests
             const double dt = 1.0 / 60;
             void ride(YetiEgg e, double secs, bool outrun = false)
             {
-                for (int i = 0; i < secs * 60; i++) { rider.Y += rider.Vy / 60; rider.Z = tan * rider.Y; e.update(rider, dt, outrun, false, false); }
+                for (int i = 0; i < secs * 60; i++)
+                {
+                    rider.Y += rider.Vy / 60; rider.Z = tan * rider.Y;
+                    e.sim.step(rider); e.sim.step(rider); // a 1/60 s frame is two fixed steps
+                    e.update(rider, dt, outrun, false, false);
+                }
             }
 
             var egg1 = egg(1);

@@ -9,7 +9,8 @@ namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
     /// RunStats, Replay and the time trial's state machine against TS (fixtures/sim/modes-trace.json), on scripted riders
-    /// over GameplayWorld. The trial's ghost samples are left out: the port fixes BUG-187 (TimeTrialSampleTests).
+    /// over GameplayWorld. The trial's ghost samples are left out: the port fixes BUG-187 (TimeTrialSampleTests). Replay is
+    /// fed on TS's frame timer, as the port records on the fixed step (BUG-188, StepSampleTests).
     /// </summary>
     public class ModesTraceTests
     {
@@ -75,7 +76,14 @@ namespace SnowboardAnywhere.Sim.Tests
             var rp = new Replay(); var r = new Rider(ground, null);
             r.Reset(0, 0, 0);
             double[] dts = { 1.0 / 60, 1.0 / 144, 1.0 / 30 };
-            for (int i = 0; i < 3000; i++) { frame(r, i); rp.record(dts[i % 3], r, i % 40 < 20); }
+            double acc = 0.05; // TS Replay.record's 20 Hz timer: zeroed on each sample
+            for (int i = 0; i < 3000; i++)
+            {
+                frame(r, i);
+                double dt = dts[i % 3];
+                rp.t += dt; acc += dt;
+                if (acc >= 0.05) { acc = 0; rp.sample(r, i % 40 < 20); }
+            }
             var at = list(w["at"]); var gg = list(w["gg"]);
             for (int k = 0; k < 200; k++)
             {

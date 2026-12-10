@@ -11,18 +11,24 @@ namespace SnowboardAnywhere.Sim
 
     /// <summary>
     /// FEAT-043: the session recording behind the replay viewer and the practice rewind (sim/Replay.ts). The rider is
-    /// sampled at 20 Hz in the ghost format plus the pose fields; the last 20 minutes are kept. The 20 Hz timer keeps
-    /// TS's frame-rate quirk (it drops the remainder), as only the time trial's was ruled on (BUG-187).
+    /// sampled at 20 Hz in the ghost format plus the pose fields; the last 20 minutes are kept.
+    ///
+    /// BUG-188, fixed here rather than ported: TS samples on the first frame at or after 0.05 s and drops the remainder,
+    /// so samples land 0.067 s apart at 30 fps and 0.056 s at 144. This port records on the sim's fixed step instead: the
+    /// driver calls `step` from Rider.OnStep, the clock `t` runs on those steps, and every 6th is a sample, 0.05 s apart
+    /// at any frame rate. So, as in TS, nothing is recorded while the rider does not step (on a lift, behind a menu);
+    /// unlike TS, a held rider (the map open) adds no time either.
     /// </summary>
     public sealed class Replay
     {
-        const double DT = 0.05;
+        /// <summary>fixed steps between samples: 6 x 1/120 s = 0.05 s</summary>
+        public const int SAMPLE_STEPS = 6;
         const int MAX = 24000;
 
         public readonly List<ReplaySample> samples = new List<ReplaySample>();
-        /// <summary>session time recorded so far (s)</summary>
+        /// <summary>session time recorded so far (s): the rider's fixed steps</summary>
         public double t;
-        double acc = DT;
+        readonly StepSampler sampler = new StepSampler(SAMPLE_STEPS);
         readonly ReplaySample cur = new ReplaySample();
 
         // the rider fields a frame drives, saved and put back around a replay or rewind frame (TS FIELDS)
@@ -31,11 +37,18 @@ namespace SnowboardAnywhere.Sim
         bool sOnGround, sOnFoot, sSwitch, sGoofy, sPressing;
         readonly double[] savedN = new double[3];
 
-        public void record(double dt, Rider r, bool tuck)
+        public Replay() => sampler.Restart(sampleNext: true);
+
+        /// <summary>One fixed sim step (hook to Rider.OnStep): the clock moves on a step, and every SAMPLE_STEPS steps is a sample.</summary>
+        public void step(Rider r, bool tuck)
         {
-            t += dt; acc += dt;
-            if (acc < DT) return;
-            acc = 0;
+            t += Tuning.Step;
+            if (sampler.Step()) sample(r, tuck);
+        }
+
+        /// <summary>the rider now, stamped `t` (internal: the TS parity test samples on TS's frame timer)</summary>
+        internal void sample(Rider r, bool tuck)
+        {
             samples.Add(new ReplaySample
             {
                 t = t, x = r.X, y = r.Y, z = r.Z, h = r.BoardYaw, lg = r.LateralG, e = r.EdgeAngle, f = GhostSample.flags(r, tuck),
@@ -87,7 +100,7 @@ namespace SnowboardAnywhere.Sim
         {
             int i = index(at);
             if (samples.Count > i + 1) samples.RemoveRange(i + 1, samples.Count - i - 1);
-            t = at; acc = DT;
+            t = at; sampler.Restart(sampleNext: true);
         }
 
         /// <summary>Show a recorded state on the rider for this frame (`restore` puts the sim state back).</summary>
