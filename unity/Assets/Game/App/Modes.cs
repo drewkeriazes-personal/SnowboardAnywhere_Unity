@@ -136,6 +136,7 @@ namespace SnowboardAnywhere.Game.App
         {
             End(ride);
             outrun.start(config(), ride.Rider);
+            ride.Rider.OnStep = () => outrun.step(ride.Rider);
         }
 
         public override void Frame(RideSession ride, double dt, bool tuck)
@@ -178,6 +179,7 @@ namespace SnowboardAnywhere.Game.App
         public override void End(RideSession ride)
         {
             outrun.stop();
+            ride.Rider.OnStep = null;
             eat.End();
             monsters.Clear();
             card = null;

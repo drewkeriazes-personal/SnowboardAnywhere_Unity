@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Sim
         int next;
         List<double> splits = new List<double>();
         List<GhostSample> samples = new List<GhostSample>();
-        int stepsRun;
+        readonly StepSampler sampler = new StepSampler(SAMPLE_STEPS);
         double offFor;
         /// <summary>courses whose start gate the rider is in, with the rider's progress along each when armed</summary>
         public List<(Course c, double d0)> candidates = new List<(Course, double)>();
@@ -187,7 +187,7 @@ namespace SnowboardAnywhere.Sim
         public void step(Rider r, bool tuck)
         {
             if (state != TrialState.running) return;
-            if (++stepsRun % SAMPLE_STEPS == 0) sample(r, tuck, stepsRun / SAMPLE_STEPS * 0.1);
+            if (sampler.Step()) sample(r, tuck, sampler.Samples * 0.1);
         }
 
         static double fix(double v, int digits) => double.Parse(v.ToString("F" + digits, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
@@ -228,7 +228,7 @@ namespace SnowboardAnywhere.Sim
                 if (pick != null && r.OnGround)
                 {
                     course = pick; best = loadBest(pick);
-                    state = TrialState.running; time = 0; next = 0; splits = new List<double>(); samples = new List<GhostSample>(); stepsRun = 0; offFor = 0;
+                    state = TrialState.running; time = 0; next = 0; splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart(); offFor = 0;
                     sample(r, tuck, 0); // the start pose; then one every SAMPLE_STEPS steps
                     candidates.Clear();
                     onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = pick, best = best });

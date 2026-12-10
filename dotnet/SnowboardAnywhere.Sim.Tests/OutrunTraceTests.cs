@@ -10,7 +10,9 @@ namespace SnowboardAnywhere.Sim.Tests
     /// U-27's done-when: Outrun with a fixed seed traces like TS. fixtures/sim/outrun-trace.json holds five runs printed from
     /// TS sim/Outrun.ts on scripted riders over GameplayWorld (caught after a stop, a lift ride with the monster on the
     /// cable, an escape to the base, the second monster of an endless run, the out of bounds yeti's startChase): the
-    /// phase, clocks, score and every monster's pose every 8th frame and on every event.
+    /// phase, clocks, score and every monster's pose every 8th frame and on every event. TS drops its crumbs on a frame
+    /// timer; the trace was printed with the port's fixed-step crumb timer patched into TS's Outrun, and the harness steps
+    /// the crumbs twice a frame (the rider's 1/120 s steps, none on a lift) as Rider.OnStep does.
     /// </summary>
     public class OutrunTraceTests
     {
@@ -31,6 +33,7 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 if (i == 0) { if (sc.ContainsKey("chase")) o.startChase(cfg, r, num(sc["chase"])); else o.start(cfg, r); }
                 if (i == 2400 && name == "lift") o.boost();
+                if (!ride.riding) { o.step(r); o.step(r); } // the rider's two 1/120 s steps (none on a lift)
                 o.update(dt, r, ride.riding ? ride : null);
                 var loud = o.events.Where(e => e.kind != OutrunEventKind.footfall).ToList();
                 ff += o.events.Count - loud.Count;

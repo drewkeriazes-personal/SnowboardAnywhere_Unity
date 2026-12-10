@@ -7,6 +7,7 @@ namespace SnowboardAnywhere.Sim
     /// boundary rope rolls 1 in 30 (OutOfBounds); on a hit `onWake` shows the toast and the Outrun yeti wakes BEHIND m back
     /// and chases on the Chill rubber band. It gives up after CHASE_TIME s, when left LOST m behind, when it catches you,
     /// on a lift, and the moment a real Outrun starts; `onEnd` gets the monsters to puff away. Its Outrun keeps no best.
+    /// The driver also calls `sim.step` from Rider.OnStep, for the crumbs the yeti follows.
     /// </summary>
     public sealed class YetiEgg
     {
