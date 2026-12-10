@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             const double DT = 1.0 / 60;
             var r = new Rider(new BandGround(), null);
-            r.reset(0, 0, 0);
+            r.Reset(0, 0, 0);
             var rs = new RunStats(runs(), new MemorySaveStore());
             RunSummary summary = null;
             rs.onRunEnd = s => summary = s;
@@ -78,13 +78,13 @@ namespace SnowboardAnywhere.Hud.Tests
             for (int i = 0; i < 60 * 40; i++)
             {
                 double s = i * DT;
-                inp.steer = s < 2 || s >= 26 ? 0 : Math.Floor(s / 1.6) % 2 != 0 ? 0.7 : -0.7;
-                inp.tuck = s >= 10 && s < 14;
-                inp.brake = s >= 26;
-                inp.jumpHeld = s >= 6 && s < 6.4;
-                if (prevJump && !inp.jumpHeld) inp.jumpReleased = true;
-                prevJump = inp.jumpHeld;
-                r.update(DT, inp);
+                inp.Steer = s < 2 || s >= 26 ? 0 : Math.Floor(s / 1.6) % 2 != 0 ? 0.7 : -0.7;
+                inp.Tuck = s >= 10 && s < 14;
+                inp.Brake = s >= 26;
+                inp.JumpHeld = s >= 6 && s < 6.4;
+                if (prevJump && !inp.JumpHeld) inp.JumpReleased = true;
+                prevJump = inp.JumpHeld;
+                r.Update(DT, inp);
                 rs.update(DT, r, false);
                 string line = HudText.Line(r, rs, metric, cond, 100 + s, stats);
                 if (i % 15 == 14) frames.Add((i, Plain(line)));
@@ -281,10 +281,10 @@ namespace SnowboardAnywhere.Hud.Tests
                 void toast(string t, int ms) => got.Add((units, t, ms));
                 toast("Backside 360", HudText.TrickMs);
                 toast(HudText.Washout(1), HudText.TrickMs); toast(HudText.Washout(-1), HudText.TrickMs);
-                toast(HudText.PressToast(PressEnd.clean, 1, 1.84, 12.3, false, "", metric, store, "hud"), HudText.PressMs);
-                toast(HudText.PressToast(PressEnd.flat, -1, 1.2, 8, true, "", metric, store, "hud"), HudText.PressMs);
-                toast(HudText.PressToast(PressEnd.slam, 1, 2.56, 520, false, "Frontside 180", metric, store, "hud"), HudText.PressMs);
-                toast(HudText.PressToast(PressEnd.stall, -1, 0.9, 3.3, false, "", metric, store, "hud"), HudText.PressMs);
+                toast(HudText.PressToast(PressEnd.Clean, 1, 1.84, 12.3, false, "", metric, store, "hud"), HudText.PressMs);
+                toast(HudText.PressToast(PressEnd.Flat, -1, 1.2, 8, true, "", metric, store, "hud"), HudText.PressMs);
+                toast(HudText.PressToast(PressEnd.Slam, 1, 2.56, 520, false, "Frontside 180", metric, store, "hud"), HudText.PressMs);
+                toast(HudText.PressToast(PressEnd.Stall, -1, 0.9, 3.3, false, "", metric, store, "hud"), HudText.PressMs);
                 toast("Two Elk Lodge", HudText.LandmarkMs);
                 toast("♫ Powder Day", HudText.ToastMs);
                 toast(HudText.Second, HudText.SecondMs);

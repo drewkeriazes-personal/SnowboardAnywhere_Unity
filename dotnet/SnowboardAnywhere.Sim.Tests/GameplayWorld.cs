@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Sim.Tests
             string kind(int i) => (string)L[i][0];
             double num(int i, int k) => (double)L[i][k];
             var r = new Rider(ground, null);
-            r.reset(num(0, 1), num(0, 2), 0);
+            r.Reset(num(0, 1), num(0, 2), 0);
             int leg = 1; double legT = 0, up = 0;
             var ride = new Ride();
             var p = new Vec3();
@@ -106,32 +106,32 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 int li = Math.Min(leg, L.Count - 1);
                 ride.riding = false; ride.lift = null; ride.fast = false;
-                r.onGround = true; r.spin = 0; r.edge = 0; r.landingShock = 0;
+                r.OnGround = true; r.Spin = 0; r.Edge = 0; r.LandingShock = 0;
                 if (leg >= L.Count || kind(li) == "stop")
                 {
-                    r.vx = r.vy = 0; r.speed = 0; legT += dt;
+                    r.Vx = r.Vy = 0; r.Speed = 0; legT += dt;
                     if (leg < L.Count && legT >= num(li, 1)) { leg++; legT = 0; }
                 }
                 else if (kind(li) == "go" || kind(li) == "air")
                 {
-                    double v = num(li, 3), dx = num(li, 1) - r.x, dy = num(li, 2) - r.y;
+                    double v = num(li, 3), dx = num(li, 1) - r.X, dy = num(li, 2) - r.Y;
                     double d = DetMath.hypot(dx, dy), st = Math.Min(d, v * dt);
-                    if (d > 0) { r.x += dx / d * st; r.y += dy / d * st; r.vx = dx / d * v; r.vy = dy / d * v; }
-                    r.speed = v;
+                    if (d > 0) { r.X += dx / d * st; r.Y += dy / d * st; r.Vx = dx / d * v; r.Vy = dy / d * v; }
+                    r.Speed = v;
                     bool air = kind(li) == "air";
-                    if (air) { r.onGround = false; r.spin = num(li, 4); } else r.edgeAngle = num(li, 4);
-                    if (d - st < 1e-9) { leg++; legT = 0; if (air) r.landingShock = 0.1; }
+                    if (air) { r.OnGround = false; r.Spin = num(li, 4); } else r.EdgeAngle = num(li, 4);
+                    if (d - st < 1e-9) { leg++; legT = 0; if (air) r.LandingShock = 0.1; }
                 }
                 else
                 {
                     var l = LIFTS[(int)num(li, 1)]; double len = network.rideLength(l);
                     ride.fast = up >= num(li, 2);
                     up += l.speed * dt * 4 * (ride.fast ? 5 : 1);
-                    if (up >= len) { up = 0; leg++; r.x = l.top[0] + l.lateral[0] * 9.5; r.y = l.top[1] + l.lateral[1] * 9.5; r.vx = r.vy = 0; r.speed = 2.5; }
-                    else { network.seatAt(l, up, p); r.x = p.x; r.y = p.y; r.speed = l.speed; ride.riding = true; ride.lift = l; ride.up = up; }
+                    if (up >= len) { up = 0; leg++; r.X = l.top[0] + l.lateral[0] * 9.5; r.Y = l.top[1] + l.lateral[1] * 9.5; r.Vx = r.Vy = 0; r.Speed = 2.5; }
+                    else { network.seatAt(l, up, p); r.X = p.x; r.Y = p.y; r.Speed = l.speed; ride.riding = true; ride.lift = l; ride.up = up; }
                 }
-                r.z = height(r.x, r.y) + (r.onGround ? 0 : 2);
-                if (ride.riding) r.z = network.seatAt(ride.lift, ride.up, new Vec3()).z - 2;
+                r.Z = height(r.X, r.Y) + (r.OnGround ? 0 : 2);
+                if (ride.riding) r.Z = network.seatAt(ride.lift, ride.up, new Vec3()).z - 2;
                 each(i, r, ride);
             }
         }

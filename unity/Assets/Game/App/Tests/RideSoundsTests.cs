@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.NotNull(sounds, "the ride scene makes the ride sounds");
             for (float t1 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t1 < 3;)
             {
-                app.Rides.Step(Time.deltaTime, new Sim.Input { tuck = true });
+                app.Rides.Step(Time.deltaTime, new Sim.Input { Tuck = true });
                 yield return null;
             }
 
@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(GameMixer.Mixer.GetFloat("SfxVolume", out float sfxDb), "SfxVolume is exposed");
             Assert.Greater(sfxDb, -40, "SFX bus level (dB)");
             Assert.False(app.Settings.on("mute"), "the setting does not mute");
-            double speed = app.Rides.Session.Rider.speed;
+            double speed = app.Rides.Session.Rider.Speed;
             TestContext.WriteLine($"speed {speed:F1} m/s, peak output RMS {sounds.PeakOutputRms:F4}, SFX bus {sfxDb:F1} dB");
             Assert.Greater(speed, 3, "the rider got going");
             Assert.Greater(sounds.PeakOutputRms, 1e-3f, "the audio thread wrote the ride sounds");

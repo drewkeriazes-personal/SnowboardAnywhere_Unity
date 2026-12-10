@@ -54,9 +54,9 @@ namespace SnowboardAnywhere.Sim.Tests
                 {
                     trace.Load(rider, before);
                     var inp = Trace.ToInput((Dictionary<string, object>)frame["input"]);
-                    if (j > 0) inp.jumpReleased = false; // the first step of the frame consumed the release edge
-                    else { rider.lastHit = ""; rider.hitSpeed = 0; } // the recorder clears these before each frame
-                    accum.SetValue(rider, Tuning.STEP);
+                    if (j > 0) inp.JumpReleased = false; // the first step of the frame consumed the release edge
+                    else { rider.LastHit = ""; rider.HitSpeed = 0; } // the recorder clears these before each frame
+                    accum.SetValue(rider, Tuning.Step);
                     runSteps.Invoke(rider, new object[] { inp });
                     var after = (List<object>)steps[j];
                     for (int i = 0; i < trace.slots.Length; i++)

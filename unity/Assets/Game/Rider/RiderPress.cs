@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float FLAIL_BASE = 0.04f, FLAIL_HOLD = 0.13f, FLAIL_RAMP = 2.5f, CORR_W = 11, CORR_ZETA = 0.35f, CORR_KICK = 5;
         /// <summary>FEAT-125 wobble growth: per m/s of speed (to FLAIL_VMAX), at full bumps, and the vertical acceleration that is full bumps (m/s^2)</summary>
         const float FLAIL_SPEED = 0.04f, FLAIL_VMAX = 15, FLAIL_BUMP = 1.5f, BUMP_ACC = 15;
-        const float PRESS_RANGE = (float)Tuning.PRESS_RANGE;
+        const float PRESS_RANGE = (float)Tuning.PressRange;
         /// <summary>FEAT-140: wobble added as the balance runs out, the extra pelvis roll (rad) and the hips' slide (m) per unit of balance</summary>
         const float FLAIL_BAL = 1.6f, BAL_ROLL = 0.4f * PRESS_RANGE, BAL_SHIFT = 0.14f * PRESS_RANGE;
         /// <summary>FEAT-125: the fore-aft swing as a share of the up-down wave, the elbow's bend (deg) per rad of wave, the pop's length (s) and lift (rad)</summary>
@@ -60,11 +60,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>FEAT-118 / FEAT-140: bend the board under the lean and tip it up on its loaded end (after the roll is set)</summary>
         void FlexBoard(SimRider r, float dt, float ex)
         {
-            float L = fl * (float)r.lean; // FEAT-139: the heading's nose is the rig's tail riding turned round
-            float jc = Mathf.Min(1, (float)r.jumpCharge);
-            float target = r.onGround ? Mathf.Abs(L) * (0.6f + 0.4f * jc) : 0;
-            float bal = (float)(r.pressBalance * r.pressDir);
-            if (r.pressing && r.onGround) target = Mathf.Min(BEND_MAX, Mathf.Abs(L) * (PRESS_BEND * (1 + BAL_BEND * bal) + 0.4f * jc));
+            float L = fl * (float)r.Lean; // FEAT-139: the heading's nose is the rig's tail riding turned round
+            float jc = Mathf.Min(1, (float)r.JumpCharge);
+            float target = r.OnGround ? Mathf.Abs(L) * (0.6f + 0.4f * jc) : 0;
+            float bal = (float)(r.PressBalance * r.PressDir);
+            if (r.Pressing && r.OnGround) target = Mathf.Min(BEND_MAX, Mathf.Abs(L) * (PRESS_BEND * (1 + BAL_BEND * bal) + 0.4f * jc));
             // BUG-048: a lean to the other end lets the board come back flat first, then bends it the other way
             if (Mathf.Abs(L) > 0.01f && (L > 0 ? 1 : -1) != flexDir)
             {
@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             rig.flex.Bend(flex, flexDir);
             // FEAT-140: deep in a press the whole board tips up about its loaded tip; a held press in the air tips it half way
             float deep = Mathf.Clamp01(0.5f + 0.5f * bal);
-            float tipTo = r.pressing && r.onGround ? Mathf.Abs(L) * PRESS_TIP * deep : !r.onGround && r.crashed <= 0 ? Mathf.Abs(L) * PRESS_TIP * 0.5f : 0;
+            float tipTo = r.Pressing && r.OnGround ? Mathf.Abs(L) * PRESS_TIP * deep : !r.OnGround && r.Crashed <= 0 ? Mathf.Abs(L) * PRESS_TIP * 0.5f : 0;
             tipF.To(tipTo, TIP_RESPONSE, dt);
             if (tipF.x > 1e-3f)
             {
@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             t.lShoulder += k * (Q.lShoulder - t.lShoulder); t.rShoulder += k * (Q.rShoulder - t.rShoulder);
             t.lElbow += k * (Q.lElbow - t.lElbow); t.rElbow += k * (Q.rElbow - t.rElbow);
             float roll = k * (Q.hipsRot.z - N.hipsRot.z);
-            if (r.pressing) { float lr = BAL_ROLL * fl * (float)r.pressBalance; t.hipsRot.z += lr; roll += lr; }
+            if (r.Pressing) { float lr = BAL_ROLL * fl * (float)r.PressBalance; t.hipsRot.z += lr; roll += lr; }
             return roll;
         }
 
@@ -116,23 +116,23 @@ namespace SnowboardAnywhere.Game.RiderBody
             float h = Mathf.Min(dt, 0.05f);
             var p = pose;
             clock += h;
-            float La = Mathf.Abs((float)r.lean);
-            bool ground = free && r.onGround;
-            if (wasGround && !r.onGround && free && load > 0.3f) popT = 1; // leaving the snow with the board loaded
-            wasGround = r.onGround;
-            load = r.onGround ? Mathf.Max(La, Mathf.Min(1, (float)r.jumpCharge)) : 0;
+            float La = Mathf.Abs((float)r.Lean);
+            bool ground = free && r.OnGround;
+            if (wasGround && !r.OnGround && free && load > 0.3f) popT = 1; // leaving the snow with the board loaded
+            wasGround = r.OnGround;
+            load = r.OnGround ? Mathf.Max(La, Mathf.Min(1, (float)r.JumpCharge)) : 0;
             popT = Mathf.Max(0, popT - h / POP_T);
             holdT = ground && La > 0.3f ? holdT + h : Mathf.Max(0, holdT - 3 * h);
-            float az = h > 0 && ground ? Mathf.Abs((float)r.vz - prevVz) / h : 0;
-            prevVz = (float)r.vz;
+            float az = h > 0 && ground ? Mathf.Abs((float)r.Vz - prevVz) / h : 0;
+            prevVz = (float)r.Vz;
             bump += (Mathf.Min(1, az / BUMP_ACC) - bump) * Mathf.Min(1, h * 4);
-            float lean = fl * (float)r.lean; // FEAT-139: in the rig's frame, so turning round is no kick
+            float lean = fl * (float)r.Lean; // FEAT-139: in the rig's frame, so turning round is no kick
             float dL = free ? lean - prevLean : 0;
             prevLean = lean;
             corrV += CORR_KICK * dL - (CORR_W * CORR_W * corr + 2 * CORR_ZETA * CORR_W * corrV) * h;
             corr += corrV * h;
             float amp = ground ? Smooth(0.2f, 0.8f, La) * (FLAIL_BASE + FLAIL_HOLD * Mathf.Min(1, holdT / FLAIL_RAMP))
-                * (1 + FLAIL_SPEED * Mathf.Min(FLAIL_VMAX, (float)r.speed) + FLAIL_BUMP * bump + (r.pressing ? FLAIL_BAL * Smooth(0.2f, 1, Mathf.Abs((float)r.pressBalance)) : 0)) : 0;
+                * (1 + FLAIL_SPEED * Mathf.Min(FLAIL_VMAX, (float)r.Speed) + FLAIL_BUMP * bump + (r.Pressing ? FLAIL_BAL * Smooth(0.2f, 1, Mathf.Abs((float)r.PressBalance)) : 0)) : 0;
             flailAmp += (amp - flailAmp) * Mathf.Min(1, h * 6);
             float fp = FpDamp, A = flailAmp * fp, wl = Wave(W_LOUT, clock), wr = Wave(W_ROUT, clock), sl = Wave(W_LSWING, clock), sr = Wave(W_RSWING, clock);
             float pop = popT > 0 ? Mathf.Sin(Mathf.PI * Mathf.Sqrt(1 - popT)) * POP_LIFT * fp : 0;
@@ -149,11 +149,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         float HipsAlong(SimRider r, float dt, bool free)
         {
-            float leanH = free && r.onGround ? fl * (float)r.predictLean(leadHips) : 0;
+            float leanH = free && r.OnGround ? fl * (float)r.PredictLean(leadHips) : 0;
             // leaning toward the loaded end (flexDir is -1 or 1; a NaN lean is not)
             float ahead = leanH * flexDir > 0 ? 0.6f * Mathf.Abs(leanH) : 0;
             hipZF.To(Mathf.Clamp01(Mathf.Max(flex, ahead) / PRESS_FLEX), BODY_RESPONSE, dt);
-            balF.To(free && r.pressing ? fl * (float)r.pressBalance : 0, BODY_RESPONSE, dt);
+            balF.To(free && r.Pressing ? fl * (float)r.PressBalance : 0, BODY_RESPONSE, dt);
             return -flexDir * HIP_SHIFT * hipZF.x - BAL_SHIFT * balF.x - flexDir * TIP_SHIFT * Mathf.Max(0, tipF.x) / PRESS_TIP;
         }
 
@@ -170,7 +170,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         void PressLegs(SimRider r)
         {
-            float w = Mathf.Clamp01(flex / PRESS_FLEX) * (1 - 0.8f * (float)r.squat) * (1 - 0.5f * Mathf.Min(1, (float)r.jumpCharge));
+            float w = Mathf.Clamp01(flex / PRESS_FLEX) * (1 - 0.8f * (float)r.Squat) * (1 - 0.5f * Mathf.Min(1, (float)r.JumpCharge));
             if (w < 0.01f) return;
             bool tail = flexDir < 0; // tail loaded: the front (left, nose side) leg reaches
             var s = rig.body.InverseTransformPoint(rig[tail ? B.LeftUpLeg : B.RightUpLeg].position);

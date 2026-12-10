@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Sim
         public void update(Rider rider, double dt, bool outrun, bool frozen, bool onLift, bool live = true)
         {
             bool roll = live && !outrun && !frozen && !onLift;
-            last = dice != null ? dice.update(rider.x, rider.y, dt, roll) : Crossed.none;
+            last = dice != null ? dice.update(rider.X, rider.Y, dt, roll) : Crossed.none;
             if (last == Crossed.hit) wake(rider);
             if (!sim.active) return;
             if (outrun || frozen || onLift) { end(); return; }

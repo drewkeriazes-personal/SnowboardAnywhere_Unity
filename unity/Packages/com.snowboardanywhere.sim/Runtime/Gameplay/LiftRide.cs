@@ -93,17 +93,17 @@ namespace SnowboardAnywhere.Sim
             if (lift == null)
             {
                 var g = gate; double r = boardRange;
-                choices = lifts.boardableNear(rider.x, rider.y, g != null ? Math.Max(r, MAZE_REACH) : r)
-                    .Where(l => Geom2D.Length(l.bottom[0] - rider.x, l.bottom[1] - rider.y) < r || (g != null && g(l, rider.x, rider.y)))
+                choices = lifts.boardableNear(rider.X, rider.Y, g != null ? Math.Max(r, MAZE_REACH) : r)
+                    .Where(l => Geom2D.Length(l.bottom[0] - rider.X, l.bottom[1] - rider.Y) < r || (g != null && g(l, rider.X, rider.Y)))
                     .ToList();
-                nearby = choices.Count > 0 ? choices[0] : lifts.nearestBoardable(rider.x, rider.y, PROMPT_RANGE);
+                nearby = choices.Count > 0 ? choices[0] : lifts.nearestBoardable(rider.X, rider.Y, PROMPT_RANGE);
                 nearbyDist = nearby != null
-                    ? Geom2D.Length(nearby.bottom[0] - rider.x, nearby.bottom[1] - rider.y)
+                    ? Geom2D.Length(nearby.bottom[0] - rider.X, nearby.bottom[1] - rider.Y)
                     : double.PositiveInfinity;
                 bool inZone = choices.Count > 0;
-                blocker = !inZone ? "" : !rider.onGround ? "air" : rider.speed > BOARD_SPEED ? "fast" : "";
+                blocker = !inZone ? "" : !rider.OnGround ? "air" : rider.Speed > BOARD_SPEED ? "fast" : "";
                 canBoard = inZone && blocker == "";
-                if (inZone && nearbyDist < COAST_RANGE && rider.onGround && rider.speed > 0.5) { double f = Math.Exp(-dt * 1.2); rider.vx *= f; rider.vy *= f; }
+                if (inZone && nearbyDist < COAST_RANGE && rider.OnGround && rider.Speed > 0.5) { double f = Math.Exp(-dt * 1.2); rider.Vx *= f; rider.Vy *= f; }
                 if (boardPressed && canBoard && nearby != null && choices.Count == 1) board(rider, nearby);
                 return lift != null;
             }
@@ -128,11 +128,11 @@ namespace SnowboardAnywhere.Sim
 
         void board(Rider rider, LiftLine l)
         {
-            rider.strapInNow();
+            rider.StrapInNow();
             lift = l;
             up = 0;
             choices = new List<LiftLine>(); canBoard = false;
-            rider.vx = rider.vy = rider.vz = 0; rider.speed = 0; rider.skid = 0; rider.crashed = 0;
+            rider.Vx = rider.Vy = rider.Vz = 0; rider.Speed = 0; rider.Skid = 0; rider.Crashed = 0;
             place(rider);
         }
 
@@ -142,25 +142,25 @@ namespace SnowboardAnywhere.Sim
             lifts.seatAt(l, up, seat);
             cableY = seat.z + l.riderDrop;
             lifts.seatAt(l, Math.Min(lifts.rideLength(l), up + 2), seat2);
-            rider.x = seat.x; rider.y = seat.y;
+            rider.X = seat.x; rider.Y = seat.y;
             double len = lifts.rideLength(l);
-            double ground = pack.groundHeight(rider.x, rider.y);
+            double ground = pack.groundHeight(rider.X, rider.Y);
             bool onSnow = l.kind == LiftKind.surface || l.kind == LiftKind.carpet;
-            if (onSnow) rider.z = ground;
+            if (onSnow) rider.Z = ground;
             else
             {
                 // the chair dips to the snow at the loading and unloading points
                 double edge = Math.Min(up, len - up);
-                rider.z = edge < 12 ? ground + 0.7 + (seat.z - ground - 0.7) * Math.Max(0, edge / 12) : seat.z;
+                rider.Z = edge < 12 ? ground + 0.7 + (seat.z - ground - 0.7) * Math.Max(0, edge / 12) : seat.z;
             }
-            rider.onGround = true;
-            rider.normal[0] = 0; rider.normal[1] = 0; rider.normal[2] = 1;
+            rider.OnGround = true;
+            rider.Normal[0] = 0; rider.Normal[1] = 0; rider.Normal[2] = 1;
             double dx = seat2.x - seat.x, dy = seat2.y - seat.y;
             double gap = Geom2D.Length(dx, dy), dl = gap > 0 ? gap : 1;
-            if (gap > 0.01) rider.heading = rider.boardYaw = Math.Atan2(dx, dy);
-            rider.vx = (dx / dl) * l.speed; rider.vy = (dy / dl) * l.speed;
-            rider.speed = l.speed;
-            if (onSnow) pack.groundNormal(rider.x, rider.y, rider.normal);
+            if (gap > 0.01) rider.Heading = rider.BoardYaw = Math.Atan2(dx, dy);
+            rider.Vx = (dx / dl) * l.speed; rider.Vy = (dy / dl) * l.speed;
+            rider.Speed = l.speed;
+            if (onSnow) pack.groundNormal(rider.X, rider.Y, rider.Normal);
         }
 
         void unload(Rider rider)
@@ -168,16 +168,16 @@ namespace SnowboardAnywhere.Sim
             var l = lift;
             lift = null;
             var spot = unloadSpot(l);
-            rider.reset(spot[0], spot[1], spot[2]);
+            rider.Reset(spot[0], spot[1], spot[2]);
             if (l.kind == LiftKind.gondola)
             {
                 // BUG-058: out of the cabin on foot with the board from the rack, and strapping in where you stand
-                rider.onFoot = true; rider.strapState = StrapState.on; rider.strapT = 0;
-                rider.vx = rider.vy = rider.vz = 0; rider.speed = 0;
+                rider.IsOnFoot = true; rider.StrapState = StrapState.On; rider.StrapT = 0;
+                rider.Vx = rider.Vy = rider.Vz = 0; rider.Speed = 0;
                 return;
             }
             // BUG-151: push off the chair, moving away from the station
-            rider.vx = Math.Sin(spot[2]) * UNLOAD_PUSH; rider.vy = Math.Cos(spot[2]) * UNLOAD_PUSH; rider.speed = UNLOAD_PUSH;
+            rider.Vx = Math.Sin(spot[2]) * UNLOAD_PUSH; rider.Vy = Math.Cos(spot[2]) * UNLOAD_PUSH; rider.Speed = UNLOAD_PUSH;
         }
 
         /// <summary>Where the rider steps off at the top of `l`, and the heading they push off on: [x, y, heading].</summary>

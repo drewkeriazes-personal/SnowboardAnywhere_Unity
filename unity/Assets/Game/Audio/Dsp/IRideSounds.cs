@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// of brushing a snowy bough or slamming a trunk (U-47's TreeSnowShed / TreeBrush thump). A puff and a sifting hiss.
         /// </summary>
         double treeThump { get; }
-        /// <summary>edge 0..1 signed, and the sign that makes it toe side (Rider.toeSign)</summary>
+        /// <summary>edge 0..1 signed, and the sign that makes it toe side (Rider.ToeSign)</summary>
         double edgeAngle { get; }
         double toeSign { get; }
         double hardCarve { get; }
@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         double airTime { get; }
         double vz { get; }
         double crashed { get; }
-        /// <summary>"ramp", "graze", ... (Rider.lastHit) this frame</summary>
+        /// <summary>"ramp", "graze", ... (Rider.LastHit) this frame</summary>
         string lastHit { get; }
         SurfaceInfo surface { get; }
         SnowState snow { get; }
@@ -58,29 +58,29 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public double treeThump { get; set; }
         public RiderSounds(Rider r) { this.r = r; }
 
-        public double speed => r.speed;
-        public bool onGround => r.onGround;
-        public double edgeAngle => r.edgeAngle;
-        public double toeSign => r.toeSign;
-        public double hardCarve => r.hardCarve;
-        public double lateralG => r.lateralG;
-        public double skid => r.skid;
-        public double scrape => r.scrape;
-        public double landingShock => r.landingShock;
-        public double slopeDeg => r.slopeDeg;
-        public double airTime => r.airTime;
-        public double vz => r.vz;
-        public double crashed => r.crashed;
-        public string lastHit => r.lastHit;
-        public SurfaceInfo surface => r.surface;
-        public SnowState snow => r.snow;
-        public bool unstrapped => r.unstrapped;
-        public bool onFoot => r.onFoot;
-        public double exertion => r.exertion;
-        public StrapState strapState => r.strapState;
-        public SkateState skate => r.skate;
-        public Discipline discipline => r.discipline;
-        public bool pressing => r.pressing;
-        public double pressBalance => r.pressBalance;
+        public double speed => r.Speed;
+        public bool onGround => r.OnGround;
+        public double edgeAngle => r.EdgeAngle;
+        public double toeSign => r.ToeSign;
+        public double hardCarve => r.HardCarve;
+        public double lateralG => r.LateralG;
+        public double skid => r.Skid;
+        public double scrape => r.Scrape;
+        public double landingShock => r.LandingShock;
+        public double slopeDeg => r.SlopeDeg;
+        public double airTime => r.AirTime;
+        public double vz => r.Vz;
+        public double crashed => r.Crashed;
+        public string lastHit => r.LastHit;
+        public SurfaceInfo surface => r.Surface;
+        public SnowState snow => r.Snow;
+        public bool unstrapped => r.Unstrapped;
+        public bool onFoot => r.IsOnFoot;
+        public double exertion => r.Exertion;
+        public StrapState strapState => r.StrapState;
+        public SkateState skate => r.Skate;
+        public Discipline discipline => r.Discipline;
+        public bool pressing => r.Pressing;
+        public double pressBalance => r.PressBalance;
     }
 }

@@ -36,7 +36,7 @@ namespace SnowboardAnywhere.Game.Snow
         TrackLane[] lanes = Array.Empty<TrackLane>();
         readonly TrackLane[] bootLanes;
         double[] offsets = { 0 };
-        Discipline discipline = Discipline.board;
+        Discipline discipline = Discipline.Board;
         bool merged;
         double dirX = double.NaN, dirY = double.NaN, lastHalf = double.NaN, lastX = double.NaN, lastY = double.NaN, tiltS, bootX = double.NaN, bootY = double.NaN;
         bool dirFromHeading;
@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Game.Snow
             drawn = new DrawnGround(ground);
             surface = (x, z) => { var o = WorldFrame.Origin; return (float)(drawn.height(x + o.x, z + o.y) - o.z); };
             bootLanes = new[] { NewLane("boot skid tracks"), NewLane("boot skid tracks") };
-            SetDiscipline(Discipline.board);
+            SetDiscipline(Discipline.Board);
         }
 
         TrackLane NewLane(string name)
@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Game.Snow
             discipline = d;
             merged = false;
             foreach (var l in lanes) DropLane(l);
-            offsets = d == Discipline.ski ? new[] { -0.12, 0.12 } : new[] { 0.0 };
+            offsets = d == Discipline.Ski ? new[] { -0.12, 0.12 } : new[] { 0.0 };
             lanes = new TrackLane[offsets.Length];
             for (int i = 0; i < lanes.Length; i++) lanes[i] = NewLane("board tracks");
             SnowDeform.MarkDirty();
@@ -96,44 +96,44 @@ namespace SnowboardAnywhere.Game.Snow
 
         void Lay(Rider r, bool riding)
         {
-            if (!r.onGround || riding || r.crashed > 0 || r.unstrapped) { foreach (var l in lanes) l.Gap(); lastX = double.NaN; return; }
-            if (!double.IsNaN(lastX) && Geom2D.Length(r.x - lastX, r.y - lastY) < Step) return;
+            if (!r.OnGround || riding || r.Crashed > 0 || r.Unstrapped) { foreach (var l in lanes) l.Gap(); lastX = double.NaN; return; }
+            if (!double.IsNaN(lastX) && Geom2D.Length(r.X - lastX, r.Y - lastY) < Step) return;
             // a jump in position (teleport, restart) starts a new track instead of a long straight groove
-            double moved = double.IsNaN(lastX) ? double.PositiveInfinity : Geom2D.Length(r.x - lastX, r.y - lastY);
+            double moved = double.IsNaN(lastX) ? double.PositiveInfinity : Geom2D.Length(r.X - lastX, r.Y - lastY);
             if (moved > 6) foreach (var l in lanes) l.Gap();
-            lastX = r.x; lastY = r.y;
-            double sp = Geom2D.Length(r.vx, r.vy);
+            lastX = r.X; lastY = r.Y;
+            double sp = Geom2D.Length(r.Vx, r.Vy);
             // BUG-019: below AcrossFreeze the velocity direction is noise: keep the last good one (a fresh stroke takes the heading)
             if (sp > AcrossFreeze || moved > 6 || double.IsNaN(dirX) || (dirFromHeading && sp > 0.3))
             {
                 dirFromHeading = sp <= 0.3;
-                dirX = sp > 0.3 ? r.vx / sp : Math.Sin(r.heading); dirY = sp > 0.3 ? r.vy / sp : Math.Cos(r.heading);
+                dirX = sp > 0.3 ? r.Vx / sp : Math.Sin(r.Heading); dirY = sp > 0.3 ? r.Vy / sp : Math.Cos(r.Heading);
             }
             double fx = dirX, fy = dirY, ax = fy, ay = -fx; // right-hand side, pack axes
-            double skid = Math.Min(1, r.skid);
-            var sn = r.snow;
+            double skid = Math.Min(1, r.Skid);
+            var sn = r.Snow;
             double powder = Clamp01(sn.powder + 0.6 * sn.slush + 0.3 * sn.chop - 0.9 * sn.ice); // FEAT-053
             double soft = Clamp01((sn.depth - 0.03) / 0.15); // FEAT-044: 0 on a groomer, 1 in powder
-            bool ski = discipline == Discipline.ski;
-            double gs = Math.Abs(Math.Sin(r.slip)), gc = Math.Abs(Math.Cos(r.slip));
+            bool ski = discipline == Discipline.Ski;
+            double gs = Math.Abs(Math.Sin(r.Slip)), gc = Math.Abs(Math.Cos(r.Slip));
             double L = ski ? 1.7 : 1.55, W = ski ? 0.1 : 0.26;
             double scrape = Math.Max(skid, gs);
-            double phi = r.edge; // + the right-hand edge
+            double phi = r.Edge; // + the right-hand edge
             // the edge flips in a couple of sections: smooth the tilt over a few metres so the line slides across the board
             double raw = Math.Sign(phi) * Math.Min(1, Math.Abs(phi) / TrackEdgeFull) * (1 - scrape);
             tiltS = moved > 6 ? raw : tiltS + (raw - tiltS) * (1 - Math.Exp(-moved / 1.2));
             double tilt = tiltS * (1 - (1 - SoftTilt) * soft); // FEAT-044: soft snow keeps the wedge
             double edge = Math.Abs(tilt), ec = TrackLane.EdgeCurve((float)edge);
-            double dig = Math.Max(r.brakeAmt, Math.Min(1, Math.Abs(phi) / DigEdge)); // FEAT-134
+            double dig = Math.Max(r.BrakeAmt, Math.Min(1, Math.Abs(phi) / DigEdge)); // FEAT-134
             double halfRaw = Math.Max(TrackLane.MinHalf, 0.5 * (L * gs + W * gc * (1 - 0.95 * ec)) + (ski ? 0.05 : 0.15) * skid * dig);
             double half = moved > 6 || double.IsNaN(lastHalf) ? halfRaw : Math.Min(halfRaw, lastHalf + HalfGrowPerM * moved); // BUG-019
             lastHalf = half;
-            double depth = Math.Min(MaxDepth, Math.Max(Depth * (1 + 0.3 * powder), 0.7 * sn.depth) * (1 + 0.3 * edge + 0.4 * r.hardCarve * edge))
-                * (1 - 0.6 * scrape) * (r.surface.rock + r.surface.scree > 0.5 ? 0.3 : 1);
+            double depth = Math.Min(MaxDepth, Math.Max(Depth * (1 + 0.3 * powder), 0.7 * sn.depth) * (1 + 0.3 * edge + 0.4 * r.HardCarve * edge))
+                * (1 - 0.6 * scrape) * (r.Surface.Rock + r.Surface.Scree > 0.5 ? 0.3 : 1);
             double shift = 0.5 * W * gc * ec * Math.Sign(tilt); // the cut sits under the engaged edge
-            double ridge = 0.07 * r.scrape * (0.4 + 0.6 * Math.Max(0, 1 - sp / 12)) * (0.6 + 0.6 * powder);
-            double dn = Geom2D.Length(r.normal[0], r.normal[1]);
-            double ridgeSide = dn > 0.02 ? (ax * r.normal[0] + ay * r.normal[1]) / dn : 0;
+            double ridge = 0.07 * r.Scrape * (0.4 + 0.6 * Math.Max(0, 1 - sp / 12)) * (0.6 + 0.6 * powder);
+            double dn = Geom2D.Length(r.Normal[0], r.Normal[1]);
+            double ridgeSide = dn > 0.02 ? (ax * r.Normal[0] + ay * r.Normal[1]) / dn : 0;
             // BUG-044: overlapping ski bands become one band (merge at overlap, split at 80 %)
             double spread = offsets.Length > 1 ? Math.Abs(offsets[1] - offsets[0]) * 0.5 * gc : 0;
             bool was = merged;
@@ -146,7 +146,7 @@ namespace SnowboardAnywhere.Game.Snow
                 double want = merged ? half + spread : half, prev = laneHalf[i];
                 double bandHalf = moved > 6 || double.IsNaN(prev) ? want : Math.Min(want, prev + HalfGrowPerM * moved);
                 laneHalf[i] = bandHalf;
-                double cx = r.x + ax * o, cy = r.y + ay * o, g = drawn.height(cx, cy);
+                double cx = r.X + ax * o, cy = r.Y + ay * o, g = drawn.height(cx, cy);
                 double rock = RockAt(cx, cy, g);
                 if (rock > RockCut) { lanes[i].Gap(); continue; }
                 double fill = rock > RockFade ? 1 - (rock - RockFade) / (RockCut - RockFade) : 1;
@@ -158,22 +158,22 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>FEAT-068: on foot and slipping, each boot drags a narrow, shallow, slightly polished groove</summary>
         void BootSkid(Rider r)
         {
-            if (!r.slipping) { foreach (var l in bootLanes) l.Gap(); bootX = double.NaN; return; }
-            double moved = double.IsNaN(bootX) ? double.PositiveInfinity : Geom2D.Length(r.x - bootX, r.y - bootY);
+            if (!r.Slipping) { foreach (var l in bootLanes) l.Gap(); bootX = double.NaN; return; }
+            double moved = double.IsNaN(bootX) ? double.PositiveInfinity : Geom2D.Length(r.X - bootX, r.Y - bootY);
             if (moved < 0.25) return;
             if (moved > 6) foreach (var l in bootLanes) l.Gap();
-            bootX = r.x; bootY = r.y;
-            double sp = Geom2D.Length(r.vx, r.vy);
-            double fx = sp > 0.1 ? r.vx / sp : -r.normal[0], fy = sp > 0.1 ? r.vy / sp : -r.normal[1], fl = Geom2D.Length(fx, fy);
+            bootX = r.X; bootY = r.Y;
+            double sp = Geom2D.Length(r.Vx, r.Vy);
+            double fx = sp > 0.1 ? r.Vx / sp : -r.Normal[0], fy = sp > 0.1 ? r.Vy / sp : -r.Normal[1], fl = Geom2D.Length(fx, fy);
             if (fl == 0) fl = 1;
-            double ax = fy / fl, ay = -fx / fl, rx = Math.Cos(r.heading), ry = -Math.Sin(r.heading);
-            double depth = Math.Max(0.015, r.sink * 0.7);
+            double ax = fy / fl, ay = -fx / fl, rx = Math.Cos(r.Heading), ry = -Math.Sin(r.Heading);
+            double depth = Math.Max(0.015, r.Sink * 0.7);
             for (int i = 0; i < 2; i++)
             {
                 int side = i == 0 ? -1 : 1;
-                double cx = r.x + rx * side * 0.11, cy = r.y + ry * side * 0.11, g = drawn.height(cx, cy);
+                double cx = r.X + rx * side * 0.11, cy = r.Y + ry * side * 0.11, g = drawn.height(cx, cy);
                 if (double.IsNaN(g)) continue;
-                bootLanes[i].Add(WorldFrame.ToUnity(cx, cy, g), (float)ax, (float)ay, 0.07f, (float)depth, 0, surface, 0.01f, 0, 0.4f, 1, Normal(cx, cy), (float)Math.Min(1, r.sink / 0.2), 0.4f);
+                bootLanes[i].Add(WorldFrame.ToUnity(cx, cy, g), (float)ax, (float)ay, 0.07f, (float)depth, 0, surface, 0.01f, 0, 0.4f, 1, Normal(cx, cy), (float)Math.Min(1, r.Sink / 0.2), 0.4f);
             }
         }
 

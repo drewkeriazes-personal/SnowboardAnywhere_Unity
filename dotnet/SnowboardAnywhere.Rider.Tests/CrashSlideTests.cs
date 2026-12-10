@@ -48,14 +48,14 @@ namespace SnowboardAnywhere.Rider.Tests
             JsonElement ts = c.GetProperty("sim"), tr = c.GetProperty("ragdoll");
             string snow = c.GetProperty("snow").GetString();
             var ground = new PlaneGround(D(c, "deg"));
-            var r = new Sim.Rider(ground, null) { fallLine = 1 };
-            r.surface.groomed = snow == "powder" ? 0 : 1;
-            if (snow == "ice") { r.snowWorld.day = SnowDay.spring; r.snowWorld.hour = 7; }
-            if (snow == "powder") { r.snowWorld.day = SnowDay.fresh; r.snowWorld.newSnow = 1; }
-            r.reset(0, 0, 0);
-            r.vx = 0; r.vy = 20;
-            r.crash(1.3);
-            double tumble = D(c, "tumble"), z0 = r.z;
+            var r = new Sim.Rider(ground, null) { FallLine = 1 };
+            r.Surface.Groomed = snow == "powder" ? 0 : 1;
+            if (snow == "ice") { r.SnowWorld.day = SnowDay.spring; r.SnowWorld.hour = 7; }
+            if (snow == "powder") { r.SnowWorld.day = SnowDay.fresh; r.SnowWorld.newSnow = 1; }
+            r.Reset(0, 0, 0);
+            r.Vx = 0; r.Vy = 20;
+            r.Crash(1.3);
+            double tumble = D(c, "tumble"), z0 = r.Z;
             var joints = A(c.GetProperty("joints"));
             var trace = c.GetProperty("trace").EnumerateArray().Select(A).ToArray();
             var rd = new RagdollBody();
@@ -63,30 +63,30 @@ namespace SnowboardAnywhere.Rider.Tests
             double t = 0, gaps = 0, gapMax = 0, low = double.PositiveInfinity, fx = 0, fz = 0, worstTrace = 0;
             int n = 0;
             string kind = null;
-            while (r.crashed > 0 && t < 10)
+            while (r.Crashed > 0 && t < 10)
             {
-                r.update(FRAME, input); t += FRAME;
-                kind ??= r.snow.kind.ToString();
-                if (r.crashed <= 0) break;
+                r.Update(FRAME, input); t += FRAME;
+                kind ??= r.Snow.kind.ToString();
+                if (r.Crashed <= 0) break;
                 bool first = !rd.active;
-                if (first) rd.Start(joints, r.vx, r.vz, -r.vy, 0, 0, () => tumble, ground, null);
-                rd.Step(FRAME, r.x, r.z, -r.y, r.crashMu);
+                if (first) rd.Start(joints, r.Vx, r.Vz, -r.Vy, 0, 0, () => tumble, ground, null);
+                rd.Step(FRAME, r.X, r.Z, -r.Y, r.CrashMu);
                 if (first) { fx = rd.px[0]; fz = rd.pz[0]; }
                 for (int i = 0; i < RagdollBody.N; i++)
                     low = Math.Min(low, rd.py[i] - ground.groundHeight(rd.px[i], -rd.pz[i]) - RagdollBody.Radius(i));
-                double g = DetMath.hypot(rd.px[0] - r.x, -rd.pz[0] - r.y);
+                double g = DetMath.hypot(rd.px[0] - r.X, -rd.pz[0] - r.Y);
                 gaps += g; gapMax = Math.Max(gapMax, g); n++;
                 if (n % 30 == 0)
                 {
                     var e = trace[n / 30 - 1];
                     Assert.That(e[0], Is.EqualTo(n), "trace frame");
-                    worstTrace = Math.Max(worstTrace, Math.Max(Math.Abs(e[1] - r.x), Math.Abs(e[2] - r.y)));
+                    worstTrace = Math.Max(worstTrace, Math.Max(Math.Abs(e[1] - r.X), Math.Abs(e[2] - r.Y)));
                     worstTrace = Math.Max(worstTrace, DetMath.hypot(e[4] - rd.px[0], e[5] - rd.py[0], e[6] - rd.pz[0]));
                 }
             }
-            double dist = DetMath.hypot(r.x, r.y), ragDist = DetMath.hypot(rd.px[0] - fx, rd.pz[0] - fz), gapMean = gaps / n;
+            double dist = DetMath.hypot(r.X, r.Y), ragDist = DetMath.hypot(rd.px[0] - fx, rd.pz[0] - fz), gapMean = gaps / n;
             TestContext.WriteLine($"{name} {D(c, "deg")} deg {kind}: slide {F(dist)} m (TS {F(D(ts, "dist"))}) in {F(t)} s (TS {F(D(ts, "t"))}), " +
-                $"{F(z0 - r.z)} m down, up at {F(r.speed, 1)} m/s; ragdoll {F(ragDist)} m (TS {F(D(tr, "dist"))}), off the sim {F(gapMean)} m " +
+                $"{F(z0 - r.Z)} m down, up at {F(r.Speed, 1)} m/s; ragdoll {F(ragDist)} m (TS {F(D(tr, "dist"))}), off the sim {F(gapMean)} m " +
                 $"on average ({F(gapMax)} at most; TS {F(D(tr, "gapMean"))}, {F(D(tr, "gapMax"))}), lowest {F(low, 4)} m; " +
                 $"worst gap to the TS trace {worstTrace:E1} m");
             Assert.That(kind, Is.EqualTo(c.GetProperty("kind").GetString()), "snow");
@@ -94,7 +94,7 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.That(n, Is.EqualTo(c.GetProperty("frames").GetInt32()), "crashed frames");
             Assert.That(t, Is.EqualTo(D(ts, "t")).Within(1e-9), "slide time");
             Assert.That(dist, Is.EqualTo(D(ts, "dist")).Within(1e-6), "slide length");
-            Assert.That(r.speed, Is.EqualTo(D(ts, "end")).Within(1e-6), "up at");
+            Assert.That(r.Speed, Is.EqualTo(D(ts, "end")).Within(1e-6), "up at");
             // the ragdoll: TS's, the pelvis where TS puts it
             var pel = A(tr.GetProperty("pelvis"));
             Assert.That(DetMath.hypot(rd.px[0] - pel[0], rd.py[0] - pel[1], rd.pz[0] - pel[2]), Is.LessThan(1e-3), "pelvis at the end");

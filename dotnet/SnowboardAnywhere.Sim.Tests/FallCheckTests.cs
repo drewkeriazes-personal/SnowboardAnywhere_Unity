@@ -19,15 +19,15 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>start at `v` m/s along `dir` on a groomed `deg` slope with the fall line setting `fallLine`</summary>
         static Rider start(double deg, double v, double dir, double fallLine, double moguls = 0)
         {
-            var r = new Rider(RideGround.Incline(deg, moguls), null) { fallLine = fallLine };
-            r.surface.groomed = 1;
-            r.reset(0, 0, dir);
-            r.vx = Math.Sin(dir) * v; r.vy = Math.Cos(dir) * v;
-            r.vz = -Math.Tan(deg * D) * r.vy;
+            var r = new Rider(RideGround.Incline(deg, moguls), null) { FallLine = fallLine };
+            r.Surface.Groomed = 1;
+            r.Reset(0, 0, dir);
+            r.Vx = Math.Sin(dir) * v; r.Vy = Math.Cos(dir) * v;
+            r.Vz = -Math.Tan(deg * D) * r.Vy;
             return r;
         }
 
-        static double toFall(Rider r) => Math.Abs(wrap(r.heading)) / D;
+        static double toFall(Rider r) => Math.Abs(wrap(r.Heading)) / D;
 
         struct Trav { public Rider r; public double toFall, maxToFall, vy, skid, tDown, speed; public bool crashed; }
 
@@ -35,18 +35,18 @@ namespace SnowboardAnywhere.Sim.Tests
         static Trav traverse(double deg, double v, double fallLine, double steer = 0, double T = 3)
         {
             var r = start(deg, v, EAST, fallLine);
-            var inp = input(); inp.steer = steer;
+            var inp = input(); inp.Steer = steer;
             double t = 0, skid = 0, tDown = double.NaN, maxToFall = 0;
             bool crashed = false;
             while (t < T)
             {
-                r.update(DT, inp); t += DT;
-                skid = Math.Max(skid, r.skid);
+                r.Update(DT, inp); t += DT;
+                skid = Math.Max(skid, r.Skid);
                 maxToFall = Math.Max(maxToFall, toFall(r));
-                if (double.IsNaN(tDown) && Math.Abs(wrap(r.heading)) < 30 * D) tDown = t;
-                if (r.crashed > 0) crashed = true;
+                if (double.IsNaN(tDown) && Math.Abs(wrap(r.Heading)) < 30 * D) tDown = t;
+                if (r.Crashed > 0) crashed = true;
             }
-            return new Trav { r = r, toFall = toFall(r), maxToFall = maxToFall, vy = r.vy, skid = skid, tDown = tDown, crashed = crashed, speed = r.speed };
+            return new Trav { r = r, toFall = toFall(r), maxToFall = maxToFall, vy = r.Vy, skid = skid, tDown = tDown, crashed = crashed, speed = r.Speed };
         }
 
         static string tf(bool b) => b ? "true" : "false";
@@ -63,7 +63,7 @@ namespace SnowboardAnywhere.Sim.Tests
             check("off: a flat board traverses on rails as before", off30.toFall > 85 && Math.Abs(off30.vy) < 1 && off30.skid < 0.05, $"{f(off30.toFall, 0)} deg, vy {f(off30.vy, 1)}, skid {f(off30.skid)}");
 
             Trav hold = traverse(30, 8, 1, 0.3), more = traverse(30, 8, 1, 0.7);
-            TestContext.WriteLine($"uphill edge on 30 deg: steer 0.3 -> {f(hold.toFall, 0)} deg from the fall line, vy {f(hold.vy, 1)}, skid {f(hold.skid)}, edge {f(Math.Abs(hold.r.edge) / D, 0)} deg; steer 0.7 -> up to {f(more.maxToFall, 0)} deg from the fall line (carving uphill), {f(more.speed, 1)} m/s after 3 s");
+            TestContext.WriteLine($"uphill edge on 30 deg: steer 0.3 -> {f(hold.toFall, 0)} deg from the fall line, vy {f(hold.vy, 1)}, skid {f(hold.skid)}, edge {f(Math.Abs(hold.r.Edge) / D, 0)} deg; steer 0.7 -> up to {f(more.maxToFall, 0)} deg from the fall line (carving uphill), {f(more.speed, 1)} m/s after 3 s");
             check("a little uphill edge holds the traverse (or climbs a little)", hold.toFall > 75 && hold.vy < 1.5 && hold.skid < 0.3, $"{f(hold.toFall, 0)} deg from the fall line, vy {f(hold.vy, 1)}, skid {f(hold.skid)}");
             check("more uphill edge carves up the hill", more.maxToFall > 120 && more.speed < hold.speed, $"up to {f(more.maxToFall, 0)} deg, {f(more.speed, 1)} m/s");
         }
@@ -78,11 +78,11 @@ namespace SnowboardAnywhere.Sim.Tests
                 double minNose = 180, tSwitch = double.NaN, t = 0;
                 while (t < T)
                 {
-                    r.update(DT, inp); t += DT;
-                    if (!r.@switch) minNose = Math.Min(minNose, toFall(r));
+                    r.Update(DT, inp); t += DT;
+                    if (!r.Switch) minNose = Math.Min(minNose, toFall(r));
                     else if (double.IsNaN(tSwitch)) tSwitch = t;
                 }
-                return (minNose, tSwitch, r.@switch, toFall(r), r.speed);
+                return (minNose, tSwitch, r.Switch, toFall(r), r.Speed);
             }
             var up = climb(165, 6); var steep = climb(150, 6); var across = climb(110, 8);
             foreach (var (k, s) in new[] { ("165 deg at 6 m/s", up), ("150 deg at 6 m/s", steep), ("110 deg at 8 m/s", across) })
@@ -98,10 +98,10 @@ namespace SnowboardAnywhere.Sim.Tests
             (bool crashed, double t, double skid, string hit, double side, double moved) slip(double fallLine, double steer, double moguls, double T = 4)
             {
                 var r = start(30, 0, EAST, fallLine, moguls);
-                var inp = input(); inp.steer = steer;
+                var inp = input(); inp.Steer = steer;
                 double t = 0, skid = 0;
-                while (t < T && r.crashed <= 0) { r.update(DT, inp); t += DT; skid = Math.Max(skid, r.skid); }
-                return (r.crashed > 0, t, skid, r.lastHit, r.crashSide, DetMath.hypot(r.x, r.y));
+                while (t < T && r.Crashed <= 0) { r.Update(DT, inp); t += DT; skid = Math.Max(skid, r.Skid); }
+                return (r.Crashed > 0, t, skid, r.LastHit, r.CrashSide, DetMath.hypot(r.X, r.Y));
             }
             var bumps = slip(1, 0, 0.4); var bumpsHeld = slip(1, 0.3, 0.4); var bumpsAssist = slip(0.5, 0, 0.4); var groomed = slip(1, 0, 0);
             TestContext.WriteLine($"flat side-slip from a stand on 30 deg: moguls {(bumps.crashed ? $"catch at {f(bumps.t)} s ({bumps.hit}, side {bumps.side})" : "no catch")}, skid {f(bumps.skid)}; with a little uphill edge {(bumpsHeld.crashed ? "catch" : $"no catch, {f(bumpsHeld.moved)} m")}; assisted {(bumpsAssist.crashed ? "catch" : "no catch")}; groomer {(groomed.crashed ? $"catch at {f(groomed.t)} s" : "no catch")} in 4 s");
@@ -119,14 +119,14 @@ namespace SnowboardAnywhere.Sim.Tests
             (double moved, double down, double turned, double speed) stand(double fallLine, double steer, double T = 3)
             {
                 var r = start(25, 0, EAST, fallLine);
-                var inp = input(); inp.steer = steer;
+                var inp = input(); inp.Steer = steer;
                 for (int i = 0; i < T * 120; i++)
                 {
                     // steering downhill: let go once the board points within 20 deg of the fall line, as a rider would
-                    if (steer < 0 && Math.Abs(wrap(r.heading)) < 20 * D) inp.steer = 0;
-                    r.update(DT, inp);
+                    if (steer < 0 && Math.Abs(wrap(r.Heading)) < 20 * D) inp.Steer = 0;
+                    r.Update(DT, inp);
                 }
-                return (DetMath.hypot(r.x, r.y), r.y, Math.Abs(wrap(r.heading - EAST)) / D, r.speed);
+                return (DetMath.hypot(r.X, r.Y), r.Y, Math.Abs(wrap(r.Heading - EAST)) / D, r.Speed);
             }
             var loose = stand(1, 0); var held = stand(1, 1); var off = stand(0, 0); var run = stand(1, -1);
             var aLoose = stand(0.5, 0); var aLight = stand(0.5, 0.3); var rLight = stand(1, 0.3); var aFull = stand(0.5, 1);
@@ -148,11 +148,11 @@ namespace SnowboardAnywhere.Sim.Tests
             (bool crashed, double t, double speed, double across) slam(double fallLine, double steer)
             {
                 var r = start(30, 0, EAST, fallLine);
-                r.vy = 4; r.vz = -Math.Tan(30 * D) * r.vy;
-                var inp = input(); inp.steer = steer;
+                r.Vy = 4; r.Vz = -Math.Tan(30 * D) * r.Vy;
+                var inp = input(); inp.Steer = steer;
                 double t = 0;
-                while (t < 1 && r.crashed <= 0) { r.update(DT, inp); t += DT; }
-                return (r.crashed > 0, t, r.speed, toFall(r));
+                while (t < 1 && r.Crashed <= 0) { r.Update(DT, inp); t += DT; }
+                return (r.Crashed > 0, t, r.Speed, toFall(r));
             }
             var real = slam(1, -1); var uphill = slam(1, 0.3); var assist = slam(0.5, -1);
             TestContext.WriteLine($"side-slipping down 30 deg at 4 m/s, board across: downhill edge {(real.crashed ? $"slams at {f(real.t)} s" : "no crash")} (realistic), {(assist.crashed ? "slams" : "no crash")} (assisted); a little uphill edge {(uphill.crashed ? "slams" : $"holds, {f(uphill.speed, 1)} m/s and {f(uphill.across, 0)} deg from the fall line after 1 s")}");
@@ -166,8 +166,8 @@ namespace SnowboardAnywhere.Sim.Tests
                 var r = start(30, 10, EAST, 1);
                 var inp = input();
                 double t = 0;
-                while (t < 3 && r.crashed <= 0) { inp.steer = t < 1.5 ? (taps ? ((t % 0.5) < 0.2 ? 1 : 0) : 0.4) : -1; r.update(DT, inp); t += DT; }
-                return (r.crashed > 0, toFall(r));
+                while (t < 3 && r.Crashed <= 0) { inp.Steer = t < 1.5 ? (taps ? ((t % 0.5) < 0.2 ? 1 : 0) : 0.4) : -1; r.Update(DT, inp); t += DT; }
+                return (r.Crashed > 0, toFall(r));
             }
             var outSteady = turnOut(false); var outTaps = turnOut(true);
             TestContext.WriteLine($"downhill edge out of a clean 10 m/s traverse on 30 deg: steady {(outSteady.crashed ? "slams" : $"turns, {f(outSteady.toFall, 0)} deg from the fall line after")}; keyboard taps {(outTaps.crashed ? "slams" : "turns")}");
@@ -177,11 +177,11 @@ namespace SnowboardAnywhere.Sim.Tests
             (bool crashed, double t, double side) flatSlide(double steer)
             {
                 var r = start(0, 0, EAST, 1);
-                r.vy = 4;
-                var inp = input(); inp.steer = steer;
+                r.Vy = 4;
+                var inp = input(); inp.Steer = steer;
                 double t = 0;
-                while (t < 1 && r.crashed <= 0) { r.update(DT, inp); t += DT; }
-                return (r.crashed > 0, t, r.crashSide);
+                while (t < 1 && r.Crashed <= 0) { r.Update(DT, inp); t += DT; }
+                return (r.Crashed > 0, t, r.CrashSide);
             }
             var lead = flatSlide(-1); var trail = flatSlide(1);
             TestContext.WriteLine($"sliding sideways on the flat at 4 m/s: leading edge {(lead.crashed ? $"slams at {f(lead.t)} s (side {lead.side})" : "no crash")}, trailing edge {(trail.crashed ? "slams" : "stops it")}");
@@ -198,7 +198,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 var inp = input();
                 bool crashed = false;
                 double minSpeed = 99;
-                for (int i = 0; i < 720; i++) { inp.steer = (i / 120) % 2 != 0 ? -1 : 1; r.update(DT, inp); if (r.crashed > 0) crashed = true; minSpeed = Math.Min(minSpeed, r.speed); }
+                for (int i = 0; i < 720; i++) { inp.Steer = (i / 120) % 2 != 0 ? -1 : 1; r.Update(DT, inp); if (r.Crashed > 0) crashed = true; minSpeed = Math.Min(minSpeed, r.Speed); }
                 return (crashed, minSpeed);
             }
             var on = linked(1); var off = linked(0);
@@ -209,14 +209,14 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (double deg in new[] { 20.0, 30, 35 }) foreach (double v in new[] { 8.0, 15 }) foreach (double swing in new[] { 85.0, 100 }) foreach (double amt in new[] { 1, 0.6 })
             {
                 var r = start(deg, v, 0, 1);
-                var inp = input(); inp.steer = amt; steepRuns++;
-                for (int i = 0; i < 120 * 10 && r.crashed <= 0; i++)
+                var inp = input(); inp.Steer = amt; steepRuns++;
+                for (int i = 0; i < 120 * 10 && r.Crashed <= 0; i++)
                 {
-                    double h = wrap(r.heading) / D;
-                    if (inp.steer > 0 && h > swing) inp.steer = -amt; else if (inp.steer < 0 && h < -swing) inp.steer = amt;
-                    r.update(DT, inp);
+                    double h = wrap(r.Heading) / D;
+                    if (inp.Steer > 0 && h > swing) inp.Steer = -amt; else if (inp.Steer < 0 && h < -swing) inp.Steer = amt;
+                    r.Update(DT, inp);
                 }
-                if (r.crashed > 0) steepCatches++;
+                if (r.Crashed > 0) steepCatches++;
             }
             check("linked turns finished across a steep slope never catch", steepCatches == 0, $"{steepCatches} of {steepRuns} runs caught");
             check("linked carves scrub little extra speed with the fall line on", on.minSpeed > off.minSpeed - 1.5, $"{f(on.minSpeed, 1)} vs {f(off.minSpeed, 1)} m/s");
@@ -227,26 +227,26 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>crash at `v` m/s along `dir` on a `deg` plane (or on `pack`, with `collider`); the slide</summary>
         static Slide slide(double deg, double v, double dir = 0, double fallLine = 1, IGround pack = null, ICollider collider = null)
         {
-            var r = new Rider(pack ?? RideGround.Incline(deg), collider) { fallLine = fallLine };
-            r.surface.groomed = 1;
-            r.reset(0, 0, dir);
-            r.vx = Math.Sin(dir) * v; r.vy = Math.Cos(dir) * v;
-            r.crash(1.3);
-            double v0 = r.speed, z0 = r.z, t = 0, speed1 = double.NaN, speed3 = double.NaN, maxVUp = double.NegativeInfinity, maxY = double.NegativeInfinity;
+            var r = new Rider(pack ?? RideGround.Incline(deg), collider) { FallLine = fallLine };
+            r.Surface.Groomed = 1;
+            r.Reset(0, 0, dir);
+            r.Vx = Math.Sin(dir) * v; r.Vy = Math.Cos(dir) * v;
+            r.Crash(1.3);
+            double v0 = r.Speed, z0 = r.Z, t = 0, speed1 = double.NaN, speed3 = double.NaN, maxVUp = double.NegativeInfinity, maxY = double.NegativeInfinity;
             bool wasAir = false;
             var inp = input();
             var trail = new List<double>();
-            while (r.crashed > 0 && t < 10)
+            while (r.Crashed > 0 && t < 10)
             {
-                r.update(DT, inp); t += DT;
-                if (double.IsNaN(speed1) && t >= 1) speed1 = r.speed;
-                if (double.IsNaN(speed3) && t >= 3) speed3 = r.speed;
-                maxVUp = Math.Max(maxVUp, -r.vy * Math.Cos(dir)); // the uphill part of the slide (dir 0 is downhill)
-                maxY = Math.Max(maxY, r.y);
-                if (r.crashAir) wasAir = true;
-                trail.Add(r.x); trail.Add(r.y); trail.Add(r.z);
+                r.Update(DT, inp); t += DT;
+                if (double.IsNaN(speed1) && t >= 1) speed1 = r.Speed;
+                if (double.IsNaN(speed3) && t >= 3) speed3 = r.Speed;
+                maxVUp = Math.Max(maxVUp, -r.Vy * Math.Cos(dir)); // the uphill part of the slide (dir 0 is downhill)
+                maxY = Math.Max(maxY, r.Y);
+                if (r.CrashAir) wasAir = true;
+                trail.Add(r.X); trail.Add(r.Y); trail.Add(r.Z);
             }
-            return new Slide { r = r, t = t, v0 = v0, speed1 = speed1, speed3 = speed3, end = r.speed, dist = DetMath.hypot(r.x, r.y), drop = z0 - r.z, maxVUp = maxVUp, wasAir = wasAir, maxY = maxY, trail = trail };
+            return new Slide { r = r, t = t, v0 = v0, speed1 = speed1, speed3 = speed3, end = r.Speed, dist = DetMath.hypot(r.X, r.Y), drop = z0 - r.Z, maxVUp = maxVUp, wasAir = wasAir, maxY = maxY, trail = trail };
         }
 
         static string fmt(Slide s) => $"{f(s.dist, 1)} m in {f(s.t)} s, {f(s.v0, 1)} m/s after the impact, {(double.IsNaN(s.speed1) ? "-" : f(s.speed1, 1))} m/s at 1 s, {(double.IsNaN(s.speed3) ? "-" : f(s.speed3, 1))} at 3 s, up at {f(s.end, 1)} m/s";
@@ -289,7 +289,7 @@ namespace SnowboardAnywhere.Sim.Tests
 
             var trunk = slide(20, 20, 0, 1, null, new Trunk());
             TestContext.WriteLine($"  blue with a trunk 20 m down: {fmt(trunk)}, furthest {f(trunk.maxY, 1)} m down");
-            check("a crash into a trunk still stops at the trunk", trunk.maxY < Trunk.Y && trunk.dist < Trunk.Y + 1, $"furthest {f(trunk.maxY, 1)} m down, ends {f(trunk.r.y, 1)} m");
+            check("a crash into a trunk still stops at the trunk", trunk.maxY < Trunk.Y && trunk.dist < Trunk.Y + 1, $"furthest {f(trunk.maxY, 1)} m down, ends {f(trunk.r.Y, 1)} m");
             // FEAT-307: a sitting snowboarder 20 m down, the parts StaticPeople puts in the real Collider (kind 0, like a trunk)
             var people = new Collider();
             double sz = -Math.Tan(20 * D) * Trunk.Y;
@@ -297,7 +297,7 @@ namespace SnowboardAnywhere.Sim.Tests
             people.add(0.6, Trunk.Y + 0.42, 0.3, sz - 1, sz + 0.35, 0); people.add(-0.6, Trunk.Y + 0.42, 0.3, sz - 1, sz + 0.35, 0);
             var person = slide(20, 20, 0, 1, null, people);
             TestContext.WriteLine($"  blue with a sitting person 20 m down: {fmt(person)}, furthest {f(person.maxY, 1)} m down");
-            check("a crash into a static person stops at the person, like a trunk", person.maxY < Trunk.Y && person.dist < Trunk.Y + 1, $"furthest {f(person.maxY, 1)} m down, ends {f(person.r.y, 1)} m");
+            check("a crash into a static person stops at the person, like a trunk", person.maxY < Trunk.Y && person.dist < Trunk.Y + 1, $"furthest {f(person.maxY, 1)} m down, ends {f(person.r.Y, 1)} m");
 
             // a 20 deg slope with a 12 m cliff band 15 m down
             double t20 = Math.Tan(20 * D), k20 = 1 / DetMath.hypot(t20, 1);

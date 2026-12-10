@@ -35,9 +35,9 @@ namespace SnowboardAnywhere.Game.Ride.Tests
 
         static Sim.Input ToInput(Dictionary<string, object> o) => new Sim.Input
         {
-            steer = (double)o["steer"], tuck = (bool)o["tuck"], brake = (bool)o["brake"], jumpHeld = (bool)o["jumpHeld"],
-            jumpReleased = (bool)o["jumpReleased"], grab = (bool)o["grab"], squat = (bool)o["squat"], skate = (bool)o["skate"],
-            lean = (double)o["lean"], balance = (double)o["balance"],
+            Steer = (double)o["steer"], Tuck = (bool)o["tuck"], Brake = (bool)o["brake"], JumpHeld = (bool)o["jumpHeld"],
+            JumpReleased = (bool)o["jumpReleased"], Grab = (bool)o["grab"], Squat = (bool)o["squat"], Skate = (bool)o["skate"],
+            Lean = (double)o["lean"], Balance = (double)o["balance"],
         };
 
         [TestCase("carve-synth")]
@@ -65,25 +65,25 @@ namespace SnowboardAnywhere.Game.Ride.Tests
                 driver.Open(stream);
                 driver.Place((double)st["x"], (double)st["y"], h, groomed);
                 var r = driver.Session.Rider;
-                var n = driver.Session.Ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
-                r.vx = Math.Sin(h) * v; r.vy = Math.Cos(h) * v; r.vz = -(n[0] * r.vx + n[1] * r.vy) / n[2]; // along the snow
+                var n = driver.Session.Ground.groundNormal(r.X, r.Y, new double[] { 0, 0, 1 });
+                r.Vx = Math.Sin(h) * v; r.Vy = Math.Cos(h) * v; r.Vz = -(n[0] * r.Vx + n[1] * r.Vy) / n[2]; // along the snow
 
                 double worst = 0; int worstAt = -1, f = 0;
                 bool hit = false;
                 foreach (Dictionary<string, object> frame in frames)
                 {
                     var steps = (List<object>)frame["steps"];
-                    int before = r.steps;
+                    int before = r.Steps;
                     driver.Tick((double)frame["dt"], ToInput((Dictionary<string, object>)frame["input"]));
-                    Assert.That(r.steps - before, Is.EqualTo(steps.Count), $"steps in frame {f}");
+                    Assert.That(r.Steps - before, Is.EqualTo(steps.Count), $"steps in frame {f}");
                     var want = (List<object>)steps[steps.Count - 1];
-                    double dx = r.x - (double)want[ix], dy = r.y - (double)want[iy], dz = r.z - (double)want[iz];
+                    double dx = r.X - (double)want[ix], dy = r.Y - (double)want[iy], dz = r.Z - (double)want[iz];
                     double e = Math.Sqrt(dx * dx + dy * dy + dz * dz);
                     if (e > worst) { worst = e; worstAt = f; }
-                    hit |= r.lastHit == "wall";
+                    hit |= r.LastHit == "wall";
                     f++;
                 }
-                Debug.Log($"TraceRideTests {name}: {f} frames, {r.steps} steps, {driver.Session.Trees.CellCount} tree cells ({driver.Session.Colliders.Collider.cylinderCount} trunks), " +
+                Debug.Log($"TraceRideTests {name}: {f} frames, {r.Steps} steps, {driver.Session.Trees.CellCount} tree cells ({driver.Session.Colliders.Collider.cylinderCount} trunks), " +
                           $"worst position error {worst:E2} m{(worstAt >= 0 ? $" at frame {worstAt}" : "")}, hit a tree {hit}");
                 Assert.That(worst, Is.LessThan(1e-9), $"worst position error at frame {worstAt}");
                 if (name == "crash-synth") Assert.That(hit, Is.True, "the crash trace rides into a tree the driver streamed in");
@@ -117,8 +117,8 @@ namespace SnowboardAnywhere.Game.Ride.Tests
                 driver.Open(stream);
                 driver.Place((double)st["x"], (double)st["y"], h, true);
                 var r = driver.Session.Rider;
-                var n = driver.Session.Ground.groundNormal(r.x, r.y, new double[] { 0, 0, 1 });
-                r.vx = Math.Sin(h) * v; r.vy = Math.Cos(h) * v; r.vz = -(n[0] * r.vx + n[1] * r.vy) / n[2];
+                var n = driver.Session.Ground.groundNormal(r.X, r.Y, new double[] { 0, 0, 1 });
+                r.Vx = Math.Sin(h) * v; r.Vy = Math.Cos(h) * v; r.Vz = -(n[0] * r.Vx + n[1] * r.Vy) / n[2];
                 var gen = new TreeGenerator(stream.Reader, treeLines: false);
                 var inst = stream.Reader.Meta.Instances;
                 var cells = new Dictionary<(int, int), TreeCell>();
@@ -129,7 +129,7 @@ namespace SnowboardAnywhere.Game.Ride.Tests
                 foreach (Dictionary<string, object> frame in frames)
                 {
                     driver.Tick((double)frame["dt"], ToInput((Dictionary<string, object>)frame["input"]));
-                    int cx = (int)Math.Floor((r.x - inst.MinX) / inst.CellSize), cy = (int)Math.Floor((r.y - inst.MinY) / inst.CellSize);
+                    int cx = (int)Math.Floor((r.X - inst.MinX) / inst.CellSize), cy = (int)Math.Floor((r.Y - inst.MinY) / inst.CellSize);
                     for (int j = cy - 1; j <= cy + 1; j++)
                         for (int i = cx - 1; i <= cx + 1; i++)
                             if (!cells.ContainsKey((i, j)) && i >= 0 && j >= 0 && i < inst.CellsX && j < inst.CellsY) cells[(i, j)] = gen.Build(i, j, 0, trim: false);

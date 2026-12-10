@@ -4,7 +4,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 
 ## Sim (physics, plain C#, double precision)
 - Package root: `unity/Packages/com.snowboardanywhere.sim/Runtime/`, built outside Unity by `dotnet/SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj`
-- Rider state and the per-step entry point: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider.cs#update`
+- Rider state and the per-step entry point: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider.cs#Update`
 - One physics step: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Ride.cs#RideStep`
 - Tuning constants: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Tuning.cs#Tuning`
 - Crashes: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Crash.cs#Crash`

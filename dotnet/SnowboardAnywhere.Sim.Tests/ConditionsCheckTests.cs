@@ -16,24 +16,24 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>a groomed cruise at 15 m/s on a 20 degree run, then `f` changes what it needs</summary>
         static Rider rider(Action<Rider> f = null)
         {
-            var r = new Rider(new PlaneGround(0), null) { speed = 15, slopeDeg = 20 };
-            r.surface.groomed = 1;
+            var r = new Rider(new PlaneGround(0), null) { Speed = 15, SlopeDeg = 20 };
+            r.Surface.Groomed = 1;
             f?.Invoke(r);
             return r;
         }
 
         static void snow(Rider r, double groomed, SnowKind kind, double depth, double powder = 0, double chop = 0, double ice = 0, double slush = 0, double rock = 0, double grip = 1, double jolt = 0)
         {
-            var s = r.snow;
+            var s = r.Snow;
             s.groomed = groomed; s.powder = powder; s.chop = chop; s.ice = ice; s.slush = slush; s.rock = rock;
             s.kind = kind; s.depth = depth; s.grip = grip; s.jolt = jolt;
         }
 
         /// <summary>powder `d` m deep (all powder: grip 0.85, so no skitter)</summary>
-        static Action<Rider> powder(double d) => r => { snow(r, 0, SnowKind.powder, d, powder: 1, grip: 0.85); r.surface.groomed = 0; };
+        static Action<Rider> powder(double d) => r => { snow(r, 0, SnowKind.powder, d, powder: 1, grip: 0.85); r.Surface.Groomed = 0; };
         static readonly Action<Rider> ice = r => snow(r, 0.2, SnowKind.ice, 0.004, ice: 0.8, grip: 0.6);
         static Action<Rider> both(params Action<Rider>[] fs) => r => { foreach (var f in fs) f(r); };
-        static Action<Rider> moguls(double amp, double deg) => r => { r.surface.moguls = amp; r.slopeDeg = deg; };
+        static Action<Rider> moguls(double amp, double deg) => r => { r.Surface.Moguls = amp; r.SlopeDeg = deg; };
 
         static void expect(string label, Rider r, string want, bool metric = false)
         {
@@ -47,22 +47,22 @@ namespace SnowboardAnywhere.Sim.Tests
             expect("groomed cruise", rider(), "Groomed");
             expect("rock", rider(r => snow(r, 0, SnowKind.rock, 0.008, rock: 1)), "Rock");
 
-            expect("edge letting go", rider(r => r.washout = 0.6), "Groomed · edge letting go");
-            expect("nose sinking", rider(r => r.noseSink = 0.4), "Groomed · nose sinking");
-            expect("bogging down", rider(both(powder(0.41), r => r.speed = 5)), "Powder 16 in · bogging down");
+            expect("edge letting go", rider(r => r.Washout = 0.6), "Groomed · edge letting go");
+            expect("nose sinking", rider(r => r.NoseSink = 0.4), "Groomed · nose sinking");
+            expect("bogging down", rider(both(powder(0.41), r => r.Speed = 5)), "Powder 16 in · bogging down");
             expect("floating", rider(powder(0.36)), "Powder 14 in · floating");
-            expect("between bogging and floating", rider(both(powder(0.36), r => r.speed = 9)), "Powder 14 in");
+            expect("between bogging and floating", rider(both(powder(0.36), r => r.Speed = 9)), "Powder 14 in");
             expect("edges skittering", rider(ice), "Ice · edges skittering");
             expect("bumpy (chop jolts)", rider(r => snow(r, 0.1, SnowKind.chop, 0.075, chop: 0.9, jolt: 0.75)), "Chop · bumpy");
             expect("heavy and slow", rider(r => snow(r, 0.3, SnowKind.slush, 0.06, slush: 0.7, grip: 0.93)), "Slush · heavy and slow");
-            expect("catchy", rider(r => r.catchRisk = 0.8), "Groomed · catchy");
-            expect("brushing shrubs", rider(r => r.surface.shrub = 0.3), "Groomed · brushing shrubs");
-            expect("in the trees", rider(r => r.surface.canopy = 0.6), "Groomed · in the trees");
-            expect("just under every threshold", rider(r => { r.washout = 0.5; r.noseSink = 0.3; r.catchRisk = 0.5; r.surface.shrub = 0.2; r.surface.canopy = 0.4; r.snow.grip = 0.75; r.snow.jolt = 0.3; }), "Groomed");
+            expect("catchy", rider(r => r.CatchRisk = 0.8), "Groomed · catchy");
+            expect("brushing shrubs", rider(r => r.Surface.Shrub = 0.3), "Groomed · brushing shrubs");
+            expect("in the trees", rider(r => r.Surface.Canopy = 0.6), "Groomed · in the trees");
+            expect("just under every threshold", rider(r => { r.Washout = 0.5; r.NoseSink = 0.3; r.CatchRisk = 0.5; r.Surface.Shrub = 0.2; r.Surface.Canopy = 0.4; r.Snow.grip = 0.75; r.Snow.jolt = 0.3; }), "Groomed");
 
             // at most two tags, first match wins
-            expect("two tags", rider(both(powder(0.41), r => { r.speed = 3; r.noseSink = 0.5; })), "Powder 16 in · bogging down, nose sinking");
-            expect("three match, two shown", rider(r => { r.washout = 0.7; r.noseSink = 0.5; r.surface.canopy = 0.8; }), "Groomed · edge letting go, nose sinking");
+            expect("two tags", rider(both(powder(0.41), r => { r.Speed = 3; r.NoseSink = 0.5; })), "Powder 16 in · bogging down, nose sinking");
+            expect("three match, two shown", rider(r => { r.Washout = 0.7; r.NoseSink = 0.5; r.Surface.Canopy = 0.8; }), "Groomed · edge letting go, nose sinking");
 
             // depth: chop and slush only past 10 cm, 2 in / 5 cm steps, metric
             expect("deep chop shows its depth", rider(r => snow(r, 0, SnowKind.chop, 0.15, chop: 1, jolt: 1)), "Chop 6 in · bumpy");
@@ -111,19 +111,19 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             double tn = Math.Tan(15 * D);
             var r = new Rider(new PlaneGround(15), null);
-            r.surface.groomed = 1;
-            r.reset(0, 0, 0);
-            r.vy = 12; r.vz = -tn * 12;
+            r.Surface.Groomed = 1;
+            r.Reset(0, 0, 0);
+            r.Vy = 12; r.Vz = -tn * 12;
             var inp = input();
             var seen = new HashSet<string>();
             for (int i = 0; i < 1200; i++)
             {
                 double s = i / 120.0;
-                inp.steer = amt == 0 ? 0 : Math.Floor(s / 1.5) % 2 != 0 ? amt : -amt;
-                r.update(1.0 / 120, inp);
-                if (i > 120 && r.onGround) seen.Add(Conditions.conditionsNow(r, false));
+                inp.Steer = amt == 0 ? 0 : Math.Floor(s / 1.5) % 2 != 0 ? amt : -amt;
+                r.Update(1.0 / 120, inp);
+                if (i > 120 && r.OnGround) seen.Add(Conditions.conditionsNow(r, false));
             }
-            check($"real rider, groomer, {label}", seen.Count == 1 && seen.Contains("Groomed"), $"{string.Join(" | ", seen)} (at {f(r.speed, 1)} m/s)");
+            check($"real rider, groomer, {label}", seen.Count == 1 && seen.Contains("Groomed"), $"{string.Join(" | ", seen)} (at {f(r.Speed, 1)} m/s)");
         }
     }
 }

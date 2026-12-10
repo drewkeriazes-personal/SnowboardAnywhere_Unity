@@ -53,8 +53,8 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
                 if (EditorApplication.timeSinceStartup - t0 < 5) return;
                 SessionState.EraseBool(PlayKey);
                 var r = d.sim;
-                Debug.Log($"SpikeRideCheck.Play: {r.steps} sim steps in Play mode, {r.distance:F1} m, speed {r.speed:F1} m/s, frame {Time.deltaTime * 1000:F1} ms");
-                EditorApplication.Exit(r.steps > 0 ? 0 : 1);
+                Debug.Log($"SpikeRideCheck.Play: {r.Steps} sim steps in Play mode, {r.Distance:F1} m, speed {r.Speed:F1} m/s, frame {Time.deltaTime * 1000:F1} ms");
+                EditorApplication.Exit(r.Steps > 0 ? 0 : 1);
             };
         }
 
@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
             var r = driver.sim;
             var start = driver.start;
             var input = new Sim.Input();
-            double z0 = r.z, maxGap = 0, below = 0, offRun = 0, air = 0, t = 0;
+            double z0 = r.Z, maxGap = 0, below = 0, offRun = 0, air = 0, t = 0;
             int crashes = 0, shot = 0;
             bool wasCrashed = false, finite = true;
             string shotDir = Environment.GetEnvironmentVariable("SBA_SHOTS");
@@ -82,16 +82,16 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
                 driver.Tick(FRAME, input);
                 t = f * FRAME;
                 chase.Follow((float)FRAME);
-                finite &= !double.IsNaN(r.x + r.y + r.z + r.vx + r.vy + r.vz);
-                double g = driver.dem.groundHeight(r.x, r.y), d = start.DistanceTo(r.x, r.y, out _);
-                if (r.onGround) maxGap = Math.Max(maxGap, Math.Abs(r.z - g)); else air += FRAME;
-                below = Math.Max(below, g - r.z);
+                finite &= !double.IsNaN(r.X + r.Y + r.Z + r.Vx + r.Vy + r.Vz);
+                double g = driver.dem.groundHeight(r.X, r.Y), d = start.DistanceTo(r.X, r.Y, out _);
+                if (r.OnGround) maxGap = Math.Max(maxGap, Math.Abs(r.Z - g)); else air += FRAME;
+                below = Math.Max(below, g - r.Z);
                 offRun = Math.Max(offRun, d);
-                bool c = r.crashed > 0;
+                bool c = r.Crashed > 0;
                 if (c && !wasCrashed) crashes++;
                 wasCrashed = c;
                 if (f % 120 == 0)
-                    log.AppendLine($"{t,5:F1} {r.x,7:F1} {r.y,7:F1} {r.z,7:F1} {r.speed,6:F1} {r.distance,5:F0} {(r.onGround ? "on" : "air"),6} {d,6:F1}  {c}");
+                    log.AppendLine($"{t,5:F1} {r.X,7:F1} {r.Y,7:F1} {r.Z,7:F1} {r.Speed,6:F1} {r.Distance,5:F0} {(r.OnGround ? "on" : "air"),6} {d,6:F1}  {c}");
                 if (shot < Shots.Length && t >= Shots[shot] - 1e-9)
                 {
                     if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
@@ -103,10 +103,10 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
                     shot++;
                 }
             }
-            bool pass = finite && r.distance > 100 && z0 - r.z > 20 && maxGap < 1e-6 && below < 1e-6 && crashes == 0 && offRun < 30;
-            log.AppendLine($"SpikeRideCheck: {(pass ? "PASS" : "FAIL")}: {r.distance:F0} m in {SECONDS:F0} s, down {z0 - r.z:F1} m, speed {r.speed:F1} m/s (max {r.maxSpeed:F1}), " +
+            bool pass = finite && r.Distance > 100 && z0 - r.Z > 20 && maxGap < 1e-6 && below < 1e-6 && crashes == 0 && offRun < 30;
+            log.AppendLine($"SpikeRideCheck: {(pass ? "PASS" : "FAIL")}: {r.Distance:F0} m in {SECONDS:F0} s, down {z0 - r.Z:F1} m, speed {r.Speed:F1} m/s (max {r.MaxSpeed:F1}), " +
                            $"worst gap to the snow on the ground {maxGap:E1} m, deepest below it {below:E1} m, {air:F2} s in the air, crashes {crashes}, " +
-                           $"furthest from the run's line {offRun:F1} m, {r.steps} sim steps, {driver.pack.Fine.LoadedCount} fine tiles");
+                           $"furthest from the run's line {offRun:F1} m, {r.Steps} sim steps, {driver.pack.Fine.LoadedCount} fine tiles");
             Debug.Log(log.ToString());
             return pass;
         }
@@ -114,21 +114,21 @@ namespace SnowboardAnywhere.Spike.Ride.Editor
         /// <summary>steer at the point LOOK m further down the run's line than the nearest, brake over MAX_SPEED</summary>
         static void Autopilot(Rider r, RunStart run, Sim.Input input)
         {
-            run.DistanceTo(r.x, r.y, out int seg);
+            run.DistanceTo(r.X, r.Y, out int seg);
             var p = run.Points;
             double left = LOOK, tx = p[p.Count - 1][0], ty = p[p.Count - 1][1];
-            double ax = r.x, ay = r.y;
+            double ax = r.X, ay = r.Y;
             for (int i = seg; i < p.Count; i++)
             {
                 double dx = p[i][0] - ax, dy = p[i][1] - ay, l = Math.Sqrt(dx * dx + dy * dy);
                 if (l >= left) { tx = ax + dx / l * left; ty = ay + dy / l * left; break; }
                 left -= l; ax = p[i][0]; ay = p[i][1];
             }
-            double travel = r.speed > 2 ? Math.Atan2(r.vx, r.vy) : r.heading;
-            double err = RiderMath.wrap(Math.Atan2(tx - r.x, ty - r.y) - travel);
-            input.steer = Math.Max(-1, Math.Min(1, err * 2.5));
-            input.brake = r.speed > MAX_SPEED;
-            input.tuck = false;
+            double travel = r.Speed > 2 ? Math.Atan2(r.Vx, r.Vy) : r.Heading;
+            double err = RiderMath.Wrap(Math.Atan2(tx - r.X, ty - r.Y) - travel);
+            input.Steer = Math.Max(-1, Math.Min(1, err * 2.5));
+            input.Brake = r.Speed > MAX_SPEED;
+            input.Tuck = false;
         }
 
         static string Still(Camera cam, string path)

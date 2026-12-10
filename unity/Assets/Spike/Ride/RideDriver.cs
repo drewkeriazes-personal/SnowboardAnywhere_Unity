@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Spike.Ride
         /// <summary>One frame: real time dt with this frame's input, then the stand-in and the ground follow.</summary>
         public void Tick(double dt, Sim.Input input)
         {
-            if (sounds != null) sounds.tuck = input.tuck;
+            if (sounds != null) sounds.tuck = input.Tuck;
             session.Tick(dt, input);
             Draw();
         }
@@ -87,7 +87,7 @@ namespace SnowboardAnywhere.Spike.Ride
             var p = session.Pose;
             rider.SetPositionAndRotation(p.Position, p.Rotation);
             board.localRotation = p.Board;
-            if (ground != null) ground.Follow(sim.x, sim.y);
+            if (ground != null) ground.Follow(sim.X, sim.Y);
         }
     }
 }

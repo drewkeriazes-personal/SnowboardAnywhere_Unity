@@ -49,9 +49,9 @@ namespace SnowboardAnywhere.Game.PlayModeTests
             {
                 yield return null; // Start places the rider at the top of the run
                 Assert.That(driver.enabled, Is.True, "the driver opened synth and found Fall Line");
-                double z0 = driver.Session.Rider.z;
+                double z0 = driver.Session.Rider.Z;
                 for (int i = 0; i < 120; i++) yield return null;
-                Assert.That(driver.Session.Rider.z, Is.LessThan(z0 - 0.5), "two seconds with no input carry the rider down the hill");
+                Assert.That(driver.Session.Rider.Z, Is.LessThan(z0 - 0.5), "two seconds with no input carry the rider down the hill");
             }
             finally
             {

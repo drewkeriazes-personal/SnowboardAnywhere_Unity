@@ -346,11 +346,11 @@ namespace SnowboardAnywhere.Game.Riding
             Terrain.Wells.Follow(fx, fy);
             if (!detached) Driver.Tick(dt, input);
             ShowRider(true);
-            DrawRider((float)dt, input.tuck, input.grab);
+            DrawRider((float)dt, input.Tuck, input.Grab);
             _vfx.Ride(r, Session.Pose.Position, (float)dt);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing);
             SnowTrail.Frame(_tracks, _deform, r, (float)dt, _prints);
-            _riderSounds.tuck = input.tuck;
+            _riderSounds.tuck = input.Tuck;
             _riderSounds.treeThump = thump;
         }
 
@@ -363,7 +363,7 @@ namespace SnowboardAnywhere.Game.Riding
             _sounds.Step(dt);
             _soundsFrame = Time.frameCount;
             var r = Session.Rider;
-            r.lastHit = ""; r.hitSpeed = 0;
+            r.LastHit = ""; r.HitSpeed = 0;
         }
 
         /// <summary>the rider placed (a start, a restart, a drop-in): the body there, the camera behind it, the old spray gone (TS BUG-147)</summary>
@@ -397,7 +397,7 @@ namespace SnowboardAnywhere.Game.Riding
             _lens.ThroughGoggles = onRider && rig.mode == CameraMode.fp;
             var r = Session.Rider;
             // FEAT-155: third person only
-            if (onRider) _fade.Update(_cam, r.x, r.y, r.z, r.vx, r.vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
+            if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
             else TreeFade.Off();
             // FEAT-330: the light under the canopy where the viewer is
             Sky.Light.SetCanopy(Trees.Canopy);
@@ -407,7 +407,7 @@ namespace SnowboardAnywhere.Game.Riding
             bool detached = !onRider || rig.Detached;
             var (fx, fy) = Focus(detached);
             if (detached) Terrain.Wells.Follow(fx, fy);
-            var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.x, r.y);
+            var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.X, r.Y);
             _lifts?.Update(_elapsed);
             _lifts?.Maintain(dt, fx, fy);
             _liftLines?.Maintain(fx, fy);
@@ -417,7 +417,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the streaming focus (TS RideFrame fx, fy): the rider, or the camera when it is off the rider</summary>
         (double x, double y) Focus(bool onCamera)
         {
-            if (!onCamera) return (Session.Rider.x, Session.Rider.y);
+            if (!onCamera) return (Session.Rider.X, Session.Rider.Y);
             var (x, y, _) = WorldFrame.ToPack(_cam.transform.position);
             return (x, y);
         }
@@ -427,9 +427,9 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var r = Session.Rider;
             _view.FirstPerson = Rig != null && Rig.FirstPerson;
-            r.applyRenderPose();
+            r.ApplyRenderPose();
             try { _view.Update(r, dt, tuck, grab); }
-            finally { r.restoreSimPose(); }
+            finally { r.RestoreSimPose(); }
         }
 
         public void ShowRider(bool on)

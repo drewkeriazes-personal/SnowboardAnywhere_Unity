@@ -50,10 +50,10 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                 var rig = ride.rideCamera.Rig;
                 var cam = ride.rideCamera.transform.position;
                 var r = ride.sim;
-                double behind = rig == null ? 0 : (r.vx * (r.x - (cam.x + World.WorldFrame.Origin.x)) + r.vy * (r.y - (cam.z + World.WorldFrame.Origin.y))) / System.Math.Max(1e-6, r.speed);
-                double over = cam.y + World.WorldFrame.Origin.z - ride.GroundHeight(r.x, r.y);
-                bool ok = rig != null && r.steps > 0 && behind > 1 && over > 0.8;
-                Debug.Log($"CamerasScene.Play: {r.steps} sim steps, {ride.time:F1} s, speed {r.speed:F1} m/s, camera {rig?.mode} {behind:F1} m behind the rider and {over:F1} m over the snow at it, fov {Camera.main.fieldOfView:F1}: {(ok ? "ok" : "FAIL")}");
+                double behind = rig == null ? 0 : (r.Vx * (r.X - (cam.x + World.WorldFrame.Origin.x)) + r.Vy * (r.Y - (cam.z + World.WorldFrame.Origin.y))) / System.Math.Max(1e-6, r.Speed);
+                double over = cam.y + World.WorldFrame.Origin.z - ride.GroundHeight(r.X, r.Y);
+                bool ok = rig != null && r.Steps > 0 && behind > 1 && over > 0.8;
+                Debug.Log($"CamerasScene.Play: {r.Steps} sim steps, {ride.time:F1} s, speed {r.Speed:F1} m/s, camera {rig?.mode} {behind:F1} m behind the rider and {over:F1} m over the snow at it, fov {Camera.main.fieldOfView:F1}: {(ok ? "ok" : "FAIL")}");
                 EditorApplication.Exit(ok ? 0 : 1);
             };
         }

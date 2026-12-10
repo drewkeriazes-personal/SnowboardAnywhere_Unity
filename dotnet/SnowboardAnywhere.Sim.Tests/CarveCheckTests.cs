@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Sim.Tests
     public class CarveCheckTests
     {
         /// <summary>one step; returns the heading rate (rad/s) over it</summary>
-        static double tick(Rider r, Input inp) { double h0 = r.heading; r.update(DT, inp); return wrap(r.heading - h0) / DT; }
+        static double tick(Rider r, Input inp) { double h0 = r.Heading; r.Update(DT, inp); return wrap(r.Heading - h0) / DT; }
 
         struct Turn { public double peak, radius, vAt, edgeAt, t90; }
 
@@ -21,14 +21,14 @@ namespace SnowboardAnywhere.Sim.Tests
         static Turn turn(double deg, double v, bool tuck, double steer = 1, double T = 1.2)
         {
             var r = carveStart(deg, v);
-            var inp = input(); inp.steer = steer; inp.tuck = tuck;
+            var inp = input(); inp.Steer = steer; inp.Tuck = tuck;
             double peak = 0, vAt = v, edgeAt = 0, t = 0, t90 = double.NaN;
             var rates = new List<(double t, double rate)>();
             while (t < T)
             {
                 double rate = Math.Abs(tick(r, inp)); t += DT;
                 rates.Add((t, rate));
-                if (rate > peak) { peak = rate; vAt = r.speed; edgeAt = Math.Abs(r.edge) / D; }
+                if (rate > peak) { peak = rate; vAt = r.Speed; edgeAt = Math.Abs(r.Edge) / D; }
             }
             foreach (var s in rates) if (s.rate >= 0.9 * peak) { t90 = s.t; break; }
             return new Turn { peak = peak, radius = vAt / peak, vAt = vAt, edgeAt = edgeAt, t90 = t90 };
@@ -41,10 +41,10 @@ namespace SnowboardAnywhere.Sim.Tests
         static Cross crossover(double deg, double v, bool tuck, double dead = 0.2)
         {
             var r = carveStart(deg, v);
-            var inp = input(); inp.steer = 1; inp.tuck = tuck;
+            var inp = input(); inp.Steer = 1; inp.Tuck = tuck;
             for (int i = 0; i < 120; i++) tick(r, inp);
-            double settled = Math.Abs(r.edge);
-            inp.steer = -1;
+            double settled = Math.Abs(r.Edge);
+            inp.Steer = -1;
             double t = 0, tCross = double.NaN, hang = 0, run = 0, minRate = double.PositiveInfinity;
             while (t < 2)
             {
@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     if (Math.Abs(rate) < dead) { run += DT; hang = Math.Max(hang, run); } else run = 0;
                     minRate = Math.Min(minRate, Math.Abs(rate));
                 }
-                if (r.edge < -0.9 * settled && double.IsNaN(tCross)) tCross = t;
+                if (r.Edge < -0.9 * settled && double.IsNaN(tCross)) tCross = t;
             }
             return new Cross { settled = settled / D, tCross = tCross, hang = hang, minRate = minRate };
         }
@@ -88,7 +88,7 @@ namespace SnowboardAnywhere.Sim.Tests
             // both start heading east on a plane falling north: steer -1 turns down into the fall line, +1 up across it
             Rider r1 = carveStart(25, 20, Math.PI / 2), r2 = carveStart(25, 20, Math.PI / 2);
             Input i1 = input(), i2 = input();
-            i1.steer = -1; i2.steer = 1;
+            i1.Steer = -1; i2.Steer = 1;
             double pDown = 0, pUp = 0;
             for (int i = 0; i < 144; i++) { pDown = Math.Max(pDown, Math.Abs(tick(r1, i1))); pUp = Math.Max(pUp, Math.Abs(tick(r2, i2))); }
             check("turning back up across the hill keeps most of the turn", pUp > 0.6 * pDown, $"{f(pUp)} vs {f(pDown)} rad/s");
@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var inp = input();
             double worst = 0;
             for (int i = 0; i < 240; i++) worst = Math.Max(worst, Math.Abs(tick(r, inp)));
-            check("no steer: no turn", worst < 1e-6 && Math.Abs(r.edge) < 1e-6, $"{worst:E1} rad/s");
+            check("no steer: no turn", worst < 1e-6 && Math.Abs(r.Edge) < 1e-6, $"{worst:E1} rad/s");
         }
     }
 }

@@ -82,23 +82,23 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 if (s.crash)
                 {
                     var cr = Crash(s, view, out slope);
-                    at = WorldFrame.ToUnity(cr.x, cr.y, cr.z);
+                    at = WorldFrame.ToUnity(cr.X, cr.Y, cr.Z);
                     lookY = 0.5f;
                     Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} sim at y {1:F2} m, speed {2:F2} m/s, crashed {3}, ragdoll {4}, recover {5:F2} s",
-                        s.name, cr.y, cr.speed, cr.crashed > 0, view.ragdoll.active, view.ragdoll.recoverT));
+                        s.name, cr.Y, cr.Speed, cr.Crashed > 0, view.ragdoll.active, view.ragdoll.recoverT));
                 }
                 else
                 {
-                    rider.reset(0, 0, 0);
-                    rider.z = 0; rider.vy = rider.speed = s.speed; rider.edge = rider.edgeTarget = s.edge;
-                    rider.lateralG = s.lateralG; rider.turnRate = s.turnRate;
-                    rider.goofy = s.goofy; rider.@switch = s.@switch; rider.onGround = true;
-                    rider.hardCarve = s.hardCarve; rider.jumpCharge = s.jumpCharge; rider.lean = rider.leanTarget = s.lean;
-                    rider.pressing = s.pressing; rider.pressBalance = s.pressBalance; rider.pressDir = s.pressing ? Math.Sign(s.lean) : 0;
+                    rider.Reset(0, 0, 0);
+                    rider.Z = 0; rider.Vy = rider.Speed = s.speed; rider.Edge = rider.EdgeTarget = s.edge;
+                    rider.LateralG = s.lateralG; rider.TurnRate = s.turnRate;
+                    rider.Goofy = s.goofy; rider.Switch = s.@switch; rider.OnGround = true;
+                    rider.HardCarve = s.hardCarve; rider.JumpCharge = s.jumpCharge; rider.Lean = rider.LeanTarget = s.lean;
+                    rider.Pressing = s.pressing; rider.PressBalance = s.pressBalance; rider.PressDir = s.pressing ? Math.Sign(s.lean) : 0;
                     for (int i = 0; i < 60; i++)
                     {
-                        if (s.flipAt > 0 && i == s.flipAt) rider.@switch = !rider.@switch; // the ease after a 180
-                        if (s.popAt > 0 && i == s.popAt) rider.onGround = false; // the pop
+                        if (s.flipAt > 0 && i == s.flipAt) rider.Switch = !rider.Switch; // the ease after a 180
+                        if (s.popAt > 0 && i == s.popAt) rider.OnGround = false; // the pop
                         view.Update(rider, 1 / 60f, s.tuck, false);
                     }
                     Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} foot gap {1:F4} m, lean {2:F3} rad, flex {3:F3}, tip {4:F3} rad",
@@ -132,16 +132,16 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         /// </summary>
         static Rider Crash(State s, RiderView view, out GameObject slope)
         {
-            var r = new Rider(new PlaneGround(s.deg), null) { fallLine = 1 };
-            r.surface.groomed = 1;
-            r.reset(0, 0, 0);
+            var r = new Rider(new PlaneGround(s.deg), null) { FallLine = 1 };
+            r.Surface.Groomed = 1;
+            r.Reset(0, 0, 0);
             double tn = Math.Tan(s.deg * Math.PI / 180);
-            r.vy = r.speed = s.speed; r.vz = -tn * s.speed;
+            r.Vy = r.Speed = s.speed; r.Vz = -tn * s.speed;
             var input = new SnowboardAnywhere.Sim.Input();
-            for (int i = 0; i < 30; i++) { r.update(1 / 60.0, input); view.Update(r, 1 / 60f, false, false); }
+            for (int i = 0; i < 30; i++) { r.Update(1 / 60.0, input); view.Update(r, 1 / 60f, false, false); }
             view.ragdoll.random = () => s.tumble;
-            r.crash(1.3);
-            for (int i = 0; i < s.frames; i++) { r.update(1 / 60.0, input); view.Update(r, 1 / 60f, false, false); }
+            r.Crash(1.3);
+            for (int i = 0; i < s.frames; i++) { r.Update(1 / 60.0, input); view.Update(r, 1 / 60f, false, false); }
             // the snow: 40 m across, 160 m down the fall line, centred 60 m north of the start
             slope = GameObject.CreatePrimitive(PrimitiveType.Plane);
             slope.transform.SetPositionAndRotation(WorldFrame.ToUnity(0, 60, -tn * 60), Quaternion.Euler(s.deg, 0, 0));

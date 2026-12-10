@@ -44,16 +44,16 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     public struct BrushRider
     {
         public double X, Y, Z, Vx, Vy, Vz;
-        /// <summary>Rider.lastHit ("wall", "graze", ...) and hitSpeed (m/s into it), cleared each frame (TS RideFrame)</summary>
+        /// <summary>Rider.LastHit ("wall", "graze", ...) and hitSpeed (m/s into it), cleared each frame (TS RideFrame)</summary>
         public string LastHit;
         public double HitSpeed;
 
         /// <summary>the sim's rider at its render pose (interpolated between the last two steps, as TS RideFrame.syncView reads it)</summary>
         public static BrushRider Of(Rider r)
         {
-            r.applyRenderPose();
-            try { return new BrushRider { X = r.x, Y = r.y, Z = r.z, Vx = r.vx, Vy = r.vy, Vz = r.vz, LastHit = r.lastHit, HitSpeed = r.hitSpeed }; }
-            finally { r.restoreSimPose(); }
+            r.ApplyRenderPose();
+            try { return new BrushRider { X = r.X, Y = r.Y, Z = r.Z, Vx = r.Vx, Vy = r.Vy, Vz = r.Vz, LastHit = r.LastHit, HitSpeed = r.HitSpeed }; }
+            finally { r.RestoreSimPose(); }
         }
     }
 

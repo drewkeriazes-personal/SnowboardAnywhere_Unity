@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>FEAT-139: the flags for rider `r` now</summary>
         public static int flags(Rider r, bool tuck) =>
-            (r.onGround ? 1 : 0) | (tuck ? 2 : 0) | (r.crashed > 0 ? 4 : 0) | (r.@switch ? 8 : 0) | (r.goofy ? 16 : 0);
+            (r.OnGround ? 1 : 0) | (tuck ? 2 : 0) | (r.Crashed > 0 ? 4 : 0) | (r.Switch ? 8 : 0) | (r.Goofy ? 16 : 0);
     }
 
     /// <summary>The best run on a course: time, splits, the 10 Hz ghost, the date (ISO) and the jump mode (BUG-055; null on old saves).</summary>
@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Sim
     ///
     /// BUG-187 (SnowboardAnywhere#893), fixed here rather than ported: TS samples the ghost on the first frame at or after
     /// 0.1 s and drops the remainder, so samples land 0.117 s apart at 60 fps and 0.133 s at 30. This port samples on the
-    /// sim's fixed step instead: the driver calls `step` from Rider.onStep, and every 12th 1/120 s step after the start is
+    /// sim's fixed step instead: the driver calls `step` from Rider.OnStep, and every 12th 1/120 s step after the start is
     /// a sample stamped `n * 0.1` s, whatever the frame rate. `update` still runs once a frame. Old ghosts play as before,
     /// since ghostAt interpolates on each sample's own `t`.
     /// </summary>
@@ -65,7 +65,7 @@ namespace SnowboardAnywhere.Sim
         public const int SAMPLE_STEPS = 12;
 
         /// <summary>BUG-055: the jump mode of a best saved before bests were kept per mode</summary>
-        public static JumpMode legacyMode(Best b) => b.jumpMode ?? (string.CompareOrdinal(b.date ?? "", REAL_SINCE) < 0 ? JumpMode.arcade : JumpMode.real);
+        public static JumpMode legacyMode(Best b) => b.jumpMode ?? (string.CompareOrdinal(b.date ?? "", REAL_SINCE) < 0 ? JumpMode.Arcade : JumpMode.Real);
 
         public TrialState state = TrialState.idle;
         public Course course;
@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.Sim
         public double along;
         public double nextTarget => course == null ? 0 : next < course.checkpoints.Length ? course.checkpoints[next] : course.length;
         /// <summary>BUG-055: the Jump height setting; bests are loaded and saved for it (setMode)</summary>
-        public JumpMode mode = JumpMode.real;
+        public JumpMode mode = JumpMode.Real;
 
         readonly string packSlug;
         readonly List<Course> courses;
@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Sim
             this.packSlug = packSlug; this.courses = courses; this.store = store;
         }
 
-        string key(Course c, JumpMode m) => $"ghost:{packSlug}:{c.id}:{m}";
+        string key(Course c, JumpMode m) => $"ghost:{packSlug}:{c.id}:{WireText.Of(m)}";
 
         /// <summary>the best on course `c` for jump mode `m` (default the current one)</summary>
         public Best loadBest(Course c, JumpMode? m = null)
@@ -137,7 +137,7 @@ namespace SnowboardAnywhere.Sim
                 }).ToArray(),
                 date = o.TryGetValue("date", out var d) ? d as string : null,
             };
-            if (o.TryGetValue("jumpMode", out var jm) && jm is string js && Enum.TryParse(js, out JumpMode saved)) b.jumpMode = saved;
+            if (o.TryGetValue("jumpMode", out var jm) && jm is string js && WireText.TryParse(js, out JumpMode saved)) b.jumpMode = saved;
             return b;
         }
 
@@ -150,7 +150,7 @@ namespace SnowboardAnywhere.Sim
                 ("samples", JsonOut.arr(b.samples.Select(s => JsonOut.obj(("t", N(s.t)), ("x", N(s.x)), ("y", N(s.y)), ("z", N(s.z)), ("h", N(s.h)), ("lg", N(s.lg)), ("e", N(s.e)), ("f", N(s.f)))))),
                 ("date", JsonOut.str(b.date)),
             };
-            if (b.jumpMode != null) fields.Add(("jumpMode", JsonOut.str(b.jumpMode.ToString())));
+            if (b.jumpMode != null) fields.Add(("jumpMode", JsonOut.str(WireText.Of(b.jumpMode.Value))));
             return JsonOut.obj(fields.ToArray());
         }
 
@@ -183,7 +183,7 @@ namespace SnowboardAnywhere.Sim
             if (was == TrialState.running) onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.cancel, reason = reason });
         }
 
-        /// <summary>BUG-187: one fixed sim step (hook to Rider.onStep). Every SAMPLE_STEPS steps of a run is a ghost sample.</summary>
+        /// <summary>BUG-187: one fixed sim step (hook to Rider.OnStep). Every SAMPLE_STEPS steps of a run is a ghost sample.</summary>
         public void step(Rider r, bool tuck)
         {
             if (state != TrialState.running) return;
@@ -194,7 +194,7 @@ namespace SnowboardAnywhere.Sim
 
         void sample(Rider r, bool tuck, double t) => samples.Add(new GhostSample
         {
-            t = fix(t, 2), x = fix(r.x, 2), y = fix(r.y, 2), z = fix(r.z, 2), h = fix(r.boardYaw, 3), lg = fix(r.lateralG, 2), e = fix(r.edgeAngle, 2), f = GhostSample.flags(r, tuck),
+            t = fix(t, 2), x = fix(r.X, 2), y = fix(r.Y, 2), z = fix(r.Z, 2), h = fix(r.BoardYaw, 3), lg = fix(r.LateralG, 2), e = fix(r.EdgeAngle, 2), f = GhostSample.flags(r, tuck),
         });
 
         /// <summary>Once a frame, after the rider's steps.</summary>
@@ -202,13 +202,13 @@ namespace SnowboardAnywhere.Sim
         {
             if (state == TrialState.idle)
             {
-                var cs = startsNear(r.x, r.y, START_R);
+                var cs = startsNear(r.X, r.Y, START_R);
                 if (cs.Count > 0)
                 {
                     state = TrialState.armed;
-                    candidates = cs.Select(c => (c, Courses.nearestOnCourse(c, r.x, r.y).along)).ToList();
+                    candidates = cs.Select(c => (c, Courses.nearestOnCourse(c, r.X, r.Y).along)).ToList();
                     // until the rider commits, show the nearest one (stable, as Array.prototype.sort)
-                    var first = cs.OrderBy(c => Geom2D.Length(c.start[0] - r.x, c.start[1] - r.y)).First();
+                    var first = cs.OrderBy(c => Geom2D.Length(c.start[0] - r.X, c.start[1] - r.Y)).First();
                     course = first; best = loadBest(first);
                     next = 0; along = candidates.First(e => e.c == first).d0;
                     onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.armed, course = first, best = best });
@@ -217,15 +217,15 @@ namespace SnowboardAnywhere.Sim
             }
             if (state == TrialState.armed)
             {
-                if (candidates.Any(e => Geom2D.Length(e.c.start[0] - r.x, e.c.start[1] - r.y) <= START_R)) return;
+                if (candidates.Any(e => Geom2D.Length(e.c.start[0] - r.X, e.c.start[1] - r.Y) <= START_R)) return;
                 // left the gate: start on the candidate route the rider is following, else disarm
                 Course pick = null; double pd = 25;
                 foreach (var e in candidates)
                 {
-                    var n0 = Courses.nearestOnCourse(e.c, r.x, r.y);
+                    var n0 = Courses.nearestOnCourse(e.c, r.X, r.Y);
                     if (n0.along > e.d0 + 5 && n0.dist < pd) { pd = n0.dist; pick = e.c; }
                 }
-                if (pick != null && r.onGround)
+                if (pick != null && r.OnGround)
                 {
                     course = pick; best = loadBest(pick);
                     state = TrialState.running; time = 0; next = 0; splits = new List<double>(); samples = new List<GhostSample>(); stepsRun = 0; offFor = 0;
@@ -239,7 +239,7 @@ namespace SnowboardAnywhere.Sim
             // running
             var c0 = course;
             time += dt;
-            var n = Courses.nearestOnCourse(c0, r.x, r.y);
+            var n = Courses.nearestOnCourse(c0, r.X, r.Y);
             along = n.along;
             offFor = n.dist > OFF_COURSE ? offFor + dt : 0;
             if (offFor > OFF_TIME) { cancel("Off course"); return; }
@@ -255,7 +255,7 @@ namespace SnowboardAnywhere.Sim
                 }
                 else break;
             }
-            if (next >= c0.checkpoints.Length && Geom2D.Length(c0.finish[0] - r.x, c0.finish[1] - r.y) < FINISH_R)
+            if (next >= c0.checkpoints.Length && Geom2D.Length(c0.finish[0] - r.X, c0.finish[1] - r.Y) < FINISH_R)
             {
                 bool isBest = best == null || time < best.time;
                 var rec = new Best { time = time, splits = splits.ToArray(), samples = samples.ToArray(), date = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), jumpMode = mode };

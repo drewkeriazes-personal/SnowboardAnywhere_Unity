@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.App
 
     /// <summary>
     /// Time trial: the course on the start run (else the first), a few metres above its start gate on its line, facing down
-    /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.onStep, BUG-187). The pause
+    /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.OnStep, BUG-187). The pause
     /// menu's Mode picks another course (<see cref="Pick"/>, U-72).
     /// </summary>
     sealed class TrialMode : RideMode
@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.App
             if (course == null) { Place(ride, start); return; }
             double x = course.start[0] - course.dir[0] * runUp, y = course.start[1] - course.dir[1] * runUp;
             ride.Place(x, y, System.Math.Atan2(course.dir[0], course.dir[1]), start.groomed);
-            ride.Rider.onStep = () => trial.step(ride.Rider, tuck());
+            ride.Rider.OnStep = () => trial.step(ride.Rider, tuck());
         }
 
         public override void Frame(RideSession ride, double dt, bool tuck) => trial.update(ride.Rider, dt, tuck);
@@ -92,7 +92,7 @@ namespace SnowboardAnywhere.Game.App
         public override void End(RideSession ride)
         {
             if (trial.state != TrialState.idle) trial.cancel("menu");
-            ride.Rider.onStep = null;
+            ride.Rider.OnStep = null;
         }
     }
 
@@ -147,7 +147,7 @@ namespace SnowboardAnywhere.Game.App
                 news(e);
                 if (e.kind == OutrunEventKind.footfall) continue;
                 Debug.Log($"Outrun: {e.kind} at {outrun.time:F2} s");
-                if (e.kind == OutrunEventKind.caught && e.m != null) eat.Start(e.m, ride.Rider.x, ride.Rider.y, ride.Rider.z);
+                if (e.kind == OutrunEventKind.caught && e.m != null) eat.Start(e.m, ride.Rider.X, ride.Rider.Y, ride.Rider.Z);
             }
             outrun.events.Clear();
             monsters.Update(outrun, ride.Ground, (float)dt, eat.active ? eat.monster : -1);

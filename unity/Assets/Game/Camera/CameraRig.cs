@@ -107,7 +107,7 @@ namespace SnowboardAnywhere.Game.Cameras
         public void Frame(float dt, in CameraInput i)
         {
             var r = target.Rider;
-            r.applyRenderPose();
+            r.ApplyRenderPose();
             try
             {
                 if (mode == CameraMode.free) UpdateFree(dt, i);
@@ -118,7 +118,7 @@ namespace SnowboardAnywhere.Game.Cameras
                     Update(r, dt, target.Tuck, target.OnLift && target.LiftAirborne);
                 }
             }
-            finally { r.restoreSimPose(); }
+            finally { r.RestoreSimPose(); }
             glance = i.glance;
             if (i.cycle)
             {
@@ -136,9 +136,9 @@ namespace SnowboardAnywhere.Game.Cameras
         public void Snap()
         {
             var r = target.Rider;
-            fwd = HeadingDir(r.heading);
-            pos = WorldFrame.ToUnity(r.x, r.y, r.z) - fwd * SLOW_DIST + Vector3.up * SLOW_HEIGHT;
-            look = WorldFrame.ToUnity(r.x, r.y, r.z + 1.2);
+            fwd = HeadingDir(r.Heading);
+            pos = WorldFrame.ToUnity(r.X, r.Y, r.Z) - fwd * SLOW_DIST + Vector3.up * SLOW_HEIGHT;
+            look = WorldFrame.ToUnity(r.X, r.Y, r.Z + 1.2);
             camera.transform.position = pos;
             camera.transform.LookAt(look);
             rumbleT = 0; // BUG-147: the rumble starts over too, so a still after a snap is the same every run
@@ -183,16 +183,16 @@ namespace SnowboardAnywhere.Game.Cameras
         /// </summary>
         (float x, float y, float roll) Rumble(Rider r, float dt, float scale, float landScale)
         {
-            float ls = (float)r.landingShock;
+            float ls = (float)r.LandingShock;
             if (ls > lastShock + 0.2f && ls > 0.4f) shake = Mathf.Min(1, ls);
             lastShock = ls;
             shake *= Mathf.Exp(-dt * 7);
             if (!camShake) return (0, 0, 0);
-            var s = r.surface;
-            var sn = r.snow;
-            float spd = (float)Geom2D.Length(r.vx, r.vy);
-            float rough = r.onGround && !r.onFoot
-                ? (float)((1 - 0.8 * s.groomed) * (1 + 1.5 * Math.Min(1, s.rock + s.scree)) * Math.Max(0.15, 1 + 1.0 * sn.jolt + 0.6 * r.chop - 0.7 * sn.powder - 0.6 * sn.ice)) * Mathf.Min(1, spd / 25)
+            var s = r.Surface;
+            var sn = r.Snow;
+            float spd = (float)Geom2D.Length(r.Vx, r.Vy);
+            float rough = r.OnGround && !r.IsOnFoot
+                ? (float)((1 - 0.8 * s.Groomed) * (1 + 1.5 * Math.Min(1, s.Rock + s.Scree)) * Math.Max(0.15, 1 + 1.0 * sn.jolt + 0.6 * r.Chop - 0.7 * sn.powder - 0.6 * sn.ice)) * Mathf.Min(1, spd / 25)
                 : 0;
             rumbleT += dt * (6 + spd * 0.6f);
             float t = rumbleT, a = rough * 0.03f * scale, sk = shake * shake * 0.12f * landScale;
@@ -209,15 +209,15 @@ namespace SnowboardAnywhere.Game.Cameras
         /// </summary>
         void UpdateFirstPerson(Rider r, float dt, bool tuck, bool onLift, float dx, float dy, Vector3? eye)
         {
-            float spd = (float)Geom2D.Length(r.vx, r.vy);
+            float spd = (float)Geom2D.Length(r.Vx, r.Vy);
             // heading to look along: velocity when moving, board heading when slow or airborne
-            float hx = (float)Math.Sin(r.heading), hy = (float)Math.Cos(r.heading);
+            float hx = (float)Math.Sin(r.Heading), hy = (float)Math.Cos(r.Heading);
             float fx = hx, fy = hy;
-            if (r.onGround && spd > 3 && !onLift)
+            if (r.OnGround && spd > 3 && !onLift)
             {
                 float b = Mathf.Min(1, (spd - 3) / 6);
-                fx = hx * (1 - b) + (float)r.vx / spd * b;
-                fy = hy * (1 - b) + (float)r.vy / spd * b;
+                fx = hx * (1 - b) + (float)r.Vx / spd * b;
+                fy = hy * (1 - b) + (float)r.Vy / spd * b;
             }
             float fl = Mathf.Sqrt(fx * fx + fy * fy);
             if (fl == 0) fl = 1;
@@ -241,24 +241,24 @@ namespace SnowboardAnywhere.Game.Cameras
                 lookYaw *= Mathf.Exp(-dt * 6);
                 lookPitch *= Mathf.Exp(-dt * 6);
             }
-            float crouch = (tuck ? 0.45f : 0) + (float)r.landingShock * 0.5f + (float)r.jumpCharge * 0.3f;
+            float crouch = (tuck ? 0.45f : 0) + (float)r.LandingShock * 0.5f + (float)r.JumpCharge * 0.3f;
             fpDip += (crouch - fpDip) * Mathf.Min(1, dt * 8);
             // BUG-051: no stride bob on the board; a small one walking
-            float bobAmp = r.onGround && !onLift && r.onFoot ? Mathf.Min(0.03f, spd * 0.01f) : 0;
+            float bobAmp = r.OnGround && !onLift && r.IsOnFoot ? Mathf.Min(0.03f, spd * 0.01f) : 0;
             // BUG-051: an alpha-beta filter on the rider's height follows a steady descent with no lag but not the ripples
-            if (double.IsNaN(fpZ) || Math.Abs(r.z - fpZ) > 3 || onLift) { fpZ = r.z; fpZv = r.vz; }
+            if (double.IsNaN(fpZ) || Math.Abs(r.Z - fpZ) > 3 || onLift) { fpZ = r.Z; fpZv = r.Vz; }
             else
             {
-                double pz = fpZ + fpZv * dt, res = r.z - pz;
+                double pz = fpZ + fpZv * dt, res = r.Z - pz;
                 double al = 1 - Math.Exp(-dt / FP_STEADY), be = al * al / (2 - al);
                 fpZ = pz + al * res;
                 fpZv += be * res / Math.Max(dt, 1e-4);
             }
-            float steady = (float)(fpZ - r.z);
+            float steady = (float)(fpZ - r.Z);
             fpBob += dt * (4 + spd * 0.3f);
             float bob = Mathf.Sin(fpBob) * bobAmp;
             // the ground normal tilt, blended toward world up, so the head stays upright-ish relative to the slope
-            var n = new Vector3((float)r.normal[0] * 0.35f, 1, (float)r.normal[1] * 0.35f).normalized;
+            var n = new Vector3((float)r.Normal[0] * 0.35f, 1, (float)r.Normal[1] * 0.35f).normalized;
             Vector3 p;
             if (eye.HasValue)
             {
@@ -269,7 +269,7 @@ namespace SnowboardAnywhere.Game.Cameras
             else
             {
                 float h = 1.6f - fpDip * 0.5f + bob + (onLift ? 0.2f : 0);
-                p = WorldFrame.ToUnity(r.x, r.y, fpZ) + n * h + fpLook * 0.15f;
+                p = WorldFrame.ToUnity(r.X, r.Y, fpZ) + n * h + fpLook * 0.15f;
             }
             // FEAT-045 helmet cam: a GoPro on top of the helmet, a little back, wide and level
             bool helmet = mode == CameraMode.helmet;
@@ -280,12 +280,12 @@ namespace SnowboardAnywhere.Game.Cameras
             p += new Vector3(fpLook.z, 0, -fpLook.x) * rx; // along the view's right
             p.y += ry;
             // roll into carves (BUG-031): a body lean that grows with speed, at most FP_ROLL_MAX
-            float rollT = r.onGround && !onLift
-                ? Mathf.Clamp(-(float)r.edgeAngle * FP_ROLL_K * Mathf.Min(1, spd / FP_ROLL_FULL_SPEED), -FP_ROLL_MAX, FP_ROLL_MAX)
+            float rollT = r.OnGround && !onLift
+                ? Mathf.Clamp(-(float)r.EdgeAngle * FP_ROLL_K * Mathf.Min(1, spd / FP_ROLL_FULL_SPEED), -FP_ROLL_MAX, FP_ROLL_MAX)
                 : 0;
             fpRoll += (rollT - fpRoll) * Mathf.Min(1, dt * 6);
             // pitch: a quarter of the slope down it, eased over FP_PITCH_TAU (BUG-051)
-            float slopePitch = r.onGround ? Mathf.Atan2(-(float)(r.vx * r.normal[0] + r.vy * r.normal[1]), Mathf.Max(0.3f, spd)) * 0.25f : 0;
+            float slopePitch = r.OnGround ? Mathf.Atan2(-(float)(r.Vx * r.Normal[0] + r.Vy * r.Normal[1]), Mathf.Max(0.3f, spd)) * 0.25f : 0;
             fpPitch += (slopePitch - fpPitch) * (1 - Mathf.Exp(-dt / FP_PITCH_TAU));
             // BUG-057: turned round, the slope tilt flips, so looking back you look up the run
             float pch = Mathf.Clamp((fpPitch - (tuck ? 0.06f : 0)) * Mathf.Cos(lookYaw) + lookPitch, -1.2f, 1.2f);
@@ -296,7 +296,7 @@ namespace SnowboardAnywhere.Game.Cameras
             float ground = Ground(p);
             if (p.y < ground + 0.6f) t.position = new Vector3(p.x, ground + 0.6f, p.z);
             // the helmet cam is a fixed wide lens; first person opens with speed
-            float fov = helmet ? baseFov + 40 : baseFov + 30 + (speedFov ? Mathf.Min(14, (float)r.speed * 0.4f) + (tuck ? 3 : 0) : 0) - (float)r.landingShock * 6;
+            float fov = helmet ? baseFov + 40 : baseFov + 30 + (speedFov ? Mathf.Min(14, (float)r.Speed * 0.4f) + (tuck ? 3 : 0) : 0) - (float)r.LandingShock * 6;
             camera.fieldOfView += (fov - camera.fieldOfView) * Mathf.Min(1, dt * 5);
         }
 
@@ -335,10 +335,10 @@ namespace SnowboardAnywhere.Game.Cameras
             if (onLift)
             {
                 // chair: behind and a little above the seat, looking up the line
-                float ls = (float)Geom2D.Length(r.vx, r.vy);
+                float ls = (float)Geom2D.Length(r.Vx, r.Vy);
                 if (ls == 0) ls = 1;
-                fwd = new Vector3((float)r.vx / ls, 0, (float)r.vy / ls);
-                var seat = WorldFrame.ToUnity(r.x, r.y, r.z);
+                fwd = new Vector3((float)r.Vx / ls, 0, (float)r.Vy / ls);
+                var seat = WorldFrame.ToUnity(r.X, r.Y, r.Z);
                 var lb = orbit * fwd;
                 desired = seat - lb * (6.5f * cp) + Vector3.up * (2.2f + 6.5f * sp);
                 float lg = Ground(desired);
@@ -352,7 +352,7 @@ namespace SnowboardAnywhere.Game.Cameras
             }
             bool cine = mode == CameraMode.cine;
             var f = mode == CameraMode.close ? Close : mode == CameraMode.far ? Far : cine ? Cine : Chase;
-            float spd = (float)Geom2D.Length(r.vx, r.vy);
+            float spd = (float)Geom2D.Length(r.Vx, r.Vy);
             float dist = f.dist, height = f.height;
             if (mode == CameraMode.chase)
             {
@@ -365,15 +365,15 @@ namespace SnowboardAnywhere.Game.Cameras
             float g = glanceW;
             height += (Mathf.Min(height, GLANCE_HEIGHT) - height) * g;
             // BUG-065: on a mogul field follow the smoothed ground and ease the heading
-            bool ab = target.Absorb(r.x, r.y, out double abZ, out double abVz, out double abW);
+            bool ab = target.Absorb(r.X, r.Y, out double abZ, out double abVz, out double abW);
             float bw = ab ? (float)abW : 0;
-            if (spd > 2.5f && !r.onFoot)
+            if (spd > 2.5f && !r.IsOnFoot)
             {
-                var v = new Vector3((float)r.vx / spd, 0, (float)r.vy / spd);
+                var v = new Vector3((float)r.Vx / spd, 0, (float)r.Vy / spd);
                 fwd = bw > 0.001f ? Vector3.LerpUnclamped(fwd, v, 1 - Mathf.Exp(-dt * (BUMP_YAW_RATE + (1 - bw) * 30))).normalized : v;
             }
-            else fwd = Vector3.LerpUnclamped(fwd, HeadingDir(r.heading), Mathf.Min(1, dt * 2)).normalized; // on foot: behind where you face
-            var riderPos = WorldFrame.ToUnity(r.x, r.y, ab ? abZ : r.z);
+            else fwd = Vector3.LerpUnclamped(fwd, HeadingDir(r.Heading), Mathf.Min(1, dt * 2)).normalized; // on foot: behind where you face
+            var riderPos = WorldFrame.ToUnity(r.X, r.Y, ab ? abZ : r.Z);
             // free look: swing the camera around the rider (yaw) and up over them (pitch)
             var back = orbit * fwd;
             desired = riderPos - back * (dist * cp) + Vector3.up * (height - (tuck ? f.tuckDrop : 0) + dist * sp);
@@ -383,11 +383,11 @@ namespace SnowboardAnywhere.Game.Cameras
             if (desired.y < ground + f.clear) desired.y = ground + f.clear;
             // BUG-032: a trunk, rock or wall between the rider and the camera pulls the camera in front of it, quickly
             bool blocked = PullIn(r, ref desired);
-            float k = 1 - Mathf.Exp(-dt * (blocked ? 20 : orbiting ? 12 : cine ? 1.6f : r.onGround ? 5 : 3));
+            float k = 1 - Mathf.Exp(-dt * (blocked ? 20 : orbiting ? 12 : cine ? 1.6f : r.OnGround ? 5 : 3));
             // FEAT-122: lead the target by the steady-state lag so the camera holds its distance at speed
-            float vz = r.onGround ? (float)(ab ? abVz : r.vz) : 0;
+            float vz = r.OnGround ? (float)(ab ? abVz : r.Vz) : 0;
             float lead = f.lead * LagTime(dt, k);
-            var vel = new Vector3((float)r.vx, vz, (float)r.vy);
+            var vel = new Vector3((float)r.Vx, vz, (float)r.Vy);
             pos = Vector3.LerpUnclamped(pos, desired + vel * lead, k);
             // a transient (crest, a lead that just changed) must not dip the lens into the snow
             float under = Ground(pos) + 0.8f;
@@ -420,7 +420,7 @@ namespace SnowboardAnywhere.Game.Cameras
             t.Translate(rx, ry, 0, Space.Self);
             t.Rotate(0, 0, rr * 0.5f * Mathf.Rad2Deg, Space.Self);
             // the FOV opens with speed (about +15 deg at 25 m/s) and a little more in a tuck
-            float fov = (cine ? baseFov - 22 : baseFov) + (speedFov ? Mathf.Min(22, (float)r.speed * 0.6f) + (tuck ? 4 : 0) : 0);
+            float fov = (cine ? baseFov - 22 : baseFov) + (speedFov ? Mathf.Min(22, (float)r.Speed * 0.6f) + (tuck ? 4 : 0) : 0);
             camera.fieldOfView += (fov - camera.fieldOfView) * Mathf.Min(1, dt * 4);
         }
 
@@ -430,11 +430,11 @@ namespace SnowboardAnywhere.Game.Cameras
         /// </summary>
         Vector3 GlanceAim(Rider r, Vector3 back)
         {
-            var rider = WorldFrame.ToUnity(r.x, r.y, r.z);
+            var rider = WorldFrame.ToUnity(r.X, r.Y, r.Z);
             var a = rider + back * GLANCE_AIM;
             var (px, py, _) = WorldFrame.ToPack(a);
             double ga = target.GroundHeight(px, py);
-            float ay = (float)((double.IsNaN(ga) || double.IsInfinity(ga) ? r.z : ga) - WorldFrame.Origin.z) + GLANCE_AIM_UP;
+            float ay = (float)((double.IsNaN(ga) || double.IsInfinity(ga) ? r.Z : ga) - WorldFrame.Origin.z) + GLANCE_AIM_UP;
             float hd = Flat(a - pos), rd = Flat(rider - pos);
             if (hd == 0) hd = 1;
             if (rd == 0) rd = 1;
@@ -446,10 +446,10 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>move `want` toward the rider's head until the line to it clears the trunks, rocks and walls; true when it moved</summary>
         bool PullIn(Rider r, ref Vector3 want)
         {
-            if (!(r.collider is Sim.Collider c)) return false;
-            var head = WorldFrame.ToUnity(r.x, r.y, r.z + 1.2);
+            if (!(r.Collider is Sim.Collider c)) return false;
+            var head = WorldFrame.ToUnity(r.X, r.Y, r.Z + 1.2);
             var (wx, wy, wz) = WorldFrame.ToPack(want);
-            double hit = c.segmentHit(r.x, r.y, r.z + 1.2, wx, wy, wz, CAM_PAD);
+            double hit = c.segmentHit(r.X, r.Y, r.Z + 1.2, wx, wy, wz, CAM_PAD);
             if (hit >= 1) return false;
             float len = (want - head).magnitude;
             if (len == 0) len = 1;

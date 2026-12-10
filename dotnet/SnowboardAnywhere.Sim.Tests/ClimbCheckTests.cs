@@ -18,19 +18,19 @@ namespace SnowboardAnywhere.Sim.Tests
         static Climb climb(double deg, double T, bool sprint = false, bool powder = true)
         {
             var r = new Rider(new PlaneGround(-deg), null); // rising toward +y: heading 0 walks straight up it
-            r.surface.groomed = powder ? 0 : 1; r.surface.canopy = powder ? 0.6 : 0;
-            r.snowWorld.newSnow = powder ? 0.3 : 0;
-            r.reset(0, 0, 0);
-            r.onFoot = true;
-            var inp = new Input { tuck = true, grab = sprint };
-            double z0 = r.pack.groundHeight(r.x, r.y), t = 0, crawl = 0, sprinted = 0;
+            r.Surface.Groomed = powder ? 0 : 1; r.Surface.Canopy = powder ? 0.6 : 0;
+            r.SnowWorld.newSnow = powder ? 0.3 : 0;
+            r.Reset(0, 0, 0);
+            r.IsOnFoot = true;
+            var inp = new Input { Tuck = true, Grab = sprint };
+            double z0 = r.Pack.groundHeight(r.X, r.Y), t = 0, crawl = 0, sprinted = 0;
             while (t < T)
             {
-                r.update(DT, inp); t += DT;
-                if (r.crawling) crawl += DT;
-                if (r.sprinting) sprinted += DT;
+                r.Update(DT, inp); t += DT;
+                if (r.Crawling) crawl += DT;
+                if (r.Sprinting) sprinted += DT;
             }
-            return new Climb { gain = r.z - z0, depth = r.snow.depth, crawl = crawl, sprinted = sprinted };
+            return new Climb { gain = r.Z - z0, depth = r.Snow.depth, crawl = crawl, sprinted = sprinted };
         }
 
         static string m(double v) => $"{f(v)} m ({f(v / FT, 1)} ft)";

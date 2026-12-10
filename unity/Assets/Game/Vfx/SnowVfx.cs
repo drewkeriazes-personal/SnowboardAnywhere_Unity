@@ -71,10 +71,10 @@ namespace SnowboardAnywhere.Game.Vfx
         public void Ride(Sim.Rider r, Vector3 drawn, float dt)
         {
             var surface = drawn;
-            if (!r.onGround && Ground != null)
+            if (!r.OnGround && Ground != null)
             {
-                double g = Ground(r.x, r.y);
-                if (!double.IsNaN(g)) surface.y = WorldFrame.ToUnity(r.x, r.y, g).y;
+                double g = Ground(r.X, r.Y);
+                if (!double.IsNaN(g)) surface.y = WorldFrame.ToUnity(r.X, r.Y, g).y;
             }
             Ride(BoardSnow.FromRider(r, surface), dt);
         }

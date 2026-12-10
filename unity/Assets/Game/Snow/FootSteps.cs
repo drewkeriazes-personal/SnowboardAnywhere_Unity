@@ -33,16 +33,16 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>per frame on the render pose (TS RiderView.update in RideFrame.syncView); `seated` on a chair</summary>
         public void Update(Rider r, double dt, bool seated = false)
         {
-            double u = seated ? 0 : r.footU;
+            double u = seated ? 0 : r.FootU;
             if (u <= 0) { active = gaitLive = false; return; }
             if (!active) { active = true; gaitLive = false; prevStep[0] = prevStep[1] = u >= 1 ? 1 : 0; }
-            sink = r.sink;
-            double fall = Geom2D.Length(r.normal[0], r.normal[1]);
+            sink = r.Sink;
+            double fall = Geom2D.Length(r.Normal[0], r.Normal[1]);
             // slipping or kicking up steep snow smears the print downhill
-            double smear = fall > 0.02 ? 0.12 * Smooth(25, 40, r.slopeDeg) + 0.15 * Math.Min(1, r.slideSpeed / 2) : 0;
-            gin.x = r.x; gin.y = r.y; gin.z = r.z; gin.heading = r.heading; gin.vx = r.vx; gin.vy = r.vy; gin.onGround = r.onGround;
-            gin.sink = r.sink; gin.sliding = r.slipping;
-            gin.smearX = fall > 0.02 ? r.normal[0] / fall * smear : 0; gin.smearY = fall > 0.02 ? r.normal[1] / fall * smear : 0;
+            double smear = fall > 0.02 ? 0.12 * Smooth(25, 40, r.SlopeDeg) + 0.15 * Math.Min(1, r.SlideSpeed / 2) : 0;
+            gin.x = r.X; gin.y = r.Y; gin.z = r.Z; gin.heading = r.Heading; gin.vx = r.Vx; gin.vy = r.Vy; gin.onGround = r.OnGround;
+            gin.sink = r.Sink; gin.sliding = r.Slipping;
+            gin.smearX = fall > 0.02 ? r.Normal[0] / fall * smear : 0; gin.smearY = fall > 0.02 ? r.Normal[1] / fall * smear : 0;
             if (u >= 1)
             {
                 if (!gaitLive) { gait.Reset(gin); gaitLive = true; }
@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.Snow
             {
                 double k = i == 0 ? Smooth(0.38, 0.6, u) : Smooth(0.5, 0.72, u);
                 var f = gait.feet[i];
-                if (r.strapState == StrapState.off && prevStep[i] < 1 && k >= 1)
+                if (r.StrapState == StrapState.Off && prevStep[i] < 1 && k >= 1)
                     onPlant?.Invoke(new Plant { side = i, x = f.x, y = f.y, yaw = f.yaw, smearX = gin.smearX, smearY = gin.smearY }, sink);
                 prevStep[i] = k;
             }

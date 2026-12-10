@@ -95,7 +95,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         bool Metric => _settings.metric;
-        JumpMode JumpMode => _settings.str("jumpMode") == "arcade" ? JumpMode.arcade : JumpMode.real;
+        JumpMode JumpMode => _settings.str("jumpMode") == "arcade" ? JumpMode.Arcade : JumpMode.Real;
 
         /// <summary>the drop-in saved for this resort, if any</summary>
         internal void LoadSpawn() => SetSpawn(Spawn.Load(_saves, _resort.Slug));
@@ -119,10 +119,10 @@ namespace SnowboardAnywhere.Game.App
             Session = _scene.Session;
             People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders);
             var r = Session.Rider;
-            r.onTrick = n => _hud.Toast(n, HudText.TrickMs);
-            r.onWashout = side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
-            r.onPress = (how, dir, time, dist, sw, from) =>
-                _hud.Toast(HudText.PressToast(how, dir, time, dist, sw, from, Metric, _saves, _resort.Slug), HudText.PressMs);
+            r.TrickLanded += n => _hud.Toast(n, HudText.TrickMs);
+            r.WashedOut += side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
+            r.PressEnded += p => _hud.Toast(
+                HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
             return Session;
         }
@@ -209,11 +209,11 @@ namespace SnowboardAnywhere.Game.App
             if (Session != null)
             {
                 var r = Session.Rider;
-                r.pressMode = (PressMode)Enum.Parse(typeof(PressMode), _settings.str("pressBalance") ?? "on");
-                r.goofy = _settings.str("stance") == "goofy";
-                r.fallLine = Settings.FALL_LINE(_settings.str("fallLine"));
-                r.jumpMode = JumpMode;
-                r.discipline = _settings.str("discipline") == "ski" ? Discipline.ski : Discipline.board;
+                r.PressMode = WireText.Parse<PressMode>(_settings.str("pressBalance") ?? "on");
+                r.Goofy = _settings.str("stance") == "goofy";
+                r.FallLine = Settings.FALL_LINE(_settings.str("fallLine"));
+                r.JumpMode = JumpMode;
+                r.Discipline = _settings.str("discipline") == "ski" ? Discipline.Ski : Discipline.Board;
             }
             _trialMode?.trial.setMode(JumpMode);
             if (_controls != null)
@@ -231,7 +231,7 @@ namespace SnowboardAnywhere.Game.App
             var s = Session.Rider;
             var info = new PauseInfo
             {
-                resort = _resort.Name, place = RunStats.placeAt(s.x, s.y), metric = Metric,
+                resort = _resort.Name, place = RunStats.placeAt(s.X, s.Y), metric = Metric,
                 run = RunStats.active ? (RunStats.time, RunStats.distance, RunStats.vertical, RunStats.topSpeed) : ((double, double, double, double)?)null,
                 dayRuns = RunStats.day?.runs ?? 0, dayVertical = RunStats.day?.vertical ?? 0,
                 mode = _mode is TrialMode ? Mode.trial : _mode is OutrunMode ? Mode.outrun : Mode.free, course = (_mode as TrialMode)?.course?.id,
@@ -322,10 +322,10 @@ namespace SnowboardAnywhere.Game.App
                 _scene.Ride(dt, input);
                 if (!(_mode is OutrunMode)) RunStats.update(dt, Session.Rider, false); // TS Modes.countsRunStats
             }
-            _mode.Frame(Session, dt, input.tuck);
+            _mode.Frame(Session, dt, input.Tuck);
             _mode.DrawHeld(_scene.RiderBody, _cam, (float)dt);
             _scene.EndFrame(dt);
-            People.Maintain(Session.Rider.x, Session.Rider.y);
+            People.Maintain(Session.Rider.X, Session.Rider.Y);
         }
 
         /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>

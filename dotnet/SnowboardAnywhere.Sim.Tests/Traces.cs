@@ -72,9 +72,9 @@ namespace SnowboardAnywhere.Sim.Tests
 
         public static Input ToInput(Dictionary<string, object> o) => new Input
         {
-            steer = (double)o["steer"], tuck = (bool)o["tuck"], brake = (bool)o["brake"], jumpHeld = (bool)o["jumpHeld"],
-            jumpReleased = (bool)o["jumpReleased"], grab = (bool)o["grab"], squat = (bool)o["squat"], skate = (bool)o["skate"],
-            lean = (double)o["lean"], balance = (double)o["balance"],
+            Steer = (double)o["steer"], Tuck = (bool)o["tuck"], Brake = (bool)o["brake"], JumpHeld = (bool)o["jumpHeld"],
+            JumpReleased = (bool)o["jumpReleased"], Grab = (bool)o["grab"], Squat = (bool)o["squat"], Skate = (bool)o["skate"],
+            Lean = (double)o["lean"], Balance = (double)o["balance"],
         };
 
         /// <summary>a trace value (JSON with non-finite numbers as strings) as the field's C# type</summary>
@@ -83,7 +83,7 @@ namespace SnowboardAnywhere.Sim.Tests
             if (t == typeof(double)) return v is string s ? double.Parse(s, System.Globalization.CultureInfo.InvariantCulture) : (double)v;
             if (t == typeof(int)) return (int)(double)v;
             if (t == typeof(uint)) return (uint)(double)v;
-            if (t.IsEnum) return Enum.Parse(t, (string)v);
+            if (t.IsEnum) return Enum.Parse(t, (string)v, true); // the TS text is the C# name with a lowercase first letter
             return v; // bool, string
         }
 

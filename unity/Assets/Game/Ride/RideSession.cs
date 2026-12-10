@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
     /// U-29: one ride on a pack, as TS main runs it each frame: the ground and colliders brought in round the rider, the
-    /// per-frame hit clears (RideFrame), then Rider.update with the frame's real dt, whose 1/120 s accumulator (capped at
+    /// per-frame hit clears (RideFrame), then Rider.Update with the frame's real dt, whose 1/120 s accumulator (capped at
     /// 0.1 s a frame) makes the fixed steps. Unity's FixedUpdate and PhysX play no part. After the steps the pose is read
     /// interpolated between the last two (applyRenderPose / restoreSimPose), for drawing. Plain C# under a MonoBehaviour,
     /// so a test can drive it frame by frame.
@@ -56,17 +56,17 @@ namespace SnowboardAnywhere.Game.Ride
         public void Place(double x, double y, double heading, bool groomed)
         {
             Surround(x, y);
-            Rider.reset(x, y, heading);
-            Rider.surface.groomed = groomed ? 1 : 0;
+            Rider.Reset(x, y, heading);
+            Rider.Surface.Groomed = groomed ? 1 : 0;
             UpdatePose();
         }
 
         /// <summary>one frame of real time `dt` with this frame's input</summary>
         public void Tick(double dt, Sim.Input input)
         {
-            Surround(Rider.x, Rider.y);
-            Rider.lastHit = ""; Rider.hitSpeed = 0; // TS RideFrame clears these before each frame
-            Rider.update(dt, input);
+            Surround(Rider.X, Rider.Y);
+            Rider.LastHit = ""; Rider.HitSpeed = 0; // TS RideFrame clears these before each frame
+            Rider.Update(dt, input);
             UpdatePose();
         }
 
@@ -96,19 +96,19 @@ namespace SnowboardAnywhere.Game.Ride
 
         void UpdatePose()
         {
-            Rider.applyRenderPose();
+            Rider.ApplyRenderPose();
             try
             {
-                var up = WorldFrame.Dir(Rider.normal);
-                var fwd = Quaternion.Euler(0, WorldFrame.Yaw(Rider.heading), 0) * Vector3.forward;
+                var up = WorldFrame.Dir(Rider.Normal);
+                var fwd = Quaternion.Euler(0, WorldFrame.Yaw(Rider.Heading), 0) * Vector3.forward;
                 Pose = new RidePose
                 {
-                    Position = WorldFrame.ToUnity(Rider.x, Rider.y, Rider.z),
+                    Position = WorldFrame.ToUnity(Rider.X, Rider.Y, Rider.Z),
                     Rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, up), up),
-                    Board = Quaternion.Euler(0, WorldFrame.Yaw(Rider.boardYaw - Rider.heading), (float)(-Rider.edge * 180 / Math.PI)),
+                    Board = Quaternion.Euler(0, WorldFrame.Yaw(Rider.BoardYaw - Rider.Heading), (float)(-Rider.Edge * 180 / Math.PI)),
                 };
             }
-            finally { Rider.restoreSimPose(); }
+            finally { Rider.RestoreSimPose(); }
         }
     }
 

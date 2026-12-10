@@ -14,19 +14,19 @@ namespace SnowboardAnywhere.Sim.Tests
         struct Stop { public Rider r; public double t, dist, gamma03, peak; }
 
         /// <summary>hold brake from speed to a stop: time, distance, board angle to travel at 0.3 s</summary>
-        static Stop stop(double deg, double v, Discipline disc = Discipline.board, double steer = 0)
+        static Stop stop(double deg, double v, Discipline disc = Discipline.Board, double steer = 0)
         {
             var r = brakeStart(deg, v, 0, disc);
-            var inp = input(); inp.brake = true; inp.steer = steer;
-            double t = 0, gamma03 = double.NaN, x0 = r.x, y0 = r.y, peak = 0;
+            var inp = input(); inp.Brake = true; inp.Steer = steer;
+            double t = 0, gamma03 = double.NaN, x0 = r.X, y0 = r.Y, peak = 0;
             while (t < 10)
             {
-                r.update(DT, inp); t += DT;
-                if (Math.Abs(t - 0.3) < DT / 2) gamma03 = Math.Abs(angle(r.boardYaw - Math.Atan2(r.vx, r.vy)));
-                peak = Math.Max(peak, r.brakeAcc);
-                if (r.speed < 0.3) break;
+                r.Update(DT, inp); t += DT;
+                if (Math.Abs(t - 0.3) < DT / 2) gamma03 = Math.Abs(angle(r.BoardYaw - Math.Atan2(r.Vx, r.Vy)));
+                peak = Math.Max(peak, r.BrakeAcc);
+                if (r.Speed < 0.3) break;
             }
-            return new Stop { r = r, t = t, dist = DetMath.hypot(r.x - x0, r.y - y0), gamma03 = gamma03, peak = peak };
+            return new Stop { r = r, t = t, dist = DetMath.hypot(r.X - x0, r.Y - y0), gamma03 = gamma03, peak = peak };
         }
 
         [Test]
@@ -35,13 +35,13 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (var deg in new[] { 5, 15, 25, 35, 45 })
             {
                 var s = stop(deg, 10);
-                TestContext.WriteLine($"{deg,2} deg: stop {f(s.t)} s over {f(s.dist, 1)} m, board {f(s.gamma03, 0)} deg off travel at 0.3 s, peak {f(s.peak, 1)} m/s^2, side {s.r.brakeSide}");
+                TestContext.WriteLine($"{deg,2} deg: stop {f(s.t)} s over {f(s.dist, 1)} m, board {f(s.gamma03, 0)} deg off travel at 0.3 s, peak {f(s.peak, 1)} m/s^2, side {s.r.BrakeSide}");
             }
             var p = stop(15, 10);
             check("15 deg stop matches the 45-degree-edge target", p.t > 1.3 && p.t < 2.0 && p.dist > 6 && p.dist < 10, $"{f(p.t)} s, {f(p.dist, 1)} m");
             check("board swings across in a fraction of a second", p.gamma03 > 75, $"{f(p.gamma03, 0)} deg off travel at 0.3 s");
-            check("default stance is heelside", p.r.brakeSide == -1, $"side {p.r.brakeSide}");
-            check("steer right picks toeside", stop(15, 10, Discipline.board, 1).r.brakeSide == 1, "");
+            check("default stance is heelside", p.r.BrakeSide == -1, $"side {p.r.BrakeSide}");
+            check("steer right picks toeside", stop(15, 10, Discipline.Board, 1).r.BrakeSide == 1, "");
             var steep = stop(40, 10);
             check("a 40 deg pitch still stops", steep.t < 6, $"{f(steep.t)} s over {f(steep.dist, 1)} m");
         }
@@ -51,47 +51,47 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var r = stop(15, 10).r;
             var inp = input();
-            inp.brake = true;
-            for (int i = 0; i < 30; i++) r.update(DT, inp);
-            inp.brake = false;
+            inp.Brake = true;
+            for (int i = 0; i < 30; i++) r.Update(DT, inp);
+            inp.Brake = false;
             // FEAT-134: standing on the slope means holding the uphill edge (steer into the hill)
-            inp.steer = DetMath.sign(Math.Sin(r.boardYaw));
-            double x0 = r.x, y0 = r.y;
-            for (int i = 0; i < 360; i++) r.update(DT, inp);
-            double moved = DetMath.hypot(r.x - x0, r.y - y0), across = Math.Abs(Math.Sin(r.boardYaw));
-            check("stands still across the hill after release, holding the uphill edge", moved < 0.05 && across > 0.9, $"moved {f(moved * 100, 1)} cm in 3 s, board {f(angle(r.boardYaw), 0)} deg from the fall line");
+            inp.Steer = DetMath.sign(Math.Sin(r.BoardYaw));
+            double x0 = r.X, y0 = r.Y;
+            for (int i = 0; i < 360; i++) r.Update(DT, inp);
+            double moved = DetMath.hypot(r.X - x0, r.Y - y0), across = Math.Abs(Math.Sin(r.BoardYaw));
+            check("stands still across the hill after release, holding the uphill edge", moved < 0.05 && across > 0.9, $"moved {f(moved * 100, 1)} cm in 3 s, board {f(angle(r.BoardYaw), 0)} deg from the fall line");
             // let go of the edge and the board starts to slide (fall line realistic); with it off it stands as before
-            inp.steer = 0;
-            for (int i = 0; i < 240; i++) r.update(DT, inp);
-            double crept = DetMath.hypot(r.x - x0, r.y - y0);
-            var r0 = stop(15, 10).r; r0.fallLine = 0;
-            var held = input(); held.brake = true;
-            for (int i = 0; i < 30; i++) r0.update(DT, held);
-            double x1 = r0.x, y1 = r0.y;
-            for (int i = 0; i < 360; i++) r0.update(DT, input());
-            double stood = DetMath.hypot(r0.x - x1, r0.y - y1);
+            inp.Steer = 0;
+            for (int i = 0; i < 240; i++) r.Update(DT, inp);
+            double crept = DetMath.hypot(r.X - x0, r.Y - y0);
+            var r0 = stop(15, 10).r; r0.FallLine = 0;
+            var held = input(); held.Brake = true;
+            for (int i = 0; i < 30; i++) r0.Update(DT, held);
+            double x1 = r0.X, y1 = r0.Y;
+            for (int i = 0; i < 360; i++) r0.Update(DT, input());
+            double stood = DetMath.hypot(r0.X - x1, r0.Y - y1);
             check("letting the edge go starts a slide (realistic); fall line off stands with no input", crept > 0.3 && stood < 0.05, $"{f(crept)} m in 2 s realistic, {f(stood * 100, 1)} cm in 3 s off");
-            inp.steer = DetMath.sign(Math.Sin(r.boardYaw));
-            for (int i = 0; i < 240; i++) r.update(DT, inp); // back on the edge, slowing to a stand
+            inp.Steer = DetMath.sign(Math.Sin(r.BoardYaw));
+            for (int i = 0; i < 240; i++) r.Update(DT, inp); // back on the edge, slowing to a stand
             // turn back down the fall line and ride off
-            inp.steer = r.boardYaw > 0 ? -1 : 1;
-            for (int i = 0; i < 360 && Math.Abs(angle(r.heading)) > 10; i++) r.update(DT, inp);
-            inp.steer = 0;
-            for (int i = 0; i < 240; i++) r.update(DT, inp);
-            check("steering toward the fall line rides off again", r.speed > 3, $"{f(r.speed, 1)} m/s 2 s after pointing downhill");
+            inp.Steer = r.BoardYaw > 0 ? -1 : 1;
+            for (int i = 0; i < 360 && Math.Abs(angle(r.Heading)) > 10; i++) r.Update(DT, inp);
+            inp.Steer = 0;
+            for (int i = 0; i < 240; i++) r.Update(DT, inp);
+            check("steering toward the fall line rides off again", r.Speed > 3, $"{f(r.Speed, 1)} m/s 2 s after pointing downhill");
         }
 
         [Test]
         public void ShortDabSwingsBack()
         {
             var r = brakeStart(15, 15);
-            var inp = input(); inp.brake = true;
-            for (int i = 0; i < 36; i++) r.update(DT, inp);
-            double mid = Math.Abs(angle(r.boardYaw - Math.Atan2(r.vx, r.vy)));
-            inp.brake = false;
-            for (int i = 0; i < 60; i++) r.update(DT, inp);
-            double after = Math.Abs(angle(r.boardYaw - Math.Atan2(r.vx, r.vy)));
-            check("board swings back to travel after a short brake", mid > 60 && after < 3 && r.speed > 5, $"{f(mid, 0)} deg while braking, {f(after, 1)} deg after release, still {f(r.speed, 1)} m/s");
+            var inp = input(); inp.Brake = true;
+            for (int i = 0; i < 36; i++) r.Update(DT, inp);
+            double mid = Math.Abs(angle(r.BoardYaw - Math.Atan2(r.Vx, r.Vy)));
+            inp.Brake = false;
+            for (int i = 0; i < 60; i++) r.Update(DT, inp);
+            double after = Math.Abs(angle(r.BoardYaw - Math.Atan2(r.Vx, r.Vy)));
+            check("board swings back to travel after a short brake", mid > 60 && after < 3 && r.Speed > 5, $"{f(mid, 0)} deg while braking, {f(after, 1)} deg after release, still {f(r.Speed, 1)} m/s");
         }
 
         [Test]
@@ -99,15 +99,15 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var r = brakeStart(15, 10);
             var inp = input();
-            for (int i = 0; i < 240; i++) r.update(DT, inp);
-            check("no brake: board stays on the heading", r.boardYaw == r.heading && r.scrape < 0.01, $"yaw {f(angle(r.boardYaw))}, heading {f(angle(r.heading))}");
+            for (int i = 0; i < 240; i++) r.Update(DT, inp);
+            check("no brake: board stays on the heading", r.BoardYaw == r.Heading && r.Scrape < 0.01, $"yaw {f(angle(r.BoardYaw))}, heading {f(angle(r.Heading))}");
         }
 
         [Test]
         public void Skis()
         {
-            var fast = stop(15, 10, Discipline.ski);
-            var slow = stop(15, 3, Discipline.ski);
+            var fast = stop(15, 10, Discipline.Ski);
+            var slow = stop(15, 3, Discipline.Ski);
             check("skis hockey stop at speed", fast.gamma03 > 75, $"{f(fast.gamma03, 0)} deg, stop {f(fast.t)} s over {f(fast.dist, 1)} m");
             check("skis snowplough when slow", slow.gamma03 < 10 && slow.t < 4, $"{f(slow.gamma03, 0)} deg, stop {f(slow.t)} s over {f(slow.dist, 1)} m");
         }
@@ -121,17 +121,17 @@ namespace SnowboardAnywhere.Sim.Tests
         static Mod stopMod(double deg, double v, double mod, double T = 6, double tAt = 1.5)
         {
             var r = brakeStart(deg, v);
-            var inp = input(); inp.brake = true;
-            double t = 0, tStop = double.NaN, turnAt = double.NaN, speedAt = double.NaN, turnEnd = 0, x0 = r.x, y0 = r.y;
+            var inp = input(); inp.Brake = true;
+            double t = 0, tStop = double.NaN, turnAt = double.NaN, speedAt = double.NaN, turnEnd = 0, x0 = r.X, y0 = r.Y;
             while (t < T)
             {
-                if (t > 0.05) inp.steer = mod * r.brakeSide;
-                r.update(DT, inp); t += DT;
-                if (r.speed > 0.5) turnEnd = angle(Math.Atan2(r.vx, r.vy));
-                if (Math.Abs(t - tAt) < DT / 2) { turnAt = turnEnd; speedAt = r.speed; }
-                if (r.speed < 0.3) { tStop = t; break; }
+                if (t > 0.05) inp.Steer = mod * r.BrakeSide;
+                r.Update(DT, inp); t += DT;
+                if (r.Speed > 0.5) turnEnd = angle(Math.Atan2(r.Vx, r.Vy));
+                if (Math.Abs(t - tAt) < DT / 2) { turnAt = turnEnd; speedAt = r.Speed; }
+                if (r.Speed < 0.3) { tStop = t; break; }
             }
-            return new Mod { r = r, t = tStop, dist = DetMath.hypot(r.x - x0, r.y - y0), turnAt = turnAt, speedAt = speedAt, turnEnd = turnEnd, side = r.brakeSide };
+            return new Mod { r = r, t = tStop, dist = DetMath.hypot(r.X - x0, r.Y - y0), turnAt = turnAt, speedAt = speedAt, turnEnd = turnEnd, side = r.BrakeSide };
         }
 
         [Test]
@@ -156,22 +156,22 @@ namespace SnowboardAnywhere.Sim.Tests
         public void SideSlip()
         {
             Mod soft = stopMod(35, 2, -1, 3), hard = stopMod(35, 2, 1, 3);
-            check("a soft edge side-slips down a steep pitch", double.IsNaN(soft.t) && soft.r.vy > 1, $"{f(soft.r.speed, 1)} m/s after 3 s, vy {f(soft.r.vy, 1)}");
-            check("a hard edge holds on it", !double.IsNaN(hard.t) && hard.t < 2.5, double.IsNaN(hard.t) ? $"{f(hard.r.speed, 1)} m/s after 3 s" : $"{f(hard.t)} s");
+            check("a soft edge side-slips down a steep pitch", double.IsNaN(soft.t) && soft.r.Vy > 1, $"{f(soft.r.Speed, 1)} m/s after 3 s, vy {f(soft.r.Vy, 1)}");
+            check("a hard edge holds on it", !double.IsNaN(hard.t) && hard.t < 2.5, double.IsNaN(hard.t) ? $"{f(hard.r.Speed, 1)} m/s after 3 s" : $"{f(hard.t)} s");
         }
 
         [Test]
         public void ReleaseOutOfSkiddedTurn()
         {
             var r = brakeStart(10, 12);
-            var inp = input(); inp.brake = true;
-            for (int i = 0; i < 120; i++) { if (i > 6) inp.steer = -r.brakeSide; r.update(DT, inp); }
-            double vMid = r.speed;
-            inp.brake = false; inp.steer = 0;
+            var inp = input(); inp.Brake = true;
+            for (int i = 0; i < 120; i++) { if (i > 6) inp.Steer = -r.BrakeSide; r.Update(DT, inp); }
+            double vMid = r.Speed;
+            inp.Brake = false; inp.Steer = 0;
             double jolt = 0;
-            for (int i = 0; i < 60; i++) { double h0 = r.heading; r.update(DT, inp); jolt = Math.Max(jolt, Math.Abs(angle(r.heading - h0)) / DT); }
-            double off = Math.Abs(angle(r.heading - Math.Atan2(r.vx, r.vy))), yaw = Math.Abs(angle(r.boardYaw - r.heading));
-            check("release rolls back onto the new line without a jolt", off < 5 && yaw < 3 && r.speed > 0.8 * vMid && jolt < 200, $"{f(off, 1)} deg off travel, {f(jolt, 0)} deg/s peak");
+            for (int i = 0; i < 60; i++) { double h0 = r.Heading; r.Update(DT, inp); jolt = Math.Max(jolt, Math.Abs(angle(r.Heading - h0)) / DT); }
+            double off = Math.Abs(angle(r.Heading - Math.Atan2(r.Vx, r.Vy))), yaw = Math.Abs(angle(r.BoardYaw - r.Heading));
+            check("release rolls back onto the new line without a jolt", off < 5 && yaw < 3 && r.Speed > 0.8 * vMid && jolt < 200, $"{f(off, 1)} deg off travel, {f(jolt, 0)} deg/s peak");
         }
     }
 }

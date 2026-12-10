@@ -2,50 +2,84 @@ using System;
 
 namespace SnowboardAnywhere.Sim
 {
-    // FEAT-165: the rider's input and state types (sim/rider/types.ts). Member names keep the TS names throughout the
-    // sim, so a C# line reads against its TS line and the golden traces' field names map one to one.
+    // The rider's input and state types. Port of game/src/sim/rider/types.ts.
 
     public sealed class Input
     {
         /// <summary>-1 left .. +1 right</summary>
-        public double steer;
-        public bool tuck, brake, jumpHeld, jumpReleased, grab;
+        public double Steer;
+        public bool Tuck, Brake, JumpHeld, JumpReleased, Grab;
         /// <summary>Left Ctrl held: deep squat (FEAT-111)</summary>
-        public bool squat;
+        public bool Squat;
         /// <summary>hold to skate on the flat with the back foot out (FEAT-085)</summary>
-        public bool skate;
+        public bool Skate;
         /// <summary>FEAT-112: -1 lean back (nose up, ollie) .. +1 lean forward (tail up, nollie)</summary>
-        public double lean;
+        public double Lean;
         /// <summary>FEAT-140: weight forward (+1) or back (-1) to balance a press</summary>
-        public double balance;
+        public double Balance;
     }
 
     public sealed class SurfaceInfo
     {
-        public double rock, scree, groomed, canopy;
+        public double Rock, Scree, Groomed, Canopy;
         /// <summary>FEAT-059: mogul amplitude under the rider, metres (0 off the bump fields)</summary>
-        public double moguls;
+        public double Moguls;
         /// <summary>FEAT-159: 0..1 brush the board is riding through</summary>
-        public double shrub;
+        public double Shrub;
         /// <summary>FEAT-333: 0..1 how worn the snow is by a tree line (packed, tracked)</summary>
-        public double worn;
+        public double Worn;
     }
 
-    public enum Discipline { board, ski }
+    public enum Discipline { Board, Ski }
     /// <summary>FEAT-140: how a held press ends: let go (or left the snow), dropped flat, slammed or stalled</summary>
-    public enum PressEnd { clean, flat, slam, stall }
+    public enum PressEnd { Clean, Flat, Slam, Stall }
+    /// <summary>
+    /// A held press that ended: how, which end (+1 nose, -1 tail), how long (s) and how far (m) it was held, whether it
+    /// was ridden switch, and the trick it was landed into from ("" for none).
+    /// </summary>
+    public readonly struct PressEnded
+    {
+        public readonly PressEnd How;
+        public readonly double Dir, Time, Distance;
+        public readonly bool Switch;
+        public readonly string From;
+
+        public PressEnded(PressEnd how, double dir, double time, double distance, bool @switch, string from)
+        {
+            How = how; Dir = dir; Time = time; Distance = distance; Switch = @switch; From = from;
+        }
+    }
+
     /// <summary>FEAT-140: Settings > Game > Press balance</summary>
-    public enum PressMode { on, easy, hard, off }
+    public enum PressMode { On, Easy, Hard, Off }
     /// <summary>FEAT-311 / BUG-055: Real (lifelike) or Arcade (big air) pops</summary>
-    public enum JumpMode { arcade, real }
+    public enum JumpMode { Arcade, Real }
     /// <summary>BUG-054: the back foot out to skate and back in</summary>
-    public enum SkateState { none, unclip, on, clip }
+    public enum SkateState { None, Unclip, On, Clip }
     /// <summary>FEAT-067: binding transition in progress</summary>
-    public enum StrapState { none, off, on }
+    public enum StrapState { None, Off, On }
+
+    /// <summary>
+    /// The rider enums as TS writes them ("board", "on", "arcade"): the settings, save files and golden traces carry
+    /// this text, so the C# member names can change without touching the wire. TS names are the C# names with a
+    /// lowercase first letter.
+    /// </summary>
+    public static class WireText
+    {
+        public static string Of<T>(T value) where T : struct, Enum
+        {
+            string name = value.ToString();
+            return char.ToLowerInvariant(name[0]) + name.Substring(1);
+        }
+
+        public static T Parse<T>(string text) where T : struct, Enum => (T)Enum.Parse(typeof(T), text, true);
+
+        public static bool TryParse<T>(string text, out T value) where T : struct, Enum => Enum.TryParse(text, true, out value);
+    }
 
     public static class RiderMath
     {
         /// <summary>wrap an angle to -PI..PI</summary>
-        public static double wrap(double a) => Math.Atan2(Math.Sin(a), Math.Cos(a));
+        public static double Wrap(double a) => Math.Atan2(Math.Sin(a), Math.Cos(a));
     }
 }

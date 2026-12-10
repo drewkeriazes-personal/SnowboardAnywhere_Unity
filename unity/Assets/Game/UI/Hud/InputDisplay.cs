@@ -68,11 +68,11 @@ namespace SnowboardAnywhere.Game.UI
             else
             {
                 // keyboard: the left stick shows what the keys ask for (steer across, tuck up, brake down)
-                lx = (float)i.steer; ly = (i.brake ? 1 : 0) - (i.tuck ? 1 : 0); rx = ry = 0;
-                lt = i.brake ? 1 : 0; rt = i.tuck ? 1 : 0;
+                lx = (float)i.Steer; ly = (i.Brake ? 1 : 0) - (i.Tuck ? 1 : 0); rx = ry = 0;
+                lt = i.Brake ? 1 : 0; rt = i.Tuck ? 1 : 0;
             }
-            steer = Mathf.Clamp((float)i.steer, -1, 1);
-            held[0] = i.tuck; held[1] = i.brake; held[2] = i.jumpHeld; held[3] = i.grab;
+            steer = Mathf.Clamp((float)i.Steer, -1, 1);
+            held[0] = i.Tuck; held[1] = i.Brake; held[2] = i.JumpHeld; held[3] = i.Grab;
 
             bool ds = gp is DualShockGamepad;
             steerText.text = $"steer {(steer >= 0 ? " " : "")}{Units.F(steer)}";

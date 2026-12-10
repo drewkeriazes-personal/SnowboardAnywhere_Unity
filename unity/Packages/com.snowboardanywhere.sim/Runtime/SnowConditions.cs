@@ -51,10 +51,10 @@ namespace SnowboardAnywhere.Sim
         /// <summary>The snow at a spot. `n` is the ground normal (pack frame: x east, y north, z up), `z` the elevation.</summary>
         public static SnowState snowAt(SurfaceInfo s, double[] n, double z, SnowWorld w, SnowState @out)
         {
-            double hard = Math.Min(1, s.rock + s.scree);
-            double groomedRaw = Math.Min(1, s.groomed) * (1 - hard);
-            double off = Math.Max(0, 1 - Math.Min(1, s.groomed)) * (1 - hard);
-            double trees = clamp01((s.canopy - 0.15) / 0.3);
+            double hard = Math.Min(1, s.Rock + s.Scree);
+            double groomedRaw = Math.Min(1, s.Groomed) * (1 - hard);
+            double off = Math.Max(0, 1 - Math.Min(1, s.Groomed)) * (1 - hard);
+            double trees = clamp01((s.Canopy - 0.15) / 0.3);
             double fall = Geom2D.Length(n[0], n[1]);
             double shade = clamp01(0.5 + 0.5 * n[1] / Math.Max(0.2, fall));
             double steep = clamp01((fall - 0.25) / 0.4);
@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Sim
             double iceShare = clamp01(Math.Max(refreeze, 0.8 * scoured) * (1 - fresh)) * (1 - slushShare);
             double keep = clamp01(0.15 + 0.25 * shade + 0.15 * e + 0.45 * trees + fresh);
             double tracked = (w.day == SnowDay.fresh ? 0.4 : w.day == SnowDay.mid ? 0.9 : 0.75) * (0.05 + 0.95 * skiedDay) * (1 - trees) * (1 - fresh) * (1 - w.storm);
-            double worn = s.worn * (1 - 0.6 * fresh);
+            double worn = s.Worn * (1 - 0.6 * fresh);
             double chopShare = Math.Max(clamp01(tracked * (1 - keep)), WORN_CHOP * worn);
             double groomPow = clamp01((w.newSnow - 0.3) / 0.7) * 0.6;
 

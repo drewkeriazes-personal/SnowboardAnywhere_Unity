@@ -59,10 +59,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             for (int i = 0; i < 18; i++) ToBody(rig.bones[i].position, joints, i);
             ToBody(rig[B.Head].TransformPoint(V(0, 0.2f, 0)), joints, RagdollBody.HEAD_TOP);
             // FEAT-140: a press slam falls over its loaded end; FEAT-148: a washout to the inside of the turn (three.js x, z)
-            double h = r.heading, fx = 0, fz = 0;
-            if (r.crashFall != 0) { fx = Math.Sin(h) * r.crashFall; fz = -Math.Cos(h) * r.crashFall; }
-            else if (r.crashSide != 0) { fx = Math.Cos(h) * r.crashSide; fz = Math.Sin(h) * r.crashSide; }
-            body.Start(joints, r.vx, r.vz, -r.vy, fx, fz, random, r.pack, r.collider);
+            double h = r.Heading, fx = 0, fz = 0;
+            if (r.CrashFall != 0) { fx = Math.Sin(h) * r.CrashFall; fz = -Math.Cos(h) * r.CrashFall; }
+            else if (r.CrashSide != 0) { fx = Math.Cos(h) * r.CrashSide; fz = Math.Sin(h) * r.CrashSide; }
+            body.Start(joints, r.Vx, r.Vz, -r.Vy, fx, fz, random, r.Pack, r.Collider);
             Particles();
             for (int a = 0; a < Aim.Length; a++)
             {
@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>one crashed frame: step toward the sim's slide, turn the bones onto the particles, hang the board from the front foot</summary>
         public void Update(RiderRig rig, SimRider r, float dt)
         {
-            body.Step(dt, r.x, r.z, -r.y, r.crashMu); // FEAT-288: the sim's snow friction
+            body.Step(dt, r.X, r.Z, -r.Y, r.CrashMu); // FEAT-288: the sim's snow friction
             Particles();
             rig[B.Hips].position = p[(int)B.Hips];
             for (int a = 0; a < Aim.Length; a++)

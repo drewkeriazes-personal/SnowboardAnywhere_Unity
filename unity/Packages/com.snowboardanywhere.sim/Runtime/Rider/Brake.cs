@@ -8,88 +8,88 @@ namespace SnowboardAnywhere.Sim
     {
         /// <summary>One on-snow step: swing the board across the direction of travel (a hockey stop), the steer working
         /// the swing and the edge, and the snow cut that brakes and turns the rider.</summary>
-        public static void brake(Rider r, RideStep c, double dt, Input input)
+        public static void BrakeStep(Rider r, RideStep c, double dt, Input input)
         {
-            var n = c.n; var F = c.F;
-            double spd = c.spd, rock = c.rock, dHeading = c.dHeading;
-            double ax = c.ax, ay = c.ay;
-            if (spd > 0.5) r.travelYaw = Math.Atan2(r.vx, r.vy);
-            else r.travelYaw += dHeading; // stopped: steering turns the board where it stands
-            if (input.brake)
+            var n = c.N; var F = c.F;
+            double spd = c.Spd, rock = c.Rock, dHeading = c.DHeading;
+            double ax = c.Ax, ay = c.Ay;
+            if (spd > 0.5) r.TravelYaw = Math.Atan2(r.Vx, r.Vy);
+            else r.TravelYaw += dHeading; // stopped: steering turns the board where it stands
+            if (input.Brake)
             {
-                if (r.brakeSide == 0)
+                if (r.BrakeSide == 0)
                 {
-                    r.brakeSide = input.steer > 0.1 ? 1 : input.steer < -0.1 ? -1 : r.edgeAngle * r.toeSign > 0.3 ? r.toeSign : -r.toeSign;
-                    r.brakeGamma = r.discipline == Discipline.ski && spd < PLOUGH_SPEED ? 0 : STOP_GAMMA;
-                    r.brakeMod = 0;
+                    r.BrakeSide = input.Steer > 0.1 ? 1 : input.Steer < -0.1 ? -1 : r.EdgeAngle * r.ToeSign > 0.3 ? r.ToeSign : -r.ToeSign;
+                    r.BrakeGamma = r.Discipline == Discipline.Ski && spd < PloughSpeed ? 0 : StopGamma;
+                    r.BrakeMod = 0;
                 }
-                r.brakeAmt = Math.Min(1, r.brakeAmt + dt / SWING_IN);
+                r.BrakeAmt = Math.Min(1, r.BrakeAmt + dt / SwingIn);
             }
-            else if (r.brakeAmt > 0)
+            else if (r.BrakeAmt > 0)
             {
-                if (spd < PARK_SPEED && r.brakeGamma > 0)
+                if (spd < ParkSpeed && r.BrakeGamma > 0)
                 {
                     // released while (nearly) stopped: stay standing across the hill
-                    r.heading = r.boardYaw;
-                    r.squareBoard();
+                    r.Heading = r.BoardYaw;
+                    r.SquareBoard();
                 }
                 else
                 {
-                    r.brakeAmt = Math.Max(0, r.brakeAmt - dt / SWING_OUT);
-                    if (r.brakeAmt == 0) r.brakeSide = 0;
+                    r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / SwingOut);
+                    if (r.BrakeAmt == 0) r.BrakeSide = 0;
                 }
             }
             // FEAT-133: steer works the brake while it is held: into the edge digs in, away lets it off
-            double modWant = input.brake && r.brakeSide != 0 && r.brakeGamma > 0 ? Math.Max(-1, Math.Min(1, input.steer * r.brakeSide)) : 0;
-            r.brakeMod += (modWant - r.brakeMod) * Math.Min(1, dt / BRAKE_MOD_IN);
-            double swing = poseBoard(r);
-            r.slip = spd > 0.5 ? RiderMath.wrap(r.boardYaw - Math.Atan2(r.vx, r.vy)) : 0;
+            double modWant = input.Brake && r.BrakeSide != 0 && r.BrakeGamma > 0 ? Math.Max(-1, Math.Min(1, input.Steer * r.BrakeSide)) : 0;
+            r.BrakeMod += (modWant - r.BrakeMod) * Math.Min(1, dt / BrakeModIn);
+            double swing = PoseBoard(r);
+            r.Slip = spd > 0.5 ? RiderMath.Wrap(r.BoardYaw - Math.Atan2(r.Vx, r.Vy)) : 0;
             // while the board is swung the steering axis follows the direction of travel
-            if (swing > 0 && spd > 0.5) r.heading += RiderMath.wrap(r.travelYaw - r.heading) * Math.Min(1, dt * HEAD_FOLLOW) * swing;
+            if (swing > 0 && spd > 0.5) r.Heading += RiderMath.Wrap(r.TravelYaw - r.Heading) * Math.Min(1, dt * HeadFollow) * swing;
             // snow cut (FEAT-133): the edge resists the board's slide across itself with up to a = g cos(alpha) tan(Psi)
             double brakeAcc = 0, plough = 0;
-            r.brakePsi = 0;
+            r.BrakePsi = 0;
             if (swing > 0)
             {
-                if (r.brakeGamma > 0)
+                if (r.BrakeGamma > 0)
                 {
-                    double cutMax = Math.Min(68, Math.Max(45, r.slopeDeg + 12)) * D2R;
+                    double cutMax = Math.Min(68, Math.Max(45, r.SlopeDeg + 12)) * D2R;
                     double cut = 15 * D2R + (cutMax - 15 * D2R) * swing;
-                    cut += r.brakeMod > 0 ? (Math.Min(68 * D2R, cutMax + PSI_DIG) - cut) * r.brakeMod : (Math.Max(cut, PSI_SOFT) - PSI_SOFT) * r.brakeMod;
-                    double bx = Math.Cos(r.boardYaw), by = -Math.Sin(r.boardYaw); // the board's right-hand side
-                    double fx = Math.Sin(r.boardYaw), fy = Math.Cos(r.boardYaw); // along the board
-                    double nvx = r.vx + ax * dt, nvy = r.vy + ay * dt; // after this step's gravity
-                    double aMax = Math.Min(BRAKE_MAX, G * n[2] * Math.Tan(cut)) * (1 - 0.4 * rock);
+                    cut += r.BrakeMod > 0 ? (Math.Min(68 * D2R, cutMax + PsiDig) - cut) * r.BrakeMod : (Math.Max(cut, PsiSoft) - PsiSoft) * r.BrakeMod;
+                    double bx = Math.Cos(r.BoardYaw), by = -Math.Sin(r.BoardYaw); // the board's right-hand side
+                    double fx = Math.Sin(r.BoardYaw), fy = Math.Cos(r.BoardYaw); // along the board
+                    double nvx = r.Vx + ax * dt, nvy = r.Vy + ay * dt; // after this step's gravity
+                    double aMax = Math.Min(BrakeMax, G * n[2] * Math.Tan(cut)) * (1 - 0.4 * rock);
                     double aB = -Math.Max(-aMax, Math.Min(aMax, (nvx * bx + nvy * by) / dt));
-                    double aF = -Math.Max(-aMax * BRAKE_TRENCH, Math.Min(aMax * BRAKE_TRENCH, (nvx * fx + nvy * fy) / BRAKE_TRENCH_T)) * swing;
+                    double aF = -Math.Max(-aMax * BrakeTrench, Math.Min(aMax * BrakeTrench, (nvx * fx + nvy * fy) / BrakeTrenchT)) * swing;
                     ax += aB * bx + aF * fx; ay += aB * by + aF * fy;
-                    brakeAcc = spd > 0.5 ? -(aB * (bx * r.vx + by * r.vy) + aF * (fx * r.vx + fy * r.vy)) / spd : aMax * Math.Sin(r.brakeGamma) * swing;
-                    r.brakePsi = cut;
+                    brakeAcc = spd > 0.5 ? -(aB * (bx * r.Vx + by * r.Vy) + aF * (fx * r.Vx + fy * r.Vy)) / spd : aMax * Math.Sin(r.BrakeGamma) * swing;
+                    r.BrakePsi = cut;
                 }
-                else plough = F.brake * G * swing;
+                else plough = F.Brake * G * swing;
             }
-            r.brakeAcc = brakeAcc;
-            r.scrape += (Math.Min(1, (brakeAcc * spd) / 50) - r.scrape) * Math.Min(1, dt * 10);
-            c.ax = ax; c.ay = ay; c.swing = swing; c.plough = plough;
+            r.BrakeAcc = brakeAcc;
+            r.Scrape += (Math.Min(1, (brakeAcc * spd) / 50) - r.Scrape) * Math.Min(1, dt * 10);
+            c.Ax = ax; c.Ay = ay; c.Swing = swing; c.Plough = plough;
         }
 
-        /// <summary>Set boardYaw from the heading and the brake swing; returns the eased swing (0..1).</summary>
-        public static double poseBoard(Rider r)
+        /// <summary>Set BoardYaw from the heading and the brake swing; returns the eased swing (0..1).</summary>
+        public static double PoseBoard(Rider r)
         {
-            double a = r.brakeAmt;
+            double a = r.BrakeAmt;
             double e = a * a * (3 - 2 * a);
-            if (e == 0 || r.brakeSide == 0) { r.boardYaw = r.heading; return 0; }
-            double target = r.travelYaw + r.brakeSide * stopAngle(r);
-            r.boardYaw = r.heading + RiderMath.wrap(target - r.heading) * e;
+            if (e == 0 || r.BrakeSide == 0) { r.BoardYaw = r.Heading; return 0; }
+            double target = r.TravelYaw + r.BrakeSide * StopAngle(r);
+            r.BoardYaw = r.Heading + RiderMath.Wrap(target - r.Heading) * e;
             return e;
         }
 
         /// <summary>FEAT-133: the board angle to travel this brake is swinging to (0 = snowplough)</summary>
-        static double stopAngle(Rider r)
+        static double StopAngle(Rider r)
         {
-            if (r.brakeGamma <= 0) return 0;
-            double m = r.brakeMod;
-            return m >= 0 ? STOP_GAMMA + (GAMMA_HARD - STOP_GAMMA) * m : STOP_GAMMA + (STOP_GAMMA - GAMMA_SOFT) * m;
+            if (r.BrakeGamma <= 0) return 0;
+            double m = r.BrakeMod;
+            return m >= 0 ? StopGamma + (GammaHard - StopGamma) * m : StopGamma + (StopGamma - GammaSoft) * m;
         }
     }
 }

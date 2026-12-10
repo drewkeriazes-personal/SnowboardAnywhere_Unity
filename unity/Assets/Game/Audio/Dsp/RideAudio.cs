@@ -27,8 +27,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         readonly List<(double at, Action fn)> timers = new List<(double, Action)>();
         double now = double.NaN;
         double breathT, crackleT, skipT, skipV = 1, tickT, brushT, wasShrub, creakT;
-        StrapState wasStrap = StrapState.none;
-        SkateState wasSkate = SkateState.none;
+        StrapState wasStrap = StrapState.None;
+        SkateState wasSkate = SkateState.None;
         bool wasOnGround = true, wasRiding;
 
         public RideAudio(double sampleRate, Func<double> random)
@@ -135,7 +135,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// </summary>
         public void Footstep(SurfaceInfo s, double speed, double sink, SnowState snow)
         {
-            double hard = Math.Min(1, s.rock + s.scree + 0.8 * snow.ice);
+            double hard = Math.Min(1, s.Rock + s.Scree + 0.8 * snow.ice);
             double groomed = snow.groomed + 0.5 * snow.chop, powder = snow.powder + 0.5 * snow.chop;
             double g = 0.5 + 0.5 * Math.Min(1, speed / 3.8);
             if (snow.slush > 0.3) Burst(FilterType.lowpass, 420, 0.12, 0.3 * snow.slush * g, 0.5, 200);
@@ -173,7 +173,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         void RockScrape(IRideSounds r, bool onSnow, double dt)
         {
             var s = r.surface; double spd = r.speed;
-            double rock = onSnow ? s.rock : 0, scree = onSnow ? s.scree : 0;
+            double rock = onSnow ? s.Rock : 0, scree = onSnow ? s.Scree : 0;
             double v = spd > 0.3 ? Math.Max(0.35, Math.Min(1, spd / 14)) : 0;
             double edge = Math.Min(1, Math.Abs(r.edgeAngle));
             double scrub = Math.Min(1, Math.Max(r.skid, r.scrape));
@@ -216,10 +216,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             double k = Math.Min(1, dt * 12), spd = r.speed;
             bool onSnow = r.onGround && !riding && spd > 0.3 && !r.unstrapped;
             var s = r.surface; var sn = r.snow;
-            double hard = Math.Min(1, s.rock + s.scree + 0.8 * sn.ice);
-            double snowLeft = 1 - Math.Min(1, s.rock + 0.6 * s.scree);
+            double hard = Math.Min(1, s.Rock + s.Scree + 0.8 * sn.ice);
+            double snowLeft = 1 - Math.Min(1, s.Rock + 0.6 * s.Scree);
             double groomed = sn.groomed, powder = Math.Min(1, sn.powder + 0.8 * sn.slush);
-            double crust = Math.Min(1, sn.chop + Math.Max(0, 1 - groomed - hard) * Math.Min(1, Math.Max(0, (r.slopeDeg - 25) / 15)) * (s.canopy < 0.3 ? 1 : 0.3));
+            double crust = Math.Min(1, sn.chop + Math.Max(0, 1 - groomed - hard) * Math.Min(1, Math.Max(0, (r.slopeDeg - 25) / 15)) * (s.Canopy < 0.3 ? 1 : 0.3));
             double v = Math.Min(1, spd / 25);
             // flow layers
             Lerp(G(Synth.L.flowGroom), onSnow ? (0.05 + 0.3 * v * groomed) * snowLeft : 0, k);
@@ -248,7 +248,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Freq(Synth.L.skidL, 4500 + 2000 * scrub);
             RockScrape(r, onSnow, dt);
             // wind
-            double windV = (riding ? 0.25 : 1) * (onSnow ? 1 - 0.45 * Math.Min(1, s.rock + 0.5 * s.scree) : 1);
+            double windV = (riding ? 0.25 : 1) * (onSnow ? 1 - 0.45 * Math.Min(1, s.Rock + 0.5 * s.Scree) : 1);
             Lerp(G(Synth.L.windLo), Math.Min(0.5, Math.Max(0, spd - 6) * 0.018 * (r.tuck ? 1.4 : 1)) * windV, k);
             Freq(Synth.L.windLo, 200 + 25 * spd);
             Lerp(G(Synth.L.windHi), Math.Min(0.12, Math.Max(0, spd - 20) * 0.012) * windV * (onSnow ? snowLeft : 1), k);
@@ -260,9 +260,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             double env = Math.Max(0, Math.Sin(breathT * Math.PI * 2));
             Lerp(G(Synth.L.breath), r.onFoot ? (0.006 + 0.07 * ex) * env * env : 0, k);
             Freq(Synth.L.breath, 650 + 350 * env);
-            if (r.strapState != wasStrap && r.strapState != StrapState.none) Bindings(r.strapState == StrapState.on);
+            if (r.strapState != wasStrap && r.strapState != StrapState.None) Bindings(r.strapState == StrapState.On);
             wasStrap = r.strapState;
-            if (r.discipline == Discipline.board && r.skate != wasSkate && (r.skate == SkateState.unclip || r.skate == SkateState.clip)) SkateClip(r.skate == SkateState.clip);
+            if (r.discipline == Discipline.Board && r.skate != wasSkate && (r.skate == SkateState.Unclip || r.skate == SkateState.Clip)) SkateClip(r.skate == SkateState.Clip);
             wasSkate = r.skate;
             // one-shots
             if (wasOnGround && !r.onGround && r.airTime < 0.05 && r.lastHit != "ramp")
@@ -277,7 +277,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             creakT -= dt;
             double pb = r.pressing && onSnow ? Math.Abs(r.pressBalance) : 0;
             if (pb > 0.65 && creakT <= 0) { double ck = Math.Min(1, (pb - 0.65) / 0.35); creakT = 0.45 - 0.25 * ck + random() * 0.12; Creak(ck); }
-            double shrub = onSnow && spd > 1.5 ? s.shrub : 0;
+            double shrub = onSnow && spd > 1.5 ? s.Shrub : 0;
             if (shrub > 0.05 && (brushT <= 0 || wasShrub <= 0.05)) { brushT = 0.1 + random() * 0.15; ShrubBrush(shrub, Math.Min(1, spd / 15)); }
             wasShrub = shrub;
             if (riding && !wasRiding) { Chime(); BullWheel(); }

@@ -15,23 +15,23 @@ namespace SnowboardAnywhere.Sim.Tests
         public static double angle(double a) => wrap(a) / D;
 
         /// <summary>carvecheck's start: `v` m/s along `dir` (radians from +y, clockwise) on a groomed `deg` slope</summary>
-        public static Rider carveStart(double deg, double v, double dir = 0, Discipline disc = Discipline.board)
+        public static Rider carveStart(double deg, double v, double dir = 0, Discipline disc = Discipline.Board)
         {
-            var r = new Rider(new PlaneGround(deg), null) { discipline = disc };
-            r.surface.groomed = 1; // a groomer: no pack mask, so the surface stays as set
-            r.reset(0, 0, dir);
-            r.vx = Math.Sin(dir) * v; r.vy = Math.Cos(dir) * v;
-            r.vz = -Math.Tan(deg * D) * r.vy * Math.Cos(dir);
+            var r = new Rider(new PlaneGround(deg), null) { Discipline = disc };
+            r.Surface.Groomed = 1; // a groomer: no pack mask, so the surface stays as set
+            r.Reset(0, 0, dir);
+            r.Vx = Math.Sin(dir) * v; r.Vy = Math.Cos(dir) * v;
+            r.Vz = -Math.Tan(deg * D) * r.Vy * Math.Cos(dir);
             return r;
         }
 
         /// <summary>brakecheck's start: `v` m/s along `dir` on a `deg` slope (no groomer)</summary>
-        public static Rider brakeStart(double deg, double v, double dir = 0, Discipline disc = Discipline.board)
+        public static Rider brakeStart(double deg, double v, double dir = 0, Discipline disc = Discipline.Board)
         {
-            var r = new Rider(new PlaneGround(deg), null) { discipline = disc };
-            r.reset(0, 0, dir);
-            r.vx = Math.Sin(dir) * v; r.vy = Math.Cos(dir) * v;
-            r.vz = -Math.Tan(deg * D) * r.vy; // on the surface, or the first step reads it as a launch
+            var r = new Rider(new PlaneGround(deg), null) { Discipline = disc };
+            r.Reset(0, 0, dir);
+            r.Vx = Math.Sin(dir) * v; r.Vy = Math.Cos(dir) * v;
+            r.Vz = -Math.Tan(deg * D) * r.Vy; // on the surface, or the first step reads it as a launch
             return r;
         }
 

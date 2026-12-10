@@ -29,10 +29,10 @@ namespace SnowboardAnywhere.Sim.Tests
                 var w = list(rows[row++]); string at = $"frame {i} ({tag})";
                 Assert.That(num(w[0]), Is.EqualTo(i), at);
                 Assert.That((string)w[1], Is.EqualTo(tag), at);
-                double[] got = { r.x, r.y, r.z, r.heading, r.vx, r.vy, r.speed };
+                double[] got = { r.X, r.Y, r.Z, r.Heading, r.Vx, r.Vy, r.Speed };
                 for (int j = 0; j < got.Length; j++) near(num(w[2 + j]), r6(got[j]), $"{at}: rider field {j}");
-                Assert.That(r.onFoot ? 1 : 0, Is.EqualTo((int)num(w[9])), $"{at}: onFoot");
-                Assert.That(r.onGround ? 1 : 0, Is.EqualTo((int)num(w[10])), $"{at}: onGround");
+                Assert.That(r.IsOnFoot ? 1 : 0, Is.EqualTo((int)num(w[9])), $"{at}: onFoot");
+                Assert.That(r.OnGround ? 1 : 0, Is.EqualTo((int)num(w[10])), $"{at}: onGround");
                 near(num(w[11]), r6(lr.up), $"{at}: up"); near(num(w[12]), r6(lr.cableY), $"{at}: cableY");
                 Assert.That(lr.passedTower ? 1 : 0, Is.EqualTo((int)num(w[13])), $"{at}: passedTower");
                 Assert.That(lr.riding ? Array.IndexOf(LIFTS, lr.lift) : -1, Is.EqualTo((int)num(w[14])), $"{at}: lift");
@@ -44,14 +44,14 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (var (li, sx, sy) in new[] { (0, 0.0, 630.0), (1, 300, 670) })
             {
                 var l = LIFTS[li];
-                r.reset(sx, sy, Math.PI);
+                r.Reset(sx, sy, Math.PI);
                 for (int i = 0; i < 4000; i++)
                 {
                     if (!lr.riding)
                     {
-                        double dx = l.bottom[0] - r.x, dy = l.bottom[1] - r.y;
+                        double dx = l.bottom[0] - r.X, dy = l.bottom[1] - r.Y;
                         double d = DetMath.orElse(DetMath.hypot(dx, dy), 1), v = i < 30 ? 9 : 3;
-                        r.vx = dx / d * v; r.vy = dy / d * v; r.speed = v; r.x += r.vx * dt; r.y += r.vy * dt; r.z = height(r.x, r.y);
+                        r.Vx = dx / d * v; r.Vy = dy / d * v; r.Speed = v; r.X += r.Vx * dt; r.Y += r.Vy * dt; r.Z = height(r.X, r.Y);
                     }
                     bool on = lr.update(r, dt, i == 200 || (lr.riding && i == 3000), i >= 300);
                     check(i, on ? "on" : "off");

@@ -115,29 +115,29 @@ namespace SnowboardAnywhere.Game.UI
         public static string Line(Rider r, RunStats stats, bool metric, Conditions conditions, double now, HudStats st)
         {
             var s = new System.Text.StringBuilder();
-            string speed = metric ? $"<b>{Units.F(r.speed * 3.6, 0)}</b> km/h" : $"<b>{Units.F(r.speed * 2.23694, 0)}</b> mph";
-            s.Append(speed).Append(Gap).Append(Units.Height(r.z, metric)).Append(Gap).Append($"slope {Units.F(r.slopeDeg, 0)}°");
+            string speed = metric ? $"<b>{Units.F(r.Speed * 3.6, 0)}</b> km/h" : $"<b>{Units.F(r.Speed * 2.23694, 0)}</b> mph";
+            s.Append(speed).Append(Gap).Append(Units.Height(r.Z, metric)).Append(Gap).Append($"slope {Units.F(r.SlopeDeg, 0)}°");
             // FEAT-053: what the snow is here; on foot, how deep the boots sink in it. FEAT-221: on the board, what it is doing to you
-            if (r.onFoot)
-                s.Append(Gap).Append(Dim("snow")).Append(' ').Append(Conditions.snowLabel(r.snow.kind).ToLowerInvariant()).Append(Dot).Append(Dim("sink")).Append(' ')
-                    .Append(metric ? Units.F(r.sink * 100, 0) + " cm" : Units.F(r.sink * 39.37, 0) + " in");
-            else if (r.onGround && !r.unstrapped)
+            if (r.IsOnFoot)
+                s.Append(Gap).Append(Dim("snow")).Append(' ').Append(Conditions.snowLabel(r.Snow.kind).ToLowerInvariant()).Append(Dot).Append(Dim("sink")).Append(' ')
+                    .Append(metric ? Units.F(r.Sink * 100, 0) + " cm" : Units.F(r.Sink * 39.37, 0) + " in");
+            else if (r.OnGround && !r.Unstrapped)
                 s.Append(Gap).Append(Dim(Raw(conditions.conditionsText(r, metric, now))));
-            if (r.onFoot)
+            if (r.IsOnFoot)
             {
-                int bars = (int)Math.Ceiling(r.stamina / Tuning.STAMINA * 5);
-                s.Append(Gap).Append(r.crawling ? "SCRAMBLING" : "ON FOOT").Append(Gap).Append(Dim("sprint")).Append(' ')
+                int bars = (int)Math.Ceiling(r.Stamina / Tuning.Stamina * 5);
+                s.Append(Gap).Append(r.Crawling ? "SCRAMBLING" : "ON FOOT").Append(Gap).Append(Dim("sprint")).Append(' ')
                     .Append(new string('▮', bars)).Append(new string('▯', 5 - bars));
             }
-            if (r.@switch && !r.unstrapped) s.Append(Gap).Append("SWITCH"); // FEAT-139
-            if (!(r.onGround || r.onFoot)) s.Append(Gap).Append($"AIR {Units.F(r.airTime, 1)}s");
-            if (r.crashed > 0) s.Append(Gap).Append("CRASH");
+            if (r.Switch && !r.Unstrapped) s.Append(Gap).Append("SWITCH"); // FEAT-139
+            if (!(r.OnGround || r.IsOnFoot)) s.Append(Gap).Append($"AIR {Units.F(r.AirTime, 1)}s");
+            if (r.Crashed > 0) s.Append(Gap).Append("CRASH");
             // FEAT-055: the run so far
             if (stats.active)
                 s.Append('\n').Append(Dim((stats.current != "" ? Raw(stats.current) + Dot : "") +
                     $"top {Units.Speed(stats.topSpeed, metric)}{Dot}{Units.Height(stats.vertical, metric)} vert{Dot}{Units.Distance(stats.distance, metric)}"));
             s.Append('\n').Append(Dim($"{Units.F(st.fps, 0)} fps{Dot}{st.chunks} chunks{Dot}{Units.F(st.triangles / 1000.0, 0)}k tris{Dot}trees {st.trees}{Dot}cam {st.camMode}" +
-                $"{Dot}pos {Units.F(r.x, 0)}, {Units.F(r.y, 0)}"));
+                $"{Dot}pos {Units.F(r.X, 0)}, {Units.F(r.Y, 0)}"));
             return s.ToString();
         }
 
@@ -174,7 +174,7 @@ namespace SnowboardAnywhere.Game.UI
 
         public static string Washout(double side) => side > 0 ? "Washed out onto the hip" : "Washed out onto the butt";
 
-        static string PressHow(PressEnd how) => how == PressEnd.flat ? " · dropped flat" : how == PressEnd.slam ? " · slammed" : how == PressEnd.stall ? " · stalled" : "";
+        static string PressHow(PressEnd how) => how == PressEnd.Flat ? " · dropped flat" : how == PressEnd.Slam ? " · slammed" : how == PressEnd.Stall ? " · stalled" : "";
 
         /// <summary>FEAT-140: the toast when a press ends, with the resort's best press kept under `pressBest:&lt;slug&gt;`</summary>
         public static string PressToast(PressEnd how, double dir, double t, double dist, bool sw, string from, bool metric, ISaveStore store, string slug)
@@ -184,7 +184,7 @@ namespace SnowboardAnywhere.Game.UI
             if (store?.getItem(key) is string v && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var b) && !double.IsNaN(b)) best = b;
             bool isBest = t > best;
             if (isBest) store?.setItem(key, Units.F(t));
-            string press = Tricks.switchName(dir > 0 ? "Nose press" : "Tail press", sw);
+            string press = Tricks.SwitchName(dir > 0 ? "Nose press" : "Tail press", sw);
             string name = !string.IsNullOrEmpty(from) ? $"{from} to {char.ToLowerInvariant(press[0])}{press.Substring(1)}" : press; // landed into it from a trick
             string tail = isBest ? (best > 0 ? " · new best!" : "") : $" · best {Units.F(best, 1)} s";
             return $"{name} {Units.F(t, 1)} s, {Units.Distance(dist, metric)}{PressHow(how)}{tail}";

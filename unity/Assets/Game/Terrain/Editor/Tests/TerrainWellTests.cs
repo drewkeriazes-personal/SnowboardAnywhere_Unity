@@ -109,16 +109,16 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         static (double low, double lx, double ly, Rider r) Ride(IGround g, double x, double y, double ux, double uy, double slope, double secs, Func<double, double, double> under, Action<Rider> each = null)
         {
             var r = new Rider(g, null);
-            r.reset(x, y, Math.Atan2(ux, uy));
-            r.vx = 8 * ux; r.vy = 8 * uy; r.vz = -slope * 8;
+            r.Reset(x, y, Math.Atan2(ux, uy));
+            r.Vx = 8 * ux; r.Vy = 8 * uy; r.Vz = -slope * 8;
             var inp = new Sim.Input();
             double low = double.PositiveInfinity, lx = 0, ly = 0;
             for (int k = 0; k / 120.0 < secs; k++)
             {
                 each?.Invoke(r);
-                r.update(DT, inp);
-                double d = r.z - under(r.x, r.y);
-                if (r.onGround && d < low) { low = d; lx = r.x; ly = r.y; }
+                r.Update(DT, inp);
+                double d = r.Z - under(r.X, r.Y);
+                if (r.OnGround && d < low) { low = d; lx = r.X; ly = r.Y; }
             }
             return (low, lx, ly, r);
         }
@@ -193,17 +193,17 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             double worst = 0;
             for (int k = 0; k < probe.Count; k++) worst = Math.Max(worst, Math.Abs(probe[k] - ts.probe[k]));
             Debug.Log($"TerrainWellTests: TS: {ts.count} wells, {ts.trunk:F3} m by the trunk, the board's lowest {ts.past:F4} m against {ts.clear:F4} m; " +
-                      $"C# minus TS: wells worst {worst:E1} m over {probe.Count} points, lowest {past.low - ts.past:E1} m, end ({past.r.x - ts.end[0]:E1}, {past.r.y - ts.end[1]:E1}, {past.r.z - ts.end[2]:E1}) m");
+                      $"C# minus TS: wells worst {worst:E1} m over {probe.Count} points, lowest {past.low - ts.past:E1} m, end ({past.r.X - ts.end[0]:E1}, {past.r.Y - ts.end[1]:E1}, {past.r.Z - ts.end[2]:E1}) m");
             Assert.Less(worst, 1e-12, "the wells, TS");
             Assert.AreEqual(ts.trunk, trunk, 1e-12, "by the trunk, TS");
             Assert.AreEqual(ts.past, past.low, 1e-9, "the board's drop, TS");
             Assert.AreEqual(ts.clear, clear.low, 1e-9, "no well, TS");
-            Assert.AreEqual(ts.end[2], past.r.z, 1e-9, "the ride's end, TS");
+            Assert.AreEqual(ts.end[2], past.r.Z, 1e-9, "the ride's end, TS");
             Assert.Less(past.low, clear.low - 0.1, "the board drops into the well");
 
             // the same ride on the pack's ground, the wells following the board
             Func<double, double, double> noWell = (x, y) => g.groundHeight(x, y) - wells.at(x, y);
-            var real = Ride(g, rx, ry, ux, uy, slope, secs, noWell, r => terrain.Wells.Follow(r.x, r.y));
+            var real = Ride(g, rx, ry, ux, uy, slope, secs, noWell, r => terrain.Wells.Follow(r.X, r.Y));
             var realClear = Ride(new NoWells(g), rx, ry, ux, uy, slope, secs, noWell);
             Debug.Log($"TerrainWellTests: on the pack's ground the board's lowest {real.low:F4} m at ({real.lx:F2}, {real.ly:F2}) against {realClear.low:F4} m with no well");
             Assert.Less(real.low, realClear.low - 0.1, "the board drops into the well on the pack's ground");
@@ -256,31 +256,31 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Rider Go(IGround ground, Action<Rider> each)
             {
                 var r = new Rider(ground, null);
-                r.reset(run.X, run.Y, run.Heading);
-                r.surface.groomed = run.Groomed ? 1 : 0;
+                r.Reset(run.X, run.Y, run.Heading);
+                r.Surface.Groomed = run.Groomed ? 1 : 0;
                 var inp = new Sim.Input();
-                for (int k = 0; k / 120.0 < 12; k++) { each?.Invoke(r); r.update(DT, inp); }
+                for (int k = 0; k / 120.0 < 12; k++) { each?.Invoke(r); r.Update(DT, inp); }
                 return r;
             }
             double under = 0, groomed = 1; int maxCount = 0, stamps = 0;
             var tmp = new double[4];
             var with = Go(g, r =>
             {
-                terrain.Wells.Follow(r.x, r.y);
+                terrain.Wells.Follow(r.X, r.Y);
                 maxCount = Math.Max(maxCount, wells.count);
                 stamps++;
-                under = Math.Min(under, wells.at(r.x, r.y));
-                groomed = Math.Min(groomed, g.maskSample(r.x, r.y, tmp)[2]);
+                under = Math.Min(under, wells.at(r.X, r.Y));
+                groomed = Math.Min(groomed, g.maskSample(r.X, r.Y, tmp)[2]);
             });
             var without = Go(new NoWells(g), null);
-            Debug.Log($"TerrainWellTests: Born Free, 12 s from ({run.X:F1}, {run.Y:F1}): {with.distance:F0} m, groomed share under the board at least {groomed:F2}; " +
-                      $"up to {maxCount} wells in the window off the piste, the deepest under the board {under:F4} m; end z {with.z:F4} against {without.z:F4} m with no wells");
-            Assert.Greater(with.distance, 50, "rode down Born Free");
+            Debug.Log($"TerrainWellTests: Born Free, 12 s from ({run.X:F1}, {run.Y:F1}): {with.Distance:F0} m, groomed share under the board at least {groomed:F2}; " +
+                      $"up to {maxCount} wells in the window off the piste, the deepest under the board {under:F4} m; end z {with.Z:F4} against {without.Z:F4} m with no wells");
+            Assert.Greater(with.Distance, 50, "rode down Born Free");
             Assert.Greater(maxCount, 0, "wells in the trees beside the piste");
             Assert.AreEqual(0, under, "no well under the board");
-            Assert.AreEqual(without.x, with.x, 0, "the same ride");
-            Assert.AreEqual(without.y, with.y, 0, "the same ride");
-            Assert.AreEqual(without.z, with.z, 0, "the same ride");
+            Assert.AreEqual(without.X, with.X, 0, "the same ride");
+            Assert.AreEqual(without.Y, with.Y, 0, "the same ride");
+            Assert.AreEqual(without.Z, with.Z, 0, "the same ride");
         }
 
         [Serializable]

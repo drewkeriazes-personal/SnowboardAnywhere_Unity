@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.Ride
         /// </summary>
         public Input Read(Rider r)
         {
-            bool balancing = !r.onFoot && r.onGround && r.pressMode != PressMode.off;
+            bool balancing = !r.IsOnFoot && r.OnGround && r.PressMode != PressMode.Off;
             var i = Input;
             double steer = (Held(_right) ? 1 : 0) - (Held(_left) ? 1 : 0);
             bool tk = Held(_tuck), br = Held(_brake), jp = Held(_jump);
@@ -63,29 +63,29 @@ namespace SnowboardAnywhere.Game.Ride
             if (sx != 0) steer = Math.Max(-1, Math.Min(1, steer + sx));
             if (padY > 0.5) tk = true;
             if (padY < -0.5) br = true;
-            if (!jp && _jumpPrev) i.jumpReleased = true;
+            if (!jp && _jumpPrev) i.JumpReleased = true;
             _jumpPrev = jp;
             double lean = (Held(_pressNose) ? 1 : 0) - (Held(_pressTail) ? 1 : 0);
-            i.steer = steer;
-            i.tuck = tk; i.brake = br; i.jumpHeld = jp;
-            i.grab = Held(_grab);
-            i.squat = i.grab; // TS: one "get small" key; the separate squat action has no default binding
-            i.skate = Held(_skate);
+            i.Steer = steer;
+            i.Tuck = tk; i.Brake = br; i.JumpHeld = jp;
+            i.Grab = Held(_grab);
+            i.Squat = i.Grab; // TS: one "get small" key; the separate squat action has no default binding
+            i.Skate = Held(_skate);
             // FEAT-112: while charging a jump, W / S lean forward / back instead of tucking or braking
-            if (i.jumpHeld && (i.tuck || i.brake))
+            if (i.JumpHeld && (i.Tuck || i.Brake))
             {
-                lean = (i.tuck ? 1 : 0) - (i.brake ? 1 : 0);
-                i.tuck = false; i.brake = false;
+                lean = (i.Tuck ? 1 : 0) - (i.Brake ? 1 : 0);
+                i.Tuck = false; i.Brake = false;
             }
-            if (InvertSteer) i.steer = -i.steer;
-            i.lean = lean;
+            if (InvertSteer) i.Steer = -i.Steer;
+            i.Lean = lean;
             // FEAT-140: holding a press, weight forward / back balances it
-            i.balance = 0;
-            if (balancing && lean != 0 && !i.jumpHeld)
+            i.Balance = 0;
+            if (balancing && lean != 0 && !i.JumpHeld)
             {
                 double keys = (Held(_tuck) ? 1 : 0) - (Held(_brake) ? 1 : 0);
-                i.balance = Math.Max(-1, Math.Min(1, keys + padY));
-                i.tuck = false; i.brake = false;
+                i.Balance = Math.Max(-1, Math.Min(1, keys + padY));
+                i.Tuck = false; i.Brake = false;
             }
             return i;
         }

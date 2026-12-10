@@ -93,31 +93,31 @@ namespace SnowboardAnywhere.Sim
         {
             if (onLift && !wasLift) { day.lifts++; saveDay(day); if (active) end(); }
             wasLift = onLift;
-            if (onLift || r.onFoot) { lastZ = r.z; wasGround = true; return; }
-            double spd = Geom2D.Length(r.vx, r.vy);
+            if (onLift || r.IsOnFoot) { lastZ = r.Z; wasGround = true; return; }
+            double spd = Geom2D.Length(r.Vx, r.Vy);
             if (!active)
             {
-                if (spd > 3 && r.onGround) start(r);
-                else { lastZ = r.z; return; }
+                if (spd > 3 && r.OnGround) start(r);
+                else { lastZ = r.Z; return; }
             }
             time += dt;
             topSpeed = Math.Max(topSpeed, spd);
             distance += spd * dt;
-            if (!double.IsNaN(lastZ) && !double.IsInfinity(lastZ) && r.z < lastZ && lastZ - r.z < 20) vertical += lastZ - r.z; // a reset or teleport is not vertical
-            lastZ = r.z;
-            if (r.onGround) maxG = Math.Max(maxG, Math.Abs(r.lateralG));
-            if (wasGround && !r.onGround) takeoffZ = r.z;
-            if (!r.onGround) maxAir = Math.Max(maxAir, r.airTime);
-            if (!wasGround && r.onGround) maxDrop = Math.Max(maxDrop, takeoffZ - r.z);
-            wasGround = r.onGround;
-            lastX = r.x; lastY = r.y;
+            if (!double.IsNaN(lastZ) && !double.IsInfinity(lastZ) && r.Z < lastZ && lastZ - r.Z < 20) vertical += lastZ - r.Z; // a reset or teleport is not vertical
+            lastZ = r.Z;
+            if (r.OnGround) maxG = Math.Max(maxG, Math.Abs(r.LateralG));
+            if (wasGround && !r.OnGround) takeoffZ = r.Z;
+            if (!r.OnGround) maxAir = Math.Max(maxAir, r.AirTime);
+            if (!wasGround && r.OnGround) maxDrop = Math.Max(maxDrop, takeoffZ - r.Z);
+            wasGround = r.OnGround;
+            lastX = r.X; lastY = r.Y;
             lineT -= dt;
-            if (lineT <= 0) { lineT = 2; line.Add(new[] { r.x, r.y }); }
+            if (lineT <= 0) { lineT = 2; line.Add(new[] { r.X, r.Y }); }
             nameT -= dt;
             if (nameT <= 0)
             {
                 nameT = 0.5;
-                current = runAt(r.x, r.y);
+                current = runAt(r.X, r.Y);
                 // each run name is listed once, so a revisit (A, B, A) shows as "A -> B"
                 if (current != "" && !names.Contains(current)) names.Add(current);
             }
@@ -128,9 +128,9 @@ namespace SnowboardAnywhere.Sim
         void start(Rider r)
         {
             reset();
-            active = true; lastZ = r.z; wasGround = r.onGround;
-            lastX = r.x; lastY = r.y;
-            line.Add(new[] { r.x, r.y });
+            active = true; lastZ = r.Z; wasGround = r.OnGround;
+            lastX = r.X; lastY = r.Y;
+            line.Add(new[] { r.X, r.Y });
         }
 
         void reset()

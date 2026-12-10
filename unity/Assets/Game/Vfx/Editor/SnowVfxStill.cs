@@ -101,12 +101,12 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
 
         static void Fill(Rider r, Frame f)
         {
-            r.x = f.x; r.y = f.y; r.z = f.z; r.vx = f.vx; r.vy = f.vy; r.vz = f.vz; r.speed = f.speed;
-            r.edge = f.edge; r.boardYaw = f.boardYaw; r.@switch = f.sw; r.goofy = f.goofy;
-            Array.Copy(f.normal, r.normal, 3);
-            r.onGround = f.onGround; r.landingShock = f.landingShock; r.skid = f.skid; r.scrape = f.scrape; r.hardCarve = f.hardCarve; r.lean = f.lean;
-            r.snow.powder = f.powder; r.snow.slush = f.slush; r.snow.chop = f.chop; r.snow.ice = f.ice; r.snow.depth = f.depth;
-            r.surface.rock = f.rock; r.surface.scree = f.scree; r.crashed = f.crashed; r.onFoot = f.onFoot;
+            r.X = f.x; r.Y = f.y; r.Z = f.z; r.Vx = f.vx; r.Vy = f.vy; r.Vz = f.vz; r.Speed = f.speed;
+            r.Edge = f.edge; r.BoardYaw = f.boardYaw; r.Switch = f.sw; r.Goofy = f.goofy;
+            Array.Copy(f.normal, r.Normal, 3);
+            r.OnGround = f.onGround; r.LandingShock = f.landingShock; r.Skid = f.skid; r.Scrape = f.scrape; r.HardCarve = f.hardCarve; r.Lean = f.lean;
+            r.Snow.powder = f.powder; r.Snow.slush = f.slush; r.Snow.chop = f.chop; r.Snow.ice = f.ice; r.Snow.depth = f.depth;
+            r.Surface.Rock = f.rock; r.Surface.Scree = f.scree; r.Crashed = f.crashed; r.IsOnFoot = f.onFoot;
         }
 
         /// <summary>TS's camera (three.js position and quaternion, vertical fov) in Unity</summary>

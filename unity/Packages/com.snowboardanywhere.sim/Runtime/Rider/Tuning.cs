@@ -3,157 +3,158 @@ using System;
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>
-    /// FEAT-165: the rider physics and feel constants (sim/rider/tuning.ts), same names and values. The notes on what
-    /// each one means live in the TS file; only the grouping is kept here.
+    /// The rider physics and feel constants. Port of game/src/sim/rider/tuning.ts: the same values, each TS name in
+    /// PascalCase (STOP_GAMMA is StopGamma; I_OPEN and I_TUCK are InertiaOpen and InertiaTuck). The notes on what each
+    /// one means live in the TS file; only the grouping is kept here.
     /// </summary>
     public static class Tuning
     {
         // ---- units and the fixed step
         public const double G = 9.81;
-        public const double STEP = 1.0 / 120;
+        public const double Step = 1.0 / 120;
         public const double D2R = Math.PI / 180;
 
         // ---- brake (FEAT-065, FEAT-133)
-        public const double STOP_GAMMA = 84 * D2R;
-        public const double GAMMA_SOFT = 40 * D2R, GAMMA_HARD = 90 * D2R, PSI_SOFT = 25 * D2R, PSI_DIG = 12 * D2R, BRAKE_MOD_IN = 0.2;
-        public const double HEAD_FOLLOW = 10;
-        public const double BRAKE_TRENCH = 0.35, BRAKE_TRENCH_T = 0.12;
-        public const double SWING_IN = 0.25, SWING_OUT = 0.3;
-        public const double BRAKE_MAX = 14;
-        public const double PARK_SPEED = 1;
-        public const double PLOUGH_SPEED = 5;
+        public const double StopGamma = 84 * D2R;
+        public const double GammaSoft = 40 * D2R, GammaHard = 90 * D2R, PsiSoft = 25 * D2R, PsiDig = 12 * D2R, BrakeModIn = 0.2;
+        public const double HeadFollow = 10;
+        public const double BrakeTrench = 0.35, BrakeTrenchT = 0.12;
+        public const double SwingIn = 0.25, SwingOut = 0.3;
+        public const double BrakeMax = 14;
+        public const double ParkSpeed = 1;
+        public const double PloughSpeed = 5;
 
         // ---- on foot (FEAT-067, FEAT-068, BUG-045, BUG-112)
-        public const double UNSTRAP_TIME = 0.8, STRAP_TIME = 1.0;
-        public const double UNSTRAP_SPEED = 1.5, STRAP_SPEED = 0.3;
-        public const double STEP_UP = 0.45, STEP_TIME = 0.25, CLIMB_UP = 1.4, MANTLE_TIME = 0.9, MANTLE_PROBE = 0.7;
-        public const double WALK = 1.4, SPRINT = 3.8, JOG = 2.4, BACK = 0.6;
-        public const double STAMINA = 4;
-        public const double STAMINA_RESUME = 1.5;
-        public const double CLIMB_MAX = 35, CRAWL_MAX = 45, CRAWL = 0.6, BODY_L = 2.5;
-        public const double CRAWL_FLOOR = 0.6, CRAWL_SPRINT = 1.5, SINK_SLOW = 2.2, SINK_FLOOR = 0.4, CRAWL_SINK = 0.5, CLIMB_MIN_PACE = 0.4;
+        public const double UnstrapTime = 0.8, StrapTime = 1.0;
+        public const double UnstrapSpeed = 1.5, StrapSpeed = 0.3;
+        public const double StepUp = 0.45, StepTime = 0.25, ClimbUp = 1.4, MantleTime = 0.9, MantleProbe = 0.7;
+        public const double Walk = 1.4, Sprint = 3.8, Jog = 2.4, Back = 0.6;
+        public const double Stamina = 4;
+        public const double StaminaResume = 1.5;
+        public const double ClimbMax = 35, CrawlMax = 45, Crawl = 0.6, BodyL = 2.5;
+        public const double CrawlFloor = 0.6, CrawlSprint = 1.5, SinkSlow = 2.2, SinkFloor = 0.4, CrawlSink = 0.5, ClimbMinPace = 0.4;
 
         // ---- snow conditions: powder, presses in powder, chop (FEAT-053, FEAT-152, FEAT-159)
-        public const double PLANE_SPEED = 12; public const double POWDER_DRAG = 0.012, SINK_DRAG = 0.08, SINK_SPEED = 6;
-        public const double SHRUB_DRAG = 1.0, SHRUB_DRAG_V = 0.1;
-        public const double SINK_NOSE = 0.6, SINK_NOSE_SPEED = 0.6, SINK_TAIL = 0.75, PD_NOSE_DRAG = 1.5, PD_TAIL_EASE = 1;
-        public const double CHOP_GAP = 0.2, CHOP_YAW = 0.035, CHOP_KICK = 0.3, CHOP_SPEED = 12;
+        public const double PlaneSpeed = 12; public const double PowderDrag = 0.012, SinkDrag = 0.08, SinkSpeed = 6;
+        public const double ShrubDrag = 1.0, ShrubDragV = 0.1;
+        public const double SinkNose = 0.6, SinkNoseSpeed = 0.6, SinkTail = 0.75, PdNoseDrag = 1.5, PdTailEase = 1;
+        public const double ChopGap = 0.2, ChopYaw = 0.035, ChopKick = 0.3, ChopSpeed = 12;
 
         // ---- edge and carve (FEAT-127, BUG-053), the fall line and edge catch (FEAT-134), the hard carve (FEAT-148)
-        public static readonly Feel FEEL_BOARD = new Feel(1.9, 0.9, 9, 7.8, 72 * D2R, 45 * D2R, 400 * D2R, 0.12, 0.55, 0.9, 0.45, true, 0.0055, 0.0025);
-        public static readonly Feel FEEL_SKI = new Feel(2.4, 1.1, 8, 13, 68 * D2R, 42 * D2R, 460 * D2R, 0.08, 0.65, 0.75, 0.6, false, 0.005, 0.0021);
+        public static readonly Feel FeelBoard = new Feel(1.9, 0.9, 9, 7.8, 72 * D2R, 45 * D2R, 400 * D2R, 0.12, 0.55, 0.9, 0.45, true, 0.0055, 0.0025);
+        public static readonly Feel FeelSki = new Feel(2.4, 1.1, 8, 13, 68 * D2R, 42 * D2R, 460 * D2R, 0.08, 0.65, 0.75, 0.6, false, 0.005, 0.0021);
         /// <summary>TS FEEL[discipline]</summary>
-        public static Feel FEEL(Discipline d) => d == Discipline.ski ? FEEL_SKI : FEEL_BOARD;
-        public const double EDGE_FULL = 60 * D2R;
-        public const double GRIP_EDGE = 40 * D2R;
-        public const double PHI_MAX = 68 * D2R;
-        public const double ANG_SLOW = 25 * D2R;
-        public const double TUCK_EDGE = 0.85, SQUAT_EDGE = 5 * D2R, PRESS_EDGE = 0.4;
-        public const double EDGE_EASE = 30;
-        public const double EDGE_SNAP = 1.5;
-        public const double STEER_YAW = 0.25;
-        public const double GIN_FIGHT = 0.5;
-        public const double GRIP_FLAT_REAL = 0.12, FALL_YAW = 2, FALL_YAW_SPEED = 15, FALL_EDGE = 12 * D2R, STAND_EDGE = 10 * D2R;
-        public const double FALL_LEAD_V = 1.5, FALL_CLIMB = 0.7;
-        public const double FALL_FOLLOW = 2;
-        public const double CATCH_EDGE = 15 * D2R, CATCH_GUARD = 6 * D2R, CATCH_DIG = 25, CATCH_FLAT = 1.5, CATCH_ROUGH = 0.15;
-        public const double CATCH_DRIFT = 1, CATCH_DRIFT_SPAN = 2, CATCH_SLIP = 20 * D2R, CATCH_SLIP_SPAN = 20 * D2R;
-        public const double SLIP_HOLD = 4 * D2R, SLIP_WASH = 30 * D2R;
-        public const double HARD_IN = 0.12, HARD_PSI = 80 * D2R, HARD_ROLL = 1.5, HARD_ROLL_V = 10, HARD_ROLL_MIN = 0.45, HARD_PHI = 69 * D2R, HARD_G = 2.6;
-        public const double HARD_DRIVE_T = 0.15, WASH_SHARE = 0.35, WASH_V0 = 8, WASH_SPAN = 12, WASH_RATE = 38, WASH_DRAIN = 3;
-        public const double GROOMED_BONUS = 0.4, GROOMED_GRIP = 1 + GROOMED_BONUS;
-        public const double HARD_SLACK = 1.2;
-        public const double HARD_DRAG = 0.06;
-        public const double HARD_SKID = 1.2;
-        public const double HARD_DEEP = 0.3;
-        public const double HARD_STEER = 0.3, HARD_MIN_SPEED = 3;
+        public static Feel FeelFor(Discipline d) => d == Discipline.Ski ? FeelSki : FeelBoard;
+        public const double EdgeFull = 60 * D2R;
+        public const double GripEdge = 40 * D2R;
+        public const double PhiMax = 68 * D2R;
+        public const double AngSlow = 25 * D2R;
+        public const double TuckEdge = 0.85, SquatEdge = 5 * D2R, PressEdge = 0.4;
+        public const double EdgeEase = 30;
+        public const double EdgeSnap = 1.5;
+        public const double SteerYaw = 0.25;
+        public const double GinFight = 0.5;
+        public const double GripFlatReal = 0.12, FallYaw = 2, FallYawSpeed = 15, FallEdge = 12 * D2R, StandEdge = 10 * D2R;
+        public const double FallLeadV = 1.5, FallClimb = 0.7;
+        public const double FallFollow = 2;
+        public const double CatchEdge = 15 * D2R, CatchGuard = 6 * D2R, CatchDig = 25, CatchFlat = 1.5, CatchRough = 0.15;
+        public const double CatchDrift = 1, CatchDriftSpan = 2, CatchSlip = 20 * D2R, CatchSlipSpan = 20 * D2R;
+        public const double SlipHold = 4 * D2R, SlipWash = 30 * D2R;
+        public const double HardIn = 0.12, HardPsi = 80 * D2R, HardRoll = 1.5, HardRollV = 10, HardRollMin = 0.45, HardPhi = 69 * D2R, HardG = 2.6;
+        public const double HardDriveT = 0.15, WashShare = 0.35, WashV0 = 8, WashSpan = 12, WashRate = 38, WashDrain = 3;
+        public const double GroomedBonus = 0.4, GroomedGrip = 1 + GroomedBonus;
+        public const double HardSlack = 1.2;
+        public const double HardDrag = 0.06;
+        public const double HardSkid = 1.2;
+        public const double HardDeep = 0.3;
+        public const double HardSteer = 0.3, HardMinSpeed = 3;
 
         // ---- squat (FEAT-111), jumps (FEAT-311, BUG-055), rocks (BUG-141) and flips (FEAT-110)
-        public const double SQUAT_IN = 0.25;
-        public const double SQUAT_GRIP = 0.08;
-        public const double SQUAT_AERO = 0.3;
-        public static readonly JumpPop JUMP_POP_ARCADE = new JumpPop(2.5, 4.5, 1.15, 1.3, 1.2, 3.5, true);
-        public static readonly JumpPop JUMP_POP_REAL = new JumpPop(1.3, 1.46, 1.1, 1.1, 0.6, 6.5, false);
+        public const double SquatIn = 0.25;
+        public const double SquatGrip = 0.08;
+        public const double SquatAero = 0.3;
+        public static readonly JumpPop JumpPopArcade = new JumpPop(2.5, 4.5, 1.15, 1.3, 1.2, 3.5, true);
+        public static readonly JumpPop JumpPopReal = new JumpPop(1.3, 1.46, 1.1, 1.1, 0.6, 6.5, false);
         /// <summary>TS JUMP_POP[jumpMode]</summary>
-        public static JumpPop JUMP_POP(JumpMode m) => m == JumpMode.arcade ? JUMP_POP_ARCADE : JUMP_POP_REAL;
+        public static JumpPop JumpPopFor(JumpMode m) => m == JumpMode.Arcade ? JumpPopArcade : JumpPopReal;
         /// <summary>TS ROCK_RAMP.arcade</summary>
-        public const double ROCK_RAMP_ARCADE_BASE = 1.5, ROCK_RAMP_ARCADE_KICK = 0.5, ROCK_RAMP_ARCADE_LOSS = 0.12;
-        public static readonly double ROCK_STEEPEST = Math.Tan(60 * D2R);
-        public const double ROCK_ON = 0.05;
-        public static readonly double ROCK_FACE = Math.Tan(40 * D2R);
-        public const double ROCK_SPAN = 1.0;
-        public const double SQUAT_SPRING_WINDOW = 0.25;
-        public const double FLIP_RATE = 1.1 * Math.PI * 2;
-        public const double FLIP_EASE = 6, FLIP_DECAY = 4;
-        public const double I_OPEN = 16, I_TUCK = 4.7, TUCK_TIME = 0.2;
-        public const double FLIP_CLEAN = 35 * Math.PI / 180, FLIP_CRASH = 60 * Math.PI / 180;
+        public const double RockRampArcadeBase = 1.5, RockRampArcadeKick = 0.5, RockRampArcadeLoss = 0.12;
+        public static readonly double RockSteepest = Math.Tan(60 * D2R);
+        public const double RockOn = 0.05;
+        public static readonly double RockFace = Math.Tan(40 * D2R);
+        public const double RockSpan = 1.0;
+        public const double SquatSpringWindow = 0.25;
+        public const double FlipRate = 1.1 * Math.PI * 2;
+        public const double FlipEase = 6, FlipDecay = 4;
+        public const double InertiaOpen = 16, InertiaTuck = 4.7, TuckTime = 0.2;
+        public const double FlipClean = 35 * Math.PI / 180, FlipCrash = 60 * Math.PI / 180;
 
         // ---- switch (FEAT-139), skating (FEAT-085, BUG-054), the press lean (FEAT-112)
-        public const double FAKIE_SPEED = 2.5;
-        public const double SWITCH_GRIP = 0.04;
-        public const double SKATE_ACC = 4.2, SKATE_MAX = 5.5, SKATE_SLOPE = 20, SKATE_PERIOD = 0.6;
-        public const double SKATE_UNCLIP = 0.3, SKATE_CLIP = 0.4, SKATE_PUSH = 0.45, SKATE_STEER = 0.35, SKATE_YAW = 1.2, SKATE_HYST = 0.5;
-        public const double LEAN_IN = 0.2, PRESS_GRIP = 0.35, PRESS_DRAG = 0.05;
+        public const double FakieSpeed = 2.5;
+        public const double SwitchGrip = 0.04;
+        public const double SkateAcc = 4.2, SkateMax = 5.5, SkateSlope = 20, SkatePeriod = 0.6;
+        public const double SkateUnclip = 0.3, SkateClip = 0.4, SkatePush = 0.45, SkateSteer = 0.35, SkateYaw = 1.2, SkateHyst = 0.5;
+        public const double LeanIn = 0.2, PressGrip = 0.35, PressDrag = 0.05;
 
         // ---- leaving the snow off lips and side hits (FEAT-277)
-        public const double TAKEOFF_LIFT = 1.5, LIP_LIFT = 0.1;
-        public const double LIP_SPAN = 3, LIP_BEND0 = 0.1, LIP_BEND1 = 0.2;
-        public const int LIP_SAMPLES = 3;
-        public const double LIP_RISE = 0.1;
-        public const double LIP_PRELOAD = 0.8, LIP_FLEX = 0.6;
+        public const double TakeoffLift = 1.5, LipLift = 0.1;
+        public const double LipSpan = 3, LipBend0 = 0.1, LipBend1 = 0.2;
+        public const int LipSamples = 3;
+        public const double LipRise = 0.1;
+        public const double LipPreload = 0.8, LipFlex = 0.6;
 
         // ---- press balance (FEAT-140, FEAT-152)
-        public const double PB_DRIFT = 0.2, PB_HOLD_MAX = 1.6, PB_HOLD_T = 4.6, PB_SPEED = 0.04, PB_UNSTABLE = 1.0, PB_BUMP = 2.4, PB_PUSH = 0.35, PB_CORRECT = 1.5, PB_STALL = 3;
-        public const double PB_GAP_MIN = 0.8, PB_GAP_MAX = 2.2, PB_PUSH_T = 0.15;
-        public const double PB_CORRECT_OVER = 1.4;
-        public const double PB_SHIFT_T = 0.15;
-        public const double PRESS_RANGE = 1.6;
+        public const double PbDrift = 0.2, PbHoldMax = 1.6, PbHoldT = 4.6, PbSpeed = 0.04, PbUnstable = 1.0, PbBump = 2.4, PbPush = 0.35, PbCorrect = 1.5, PbStall = 3;
+        public const double PbGapMin = 0.8, PbGapMax = 2.2, PbPushT = 0.15;
+        public const double PbCorrectOver = 1.4;
+        public const double PbShiftT = 0.15;
+        public const double PressRange = 1.6;
         /// <summary>TS PB_LEVEL[mode]: drift, jitter and push scale, runaway scale</summary>
-        public static (double, double) PB_LEVEL(PressMode m) => m == PressMode.easy ? (0.5, 0.6) : m == PressMode.hard ? (1.5, 1.3) : (1.0, 1.0);
-        public const double PB_BUMP_ACC = 15, PB_CRUD = 0.35, PB_BUMP_DRIFT = 2, PB_AIR = 0.3;
-        public const double PB_LAND_WINDOW = 0.5;
-        public const double PB_POWDER = 0.55, PB_POWDER_FAST = 0.4, PB_POWDER_STEADY = 0.4, PB_POWDER_CALM = 0.25;
-        public const double PRESS_MIN_REPORT = 0.5;
+        public static (double, double) PbLevel(PressMode m) => m == PressMode.Easy ? (0.5, 0.6) : m == PressMode.Hard ? (1.5, 1.3) : (1.0, 1.0);
+        public const double PbBumpAcc = 15, PbCrud = 0.35, PbBumpDrift = 2, PbAir = 0.3;
+        public const double PbLandWindow = 0.5;
+        public const double PbPowder = 0.55, PbPowderFast = 0.4, PbPowderSteady = 0.4, PbPowderCalm = 0.25;
+        public const double PressMinReport = 0.5;
 
         // ---- the crash slide (FEAT-288)
-        public const double CRASH_MU_TUMBLE = 0.5, CRASH_MU_SLIDE = 0.3, CRASH_TUMBLE_T = 1.5, CRASH_TUMBLE_EASE = 0.5;
+        public const double CrashMuTumble = 0.5, CrashMuSlide = 0.3, CrashTumbleT = 1.5, CrashTumbleEase = 0.5;
         /// <summary>TS CRASH_MU_SNOW: friction by snow</summary>
-        public const double CRASH_MU_GROOMED = 1, CRASH_MU_POWDER = 1.4, CRASH_MU_CHOP = 1.15, CRASH_MU_ICE = 0.55, CRASH_MU_SLUSH = 1.3, CRASH_MU_ROCK = 1.5;
-        public const double CRASH_DRAG = 0.01;
-        public const double CRASH_LOSS = 0.25;
-        public const double CRASH_UP_SPEED = 2;
-        public const double CRASH_ARREST_T = 4, CRASH_ARREST = 8, CRASH_MAX = 6;
-        public const double CRASH_ASSIST_MU = 0.6;
-        public const double CRASH_DROP = 0.3;
-        public const double CRASH_LAND_DRAG = 0.03, CRASH_ROLLOVER_SPEED = 3;
-        public const double CRASH_HIT_LOSS = 0.8, CRASH_WALL_SPEED = 3;
-        public const double BODY_R = 0.4;
+        public const double CrashMuGroomed = 1, CrashMuPowder = 1.4, CrashMuChop = 1.15, CrashMuIce = 0.55, CrashMuSlush = 1.3, CrashMuRock = 1.5;
+        public const double CrashDrag = 0.01;
+        public const double CrashLoss = 0.25;
+        public const double CrashUpSpeed = 2;
+        public const double CrashArrestT = 4, CrashArrest = 8, CrashMax = 6;
+        public const double CrashAssistMu = 0.6;
+        public const double CrashDrop = 0.3;
+        public const double CrashLandDrag = 0.03, CrashRolloverSpeed = 3;
+        public const double CrashHitLoss = 0.8, CrashWallSpeed = 3;
+        public const double BodyR = 0.4;
     }
 
     /// <summary>FEAT-127: feel constants per discipline (TS Feel)</summary>
     public sealed class Feel
     {
-        public readonly double pivot, pivotTuck, pivotFade, sidecut, psiMax, psiPowder, roll, angulation, gripFlat, gripEdge, brake, aero, aeroTuck;
-        public readonly bool fakie;
+        public readonly double Pivot, PivotTuck, PivotFade, Sidecut, PsiMax, PsiPowder, Roll, Angulation, GripFlat, GripEdge, Brake, Aero, AeroTuck;
+        public readonly bool Fakie;
 
         public Feel(double pivot, double pivotTuck, double pivotFade, double sidecut, double psiMax, double psiPowder, double roll, double angulation,
             double gripFlat, double gripEdge, double brake, bool fakie, double aero, double aeroTuck)
         {
-            this.pivot = pivot; this.pivotTuck = pivotTuck; this.pivotFade = pivotFade; this.sidecut = sidecut; this.psiMax = psiMax;
-            this.psiPowder = psiPowder; this.roll = roll; this.angulation = angulation; this.gripFlat = gripFlat; this.gripEdge = gripEdge;
-            this.brake = brake; this.fakie = fakie; this.aero = aero; this.aeroTuck = aeroTuck;
+            this.Pivot = pivot; this.PivotTuck = pivotTuck; this.PivotFade = pivotFade; this.Sidecut = sidecut; this.PsiMax = psiMax;
+            this.PsiPowder = psiPowder; this.Roll = roll; this.Angulation = angulation; this.GripFlat = gripFlat; this.GripEdge = gripEdge;
+            this.Brake = brake; this.Fakie = fakie; this.Aero = aero; this.AeroTuck = aeroTuck;
         }
     }
 
-    /// <summary>FEAT-311: one JUMP_POP row (base is `@base`: a C# keyword)</summary>
+    /// <summary>FEAT-311: one row of TS JUMP_POP</summary>
     public sealed class JumpPop
     {
-        public readonly double @base, charge, squat, ollie, pitch, spin;
-        public readonly bool slopeKick;
+        public readonly double Base, Charge, Squat, Ollie, Pitch, Spin;
+        public readonly bool SlopeKick;
 
         public JumpPop(double @base, double charge, double squat, double ollie, double pitch, double spin, bool slopeKick)
         {
-            this.@base = @base; this.charge = charge; this.squat = squat; this.ollie = ollie; this.pitch = pitch; this.spin = spin; this.slopeKick = slopeKick;
+            this.Base = @base; this.Charge = charge; this.Squat = squat; this.Ollie = ollie; this.Pitch = pitch; this.Spin = spin; this.SlopeKick = slopeKick;
         }
     }
 }

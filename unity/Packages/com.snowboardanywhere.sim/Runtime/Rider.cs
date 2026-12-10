@@ -5,404 +5,415 @@ using static SnowboardAnywhere.Sim.Tuning;
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>
-    /// Snowboard rider as a point mass with a board heading (sim/Rider.ts, translated line for line in double precision;
-    /// the design notes on the edge, carve and brake models are in the TS file). Members keep their TS names, so the
-    /// golden traces (fixtures/traces/) map onto the fields by name. Coordinates are pack metres: x east, y north, z up;
-    /// heading 0 = north, increasing clockwise.
+    /// Snowboard rider as a point mass with a board heading. Port of game/src/sim/Rider.ts in double precision; the design
+    /// notes on the edge, carve and brake models are in the TS file. The golden traces (fixtures/traces/) name the fields
+    /// by their TS names, mapped to these members in the tests' TraceNames. Coordinates are pack metres: x east, y north,
+    /// z up; heading 0 = north, increasing clockwise.
     /// </summary>
     public sealed class Rider
     {
-        public double x, y, z;
-        public double vx, vy, vz;
-        public double heading;
+        public double X, Y, Z;
+        public double Vx, Vy, Vz;
+        public double Heading;
         /// <summary>FEAT-139: riding switch (the other foot forward, the tail leading); snowboard only</summary>
-        public bool @switch;
+        public bool Switch;
         /// <summary>FEAT-139: the rider's normal stance has the right foot forward</summary>
-        public bool goofy;
-        public bool onGround = true;
-        public double airTime, jumpCharge;
+        public bool Goofy;
+        public bool OnGround = true;
+        public double AirTime, JumpCharge;
         /// <summary>0..1 how far into the deep squat (FEAT-111)</summary>
-        public double squat;
-        public double speed;
+        public double Squat;
+        public double Speed;
         /// <summary>FEAT-127: the board's edge angle to the snow (rad), + = the heading's right-hand edge</summary>
-        public double edge;
-        /// <summary>the edge as a share of EDGE_FULL (sound, poses, replays and ghosts)</summary>
-        public double edgeAngle { get => edge / EDGE_FULL; set => edge = value * EDGE_FULL; }
+        public double Edge;
+        /// <summary>the edge as a share of EdgeFull (sound, poses, replays and ghosts)</summary>
+        public double EdgeAngle { get => Edge / EdgeFull; set => Edge = value * EdgeFull; }
         /// <summary>BUG-056: the edge angle and lean the inputs are easing toward, for the rider view's body lead</summary>
-        public double edgeTarget, leanTarget;
+        public double EdgeTarget, LeanTarget;
         /// <summary>BUG-053: radius of the turn the heading follows (m, Infinity going straight), the heading rate and the lateral acceleration</summary>
-        public double turnRadius = double.PositiveInfinity, turnRate, carveAcc;
+        public double TurnRadius = double.PositiveInfinity, TurnRate, CarveAcc;
         // ---- FEAT-148 hard carve
-        public double hardCarve, carveShort, washout;
-        /// <summary>called when a hard carve washes out: -1 heelside, +1 toeside</summary>
-        public Action<double> onWashout;
-        public double crashSide;
+        public double HardCarve, CarveShort, Washout;
+        /// <summary>raised when a hard carve washes out: -1 heelside, +1 toeside</summary>
+        public event Action<double> WashedOut;
+        public double CrashSide;
         /// <summary>FEAT-133: eased steer while braking, and the brake's snow-cut edge angle</summary>
-        public double brakeMod, brakePsi;
-        public double spin;
+        public double BrakeMod, BrakePsi;
+        public double Spin;
         /// <summary>FEAT-110 / FEAT-311: pitch rotation in the air, its rate, and the tuck</summary>
-        public double flip, flipRate, tuckDir, tuckT, tuckRate;
+        public double Flip, FlipRate, TuckDir, TuckT, TuckRate;
         /// <summary>FEAT-112: the board's lean, eased: -1 nose up .. +1 tail up</summary>
-        public double lean;
+        public double Lean;
         // ---- FEAT-140 press balance
-        public PressMode pressMode = PressMode.on;
-        public bool pressing;
-        public double pressBalance, pressDir, pressT, pressDist;
-        /// <summary>called when a press ends (how, which end, s, m, riding switch, landed from)</summary>
-        public Action<PressEnd, double, double, double, bool, string> onPress;
-        public string pressFrom = "";
+        public PressMode PressMode = PressMode.On;
+        public bool Pressing;
+        public double PressBalance, PressDir, PressT, PressDist;
+        /// <summary>raised when a press held long enough to report ends</summary>
+        public event Action<PressEnded> PressEnded;
+        public string PressFrom = "";
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
-        public SkateState skate = SkateState.none;
-        public double skateT, skatePhase;
-        public Action onSkateStroke;
-        public Action<string> onTrick;
+        public SkateState Skate = SkateState.None;
+        public double SkateT, SkatePhase;
+        /// <summary>raised as the boot plants for a skate stroke</summary>
+        public event Action SkateStroked;
+        /// <summary>raised with the trick's name on a landing that is not a crash</summary>
+        public event Action<string> TrickLanded;
         /// <summary>seconds remaining of a crash's minimum time; FEAT-288: held just above 0 while the body still slides</summary>
-        public double crashed, crashT, crashMu = 0.3;
-        public bool crashAir;
-        public double crashFall;
-        public readonly SurfaceInfo surface = new SurfaceInfo();
-        public readonly SnowState snow = new SnowState();
-        public readonly SnowWorld snowWorld = new SnowWorld();
-        public double chop, noseSink;
-        public readonly double[] normal = { 0, 0, 1 };
-        public double slopeDeg, skid;
+        public double Crashed, CrashT, CrashMu = 0.3;
+        public bool CrashAir;
+        public double CrashFall;
+        public readonly SurfaceInfo Surface = new SurfaceInfo();
+        public readonly SnowState Snow = new SnowState();
+        public readonly SnowWorld SnowWorld = new SnowWorld();
+        public double Chop, NoseSink;
+        public readonly double[] Normal = { 0, 0, 1 };
+        public double SlopeDeg, Skid;
         /// <summary>board yaw: the heading, swung across the travel direction while braking</summary>
-        public double boardYaw;
-        public double brakeAmt;
+        public double BoardYaw;
+        public double BrakeAmt;
         /// <summary>brake stance: -1 heelside, +1 toeside, 0 not braking</summary>
-        public double brakeSide;
-        public double brakeAcc, scrape, slip;
+        public double BrakeSide;
+        public double BrakeAcc, Scrape, Slip;
         // ---- on foot (FEAT-067)
-        public bool onFoot;
-        public StrapState strapState = StrapState.none;
-        public double strapT, stamina = STAMINA;
-        public bool tired, sprinting;
-        public double exertion, sink, slideVx, slideVy, mantle;
-        public bool crawling;
-        public double walkSlopeDeg, slipT, lateralG, landingShock;
+        public bool IsOnFoot;
+        public StrapState StrapState = StrapState.None;
+        public double StrapT, Stamina = Tuning.Stamina;
+        public bool Tired, Sprinting;
+        public double Exertion, Sink, SlideVx, SlideVy, Mantle;
+        public bool Crawling;
+        public double WalkSlopeDeg, SlipT, LateralG, LandingShock;
         /// <summary>last collision this step: "ramp" | "graze" | "wall" | "catch" | "" (cleared each frame by the caller)</summary>
-        public string lastHit = "";
-        public bool rockOn;
-        public double hitSpeed;
-        public bool boost;
-        public double distance, maxSpeed;
-        public Discipline discipline = Discipline.board;
+        public string LastHit = "";
+        public bool RockOn;
+        public double HitSpeed;
+        public bool Boost;
+        public double Distance, MaxSpeed;
+        public Discipline Discipline = Discipline.Board;
         /// <summary>FEAT-134: 1 realistic, 0.5 assisted, 0 off</summary>
-        public double fallLine = 1;
-        public JumpMode jumpMode = JumpMode.real;
-        public double catchRisk;
-        /// <summary>FEAT-398: called after every 1/120 s step</summary>
-        public Action onStep;
-        /// <summary>called with the coarse-terrain warning (TS console.warn)</summary>
-        public Action<string> onWarn;
-        public readonly Rng rng = new Rng(1);
-        public int steps, coarseSteps;
+        public double FallLine = 1;
+        public JumpMode JumpMode = JumpMode.Real;
+        public double CatchRisk;
+        /// <summary>
+        /// Called after every 1/120 s step. One hook, not an event: the time trial replaces it each time a run is placed
+        /// and clears it when the mode ends.
+        /// </summary>
+        public Action OnStep;
+        /// <summary>raised with the coarse-terrain warning (TS console.warn)</summary>
+        public event Action<string> Warned;
+        public readonly Rng Rng = new Rng(1);
+        public int Steps, CoarseSteps;
         // ---- internal: state the rider modules keep between steps (public only as in TS)
-        public readonly IGround pack;
-        public readonly ICollider collider;
-        public double squatUp = 9, hardDrive, chopT, travelYaw, brakeGamma = STOP_GAMMA;
-        public string landTrick = "";
-        public double landStep = -1e9, pressLock;
-        public double pbDrift = 1, pbPushT, pbPushLeft, pbPushV, pbNoise, pbNoiseTo, pbNoiseT, pbBump, pbVz, pbCorr;
-        public double walkVx, walkVy;
-        public bool hopHeld;
-        public readonly double[] mantleFrom = new double[3], mantleTo = new double[3];
-        public double stepT;
+        public readonly IGround Pack;
+        public readonly ICollider Collider;
+        public double SquatUp = 9, HardDrive, ChopT, TravelYaw, BrakeGamma = StopGamma;
+        public string LandTrick = "";
+        public double LandStep = -1e9, PressLock;
+        public double PbDrift = 1, PbPushT, PbPushLeft, PbPushV, PbNoise, PbNoiseTo, PbNoiseT, PbBump, PbVz, PbCorr;
+        public double WalkVx, WalkVy;
+        public bool HopHeld;
+        public readonly double[] MantleFrom = new double[3], MantleTo = new double[3];
+        public double StepT;
         // ---- private to Rider
-        double accum;
-        bool crashing;
-        readonly double[] lineTmp = new double[1];
-        readonly double[] maskTmp = new double[4], exposureTmp = new double[2], coverTmp = new double[2];
-        readonly double[] prev = new double[5];
-        readonly double[] end = { double.NaN, double.NaN, double.NaN, double.NaN };
-        readonly double[] stash = new double[5];
-        double alpha = 1;
-        bool posed;
-        double lastWarn = double.NegativeInfinity;
-        static readonly Stopwatch clock = Stopwatch.StartNew();
+        double _accum;
+        bool _crashing;
+        readonly double[] _lineTmp = new double[1];
+        readonly double[] _maskTmp = new double[4], _exposureTmp = new double[2], _coverTmp = new double[2];
+        readonly double[] _prev = new double[5];
+        readonly double[] _end = { double.NaN, double.NaN, double.NaN, double.NaN };
+        readonly double[] _stash = new double[5];
+        double _alpha = 1;
+        bool _posed;
+        double _lastWarn = double.NegativeInfinity;
+        static readonly Stopwatch _clock = Stopwatch.StartNew();
 
         public Rider(IGround pack, ICollider collider)
         {
-            this.pack = pack;
-            this.collider = collider;
+            Pack = pack;
+            Collider = collider;
         }
+
+        // the rider modules raise the events through these: only the declaring class can invoke an event
+        internal void RaiseWashedOut(double side) => WashedOut?.Invoke(side);
+        internal void RaisePressEnded(PressEnded press) => PressEnded?.Invoke(press);
+        internal void RaiseSkateStroked() => SkateStroked?.Invoke();
+        internal void RaiseTrickLanded(string name) => TrickLanded?.Invoke(name);
 
         /// <summary>FEAT-288: crash, down for at least `minTime` s, the speed cut once by `loss`</summary>
-        public void crash(double minTime, double loss = CRASH_LOSS) => Crash.startCrash(this, minTime, loss);
+        public void Crash(double minTime, double loss = CrashLoss) => Sim.Crash.StartCrash(this, minTime, loss);
 
         /// <summary>FEAT-139: which side of the heading the toe edge is on: +1 the right, -1 the left</summary>
-        public double toeSign => discipline == Discipline.board && @switch != goofy ? -1 : 1;
+        public double ToeSign => Discipline == Discipline.Board && Switch != Goofy ? -1 : 1;
 
         /// <summary>FEAT-139: turn the steering axis round to the direction of travel and toggle the stance</summary>
-        public void turnRound()
+        public void TurnRound()
         {
-            heading += Math.PI; boardYaw += Math.PI;
-            edge = -edge; edgeTarget = -edgeTarget;
-            lateralG = -lateralG; lean = -lean; crashSide = -crashSide;
-            pressBalance = -pressBalance; pressDir = -pressDir; pbDrift = -pbDrift; pressLock = -pressLock;
-            if (discipline == Discipline.board) @switch = !@switch;
+            Heading += Math.PI; BoardYaw += Math.PI;
+            Edge = -Edge; EdgeTarget = -EdgeTarget;
+            LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide;
+            PressBalance = -PressBalance; PressDir = -PressDir; PbDrift = -PbDrift; PressLock = -PressLock;
+            if (Discipline == Discipline.Board) Switch = !Switch;
         }
 
-        public void reset(double x, double y, double heading, double seed = 1)
+        public void Reset(double x, double y, double heading, double seed = 1)
         {
-            this.x = x; this.y = y; z = pack.groundHeight(x, y) + 0.5;
-            vx = vy = vz = 0;
-            this.heading = heading; @switch = false; onGround = true; airTime = 0; jumpCharge = 0;
-            crashed = 0; crashT = 0; crashAir = false; crashing = false; crashFall = 0; spin = 0; skid = 0; distance = 0; maxSpeed = 0;
-            edge = 0; edgeTarget = 0; leanTarget = 0; lean = 0; pressing = false; pressBalance = 0; pressDir = 0; pressLock = 0; turnRadius = double.PositiveInfinity; turnRate = 0; carveAcc = 0; lateralG = 0; landingShock = 0;
-            hardCarve = 0; hardDrive = 0; carveShort = 0; washout = 0; crashSide = 0; catchRisk = 0;
-            accum = 0; alpha = 1; steps = 0; coarseSteps = 0;
-            onFoot = false; strapState = StrapState.none; strapT = 0; stamina = STAMINA; tired = false; mantle = 0; stepT = 0;
-            sprinting = false; crawling = false; slipT = 0; exertion = 0; slideVx = slideVy = walkVx = walkVy = 0;
-            chop = 0; noseSink = 0; chopT = 0;
-            endSkate();
-            rng.seed(seed);
-            squareBoard();
-            snapPose();
+            X = x; Y = y; Z = Pack.groundHeight(x, y) + 0.5;
+            Vx = Vy = Vz = 0;
+            Heading = heading; Switch = false; OnGround = true; AirTime = 0; JumpCharge = 0;
+            Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
+            Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
+            HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0;
+            _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0;
+            IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Stamina = Tuning.Stamina; Tired = false; Mantle = 0; StepT = 0;
+            Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;
+            Chop = 0; NoseSink = 0; ChopT = 0;
+            EndSkate();
+            Rng.seed(seed);
+            SquareBoard();
+            SnapPose();
         }
 
         /// <summary>0 = strapped in and riding, 1 = on foot carrying the board; in between during the transitions</summary>
-        public double footU
+        public double FootU
         {
             get
             {
-                if (strapState == StrapState.off) return Math.Min(1, strapT / UNSTRAP_TIME);
-                if (strapState == StrapState.on) return Math.Max(0, 1 - strapT / STRAP_TIME);
-                return onFoot ? 1 : 0;
+                if (StrapState == StrapState.Off) return Math.Min(1, StrapT / UnstrapTime);
+                if (StrapState == StrapState.On) return Math.Max(0, 1 - StrapT / StrapTime);
+                return IsOnFoot ? 1 : 0;
             }
         }
         /// <summary>off the board or getting on or off it</summary>
-        public bool unstrapped => onFoot || strapState != StrapState.none;
-        public bool canUnstrap => !onFoot && strapState == StrapState.none && onGround && crashed <= 0 && speed < UNSTRAP_SPEED;
-        public bool canStrapIn => onFoot && strapState == StrapState.none && onGround && speed < STRAP_SPEED;
+        public bool Unstrapped => IsOnFoot || StrapState != StrapState.None;
+        public bool CanUnstrap => !IsOnFoot && StrapState == StrapState.None && OnGround && Crashed <= 0 && Speed < UnstrapSpeed;
+        public bool CanStrapIn => IsOnFoot && StrapState == StrapState.None && OnGround && Speed < StrapSpeed;
 
         /// <summary>The board key: unstrap or strap in. Returns "" when it started, else why not ("fast", "moving", "air", "busy").</summary>
-        public string toggleBoard()
+        public string ToggleBoard()
         {
-            if (strapState != StrapState.none) return "busy";
-            if (!onGround) return "air";
-            if (!onFoot)
+            if (StrapState != StrapState.None) return "busy";
+            if (!OnGround) return "air";
+            if (!IsOnFoot)
             {
-                if (!canUnstrap) return "fast";
-                strapState = StrapState.off; strapT = 0;
-                endSkate();
-                if (toeSign < 0) heading += Math.PI;
-                @switch = false;
+                if (!CanUnstrap) return "fast";
+                StrapState = StrapState.Off; StrapT = 0;
+                EndSkate();
+                if (ToeSign < 0) Heading += Math.PI;
+                Switch = false;
                 return "";
             }
-            if (!canStrapIn) return "moving";
-            strapState = StrapState.on; strapT = 0;
-            vx = vy = walkVx = walkVy = slideVx = slideVy = 0;
+            if (!CanStrapIn) return "moving";
+            StrapState = StrapState.On; StrapT = 0;
+            Vx = Vy = WalkVx = WalkVy = SlideVx = SlideVy = 0;
             return "";
         }
 
-        public bool skating => skate == SkateState.on;
-        public bool oneFooted => skate != SkateState.none && discipline == Discipline.board;
+        public bool Skating => Skate == SkateState.On;
+        public bool OneFooted => Skate != SkateState.None && Discipline == Discipline.Board;
         /// <summary>BUG-054: how far the back foot is out, 0 strapped in .. 1 on the snow skating</summary>
-        public double skateFoot
+        public double SkateFoot
         {
             get
             {
-                if (discipline != Discipline.board) return 0;
-                if (skate == SkateState.unclip) return Math.Min(1, skateT / SKATE_UNCLIP);
-                if (skate == SkateState.clip) return Math.Max(0, 1 - skateT / SKATE_CLIP);
-                return skate == SkateState.on ? 1 : 0;
+                if (Discipline != Discipline.Board) return 0;
+                if (Skate == SkateState.Unclip) return Math.Min(1, SkateT / SkateUnclip);
+                if (Skate == SkateState.Clip) return Math.Max(0, 1 - SkateT / SkateClip);
+                return Skate == SkateState.On ? 1 : 0;
             }
         }
-        public void endSkate() { skate = SkateState.none; skateT = 0; skatePhase = 0; }
+        public void EndSkate() { Skate = SkateState.None; SkateT = 0; SkatePhase = 0; }
 
         /// <summary>Back on the board at once (boarding a lift on foot, or skating onto it: BUG-054).</summary>
-        public void strapInNow()
+        public void StrapInNow()
         {
-            endSkate();
-            if (!unstrapped) return;
-            onFoot = false; strapState = StrapState.none; strapT = 0;
-            walkVx = walkVy = slideVx = slideVy = 0;
-            squareBoard();
+            EndSkate();
+            if (!Unstrapped) return;
+            IsOnFoot = false; StrapState = StrapState.None; StrapT = 0;
+            WalkVx = WalkVy = SlideVx = SlideVy = 0;
+            SquareBoard();
         }
 
         /// <summary>End any brake swing: the board lines up with the heading again.</summary>
-        public void squareBoard()
+        public void SquareBoard()
         {
-            boardYaw = travelYaw = heading;
-            brakeAmt = 0; brakeSide = 0; brakeAcc = 0; brakePsi = 0; brakeMod = 0; scrape = 0; slip = 0; rockOn = false;
+            BoardYaw = TravelYaw = Heading;
+            BrakeAmt = 0; BrakeSide = 0; BrakeAcc = 0; BrakePsi = 0; BrakeMod = 0; Scrape = 0; Slip = 0; RockOn = false;
         }
 
         /// <summary>
         /// Advance the sim by real time dt in fixed 1/120 s steps. Catch-up is capped at 0.1 s per call (12 steps), so a
         /// long hitch drops time instead of fast-forwarding the run.
         /// </summary>
-        public void update(double dt, Input input)
+        public void Update(double dt, Input input)
         {
             // moved from outside since the last step (lift, reset, teleport): nothing to interpolate from
-            if (x != end[0] || y != end[1] || z != end[2] || heading != end[3]) { squareBoard(); snapPose(); }
-            accum += Math.Min(dt, 0.1);
-            pack.physicsSampling = true;
-            try { runSteps(input); } finally { pack.physicsSampling = false; }
-            end[0] = x; end[1] = y; end[2] = z; end[3] = heading;
-            alpha = accum / STEP;
+            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) { SquareBoard(); SnapPose(); }
+            _accum += Math.Min(dt, 0.1);
+            Pack.physicsSampling = true;
+            try { RunSteps(input); } finally { Pack.physicsSampling = false; }
+            _end[0] = X; _end[1] = Y; _end[2] = Z; _end[3] = Heading;
+            _alpha = _accum / Step;
         }
 
-        void runSteps(Input raw)
+        void RunSteps(Input raw)
         {
-            while (accum >= STEP)
+            while (_accum >= Step)
             {
                 // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
-                var input = oneFooted ? skateInput(raw) : raw;
-                prev[0] = x; prev[1] = y; prev[2] = z; prev[3] = heading; prev[4] = boardYaw;
-                int fb = pack.coarseFallbacks;
-                easeSquat(STEP, input.squat && onGround && !onFoot);
+                var input = OneFooted ? SkateInput(raw) : raw;
+                _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
+                int fb = Pack.coarseFallbacks;
+                EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);
                 // FEAT-140: a lost press keeps the board flat until the press key is let go
-                double want = input.lean;
-                if (pressLock != 0 && Geom2D.Sign(want) != pressLock) pressLock = 0;
-                leanTarget = (onGround || !input.jumpHeld) && pressLock == 0 ? want : 0;
-                lean += (leanTarget - lean) * Math.Min(1, STEP / LEAN_IN);
-                Press.pressStep(this, STEP, input);
-                step(STEP, input);
-                steps++;
-                if (pack.coarseFallbacks != fb) onCoarse();
-                accum -= STEP;
-                raw.jumpReleased = false; // consume the release edge
-                onStep?.Invoke();
+                double want = input.Lean;
+                if (PressLock != 0 && Geom2D.Sign(want) != PressLock) PressLock = 0;
+                LeanTarget = (OnGround || !input.JumpHeld) && PressLock == 0 ? want : 0;
+                Lean += (LeanTarget - Lean) * Math.Min(1, Step / LeanIn);
+                Press.PressStep(this, Step, input);
+                StepOnce(Step, input);
+                Steps++;
+                if (Pack.coarseFallbacks != fb) OnCoarse();
+                _accum -= Step;
+                raw.JumpReleased = false; // consume the release edge
+                OnStep?.Invoke();
             }
         }
 
-        readonly Input skateIn = new Input();
-        Input skateInput(Input raw)
+        readonly Input _skateIn = new Input();
+        Input SkateInput(Input raw)
         {
-            var s = skateIn;
-            s.steer = raw.steer * SKATE_STEER; s.skate = raw.skate;
+            var s = _skateIn;
+            s.Steer = raw.Steer * SkateSteer; s.Skate = raw.Skate;
             return s;
         }
 
         /// <summary>BUG-054: the back foot out and back in (skis have no binding to open: they skate while held)</summary>
-        void skateStep(double dt, Input input)
+        void SkateStep(double dt, Input input)
         {
-            double spd = Geom2D.Length(vx, vy);
-            bool can = input.skate && onGround && slopeDeg < SKATE_SLOPE;
-            bool keep = can && spd < SKATE_MAX, start = can && spd < SKATE_MAX - SKATE_HYST;
-            if (discipline != Discipline.board)
+            double spd = Geom2D.Length(Vx, Vy);
+            bool can = input.Skate && OnGround && SlopeDeg < SkateSlope;
+            bool keep = can && spd < SkateMax, start = can && spd < SkateMax - SkateHyst;
+            if (Discipline != Discipline.Board)
             {
-                if (!keep) endSkate();
-                else if (skate != SkateState.on) { skate = SkateState.on; skatePhase = 0; }
+                if (!keep) EndSkate();
+                else if (Skate != SkateState.On) { Skate = SkateState.On; SkatePhase = 0; }
                 return;
             }
-            var s = skate;
-            if (s == SkateState.none) { if (start) { skate = SkateState.unclip; skateT = 0; } return; }
-            skateT += dt;
-            if (s == SkateState.unclip)
+            var s = Skate;
+            if (s == SkateState.None) { if (start) { Skate = SkateState.Unclip; SkateT = 0; } return; }
+            SkateT += dt;
+            if (s == SkateState.Unclip)
             {
-                if (!keep) { skate = SkateState.clip; skateT = (1 - Math.Min(1, skateT / SKATE_UNCLIP)) * SKATE_CLIP; }
-                else if (skateT >= SKATE_UNCLIP) { skate = SkateState.on; skateT = 0; skatePhase = 0; onSkateStroke?.Invoke(); }
+                if (!keep) { Skate = SkateState.Clip; SkateT = (1 - Math.Min(1, SkateT / SkateUnclip)) * SkateClip; }
+                else if (SkateT >= SkateUnclip) { Skate = SkateState.On; SkateT = 0; SkatePhase = 0; RaiseSkateStroked(); }
             }
-            else if (s == SkateState.on)
+            else if (s == SkateState.On)
             {
-                if (!keep) { skate = SkateState.clip; skateT = 0; }
+                if (!keep) { Skate = SkateState.Clip; SkateT = 0; }
             }
-            else if (start) { skate = SkateState.unclip; skateT = Math.Max(0, 1 - skateT / SKATE_CLIP) * SKATE_UNCLIP; }
-            else if (skateT >= SKATE_CLIP) endSkate();
+            else if (start) { Skate = SkateState.Unclip; SkateT = Math.Max(0, 1 - SkateT / SkateClip) * SkateUnclip; }
+            else if (SkateT >= SkateClip) EndSkate();
         }
 
         /// <summary>FEAT-111: blend into or out of the squat, and time how long ago a deep squat was released</summary>
-        void easeSquat(double dt, bool held)
+        void EaseSquat(double dt, bool held)
         {
-            double was = squat;
-            squat = held ? Math.Min(1, was + dt / SQUAT_IN) : Math.Max(0, was - dt / SQUAT_IN);
-            if (!held && was >= 0.6 && squatUp > 1) squatUp = 0;
-            else squatUp += dt;
+            double was = Squat;
+            Squat = held ? Math.Min(1, was + dt / SquatIn) : Math.Max(0, was - dt / SquatIn);
+            if (!held && was >= 0.6 && SquatUp > 1) SquatUp = 0;
+            else SquatUp += dt;
         }
 
-        void snapPose()
+        void SnapPose()
         {
-            prev[0] = end[0] = x; prev[1] = end[1] = y;
-            prev[2] = end[2] = z; prev[3] = end[3] = heading; prev[4] = boardYaw;
+            _prev[0] = _end[0] = X; _prev[1] = _end[1] = Y;
+            _prev[2] = _end[2] = Z; _prev[3] = _end[3] = Heading; _prev[4] = BoardYaw;
         }
 
-        void onCoarse()
+        void OnCoarse()
         {
-            coarseSteps++;
-            double now = clock.Elapsed.TotalMilliseconds;
-            if (now - lastWarn < 2000) return;
-            lastWarn = now;
-            onWarn?.Invoke($"physics: 1 m terrain not loaded at {x:F0}, {y:F0}; riding on a coarser set ({coarseSteps}/{steps} steps so far)");
+            CoarseSteps++;
+            double now = _clock.Elapsed.TotalMilliseconds;
+            if (now - _lastWarn < 2000) return;
+            _lastWarn = now;
+            Warned?.Invoke($"physics: 1 m terrain not loaded at {X:F0}, {Y:F0}; riding on a coarser set ({CoarseSteps}/{Steps} steps so far)");
         }
 
         /// <summary>
-        /// Swap in the pose interpolated between the last two physics steps for drawing (call restoreSimPose after).
+        /// Swap in the pose interpolated between the last two physics steps for drawing (call RestoreSimPose after).
         /// Big heading jumps (fakie flip, landing snap) are not blended.
         /// </summary>
-        public void applyRenderPose()
+        public void ApplyRenderPose()
         {
-            if (posed) return;
-            posed = true;
-            double[] s = stash, p = prev;
-            double a = alpha;
-            s[0] = x; s[1] = y; s[2] = z; s[3] = heading; s[4] = boardYaw;
-            if (x != end[0] || y != end[1] || z != end[2] || heading != end[3]) return; // moved outside the sim
-            x = p[0] + (s[0] - p[0]) * a; y = p[1] + (s[1] - p[1]) * a; z = p[2] + (s[2] - p[2]) * a;
+            if (_posed) return;
+            _posed = true;
+            double[] s = _stash, p = _prev;
+            double a = _alpha;
+            s[0] = X; s[1] = Y; s[2] = Z; s[3] = Heading; s[4] = BoardYaw;
+            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) return; // moved outside the sim
+            X = p[0] + (s[0] - p[0]) * a; Y = p[1] + (s[1] - p[1]) * a; Z = p[2] + (s[2] - p[2]) * a;
             double dh = s[3] - p[3];
-            if (Math.Abs(dh) < 1) heading = p[3] + dh * a;
+            if (Math.Abs(dh) < 1) Heading = p[3] + dh * a;
             double db = s[4] - p[4];
-            if (Math.Abs(db) < 1) boardYaw = p[4] + db * a;
+            if (Math.Abs(db) < 1) BoardYaw = p[4] + db * a;
         }
 
-        public void restoreSimPose()
+        public void RestoreSimPose()
         {
-            if (!posed) return;
-            posed = false;
-            var s = stash;
-            x = s[0]; y = s[1]; z = s[2]; heading = s[3]; boardYaw = s[4];
+            if (!_posed) return;
+            _posed = false;
+            var s = _stash;
+            X = s[0]; Y = s[1]; Z = s[2]; Heading = s[3]; BoardYaw = s[4];
         }
 
-        void step(double dt, Input input)
+        void StepOnce(double dt, Input input)
         {
-            var n = Collision.groundNormalAt(this, x, y, z, normal); // BUG-141: a rock's dome too
-            double ground = Collision.groundAt(this, x, y, z);
-            slopeDeg = Math.Acos(Math.Min(1, n[2])) * 57.2958;
-            var m = pack.maskSample(x, y, maskTmp);
+            var n = Collision.GroundNormalAt(this, X, Y, Z, Normal); // BUG-141: a rock's dome too
+            double ground = Collision.GroundAt(this, X, Y, Z);
+            SlopeDeg = Math.Acos(Math.Min(1, n[2])) * 57.2958;
+            var m = Pack.maskSample(X, Y, _maskTmp);
             if (m != null)
             {
                 // BUG-043: rock and scree as the terrain shader draws them (crisp patches), not the soft mask
                 // BUG-035: with the steep-face, ridge and talus rock the terrain adds to the mask
-                var ex = pack.exposureAt(x, y, exposureTmp);
-                var cov = RockCover.rockCover(ex[0], ex[1], x, z, -y, n[2], coverTmp);
-                surface.rock = cov[0]; surface.scree = cov[1]; surface.groomed = m[2] * (1 - ex[0]); surface.canopy = m[3];
+                var ex = Pack.exposureAt(X, Y, _exposureTmp);
+                var cov = RockCover.rockCover(ex[0], ex[1], X, Z, -Y, n[2], _coverTmp);
+                Surface.Rock = cov[0]; Surface.Scree = cov[1]; Surface.Groomed = m[2] * (1 - ex[0]); Surface.Canopy = m[3];
             }
-            var rb = onGround ? Collision.rockBumpAt(this, x, y) : null;
-            if (rb != null && rb.b > ROCK_ON) surface.rock = 1;
-            var lt = lineTmp; lt[0] = 0;
-            double mogA = pack.mogulAmp(x, y, false, lt);
-            surface.moguls = mogA * Moguls.lineEase(Math.Tan(slopeDeg / 57.2958), lt[0]);
-            surface.shrub = collider != null ? collider.brushAt(x, y, z, 0.35) : 0; // FEAT-159
-            surface.worn = pack.wornAt(x, y); // FEAT-333
-            SnowConditions.snowAt(surface, n, z, snowWorld, snow); // FEAT-053
-            chop *= Math.Exp(-dt * 6);
-            if (strapState != StrapState.none) { OnFoot.strapStep(this, dt, ground); return; }
-            if (onFoot) { OnFoot.walkStep(this, dt, input, n, ground); return; }
-            if (crashed > 0)
+            var rb = OnGround ? Collision.RockBumpAt(this, X, Y) : null;
+            if (rb != null && rb.B > Tuning.RockOn) Surface.Rock = 1;
+            var lt = _lineTmp; lt[0] = 0;
+            double mogA = Pack.mogulAmp(X, Y, false, lt);
+            Surface.Moguls = mogA * Moguls.lineEase(Math.Tan(SlopeDeg / 57.2958), lt[0]);
+            Surface.Shrub = Collider != null ? Collider.brushAt(X, Y, Z, 0.35) : 0; // FEAT-159
+            Surface.Worn = Pack.wornAt(X, Y); // FEAT-333
+            SnowConditions.snowAt(Surface, n, Z, SnowWorld, Snow); // FEAT-053
+            Chop *= Math.Exp(-dt * 6);
+            if (StrapState != StrapState.None) { OnFoot.StrapStep(this, dt, ground); return; }
+            if (IsOnFoot) { OnFoot.WalkStep(this, dt, input, n, ground); return; }
+            if (Crashed > 0)
             {
-                endSkate();
+                EndSkate();
                 // FEAT-288: slide and tumble down the hill; a crash set straight on `crashed` starts its clock here
-                if (!crashing) { crashT = 0; crashAir = false; crashing = true; }
-                Crash.crashStep(this, dt, n);
+                if (!_crashing) { CrashT = 0; CrashAir = false; _crashing = true; }
+                Sim.Crash.CrashStep(this, dt, n);
                 return;
             }
-            crashing = false;
-            skateStep(dt, input);
-            if (!onGround) { Jumps.airStep(this, dt, input); return; }
-            Ride.rideStep(this, dt, input, n, ground);
+            _crashing = false;
+            SkateStep(dt, input);
+            if (!OnGround) { Jumps.AirStep(this, dt, input); return; }
+            Ride.RideStep(this, dt, input, n, ground);
         }
 
         /// <summary>On foot and sliding down the snow (a slip): the boots skid instead of stepping.</summary>
-        public bool slipping => onFoot && onGround && (slipT > 0 || slideSpeed > 0.6);
+        public bool Slipping => IsOnFoot && OnGround && (SlipT > 0 || SlideSpeed > 0.6);
         /// <summary>Sliding speed (m/s) when slipping down a slope too steep to climb.</summary>
-        public double slideSpeed => Geom2D.Length(slideVx, slideVy);
+        public double SlideSpeed => Geom2D.Length(SlideVx, SlideVy);
 
         /// <summary>BUG-056: where the edge will be `lead` seconds from now if the steer holds (visual only)</summary>
-        public double predictEdge(double lead) => EdgeModel.edgeIn(this, lead);
+        public double PredictEdge(double lead) => EdgeModel.EdgeIn(this, lead);
         /// <summary>BUG-056: the inclination that balances the edge `lead` seconds from now (visual only)</summary>
-        public double predictIncline(double lead) => EdgeModel.inclineIn(this, lead);
+        public double PredictIncline(double lead) => EdgeModel.InclineIn(this, lead);
         /// <summary>BUG-056: where the press lean will be `lead` seconds from now if the input holds (visual only)</summary>
-        public double predictLean(double lead) => EdgeModel.leanIn(this, lead);
+        public double PredictLean(double lead) => EdgeModel.LeanIn(this, lead);
     }
 }

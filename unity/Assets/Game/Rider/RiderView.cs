@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>BUG-056 lead / lag chain (s): the head and shoulders pose this far ahead, the hips this far, the board drawn this far behind</summary>
         public float leadUpper = 0.2f, leadHips = 0.12f, boardLag = 0.08f;
         const float LEAD_BLEND = 0.2f, YAW_LEAD_CAP = 0.5f, HIP_YAW_SHARE = 0.5f, BODY_RESPONSE = 0.09f;
-        const float EDGE_FULL = (float)Sim.Tuning.EDGE_FULL;
+        const float EDGE_FULL = (float)Sim.Tuning.EdgeFull;
 
         /// <summary>at the rider's position, turned to the board on the ground normal</summary>
         public readonly Transform group;
@@ -98,18 +98,18 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>one frame: the sim's state (its render pose applied), the frame's dt and the tuck and grab inputs</summary>
         public void Update(SimRider r, float dt, bool tuck, bool grab)
         {
-            SetStance(r.goofy);
-            fl = r.@switch != r.goofy ? -1 : 1;
-            group.position = WorldFrame.ToUnity(r.x, r.y, r.z);
+            SetStance(r.Goofy);
+            fl = r.Switch != r.Goofy ? -1 : 1;
+            group.position = WorldFrame.ToUnity(r.X, r.Y, r.Z);
             // ---- orientation: the board along its yaw, up along the ground normal (toward world up in the air)
-            float yaw = (float)r.boardYaw + (fl < 0 ? Mathf.PI : 0);
+            float yaw = (float)r.BoardYaw + (fl < 0 ? Mathf.PI : 0);
             // BUG-056: the board as drawn follows the physics yaw boardLag behind, so the body (posed ahead) turns first.
             // Landings, crashes and a jump in state snap it.
-            bool snap = !visLive || r.crashed > 0 || (r.onGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
-            prevGround = r.onGround; visLive = true;
+            bool snap = !visLive || r.Crashed > 0 || (r.OnGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
+            prevGround = r.OnGround; visLive = true;
             if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), boardLag, dt);
-            var n = WorldFrame.Dir(r.normal);
-            if (!r.onGround) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
+            var n = WorldFrame.Dir(r.Normal);
+            if (!r.OnGround) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
             var f = new Vector3(Mathf.Sin(yawF.x), 0, Mathf.Cos(yawF.x));
             f = (f - n * Vector3.Dot(f, n)).normalized;
             var q = Quaternion.LookRotation(f, n);
@@ -120,7 +120,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float pv = BoardRoll(r, dt, snap, live);
             // FEAT-046: a crash is a ragdoll tumble pulled along the sim's slide, so the rider gets up where the sim is;
             // then it blends back to the animated pose (RiderRagdoll.Recover, the end of Settle)
-            if (r.crashed > 0)
+            if (r.Crashed > 0)
             {
                 if (!ragdoll.active) ragdoll.Start(rig, r);
                 ragdoll.Update(rig, r, dt);
@@ -128,7 +128,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             if (ragdoll.active) ragdoll.Stop(rig);
             float roll = BlendPose(r, dt, tuck, grab);
-            bool free = r.crashed <= 0;
+            bool free = r.Crashed <= 0;
             BodyLayer(r, dt, free, yaw, roll);
             Settle(r, dt, free, pv);
         }
@@ -140,14 +140,14 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         bool Incline(SimRider r, float dt)
         {
-            float brakeG = fl * (float)(r.brakeSide * r.brakeAcc / 9.81);
-            float latG = fl * (float)(r.lateralG * (1 - r.brakeAmt)) + brakeG;
-            bool live = r.onGround && r.crashed <= 0;
-            float edgeAhead = live ? (float)(r.predictEdge(leadHips) - r.edge) : 0;
-            float k = Mathf.Min(1, Mathf.Abs(edgeAhead) / LEAD_BLEND) * (1 - (float)r.brakeAmt);
-            float leanMax = LEAN_MAX + (LEAN_HARD - LEAN_MAX) * (live ? (float)r.hardCarve : 0);
+            float brakeG = fl * (float)(r.BrakeSide * r.BrakeAcc / 9.81);
+            float latG = fl * (float)(r.LateralG * (1 - r.BrakeAmt)) + brakeG;
+            bool live = r.OnGround && r.Crashed <= 0;
+            float edgeAhead = live ? (float)(r.PredictEdge(leadHips) - r.Edge) : 0;
+            float k = Mathf.Min(1, Mathf.Abs(edgeAhead) / LEAD_BLEND) * (1 - (float)r.BrakeAmt);
+            float leanMax = LEAN_MAX + (LEAN_HARD - LEAN_MAX) * (live ? (float)r.HardCarve : 0);
             float measured = Mathf.Clamp(Mathf.Atan(latG), -leanMax, leanMax);
-            float phi = r.onGround ? Mathf.Clamp(measured + (fl * (float)r.predictIncline(leadHips) - measured) * k, -leanMax, leanMax) : 0;
+            float phi = r.OnGround ? Mathf.Clamp(measured + (fl * (float)r.PredictIncline(leadHips) - measured) * k, -leanMax, leanMax) : 0;
             leanF.To(phi, BODY_RESPONSE, dt);
             return live;
         }
@@ -159,8 +159,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         float BoardRoll(SimRider r, float dt, bool snap, bool live)
         {
-            float bk = r.brakeSide != 0 ? (float)r.brakeAmt : 0;
-            float rollT = live ? fl * (float)(r.edge * (1 - bk) + r.brakeSide * r.brakePsi * bk) : 0;
+            float bk = r.BrakeSide != 0 ? (float)r.BrakeAmt : 0;
+            float rollT = live ? fl * (float)(r.Edge * (1 - bk) + r.BrakeSide * r.BrakePsi * bk) : 0;
             if (snap) rollF.Snap(rollT); else rollF.To(rollT, boardLag, dt);
             if (live && rollF.x * rollT >= 0 && Mathf.Abs(rollF.x) > Mathf.Abs(rollT)) rollF.To(rollT, boardLag / 4, dt);
             float pv = EDGE_OFF * Mathf.Clamp(rollF.x / EDGE_PIVOT_ROLL, -1, 1);
@@ -184,9 +184,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             float deep = Smooth(DEEP_FROM, LEAN_MAX, Mathf.Abs(leanAngle)) * (1 - b);
             if (deep > 0) t.LerpTo(leanAngle > 0 ? Poses.carveToeDeep : Poses.carveHeelDeep, deep);
             if (tuck) t.LerpTo(Poses.tuck, 0.85f);
-            if (r.jumpCharge > 0) t.LerpTo(Poses.crouch, Mathf.Min(1, (float)r.jumpCharge));
+            if (r.JumpCharge > 0) t.LerpTo(Poses.crouch, Mathf.Min(1, (float)r.JumpCharge));
             // FEAT-111: deeper than tuck or charge; BUG-066: not in a hard carve (the same key)
-            float squat = (float)(r.squat * (1 - r.hardCarve));
+            float squat = (float)(r.Squat * (1 - r.HardCarve));
             if (squat > 0) t.LerpTo(Poses.squat, squat);
             // FEAT-125: a press leans the upper body over the loaded end with the arms up to balance; BUG-047: no extra
             // drop when already squatting or charged
@@ -194,11 +194,11 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (Mathf.Abs(pressLean) > 0.01f)
             {
                 roll = PressPose(t, r, pressLean);
-                t.hipsY -= 0.06f * Mathf.Abs(pressLean) * (1 - Mathf.Min(1, Mathf.Max((float)r.squat, (float)r.jumpCharge)));
+                t.hipsY -= 0.06f * Mathf.Abs(pressLean) * (1 - Mathf.Min(1, Mathf.Max((float)r.Squat, (float)r.JumpCharge)));
             }
-            if (r.landingShock > 0) t.LerpTo(Poses.land, Mathf.Min(1, (float)r.landingShock * 1.5f));
+            if (r.LandingShock > 0) t.LerpTo(Poses.land, Mathf.Min(1, (float)r.LandingShock * 1.5f));
             // knees bent and hips low in proportion to how hard the brake's edge bites
-            float bite = b * Mathf.Min(1, (float)r.brakeAcc / 8);
+            float bite = b * Mathf.Min(1, (float)r.BrakeAcc / 8);
             if (bite > 0) { t.LerpTo(Poses.crouch, 0.45f * bite); t.hipsY -= 0.05f * bite; }
             return roll;
         }
@@ -208,27 +208,27 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var t = target.Copy(Poses.neutral);
             float roll = 0;
-            if (r.crashed > 0) t.LerpTo(Poses.crash, 1); // TS draws this only without a ragdoll; here the ragdoll takes every crash
-            else if (!r.onGround)
+            if (r.Crashed > 0) t.LerpTo(Poses.crash, 1); // TS draws this only without a ragdoll; here the ragdoll takes every crash
+            else if (!r.OnGround)
             {
                 t.LerpTo(grab ? Poses.grab : Poses.air, 1);
-                if (r.squat > 0) t.LerpTo(Poses.squat, 0.7f * (float)r.squat);
-                if (Mathf.Abs((float)r.flipRate) > 1) t.LerpTo(Poses.tuck, Mathf.Min(0.85f, Mathf.Abs((float)r.flipRate) / 10)); // FEAT-110: balled up mid-flip
+                if (r.Squat > 0) t.LerpTo(Poses.squat, 0.7f * (float)r.Squat);
+                if (Mathf.Abs((float)r.FlipRate) > 1) t.LerpTo(Poses.tuck, Mathf.Min(0.85f, Mathf.Abs((float)r.FlipRate) / 10)); // FEAT-110: balled up mid-flip
             }
             else
             {
                 // BUG-056: built for where the rider is going: the head, shoulders and arms for the edge leadUpper ahead,
                 // the pelvis and legs for leadHips ahead
-                float b = r.brakeSide != 0 ? (float)r.brakeAmt : 0;
-                float EdgeFor(float lead) => Mathf.Clamp(fl * (float)(r.predictEdge(lead) / EDGE_FULL * (1 - b) + r.brakeSide * b), -1, 1);
+                float b = r.BrakeSide != 0 ? (float)r.BrakeAmt : 0;
+                float EdgeFor(float lead) => Mathf.Clamp(fl * (float)(r.PredictEdge(lead) / EDGE_FULL * (1 - b) + r.BrakeSide * b), -1, 1);
                 edgeUpperF.To(EdgeFor(leadUpper), BODY_RESPONSE, dt); edgeHipsF.To(EdgeFor(leadHips), BODY_RESPONSE, dt);
-                roll = RidingPose(t, r, tuck, b, edgeUpperF.x, fl * (float)r.predictLean(leadUpper));
+                roll = RidingPose(t, r, tuck, b, edgeUpperF.x, fl * (float)r.PredictLean(leadUpper));
                 var h = hipsTarget.Copy(Poses.neutral);
-                RidingPose(h, r, tuck, b, edgeHipsF.x, fl * (float)r.predictLean(leadHips));
+                RidingPose(h, r, tuck, b, edgeHipsF.x, fl * (float)r.PredictLean(leadHips));
                 t.hipsY = h.hipsY; t.hipsRot = h.hipsRot; t.lHip = h.lHip; t.rHip = h.rHip; t.lKnee = h.lKnee; t.rKnee = h.rKnee;
             }
             // FEAT-139: drawn turned round, the rider looks the other way along the board, where they are going
-            if (fl < 0 && r.crashed <= 0) { t.torso.y = -t.torso.y; t.head.y = -t.head.y; }
+            if (fl < 0 && r.Crashed <= 0) { t.torso.y = -t.torso.y; t.head.y = -t.head.y; }
             return roll;
         }
 
@@ -238,29 +238,29 @@ namespace SnowboardAnywhere.Game.RiderBody
             var t = target;
             if (free)
             {
-                float g = Mathf.Min(1, Mathf.Abs((float)r.lateralG));
-                if (r.onGround) t.hipsY -= 0.07f * g; // turn load compresses the legs
+                float g = Mathf.Min(1, Mathf.Abs((float)r.LateralG));
+                if (r.OnGround) t.hipsY -= 0.07f * g; // turn load compresses the legs
                 // arms out for balance with the load and in the air, capped at 80 degrees
-                float bal = 0.2f * g + (r.onGround ? 0 : 0.15f), cap = 80 * D2R;
+                float bal = 0.2f * g + (r.OnGround ? 0 : 0.15f), cap = 80 * D2R;
                 t.lShoulder.z = Mathf.Max(Mathf.Min(t.lShoulder.z, -cap), t.lShoulder.z - bal);
                 t.rShoulder.z = Mathf.Min(Mathf.Max(t.rShoulder.z, cap), t.rShoulder.z + bal);
                 // the upper body keeps facing the travel when the board slips sideways (70 % up to 60 deg, in the chest)
                 float slip = 0;
-                if (r.onGround && r.speed > 2)
+                if (r.OnGround && r.Speed > 2)
                 {
-                    slip = Wrap(Mathf.Atan2((float)r.vx, (float)r.vy) - yaw);
+                    slip = Wrap(Mathf.Atan2((float)r.Vx, (float)r.Vy) - yaw);
                     if (Mathf.Abs(slip) > Mathf.PI / 2) slip = 0; // backwards: no twist
                 }
                 twist += (Mathf.Clamp(-slip * 0.7f, -1.05f, 1.05f) - twist) * Mathf.Min(1, dt * 6);
             }
             else twist *= Mathf.Max(0, 1 - dt * 6);
             // BUG-056: the shoulders turn into the turn ahead of the drawn board (not through a brake's swing)
-            float ahead = free && r.onGround ? Wrap(yaw - yawF.x) * (1 - (float)r.brakeAmt) + (float)r.turnRate * leadUpper : 0;
+            float ahead = free && r.OnGround ? Wrap(yaw - yawF.x) * (1 - (float)r.BrakeAmt) + (float)r.TurnRate * leadUpper : 0;
             yawLeadF.To(Mathf.Clamp(ahead, -YAW_LEAD_CAP, YAW_LEAD_CAP), BODY_RESPONSE, dt);
             t.hipsRot.y -= yawLeadF.x * HIP_YAW_SHARE;
             t.torso.y += twist - yawLeadF.x * (1 - HIP_YAW_SHARE);
             FirstPersonArms(t);
-            pose.LerpTo(t, Mathf.Min(1, dt * (r.crashed > 0 ? 6 : 10)));
+            pose.LerpTo(t, Mathf.Min(1, dt * (r.Crashed > 0 ? 6 : 10)));
             pressRoll += (roll - pressRoll) * Mathf.Min(1, dt * 10);
         }
 
@@ -363,7 +363,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float hipZ = HipsAlong(r, dt, free);
             p.hipsY = Mathf.Max(p.hipsY, HipFloor(hipZ));
             ApplyFK(p, -pv, hipZ);
-            bool nearSnow = free && r.onGround && Mathf.Abs(leanAngle) > DEEP_FROM;
+            bool nearSnow = free && r.OnGround && Mathf.Abs(leanAngle) > DEEP_FROM;
             // knees point where the pelvis faces (the toe edge), bowed a little toward each other; FEAT-126: on a deep
             // toeside lean both drive toward the nose instead, parallel to the snow
             var fwd = rig[B.Hips].rotation * Vector3.forward;
@@ -372,7 +372,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Vector3 lp = fwd + nose * (toeIn - 0.25f), rp = fwd + nose * (toeIn + 0.25f);
             if (free) PressLegs(r);
             footGap = RiderIK.PinFeet(rig, lp, rp);
-            if (free && r.onGround)
+            if (free && r.OnGround)
                 for (int it = 0; it < 4; it++)
                 {
                     // a knee sits about halfway between the hips and the boot, so it rises about half as far
@@ -386,7 +386,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             p.hipsY = hy; p.torso.x = tx;
             p.lShoulder = ls; p.rShoulder = rs; p.lElbow = le; p.rElbow = re;
             HeadLevel();
-            if (nearSnow) HandsAboveSnow((float)r.hardCarve);
+            if (nearSnow) HandsAboveSnow((float)r.HardCarve);
             ragdoll.Recover(rig, dt);
         }
     }

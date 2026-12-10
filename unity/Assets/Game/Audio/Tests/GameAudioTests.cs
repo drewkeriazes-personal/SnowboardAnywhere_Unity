@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Game.Audio.Tests
                 var rs = go.AddComponent<RideSounds>();
                 rs.Init();
                 Assert.That(go.GetComponent<AudioSource>().outputAudioMixerGroup, Is.SameAs(GameMixer.Group("SFX")));
-                var r = new Rider(null, null) { speed = 18, onGround = true, edgeAngle = 0.6 };
+                var r = new Rider(null, null) { Speed = 18, OnGround = true, EdgeAngle = 0.6 };
                 rs.sounds = new RiderSounds(r);
                 var buf = new float[1024 * 2];
                 double sum = 0;

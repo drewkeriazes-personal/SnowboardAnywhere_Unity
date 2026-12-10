@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Game.App.Tests
 
         static Sim.Input Script(double t) => new Sim.Input
         {
-            steer = t >= 6 && t < 16 ? 0.35 * Math.Sin((t - 6) * 0.9) : 0, tuck = t >= 3 && t < 12, brake = t >= 16,
+            Steer = t >= 6 && t < 16 ? 0.35 * Math.Sin((t - 6) * 0.9) : 0, Tuck = t >= 3 && t < 12, Brake = t >= 16,
         };
 
         static List<object> L(object o) => (List<object>)o;
@@ -57,8 +57,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(AppState.Ride, app.State, "RIDE on Outrun rides");
             Assert.True(app.Rides.Outrun.active, "the run is on");
             var start = (Dictionary<string, object>)want["start"];
-            Assert.That(app.Rides.Session.Rider.x, Is.EqualTo(D(start["x"])).Within(1e-9), "starts where TS does");
-            Assert.That(app.Rides.Session.Rider.y, Is.EqualTo(D(start["y"])).Within(1e-9), "starts where TS does");
+            Assert.That(app.Rides.Session.Rider.X, Is.EqualTo(D(start["x"])).Within(1e-9), "starts where TS does");
+            Assert.That(app.Rides.Session.Rider.Y, Is.EqualTo(D(start["y"])).Within(1e-9), "starts where TS does");
 
             // the tiles TS had in: the fine heights, mask and moguls within fineR of the start
             Preload(app.Rides.Session.Pack, D(start["x"]), D(start["y"]), D(want["fineR"]));
@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                     // monster, as the TS still in U-63's PR frames it
                     var cam = Camera.main;
                     var m = app.Rides.Outrun.nearest;
-                    double rx = app.Rides.Session.Rider.x, ry = app.Rides.Session.Rider.y;
+                    double rx = app.Rides.Session.Rider.X, ry = app.Rides.Session.Rider.Y;
                     World.EyeCamera.Place(cam, new World.EyePose { x = rx, y = ry, h = Math.Atan2(m.x - rx, m.y - ry) * 180 / Math.PI, pitch = -5, fov = 60, eye = 2.5 }, app.Rides.Session.Stream.GroundNow);
                     StillsTests.Shot(cam, "unity-monster-chase");
                 }
@@ -99,7 +99,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                     Assert.That(o.time, Is.EqualTo(D(w[3])).Within(1e-5), $"{at}: time");
                     Assert.That(o.closeCalls, Is.EqualTo((int)D(w[5])), $"{at}: close calls");
                     var s = app.Rides.Session.Rider;
-                    foreach (var (name, v, k) in new[] { ("score", o.score, 4), ("x", s.x, 7), ("y", s.y, 8), ("z", s.z, 9), ("speed", s.speed, 10) })
+                    foreach (var (name, v, k) in new[] { ("score", o.score, 4), ("x", s.X, 7), ("y", s.Y, 8), ("z", s.Z, 9), ("speed", s.Speed, 10) })
                     {
                         worst = Math.Max(worst, Math.Abs(v - D(w[k])));
                         Assert.That(v, Is.EqualTo(D(w[k])).Within(1e-3), $"{at}: {name}");
