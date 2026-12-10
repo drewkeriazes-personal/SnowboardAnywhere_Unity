@@ -8,6 +8,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - One physics step: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Ride.cs#RideStep`
 - Tuning constants: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Tuning.cs#Tuning`
 - Crashes: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Crash.cs#Crash`
+- Rider quality events (turn end, landing, fall): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider.cs#TurnEnded`, turns timed in `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Turns.cs#Turns`
 - Ground and colliders: `unity/Packages/com.snowboardanywhere.sim/Runtime/Ground.cs#IGround`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Collider.cs#Collider`
 - Terrain from a pack's DEM: `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/DemGround.cs#DemGround`
 - JS number semantics for bit-exact parity: `unity/Packages/com.snowboardanywhere.sim/Runtime/DetMath.cs#DetMath`

@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Sim
                 {
                     // the edge lets go: down on the inside of the turn
                     double side = r.Edge < 0 ? -1 : 1;
-                    r.Crash(1.3); r.CrashSide = side; r.CrashFall = 0;
+                    r.Crash(1.3, cause: FallCause.Washout); r.CrashSide = side; r.CrashFall = 0;
                     r.RaiseWashedOut(side * r.ToeSign);
                     r.HardCarve = r.HardDrive = r.CarveShort = r.Washout = 0;
                     r.Edge *= 0.3; r.EdgeTarget = 0;
@@ -126,6 +126,7 @@ namespace SnowboardAnywhere.Sim
             if (H > 0) maxLat += (Math.Max(G * gripBase * gripFlat, hardHold * HardSlack) - maxLat) * H;
             double latAcc = -vLat / Math.Max(0.04, 0.12 - 0.08 * bite);
             bool skidding = Math.Abs(latAcc) > maxLat;
+            r.Skidding = skidding;
             if (skidding) latAcc = Geom2D.Sign(latAcc) * maxLat;
             latAcc *= 1 - swing;
             r.Skid += (Math.Max(skidding ? Math.Min(1, Math.Abs(vLat) / 6) : 0, Math.Min(1, r.CarveShort / HardSkid)) - r.Skid) * Math.Min(1, dt * 10);
@@ -144,7 +145,7 @@ namespace SnowboardAnywhere.Sim
                     r.CatchRisk = (CatchDig * dig + CatchFlat * bare * rough) * exposed;
                     if (r.Rng.next() < r.CatchRisk * dt)
                     {
-                        r.Crash(1.3); r.CrashSide = Geom2D.Sign(vLat); r.CrashFall = 0; r.LastHit = "catch";
+                        r.Crash(1.3, cause: FallCause.Catch); r.CrashSide = Geom2D.Sign(vLat); r.CrashFall = 0; r.LastHit = "catch";
                     }
                 }
             }

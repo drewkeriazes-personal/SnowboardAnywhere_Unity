@@ -11,6 +11,10 @@ namespace SnowboardAnywhere.Sim
     {
         public List<string> names;
         public double time, topSpeed, distance, vertical, maxAir, maxDrop, maxG;
+        /// <summary>crashes during the run, the mean speed (m/s), and the share of turning time not skidding, weighted
+        /// by each turn's length (0 with no turns); not on the run card</summary>
+        public int falls;
+        public double avgSpeed, carve;
         /// <summary>the line, pack x / y every couple of seconds</summary>
         public List<double[]> line;
         /// <summary>new personal bests on the first named run</summary>
@@ -39,6 +43,8 @@ namespace SnowboardAnywhere.Sim
         List<string> names = new List<string>();
         List<double[]> line = new List<double[]>();
         double lineT, nameT, stillT;
+        int falls;
+        double turnTime, carvedTime;
         double lastX = double.NaN, lastY = double.NaN, lastZ = double.NaN, takeoffZ;
         bool wasGround = true, wasLift;
         readonly List<RunLine> runs = new List<RunLine>();
@@ -86,6 +92,19 @@ namespace SnowboardAnywhere.Sim
                 }
             }
             return name;
+        }
+
+        /// <summary>The rider's TurnEnded: counts toward the run's carve share while a run is on.</summary>
+        public void addTurn(TurnEnd t)
+        {
+            if (!active) return;
+            turnTime += t.Duration; carvedTime += t.Carve * t.Duration;
+        }
+
+        /// <summary>The rider's Fell: counts while a run is on.</summary>
+        public void addFall(FallCause cause)
+        {
+            if (active) falls++;
         }
 
         /// <summary>Call once a frame after the sim. `onLift`: riding a lift this frame.</summary>
@@ -138,6 +157,7 @@ namespace SnowboardAnywhere.Sim
             active = false; time = 0; topSpeed = 0; distance = 0; vertical = 0;
             maxAir = 0; maxDrop = 0; maxG = 0; names = new List<string>(); line = new List<double[]>(); lineT = 0; nameT = 0; stillT = 0;
             lastX = double.NaN; lastY = double.NaN;
+            falls = 0; turnTime = 0; carvedTime = 0;
         }
 
         /// <summary>Close the run (a restart counts only if it was a real run).</summary>
@@ -164,6 +184,7 @@ namespace SnowboardAnywhere.Sim
             var s = new RunSummary
             {
                 names = new List<string>(names), time = time, topSpeed = topSpeed, distance = distance, vertical = vertical, maxAir = maxAir, maxDrop = maxDrop, maxG = maxG,
+                falls = falls, avgSpeed = time > 0 ? distance / time : 0, carve = turnTime > 0 ? carvedTime / turnTime : 0,
                 line = new List<double[]>(line), pbTime = pbTime, pbSpeed = pbSpeed, day = new DayTotals { date = day.date, vertical = day.vertical, runs = day.runs, lifts = day.lifts },
             };
             reset();

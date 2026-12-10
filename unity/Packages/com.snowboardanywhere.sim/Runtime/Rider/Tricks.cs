@@ -52,6 +52,8 @@ namespace SnowboardAnywhere.Sim
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash;
             bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean;
             bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash;
+            var landing = new Landing(r.AirTime, r.Spin * 180 / Math.PI, r.Flip * 180 / Math.PI, input.Grab,
+                slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy);
             if (slam) r.Crash(1.3);
             else
             {
@@ -71,6 +73,7 @@ namespace SnowboardAnywhere.Sim
             if (!clean) r.Heading = Math.Atan2(r.Vx, r.Vy); // the board snaps to the direction of travel
             r.Spin = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
             r.AirTime = 0;
+            r.RaiseLanded(landing);
         }
     }
 }

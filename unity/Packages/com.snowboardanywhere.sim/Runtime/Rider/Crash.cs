@@ -8,16 +8,19 @@ namespace SnowboardAnywhere.Sim
     {
         static readonly double[] N2 = new double[3];
 
-        /// <summary>Start a crash: down for at least `minTime` s, the speed cut once by `loss`.</summary>
-        public static void StartCrash(Rider r, double minTime, double loss = CrashLoss)
+        /// <summary>Start a crash: down for at least `minTime` s, the speed cut once by `loss`. A crash that starts (not
+        /// one that extends a crash already under way) raises the fall with its cause.</summary>
+        public static void StartCrash(Rider r, double minTime, double loss = CrashLoss, FallCause cause = FallCause.Crash)
         {
-            if (r.Crashed <= 0)
+            bool starts = r.Crashed <= 0;
+            if (starts)
             {
                 r.CrashT = 0; r.CrashAir = false;
                 r.Vx *= 1 - loss; r.Vy *= 1 - loss;
                 r.Speed = Geom2D.Length(r.Vx, r.Vy);
             }
             r.Crashed = Math.Max(r.Crashed, minTime);
+            if (starts) r.RaiseFell(cause);
         }
 
         /// <summary>body-on-snow friction now: tumbling, then sliding, by the snow here and the fall line setting</summary>

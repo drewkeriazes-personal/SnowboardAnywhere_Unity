@@ -50,6 +50,26 @@ namespace SnowboardAnywhere.Sim
         }
     }
 
+    /// <summary>How a landing was judged: clean, a wobble (any landing that is neither clean nor a slam), or a crash.</summary>
+    public enum LandingQuality { Clean, Sketchy, Crash }
+
+    /// <summary>A touchdown from the air: seconds in the air, the spin and flip in signed degrees, whether the grab was
+    /// held, and how it was judged.</summary>
+    public readonly struct Landing
+    {
+        public readonly double AirTime, Spin, Flip;
+        public readonly bool Grab;
+        public readonly LandingQuality Quality;
+
+        public Landing(double airTime, double spin, double flip, bool grab, LandingQuality quality)
+        {
+            AirTime = airTime; Spin = spin; Flip = flip; Grab = grab; Quality = quality;
+        }
+    }
+
+    /// <summary>Why the rider went down: a crash (a slam, a wall, a lost press), a hard carve washing out, or an edge catch.</summary>
+    public enum FallCause { Crash, Washout, Catch }
+
     /// <summary>FEAT-140: Settings > Game > Press balance</summary>
     public enum PressMode { On, Easy, Hard, Off }
     /// <summary>FEAT-311 / BUG-055: Real (lifelike) or Arcade (big air) pops</summary>

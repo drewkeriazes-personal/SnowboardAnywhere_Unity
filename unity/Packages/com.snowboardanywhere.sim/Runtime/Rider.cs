@@ -59,6 +59,14 @@ namespace SnowboardAnywhere.Sim
         public event Action SkateStroked;
         /// <summary>raised with the trick's name on a landing that is not a crash; a string, not an enum, because names are built from spin and flip counts</summary>
         public event Action<string> TrickLanded;
+        /// <summary>raised once a turn ends at the next edge sign change; never per step</summary>
+        public event Action<TurnEnd> TurnEnded;
+        /// <summary>raised on every touchdown from the air, after the landing is judged</summary>
+        public event Action<Landing> Landed;
+        /// <summary>raised as a crash starts</summary>
+        public event Action<FallCause> Fell;
+        /// <summary>the board's sideways grip let go on the last on-snow step</summary>
+        public bool Skidding { get; internal set; }
         /// <summary>seconds remaining of a crash's minimum time; FEAT-288: held just above 0 while the body still slides</summary>
         public double Crashed, CrashT, CrashMu = 0.3;
         public bool CrashAir;
@@ -117,6 +125,7 @@ namespace SnowboardAnywhere.Sim
         // ---- private to Rider
         double _accum;
         bool _crashing;
+        readonly Turns _turns = new Turns();
         readonly double[] _lineTmp = new double[1];
         readonly double[] _maskTmp = new double[4], _exposureTmp = new double[2], _coverTmp = new double[2];
         readonly double[] _prev = new double[5];
@@ -138,9 +147,13 @@ namespace SnowboardAnywhere.Sim
         internal void RaisePressEnded(PressEnded press) => PressEnded?.Invoke(press);
         internal void RaiseSkateStroked() => SkateStroked?.Invoke();
         internal void RaiseTrickLanded(string name) => TrickLanded?.Invoke(name);
+        internal void RaiseTurnEnded(TurnEnd turn) => TurnEnded?.Invoke(turn);
+        internal void RaiseLanded(Landing landing) => Landed?.Invoke(landing);
+        internal void RaiseFell(FallCause cause) => Fell?.Invoke(cause);
 
         /// <summary>FEAT-288: crash, down for at least `minTime` s, the speed cut once by `loss`</summary>
-        public void Crash(double minTime, double loss = CrashLoss) => Sim.Crash.StartCrash(this, minTime, loss);
+        public void Crash(double minTime, double loss = CrashLoss, FallCause cause = FallCause.Crash)
+            => Sim.Crash.StartCrash(this, minTime, loss, cause);
 
         /// <summary>FEAT-139: which side of the heading the toe edge is on: +1 the right, -1 the left</summary>
         public double ToeSign => Discipline == Discipline.Board && Switch != Goofy ? -1 : 1;
@@ -163,7 +176,7 @@ namespace SnowboardAnywhere.Sim
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
             HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0;
-            _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0;
+            _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0; Skidding = false; _turns.Drop();
             IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Stamina = Tuning.Stamina; Tired = false; Mantle = 0; StepT = 0;
             Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;
             Chop = 0; NoseSink = 0; ChopT = 0;
@@ -271,6 +284,7 @@ namespace SnowboardAnywhere.Sim
                 Lean += (LeanTarget - Lean) * Math.Min(1, Step / LeanIn);
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);
+                if (Crashed > 0 || Unstrapped) _turns.Drop();
                 Steps++;
                 if (Pack.coarseFallbacks != fb) OnCoarse();
                 _accum -= Step;
@@ -403,6 +417,7 @@ namespace SnowboardAnywhere.Sim
             SkateStep(dt, input);
             if (!OnGround) { Jumps.AirStep(this, dt, input); return; }
             Ride.RideStep(this, dt, input, n, ground);
+            _turns.Step(this, dt);
         }
 
         /// <summary>On foot and sliding down the snow (a slip): the boots skid instead of stepping.</summary>

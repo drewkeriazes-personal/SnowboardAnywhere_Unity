@@ -124,6 +124,8 @@ namespace SnowboardAnywhere.Game.App
             r.PressEnded += p => _hud.Toast(
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
+            r.TurnEnded += RunStats.addTurn;
+            r.Fell += RunStats.addFall;
             return Session;
         }
 
