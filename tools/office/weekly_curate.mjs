@@ -20,11 +20,13 @@ End with a summary: the report path, the cards filed, and anything that needs Dr
 const TOOLS = [
   'Read', 'Grep', 'Glob', 'Skill(office)', 'Agent(curator)', 'Edit(/office/jobs/**)',
   'Bash(git log *)', 'Bash(git fetch *)', 'Bash(gh issue list *)', 'Bash(gh issue view *)', 'Bash(gh issue create *)',
-  'Bash(gh pr list *)', 'Bash(gh pr view *)', 'Bash(python tools/card_id.py*)',
+  'Bash(gh issue comment *)', 'Bash(gh pr list *)', 'Bash(gh pr view *)', 'Bash(python tools/card_id.py*)',
 ];
 
 fs.mkdirSync(path.dirname(logFile), { recursive: true });
-const args = ['-p', PROMPT, '--allowedTools', TOOLS.join(',')];
+// dontAsk denies whatever TOOLS (and the settings' allow rules) don't pre-approve; under the default auto mode the
+// list only pre-approves, and other gh calls went through on the first run.
+const args = ['-p', PROMPT, '--permission-mode', 'dontAsk', '--allowedTools', TOOLS.join(',')];
 if (process.argv.includes('--dry-run')) {
   console.log(`cwd ${repo}\nclaude ${args.map((a) => JSON.stringify(a)).join(' ')}\nlog ${logFile}`);
   process.exit(0);

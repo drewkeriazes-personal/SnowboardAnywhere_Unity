@@ -29,21 +29,39 @@ const CURATOR_NEVER = new RegExp('[\\\\/](' + [
   '\\.claude[\\\\/]settings[^\\\\/]*\\.json', 'CLAUDE\\.md',
 ].join('|') + ')$', 'i');
 const rulesOnly = process.argv.includes('--rules-only');
+// The curator's shell is read and test only, as an allowlist: a blocklist of write tricks (sed -i, tee, node -e) leaks.
+// Every segment of a chain or pipe must start with one of these, with no file redirect and no command substitution.
+const CURATOR_COMMANDS = new RegExp('^(' + [
+  'cd\\s', 'git\\s+(-C\\s+\\S+\\s+)?(log|diff|show|status|grep|rev-parse|ls-files)\\b', '(grep|rg|ls|cat|head|tail|wc)\\b',
+  'find\\s(?!.*\\s-(exec|execdir|ok|delete|fprint))', 'python3?\\s+-m\\s+unittest\\b', 'python3?\\s+tools/ci/repo_rules\\.py\\b',
+  'node\\s+--test\\b', 'node\\s+tools/office/check\\.mjs\\b', 'dotnet\\s+test\\b',
+].join('|') + ')');
+const FILE_REDIRECT = />(?!&\d|\s*\/dev\/null)/;
+
+function curatorShellReason(command) {
+  if (FILE_REDIRECT.test(command.replace(/\d>&\d/g, '')) || /\$\(|`/.test(command)) {
+    return 'the curator\'s shell may not redirect into files or substitute commands';
+  }
+  const bad = command.split(/&&|\|\||[;|\n]/).map((s) => s.trim()).find((s) => s && !CURATOR_COMMANDS.test(s));
+  return bad && `the curator's shell runs only reads and tests (CURATOR_COMMANDS), not: ${bad}`;
+}
 
 function reasonFor({ tool_name: tool, tool_input: input = {} }) {
   if (tool === 'Bash' || tool === 'PowerShell') {
-    const hit = BLOCKED_COMMANDS.find(([re]) => re.test(input.command ?? ''));
-    return hit && `${hit[1]}: ${input.command}`;
+    const command = input.command ?? '';
+    const hit = BLOCKED_COMMANDS.find(([re]) => re.test(command));
+    if (hit) return `${hit[1]}: ${command}`;
+    if (!rulesOnly) return undefined;
+    return tool === 'PowerShell' ? 'the curator uses Bash only' : curatorShellReason(command);
   }
   const file = input.file_path ?? input.notebook_path ?? input.path ?? '';
   if (SECRET_PATH.test(file)) return `secret files are off limits: ${file}`;
-  if (['Edit', 'Write', 'NotebookEdit'].includes(tool) && !WRITABLE.test(file)) {
-    return `workers write only inside the card worktree (../wt<n>) or office/jobs/: ${file}`;
-  }
-  if (rulesOnly && ['Edit', 'Write', 'NotebookEdit'].includes(tool) && !RULE_PATHS.test(file)) {
+  if (!['Edit', 'Write', 'NotebookEdit'].includes(tool)) return undefined;
+  if (!WRITABLE.test(file)) return `workers write only inside the card worktree (../wt<n>) or office/jobs/: ${file}`;
+  if (rulesOnly && !RULE_PATHS.test(file)) {
     return `the curator edits only the team's rule files (RULE_PATHS in tools/office/guard.mjs): ${file}`;
   }
-  if (rulesOnly && ['Edit', 'Write', 'NotebookEdit'].includes(tool) && CURATOR_NEVER.test(file)) {
+  if (rulesOnly && CURATOR_NEVER.test(file)) {
     return `the curator never edits its own fence, settings or CLAUDE.md; put the suggested line in your result: ${file}`;
   }
   return undefined;
