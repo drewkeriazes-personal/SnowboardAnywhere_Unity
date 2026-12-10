@@ -25,7 +25,7 @@ Mindset: the card and the code are the facts. Your memory of an API, and any pat
 ## 2. Decide (never ask)
 - Every open question gets your best recommendation, decided from a source: file:line, a command output, the TS code, a doc or library docs (Context7, the web). Look it up instead of asking.
 - A card with no testable checklist: write one into the card body (`gh issue edit <n> --body-file`) and carry on.
-- Post one card comment headed `Decisions:`, one line each: the call, then its source. A taste call with no factual source is still made; mark it "taste call, reply to flip it".
+- Post one card comment headed `Decisions:`, one line each: the call, then its source. A taste call with no factual source is still made; mark it "taste call, reply to flip it". TS code is a factual source: dropping a TS behaviour is not a taste call (CLAUDE.md, port fidelity).
 - Stop only for the stop list in `.claude/skills/office/SKILL.md`. Return `STATUS: BLOCKED` with the exact action Drew must take.
 
 ## 3. Build and check
