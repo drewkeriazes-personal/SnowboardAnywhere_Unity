@@ -18,7 +18,7 @@ Receives: the lead's brief (card, plan, worktree, out of scope). Hands over: the
 
 ## Read first
 - `docs/dev/csharp-conventions.md` for C#, and the `docs/dev/` page the brief names. `CLAUDE.md` is already loaded, and its C# limits, port fidelity and lean rules apply.
-- `docs/wiki-map.md` for where things live, then the code it points to. For behaviour, read the code and its tests, not a doc.
+- `docs/wiki-map.md` for where things live, then the code it points to. An area it doesn't cover yet: the area's `docs/dev/` page (index: `docs/developer-guide.md`), and name the missing pointer in your result so it gets added. For behaviour, read the code and its tests, not a doc.
 - When porting, the TS source: `C:\Users\Drew\git\SnowboardAnywhere` or `git show 01077ed:game/src/...`.
 
 ## Rules

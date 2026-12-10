@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Claims the next free agent-ok card for a lead session, safe with several sessions at once (docs/dev/agent-team.md).
+// Claims the next free Ready card (not human-only or pair) for a lead session, safe with several sessions at once (docs/dev/agent-team.md).
 //
 //   node tools/office/claim.mjs next [--max 3] [--dry-run]     (cwd: the main checkout)
 //   node tools/office/claim.mjs <issue>                        claim that card
 //
 // The claim is a push of a commit unique to this session to issue-<n>-office: GitHub takes the first, and a second
 // session's push is not a fast-forward, so it is rejected and that session tries the next card. Prints the claim as
-// JSON ({issue, title, branch, worktree}). Exit 3: nothing free, or the WIP limit of agent cards in progress is hit.
+// JSON ({issue, title, branch, worktree}). Exit 3: nothing free, or the WIP limit of the team's cards in progress is hit.
 
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -21,8 +21,10 @@ const out = (cmd, args) => {
 };
 const gh = (...args) => out('gh', args);
 const git = (...args) => out('git', args);
-const issues = (label) => JSON.parse(gh('issue', 'list', '-R', REPO, '--state', 'open', '--label', 'agent-ok', '--label', label,
-  '--json', 'number,title', '--limit', '100')).sort((a, b) => a.number - b.number);
+const OPT_OUT = ['human-only', 'pair'];
+const issues = (label) => JSON.parse(gh('issue', 'list', '-R', REPO, '--state', 'open', '--label', label,
+  '--json', 'number,title,labels', '--limit', '200'))
+  .filter((c) => !c.labels.some((l) => OPT_OUT.includes(l.name))).sort((a, b) => a.number - b.number);
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => (args.includes(name) ? args[args.indexOf(name) + 1] : dflt);
@@ -34,15 +36,17 @@ if (!target || !(target === 'next' || /^\d+$/.test(target))) {
 
 const main = git('rev-parse', '--show-toplevel');
 git('fetch', '-q', 'origin', 'main');
-const taken = new Set(git('ls-remote', '--heads', 'origin').split('\n')
-  .map((l) => l.match(/refs\/heads\/issue-(\d+)-/)?.[1]).filter(Boolean).map(Number));
+const heads = git('ls-remote', '--heads', 'origin').split('\n');
+const numbers = (re) => new Set(heads.map((l) => l.match(re)?.[1]).filter(Boolean).map(Number));
+const taken = numbers(/refs\/heads\/issue-(\d+)-/);
+const teamBranches = numbers(/refs\/heads\/issue-(\d+)-office$/);
 
 let candidates;
 if (target === 'next') {
-  const inFlight = issues('status: in progress').length;
+  const inFlight = issues('status: in progress').filter((c) => teamBranches.has(c.number)).length;
   const max = Number(opt('--max', 3));
   if (inFlight >= max) {
-    console.log(`WIP limit: ${inFlight} agent-ok cards in progress (max ${max}). Review or merge some first.`);
+    console.log(`WIP limit: ${inFlight} of the team's cards in progress (max ${max}). Review or merge some first.`);
     process.exit(3);
   }
   candidates = issues('status: ready').filter((c) => !taken.has(c.number));
@@ -73,5 +77,5 @@ for (const card of candidates) {
   console.log(JSON.stringify({ issue: card.number, title: card.title, branch, worktree }));
   process.exit(0);
 }
-console.log('none free: no unclaimed agent-ok card in Ready');
+console.log('none free: no unclaimed Ready card (human-only and pair are skipped)');
 process.exit(3);
