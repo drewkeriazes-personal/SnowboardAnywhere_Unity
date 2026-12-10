@@ -29,7 +29,7 @@ Receives: the lead's brief (card, plan, worktree, out of scope). You build the w
 - While you work, run the tests for what you touched (`dotnet test dotnet/<Project>.Tests`) and paste the real summary line. No main baselines and no closing full-suite run: gate 1 and CI are the full runs (Revisit: an author result with a main baseline or full-suite run in the next 5, or a red test gate 1 finds that the author's own run missed, reopens this). A red test is the card's to fix unless main's own Checks run is red too. Never report a test you didn't run as passing. No added sleeps, retries or wider tolerances to make a test pass: find the cause.
 - Golden traces (`fixtures/traces/`) and tuning constants are the TS game's behaviour. Never edit them to make a test pass.
 - Blocked by a command, or the card is unclear? Stop. Don't work around it and don't invent a requirement.
-- Last step: the lean pass (`.claude/skills/lean/SKILL.md`) on your diff (`git diff origin/main...HEAD` plus `git diff HEAD`), cuts applied; its `Lean:` line goes under Commands.
+- Last step: the lean pass (`.claude/skills/lean/SKILL.md`) on your diff (`git diff origin/main...HEAD` plus `git diff HEAD`), cuts applied; if it cut code, rerun the tests for the files it touched and paste that summary line (Revisit: a red gate 1 after a lean cut whose author result shows no rerun). Its `Lean:` line goes under Commands.
 
 ## Result (your final message, nothing after it)
 ```
