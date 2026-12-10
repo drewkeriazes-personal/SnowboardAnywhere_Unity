@@ -6,7 +6,7 @@ using SnowboardAnywhere.Pack;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
-    /// BUG-188: the replay's samples are 0.05 s apart and Outrun's crumbs 0.25 s apart whatever the frame rate. A real
+    /// The replay's samples are 0.05 s apart and Outrun's crumbs 0.25 s apart whatever the frame rate. A real
     /// rider tucks down a 15 degree plane at 30, 60 and 144 fps frame steps (and 50 and 75, which split the steps unevenly),
     /// with Replay.step and Outrun.step on Rider.OnStep: every sample sits exactly SAMPLE_STEPS (CRUMB_STEPS) fixed steps
     /// after the last, at the rider's pose on that step. TS's timers at the same frame steps are printed for contrast.
@@ -62,8 +62,10 @@ namespace SnowboardAnywhere.Sim.Tests
             ride.Frames(fps, 1);
             Assert.That(s[101].t, Is.EqualTo(back + Tuning.Step).Within(1e-9), $"{fps} fps: the first sample after a rewind");
             Assert.That(at(s[101]), Is.EqualTo(ride.poses[from + 1]));
-            for (int k = 102; k < s.Count; k++) Assert.That(s[k].t - s[k - 1].t, Is.EqualTo(0.05).Within(1e-9), $"{fps} fps: sample {k} spacing");
-            TestContext.WriteLine($"{fps} fps: {s.Count} samples, every 0.05 s (TS's timer at this frame step: every {TimeTrialSampleTests.tsSpacing(1.0 / fps, 0.05):F4} s)");
+            for (int k = 102; k < s.Count; k++)
+                Assert.That(s[k].t - s[k - 1].t, Is.EqualTo(0.05).Within(1e-9), $"{fps} fps: sample {k} spacing");
+            double ts = TimeTrialSampleTests.tsSpacing(1.0 / fps, 0.05);
+            TestContext.WriteLine($"{fps} fps: {s.Count} samples, every 0.05 s (TS's timer at this frame step: every {ts:F4} s)");
         }
 
         [TestCase(30)]
@@ -84,13 +86,15 @@ namespace SnowboardAnywhere.Sim.Tests
             });
             Assert.That(o.phase, Is.EqualTo(OutrunPhase.chase), $"{fps} fps: the chase is on");
             var c = o.crumbs;
-            Assert.That(c.Count, Is.EqualTo((ride.r.Steps - from) / Outrun.CRUMB_STEPS + 1), $"{fps} fps: the start crumb, then one per 0.25 s");
+            Assert.That(c.Count, Is.EqualTo((ride.r.Steps - from) / Outrun.CRUMB_STEPS + 1),
+                $"{fps} fps: the start crumb, then one per 0.25 s");
             for (int k = 1; k < c.Count; k++)
             {
                 var p = ride.poses[from + k * Outrun.CRUMB_STEPS];
-                Assert.That(new[] { c[k].x, c[k].y, c[k].z }, Is.EqualTo(p), $"{fps} fps: crumb {k} is the pose {k * Outrun.CRUMB_STEPS} steps into the head start");
+                Assert.That(new[] { c[k].x, c[k].y, c[k].z }, Is.EqualTo(p), $"{fps} fps: crumb {k}");
             }
-            TestContext.WriteLine($"{fps} fps: {c.Count} crumbs, every 0.25 s (TS's timer at this frame step: every {TimeTrialSampleTests.tsSpacing(1.0 / fps, 0.25):F4} s)");
+            double ts = TimeTrialSampleTests.tsSpacing(1.0 / fps, 0.25);
+            TestContext.WriteLine($"{fps} fps: {c.Count} crumbs, every 0.25 s (TS's timer at this frame step: every {ts:F4} s)");
         }
     }
 }

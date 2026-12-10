@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Sim
     /// FEAT-043: the session recording behind the replay viewer and the practice rewind (sim/Replay.ts). The rider is
     /// sampled at 20 Hz in the ghost format plus the pose fields; the last 20 minutes are kept.
     ///
-    /// BUG-188, fixed here rather than ported: TS samples on the first frame at or after 0.05 s and drops the remainder,
+    /// Fixed here rather than ported: TS samples on the first frame at or after 0.05 s and drops the remainder,
     /// so samples land 0.067 s apart at 30 fps and 0.056 s at 144. This port records on the sim's fixed step instead: the
     /// driver calls `step` from Rider.OnStep, the clock `t` runs on those steps, and every 6th is a sample, 0.05 s apart
     /// at any frame rate. So, as in TS, nothing is recorded while the rider does not step (on a lift, behind a menu);
@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Sim
 
         public Replay() => sampler.Restart(sampleNext: true);
 
-        /// <summary>One fixed sim step (hook to Rider.OnStep): the clock moves on a step, and every SAMPLE_STEPS steps is a sample.</summary>
+        /// <summary>One fixed sim step (hook to Rider.OnStep): the clock moves a step; every SAMPLE_STEPS steps is a sample.</summary>
         public void step(Rider r, bool tuck)
         {
             t += Tuning.Step;

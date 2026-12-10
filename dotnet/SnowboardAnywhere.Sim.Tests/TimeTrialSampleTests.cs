@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Sim.Tests
             return new Course { id = "straight", name = "Straight", points = new[] { a, b }, cum = new double[] { 0, 400 }, length = 400, drop = a[2] - b[2], checkpoints = new double[] { 150, 300 }, start = a, finish = b, dir = new double[] { 0, 1 } };
         }
 
-        /// <summary>TS's sample spacing at frame step dt for a timer of `every` s (TimeTrial, Replay, Outrun): zeroed on each sample</summary>
+        /// <summary>TS's spacing at frame step dt for an `every` s timer zeroed on each sample (TimeTrial, Replay, Outrun)</summary>
         internal static double tsSpacing(double dt, double every = 0.1, int samples = 50)
         {
             double acc = every, t = 0, first = double.NaN, last = 0; int n = 0;

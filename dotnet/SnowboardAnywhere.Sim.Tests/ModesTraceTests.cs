@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// <summary>
     /// RunStats, Replay and the time trial's state machine against TS (fixtures/sim/modes-trace.json), on scripted riders
     /// over GameplayWorld. The trial's ghost samples are left out: the port fixes BUG-187 (TimeTrialSampleTests). Replay is
-    /// fed on TS's frame timer, as the port records on the fixed step (BUG-188, StepSampleTests).
+    /// fed on TS's frame timer, as the port records on the fixed step (StepSampleTests).
     /// </summary>
     public class ModesTraceTests
     {

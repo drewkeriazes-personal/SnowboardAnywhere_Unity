@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>fixed steps between samples</summary>
         public int Every { get; }
 
-        /// <summary>Count from zero again: the next sample is <see cref="Every"/> steps on, or the next step when <paramref name="sampleNext"/>.</summary>
+        /// <summary>The next sample is <see cref="Every"/> steps on, or the next step if <paramref name="sampleNext"/>.</summary>
         public void Restart(bool sampleNext = false) => steps = sampleNext ? Every - 1 : 0;
 
         /// <summary>Count one step; true when it is a sample.</summary>

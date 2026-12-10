@@ -228,7 +228,8 @@ namespace SnowboardAnywhere.Sim
                 if (pick != null && r.OnGround)
                 {
                     course = pick; best = loadBest(pick);
-                    state = TrialState.running; time = 0; next = 0; splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart(); offFor = 0;
+                    state = TrialState.running; time = 0; next = 0; offFor = 0;
+                    splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart();
                     sample(r, tuck, 0); // the start pose; then one every SAMPLE_STEPS steps
                     candidates.Clear();
                     onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = pick, best = best });

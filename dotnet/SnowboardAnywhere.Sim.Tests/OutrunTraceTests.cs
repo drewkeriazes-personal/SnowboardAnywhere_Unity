@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// TS sim/Outrun.ts on scripted riders over GameplayWorld (caught after a stop, a lift ride with the monster on the
     /// cable, an escape to the base, the second monster of an endless run, the out of bounds yeti's startChase): the
     /// phase, clocks, score and every monster's pose every 8th frame and on every event. The crumbs are dropped on TS's
-    /// frame timer, as the port drops them on the fixed step (BUG-188, StepSampleTests).
+    /// frame timer, as the port drops them on the fixed step (StepSampleTests).
     /// </summary>
     public class OutrunTraceTests
     {

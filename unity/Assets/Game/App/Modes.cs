@@ -100,7 +100,7 @@ namespace SnowboardAnywhere.Game.App
     /// Outrun: from the top of the start run (or the map drop-in, U-70) with the settings' options (Gameplay > Modes, TS
     /// defaults normal and reach the base), the monsters drawn by U-63's MonsterView (chase pose, big prints) and, caught, the eat sequence; `card` is set
     /// (and logged) when the HUD's end card is due: EATEN once the eat sequence is done, ESCAPED 2.5 s in. `seed` fixes the
-    /// run (null: a fresh seed each run, as TS). The run drops its crumbs on the sim's fixed step (Rider.OnStep, BUG-188).
+    /// run (null: a fresh seed each run, as TS). The run drops its crumbs on the sim's fixed step (Rider.OnStep).
     /// No lifts in the Unity ride yet, so the monster never follows a chair.
     /// </summary>
     sealed class OutrunMode : RideMode, ILiftNetwork, IRideState

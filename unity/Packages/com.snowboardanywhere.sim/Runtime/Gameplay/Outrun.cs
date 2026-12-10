@@ -65,7 +65,7 @@ namespace SnowboardAnywhere.Sim
     /// coordinates. It follows the rider's breadcrumbs (a 4 Hz ring) by arc length; inside SIGHT m with line of sight it
     /// charges straight. Speed is a rubber band on the rider's recent average. On a lift it follows the cable a fixed gap
     /// behind the chair. Reaching the base is the escape on 'base' runs; 'endless' runs add a second monster after SECOND s.
-    /// BUG-188, fixed here rather than ported: TS drops a crumb on the first frame at or after 0.25 s and drops the
+    /// Fixed here rather than ported: TS drops a crumb on the first frame at or after 0.25 s and drops the
     /// remainder (16 frames, 0.267 s, at 60 fps). This port drops one every 30th fixed step (StepSampler): the driver calls
     /// `step` from Rider.OnStep, so the monster follows crumbs 0.25 s apart at any frame rate.
     /// Every draw comes from `seed` (U-20 Rng); null draws a fresh one per run, as TS does.
