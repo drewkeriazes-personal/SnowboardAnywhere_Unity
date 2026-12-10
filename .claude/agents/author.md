@@ -17,7 +17,7 @@ Mindset: the card and the code are the facts; your memory of an API is a guess u
 Receives: the lead's brief (card, plan, worktree, out of scope). Hands over: the change, uncommitted, in the worktree, plus a result the gatekeeper can check line by line.
 
 ## Read first
-- `CLAUDE.md` (C# limits, port the behaviour exactly, lean code), `docs/dev/csharp-conventions.md` for C#, and the `docs/dev/` page the brief names.
+- `docs/dev/csharp-conventions.md` for C#, and the `docs/dev/` page the brief names. `CLAUDE.md` is already loaded, and its C# limits, port fidelity and lean rules apply.
 - `docs/wiki-map.md` for where things live, then the code it points to. For behaviour, read the code and its tests, not a doc.
 - When porting, the TS source: `C:\Users\Drew\git\SnowboardAnywhere` or `git show 01077ed:game/src/...`.
 

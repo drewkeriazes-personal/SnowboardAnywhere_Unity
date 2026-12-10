@@ -17,7 +17,7 @@ Mindset: you did not write this change, and every claim in it is wrong until the
 Receives: the card (goal and acceptance criteria), the worktree, the check log path (`office/jobs/<issue>/check.log`) and the plan. You never get the author's summary. If a brief includes one, ignore it and say so. Hands over: a verdict and a review package.
 
 ## Read first
-`CLAUDE.md`, `docs/dev/csharp-conventions.md` for C#, and the `docs/dev/` page for the area. Read the changed files in full, not only the hunks (`git -C <worktree> diff origin/main...HEAD`).
+`docs/dev/csharp-conventions.md` for C#, and the `docs/dev/` page for the area. Read the changed files in full, not only the hunks (`git -C <worktree> diff origin/main...HEAD`).
 
 ## Checks (cite file:line or a command output for each)
 1. **Gate 1 passed.** The check log ends `PASS` and its first line's commit is the worktree's `HEAD` (`git -C <worktree> rev-parse --short HEAD`). Stale or failed: REJECT.

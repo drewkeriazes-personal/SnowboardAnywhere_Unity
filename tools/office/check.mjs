@@ -4,10 +4,8 @@
 //
 //   node tools/office/check.mjs <issue>        (cwd: the card's worktree, the author's work committed)
 //
-// Runs the repo rules on origin/main...HEAD, `dotnet test` on every test project that compiles a changed file, and the
-// tools tests when a tools/*.py changed. Unity-only changes are listed for tools/unity_tests.mjs, which needs the
-// Editor closed and a license, so the lead runs it. Writes the log to office/jobs/<issue>/check.log in the main
-// checkout and exits 1 on any failure.
+// Repo rules, `dotnet test` on each test project compiling a changed file, tools tests; Unity-only files are listed for
+// the lead's tools/unity_tests.mjs. Log: office/jobs/<issue>/check.log in the main checkout. Exit 1 on any failure.
 
 import fs from 'node:fs';
 import path from 'node:path';
