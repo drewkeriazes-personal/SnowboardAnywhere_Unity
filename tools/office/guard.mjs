@@ -5,7 +5,8 @@
 
 import fs from 'node:fs';
 
-const GIT_WRITES = 'commit|push|pull|fetch|checkout|switch|reset|rebase|merge|cherry-pick|revert|stash|tag|worktree|branch\\s+-[dDmM]|clean|rm';
+const GIT_WRITES = 'commit|push|pull|fetch|checkout|switch|reset|rebase|merge|cherry-pick|revert|stash|tag|worktree|clean|rm'
+  + '|branch\\s+-[dDmM]';
 const BLOCKED_COMMANDS = [
   [new RegExp(`\\bgit\\s+(?:-C\\s+\\S+\\s+)?(${GIT_WRITES})\\b`), 'git writes and branch moves are the lead\'s job'],
   [/(^|[\s;&|(])gh\s/, 'gh (issues, PRs, comments) is the lead\'s job'],
