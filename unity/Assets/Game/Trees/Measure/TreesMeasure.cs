@@ -21,8 +21,7 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// -hold s (default 10) with the trees and one without (-density the Trees setting, default 1; -noocclusion: every tree in
     /// view drawn); per hold the median and 15th percentile of FrameTimingManager's
     /// GPU and CPU frame times and the trees drawn per LOD. The ground is the game's terrain (as StillCapture's), so the
-    /// occlusion sees the hills (since 4x MSAA it reads the depth the SSAO prepass draws, which U-11's spike terrain is not
-    /// in). -midcards sets TreeRenderer.midCards (2000: no one-quad cards), -ssaoreach TreeRenderer.ssaoReach (1e8: every tree in the
+    /// occlusion and SSAO see the hills (U-11's spike terrain has no DepthNormals pass). -midcards sets TreeRenderer.midCards (2000: no one-quad cards), -ssaoreach TreeRenderer.ssaoReach (1e8: every tree in the
     /// SSAO prepass). JSON to -out. Packs: -packs, else SBA_PACKS. -pack the slug.
     /// </summary>
     public sealed class TreesMeasure : MonoBehaviour
