@@ -84,10 +84,12 @@ namespace SnowboardAnywhere.Game.Trees.Measure
                             if (timing[0].cpuFrameTime > 0) cpu.Add(timing[0].cpuFrameTime);
                         }
                     }
-                    var n = pass == 0 ? trees.DrawnPerLod() : new long[5];
+                    var n = pass == 0 ? trees.DrawnPerLod() : new long[4];
                     string line = string.Format(CultureInfo.InvariantCulture,
                         "    {{ \"id\": \"{0}\", \"trees\": {1}, \"gpuMs\": {2:F3}, \"gpuP15\": {3:F3}, \"cpuMs\": {4:F3}, \"frames\": {5}, \"lod0\": {6}, \"lod1\": {7}, \"lod2\": {8}, \"impostors\": {9}, \"lod0Mid\": {13}, \"liveTrees\": {10}, \"bufferMB\": {11:F1}, \"clumps\": {12} }}",
-                        v.id, pass == 0 ? "true" : "false", Pct(gpu, 0.5), Pct(gpu, 0.15), Pct(cpu, 0.5), gpu.Count, n[0], n[1], n[2], n[3], trees.LiveTrees, trees.BufferBytes / 1048576.0, pass == 0 && trees.Clumps != null ? trees.Clumps.Count : 0, n[4]);
+                        v.id, pass == 0 ? "true" : "false", Pct(gpu, 0.5), Pct(gpu, 0.15), Pct(cpu, 0.5), gpu.Count,
+                        n[0], n[1], n[2], n[3], trees.LiveTrees, trees.BufferBytes / 1048576.0, pass == 0 && trees.Clumps != null ? trees.Clumps.Count : 0,
+                        pass == 0 ? trees.DrawnMid() : 0);
                     Debug.Log("[trees measure] " + line.Trim());
                     sb.Append(line).Append(vi == views.Count - 1 && pass == 1 ? "\n" : ",\n");
                 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.EditorTools;
@@ -75,13 +76,15 @@ namespace SnowboardAnywhere.Game.EditorTests
             }
         }
 
-        /// <summary>two frames, so the occlusion test runs on the second as it does while riding</summary>
+        /// <summary>
+        /// two frames, so the occlusion test runs on the second as it does while riding; drawn: per LOD, then the one-quad LOD0
+        /// </summary>
         static Texture2D Shoot(Camera cam, RenderTexture rt, TreeRenderer trees, out long[] drawn)
         {
             trees.Tick(cam.transform.position);
             Object.DestroyImmediate(StillCapture.Render(cam, rt));
             var tex = StillCapture.Render(cam, rt);
-            drawn = trees.DrawnPerLod();
+            drawn = new List<long>(trees.DrawnPerLod()) { trees.DrawnMid() }.ToArray();
             return tex;
         }
     }

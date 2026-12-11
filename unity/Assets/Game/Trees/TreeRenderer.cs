@@ -543,15 +543,22 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>
-        /// instances per LOD after the last Draw (a GPU readback; stats only): LOD0, LOD1, LOD2, impostors, then the LOD0 trees
-        /// drawn as one-quad cards past the mid edge (counted in LOD0 too)
+        /// instances per LOD after the last Draw (a GPU readback; stats only): LOD0 (its one-quad cards too), LOD1, LOD2, impostors
         /// </summary>
         public long[] DrawnPerLod()
         {
             var a = ReadArgs();
-            var n = new long[5];
+            var n = new long[4];
             for (int d = 0; d < TreeDraws; d++) if (!IsShadow(d)) n[DrawLod(d)] += a[d * 5 + 1];
-            for (int d = MidDraws; d < TreeDraws; d++) n[4] += a[d * 5 + 1];
+            return n;
+        }
+
+        /// <summary>LOD0 trees drawn as one-quad cards past the mid edge after the last Draw (a GPU readback; stats only)</summary>
+        public long DrawnMid()
+        {
+            var a = ReadArgs();
+            long n = 0;
+            for (int d = MidDraws; d < TreeDraws; d++) n += a[d * 5 + 1];
             return n;
         }
 
