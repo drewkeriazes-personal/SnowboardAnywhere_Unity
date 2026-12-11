@@ -10,7 +10,7 @@ The PR is the gate (Drew, Dec 10): Drew merges every PR by hand, and the PR bot 
 **Scope:** every open card in this repo except epics, cards `status: in progress`, and cards labelled `human assistance requested`. One epic at a time unless Drew names a card or an epic; within it, the cards covering the most open or gap rows of `docs/parity-audit.md` first, because the office's job is the way to parity (`docs/port-decisions.md` > After the port catches up), then Ready, then oldest. Keep `--max` at 3: at 6 the usage limit stopped 4 of 10 runs (retro 1). Pack-pipeline work is a MapPacker card.
 
 ## Loop
-1. **Claim:** `node tools/office/claim.mjs next [--epic <ref>]` from the main checkout (or `claim.mjs <n>` for a named card). It pushes `issue-<n>-office` atomically, makes `../wt<n>`, labels the card in progress and prints JSON. "work through epic #n" passes `--epic #n`; "run the board" keeps the epic from the last claim's JSON until it exits 3, then drops `--epic`. Stop when `claim.mjs next` exits 3.
+1. **Claim:** `node tools/office/claim.mjs next [--epic <ref>]` from the main checkout (or `claim.mjs <n>` for a named card). It pushes `issue-<n>-office` atomically, opens its draft PR, makes `../wt<n>`, labels the card in progress and prints JSON. "work through epic #n" passes `--epic #n`; "run the board" keeps the epic from the last claim's JSON until it exits 3, then drops `--epic`. Stop when `claim.mjs next` exits 3.
 2. **Build:** one `builder` subagent with only this brief, so it reads the card and the docs itself and never inherits a wrong path or pack:
    ```
    Card: #<n> <title>
@@ -21,7 +21,7 @@ The PR is the gate (Drew, Dec 10): Drew merges every PR by hand, and the PR bot 
    ```
    gh pr comment <pr> --body "Office run: <minutes> min, <total tokens> tokens, <tool uses> tool calls. Parity: <n> rows closed. Cases: <n>, <n> proved to bite. Critic: <n> challenges, <n> taken."
    ```
-4. **Decision queue:** one open issue titled `Decision queue` (make it if there is none) holds only what waits on Drew, rewritten on each report: the open PRs in merge order (stacked and conflicting ones last), each PR's taste calls and `Needs Drew:` line, and the stop-list items. Tell Drew it changed; he reads it instead of asking for the merge order.
+4. **Decision queue:** one open issue titled `Decision queue` (make it if there is none) holds only what waits on Drew, rewritten on each report: the ready PRs in merge order (stacked and conflicting ones last; drafts are still being built), each PR's taste calls and `Needs Drew:` line, and the stop-list items. Tell Drew it changed; he reads it instead of asking for the merge order.
 
 A builder BLOCKED on a missing fact: if the repo, `gh`, the TS checkout or the web holds it, find it and start a fresh builder with it in the brief. Otherwise it is on the stop list below.
 

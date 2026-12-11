@@ -11,8 +11,9 @@
 // `next` picks the epic whose free cards cover the most parity rows, then one with a Ready card and the oldest free
 // card; cards with no epic come last.
 // The claim is a push of a commit unique to this session to issue-<n>-office: GitHub takes the first, and a second
-// session's push is not a fast-forward, so it is rejected and that session tries the next card. Prints the claim as
-// JSON. Exit 3: nothing free (in that epic, with --epic), or the WIP limit of the team's cards in progress is hit.
+// session's push is not a fast-forward, so it is rejected and that session tries the next card. The claim then opens
+// the card's PR as a draft (docs/BOARD.md rule 2), so the card shows In Progress while it is built; the builder writes
+// its body and marks it ready. Prints the claim as JSON. Exit 3: nothing free (in that epic, with --epic), or the WIP limit of the team's cards in progress is hit.
 
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -130,8 +131,14 @@ for (const card of candidates) {
   const was = card.labels.filter((l) => STATUS.includes(l));
   gh('issue', 'edit', String(card.number), '-R', REPO, '--add-label', 'status: in progress',
     ...was.flatMap((l) => ['--remove-label', l]));
-  gh('issue', 'comment', String(card.number), '-R', REPO, '--body', `Started by the agent team, branch \`${branch}\`.`);
-  console.log(JSON.stringify({ issue: card.number, title: card.title, epic: card.epic, branch, worktree, was: was[0] ?? 'none' }));
+  const draft = run('gh', ['pr', 'create', '-R', REPO, '--draft', '--base', 'main', '--head', branch, '--title', card.title,
+    '--body', `Fixes #${card.number}\n\nDraft: the agent team is building this card; the plan is on the card.`]);
+  const pr = draft.status === 0 ? draft.stdout.trim() : null; // the claim stands without it; the builder opens one at Ship
+  if (!pr) console.error(`draft PR not opened: ${draft.stderr.trim()}`);
+  gh('issue', 'comment', String(card.number), '-R', REPO, '--body',
+    `Started by the agent team, branch \`${branch}\`${pr ? `, draft PR ${pr}` : ''}.`);
+  console.log(JSON.stringify({ issue: card.number, title: card.title, epic: card.epic, branch, worktree, pr,
+    was: was[0] ?? 'none' }));
   process.exit(0);
 }
 console.log(`none free${opt('--epic') ? ` in epic ${opt('--epic')}` : ''}: every open card is an epic, in progress, claimed `
