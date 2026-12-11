@@ -50,19 +50,21 @@ namespace SnowboardAnywhere.Game.Terrain
         /// </summary>
         public bool TilesIn(PackStream tiles, double minX, double minY, double size)
         {
-            bool all = true;
-            foreach (var m in new[] { _pack.Traffic, _pack.DirSet })
-            {
-                if (m == null) continue;
-                double b = m.Meta.Res * 2;
-                all &= tiles.Request(m, minX - b, minY - b, minX + size + b, minY + size + b, m.Dir);
-            }
+            bool all = Need(tiles, _pack.Traffic, minX, minY, size) & Need(tiles, _pack.DirSet, minX, minY, size);
             foreach (var s in _fallSets)
             {
                 double b = FallReach + s.Meta.Res * 2;
                 all &= tiles.Request(s, minX - b, minY - b, minX + size + b, minY + size + b);
             }
             return all;
+        }
+
+        /// <summary>Ask for a mask set's tiles under the chunk with a bilinear border; true for a set the pack lacks.</summary>
+        static bool Need(PackStream tiles, MaskSet m, double minX, double minY, double size)
+        {
+            if (m == null) return true;
+            double b = m.Meta.Res * 2;
+            return tiles.Request(m, minX - b, minY - b, minX + size + b, minY + size + b, m.Dir);
         }
 
         /// <summary>
