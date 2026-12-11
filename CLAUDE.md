@@ -40,6 +40,7 @@ The `.csproj` files live outside `unity/` because `dotnet build` writes `bin/` a
 ## Choosing what to build
 
 - **Matching TS is the floor, not the ceiling** (Drew, Nov 30). Nothing a player can see or feel may regress, and the traces must pass. Improvements that are based in fact and worth their cost in effort, Drew's GPU and playtest time, and risk are welcome. Before porting something as TS does it, or proposing something better, walk the decision tree in `docs/port-decisions.md`. It also holds the register of shortcuts taken to move forward, each with the trigger for revisiting it. When you take a shortcut on purpose, add a row there.
+- **Port the why, not only the how; Mac last** (Drew, Dec 11): every ported piece's plan says how TS does it, why, and which Unity options were weighed, since TS's way may come from a browser limit (`docs/port-decisions.md` > The rule). Mac is the lowest priority: a Mac-only gap is a register row, never a blocker.
 
 ## Setup, Editor, builds
 
