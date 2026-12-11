@@ -11,8 +11,8 @@ using UnityEngine.Rendering.Universal;
 namespace SnowboardAnywhere.Game.EditorTests
 {
     /// <summary>
-    /// The game draws with 4x MSAA as TS's canvas does, the near trees switch to alpha to coverage only where the frame is
-    /// multisampled, and the atmosphere pass keeps a part-covered pixel's blend with the sky.
+    /// The game draws with 4x MSAA as TS's canvas does, the near trees (LOD0 and LOD1) switch to alpha to coverage only
+    /// where the frame is multisampled, and the atmosphere pass keeps a part-covered pixel's blend with the sky.
     /// </summary>
     public sealed class MsaaTests
     {
@@ -61,23 +61,11 @@ namespace SnowboardAnywhere.Game.EditorTests
         [Test]
         public void TheAtmosphereKeepsEdgesSoftUnderMsaa()
         {
-            string vail = Path.Combine(PackStream.DefaultPacksDir(), "vail");
-            if (!File.Exists(Path.Combine(vail, "meta.json"))) Assert.Ignore($"no vail pack at {vail} (set SBA_PACKS)");
-            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a GPU (no -nographics)");
-            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
-            var stream = PackStream.Open("vail");
-            var cam = StillCapture.MakeScene(stream, out var terrain, out _);
-            var trees = StillCapture.MakeTrees(stream.Reader, cam);
+            var cam = Wildwood(out var trees);
             var rt4 = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var rt1 = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
             try
             {
-                var pose = new EyePose { id = "wildwood", x = -1568.4, y = 1608.0, h = 78.5, pitch = 11.7, fov = 75, eye = 1.7 };
-                EyeCamera.Place(cam, pose, terrain.GroundNow);
-                StillCapture.Settle(terrain, cam);
-                EyeCamera.Place(cam, pose, terrain.GroundNow);
-                StillCapture.SettleTrees(trees, cam);
-                trees.occlusion = false;
                 var a = StillCapture.Render(cam, rt4);
                 var b = StillCapture.Render(cam, rt1);
                 string dir = Environment.GetEnvironmentVariable("SBA_STILLS");
@@ -103,6 +91,57 @@ namespace SnowboardAnywhere.Game.EditorTests
                 UnityEngine.Object.DestroyImmediate(rt4); UnityEngine.Object.DestroyImmediate(rt1);
                 UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
             }
+        }
+
+        /// <summary>
+        /// Both near LODs take alpha to coverage from the camera's target each Draw (the only writer; the shader's default is
+        /// the alpha test). On the GPU, needs packs/vail.
+        /// </summary>
+        [Test]
+        public void BothNearLodsFollowTheMsaaRule()
+        {
+            var cam = Wildwood(out var trees);
+            var rt1 = new RenderTexture(64, 64, 24) { antiAliasing = 1 };
+            var rt4 = new RenderTexture(64, 64, 24) { antiAliasing = 4 };
+            try
+            {
+                var near = Array.FindAll(Resources.FindObjectsOfTypeAll<Material>(), m => m.shader == trees.nearShader);
+                Assert.AreEqual(2, near.Length, "LOD0 and LOD1 materials");
+                foreach (var (rt, a2c) in new[] { (rt1, 0f), (rt4, 1f) })
+                {
+                    cam.targetTexture = rt;
+                    trees.Draw(cam);
+                    cam.targetTexture = null;
+                    foreach (var m in near) Assert.AreEqual(a2c, m.GetFloat("_A2C"), $"LOD{m.GetFloat("_Lod")} at {rt.antiAliasing}x");
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(rt1); UnityEngine.Object.DestroyImmediate(rt4);
+                UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            }
+        }
+
+        /// <summary>
+        /// Mid-Vail Wildwood east (the card's spot) in a new scene, its terrain and trees settled; ignored without a pack or
+        /// a GPU
+        /// </summary>
+        static Camera Wildwood(out TreeRenderer trees)
+        {
+            string vail = Path.Combine(PackStream.DefaultPacksDir(), "vail");
+            if (!File.Exists(Path.Combine(vail, "meta.json"))) Assert.Ignore($"no vail pack at {vail} (set SBA_PACKS)");
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a GPU (no -nographics)");
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            var stream = PackStream.Open("vail");
+            var cam = StillCapture.MakeScene(stream, out var terrain, out _);
+            trees = StillCapture.MakeTrees(stream.Reader, cam);
+            var pose = new EyePose { id = "wildwood", x = -1568.4, y = 1608.0, h = 78.5, pitch = 11.7, fov = 75, eye = 1.7 };
+            EyeCamera.Place(cam, pose, terrain.GroundNow);
+            StillCapture.Settle(terrain, cam);
+            EyeCamera.Place(cam, pose, terrain.GroundNow);
+            StillCapture.SettleTrees(trees, cam);
+            trees.occlusion = false;
+            return cam;
         }
 
         /// <summary>the mean absolute RGB difference (0 to 255) over rows [y0, y1)</summary>
