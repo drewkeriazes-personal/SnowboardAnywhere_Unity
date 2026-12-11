@@ -47,6 +47,7 @@ namespace SnowboardAnywhere.Game.App
         public AttractGhosts Ghosts => _menu?.Ghosts;
         public Hud Hud => _screens?.Hud;
         public SettingsScreen SettingsScreen => _screens?.SettingsScreen;
+        public PauseMenu Pause => _screens?.Pause;
         public RideFlow Rides { get; private set; }
         internal SettingsFlow SettingsFlow => _settings;
         internal MenuFlow MenuFlow => _menu;
