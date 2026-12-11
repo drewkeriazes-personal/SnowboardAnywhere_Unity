@@ -83,18 +83,17 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             SetTrials(true);
             Assert.True(rides.TrialsOn && _app.Scene.Trial.Enabled, "the setting puts the gates out in Free ride");
-            yield return null; // the app's own frame draws the HUD
-            Assert.AreEqual(DisplayStyle.Flex, _app.Hud.el.Q("trial").style.display.value, "the trial panel shows");
 
-            _app.enabled = false; // the test runs the ride frames itself from here
             var near = rides.Trial.nearestStart(r.X, r.Y);
             Assert.NotNull(near, "Vail has courses");
             rides.TrialKey();
             double back = System.Math.Sqrt(System.Math.Pow(r.X - near.start[0], 2) + System.Math.Pow(r.Y - near.start[1], 2));
             Assert.That(back, Is.EqualTo(6).Within(1e-6), "T: 6 m above the nearest start gate on its line");
             Assert.That(r.Heading, Is.EqualTo(System.Math.Atan2(near.dir[0], near.dir[1])).Within(1e-9), "facing down the course");
-            Steps(60);
+            // the app's own frames from here: the rider settles into the gate and the HUD draws
+            for (float s = Time.time; Time.time - s < 1;) yield return null;
             Assert.AreNotEqual(TrialState.idle, rides.Trial.state, "the trial arms at the gate in Free ride");
+            Assert.AreEqual(DisplayStyle.Flex, _app.Hud.el.Q("trial").style.display.value, "the trial panel shows");
 
             SetTrials(false);
             Assert.False(rides.TrialsOn || _app.Scene.Trial.Enabled, "off again: the gates go");
