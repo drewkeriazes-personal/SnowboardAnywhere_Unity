@@ -80,7 +80,7 @@ function licenceFiles(dir) {
 }
 
 // Vendored files under Assets: each licence file once, plus the credits for folders that carry none (CC0 textures)
-function assetSections(project) {
+export function assetSections(project) {
   const assets = path.join(project, 'Assets'), out = [], covered = new Set();
   for (const f of walk(assets)) {
     if (!MEDIA.test(f)) continue;

@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { thirdPartyNotices } from './notices.mjs';
+import { assetSections, thirdPartyNotices } from './notices.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -32,6 +32,9 @@ const dirty = git('status', '--porcelain');
 if (dirty && !flag('--allow-dirty')) throw new Error(`uncommitted changes; commit them or pass --allow-dirty:\n${dirty}`);
 console.log(`SnowboardAnywhere ${version} at ${commit.slice(0, 7)}${dirty ? ' (with local changes)' : ''}`);
 
+// an asset with no licence or credit stops here, before the build clears the player folders; the package half waits
+// for the build, which resolves Library/PackageCache (empty in a fresh checkout, stale after a package bump)
+assetSections(path.join(ROOT, 'unity'));
 fs.mkdirSync(OUT, { recursive: true });
 if (!flag('--skip-build')) {
   // Unity writes over a player folder without clearing it, so stale files would ship
