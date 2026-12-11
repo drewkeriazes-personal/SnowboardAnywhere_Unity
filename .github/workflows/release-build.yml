@@ -1,41 +1,68 @@
-# FEAT-512: build a release's zips on Drew's PC (sba-pc-unity, docs/pc-runner.md) and hand them to release.yml:
-# Actions > Release build > Run workflow > version, or `gh workflow run release-build.yml -f version=X.Y.Z`. Checks that
-# version is bundleVersion on main, runs tools/release/package.mjs in the runner's checkout of main (Build.Release:
-# the Windows player and the Apple Silicon .app), uploads the three files as the draft release <version> at this
-# commit, then starts release.yml with dry_run, which checks the draft. Before the upload it runs the Windows zip as a
-# rider's first start (tools/pc-runner/player_smoke.ps1 -FreshInstall): unzipped into a clean folder, no packs, it must
-# download a resort and bring up the menu. It never publishes: after the dry run passes, Drew runs Release without
-# dry_run (docs/dev/releases.md).
+# The whole release in one run: Actions > Release > Run workflow > version, or
+# `gh workflow run release-build.yml -f version=X.Y.Z` (docs/dev/releases.md). Nothing else to click.
+#   build      Drew's PC (sba-pc-unity, docs/pc-runner.md): checks the version is new, then tools/release/package.mjs
+#              builds main as that version (Build.Release: the Windows player and the Apple Silicon .app). The Windows
+#              zip is then run as a rider's first start (tools/pc-runner/player_smoke.ps1 -FreshInstall: unzipped
+#              into a clean folder with no packs, it must download a resort and bring up the menu), and the two zips
+#              and SHA256SUMS.txt become the run's artifact. No bundleVersion bump on main first.
+#   check      Ubuntu: tools/release/check_zips.py on the artifact (names, sums, the Unity player of this version and
+#              commit, README.txt, THIRD-PARTY-NOTICES.txt).
+#   mac-check  macOS: unpacks the Mac zip as Finder does and verifies the app (arm64, exec bit, Unity's ad-hoc signature).
+#   publish    Ubuntu, only when both checks pass: the release <version> at the built commit, with the artifact's
+#              files and notes from the PRs merged since the last release under Drew's own `notes`.
+#   mirror     Ubuntu: the same three files to drewkeriazes/releases as snowboardanywhere/unity/<version>, the public
+#              downloads repo, signed in as the releases App (RELEASES_APP_ID and RELEASES_APP_KEY in the main-only
+#              environment `releases`).
+# A failed check publishes nothing and leaves nothing behind: until publish, the zips exist only as the run's artifact.
+# `dry_run` stops after the checks. The file keeps the name release-build.yml because the runner's job-started hook
+# (tools/pc-runner/job_started.ps1, installed outside every checkout) lets only that name start a release on the PC.
 
-name: Release build
+name: Release
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'The version to build, X.Y.Z: bundleVersion on main'
+        description: 'The new version, X.Y.Z (no v), above the latest release'
         type: string
         required: true
+      notes:
+        description: 'Optional: what this release adds, shown above the generated list of merged PRs (type \n for a new line)'
+        type: string
+        required: false
+        default: ''
+      dry_run:
+        description: 'Dry run: build and check, publish nothing'
+        type: boolean
+        default: false
       fresh_install:
         description: 'Run the Windows zip as a first start (downloads a resort). Off only when the catalog or the download is down'
         type: boolean
         default: true
 
-run-name: Release build ${{ inputs.version }}
+run-name: Release ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 permissions:
-  contents: write     # the draft release
-  actions: write      # start release.yml
+  contents: read
 
-concurrency: sba-pc-unity
+# one release at a time, and a second one waits
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
-  VER: ${{ inputs.version }}                    # through env, never ${{ }} in a script
+  GH_REPO: ${{ github.repository }}
+  # through env, never ${{ }} in a script, so the typed text stays text
+  VER: ${{ inputs.version }}
+  WIN_ZIP: SnowboardAnywhere-Unity-${{ inputs.version }}-win.zip
+  MAC_ZIP: SnowboardAnywhere-Unity-${{ inputs.version }}-mac.zip
 
 jobs:
   build:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, sba-pc-unity]
+    # the PC's jobs take turns; only this job holds the PC, so it is free again while the hosted jobs run
+    concurrency: sba-pc-unity
     environment:
       name: sba-pc-unity
       deployment: false
@@ -58,18 +85,13 @@ jobs:
         run: tools/pc-runner/preflight.ps1
       - name: Clean the tree, keep unity/Library
         run: git clean -ffdq
-      - name: The version
+      # before the build: a version that can't be published must not cost a Unity build
+      - name: The version is new
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          [[ "$VER" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "::error::version is '$VER', not X.Y.Z"; exit 1; }
-          bv=$(sed -n 's/^ *bundleVersion: *//p' unity/ProjectSettings/ProjectSettings.asset | tr -d '\r')
-          [ "$bv" = "$VER" ] || { echo "::error::bundleVersion on main is '$bv', not $VER: bump it in a PR first"; exit 1; }
-          if gh release view "$VER" > /dev/null 2>&1; then echo "::error::A release $VER already exists (draft or published)"; exit 1; fi
-          echo "Building $VER at ${GITHUB_SHA:0:7}"
+        run: bash tools/release/new_version.sh "$VER"
       - name: package.mjs
-        run: node tools/release/package.mjs
+        run: node tools/release/package.mjs --version "$VER"
       # runs the zip's player on Drew's desktop; the download needs the network, hence the input to leave it out
       - name: First start of the Windows zip
         if: inputs.fresh_install
@@ -77,22 +99,23 @@ jobs:
         run: |
           $rider = Join-Path $env:RUNNER_TEMP 'rider'
           if (Test-Path -LiteralPath $rider) { Remove-Item -LiteralPath $rider -Recurse -Force }
-          Expand-Archive -LiteralPath release\SnowboardAnywhere-win.zip -DestinationPath $rider
-          tools/pc-runner/player_smoke.ps1 -Exe "$rider\SnowboardAnywhere-win\SnowboardAnywhere.exe" `
+          $zip = [IO.Path]::GetFileNameWithoutExtension($env:WIN_ZIP)
+          Expand-Archive -LiteralPath "release\$env:WIN_ZIP" -DestinationPath $rider
+          tools/pc-runner/player_smoke.ps1 -Exe "$rider\$zip\SnowboardAnywhere.exe" `
             -FreshInstall mount-bohemia -Log "$env:RUNNER_TEMP\player.log"
       - name: First start left out
         if: ${{ !inputs.fresh_install }}
-        run: |
-          echo "First start of the Windows zip left out (fresh_install off): try the draft by hand." >> "$GITHUB_STEP_SUMMARY"
-      - name: The draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          gh release create "$VER" --draft --target "$GITHUB_SHA" --title "$VER" \
-            release/SnowboardAnywhere-win.zip release/SnowboardAnywhere-mac.zip release/SHA256SUMS.txt
-          gh workflow run release.yml --ref main -f version="$VER" -f dry_run=true
-          echo "Draft $VER at ${GITHUB_SHA:0:7}; Release (dry run) started: $GITHUB_SERVER_URL/$GH_REPO/actions/workflows/release.yml. Publish by running Release again without dry run." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "First start of the Windows zip left out (fresh_install off)." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            trusted/release/${{ env.WIN_ZIP }}
+            trusted/release/${{ env.MAC_ZIP }}
+            trusted/release/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -101,3 +124,143 @@ jobs:
             trusted/release/unity-build.log
             ${{ runner.temp }}/player.log
           if-no-files-found: ignore
+
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: zips
+      - name: The zips are the Unity players of this version and commit
+        run: python3 tools/release/check_zips.py zips "$VER" "$GITHUB_SHA"
+      - name: Dry run
+        if: inputs.dry_run
+        run: echo "Dry run of $VER at ${GITHUB_SHA:0:7}; the zips are the run's artifact \`release\`. Nothing is published." >> "$GITHUB_STEP_SUMMARY"
+
+  # an arm64 binary runs only with a valid signature; Unity ad-hoc signs the app even when it builds on Windows, and
+  # this checks that signature (and the exec bits) survived package.mjs's zip, on a Mac with no Unity
+  mac-check:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Unpack as Finder does and verify the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          ditto -x -k "$MAC_ZIP" .
+          app="${MAC_ZIP%.zip}/SnowboardAnywhere.app"
+          test -x "$app/Contents/MacOS/SnowboardAnywhere" || { echo "::error::The app's binary lost its exec bit."; exit 1; }
+          test "$(lipo -archs "$app/Contents/MacOS/SnowboardAnywhere")" = arm64 || { echo "::error::The app is not arm64 only."; exit 1; }
+          codesign --verify --deep --strict --verbose=2 "$app" || { echo "::error::The app's signature does not verify."; exit 1; }
+          codesign -dv "$app" 2>&1 | grep -E 'Signature|Identifier|flags'
+
+  publish:
+    needs: [check, mac-check]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: zips
+      # again, on the bytes this job downloaded and is about to publish
+      - name: The zips are the Unity players of this version and commit
+        run: python3 tools/release/check_zips.py zips "$VER" "$GITHUB_SHA"
+      - name: Publish the release
+        shell: bash
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          # notes since the last published release. Not releases/latest: with no release it 404s and gh still prints
+          # the error JSON to stdout, which then went in as the tag.
+          last=$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft | not)][0].tag_name // empty')
+          prev=()
+          [ -n "$last" ] && prev=(-f previous_tag_name="$last")
+          gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$VER" -f target_commitish="$GITHUB_SHA" "${prev[@]}" --jq .body > generated.md
+          : > notes.md
+          if [ -n "${NOTES//[[:space:]]/}" ]; then
+            esc='\n'
+            printf '%s\n\n' "${NOTES//"$esc"/$'\n'}" >> notes.md
+          fi
+          cat generated.md >> notes.md
+          printf '\n\nUnsigned: Windows asks once (More info > Run anyway), a Mac once (Privacy & Security > Open Anyway). How to play: PLAY.md.\n' >> notes.md
+          cat notes.md
+          # a draft first, so the release is never public with a file missing; a re-run of this job finds its own draft
+          draft=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$VER\") | .draft")
+          if [ "$draft" = "false" ]; then echo "::error::Release $VER is already published."; exit 1; fi
+          [ -n "$draft" ] || gh release create "$VER" --draft --target "$GITHUB_SHA" --title "$VER" --notes ""
+          gh release upload "$VER" --clobber "zips/$WIN_ZIP" "zips/$MAC_ZIP" zips/SHA256SUMS.txt
+          held=$(gh release view "$VER" --json assets --jq '[.assets[].name] | sort | join(" ")')
+          wanted=$(printf '%s\n' SHA256SUMS.txt "$MAC_ZIP" "$WIN_ZIP" | LC_ALL=C sort | xargs)
+          if [ "$held" != "$wanted" ]; then echo "::error::The draft $VER holds '$held', not '$wanted': delete the draft and re-run this job."; exit 1; fi
+          # publishing makes the tag, at the commit the PC built
+          gh release edit "$VER" --draft=false --latest --target "$GITHUB_SHA" --title "$VER" --notes-file notes.md
+          echo "Released [$VER](https://github.com/$GH_REPO/releases/tag/$VER) at ${GITHUB_SHA:0:7}." >> "$GITHUB_STEP_SUMMARY"
+
+  # its own job, so a failed copy re-runs alone (Re-run failed jobs) without touching the published release
+  mirror:
+    needs: publish
+    runs-on: ubuntu-latest
+    # the releases App's key is an environment secret, readable only by runs on main
+    environment: releases
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Sign in as the releases App
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.RELEASES_APP_ID }}
+          private-key: ${{ secrets.RELEASES_APP_KEY }}
+          owner: drewkeriazes
+          repositories: releases
+
+      - name: Copy the release to drewkeriazes/releases
+        shell: bash
+        env:
+          MIRROR_TOKEN: ${{ steps.app.outputs.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          mkdir zips && cd zips
+          gh release download "$VER" -p "$WIN_ZIP" -p "$MAC_ZIP" -p SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          # Drew's notes only: the generated PR list links this repo, which may go private
+          if [ -n "${NOTES//[[:space:]]/}" ]; then
+            esc='\n'
+            printf '%s\n' "${NOTES//"$esc"/$'\n'}" > notes.md
+          else
+            printf 'The Unity version, %s.\n' "$VER" > notes.md
+          fi
+          tag="snowboardanywhere/unity/$VER"
+          # the tag lives in the releases repo, so it targets that repo's main; its own workflow fills its README's links
+          GH_TOKEN="$MIRROR_TOKEN" gh release create "$tag" -R drewkeriazes/releases --target main \
+            --title "SnowboardAnywhere Unity $VER" --notes-file notes.md \
+            "$WIN_ZIP" "$MAC_ZIP" SHA256SUMS.txt
+          echo "Mirrored to [drewkeriazes/releases $tag](https://github.com/drewkeriazes/releases/releases/tag/$tag)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: How to copy it by hand
+        if: failure()
+        shell: bash
+        run: |
+          echo "::error::The release $VER is published here but not in drewkeriazes/releases. Re-run this job, or by hand: gh release download $VER -R $GH_REPO, then gh release create snowboardanywhere/unity/$VER -R drewkeriazes/releases --target main --title 'SnowboardAnywhere Unity $VER' --notes 'The Unity version, $VER.' $WIN_ZIP $MAC_ZIP SHA256SUMS.txt (delete a half-made release there first)."

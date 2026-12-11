@@ -4,10 +4,12 @@
     "references": [
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Pack",
+        "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

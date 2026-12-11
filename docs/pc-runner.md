@@ -9,7 +9,7 @@ named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `
 | `unity-verify.yml` (Unity verify) | `pr` | Merges the PR's head into `main` in the runner's `verify\` folder, then every `dotnet test` (with the packs), the batchmode compile (fails on `error CS` or `Shader error in`) and `node tools/unity_tests.mjs` with `SBA_PACKS`, `SBA_STILLS` and `SBA_MUSIC` set, failing when any test is skipped. Posts the commit status `unity-verify` on the PR's head; the stills, compile log and test results are the run's artifact |
 | `player-build.yml` (Player build) | none | `Build.Windows` of `main`, then the player smoke test (below); `unity/Builds/Windows` is the artifact `SnowboardAnywhere-win-<commit>` |
 | `unity-stills.yml` (Unity stills) | `pack`, `spots` | `node tools/unity_spots.mjs <pack> [spots]` with the spots under `docs/compare/<pack>/` on `main`; `docs/compare/unity/<pack>/` is the artifact `unity-stills-<pack>` |
-| `release-build.yml` (Release build) | `version` | Checks `version` is `bundleVersion` on `main` and no release has it, runs `node tools/release/package.mjs`, runs the Windows zip as a rider's first start (the smoke test's `-FreshInstall`, below; the input `fresh_install`, default on, leaves it out when the catalog or the download is down), uploads the three files as the draft release `<version>` at the commit (`gh release create --draft --target`), then starts `release.yml` with `dry_run`. It never publishes: after the dry run passes, run Release without `dry_run` (`docs/dev/releases.md`) |
+| `release-build.yml` (Release) | `version`, `notes`, `dry_run`, `fresh_install` | The whole release (`docs/dev/releases.md`). Its `build` job runs here: checks the version is new (`tools/release/new_version.sh`), runs `node tools/release/package.mjs --version <version>`, runs the Windows zip as a rider's first start (the smoke test's `-FreshInstall`, below; the input `fresh_install`, default on, leaves it out when the catalog or the download is down) and uploads the two zips and `SHA256SUMS.txt` as the run's artifact. Hosted jobs then check the zips, publish the release and copy it to the downloads repo; `dry_run` stops after the checks |
 
 Each job first runs `tools/pc-runner/preflight.ps1`: the actor must be in `.github/maintainers.txt`,
 `unity license status` must show an active license, and an open Editor (a `Unity.exe` from the Hub's Editor folder
@@ -38,7 +38,7 @@ and the same fresh user folder, so the player opens the first-run screen, and `-
 downloads from the public catalog (so the run needs the network), and the menu must come up over it. On top of the
 checks above it fails when `<user folder>\packs\<slug>\meta.json` is missing (a pack found anywhere else would also
 bring the menu up) or the player logged that the slug is not in the list. The 180 s cap applies twice, to the download
-and to the load. Release build runs it on the exe unzipped from `release\SnowboardAnywhere-win.zip`, with
+and to the load. The release's `build` job runs it on the exe unzipped from the Windows zip, with
 `mount-bohemia`, the smallest published pack (38 MB); when that pack leaves the catalog, change the slug in
 `release-build.yml`. Locally, on any player folder with no `packs` folder beside the exe:
 
@@ -54,7 +54,7 @@ Actions tab > pick the workflow > **Run workflow** (branch `main`, the only one 
 gh workflow run unity-verify.yml -f pr=175
 gh workflow run player-build.yml
 gh workflow run unity-stills.yml -f pack=vail -f spots="prima-browns-face"
-gh workflow run release-build.yml -f version=0.2.0
+gh workflow run release-build.yml -f version=0.2.2
 ```
 
 Runs take turns (`concurrency: sba-pc-unity`, and the runner takes one job at a time). GitHub keeps one pending
@@ -106,8 +106,9 @@ edit a workflow file to ask for the runner's label. The runner therefore takes o
    from contributors: **Require approval for all external contributors**, as on MapPacker).
 
 Tokens: the workflow token is in the environment only of the steps that call `gh` (the PR's head and the commit
-status, the draft release); no step that runs Unity or the repo's tools gets it, and the checkout keeps no
-credentials (`persist-credentials: false`).
+status, the release's version check, which reads the releases with a read-only token); no step that runs Unity or
+builds a player gets it, and the checkout keeps no credentials (`persist-credentials: false`). The release is
+published by a hosted job, never from the PC.
 
 Builds that ship: player-build and release-build check out into `trusted\`, where no PR's code is ever checked
 out or built, so nothing a PR compiled or imported reaches a player or a release zip through a shared

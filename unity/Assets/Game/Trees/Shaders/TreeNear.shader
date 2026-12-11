@@ -15,7 +15,7 @@ Shader "Game/Trees/Near"
         _Lod ("LOD (0 cards, 1 cones, 4 shrubs)", Float) = 0
         _WindK ("Wind", Float) = 1
         _SnowK ("Snow amount", Float) = 1
-        _A2C ("Alpha to coverage", Float) = 1
+        _A2C ("Alpha to coverage", Float) = 0
     }
     SubShader
     {

@@ -139,7 +139,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Close the small window to quit | changed | No launcher window: Alt+F4, Cmd+Q, or Quit to main menu | |
 | Apple Silicon Mac zip, Open Anyway | done, not run on a Mac | `Build.cs` (`.Mac`), `package.mjs`, `PLAY.md` | #68, #261 |
 | Build a zip (`npm run package`) | changed | `node tools/release/package.mjs` on Drew's PC (`docs/dev/releases.md`) | #68 |
-| Releases by hand from the Actions tab | done | `.github/workflows/release.yml`, copied to drewkeriazes/releases | #353, #71 |
+| Releases by hand from the Actions tab | done | `.github/workflows/release-build.yml` (one run), copied to drewkeriazes/releases | #353, #71, #396 |
 | From source: `npm install`, `npm run dev` | changed | Open `unity/` in the Editor or build with `Build.Windows` (`docs/dev/setup.md`). `README.md:35` still shows the npm block | #379 |
 | `?pack=vail`, `?pack=synth` | changed | Command-line options with the same names (`G/Options/GameOptions.cs`, `docs/dev/command-line.md`); section 4 | #64 |
 | "No resorts yet" screen with the resort list | done | `FirstRun.cs`; `FirstRunTests`; still `firstrun/firstrun-online.png` | #123 |
