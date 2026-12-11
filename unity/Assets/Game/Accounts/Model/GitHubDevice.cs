@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 
 namespace SnowboardAnywhere.Game.Accounts
 {
@@ -36,34 +37,46 @@ namespace SnowboardAnywhere.Game.Accounts
             this.now = now ?? (() => DateTimeOffset.UtcNow);
         }
 
-        /// <summary>GitHub answers errors with 200 and an "error" field; map the ones the flow can meet.</summary>
-        static void Check(int status, Dictionary<string, object> body)
+        sealed class Answer
         {
-            string error = Rest.Str(body, "error");
-            if (error == "" && status >= 200 && status < 300 && body != null) return;
+            public string Error { get; set; }
+            [JsonProperty("device_code")] public string DeviceCode { get; set; }
+            [JsonProperty("user_code")] public string UserCode { get; set; }
+            [JsonProperty("verification_uri")] public string VerificationUri { get; set; }
+            [JsonProperty("access_token")] public string AccessToken { get; set; }
+            public double? Interval { get; set; }
+            [JsonProperty("expires_in")] public double? ExpiresIn { get; set; }
+        }
+
+        /// <summary>GitHub answers errors with 200 and an "error" field; the ones the flow can meet get their own
+        /// codes. authorization_pending and slow_down come back for Wait to handle.</summary>
+        async Task<Answer> Post(string url, Dictionary<string, string> form)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = new FormUrlEncodedContent(form) };
+            var reply = await Rest.Send<Answer>(http, request);
+            if (reply.Status == 0) throw new AuthException(AuthErrors.Network);
+            string error = reply.Body?.Error ?? "";
+            if (error == "" && reply.Ok) return reply.Body;
             switch (error)
             {
-                case "authorization_pending": case "slow_down": return; // Wait handles these
+                case "authorization_pending": case "slow_down": return reply.Body;
                 case "device_flow_disabled": throw new AuthException(AuthErrors.DeviceFlowDisabled);
                 case "access_denied": throw new AuthException("auth/user-cancelled");
                 case "expired_token": throw new AuthException(AuthErrors.DeviceCodeExpired);
             }
-            throw new AuthException(error != "" ? "github/" + error.Replace('_', '-') : $"github/http-{status}");
+            throw new AuthException(error != "" ? "github/" + error.Replace('_', '-') : $"github/http-{reply.Status}");
         }
-
-        Task<Dictionary<string, object>> Post(string url, Dictionary<string, string> form) =>
-            Rest.Post(http, url, new FormUrlEncodedContent(form), null, Check);
 
         public async Task<DeviceCode> Start(string clientId)
         {
-            var o = await Post(CodeUrl, new Dictionary<string, string> { ["client_id"] = clientId, ["scope"] = "user:email" });
+            var a = await Post(CodeUrl, new Dictionary<string, string> { ["client_id"] = clientId, ["scope"] = "user:email" });
             return new DeviceCode
             {
-                Code = Rest.Str(o, "device_code"),
-                UserCode = Rest.Str(o, "user_code"),
-                VerificationUri = Rest.Str(o, "verification_uri"),
-                Interval = o.TryGetValue("interval", out var i) && i is double d ? (int)d : 5,
-                ExpiresAt = now().AddSeconds(o.TryGetValue("expires_in", out var e) && e is double x ? x : 900),
+                Code = a.DeviceCode ?? "",
+                UserCode = a.UserCode ?? "",
+                VerificationUri = a.VerificationUri ?? "",
+                Interval = (int)(a.Interval ?? 5),
+                ExpiresAt = now().AddSeconds(a.ExpiresIn ?? 900),
             };
         }
 
@@ -77,10 +90,10 @@ namespace SnowboardAnywhere.Game.Accounts
                 await delay(TimeSpan.FromSeconds(interval), ct);
                 ct.ThrowIfCancellationRequested();
                 if (now() >= code.ExpiresAt) throw new AuthException(AuthErrors.DeviceCodeExpired);
-                Dictionary<string, object> o;
+                Answer a;
                 try
                 {
-                    o = await Post(TokenUrl, new Dictionary<string, string>
+                    a = await Post(TokenUrl, new Dictionary<string, string>
                     {
                         ["client_id"] = clientId,
                         ["device_code"] = code.Code,
@@ -88,10 +101,8 @@ namespace SnowboardAnywhere.Game.Accounts
                     });
                 }
                 catch (AuthException e) when (e.Code == AuthErrors.Network) { continue; } // one dropped poll: ask again until the code expires
-                string token = Rest.Str(o, "access_token");
-                if (token != "") return token;
-                if (Rest.Str(o, "error") == "slow_down")
-                    interval = o.TryGetValue("interval", out var i) && i is double d ? (int)d : interval + 5;
+                if (!string.IsNullOrEmpty(a.AccessToken)) return a.AccessToken;
+                if (a.Error == "slow_down") interval = (int)(a.Interval ?? interval + 5);
             }
         }
     }
