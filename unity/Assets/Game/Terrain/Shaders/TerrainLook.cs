@@ -20,7 +20,8 @@ namespace SnowboardAnywhere.Game.Terrain
     /// generated stems). Inside those the ground stays snow and the trees carry the forest (so until U-45 draws them the
     /// forest there reads as open snow); past them the ground darkens. With no trees at all the ground's own forest would
     /// darken even sparse glades at the rider's feet to a black mass at grazing angles, so this is the default; the trees'
-    /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied) default to 0, TS's clear day.
+    /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied) default to 0, TS's clear day;
+    /// the ride scene sets the new snow and the skied groomers through <see cref="SetSnowCover"/> and <see cref="SetSkied"/>.
     /// </summary>
     public sealed class TerrainLook
     {
@@ -53,6 +54,26 @@ namespace SnowboardAnywhere.Game.Terrain
             });
             Workers.Run(() => { try { LoadAo(p.Ao); } finally { Interlocked.Decrement(ref pending); } });
         }
+
+        static readonly int SnowCoverId = Shader.PropertyToID("_TerrainSnowCover"), SnowLeeId = Shader.PropertyToID("_TerrainSnowLee"),
+            SkiedId = Shader.PropertyToID("_TerrainSkied");
+        static Vector2 lee = new Vector2(1, 0);
+
+        /// <summary>
+        /// New snow on the rock (0 today's look .. 1 a powder day; it buries the rock from its edges) and the wind it falls on
+        /// (pack east, north; m/s). The shader leans the drifts to its lee in its own frame, z south; a still wind keeps the
+        /// last lee.
+        /// </summary>
+        public static void SetSnowCover(double cover, double windEast, double windNorth)
+        {
+            double l = Math.Sqrt(windEast * windEast + windNorth * windNorth);
+            if (l > 1e-6) lee = new Vector2((float)(windEast / l), (float)(-windNorth / l));
+            Shader.SetGlobalFloat(SnowCoverId, Mathf.Clamp01((float)cover));
+            Shader.SetGlobalVector(SnowLeeId, lee);
+        }
+
+        /// <summary>0 fresh corduroy .. 1 skied out: skiing wipes the corduroy</summary>
+        public static void SetSkied(double skied) => Shader.SetGlobalFloat(SkiedId, Mathf.Clamp01((float)skied));
 
         /// <summary>start decoding the pack's cover levels and ao</summary>
         public static TerrainLook Begin(PackReader p) => new TerrainLook(p);

@@ -75,6 +75,32 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Less(worstRide, 0.05, "the rider is on the ground it rides");
             Assert.Less(worstDrawn, 0.5, "the rider is on the terrain drawn under it");
 
+            // the generated stems round the rider are trunks
+            for (float s = Time.realtimeSinceStartup; scene.Stems.SolidCells == 0 && Time.realtimeSinceStartup - s < 120;)
+                yield return null;
+            Assert.Greater(scene.Stems.SolidCells, 0, "the stand's stems near the rider are solid");
+
+            // the day reaches the snow under the board, on the rock and on the groomers
+            var set = app.Settings;
+            set["clouds"] = "storm"; set["newSnow"] = "powder"; set["snowDay"] = "spring"; set["timeOfDay"] = 7.0;
+            scene.ApplySettings(set, "newSnow");
+            yield return null;
+            var sw = r.SnowWorld;
+            var meta = scene.Session.Pack.Meta;
+            Assert.AreEqual((7.0, 1.0, 1.0, Sim.SnowDay.spring), (sw.hour, sw.storm, sw.newSnow, sw.day),
+                "the hour, storm, new snow and conditions");
+            Assert.AreEqual(meta.ZMin, sw.zLow);
+            Assert.That(sw.zHigh, Is.InRange(meta.ZMin, meta.ZMax), "the resort's top, its highest lift");
+            Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerrainSnowCover"), "the new snow buries the rock");
+            Assert.AreEqual(0f, Shader.GetGlobalFloat("_TerrainSkied"), "the powder covers the groomers' tracks");
+            Assert.AreEqual(5f, scene.TrackFillRate, "tracks fill in five times faster in a storm");
+            set["clouds"] = "scattered"; set["newSnow"] = "none"; set["snowDay"] = "mid"; set["timeOfDay"] = 15.0;
+            scene.ApplySettings(set, "newSnow");
+            yield return null;
+            Assert.AreEqual((15.0, 0.0, 0.0, Sim.SnowDay.mid), (sw.hour, sw.storm, sw.newSnow, sw.day), "and back");
+            Assert.AreEqual(0.9f, Shader.GetGlobalFloat("_TerrainSkied"), 1e-6f, "skied out by mid-afternoon");
+            Assert.AreEqual(1f, scene.TrackFillRate);
+
             // C's order: each camera frames the rider; the lens only in first person
             var lens = cam.GetComponent<GoggleLens>();
             foreach (var want in new[] { CameraMode.close, CameraMode.far, CameraMode.cine, CameraMode.fp, CameraMode.helmet, CameraMode.free, CameraMode.chase })

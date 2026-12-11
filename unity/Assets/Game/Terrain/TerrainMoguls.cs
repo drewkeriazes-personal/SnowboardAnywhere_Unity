@@ -21,6 +21,8 @@ namespace SnowboardAnywhere.Game.Terrain
     {
         /// <summary>chunks this fine or finer are shaded with the field (TS MOGUL_SHADE_MAX_RES)</summary>
         public const double ShadeMaxRes = 16;
+        /// <summary>chunks this fine or finer carry the trench depth for the shader's wall shade (TS Terrain.build wornOn)</summary>
+        public const double WornMaxRes = 8;
         /// <summary>TS Terrain.setMoguls: a change smaller than this leaves the bump chunks as built</summary>
         const double RebuildScale = 0.05, RebuildCreep = 0.3;
 
@@ -91,8 +93,10 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary>
         /// The shader's mogul inputs at a vertex (TS `mogul` and `mogLine` attributes): x the raw amplitude off rock,
-        /// y the draw path (0 none, 1 shader only, 2 bumps in the geometry too), zw the field's downhill vector (pack east,
-        /// north; its length the slope) where there is a field. `rock` the mask's rock weight there.
+        /// y the draw path (0 none, 1 shader only, 2 bumps in the geometry too) plus, in its fraction, how deep in a tree
+        /// line's trench this is (0 at the rim .. <see cref="Sim.Moguls.WORN_K"/> on its floor, off rock, on chunks of
+        /// <see cref="WornMaxRes"/> m and finer: the shader's wall shade), zw the field's downhill vector (pack east, north;
+        /// its length the slope) where there is a field. `rock` the mask's rock weight there.
         /// </summary>
         public Vector4 Vertex(double x, double y, double res, double rock, out float line)
         {
@@ -102,7 +106,8 @@ namespace SnowboardAnywhere.Game.Terrain
             var lt = lineTmp ??= new double[1];
             double mog = g.mogulAmp(x, y, true, lt) * (1 - rock);
             line = (float)lt[0];
-            var v = new Vector4((float)mog, res <= DemGround.MOGUL_MAX_RES ? 2 : 1, 0, 0);
+            double dug = res <= WornMaxRes ? Math.Max(0, Math.Min(1, -g.trenchAt(x, y) / TreeLines.TRENCH_DEPTH)) : 0;
+            var v = new Vector4((float)mog, (float)((res <= DemGround.MOGUL_MAX_RES ? 2 : 1) + Sim.Moguls.WORN_K * dug * (1 - rock)), 0, 0);
             if (mog > 0.01)
             {
                 var f = g.fallAt(x, y, fallTmp ??= new double[2]);

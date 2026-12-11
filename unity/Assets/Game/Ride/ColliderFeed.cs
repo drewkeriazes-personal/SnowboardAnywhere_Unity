@@ -10,8 +10,8 @@ namespace SnowboardAnywhere.Game.Ride
     /// the session, as in TS, and lift walls switch with SetWall.
     ///
     /// Who calls what (TS module, call):
-    /// - Vegetation: Cylinder per tree, r = max(0.15, 0.02 h), kind 0. Wired: TreeColliders. Generated stand stems
-    ///   (FEAT-074, solid within 150 m) are not: they need the stems port.
+    /// - Vegetation: Cylinder per tree, r = max(0.15, 0.02 h), kind 0. Wired: TreeColliders, and Game.Trees.StemColliders
+    ///   for the generated stand stems (solid within 150 m), a tree cell the owner.
     /// - Rocks: Cylinder per rock over 0.9 m, kind 1 (rideable) or 0, with its snow height (rockCollider's fit of the
     ///   drawn mesh, BUG-149). Wired: Game.Trees.Rocks, a cell the owner.
     /// - Shrubs: Brush per shrub (crown * 0.85, drag by species) and a Cylinder per young-tree trunk. Wired:
@@ -39,6 +39,10 @@ namespace SnowboardAnywhere.Game.Ride
             Of(_cylinders, owner).Add(e);
             return e;
         }
+
+        /// <summary>a tree's trunk from its record's base z and height h (TS Vegetation): radius max(0.15, 0.02 h), z - 1 to z + h</summary>
+        public float[] Trunk(object owner, double x, double y, double z, double h) =>
+            Cylinder(owner, x, y, System.Math.Max(0.15, h * 0.02), z - 1, z + h);
 
         /// <summary>brush the board slows through (TS Collider.addBrush)</summary>
         public float[] Brush(object owner, double x, double y, double radius, double zTop, double drag)
