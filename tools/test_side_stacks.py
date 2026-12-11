@@ -1,4 +1,6 @@
 """Tests for tools/side_stacks.py: diff.json names the pack build each game shot. Needs Pillow, so it skips without it."""
+import contextlib
+import io
 import json
 import os
 import sys
@@ -26,12 +28,8 @@ class PackBuildTests(unittest.TestCase):
             if shot is not None:
                 with open(os.path.join(d, "pack.json"), "w", encoding="utf-8") as fh:
                     json.dump(shot, fh)
-            with open(os.devnull, "w") as quiet:
-                out, sys.stdout = sys.stdout, quiet
-                try:
-                    self.assertEqual(side_stacks.main(d, d), 0)
-                finally:
-                    sys.stdout = out
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(side_stacks.main(d, d), 0)
             with open(os.path.join(d, "diff.json"), encoding="utf-8") as fh:
                 return {r["spot"]: r for r in json.load(fh)["views"]}
 

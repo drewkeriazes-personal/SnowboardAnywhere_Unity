@@ -1,0 +1,594 @@
+# Parity audit (FEAT-469, U-98)
+
+What the TS game has, and what the Unity game has of it, as of `main` at ce6506f8 (Dec 10, 2026) against the TS game at a0c2cd9. The stills in section 6 are a92faf4b, one docs-only merge earlier. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
+
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 26 rows are open under an existing card, and 37 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+
+| Outcome | Rows | Meaning |
+| --- | --- | --- |
+| done | 106 | In the Unity game, with the evidence named |
+| changed | 32 | Works differently on purpose; the row says how |
+| dropped | 6 | Left out on purpose; the row says where that was decided |
+| improved | 1 | Better than TS, with evidence |
+| open | 26 | Not in the Unity game yet; an open card covers it |
+| gap | 37 | Not in the Unity game and no card covered it; now on the cards in section 9 |
+
+Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
+
+**Improved**, so far: one row. The DualSense works over USB and Bluetooth with no browser (section 3). Outrun's check is stronger than TS's (frame parity with a TS run, section 5), and the time trial ghost samples on the fixed step where TS drops the remainder (TS BUG-187, `docs/ts-backlog-split.md:239`); neither changes what a player sees today.
+
+Paths: `G/` is `unity/Assets/Game/`, `Sim/` is `unity/Packages/com.snowboardanywhere.sim/Runtime/`, stills are under `docs/compare/unity/`, and `#n` is a card in this repo unless it names another.
+
+## 1. The plan's stories
+
+Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed card means its done-when was met in its PR; what is still missing inside a closed story is in sections 2 to 4, and its look against TS is in section 6.
+
+| Story | Card | State | Left over |
+| --- | --- | --- | --- |
+| U-01 repo copy | #1 | closed | |
+| U-02 project skeleton | #2 | closed | |
+| U-03 license-free CI | #3 | closed | |
+| T-01 trace recorder | SnowboardAnywhere#883 | closed | |
+| U-10 PackReader | #4 | closed | |
+| U-11 spike terrain | #5 | closed | `Assets/Spike/` still in the tree: #158 |
+| U-12 spike trees | #6 | closed | #158 |
+| U-13 spike physics | #7 | closed | #158 |
+| U-14 measure and decide | #8 | closed | The laptop row was never measured (`docs/unity-port-plan.md:369`) |
+| U-20 sim core | #20 | closed | |
+| U-21 PackReader complete | #21 | closed | |
+| U-22 terrain fields | #22 | closed | |
+| U-23 collider | #23 | closed | |
+| U-24 rider riding | #24 | closed | |
+| U-25 air, crash, on foot | #25 | closed | On foot has no key in the game (#380) |
+| U-26 golden trace harness | #26 | closed | |
+| U-27 gameplay sims | #27 | closed | Lift riding (#172), the out-of-bounds event and the Outrun boost (#378), the replay viewer (#381) are not wired into the game |
+| U-28 saves | #28 | closed | |
+| T-02 TS export button | SnowboardAnywhere#894 | closed | |
+| U-29 Unity driver | #29 | closed | Rocks and shrubs feed no colliders: #83 |
+| M-1 shared contract | MapPacker#274 | closed | Unity's copy: #104 |
+| T-03 TS reads the contract | SnowboardAnywhere#895 | closed | |
+| M-2 consumers registry | MapPacker#275 | closed | |
+| M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 |
+| M-4 PackReader conformance | MapPacker#277 | closed | |
+| M-5 attract stills per engine | MapPacker#278 | open | |
+| M-6 compare spots in MapPacker | MapPacker#279 | closed | |
+| M-7 pluggable ride | MapPacker#280 | open | Unity's side is in (`RideCheck`, `docs/dev/testing.md`) |
+| M-8 interface tests | MapPacker#281 | closed | |
+| U-40 world frame, stills | #30 | closed | |
+| U-41 production terrain | #31 | closed | #124, #146 (chunks rebuilt in place) |
+| U-42 terrain shader | #32 | closed | #114, #216 |
+| U-43 moguls | #33 | closed | #107 (legs and camera soak the bumps) |
+| U-44 tree generator | #34 | closed | |
+| U-45 tree instancing | #35 | closed | #102, #103, #169 |
+| U-46 far forest | #36 | closed | #211 |
+| U-47 snow on trees | #37 | closed | #173 (the day's snow load) |
+| U-48 tree wells | #38 | closed | |
+| U-49 snow deformation | #39 | closed | #145 |
+| U-50 spray and falling snow | #40 | closed | |
+| U-51 bootprints | #41 | closed | Not reachable until on foot is (#380) |
+| U-52 lifts | #42 | closed | #172 (riding them) |
+| U-53 buildings | #43 | closed | #173 (wait for real ground) |
+| U-54 roads, bridges, piste overlay | #44 | closed | The piste overlay is built but not shown (#380) |
+| U-55 signs, rope, landmarks, gates | #45 | closed | Gates never switched on (#378); landmark toast #173; #170 |
+| U-56 sky and sun | #46 | closed | |
+| U-57 clouds and weather | #47 | closed | |
+| U-58 goggle lens | #48 | closed | |
+| U-59 cameras | #49 | closed | #176, #177; look speed, invert look Y, reduce motion (#382) |
+| U-60 see-through trees | #50 | closed | |
+| U-61 rider rig | #51 | closed | |
+| U-62 ragdoll | #52 | closed | #229 |
+| U-63 people and the monster | #53 | closed | #296 |
+| U-70 map and mountain view | #54 | closed | Minimap, landmarks, piste lines (#380, #381); #171 |
+| U-71 theme, main menu, ghosts | #55 | closed | #122 |
+| U-72 settings and pause | #56 | closed | #294; settings saved but not applied (#382); #147 |
+| U-73 HUD | #57 | closed | Press meter, ride prompts (#381) |
+| U-74 resort picker | #58 | closed | |
+| U-75 Build it | #59 | open | |
+| U-76 audio | #60 | closed | #147 |
+| U-77 jukebox | #61 | closed | |
+| U-78 accounts | #62 | closed | No way in from the menu (#379) |
+| U-79 DualSense | #63 | closed | #117, #119; gyro and touchpad (#382) |
+| U-80 command line | #64 | closed | Options parsed but not read: section 4; #129 |
+| U-90 Unity tests | #65 | closed | |
+| U-91 stills tooling | #66 | closed | |
+| U-92 perf budgets | #67 | open | |
+| U-93 packaging | #68 | open | |
+| U-94 LAN pack source | #69 | closed | A real second PC is untested |
+| U-98 parity audit | #70 | this page | |
+| M-9 Unity blocks a format bump | MapPacker#282 | open | |
+| U-99 first release | #71 | closed | |
+| T-04 the TS game's future | SnowboardAnywhere#896 | open | |
+| U-100 handoff | #72 | open | |
+| FEAT-494 conventions | #152 | closed | |
+| FEAT-495 trace name map | #153 | closed | |
+| FEAT-496 sim rename | #154 | open | section 7 |
+| FEAT-497 DetMath | #155 | closed | |
+| FEAT-498 typed JSON | #156 | open | section 7 |
+| FEAT-499 App split | #157 | closed | `App.cs` is 266 lines, over the story's 200 |
+| FEAT-500 delete Spike | #158 | open | section 7 |
+| FEAT-501 view rename | #160 | open | section 7 |
+| FEAT-502 idiom check | #161 | open | section 7 |
+
+## 2. README features: the game, Play, resorts, another computer
+
+The TS `README.md` outside its Controls section, one row per feature.
+
+| Feature (TS README) | Outcome | Evidence | Card |
+| --- | --- | --- | --- |
+| **Intro** | | | |
+| Real mountains from packs: lidar terrain, trees, lifts, runs, buildings | done | `G/Riding/RideScene.cs`; stills under `docs/compare/unity/vail`, `bigsky`, `breckenridge` | #91 |
+| Take the chairs back up (ride a lift) | open | `G/Ride/RideDriver.cs:107` (`OnLift => false`); the sim has it (`Sim/Gameplay/LiftRide.cs`, `LiftRideTraceTests`) | #172 |
+| Race your own ghost | open | Timer, splits and the saved best are in (`Sim/Gameplay/TimeTrial.cs`, `TimeTrialSampleTests`); no ghost rider, walls or beacons drawn | #105 |
+| Outrun the snow monster | done | `G/App/Modes.cs`, `G/Monster/Monsters.cs`; `OutrunRunTests.RunMatchesTs`; stills `docs/compare/unity/people/side-monster-chase.jpg` | #53; #296 open (camera when caught) |
+| Skier pairs and a sitting snowboarder on the runs, same people, same places | done | `G/People/PeoplePlan.cs`, `StaticPeople.cs`; `PeoplePlanTests.PlanAndSettleMatchTs`; stills `docs/compare/unity/people/` | #53 |
+| Hitting a person crashes you like a tree | done | `StaticPeople` posts go to `G/Ride/ColliderFeed.cs` | #53 |
+| Resorts: Vail, Breckenridge, Big Sky | done | From the catalog (`G/Packs/Catalog.cs`); all three shot in section 6 | #58, #357 |
+| Modes on the main menu's cards | done | `G/UI/MainMenu.cs`; `MenuRideTests.RideStartsEachMode`; still `vail/menu/unity-main.jpg` | #55 |
+| Modes in Esc > Mode | done | `G/UI/Settings/PauseMenu.cs` (`MODES`, courses, Outrun options) | #56 |
+| Time trial gates on all the time (Settings > Gameplay) | gap | The row is saved but listed in `SettingsScreen.Waiting`; nothing sets `TrialGates.Enabled` outside `PropsVectorTests`, so the gates never show. The gates match TS (`PropsVectorTests.TrialGatesMatchTs`) | #378 |
+| Yellow SLOW signs on green and blue merges and at the base | done | `G/Props/SlowSignSites.cs`, `SlowSigns.cs`; `PropsVectorTests.SignSitesEqualTs`; still `vail/silk-road-slow/` | #45 |
+| Orange boundary rope on posts | done | `G/Props/BoundaryRope.cs`; `PropsVectorTests.RopeMatchesTs` | #45 |
+| Duck the rope: about 1 time in 30 something notices | gap | `Sim/OutOfBounds.cs` and `Sim/Gameplay/YetiEgg.cs` pass their checks (`BoundaryCheckTests`, `YetiEggCheckTests`), but nothing under `unity/Assets` calls them; `-yetiodds` has no reader | #378 |
+| **Play** | | | |
+| PLAY.md, the rider's guide | done | `PLAY.md` (rewritten in #377 for the build as it plays) | #71 |
+| Windows zip, double-click the exe | changed | The game is the exe, with no launcher: `tools/release/package.mjs`, `unity/Assets/Editor/Build.cs`; still `docs/compare/unity/release/win-clean-folder.jpg` | #68 open |
+| First launch downloads Vail in a small window | changed | A first-run screen in the game, Vail's row picked first: `G/UI/Picker/FirstRun.cs`; `FirstRunTests.EmptyFolderToFirstRunToMenu`; stills `docs/compare/unity/firstrun/` | #123 |
+| Later launches open the last resort | done | `App.Start` (`lastPack`); `FirstRunTests` | #123 |
+| Browser picker (`--pick-browser`, Settings > Launcher) | dropped | `docs/unity-port-plan.md:299` | |
+| Unsigned exe: More info > Run anyway | done | `PLAY.md`, `README.md:31` | #68 |
+| Close the small window to quit | changed | No launcher window: Alt+F4, Cmd+Q, or Quit to main menu | |
+| Apple Silicon Mac zip, Open Anyway | done, not run on a Mac | `Build.cs` (`.Mac`), `package.mjs`, `PLAY.md` | #68, #261 |
+| Build a zip (`npm run package`) | changed | `node tools/release/package.mjs` on Drew's PC (`docs/dev/releases.md`) | #68 |
+| Releases by hand from the Actions tab | done | `.github/workflows/release.yml`, copied to drewkeriazes/releases | #353, #71 |
+| From source: `npm install`, `npm run dev` | changed | Open `unity/` in the Editor or build with `Build.Windows` (`docs/dev/setup.md`). `README.md:35` still shows the npm block | #379 |
+| `?pack=vail`, `?pack=synth` | changed | Command-line options with the same names (`G/Options/GameOptions.cs`, `docs/dev/command-line.md`); section 4 | #64 |
+| "No resorts yet" screen with the resort list | done | `FirstRun.cs`; `FirstRunTests`; still `firstrun/firstrun-online.png` | #123 |
+| Sign-in is optional; a guest plays everything | done | `G/Accounts/Accounts.cs`; `AccountTests.UnavailableAccountIsAGuestThatSaysWhy` | #62 |
+| Sign in link in the main menu's corner; Account link when signed in | gap | The corner has Settings, Controls and Credits only (`MainMenu.cs:73`); the panel shows only with the `-accounts` player flag (`Accounts.cs:50`) | #379 |
+| Sign in with GitHub | changed | The device flow, a code typed at github.com/login/device: `G/Accounts/Model/GitHubDevice.cs`; `AccountTests.GitHubDeviceFlowSignsIn` | #62 |
+| Email and password; Make an account with a verify link; Forgot your password; Sign out | done, behind `-accounts` | `FirebaseAccount` (`SignInPassword`, `HoldForVerification`, `SendPasswordReset`, `SignOut`); `AccountTests` (one test each) | #62 |
+| Add the other sign-in method to your account | gap | `G/Accounts/AccountPanel.cs:14` and `docs/dev/app.md:94` say not ported | #379 |
+| Sign-in works only on this PC at `localhost:5173` | changed | REST with the project key; the session is kept per OS user (`G/Accounts/Model/TokenStore.cs`, DPAPI on Windows). A build signs in only where `tools/firebase_config.mjs` wrote `firebase.json` | #62 |
+| **Getting a resort** | | | |
+| Packs published by MapPacker, downloaded from the releases repo | done | `G/Packs/Catalog.cs`, `PackInstall.cs`; `NetworkTests.DownloadsSynthFromTheReleasesRepo` | #357 |
+| `npm run get <slug>`, `--list`, `get synth` | changed | No command line: the picker and the first-run screen download, with the sha256 checked (`PackInstall.Install`), into the user folder | #58 |
+| Change resort: "Download (size)", downloads and loads | done | `G/UI/Picker/ResortPicker.cs`, `ResortRows.cs`; `PackTests.DownloadThenRide`, `CancelLeavesTheOldPack`; `PickerNavTests`; still `vail/picker/unity-picker.jpg` | #58 |
+| The same list when the named pack is missing | done | `FirstRun.cs` ("Resort not found"); `FirstRunTests.PickedResortMissing` | #123 |
+| Offline: an empty list that says to run `npm run get vail` | changed | "Could not reach the resort list", with Retry (`FirstRun.cs:60`); still `firstrun/firstrun-offline.png` | #123 |
+| "Update (size)" for a newer release or an older format | done | `ResortRows.cs:50`; `PackTests.UpdateFromANewerRelease`, `UpdateFromAnOlderFormat` | #58 |
+| "needs rebuild" | done | `ResortRows.cs:51`; `PackTests.NeedsRebuild` | #58 |
+| A pack you built is replaced only with `--force` | changed | Only from the Replace toast (`PackInstall.Install`); `APackBuiltHereIsReplacedOnlyWhenAsked` | #58 |
+| Favorites: the star, listed first, kept | done | `ResortRows.ToggleFavorite`; `PackTests.StaleNoteAndFavorites`. The star by keyboard or pad is wired (`MenuNav`) but no test presses it | #58 |
+| Find a resort filter | done | `ResortPicker` (`find`), `ResortRows.NameMatches` | #58 |
+| Maintainer search of OpenSkiData, Build it, the "can't build yet" line, build progress on the row | open | `ResortPicker.cs` summary: not ported (U-75) | #59 |
+| A published build downloads itself; the "is ready" toast; "Download and ride"; other format, no change and failed toasts | open | The toasts and their rules are in and tested (`G/Packs/ReleaseToasts.cs`, `ToastTests`), but nothing calls `ReleaseToasts.Changed` until the build watch lands (`docs/dev/app.md:37`) | #59 |
+| The toast never pauses the ride or takes the keys | done | `G/UI/Picker/ToastStack.cs` (buttons take no focus) | #58 |
+| Ride on a toast reloads into that resort | done | `App.SwitchResort` | #58 |
+| Replace / Keep mine for a pack built here | changed | Checked once at start, not on a build event: `ReleaseToasts.CheckStale`; `ToastTests.APackBuiltHereGetsReplaceOrKeepMine` | #58 |
+| Preview badge on the toast and the picker row | done | `ToastStack.cs:37`, `ResortPicker.cs:149` | #58 |
+| Preview badge on the menu's resort card | gap | No "preview" in `G/UI/MainMenu.cs` | #379 |
+| Each build announced once, also across restarts | done | `ReleaseToasts.Announced`; `ToastTests.StaleCheckOncePerPublishedBuild` | #58 |
+| `npm run get -- --from` (ride an unpublished build) | changed | No copy: `SBA_PACKS` or `-packs` names the folder, read and never written (`G/Boot/PlayerPacks.cs`); `PackTests.ADevPackIsShadowedNotTouched` | #58, #69 |
+| **Play on another computer** | | | |
+| `npm run host`, "Hosted from", `--port`, `--https` | dropped | `docs/unity-port-plan.md:299`; `README.md:100` | #69 |
+| Packs come from the PC | changed | The other computer runs its own copy with `-packs \\<PC>\packs`: `PlayerPacks.cs`, `README.md:100-116`. Tried only through `\\localhost\C$` | #69 |
+| Starts with no packs; downloads through the host | changed | The first-run screen and the picker download on the playing computer | #123 |
+| Saves kept per browser; Export writes a file | changed | Saves are files in the user folder; Gameplay > Saves > Import reads a browser export (`G/UI/Settings/SavesIO.cs`) | #28 |
+| **How a resort gets built, More** | | | |
+| Built in MapPacker; the game downloads and streams the pack | done | `Catalog.cs`, the pack package | #104, #142 open (contract copy, format range) |
+| `docs/developer-guide.md` | changed | An index of `docs/dev/*.md` | |
+| `docs/HANDOFF.md` | open | Not rewritten for the port | #72 |
+| Board and `docs/README.md` links | done | `BOARD.md` still has TS steps | #319 |
+| `game/public/music/README.md` | changed | Music comes from the user's music folder (`README.md:17`); the link at `README.md:351` points at a path this repo no longer has | #379 |
+
+## 3. README features: controls and controllers
+
+The TS `README.md` > Controls and Controllers. Every "done" had its binding or handler read in the code.
+
+| Feature (TS README) | Outcome | Evidence | Card |
+| --- | --- | --- | --- |
+| **Riding keys** | | | |
+| A / D or arrows steer; W / S tuck and brake, flips in the air | done | `G/Ride/Ride.inputactions`; `G/Ride/RideControls.cs` (`Read`) | #29 |
+| Space jump (hold and release); W / S while charging for a nollie or ollie | done | `RideControls.Read` | #29 |
+| Shift squat, hard carve, grab | done | `Ride.inputactions` (Grab); the sim's checks (section 5) | #29, #24 |
+| Q / Z nose and tail press, W / S balance | done | `RideControls.Read` (balance block) | #29 |
+| X skate | done | `Ride.inputactions` (Skate) | #29 |
+| B (L3) strap in or out anywhere; W / S walk, Space climb, Shift sprint on foot | gap | The sim walks and climbs (`ClimbCheckTests`), but no key unstraps: "board" is only a settings slot (`G/UI/Settings/Settings.cs`) | #380 |
+| E (Triangle) ride a lift, the lift list, skip to the top, the gondola bench | open | No lift handler in `G/` | #172 |
+| P (D-pad left) piste lines, riding and in the 3D view | gap | `G/Roads/RunsOverlay.cs` is built, nothing uses it | #380 |
+| T go to the nearest time trial | gap | No handler | #378 |
+| N (D-pad down) next song | done | `G/Audio/Jukebox/MusicPlayer.cs` | #61 |
+| R hold 0.6 s to restart, with a fill ring | gap | A tap restarts (`RideControls.RestartPressed`, `RideFlow.cs:301`); TS holds (`game/src/states/RidingState.ts`). Not in the register, so a regression, not a change | #380 |
+| K / Backspace / Create: replay viewer and rewind; pause > Replay | gap | `RideFlow.cs:238` (`replayBlocked = "Not ported yet"`); the sim records replays (#27) | #381 |
+| F (L3) boost in Outrun | gap | Nothing in `G/` calls the sim's boost; the HUD still prints "F" | #378 |
+| Esc (Options) pause and settings | done | `RideFlow.Frame`; `SettingsNavTests.PadWalksThePauseMenu` | #56 |
+| Two slots per action in Settings > Controls | done for the 10 ride actions | `G/UI/Settings/SettingsSlots.cs`, `Bindings.Apply`. Camera, map, look, glance, fly and pause keys are fixed (`G/Camera/CameraControls.cs`) | #380 |
+| **Cameras** | | | |
+| C (D-pad up) changes camera, 7 modes in TS order | done | `CameraControls.cs`; `CameraKeyTests`, `CameraRigTests.CCyclesEveryCameraInTsOrder`; stills `docs/compare/unity/cameras/vail-born-free/` | #49 |
+| G (R3) look behind; Alt, right mouse or right stick look around; ` free fly | done | `CameraKeyTests` (one test each) | #49 |
+| **Map** | | | |
+| M (D-pad right) map; click or Cross to drop in; scroll, + / -, drag, Home / 0; Esc or M closes | done | `G/UI/Map/ResortMap.cs`, `MapScreen.cs`; `MapKeysTests.FlatMapKeys`, `FlatMapPad`; still `vail/map/unity-map2d.jpg` | #54 |
+| V / Triangle / the 3D view button: the mountain view and back | done | `MapScreen.Update`, `Toggle3d` | #54 |
+| Mountain view: drag, right drag or WASD, scroll or Q / E, arrows, Home, Tab through zones; on a pad both sticks, R2 / L2, L1 / R1 | done | `G/UI/Map/MountainView.cs`; `MapKeysTests.MountainViewKeysAndZones`; still `vail/map/unity-mountain.jpg` | #54 |
+| Drop zones (lift tops, peaks, run tops, trial flags); a flag drop rides the course; fly down and land facing downhill | done | `G/UI/Map/DropZones.cs`; `DropZoneTests`; `MapFlow.OnDrop` | #54 |
+| Pause menu > Map | open | `PauseMenu.cs:225` still answers "Not ported yet (U-70)" | #294 |
+| The minimap and the landmarks on the map | gap | `README.md:11` lists them as not in the Unity build | #381 |
+| Touchpad click opens the map; the PS button pauses | gap | `RideFlow` reads only `dpad.right`; the Input System has no PS button | #382 |
+| **Menus** | | | |
+| Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs` | #56 |
+| B / Square switches Snowboard and Skis on the main menu | done | `MenuNav`, `MainMenu.cs:128` | #55 |
+| The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done in menus | `MenuNav.Hints`, `PadGlyph`. No prompts while riding (TS `ContextPrompt`, `KeyHints`) | #381 |
+| Main menu: RIDE with the mode cards, "or drop in from the map", Change resort, Settings, Controls, Credits | done | `MainMenu.cs`; `MenuRideTests`, `PickerNavTests` | #55, #58 |
+| Pause: stats, Resume, Restart, Mode, Settings, quick toggles, Quit pressed twice | done | `PauseMenu.cs`; still `vail/settings/unity-pause.jpg` | #56; #294 open (layout, dead buttons) |
+| Settings: Q / E (L1 / R1) category, left / right change, R / Square twice resets, V / Triangle peeks, search, Apply or Discard | done | `G/UI/Settings/SettingsScreen.cs`; `SettingsNavTests.PadReachesEveryRow` | #56 |
+| Every setting exists and is saved | done | `SettingsTests`; a TS export imports (`SavesIO.cs`) | #56 |
+| Settings that apply: feel, jump height, stance, press balance, fall line, graphics presets, frame cap, see-through trees, UI scale, units, field of view, camera, lens, weather, time, month, snow, trees, music | done | `RideFlow.ApplySettings`, `GraphicsApply.cs`, `RideScene.cs:287-300` | #56, #91 |
+| Settings saved but not applied: reduce motion and speed lines, look speed, invert look Y, cache resort files, keep built resort data, goggle frame | gap | Each is in `SettingsScreen.Waiting` under a story that is closed. `Waiting` also still marks rows that do apply | #382 |
+| Volumes and mute | open | | #147 |
+| Rocks: Realistic rides over, Arcade kicks | open | Rocks are not in the ride | #83 |
+| Touch in menus and touch controls | dropped | `docs/unity-port-plan.md:299` | |
+| **Controller** | | | |
+| Left stick steer, tuck, brake and balance; Cross jump; Square squat; Circle skate; R1 / L1 presses | done | `Ride.inputactions`; `RideControls.Axis` | #29 |
+| R2 / L2 tuck and brake past the dead zone | done, on or off | `RideControls.Held` | #29 |
+| R2 / L2 by depth | open | | #325 |
+| Settings > Controller: stick and trigger dead zones; Test vibration | done | `RideFlow.ApplySettings`; `SettingsScreen.cs:475` | #56 |
+| Vibration on or off and strength; rumble for crashes, landings, checkpoints, the monster; lightbar; adaptive triggers | open | `G/Input/DualSense/Core/PadFeedback.cs` matches TS (`dotnet/SnowboardAnywhere.DualSense.Tests/TsVectorTests.cs`), but the ride never feeds it | #117 |
+| Gyro look; touchpad swipes change camera | gap | The reports carry them (`DualSenseReports`); `CameraControls` does not read them | #382 |
+| Connect button and the browser's device picker | changed | Native HID: `DualSenseService` finds the pad itself (`docs/dev/app.md:60`) | #63 |
+| USB or Bluetooth | improved on Windows | `WindowsHid`, the Bluetooth report CRC in `DualSenseReports`: no browser needed. macOS is a stub | #63; #119 open |
+| `?debug=pad` overlay | gap | `-debug pad` is parsed, nothing reads it | #382 |
+| Input display | done | `G/UI/Hud/InputDisplay.cs`; `-inputView` | #57 |
+| **Riding, as the README describes it** | | | |
+| Press toast with time, distance and best | done | `RideFlow.EnsureSession` to `HudText.PressToast` | #57 |
+| Press balance meter above the rider | gap | No port of the meter; the input and physics are in | #381 |
+| Switch riding, SWITCH on the HUD, spin names | done | `G/UI/Hud/HudText.cs`; `FakieCheckTests` | #57 |
+| Snow line on the HUD, units | done | `HudText.Line`; `dotnet/SnowboardAnywhere.Hud.Tests`; still `vail/hud/unity-free.jpg` | #57 |
+| Crash tumble and slide; the fall line setting | done | `Sim/Rider/Crash.cs`; `CrashSlideTests` | #25, #52 |
+| Goggle lens in first person, helmet cam untinted | done | `G/Lens/`; `RideScene.cs:293` | #48 |
+| Run, top speed, vertical, distance; the run card | done | `Hud.ShowRunCard`; still `vail/hud/unity-card.jpg` | #57 |
+| The storm piles up new snow as you ride | open | `RideScene.cs:303` | #173 |
+
+## 4. Features in detail, and the URL parameters
+
+`docs/dev/ts-game.md` > Features in detail, one row per behaviour a player can see or feel, then its URL parameters against the command-line options. Its bullets on being on foot, the maps and the mountain view, controllers, the input display, touch, SLOW signs, people, the boundary rope and first run are in sections 2 and 3.
+
+| Feature | Outcome | Evidence | Card |
+| --- | --- | --- | --- |
+| **Terrain** | | | |
+| Quadtree LOD out to the far ring, 1 m near the rider | done | `G/Terrain/TerrainLod.cs`; `TerrainSeamTests`; stills `vail/terrain-lod` | #31 |
+| Snow, rock, scree and groomed material | done | `G/Terrain/Terrain.shader`, `Shaders/TerrainRock.hlsl`; section 6 | #32 |
+| Far forest darkening from the cover levels | done | `Terrain.shader:273-293` | #36 |
+| Coarse chunks take forest and rock from the cover levels | changed | Per pixel, not per vertex (`docs/dev/world.md:49`) | |
+| Sun shadow box, 520 m and 200 m ahead | changed | One 4096 URP cascade to 460 m, fitted to the view (`docs/dev/sky.md:11`) | |
+| Scoured ridges and talus aprons; far canopy lift; far plants through thin snow; tree shade map; old tracks on skied snow | open | `Terrain.shader:19-20`, `:196`; `docs/dev/world.md:55` | #114, #184 |
+| Terrain timber in the clump band (`uClump`, `uTreeEnd`) | gap | `G/Trees/TreeRenderer.cs:308` sets the globals, `Terrain.shader` never reads them | #384 |
+| New snow buries terrain rock from its edges | gap | `Terrain.shader:229` reads `_TerrainSnowCover`; nothing sets it | #384 |
+| Light dims under dense canopy | done | `G/Trees/Generation/CanopyFollow.cs`; `RideScene.cs:403` | #91 |
+| **Trees** | | | |
+| Ten species, the procedural kit, 4 variants | done | `G/Trees/Generation/Species.cs`; `TreeKitTests`, `TreeVectorTests` | #34 |
+| LOD bands by the Trees setting, crossfade, wind sway, baked far atlases, impostors to 9 km, the far ring | done | `TreeRenderer.cs`, `Shaders/TreeNear.shader`, `TreeFar.shader`, `CoverShare.hlsl` | #35, #36 |
+| Culling and the shadow-caster subset | changed | Compute culling with `RenderMeshIndirect` (D5): `Shaders/TreeCull.compute` | #35 |
+| Generated stand stems, clumps, the Forest setting; crown width by openness | done | `Generation/Stands.cs`, `TreeStream.cs`; `TreeVectorTests`, `ClumpVectorTests` | #36 |
+| Pack trees are trunk colliders | done | `G/Ride/TreeColliders.cs`; `ColliderCheckTests` | #29 |
+| Generated stems are solid within 150 m | gap | `G/Ride/ColliderFeed.cs:13` says they are not; `TreeColliders.cs:58` reads only `trees/*.bin` | #384 |
+| `lowgfx` trees: LOD1 only | gap | `LowGfx` only lays the Low preset (`G/App/UserProfile.cs:59`) | #384 |
+| Shrubs: drawn, buried by the snowpack, drag and brush sound | open | The sim has them (`ShrubCheckTests`); `ColliderFeed.cs:17` is a hook only | #83 |
+| **Tree wells and snow on the trees** | | | |
+| Wells round conifer trunks, ridden and drawn; depth by snowpack; none on groomers | changed | Chunks are rebuilt, not a vertex texture (`docs/dev/snow.md:22`): `G/Terrain/TerrainWells.cs`; `WellCheckTests`, `TerrainWellTests`; stills `vail/tree-well` | #38; #124, #146 open |
+| Snow on the boughs; the snow-ghost band above treeline | done | `TreeNear.shader`, `TreeFar.shader`, `TreeRenderer.cs:317` | #37 |
+| The day's snow load (conditions, month, new snow) and sun-side melt | open | `TreeRenderer.cs:35` (`snowLoad = 0.35f`, fixed) | #173 |
+| Each tree's load varies | changed | An integer hash for the TS sin hash (the register, section 8) | #77 |
+| Brushing a crown drops snow; bare on the near side, back in 4 minutes; a trunk slam shakes it all off; thump and hiss | done | `G/Trees/Kit/TreeBrush.cs`, `TreeSnowShed.cs`; `TreeSnowTests`; stills `vail/tree-snow` | #37 |
+| **Tree lines and glade trim** | | | |
+| Baked tree lines ridden as a trench with a berm; mogul lines on them; side-hit piles; tracked snow on a line | done | `Sim/Terrain/TreeLines.cs`, `DemGround.cs`; `TerrainFieldTests`, `MogulCheckTests` | #22; #212 open |
+| Lines planned from the runs | dropped | The register (section 8) | #79 |
+| Trench wall shadow tone and ski tracks on its floor | gap | No trench term in `Terrain.shader` | #384 |
+| Generated stems moved out of the trench; glade trim; crowns lean over narrow lines; puffs follow the crown | done | `Generation/TreeLineIndex.cs`, `TrimLean.cs`; `TreeVectorTests` | #34, #37 |
+| **Riding** | | | |
+| Carving on a real edge angle, sidecut, skid | done | `Sim/Rider/EdgeModel.cs`; `CarveCheckTests`; the carve traces; `G/Ride/Tests/TraceRideTests.cs` | #24, #26 |
+| Lean and carve poses, body lead, board lag | done | `G/Rider/RiderView.cs`; stills `docs/compare/unity/rider/` | #51 |
+| Hard carve: 80 degree edge, washout, toast, hand drag, spray | done | `EdgeModel.cs`; `HardCarveCheckTests`; `G/Vfx/Spray.cs` | #24 |
+| A separate squat binding | gap | `G/Ride/RideControls.cs` has no Squat action (squat follows Grab) | #380 |
+| Tuck, brake, hockey stop, side-slip | done | `Sim/Rider/Brake.cs`; `BrakeCheckTests`; the brake traces | #24 |
+| Edge catch: Realistic, Assisted, Off | done | `RideFlow.cs:214`; `FallCheckTests` | #24 |
+| Charged jumps, ollie, nollie, Jump height; lips and side hits | done | `Sim/Rider/Jumps.cs`; `JumpCheckTests`, `LipCheckTests`; the jump traces | #25 |
+| Spins and flips in the physics, trick names | done | `Sim/Rider/Tricks.cs`; `RideFlow.cs:122` | #25 |
+| The flip drawn on the body; skating one-footed with skate prints; skis, poles and ski poses; the board set down in loose snow and snow over a buried board | gap | `RiderView.cs:18` lists each as not ported | #383 |
+| Outfit colours | gap | Default outfit only (`G/Rider/RiderRig.cs:238`); the rows wait in `SettingsScreen.Waiting` | #383 |
+| Grabs, presses (slam or stall), the bent board | done | `Sim/Rider/Press.cs`; `PressCheckTests`; `G/Rider/BoardFlex.cs`; stills `rider/` | #24, #51 |
+| Skating on the flat: physics, key, sound | done | `SkateCheckTests` | #25 |
+| Trunk and building wall collisions | done | `Sim/Rider/Collision.cs`; `ColliderCheckTests` | #23, #29 |
+| Rocks: ridden as domes, faces stop you | open | `RockCheckTests` pass in the sim; `ColliderFeed.cs:15` not wired | #83 |
+| Skis: physics, twin tracks, the menu toggle | done | `RideFlow.cs:216`, `G/Snow/SnowTracks.cs:70` | #55 |
+| Legs and the chase camera soak up mogul bumps | open | `RideDriver.Absorb` returns false | #107 |
+| Crashes: the ragdoll takes over, hits snow, trunks and walls, and blends back on the get-up; slide and get-up timings | done | `G/Rider/RiderRagdoll.cs`; `Sim/Rider/Crash.cs`; `CrashSlideTests`; stills `rider/side-crash-*.jpg` | #52; #229 open (polish) |
+| Riding switch, stance regular or goofy | done | `FakieCheckTests`; `RiderView.cs:101`; stills `rider/` | #25, #51 |
+| **Snow** | | | |
+| The snow model (powder, chop, ice and the rest) and its effect on the ride | done | `Sim/SnowConditions.cs`; `ConditionsCheckTests` | #24 |
+| The day drives the snow you ride: hour, storm, new snow, the Snow conditions setting | gap | `Rider.SnowWorld` is written only by two Editor tools (`G/Snow/Editor/SnowTools.cs:74`, `BootTools.cs:123`); `RideScene.ApplyConditions` feeds the moguls and wells only. `README.md:9` says these settings apply | #384 |
+| Spray, rumble, track depth and sound follow the snow | done | `Spray.cs`, `G/Camera/CameraRig.cs:195`, `SnowTracks.cs:131` | #39, #40 |
+| 3D tracks, the knife-cut carve line, tracks over the bumps as drawn | done | `SnowTracks.cs`; `DrawnGroundTests`; stills `synth/tracks` | #39 |
+| Tracks fill faster while it snows | gap | `SnowTracks.fillRate` stays 1 | #384 |
+| Snow sag under tracks; Snow dents setting | done | `G/Snow/SnowDeform.cs`; `RideScene.cs:298` | #39 |
+| Powder spray, hockey-stop sheet, landing burst, bow wave | done | `Spray.cs`; stills `synth/snow-vfx` | #40 |
+| **World** | | | |
+| Rocks with snow caps | open | No rock renderer | #83 |
+| Buildings, station shelters and their colliders | done | `G/Buildings/Buildings.cs`, `Shelters.cs`; `BuildingsParityTests.MatchesTs` | #43 |
+| Buildings wait for real ground | open | `RideScene.cs:204` | #173 |
+| Roads and catwalks; bridges with rideable decks | done | `G/Roads/Roads.cs`, `Bridges.cs`, `BridgeDecks.cs`; stills `vail/roads` | #44; #146 open |
+| Peak and town labels on the horizon | gap | No label code; `showLabels` is in `Waiting` | #381 |
+| Landmarks (the Back Bowls arch) | done | `G/Props/Landmarks.cs`; `PropsVectorTests.LandmarksPlaceAndBuildAsTs` | #45; #170 open |
+| Landmark name toast | open | `RideScene.cs:414` | #173 |
+| Start at the pack's start landmark | gap | Unity starts at `GameConfig.StartRun` (Born Free) or the top run | #378 |
+| Lift towers, cables, moving chairs, markers, the boarding ring, lift-line mazes | done | `G/Lifts/LiftNetwork.cs`, `LiftLines.cs`; `LiftTowerTests` | #42 |
+| Riding a lift, the lift picker, lift sounds, the monster on the cable | open | `Sim/Gameplay/LiftRide.cs` is not wired | #172 |
+| **Modes** | | | |
+| Time trial: courses, timing, splits, the HUD panel, the finish arrow, off course cancels, bests per jump mode | done | `Sim/Gameplay/TimeTrial.cs`, `Courses.cs`; `CourseBoundaryTests`, `ModesTraceTests`, `SaveImportTests` | #27, #57 |
+| Start and finish gates in the world | gap | `G/Props/TrialGates.cs` is never enabled outside its test | #378 |
+| Route walls, beacons, the ghost of your best | open | | #105 |
+| Outrun: the chase, difficulties, base or Endless, its HUD and end card | done | `G/App/Modes.cs`; `OutrunRunTests.RunMatchesTs`, `OutrunTraceTests` | #53 |
+| Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #378 |
+| Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:89`) | #296 open |
+| Replay or rewind shakes trees without taking their snow | gap | No replay viewer | #381 |
+| Run stats: live run, run card, day totals, bests | done | `Sim/Gameplay/RunStats.cs`; `HudTests` | #57 |
+| **Sky, weather, cameras** | | | |
+| The real sun for the date and time; resort default, real time, a fixed hour, the month | done | `G/Sky/Model/Sun.cs`; `dotnet/SnowboardAnywhere.Sky.Tests` | #46 |
+| Clouds, cirrus, contrails; flurries and storm with falling snow | done | `G/Sky/Model/Weather.cs`; `G/Vfx/FallingSnow.cs`; stills `vail/china-bowl-north-rim/weather` | #47 |
+| Speed field of view, snow rumble, landing shake | done | `CameraRig.cs` | #49 |
+| First person goggles overlay (frame, frost, drift) | gap | Nothing in `G/Lens` or `G/Camera`; `fpVignette` is in `Waiting` | #382 |
+| First person legs, board and arms | open | `G/Rider/RiderFirstPerson.cs` | #176, #177 |
+| Goggle lenses, Auto by weather | done | `G/Lens/GoggleLens.cs`; `LensVectorTests`; stills `vail/china-bowl-north-rim/lens` | #48 |
+| See-through trees | done | `G/Camera/TreeFadeDriver.cs`; `TreeFadeTests`; `docs/compare/unity/seethrough/` | #50 |
+| **Sound, music, menus, loading** | | | |
+| Board sound by surface, carve, wind, one-shots, rock scrapes | done | `G/Audio/Dsp/RideAudio.cs`; `RideSoundsTests.RideIsNotSilent`; `docs/compare/unity/audio/` | #60 |
+| Four playlists, Shuffle all, the jukebox fallback | changed | Tracks come from the user's music folder or `SBA_MUSIC`, none ship: `G/Audio/Jukebox/MusicPlayer.cs`; `JukeboxParityTests`, `MusicPlayerTests` | #61 |
+| Spotify | dropped | `docs/unity-port-plan.md:299` | |
+| The menu's still shown first, then a crossfade to the live resort; the shot's weather and time held on the menu | gap | A dark background and a load bar; `G/UI/Attract.cs:15` | #379 |
+| Menu ghosts ride the takes | changed | A capsule on a board, with no fades or LODs (`G/UI/AttractGhosts.cs`, `Figure.cs`); no decision is written down for this | #379 |
+| Course list and Outrun options on the menu cards | changed | Only in the pause menu's Mode (`docs/dev/app.md:19`) | |
+| Loading screen while the world streams; per-frame build budgets | changed | The menu's load bar; worker threads with caps (`TerrainLod.maxBuilds`, `TreeRenderer.uploadBudget`) | |
+| Button shapes drawn for the pad in use | changed | Text glyphs (`G/UI/Settings/MenuNav.cs:212`) | |
+
+### URL parameters
+
+Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `dotnet/SnowboardAnywhere.Options.Tests/GameOptionsTests.cs`). Parsed is not applied: the only readers in the game are `RideScene`, `UserProfile.LoadSettings` and `App` (`QuitAfter`).
+
+| Parameter | Outcome | Evidence | Card |
+| --- | --- | --- | --- |
+| `time` (the sun), `weather`, `valleyfog`, `rider`, `stance`, `lens`, `lowgfx` (the Low preset), `nomoguls`, `nodeform`, `bridgeguess` | done | `RideScene.cs:143`, `:180`, `:298`, `:322-329`; `UserProfile.cs:56-59` | #64 |
+| `pack` | gap | The player ignores it (`G/App/App.cs:97`); only `G/Editor/StillCapture.cs:54` reads it. `docs/dev/command-line.md` and `README.md:39` say it picks the resort | #385 |
+| `x`, `y`, `h` (spawn) | gap | Only `StillCapture` reads them | #385 |
+| `cam=eye`, `pitch`, `fov`, `eye`, `spot` | changed | The Editor's `StillCapture` shoots the pose; the player has no eye camera (`docs/dev/command-line.md`) | #129 |
+| `cam`, `debug=moguls`, live changes from the dev console | open | Nothing listens to `GameOptions.Changed` | #129 |
+| `menuframe`, `headless` | changed | `-menuStill` saves the menu frame; the tests drive `App` directly | |
+| `treelines=runs` | dropped | The register | #79 |
+| `boardRange` | open | Lift riding | #172 |
+| `snowdepth` | open | Shrubs | #83 |
+| `account`, `debug`, `debug=pad`, `notreelines`, `notrim`, `evenstems`, `yetiodds`, `csm` / `nocsm`, `noimpostors`, `noclumps`, `clumpfar`, `lod0`, `shadowahead`, `shadowtype`, `shadowsize`, `people` | gap | Parsed, no reader | #385 |
+
+## 5. Every TS check and tool
+
+Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M" counts the check's labels. CI is `dotnet test` in `checks.yml`, which has the synth pack only, so a test that needs Vail is ignored there and runs on Drew's PC; PC is `node tools/unity_tests.mjs` or an Editor tool. `ST/` is `dotnet/SnowboardAnywhere.Sim.Tests/`, `dn/X` is `dotnet/SnowboardAnywhere.X.Tests/`. The sim checks were compared label by label; for the browser checks the coverage is from the TS header against the C# test names.
+
+### Checks
+
+| TS tool | Checks | Unity replacement | Coverage | Runs | Card |
+| --- | --- | --- | --- | --- | --- |
+| `carvecheck` | carve rates and radii | `ST/CarveCheckTests.cs` | ported, 10 of 10 | CI | |
+| `brakecheck` | hockey stop | `ST/BrakeCheckTests.cs` | ported, 21 of 21 | CI | |
+| `climbcheck` | uphill on foot | `ST/ClimbCheckTests.cs` | ported, 5 of 5 | CI | |
+| `fakiecheck` | switch, trick names | `ST/FakieCheckTests.cs` | ported, 24 of 24 | CI | |
+| `fallcheck` | fall line, edge catch | `ST/FallCheckTests.cs` | ported, 42 of 42 | CI | |
+| `hardcarvecheck` | hard carve, washout | `ST/HardCarveCheckTests.cs` | ported, 20 of 20 | CI | |
+| `jumpcheck` | pop heights | `ST/JumpCheckTests.cs` | ported, 18 of 18 | CI | |
+| `lipcheck` | takeoffs | `ST/LipCheckTests.cs` | ported, 9 of 9 | CI | |
+| `presscheck` | press balance | `ST/PressCheckTests.cs` | ported, 21 of 21 | CI | |
+| `shrubcheck` | brush drag, snowpack | `ST/ShrubCheckTests.cs` | ported, 13 of 13 | CI | |
+| `skatecheck` | skating | `ST/SkateCheckTests.cs` | ported, 12 of 12 | CI | |
+| `conditionscheck` | HUD snow readout | `ST/ConditionsCheckTests.cs`, `dn/Hud/HudTests.cs` | ported, 31 of 31 | CI | |
+| `wellcheck` | tree wells | `ST/WellCheckTests.cs`; `TerrainWellTests` on Vail | ported, 6 of 6 | CI; Vail on the PC | |
+| `boundarycheck` | rope, crossings, the 1 in 30 | `ST/BoundaryCheckTests.cs`, `ST/YetiEggCheckTests.cs` | ported, 30 of 30 | CI | |
+| `mogulcheck` | bumps, tree line pattern, riding | `ST/MogulCheckTests.cs`, `ST/DrawnGroundTests.cs`, `TerrainMogulTests` | 41 of 43: the legs and camera soaking the bumps are missing | CI; the Vail part on the PC | #107 |
+| `rockcheck` | rocks | `ST/RockCheckTests.cs` | 8 of 9: the collider covering the drawn rock is missing | CI | #83 |
+| `collidercheck` | cells unload, fixed colliders stay | `ST/ColliderCheckTests.cs` | about 15 of 20, on made-up cells; real streaming is missing | CI | #386 |
+| `crashcheck` | crash slide, ragdoll | `dn/Rider/CrashSlideTests.cs`, `tools/ts_crash_slides.mjs` | partly: slide and ragdoll match TS numbers; the replay, the ghost and the get-up are missing | CI | #386 |
+| `treepuffcheck`, `standcheck`, `slowsigncheck`, `stationcheck`, `peoplecheck` | snow off boughs; stand stems; SLOW sign sites; shelters; people | `dn/TreeKit/TreeSnowTests.cs`; `dn/Trees/TreeVectorTests.cs`; `PropsVectorTests`; `BuildingsParityTests`; `PeoplePlanTests` | partly: each matches TS's output value for value, but the checks' own rules are not ported, so they hold only while TS is the reference | CI on synth; PC on Vail and Big Sky | #386 |
+| `treelinecheck` | worn tree lines | none by name; the same code against TS vectors in `ST/TerrainFieldTests.cs`, `TreeVectorTests.TreeLineReads`, `TreeSnowTests.TrimAndLeanMatchTs`, `dn/Pack/SynthParityTests.BakedTreeLinesMatchTs` | partly, 0 of about 32 rules: see FEAT-518's question below | CI on synth; PC on Vail | #212; #386 |
+| `glancecheck` | look behind | `CameraRigTests` | partly: on a plane | PC | |
+| `treefadecheck` | see-through trees | `TreeFadeTests`; `G/Camera/Editor/SeeThroughStills.cs`, `tools/ts_seethrough.mjs` | partly: the ease in tests, the scene as a replay of TS's run | PC, GPU | |
+| `lenscheck` | lens contrast | `dn/Lens/LensVectorTests.cs`; `G/Lens/Editor/LensCheck.cs` | partly | CI; PC | |
+| `clumpcheck` | far clumps | `dn/Trees/ClumpVectorTests.cs` | partly: placement and cover; not the shader or the handover | PC (needs Vail) | |
+| `canopycheck` | canopy light | `dn/Sky/SkyVectorTests.cs` | partly: the light values, not the walk | CI | |
+| `rockgripcheck` | drawn rock rides as rock | `ST/TerrainFieldTests.cs` | partly: the sampler on synth | CI | |
+| `ridecheck` | streaming, same ride twice | `G/Ride/Tests/TraceRideTests.cs`, `G/Ride/Editor/RideCheck.cs` | partly | PC | |
+| `liftunloadcheck`, `liftboardcheck`, `gondolacheck` | lifts | `ST/LiftRideTraceTests.cs`, `LiftTowerTests` | partly: the sim's ride from a fixture | CI; PC | #172 |
+| `mazecheck` | lift-line mazes | `LiftTowerTests` | not determined | PC | |
+| `mountaincheck` | 3D map, drop zones | `MapKeysTests`, `DropZoneTests` | ported in substance | PC | |
+| `outruncheck` | the chase | `OutrunRunTests`, `StillsTests` | ported, and stronger: frame parity with a TS run | PC | #296 |
+| `oobcheck` | rope and yeti in the game | `ST/YetiEggCheckTests.cs`, `PropsVectorTests` | partly: not in the game (section 2) | CI; PC | #378 |
+| `menucheck` | menus, settings, rebind | `SettingsNavTests`, `dn/Settings/SettingsTests.cs`, `MenuRideTests`, `PickerNavTests` | partly | CI; PC | #294 |
+| `padcheck` | DualSense reports, menus on a pad | `dn/DualSense/TsVectorTests.cs`, `DeviceTests.cs`; `SettingsNavTests` | reports ported as vectors; menus partly | CI; PC | #117 |
+| `statecheck` | riding, replay, pause, rewind, map | `MenuRideTests`, `MapKeysTests` | about 9 of 20: no replay viewer or rewind | PC | #381 |
+| `switchcheck` | switch as drawn | `ST/FakieCheckTests.cs`, `HudTests`, `G/Rider/Editor/RiderStills.cs` | partly: physics and HUD; the drawing is stills | CI; PC | |
+| `favoritescheck` | favorites | `dn/Packs/PackTests.cs`, `PickerNavTests` | partly: no test presses the star | CI; PC | |
+| `saveexportcheck` | saves export | `ST/SaveImportTests.cs` | partly: imports a TS export | CI | |
+| `releasecheck` | release toast | `dn/Packs/ToastTests.cs` | its cases ported; the browser half not | CI | |
+| `getpackcheck` | pack download and swap | `dn/Packs/PackTests.cs`, `NetworkTests.cs` | partly: the states; the copy is the TS command line's | CI | |
+| `accountcheck` | accounts on fakes | `dn/Accounts/AccountTests.cs`, `ModelTests.cs` | ported in substance | CI | |
+| `accountmenucheck` | the menu's account line and panel | none | not ported | | #379 |
+| `aircheck`, `snowcheck`, `powdercheck` | air time on groomers; snow kinds and speeds at Vail spots; the board in loose snow | none | not ported | | #386 (powdercheck with #383) |
+| `hardposecheck`, `leadcheck`, `leancheck` | rider clearances and body lead | stills only (`RiderStills.cs`, `tools/ts_rider_stills.mjs`) | not ported as numbers | PC | #386 |
+| `trailcheck`, `walkcheck` | tracks; foot plants | `G/Snow/Editor/SnowTools.cs`, `BootTools.cs` | partly: stills and plants against TS | PC | #145 |
+| `buildprogresscheck`, `resortsearchcheck`, `skippedcheck`, `gatecheck` | Build it | none | not ported | | #59 |
+| `origincheck`, `packcachecheck`, `hotcheck` | dev server | none | not needed: the game has no HTTP server and no Vite | | |
+
+### Stills, perf, helpers, recorders
+
+| TS tool | Unity replacement | Coverage | Card |
+| --- | --- | --- | --- |
+| `shoot_spots` | `tools/unity_spots.mjs`, `G/Editor/StillCapture.cs` | ported | #66 |
+| `compare` | `tools/unity_spots.mjs --ts`, `tools/side_stacks.py` | partly: TS over Unity, no build against build slider | #260 |
+| `shoot`, `shoot_features` | `RideCheck.cs`, `RideStillsTests`, StillCapture's feature steps | partly | #172 |
+| `aerial`, `views`, `views-ao.json`, `views-rock.json`, `views-rock-close.json`, `views-snow.json` | `StillCapture.Run` with a pose | partly: one pose per call, no view lists | |
+| `cishot`, `cishot_diff` | none (`RidePlayTests` fails on a logged error) | not ported | #67; the shader compile check has no card (#386) |
+| `treeshot` (tool and folder) | `dn/TreeKit/TreeKitTests.cs`, `G/Editor/TreesScene.cs` | partly | #169 |
+| `brakeshot`, `carveshot` | `G/Vfx/Editor/SnowVfxStill.cs`, `SnowTools.cs`, `tools/vfx/` | partly | #145 |
+| `peopleshot` | `StillsTests` (with `SBA_STILLS`) | stills ported | |
+| `rider` | `RiderStills.cs`, `tools/ts_rider_stills.mjs` | partly | |
+| `shoot_attract`, `attract_look` | none | likely not needed while the menu shows no still (section 4, #379) | |
+| `canopy_compare`, `canopy-views.json`, `canopy_clip` | none | not ported | #260 |
+| `gpu_ab`, `playperf`, `terrain-terms.json`, `loadperf`, `tileperf`, `treeperf` | `tools/spike_measure/` (four fixed views) | partly | #67, #102 |
+| `probe` | the batchmode log | not needed | |
+| `host`, `launcher`, `launcher_browser`, `pack_routes`, `same_origin`, `dev_hot`, `source_hashes`, `paths`, `browser` | the Unity player | not needed | |
+| `png` | the pack package's PNG decoder (`dn/Pack/DecodeTests.cs`) | ported | |
+| `package` | `tools/release/package.mjs` | ported | #68 |
+| `get_pack` | `G/Packs/Catalog.cs`, `PackInstall.cs` | ported in the game, no command line | |
+| `sync_contract` | none | not ported | #104, #142 |
+| `resort_build_routes`, `build_progress`, `accounts` (folder) | none | not ported | #59 |
+| `set_role` | none | not needed: an account admin tool, stays in the TS repo | |
+| `prep_textures`, `fetch-music` | none | not determined: where the Unity rock textures and the music tracks come from is not scripted here | |
+| `trace_record`, `fixtures` (folder) | stays in TS; read by `ST/TraceStepTests.cs`, `ST/TraceEnvelopeTests.cs`, `TraceRideTests` | ported as the reader | #364 |
+| `pack_export` | stays in TS; read by `dn/Pack/SynthParityTests.cs` | ported as the reader | |
+| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | none; the takes are played (`ST/AttractTests.cs`) | not ported | #182, #248 |
+| `bodytune` | none | not needed until dual-stick control is built | #230 |
+
+### FEAT-518's question: do `treelinecheck` and `mogulcheck` need Unity ports?
+
+**`mogulcheck`: no more work, it is ported.** `ST/MogulCheckTests.cs` has the same samples and limits (36 labels) and `ST/DrawnGroundTests.cs` the 3 drawn-snow ones; the 2 missing are #107's. Its Vail part is `MogulCheckTests.VailSteepAndDeep`, built from the pack's `features.json` and `treeLines.json`, ignored without `packs/vail` and so run only on the PC. FEAT-389's mogul term moves 48 of Vail's 121 `mogulScore` values (Steep and Deep 1.00 to 0.86; #184), so run that test and `TerrainMogulTests` on the refreshed pack: a failure there is the pack moving, not the port.
+
+**`treelinecheck`: yes, port the part that tests game code; leave the pack's part to MapPacker.** Nothing in Unity carries its rules today, only TS-vector parity of the same functions. Unity has no planner (#79), but it does have the code under most of the rules: the trench and its berm, the side-hit piles (`Sim/Terrain/TreeLines.cs`, `linePiles`), stems moved out of the trenches (`TreeLineIndex.PlaceStem`), the snow on a line, the trim and the crown lean. Those rules belong in a Unity `TreeLineCheckTests` on the baked lines, because FEAT-389's new seeds change Unity directly, with no planner to fall back on. The rules about the pack's content (Steep and Deep's 3 or 4 lines, the drop-ins from the cat track, no detected trunk in a corridor, no trim far from runs) are MapPacker's (`pipeline/tests/test_tree_lines.py`), and the planner's own (the same lines every time from the runs, the near index, `--runs`) have no Unity code to test.
+
+**BUG-182** ("the piles ease up, never a wall" fails on Vail's 45 degree face) is not ported as an assertion anywhere. It is the same defect as #212 (BUG-204), which says `linePiles` carries the same constants and that no pile-steepness test exists yet; that test is the first rule of the port above.
+
+## 6. Every compare spot
+
+Every `spot.json` under `docs/compare/` (40 spots, 119 views), shot in both games from the same camera at 1280x720. The Unity stills are `main` at a92faf4b; the TS stills are the TS game at a0c2cd9, built the same day. Both games read the same pack folder for a shoot, and each row names the build (`pack.json` beside the stills, copied into `diff.json`), so a pack refresh is not read as a difference between the games: vail/v10 is build 20261125T165832Z-503a2e, bigsky/v6 is 20261125T171011Z-b5534c, breckenridge/v6 is 20261125T044721Z-4c9b5f (`gh release view`). The side stacks are `docs/compare/unity/<pack>/<spot>/side-<view>.jpg`, TS above and Unity below.
+
+The difference is the mean absolute RGB difference of the two stills, 0 to 255. It shows which views moved, not how alike they look (`docs/dev/testing.md`). Outcome for every row: **shot, look not judged**. The look is Drew's on the GPU.
+
+### Vail: 19 spots, 58 views, 58 shot in Unity, 58 side stacks
+
+| Spot | Views | Unity / TS / stacks | Weather | Pack, both games | Mean difference (range) |
+| --- | --- | --- | --- | --- | --- |
+| `back-bowls-campbells` | 2 | 2 / 2 / 2 | clear | vail/v10 | 4.8 (2 to 8) |
+| `back-bowls-sign` | 2 | 2 / 2 / 2 | clear | vail/v10 | 8.1 (8 to 8) |
+| `back-bowls-yonder` | 5 | 5 / 5 / 5 | overcast | vail/v10 | 3.4 (3 to 4) |
+| `blue-sky-belles-camp` | 4 | 4 / 4 / 4 | clear | vail/v10 | 21.6 (19 to 23) |
+| `blue-sky-hornsilver` | 2 | 2 / 2 / 2 | cirrus | vail/v10 | 12.8 (11 to 15) |
+| `blue-sky-in-the-wuides` | 4 | 4 / 4 / 4 | cirrus | vail/v10 | 8.1 (4 to 12) |
+| `blue-sky-petes-express` | 3 | 3 / 3 / 3 | clear | vail/v10 | 10.6 (9 to 12) |
+| `blue-sky-the-divide` | 4 | 4 / 4 / 4 | scattered | vail/v10 | 21.1 (17 to 26) |
+| `born-free` | 4 | 4 / 4 / 4 | clear | vail/v10 | 10.0 (8 to 12) |
+| `china-bowl-north-rim` | 1 | 1 / 1 / 1 | cirrus | vail/v10 | 5.7 (6 to 6) |
+| `china-bowl-poppyfields` | 4 | 4 / 4 / 4 | clear | vail/v10 | 3.6 (2 to 5) |
+| `eagles-nest-deck` | 4 | 4 / 4 / 4 | broken | vail/v10 | 14.2 (10 to 20) |
+| `mid-vail-wildwood` | 4 | 4 / 4 / 4 | overcast | vail/v10 | 7.3 (6 to 8) |
+| `mongolia-bowl` | 4 | 4 / 4 / 4 | flurries | vail/v10 | 4.1 (2 to 6) |
+| `prima-browns-face` | 5 | 5 / 5 / 5 | flurries | vail/v10 | 10.6 (7 to 14) |
+| `silk-road-slow` | 1 | 1 / 1 / 1 | clear | vail/v10 | 5.3 (5 to 5) |
+| `sleepy-time-road` | 3 | 3 / 3 / 3 | cirrus | vail/v10 | 5.1 (4 to 6) |
+| `the-slot-corner` | 1 | 1 / 1 / 1 | clear | vail/v10 | 7.1 (7 to 7) |
+| `the-slot-lower` | 1 | 1 / 1 / 1 | clear | vail/v10 | 6.3 (6 to 6) |
+
+### Big Sky: 11 spots, 41 views, 41 shot in Unity, 41 side stacks
+
+| Spot | Views | Unity / TS / stacks | Weather | Pack, both games | Mean difference (range) |
+| --- | --- | --- | --- | --- | --- |
+| `base-of-madison-8` | 4 | 4 / 4 / 4 | default | bigsky/v6 | 18.3 (15 to 23) |
+| `base-of-southern-comfort` | 4 | 4 / 4 / 4 | default | bigsky/v6 | 10.3 (8 to 12) |
+| `base-of-swift-current-6` | 5 | 5 / 5 / 5 | default | bigsky/v6 | 9.3 (7 to 11) |
+| `castle-rock` | 4 | 4 / 4 / 4 | default | bigsky/v6 | 10.2 (6 to 16) |
+| `mount-chipperfield` | 2 | 2 / 2 / 2 | default | bigsky/v6 | 8.6 (8 to 10) |
+| `top-of-dakota-3` | 3 | 3 / 3 / 3 | default | bigsky/v6 | 13.1 (10 to 15) |
+| `top-of-explorer-gondola` | 2 | 2 / 2 / 2 | default | bigsky/v6 | 11.4 (7 to 16) |
+| `top-of-headwaters-2` | 3 | 3 / 3 / 3 | default | bigsky/v6 | 15.2 (12 to 17) |
+| `top-of-lone-peak-tram` | 7 | 7 / 7 / 7 | default | bigsky/v6 | 13.5 (9 to 19) |
+| `top-of-powder-seeker-6` | 3 | 3 / 3 / 3 | default | bigsky/v6 | 7.4 (5 to 11) |
+| `top-of-shedhorn-4-high-speed` | 4 | 4 / 4 / 4 | default | bigsky/v6 | 11.6 (8 to 17) |
+
+### Breckenridge: 10 spots, 20 views, 20 shot in Unity, 0 side stacks
+
+| Spot | Views | Unity / TS / stacks | Weather | Pack, both games | Mean difference (range) |
+| --- | --- | --- | --- | --- | --- |
+| `base-of-colorado-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `base-of-peak-8-superconnect` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `base-of-quicksilver-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `crystal-peak` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `peak-10` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `top-of-6-chair` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `top-of-falcon-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `top-of-horseshoe-bowl-t-bar` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `top-of-imperial-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `top-of-kensho-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
+
+A builder's read of four stacks, to say where to look first; it is not the sign-off:
+
+- `mid-vail-wildwood/east` (overcast): the terrain, forest edge, lift, rope and shelter line up. Unity's shelter roof is bare grey where TS's carries snow, and the snow is a shade darker.
+- `china-bowl-north-rim/southwest` (cirrus): ridgelines, the rock outcrops and the lone trees line up. Unity's far forest across the valley is lighter and thinner than TS's.
+- `blue-sky-belles-camp/north` (clear): the same trees in the same places. Unity's near trees are much darker (trunks and crowns nearly black), there are no tree shadows across the snow, and the sky is a deeper blue. This is the register's "forest tone and near-tree shadows" row (section 8) and one of the two spots with the largest differences.
+- Big Sky `base-of-swift-current-6/across`: the base, the maze rope, the lift shelter and the lodges line up. Unity's snow has no old ski tracks (#114), its lodge walls are darker, and the clouds sit in different places.
+
+Not compare spots, but shot the same way and already committed under `docs/compare/unity/`: `cameras/`, `rider/`, `people/`, `seethrough/`, `audio/`, `firstrun/`, `release/`, `synth/` (tracks, bootprints, snow VFX) and Vail's `hud`, `map`, `menu`, `picker`, `settings`, `moguls`, `roads`, `terrain-lod`, `tree-snow`, `tree-well`. They are from their own cards' PRs (Nov 30 on) and were not re-shot here, so their rows in `diff.json` say `not recorded` for the pack.
+
+## 7. The code (Clean C#, Phase 8)
+
+Outcome: **open**. FEAT-502's idiom check is not built (#161 is open), so its four patterns (#161's body) were run by hand over `unity/Assets` and the embedded packages, tests left out. The lowercase count is a regular expression's, so a few lines are false hits (a default parameter, for one).
+
+| Idiom | Left | Where | Reason | Card |
+| --- | --- | --- | --- | --- |
+| Lowercase public members | about 1,090 lines | the sim package 338; `Game/UI` 186, `Audio` 60, `Props` 52, `Rider` 43, `Packs` 42, `Snow` 41, `Lifts` 34, `Camera` 34, `Terrain` 31, `Roads` 29, `Trees` 27, `People` 27, `Input` 25, `Vfx` 16, `Monster` 13, `App` 11, `Buildings` 10, under 10 each in `Sky`, `World`, `Options`, `Lens`, `Accounts`, `Ride`, the pack package; `Assets/Spike` 49 | The sim rename is in progress and the view rename waits on it; Spike is to be deleted | #154 (sim), #160 (`Game/`), #158 (Spike) |
+| `Dictionary<string, object>` outside tests | 138 uses in 32 files | the sim and pack packages 6 files each; `Game/UI`, `Accounts` and `Spike/Trees` 3 each; `Trees`, `Packs` 2 each; 1 each in `World`, `Terrain`, `Ride`, `Props`, `People`, `Lens`, `Audio` | The hand-written `Json.cs` is still the parser (`unity/Packages/com.snowboardanywhere.pack/Runtime/Json.cs`) | #156; its step 1 is #142 |
+| `DetMath.` outside the sim, `Game/Trees/Generation` and `Game/People` | 10 uses in 2 files | `Game/Props/SlowSignSites.cs` (9), `Game/Lifts/LiftRuntime.cs` (1) | Both are seeded placement that must match TS bit for bit (`PropsVectorTests.SignSitesEqualTs`; the chairs' hashed phase), which is the rule's own exception; #161's allowed list should name the two folders | #161 |
+| `Action<>` with 3 or more type arguments | 7 lines in 5 files | `Game/Packs/PackInstall.cs`, `Game/Trees/TreeSnowShed.cs`, `Game/UI/Map/MapScreen.cs`, `MountainView.cs`, `Game/World/PackStream.cs` | Not yet converted | #160 |
+| `Js.` | none | | Done | #155 |
+
+Phase 8 cards: #152, #153, #155 and #157 are closed. #154 (in progress), #156, #158 (`unity/Assets/Spike/` still holds 80 tracked files), #160 and #161 are open. `App.cs` is 266 lines against #157's "under 200".
+
+## 8. The register (`docs/port-decisions.md`)
+
+Each row of the register, in its order: closed by its card, or still open with the reason.
+
+| Decision | Status | Why |
+| --- | --- | --- |
+| Ports kept TS names and structure | open | #153 and #155 are closed; #154, #156, #158 and #160 are open (section 7) |
+| `DetMath` in `TerrainWellTests`' grid ground and ride start | open, standing | #323 is closed and left it on purpose: the test still holds the ride to TS at 1e-9 |
+| `DetMath` in `Collider`, `Courses`, `Boundary.resample` | open, standing | #155 is closed and left it: `ColliderQueryTests` and `CourseBoundaryTests` still compare bit for bit |
+| `DetMath` in `Geom2D.SegDist` | open | #323 is closed but did not give people placement its own copy: `Game/People/PeoplePlan.cs:86` still calls `Geom2D.SegDist`, as do `Boundary` and `LiftLine` |
+| Hand-written JSON parser, `Dictionary<string, object>` | open | #142 and #156 are open |
+| Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | open | #169, #170 and #171 are open |
+| Scenes and objects built from code | open, standing | #157 is closed; its trigger (about 2 parallel agents) has not fired |
+| The spike scenes and `Assets/Spike/` stay | open | #158 is open |
+| Settings as a JSON object that keeps unknown fields | open | #156 is open |
+| Trees lit only by StillCapture's fixed sun in checks | closed in the ride by #91 (SkyRig lights them); the look is open | Forest tone and near-tree shadows have not been judged on Drew's GPU (section 6), and #169 is open |
+| No lift riding in the production ride | open | #172 is open |
+| Buildings show before the ground under them is real | open | #173 is open |
+| No storm snow growth, a fixed tree snow load, no landmark toast | open | #173 is open |
+| Terrain, trees, roads and bridges stream in their own updates | open, standing | No card; its trigger (trees popping near the rider in a far camera) has not been reported |
+| Unity tests and builds only on Drew's PC | open, standing | D7; no Pro seat |
+| The TS sin hash replaced by the integer `Hash.position01` | closed by #77 | Different variants by design; Drew has not asked for the TS ones |
+| Tree lines planned from the runs not ported | closed by #79 (not planned) | Every current pack bakes its lines |
+| Unity pinned to 6000.3.29f1 | open, standing | The pin has not moved |
+
+This audit adds no row: it took no shortcut. The gaps it found are missing features with cards (section 9), not decisions.
+
+## 9. Gaps and sign-off
+
+The gaps, grouped onto nine cards under SnowboardAnywhere#906. The board and `docs/ts-backlog-split.md` (FEAT-516, which sorted TS cards that were planned, not built) were searched first; none covered them.
+
+| Card | What |
+| --- | --- |
+| #378 FEAT-652 | Modes and rules the sim has but the game never calls: trial gates, T to the nearest trial, the out-of-bounds event, Outrun's boost, chase sounds and music, the start landmark |
+| #379 FEAT-653 | Menu and accounts: a sign-in link, linking a second method, the Preview badge on the resort card, the menu still, menu ghost bodies, two README nits |
+| #380 FEAT-654 | Ride keys with no handler: strap out and walk, piste lines, the restart hold, rebinding camera and map keys, a squat binding |
+| #381 FEAT-655 | The replay viewer and rewind, the minimap, map landmarks, ride prompts, the press meter, horizon labels |
+| #382 FEAT-656 | Controller extras (touchpad, PS button, gyro, swipes, the pad overlay) and settings saved but never applied |
+| #383 FEAT-657 | Rider body: the flip, one-footed skating, skis and poles, outfit colours, the board set down in loose snow |
+| #384 FEAT-658 | Snow and terrain: the day never reaches the snow you ride, new snow does not bury rock, generated stems are not solid |
+| #385 FEAT-659 | Command-line options parsed and never read, `-pack` among them |
+| #386 FEAT-660 | TS checks with no Unity port: the tree line rules, air time, snow at Vail spots, rider pose numbers, the rules behind the vector tests |
+
+The three a player meets first: the Snow conditions, New snow and Time of day settings do not change the snow under the board (#384); B does not strap out, so nothing on foot is reachable (#380); and ducking the rope, the Outrun boost and the time trial gates do nothing (#378).
+
+Not determined by this audit: whether `mazecheck`'s cases are covered by `LiftTowerTests`; whether sign-in works in a release zip (it needs `firebase.json` on the build machine); a real second PC over the LAN and the Mac build (both untested, #68); where the rock textures and music tracks come from (`prep_textures.py`, `fetch-music.ps1`). No test was run for this page: each done row rests on the code path and the test existing, and on `main`'s checks being green.
+
+**Sign-off.** Drew's merge of the PR that adds this page signs the table as an accurate picture of `main` at ce6506f8. It does not sign parity: that needs sections 2 to 5 with no open or gap row, and Drew's look at the side stacks in section 6.
