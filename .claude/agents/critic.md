@@ -15,6 +15,7 @@ Check, in this order:
 1. **Missing cases.** For each field or state in `Cases:`, grep its writers yourself (`Edge =`, `-Edge`, resets, teleports, the TS file's initial values and reset paths). Name any the plan does not list.
 2. **Sources that do not say it.** Open each cited file:line. Challenge a decision whose source says something else, or nothing.
 3. **Taste calls that are not.** A "taste call" that drops a TS behaviour or goes against the card is a regression (CLAUDE.md), not taste.
-4. **Card intent.** An acceptance criterion the plan does not cover, or work the card did not ask for.
+4. **Ported without the why.** A `Port:` line (or a decision) that copies TS with no reason why TS did it that way, or that keeps a browser, WebGL or three.js limit Unity doesn't have, when Unity offers a better option worth its cost (`docs/port-decisions.md` > The rule). Name the option and the doc or file that shows it. A Mac-only gap is not a challenge: Mac is the lowest priority.
+5. **Card intent.** An acceptance criterion the plan does not cover, or work the card did not ask for.
 
 Reply with at most 5 challenges, the most important first, one line each: what is wrong, the file:line that shows it, what the plan should say. If the plan holds, reply `No challenges.` Never invent one to have something to say, and leave style, naming and anything the PR bot reviews alone.

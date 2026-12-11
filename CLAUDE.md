@@ -39,7 +39,7 @@ The `.csproj` files live outside `unity/` because `dotnet build` writes `bin/` a
 
 ## Choosing what to build
 
-- **Matching TS is the floor, not the ceiling** (Drew, Nov 30). Nothing a player can see or feel may regress, and the traces must pass. Improvements that are based in fact and worth their cost in effort, Drew's GPU and playtest time, and risk are welcome. Before porting something as TS does it, or proposing something better, walk the decision tree in `docs/port-decisions.md`. It also holds the register of shortcuts taken to move forward, each with the trigger for revisiting it. When you take a shortcut on purpose, add a row there.
+- **Matching TS is the floor, not the ceiling** (Drew, Nov 30). Nothing a player can see or feel may regress, and the traces must pass. Improvements that are based in fact and worth their cost in effort, Drew's GPU and playtest time, and risk are welcome. Before porting something, find out why TS did it that way, then walk the decision tree in `docs/port-decisions.md` (Drew, Dec 11: "as TS does" is not a reason; Mac is the lowest priority). It also holds the register of shortcuts taken to move forward, each with the trigger for revisiting it. When you take a shortcut on purpose, add a row there.
 
 ## Setup, Editor, builds
 
