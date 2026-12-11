@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// The rules on top of the modes, in the production ride (TS modes/Modes.ts, YetiEgg.ts): Settings > Gameplay > Time
     /// trials puts the gates out in Free ride and T goes to the nearest course start; ducking the boundary rope wakes the
     /// out of bounds yeti (odds set to 1) with its toast, and going back to the menu sends it away; Outrun's boost key
-    /// burns adrenaline for the boost, which the rider and the camera feel and a new run starts without. Play mode, on the
+    /// burns adrenaline for the boost, which the rider and the camera feel and a new run starts without; and C's camera becomes the default camera. Play mode, on the
     /// GPU, needs packs/vail.
     /// </summary>
     public sealed class RideRulesTests
@@ -162,6 +163,30 @@ namespace SnowboardAnywhere.Game.App.Tests
             rides.BoostKey();
             Steps(1);
             Assert.False(r.Boost, "no boost outside Outrun");
+            _app.BackToMenu();
+        }
+
+        /// <summary>C saves the camera it cycles to as Settings > Default camera (TS RidingState); free fly does not</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheCycledCameraIsTheDefault()
+        {
+            yield return Boot();
+            Ride(Mode.free);
+            Assert.AreEqual("chase", _app.Settings.str("camera"), "TS's default camera");
+            while (_app.Scene.Rig == null) yield return null;
+            yield return null; // the ride has seen the rig
+            var rig = _app.Scene.Rig;
+            Assert.AreEqual(CameraMode.chase, rig.mode, "the ride starts in the default camera");
+
+            rig.Frame((float)Dt, new CameraInput { cycle = true });
+            yield return null;
+            Assert.AreEqual(CameraMode.close, rig.mode);
+            Assert.AreEqual("close", _app.Settings.str("camera"), "C's pick is the default now");
+
+            rig.Frame((float)Dt, new CameraInput { fly = true });
+            yield return null;
+            Assert.AreEqual(CameraMode.free, rig.mode);
+            Assert.AreEqual("close", _app.Settings.str("camera"), "free fly is never the default");
             _app.BackToMenu();
         }
 

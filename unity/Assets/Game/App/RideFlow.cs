@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Monster;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.People;
@@ -56,6 +57,10 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>M, or D-pad right on a pad: open the map</summary>
         internal event Action MapPressed;
+        /// <summary>C cycled the camera to this one: Settings > Default camera takes it, so the next ride starts there (TS RidingState)</summary>
+        internal event Action<CameraMode> CameraCycled;
+        CameraRig _seenRig;
+        CameraMode _seenHome;
         /// <summary>the pause menu's Quit</summary>
         internal event Action Quit;
         internal event Action<double[]> SpawnChanged;
@@ -371,6 +376,7 @@ namespace SnowboardAnywhere.Game.App
             }
             HudFrame(dt);
             _hudStill?.Frame(_hud, Metric, dt);
+            WatchCameraCycle();
         }
 
         /// <summary>
@@ -395,6 +401,19 @@ namespace SnowboardAnywhere.Game.App
             _mode.DrawHeld(_scene.RiderBody, _cam, (float)dt);
             _scene.EndFrame(dt);
             People.Maintain(Session.Rider.X, Session.Rider.Y);
+        }
+
+        /// <summary>
+        /// The rig's home moves only when C cycles to a camera other than free fly (<see cref="CameraRig.Frame"/>), so a new
+        /// home is the pick to save. A new rig (a new resort) starts from the setting and is only recorded.
+        /// </summary>
+        void WatchCameraCycle()
+        {
+            var rig = _scene.Rig;
+            if (rig == null) return;
+            if (rig == _seenRig && rig.home != _seenHome) CameraCycled?.Invoke(rig.home);
+            _seenRig = rig;
+            _seenHome = rig.home;
         }
 
         /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>
