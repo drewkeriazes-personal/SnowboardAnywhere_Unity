@@ -29,6 +29,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The report's rows and statistics: `unity/Assets/Game/App/Perf/PerfReport.cs#FrameStats`
 - Budgets and the tool that checks them: `tools/perf_budgets.json`, `tools/perf_budgets.mjs#check`
 - How to run it: `docs/dev/testing.md#Perf budgets`
+- The GPU round (pending GPU checks of merged PRs, one run, one page): `tools/gpu_round.mjs#planRound`, `.github/workflows/unity-stills.yml`, `.github/workflows/gpu-round.yml`, `docs/pc-runner.md#The GPU round`
 
 ## Where the sim meets Unity
 - Pack and Unity coordinates: `unity/Assets/Game/World/WorldFrame.cs#WorldFrame`
