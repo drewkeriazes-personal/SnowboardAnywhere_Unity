@@ -421,7 +421,7 @@ namespace SnowboardAnywhere.Game.App
                 _scene.Ride(dt, input);
                 if (!(_mode is OutrunMode)) RunStats.update(dt, Session.Rider, false); // TS Modes.countsRunStats
             }
-            // no lifts in the Unity ride yet (#172), so never TS's onLift
+            // shortcut: no lift riding yet, so never TS's onLift; revisit when the rider rides lifts
             FeedPad(dt, !held && !_scene.Detached && !rider.Unstrapped);
             _mode.Frame(Session, dt, input.Tuck);
             if (_mode != _trialMode && TrialsOn) _trialMode.Frame(Session, dt, input.Tuck); // TS Modes.order: free, outrun, trials
