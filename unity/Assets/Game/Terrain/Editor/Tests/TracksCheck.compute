@@ -1,0 +1,14 @@
+// Runs Shaders/TerrainTracks.hlsl's oldTracks on the GPU for TerrainTrackTests
+#pragma kernel Tracks
+#include "../../Shaders/TerrainTracks.hlsl"
+
+StructuredBuffer<float4> In0;  // p.x, p.z (TS frame), tv.x, tv.z
+StructuredBuffer<float4> In1;  // dens, wide, a, b
+RWStructuredBuffer<float4> Out; // height, d/dx, d/dz, trkMod(a, b)
+
+[numthreads(64, 1, 1)]
+void Tracks(uint3 id : SV_DispatchThreadID)
+{
+    float4 a = In0[id.x], b = In1[id.x];
+    Out[id.x] = float4(oldTracks(a.xy, a.zw, b.x, b.y), trkMod(b.z, b.w));
+}
