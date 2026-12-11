@@ -97,6 +97,24 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Boost",
+                    "type": "Button",
+                    "id": "dfa87784-ab4a-4d9b-809e-174096891c41",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Trial",
+                    "type": "Button",
+                    "id": "4d1c2b6d-19c3-41cc-a431-12f5e52d797d",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "StickX",
                     "type": "Value",
                     "id": "5b13aa88-327b-40a8-b79d-15ebd1c91c36",
@@ -366,6 +384,39 @@
                     "processors": "",
                     "groups": "",
                     "action": "Restart",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "5df491e6-4c8d-4df9-a3de-d27be789294b",
+                    "path": "<Keyboard>/t",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Trial",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "1c786243-0717-4736-b9ac-dc63283d3f7e",
+                    "path": "<Keyboard>/f",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Boost",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "306d9894-bef9-4767-832a-3bdf006ca36b",
+                    "path": "<Gamepad>/leftStickPress",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Boost",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

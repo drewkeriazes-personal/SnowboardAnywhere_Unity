@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Monster;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Riding;
@@ -41,7 +42,15 @@ namespace SnowboardAnywhere.Game.App
         public bool Paused => _pause.open;
         internal bool OutrunRunning => _mode is OutrunMode && Outrun.active;
         /// <summary>the trial's courses while riding one (the map's course flags), else null</summary>
-        internal IReadOnlyList<Course> TrialCourses => (_mode as TrialMode)?.all;
+        internal IReadOnlyList<Course> TrialCourses => TrialsOn ? _trialMode.all : null;
+        /// <summary>
+        /// the time trial gates are out: the Time trial mode rides, or Settings > Gameplay > Time trials is on in any mode
+        /// (TS TimeTrialMode.on); then the trial runs alongside the mode
+        /// </summary>
+        public bool TrialsOn => _mode is TrialMode || (_mode != null && _settings.on("timeTrials"));
+        /// <summary>the out of bounds yeti and the monsters drawn for it, made with the session (null before)</summary>
+        public YetiEgg Egg => _yeti?.egg;
+        public Monsters YetiMonsters => _yeti?.monsters;
         /// <summary>the smoothed frame rate (Settings over the game shows it)</summary>
         public double Fps { get; private set; } = 60;
 
@@ -69,6 +78,7 @@ namespace SnowboardAnywhere.Game.App
         RideMode _mode;
         TrialMode _trialMode;
         OutrunMode _outrunMode;
+        OutOfBoundsYeti _yeti;
         List<Course> _courses;
         int _unpausedFrame = -1;
         /// <summary>the ride's clock (s, the conditions hold)</summary>
@@ -92,7 +102,7 @@ namespace SnowboardAnywhere.Game.App
             _inputViewArg = args.InputView;
             OutrunSeed = args.OutrunSeed;
             _hud.onRetry = Restart;
-            _hud.onExit = () => { _mode.End(Session); _mode = new FreeRide(); };
+            _hud.onExit = ToFreeRide;
             _pause.onAction = OnPause;
         }
 
@@ -126,6 +136,7 @@ namespace SnowboardAnywhere.Game.App
             r.PressEnded += p => _hud.Toast(
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
+            _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, GameOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves, _hud.Toast);
             return Session;
         }
 
@@ -134,6 +145,7 @@ namespace SnowboardAnywhere.Game.App
         {
             EnsureSession();
             _mode = m == Mode.trial ? TrialFor() : m == Mode.outrun ? OutrunFor() : (RideMode)new FreeRide();
+            SyncTrials();
         }
 
         /// <summary>riding: the devices read from here on</summary>
@@ -145,6 +157,8 @@ namespace SnowboardAnywhere.Game.App
             _pause.Hide();
             _mode?.End(Session);
             _mode = null;
+            if (_trialMode?.attached == true) _trialMode.Detach(Session, "Quit");
+            _yeti?.egg.moved();
             RunStats?.end();
         }
 
@@ -166,7 +180,10 @@ namespace SnowboardAnywhere.Game.App
             var at = SpawnPoint != null
                 ? new StartPoint { x = SpawnPoint[0], y = SpawnPoint[1], heading = SpawnPoint[2] }
                 : new StartPoint { x = s.X, y = s.Y, heading = s.Heading, groomed = s.Groomed };
+            _yeti.egg.moved(); // TS Modes.restart and interrupt: a teleport, and the yeti is left behind
+            if (_mode is OutrunMode) _trialMode?.trial.cancel("Outrun"); // TS OutrunMode.onStart
             _mode.Begin(Session, at);
+            SyncTrials();
             if (_mode is OutrunMode) OutrunToast();
             _scene.OnPlaced();
         }
@@ -174,7 +191,41 @@ namespace SnowboardAnywhere.Game.App
         void Restart()
         {
             _mode.End(Session);
+            _trialMode?.trial.cancel("Restarted");
             Place();
+        }
+
+        /// <summary>
+        /// leave the mode for Free ride (the pause menu's Free ride and Stop the chase); the gates and a run in progress
+        /// stay while the Time trials setting keeps them out (TS Modes.freeRide)
+        /// </summary>
+        void ToFreeRide()
+        {
+            if (!(_mode is TrialMode && _settings.on("timeTrials"))) _mode.End(Session);
+            _mode = new FreeRide();
+            SyncTrials();
+        }
+
+        /// <summary>the trial attached exactly while the gates are out (it is the mode, or the setting is on)</summary>
+        void SyncTrials()
+        {
+            if (Session == null || _mode == null) return;
+            if (TrialsOn) TrialFor().Attach(Session);
+            else if (_trialMode?.attached == true) _trialMode.Detach(Session, "Time trials off");
+        }
+
+        /// <summary>T: to the nearest course start, while the gates are out and no Outrun runs (TS Modes.trialKey)</summary>
+        public void TrialKey()
+        {
+            if (!TrialsOn || OutrunRunning) return;
+            if (!_trialMode.ToNearest(Session)) return;
+            _scene.OnPlaced();
+        }
+
+        /// <summary>F, or L3: Outrun's boost while a run is on (TS OutrunMode.boostKey; the whoosh waits for the chase sounds, #430)</summary>
+        public void BoostKey()
+        {
+            if (OutrunRunning) Outrun.boost();
         }
 
         /// <summary>a map drop-in: the rider there, the new start saved; a trial start (<paramref name="course"/>) rides that course</summary>
@@ -182,6 +233,7 @@ namespace SnowboardAnywhere.Game.App
         {
             SetSpawn(new[] { x, y, h });
             Spawn.Save(_saves, _resort.Slug, x, y, h);
+            _yeti.egg.moved(); // TS modes.interrupt: a teleport, and the yeti is left behind
             if (course != null)
             {
                 _mode.End(Session);
@@ -191,7 +243,7 @@ namespace SnowboardAnywhere.Game.App
             }
             else
             {
-                if (_mode is TrialMode tm && tm.trial.state != TrialState.idle) tm.trial.cancel("Moved"); // TS modes.interrupt
+                if (TrialsOn) _trialMode.trial.cancel("Moved"); // TS modes.interrupt
                 Session.Place(x, y, h, false);
             }
             _scene.OnPlaced();
@@ -200,13 +252,16 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the prepared Outrun from where the rider is (the map has closed)</summary>
         internal void StartOutrunHere()
         {
+            _trialMode?.trial.cancel("Outrun"); // TS OutrunMode.onStart
+            _yeti.egg.end();
             _outrunMode.StartHere(Session);
             _mode = _outrunMode;
+            SyncTrials();
             OutrunToast();
         }
 
         /// <summary>the settings' ride half (TS applySettings): the rider's feel and stance, the trial's jump mode, the controls and their bindings</summary>
-        internal void ApplySettings(string what)
+        public void ApplySettings(string what)
         {
             if (Session != null)
             {
@@ -218,6 +273,9 @@ namespace SnowboardAnywhere.Game.App
                 r.Discipline = _settings.str("discipline") == "ski" ? Discipline.Ski : Discipline.Board;
             }
             _trialMode?.trial.setMode(JumpMode);
+            // TS TimeTrialMode.applySettings: turning them off ends a course picked in Mode too
+            if (what == "timeTrials" && !_settings.on("timeTrials") && _mode is TrialMode) _mode = new FreeRide(); // SyncTrials detaches it
+            SyncTrials();
             if (_controls != null)
             {
                 _controls.Dead = (float)_settings.num("padDead");
@@ -252,7 +310,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 case PauseAction.restart: Restart(); break;
                 case PauseAction.quit: Quit?.Invoke(); break;
-                case PauseAction.freeride: case PauseAction.outrunStop: _mode.End(Session); _mode = new FreeRide(); break;
+                case PauseAction.freeride: case PauseAction.outrunStop: ToFreeRide(); break;
                 case PauseAction.trial: _mode.End(Session); _mode = TrialFor(); _trialMode.Pick(arg); Place(); break;
                 case PauseAction.outrunStart: _mode.End(Session); _mode = OutrunFor(); Place(); break;
             }
@@ -301,6 +359,8 @@ namespace SnowboardAnywhere.Game.App
             if ((start || keys != null && keys.escapeKey.wasPressedThisFrame) && Time.frameCount != _unpausedFrame) { OpenPause(); return; }
             // M, or D-pad right on a pad (README), opens the map
             if ((keys != null && keys.mKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame)) { MapPressed?.Invoke(); return; }
+            if (_controls.TrialPressed) TrialKey();
+            if (_controls.BoostPressed) BoostKey();
             if (_controls.RestartPressed) Restart();
             else
             {
@@ -321,12 +381,17 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         public void Step(double dt, Sim.Input input)
         {
+            var rider = Session.Rider;
+            rider.Boost = OutrunRunning && Outrun.boosting; // TS RideFrame.simulate: before the rider's steps
+            _scene.FovBoost = rider.Boost ? 12 : 0; // TS Modes.fovBoost
             if (!_mode.HoldsRider)
             {
                 _scene.Ride(dt, input);
                 if (!(_mode is OutrunMode)) RunStats.update(dt, Session.Rider, false); // TS Modes.countsRunStats
             }
             _mode.Frame(Session, dt, input.Tuck);
+            if (_mode != _trialMode && TrialsOn) _trialMode.Frame(Session, dt, input.Tuck); // TS Modes.order: free, outrun, trials
+            _yeti.Frame(rider, dt, OutrunRunning, !_scene.Detached && _scene.RopeVisible);
             _mode.DrawHeld(_scene.RiderBody, _cam, (float)dt);
             _scene.EndFrame(dt);
             People.Maintain(Session.Rider.X, Session.Rider.Y);
@@ -345,11 +410,11 @@ namespace SnowboardAnywhere.Game.App
                 camMode = _scene.Rig?.mode.ToString() ?? "chase",
             };
             _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);
-            var trial = _mode is TrialMode ? _trialMode.trial : null;
+            var trial = TrialsOn ? _trialMode.trial : null;
             var f = trial?.course?.finish;
             _hud.Trial(dt, trial, Metric, _cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], Session.Ground.groundHeight(f[0], f[1]) + 6));
             var o = _mode is OutrunMode ? _outrunMode.outrun : null;
-            _hud.Outrun(o, Metric, "F");
+            _hud.Outrun(o, Metric, _settings.KeysOf("boost"));
             // the end card: TS shows EATEN once the eat sequence is done, ESCAPED a moment in (OutrunMode.card)
             if (o != null && !_hud.outrunCardOpen && _outrunMode.card != null)
                 _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
