@@ -4,7 +4,8 @@
 // what the camera's last frame drew in front of it (TreeOcclusion); it goes into its draw's bucket of _Visible and bumps
 // that draw's instance count. Draws: LOD0 per species x variant
 // (0..39), LOD1 the same (40..79), LOD2 crossed quads (80), impostors (81); and the shadow casters, LOD0 (82..121) and
-// LOD1 (122..161) within _TreeShadowDist whether in view or not, so the shadow cascades draw only those.
+// LOD1 (122..161) within _TreeShadowDist whether in view or not, so the shadow cascades draw only those. The kits that are
+// not trees (rocks, shrubs) follow: a draw per kit (162..182) and its shadow caster (183..203).
 #pragma kernel Cull
 #pragma kernel Clamp
 #pragma kernel Copy
@@ -65,6 +66,25 @@ void Append(uint b, uint i)
     if (slot < bucket.y) _Visible[bucket.x + slot] = i;
 }
 
+#define TREE_DRAWS 162u
+
+// a rock (drawn wherever its cell is loaded) or a shrub (inside the shrub band); like a tree, its shadow caster skips the
+// occlusion test and its main draw skips it when the camera's last frame hid the cube round its sphere
+void CullExtra(uint i, uint kit, Tree t, float d)
+{
+    bool rock = kit < TREE_ROCK_KITS;
+    if (!rock && d >= _ShrubBand.w) return;
+    if (d < _TreeShadowDist) Append(TREE_DRAWS + TREE_EXTRA_KITS + kit, i);
+    // a rock's instance is its centre and its size: the unit mesh reaches 0.61 and the widest scale is 2; a shrub mesh
+    // reaches 1.5 crown radii
+    float3 c = rock ? t.pos : t.pos + float3(0, t.h * 0.5, 0);
+    float rad = rock ? t.h * 1.25 : sqrt(t.h * t.h * 0.25 + t.r * t.r * 2.25);
+    [unroll] for (uint p = 0; p < 6; p++)
+        if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
+    if (_HizOn > 0.5 && Hidden(c - rad, c + rad)) return;
+    Append(TREE_DRAWS + kit, i);
+}
+
 [numthreads(256, 1, 1)]
 void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
 {
@@ -74,6 +94,7 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     uint i = page.x + k;
     Tree t = UnpackTree(_Trees[i]);
     float d = distance(t.pos, _TreeLodCam), dxz = distance(t.pos.xz, _TreeLodCam.xz);
+    if (t.species == TREE_EXTRA_SPECIES) { CullExtra(i, TreeExtraKit(_Trees[i]), t, d); return; }
     bool on[4];
     [unroll] for (uint l = 0; l < 4; l++) { float4 b = TreeBandOf(l); on[l] = d > b.x && d < b.w; }
     // the impostors thin past _TreeThin and end at the far edge: a tree whose draw is over the share kept is gone

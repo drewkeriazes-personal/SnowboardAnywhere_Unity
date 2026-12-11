@@ -6,14 +6,61 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
-    /// Port of the riding half of the TS rock check (game/tools/rockcheck.mjs, BUG-141): straight and slanting into one
-    /// rock on flat snow and down a 30 degree slope through the rider's 60 fps update loop, in each jump mode. The
-    /// collider-against-drawn-rock half (BUG-149) builds world/Rocks.ts meshes and fits their colliders, which is
-    /// render-side and comes with the rock streaming (U-29).
+    /// Port of the TS rock check (game/tools/rockcheck.mjs). Colliders: every variant of each type placed by
+    /// RockShape.Place on flat snow and on slopes; the collider must cover what is drawn above the snow, top out at its
+    /// highest point, and a rock that barely shows has none. Riding: straight and slanting into one rock on flat
+    /// snow and down a 30 degree slope through the rider's 60 fps update loop, in each jump mode.
     /// </summary>
     public class RockCheckTests
     {
         const double FRAME = 1.0 / 60, G = 9.81;
+
+        static readonly string[] Types = { "outcrop", "boulder", "talus" };
+
+        /// <summary>
+        /// sizes 1.5, 2.5 (Vail's median) and 6, spun 8 ways: points standing 0.2 m or more above the snow sit inside the
+        /// collider (within the rider's body radius of it), and its top is the highest point drawn
+        /// </summary>
+        [Test]
+        public void CollidersCoverTheDrawnRocks()
+        {
+            var M = new double[16];
+            foreach (double deg in new double[] { 0, 15, 30, 40 })
+            {
+                double a = deg * D, t = Math.Tan(a); // the snow falls toward +y: z = -t * y
+                var nn = new[] { 0, Math.Sin(a), Math.Cos(a) };
+                for (int ty = 0; ty < 3; ty++)
+                {
+                    int rocks = 0, withCol = 0, pts = 0, outside = 0, shown = 0, missing = 0;
+                    double topErr = 0;
+                    for (int v = 0; v < RockShape.Variants; v++)
+                        foreach (double size in new[] { 1.5, 2.5, 6 })
+                            for (int k = 0; k < 8; k++)
+                            {
+                                rocks++;
+                                var P = RockShape.Variant(v).Points;
+                                RockShape.Place(M, 0, 0, 0, size, k * Math.PI / 4, ty, nn);
+                                bool has = RockShape.Fit(P, M, 0, 0, 0, nn, out var c);
+                                double most = 0, hi = double.NegativeInfinity;
+                                for (int i = 0; i < P.Length; i += 3)
+                                {
+                                    double px = M[0] * P[i] + M[4] * P[i + 1] + M[8] * P[i + 2] + M[12], pz = M[1] * P[i] + M[5] * P[i + 1] + M[9] * P[i + 2] + M[13];
+                                    double py = -(M[2] * P[i] + M[6] * P[i + 1] + M[10] * P[i + 2] + M[14]), above = pz + t * py;
+                                    most = Math.Max(most, above);
+                                    if (above >= 0.05) hi = Math.Max(hi, pz);
+                                    if (above < 0.2) continue;
+                                    pts++;
+                                    if (!has || DetMath.hypot(px - c.X, py - c.Y) > c.Radius + 0.4) outside++;
+                                }
+                                if (most >= RockShape.MinTop) shown++;
+                                if (most >= RockShape.MinTop && !has) missing++;
+                                if (has) { withCol++; topErr = Math.Max(topErr, Math.Abs(c.Top - hi)); }
+                            }
+                    check($"{Types[ty]} on {deg} deg snow: the collider covers the drawn rock", missing == 0 && outside <= 0.02 * pts && topErr < 1e-3,
+                        $"{shown} of {rocks} show, {withCol} colliders, {outside} of {pts} points 0.2 m up outside one, top off by {m(topErr)}");
+                }
+            }
+        }
 
         struct Run { public double under, above, kept, peakAir; public bool crossed, back, crashed, onRock; public string hit; }
 

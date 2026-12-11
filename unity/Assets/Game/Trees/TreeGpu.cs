@@ -18,10 +18,29 @@ namespace SnowboardAnywhere.Game.Trees
 
         public const int Stride = 28;
 
-        static uint Q(double v, double max, uint steps = 255) => (uint)Math.Max(0, Math.Min(steps, Math.Round(v / max * steps)));
+        /// <summary>v as one of `steps` steps of 0..max (a byte by default)</summary>
+        internal static uint Quantize(double v, double max, uint steps = 255) => (uint)Math.Max(0, Math.Min(steps, Math.Round(v / max * steps)));
 
         /// <summary>a lean component (m): 0.02 m steps round 128</summary>
         static uint S(double v) => (uint)Math.Max(0, Math.Min(255, Math.Round(v / 0.02) + 128));
+
+        /// <summary>the species code of the kits that are not trees (TreeKit.hlsl TREE_EXTRA_SPECIES)</summary>
+        const uint ExtraSpecies = 15;
+
+        /// <summary>
+        /// An instance of a kit that is not a tree (a rock, a shrub): its mesh index <paramref name="kit"/> rides in the
+        /// thinning byte, <paramref name="variant"/> (2 bits), <paramref name="tint"/> and <paramref name="trim"/> are the
+        /// kit's own. <paramref name="turns"/> is the yaw as a share of a turn.
+        /// </summary>
+        public static TreeGpu Extra(Vector3 pos, double h, double r, double turns, uint variant, int kit, uint tint, uint trim) => new TreeGpu
+        {
+            Pos = pos,
+            Hr = Mathf.FloatToHalf((float)h) | (uint)Mathf.FloatToHalf((float)r) << 16,
+            Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | ExtraSpecies << 10 | (variant & 3u) << 14 | (uint)kit << 16,
+            Tint = tint,
+            Trim = trim,
+        };
+
 
         /// <summary>a cell's trees, staged off the main thread</summary>
         public static TreeGpu[] Stage(TreeCell c)
@@ -41,10 +60,10 @@ namespace SnowboardAnywhere.Game.Trees
                     Pos = WorldFrame.ToUnity(d[r], d[r + 1], d[r + 2] - 0.3),
                     Hr = Mathf.FloatToHalf(d[r + 3]) | (uint)Mathf.FloatToHalf(c.Crown[i]) << 16,
                     Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)c.Species[i] << 10 | (uint)c.Variant[i] << 14
-                        | (uint)Math.Min(255, (int)(c.Thin[i] * 256)) << 16 | Q(c.Grow[i], 255 / 16.0) << 24,
-                    Tint = Q(c.Tint[i * 3] - 0.85, 0.3) | Q(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8 | Q(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16,
+                        | (uint)Math.Min(255, (int)(c.Thin[i] * 256)) << 16 | Quantize(c.Grow[i], 255 / 16.0) << 24,
+                    Tint = Quantize(c.Tint[i * 3] - 0.85, 0.3) | Quantize(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8 | Quantize(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16,
                     // the lean vector is in the three.js instance frame: its z flips too
-                    Trim = Q(trim[0], 3) | Q(trim[1], 2.55) << 8 | S(trim[2]) << 16 | S(-trim[3]) << 24,
+                    Trim = Quantize(trim[0], 3) | Quantize(trim[1], 2.55) << 8 | S(trim[2]) << 16 | S(-trim[3]) << 24,
                 };
             }
             return o;

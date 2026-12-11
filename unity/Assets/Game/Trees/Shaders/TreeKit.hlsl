@@ -12,7 +12,15 @@ struct Tree
 {
     float3 pos; float h; float r; float yaw; uint species; uint variant; float thin; float grow; float3 tint;
     float4 trim; // (t + 2 bare, hs, lean x, lean z in the instance's frame, m)
+    uint trimBits; // the same 32 bits as packed: an extra kit's own fields
 };
+
+// Kits that are not trees share the buffer under one species code, their mesh index in the thinning byte (TreeGpu.Extra):
+// the rock variants first, then the shrub meshes
+#define TREE_EXTRA_SPECIES 15u
+#define TREE_ROCK_KITS 4u
+#define TREE_EXTRA_KITS 21u
+uint TreeExtraKit(TreeGpu g) { return (g.bits >> 16) & 255u; }
 
 Tree UnpackTree(TreeGpu g)
 {
@@ -26,6 +34,7 @@ Tree UnpackTree(TreeGpu g)
     t.tint = 0.85 + 0.3 / 255.0 * float3(g.tint & 255u, (g.tint >> 8) & 255u, (g.tint >> 16) & 255u);
     t.trim = float4((g.trim & 255u) * (3.0 / 255.0), ((g.trim >> 8) & 255u) * (2.55 / 255.0),
         ((int)((g.trim >> 16) & 255u) - 128) * 0.02, ((int)(g.trim >> 24) - 128) * 0.02);
+    t.trimBits = g.trim;
     return t;
 }
 
@@ -38,13 +47,15 @@ float3 TreeRotate(float3 v, float a)
 
 // bands (fade-in start, fade-in end, fade-out start, fade-out end), m from the camera to the tree's base
 float4 _TreeBand0, _TreeBand1, _TreeBand2, _TreeBand3;
+// the shrubs' one band, band 4: from the camera out to their reach
+float4 _ShrubBand;
 // the camera the bands are measured from (also in the shadow pass)
 float3 _TreeLodCam;
 // BUG-081: impostors thin past x (m); (stem reach m, Forest density); BUG-121 far edge (m); FEAT-373 lean fade (m)
 float _TreeThin;
 float2 _TreeStemGrow, _TreeFarEdge, _TreeLeanFar;
 
-float4 TreeBandOf(uint lod) { return lod == 0 ? _TreeBand0 : lod == 1 ? _TreeBand1 : lod == 2 ? _TreeBand2 : _TreeBand3; }
+float4 TreeBandOf(uint lod) { return lod == 0 ? _TreeBand0 : lod == 1 ? _TreeBand1 : lod == 2 ? _TreeBand2 : lod == 3 ? _TreeBand3 : _ShrubBand; }
 
 // 0..1 visibility at distance d; isIn: on the fade-in edge (TS lodVis)
 float TreeLodVis(float4 band, float d, out float isIn)

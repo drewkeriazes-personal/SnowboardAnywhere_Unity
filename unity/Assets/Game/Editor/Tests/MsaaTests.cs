@@ -94,8 +94,8 @@ namespace SnowboardAnywhere.Game.EditorTests
         }
 
         /// <summary>
-        /// Both near LODs take alpha to coverage from the camera's target each Draw (the only writer; the shader's default is
-        /// the alpha test). On the GPU, needs packs/vail.
+        /// Both near LODs and the shrubs take alpha to coverage from the camera's target each Draw (the only writer; the
+        /// shader's default is the alpha test); the young conifers always alpha test, as TS Shrubs.ts. On the GPU, needs packs/vail.
         /// </summary>
         [Test]
         public void BothNearLodsFollowTheMsaaRule()
@@ -106,13 +106,15 @@ namespace SnowboardAnywhere.Game.EditorTests
             try
             {
                 var near = Array.FindAll(Resources.FindObjectsOfTypeAll<Material>(), m => m.shader == trees.nearShader);
-                Assert.AreEqual(2, near.Length, "LOD0 and LOD1 materials");
+                Assert.AreEqual(4, near.Length, "LOD0, LOD1, shrub and young conifer materials");
                 foreach (var (rt, a2c) in new[] { (rt1, 0f), (rt4, 1f) })
                 {
                     cam.targetTexture = rt;
                     trees.Draw(cam);
                     cam.targetTexture = null;
-                    foreach (var m in near) Assert.AreEqual(a2c, m.GetFloat("_A2C"), $"LOD{m.GetFloat("_Lod")} at {rt.antiAliasing}x");
+                    foreach (var m in near)
+                        Assert.AreEqual(m.name == "shrubs young conifers" ? 0 : a2c, m.GetFloat("_A2C"),
+                            $"{m.name} LOD{m.GetFloat("_Lod")} at {rt.antiAliasing}x");
                 }
             }
             finally
