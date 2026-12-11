@@ -52,7 +52,12 @@ namespace SnowboardAnywhere.Packs.Tests
             http.Bytes($"{FakePack.URL}{slug}/v{version}.zip", zip);
         }
 
-        static BuildDone Published(long run, string slug, string state = "published") => new BuildDone { runId = run, slug = slug, state = state, prevState = "publishing", label = "Published" };
+        static BuildInfo Info(long run, string slug, BuildState state, string doneAt = null) =>
+            new BuildInfo { RunId = run, Slug = slug, State = state, Url = $"https://github.com/x/runs/{run}", At = "2026-11-30T09:00:00Z", DoneAt = doneAt };
+
+        /// <summary>a build the watcher saw publishing that now ended</summary>
+        static BuildChange Published(long run, string slug, BuildState state = BuildState.Published) =>
+            new BuildChange(Info(run, slug, state), Info(run, slug, BuildState.Publishing));
 
         async Task Until(Func<bool> done)
         {
@@ -65,8 +70,11 @@ namespace SnowboardAnywhere.Packs.Tests
         {
             Publish("breck", 1, FakePack.Zip("breck"));
             var t = Toasts();
+            var installed = new List<string>();
+            t.Installed += installed.Add;
             t.Changed(new[] { Published(7, "breck") });
             await Until(() => view.shown.TryGetValue("7", out var m) && m.kind != ToastKind.downloading);
+            Assert.That(installed, Is.EqualTo(new[] { "breck" }), "the picker is told a pack was installed");
             var r = view.shown["7"];
             Assert.That((r.kind, r.title, r.actionLabel), Is.EqualTo((ToastKind.ready, "Breckenridge is ready", "Ride")));
             r.action();
@@ -108,13 +116,18 @@ namespace SnowboardAnywhere.Packs.Tests
             var t = Toasts();
             t.Changed(new[]
             {
-                Published(10, "vail", "no-change"), Published(11, "vail", "failed"),
+                Published(10, "vail", BuildState.NoChange), Published(11, "vail", BuildState.Failed),
                 // first sight of a build done two hours ago: not announced
-                new BuildDone { runId = 12, slug = "vail", state = "published", doneAt = new DateTime(2026, 11, 30, 10, 0, 0, DateTimeKind.Utc) },
+                new BuildChange(Info(12, "vail", BuildState.Published, "2026-11-30T10:00:00Z"), null),
+                // first sight of one done ten minutes ago: announced
+                new BuildChange(Info(14, "vail", BuildState.NoChange, "2026-11-30T11:50:00Z"), null),
+                // already seen finished (its PR changed): nothing new to say
+                new BuildChange(Info(15, "vail", BuildState.Failed), Info(15, "vail", BuildState.Failed)),
             });
-            Assert.That(view.shown.Keys, Is.EquivalentTo(new[] { "10", "11" }));
+            Assert.That(view.shown.Keys, Is.EquivalentTo(new[] { "10", "11", "14" }));
             Assert.That(view.shown["10"].kind, Is.EqualTo(ToastKind.noChange));
             Assert.That(view.shown["11"].title, Is.EqualTo("Vail: the build failed"));
+            Assert.That((view.shown["11"].detail, view.shown["11"].linkHref), Is.EqualTo(("Failed", "https://github.com/x/runs/11")));
         }
 
         [Test]

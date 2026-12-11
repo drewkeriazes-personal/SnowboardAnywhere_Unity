@@ -28,3 +28,10 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Pack and Unity coordinates: `unity/Assets/Game/World/WorldFrame.cs#WorldFrame`
 - The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
+
+## Build it (the maintainer's resort search and builds)
+- The companion service's routes and gate: `dotnet/SnowboardAnywhere.BuildIt/ResortService.cs#ResortService`
+- A build's state from gh's JSON: `dotnet/SnowboardAnywhere.BuildIt/BuildProgress.cs#RunState`
+- The game's watcher: `unity/Assets/Game/Packs/Builds/BuildWatch.cs#BuildWatch`
+- The picker's search and build rows: `unity/Assets/Game/Packs/Builds/ResortBuilds.cs#ResortBuilds`
+- The shared typed HTTP helper: `unity/Assets/Game/Accounts/Model/Rest.cs#Send`

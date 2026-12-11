@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.UI.Picker",
         "SnowboardAnywhere.Game.Packs",
+        "SnowboardAnywhere.Game.Accounts.Model",
         "SnowboardAnywhere.Sim",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",
