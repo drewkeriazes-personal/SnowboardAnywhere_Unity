@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var r = app.Rides.Session.Rider;
             // the cameras read the body's bump absorb, drawn at the pose they read
             r.ApplyRenderPose();
-            try { Assert.True(scene.Driver.Absorb(r.X, r.Y, out _, out _, out _), "the chase cameras follow the rider view's bump absorb"); }
+            try { Assert.True(scene.Driver.Absorb(r.X, r.Y, out _, out _, out _), "the chase cameras follow the body's bump absorb"); }
             finally { r.RestoreSimPose(); }
             double worstRide = 0, worstDrawn = 0;
             for (float s = Time.time; Time.time - s < 2;)

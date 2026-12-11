@@ -17,6 +17,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
     public sealed class MogulAbsorbTests
     {
         const float Dt = 1 / 60f;
+        static float OriginZ => (float)Game.World.WorldFrame.Origin.z;
         readonly List<Object> made = new List<Object>();
 
         [TearDown]
@@ -107,7 +108,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void WeavingTheChaseCameraTurnsAboutAsHardAsOnASmoothPlane()
         {
-            float on = CameraYawPeak(16, 0.61, 0.25, true), off = CameraYawPeak(16, 0.61, 0.25, false), smooth = CameraYawPeak(16, 0, 0.25, true);
+            float on = CameraYawPeak(16, 0.61, 0.25, true), off = CameraYawPeak(16, 0.61, 0.25, false);
+            float smooth = CameraYawPeak(16, 0, 0.25, true);
             Debug.Log($"peak {on:F0} vs {off:F0} deg/s without the absorb, {smooth:F0} on a smooth plane (TS 32 vs 44, 32)");
             Assert.LessOrEqual(on, 1.25f * smooth + 1, $"peak {on:F0}, {smooth:F0} on a smooth plane");
         }
@@ -143,9 +145,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 r.Update(Dt, input);
                 soaked.Update(r, Dt, false, false);
                 rigid.Update(r, Dt, false, false);
-                Assert.AreEqual(r.Z + soaked.Absorb.BoardOff, soaked.Group.position.y + Game.World.WorldFrame.Origin.z, 1e-3,
+                Assert.AreEqual(r.Z + soaked.Absorb.BoardOff, soaked.Group.position.y + OriginZ, 1e-3,
                     "the board drawn on the drawn bumps");
-                Assert.AreEqual((float)r.Z, rigid.Group.position.y + (float)Game.World.WorldFrame.Origin.z, 1e-3, "no bumps: at the sim's height");
+                Assert.AreEqual((float)r.Z, rigid.Group.position.y + OriginZ, 1e-3, "no bumps: at the sim's height");
                 if (i < 3 * 60) continue;
                 soakedHips.Add(soaked.Rig[RiderRig.B.Hips].position.y);
                 rigidHips.Add(rigid.Rig[RiderRig.B.Hips].position.y);
@@ -194,7 +196,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             view.Update(r, Dt, false, false);
             Assert.False(view.Absorb.Current(r.X, r.Y), "not updated on foot: the camera reads the rider");
             Assert.AreEqual(weight, view.Absorb.Weight, "left as it was");
-            Assert.AreEqual((float)r.Z, view.Group.position.y + (float)Game.World.WorldFrame.Origin.z, 1e-3, "the board at the sim's height");
+            Assert.AreEqual((float)r.Z, view.Group.position.y + OriginZ, 1e-3, "the board at the sim's height");
             r.IsOnFoot = false;
             view.Update(r, Dt, false, false);
             Assert.True(view.Absorb.Current(r.X, r.Y), "back on the board it runs again");

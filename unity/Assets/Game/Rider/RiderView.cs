@@ -16,7 +16,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     ///
     /// The press (board flex and tip, the press pose, balance arms, the hips over the loaded end, the head kept level)
     /// is in RiderPress.cs. The legs soak up mogul bumps through <see cref="Absorb"/>. Not ported: skating one-footed, the
-    /// flip in the air, the snow set-down in powder, on foot and seated, skis. First person is RiderFirstPerson.cs; the crash ragdoll is RiderRagdoll.cs (U-62).
+    /// flip in the air, the snow set-down in powder, on foot and seated, skis. First person is RiderFirstPerson.cs; the crash
+    /// ragdoll is RiderRagdoll.cs (U-62).
     /// </summary>
     public sealed partial class RiderView
     {
@@ -122,7 +123,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Group.position = WorldFrame.ToUnity(r.X, r.Y, r.Z + (strapped ? Absorb.BoardOff : 0));
             // ---- orientation: the board along its yaw, up along the ground normal (toward world up in the air)
             float yaw = (float)r.BoardYaw + (Facing < 0 ? Mathf.PI : 0);
-            // BUG-056: the board as drawn follows the physics yaw boardLag behind, so the body (posed ahead) turns first.
+            // BUG-056: the board as drawn follows the physics yaw BoardLag behind, so the body (posed ahead) turns first.
             // Landings, crashes and a jump in state snap it.
             bool snap = !visLive || r.Crashed > 0 || (r.OnGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
             prevGround = r.OnGround; visLive = true;
@@ -155,7 +156,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>
         /// The body's inclination into the turn (followed at body speed): lean until the lateral load balances gravity,
         /// capped (FEAT-126); while braking, back into the hill onto the trailing edge. BUG-056: while the steer moves the
-        /// edge, it leans for the edge leadHips from now, so the hips cross the board first. True when live on the snow.
+        /// edge, it leans for the edge LeadHips from now, so the hips cross the board first. True when live on the snow.
         /// </summary>
         bool Incline(SimRider r, float dt)
         {
@@ -166,14 +167,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             float k = Mathf.Min(1, Mathf.Abs(edgeAhead) / LEAD_BLEND) * (1 - (float)r.BrakeAmt);
             float leanMax = LEAN_MAX + (LEAN_HARD - LEAN_MAX) * (live ? (float)r.HardCarve : 0);
             float measured = Mathf.Clamp(Mathf.Atan(latG), -leanMax, leanMax);
-            float phi = r.OnGround ? Mathf.Clamp(measured + (Facing * (float)r.PredictIncline(LeadHips) - measured) * k, -leanMax, leanMax) : 0;
+            float ahead = Facing * (float)r.PredictIncline(LeadHips);
+            float phi = r.OnGround ? Mathf.Clamp(measured + (ahead - measured) * k, -leanMax, leanMax) : 0;
             leanF.To(phi, BODY_RESPONSE, dt);
             return live;
         }
 
         /// <summary>
         /// FEAT-127: the board rolls onto the sim's edge (the brake's cut while braking), further than the body: the knees
-        /// and hips make up the difference. Drawn boardLag behind, never further onto the edge than the physics. Board and
+        /// and hips make up the difference. Drawn BoardLag behind, never further onto the edge than the physics. Board and
         /// rider roll together about the engaged edge, then the board on by the rest. Returns the pivot's offset (m).
         /// </summary>
         float BoardRoll(SimRider r, float dt, bool snap, bool live)
@@ -236,10 +238,11 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             else
             {
-                // BUG-056: built for where the rider is going: the head, shoulders and arms for the edge leadUpper ahead,
-                // the pelvis and legs for leadHips ahead
+                // BUG-056: built for where the rider is going: the head, shoulders and arms for the edge LeadUpper ahead,
+                // the pelvis and legs for LeadHips ahead
                 float b = r.BrakeSide != 0 ? (float)r.BrakeAmt : 0;
-                float EdgeFor(float lead) => Mathf.Clamp(Facing * (float)(r.PredictEdge(lead) / EDGE_FULL * (1 - b) + r.BrakeSide * b), -1, 1);
+                float EdgeFor(float lead) =>
+                    Mathf.Clamp(Facing * (float)(r.PredictEdge(lead) / EDGE_FULL * (1 - b) + r.BrakeSide * b), -1, 1);
                 edgeUpperF.To(EdgeFor(LeadUpper), BODY_RESPONSE, dt); edgeHipsF.To(EdgeFor(LeadHips), BODY_RESPONSE, dt);
                 roll = RidingPose(t, r, tuck, b, edgeUpperF.x, Facing * (float)r.PredictLean(LeadUpper));
                 var h = hipsTarget.Copy(Poses.neutral);
@@ -324,7 +327,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             var bd = Rig.board;
             for (int s = 0; s < 2; s++)
             {
-                Vector3 a = bd.InverseTransformPoint(Rig[RiderIK.Foot[s]].position), k = bd.InverseTransformPoint(Rig[RiderIK.Leg[s]].position),
+                Vector3 a = bd.InverseTransformPoint(Rig[RiderIK.Foot[s]].position),
+                    k = bd.InverseTransformPoint(Rig[RiderIK.Leg[s]].position),
                     h = bd.InverseTransformPoint(Rig[RiderIK.UpLeg[s]].position);
                 DeckNeed(a, k, SHIN_TS, ref need); DeckNeed(k, h, THIGH_TS, ref need);
             }

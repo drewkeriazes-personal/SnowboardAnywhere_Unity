@@ -53,7 +53,8 @@ namespace SnowboardAnywhere.Sim.Tests
 
         // TS at 46b55af (mogulcheck's rideView with BumpAbsorb, full precision): body and board jolts, m/s2
         [TestCase(16, 0.61, 0, 0.3, 3.378995516917066, 20.48222607863415, TestName = "16 deg bump run: the legs soak up the bumps")]
-        [TestCase(16, 0.61, 0.25, 0.3, 3.1926853014525953, 15.427254644786679, TestName = "16 deg bump run, weaving: the legs soak up the bumps")]
+        [TestCase(16, 0.61, 0.25, 0.3, 3.1926853014525953, 15.427254644786679,
+            TestName = "16 deg bump run, weaving: the legs soak up the bumps")]
         [TestCase(25, 0.7, 0, 0.6, 12.440735756376553, 25.60977305694271, TestName = "25 deg bump run: the legs soak up the bumps")]
         public void LegsSoakUpTheBumps(double deg, double amp, double steer, double share, double tsBody, double tsBoard)
         {
