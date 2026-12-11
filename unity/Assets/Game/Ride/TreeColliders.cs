@@ -52,11 +52,7 @@ namespace SnowboardAnywhere.Game.Ride
                     if (_listed != null && !_listed.Contains(key)) continue;
                     var d = _pack.ReadRecords("trees", key); // read first: a cell that throws is not marked loaded, so it is retried
                     _loaded.Add((cx, cy), (key, ccx, ccy));
-                    for (int i = 0; i < d.Length; i += PackReader.RecordFloats)
-                    {
-                        double h = d[i + 3];
-                        _feed.Cylinder(key, d[i], d[i + 1], Math.Max(0.15, h * 0.02), d[i + 2] - 1, d[i + 2] + h);
-                    }
+                    for (int i = 0; i < d.Length; i += PackReader.RecordFloats) _feed.Trunk(key, d[i], d[i + 1], d[i + 2], d[i + 3]);
                 }
         }
 

@@ -15,7 +15,10 @@
 // Globals others set (weather ones default 0, TS's clear day): _TerrainFlat (flat light, U-57), _TerrainSnowCover and
 // _TerrainSnowLee (new snow, FEAT-105), _TerrainSkied (0 fresh corduroy .. 1 tracked out), and from the trees (U-45)
 // _TerrainTreeRect (pack rect holding drawn trees; outside it the ground carries the forest, as TS outside uTreeRect),
-// _TerrainTreeReach (TS uLiftNear) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's High values.
+// _TerrainTreeReach (TS uLiftNear) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's High values. _TerrainClump
+// (near, fade, rho, on): the clump impostors' band, where they carry the canopy. _TerrainTreeEnd is set for the shade map's
+// tree shadows, which are not ported, so nothing reads it yet.
+// TEXCOORD2.y's fraction: how deep in a tree line's trench (TerrainMoguls.Vertex), for the trench walls' shade.
 // Left to their cards: tree wells and old tracks (U-49), the drawn trees'
 // shade map and the far canopy lift (U-45), the far vegetation through thin snowpack (BUG-081).
 // U-49's snow sag (Snow/SnowDeform.hlsl, keyword _SNOW_DEFORM, on while SnowDeform runs): the forward, depth and
@@ -90,11 +93,12 @@ Shader "SnowboardAnywhere/Terrain"
             #define STAND_FAR 2800.0
             #define CORD_FREQ 3.3
             #define PASS_W 4.2
+            #define WORN_K 0.45
 
             TEXTURE2D(_TerrainCov0); TEXTURE2D(_TerrainCov1); TEXTURE2D(_TerrainCov2); SAMPLER(sampler_TerrainCov0);
             float4 _TerrainCovRect[3];
             TEXTURE2D(_TerrainAo); SAMPLER(sampler_TerrainAo);
-            float4 _TerrainAoRect, _TerrainTreeRect;
+            float4 _TerrainAoRect, _TerrainTreeRect, _TerrainClump;
             float2 _TerrainSnowLee;
             float _TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainTreeReach, _TerrainStemReach;
 
@@ -208,6 +212,12 @@ Shader "SnowboardAnywhere/Terrain"
                     float cordK = 1.0 - 0.85 * _TerrainSkied;
                     groomed *= (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);
                 }
+                // a tree line's trench: its walls are in their own shade, a cool darker tone (darkest mid-wall, a little on the
+                // floor below the banks) instead of shadowed. The depth is the fraction of the mogul input's path, taken against
+                // the whole part with slack (an interpolated 2.0 can read 1.99999). The floor's ski tracks are the old tracks'.
+                float worn = saturate((i.mogul.y - floor(i.mogul.y + 0.02)) / WORN_K);
+                float wallK = smoothstep(0.04, 0.4, worn) * (1.0 - 0.6 * smoothstep(0.8, 1.0, worn));
+                snow *= lerp(1.0, float3(0.8, 0.85, 0.94), 0.6 * wallK);
 
                 // rock and talus poke through the snow: the weight against multi-scale noise. FEAT-236: their surfaces are
                 // only worked out where the threshold can pass (the noise moves rock by at most +0.3, talus +0.35)
@@ -268,6 +278,9 @@ Shader "SnowboardAnywhere/Terrain"
                 float drawnK = 1.0 - smoothstep(_TerrainTreeReach - 800.0, _TerrainTreeReach, dist);
                 float viewMu = clamp(dot(ngW, normalize(cam - wp)), 0.12, 1.0);
                 float rho = lerp(FOREST_DRAWN, FOREST_DRAWN_FAR, smoothstep(_TerrainStemReach, _TerrainStemReach * 1.5, dist)) * treeHere * drawnK;
+                // past the drawn trees the clump impostors carry the canopy, inside the pack's trees or not
+                float4 cb = _TerrainClump;
+                if (cb.w > 0.5) rho = lerp(rho, cb.z, smoothstep(cb.x - cb.y, cb.x + cb.y, dist) * drawnK);
                 float sK = min(forestK, 0.999);
                 float seen = 1.0 - pow(max((1.0 - sK) / (1.0 - rho * sK), 1e-6), (1.0 + TREE_ASPECT * sqrt(1.0 - viewMu * viewMu)) / viewMu);
                 float fd = (1.0 - treeHere * drawnK) * seen;

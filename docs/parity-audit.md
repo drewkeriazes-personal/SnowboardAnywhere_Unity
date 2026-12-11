@@ -2,16 +2,16 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba7 (Dec 11, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10) and refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 19 rows are open under an existing card, and 35 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 20 rows are open under an existing card, and 28 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 115 | In the Unity game, with the evidence named |
+| done | 121 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
 | dropped | 6 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
-| open | 19 | Not in the Unity game yet; an open card covers it |
-| gap | 35 | Not in the Unity game and no card covered it; now on the cards in section 9 |
+| open | 20 | Not in the Unity game yet; an open card covers it |
+| gap | 28 | Not in the Unity game and no card covered it; now on the cards in section 9 |
 
 Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the open and gap rows of sections 2 to 5 per card in the last cell, reading the outcome from the second cell; section 5's second cell is what the check covers, so its rows never count there. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
 
@@ -261,8 +261,8 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Coarse chunks take forest and rock from the cover levels | changed | Per pixel, not per vertex (`docs/dev/world.md:49`) | |
 | Sun shadow box, 520 m and 200 m ahead | changed | One 4096 URP cascade to 460 m, fitted to the view (`docs/dev/sky.md:11`) | |
 | Scoured ridges and talus aprons; far canopy lift; far plants through thin snow; tree shade map; old tracks on skied snow | open | `Terrain.shader:19-20`, `:196`; `docs/dev/world.md:55` | #114, #184 |
-| Terrain timber in the clump band (`uClump`, `uTreeEnd`) | gap | `G/Trees/TreeRenderer.cs:308` sets the globals, `Terrain.shader` never reads them | #384 |
-| New snow buries terrain rock from its edges | gap | `Terrain.shader:229` reads `_TerrainSnowCover`; nothing sets it | #384 |
+| Terrain timber in the clump band (`uClump`, `uTreeEnd`) | done | `Terrain.shader` reads `_TerrainClump` (the clumps carry the canopy past the drawn trees); `_TerrainTreeEnd` gates only the shade map's shadows, with that row; the Low and Medium stills are in the GPU round | #384 |
+| New snow buries terrain rock from its edges | done | `RideScene.ApplyDaySnow` sets `_TerrainSnowCover` and the lee (`TerrainLook.SetSnowCover`); `DaySnowTests`, `RideSceneTests` | #384 |
 | Light dims under dense canopy | done | `G/Trees/Generation/CanopyFollow.cs`; `RideScene.cs:403` | #91 |
 | **Trees** | | | |
 | Ten species, the procedural kit, 4 variants | done | `G/Trees/Generation/Species.cs`; `TreeKitTests`, `TreeVectorTests` | #34 |
@@ -270,8 +270,8 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Culling and the shadow-caster subset | changed | Compute culling with `RenderMeshIndirect` (D5): `Shaders/TreeCull.compute` | #35 |
 | Generated stand stems, clumps, the Forest setting; crown width by openness | done | `Generation/Stands.cs`, `TreeStream.cs`; `TreeVectorTests`, `ClumpVectorTests` | #36 |
 | Pack trees are trunk colliders | done | `G/Ride/TreeColliders.cs`; `ColliderCheckTests` | #29 |
-| Generated stems are solid within 150 m | gap | `G/Ride/ColliderFeed.cs:13` says they are not; `TreeColliders.cs:58` reads only `trees/*.bin` | #384 |
-| `lowgfx` trees: LOD1 only | gap | `LowGfx` only lays the Low preset (`G/App/UserProfile.cs:59`) | #384 |
+| Generated stems are solid within 150 m | done | `G/Trees/StemColliders.cs`; `StemCollidersTests`, `RideSceneTests` | #384 |
+| `lowgfx` trees: LOD1 only | done | `TreeRenderer.lod0`, set off by `RideScene` on `-lowgfx` at Low; `StemCollidersTests.WithoutLod0TheConesRunFromTheCamera`. The Low preset's own tree budget is #427 | #384 |
 | Shrubs: drawn, buried by the snowpack, drag and brush sound | done | `G/Trees/Shrubs.cs` (drawn through `TreeRenderer`, brush and trunks to `ColliderFeed`), `Kit/ShrubKit.cs`, `RideAudio.cs:280`; `ShrubsTests`, `ShrubVectorTests`, `ShrubCheckTests`. No still shot yet | #83 |
 | **Tree wells and snow on the trees** | | | |
 | Wells round conifer trunks, ridden and drawn; depth by snowpack; none on groomers | changed | Chunks are rebuilt, not a vertex texture (`docs/dev/snow.md:22`): `G/Terrain/TerrainWells.cs`; `WellCheckTests`, `TerrainWellTests`; stills `vail/tree-well` | #38; #124, #146 open |
@@ -282,7 +282,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Tree lines and glade trim** | | | |
 | Baked tree lines ridden as a trench with a berm; mogul lines on them; side-hit piles; tracked snow on a line | done | `Sim/Terrain/TreeLines.cs`, `DemGround.cs`; `TerrainFieldTests`, `MogulCheckTests` | #22; #212 open |
 | Lines planned from the runs | dropped | The register (section 8) | #79 |
-| Trench wall shadow tone and ski tracks on its floor | gap | No trench term in `Terrain.shader` | #384 |
+| Trench wall shadow tone and ski tracks on its floor | open | The wall tone is in (#384: `Terrain.shader` from the depth `TerrainMoguls.Vertex` encodes, `TrenchShadeTests`); the floor's tracks come with the old tracks (the register, section 8) | #114 |
 | Generated stems moved out of the trench; glade trim; crowns lean over narrow lines; puffs follow the crown | done | `Generation/TreeLineIndex.cs`, `TrimLean.cs`; `TreeVectorTests` | #34, #37 |
 | **Riding** | | | |
 | Carving on a real edge angle, sidecut, skid | done | `Sim/Rider/EdgeModel.cs`; `CarveCheckTests`; the carve traces; `G/Ride/Tests/TraceRideTests.cs` | #24, #26 |
@@ -305,10 +305,10 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Riding switch, stance regular or goofy | done | `FakieCheckTests`; `RiderView.cs:101`; stills `rider/` | #25, #51 |
 | **Snow** | | | |
 | The snow model (powder, chop, ice and the rest) and its effect on the ride | done | `Sim/SnowConditions.cs`; `ConditionsCheckTests` | #24 |
-| The day drives the snow you ride: hour, storm, new snow, the Snow conditions setting | gap | `Rider.SnowWorld` is written only by two Editor tools (`G/Snow/Editor/SnowTools.cs:74`, `BootTools.cs:123`); `RideScene.ApplyConditions` feeds the moguls and wells only. `README.md:9` says these settings apply | #384 |
+| The day drives the snow you ride: hour, storm, new snow, the Snow conditions setting | done | `G/Riding/DaySnow.cs`, written each frame by `RideScene.ApplyDaySnow` (the groomers' skied-out look too); `DaySnowTests`, `RideSceneTests` | #384 |
 | Spray, rumble, track depth and sound follow the snow | done | `Spray.cs`, `G/Camera/CameraRig.cs:195`, `SnowTracks.cs:131` | #39, #40 |
 | 3D tracks, the knife-cut carve line, tracks over the bumps as drawn | done | `SnowTracks.cs`; `DrawnGroundTests`; stills `synth/tracks` | #39 |
-| Tracks fill faster while it snows | gap | `SnowTracks.fillRate` stays 1 | #384 |
+| Tracks fill faster while it snows | done | `RideScene.ApplyConditions` sets `SnowTracks.fillRate` (`DaySnow.TrackFillRate`); `DaySnowTests`, `RideSceneTests` | #384 |
 | Snow sag under tracks; Snow dents setting | done | `G/Snow/SnowDeform.cs`; `RideScene.cs:298` | #39 |
 | Powder spray, hockey-stop sheet, landing burst, bow wave | done | `Spray.cs`; stills `synth/snow-vfx` | #40 |
 | **World** | | | |
