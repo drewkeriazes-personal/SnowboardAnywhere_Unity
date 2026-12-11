@@ -259,6 +259,14 @@ namespace SnowboardAnywhere.Game.UI.Picker
             list.Add(link);
         }
 
+        /// <summary>pick the row of `slug` as a click on it does; false when it is not listed or its row does nothing</summary>
+        public bool Pick(string slug)
+        {
+            if (!shown.TryGetValue(slug, out var s) || s.row.act == RowAct.none) return false;
+            Pick(s.row);
+            return true;
+        }
+
         void Pick(Row r)
         {
             if (r.act == RowAct.build)

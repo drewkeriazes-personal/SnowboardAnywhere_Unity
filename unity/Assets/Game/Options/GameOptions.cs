@@ -117,6 +117,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
+            new OptionSpec("get", OptionKind.Text, false,
+                "on the first-run screen, download this resort and open it (the fresh install smoke test)"),
             new OptionSpec("perf", OptionKind.Text, false, "measure the frame cost at the -perfSpots views and on a ride, write this JSON and quit (tools/perf_budgets.mjs)"),
             new OptionSpec("perfSpots", OptionKind.Text, false, "the spot.json files -perf holds the eye camera at, ; between them"),
             new OptionSpec("perfPreset", OptionKind.Text, false, "the Graphics detail level -perf measures, over the default settings", new[] { "low", "medium", "high" }),
@@ -347,6 +349,7 @@ namespace SnowboardAnywhere.Game.Options
         public string UiStill => Text("uiStill");
         public double? OutrunSeed => Num("outrunSeed");
         public double? QuitAfter => Num("quitAfter");
+        public string Get => Text("get");
 
         /// <summary>
         /// -spot (one spot; StillCapture resolves each piece of a comma list with the static overload) resolved against the compare folder (docs/compare): `<spot>/<view>` of -pack (the TS form), or
