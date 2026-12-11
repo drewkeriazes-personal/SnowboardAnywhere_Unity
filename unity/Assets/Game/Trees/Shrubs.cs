@@ -56,6 +56,7 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         readonly PackReader _pack;
+        readonly SpeciesRule _species = ShippedContract.Value.Species;
         readonly DemGround _ground;
         readonly TreeRenderer _trees;
         readonly ColliderFeed _feed;
@@ -134,7 +135,7 @@ namespace SnowboardAnywhere.Game.Trees
                     if (Near(cx, cy) > load) continue;
                     var c = _cells.Want(cx, cy);
                     if (c.Records == null) pending++;
-                    else if (!_loaded.ContainsKey(c)) { _loaded.Add(c, Prepare(c.Records)); _dirty = true; }
+                    else if (!_loaded.ContainsKey(c)) { _loaded.Add(c, Prepare(c.Records, _species)); _dirty = true; }
                 }
             // hysteresis: a cell stays until it is the load pad again past where it was read
             _cells.Drop(c => Near(c.Cx, c.Cy) >= drop, Dropped);
@@ -143,7 +144,7 @@ namespace SnowboardAnywhere.Game.Trees
             if (_dirty || !(mx * mx + my * my <= Margin * Margin) || (_retry != NoRetry && --_retry <= 0)) Gather(camX, camY);
         }
 
-        static Cell Prepare(float[] d)
+        static Cell Prepare(float[] d, SpeciesRule species)
         {
             int n = d.Length / PackReader.RecordFloats;
             var c = new Cell
@@ -154,7 +155,7 @@ namespace SnowboardAnywhere.Game.Trees
             for (int i = 0; i < n; i++)
             {
                 int o = i * PackReader.RecordFloats;
-                c.Look[i] = ShrubKit.Look(d[o], d[o + 1], d[o + 3], d[o + 4], d[o + 5]);
+                c.Look[i] = ShrubKit.Look(species, d[o], d[o + 1], d[o + 3], d[o + 4], d[o + 5]);
                 c.Ground[i] = double.NaN;
             }
             return c;

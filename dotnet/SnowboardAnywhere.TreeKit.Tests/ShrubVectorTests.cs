@@ -14,6 +14,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
     /// </summary>
     public class ShrubVectorTests
     {
+        static readonly SpeciesRule Species = PackContract.Load(TestContext.CurrentContext.TestDirectory).Species;
         static Dictionary<string, object> fixture;
 
         static Dictionary<string, object> Fixture()
@@ -101,7 +102,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
             foreach (List<object> row in (List<object>)Fixture()["records"])
             {
                 var r = Nums(row);
-                var look = ShrubKit.Look(r[0], r[1], r[2], r[3], r[4]);
+                var look = ShrubKit.Look(Species, r[0], r[1], r[2], r[3], r[4]);
                 string at = $"record at ({r[0]}, {r[1]})";
                 Assert.AreEqual((int)r[5], look.Kind, at + " kind");
                 Assert.AreEqual(ShrubKit.FirstMesh[look.Kind] + (int)r[6], look.Mesh, at + " mesh");
