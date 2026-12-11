@@ -24,6 +24,12 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Golden traces, recorded in the TS repo: `fixtures/traces/`
 - Format and how to re-record: `docs/dev/testing.md#Physics traces`
 
+## Performance
+- The measured run in the player (`-perf`): `unity/Assets/Game/App/Perf/PerfRun.cs#PerfRun`
+- The report's rows and statistics: `unity/Assets/Game/App/Perf/PerfReport.cs#FrameStats`
+- Budgets and the tool that checks them: `tools/perf_budgets.json`, `tools/perf_budgets.mjs#check`
+- How to run it: `docs/dev/testing.md#Perf budgets`
+
 ## Where the sim meets Unity
 - Pack and Unity coordinates: `unity/Assets/Game/World/WorldFrame.cs#WorldFrame`
 - The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`

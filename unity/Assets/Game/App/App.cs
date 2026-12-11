@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.App
         public static HttpClient Http { get; set; } = new HttpClient();
         /// <summary>set by tests before Main.unity loads, so the App never touches the player's settings, saves or packs</summary>
         public static bool TestProfile { get; set; }
+        /// <summary>the command line Start reads instead of the process's (tests), or null</summary>
+        public static string[] CommandLine { get; set; }
 
         public AppState State { get; private set; }
         public string PackSlug => _resort?.Slug;
@@ -47,6 +49,7 @@ namespace SnowboardAnywhere.Game.App
         public SettingsScreen SettingsScreen => _screens?.SettingsScreen;
         public RideFlow Rides { get; private set; }
         internal SettingsFlow SettingsFlow => _settings;
+        internal MenuFlow MenuFlow => _menu;
         public MapScreen Map => _maps?.Screen;
         /// <summary>the first-run screen, when there was no resort to load (else null)</summary>
         public FirstRun FirstRun => _firstRun?.Screen;
@@ -92,9 +95,11 @@ namespace SnowboardAnywhere.Game.App
         void Start()
         {
             var cfg = _config != null ? _config : ScriptableObject.CreateInstance<GameConfig>();
-            _args = new AppArgs(Environment.GetCommandLineArgs(), cfg.MenuStillAt);
-            _profile = new UserProfile(TestProfile, cfg.PacksDir, Http);
-            string slug = _profile.PickResort(NextPack, cfg.DefaultPack);
+            _args = new AppArgs(CommandLine ?? Environment.GetCommandLineArgs(), cfg.MenuStillAt);
+            // a measured run rides the default settings and saves nothing, as a test does
+            _profile = new UserProfile(TestProfile || _args.Perf != null, cfg.PacksDir, Http);
+            string asked = GameOptions.Current.Pack; // "" when the command line names none
+            string slug = _profile.PickResort(NextPack ?? (asked.Length > 0 ? asked : null), cfg.DefaultPack);
             if (!Resort.TryOpen(_profile.Packs, slug, cfg.StartRun, out _resort, out string error))
             {
                 ShowFirstRun(error, gameObject);
@@ -109,6 +114,7 @@ namespace SnowboardAnywhere.Game.App
                 Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, GameOptions.Current);
                 building = "menu";
                 Settings = _profile.LoadSettings(GameOptions.Current);
+                _args.Perf?.Preset(Settings);
                 _menu = new MenuFlow(_resort, _profile.Packs.Local().Count, cam, Scene, _assets.FigureMaterial, _args.MenuStill);
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
                 Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args);
@@ -174,6 +180,7 @@ namespace SnowboardAnywhere.Game.App
                 if (_args.MapStillDir != null) StartCoroutine(_maps.Stills(_args.MapStillDir, () => RideFromMap(Mode.free)));
                 if (_args.MenuPicker) _picker.Open();
                 if (_args.HudStill is { } h) { m.Pick(h.mode); OnRide(h.mode); }
+                if (_args.Perf is { } perf) StartCoroutine(perf.Run(this));
             };
         }
 
@@ -185,7 +192,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>RIDE: the ride in the mode on the cards</summary>
-        void OnRide(Mode m)
+        internal void OnRide(Mode m)
         {
             Rides.Pick(m);
             State = AppState.Ride;

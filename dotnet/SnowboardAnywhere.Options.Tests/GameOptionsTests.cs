@@ -190,6 +190,9 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That((o.Debug, o.RoadsOnSnow, o.MenuStill, o.MenuStillAt, o.HudStill, o.HudStillAt), Is.EqualTo(("moguls", true, "m.png", (double?)8, "h.png", (double?)3)));
             Assert.That((o.HudStillMode, o.InputView, o.Accounts, o.View, o.Packs), Is.EqualTo(("trial", true, true, "east", @"C:\packs")));
             Assert.That((o.UiStill, o.OutrunSeed, o.MenuPicker), Is.EqualTo(("ui", (double?)7, true)));
+            var perf = Args("-perf", "perf.json", "-perfSpots", @"C:\a\spot.json;C:\b\spot.json", "-perfPreset", "low", "-perfHold", "2", "-perfRide", "3", "-vsync");
+            Assert.That(perf.Warnings, Is.Empty, "the perf run's options");
+            Assert.That(Args("-perf", "perf.json", "-perfPreset", "ultra").Warnings, Has.Count.EqualTo(1), "a preset the run does not have");
         }
 
         [Test]

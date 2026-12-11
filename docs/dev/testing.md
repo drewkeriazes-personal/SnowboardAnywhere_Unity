@@ -1,6 +1,6 @@
 # Tests and checks
 
-Unity tests, compare stills, side stacks and the golden physics traces. Part of the [developer guide](../developer-guide.md).
+Unity tests, compare stills, side stacks, perf budgets and the golden physics traces. Part of the [developer guide](../developer-guide.md).
 
 ## Unity tests and the CI license (FEAT-464, U-90; decision D7)
 
@@ -49,6 +49,24 @@ The ride check is the Unity side of MapPacker's ride stage. It needs no GPU:
 For MapPacker (M-5, M-7), call the game checkout's commands, never its classes:
 - M-7 `--engine unity`: run the ride check above from the Unity checkout's root with `-pack <slug> -packs <dir holding the pack> -out <raw>/shots/ride-unity.json`. Exit 0 and the file mean a pass; its `build` is the pack build ridden (skip a re-run while it matches, as `ride.json` does). No Unity checkout or no `Unity.exe`: skip with that reason.
 - M-5 (stills per engine): `node tools/unity_spots.mjs <slug> --packs <dir> --compare <dir with the spot folders> --size <WxH>`, then read `docs/compare/unity/<slug>/<spot>/eye-<view>.jpg`. For one menu camera, StillCapture's pose form (`-pack <slug> -x -y -h -pitch -fov -eye -size <WxH> -out <dir>`) writes `eye-<x>_<y>_<h>.jpg` into `-out`.
+
+## Perf budgets (FEAT-466, U-92)
+
+One command measures the built player's frame cost at a resort's compare spots and on a ride, and checks it against budgets. It needs the GPU, a built player (`Build.Windows`) and the packs:
+
+```
+node tools/perf_budgets.mjs vail [spot ...] [--budget desktop|mac-air-low] [--preset low|medium|high] [--against <old perf.json>]
+```
+
+- It runs the production player (`Main.unity`), not a bench scene, with `-perf <out.json>` (`unity/Assets/Game/App/Perf/PerfRun.cs`), in a borderless window of `--size` (default the budget's, 1920x1080) at noon under a clear sky, as the TS `gpu_ab.mjs` shoots. The run rides the default settings (Medium) or `--preset`, with render scale 1 and the frame cap and vsync off (`--vsync` turns vsync on, for judging stutter), in a fresh profile: the player's own settings and saves are neither read nor written.
+- **Views** (TS `gpu_ab.mjs`): once the menu is live, the menu steps away and the eye camera is held at each view of each `spot.json`, found as `unity_spots.mjs` finds them (`--compare`, else MapPacker's, else `docs/compare/<pack>/`). Per view: wait until the terrain and trees have stopped streaming (at most 180 s), 3 s of warm-up, then `--hold` seconds (default 10) measured.
+- **Ride** (TS `playperf.mjs`): then RIDE in free ride from the start, `--ride` seconds (default 10) standing with no input and as many tucking, each after a restart once nothing is streaming. The devices are not read while it runs.
+- **What a row holds**: `gpuMs`, `cpuMs`, `cpuMainMs`, `cpuRenderMs` (`FrameTimingManager`) and `frameMs` (the frame interval), each with `median`, `p15`, `p95`, `p99`, `max`, `n` and `over33` (frames over 33.4 ms), the percentiles as the TS tools take them (`gpu_ab.mjs` reports `p15`: another program on the GPU only adds time, so the fast frames are the frame's own cost); `drawCalls`, `batches`, `setPassCalls`, `triangles`, `vertices` and, after a forced collection, `totalUsedMB`, `gcUsedMB`, `systemUsedMB` (`ProfilerRecorder`, the counters a release player keeps); `chunks`, `terrainTriangles`, `treesLive`, `treesDrawn` (LOD0, LOD1, LOD2, impostors); ride rows also the rider's `x`, `y` and `speedKmh`. `gfxUsedMB` and `passes` (the median GPU ms of the game's own render passes, by profiler marker: `SA Clouds`, `SA Atmosphere`, the three `SA Lens` passes, `SA Snow VFX`) are filled only by a development player; a release player has neither counter. A count is -1, and a time has `n` 0, where it was not measured.
+- **Output**: `docs/compare/unity/<pack>/perf.json` (or `--out`), beside the stills and `diff.json`, with the rows under `views` and `ride`, each carrying `spot` and `view` as `diff.json`'s rows do (the ride rows are `ride/stand` and `ride/tuck`), and the machine, GPU, pack build, preset and size at the top. The console gets a line per row; the player's log is `unity/Logs/perf_budgets-<pack>.log` (`Perf:` lines).
+- **Budgets**: `tools/perf_budgets.json`, one profile per target, each a map from a row metric (`drawCalls`, `frameMs.median`, `cpuMainMs.max`) to its most, for `views` and for `ride`. `desktop` is the TS perf-check skill's numbers (frame 16 ms, no main-thread frame over 50 ms on the ride, 1,500 draw calls, 2 M triangles, 1.5 M trees in memory, 600 MB of managed heap, 300 MB of graphics memory where measured); `mac-air-low` is 30 fps on Low on a MacBook Air. The tool prints every break with its row and metric and exits 1. A budgeted metric that was not measured is a break unless the profile lists it under `optional`, and so are a view that never settled and a window smaller than `--size`.
+- `--against <old perf.json>` prints each view's GPU `p15` and each ride window's frame median beside the old report's, and breaks on a rise over 20%. `--check <perf.json>` checks a saved report again with no player run.
+
+Tests: `python -m unittest tools/test_perf_budgets.py` (the check, the comparison, the exit codes; CI), `dotnet test dotnet/SnowboardAnywhere.Perf.Tests` (the percentiles against the TS tools' arithmetic; CI), and the play mode `PerfRunTests` (`SnowboardAnywhere.Game.App.Tests`: the whole run through `Main.unity` on vail, the held views, the scripted ride and the report's shape; batchmode presents no frame, so it checks no times). The procedure for a change is the `perf-check` skill (`.claude/skills/perf-check/`).
 
 ## Physics traces (FEAT-398)
 
