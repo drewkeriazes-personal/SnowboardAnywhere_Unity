@@ -124,6 +124,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var today = Ride(brakeStart(15, 10), 2, new Input { Tuck = true });
             AssertSameRide(Ride(brakeStart(15, 10), 2, Tucking(5)), today, "a depth over 1 is a full tuck");
             Assert.That(SpeedAfterAStep(Tucking(-1)), Is.EqualTo(SpeedAfterAStep(input())), "a depth under 0 drags as standing");
+            Assert.That(SpeedAfterAStep(Tucking(double.NaN)), Is.EqualTo(SpeedAfterAStep(input())), "a NaN depth drags as standing");
         }
 
         [Test]

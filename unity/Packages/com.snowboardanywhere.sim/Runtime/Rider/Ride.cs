@@ -65,7 +65,10 @@ namespace SnowboardAnywhere.Sim
             double ax = c.Ax, ay = c.Ay;
             // a part tuck blends toward the tuck's drag, and never drags more than the squat (or the stand) under it
             double aeroK = F.Aero + (F.AeroTuck - F.Aero) * SquatAero * r.Squat;
-            if (input.Tuck) aeroK = input.TuckDepth >= 1 ? F.AeroTuck : Math.Min(aeroK, F.Aero + (F.AeroTuck - F.Aero) * input.TuckDepth);
+            // a NaN depth (a bad pad read) fails both tests and rides as no tuck, as it does for the brake
+            double tuck = input.Tuck ? Math.Clamp(input.TuckDepth, 0, 1) : 0;
+            if (tuck >= 1) aeroK = F.AeroTuck;
+            else if (tuck > 0) aeroK = Math.Min(aeroK, F.Aero + (F.AeroTuck - F.Aero) * tuck);
             double deep = Math.Min(1, snow.depth / 0.3);
             double pd = snow.powder * deep, fwd = Math.Max(0, r.Lean), back = Math.Max(0, -r.Lean);
             double pressDrag = PressDrag * Math.Abs(r.Lean) * spd * (1 + PdNoseDrag * pd * fwd - PdTailEase * pd * back);
