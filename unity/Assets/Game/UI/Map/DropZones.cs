@@ -38,12 +38,12 @@ namespace SnowboardAnywhere.Game.UI.Map
     {
         const double CLUSTER_M = 250, RUN_MIN_DROP = 40;
 
-        /// <summary>TS world/Lifts.ts kindOf</summary>
-        public static LiftKind KindOf(string type)
+        /// <summary>TS world/Lifts.ts kindOf: the contract's gondola types, then the surface lifts and the carpet</summary>
+        static LiftKind KindOf(string type, LiftTowerRule towers)
         {
+            if (towers.IsGondola(type)) return LiftKind.gondola;
             switch (type)
             {
-                case "gondola": case "cable_car": case "mixed_lift": return LiftKind.gondola;
                 case "platter": case "t-bar": case "j-bar": case "rope_tow": return LiftKind.surface;
                 case "magic_carpet": return LiftKind.carpet;
                 default: return LiftKind.chair;
@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// The lift lines as TS world/Lifts.ts build() makes them before any terrain is in (the session builds its zones then):
         /// the loading and unloading points 8 m in from the stations, at the station heights along the line.
         /// </summary>
-        public static List<MapLift> Lifts(Features f)
+        public static List<MapLift> Lifts(Features f, LiftTowerRule towers)
         {
             var o = new List<MapLift>();
             foreach (var l in f.Lifts)
@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Game.UI.Map
                 double tx = hi[0] - ux * LiftLine.LOAD_OFFSET, ty = hi[1] - uy * LiftLine.LOAD_OFFSET;
                 o.Add(new MapLift
                 {
-                    feature = l, kind = KindOf(l.Type), lateral = new[] { dirY / dl, -dirX / dl }, upFromA = upFromA,
+                    feature = l, kind = KindOf(l.Type, towers), lateral = new[] { dirY / dl, -dirX / dl }, upFromA = upFromA,
                     bottom = new[] { bx, by, LineZ(bx, by) }, top = new[] { tx, ty, LineZ(tx, ty) },
                 });
             }

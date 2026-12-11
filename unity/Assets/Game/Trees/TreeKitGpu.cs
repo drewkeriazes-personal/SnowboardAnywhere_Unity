@@ -1,5 +1,6 @@
 using System;
 using SnowboardAnywhere.Game.Trees.Kit;
+using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -32,11 +33,12 @@ namespace SnowboardAnywhere.Game.Trees
             public TreeAtlas Atlas;
             public KitMesh[][] Lod0, Lod1;
             public double[] HalfW;
-            public static Cpu Build()
+            public SpeciesRule Species;
+            public static Cpu Build(SpeciesRule species)
             {
                 var a = TreeAtlas.Build();
-                var (l0, l1) = TreeShapes.Build(a.CellMean, a.BarkMean);
-                return new Cpu { Atlas = a, Lod0 = l0, Lod1 = l1, HalfW = TreeShapes.HalfWidths(l0) };
+                var (l0, l1) = TreeShapes.Build(species, a.CellMean, a.BarkMean);
+                return new Cpu { Atlas = a, Lod0 = l0, Lod1 = l1, HalfW = TreeShapes.HalfWidths(l0), Species = species };
             }
         }
 
@@ -135,7 +137,7 @@ namespace SnowboardAnywhere.Game.Trees
                 {
                     var sp = TreeSpecies.All[s];
                     var km = cpu.Lod0[s][0];
-                    float R = (float)sp.Radius, hw = HalfW[s] * R;
+                    float R = (float)cpu.Species.CrownRatio[s], hw = HalfW[s] * R;
                     Vector4 fill;
                     if (pass == 1) fill = new Vector4(0.5f, 1, 0.5f, 0);
                     else if (pass == 2) fill = new Vector4(0.3f, 0.6f, 0.8f, 0);

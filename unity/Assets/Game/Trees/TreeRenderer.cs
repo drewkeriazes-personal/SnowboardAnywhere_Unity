@@ -101,8 +101,15 @@ namespace SnowboardAnywhere.Game.Trees
             Pack = pack;
             Cover = TreeCover.Begin(pack);
             var t0 = DateTime.UtcNow;
-            kitTask = Task.Run(() => { var k = TreeKitGpu.Cpu.Build(); KitMs = (DateTime.UtcNow - t0).TotalMilliseconds; return k; });
-            genTask = Task.Run(() => { var g = new TreeGenerator(pack); GeneratorMs = (DateTime.UtcNow - t0).TotalMilliseconds; return g; });
+            var contract = ShippedContract.Value; // main thread: the workers below can't ask Unity for the path
+            kitTask = Task.Run(() =>
+            {
+                var k = TreeKitGpu.Cpu.Build(contract.Species); KitMs = (DateTime.UtcNow - t0).TotalMilliseconds; return k;
+            });
+            genTask = Task.Run(() =>
+            {
+                var g = new TreeGenerator(pack, contract); GeneratorMs = (DateTime.UtcNow - t0).TotalMilliseconds; return g;
+            });
             if (!subscribed) { RenderPipelineManager.beginCameraRendering += OnCamera; subscribed = true; }
         }
 
@@ -326,7 +333,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             get
             {
-                var tl = Pack.Meta.Raw.TryGetValue("treeline", out var v) ? v : 3480.0;
+                var tl = ShippedContract.Value.TreelineOf(Pack.Meta);
                 return tl is double t ? (t - 30, t + 80) : (1e5, 1e5 + 110);
             }
         }

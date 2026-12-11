@@ -39,6 +39,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             return Path.Combine(!string.IsNullOrEmpty(packs) ? packs : Path.Combine(Root(), "packs"), slug);
         }
 
+        static readonly PackContract Contract = PackContract.Load(TestContext.CurrentContext.TestDirectory);
+
         static readonly Dictionary<string, TreeGenerator> gens = new Dictionary<string, TreeGenerator>();
 
         static TreeGenerator Gen(string slug, Dictionary<string, object> fx)
@@ -48,7 +50,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no {slug} pack at {dir} (set SBA_PACKS)");
             var pack = PackReader.Load(dir);
             Assert.That(pack.Meta.Build, Is.EqualTo(fx["build"]), $"{slug}: the pack is not the build the vectors were printed from");
-            return gens[slug] = new TreeGenerator(pack);
+            return gens[slug] = new TreeGenerator(pack, Contract);
         }
 
         /// <summary>FNV-1a 32 over the bytes, as the generator script</summary>
@@ -84,15 +86,17 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 Same(D(r[3]), TreeSpecies.Hash01(x, y, salt), $"hash01 {at} salt {salt}");
                 Same(D(r[5]), TreeSpecies.SpeciesFor(id, x, y, true), $"legacy species {id} {at}");
                 Same(D(r[8]), TreeSpecies.VariantFor(s, x, y), $"variant {s} {at}");
-                Same(D(r[11]), TreeSpecies.CrownRadius(s, D(r[9]), D(r[10]), false), $"crownRadius {s} h {r[9]} crown {r[10]}");
-                Same(D(r[12]), TreeSpecies.CrownRadius(s, D(r[9]), D(r[10]), true), $"crownRadius drawn {s} h {r[9]} crown {r[10]}");
+                Same(D(r[11]), TreeSpecies.CrownRadius(Contract.Species, s, D(r[9]), D(r[10]), false),
+                    $"crownRadius {s} h {r[9]} crown {r[10]}");
+                Same(D(r[12]), TreeSpecies.CrownRadius(Contract.Species, s, D(r[9]), D(r[10]), true),
+                    $"crownRadius drawn {s} h {r[9]} crown {r[10]}");
             }
             var sp = A(fx["species"]).Select(O).ToList();
             Assert.That(sp.Count, Is.EqualTo(TreeSpecies.Count));
             for (int i = 0; i < sp.Count; i++)
             {
                 var s = TreeSpecies.All[i];
-                Assert.That((s.Id, s.Name, s.Radius, s.Trunk, s.CrownBase), Is.EqualTo(((int)D(sp[i]["id"]), (string)sp[i]["name"], D(sp[i]["radius"]), D(sp[i]["trunk"]), D(sp[i]["crownBase"]))));
+                Assert.That((s.Id, s.Name, Contract.Species.CrownRatio[i], s.Trunk, s.CrownBase), Is.EqualTo(((int)D(sp[i]["id"]), (string)sp[i]["name"], D(sp[i]["radius"]), D(sp[i]["trunk"]), D(sp[i]["crownBase"]))));
                 Assert.That(s.Weights, Is.EqualTo(A(sp[i]["weights"]).Select(D).ToArray()));
             }
         }
@@ -141,12 +145,12 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.That(stand != null, Is.EqualTo(c.ContainsKey("stems")), "stand image");
             if (stand != null)
             {
-                Assert.That(Fnv(Stands.Area(stand, g.Widths)), Is.EqualTo(O(c["stemArea"])["digest"]), "stemArea");
+                Assert.That(Fnv(Stands.Area(stand, g.Species, g.Widths)), Is.EqualTo(O(c["stemArea"])["digest"]), "stemArea");
                 foreach (var kv in O(c["stems"]))
                 {
                     var v = O(kv.Value);
                     var lines = (bool)v["lines"] ? g.Lines.PlaceStem : (StemPlacer)null;
-                    var s = Stands.Generate(stand, D(v["density"]), g.Widths, lines, (bool)v["clumps"]);
+                    var s = Stands.Generate(stand, D(v["density"]), g.Species, g.Widths, lines, (bool)v["clumps"]);
                     string what = $"{slug} {key} stems {kv.Key}";
                     Assert.That(s.Length / 6, Is.EqualTo((int)D(v["count"])), $"{what}: count");
                     foreach (var r in A(v["sample"]).Select(A))

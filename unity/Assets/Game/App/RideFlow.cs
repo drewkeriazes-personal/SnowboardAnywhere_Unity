@@ -258,7 +258,8 @@ namespace SnowboardAnywhere.Game.App
             }
         }
 
-        TrialMode TrialFor() => _trialMode ??= new TrialMode(_resort.Slug, _courses ??= Courses.buildCourses(_resort.Pack.Features),
+        TrialMode TrialFor() => _trialMode ??= new TrialMode(_resort.Slug,
+            _courses ??= Courses.buildCourses(_resort.Pack.Features, ShippedContract.Value.Course),
             _resort.StartRun, _saves, _hud.OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp);
 
         /// <summary>Outrun, made on its first ride (or ahead of one that starts once the map closes)</summary>

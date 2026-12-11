@@ -9,4 +9,13 @@
   <ItemGroup>
     <Compile Include="../../unity/Packages/com.snowboardanywhere.pack/Runtime/**/*.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- the version Unity's com.unity.nuget.newtonsoft-json 3.2.2 carries -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the shipped contract copy, beside every assembly that references this one, as PackContract.Load(folder) reads it -->
+    <None Include="../../unity/Assets/StreamingAssets/pack/contract.json" Link="pack/contract.json"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Pack;
 using static SnowboardAnywhere.Sim.Tests.GameplayWorld;
@@ -27,6 +28,20 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         static Dictionary<string, object> want(string slug) => (Dictionary<string, object>)((Dictionary<string, object>)fixture("courses-boundary.json")["packs"])[slug];
+        static readonly PackContract Contract = PackContract.Load(TestContext.CurrentContext.TestDirectory);
+
+        /// <summary>the rule comes from the contract: big hills gets minLength and minDrop / small ones half its drop, down to the floor</summary>
+        [Test]
+        public void ThresholdsFollowTheContract()
+        {
+            var o = JObject.Parse(File.ReadAllText(Path.Combine(TestContext.CurrentContext.TestDirectory, PackContract.RelativePath)));
+            o["course"] = JObject.Parse("{\"minLength\": 400.0, \"minDrop\": 80.0, \"minDropFloor\": 30.0}");
+            var rule = PackContract.Parse(o.ToString()).Course;
+            Assert.That(Courses.courseThresholds(500, rule), Is.EqualTo(new[] { 400.0, 80.0 }));
+            Assert.That(Courses.courseThresholds(100, rule), Is.EqualTo(new[] { 250.0, 50.0 }));
+            Assert.That(Courses.courseThresholds(20, rule), Is.EqualTo(new[] { 150.0, 30.0 }));
+        }
+
         static Features feats(string slug) => Features.Parse(File.ReadAllText(Path.Combine(packDir(slug), "features.json")));
         static double[] nums(object o) => list(o).Select(num).ToArray();
 
@@ -34,7 +49,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [TestCase("synth")]
         public void CoursesMatchTs(string slug)
         {
-            var courses = Courses.buildCourses(feats(slug));
+            var courses = Courses.buildCourses(feats(slug), Contract.Course);
             var w = list(want(slug)["courses"]).Cast<Dictionary<string, object>>().ToList();
             Assert.That(courses.Select(c => c.id), Is.EqualTo(w.Select(c => (string)c["id"])), "course ids, in order");
             for (int i = 0; i < w.Count; i++)

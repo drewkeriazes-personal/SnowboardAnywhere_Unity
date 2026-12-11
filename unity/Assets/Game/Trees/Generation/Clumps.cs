@@ -42,7 +42,6 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>floats per placed clump: three.js x, y, z; class row + height draw; slope x, y; flip; tint</summary>
         public const int Floats = 8;
 
-        static readonly string[] SpeciesNames = { "spruce", "aspen", "krummholz", "fir", "lodgepole", "douglas-fir", "limber", "snag", "hardwood", "hemlock" };
         static readonly double[][] StandH = { new double[] { 14, 28 }, new double[] { 9, 17 }, new double[] { 1, 3 }, new double[] { 10, 22 }, new double[] { 12, 22 }, new double[] { 14, 28 }, new double[] { 5, 10 }, new double[] { 8, 18 }, new double[] { 13, 24 }, new double[] { 12, 24 } };
         const double MIX_MIN = 0.03, OPEN_H = 0.65;
         static readonly double[][] MixWest = { new double[] { 0, 0.45 }, new double[] { 3, 0.4 }, new double[] { 4, 0.15 } };
@@ -62,7 +61,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// TS standMix: the stands' species (kit id, share, height range m) from the pipeline's counts (meta.vegetation's
         /// treeSpecies and farTreeSpecies; no krummholz), else the region's usual forest.
         /// </summary>
-        public static double[][] StandMix(PackMeta meta)
+        public static double[][] StandMix(PackMeta meta, SpeciesRule species)
         {
             var v = meta.Raw != null && meta.Raw.TryGetValue("vegetation", out var vo) ? vo as Dictionary<string, object> : null;
             var w = new double[TreeSpecies.Count];
@@ -73,7 +72,7 @@ namespace SnowboardAnywhere.Game.Trees
                 bool any = false;
                 foreach (var kv in src)
                 {
-                    int id = Array.IndexOf(SpeciesNames, kv.Key);
+                    int id = species.IdOf(kv.Key);
                     if (id < 0 || id == 2 || !(kv.Value is double share && share > 0)) continue;
                     w[id] += share; any = true;
                 }
@@ -96,10 +95,10 @@ namespace SnowboardAnywhere.Game.Trees
 
         static bool Widens(CrownWidthsMeta m, int s) => Array.IndexOf(m.Widen, (double)s) >= 0;
 
-        static double OpenFactor(CrownWidthsMeta m, int s, double open)
+        static double OpenFactor(CrownWidthsMeta m, SpeciesRule species, int s, double open)
         {
             if (!Widens(m, s)) return 1;
-            double rr = TreeSpecies.All[s].Radius;
+            double rr = species.CrownRatio[s];
             return 1 + (Math.Max(m.Open, rr) - rr) / rr * open;
         }
 
@@ -109,12 +108,12 @@ namespace SnowboardAnywhere.Game.Trees
         /// TS genPatch: a stand patch at crown cover c, clustered trees of the mix in a disc of RD with a hard core so crowns
         /// stay apart; with the pack's crown widths the trees widen by their openness and the patch thins back to its area.
         /// </summary>
-        public static List<PatchTree> Patch(double c, int seed, double[][] mix, CrownWidthsMeta widths)
+        public static List<PatchTree> Patch(double c, int seed, double[][] mix, CrownWidthsMeta widths, SpeciesRule species)
         {
             var r = TreeSpecies.Rng(seed);
             double hk = widths != null ? 1 - (1 - OPEN_H) * Openness(widths, c) : 1;
             double meanA = 0;
-            foreach (var m in mix) { double h = (m[2] + m[3]) / 2 * hk, cr = TreeSpecies.All[(int)m[0]].Radius * h; meanA += m[1] * Math.PI * cr * cr; }
+            foreach (var m in mix) { double h = (m[2] + m[3]) / 2 * hk, cr = species.CrownRatio[(int)m[0]] * h; meanA += m[1] * Math.PI * cr * cr; }
             // DetMath here and in the disc test below: the seeded patch plants TS's trees bit for bit
             int n = (int)DetMath.round(-Math.Log(1 - c) / meanA * Cell * Cell);
             double cluster = c < 0.6 ? 0.65 : 0.35;
@@ -136,7 +135,7 @@ namespace SnowboardAnywhere.Game.Trees
                 var mm = mix[0];
                 foreach (var e in mix) { acc += e[1]; if (u < acc) { mm = e; break; } }
                 int s = (int)mm[0];
-                double ht = (mm[2] + (mm[3] - mm[2]) * r()) * hk, crn = TreeSpecies.All[s].Radius * ht;
+                double ht = (mm[2] + (mm[3] - mm[2]) * r()) * hk, crn = species.CrownRatio[s] * ht;
                 bool clash = false;
                 for (int gx = -1; gx <= 1 && !clash; gx++)
                     for (int gy = -1; gy <= 1 && !clash; gy++)
@@ -157,11 +156,11 @@ namespace SnowboardAnywhere.Game.Trees
                 if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<PatchTree>();
                 list.Add(tree);
             }
-            return widths != null ? Widen(trees, widths, r) : trees;
+            return widths != null ? Widen(trees, widths, species, r) : trees;
         }
 
         /// <summary>TS widenPatch: widen by openness and each tree's own draw, then thin back to the crown area</summary>
-        static List<PatchTree> Widen(List<PatchTree> trees, CrownWidthsMeta m, Func<double> r)
+        static List<PatchTree> Widen(List<PatchTree> trees, CrownWidthsMeta m, SpeciesRule species, Func<double> r)
         {
             double a0 = 0, a1 = 0;
             var f = new double[trees.Count];
@@ -175,7 +174,7 @@ namespace SnowboardAnywhere.Game.Trees
                     if (j != i && (o.X - t.X) * (o.X - t.X) + (o.Y - t.Y) * (o.Y - t.Y) < 100) near += Math.PI * o.Cr * o.Cr;
                 }
                 double k = m.K != null && t.S < m.K.Length ? m.K[t.S] : 1;
-                double w = OpenFactor(m, t.S, Openness(m, Math.Min(1, near / (Math.PI * 100)))) * k
+                double w = OpenFactor(m, species, t.S, Openness(m, Math.Min(1, near / (Math.PI * 100)))) * k
                     * (Widens(m, t.S) ? 1 - m.Jitter + 2 * m.Jitter * r() : 1);
                 a0 += t.Cr * t.Cr; a1 += t.Cr * t.Cr * w * w;
                 f[i] = w;

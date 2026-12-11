@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Pack;
 using static SnowboardAnywhere.Game.Trees.Kit.KitParts;
 
 namespace SnowboardAnywhere.Game.Trees.Kit
@@ -26,6 +27,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         sealed class Plan
         {
             public Species Sp;
+            /// <summary>the species' crown radius over its height (the contract's crown ratio)</summary>
+            public double R;
             public int Variant;
             public double Lean, LeanAz;
             public List<Whorl> Whorls = new List<Whorl>();
@@ -59,7 +62,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static void HardwoodPlan(Plan plan, Func<double> r)
         {
-            var sp = plan.Sp; double R = sp.Radius; int v = plan.Variant;
+            var sp = plan.Sp; double R = plan.R; int v = plan.Variant;
             plan.Fork = 0.32 + 0.08 * (v % 2) + 0.06 * r();
             plan.TrunkTop = plan.Fork;
             int nL = 3 + v % 2 + (r() < 0.3 ? 1 : 0); bool leader = v >= 2;
@@ -95,13 +98,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             }
         }
 
-        static Plan MakePlan(Species sp, int variant)
+        static Plan MakePlan(Species sp, double R, int variant)
         {
             int seed = sp.Id * 1000 + variant * 17 + 5;
             var r = TreeSpecies.Rng(seed);
-            var plan = new Plan { Sp = sp, Variant = variant, Seed = seed };
+            var plan = new Plan { Sp = sp, R = R, Variant = variant, Seed = seed };
             plan.Lean = r() * 4 * Math.PI / 180; plan.LeanAz = r() * Math.PI * 2;
-            double R = sp.Radius;
             var form = sp.Form;
             if (IsConifer(form))
             {
@@ -209,7 +211,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static KitBuilder Lod0(Plan plan, double[] cellMean, double[] barkMean)
         {
-            var sp = plan.Sp; var form = sp.Form; double R = sp.Radius;
+            var sp = plan.Sp; var form = sp.Form; double R = plan.R;
             var r = TreeSpecies.Rng(plan.Seed + 1);
             var tn = TintsOf(sp, plan.Variant, cellMean, barkMean, r);
             var b = new KitBuilder { NormR = R, NormY = NormY(form) };
@@ -369,7 +371,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static KitBuilder Lod1(Plan plan, double[] cellMean, double[] barkMean)
         {
-            var sp = plan.Sp; var form = sp.Form; double R = sp.Radius;
+            var sp = plan.Sp; var form = sp.Form; double R = plan.R;
             var r = TreeSpecies.Rng(plan.Seed + 1);
             var tn = TintsOf(sp, plan.Variant, cellMean, barkMean, r);
             var b = new KitBuilder { NormR = R, NormY = NormY(form) };
@@ -436,24 +438,25 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         /// <summary>[species][variant] LOD0 and LOD1 (TS buildTreeGeometries) for the atlas's cell and bark means</summary>
-        public static (KitMesh[][] lod0, KitMesh[][] lod1) Build(double[] cellMean, double[] barkMean)
+        public static (KitMesh[][] lod0, KitMesh[][] lod1) Build(SpeciesRule species, double[] cellMean, double[] barkMean)
         {
             int n = TreeSpecies.Count;
             var l0 = new KitMesh[n][]; var l1 = new KitMesh[n][];
             for (int s = 0; s < n; s++)
             {
                 var sp = TreeSpecies.All[s];
+                double R = species.CrownRatio[s];
                 l0[s] = new KitMesh[Variants]; l1[s] = new KitMesh[Variants];
                 for (int v = 0; v < Variants; v++)
                 {
-                    var plan = MakePlan(sp, v);
+                    var plan = MakePlan(sp, R, v);
                     KitBuilder b0 = Lod0(plan, cellMean, barkMean), b1 = Lod1(plan, cellMean, barkMean);
                     if (sp.Form != TreeForm.Krummholz && sp.Form != TreeForm.Snag)
                     {
                         double lx = Math.Tan(plan.Lean) * Math.Cos(plan.LeanAz), lz = Math.Tan(plan.Lean) * Math.Sin(plan.LeanAz);
-                        b0.Core = b1.Core = new[] { sp.Radius, Math.Min(0.5 * sp.Radius, sp.Trunk * CORE_K), lx, lz };
+                        b0.Core = b1.Core = new[] { R, Math.Min(0.5 * R, sp.Trunk * CORE_K), lx, lz };
                     }
-                    l0[s][v] = b0.Build(sp.Radius); l1[s][v] = b1.Build(sp.Radius);
+                    l0[s][v] = b0.Build(R); l1[s][v] = b1.Build(R);
                 }
             }
             return (l0, l1);

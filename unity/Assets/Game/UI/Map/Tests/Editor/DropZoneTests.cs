@@ -22,8 +22,8 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         public void Load()
         {
             stream = PackStream.Open("vail");
-            var lifts = DropZones.Lifts(stream.Reader.Features);
-            zones = DropZones.Build(stream.Reader, lifts, Courses.buildCourses(stream.Reader.Features));
+            var lifts = DropZones.Lifts(stream.Reader.Features, ShippedContract.Value.LiftTowers);
+            zones = DropZones.Build(stream.Reader, lifts, Courses.buildCourses(stream.Reader.Features, ShippedContract.Value.Course));
             ts = ZoneFixture.Load("vail");
         }
 

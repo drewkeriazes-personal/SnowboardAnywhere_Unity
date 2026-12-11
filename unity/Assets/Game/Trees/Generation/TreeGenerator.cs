@@ -52,6 +52,8 @@ namespace SnowboardAnywhere.Game.Trees
         const double TRIM_BIN = 8;
 
         public readonly PackReader Pack;
+        /// <summary>the contract's species: each one's crown ratio and the drawn clamp</summary>
+        public readonly SpeciesRule Species;
         /// <summary>the pack's crown widths (FEAT-298), or null</summary>
         public readonly CrownWidths Widths;
         /// <summary>a pack from before DATA-020 (no treeSpecies): ids 0 conifer, 1 aspen, 2 krummholz</summary>
@@ -62,10 +64,11 @@ namespace SnowboardAnywhere.Game.Trees
         public readonly bool Clumps;
         readonly HashSet<(int, int)> standCells;
 
-        public TreeGenerator(PackReader pack, bool treeLines = true, bool clumps = true)
+        public TreeGenerator(PackReader pack, PackContract contract, bool treeLines = true, bool clumps = true)
         {
             Pack = pack;
-            Widths = CrownWidths.Of(pack.Meta);
+            Species = contract.Species;
+            Widths = CrownWidths.Of(pack.Meta, contract.WidthStep);
             Legacy = !pack.Meta.Raw.ContainsKey("treeSpecies");
             Lines = treeLines ? TreeLineIndex.Of(pack) : null;
             Clumps = clumps;
@@ -105,7 +108,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         /// <summary>the generated stems of a stand at a density (TS generateStems with the pack's widths, tree lines and clumps)</summary>
         public float[] Stems(StandGrid g, double density) =>
-            Stands.Generate(g, density, Widths, Lines != null ? Lines.PlaceStem : (StemPlacer)null, Clumps);
+            Stands.Generate(g, density, Species, Widths, Lines != null ? Lines.PlaceStem : (StemPlacer)null, Clumps);
 
         /// <summary>
         /// Cell (cx, cy) with its stand's stems at <paramref name="density"/> (the Forest setting, 0..1; 0: the pack's crowns
@@ -125,7 +128,7 @@ namespace SnowboardAnywhere.Game.Trees
             {
                 Cx = cx, Cy = cy, MinX = Inst.MinX + cx * Inst.CellSize, MinY = Inst.MinY + cy * Inst.CellSize, Size = Inst.CellSize,
                 Records = d, CrownCount = (own.Length + far.Length) / PackReader.RecordFloats, Density = stems.Length > 0 ? density : 0,
-                StemArea = g != null ? Stands.Area(g, Widths) : null,
+                StemArea = g != null ? Stands.Area(g, Species, Widths) : null,
             };
             Prepare(c, trim);
             // BUG-123: no stands in the pack, nothing grows; a cell without one grows only its far-ring crowns
@@ -148,7 +151,7 @@ namespace SnowboardAnywhere.Game.Trees
                 double x = d[o], y = d[o + 1], h = d[o + 3];
                 int s = TreeSpecies.SpeciesFor(d[o + 5], x, y, Legacy);
                 c.Species[i] = (byte)s; c.Variant[i] = (byte)TreeSpecies.VariantFor(s, x, y);
-                c.Crown[i] = (float)TreeSpecies.CrownRadius(s, h, d[o + 4], Widths != null);
+                c.Crown[i] = (float)TreeSpecies.CrownRadius(Species, s, h, d[o + 4], Widths != null);
                 c.Yaw[i] = (float)TreeSpecies.Yaw(s, x, y);
                 double b = 0.94 + 0.12 * TreeSpecies.Hash01(x, y, 13);
                 c.Tint[i * 3] = (float)(b * (0.97 + 0.06 * TreeSpecies.Hash01(x, y, 17))); c.Tint[i * 3 + 1] = (float)b;
