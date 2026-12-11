@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var row = fr.el.Query<Button>(className: "course").Where(b => (string)b.userData == "tinyhill").First();
             Assert.NotNull(row, "the tiny pack is listed to download");
             Submit(row);
-            yield return Until(() => Object.FindAnyObjectByType<App>() is App a && a != app && a.Menu != null && a.Menu.ready, "the download reloads into the live menu");
+            yield return Until(() => ReloadedIntoMenu(app), "the download reloads into the live menu");
             app = Object.FindAnyObjectByType<App>();
             Assert.AreEqual(AppState.Menu, app.State);
             Assert.AreEqual("tinyhill", app.PackSlug);
@@ -105,7 +105,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             http.routes[CAT] = Encoding.UTF8.GetBytes(TinyPack.Catalog(zip));
             http.routes[ZIP] = zip;
             Submit(fr.retry);
-            yield return Until(() => Object.FindAnyObjectByType<App>() is App a && a != app && a.Menu != null && a.Menu.ready, "-get downloads it and reloads into the live menu");
+            yield return Until(() => ReloadedIntoMenu(app), "-get downloads it and reloads into the live menu");
             Assert.AreEqual("tinyhill", Object.FindAnyObjectByType<App>().PackSlug);
             Assert.True(File.Exists(Path.Combine(tmp, "user", "packs", "tinyhill", "meta.json")), "installed in the user folder");
         }
@@ -121,6 +121,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return Until(() => app.FirstRun.note.text.StartsWith("Pick one"), "the list is in");
             Assert.AreEqual(AppState.FirstRun, app.State, "the screen stays");
             Assert.AreEqual("vail", app.FirstRun.picker.nav.focused?.userData, "Vail's row keeps the focus");
+
+            // the list read again: -get was spent on the first one, so no second error
+            app.FirstRun.Load();
+            yield return Until(() => app.FirstRun.note.text.StartsWith("Pick one"), "the list is in again");
         }
 
         [UnityTest, Timeout(120000)]
@@ -133,6 +137,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual("RESORT NOT FOUND", app.FirstRun.el.Q<Label>(className: "h1").text);
             StringAssert.Contains("nowhere is not on this PC", app.FirstRun.el.Q<Label>(className: "facts").text);
         }
+
+        /// <summary>the scene has reloaded: another App than <paramref name="before"/>, its menu live</summary>
+        static bool ReloadedIntoMenu(App before) =>
+            Object.FindAnyObjectByType<App>() is App a && a != before && a.Menu != null && a.Menu.ready;
 
         static IEnumerator Boot(Action<App> got)
         {

@@ -78,10 +78,12 @@ jobs:
           $rider = Join-Path $env:RUNNER_TEMP 'rider'
           if (Test-Path -LiteralPath $rider) { Remove-Item -LiteralPath $rider -Recurse -Force }
           Expand-Archive -LiteralPath release\SnowboardAnywhere-win.zip -DestinationPath $rider
-          tools/pc-runner/player_smoke.ps1 -Exe "$rider\SnowboardAnywhere-win\SnowboardAnywhere.exe" -FreshInstall mount-bohemia -Log "$env:RUNNER_TEMP\player.log"
+          tools/pc-runner/player_smoke.ps1 -Exe "$rider\SnowboardAnywhere-win\SnowboardAnywhere.exe" `
+            -FreshInstall mount-bohemia -Log "$env:RUNNER_TEMP\player.log"
       - name: First start left out
         if: ${{ !inputs.fresh_install }}
-        run: echo "The first start of the Windows zip was left out (fresh_install off): try the draft by hand before publishing." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "First start of the Windows zip left out (fresh_install off): try the draft by hand." >> "$GITHUB_STEP_SUMMARY"
       - name: The draft release
         env:
           GH_TOKEN: ${{ github.token }}
