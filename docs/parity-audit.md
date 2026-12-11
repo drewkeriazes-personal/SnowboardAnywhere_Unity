@@ -232,7 +232,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | R2 / L2 tuck and brake past the dead zone | done, on or off | `RideControls.Held` | #29 |
 | R2 / L2 by depth | open | | #325 |
 | Settings > Controller: stick and trigger dead zones; Test vibration | done | `RideFlow.ApplySettings`; `SettingsScreen.cs:475` | #56 |
-| Vibration on or off and strength; rumble for crashes, landings, checkpoints, the monster; lightbar; adaptive triggers | open | `G/Input/DualSense/Core/PadFeedback.cs` matches TS (`dotnet/SnowboardAnywhere.DualSense.Tests/TsVectorTests.cs`), but the ride never feeds it | #117 |
+| Vibration on or off and strength; rumble for crashes, landings, checkpoints, the monster; lightbar; adaptive triggers | done | `RideFlow.FeedPad` feeds `PadFeedback` each frame as TS RideFrame does; `PadEventTests`, `PadFeedRideTests`, `TrialRunTests`. Rider's goggles still orange (#446); Test vibration skips the native HID (#447) | #117 |
 | Gyro look; touchpad swipes change camera | gap | The reports carry them (`DualSenseReports`); `CameraControls` does not read them | #382 |
 | Connect button and the browser's device picker | changed | Native HID: `DualSenseService` finds the pad itself (`docs/dev/app.md:60`) | #63 |
 | USB or Bluetooth | improved on Windows | `WindowsHid`, the Bluetooth report CRC in `DualSenseReports`: no browser needed. macOS is a stub | #63; #119 open |
@@ -407,7 +407,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `outruncheck` | the chase | `OutrunRunTests`, `StillsTests` | ported, and stronger: frame parity with a TS run | PC | #296 |
 | `oobcheck` | rope and yeti in the game | `ST/YetiEggCheckTests.cs`, `PropsVectorTests`, `RideRulesTests.DuckingTheRopeWakesTheYeti` | ported: the yeti wakes over the rope in the game | CI; PC | |
 | `menucheck` | menus, settings, rebind | `SettingsNavTests`, `dn/Settings/SettingsTests.cs`, `MenuRideTests`, `PickerNavTests` | partly | CI; PC | #294 |
-| `padcheck` | DualSense reports, menus on a pad | `dn/DualSense/TsVectorTests.cs`, `DeviceTests.cs`; `SettingsNavTests` | reports ported as vectors; menus partly | CI; PC | #117 |
+| `padcheck` | DualSense reports, menus on a pad, rumble in a session | `dn/DualSense/TsVectorTests.cs`, `DeviceTests.cs`, `PadEventTests.cs`; `SettingsNavTests`; `PadFeedRideTests` | reports ported as vectors; the ride's feed and Vibration off in play mode; menus partly | CI; PC | #117 |
 | `statecheck` | riding, replay, pause, rewind, map | `MenuRideTests`, `MapKeysTests` | about 9 of 20: no replay viewer or rewind | PC | #381 |
 | `switchcheck` | switch as drawn | `ST/FakieCheckTests.cs`, `HudTests`, `G/Rider/Editor/RiderStills.cs` | partly: physics and HUD; the drawing is stills | CI; PC | |
 | `favoritescheck` | favorites | `dn/Packs/PackTests.cs`, `PickerNavTests` | partly: no test presses the star | CI; PC | |

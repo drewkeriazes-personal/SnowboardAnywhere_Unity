@@ -45,6 +45,18 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void DefaultsAreTs() => Assert.AreEqual(fx.GetProperty("defaults").GetString(), Game.UI.Settings.Defaults().json);
 
+        /// <summary>TS Session applySettings: padFx.strength = rumble ? vibration : 0, and the triggers and lightbar as set</summary>
+        [Test]
+        public void PadFeedbackSettings()
+        {
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual((0.8, false, true), (s.rumbleStrength, s.padTriggers, s.padLightbar), "TS defaults");
+            s["vibration"] = 0.35;
+            Assert.AreEqual(0.35, s.rumbleStrength, "the strength slider");
+            s["rumble"] = false;
+            Assert.AreEqual(0.0, s.rumbleStrength, "Vibration off");
+        }
+
         [Test]
         public void CategoriesAreTs()
         {

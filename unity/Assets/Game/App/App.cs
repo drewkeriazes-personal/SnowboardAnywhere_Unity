@@ -262,9 +262,10 @@ namespace SnowboardAnywhere.Game.App
             if (State == AppState.FirstRun) { _firstRun.Frame(dt); return; }
             SettingsScreen.Tick(Time.unscaledDeltaTime);
             if (_args.UiStill != null && Menu.ready) _args.UiStill.Frame(this, Time.unscaledDeltaTime);
+            if (State == AppState.Ride) { Rides.Frame(dt); return; }
             if (State == AppState.Menu) _menu.Frame(dt);
-            else if (State == AppState.Map) _maps.Frame(dt);
-            else Rides.Frame(dt);
+            else _maps.Frame(dt);
+            Rides.FeedPad(dt, false); // the controller as TS's frame with the physics off: lightbar on, triggers off
         }
 
         /// <summary>after every Update, the ride camera (riding) and the world round the rider or the camera</summary>

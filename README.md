@@ -212,7 +212,7 @@ shapes on a DualSense or DualShock); press a key and they switch back to the key
 
 In the Unity build on Windows the game talks to a DualSense directly, over USB or Bluetooth: rumble on its own motors,
 the lightbar, the adaptive triggers, the gyro and the touchpad (Unity alone gives only rumble and the lightbar, and only
-over USB). The ride does not drive them yet (FEAT-485). Pair it in Windows Settings > Bluetooth or plug it in; the game
+over USB). Pair it in Windows Settings > Bluetooth or plug it in; the game
 finds it within a couple of seconds. Other programs that drive the controller (Steam Input, DSX, DS4Windows) can fight over the lightbar and rumble, so close them
 if it misbehaves. `SnowboardAnywhere.exe -dualsenseTest` opens a test panel: each motor, lightbar colours, each trigger
 effect, and a live gyro, accelerometer, touch and button readout. On macOS these extras are not built yet (FEAT-486).

@@ -77,6 +77,19 @@ namespace SnowboardAnywhere.Game.DualSense
             if (k > 0) Pulse(0.1 + 0.08 * k, 0.15 + 0.85 * k * k, 0.1 * k);
         }
 
+        /// <summary>The time trial's news (TS listen): the start and each checkpoint tick, the finish thumps, a best flashes.</summary>
+        public void OnTrial(TrialEvent e)
+        {
+            if (e.kind == TrialEventKind.start || e.kind == TrialEventKind.split) TrialEvent(false);
+            else if (e.kind == TrialEventKind.finish) TrialEvent(true, e.isBest);
+        }
+
+        /// <summary>Outrun's news (TS listen): only a monster's footfall rumbles.</summary>
+        public void OnOutrun(OutrunEvent e)
+        {
+            if (e.kind == OutrunEventKind.footfall && e.m != null) Footfall(e.m.dist);
+        }
+
         /// <summary>Per frame while the game runs.</summary>
         public void Update(double dt, PadFxFrame f)
         {
