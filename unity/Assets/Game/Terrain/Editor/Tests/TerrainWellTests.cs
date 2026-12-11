@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             p.Mask?.LoadAll();
             p.Moguls?.LoadAll();
             terrain.SetMoguls(1, TerrainMoguls.SeasonCreep(2, 2026));
-            gen = new TreeGenerator(p);
+            gen = new TreeGenerator(p, ShippedContract.Value);
             terrain.SetTrees(new TreeCellSource(p, () => cells));
         }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
@@ -62,7 +63,7 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
             CollectionAssert.AreEqual(want, got, "shelters (building index: 1 for a lean-to)");
 
             var all = new Recorder();
-            var cells = BuildingMesh.Cells(f, shelters, all);
+            var cells = BuildingMesh.Cells(f, shelters, all, ShippedContract.Value.BigLodge);
             Assert.AreEqual(D(ts["posts"]), all.posts.Count, "posts");
             Assert.AreEqual(D(ts["footprints"]), all.feet.Count, "footprints");
             var tsCells = L(ts["cells"]);
@@ -82,7 +83,7 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
                 string what = $"{pack} building {i} {s["name"]}";
                 var rec = new Recorder();
                 var m = new MeshBuf();
-                new BuildingMesh(f.Buildings, shelters, rec).Extrude(f.Buildings[i], m);
+                new BuildingMesh(f.Buildings, shelters, rec, ShippedContract.Value.BigLodge).Extrude(f.Buildings[i], m);
                 Near(L(s["pos"]), m.pos, what + " position");
                 Near(L(s["nor"]), m.nor, what + " normal");
                 Near(L(s["col"]), m.col.ConvertAll(v => (double)v), what + " colour");
@@ -103,6 +104,29 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
                 }
                 TestContext.Out.WriteLine($"{what}: {m.Count} vertices, {m.idx.Count / 3} triangles, {rec.posts.Count} posts, {rec.feet.Count} footprints: same as TS");
             }
+        }
+
+        /// <summary>a big named lodge (5.5 m default height, no zMax) takes the contract's height, only over its area</summary>
+        [Test]
+        public void BigLodgeComesFromTheContract()
+        {
+            var lodge = new BuildingFeature
+            {
+                Name = "Lodge", Kind = "yes", ZBase = 2500, Height = 5.5,
+                Points = new[] { new[] { 0.0, 0 }, new[] { 60.0, 0 }, new[] { 60.0, 40 }, new[] { 0.0, 40 } },
+            };
+            double Top(BigLodgeRule rule)
+            {
+                var m = new MeshBuf();
+                new BuildingMesh(new[] { lodge }, new Dictionary<BuildingFeature, Shelter>(), null, rule).Extrude(lodge, m);
+                return m.pos.Max();
+            }
+            string copy = Path.Combine(Application.streamingAssetsPath, PackContract.RelativePath);
+            var o = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(copy));
+            o["bigLodge"]["minArea"] = 60 * 40 + 1;
+            var smaller = PackContract.Parse(o.ToString()).BigLodge;
+            Assert.That(Top(ShippedContract.Value.BigLodge), Is.GreaterThan(Top(smaller)),
+                "2,400 m2: a big lodge by the shipped rule, not by one over 2,401 m2");
         }
     }
 }

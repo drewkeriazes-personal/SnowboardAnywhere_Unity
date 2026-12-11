@@ -33,6 +33,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 
 ## Where the sim meets Unity
 - Pack and Unity coordinates: `unity/Assets/Game/World/WorldFrame.cs#WorldFrame`
+- Values a pack and the game share (MapPacker's contract copy, `node tools/sync_contract.mjs`): `unity/Packages/com.snowboardanywhere.pack/Runtime/PackContract.cs#PackContract`, the game's one instance `unity/Assets/Game/World/ShippedContract.cs#ShippedContract`
 - The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
 

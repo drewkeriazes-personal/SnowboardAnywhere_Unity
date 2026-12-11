@@ -3,6 +3,8 @@
     "rootNamespace": "SnowboardAnywhere.Game.Trees",
     "references": [
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Game.Trees.Kit",

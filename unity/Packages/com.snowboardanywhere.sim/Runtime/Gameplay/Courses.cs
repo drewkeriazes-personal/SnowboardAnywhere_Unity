@@ -25,22 +25,23 @@ namespace SnowboardAnywhere.Sim
     /// Time-trial courses built from the real piste routes (sim/Courses.ts). OSM splits a run into several ways with the
     /// same name, so segments with one name are oriented downhill and chained top to bottom where one ends within JOIN m
     /// of the next start; the longest chain per name becomes the course, with checkpoints every CHECK_SPACING m. FEAT-232:
-    /// the minimum length and drop scale with the resort (MapPacker pack_report.py `course_thresholds` is the same rule).
+    /// the minimum length and drop scale with the resort, by the contract's <see cref="CourseRule"/> (MapPacker
+    /// pack_report.py `course_thresholds` reads the same rule).
     /// Lengths are DetMath: CourseBoundaryTests holds the courses and nearestOnCourse to TS bit for bit.
     /// </summary>
     public static class Courses
     {
-        const double JOIN = 25, MIN_LENGTH = 300, MIN_DROP = 60, MIN_DROP_FLOOR = 20, LENGTH_PER_DROP = MIN_LENGTH / MIN_DROP, CHECK_SPACING = 150;
+        const double JOIN = 25, CHECK_SPACING = 150;
         static readonly Regex NOT_SLUG = new Regex("[^a-z0-9]+");
 
         /// <summary>[min length, min drop] in m for a resort whose biggest named run drops `maxDrop` m</summary>
-        public static double[] courseThresholds(double maxDrop)
+        public static double[] courseThresholds(double maxDrop, CourseRule rule)
         {
-            double drop = Math.Min(MIN_DROP, Math.Max(MIN_DROP_FLOOR, maxDrop / 2));
-            return new[] { drop * LENGTH_PER_DROP, drop };
+            double drop = Math.Min(rule.MinDrop, Math.Max(rule.MinDropFloor, maxDrop / 2));
+            return new[] { drop * (rule.MinLength / rule.MinDrop), drop };
         }
 
-        public static List<Course> buildCourses(Features features)
+        public static List<Course> buildCourses(Features features, CourseRule rule)
         {
             var names = new List<string>(); // Map insertion order
             var byName = new Dictionary<string, (string difficulty, List<double[][]> segs)>();
@@ -83,7 +84,7 @@ namespace SnowboardAnywhere.Sim
                 if (best == null) continue;
                 chains.Add((name, difficulty, best, bestLen, best[0][2] - best[best.Count - 1][2]));
             }
-            var th = courseThresholds(chains.Aggregate(0.0, (m, c) => Math.Max(m, c.drop)));
+            var th = courseThresholds(chains.Aggregate(0.0, (m, c) => Math.Max(m, c.drop)), rule);
             var courses = new List<Course>();
             foreach (var (name, difficulty, best, bestLen, drop) in chains)
             {

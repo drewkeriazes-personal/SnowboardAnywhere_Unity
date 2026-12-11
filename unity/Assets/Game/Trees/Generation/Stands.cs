@@ -25,24 +25,25 @@ namespace SnowboardAnywhere.Game.Trees
     /// <summary>FEAT-298: a pack's crown widths (TS world/trees/widths.ts), the draws the generator needs</summary>
     public sealed class CrownWidths
     {
-        /// <summary>B of a stand image's lower half: the width factor x WidthStep (0 = none, factor 1)</summary>
-        public const int WidthStep = 100;
         const int S_WIDTH = 29;
 
         public readonly CrownWidthsMeta Meta;
+        /// <summary>B of a stand image's lower half: the width factor x this (0 = none, factor 1); the contract's widthStep</summary>
+        public readonly int WidthStep;
         readonly bool[] widen = new bool[TreeSpecies.Count];
 
-        CrownWidths(CrownWidthsMeta m)
+        CrownWidths(CrownWidthsMeta m, int widthStep)
         {
             Meta = m;
+            WidthStep = widthStep;
             foreach (double s in m.Widen) if (s >= 0 && s < widen.Length && s == Math.Floor(s)) widen[(int)s] = true;
         }
 
         /// <summary>TS crownWidthsOf: the block, or null (record field 4 is then the species formula, nudged)</summary>
-        public static CrownWidths Of(PackMeta meta)
+        public static CrownWidths Of(PackMeta meta, int widthStep)
         {
             var w = meta.Instances?.CrownWidths;
-            return w != null && w.Widen != null && w.Open > 0 ? new CrownWidths(w) : null;
+            return w != null && w.Widen != null && w.Open > 0 ? new CrownWidths(w, widthStep) : null;
         }
 
         public bool Widens(int species) => species >= 0 && species < widen.Length && widen[species];
@@ -171,7 +172,8 @@ namespace SnowboardAnywhere.Game.Trees
         /// (x, y, z, height, crown, species id), float32 as the TS Float32Array. The crown is 0 (the species' own) unless the
         /// pack has crown widths, when it is the radius to draw. <paramref name="place"/> moves a stem off a tree line.
         /// </summary>
-        public static float[] Generate(StandGrid g, double density, CrownWidths widths = null, StemPlacer place = null, bool clumps = true)
+        public static float[] Generate(StandGrid g, double density, SpeciesRule species, CrownWidths widths = null, StemPlacer place = null,
+            bool clumps = true)
         {
             int n = g.Size;
             double res = g.Res, top = g.MinY + n * res;
@@ -222,7 +224,7 @@ namespace SnowboardAnywhere.Game.Trees
                 outp[b + 3] = (float)h; outp[b + 5] = s;
                 int wb = widths != null ? px[(n * n + i) * 4 + 2] : 0;
                 outp[b + 4] = widths != null && s < TreeSpecies.Count
-                    ? (float)(TreeSpecies.All[s].Radius * h * (wb != 0 ? wb / (double)CrownWidths.WidthStep : 1) * widths.Draw(s, x, y)) : 0;
+                    ? (float)(species.CrownRatio[s] * h * (wb != 0 ? wb / (double)widths.WidthStep : 1) * widths.Draw(s, x, y)) : 0;
             }
             return outp;
         }
@@ -233,7 +235,7 @@ namespace SnowboardAnywhere.Game.Trees
         const double H2 = 0.75 * 0.75 + 0.75 * 0.25 + 0.25 * 0.25 / 3;
 
         /// <summary>BUG-123 (TS stemArea): the stems' crown area (m2, in expectation at full density) per 100 m block, row 0 south</summary>
-        public static float[] Area(StandGrid g, CrownWidths widths)
+        public static float[] Area(StandGrid g, SpeciesRule species, CrownWidths widths)
         {
             int n = g.Size, nb = (int)Math.Ceiling(n * g.Res / GrowBlock);
             var outp = new float[nb * nb];
@@ -243,7 +245,7 @@ namespace SnowboardAnywhere.Game.Trees
                 int s = px[o + 2];
                 if (px[o] == 0 || s >= TreeSpecies.Count) continue;
                 int wb = widths != null ? px[(n * n + i) * 4 + 2] : 0;
-                double r = TreeSpecies.All[s].Radius * px[o + 1] * g.HStep * (wb != 0 ? wb / (double)CrownWidths.WidthStep : 1);
+                double r = species.CrownRatio[s] * px[o + 1] * g.HStep * (wb != 0 ? wb / (double)widths.WidthStep : 1);
                 int bx = (int)Math.Floor(i % n * g.Res / GrowBlock), by = (int)Math.Floor((n - 1 - i / n) * g.Res / GrowBlock);
                 int at = by * nb + bx; // Float32Array +=: the sum in double, then rounded
                 outp[at] = (float)(outp[at] + px[o] / 255.0 * Math.PI * r * r * H2 * (widths != null && widths.Widens(s) ? widths.DrawArea : 1));

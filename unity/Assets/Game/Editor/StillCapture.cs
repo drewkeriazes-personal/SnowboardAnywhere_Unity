@@ -203,6 +203,8 @@ namespace SnowboardAnywhere.Game.EditorTools
             t.bakeShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "TreeBake.shader");
             t.clumpShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "Clumps.shader");
             t.clumpBakeShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "ClumpBake.shader");
+            t.rockShader = AssetDatabase.LoadAssetAtPath<Shader>(TreesDir + "Rocks.shader");
+            t.terrainMaterial = AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial);
             t.targetCamera = cam;
             t.uploadBudget = 0;
             t.wind = 0;

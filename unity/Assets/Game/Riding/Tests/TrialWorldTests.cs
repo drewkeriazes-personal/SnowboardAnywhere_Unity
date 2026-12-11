@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             {
                 string dir = Path.Combine(PackStream.DefaultPacksDir(), "vail");
                 if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no vail pack in {dir} (set SBA_PACKS)");
-                courses = Courses.buildCourses(PackReader.Load(dir).Features);
+                courses = Courses.buildCourses(PackReader.Load(dir).Features, ShippedContract.Value.Course);
             }
             parent = new GameObject("trial test");
             world = new TrialWorld(parent.transform, ground, null);

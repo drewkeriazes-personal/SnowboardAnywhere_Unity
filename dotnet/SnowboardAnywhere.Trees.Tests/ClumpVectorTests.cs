@@ -14,6 +14,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
     /// </summary>
     public class ClumpVectorTests
     {
+        static readonly PackContract Contract = PackContract.Load(TestContext.CurrentContext.TestDirectory);
         static PackReader vail;
 
         static PackReader Vail(string build)
@@ -32,7 +33,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         {
             var fx = Fixture("clumps");
             var p = Vail((string)fx["build"]);
-            var mix = Clumps.StandMix(p.Meta);
+            var mix = Clumps.StandMix(p.Meta, Contract.Species);
             var want = A(fx["mix"]).Select(m => A(m).Select(D).ToArray()).ToArray();
             Assert.That(mix.Length, Is.EqualTo(want.Length), "mix");
             for (int i = 0; i < mix.Length; i++) for (int k = 0; k < 4; k++) Same(want[i][k], mix[i][k], $"mix [{i}][{k}]");
@@ -43,7 +44,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             {
                 double c = D(po["share"]);
                 int seed = (int)D(po["seed"]), row = Array.IndexOf(Clumps.Shares, c);
-                var list = Clumps.Patch(c, 1000 + row * 17 + seed * 101, mix, p.Meta.Instances.CrownWidths);
+                var list = Clumps.Patch(c, 1000 + row * 17 + seed * 101, mix, p.Meta.Instances.CrownWidths, Contract.Species);
                 Assert.That(list.Count, Is.EqualTo((int)D(po["count"])), $"patch {c} seed {seed}: trees");
                 int j = 0;
                 foreach (var r in A(po["rows"]).Select(x => A(x).Select(D).ToArray()))

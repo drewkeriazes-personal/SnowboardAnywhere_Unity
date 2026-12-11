@@ -119,7 +119,7 @@ namespace SnowboardAnywhere.Game.Ride.Tests
                 var r = driver.Session.Rider;
                 var n = driver.Session.Ground.groundNormal(r.X, r.Y, new double[] { 0, 0, 1 });
                 r.Vx = Math.Sin(h) * v; r.Vy = Math.Cos(h) * v; r.Vz = -(n[0] * r.Vx + n[1] * r.Vy) / n[2];
-                var gen = new TreeGenerator(stream.Reader, treeLines: false);
+                var gen = new TreeGenerator(stream.Reader, ShippedContract.Value, treeLines: false);
                 var inst = stream.Reader.Meta.Instances;
                 var cells = new Dictionary<(int, int), TreeCell>();
                 var puffs = new NoPuffs();

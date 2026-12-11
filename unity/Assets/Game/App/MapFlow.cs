@@ -7,6 +7,7 @@ using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.UI.Map;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.App
 {
@@ -37,11 +38,13 @@ namespace SnowboardAnywhere.Game.App
             _scene = scene;
             _settings = settings;
             var pack = resort.Pack;
-            var lifts = DropZones.Lifts(pack.Features);
+            var contract = ShippedContract.Value;
+            var lifts = DropZones.Lifts(pack.Features, contract.LiftTowers);
+            var courses = Courses.buildCourses(pack.Features, contract.Course);
             double Ground(double x, double y) => pack.DemHeight(x, y);
             var parts = new MountainParts
             {
-                pack = pack, cam = cam, lifts = lifts, zones = DropZones.Build(pack, lifts, Courses.buildCourses(pack.Features)), ground = Ground,
+                pack = pack, cam = cam, lifts = lifts, zones = DropZones.Build(pack, lifts, courses), ground = Ground,
                 busy = () => !scene.Terrain.Settled, metric = () => settings.metric, // Settings > Units
                 rider = () => rides.Session?.Rider is { } r ? new Vector3((float)r.X, (float)r.Y, (float)r.Z) : Vector3.zero,
                 spot = DropSpot,

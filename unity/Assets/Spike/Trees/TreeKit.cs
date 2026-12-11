@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Trees;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Spike.Trees
 {
@@ -26,7 +27,8 @@ namespace SnowboardAnywhere.Spike.Trees
 
         public static readonly Species[] All = System.Array.ConvertAll(TreeSpecies.All, s => new Species
         {
-            Name = s.Name, Form = FormOf(s.Form), Radius = (float)s.Radius, CrownBase = (float)s.CrownBase, Trunk = (float)s.Trunk,
+            Name = s.Name, Form = FormOf(s.Form), Radius = (float)ShippedContract.Value.Species.CrownRatio[s.Id],
+            CrownBase = (float)s.CrownBase, Trunk = (float)s.Trunk,
             Needles = s.Needles[0], Bark = s.Bark,
         });
 

@@ -21,6 +21,7 @@ MonoBehaviour:
     _treeBake: {fileID: 4800000, guid: 70820492d1197aa4cb9eb3ff9796008d, type: 3}
     _clumps: {fileID: 4800000, guid: 35df21918ac6b4b4e818cc67c9662cd2, type: 3}
     _clumpBake: {fileID: 4800000, guid: dd3d511c90f289a4c9438d1667e6405b, type: 3}
+    _rocks: {fileID: 4800000, guid: 49061713ba444596bae77f6c3be58635, type: 3}
     _roads: {fileID: 4800000, guid: 54e8efa31d26a364680bbf3e89fac8c7, type: 3}
     _tracks: {fileID: 4800000, guid: a7c748ce9920e044b87458ebc6e92dd4, type: 3}
     _trackStamp: {fileID: 4800000, guid: 5d3758891dde8994c8a74c877a117274, type: 3}

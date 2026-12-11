@@ -1,6 +1,6 @@
 {
     "name": "SnowboardAnywhere.Spike.Trees",
     "rootNamespace": "SnowboardAnywhere.Spike.Trees",
-    "references": ["SnowboardAnywhere.Pack", "SnowboardAnywhere.Game.Trees.Generation"],
+    "references": ["SnowboardAnywhere.Pack", "SnowboardAnywhere.Game.Trees.Generation", "SnowboardAnywhere.Game.World"],
     "autoReferenced": false
 }

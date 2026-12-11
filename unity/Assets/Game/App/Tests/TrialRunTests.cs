@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var view = app.Scene.Trial;
             Assert.NotNull(view, "the ride scene built the time trial's world");
             var session = app.Scene.Session;
-            var bornFree = Courses.buildCourses(session.Pack.Features).Find(c => c.id == "born-free");
+            var bornFree = Courses.buildCourses(session.Pack.Features, ShippedContract.Value.Course).Find(c => c.id == "born-free");
             Assert.NotNull(bornFree, "Vail has Born Free");
             app.Saves.setItem("ghost:vail:born-free:real", BestDown(bornFree, session.RiderGround));
 
