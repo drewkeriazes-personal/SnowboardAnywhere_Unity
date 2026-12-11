@@ -91,11 +91,13 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             var p = terrain.Pack;
             var aux = ChunkMesh.SetsFor(p, Math.Max(res, 4));
             double z = p.Meta.ZMin, h = Bare(x, y, res);
-            double nx = -(Bare(x + res, y, res) - Bare(x - res, y, res)) / (2 * res), ny = -(Bare(x, y + res, res) - Bare(x, y - res, res)) / (2 * res);
+            double nx = -(Bare(x + res, y, res) - Bare(x - res, y, res)) / (2 * res);
+            double ny = -(Bare(x, y + res, res) - Bare(x, y - res, res)) / (2 * res);
             double slope = Math.Acos(1 / Math.Sqrt(nx * nx + ny * ny + 1)), steep = Exposure.Steep(slope, res);
             double d = Math.Max(Exposure.RIDGE_D, res);
             double around = res < Exposure.RIDGE_D
-                ? 0.25 * (ChunkMesh.Height(aux, z, x + d, y) + ChunkMesh.Height(aux, z, x - d, y) + ChunkMesh.Height(aux, z, x, y + d) + ChunkMesh.Height(aux, z, x, y - d))
+                ? 0.25 * (ChunkMesh.Height(aux, z, x + d, y) + ChunkMesh.Height(aux, z, x - d, y)
+                    + ChunkMesh.Height(aux, z, x, y + d) + ChunkMesh.Height(aux, z, x, y - d))
                 : 0.25 * (Bare(x + d, y, res) + Bare(x - d, y, res) + Bare(x, y + d, res) + Bare(x, y - d, res));
             if (res < Exposure.RIDGE_D)
                 foreach (var (px, py) in new[] { (x + d, y), (x - d, y), (x, y + d), (x, y - d) })
@@ -109,8 +111,6 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             }
             return (Exposure.Scour(h, h - around, d), talus, steep);
         }
-
-        static byte B(double f) => (byte)Math.Round(Math.Max(0, Math.Min(1, f)) * 255);
 
         /// <summary>
         /// Every grid vertex of `c` against <see cref="Want"/>, and its mogul input against the field with the exposure's rock;
@@ -128,8 +128,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
                     var v = o.Verts[ChunkMesh.Vi(i, j)];
                     var w = Want(x, y, c.Res);
-                    Assert.AreEqual(B(w.scour), v.Exposure.r, 1, $"scour at {x}, {y} ({c.Res} m)");
-                    Assert.AreEqual(B(w.talus), v.Exposure.g, 1, $"talus at {x}, {y} ({c.Res} m)");
+                    Assert.AreEqual(ChunkMesh.Unorm8(w.scour), v.Exposure.r, 1, $"scour at {x}, {y} ({c.Res} m)");
+                    Assert.AreEqual(ChunkMesh.Unorm8(w.talus), v.Exposure.g, 1, $"talus at {x}, {y} ({c.Res} m)");
                     if (v.Exposure.r > 0) scoured++;
                     if (v.Exposure.g > 0) talus++;
                     if (c.Res > Exposure.TalusMaxRes) Assert.AreEqual(0, v.Exposure.g, "no talus on chunks coarser than 8 m");
@@ -144,7 +144,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             for (int k = 0; k < ChunkMesh.Ring; k++)
                 Assert.AreEqual(o.Verts[k].Exposure, o.Verts[ChunkMesh.Ring + k].Exposure, "a skirt vertex carries its edge's terms");
             ChunkMesh.Return(o.Verts);
-            TestContext.WriteLine($"{c.Res} m chunk at {c.MinX}, {c.MinY}: {scoured} scoured, {talus} talus, {mogRock} mogul inputs off the exposure's rock");
+            TestContext.WriteLine($"{c.Res} m chunk at {c.MinX}, {c.MinY}: {scoured} scoured, {talus} talus, "
+                + $"{mogRock} mogul inputs off the exposure's rock");
             return (scoured, talus, mogRock);
         }
 

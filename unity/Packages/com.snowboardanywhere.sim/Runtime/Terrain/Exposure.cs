@@ -31,7 +31,8 @@ namespace SnowboardAnywhere.Sim
             double slope = Math.Acos(1 / Geom2D.Length(nxp, nyp, 1));
             double steep = Steep(slope, res);
             double d = Math.Max(RIDGE_D, res);
-            double around = 0.25 * (g.height(x + d, y, resB) + g.height(x - d, y, resB) + g.height(x, y + d, resB) + g.height(x, y - d, resB));
+            double around = 0.25 * (g.height(x + d, y, resB) + g.height(x - d, y, resB)
+                + g.height(x, y + d, resB) + g.height(x, y - d, resB));
             rock = Rock(rock, steep, Scour(h, h - around, d), fo);
             if (res <= TalusMaxRes && slope > TalusMinSlope)
             {

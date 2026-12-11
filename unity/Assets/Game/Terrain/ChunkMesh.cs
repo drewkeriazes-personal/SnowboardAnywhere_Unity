@@ -253,8 +253,10 @@ namespace SnowboardAnywhere.Game.Terrain
         static Color32 MaskAt(MaskSet m, double x, double y)
         {
             var c = m.SampleBilinear(x, y, maskTmp ??= new double[4]);
-            byte B(double f) => (byte)Math.Round(Math.Max(0, Math.Min(1, f)) * 255);
-            return new Color32(B(c[0]), B(c[1]), B(c[2]), B(c[3]));
+            return new Color32(Unorm8(c[0]), Unorm8(c[1]), Unorm8(c[2]), Unorm8(c[3]));
         }
+
+        /// <summary>0..1 as the byte a UNorm8 attribute holds</summary>
+        public static byte Unorm8(double f) => (byte)Math.Round(Math.Max(0, Math.Min(1, f)) * 255);
     }
 }

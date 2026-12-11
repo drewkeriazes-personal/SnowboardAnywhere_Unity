@@ -21,7 +21,8 @@
 // tree shadows, which are not ported, so nothing reads it yet.
 // TEXCOORD2.y's fraction: how deep in a tree line's trench (TerrainMoguls.Vertex), for the trench walls' shade and the
 // tracks on its floor. TEXCOORD5 (TerrainExposure): the scoured ridge (x, before its forest gate) and the talus apron (y,
-// chunks of 8 m and finer), unioned into the rock and talus weights. TEXCOORD4 (TerrainTracks, chunks of 4 m and finer, else zero): the old tracks' travel direction
+// chunks of 8 m and finer), unioned into the rock and talus weights. TEXCOORD4 (TerrainTracks, chunks of 4 m and finer, else
+// zero): the old tracks' travel direction
 // (pack east, north; length the coherence) and density, drawn by Shaders/TerrainTracks.hlsl on skied snow within 70 m.
 // Left to their cards: the drawn trees' shade map and the far canopy lift, the far vegetation through thin snowpack.
 // U-49's snow sag (Snow/SnowDeform.hlsl, keyword _SNOW_DEFORM, on while SnowDeform runs): the forward, depth and

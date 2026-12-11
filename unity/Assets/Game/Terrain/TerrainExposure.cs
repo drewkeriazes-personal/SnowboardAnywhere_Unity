@@ -36,8 +36,8 @@ namespace SnowboardAnywhere.Game.Terrain
         /// height there (no bumps or wells), `nxp, nyp` the bare normal's x and y from central differences `res` apart,
         /// `sets` the chunk's height sets, `around` the mean of the four grid neighbours (read on chunks of
         /// <see cref="Exposure.RIDGE_D"/> m and coarser, where they are the ridge test's points). `maskRock` and `maskForest` the
-        /// mask's rock and canopy under the vertex (forest NaN on chunks without the mask: the cover's); `rock` gets the exposure's rock weight (TS exposure's rock) for the mogul
-        /// field. Any thread.
+        /// mask's rock and canopy under the vertex (forest NaN on chunks without the mask: the cover's); `rock` gets the
+        /// exposure's rock weight for the mogul field. Any thread.
         /// </summary>
         public Color32 Vertex(HeightSet[] sets, double x, double y, double h, double nxp, double nyp, double res, double around,
             double maskRock, double maskForest, out double rock)
@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 double gl = Math.Sqrt(nxp * nxp + nyp * nyp), du = Exposure.TalusReach;
                 talus = Exposure.Talus(ChunkMesh.Height(aux, z, x - nxp / gl * du, y - nyp / gl * du) - h, steep);
             }
-            return new Color32(Byte(scour), Byte(talus), 0, 0);
+            return new Color32(ChunkMesh.Unorm8(scour), ChunkMesh.Unorm8(talus), 0, 0);
         }
 
         /// <summary>
@@ -75,7 +75,5 @@ namespace SnowboardAnywhere.Game.Terrain
             double w = c.Sample(x, y, o);
             return o[0] * w;
         }
-
-        static byte Byte(double f) => (byte)Math.Round(Math.Max(0, Math.Min(1, f)) * 255);
     }
 }
