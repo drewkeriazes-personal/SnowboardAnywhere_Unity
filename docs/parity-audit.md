@@ -80,7 +80,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-63 people and the monster | #53 | closed | #296 |
 | U-70 map and mountain view | #54 | closed | Minimap, landmarks, piste lines (#380, #381); #171 |
 | U-71 theme, main menu, ghosts | #55 | closed | #122 |
-| U-72 settings and pause | #56 | closed | #294; settings saved but not applied (#382); #147 |
+| U-72 settings and pause | #56 | closed | Settings saved but not applied (#382); #147 |
 | U-73 HUD | #57 | closed | Press meter, ride prompts (#381) |
 | U-74 resort picker | #58 | closed | |
 | U-75 Build it | #59 | closed | The build watch to the toasts has no test (#428) |
@@ -211,7 +211,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | V / Triangle / the 3D view button: the mountain view and back | done | `MapScreen.Update`, `Toggle3d` | #54 |
 | Mountain view: drag, right drag or WASD, scroll or Q / E, arrows, Home, Tab through zones; on a pad both sticks, R2 / L2, L1 / R1 | done | `G/UI/Map/MountainView.cs`; `MapKeysTests.MountainViewKeysAndZones`; still `vail/map/unity-mountain.jpg` | #54 |
 | Drop zones (lift tops, peaks, run tops, trial flags); a flag drop rides the course; fly down and land facing downhill | done | `G/UI/Map/DropZones.cs`; `DropZoneTests`; `MapFlow.OnDrop` | #54 |
-| Pause menu > Map | open | `PauseMenu.cs:225` still answers "Not ported yet (U-70)" | #294 |
+| Pause menu > Map | done | `RideFlow.OnPause` opens the map; `MenuRideTests.RideStartsEachMode` | #294 |
 | The minimap and the landmarks on the map | gap | `README.md:11` lists them as not in the Unity build | #381 |
 | Touchpad click opens the map; the PS button pauses | gap | `RideFlow` reads only `dpad.right`; the Input System has no PS button | #382 |
 | **Menus** | | | |
@@ -219,7 +219,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | B / Square switches Snowboard and Skis on the main menu | done | `MenuNav`, `MainMenu.cs:128` | #55 |
 | The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done in menus | `MenuNav.Hints`, `PadGlyph`. No prompts while riding (TS `ContextPrompt`, `KeyHints`) | #381 |
 | Main menu: RIDE with the mode cards, "or drop in from the map", Change resort, Settings, Controls, Credits | done | `MainMenu.cs`; `MenuRideTests`, `PickerNavTests` | #55, #58 |
-| Pause: stats, Resume, Restart, Mode, Settings, quick toggles, Quit pressed twice | done | `PauseMenu.cs`; still `vail/settings/unity-pause.jpg` | #56; #294 open (layout, dead buttons) |
+| Pause: stats, Resume, Restart, Mode, Settings, quick toggles, Quit pressed twice | done | `PauseMenu.cs`; still `vail/settings/unity-pause.jpg`; layout at three window sizes and three UI scales, the course list scroll and close as Esc: `MenuLayoutTests` | #56, #294 |
 | Settings: Q / E (L1 / R1) category, left / right change, R / Square twice resets, V / Triangle peeks, search, Apply or Discard | done | `G/UI/Settings/SettingsScreen.cs`; `SettingsNavTests.PadReachesEveryRow` | #56 |
 | Every setting exists and is saved | done | `SettingsTests`; a TS export imports (`SavesIO.cs`) | #56 |
 | Settings that apply: feel, jump height, stance, press balance, fall line, graphics presets, frame cap, see-through trees, UI scale, units, field of view, camera, lens, weather, time, month, snow, trees, music | done | `RideFlow.ApplySettings`, `GraphicsApply.cs`, `RideScene.cs:287-300` | #56, #91 |

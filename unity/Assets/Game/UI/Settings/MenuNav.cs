@@ -150,6 +150,8 @@ namespace SnowboardAnywhere.Game.UI
 
         public static void Frame(float dt)
         {
+            // a screen whose panel went with its scene (a reload, a test's scene) never takes the keys again
+            while (top != null && top.root.panel == null) stack.RemoveAt(stack.Count - 1);
             var s = top;
             var kb = Keyboard.current;
             var pad = Gamepad.current;
