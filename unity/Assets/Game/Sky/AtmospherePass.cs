@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Game.Sky
             CloudsId = Shader.PropertyToID("_SA_Clouds"), CloudCamId = Shader.PropertyToID("_SA_CloudCam"),
             ParamsId = Shader.PropertyToID("_SA_AtmoParams");
         readonly Vector4[] frustum = new Vector4[3];
+        /// <summary>the two passes' names, which are their profiler markers: the cumulus march, then the atmosphere</summary>
+        public static readonly string[] Markers = { "SA Clouds", "SA Atmosphere" };
 
         class PassData
         {
@@ -71,7 +73,7 @@ namespace SnowboardAnywhere.Game.Sky
                     name = "_SA_Clouds", colorFormat = GraphicsFormat.R16G16B16A16_SFloat, filterMode = FilterMode.Bilinear,
                     wrapMode = TextureWrapMode.Clamp, clearBuffer = false,
                 });
-                using (var b = graph.AddRasterRenderPass<PassData>("SA Clouds", out var data))
+                using (var b = graph.AddRasterRenderPass<PassData>(Markers[0], out var data))
                 {
                     data.src = src;
                     data.mat = Clouds;
@@ -85,7 +87,7 @@ namespace SnowboardAnywhere.Game.Sky
             desc.name = "_SA_Atmosphere";
             desc.clearBuffer = false;
             var dst = graph.CreateTexture(desc);
-            using (var b = graph.AddRasterRenderPass<PassData>("SA Atmosphere", out var data))
+            using (var b = graph.AddRasterRenderPass<PassData>(Markers[1], out var data))
             {
                 data.src = src;
                 data.depth = res.activeDepthTexture;

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- U-75: the Build it companion service, a console app a maintainer runs beside the game (never part of the player).
+       It shares the wire types and the Rest helper with the game through SnowboardAnywhere.Packs. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="FirebaseAdmin" Version="3.7.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Packs/SnowboardAnywhere.Packs.csproj" />
+  </ItemGroup>
+</Project>

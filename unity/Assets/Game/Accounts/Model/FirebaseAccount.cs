@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.Accounts
     /// and the ID token for <c>Authorization: Bearer</c>, refreshed before it expires. Fail closed: anything unreadable
     /// is a player, never a maintainer. Run it from one thread (Unity's main thread); the awaits come back to it.
     /// </summary>
-    public sealed class FirebaseAccount
+    public sealed class FirebaseAccount : IAccount
     {
         /// <summary>refresh this long before the ID token expires (the JS SDK's margin)</summary>
         public static readonly TimeSpan RefreshMargin = TimeSpan.FromMinutes(5);

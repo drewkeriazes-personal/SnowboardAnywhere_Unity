@@ -1,0 +1,415 @@
+{
+ "metric": "mean absolute RGB difference, 0 to 255, half size",
+ "views": [
+  {
+   "spot": "base-of-madison-8",
+   "view": "across",
+   "diff": 16.12,
+   "ts": "base-of-madison-8/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-madison-8",
+   "view": "photo-north",
+   "diff": 22.51,
+   "ts": "base-of-madison-8/ts-eye-photo-north.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-madison-8",
+   "view": "sv-south",
+   "diff": 19.76,
+   "ts": "base-of-madison-8/ts-eye-sv-south.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-madison-8",
+   "view": "up",
+   "diff": 14.9,
+   "ts": "base-of-madison-8/ts-eye-up.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-southern-comfort",
+   "view": "across",
+   "diff": 12.31,
+   "ts": "base-of-southern-comfort/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-southern-comfort",
+   "view": "sv-east",
+   "diff": 11.73,
+   "ts": "base-of-southern-comfort/ts-eye-sv-east.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-southern-comfort",
+   "view": "sv-west",
+   "diff": 8.92,
+   "ts": "base-of-southern-comfort/ts-eye-sv-west.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-southern-comfort",
+   "view": "up",
+   "diff": 8.35,
+   "ts": "base-of-southern-comfort/ts-eye-up.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-swift-current-6",
+   "view": "across",
+   "diff": 10.16,
+   "ts": "base-of-swift-current-6/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-swift-current-6",
+   "view": "photo-east",
+   "diff": 11.17,
+   "ts": "base-of-swift-current-6/ts-eye-photo-east.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-swift-current-6",
+   "view": "sv-south",
+   "diff": 9.14,
+   "ts": "base-of-swift-current-6/ts-eye-sv-south.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-swift-current-6",
+   "view": "sv-west",
+   "diff": 7.4,
+   "ts": "base-of-swift-current-6/ts-eye-sv-west.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "base-of-swift-current-6",
+   "view": "up",
+   "diff": 8.53,
+   "ts": "base-of-swift-current-6/ts-eye-up.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "castle-rock",
+   "view": "away",
+   "diff": 15.89,
+   "ts": "castle-rock/ts-eye-away.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "castle-rock",
+   "view": "resort",
+   "diff": 12.84,
+   "ts": "castle-rock/ts-eye-resort.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "castle-rock",
+   "view": "sv-north",
+   "diff": 5.87,
+   "ts": "castle-rock/ts-eye-sv-north.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "castle-rock",
+   "view": "sv-west",
+   "diff": 6.18,
+   "ts": "castle-rock/ts-eye-sv-west.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "mount-chipperfield",
+   "view": "away",
+   "diff": 9.5,
+   "ts": "mount-chipperfield/ts-eye-away.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "mount-chipperfield",
+   "view": "resort",
+   "diff": 7.68,
+   "ts": "mount-chipperfield/ts-eye-resort.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-dakota-3",
+   "view": "across",
+   "diff": 10.35,
+   "ts": "top-of-dakota-3/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-dakota-3",
+   "view": "down",
+   "diff": 15.47,
+   "ts": "top-of-dakota-3/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-dakota-3",
+   "view": "photo-trees",
+   "diff": 13.36,
+   "ts": "top-of-dakota-3/ts-eye-photo-trees.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-explorer-gondola",
+   "view": "photo-lone-peak",
+   "diff": 16.0,
+   "ts": "top-of-explorer-gondola/ts-eye-photo-lone-peak.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-explorer-gondola",
+   "view": "photo-west",
+   "diff": 6.9,
+   "ts": "top-of-explorer-gondola/ts-eye-photo-west.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-headwaters-2",
+   "view": "across",
+   "diff": 12.47,
+   "ts": "top-of-headwaters-2/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-headwaters-2",
+   "view": "down",
+   "diff": 16.64,
+   "ts": "top-of-headwaters-2/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-headwaters-2",
+   "view": "sv-moonlight",
+   "diff": 16.6,
+   "ts": "top-of-headwaters-2/ts-eye-sv-moonlight.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-lone-peak-tram",
+   "view": "across",
+   "diff": 9.2,
+   "ts": "top-of-lone-peak-tram/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-lone-peak-tram",
+   "view": "down",
+   "diff": 18.52,
+   "ts": "top-of-lone-peak-tram/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-lone-peak-tram",
+   "view": "photo-east",
+   "diff": 11.8,
+   "ts": "top-of-lone-peak-tram/ts-eye-photo-east.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-lone-peak-tram",
+   "view": "photo-north",
+   "diff": 15.04,
+   "ts": "top-of-lone-peak-tram/ts-eye-photo-north.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-lone-peak-tram",
+   "view": "photo-south",
+   "diff": 16.55,
+   "ts": "top-of-lone-peak-tram/ts-eye-photo-south.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-lone-peak-tram",
+   "view": "sv-south",
+   "diff": 12.0,
+   "ts": "top-of-lone-peak-tram/ts-eye-sv-south.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-lone-peak-tram",
+   "view": "sv-west",
+   "diff": 11.32,
+   "ts": "top-of-lone-peak-tram/ts-eye-sv-west.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-powder-seeker-6",
+   "view": "across",
+   "diff": 6.6,
+   "ts": "top-of-powder-seeker-6/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-powder-seeker-6",
+   "view": "down",
+   "diff": 10.89,
+   "ts": "top-of-powder-seeker-6/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-powder-seeker-6",
+   "view": "sv-northwest",
+   "diff": 4.65,
+   "ts": "top-of-powder-seeker-6/ts-eye-sv-northwest.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-shedhorn-4-high-speed",
+   "view": "across",
+   "diff": 8.17,
+   "ts": "top-of-shedhorn-4-high-speed/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-shedhorn-4-high-speed",
+   "view": "down",
+   "diff": 10.91,
+   "ts": "top-of-shedhorn-4-high-speed/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-shedhorn-4-high-speed",
+   "view": "photo-east",
+   "diff": 10.81,
+   "ts": "top-of-shedhorn-4-high-speed/ts-eye-photo-east.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  },
+  {
+   "spot": "top-of-shedhorn-4-high-speed",
+   "view": "photo-southeast",
+   "diff": 16.52,
+   "ts": "top-of-shedhorn-4-high-speed/ts-eye-photo-southeast.png",
+   "pack": {
+    "unity": "20261125T171011Z-b5534c",
+    "ts": "20261125T171011Z-b5534c"
+   }
+  }
+ ]
+}
