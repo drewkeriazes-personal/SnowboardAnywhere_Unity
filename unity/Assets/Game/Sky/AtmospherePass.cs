@@ -38,6 +38,8 @@ namespace SnowboardAnywhere.Game.Sky
             public TextureHandle src, depth, clouds;
             public Material mat;
             public bool depthMs;
+            /// <summary>the material's _SA_DEPTH_MS keyword, carried here so the render func stays static (no per-frame closure)</summary>
+            public LocalKeyword keyword;
         }
 
         public AtmospherePass(Material material)
@@ -102,6 +104,7 @@ namespace SnowboardAnywhere.Game.Sky
                 // shortcut: where URP resolves the depth in hardware (Metal, Vulkan) the samples are not bound and edges
                 // against the sky stay hard; revisit when the Mac stills show it, #404
                 data.depthMs = graph.GetTextureDesc(res.activeDepthTexture).bindTextureMS;
+                data.keyword = depthMs;
                 data.mat = Material;
                 data.clouds = clouds;
                 b.UseTexture(src);
@@ -110,7 +113,7 @@ namespace SnowboardAnywhere.Game.Sky
                 b.SetRenderAttachment(dst, 0);
                 b.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
                 {
-                    d.mat.SetKeyword(depthMs, d.depthMs);
+                    d.mat.SetKeyword(d.keyword, d.depthMs);
                     d.mat.SetTexture(d.depthMs ? DepthMsId : DepthId, d.depth);
                     if (d.clouds.IsValid()) d.mat.SetTexture(CloudsId, d.clouds);
                     Blitter.BlitTexture(ctx.cmd, d.src, new Vector4(1, 1, 0, 0), d.mat, 0);
