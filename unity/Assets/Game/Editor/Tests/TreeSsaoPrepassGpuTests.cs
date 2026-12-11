@@ -9,10 +9,9 @@ using UnityEngine.Rendering;
 namespace SnowboardAnywhere.Game.EditorTests
 {
     /// <summary>
-    /// The far trees kept out of the SSAO prepass (TreeRenderer.ssaoReach): at Mid-Vail Wildwood looking east, in 4x MSAA
-    /// (a render request draws at the URP asset's samples, as the game does), the picture is the same to the pixel, and the
-    /// occlusion, which reads the frame's own samples, hides as many trees as with every tree in the prepass. On the GPU,
-    /// needs packs/vail.
+    /// The far trees kept out of the SSAO prepass (TreeRenderer.ssaoReach): at Mid-Vail Wildwood looking east, on a 4x MSAA
+    /// target as the game's frame is, the picture is the same to the pixel, and the occlusion, which reads the frame's own
+    /// samples, hides as many trees as with every tree in the prepass. On the GPU, needs packs/vail.
     /// </summary>
     public sealed class TreeSsaoPrepassGpuTests
     {
@@ -28,7 +27,7 @@ namespace SnowboardAnywhere.Game.EditorTests
             var stream = PackStream.Open("vail");
             var cam = StillCapture.MakeScene(stream, out var terrain);
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
-            var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             try
             {
                 var pose = new EyePose { id = "wildwood", x = -1568.4, y = 1608.0, h = 78.5, pitch = 11.7, fov = 75, eye = 1.7 };
