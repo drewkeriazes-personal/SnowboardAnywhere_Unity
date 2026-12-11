@@ -53,16 +53,21 @@ namespace SnowboardAnywhere.Game.Riding.Tests
         {
             TerrainLook.SetSnowCover(1.4, 3, 4); // a wind toward the north-east
             Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerrainSnowCover"), "clamped to 1");
-            Vector4 lee = Shader.GetGlobalVector("_TerrainSnowLee");
-            Assert.Less(Vector2.Distance(new Vector2(0.6f, -0.8f), lee), 1e-6f, $"east stays x, north is -z in the shader's frame: {lee}");
+            Lee(0.6f, -0.8f, "east stays x, north is -z in the shader's frame");
             TerrainLook.SetSnowCover(0.25, 0, 0);
             Assert.AreEqual(0.25f, Shader.GetGlobalFloat("_TerrainSnowCover"));
-            lee = Shader.GetGlobalVector("_TerrainSnowLee");
-            Assert.Less(Vector2.Distance(new Vector2(0.6f, -0.8f), lee), 1e-6f, "a still wind keeps the last lee");
+            Lee(0.6f, -0.8f, "a still wind keeps the last lee");
             TerrainLook.SetSkied(0.5);
             Assert.AreEqual(0.5f, Shader.GetGlobalFloat("_TerrainSkied"));
             TerrainLook.SetSnowCover(0, 1, 0);
             TerrainLook.SetSkied(0);
+        }
+
+        static void Lee(float x, float z, string what)
+        {
+            Vector4 lee = Shader.GetGlobalVector("_TerrainSnowLee");
+            Assert.AreEqual(x, lee.x, 1e-6f, $"{what}: {lee}");
+            Assert.AreEqual(z, lee.y, 1e-6f, $"{what}: {lee}");
         }
     }
 }
