@@ -1,6 +1,6 @@
 ---
 name: office
-description: Run board cards as Build X, one builder subagent per card, each ending in a ready PR. Use when Drew says "run the board", "work through epic #n", "office FEAT-n" or "office #n", or "send this card to the team".
+description: Run board cards as Build X, one builder subagent per card, each ending in a ready PR. Use when Drew says "run the board", "work through epic #n", "office FEAT-n" or "office #n", "send this card to the team", or "office retro".
 ---
 
 # Office: run the board
@@ -17,7 +17,10 @@ The PR is the gate (Drew, Dec 10): Drew merges every PR by hand, and the PR bot 
    Worktree: <absolute path to ../wt<n>>
    ```
    For a few cards at once, start several builders in one message (claim each first).
-3. **Report:** read its result, not its tone. DONE: tell Drew the PR link and its `Needs Drew:` line, remove the worktree (`node tools/rm_worktree.mjs ../wt<n>`), claim the next. BLOCKED: handle it below.
+3. **Report:** read its result, not its tone. DONE: post the run line on the PR, tell Drew the PR link and its `Needs Drew:` line, remove the worktree (`node tools/rm_worktree.mjs ../wt<n>`), claim the next. BLOCKED: handle it below. The run line is what the retro measures with, from the builder's result and the usage the Agent tool reports for it:
+   ```
+   gh pr comment <pr> --body "Office run: <minutes> min, <tokens> tokens, <tool uses> tool calls. Cases: <n>, <n> proved to bite. Critic: <n> challenges, <n> taken."
+   ```
 
 A builder BLOCKED on a missing fact: if the repo, `gh`, the TS checkout or the web holds it, find it and start a fresh builder with it in the brief. Otherwise it is on the stop list below.
 
@@ -27,5 +30,10 @@ A builder BLOCKED on a missing fact: if the repo, `gh`, the TS checkout or the w
 
 Everything else is decided with a cited source and goes in the PR: taste calls ("taste call, reply to flip it"), large diffs, golden trace or tuning changes (flagged at the top of the PR), GPU stills, rides and the Editor's UI (the `Needs Drew:` line). On a stop: add `human assistance requested`, comment the exact action and your recommendation on the card, send a `PushNotification`, and claim the next card.
 
-## Corrections
-When Drew corrects how the team works, change the owning rule file (this skill, `builder.md`, `CLAUDE.md` or `docs/BOARD.md`) in a normal PR, with the correction quoted. No separate review path.
+## Corrections and the retro
+When Drew corrects how the team works, change the owning rule file in a normal PR, with the correction quoted. A step both flows run lives in `docs/BOARD.md` rule 2 or `CLAUDE.md`; only what an unattended run does differently lives in `builder.md`, `critic.md` or this skill.
+
+"Office retro" is the office's own corrections, and only Drew calls it. Never open a rules PR per card.
+1. **Gather** the office PRs merged since the last retro PR (`gh pr list --state merged --limit 50 --json number,title,headRefName,mergedAt`, heads ending `-office`). For each: the bot's and Drew's comments (`gh pr view <n> --comments`), any follow-up PR on the same card, and the run line.
+2. **Audit** every fifth of them (at least one): a fresh `general-purpose` subagent on `sonnet` gets only the card and `gh pr diff <n>`, not the PR body. It scores card criteria, correctness, tests, code quality, and scope and risk from 1 to 10 with file:line evidence, and names the most important flaw. It runs nothing.
+3. **Propose one rules PR.** A miss seen once is a note in the PR; a miss seen twice, or one Drew flagged, changes a rule. Each change quotes its evidence (the PR and the comment). Prefer fixing or cutting a line to adding one, and cut a step the run lines show never changes anything: the critic is on trial on these numbers.

@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// The agent team's check script (docs/dev/agent-team.md): the builder runs it in a card's worktree before it opens the
-// PR, so the PR quotes a pass the script saw, not one an agent claims.
+// Build X's check script (docs/BOARD.md rule 2): run in the card's checkout before the PR opens, so the PR quotes a
+// pass the script saw, not one a session claims.
 //
-//   node tools/office/check.mjs <issue>        (cwd: the card's worktree, the work committed)
+//   node tools/office/check.mjs <issue>        (cwd: the card's checkout, the work committed)
 //
 // Only what CI can't run: `dotnet test` with the packs (packEnv) on each test project compiling a changed file, and
 // tools/unity_tests.mjs for any change under unity/ (one Unity run at a time across sessions). Repo rules and tools tests
-// are CI's (checks.yml). Log: office/jobs/<issue>/check.log in the main checkout. Exit 1 on any failure.
+// are CI's (checks.yml). Log: office/check.log in the checkout it runs in (gitignored), so a run never writes outside
+// its own worktree; only the Unity lock is shared (office/unity.lock in the main checkout). A pass is not rerun on the same
+// commit: delete the log to force one. Exit 1 on any failure.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,6 +66,12 @@ export function skippedCount(out) {
 
 /** Missing packs fail the check only when a pack-backed suite (dotnet or Unity) would run and silently skip. */
 export const packsFail = (missing, tests) => missing.length > 0 && (tests.dotnet.length > 0 || tests.unity.length > 0);
+
+/** Whether a check log records a pass at this commit: its first line names the commit, its last the result. */
+export function passedAt(logText, sha) {
+  const lines = logText.trim().split('\n');
+  return lines[0].split(' ').includes(sha) && / PASS$/.test(lines[lines.length - 1]);
+}
 
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -149,12 +157,17 @@ function main(issue) {
   const git = (...args) => run('git', args).stdout.trim();
   const repo = git('rev-parse', '--show-toplevel');
   const mainCheckout = path.dirname(path.resolve(repo, git('rev-parse', '--git-common-dir')));
-  const jobDir = path.join(mainCheckout, 'office', 'jobs', issue);
-  fs.mkdirSync(jobDir, { recursive: true });
+  const logFile = path.join(repo, 'office', 'check.log');
+  const sha = git('rev-parse', '--short', 'HEAD');
+  const dirty = git('status', '--porcelain');
+  if (!dirty && fs.existsSync(logFile) && passedAt(fs.readFileSync(logFile, 'utf8'), sha)) {
+    console.log(`check ${issue}: PASS (already passed at ${sha}, not rerun)\nlog: ${logFile}`);
+    return 0;
+  }
   const { missing, ...packs } = packEnv(process.env, mainCheckout);
   Object.assign(env, packs);
 
-  const log = [`check ${issue} at ${git('rev-parse', '--short', 'HEAD')} on ${git('branch', '--show-current')}`];
+  const log = [`check ${issue} at ${sha} on ${git('branch', '--show-current')}`];
   log.push(`packs: SBA_PACKS=${packs.SBA_PACKS} SBA_SYNTH_PACK=${packs.SBA_SYNTH_PACK}`);
   let fails = 0;
   const record = (name, cmd, args, r) => {
@@ -167,7 +180,6 @@ function main(issue) {
   };
   const step = (name, cmd, args) => record(name, cmd, args, run(cmd, args));
 
-  const dirty = git('status', '--porcelain');
   if (dirty) {
     fails++;
     log.push(`\n## FAIL clean tree\nCommit the work first so the checks see the PR's diff:\n${dirty}`);
@@ -183,14 +195,16 @@ function main(issue) {
   for (const d of tests.dotnet) step(`dotnet test ${d}`, 'dotnet', ['test', path.join('dotnet', d), '--configuration', 'Release']);
   if (tests.unity.length) {
     const args = ['tools/unity_tests.mjs'];
+    fs.mkdirSync(path.join(mainCheckout, 'office'), { recursive: true });
     record('Unity tests', 'node', args, withUnityLock(path.join(mainCheckout, 'office', 'unity.lock'), () => run('node', args)));
   }
 
   log.push(`\ncheck ${issue}: ${fails ? `FAIL (${fails})` : 'PASS'}`);
   const text = log.join('\n');
-  fs.writeFileSync(path.join(jobDir, 'check.log'), `${text}\n`);
+  fs.mkdirSync(path.dirname(logFile), { recursive: true });
+  fs.writeFileSync(logFile, `${text}\n`);
   console.log(text.length > 6000 ? `${text.slice(0, 1500)}\n...\n${text.slice(-3000)}` : text);
-  console.log(`log: ${path.join(jobDir, 'check.log')}`);
+  console.log(`log: ${logFile}`);
   return fails ? 1 : 0;
 }
 
