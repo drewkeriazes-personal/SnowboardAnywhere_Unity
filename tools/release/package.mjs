@@ -2,7 +2,8 @@
 //   node tools/release/package.mjs [--skip-build] [--allow-dirty]
 // Runs Build.Release in batchmode (Windows x64 and the Apple Silicon .app, Mono, unsigned), then writes
 // release/SnowboardAnywhere-win.zip, release/SnowboardAnywhere-mac.zip and release/SHA256SUMS.txt (release/ is
-// gitignored), each zip one folder holding the player and README.txt (tools/release/README-player.txt). The version is
+// gitignored), each zip one folder holding the player, README.txt (tools/release/README-player.txt) and
+// THIRD-PARTY-NOTICES.txt (tools/release/notices.mjs). The version is
 // bundleVersion in unity/ProjectSettings/ProjectSettings.asset. It ends with the gh line that uploads them as a draft
 // release, for .github/workflows/release.yml to check and publish; it uploads nothing itself.
 import { execFileSync } from 'node:child_process';
@@ -11,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { assetSections, thirdPartyNotices } from './notices.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -30,6 +32,9 @@ const dirty = git('status', '--porcelain');
 if (dirty && !flag('--allow-dirty')) throw new Error(`uncommitted changes; commit them or pass --allow-dirty:\n${dirty}`);
 console.log(`SnowboardAnywhere ${version} at ${commit.slice(0, 7)}${dirty ? ' (with local changes)' : ''}`);
 
+// an asset with no licence or credit stops here, before the build clears the player folders; the package half waits
+// for the build, which resolves Library/PackageCache (empty in a fresh checkout, stale after a package bump)
+assetSections(path.join(ROOT, 'unity'));
 fs.mkdirSync(OUT, { recursive: true });
 if (!flag('--skip-build')) {
   // Unity writes over a player folder without clearing it, so stale files would ship
@@ -54,10 +59,13 @@ if (fs.existsSync(path.join(ROOT, 'unity', 'Assets', 'StreamingAssets'))) {
 
 const readme = fs.readFileSync(path.join(HERE, 'README-player.txt'), 'utf8')
   .replaceAll('{version}', version).replaceAll('{commit}', commit.slice(0, 7)).replace(/\r?\n/g, '\r\n');
+const notices = thirdPartyNotices(path.join(ROOT, 'unity'));
+console.log(`THIRD-PARTY-NOTICES.txt: ${notices.count} packages and asset folders`);
 const sums = [];
 for (const [os, src, name] of [['win', winDir, null], ['mac', app, 'SnowboardAnywhere.app']]) {
   const top = `SnowboardAnywhere-${os}`, zip = path.join(OUT, `${top}.zip`);
-  const entries = [{ name: `${top}/README.txt`, data: Buffer.from(readme) }];
+  const entries = [{ name: `${top}/README.txt`, data: Buffer.from(readme) },
+    { name: `${top}/THIRD-PARTY-NOTICES.txt`, data: Buffer.from(notices.text) }];
   walk(src, name ? `${top}/${name}` : top, entries);
   writeZip(zip, entries);
   const bytes = fs.readFileSync(zip);
