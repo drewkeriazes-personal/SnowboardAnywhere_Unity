@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.SceneManagement;
