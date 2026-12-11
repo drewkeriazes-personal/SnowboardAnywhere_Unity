@@ -462,7 +462,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 
 ## 6. Every compare spot
 
-Every `spot.json` under `docs/compare/` (40 spots, 119 views), shot in both games from the same camera at 1280x720. The Unity stills are `main` at a92faf4b; the TS stills are the TS game at a0c2cd9, built the same day. Both games read the same pack folder for a shoot, and each row names the build (`pack.json` beside the stills, copied into `diff.json`), so a pack refresh is not read as a difference between the games: vail/v10 is build 20261125T165832Z-503a2e, bigsky/v6 is 20261125T171011Z-b5534c, breckenridge/v6 is 20261125T044721Z-4c9b5f (`gh release view`). The side stacks are `docs/compare/unity/<pack>/<spot>/side-<view>.jpg`, TS above and Unity below.
+Every `spot.json` under `docs/compare/` (40 spots, 119 views), shot in both games from the same camera at 1280x720. The Unity stills are `main` at a92faf4b (Vail and Big Sky from the PC runner's Unity stills job; Breckenridge from this page's branch, which has the same game code, with the pack in a scratch folder since it is not among the PC's packs); the TS stills are the TS game at a0c2cd9, built the same day. Both games read the same pack folder for a shoot, and each row names the build (`pack.json` beside the stills, copied into `diff.json`), so a pack refresh is not read as a difference between the games: vail/v10 is build 20261125T165832Z-503a2e, bigsky/v6 is 20261125T171011Z-b5534c, breckenridge/v6 is 20261125T044721Z-4c9b5f (`gh release view`). The side stacks are `docs/compare/unity/<pack>/<spot>/side-<view>.jpg`, TS above and Unity below.
 
 The difference is the mean absolute RGB difference of the two stills, 0 to 255. It shows which views moved, not how alike they look (`docs/dev/testing.md`). Outcome for every row: **shot, look not judged**. The look is Drew's on the GPU.
 
@@ -506,26 +506,26 @@ The difference is the mean absolute RGB difference of the two stills, 0 to 255. 
 | `top-of-powder-seeker-6` | 3 | 3 / 3 / 3 | default | bigsky/v6 | 7.4 (5 to 11) |
 | `top-of-shedhorn-4-high-speed` | 4 | 4 / 4 / 4 | default | bigsky/v6 | 11.6 (8 to 17) |
 
-### Breckenridge: 10 spots, 20 views, 20 shot in Unity, 0 side stacks
+### Breckenridge: 10 spots, 20 views, 20 shot in Unity, 20 side stacks
 
 | Spot | Views | Unity / TS / stacks | Weather | Pack, both games | Mean difference (range) |
 | --- | --- | --- | --- | --- | --- |
-| `base-of-colorado-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
-| `base-of-peak-8-superconnect` | 2 | 2 / 0 / 0 | default | not shot |  |
-| `base-of-quicksilver-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
-| `crystal-peak` | 2 | 2 / 0 / 0 | default | not shot |  |
-| `peak-10` | 2 | 2 / 0 / 0 | default | not shot |  |
-| `top-of-6-chair` | 2 | 2 / 0 / 0 | default | not shot |  |
-| `top-of-falcon-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
-| `top-of-horseshoe-bowl-t-bar` | 2 | 2 / 0 / 0 | default | not shot |  |
-| `top-of-imperial-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
-| `top-of-kensho-superchair` | 2 | 2 / 0 / 0 | default | not shot |  |
+| `base-of-colorado-superchair` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 9.9 (8 to 12) |
+| `base-of-peak-8-superconnect` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 20.6 (19 to 23) |
+| `base-of-quicksilver-superchair` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 14.6 (13 to 17) |
+| `crystal-peak` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 17.1 (13 to 21) |
+| `peak-10` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 23.7 (21 to 27) |
+| `top-of-6-chair` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 8.3 (5 to 11) |
+| `top-of-falcon-superchair` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 12.2 (12 to 13) |
+| `top-of-horseshoe-bowl-t-bar` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 13.1 (10 to 16) |
+| `top-of-imperial-superchair` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 13.9 (10 to 17) |
+| `top-of-kensho-superchair` | 2 | 2 / 2 / 2 | default | breckenridge/v6 | 12.3 (10 to 14) |
 
 A builder's read of four stacks, to say where to look first; it is not the sign-off:
 
 - `mid-vail-wildwood/east` (overcast): the terrain, forest edge, lift, rope and shelter line up. Unity's shelter roof is bare grey where TS's carries snow, and the snow is a shade darker.
 - `china-bowl-north-rim/southwest` (cirrus): ridgelines, the rock outcrops and the lone trees line up. Unity's far forest across the valley is lighter and thinner than TS's.
-- `blue-sky-belles-camp/north` (clear): the same trees in the same places. Unity's near trees are much darker (trunks and crowns nearly black), there are no tree shadows across the snow, and the sky is a deeper blue. This is the register's "forest tone and near-tree shadows" row (section 8) and one of the two spots with the largest differences.
+- `blue-sky-belles-camp/north` (clear): the same trees in the same places. Unity's near trees are much darker (trunks and crowns nearly black), there are no tree shadows across the snow, and the sky is a deeper blue. This is the register's "forest tone and near-tree shadows" row (section 8) and among the largest differences on Vail.
 - Big Sky `base-of-swift-current-6/across`: the base, the maze rope, the lift shelter and the lodges line up. Unity's snow has no old ski tracks (#114), its lodge walls are darker, and the clouds sit in different places.
 
 Not compare spots, but shot the same way and already committed under `docs/compare/unity/`: `cameras/`, `rider/`, `people/`, `seethrough/`, `audio/`, `firstrun/`, `release/`, `synth/` (tracks, bootprints, snow VFX) and Vail's `hud`, `map`, `menu`, `picker`, `settings`, `moguls`, `roads`, `terrain-lod`, `tree-snow`, `tree-well`. They are from their own cards' PRs (Nov 30 on) and were not re-shot here, so their rows in `diff.json` say `not recorded` for the pack.
