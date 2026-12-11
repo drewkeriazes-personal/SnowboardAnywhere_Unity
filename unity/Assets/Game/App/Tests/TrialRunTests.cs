@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var tuck = new Sim.Input { Tuck = true };
             for (int frame = 0; frame < 1200 && trial.state != TrialState.running; frame++) app.Rides.Step(1 / 60.0, tuck);
             Assert.AreEqual(TrialState.running, trial.state, "out of the start gate the run starts");
-            Assert.AreSame(bornFree.id, trial.course.id, "on Born Free");
+            Assert.AreEqual(bornFree.id, trial.course.id, "on Born Free");
             for (int frame = 0; frame < 120; frame++) app.Rides.Step(1 / 60.0, tuck);
             yield return null;
 
