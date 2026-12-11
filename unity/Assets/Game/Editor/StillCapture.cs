@@ -63,13 +63,17 @@ namespace SnowboardAnywhere.Game.EditorTools
                 slug = spot.Split('/')[0];
                 poses = EyePose.FromSpot(Path.Combine(repo, compare ?? Path.Combine("docs", "compare", slug), spot.Substring(slug.Length + 1), "spot.json"));
                 if (view != null) poses = poses.FindAll(p => p.id == view);
-                if (poses.Count == 0 && view != null && Options.Spot.Contains(",")) { Debug.Log($"StillCapture: {spot} has no view {view}, skipped"); return 0; }
+                if (poses.Count == 0 && view != null && Options.Spot.Contains(","))
+                {
+                    Debug.Log($"StillCapture: {spot} has no view {view}, skipped");
+                    return 0;
+                }
                 if (poses.Count == 0) throw new ArgumentException($"{spot} has no view {view}");
                 outDir = Path.Combine("docs", "compare", "unity", spot);
             }
             else
             {
-                slug = Options.Pack.Length > 0 ? Options.Pack : throw new ArgumentException("give -spot <pack>/<spot> or -pack <slug> -x -y -h");
+                slug = Options.PackOr(null) ?? throw Required("-pack");
                 var p = new EyePose
                 {
                     x = Options.X ?? throw Required("-x"), y = Options.Y ?? throw Required("-y"), h = Options.H ?? throw Required("-h"),
@@ -120,7 +124,8 @@ namespace SnowboardAnywhere.Game.EditorTools
             return code;
         }
 
-        static ArgumentException Required(string option) => new ArgumentException($"give -spot <pack>/<spot> or -pack <slug> -x -y -h ({option} is missing)");
+        static ArgumentException Required(string option) =>
+            new ArgumentException($"give -spot <pack>/<spot> or -pack <slug> -x -y -h ({option} is missing)");
 
         /// <summary>log the pose asked for beside the pose the camera is at, read back through the frame; false if they differ</summary>
         static bool Check(EyePose want, Camera cam, double ground, int w, int h)
@@ -163,7 +168,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             var cam = Eye();
             sky = SkyRig.Create(stream.Reader.Meta, Options.TimeNow, Options.Hour, (int)Args.Number("-month", 2));
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
-                sky.Light.Azimuth, sky.Light.Elevation, Options.TimeNow ? "now" : Options.Hour?.ToString(CultureInfo.InvariantCulture) ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
+                sky.Light.Azimuth, sky.Light.Elevation,
+                Options.TimeNow ? "now" : Options.Hour?.ToString(CultureInfo.InvariantCulture) ?? "pack",
+                sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
             terrain = Ground(stream);
             if (Options.Lens != null) // Capture sets its Weather per view
             {

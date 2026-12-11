@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.Sky
         public Mode? TimeParam;
         public double TimeHour;
 
-        /// <summary>TS ?time= (-time): <paramref name="now"/> the live clock, else <paramref name="hour"/>, else (both unset) the setting</summary>
+        /// <summary>TS ?time= (-time): <paramref name="now"/> the live clock, else <paramref name="hour"/>, else the setting</summary>
         public void SetTime(bool now, double? hour)
         {
             TimeParam = now ? Mode.Now : hour != null ? Mode.Hour : (Mode?)null;

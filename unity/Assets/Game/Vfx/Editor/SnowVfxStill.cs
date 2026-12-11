@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open(GameOptions.Current.Pack is { Length: > 0 } pack ? pack : "synth");
+            var stream = PackStream.Open(GameOptions.Current.PackOr("synth"));
             var cam = StillCapture.MakeScene(stream, out var terrain, out var sky);
             sky.CloudTime = 0;
             sky.SetWeather(Weather.Parse(GameOptions.Current.Cover ?? "off").Value, false); // the option's choices are the covers

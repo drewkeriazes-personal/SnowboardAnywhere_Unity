@@ -113,7 +113,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("menuStillAt", OptionKind.Number, false, "seconds the menu is live before -menuStill saves; default 8 (U-71)", min: 0),
             new OptionSpec("hudStill", OptionKind.Text, false, "save a HUD still to this PNG (U-73)"),
             new OptionSpec("hudStillAt", OptionKind.Number, false, "seconds before -hudStill saves (U-73)", min: 0),
-            new OptionSpec("hudStillMode", OptionKind.Text, false, "the mode -hudStill rides; default free (U-73)", new[] { "free", "trial", "outrun" }),
+            new OptionSpec("hudStillMode", OptionKind.Text, false, "the mode -hudStill rides; default free (U-73)",
+                new[] { "free", "trial", "outrun" }),
             new OptionSpec("inputView", OptionKind.Flag, true, "the input display on (U-73)"),
             new OptionSpec("accounts", OptionKind.Flag, false, "open the account panel at boot (U-78)"),
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
@@ -133,7 +134,10 @@ namespace SnowboardAnywhere.Game.Options
 
         /// <summary>
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
-        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views, -spots; the Editor stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
+        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards;
+        /// the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views, -spots; the Editor
+        /// stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over
+        /// without a warning, with the word after them when it is not an option.
         /// </summary>
         static readonly HashSet<string> PassThrough = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -290,6 +294,8 @@ namespace SnowboardAnywhere.Game.Options
 
         /// <summary>"" for the last played (or first built) resort</summary>
         public string Pack => Text("pack") ?? "";
+        /// <summary>-pack, else <paramref name="fallback"/> (a tool's default resort, or null for none)</summary>
+        public string PackOr(string fallback) => Pack.Length > 0 ? Pack : fallback;
         public bool Headless => Has("headless");
         public bool MenuFrame => Has("menuframe");
         /// <summary>null on a release build</summary>

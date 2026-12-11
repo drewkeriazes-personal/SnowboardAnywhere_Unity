@@ -28,7 +28,8 @@ namespace SnowboardAnywhere.Game.App
             if (mode != null) this.mode = (Mode)Enum.Parse(typeof(Mode), mode); // the option's choices are Mode's names
         }
 
-        public static HudStill FromOptions(GameOptions o) => o.HudStill is string path ? new HudStill(path, o.HudStillAt, o.HudStillMode) : null;
+        public static HudStill FromOptions(GameOptions o) =>
+            o.HudStill is string path ? new HudStill(path, o.HudStillAt, o.HudStillMode) : null;
 
         /// <summary>the scripted hands: tuck straight down</summary>
         public void Drive(Sim.Input i) { i.Tuck = true; i.Steer = 0; }

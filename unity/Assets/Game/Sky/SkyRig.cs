@@ -52,7 +52,8 @@ namespace SnowboardAnywhere.Game.Sky
 
         /// <summary>
         /// Build the sky for a pack: the sun from -time (TS ?time=: <paramref name="timeNow"/> the live clock, else
-        /// <paramref name="hour"/> such as 16.5, else the pack's own sun) in <paramref name="month"/> (1..12, TS Settings.month, default 2).
+        /// <paramref name="hour"/> such as 16.5, else the pack's own sun) in <paramref name="month"/> (1..12, TS Settings.month,
+        /// default 2).
         /// </summary>
         public static SkyRig Create(PackMeta meta, bool timeNow = false, double? hour = null, int month = 2)
         {

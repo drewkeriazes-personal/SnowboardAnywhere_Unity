@@ -49,7 +49,8 @@ namespace SnowboardAnywhere.Game.App.Tests
         [UnityTest, Timeout(600000)]
         public IEnumerator TheConsolesLiveOptionsChangeTheScene()
         {
-            if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "synth", "meta.json"))) Assert.Ignore("no synth pack (set SBA_PACKS)");
+            if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "synth", "meta.json")))
+                Assert.Ignore("no synth pack (set SBA_PACKS)");
             var o = GameOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-cam", "fp", "-weather", "storm", "-lens", "blue" });
             SceneManager.LoadScene("Main");
             yield return null;
@@ -69,7 +70,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             Check(lens.Setting == "blue", $"boot -lens blue is worn (got {lens.Setting})");
             s["fov"] = 70.0;
             scene.ApplySettings(s, "fov");
-            Check(o.Weather == "storm" && o.Lens == "blue" && scene.Sky.Cover == Cover.Storm && lens.Setting == "blue", "Field of view leaves -weather and -lens");
+            Check(o.Weather == "storm" && o.Lens == "blue" && scene.Sky.Cover == Cover.Storm && lens.Setting == "blue",
+                "Field of view leaves -weather and -lens");
 
             // the weather, valley fog and the time, set and reset live
             Set(o, "-weather", "few", "-valleyfog", "-time", "6");
@@ -82,7 +84,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             Check(!scene.Sky.ValleyFog, "reset valleyfog");
             s["clouds"] = "overcast";
             scene.ApplySettings(s, "clouds");
-            Check(o.Weather == null && scene.Sky.Cover == Cover.Overcast, $"a Weather pick ends -weather (option {o.Weather}, drawn {scene.Sky.Cover})");
+            Check(o.Weather == null && scene.Sky.Cover == Cover.Overcast,
+                $"a Weather pick ends -weather (option {o.Weather}, drawn {scene.Sky.Cover})");
 
             // the lens: live, then a Goggle lens pick ends it
             Set(o, "-lens", "yellow");
@@ -140,7 +143,8 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             var (cx, cy, _) = WorldFrame.ToPack(cam.transform.position);
             var (ch, cp, _) = WorldFrame.HeadingPitchRoll(cam.transform.rotation);
-            return Math.Abs(cx - x) < 0.01 && Math.Abs(cy - y) < 0.01 && Math.Abs(Mathf.DeltaAngle((float)ch, (float)h)) < 0.01 && Math.Abs(cp - pitch) < 0.01;
+            return Math.Abs(cx - x) < 0.01 && Math.Abs(cy - y) < 0.01
+                && Math.Abs(Mathf.DeltaAngle((float)ch, (float)h)) < 0.01 && Math.Abs(cp - pitch) < 0.01;
         }
 
         static string Pose(Camera cam)

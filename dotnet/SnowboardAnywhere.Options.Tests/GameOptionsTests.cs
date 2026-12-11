@@ -147,7 +147,8 @@ namespace SnowboardAnywhere.Options.Tests
         {
             var o = Url("rider=ski&lens=auto&stance=goofy&cam=fp&time=now&weather=clear&shadowtype=off&people=sitters&account=rider&treelines=runs");
             Assert.That(o.Warnings, Is.Empty);
-            Assert.That((o.Rider, o.Lens, o.Stance, o.Cam, o.TimeNow, o.Hour), Is.EqualTo(("ski", "auto", "goofy", (CamOption?)CamOption.FirstPerson, true, (double?)null)));
+            Assert.That((o.Rider, o.Lens, o.Stance, o.Cam, o.TimeNow, o.Hour),
+                Is.EqualTo(("ski", "auto", "goofy", (CamOption?)CamOption.FirstPerson, true, (double?)null)));
             Assert.That((o.Weather, o.Cover, o.ShadowType, o.People, o.Account, o.TreeLinesFromRuns), Is.EqualTo(("clear", "off", "off", "sitters", "rider", true)));
             Assert.That(Url("time=16.5").Hour, Is.EqualTo(16.5));
             foreach (var w in new[] { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" }) Assert.That(Url("weather=" + w).Cover, Is.EqualTo(w));
@@ -203,7 +204,8 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That((perf.Perf, perf.PerfSpots, perf.PerfPreset, perf.PerfHold, perf.PerfRide),
                 Is.EqualTo(("perf.json", @"C:\a\spot.json;C:\b\spot.json", "low", (double?)2, (double?)3)));
             var app = Args("-mapStill", "maps", "-dualsenseTest");
-            Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest), Is.EqualTo((0, "maps", true)), "the App's and the pad's own flags");
+            Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest), Is.EqualTo((0, "maps", true)),
+                "the App's and the pad's own flags");
             Assert.That(Args("-noocclusion", "-midcards", "2000").Warnings, Is.Empty, "the tree tools' flags pass through");
         }
 
@@ -228,7 +230,8 @@ namespace SnowboardAnywhere.Options.Tests
         [Test]
         public void CamIsAnEnum()
         {
-            Assert.That((Url("cam=eye").Cam, Url("cam=fp").Cam, Url("").Cam), Is.EqualTo(((CamOption?)CamOption.Eye, (CamOption?)CamOption.FirstPerson, (CamOption?)null)));
+            Assert.That((Url("cam=eye").Cam, Url("cam=fp").Cam, Url("").Cam),
+                Is.EqualTo(((CamOption?)CamOption.Eye, (CamOption?)CamOption.FirstPerson, (CamOption?)null)));
         }
 
         /// <summary>
@@ -239,7 +242,8 @@ namespace SnowboardAnywhere.Options.Tests
         [Test]
         public void NoOptionIsParsedOutsideOptions()
         {
-            string assets = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", "..", "unity", "Assets"));
+            string repo = Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", "..");
+            string assets = Path.GetFullPath(Path.Combine(repo, "unity", "Assets"));
             Assume.That(Directory.Exists(assets), assets);
             var names = new HashSet<string>(GameOptions.Specs.Select(s => s.Name), StringComparer.OrdinalIgnoreCase);
             var lookup = new Regex(@"(?:\.(?:Get|Has|Number)\(|GetCommandLineArgs\(\)\s*,\s*|IndexOf\(\s*args\s*,\s*)""-([A-Za-z]+)""");

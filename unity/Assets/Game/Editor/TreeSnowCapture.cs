@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
             var o = GameOptions.Current;
-            string slug = o.Pack.Length > 0 ? o.Pack : "vail";
+            string slug = o.PackOr("vail");
             double cx = o.X ?? -1568, cy = o.Y ?? 1608;
             string outDir = Path.GetFullPath(Path.Combine(repo, Args.Get("-out") ?? Path.Combine("docs", "compare", "unity", slug, "tree-snow")));
             Directory.CreateDirectory(outDir);
