@@ -28,7 +28,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN)
             {
                 o ??= new double[3];
-                double hx = 0.05 + 4.0 / 23 * Math.Cos(x / 23) * Math.Cos(y / 31), hy = -0.12 - 4.0 / 31 * Math.Sin(x / 23) * Math.Sin(y / 31);
+                double hx = 0.05 + 4.0 / 23 * Math.Cos(x / 23) * Math.Cos(y / 31);
+                double hy = -0.12 - 4.0 / 31 * Math.Sin(x / 23) * Math.Sin(y / 31);
                 double l = Math.Sqrt(hx * hx + hy * hy + 1);
                 o[0] = -hx / l; o[1] = -hy / l; o[2] = 1 / l;
                 return o;
@@ -149,7 +150,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
                 Assert.True(world.Route.FinishBeacon.activeSelf, $"next {next}: finish beacon shown");
                 Near(Three(L(b["finish"])), world.Route.FinishBeacon.transform.position, 2e-3f, $"next {next}: finish beacon");
                 Assert.AreEqual(b["check"] != null, world.Route.CheckBeacon.activeSelf, $"next {next}: checkpoint beacon shown");
-                if (b["check"] != null) Near(Three(L(b["check"])), world.Route.CheckBeacon.transform.position, 2e-3f, $"next {next}: checkpoint beacon");
+                if (b["check"] != null)
+                    Near(Three(L(b["check"])), world.Route.CheckBeacon.transform.position, 2e-3f, $"next {next}: checkpoint beacon");
             }
         }
 
@@ -160,16 +162,14 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             {
                 var rgb = L(w["rgb"]);
                 var got = TrialRoute.WallColor(D(w["time"]), (bool)w["outside"]);
-                for (int i = 0; i < 3; i++) Assert.That(got[i], Is.EqualTo(D(rgb[i])).Within(1e-6), $"{w["outside"]} at {w["time"]}: channel {i}");
+                for (int i = 0; i < 3; i++)
+                    Assert.That(got[i], Is.EqualTo(D(rgb[i])).Within(1e-6), $"{w["outside"]} at {w["time"]}: channel {i}");
             }
         }
 
         /// <summary>a running trial on <paramref name="c"/> (no rider needed for what the world reads)</summary>
-        TimeTrial Running(Course c, Best best = null)
-        {
-            var t = new TimeTrial("vail", courses, null) { state = TrialState.running, course = c, best = best };
-            return t;
-        }
+        TimeTrial Running(Course c, Best best = null) =>
+            new TimeTrial("vail", courses, null) { state = TrialState.running, course = c, best = best };
 
         static Best FixtureBest()
         {
@@ -179,7 +179,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
                 time = D(b["time"]),
                 samples = L(b["samples"]).Cast<Dictionary<string, object>>().Select(s => new GhostSample
                 {
-                    t = D(s["t"]), x = D(s["x"]), y = D(s["y"]), z = D(s["z"]), h = D(s["h"]), lg = D(s["lg"]), e = D(s["e"]), f = (int)D(s["f"]),
+                    t = D(s["t"]), x = D(s["x"]), y = D(s["y"]), z = D(s["z"]),
+                    h = D(s["h"]), lg = D(s["lg"]), e = D(s["e"]), f = (int)D(s["f"]),
                 }).ToArray(),
             };
         }
@@ -295,7 +296,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
                 Assert.True(w.Route.Walls[0].gameObject.activeSelf && w.Ghost.Visible);
                 w.SetEnabled(false);
                 Assert.False(gates.Enabled, "gates off");
-                Assert.False(w.Route.Walls[0].gameObject.activeSelf || w.Route.FinishBeacon.activeSelf || w.Ghost.Visible, "route and ghost gone");
+                Assert.False(w.Route.Walls[0].gameObject.activeSelf || w.Route.FinishBeacon.activeSelf, "route gone");
+                Assert.False(w.Ghost.Visible, "ghost gone");
                 w.Frame(trial, 1 / 60.0);
                 Assert.False(w.Route.Walls[0].gameObject.activeSelf || w.Ghost.Visible, "a frame while off draws nothing");
             }

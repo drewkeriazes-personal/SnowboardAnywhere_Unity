@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the walls' pulse clock (s): ride frames only, so it stands still while paused</summary>
         double _time;
 
-        /// <summary>on <paramref name="ground"/> (the rider's), with <paramref name="gates"/> (null when the props failed to build)</summary>
+        /// <summary>on the rider's <paramref name="ground"/>, with <paramref name="gates"/> (null: the props failed to build)</summary>
         public TrialWorld(Transform parent, IGround ground, TrialGates gates)
         {
             _gates = gates;

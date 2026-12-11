@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -60,7 +61,7 @@ namespace SnowboardAnywhere.Game.Props
         GameObject Beacon(string name, float top, float bottom, float height, int segments, string color, Shader shader)
         {
             var mesh = Geo.Cylinder(top, bottom, height, segments, true).Translate(0, height / 2, 0).ToMesh(name);
-            mesh.colors = WhiteColors(mesh.vertexCount);
+            mesh.colors = Enumerable.Repeat(Color.white, mesh.vertexCount).ToArray();
             var m = new Material(shader) { name = name };
             Color tint = Canvas2D.Hex(color);
             tint.a = 0.35f;
@@ -70,13 +71,6 @@ namespace SnowboardAnywhere.Game.Props
             var go = PropMaterial.Part(Root.transform, name, mesh, false, m);
             go.SetActive(false);
             return go;
-        }
-
-        static Color[] WhiteColors(int n)
-        {
-            var c = new Color[n];
-            for (int i = 0; i < n; i++) c[i] = Color.white;
-            return c;
         }
 
         /// <summary>everything hidden</summary>
@@ -139,7 +133,8 @@ namespace SnowboardAnywhere.Game.Props
             for (int i = 0; i < n; i++)
             {
                 double d = Math.Min(c.length, i * Step);
-                double[] p = Courses.pointAt(c, d), a = Courses.pointAt(c, Math.Max(0, d - Smooth)), b = Courses.pointAt(c, Math.Min(c.length, d + Smooth));
+                double[] p = Courses.pointAt(c, d), a = Courses.pointAt(c, Math.Max(0, d - Smooth));
+                double[] b = Courses.pointAt(c, Math.Min(c.length, d + Smooth));
                 double dx = b[0] - a[0], dy = b[1] - a[1], l = Geom2D.Length(dx, dy);
                 if (l == 0) l = 1;
                 double sideX = dy / l, sideY = -dx / l;

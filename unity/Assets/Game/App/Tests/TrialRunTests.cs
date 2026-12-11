@@ -83,7 +83,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             var g = trial.ghostAt(trial.time);
             Assert.NotNull(g, "the saved best rides as the ghost");
             Assert.True(view.Ghost.Visible, "the ghost is drawn");
-            Assert.That(Vector3.Distance(view.Ghost.Body.position, WorldFrame.ToUnity(g.x, g.y, g.z)), Is.LessThan(0.01f), "the ghost where the best was");
+            Assert.That(Vector3.Distance(view.Ghost.Body.position, WorldFrame.ToUnity(g.x, g.y, g.z)), Is.LessThan(0.01f),
+                "the ghost where the best was");
             Assert.True(app.Scene.RiderBody.gameObject.activeSelf, "the rider too");
 
             session.Rider.IsOnFoot = true;

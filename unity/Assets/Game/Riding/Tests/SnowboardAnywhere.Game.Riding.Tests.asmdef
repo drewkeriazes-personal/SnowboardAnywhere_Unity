@@ -5,7 +5,6 @@
         "SnowboardAnywhere.Game.Riding",
         "SnowboardAnywhere.Game.Props",
         "SnowboardAnywhere.Game.Rider",
-        "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
