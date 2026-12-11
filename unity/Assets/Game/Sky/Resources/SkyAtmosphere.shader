@@ -152,9 +152,10 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 return d;
             }
 
-            float3 Hazed(float3 display, float3 dir, float raw)
+            // the aerial perspective over a surface `eye` m deep along the view
+            float3 Hazed(float3 display, float3 dir, float eye)
             {
-                return AtmoApply(display, dir * LinearEyeDepth(raw, _ZBufferParams), _WorldSpaceCameraPos.y + _SA_AtmoParams.x);
+                return AtmoApply(display, dir * eye, _WorldSpaceCameraPos.y + _SA_AtmoParams.x);
             }
 
             float4 Frag(Varyings i) : SV_Target
@@ -165,27 +166,30 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 float3 d;
             #if defined(_SA_DEPTH_MS)
                 // TS tone maps and hazes each sample before the MSAA resolve; here the colour is already resolved. The sky
-                // samples hold the clear colour, so the surfaces' share is recovered from it, then shaded per depth sample
+                // samples hold the clear colour, so the surfaces' share is recovered from it, hazed at their mean depth
                 // and blended with the sky by the sky's share of the samples, which is what TS's resolve averages
                 uint w, h, n;
                 _SA_DepthMS.GetDimensions(w, h, n);
                 int2 px = int2(i.positionCS.xy);
                 uint sky = 0;
-                [loop] for (uint k = 0; k < n; k++) sky += _SA_DepthMS.Load(px, k) == UNITY_RAW_FAR_CLIP_VALUE ? 1 : 0;
+                float eye = 0;
+                [loop] for (uint k = 0; k < n; k++)
+                {
+                    float raw = _SA_DepthMS.Load(px, k);
+                    if (raw == UNITY_RAW_FAR_CLIP_VALUE) sky++;
+                    else eye += LinearEyeDepth(raw, _ZBufferParams);
+                }
                 float f = sky / (float)n;
                 d = sky > 0 ? SkyWithClouds(dir, uv, i.positionCS.xy) * f : 0;
                 if (sky < n)
                 {
-                    float3 display = AtmoDisplay(max((col - f * _SA_Clear.w * _SA_Clear.rgb) / (1.0 - f * _SA_Clear.w), 0.0));
-                    [loop] for (uint s = 0; s < n; s++)
-                    {
-                        float raw = _SA_DepthMS.Load(px, s);
-                        if (raw != UNITY_RAW_FAR_CLIP_VALUE) d += Hazed(display, dir, raw) / n;
-                    }
+                    float3 surf = max((col - f * _SA_Clear.w * _SA_Clear.rgb) / (1.0 - f * _SA_Clear.w), 0.0);
+                    d += Hazed(AtmoDisplay(surf), dir, eye / (n - sky)) * (1.0 - f);
                 }
             #else
                 float raw = SAMPLE_TEXTURE2D_X_LOD(_SA_Depth, sampler_PointClamp, uv, 0).r;
-                d = raw == UNITY_RAW_FAR_CLIP_VALUE ? SkyWithClouds(dir, uv, i.positionCS.xy) : Hazed(AtmoDisplay(col), dir, raw);
+                d = raw == UNITY_RAW_FAR_CLIP_VALUE ? SkyWithClouds(dir, uv, i.positionCS.xy)
+                    : Hazed(AtmoDisplay(col), dir, LinearEyeDepth(raw, _ZBufferParams));
             #endif
                 return float4(SRGBToLinear(saturate(d)), 1);
             }
