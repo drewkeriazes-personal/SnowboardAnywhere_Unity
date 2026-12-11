@@ -40,6 +40,22 @@ Ask these in order for anything you port, fix or touch.
 
 **Never:** trade away the floor for an improvement; rewrite a large area without a measured or visible gain; or start broad churn in folders other open cards are editing.
 
+## Drew's calls
+
+Standing calls Drew made on the TS game that still bind the port, each with its source: a note in the TS project's Claude memory (`C:\Users\Drew\.claude\projects\c--Users-Drew-git-SnowboardAnywhere\memory\`) or a TS PR (`SnowboardAnywhere#<n>`). A plan that goes against one says so and why. A call about one piece of code stays on its TS card and PR thread, which Build X reads per card (`BOARD.md` rule 2). Calls a rule file already states are not repeated here.
+
+- **Looks are judged from every view and light** (ground, aerial, far ridges, noon, dawn): rank each, say where an option loses, and consider a mix by distance over one winner. A ground-view winner was reversed from the air. (`judge-looks-from-the-air-too`)
+- **Forest changes are judged at the chase camera, with and without new snow;** the chase camera matters most. At it, High's own far trees beat clump impostors, so TS draws clumps only on Low (from 600 m) and past Medium's trees. (`feat-292-clump-impostors-state`, SnowboardAnywhere#645; `session-2026-11-24`)
+- **The ridges round a resort get real lidar trees** (the far ring), drawn by the same tree renderer; the land-cover shading read as a flat slab with blotches and is only a start for a new range. (`surrounding-ranges-real-trees`, SnowboardAnywhere#512)
+- **Snow stays white under drawn trees;** the timber paint starts past them, and far impostors widen instead (2.5x, 1.75x near openings). Rejected, not to be proposed again: a crown-footprint paint fade, a look-down falloff, a stand density cap, 2.5x everywhere (blurred runs from the air), natural width at openings (too thin). (`bug-142-forest-ground-state`, SnowboardAnywhere#868)
+- **Board tracks are the ribbon trench plus a soft sag** read from the deform texture's mip at about 1 m a texel. A sharp heightfield trench from a texture this size aliased into beads on diagonals and cost about 120 draw calls; Drew preferred the ribbon. A finer deform that shows better is a step 3 improvement, with stills. (`feat-044-deform-snow-state`, SnowboardAnywhere#324)
+- **Tree lines:** the bobsled trench feel stays, lines stay narrow (wide ones were hard to see), stems move to the bank and are never deleted, trim is for glades only, never every tree, and the steep trench walls stay. The baked fall-line rider lines are the reference, not the lines planned from the runs. (`feat-333-303-tree-lines-state`, SnowboardAnywhere#770; `stale-local-packs`; `session-2026-11-24`)
+- **A look or feel is judged on the released pack.** A pack copied or built locally has no `.catalog.json` and never updates or warns; a stale Vail without baked tree lines once made the game feel like a regression. Quote the pack's `meta.json` `build` (or its release) beside any still or ride verdict, and refresh the pack before calling a regression. (`stale-local-packs`)
+- **LOD0 trees reach 800 m on High, 400 on Medium, 200 on Low:** Drew rode 800 at 60 fps and called it great. (`bug-107-lod0-reach-state`, SnowboardAnywhere#657)
+- **Drew owns every feature's why.** No detail the data or the engine can't back (generated saplings, deadfall or logs the lidar can't see); before building a detail, check what it leans on (a moving clock, wind, the data) exists. A research card's follow-up ideas go to Drew as a list, not onto the board as build cards (bugs are still filed, rule 3). (`scope-ownership`; SnowboardAnywhere#816, #822, #832, #833, #834, #838, closed or parked for this)
+- **New sound sources are Drew's call:** he prefers good open-source samples or his own recordings to procedural synthesis. Porting TS's existing synthesized sounds is TS behaviour, not a new source. (`scope-ownership`, SnowboardAnywhere#838)
+- **Research visuals and measured data are also kept as private claude.ai artifacts** (images, numbers and the source commit together); the repo copy stays the canonical one. (`save-research-visuals-as-artifacts`)
+
 ## Register: decisions taken to move forward
 
 Each row was a reasonable call at the time, not a final design. Revisit it when its trigger fires. Add a row whenever a session takes a shortcut on purpose (code gets `// shortcut:` and a card, as the `lean` skill says).
