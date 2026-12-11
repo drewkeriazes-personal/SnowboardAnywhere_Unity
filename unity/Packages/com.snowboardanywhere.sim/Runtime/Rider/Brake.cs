@@ -15,7 +15,11 @@ namespace SnowboardAnywhere.Sim
             double ax = c.Ax, ay = c.Ay;
             if (spd > 0.5) r.TravelYaw = Math.Atan2(r.Vx, r.Vy);
             else r.TravelYaw += dHeading; // stopped: steering turns the board where it stands
-            if (input.Brake)
+            // a part-pressed brake swings the board part way: the swing eases to the depth, and back down to it at the
+            // release rate when the trigger is let part way off
+            double depth = input.Brake ? Math.Clamp(input.BrakeDepth, 0, 1) : 0;
+            bool held = depth > 0;
+            if (held)
             {
                 if (r.BrakeSide == 0)
                 {
@@ -23,7 +27,7 @@ namespace SnowboardAnywhere.Sim
                     r.BrakeGamma = r.Discipline == Discipline.Ski && spd < PloughSpeed ? 0 : StopGamma;
                     r.BrakeMod = 0;
                 }
-                r.BrakeAmt = Math.Min(1, r.BrakeAmt + dt / SwingIn);
+                r.BrakeAmt = r.BrakeAmt < depth ? Math.Min(depth, r.BrakeAmt + dt / SwingIn) : Math.Max(depth, r.BrakeAmt - dt / SwingOut);
             }
             else if (r.BrakeAmt > 0)
             {
@@ -40,7 +44,7 @@ namespace SnowboardAnywhere.Sim
                 }
             }
             // FEAT-133: steer works the brake while it is held: into the edge digs in, away lets it off
-            double modWant = input.Brake && r.BrakeSide != 0 && r.BrakeGamma > 0 ? Math.Max(-1, Math.Min(1, input.Steer * r.BrakeSide)) : 0;
+            double modWant = held && r.BrakeSide != 0 && r.BrakeGamma > 0 ? Math.Max(-1, Math.Min(1, input.Steer * r.BrakeSide)) : 0;
             r.BrakeMod += (modWant - r.BrakeMod) * Math.Min(1, dt / BrakeModIn);
             double swing = PoseBoard(r);
             r.Slip = spd > 0.5 ? RiderMath.Wrap(r.BoardYaw - Math.Atan2(r.Vx, r.Vy)) : 0;
