@@ -47,7 +47,8 @@ namespace SnowboardAnywhere.Game.App
     /// Time trial: the course on the start run (else the first), a few metres above its start gate on its line, facing down
     /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.OnStep, BUG-187). The pause
     /// menu's Mode picks another course (<see cref="Pick"/>, U-72). While it rides, the gates, the course's walls and
-    /// beacons and the best run's ghost are drawn (<see cref="TrialWorld"/>; null: not drawn).
+    /// beacons and the best run's ghost are drawn (<see cref="TrialWorld"/>; null: not drawn). With Settings > Gameplay > Time
+    /// trials on, RideFlow attaches it beside Free ride and Outrun too (<see cref="Attach"/>, TS TimeTrialMode.on).
     /// </summary>
     sealed class TrialMode : RideMode
     {
@@ -88,12 +89,48 @@ namespace SnowboardAnywhere.Game.App
         public override void Begin(RideSession ride, StartPoint start)
         {
             if (course == null) { Place(ride, start); return; }
-            double x = course.start[0] - course.dir[0] * runUp, y = course.start[1] - course.dir[1] * runUp;
-            ride.Place(x, y, System.Math.Atan2(course.dir[0], course.dir[1]), start.groomed);
-            ride.Rider.OnStep -= stepHook;
+            PlaceAbove(ride, course, start.groomed);
+            Attach(ride);
+        }
+
+        /// <summary>the gates are out and the trial samples the rider's steps (this mode, or the Time trials setting in another)</summary>
+        public bool attached => stepHook != null;
+
+        public void Attach(RideSession ride)
+        {
+            if (attached) return;
             stepHook = () => trial.step(ride.Rider, tuck());
             ride.Rider.OnStep += stepHook;
             view?.SetEnabled(true);
+        }
+
+        /// <summary>the gates in; a run in progress stops for <paramref name="why"/></summary>
+        public void Detach(RideSession ride, string why)
+        {
+            trial.cancel(why);
+            ride.Rider.OnStep -= stepHook;
+            stepHook = null;
+            view?.SetEnabled(false);
+        }
+
+        /// <summary>
+        /// T: above the course start nearest the rider (TS TimeTrialMode.toNearest and goTo); false with no course. The
+        /// picked course stays as it was.
+        /// </summary>
+        public bool ToNearest(RideSession ride)
+        {
+            var c = trial.nearestStart(ride.Rider.X, ride.Rider.Y);
+            if (c == null) return false;
+            trial.cancel("Moved");
+            PlaceAbove(ride, c, false);
+            return true;
+        }
+
+        /// <summary>a few metres above <paramref name="c"/>'s start gate on its line, facing down it (TS TimeTrialMode.goTo)</summary>
+        void PlaceAbove(RideSession ride, Course c, bool groomed)
+        {
+            double x = c.start[0] - c.dir[0] * runUp, y = c.start[1] - c.dir[1] * runUp;
+            ride.Place(x, y, System.Math.Atan2(c.dir[0], c.dir[1]), groomed);
         }
 
         /// <summary>TS TimeTrialMode.update: off the board ends the run, else the trial's frame; then the trial drawn</summary>
@@ -104,13 +141,7 @@ namespace SnowboardAnywhere.Game.App
             view?.Frame(trial, dt);
         }
 
-        public override void End(RideSession ride)
-        {
-            if (trial.state != TrialState.idle) trial.cancel("menu");
-            ride.Rider.OnStep -= stepHook;
-            stepHook = null;
-            view?.SetEnabled(false);
-        }
+        public override void End(RideSession ride) => Detach(ride, "menu");
     }
 
     /// <summary>
@@ -119,7 +150,7 @@ namespace SnowboardAnywhere.Game.App
     /// (and logged) when the HUD's end card is due: EATEN once the eat sequence is done, ESCAPED 2.5 s in. `seed` fixes the
     /// run (null: a fresh seed each run, as TS). No lifts in the Unity ride yet, so the monster never follows a chair.
     /// </summary>
-    sealed class OutrunMode : RideMode, ILiftNetwork, IRideState
+    sealed class OutrunMode : RideMode
     {
         public readonly Outrun outrun;
         public readonly Monsters monsters = new Monsters();
@@ -140,7 +171,7 @@ namespace SnowboardAnywhere.Game.App
             ground = ride.Ground;
             this.config = config;
             this.news = news;
-            outrun = new Outrun(ride.Ground, ride.Pack.Features, slug, this, store) { seed = seed };
+            outrun = new Outrun(ride.Ground, ride.Pack.Features, slug, NoLifts.Instance, store) { seed = seed };
         }
 
         public override void Begin(RideSession ride, StartPoint start)
@@ -205,13 +236,16 @@ namespace SnowboardAnywhere.Game.App
             card = null;
         }
 
-        LiftLine ILiftNetwork.nearestBoardable(double x, double y, double maxDist) => null;
-        IReadOnlyList<LiftLine> ILiftNetwork.boardableNear(double x, double y, double maxDist) => System.Array.Empty<LiftLine>();
-        double ILiftNetwork.rideLength(LiftLine l) => LiftLine.rideLength(l);
-        Vec3 ILiftNetwork.seatAt(LiftLine l, double up, Vec3 o) => o;
-        bool IRideState.riding => false;
-        LiftLine IRideState.lift => null;
-        double IRideState.up => 0;
-        bool IRideState.fast => false;
+    }
+
+    /// <summary>the lifts an Outrun monster can follow: none, as the Unity ride has no lift riding yet (#172)</summary>
+    sealed class NoLifts : ILiftNetwork
+    {
+        public static readonly NoLifts Instance = new NoLifts();
+
+        public LiftLine nearestBoardable(double x, double y, double maxDist) => null;
+        public IReadOnlyList<LiftLine> boardableNear(double x, double y, double maxDist) => System.Array.Empty<LiftLine>();
+        public double rideLength(LiftLine l) => LiftLine.rideLength(l);
+        public Vec3 seatAt(LiftLine l, double up, Vec3 o) => o;
     }
 }

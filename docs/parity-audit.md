@@ -2,16 +2,16 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba7 (Dec 11, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10) and refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 19 rows are open under an existing card, and 28 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 19 rows are open under an existing card, and 24 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 123 | In the Unity game, with the evidence named |
+| done | 127 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
 | dropped | 6 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
 | open | 19 | Not in the Unity game yet; an open card covers it |
-| gap | 28 | Not in the Unity game and no card covered it; now on the cards in section 9 |
+| gap | 24 | Not in the Unity game and no card covered it; now on the cards in section 9 |
 
 Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the open and gap rows of sections 2 to 5 per card in the last cell, reading the outcome from the second cell; section 5's second cell is what the check covers, so its rows never count there. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
 
@@ -41,7 +41,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-24 rider riding | #24 | closed | |
 | U-25 air, crash, on foot | #25 | closed | On foot has no key in the game (#380) |
 | U-26 golden trace harness | #26 | closed | |
-| U-27 gameplay sims | #27 | closed | Lift riding (#172), the out-of-bounds event and the Outrun boost (#378), the replay viewer (#381) are not wired into the game |
+| U-27 gameplay sims | #27 | closed | Lift riding (#172) and the replay viewer (#381) are not wired into the game |
 | U-28 saves | #28 | closed | |
 | T-02 TS export button | SnowboardAnywhere#894 | closed | |
 | U-29 Unity driver | #29 | closed | |
@@ -125,10 +125,10 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Resorts: Vail, Breckenridge, Big Sky | done | From the catalog (`G/Packs/Catalog.cs`); all three shot in section 6 | #58, #357 |
 | Modes on the main menu's cards | done | `G/UI/MainMenu.cs`; `MenuRideTests.RideStartsEachMode`; still `vail/menu/unity-main.jpg` | #55 |
 | Modes in Esc > Mode | done | `G/UI/Settings/PauseMenu.cs` (`MODES`, courses, Outrun options) | #56 |
-| Time trial gates on all the time (Settings > Gameplay) | gap | The row is saved but listed in `SettingsScreen.Waiting`; outside the Time trial mode nothing sets `TrialGates.Enabled` (`G/Riding/TrialWorld.cs` does, in that mode), so in Free ride the gates never show. The gates match TS (`PropsVectorTests.TrialGatesMatchTs`) | #378 |
+| Time trial gates on all the time (Settings > Gameplay) | done | `G/App/RideFlow.cs` (`TrialsOn`, `SyncTrials`); `RideRulesTests.TimeTrialsSettingAndTheTKey`. The gates match TS (`PropsVectorTests.TrialGatesMatchTs`) | #378 |
 | Yellow SLOW signs on green and blue merges and at the base | done | `G/Props/SlowSignSites.cs`, `SlowSigns.cs`; `PropsVectorTests.SignSitesEqualTs`; still `vail/silk-road-slow/` | #45 |
 | Orange boundary rope on posts | done | `G/Props/BoundaryRope.cs`; `PropsVectorTests.RopeMatchesTs` | #45 |
-| Duck the rope: about 1 time in 30 something notices | gap | `Sim/OutOfBounds.cs` and `Sim/Gameplay/YetiEgg.cs` pass their checks (`BoundaryCheckTests`, `YetiEggCheckTests`), but nothing under `unity/Assets` calls them; `-yetiodds` has no reader | #378 |
+| Duck the rope: about 1 time in 30 something notices | done | `G/App/OutOfBoundsYeti.cs` on `Sim/Gameplay/YetiEgg.cs`, `-yetiodds` read; `RideRulesTests.DuckingTheRopeWakesTheYeti`, `BoundaryCheckTests`, `YetiEggCheckTests`. No puff as it goes (the particles port) and no roars (#430) | #378 |
 | **Play** | | | |
 | PLAY.md, the rider's guide | done | `PLAY.md` (rewritten in #377 for the build as it plays) | #71 |
 | Windows zip, double-click the exe | changed | The game is the exe, with no launcher: `tools/release/package.mjs`, `unity/Assets/Editor/Build.cs`; still `docs/compare/unity/release/win-clean-folder.jpg`; the release zip's first start is smoke-tested by `release-build.yml` (`tools/pc-runner/player_smoke.ps1 -FreshInstall`) | #68 |
@@ -196,11 +196,11 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | B (L3) strap in or out anywhere; W / S walk, Space climb, Shift sprint on foot | gap | The sim walks and climbs (`ClimbCheckTests`), but no key unstraps: "board" is only a settings slot (`G/UI/Settings/Settings.cs`) | #380 |
 | E (Triangle) ride a lift, the lift list, skip to the top, the gondola bench | open | No lift handler in `G/` | #172 |
 | P (D-pad left) piste lines, riding and in the 3D view | gap | `G/Roads/RunsOverlay.cs` is built, nothing uses it | #380 |
-| T go to the nearest time trial | gap | No handler | #378 |
+| T go to the nearest time trial | done | `Ride.inputactions` (Trial), `RideFlow.TrialKey`; `RideRulesTests.TimeTrialsSettingAndTheTKey` | #378 |
 | N (D-pad down) next song | done | `G/Audio/Jukebox/MusicPlayer.cs` | #61 |
 | R hold 0.6 s to restart, with a fill ring | gap | A tap restarts (`RideControls.RestartPressed`, `RideFlow.cs:301`); TS holds (`game/src/states/RidingState.ts`). Not in the register, so a regression, not a change | #380 |
 | K / Backspace / Create: replay viewer and rewind; pause > Replay | gap | `RideFlow.cs:238` (`replayBlocked = "Not ported yet"`); the sim records replays (#27) | #381 |
-| F (L3) boost in Outrun | gap | Nothing in `G/` calls the sim's boost; the HUD still prints "F" | #378 |
+| F (L3) boost in Outrun | done | `Ride.inputactions` (Boost), `RideFlow.BoostKey`; the rider's drag and +12 degrees of FOV; the HUD names the bound key; `RideRulesTests.OutrunBoost` | #378 |
 | Esc (Options) pause and settings | done | `RideFlow.Frame`; `SettingsNavTests.PadWalksThePauseMenu` | #56 |
 | Two slots per action in Settings > Controls | done for the 10 ride actions | `G/UI/Settings/SettingsSlots.cs`, `Bindings.Apply`. Camera, map, look, glance, fly and pause keys are fixed (`G/Camera/CameraControls.cs`) | #380 |
 | **Cameras** | | | |
@@ -320,15 +320,15 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Peak and town labels on the horizon | gap | No label code; `showLabels` is in `Waiting` | #381 |
 | Landmarks (the Back Bowls arch) | done | `G/Props/Landmarks.cs`; `PropsVectorTests.LandmarksPlaceAndBuildAsTs` | #45; #170 open |
 | Landmark name toast | open | `RideScene.cs:414` | #173 |
-| Start at the pack's start landmark | gap | Unity starts at `GameConfig.StartRun` (Born Free) or the top run | #378 |
+| Start at the pack's start landmark | gap | Unity starts at `GameConfig.StartRun` (Born Free) or the top run | #431 |
 | Lift towers, cables, moving chairs, markers, the boarding ring, lift-line mazes | done | `G/Lifts/LiftNetwork.cs`, `LiftLines.cs`; `LiftTowerTests` | #42 |
 | Riding a lift, the lift picker, lift sounds, the monster on the cable | open | `Sim/Gameplay/LiftRide.cs` is not wired | #172 |
 | **Modes** | | | |
 | Time trial: courses, timing, splits, the HUD panel, the finish arrow, off course cancels, bests per jump mode | done | `Sim/Gameplay/TimeTrial.cs`, `Courses.cs`; `CourseBoundaryTests`, `ModesTraceTests`, `SaveImportTests` | #27, #57 |
-| Start and finish gates in the world, in the Time trial mode | done | `G/Riding/TrialWorld.cs`; `TrialWorldTests`, `PropsVectorTests.TrialGatesMatchTs`. In Free ride they wait on the setting (section 2, Time trial gates on all the time) | #105 |
+| Start and finish gates in the world | done | On while the Time trial mode rides or Settings > Time trials is on (`G/Riding/TrialWorld.cs`, `RideFlow.SyncTrials`); `TrialWorldTests`, `PropsVectorTests.TrialGatesMatchTs`, `TrialRunTests`, `RideRulesTests` | #105, #378 |
 | Route walls, beacons, the ghost of your best | done | `G/Props/TrialRoute.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests` against TS vectors; the minimap's route line is #412 | #105 |
 | Outrun: the chase, difficulties, base or Endless, its HUD and end card | done | `G/App/Modes.cs`; `OutrunRunTests.RunMatchesTs`, `OutrunTraceTests` | #53 |
-| Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #378 |
+| Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #430 |
 | Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:89`) | #296 open |
 | Replay or rewind shakes trees without taking their snow | gap | No replay viewer | #381 |
 | Run stats: live run, run card, day totals, bests | done | `Sim/Gameplay/RunStats.cs`; `HudTests` | #57 |
@@ -365,7 +365,7 @@ Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `d
 | `treelines=runs` | dropped | The register | #79 |
 | `boardRange` | open | Lift riding | #172 |
 | `snowdepth` | done | `RideScene.cs:360` (`Shrubs.SetSnowpack`); `ShrubsTests.TheSnowpackSwitchesTheCollidersInPlace` | #83 |
-| `account`, `debug`, `debug=pad`, `notreelines`, `notrim`, `evenstems`, `yetiodds`, `csm` / `nocsm`, `noimpostors`, `noclumps`, `clumpfar`, `lod0`, `shadowahead`, `shadowtype`, `shadowsize`, `people` | gap | Parsed, no reader | #385 |
+| `account`, `debug`, `debug=pad`, `notreelines`, `notrim`, `evenstems`, `csm` / `nocsm`, `noimpostors`, `noclumps`, `clumpfar`, `lod0`, `shadowahead`, `shadowtype`, `shadowsize`, `people` | gap | Parsed, no reader | #385 |
 
 ## 5. Every TS check and tool
 
@@ -406,7 +406,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `mazecheck` | lift-line mazes | `LiftTowerTests` | not determined | PC | |
 | `mountaincheck` | 3D map, drop zones | `MapKeysTests`, `DropZoneTests` | ported in substance | PC | |
 | `outruncheck` | the chase | `OutrunRunTests`, `StillsTests` | ported, and stronger: frame parity with a TS run | PC | #296 |
-| `oobcheck` | rope and yeti in the game | `ST/YetiEggCheckTests.cs`, `PropsVectorTests` | partly: not in the game (section 2) | CI; PC | #378 |
+| `oobcheck` | rope and yeti in the game | `ST/YetiEggCheckTests.cs`, `PropsVectorTests`, `RideRulesTests.DuckingTheRopeWakesTheYeti` | ported: the yeti wakes over the rope in the game | CI; PC | |
 | `menucheck` | menus, settings, rebind | `SettingsNavTests`, `dn/Settings/SettingsTests.cs`, `MenuRideTests`, `PickerNavTests` | partly | CI; PC | #294 |
 | `padcheck` | DualSense reports, menus on a pad | `dn/DualSense/TsVectorTests.cs`, `DeviceTests.cs`; `SettingsNavTests` | reports ported as vectors; menus partly | CI; PC | #117 |
 | `statecheck` | riding, replay, pause, rewind, map | `MenuRideTests`, `MapKeysTests` | about 9 of 20: no replay viewer or rewind | PC | #381 |
@@ -581,7 +581,7 @@ The gaps, grouped onto nine cards under SnowboardAnywhere#906. The board and `do
 
 | Card | What |
 | --- | --- |
-| #378 FEAT-652 | Modes and rules the sim has but the game never calls: trial gates, T to the nearest trial, the out-of-bounds event, Outrun's boost, chase sounds and music, the start landmark |
+| #378 FEAT-652 | Modes and rules the sim has but the game never calls: trial gates, T to the nearest trial, the out-of-bounds event, Outrun's boost (the chase sounds and music moved to #430 FEAT-677, the start landmark to #431 FEAT-678) |
 | #379 FEAT-653 | Menu and accounts: a sign-in link, linking a second method, the Preview badge on the resort card, the menu still, menu ghost bodies, two README nits |
 | #380 FEAT-654 | Ride keys with no handler: strap out and walk, piste lines, the restart hold, rebinding camera and map keys, a squat binding |
 | #381 FEAT-655 | The replay viewer and rewind, the minimap, map landmarks, ride prompts, the press meter, horizon labels |
@@ -593,7 +593,7 @@ The gaps, grouped onto nine cards under SnowboardAnywhere#906. The board and `do
 
 The refresh at f3d2fba7 filed two more: #428 (FEAT-675), tests for `App`'s `-pack` and build-watch-to-toast lines, whose rows stay open until a test drives them; and #429 (FEAT-676), load and tile timing (TS `loadperf`, `tileperf`), which #67 did not cover.
 
-The three a player meets first: the Snow conditions, New snow and Time of day settings do not change the snow under the board (#384); B does not strap out, so nothing on foot is reachable (#380); and ducking the rope, the Outrun boost and the time trial gates do nothing (#378).
+The three a player meets first: the Snow conditions, New snow and Time of day settings do not change the snow under the board (#384); B does not strap out, so nothing on foot is reachable (#380); and the Outrun chase is silent (#430).
 
 Not determined by this audit: whether `mazecheck`'s cases are covered by `LiftTowerTests`; whether sign-in works in a release zip (it needs `firebase.json` on the build machine); a real second PC over the LAN (untested) and the Mac build (untested, #261); where the rock textures and music tracks come from (`prep_textures.py`, `fetch-music.ps1`). No test was run for this page: each done row rests on the code path and the test existing, and on `main`'s checks being green.
 
