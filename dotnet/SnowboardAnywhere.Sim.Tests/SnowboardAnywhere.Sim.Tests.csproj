@@ -10,6 +10,9 @@
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/Rider/Tests/BumpPlane.cs" Link="BumpPlane.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
   </ItemGroup>
 </Project>

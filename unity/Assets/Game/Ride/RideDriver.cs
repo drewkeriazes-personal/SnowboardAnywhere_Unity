@@ -39,6 +39,8 @@ namespace SnowboardAnywhere.Game.Ride
         public Sim.Input LastInput { get; private set; }
         /// <summary>the posed eyes in Unity world (U-61 RiderView.Eye), or null with no rider body: first person then sits a helmet height over the board</summary>
         public Func<Vector3> EyeSource { get; set; }
+        /// <summary>the drawn rider's bump absorb (U-61's RiderView.Absorb), or null with no rider body</summary>
+        public BumpAbsorb BumpAbsorb { get; set; }
         /// <summary>the free camera is off the rider (TS RideFrame.detached): the host does not step the sim and nothing is brushed</summary>
         public bool Detached { get; set; }
 
@@ -116,11 +118,15 @@ namespace SnowboardAnywhere.Game.Ride
         public double GroundHeight(double x, double y) => Session.RiderGround.groundHeight(x, y);
         public double BumpAt(double x, double y) => Session.Ground.bumpAt(x, y);
 
-        /// <summary>no bump absorb yet (FEAT-483, #107)</summary>
+        /// <summary>the rider view's bump absorb if it is this frame's at (x, y): the chase cameras follow it on a mogul field</summary>
         public bool Absorb(double x, double y, out double z, out double vz, out double weight)
         {
-            z = vz = weight = 0;
-            return false;
+            var ab = BumpAbsorb;
+            bool current = ab != null && ab.Current(x, y);
+            z = current ? ab.Z : 0;
+            vz = current ? ab.Vz : 0;
+            weight = current ? ab.Weight : 0;
+            return current;
         }
     }
 }

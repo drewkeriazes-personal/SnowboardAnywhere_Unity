@@ -15,8 +15,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// No physics of its own: everything comes from the sim's fields. Plain C#, so a still tool can drive it.
     ///
     /// The press (board flex and tip, the press pose, balance arms, the hips over the loaded end, the head kept level)
-    /// is in RiderPress.cs. Not ported: skating one-footed, the flip in the air, the snow set-down in powder, bump
-    /// absorption, on foot and seated, skis. First person is RiderFirstPerson.cs; the crash ragdoll is RiderRagdoll.cs (U-62).
+    /// is in RiderPress.cs. The legs soak up mogul bumps through <see cref="Absorb"/>. Not ported: skating one-footed, the
+    /// flip in the air, the snow set-down in powder, on foot and seated, skis. First person is RiderFirstPerson.cs; the crash ragdoll is RiderRagdoll.cs (U-62).
     /// </summary>
     public sealed partial class RiderView
     {
@@ -65,6 +65,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         public readonly RiderRagdoll ragdoll = new RiderRagdoll();
         /// <summary>false: a crash is drawn as the crash pose, not a tumble (a body with no ground of its own, as the ghost)</summary>
         public bool Ragdoll { get; set; } = true;
+        /// <summary>the mogul field the legs and the chase camera soak up; null (ghosts, stills) for none</summary>
+        public Sim.IBumpGround Bumps { get; set; }
+        /// <summary>the bump absorb the legs ride and the chase camera follows</summary>
+        public Sim.BumpAbsorb Absorb { get; } = new Sim.BumpAbsorb();
+        /// <summary>this frame's hips offset from the absorb (m, + up); 0 on foot</summary>
+        float absorbHips;
 
         public RiderView(Transform parent) : this(parent, RiderRig.DefaultMaterials()) { }
 
@@ -89,6 +95,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             ShowFirstPerson();
             ResetPress();
             ragdoll.Reset();
+            Absorb.Reset();
             visLive = false;
         }
 
@@ -105,7 +112,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             SetStance(r.Goofy);
             fl = r.Switch != r.Goofy ? -1 : 1;
-            group.position = WorldFrame.ToUnity(r.X, r.Y, r.Z);
+            // on foot TS's gait draws the rider and leaves the absorb as it was; this view has no gait, so the board sits at
+            // the sim's height then
+            bool strapped = r.FootU <= 0;
+            if (strapped || Bumps == null) Absorb.Update(Bumps, r, dt);
+            absorbHips = strapped ? (float)Absorb.Hips : 0;
+            group.position = WorldFrame.ToUnity(r.X, r.Y, r.Z + (strapped ? Absorb.BoardOff : 0));
             // ---- orientation: the board along its yaw, up along the ground normal (toward world up in the air)
             float yaw = (float)r.BoardYaw + (fl < 0 ? Mathf.PI : 0);
             // BUG-056: the board as drawn follows the physics yaw boardLag behind, so the body (posed ahead) turns first.
@@ -270,9 +282,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>FK from the blended pose: pelvis, spine, head and arms. Leg angles only stand when seated.</summary>
-        void ApplyFK(Pose p, float xOff, float zOff)
+        void ApplyFK(Pose p, float xOff, float zOff, float yOff = 0)
         {
-            rig[B.Hips].localPosition = V(xOff, p.hipsY, zOff);
+            rig[B.Hips].localPosition = V(xOff, p.hipsY + yOff, zOff);
             // pitch: positive bends toward the face, and three.js +x tips +y toward the back, so pitches are negated. The
             // waist bend spreads over three spine bones.
             rig[B.Hips].localRotation = Euler(-p.hipsRot.x, p.hipsRot.y, p.hipsRot.z, true);
@@ -366,8 +378,11 @@ namespace SnowboardAnywhere.Game.RiderBody
             BalanceArms(r, dt, free);
             // BUG-047: the hips sit over the loaded end and never below the deck under them
             float hipZ = HipsAlong(r, dt, free);
-            p.hipsY = Mathf.Max(p.hipsY, HipFloor(hipZ));
-            ApplyFK(p, -pv, hipZ);
+            float floor = HipFloor(hipZ);
+            p.hipsY = Mathf.Max(p.hipsY, floor);
+            // the knees soak up the mogul bumps, never through the deck
+            float knees = free ? Mathf.Max(floor - p.hipsY, absorbHips) : 0;
+            ApplyFK(p, -pv, hipZ, knees);
             bool nearSnow = free && r.OnGround && Mathf.Abs(leanAngle) > DEEP_FROM;
             // knees point where the pelvis faces (the toe edge), bowed a little toward each other; FEAT-126: on a deep
             // toeside lean both drive toward the nose instead, parallel to the snow

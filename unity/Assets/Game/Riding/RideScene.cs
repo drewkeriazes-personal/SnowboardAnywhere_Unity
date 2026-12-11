@@ -276,8 +276,9 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>U-61: the rider's body, its eyes the cameras' (first person and the helmet cam on the head bone)</summary>
         void BuildRider()
         {
-            _view = new RiderView(Driver.transform);
+            _view = new RiderView(Driver.transform) { Bumps = new PackBumps(Session.Ground) };
             Driver.EyeSource = _view.Eye;
+            Driver.BumpAbsorb = _view.Absorb;
             ShowRider(false);
         }
 
