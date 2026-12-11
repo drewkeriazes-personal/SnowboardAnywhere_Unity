@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>the head and core meshes hidden in first person; again after a stance change rebuilds the rig</summary>
-        void ShowFirstPerson() => rig.head.enabled = rig.core.enabled = !firstPerson;
+        void ShowFirstPerson() => Rig.head.enabled = Rig.core.enabled = !firstPerson;
 
         /// <summary>BodyPose: the balance arms' share in first person</summary>
         float FpDamp => firstPerson ? 0.35f : 1;
@@ -37,6 +37,6 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>the eyes in Unity world, from the posed head (TS RiderView.eye), for <c>ICameraTarget.Eye</c></summary>
-        public Vector3 Eye() => rig[B.Head].TransformPoint(V(0, 0.1f, -0.02f));
+        public Vector3 Eye() => Rig[B.Head].TransformPoint(V(0, 0.1f, -0.02f));
     }
 }

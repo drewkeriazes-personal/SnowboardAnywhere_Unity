@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the free camera is off the rider (TS RideFrame.detached): the rider stands still and the world follows the camera</summary>
         public bool Detached => Rig != null && Rig.Detached;
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
-        public Transform RiderBody => _view.group;
+        public Transform RiderBody => _view.Group;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
         public TrialWorld Trial { get; private set; }
         /// <summary>the stand's generated stems that are solid round the rider</summary>
@@ -501,7 +501,7 @@ namespace SnowboardAnywhere.Game.Riding
 
         public void ShowRider(bool on)
         {
-            if (_view.group.gameObject.activeSelf != on) _view.group.gameObject.SetActive(on);
+            if (_view.Group.gameObject.activeSelf != on) _view.Group.gameObject.SetActive(on);
         }
 
         void OnDestroy()

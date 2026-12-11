@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         RiderView View(Transform parent)
         {
             var view = new RiderView(parent);
-            made.Add(view.group.gameObject);
+            made.Add(view.Group.gameObject);
             return view;
         }
 
@@ -143,12 +143,12 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 r.Update(Dt, input);
                 soaked.Update(r, Dt, false, false);
                 rigid.Update(r, Dt, false, false);
-                Assert.AreEqual(r.Z + soaked.Absorb.BoardOff, soaked.group.position.y + Game.World.WorldFrame.Origin.z, 1e-3,
+                Assert.AreEqual(r.Z + soaked.Absorb.BoardOff, soaked.Group.position.y + Game.World.WorldFrame.Origin.z, 1e-3,
                     "the board drawn on the drawn bumps");
-                Assert.AreEqual((float)r.Z, rigid.group.position.y + (float)Game.World.WorldFrame.Origin.z, 1e-3, "no bumps: at the sim's height");
+                Assert.AreEqual((float)r.Z, rigid.Group.position.y + (float)Game.World.WorldFrame.Origin.z, 1e-3, "no bumps: at the sim's height");
                 if (i < 3 * 60) continue;
-                soakedHips.Add(soaked.rig[RiderRig.B.Hips].position.y);
-                rigidHips.Add(rigid.rig[RiderRig.B.Hips].position.y);
+                soakedHips.Add(soaked.Rig[RiderRig.B.Hips].position.y);
+                rigidHips.Add(rigid.Rig[RiderRig.B.Hips].position.y);
             }
             float on = Jolt(soakedHips), off = Jolt(rigidHips);
             Debug.Log($"hips jolts {on:F1} vs {off:F1} m/s2 without the absorb");
@@ -194,7 +194,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             view.Update(r, Dt, false, false);
             Assert.False(view.Absorb.Current(r.X, r.Y), "not updated on foot: the camera reads the rider");
             Assert.AreEqual(weight, view.Absorb.Weight, "left as it was");
-            Assert.AreEqual((float)r.Z, view.group.position.y + (float)Game.World.WorldFrame.Origin.z, 1e-3, "the board at the sim's height");
+            Assert.AreEqual((float)r.Z, view.Group.position.y + (float)Game.World.WorldFrame.Origin.z, 1e-3, "the board at the sim's height");
             r.IsOnFoot = false;
             view.Update(r, Dt, false, false);
             Assert.True(view.Absorb.Current(r.X, r.Y), "back on the board it runs again");

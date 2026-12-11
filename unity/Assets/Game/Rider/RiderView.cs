@@ -38,23 +38,25 @@ namespace SnowboardAnywhere.Game.RiderBody
         static readonly float[] SHIN_TS = { 0.35f, 0.55f, 0.75f, 1 }, THIGH_TS = { 0.25f, 0.5f, 0.75f };
         static readonly B[] ARM = { B.LeftArm, B.RightArm }, FORE_ARM = { B.LeftForeArm, B.RightForeArm }, HAND = { B.LeftHand, B.RightHand };
         /// <summary>BUG-056 lead / lag chain (s): the head and shoulders pose this far ahead, the hips this far, the board drawn this far behind</summary>
-        public float leadUpper = 0.2f, leadHips = 0.12f, boardLag = 0.08f;
+        public float LeadUpper { get; set; } = 0.2f;
+        public float LeadHips { get; set; } = 0.12f;
+        public float BoardLag { get; set; } = 0.08f;
         const float LEAD_BLEND = 0.2f, YAW_LEAD_CAP = 0.5f, HIP_YAW_SHARE = 0.5f, BODY_RESPONSE = 0.09f;
         const float EDGE_FULL = (float)Sim.Tuning.EdgeFull;
 
         /// <summary>at the rider's position, turned to the board on the ground normal</summary>
-        public readonly Transform group;
+        public Transform Group { get; }
         /// <summary>roll pivot at the board's engaged edge; the board and the body are both children</summary>
-        public readonly Transform lean;
-        public RiderRig rig { get; private set; }
+        public Transform Lean { get; }
+        public RiderRig Rig { get; private set; }
         readonly Material[] mats;
         bool goofy;
 
         /// <summary>FEAT-139: -1 while the board and body are drawn turned round (riding switch, or goofy, not both)</summary>
-        public float fl = 1;
+        public float Facing { get; private set; } = 1;
         /// <summary>worst ankle-to-binding distance after the last solve (m); 0 means the boots are on the bindings</summary>
-        public float footGap;
-        public float leanAngle => leanF.x;
+        public float FootGap { get; private set; }
+        public float LeanAngle => leanF.x;
 
         readonly Follow rollF = new Follow(), yawF = new Follow(), leanF = new Follow(), yawLeadF = new Follow(), edgeUpperF = new Follow(), edgeHipsF = new Follow();
         bool prevGround = true, visLive, restarted = true;
@@ -62,7 +64,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         Quaternion baseQ = Quaternion.identity;
         readonly Pose pose = new Pose().Copy(Poses.neutral), target = new Pose(), hipsTarget = new Pose();
         /// <summary>FEAT-046 (U-62): the crash tumble and the blend back from it</summary>
-        public readonly RiderRagdoll ragdoll = new RiderRagdoll();
+        public RiderRagdoll Tumble { get; } = new RiderRagdoll();
         /// <summary>false: a crash is drawn as the crash pose, not a tumble (a body with no ground of its own, as the ghost)</summary>
         public bool Ragdoll { get; set; } = true;
         /// <summary>the mogul field the legs and the chase camera soak up; null (ghosts, stills) for none</summary>
@@ -77,12 +79,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>drawn in <paramref name="materials"/> (RiderRig's M order), which the view then owns</summary>
         public RiderView(Transform parent, Material[] materials)
         {
-            group = new GameObject("rider").transform;
-            group.SetParent(parent, false);
-            lean = new GameObject("rider lean").transform;
-            lean.SetParent(group, false);
+            Group = new GameObject("rider").transform;
+            Group.SetParent(parent, false);
+            Lean = new GameObject("rider Lean").transform;
+            Lean.SetParent(Group, false);
             mats = materials;
-            rig = new RiderRig(lean, mats, goofy);
+            Rig = new RiderRig(Lean, mats, goofy);
         }
 
         /// <summary>FEAT-139: regular or goofy (rebuilds the rig with the board turned round)</summary>
@@ -90,11 +92,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             if (g == goofy) return;
             goofy = g;
-            rig.Destroy();
-            rig = new RiderRig(lean, mats, goofy);
+            Rig.Destroy();
+            Rig = new RiderRig(Lean, mats, goofy);
             ShowFirstPerson();
             ResetPress();
-            ragdoll.Reset();
+            Tumble.Reset();
             Absorb.Reset();
             visLive = false;
         }
@@ -102,8 +104,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>destroy the rider's objects, meshes and materials</summary>
         public void Destroy()
         {
-            rig.Destroy();
-            RiderRig.Gone(group.gameObject);
+            Rig.Destroy();
+            RiderRig.Gone(Group.gameObject);
             foreach (var m in mats) RiderRig.Gone(m);
         }
 
@@ -111,20 +113,20 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void Update(SimRider r, float dt, bool tuck, bool grab)
         {
             SetStance(r.Goofy);
-            fl = r.Switch != r.Goofy ? -1 : 1;
+            Facing = r.Switch != r.Goofy ? -1 : 1;
             // on foot TS's gait draws the rider and leaves the absorb as it was; this view has no gait, so the board sits at
             // the sim's height then
             bool strapped = r.FootU <= 0;
             if (strapped || Bumps == null) Absorb.Update(Bumps, r, dt);
             absorbHips = strapped ? (float)Absorb.Hips : 0;
-            group.position = WorldFrame.ToUnity(r.X, r.Y, r.Z + (strapped ? Absorb.BoardOff : 0));
+            Group.position = WorldFrame.ToUnity(r.X, r.Y, r.Z + (strapped ? Absorb.BoardOff : 0));
             // ---- orientation: the board along its yaw, up along the ground normal (toward world up in the air)
-            float yaw = (float)r.BoardYaw + (fl < 0 ? Mathf.PI : 0);
+            float yaw = (float)r.BoardYaw + (Facing < 0 ? Mathf.PI : 0);
             // BUG-056: the board as drawn follows the physics yaw boardLag behind, so the body (posed ahead) turns first.
             // Landings, crashes and a jump in state snap it.
             bool snap = !visLive || r.Crashed > 0 || (r.OnGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
             prevGround = r.OnGround; visLive = true;
-            if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), boardLag, dt);
+            if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), BoardLag, dt);
             var n = WorldFrame.Dir(r.Normal);
             if (!r.OnGround) n = Vector3.Lerp(n, Vector3.up, 0.7f).normalized;
             var f = new Vector3(Mathf.Sin(yawF.x), 0, Mathf.Cos(yawF.x));
@@ -132,18 +134,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             var q = Quaternion.LookRotation(f, n);
             if (restarted) { baseQ = q; restarted = false; }
             else baseQ = Quaternion.Slerp(baseQ, q, Mathf.Min(1, dt * 30)); // only smooths the ground normal; the yaw lag is the follow above
-            group.rotation = baseQ;
+            Group.rotation = baseQ;
             bool live = Incline(r, dt);
             float pv = BoardRoll(r, dt, snap, live);
             // FEAT-046: a crash is a ragdoll tumble pulled along the sim's slide, so the rider gets up where the sim is;
             // then it blends back to the animated pose (RiderRagdoll.Recover, the end of Settle)
             if (r.Crashed > 0 && Ragdoll)
             {
-                if (!ragdoll.active) ragdoll.Start(rig, r);
-                ragdoll.Update(rig, r, dt);
+                if (!Tumble.active) Tumble.Start(Rig, r);
+                Tumble.Update(Rig, r, dt);
                 return;
             }
-            if (ragdoll.active) ragdoll.Stop(rig);
+            if (Tumble.active) Tumble.Stop(Rig);
             float roll = BlendPose(r, dt, tuck, grab);
             bool free = r.Crashed <= 0;
             BodyLayer(r, dt, free, yaw, roll);
@@ -157,14 +159,14 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         bool Incline(SimRider r, float dt)
         {
-            float brakeG = fl * (float)(r.BrakeSide * r.BrakeAcc / 9.81);
-            float latG = fl * (float)(r.LateralG * (1 - r.BrakeAmt)) + brakeG;
+            float brakeG = Facing * (float)(r.BrakeSide * r.BrakeAcc / 9.81);
+            float latG = Facing * (float)(r.LateralG * (1 - r.BrakeAmt)) + brakeG;
             bool live = r.OnGround && r.Crashed <= 0;
-            float edgeAhead = live ? (float)(r.PredictEdge(leadHips) - r.Edge) : 0;
+            float edgeAhead = live ? (float)(r.PredictEdge(LeadHips) - r.Edge) : 0;
             float k = Mathf.Min(1, Mathf.Abs(edgeAhead) / LEAD_BLEND) * (1 - (float)r.BrakeAmt);
             float leanMax = LEAN_MAX + (LEAN_HARD - LEAN_MAX) * (live ? (float)r.HardCarve : 0);
             float measured = Mathf.Clamp(Mathf.Atan(latG), -leanMax, leanMax);
-            float phi = r.OnGround ? Mathf.Clamp(measured + (fl * (float)r.PredictIncline(leadHips) - measured) * k, -leanMax, leanMax) : 0;
+            float phi = r.OnGround ? Mathf.Clamp(measured + (Facing * (float)r.PredictIncline(LeadHips) - measured) * k, -leanMax, leanMax) : 0;
             leanF.To(phi, BODY_RESPONSE, dt);
             return live;
         }
@@ -177,15 +179,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         float BoardRoll(SimRider r, float dt, bool snap, bool live)
         {
             float bk = r.BrakeSide != 0 ? (float)r.BrakeAmt : 0;
-            float rollT = live ? fl * (float)(r.Edge * (1 - bk) + r.BrakeSide * r.BrakePsi * bk) : 0;
-            if (snap) rollF.Snap(rollT); else rollF.To(rollT, boardLag, dt);
-            if (live && rollF.x * rollT >= 0 && Mathf.Abs(rollF.x) > Mathf.Abs(rollT)) rollF.To(rollT, boardLag / 4, dt);
+            float rollT = live ? Facing * (float)(r.Edge * (1 - bk) + r.BrakeSide * r.BrakePsi * bk) : 0;
+            if (snap) rollF.Snap(rollT); else rollF.To(rollT, BoardLag, dt);
+            if (live && rollF.x * rollT >= 0 && Mathf.Abs(rollF.x) > Mathf.Abs(rollT)) rollF.To(rollT, BoardLag / 4, dt);
             float pv = EDGE_OFF * Mathf.Clamp(rollF.x / EDGE_PIVOT_ROLL, -1, 1);
-            float ex = rollF.x - leanAngle;
-            lean.localPosition = V(pv, 0, 0);
-            lean.localRotation = Euler(0, 0, -leanAngle);
-            rig.board.localPosition = V(-pv * Mathf.Cos(ex), pv * Mathf.Sin(ex), 0);
-            rig.board.localRotation = Euler(0, 0, -ex);
+            float ex = rollF.x - LeanAngle;
+            Lean.localPosition = V(pv, 0, 0);
+            Lean.localRotation = Euler(0, 0, -LeanAngle);
+            Rig.board.localPosition = V(-pv * Mathf.Cos(ex), pv * Mathf.Sin(ex), 0);
+            Rig.board.localRotation = Euler(0, 0, -ex);
             FlexBoard(r, dt, ex);
             return pv;
         }
@@ -198,8 +200,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             if (edge > 0) t.LerpTo(Poses.carveToe, Mathf.Min(1, edge * 1.2f)); else if (edge < 0) t.LerpTo(Poses.carveHeel, Mathf.Min(1, -edge * 1.2f));
             // FEAT-126: the harder the lean, the lower and more bent: a full-lean carve drops into the deep pose
-            float deep = Smooth(DEEP_FROM, LEAN_MAX, Mathf.Abs(leanAngle)) * (1 - b);
-            if (deep > 0) t.LerpTo(leanAngle > 0 ? Poses.carveToeDeep : Poses.carveHeelDeep, deep);
+            float deep = Smooth(DEEP_FROM, LEAN_MAX, Mathf.Abs(LeanAngle)) * (1 - b);
+            if (deep > 0) t.LerpTo(LeanAngle > 0 ? Poses.carveToeDeep : Poses.carveHeelDeep, deep);
             if (tuck) t.LerpTo(Poses.tuck, 0.85f);
             if (r.JumpCharge > 0) t.LerpTo(Poses.crouch, Mathf.Min(1, (float)r.JumpCharge));
             // FEAT-111: deeper than tuck or charge; BUG-066: not in a hard carve (the same key)
@@ -237,15 +239,15 @@ namespace SnowboardAnywhere.Game.RiderBody
                 // BUG-056: built for where the rider is going: the head, shoulders and arms for the edge leadUpper ahead,
                 // the pelvis and legs for leadHips ahead
                 float b = r.BrakeSide != 0 ? (float)r.BrakeAmt : 0;
-                float EdgeFor(float lead) => Mathf.Clamp(fl * (float)(r.PredictEdge(lead) / EDGE_FULL * (1 - b) + r.BrakeSide * b), -1, 1);
-                edgeUpperF.To(EdgeFor(leadUpper), BODY_RESPONSE, dt); edgeHipsF.To(EdgeFor(leadHips), BODY_RESPONSE, dt);
-                roll = RidingPose(t, r, tuck, b, edgeUpperF.x, fl * (float)r.PredictLean(leadUpper));
+                float EdgeFor(float lead) => Mathf.Clamp(Facing * (float)(r.PredictEdge(lead) / EDGE_FULL * (1 - b) + r.BrakeSide * b), -1, 1);
+                edgeUpperF.To(EdgeFor(LeadUpper), BODY_RESPONSE, dt); edgeHipsF.To(EdgeFor(LeadHips), BODY_RESPONSE, dt);
+                roll = RidingPose(t, r, tuck, b, edgeUpperF.x, Facing * (float)r.PredictLean(LeadUpper));
                 var h = hipsTarget.Copy(Poses.neutral);
-                RidingPose(h, r, tuck, b, edgeHipsF.x, fl * (float)r.PredictLean(leadHips));
+                RidingPose(h, r, tuck, b, edgeHipsF.x, Facing * (float)r.PredictLean(LeadHips));
                 t.hipsY = h.hipsY; t.hipsRot = h.hipsRot; t.lHip = h.lHip; t.rHip = h.rHip; t.lKnee = h.lKnee; t.rKnee = h.rKnee;
             }
             // FEAT-139: drawn turned round, the rider looks the other way along the board, where they are going
-            if (fl < 0 && r.Crashed <= 0) { t.torso.y = -t.torso.y; t.head.y = -t.head.y; }
+            if (Facing < 0 && r.Crashed <= 0) { t.torso.y = -t.torso.y; t.head.y = -t.head.y; }
             return roll;
         }
 
@@ -272,7 +274,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             else twist *= Mathf.Max(0, 1 - dt * 6);
             // BUG-056: the shoulders turn into the turn ahead of the drawn board (not through a brake's swing)
-            float ahead = free && r.OnGround ? Wrap(yaw - yawF.x) * (1 - (float)r.BrakeAmt) + (float)r.TurnRate * leadUpper : 0;
+            float ahead = free && r.OnGround ? Wrap(yaw - yawF.x) * (1 - (float)r.BrakeAmt) + (float)r.TurnRate * LeadUpper : 0;
             yawLeadF.To(Mathf.Clamp(ahead, -YAW_LEAD_CAP, YAW_LEAD_CAP), BODY_RESPONSE, dt);
             t.hipsRot.y -= yawLeadF.x * HIP_YAW_SHARE;
             t.torso.y += twist - yawLeadF.x * (1 - HIP_YAW_SHARE);
@@ -284,29 +286,29 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>FK from the blended pose: pelvis, spine, head and arms. Leg angles only stand when seated.</summary>
         void ApplyFK(Pose p, float xOff, float zOff, float yOff = 0)
         {
-            rig[B.Hips].localPosition = V(xOff, p.hipsY + yOff, zOff);
+            Rig[B.Hips].localPosition = V(xOff, p.hipsY + yOff, zOff);
             // pitch: positive bends toward the face, and three.js +x tips +y toward the back, so pitches are negated. The
             // waist bend spreads over three spine bones.
-            rig[B.Hips].localRotation = Euler(-p.hipsRot.x, p.hipsRot.y, p.hipsRot.z, true);
-            rig[B.Spine].localRotation = Euler(-p.torso.x * 0.4f, p.torso.y * 0.4f, p.torso.z * 0.4f);
-            rig[B.Spine1].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
-            rig[B.Spine2].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
-            rig[B.Neck].localRotation = Euler(-p.head.x * 0.4f, p.head.y * 0.4f, p.head.z * 0.4f);
-            rig[B.Head].localRotation = Euler(-p.head.x * 0.6f, p.head.y * 0.6f, p.head.z * 0.6f);
-            rig[B.LeftArm].localRotation = Euler(p.lShoulder);
-            rig[B.RightArm].localRotation = Euler(p.rShoulder);
-            rig[B.LeftForeArm].localRotation = Euler(p.lElbow * D2R, 0, 0);
-            rig[B.RightForeArm].localRotation = Euler(p.rElbow * D2R, 0, 0);
-            rig[B.LeftUpLeg].localRotation = Euler(p.lHip);
-            rig[B.RightUpLeg].localRotation = Euler(p.rHip);
-            rig[B.LeftLeg].localRotation = Euler(-p.lKnee * D2R, 0, 0);
-            rig[B.RightLeg].localRotation = Euler(-p.rKnee * D2R, 0, 0);
-            rig[B.LeftFoot].localRotation = Euler(-p.lHip.x + p.lKnee * D2R, 0, 0);
-            rig[B.RightFoot].localRotation = Euler(-p.rHip.x + p.rKnee * D2R, 0, 0);
+            Rig[B.Hips].localRotation = Euler(-p.hipsRot.x, p.hipsRot.y, p.hipsRot.z, true);
+            Rig[B.Spine].localRotation = Euler(-p.torso.x * 0.4f, p.torso.y * 0.4f, p.torso.z * 0.4f);
+            Rig[B.Spine1].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
+            Rig[B.Spine2].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
+            Rig[B.Neck].localRotation = Euler(-p.head.x * 0.4f, p.head.y * 0.4f, p.head.z * 0.4f);
+            Rig[B.Head].localRotation = Euler(-p.head.x * 0.6f, p.head.y * 0.6f, p.head.z * 0.6f);
+            Rig[B.LeftArm].localRotation = Euler(p.lShoulder);
+            Rig[B.RightArm].localRotation = Euler(p.rShoulder);
+            Rig[B.LeftForeArm].localRotation = Euler(p.lElbow * D2R, 0, 0);
+            Rig[B.RightForeArm].localRotation = Euler(p.rElbow * D2R, 0, 0);
+            Rig[B.LeftUpLeg].localRotation = Euler(p.lHip);
+            Rig[B.RightUpLeg].localRotation = Euler(p.rHip);
+            Rig[B.LeftLeg].localRotation = Euler(-p.lKnee * D2R, 0, 0);
+            Rig[B.RightLeg].localRotation = Euler(-p.rKnee * D2R, 0, 0);
+            Rig[B.LeftFoot].localRotation = Euler(-p.lHip.x + p.lKnee * D2R, 0, 0);
+            Rig[B.RightFoot].localRotation = Euler(-p.rHip.x + p.rKnee * D2R, 0, 0);
         }
 
         /// <summary>height of a bone above the snow under the board (the group's y = 0 plane)</summary>
-        float SnowHeight(B b) => group.InverseTransformPoint(rig[b].position).y;
+        float SnowHeight(B b) => Group.InverseTransformPoint(Rig[b].position).y;
 
         /// <summary>FEAT-126: how far the hips must rise for the knees and the seat to clear the snow</summary>
         float SnowDeficit()
@@ -319,11 +321,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         float DeckDeficit()
         {
             float need = 0;
-            var bd = rig.board;
+            var bd = Rig.board;
             for (int s = 0; s < 2; s++)
             {
-                Vector3 a = bd.InverseTransformPoint(rig[RiderIK.Foot[s]].position), k = bd.InverseTransformPoint(rig[RiderIK.Leg[s]].position),
-                    h = bd.InverseTransformPoint(rig[RiderIK.UpLeg[s]].position);
+                Vector3 a = bd.InverseTransformPoint(Rig[RiderIK.Foot[s]].position), k = bd.InverseTransformPoint(Rig[RiderIK.Leg[s]].position),
+                    h = bd.InverseTransformPoint(Rig[RiderIK.UpLeg[s]].position);
                 DeckNeed(a, k, SHIN_TS, ref need); DeckNeed(k, h, THIGH_TS, ref need);
             }
             return need;
@@ -336,28 +338,28 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 var x = Vector3.Lerp(p, q, t);
                 if (Mathf.Abs(x.x) > DECK_HALF_W || Mathf.Abs(x.z) > DECK_HALF_L) continue;
-                need = Mathf.Max(need, rig.flex.DeckY(-x.z) + DECK_TOP + DECK_CLEAR - x.y); // on the bend (three.js z)
+                need = Mathf.Max(need, Rig.flex.DeckY(-x.z) + DECK_TOP + DECK_CLEAR - x.y); // on the bend (three.js z)
             }
         }
 
         /// <summary>FEAT-126 / FEAT-148: a hand that would dip into the snow rests on it; in a hard carve the inside hand drags</summary>
         void HandsAboveSnow(float hard)
         {
-            var chestQ = rig[B.Spine2].rotation;
-            float drag = hard * Smooth(HAND_DRAG_FROM, HAND_DRAG_FULL, Mathf.Abs(leanAngle));
+            var chestQ = Rig[B.Spine2].rotation;
+            float drag = hard * Smooth(HAND_DRAG_FROM, HAND_DRAG_FULL, Mathf.Abs(LeanAngle));
             int inside = SnowHeight(B.LeftHand) < SnowHeight(B.RightHand) ? -1 : 1;
             for (int i = 0; i < 2; i++)
             {
                 int s = 2 * i - 1;
                 B up = ARM[i], lo = FORE_ARM[i], end = HAND[i];
-                var local = group.InverseTransformPoint(rig[end].position);
+                var local = Group.InverseTransformPoint(Rig[end].position);
                 float w = s == inside ? drag : 0;
                 if (local.y >= CLEAR_HAND && w <= 0) continue;
                 float y0 = Mathf.Max(CLEAR_HAND, local.y);
                 local.y = y0 + (HAND_DRAG_Y - y0) * w;
-                local.x += Mathf.Sign(leanAngle) * HAND_DRAG_OUT * w;
+                local.x += Mathf.Sign(LeanAngle) * HAND_DRAG_OUT * w;
                 // elbows out and back, as when holding the gear
-                RiderIK.TwoBone(rig[up], rig[lo], rig[end], group.TransformPoint(local), chestQ * V(s * 0.7f, -1, 0.4f));
+                RiderIK.TwoBone(Rig[up], Rig[lo], Rig[end], Group.TransformPoint(local), chestQ * V(s * 0.7f, -1, 0.4f));
             }
         }
 
@@ -383,31 +385,31 @@ namespace SnowboardAnywhere.Game.RiderBody
             // the knees soak up the mogul bumps, never through the deck
             float knees = free ? Mathf.Max(floor - p.hipsY, absorbHips) : 0;
             ApplyFK(p, -pv, hipZ, knees);
-            bool nearSnow = free && r.OnGround && Mathf.Abs(leanAngle) > DEEP_FROM;
+            bool nearSnow = free && r.OnGround && Mathf.Abs(LeanAngle) > DEEP_FROM;
             // knees point where the pelvis faces (the toe edge), bowed a little toward each other; FEAT-126: on a deep
             // toeside lean both drive toward the nose instead, parallel to the snow
-            var fwd = rig[B.Hips].rotation * Vector3.forward;
-            var nose = lean.rotation * Vector3.forward;
-            float toeIn = leanAngle > 0 ? 2.5f * Smooth(DEEP_FROM, LEAN_MAX, leanAngle) : 0;
+            var fwd = Rig[B.Hips].rotation * Vector3.forward;
+            var nose = Lean.rotation * Vector3.forward;
+            float toeIn = LeanAngle > 0 ? 2.5f * Smooth(DEEP_FROM, LEAN_MAX, LeanAngle) : 0;
             Vector3 lp = fwd + nose * (toeIn - 0.25f), rp = fwd + nose * (toeIn + 0.25f);
             if (free) PressLegs(r);
-            footGap = RiderIK.PinFeet(rig, lp, rp);
+            FootGap = RiderIK.PinFeet(Rig, lp, rp);
             if (free && r.OnGround)
                 for (int it = 0; it < 4; it++)
                 {
                     // a knee sits about halfway between the hips and the boot, so it rises about half as far
-                    float lift = Mathf.Max(nearSnow ? SnowDeficit() / Mathf.Max(0.4f, Mathf.Cos(leanAngle)) : 0, DeckDeficit());
+                    float lift = Mathf.Max(nearSnow ? SnowDeficit() / Mathf.Max(0.4f, Mathf.Cos(LeanAngle)) : 0, DeckDeficit());
                     if (lift < 0.003f) break;
                     p.hipsY += lift;
                     ApplyFK(p, -pv, hipZ);
                     if (free) PressLegs(r);
-                    footGap = RiderIK.PinFeet(rig, lp, rp);
+                    FootGap = RiderIK.PinFeet(Rig, lp, rp);
                 }
             p.hipsY = hy; p.torso.x = tx;
             p.lShoulder = ls; p.rShoulder = rs; p.lElbow = le; p.rElbow = re;
             HeadLevel();
             if (nearSnow) HandsAboveSnow((float)r.HardCarve);
-            ragdoll.Recover(rig, dt);
+            Tumble.Recover(Rig, dt);
         }
     }
 }
