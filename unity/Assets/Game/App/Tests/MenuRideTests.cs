@@ -62,11 +62,11 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.AreEqual(m == Mode.trial, app.Hud.el.Q("trial").style.display.value == DisplayStyle.Flex, $"{m}: the trial panel");
                 Assert.AreEqual(m == Mode.outrun, app.Hud.el.Q("outrun").style.display.value == DisplayStyle.Flex, $"{m}: the Outrun panel");
                 // FEAT-455 (U-72): the pause menu stands the ride still; Quit's way back closes it
-                Cursor.lockState = CursorLockMode.Locked; // free or first person camera after a click
+                UnityEngine.Cursor.lockState = CursorLockMode.Locked; // free or first person camera after a click
                 app.Rides.OpenPause();
                 yield return null;
                 Assert.True(app.Rides.Paused, $"{m}: paused");
-                Assert.AreEqual(CursorLockMode.None, Cursor.lockState, $"{m}: the pause menu lets go of the cursor, so it can be clicked");
+                Assert.AreEqual(CursorLockMode.None, UnityEngine.Cursor.lockState, $"{m}: the pause menu lets go of the cursor, so it can be clicked");
                 double px = app.Rides.Session.Rider.X, py = app.Rides.Session.Rider.Y;
                 for (int i = 0; i < 30; i++) yield return null;
                 Assert.AreEqual((px, py), (app.Rides.Session.Rider.X, app.Rides.Session.Rider.Y), $"{m}: the ride stands still while paused");
@@ -80,7 +80,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                     app.Map.Close();
                     yield return null;
                     Assert.AreEqual(AppState.Ride, app.State, "the map closes back to the ride");
-                    Assert.AreEqual(CursorLockMode.None, Cursor.lockState, "unlocked until the next click, as TS");
+                    Assert.AreEqual(CursorLockMode.None, UnityEngine.Cursor.lockState, "unlocked until the next click, as TS");
                     app.Rides.OpenPause();
                     yield return null;
                 }
