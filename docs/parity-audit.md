@@ -300,7 +300,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Trunk and building wall collisions | done | `Sim/Rider/Collision.cs`; `ColliderCheckTests` | #23, #29 |
 | Rocks: ridden as domes, faces stop you | done | `G/Trees/Rocks.cs` (`RockShape` fit, kind 1 with its snow height); `RockCheckTests`, `RockVectorTests`, `RocksTests` | #83 |
 | Skis: physics, twin tracks, the menu toggle | done | `RideFlow.cs:216`, `G/Snow/SnowTracks.cs:70` | #55 |
-| Legs and the chase camera soak up mogul bumps | open | `RideDriver.Absorb` returns false | #107 |
+| Legs and the chase camera soak up mogul bumps | done | `Sim/Terrain/BumpAbsorb.cs`, `G/Rider/RiderView.cs`, `RideDriver.Absorb`; `BumpAbsorbTests` (legs equal TS to 1e-9), `MogulAbsorbTests` (camera peaks 10 vs 42, 32 vs 44 and 32, 31 vs 111 deg/s; TS 10 vs 42, 32 vs 44 and 32, 31 vs 112) | #107 |
 | Crashes: the ragdoll takes over, hits snow, trunks and walls, and blends back on the get-up; slide and get-up timings | done | `G/Rider/RiderRagdoll.cs`; `Sim/Rider/Crash.cs`; `CrashSlideTests`; stills `rider/side-crash-*.jpg` | #52; #229 open (polish) |
 | Riding switch, stance regular or goofy | done | `FakieCheckTests`; `RiderView.cs:101`; stills `rider/` | #25, #51 |
 | **Snow** | | | |
@@ -388,7 +388,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `conditionscheck` | HUD snow readout | `ST/ConditionsCheckTests.cs`, `dn/Hud/HudTests.cs` | ported, 31 of 31 | CI | |
 | `wellcheck` | tree wells | `ST/WellCheckTests.cs`; `TerrainWellTests` on Vail | ported, 6 of 6 | CI; Vail on the PC | |
 | `boundarycheck` | rope, crossings, the 1 in 30 | `ST/BoundaryCheckTests.cs`, `ST/YetiEggCheckTests.cs` | ported, 30 of 30 | CI | |
-| `mogulcheck` | bumps, tree line pattern, riding | `ST/MogulCheckTests.cs`, `ST/DrawnGroundTests.cs`, `TerrainMogulTests` | 41 of 43: the legs and camera soaking the bumps are missing | CI; the Vail part on the PC | #107 |
+| `mogulcheck` | bumps, tree line pattern, riding | `ST/MogulCheckTests.cs`, `ST/DrawnGroundTests.cs`, `TerrainMogulTests` | 43 of 43: the legs in `ST/BumpAbsorbTests.cs`, the camera in `MogulAbsorbTests` | CI; the camera and the Vail part on the PC | #107 |
 | `rockcheck` | rocks | `ST/RockCheckTests.cs` | ported, 9 of 9 (`CollidersCoverTheDrawnRocks` added) | CI | #83 |
 | `collidercheck` | cells unload, fixed colliders stay | `ST/ColliderCheckTests.cs` | about 15 of 20, on made-up cells; real streaming is missing | CI | #386 |
 | `crashcheck` | crash slide, ragdoll | `dn/Rider/CrashSlideTests.cs`, `tools/ts_crash_slides.mjs` | partly: slide and ragdoll match TS numbers; the replay, the ghost and the get-up are missing | CI | #386 |
@@ -457,7 +457,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 
 ### FEAT-518's question: do `treelinecheck` and `mogulcheck` need Unity ports?
 
-**`mogulcheck`: no more work, it is ported.** `ST/MogulCheckTests.cs` has the same samples and limits (36 labels) and `ST/DrawnGroundTests.cs` the 3 drawn-snow ones; the 2 missing are #107's. Its Vail part is `MogulCheckTests.VailSteepAndDeep`, built from the pack's `features.json` and `treeLines.json`, ignored without `packs/vail` and so run only on the PC. FEAT-389's mogul term moves 48 of Vail's 121 `mogulScore` values (Steep and Deep 1.00 to 0.86; #184), so run that test and `TerrainMogulTests` on the refreshed pack: a failure there is the pack moving, not the port.
+**`mogulcheck`: no more work, it is ported.** `ST/MogulCheckTests.cs` has the same samples and limits (36 labels) and `ST/DrawnGroundTests.cs` the 3 drawn-snow ones; #107 added the legs (`ST/BumpAbsorbTests.cs`) and the camera (`MogulAbsorbTests`). Its Vail part is `MogulCheckTests.VailSteepAndDeep`, built from the pack's `features.json` and `treeLines.json`, ignored without `packs/vail` and so run only on the PC. FEAT-389's mogul term moves 48 of Vail's 121 `mogulScore` values (Steep and Deep 1.00 to 0.86; #184), so run that test and `TerrainMogulTests` on the refreshed pack: a failure there is the pack moving, not the port.
 
 **`treelinecheck`: yes, port the part that tests game code; leave the pack's part to MapPacker.** Nothing in Unity carries its rules today, only TS-vector parity of the same functions. Unity has no planner (#79), but it does have the code under most of the rules: the trench and its berm, the side-hit piles (`Sim/Terrain/TreeLines.cs`, `linePiles`), stems moved out of the trenches (`TreeLineIndex.PlaceStem`), the snow on a line, the trim and the crown lean. Those rules belong in a Unity `TreeLineCheckTests` on the baked lines, because FEAT-389's new seeds change Unity directly, with no planner to fall back on. The rules about the pack's content (Steep and Deep's 3 or 4 lines, the drop-ins from the cat track, no detected trunk in a corridor, no trim far from runs) are MapPacker's (`pipeline/tests/test_tree_lines.py`), and the planner's own (the same lines every time from the runs, the near index, `--runs`) have no Unity code to test.
 

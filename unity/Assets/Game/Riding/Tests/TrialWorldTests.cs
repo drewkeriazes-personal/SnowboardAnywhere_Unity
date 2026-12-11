@@ -209,8 +209,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
                 trial.time = t;
                 world.Frame(trial, 1 / 60.0);
                 bool sw = (flags & 8) != 0, goofy = (flags & 16) != 0;
-                Assert.AreEqual(sw != goofy ? -1 : 1, view.fl, $"t {t}: drawn turned round for switch or goofy");
-                Assert.False(view.ragdoll.active, $"t {t}: no ragdoll, a crash is the crash pose");
+                Assert.AreEqual(sw != goofy ? -1 : 1, view.Facing, $"t {t}: drawn turned round for switch or goofy");
+                Assert.False(view.Tumble.active, $"t {t}: no ragdoll, a crash is the crash pose");
             }
         }
 

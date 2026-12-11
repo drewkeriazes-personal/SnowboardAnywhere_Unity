@@ -24,15 +24,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             _ground = ground;
             _puppet = new SimRider(ground, null);
             _view = new RiderView(parent, Materials()) { Ragdoll = false };
-            _view.group.name = "ghost rider";
-            _view.group.gameObject.SetActive(false);
+            _view.Group.name = "ghost rider";
+            _view.Group.gameObject.SetActive(false);
         }
 
         /// <summary>the body drawn</summary>
         public RiderView View => _view;
         /// <summary>the body's root, at the sample's position</summary>
-        public Transform Body => _view.group;
-        public bool Visible => _view.group.gameObject.activeSelf;
+        public Transform Body => _view.Group;
+        public bool Visible => _view.Group.gameObject.activeSelf;
 
         /// <summary>
         /// The outfit made see-through: each colour 60 % of the way to the tint (three lerps linear values), with a blue
@@ -65,7 +65,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the ghost at <paramref name="s"/> for a frame of <paramref name="dt"/> s, or hidden with null</summary>
         public void Show(GhostSample s, float dt)
         {
-            var go = _view.group.gameObject;
+            var go = _view.Group.gameObject;
             if (s == null) { if (go.activeSelf) go.SetActive(false); return; }
             if (!go.activeSelf) go.SetActive(true);
             var r = _puppet;
