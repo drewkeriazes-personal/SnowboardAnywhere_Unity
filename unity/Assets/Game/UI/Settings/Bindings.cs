@@ -20,6 +20,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             ("Left", "left"), ("Right", "right"), ("Tuck", "tuck"), ("Brake", "brake"), ("Jump", "jump"), ("Grab", "grab"),
             ("PressNose", "pressNose"), ("PressTail", "pressTail"), ("Skate", "skate"), ("Restart", "restart"),
+            ("Trial", "trial"), ("Boost", "boost"),
         };
 
         static readonly Dictionary<Key, string> RENAMED = new Dictionary<Key, string>

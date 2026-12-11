@@ -45,7 +45,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the rows the Unity version keeps but has no system for yet, with the card that brings it</summary>
         public static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
         {
-            ["timeTrials"] = "U-55", ["camera"] = "U-59", ["speedFov"] = "U-59", ["camShake"] = "U-59", ["speedLines"] = "U-59", ["fpShake"] = "U-59", ["seeThroughTrees"] = "U-60",
+            ["camera"] = "U-59", ["speedFov"] = "U-59", ["camShake"] = "U-59", ["speedLines"] = "U-59", ["fpShake"] = "U-59", ["seeThroughTrees"] = "U-60",
             ["fpVignette"] = "U-58", ["goggleStrength"] = "U-58", ["goggleLens"] = "U-58", ["lensStrength"] = "U-58", ["lookSens"] = "U-59", ["invertLookY"] = "U-59",
             ["rumble"] = "U-79", ["vibration"] = "U-79", ["padTriggers"] = "U-79", ["padLightbar"] = "U-79", ["padGyro"] = "U-79", ["gyroSens"] = "U-79",
             ["treeDensity"] = "U-45", ["forestDensity"] = "U-45", ["snowDeform"] = "U-49", ["cachePacks"] = "U-74", ["keepBuiltData"] = "U-41", ["built-clear"] = "U-41",

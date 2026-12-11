@@ -69,6 +69,12 @@ namespace SnowboardAnywhere.Game.Riding
         public Transform RiderBody => _view.group;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
         public TrialWorld Trial { get; private set; }
+        /// <summary>the boundary rope the out of bounds dice read (null: the pack has none, or the props failed to build)</summary>
+        public Boundary Boundary => _props?.rope?.boundary;
+        /// <summary>the rope is drawn (TS BoundaryRope.visible: hidden, the out of bounds yeti is off with it)</summary>
+        public bool RopeVisible => _props?.rope != null && _props.rope.Visible;
+        /// <summary>degrees on the camera's field of view (Outrun's boost, TS Modes.fovBoost)</summary>
+        public float FovBoost { get; set; }
         /// <summary>the stand's generated stems that are solid round the rider</summary>
         public StemColliders Stems => _stems;
         /// <summary>how many times faster the tracks and prints fill in now (the weather)</summary>
@@ -443,7 +449,7 @@ namespace SnowboardAnywhere.Game.Riding
             var rig = Rig;
             if (rig != null)
             {
-                rig.baseFov = _fov; // Settings > Camera: the rig is made on the first ride frame, so these go on each frame
+                rig.baseFov = _fov + FovBoost; // Settings > Camera: the rig is made on the first ride frame, so these go on each frame
                 rig.speedFov = _speedFov;
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
