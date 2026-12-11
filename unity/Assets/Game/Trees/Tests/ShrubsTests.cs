@@ -171,7 +171,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         public void OnlyWhatShowsFourCentimetresInReachIsDrawn()
         {
             LoadGround();
-            const double depth = 2.5;
+            const double depth = 3.5;
             _shrubs.SetSnowpack(Depth(depth));
             Settle(_x, _y);
             // one depth everywhere, so the kit's burial at that depth says what shows: no drift jitter
