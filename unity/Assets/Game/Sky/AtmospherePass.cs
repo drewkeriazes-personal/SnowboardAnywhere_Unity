@@ -99,6 +99,8 @@ namespace SnowboardAnywhere.Game.Sky
             {
                 data.src = src;
                 data.depth = res.activeDepthTexture;
+                // shortcut: where URP resolves the depth in hardware (Metal, Vulkan) the samples are not bound and edges
+                // against the sky stay hard; revisit when the Mac stills show it, #404
                 data.depthMs = graph.GetTextureDesc(res.activeDepthTexture).bindTextureMS;
                 data.mat = Material;
                 data.clouds = clouds;
