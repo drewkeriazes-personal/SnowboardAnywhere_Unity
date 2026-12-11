@@ -2,15 +2,15 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba7 (Dec 11, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10) and refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 20 rows are open under an existing card, and 24 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 19 rows are open under an existing card, and 24 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 125 | In the Unity game, with the evidence named |
+| done | 127 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
 | dropped | 6 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
-| open | 20 | Not in the Unity game yet; an open card covers it |
+| open | 19 | Not in the Unity game yet; an open card covers it |
 | gap | 24 | Not in the Unity game and no card covered it; now on the cards in section 9 |
 
 Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the unfinished rows of sections 2 to 5 per card in the last cell: in sections 2 to 4 an Outcome of open or gap, in section 5 a Coverage that starts `partly` or `not ported`. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
@@ -260,7 +260,8 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Far forest darkening from the cover levels | done | `Terrain.shader:273-293` | #36 |
 | Coarse chunks take forest and rock from the cover levels | changed | Per pixel, not per vertex (`docs/dev/world.md:49`) | |
 | Sun shadow box, 520 m and 200 m ahead | changed | One 4096 URP cascade to 460 m, fitted to the view (`docs/dev/sky.md:11`) | |
-| Scoured ridges and talus aprons; far canopy lift; far plants through thin snow; tree shade map; old tracks on skied snow | open | `Terrain.shader:19-20`, `:196`; `docs/dev/world.md:55` | #114, #184 |
+| Scoured ridges and talus aprons; far canopy lift; far plants through thin snow; tree shade map | open | `Terrain.shader` header; `docs/dev/world.md` > Terrain look | #114, #184 |
+| Old tracks on skied snow (traffic layer, else run axis and fall line), a busy groomer's scrape, chop, spring snow | done | `G/Terrain/TerrainTracks.cs`, `Shaders/TerrainTracks.hlsl`, `Terrain.shader`, `_TerrainSpring` from `RideScene.ApplyDaySnow`; `TerrainTrackTests`, `DaySnowTests`, `RideSceneTests`. A chunk waits for its traffic tiles instead of TS's fallback then rebuild; the stills are in the GPU round | #114 |
 | Terrain timber in the clump band (`uClump`, `uTreeEnd`) | done | `Terrain.shader` reads `_TerrainClump` (the clumps carry the canopy past the drawn trees); `_TerrainTreeEnd` gates only the shade map's shadows, with that row; the Low and Medium stills are in the GPU round | #384 |
 | New snow buries terrain rock from its edges | done | `RideScene.ApplyDaySnow` sets `_TerrainSnowCover` and the lee (`TerrainLook.SetSnowCover`); `DaySnowTests`, `RideSceneTests` | #384 |
 | Light dims under dense canopy | done | `G/Trees/Generation/CanopyFollow.cs`; `RideScene.cs:403` | #91 |
@@ -282,7 +283,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Tree lines and glade trim** | | | |
 | Baked tree lines ridden as a trench with a berm; mogul lines on them; side-hit piles; tracked snow on a line | done | `Sim/Terrain/TreeLines.cs`, `DemGround.cs`; `TerrainFieldTests`, `MogulCheckTests` | #22; #212 open |
 | Lines planned from the runs | dropped | The register (section 8) | #79 |
-| Trench wall shadow tone and ski tracks on its floor | open | The wall tone is in (#384: `Terrain.shader` from the depth `TerrainMoguls.Vertex` encodes, `TrenchShadeTests`); the floor's tracks come with the old tracks (the register, section 8) | #114 |
+| Trench wall shadow tone and ski tracks on its floor | done | `Terrain.shader` from the depth `TerrainMoguls.Vertex` encodes: the wall tone (#384, `TrenchShadeTests`) and the old tracks along the floor whatever the day | #114 |
 | Generated stems moved out of the trench; glade trim; crowns lean over narrow lines; puffs follow the crown | done | `Generation/TreeLineIndex.cs`, `TrimLean.cs`; `TreeVectorTests` | #34, #37 |
 | **Riding** | | | |
 | Carving on a real edge angle, sidecut, skid | done | `Sim/Rider/EdgeModel.cs`; `CarveCheckTests`; the carve traces; `G/Ride/Tests/TraceRideTests.cs` | #24, #26 |

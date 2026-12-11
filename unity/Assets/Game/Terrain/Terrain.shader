@@ -13,14 +13,17 @@
 // Per-pixel pack data (TerrainLook): _TerrainCov0..2 / _TerrainCovRect (cover levels: forest, and rock on coarse chunks)
 // and _TerrainAo / _TerrainAoRect (baked sky visibility).
 // Globals others set (weather ones default 0, TS's clear day): _TerrainFlat (flat light, U-57), _TerrainSnowCover and
-// _TerrainSnowLee (new snow, FEAT-105), _TerrainSkied (0 fresh corduroy .. 1 tracked out), and from the trees (U-45)
+// _TerrainSnowLee (new snow, FEAT-105), _TerrainSkied (0 fresh corduroy .. 1 tracked out), _TerrainSpring (spring snow,
+// 0 or 1), and from the trees (U-45)
 // _TerrainTreeRect (pack rect holding drawn trees; outside it the ground carries the forest, as TS outside uTreeRect),
 // _TerrainTreeReach (TS uLiftNear) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's High values. _TerrainClump
 // (near, fade, rho, on): the clump impostors' band, where they carry the canopy. _TerrainTreeEnd is set for the shade map's
 // tree shadows, which are not ported, so nothing reads it yet.
-// TEXCOORD2.y's fraction: how deep in a tree line's trench (TerrainMoguls.Vertex), for the trench walls' shade.
-// Left to their cards: tree wells and old tracks (U-49), the drawn trees'
-// shade map and the far canopy lift (U-45), the far vegetation through thin snowpack (BUG-081).
+// TEXCOORD2.y's fraction: how deep in a tree line's trench (TerrainMoguls.Vertex), for the trench walls' shade and the
+// tracks on its floor. TEXCOORD4 (TerrainTracks, chunks of 4 m and finer, else zero): the old tracks' travel direction
+// (pack east, north; length the coherence) and density, drawn by Shaders/TerrainTracks.hlsl on skied snow within 70 m.
+// Left to their cards: the drawn trees' shade map and the far canopy lift, the far vegetation through thin snowpack, the
+// scoured-ridge and talus-apron rock.
 // U-49's snow sag (Snow/SnowDeform.hlsl, keyword _SNOW_DEFORM, on while SnowDeform runs): the forward, depth and
 // depth-normals vertices go through SnowSag (adds SnowDeformSagAt) and the forward pass tilts the normal with SnowDeformTilt.
 // Debug: _LevelTint 1 tints LOD levels and draws the quad grid and chunk borders; _HideSkirts 1 drops the skirts (seam check).
@@ -71,6 +74,7 @@ Shader "SnowboardAnywhere/Terrain"
             static const float3 _RockTint = float3(0.135, 0.14, 0.15), _ScreeTint = float3(0.17, 0.172, 0.18);
             #include "Moguls.hlsl" // U-43; declares _TerrainPackOrigin
             #include "Shaders/TerrainNoise.hlsl"
+            #include "Shaders/TerrainTracks.hlsl"
             #include "Shaders/TerrainRock.hlsl"
             #define SNOW float3(0.93, 0.95, 1.0)
             #define SNOW_SHADE float3(0.72, 0.80, 0.96)
@@ -94,16 +98,26 @@ Shader "SnowboardAnywhere/Terrain"
             #define CORD_FREQ 3.3
             #define PASS_W 4.2
             #define WORN_K 0.45
+            #define TRK_BUSY 0.55
+            #define SPRING_TINT float3(0.975, 0.955, 0.925)
 
             TEXTURE2D(_TerrainCov0); TEXTURE2D(_TerrainCov1); TEXTURE2D(_TerrainCov2); SAMPLER(sampler_TerrainCov0);
             float4 _TerrainCovRect[3];
             TEXTURE2D(_TerrainAo); SAMPLER(sampler_TerrainAo);
             float4 _TerrainAoRect, _TerrainTreeRect, _TerrainClump;
             float2 _TerrainSnowLee;
-            float _TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainTreeReach, _TerrainStemReach;
+            float _TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring, _TerrainTreeReach, _TerrainStemReach;
 
-            struct A { float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1; float4 mogul : TEXCOORD2; float mogLine : TEXCOORD3; };
-            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2; float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; };
+            struct A
+            {
+                float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1;
+                float4 mogul : TEXCOORD2; float mogLine : TEXCOORD3; float4 track : TEXCOORD4;
+            };
+            struct V
+            {
+                float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2;
+                float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; float3 track : TEXCOORD6;
+            };
 
             V vert(A a)
             {
@@ -116,6 +130,7 @@ Shader "SnowboardAnywhere/Terrain"
                 o.lod = a.lod;
                 o.mogul = a.mogul;
                 o.mogLine = a.mogLine;
+                o.track = a.track.xyz;
                 return o;
             }
 
@@ -203,21 +218,37 @@ Shader "SnowboardAnywhere/Terrain"
                 float windAmt = lerp(0.55, 0.1, smoothstep(80.0, 700.0, dist));
                 float3 snow = lerp(SNOW_SHADE, SNOW, 1.0 - windAmt + windAmt * wind) * (0.93 + 0.05 * grain + 0.04 * ripple);
                 // groomed: even snow, corduroy down the fall line (the smooth vertex normal's; TS's 6 m line or the pack's run
-                // axis is not on U-41's chunks), groomer passes; skiing wipes it out (FEAT-077)
+                // axis is not on U-41's chunks), groomer passes; skiing wipes it out, spring sun softens it (FEAT-077)
                 float4 cd = 0.0; float3 groomed = GROOMED;
                 [branch] if (wGroom > 0.001)
                 {
                     float passTone, seam;
                     cd = corduroy(wp, dWpX, dWpY, ngW.xz / max(ngW.y, 0.1), passTone, seam);
-                    float cordK = 1.0 - 0.85 * _TerrainSkied;
+                    float cordK = (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
                     groomed *= (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);
                 }
                 // a tree line's trench: its walls are in their own shade, a cool darker tone (darkest mid-wall, a little on the
                 // floor below the banks) instead of shadowed. The depth is the fraction of the mogul input's path, taken against
-                // the whole part with slack (an interpolated 2.0 can read 1.99999). The floor's ski tracks are the old tracks'.
+                // the whole part with slack (an interpolated 2.0 can read 1.99999). Its floor is skied whatever the day.
                 float worn = saturate((i.mogul.y - floor(i.mogul.y + 0.02)) / WORN_K);
+                float skiedK = max(_TerrainSkied, smoothstep(0.5, 0.9, worn));
+                // old tracks where riders go (TerrainTracks), and along a tree line's floor whatever the traffic says. Past
+                // TRK_BUSY a busy groomer is scraped smooth rather than more cut up: no more tracks, shallower grooves, a touch
+                // greyer and sleeker snow. trk: height (-1..0) and its gradient per m (TS frame x, z), faded, for the normal
+                float trackFade = 1.0 - smoothstep(25.0, 70.0, dist);
+                float trkDens = max(min(i.track.z, TRK_BUSY), 0.6 * smoothstep(0.5, 0.9, worn));
+                float scrape = smoothstep(TRK_BUSY, 0.9, i.track.z) * _TerrainSkied * wGroom;
+                float3 trk = 0.0;
+                [branch] if (skiedK > 0.01 && trackFade > 0.0 && trkDens > 0.0)
+                    trk = oldTracks(wp.xz, float2(i.track.x, -i.track.y), trkDens, 1.0 + 0.8 * _TerrainSpring)
+                        * trackFade * (1.0 - 0.75 * scrape);
+                groomed *= (1.0 + 0.035 * trk.x * _TerrainSkied) * (1.0 - 0.025 * scrape);
+                snow *= 1.0 + 0.03 * trk.x * skiedK;
                 float wallK = smoothstep(0.04, 0.4, worn) * (1.0 - 0.6 * smoothstep(0.8, 1.0, worn));
                 snow *= lerp(1.0, float3(0.8, 0.85, 0.94), 0.6 * wallK);
+                // spring snow is wet: warmer and a little darker
+                groomed = lerp(groomed, groomed * SPRING_TINT, _TerrainSpring);
+                snow = lerp(snow, snow * SPRING_TINT, _TerrainSpring);
 
                 // rock and talus poke through the snow: the weight against multi-scale noise. FEAT-236: their surfaces are
                 // only worked out where the threshold can pass (the noise moves rock by at most +0.3, talus +0.35)
@@ -296,7 +327,7 @@ Shader "SnowboardAnywhere/Terrain"
                 }
                 baseH = (half3)base; MogulDebug(i.mogul, baseH); base = baseH; // over everything, as TS ?debug=moguls
                 float snowW = wSnow * (1.0 - fd);
-                glintW *= wSnow * (1.0 - wGroom * 0.6) * (1.0 - fd);
+                glintW *= wSnow * (1.0 - wGroom * 0.6) * (1.0 - fd) * (1.0 - 0.6 * _TerrainSpring); // wet spring snow sparkles less
 
                 // normal: drift relief (20, 7 and 3 m; the 20 m octave fades with distance), strong on ungroomed snow
                 float wS = wSnow * (1.0 - 0.85 * wGroom);
@@ -314,7 +345,26 @@ Shader "SnowboardAnywhere/Terrain"
                 {
                     float3 across = float3(cd.z, 0.0, cd.w);
                     across = normalize(across - ngW * dot(across, ngW));
-                    nn = normalize(nn - across * cd.y * 0.15 * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied));
+                    float cordN = 0.15 * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
+                    nn = normalize(nn - across * cd.y * cordN);
+                }
+                // skied snow: the tracks' grooves (2.5 cm deep) dent it; chop (lumpy, cut-up powder) roughens the ungroomed
+                // snow, less in spring when it has melted smooth, and a busy groomer's loose snow is pushed to its edges
+                [branch] if (skiedK > 0.01)
+                {
+                    float3 tg = float3(trk.y, 0.0, trk.z) * 0.025 * skiedK * wSnow;
+                    nn = normalize(nn - (tg - nn * dot(tg, nn)));
+                    float sides = smoothstep(TRK_BUSY, 0.9, i.track.z) * _TerrainSkied
+                        * smoothstep(0.1, 0.35, wGroom) * (1.0 - smoothstep(0.55, 0.9, wGroom));
+                    float chop = skiedK * (1.0 - 0.7 * _TerrainSpring) * min(wS + 0.5 * sides * wSnow, 1.0)
+                        * (1.0 - smoothstep(40.0, 120.0, dist));
+                    [branch] if (chop > 0.0)
+                    {
+                        // TS's chop height fbm2(q 0.9) 0.35 + fbm2(q 2.2) 0.15, its slope from the analytic gradients
+                        float2 cg = fbm2G(wp.xz * 0.9, pixM * 0.9) * 0.315 + fbm2G(wp.xz * 2.2, pixM * 2.2) * 0.33;
+                        float3 cb = normalize(float3(-cg.x, 1.0, -cg.y));
+                        nn = normalize(lerp(nn, normalize(t * cb.x + nn * cb.y + b * cb.z), 0.6 * chop));
+                    }
                 }
                 nn = normalize(nn + mogTilt);
             #if defined(_SNOW_DEFORM)
@@ -323,7 +373,8 @@ Shader "SnowboardAnywhere/Terrain"
             #endif
                 nn = normalize(nn * max(wSnow, 1e-3) + rockN * rockCov + screeN * screeCov);
                 nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * flatL * wSnow * (1.0 - 0.6 * mogK))); // flat light loses the snow's shape
-                float rough = lerp(0.9 * lerp(0.6, 1.1, flatL) * wSnow + rockR * rockCov + screeR * screeCov, 1.0, fd);
+                float rough = lerp(0.9 * lerp(0.6, 1.1, flatL) * (1.0 - 0.2 * scrape) * wSnow
+                    + rockR * rockCov + screeR * screeCov, 1.0, fd);
 
                 // baked sky visibility (a contrast curve, faded out by 5 km as TS's per-vertex ao) and shade under the canopy
                 float2 aoUV = (pxy - _TerrainAoRect.xy) / (_TerrainAoRect.zw - _TerrainAoRect.xy);

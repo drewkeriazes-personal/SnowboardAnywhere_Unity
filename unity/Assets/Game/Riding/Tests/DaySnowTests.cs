@@ -57,8 +57,11 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             TerrainLook.SetSnowCover(0.25, 0, 0);
             Assert.AreEqual(0.25f, Shader.GetGlobalFloat("_TerrainSnowCover"));
             Lee(0.6f, -0.8f, "a still wind keeps the last lee");
-            TerrainLook.SetSkied(0.5);
+            TerrainLook.SetSkied(0.5, DaySnow.Spring(SnowDay.spring));
             Assert.AreEqual(0.5f, Shader.GetGlobalFloat("_TerrainSkied"));
+            Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerrainSpring"), "spring snow on a spring day");
+            TerrainLook.SetSkied(0.5, DaySnow.Spring(SnowDay.mid));
+            Assert.AreEqual(0f, Shader.GetGlobalFloat("_TerrainSpring"), "none on any other day");
             TerrainLook.SetSnowCover(0, 1, 0);
             TerrainLook.SetSkied(0);
         }
