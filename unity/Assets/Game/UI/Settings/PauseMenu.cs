@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
@@ -58,6 +59,8 @@ namespace SnowboardAnywhere.Game.UI
         readonly Settings settings;
         readonly Action<string> onChange;
         readonly VisualElement col, mainEl, modeEl, hintBar, coursesEl, qsub, qhead;
+        /// <summary>Main and the Mode page scroll between the head and the foot (TS #pause .col overflow-y: auto)</summary>
+        readonly ScrollView body;
         readonly Label resortEl, placeEl, statsEl;
         PauseInfo info;
         Mode modeTab;
@@ -78,7 +81,10 @@ namespace SnowboardAnywhere.Game.UI
             statsEl = SettingsScreen.Text(head, "stats", "");
             statsEl.enableRichText = true;
 
-            mainEl = SettingsScreen.Add(col, "main");
+            body = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            body.AddToClassList("body");
+            col.Add(body);
+            mainEl = SettingsScreen.Add(body, "main");
             var list = SettingsScreen.Add(mainEl, "list");
             foreach (var (a, label) in new[] { ("resume", "RESUME"), ("restart", "RESTART"), ("map", "MAP"), ("mode", "MODE"), ("replay", "REPLAY"), ("settings", "SETTINGS") })
             {
@@ -102,7 +108,7 @@ namespace SnowboardAnywhere.Game.UI
                 foreach (var r in WEATHER_SUB) QRow(qsub, r, QUICK_LABEL[r]);
             }
 
-            modeEl = SettingsScreen.Add(col, "modep");
+            modeEl = SettingsScreen.Add(body, "modep");
             SettingsScreen.Text(modeEl, "sh", "MODE");
             var tabs = SettingsScreen.Add(modeEl, "tabs");
             foreach (var (m, label) in MODES)
@@ -222,7 +228,6 @@ namespace SnowboardAnywhere.Game.UI
             if (a == "settings") { openSettings?.Invoke(); return; }
             if (a == "mode") { OpenMode(); return; }
             if (a == "replay" && info?.replayBlocked != null) return;
-            if (a == "map") { el.Q<Label>("v-map").text = "Not ported yet (U-70)"; return; }
             if (a == "quit" && clock() - quitArmed > 3)
             {
                 // pressed twice: Quit sits in the hint bar so it isn't hit by accident
@@ -305,6 +310,7 @@ namespace SnowboardAnywhere.Game.UI
 
         void OpenMode()
         {
+            body.scrollOffset = Vector2.zero;
             mainEl.style.display = DisplayStyle.None;
             modeEl.style.display = DisplayStyle.Flex;
             ShowMode(info?.mode ?? Mode.free, false);
@@ -318,6 +324,7 @@ namespace SnowboardAnywhere.Game.UI
             modeEl.style.display = DisplayStyle.None;
             mainEl.style.display = DisplayStyle.Flex;
             MenuNav.Pop(modeScreen);
+            body.scrollOffset = Vector2.zero;
             screen.Focus(el.Q("mode"));
             Hints();
         }
@@ -349,6 +356,7 @@ namespace SnowboardAnywhere.Game.UI
             {
                 var id = c.id;
                 var b = SettingsScreen.Btn(coursesEl, "course", "", () => Go(PauseAction.trial, id));
+                b.name = "course-" + id;
                 b.AddToClassList("nav");
                 b.EnableInClassList("on", info.mode == Mode.trial && info.course == c.id);
                 SettingsScreen.Text(b, "cn", c.name);
@@ -371,9 +379,10 @@ namespace SnowboardAnywhere.Game.UI
                 : "No run going.    " + (i.dayRuns > 0 ? st(i.dayRuns.ToString(), i.dayRuns == 1 ? "run today" : "runs today") + st(Units.Height(i.dayVertical, m), "vertical today") : "");
             string course = i.mode == Mode.trial ? i.courses.FirstOrDefault(c => c.id == i.course).name ?? "Time trial" : "";
             el.Q<Label>("v-mode").text = i.mode == Mode.free ? "Free ride" : i.mode == Mode.outrun ? "Outrun" : course;
-            el.Q("replay").EnableInClassList("blocked", i.replayBlocked != null);
+            var replay = el.Q("replay");
+            replay.EnableInClassList("blocked", i.replayBlocked != null);
+            replay.tooltip = i.replayBlocked ?? "";
             el.Q<Label>("v-replay").text = i.replayBlocked ?? "";
-            el.Q<Label>("v-map").text = "";
             DrawCourses();
             FillRows();
         }

@@ -89,7 +89,13 @@ namespace SnowboardAnywhere.Game.UI
             noteEl = Text(go, "note", "");
 
             Add(el, "spacer");
-            var cards = Add(el, "cards");
+            // the card row scrolls sideways where it does not fit (TS #menu .cards overflow-x: auto, narrow)
+            var cards = new ScrollView(ScrollViewMode.Horizontal)
+            {
+                verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto,
+            };
+            cards.AddToClassList("cards");
+            el.Add(cards);
             var resort = Add(cards, "card");
             resort.AddToClassList("resort");
             Text(resort, "cname", o.resortName.ToUpperInvariant());

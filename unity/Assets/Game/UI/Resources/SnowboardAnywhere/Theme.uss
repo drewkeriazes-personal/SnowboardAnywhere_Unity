@@ -70,7 +70,8 @@
 #menu .top { flex-direction: row; justify-content: space-between; align-items: flex-start; }
 #menu .title { flex-shrink: 1; text-shadow: 0 2px 22px rgba(0, 0, 0, 0.5); }
 #menu .region { -unity-font-definition: url("../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 3.9px; color: rgba(255, 255, 255, 0.88); }
-#menu .h1 { margin: -12px 0 var(--sp-2) 0; -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: 104px; letter-spacing: 1px; height: 112px; -unity-text-align: upper-left; }
+/* no fixed height: a place name that wraps keeps its second line (TS line-height .88 is the negative margins) */
+#menu .h1 { margin: -12px 0 var(--sp-2) 0; -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: 104px; letter-spacing: 1px; -unity-text-align: upper-left; }
 #menu .facts { -unity-font-definition: url("../../Fonts/barlow-500.ttf"); font-size: var(--fs-md); color: rgba(255, 255, 255, 0.88); }
 #menu .corner { flex-direction: row; align-items: center; }
 #menu .corner .link { -unity-font-definition: url("../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 1px; padding: 0 var(--sp-3); min-height: 36px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
@@ -99,9 +100,10 @@
 
 #menu .spacer { flex-grow: 1; }
 
-#menu .cards { flex-direction: row; align-items: stretch; margin-bottom: var(--sp-4); }
+#menu .cards { flex-shrink: 0; margin-bottom: var(--sp-4); }
+#menu .cards .unity-scroll-view__content-container { flex-direction: row; align-items: stretch; }
 #menu .card {
-    width: 196px; min-height: 124px;
+    width: 196px; min-height: 124px; flex-shrink: 0;
     flex-direction: column; align-items: flex-start; justify-content: flex-start;
     padding: var(--sp-3) var(--sp-4);
     margin-right: var(--sp-3);
@@ -116,7 +118,7 @@
 #menu .card.mode.on { border-color: var(--accent); border-bottom-width: 3px; }
 #menu .card .cname { -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 0.7px; margin-bottom: var(--sp-1); }
 #menu .card .cmeta { -unity-font-definition: url("../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: upper-left; }
-#menu .gap { width: var(--sp-5); }
+#menu .gap { width: var(--sp-5); flex-shrink: 0; }
 #menu .seg { flex-direction: row; width: 100%; margin-top: auto; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
 #menu .seg Button { flex-grow: 1; flex-basis: 0; min-height: 36px; border-left-width: 1px; border-color: var(--line); -unity-font-definition: url("../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 0.8px; color: var(--dim); -unity-text-align: middle-center; }
 #menu .seg Button:first-child { border-left-width: 0; }
@@ -134,3 +136,18 @@
 #menu .loadbar .fill { height: 3px; width: 0; border-radius: 2px; background-color: var(--accent); }
 #menu .loadbar .label { margin-top: var(--sp-1); font-size: var(--fs-xs); color: rgba(255, 255, 255, 0.75); -unity-text-align: middle-right; }
 #menu.live .loadbar { opacity: 0; }
+
+/* the window too narrow or too short for the layout (TS theme.css @media max-width 820px, max-height 480px; Viewport.cs) */
+.narrow #menu { padding: var(--sp-4); }
+.narrow #menu .top { flex-direction: column-reverse; }
+.narrow #menu .corner { align-self: flex-end; }
+.narrow #menu .h1 { font-size: 60px; margin-top: -7px; }
+.narrow #menu .gap { display: none; }
+.narrow #menu .loadbar { top: auto; bottom: var(--sp-4); right: var(--sp-4); }
+.short #menu { padding: var(--sp-3) var(--sp-4); }
+.short #menu .h1 { font-size: 52px; margin-top: -6px; }
+.short #menu .go { margin-top: var(--sp-2); }
+.short #menu .cards { margin-bottom: var(--sp-2); }
+.short #menu .card { min-height: 92px; padding: var(--sp-2) var(--sp-3); }
+.short #menu .card .cmeta { display: none; }
+.short #menu .card.resort .cmeta { display: flex; }

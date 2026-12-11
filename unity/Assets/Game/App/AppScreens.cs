@@ -9,6 +9,7 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// The UI root, styled by Theme.uss, at CSS px times the device pixel ratio as the TS menu (Screen.dpi / 96: Windows
     /// display scaling, Retina; 1 for the stills, which compare against TS at a ratio of 1), times Settings > UI scale.
+    /// <see cref="Viewport"/> marks it narrow or short, so the menus reflow as the window or the scale changes.
     /// </summary>
     sealed class UiPanel : IDisposable
     {
@@ -26,6 +27,7 @@ namespace SnowboardAnywhere.Game.App
             _settings.scale = _dpr;
             doc.panelSettings = _settings;
             Root = doc.rootVisualElement;
+            Viewport.Track(Root);
         }
 
         public void SetUiScale(float uiScale) => _settings.scale = _dpr * uiScale;

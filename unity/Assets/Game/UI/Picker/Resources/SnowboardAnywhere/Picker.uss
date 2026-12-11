@@ -102,6 +102,9 @@
 
 /* ---------------------------------------------------------------- FEAT-487: the first-run screen (TS #menu.first-run) */
 #menu.first-run #resort-picker { position: relative; left: 0; bottom: auto; margin-top: var(--sp-5); flex-shrink: 1; }
-#menu.first-run .h1 { height: auto; }
 #resort-picker .fr-note { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--dim); }
 #resort-picker #retry { align-self: flex-start; margin-top: var(--sp-2); color: var(--accent); }
+
+/* the window too narrow or too short (TS theme.css @media #menu .pop; Viewport.cs) */
+.narrow #resort-picker { left: var(--sp-4); bottom: 186px; max-width: 90%; }
+.short #resort-picker { bottom: var(--sp-3); max-height: 80%; }

@@ -42,13 +42,25 @@ namespace SnowboardAnywhere.Game.UI
 
         public void Focus(VisualElement e, bool scroll = true)
         {
-            if (focused == e) return;
+            if (focused == e) { if (scroll && e != null) ScrollInto(e); return; }
             focused?.RemoveFromClassList("nav-focus");
             focused = e;
             if (e == null) return;
             e.AddToClassList("nav-focus");
-            if (scroll) e.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(e);
+            if (scroll) ScrollInto(e);
             onFocus?.Invoke(e);
+        }
+
+        /// <summary>
+        /// The focused item into its list's view (TS scrollIntoView, block nearest). Again after the next layout: an item
+        /// focused as its page is first drawn has no layout yet, and ScrollTo reads it.
+        /// </summary>
+        static void ScrollInto(VisualElement e)
+        {
+            var list = e.GetFirstAncestorOfType<ScrollView>();
+            if (list == null) return;
+            list.ScrollTo(e);
+            list.schedule.Execute(() => { if (list.Contains(e)) list.ScrollTo(e); });
         }
 
         public void FocusPrimary() => Focus(primary?.Invoke() ?? Items().FirstOrDefault());

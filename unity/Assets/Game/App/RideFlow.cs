@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the smoothed frame rate (Settings over the game shows it)</summary>
         public double Fps { get; private set; } = 60;
 
-        /// <summary>M, or D-pad right on a pad: open the map</summary>
+        /// <summary>M, D-pad right on a pad, or the pause menu's Map: open the map</summary>
         internal event Action MapPressed;
         /// <summary>C cycled the camera to this one: Settings > Default camera takes it, so the next ride starts there (TS RidingState)</summary>
         internal event Action<CameraMode> CameraCycled;
@@ -173,8 +173,14 @@ namespace SnowboardAnywhere.Game.App
             _controls?.Dispose();
             _controls = null;
             _hud.Hide();
-            UnityEngine.Cursor.lockState = CursorLockMode.None; // the ride camera's mouse look let go
+            ReleaseCursor();
         }
+
+        /// <summary>
+        /// The ride camera's mouse look lets go of the cursor (a click in free or first person camera locks it again), so
+        /// a menu or the map over the ride can be clicked (TS PauseMenu.show exitPointerLock)
+        /// </summary>
+        internal static void ReleaseCursor() => UnityEngine.Cursor.lockState = CursorLockMode.None;
 
         /// <summary>the rider at the ride's start: the map drop-in if there is one, else the top of the start run</summary>
         internal void Place()
@@ -293,6 +299,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>Esc or Options / Start while riding: the pause menu over the ride, which stands still (TS PauseInfo)</summary>
         public void OpenPause()
         {
+            ReleaseCursor();
             var s = Session.Rider;
             var info = new PauseInfo
             {
@@ -300,7 +307,7 @@ namespace SnowboardAnywhere.Game.App
                 run = RunStats.active ? (RunStats.time, RunStats.distance, RunStats.vertical, RunStats.topSpeed) : ((double, double, double, double)?)null,
                 dayRuns = RunStats.day?.runs ?? 0, dayVertical = RunStats.day?.vertical ?? 0,
                 mode = _mode is TrialMode ? Mode.trial : _mode is OutrunMode ? Mode.outrun : Mode.free, course = (_mode as TrialMode)?.course?.id,
-                replayBlocked = "Not ported yet",
+                replayBlocked = "Not ported yet (FEAT-655)",
             };
             var trial = TrialFor().trial;
             trial.setMode(JumpMode);
@@ -314,6 +321,7 @@ namespace SnowboardAnywhere.Game.App
             switch (a)
             {
                 case PauseAction.restart: Restart(); break;
+                case PauseAction.map: MapPressed?.Invoke(); break;
                 case PauseAction.quit: Quit?.Invoke(); break;
                 case PauseAction.freeride: case PauseAction.outrunStop: ToFreeRide(); break;
                 case PauseAction.trial: _mode.End(Session); _mode = TrialFor(); _trialMode.Pick(arg); Place(); break;

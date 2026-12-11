@@ -60,8 +60,8 @@ namespace SnowboardAnywhere.Game.UI
         string cat = "gameplay";
         Settings draft;
         readonly TextField search;
-        readonly VisualElement detail, hintBar, leave, cathint, peekB, nomatch, catsEl;
-        readonly ScrollView rowsEl;
+        readonly VisualElement detail, hintBar, leave, cathint, peekB, nomatch;
+        readonly ScrollView rowsEl, catsEl;
         readonly Label fpsEl;
         readonly NavScreen leaveScreen;
         readonly Dictionary<string, VisualElement> pages = new Dictionary<string, VisualElement>();
@@ -96,10 +96,13 @@ namespace SnowboardAnywhere.Game.UI
             peekB.RegisterCallback<PointerUpEvent>(_ => Peek(false));
             peekB.RegisterCallback<PointerLeaveEvent>(_ => Peek(false));
             fpsEl = Text(top, "fps", "");
-            Btn(top, "close", "×", RequestClose);
+            Btn(top, "close", "×", Back).name = "close";
 
             var body = Add(el, "body");
-            catsEl = Add(body, "cats");
+            // the categories scroll when the window is too short for them (TS #settings .cats overflow: auto)
+            catsEl = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
+            catsEl.AddToClassList("cats");
+            body.Add(catsEl);
             foreach (var (id, label) in SettingsRows.CATEGORIES)
             {
                 var b = Btn(catsEl, "cat", label.ToUpperInvariant(), () => OpenCat(id, false));
@@ -140,7 +143,7 @@ namespace SnowboardAnywhere.Game.UI
             screen = new NavScreen(el)
             {
                 primary = FirstRow,
-                onBack = () => { if (search.value != "") { search.value = ""; ApplySearch(); screen.Focus(search); } else RequestClose(); },
+                onBack = Back,
                 onIntent = Intent_,
                 onInputKind = Hints,
                 onFocus = ShowDetail,
@@ -170,7 +173,16 @@ namespace SnowboardAnywhere.Game.UI
             fpsEl.text = "";
         }
 
-        /// <summary>Back or the close button: with graphics changes waiting, ask Apply or Discard first</summary>
+        /// <summary>Esc / B and the close button alike: a search typed clears first, then the screen closes</summary>
+        public void Back()
+        {
+            if (search.value == "") { RequestClose(); return; }
+            search.value = "";
+            ApplySearch();
+            screen.Focus(search);
+        }
+
+        /// <summary>close, but with graphics changes waiting ask Apply or Discard first</summary>
         public void RequestClose()
         {
             if (Pending().Count == 0) { Close(); return; }
@@ -258,6 +270,7 @@ namespace SnowboardAnywhere.Game.UI
             Text(e, "lbl", r.label);
             Text(e, "pend", "PENDING");
             var ctl = Add(e, "ctl");
+            Text(e, "sdesc", ""); // the description under the focused row where the detail panel has no room
             switch (r.kind)
             {
                 case RowKind.action:
@@ -550,7 +563,7 @@ namespace SnowboardAnywhere.Game.UI
             var shown = SettingsRows.CATEGORIES.Where(c => !SettingsRows.CatHidden(c.id)).Select(c => c.id).ToList();
             int i = shown.IndexOf(cat);
             string next = shown[((i + d) % shown.Count + shown.Count) % shown.Count];
-            bool inCats = screen.focused?.parent == catsEl;
+            bool inCats = screen.focused != null && catsEl.Contains(screen.focused);
             OpenCat(next, !inCats);
             if (inCats) screen.Focus(el.Q("cat-" + next));
         }
@@ -593,6 +606,7 @@ namespace SnowboardAnywhere.Game.UI
                 Text(detail, "eyebrow", SettingsRows.CatLabel(SettingsRows.CatOf(r)).ToUpperInvariant());
                 Text(detail, "h3", (keyLabel ?? r.label).ToUpperInvariant());
                 Text(detail, "p", r.desc(src));
+                if (rowE.Q<Label>(className: "sdesc") is Label sdesc) sdesc.text = r.desc(src);
                 var note = r.note?.Invoke(src);
                 if (note != null) Text(detail, "note", note);
                 if (rowE.ClassListContains("pending")) Text(detail, "note", "Waiting for Apply (Graphics > Apply).");

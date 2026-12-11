@@ -235,6 +235,7 @@ namespace SnowboardAnywhere.Game.App
         {
             if (State != AppState.Ride) return;
             State = AppState.Map;
+            RideFlow.ReleaseCursor();
             _maps.Open();
         }
 
