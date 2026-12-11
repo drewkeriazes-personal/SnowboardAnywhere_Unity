@@ -4,12 +4,15 @@
 // works the glade trim (FEAT-303) and the lean over a tree line (FEAT-373), sinks the trunk's base (BUG-177) and sways
 // LOD0 in the wind; the fragment dithers the LOD crossfade, thins trimmed boughs, fades see-through trees (U-60's hook),
 // lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light and ambient. Back faces keep the bent normal.
+// _SHRUB (TS treeMaterial's shrub program): the shrub meshes and the young conifers' LOD1 in the shrub band (_Lod 4), with
+// no core, trim, root, shed or ghosts; per instance the snow line, the mound and the drift, which lay snow round the
+// stems where they leave the snowpack and over a half-buried mat or sapling.
 Shader "Game/Trees/Near"
 {
     Properties
     {
         [NoScaleOffset] _TreeAtlas ("Atlas", 2D) = "white" {}
-        _Lod ("LOD (0 cards, 1 cones)", Float) = 0
+        _Lod ("LOD (0 cards, 1 cones, 4 shrubs)", Float) = 0
         _WindK ("Wind", Float) = 1
         _SnowK ("Snow amount", Float) = 1
         _A2C ("Alpha to coverage", Float) = 1
@@ -34,6 +37,7 @@ Shader "Game/Trees/Near"
         // side's snow gone, the contact height over the drawn base) and (the near side's direction x, z, the share all round)
         float4 _TreeShed[16];
         float _TreeShedN;
+        #define SHRUB_DRIFT_MAX 0.255
 
         struct Attributes
         {
@@ -47,7 +51,7 @@ Shader "Game/Trees/Near"
             float4 lod : TEXCOORD4;  // vis, isIn, see-through fade, fog
             float4 snow : TEXCOORD5; // hold, height in the tree, load, ghost
             float2 trim : TEXCOORD6; // low, bare
-            float4 shed : TEXCOORD7; // FEAT-217: near side xz, share gone, contact height
+            float4 shed : TEXCOORD7; // FEAT-217: near side xz, share gone, contact height; a shrub: snow line, mound, drift m, height m
             float shedAll : TEXCOORD8; // and how much of it is all round the tree
         };
 
@@ -107,6 +111,8 @@ Shader "Game/Trees/Near"
             o.lod.x = TreeLodVis(TreeBandOf((uint)_Lod), camD, isIn);
             o.lod.y = isIn;
             float3 p = v.positionOS, P = v.positionOS;
+            o.trim = 0;
+        #ifndef _SHRUB
             float4 kCore = v.core;
             if (_TreeKitCore > 0.5 && kCore.x > 0.0)
             {
@@ -119,7 +125,6 @@ Shader "Game/Trees/Near"
                     p.xz = kAx + kD * (kn / kr);
                 }
             }
-            o.trim = 0;
             float kBare = step(1.5, t.trim.x);
             float3 kTrim = float3(t.trim.x - 2.0 * kBare, kBare, t.trim.y);
             if (kTrim.x * _TreeTrimK > 0.0)
@@ -139,6 +144,7 @@ Shader "Game/Trees/Near"
                 if (t.trim.z != 0.0 || t.trim.w != 0.0) p.xz = LeanCrown(p.xz, P.y * kCore.zw, max(kCore.y, 0.05), P.y * t.h, kTrim, t.trim.zw, t.h, t.r, camD);
             }
             p.y -= v.holdRoot.y * 1.5 / t.h; // BUG-177: TRUNK_ROOT m into the ground
+        #endif
             {
                 float ph = dot(float2(t.pos.x, -t.pos.z), float2(0.071, 0.113));
                 float sw = _WindK * P.y * P.y * (0.4 + length(P.xz));
@@ -153,8 +159,21 @@ Shader "Game/Trees/Near"
             o.uv = v.uv;
             o.color = v.color.rgb * t.tint;
             o.snow = float4(v.holdRoot.x, P.y, TreeSnowLoad(t.pos));
-            TreeShedOf(t.pos, o.shed, o.shedAll);
             o.lod.z = TreeFade(t.pos, t.h, t.r, P.y);
+        #ifdef _SHRUB
+            // the snow line and mound as bytes of 0..1, the drift as a byte of 0..SHRUB_DRIFT_MAX m (Shrubs.cs)
+            float3 shrub = float3(t.trimBits & 255u, (t.trimBits >> 8) & 255u, (t.trimBits >> 16) & 255u) / 255.0;
+            shrub.z *= SHRUB_DRIFT_MAX;
+            o.shed = float4(shrub, t.h);
+            o.shedAll = 0;
+            // no snow ghosts in the shrub layer; a half-buried mat or sapling holds the mound's snow
+            o.snow.z = max(o.snow.z, shrub.y);
+            o.snow.w = 0;
+            // the see-through fade is for crowns that hide the rider: only a shrub with over 2.5 m above the snow
+            if ((1.0 - shrub.x) * t.h < 2.5) o.lod.z = 0;
+        #else
+            TreeShedOf(t.pos, o.shed, o.shedAll);
+        #endif
             o.lod.w = ComputeFogFactor(o.positionCS.z);
             if (o.lod.x <= 0.0) o.positionCS = float4(0, 0, -2, 1); // outside its band: collapse
             return o;
@@ -169,7 +188,11 @@ Shader "Game/Trees/Near"
             if (i.trim.x > 0.01 && TreeSnowNoise(i.snowRel * 2.3 + 11.0) < lerp(0.9, 1.3, i.trim.y) * i.trim.x) discard;
             if (fade && i.lod.z > 0.001 && TreeIgn(px) < i.lod.z * 0.75) discard;
             tex = SAMPLE_TEXTURE2D(_TreeAtlas, sampler_TreeAtlas, i.uv);
+        #ifdef _SHRUB
+            shed = 0.0;
+        #else
             shed = i.snow.z > 0.001 ? TreeShedK(i.shed, i.shedAll, i.snowRel, sn) : 0.0;
+        #endif
             return i.snow.z > 0.001 ? TreeSnowAlpha(tex.a, sn, i.snow.w * (1.0 - shed) * i.snow.z) : tex.a;
         }
         ENDHLSL
@@ -183,6 +206,7 @@ Shader "Game/Trees/Near"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma target 4.5
+            #pragma multi_compile_local _ _SHRUB
             #pragma multi_compile_fog
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
@@ -213,6 +237,18 @@ Shader "Game/Trees/Near"
                     cov = max(cov, ghostK * (1.0 - smoothstep(0.3, 0.5, tex.a)));
                     alb = lerp(alb, TREE_SNOW_ALB * (0.88 + 0.12 * sn), cov);
                 }
+            #ifdef _SHRUB
+                {
+                    // the snow drifted round it where it comes out of the snowpack (25 cm on a mat, a few cm on a thin
+                    // stem), and on a buried mat or sapling the mound over it, a few dark tips showing through
+                    float sn2 = TreeSnowNoise(i.snowRel * 4.1 + 7.0);
+                    float above = (i.snow.y - i.shed.x) * i.shed.w;
+                    float drift = 1.0 - smoothstep(0.2 * i.shed.z, i.shed.z * (0.5 + 0.5 * sn2), above);
+                    float mound = smoothstep(0.35, 0.7, i.shed.y * (0.7 + 0.6 * sn2));
+                    float c = max(drift, mound);
+                    if (c > cov) { cov = c; alb = lerp(needle, TREE_SNOW_ALB * (0.9 + 0.1 * sn2), c); }
+                }
+            #endif
                 float3 n = cov > 0.0 ? normalize(lerp(bent, float3(0, 1, 0), 0.6 * cov * (1.0 - 0.7 * ghost))) : bent;
                 float shade = sun.shadowAttenuation * sun.distanceAttenuation;
                 float3 col = alb * (sun.color * saturate(dot(n, sun.direction)) * shade + SampleSH(n) * lerp(1.0, TREE_SNOW_SHADE, cov))
@@ -232,6 +268,7 @@ Shader "Game/Trees/Near"
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
             #pragma target 4.5
+            #pragma multi_compile_local _ _SHRUB
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
@@ -268,6 +305,7 @@ Shader "Game/Trees/Near"
             #pragma vertex Vert
             #pragma fragment DepthFrag
             #pragma target 4.5
+            #pragma multi_compile_local _ _SHRUB
             half DepthFrag(Varyings i) : SV_Target
             {
                 float4 tex; float sn, shed;
@@ -285,6 +323,7 @@ Shader "Game/Trees/Near"
             #pragma vertex Vert
             #pragma fragment NormalsFrag
             #pragma target 4.5
+            #pragma multi_compile_local _ _SHRUB
             half4 NormalsFrag(Varyings i) : SV_Target
             {
                 float4 tex; float sn, shed;

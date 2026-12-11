@@ -71,6 +71,13 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public static readonly int[] FirstMesh = { 0, 3, 5, 7, 15 };
         public const int MeshCount = 17;
 
+        /// <summary>which young conifer a mesh is, as its <see cref="YoungSpecies"/> index * TreeShapes.Variants + variant; -1 for a shrub's own mesh</summary>
+        public static int YoungMesh(int mesh)
+        {
+            int young = mesh - FirstMesh[YoungConifer];
+            return young >= 0 && young < YoungSpecies.Length * TreeShapes.Variants ? young : -1;
+        }
+
         /// <summary>the snow a stem or twig holds (near vertical: a little on the upper side)</summary>
         const double StemHold = 0.15;
         /// <summary>a buried hump fades out under this much more snow (m) than the shrub's height</summary>

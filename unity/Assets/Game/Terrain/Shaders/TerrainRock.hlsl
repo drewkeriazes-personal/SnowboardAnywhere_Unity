@@ -60,4 +60,16 @@ float3 screeSurfaceG(float3 wp, float3 ng, float dist, float3 dpx, float3 dpy, o
     return alb * _ScreeTint.rgb * (0.85 + 0.3 * vnoise(wp * 0.15));
 }
 
+// three.js BRDF_GGX (F0 0.04, F90 1), alpha = roughness^2; the terrain and the instanced rocks light their rock with it
+float GGX(float3 n, float3 l, float3 v, float rough)
+{
+    float3 h = normalize(l + v);
+    float nl = saturate(dot(n, l)), nv = saturate(dot(n, v)), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
+    float a = max(rough, 0.0525); a *= a; float a2 = a * a;
+    float fr = 0.04 + 0.96 * pow(1.0 - vh, 5.0);
+    float vis = 0.5 / max(nl * sqrt(a2 + (1.0 - a2) * nv * nv) + nv * sqrt(a2 + (1.0 - a2) * nl * nl), 1e-6);
+    float dd = nh * nh * (a2 - 1.0) + 1.0;
+    return fr * vis * a2 / (PI * dd * dd);
+}
+
 #endif

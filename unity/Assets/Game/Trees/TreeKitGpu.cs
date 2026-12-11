@@ -21,6 +21,8 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>[species * 4 + variant]</summary>
         public Mesh[] Lod0, Lod1;
         public Mesh Crossed, Billboard;
+        /// <summary>the shrub meshes by ShrubKit's mesh index; the young conifers' are the spruce and fir <see cref="Lod1"/></summary>
+        public Mesh[] Shrubs;
         public RenderTexture ImpAlbedo, ImpNormal, ImpSnow;
         /// <summary>the impostor frame's half-width per species, in crown radii</summary>
         public float[] HalfW;
@@ -31,12 +33,14 @@ namespace SnowboardAnywhere.Game.Trees
         {
             public TreeAtlas Atlas;
             public KitMesh[][] Lod0, Lod1;
+            public KitMesh[] Shrubs;
             public double[] HalfW;
             public static Cpu Build()
             {
                 var a = TreeAtlas.Build();
                 var (l0, l1) = TreeShapes.Build(a.CellMean, a.BarkMean);
-                return new Cpu { Atlas = a, Lod0 = l0, Lod1 = l1, HalfW = TreeShapes.HalfWidths(l0) };
+                var shrubs = ShrubKit.Build(a.CellMean, a.BarkMean);
+                return new Cpu { Atlas = a, Lod0 = l0, Lod1 = l1, Shrubs = shrubs, HalfW = TreeShapes.HalfWidths(l0) };
             }
         }
 
@@ -56,6 +60,13 @@ namespace SnowboardAnywhere.Game.Trees
                     k.Lod0[s * 4 + v] = ToMesh(cpu.Lod0[s][v], $"tree lod0 {s}.{v}");
                     k.Lod1[s * 4 + v] = ToMesh(cpu.Lod1[s][v], $"tree lod1 {s}.{v}");
                 }
+            k.Shrubs = new Mesh[ShrubKit.MeshCount];
+            for (int m = 0; m < k.Shrubs.Length; m++)
+            {
+                int young = ShrubKit.YoungMesh(m);
+                k.Shrubs[m] = young < 0 ? ToMesh(cpu.Shrubs[m], $"shrub {m}")
+                    : k.Lod1[ShrubKit.YoungSpecies[young / TreeShapes.Variants] * TreeShapes.Variants + young % TreeShapes.Variants];
+            }
             k.HalfW = Array.ConvertAll(cpu.HalfW, x => (float)x);
             k.HalfWMax = Mathf.Max(k.HalfW);
             k.Crossed = Quads(true); k.Billboard = Quads(false);
@@ -198,6 +209,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             foreach (var rt in new[] { ImpAlbedo, ImpNormal, ImpSnow }) if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
             foreach (var m in Lod0) UnityEngine.Object.DestroyImmediate(m);
+            foreach (var m in Shrubs) if (Array.IndexOf(Lod1, m) < 0) UnityEngine.Object.DestroyImmediate(m);
             foreach (var m in Lod1) UnityEngine.Object.DestroyImmediate(m);
             UnityEngine.Object.DestroyImmediate(Crossed); UnityEngine.Object.DestroyImmediate(Billboard); UnityEngine.Object.DestroyImmediate(Atlas);
         }

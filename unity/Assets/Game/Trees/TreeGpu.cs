@@ -23,6 +23,26 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>a lean component (m): 0.02 m steps round 128</summary>
         static uint S(double v) => (uint)Math.Max(0, Math.Min(255, Math.Round(v / 0.02) + 128));
 
+        /// <summary>the species code of the kits that are not trees (TreeKit.hlsl TREE_EXTRA_SPECIES)</summary>
+        const uint ExtraSpecies = 15;
+
+        /// <summary>
+        /// An instance of a kit that is not a tree (a rock, a shrub): its mesh index <paramref name="kit"/> rides in the
+        /// thinning byte, <paramref name="variant"/> (2 bits), <paramref name="tint"/> and <paramref name="trim"/> are the
+        /// kit's own. <paramref name="turns"/> is the yaw as a share of a turn.
+        /// </summary>
+        public static TreeGpu Extra(Vector3 pos, double h, double r, double turns, uint variant, int kit, uint tint, uint trim) => new TreeGpu
+        {
+            Pos = pos,
+            Hr = Mathf.FloatToHalf((float)h) | (uint)Mathf.FloatToHalf((float)r) << 16,
+            Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | ExtraSpecies << 10 | (variant & 3u) << 14 | (uint)kit << 16,
+            Tint = tint,
+            Trim = trim,
+        };
+
+        /// <summary>v as a byte of 0..max</summary>
+        public static uint Byte(double v, double max) => Q(v, max);
+
         /// <summary>a cell's trees, staged off the main thread</summary>
         public static TreeGpu[] Stage(TreeCell c)
         {
