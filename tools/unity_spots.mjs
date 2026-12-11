@@ -13,6 +13,8 @@
 //                  spot.json files; copy its stills in as ts-eye-<view>.jpg / .png, put back every file it overwrote in
 //                  the TS checkout, then build the side stacks
 //   --no-unity     skip the Unity shoot (re-stack, or the TS column only)
+// pack.json beside the stills names the pack build each side shot, per spot (a side shot in this run is replaced, the
+// other stays), so a pack refresh is not read as a difference between the games; side_stacks.py copies it into diff.json.
 // Exits 1 when Unity, TS or the stacks fail.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -130,14 +132,22 @@ function shootTs() {
   return ok && statusAfter === statusBefore;
 }
 
+function recordPack(side) {
+  const file = path.join(outDir, 'pack.json');
+  const shot = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  const build = JSON.parse(fs.readFileSync(path.join(packs, pack, 'meta.json'), 'utf8')).build;
+  for (const s of spots) shot[s] = { ...shot[s], [side]: build };
+  fs.writeFileSync(file, JSON.stringify(shot, null, 1) + '\n');
+}
+
 function stack(tsDir) {
   const py = process.env.PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
   const r = spawnSync(py, [path.join(REPO, 'tools', 'side_stacks.py'), outDir, tsDir], { stdio: 'inherit' });
   return r.status === 0;
 }
 
-if (!args.includes('--no-unity') && !(await shootUnity())) failed = true;
-if (args.includes('--ts-shoot') && !shootTs()) failed = true;
+if (!args.includes('--no-unity')) { if (await shootUnity()) recordPack('unity'); else failed = true; }
+if (args.includes('--ts-shoot')) { if (shootTs()) recordPack('ts'); else failed = true; }
 const tsDir = opt('--ts') ?? (args.includes('--ts-shoot') ? outDir : undefined);
 if (tsDir && !stack(path.resolve(tsDir))) failed = true;
 console.log(`done in ${secs(t0)} s${failed ? ', with failures' : ''}; stills in ${outDir}`);

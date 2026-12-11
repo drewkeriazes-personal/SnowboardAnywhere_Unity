@@ -9,8 +9,9 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Packs
 {
-    /// <summary>what a row does when picked: ride the pack, download it, or nothing (a format this game can't read)</summary>
-    public enum RowAct { load, get, none }
+    /// <summary>what a row does when picked: ride the pack, download it, nothing (a format this game can't read, a build
+    /// under way), or start its build</summary>
+    public enum RowAct { load, get, none, build }
 
     public sealed class Row
     {
@@ -18,7 +19,12 @@ namespace SnowboardAnywhere.Game.Packs
         public RowAct act;
         /// <summary>the resort being ridden</summary>
         public bool on, preview, fav;
+        /// <summary>a resort to build: its place and size ("" when only its slug is known); null on every other row</summary>
+        public string detail;
+        /// <summary>how the resort's build is going; null when it has none</summary>
+        public RowBuild build;
         public Row With(bool fav) { var r = (Row)MemberwiseClone(); r.fav = fav; return r; }
+        public Row With(RowBuild build) { var r = (Row)MemberwiseClone(); r.build = build; return r; }
     }
 
     /// <summary>

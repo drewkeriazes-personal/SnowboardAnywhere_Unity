@@ -209,6 +209,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             t.uploadBudget = 0;
             t.wind = 0;
             t.density = (float)Args.Number("-density", t.density);
+            t.occlusion = !Args.Has("-noocclusion");
             t.Init(pack);
             return t;
         }

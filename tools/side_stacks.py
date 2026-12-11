@@ -7,6 +7,8 @@ Writes <unity pack dir>/<spot>/side-<view>.jpg (each still at half the TS still'
 made them by hand) and <unity pack dir>/diff.json, and prints one line per view. The difference is the mean absolute
 RGB difference (0 to 255) of the two half-size stills, the PNGs when both are there (lossless), else the JPEGs: one
 number to see which views moved between runs, not a likeness score (TS has trees, sky and snow Unity does not yet).
+Each diff.json row names the pack build each game shot, from <unity pack dir>/pack.json (unity_spots.mjs writes it when
+it shoots); a side it has no record of reads "not recorded", as with TS stills shot elsewhere.
 """
 import json
 import os
@@ -27,6 +29,10 @@ def still(folder, names):
 
 def main(unity_dir, ts_dir):
     rows = []
+    shot = {}
+    if os.path.isfile(os.path.join(unity_dir, "pack.json")):
+        with open(os.path.join(unity_dir, "pack.json"), encoding="utf-8") as fh:
+            shot = json.load(fh)
     for spot in sorted(os.listdir(unity_dir)):
         sd = os.path.join(unity_dir, spot)
         if not os.path.isdir(sd):
@@ -49,7 +55,9 @@ def main(unity_dir, ts_dir):
             side.paste(b, (0, h))
             side.save(os.path.join(sd, f"side-{view}.jpg"), quality=90)
             diff = round(sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3, 2)
-            rows.append({"spot": spot, "view": view, "diff": diff, "ts": os.path.relpath(ts, ts_dir).replace("\\", "/")})
+            pack = {side: shot.get(spot, {}).get(side, "not recorded") for side in ("unity", "ts")}
+            rows.append({"spot": spot, "view": view, "diff": diff, "ts": os.path.relpath(ts, ts_dir).replace("\\", "/"),
+                         "pack": pack})
             print(f"{spot}/{view}: diff {diff}")
     with open(os.path.join(unity_dir, "diff.json"), "w", encoding="utf-8") as fh:
         json.dump({"metric": "mean absolute RGB difference, 0 to 255, half size", "views": rows}, fh, indent=1)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Game.Audio;
 using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Game.Cameras;
@@ -66,6 +67,10 @@ namespace SnowboardAnywhere.Game.Riding
         public bool Detached => Rig != null && Rig.Detached;
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
         public Transform RiderBody => _view.group;
+
+        /// <summary>the profiler markers of the scene's own render passes: the sky and clouds, the lens, the snow effects</summary>
+        public static IEnumerable<string> PassMarkers =>
+            AtmospherePass.Markers.Concat(LensPass.Samplers.Select(s => s.name)).Append(SnowVfxPass.Sampler.name);
 
         GameOptions _options;
         Camera _cam;

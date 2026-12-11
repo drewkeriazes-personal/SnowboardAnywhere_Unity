@@ -1,0 +1,30 @@
+{
+  "desktop": {
+    "note": "1080p on a discrete or recent integrated GPU, the TS perf-check budgets",
+    "size": "1920x1080",
+    "views": {
+      "frameMs.median": 16,
+      "drawCalls": 1500,
+      "triangles": 2000000,
+      "treesLive": 1500000,
+      "gcUsedMB": 600,
+      "gfxUsedMB": 300
+    },
+    "ride": {
+      "frameMs.median": 16,
+      "cpuMainMs.max": 50,
+      "drawCalls": 1500,
+      "triangles": 2000000,
+      "treesLive": 1500000,
+      "gcUsedMB": 600,
+      "gfxUsedMB": 300
+    },
+    "optional": ["gfxUsedMB"]
+  },
+  "mac-air-low": {
+    "note": "30 fps on Low on a MacBook Air",
+    "preset": "low",
+    "views": { "frameMs.median": 33.3 },
+    "ride": { "frameMs.median": 33.3 }
+  }
+}

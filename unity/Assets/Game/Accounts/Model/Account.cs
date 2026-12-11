@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace SnowboardAnywhere.Game.Accounts
 {
@@ -39,6 +41,15 @@ namespace SnowboardAnywhere.Game.Accounts
         public static AccountState SignedIn(Player p) => new AccountState(AccountKind.SignedIn, p);
         /// <summary>FEAT-246's role check: fails closed, only a signed-in maintainer</summary>
         public bool IsMaintainer => Kind == AccountKind.SignedIn && Player.Role == Role.Maintainer;
+    }
+
+    /// <summary>What the rest of the game asks of the account: who is signed in, and the token that proves it.</summary>
+    public interface IAccount
+    {
+        AccountState State { get; }
+        event Action<AccountState> Changed;
+        /// <summary>The ID token for <c>Authorization: Bearer</c>; null for a guest.</summary>
+        Task<string> IdToken();
     }
 
     public enum FailureCode

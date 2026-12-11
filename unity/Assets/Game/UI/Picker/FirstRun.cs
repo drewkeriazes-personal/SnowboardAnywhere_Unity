@@ -10,7 +10,8 @@ namespace SnowboardAnywhere.Game.UI.Picker
     /// or a picked resort whose pack is not there or does not load (`error`, shown as is). It holds the resort picker over
     /// the plain menu background, every row a Download (or Ride for a pack on disk); a finished download goes to the resort
     /// through `go` (App.SwitchResort). Vail's row takes the focus when listed, as the TS launcher fetches Vail first. Offline
-    /// the list is empty and the screen says so, with Retry.
+    /// the list is empty and the screen says so, with Retry. `get` (the -get option) picks that resort's row by itself once
+    /// the list is in, so a test can take a player with no packs to the menu.
     /// </summary>
     public sealed class FirstRun
     {
@@ -19,9 +20,12 @@ namespace SnowboardAnywhere.Game.UI.Picker
         public readonly ResortPicker picker;
         public readonly Label note;
         public readonly Button retry;
+        string _get;
 
-        public FirstRun(PackLibrary lib, ISaveStore store, Action<string> go, string error = null)
+        public FirstRun(PackLibrary lib, ISaveStore store, Action<string> go, string error = null, ResortBuilds builds = null,
+            string get = null)
         {
+            _get = get;
             el = new VisualElement { name = "menu" };
             el.AddToClassList("first-run");
             var title = Add(el, "title");
@@ -30,7 +34,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
             Text(title, "facts", error ?? "Download a resort to ride. It is saved in your user folder, so each one downloads once.");
 
             // current "" so every row loads or downloads; Esc has nothing to go back to
-            picker = new ResortPicker(lib, store, "", go, pinned: true);
+            picker = new ResortPicker(lib, store, "", go, pinned: true, builds: builds);
             picker.el.Q<Label>("ph").text = error != null ? "PICK A RESORT" : "GET A RESORT";
             note = Text(picker.el, "fr-note", "");
             retry = new Button(Load) { name = "retry", text = "RETRY", focusable = false };
@@ -61,6 +65,10 @@ namespace SnowboardAnywhere.Game.UI.Picker
             retry.style.display = online ? DisplayStyle.None : DisplayStyle.Flex;
             if (!online) picker.nav.Focus(retry);
             else picker.Focus(Suggested);
+            if (!online || _get == null) return;
+            // once: picking a row whose download runs cancels it
+            if (!picker.Pick(_get)) UnityEngine.Debug.LogError($"FirstRun: -get {_get} is not a resort in the list");
+            _get = null;
         }
 
         static VisualElement Add(VisualElement parent, string cls)

@@ -1,0 +1,205 @@
+{
+ "metric": "mean absolute RGB difference, 0 to 255, half size",
+ "views": [
+  {
+   "spot": "base-of-colorado-superchair",
+   "view": "across",
+   "diff": 8.23,
+   "ts": "base-of-colorado-superchair/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "base-of-colorado-superchair",
+   "view": "up",
+   "diff": 11.63,
+   "ts": "base-of-colorado-superchair/ts-eye-up.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "base-of-peak-8-superconnect",
+   "view": "across",
+   "diff": 22.53,
+   "ts": "base-of-peak-8-superconnect/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "base-of-peak-8-superconnect",
+   "view": "up",
+   "diff": 18.65,
+   "ts": "base-of-peak-8-superconnect/ts-eye-up.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "base-of-quicksilver-superchair",
+   "view": "across",
+   "diff": 12.6,
+   "ts": "base-of-quicksilver-superchair/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "base-of-quicksilver-superchair",
+   "view": "up",
+   "diff": 16.64,
+   "ts": "base-of-quicksilver-superchair/ts-eye-up.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "crystal-peak",
+   "view": "away",
+   "diff": 13.04,
+   "ts": "crystal-peak/ts-eye-away.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "crystal-peak",
+   "view": "resort",
+   "diff": 21.09,
+   "ts": "crystal-peak/ts-eye-resort.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "peak-10",
+   "view": "away",
+   "diff": 26.57,
+   "ts": "peak-10/ts-eye-away.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "peak-10",
+   "view": "resort",
+   "diff": 20.84,
+   "ts": "peak-10/ts-eye-resort.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-6-chair",
+   "view": "across",
+   "diff": 5.38,
+   "ts": "top-of-6-chair/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-6-chair",
+   "view": "down",
+   "diff": 11.21,
+   "ts": "top-of-6-chair/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-falcon-superchair",
+   "view": "across",
+   "diff": 11.6,
+   "ts": "top-of-falcon-superchair/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-falcon-superchair",
+   "view": "down",
+   "diff": 12.88,
+   "ts": "top-of-falcon-superchair/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-horseshoe-bowl-t-bar",
+   "view": "across",
+   "diff": 15.81,
+   "ts": "top-of-horseshoe-bowl-t-bar/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-horseshoe-bowl-t-bar",
+   "view": "down",
+   "diff": 10.33,
+   "ts": "top-of-horseshoe-bowl-t-bar/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-imperial-superchair",
+   "view": "across",
+   "diff": 10.4,
+   "ts": "top-of-imperial-superchair/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-imperial-superchair",
+   "view": "down",
+   "diff": 17.41,
+   "ts": "top-of-imperial-superchair/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-kensho-superchair",
+   "view": "across",
+   "diff": 14.13,
+   "ts": "top-of-kensho-superchair/ts-eye-across.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  },
+  {
+   "spot": "top-of-kensho-superchair",
+   "view": "down",
+   "diff": 10.43,
+   "ts": "top-of-kensho-superchair/ts-eye-down.png",
+   "pack": {
+    "unity": "20261125T044721Z-4c9b5f",
+    "ts": "20261125T044721Z-4c9b5f"
+   }
+  }
+ ]
+}

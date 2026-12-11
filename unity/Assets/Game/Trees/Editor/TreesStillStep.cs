@@ -9,7 +9,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// <summary>
     /// The forest in the stills (U-45, TS High), settled before each still, and the tree wells round the eye (U-48, TS's
     /// default February snowpack). -notrees leaves both out, -nowells the wells, -hidetrees keeps the trees and wells but
-    /// does not draw the trees; -treedump &lt;dir&gt; writes the card and impostor atlases there. The rocks and the shrubs
+    /// does not draw the trees; -treedump &lt;dir&gt; writes the card and impostor atlases there;
+    /// -noocclusion draws the trees a view from the same eye had hidden too. The rocks and the shrubs
     /// ride the forest's renderer (so -notrees leaves them out too): every rock cell in range and the shrubs in reach of
     /// the eye, under the month's snowpack (-snowdepth sets one depth everywhere); -norocks and -noshrubs leave them out.
     /// </summary>

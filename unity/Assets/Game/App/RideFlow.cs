@@ -61,6 +61,7 @@ namespace SnowboardAnywhere.Game.App
         readonly SettingsScreen _settingsScreen;
         readonly GameConfig _config;
         readonly HudStill _hudStill;
+        readonly PerfRun _perf;
         readonly bool _inputViewArg;
         /// <summary>the ride bindings: a copy of the committed asset, rebound from the settings</summary>
         readonly InputActionAsset _actions;
@@ -87,6 +88,7 @@ namespace SnowboardAnywhere.Game.App
             _actions = UnityEngine.Object.Instantiate(actions);
             _config = config;
             _hudStill = args.HudStill;
+            _perf = args.Perf;
             _inputViewArg = args.InputView;
             OutrunSeed = args.OutrunSeed;
             _hud.onRetry = Restart;
@@ -303,6 +305,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 var input = _controls.Read(Session.Rider);
                 _hudStill?.Drive(input);
+                _perf?.Drive(input);
                 Step(dt, input);
             }
             HudFrame(dt);

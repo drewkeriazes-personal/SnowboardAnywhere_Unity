@@ -62,7 +62,7 @@ FEAT-390's rules for readable code, carried from the TS game to the C# (TS repo,
 **Proof**
 
 11. **A move PR only moves and renames.** A behaviour change gets its own PR and card. The move proves nothing changed: `dotnet test` on every test project, `node tools/unity_tests.mjs`, and the golden traces (`fixtures/traces/`). Code moved verbatim may leave a method past rule 4's 150 lines or a file past rule 5's 600; the PR lists them and the split is the next PR, proved the same way. The 1,000-line cap still holds.
-12. **No performance loss.** Frame cost by FEAT-466's budgets once they land; until then by `FrameTimingManager` GPU and CPU times at the compare spots, before and after. A change that moves the cost says why in the PR.
+12. **No performance loss.** Frame cost by the perf budgets (`node tools/perf_budgets.mjs <pack> --against <the report from before>`, `docs/dev/testing.md` > Perf budgets), at the compare spots and on the ride, before and after. A change that moves the cost says why in the PR.
 13. **A comment or wrap pass proves it changed no code.** For code a `dotnet/` project compiles, build it from `main` and from the branch with no PDB and compare the DLLs; they must be byte-identical:
 
     ```

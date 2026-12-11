@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Pack",

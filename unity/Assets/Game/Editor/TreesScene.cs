@@ -2,7 +2,8 @@
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.TreesScene.BuildPlayer -logFile -
 // builds unity/Builds/TreesMeasure/TreesMeasure.exe (gitignored). Run it with SBA_PACKS set:
 //   TreesMeasure.exe -pack vail -views unity/Assets/Spike/Measure/views.json -spots docs/compare/vail/mid-vail-wildwood/spot.json -out <json> -screen-width 1920 -screen-height 1080 -screen-fullscreen 0
-// (TreesMeasure.cs: per view the GPU ms with and without the trees, FrameTimingManager, as U-14).
+// (TreesMeasure.cs: per view the GPU ms with and without the trees, FrameTimingManager, as U-14; -noocclusion for the
+// cost with every tree in view drawn).
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Trees.Measure;
 using SnowboardAnywhere.Spike.Terrain;

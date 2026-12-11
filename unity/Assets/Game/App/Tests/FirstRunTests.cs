@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Options;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -44,6 +45,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             App.Http = new HttpClient(http = new Fake());
             App.NextPack = null;
+            // no account and no Build it service: the picker lists what any player sees
+            App.TestProfile = true;
         }
 
         [TearDown]
@@ -52,6 +55,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             foreach (var kv in env) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
             App.Http = new HttpClient();
             App.NextPack = null;
+            GameOptions.Current = null;
+            App.TestProfile = false;
             try { Directory.Delete(tmp, true); } catch (IOException) { }
         }
 
@@ -77,7 +82,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var row = fr.el.Query<Button>(className: "course").Where(b => (string)b.userData == "tinyhill").First();
             Assert.NotNull(row, "the tiny pack is listed to download");
             Submit(row);
-            yield return Until(() => Object.FindAnyObjectByType<App>() is App a && a != app && a.Menu != null && a.Menu.ready, "the download reloads into the live menu");
+            yield return Until(() => ReloadedIntoMenu(app), "the download reloads into the live menu");
             app = Object.FindAnyObjectByType<App>();
             Assert.AreEqual(AppState.Menu, app.State);
             Assert.AreEqual("tinyhill", app.PackSlug);
@@ -90,6 +95,41 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual("tinyhill", app.PackSlug);
         }
 
+        [UnityTest, Timeout(300000)]
+        public IEnumerator GetPicksTheResortOnceTheListIsIn()
+        {
+            GameOptions.Current = GameOptions.Parse(new[] { "-get", "tinyhill" });
+            App app = null;
+            yield return Boot(a => app = a);
+            var fr = app.FirstRun;
+            yield return Until(() => fr.retry.resolvedStyle.display == DisplayStyle.Flex, "offline: nothing to get yet");
+
+            var zip = TinyPack.Zip();
+            http.routes[CAT] = Encoding.UTF8.GetBytes(TinyPack.Catalog(zip));
+            http.routes[ZIP] = zip;
+            Submit(fr.retry);
+            yield return Until(() => ReloadedIntoMenu(app), "-get downloads it and reloads into the live menu");
+            Assert.AreEqual("tinyhill", Object.FindAnyObjectByType<App>().PackSlug);
+            Assert.True(File.Exists(Path.Combine(tmp, "user", "packs", "tinyhill", "meta.json")), "installed in the user folder");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator GetOfAResortNotListed()
+        {
+            GameOptions.Current = GameOptions.Parse(new[] { "-get", "nowhere" });
+            http.routes[CAT] = Encoding.UTF8.GetBytes(TinyPack.Catalog(TinyPack.Zip()));
+            LogAssert.Expect(LogType.Error, "FirstRun: -get nowhere is not a resort in the list");
+            App app = null;
+            yield return Boot(a => app = a);
+            yield return Until(() => app.FirstRun.note.text.StartsWith("Pick one"), "the list is in");
+            Assert.AreEqual(AppState.FirstRun, app.State, "the screen stays");
+            Assert.AreEqual("vail", app.FirstRun.picker.nav.focused?.userData, "Vail's row keeps the focus");
+
+            // the list read again: -get was spent on the first one, so no second error
+            app.FirstRun.Load();
+            yield return Until(() => app.FirstRun.note.text.StartsWith("Pick one"), "the list is in again");
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator PickedResortMissing()
         {
@@ -100,6 +140,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual("RESORT NOT FOUND", app.FirstRun.el.Q<Label>(className: "h1").text);
             StringAssert.Contains("nowhere is not on this PC", app.FirstRun.el.Q<Label>(className: "facts").text);
         }
+
+        /// <summary>the scene has reloaded: another App than <paramref name="before"/>, its menu live</summary>
+        static bool ReloadedIntoMenu(App before) =>
+            Object.FindAnyObjectByType<App>() is App a && a != before && a.Menu != null && a.Menu.ready;
 
         static IEnumerator Boot(Action<App> got)
         {

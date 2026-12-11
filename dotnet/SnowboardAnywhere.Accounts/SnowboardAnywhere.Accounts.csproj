@@ -10,6 +10,10 @@
     <Compile Include="../../unity/Assets/Game/Accounts/Model/**/*.cs" />
   </ItemGroup>
   <ItemGroup>
+    <!-- the version Unity's com.unity.nuget.newtonsoft-json 3.2.2 carries -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
   </ItemGroup>
 </Project>
