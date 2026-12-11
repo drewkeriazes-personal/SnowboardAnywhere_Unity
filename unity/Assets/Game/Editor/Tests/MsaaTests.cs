@@ -1,0 +1,175 @@
+using System;
+using System.IO;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Trees;
+using SnowboardAnywhere.Game.World;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace SnowboardAnywhere.Game.EditorTests
+{
+    /// <summary>
+    /// The game draws with 4x MSAA as TS's canvas does, the near trees (LOD0 and LOD1) switch to alpha to coverage only
+    /// where the frame is multisampled, and the atmosphere pass keeps a part-covered pixel's blend with the sky.
+    /// </summary>
+    public sealed class MsaaTests
+    {
+        [Test]
+        public void StandaloneDrawsWith4xMsaa()
+        {
+            int pc = Array.IndexOf(QualitySettings.names, "PC");
+            Assert.That(pc, Is.GreaterThanOrEqualTo(0), "the PC quality level");
+            var urp = QualitySettings.GetRenderPipelineAssetAt(pc) as UniversalRenderPipelineAsset;
+            Assert.NotNull(urp, "PC has a URP asset");
+            Assert.AreEqual(4, urp.msaaSampleCount);
+        }
+
+        [TestCase(4, true, 0, ExpectedResult = true, TestName = "Back buffer, asset 4x")]
+        [TestCase(4, true, 4, ExpectedResult = true, TestName = "4x target texture")]
+        [TestCase(4, true, 1, ExpectedResult = false, TestName = "1x target texture")]
+        [TestCase(4, false, 0, ExpectedResult = false, TestName = "Camera without MSAA")]
+        [TestCase(1, true, 4, ExpectedResult = false, TestName = "Asset without MSAA")]
+        public bool AlphaToCoverageFollowsTheSampleCount(int assetSamples, bool allowMsaa, int targetSamples)
+        {
+            var urp = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
+            var cam = new GameObject("cam").AddComponent<Camera>();
+            RenderTexture rt = targetSamples > 0 ? new RenderTexture(8, 8, 24) { antiAliasing = targetSamples } : null;
+            try
+            {
+                urp.msaaSampleCount = assetSamples;
+                cam.allowMSAA = allowMsaa;
+                cam.targetTexture = rt;
+                return TreeRenderer.Multisampled(cam, urp);
+            }
+            finally
+            {
+                cam.targetTexture = null;
+                UnityEngine.Object.DestroyImmediate(cam.gameObject);
+                UnityEngine.Object.DestroyImmediate(urp);
+                if (rt != null) UnityEngine.Object.DestroyImmediate(rt);
+            }
+        }
+
+        const int W = 960, H = 540;
+
+        /// <summary>
+        /// Mid-Vail Wildwood east (the card's spot) under the sky, at 4x and 1x: the sky and the hazed ground come out
+        /// the same, and the 4x frame has soft edges where tree tops and the ridge meet the sky. On the GPU, needs packs/vail.
+        /// </summary>
+        [Test]
+        public void TheAtmosphereKeepsEdgesSoftUnderMsaa()
+        {
+            var cam = Wildwood(out var trees);
+            var rt4 = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            var rt1 = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
+            try
+            {
+                var a = StillCapture.Render(cam, rt4);
+                var b = StillCapture.Render(cam, rt1);
+                string dir = Environment.GetEnvironmentVariable("SBA_STILLS");
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                    File.WriteAllBytes(Path.Combine(dir, "msaa-4x.png"), a.EncodeToPNG());
+                    File.WriteAllBytes(Path.Combine(dir, "msaa-1x.png"), b.EncodeToPNG());
+                }
+                var p4 = a.GetPixels32(); var p1 = b.GetPixels32();
+                // rows are bottom up: the top quarter is mostly sky, the bottom quarter the hazed slope and its trees
+                double skyDiff = MeanDiff(p4, p1, H * 3 / 4, H), groundDiff = MeanDiff(p4, p1, 0, H / 4);
+                int soft4 = SoftEdges(p4), soft1 = SoftEdges(p1);
+                TestContext.WriteLine($"mean difference sky {skyDiff:F2}, ground {groundDiff:F2}; soft edge pixels 4x {soft4}, 1x {soft1}");
+                Assert.That(skyDiff, Is.LessThan(2.0), "the sky at 4x is the 1x sky");
+                Assert.That(groundDiff, Is.LessThan(4.0), "the hazed ground at 4x is the 1x ground");
+                Assert.That(soft4, Is.GreaterThan(soft1 * 2.25), "edges against the sky are blended at 4x");
+                UnityEngine.Object.DestroyImmediate(a); UnityEngine.Object.DestroyImmediate(b);
+            }
+            finally
+            {
+                rt4.Release(); rt1.Release();
+                UnityEngine.Object.DestroyImmediate(rt4); UnityEngine.Object.DestroyImmediate(rt1);
+                UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            }
+        }
+
+        /// <summary>
+        /// Both near LODs take alpha to coverage from the camera's target each Draw (the only writer; the shader's default is
+        /// the alpha test). On the GPU, needs packs/vail.
+        /// </summary>
+        [Test]
+        public void BothNearLodsFollowTheMsaaRule()
+        {
+            var cam = Wildwood(out var trees);
+            var rt1 = new RenderTexture(64, 64, 24) { antiAliasing = 1 };
+            var rt4 = new RenderTexture(64, 64, 24) { antiAliasing = 4 };
+            try
+            {
+                var near = Array.FindAll(Resources.FindObjectsOfTypeAll<Material>(), m => m.shader == trees.nearShader);
+                Assert.AreEqual(2, near.Length, "LOD0 and LOD1 materials");
+                foreach (var (rt, a2c) in new[] { (rt1, 0f), (rt4, 1f) })
+                {
+                    cam.targetTexture = rt;
+                    trees.Draw(cam);
+                    cam.targetTexture = null;
+                    foreach (var m in near) Assert.AreEqual(a2c, m.GetFloat("_A2C"), $"LOD{m.GetFloat("_Lod")} at {rt.antiAliasing}x");
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(rt1); UnityEngine.Object.DestroyImmediate(rt4);
+                UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            }
+        }
+
+        /// <summary>
+        /// Mid-Vail Wildwood east (the card's spot) in a new scene, its terrain and trees settled; ignored without a pack or
+        /// a GPU
+        /// </summary>
+        static Camera Wildwood(out TreeRenderer trees)
+        {
+            string vail = Path.Combine(PackStream.DefaultPacksDir(), "vail");
+            if (!File.Exists(Path.Combine(vail, "meta.json"))) Assert.Ignore($"no vail pack at {vail} (set SBA_PACKS)");
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a GPU (no -nographics)");
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            var stream = PackStream.Open("vail");
+            var cam = StillCapture.MakeScene(stream, out var terrain, out _);
+            trees = StillCapture.MakeTrees(stream.Reader, cam);
+            var pose = new EyePose { id = "wildwood", x = -1568.4, y = 1608.0, h = 78.5, pitch = 11.7, fov = 75, eye = 1.7 };
+            EyeCamera.Place(cam, pose, terrain.GroundNow);
+            StillCapture.Settle(terrain, cam);
+            EyeCamera.Place(cam, pose, terrain.GroundNow);
+            StillCapture.SettleTrees(trees, cam);
+            trees.occlusion = false;
+            return cam;
+        }
+
+        /// <summary>the mean absolute RGB difference (0 to 255) over rows [y0, y1)</summary>
+        static double MeanDiff(Color32[] a, Color32[] b, int y0, int y1)
+        {
+            double sum = 0;
+            for (int i = y0 * W; i < y1 * W; i++) sum += Math.Abs(a[i].r - b[i].r) + Math.Abs(a[i].g - b[i].g) + Math.Abs(a[i].b - b[i].b);
+            return sum / (3.0 * (y1 - y0) * W);
+        }
+
+        /// <summary>
+        /// pixels between a sky pixel directly above and a dark surface pixel directly below whose brightness lies well
+        /// inside the step between them: the blended pixels of an edge against the sky
+        /// </summary>
+        static int SoftEdges(Color32[] p)
+        {
+            int n = 0;
+            for (int y = 1; y < H - 1; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float up = Luma(p[(y + 1) * W + x]), here = Luma(p[y * W + x]), down = Luma(p[(y - 1) * W + x]);
+                    if (up - down < 60) continue;
+                    float t = (here - down) / (up - down);
+                    if (t > 0.2f && t < 0.8f) n++;
+                }
+            return n;
+        }
+
+        static float Luma(Color32 c) => 0.299f * c.r + 0.587f * c.g + 0.114f * c.b;
+    }
+}

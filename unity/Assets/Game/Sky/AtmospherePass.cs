@@ -13,7 +13,9 @@ namespace SnowboardAnywhere.Game.Sky
     /// everything else gets TS's aerial perspective (Atmosphere.ts atmoApply). Both are tone mapped the way three.js
     /// does (ACES filmic at the sky's exposure, then sRGB), so the camera must have URP post-processing off. Enqueued per
     /// camera by <see cref="SkyRig"/>, so no renderer asset carries it. It reads the camera's depth attachment, not
-    /// _CameraDepthTexture: with the U-11 spike terrain the copy came back empty (not chased; see the PR).
+    /// _CameraDepthTexture: with the U-11 spike terrain the copy came back empty (not chased; see the PR). Under MSAA
+    /// with a multisampled depth binding it reads every depth sample, so a pixel only partly covered by a surface keeps
+    /// its blend with the sky (the shader's _SA_DEPTH_MS); URP's resolved depth keeps the farthest sample only.
     /// U-57: when <see cref="Clouds"/> is set, it first ray marches the cumulus at half resolution (TS Clouds.render), and
     /// the atmosphere pass composites them over the sky pixels.
     /// </summary>
@@ -24,7 +26,9 @@ namespace SnowboardAnywhere.Game.Sky
         public Material Clouds;
         static readonly int FrustumId = Shader.PropertyToID("_SA_Frustum"), DepthId = Shader.PropertyToID("_SA_Depth"),
             CloudsId = Shader.PropertyToID("_SA_Clouds"), CloudCamId = Shader.PropertyToID("_SA_CloudCam"),
-            ParamsId = Shader.PropertyToID("_SA_AtmoParams");
+            ParamsId = Shader.PropertyToID("_SA_AtmoParams"), DepthMsId = Shader.PropertyToID("_SA_DepthMS"),
+            ClearId = Shader.PropertyToID("_SA_Clear");
+        readonly LocalKeyword depthMs;
         readonly Vector4[] frustum = new Vector4[3];
         /// <summary>the two passes' names, which are their profiler markers: the cumulus march, then the atmosphere</summary>
         public static readonly string[] Markers = { "SA Clouds", "SA Atmosphere" };
@@ -33,11 +37,15 @@ namespace SnowboardAnywhere.Game.Sky
         {
             public TextureHandle src, depth, clouds;
             public Material mat;
+            public bool depthMs;
+            /// <summary>the material's _SA_DEPTH_MS keyword, carried here so the render func stays static (no per-frame closure)</summary>
+            public LocalKeyword keyword;
         }
 
         public AtmospherePass(Material material)
         {
             Material = material;
+            depthMs = new LocalKeyword(material.shader, "_SA_DEPTH_MS");
             renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
             requiresIntermediateTexture = true;
             ConfigureInput(ScriptableRenderPassInput.Depth);
@@ -58,6 +66,8 @@ namespace SnowboardAnywhere.Game.Sky
             Material.SetVectorArray(FrustumId, frustum);
             // x: pack z of Unity y 0 (the shader's heights are pack z, as TS's three.js y), per frame so an origin rebase holds
             Material.SetVector(ParamsId, new Vector4((float)WorldFrame.Origin.z, 0, 0, 0));
+            Color clear = CoreUtils.ConvertSRGBToActiveColorSpace(cam.backgroundColor);
+            Material.SetVector(ClearId, new Vector4(clear.r, clear.g, clear.b, cam.clearFlags == CameraClearFlags.SolidColor ? 1 : 0));
 
             var src = res.activeColorTexture;
             var clouds = TextureHandle.nullHandle;
@@ -91,6 +101,10 @@ namespace SnowboardAnywhere.Game.Sky
             {
                 data.src = src;
                 data.depth = res.activeDepthTexture;
+                // shortcut: where URP resolves the depth in hardware (Metal, Vulkan) the samples are not bound and edges
+                // against the sky stay hard; revisit when the Mac stills show it, #404
+                data.depthMs = graph.GetTextureDesc(res.activeDepthTexture).bindTextureMS;
+                data.keyword = depthMs;
                 data.mat = Material;
                 data.clouds = clouds;
                 b.UseTexture(src);
@@ -99,7 +113,8 @@ namespace SnowboardAnywhere.Game.Sky
                 b.SetRenderAttachment(dst, 0);
                 b.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
                 {
-                    d.mat.SetTexture(DepthId, d.depth);
+                    d.mat.SetKeyword(d.keyword, d.depthMs);
+                    d.mat.SetTexture(d.depthMs ? DepthMsId : DepthId, d.depth);
                     if (d.clouds.IsValid()) d.mat.SetTexture(CloudsId, d.clouds);
                     Blitter.BlitTexture(ctx.cmd, d.src, new Vector4(1, 1, 0, 0), d.mat, 0);
                 });

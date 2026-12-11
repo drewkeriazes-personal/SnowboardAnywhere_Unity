@@ -17,6 +17,8 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_local_fragment _ _SA_DEPTH_MS
+            #pragma target 4.5 // a sample index that is not a literal
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
@@ -26,6 +28,12 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
             float4 _SA_Frustum[3]; // right * tan, up * tan, forward
             TEXTURE2D(_SA_SkyView); SAMPLER(sampler_SA_SkyView);
             TEXTURE2D_X(_SA_Depth); // the camera depth attachment, bound by AtmospherePass
+            // under MSAA where the depth attachment is bound multisampled (D3D): its samples, and the camera's clear colour
+            // (linear; w 1 when the camera clears to it, else 0), which is what every sky sample of the colour still holds
+            #if defined(_SA_DEPTH_MS)
+            Texture2DMS<float> _SA_DepthMS;
+            #endif
+            float4 _SA_Clear;
             float4 _SA_Deck;    // overcast: the deck's horizon grey (display), w 1 when on
             float4 _SA_Weather; // x cirrus on, y storm on, z cumulus on
             TEXTURE2D(_SA_Clouds); // SkyClouds.shader's half-resolution march, premultiplied linear
@@ -132,27 +140,57 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 return d + (frac(sin(dot(pixel, float2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
             }
 
+            // the sky with TS's cloud dome over it: behind every surface, tone mapped, blended in display space
+            float3 SkyWithClouds(float3 dir, float2 uv, float2 pixel)
+            {
+                float3 d = Sky(normalize(dir), pixel);
+                if (_SA_Weather.z > 0.5)
+                {
+                    float4 c = SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv, 0);
+                    if (c.a >= 0.004) d = lerp(d, AtmoDisplay(c.rgb / c.a), c.a);
+                }
+                return d;
+            }
+
+            // the aerial perspective over a surface `eye` m deep along the view
+            float3 Hazed(float3 display, float3 dir, float eye)
+            {
+                return AtmoApply(display, dir * eye, _WorldSpaceCameraPos.y + _SA_AtmoParams.x);
+            }
+
             float4 Frag(Varyings i) : SV_Target
             {
                 float2 uv = i.texcoord;
-                float raw = SAMPLE_TEXTURE2D_X_LOD(_SA_Depth, sampler_PointClamp, uv, 0).r;
                 float3 dir = _SA_Frustum[2].xyz + (2 * uv.x - 1) * _SA_Frustum[0].xyz + (2 * uv.y - 1) * _SA_Frustum[1].xyz;
+                float3 col = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0).rgb;
                 float3 d;
-                if (raw == UNITY_RAW_FAR_CLIP_VALUE)
+            #if defined(_SA_DEPTH_MS)
+                // TS tone maps and hazes each sample before the MSAA resolve; here the colour is already resolved. The sky
+                // samples hold the clear colour, so the surfaces' share is recovered from it, hazed at their mean depth
+                // and blended with the sky by the sky's share of the samples, which is what TS's resolve averages
+                uint w, h, n;
+                _SA_DepthMS.GetDimensions(w, h, n);
+                int2 px = int2(i.positionCS.xy);
+                uint sky = 0;
+                float eye = 0;
+                [loop] for (uint k = 0; k < n; k++)
                 {
-                    d = Sky(normalize(dir), i.positionCS.xy);
-                    if (_SA_Weather.z > 0.5)
-                    {
-                        // TS's cloud dome: behind every surface, tone mapped, blended in display space
-                        float4 c = SAMPLE_TEXTURE2D_LOD(_SA_Clouds, sampler_LinearClamp, uv, 0);
-                        if (c.a >= 0.004) d = lerp(d, AtmoDisplay(c.rgb / c.a), c.a);
-                    }
+                    float raw = _SA_DepthMS.Load(px, k);
+                    if (raw == UNITY_RAW_FAR_CLIP_VALUE) sky++;
+                    else eye += LinearEyeDepth(raw, _ZBufferParams);
                 }
-                else
+                float f = sky / (float)n;
+                d = sky > 0 ? SkyWithClouds(dir, uv, i.positionCS.xy) * f : 0;
+                if (sky < n)
                 {
-                    float3 col = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0).rgb;
-                    d = AtmoApply(AtmoDisplay(col), dir * LinearEyeDepth(raw, _ZBufferParams), _WorldSpaceCameraPos.y + _SA_AtmoParams.x);
+                    float3 surf = max((col - f * _SA_Clear.w * _SA_Clear.rgb) / (1.0 - f * _SA_Clear.w), 0.0);
+                    d += Hazed(AtmoDisplay(surf), dir, eye / (n - sky)) * (1.0 - f);
                 }
+            #else
+                float raw = SAMPLE_TEXTURE2D_X_LOD(_SA_Depth, sampler_PointClamp, uv, 0).r;
+                d = raw == UNITY_RAW_FAR_CLIP_VALUE ? SkyWithClouds(dir, uv, i.positionCS.xy)
+                    : Hazed(AtmoDisplay(col), dir, LinearEyeDepth(raw, _ZBufferParams));
+            #endif
                 return float4(SRGBToLinear(saturate(d)), 1);
             }
             ENDHLSL
