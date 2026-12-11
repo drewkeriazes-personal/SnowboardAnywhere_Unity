@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Props;
-using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -116,7 +116,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
                     Assert.That(col[2 * i].a, Is.EqualTo(D(foot[i])).Within(1e-6), $"wall {k} foot alpha {i}");
                     Assert.AreEqual(0, col[2 * i + 1].a, $"wall {k} top alpha {i}");
                 }
-                Assert.AreEqual((int)D(w["index"]), mesh.GetIndexCount(0), $"wall {k} indices");
+                // the submesh holds only the drawn stretch; the index buffer is one quad per section, as TS's
+                Assert.AreEqual((int)D(w["index"]), (world.Route.WallCum.Length - 1) * 6, $"wall {k} indices");
             }
         }
 

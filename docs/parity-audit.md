@@ -69,7 +69,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-52 lifts | #42 | closed | #172 (riding them) |
 | U-53 buildings | #43 | closed | #173 (wait for real ground) |
 | U-54 roads, bridges, piste overlay | #44 | closed | The piste overlay is built but not shown (#380) |
-| U-55 signs, rope, landmarks, gates | #45 | closed | Gates never switched on (#378); landmark toast #173; #170 |
+| U-55 signs, rope, landmarks, gates | #45 | closed | Gates on only in the Time trial mode (#378); landmark toast #173; #170 |
 | U-56 sky and sun | #46 | closed | |
 | U-57 clouds and weather | #47 | closed | |
 | U-58 goggle lens | #48 | closed | |
@@ -118,7 +118,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | **Intro** | | | |
 | Real mountains from packs: lidar terrain, trees, lifts, runs, buildings | done | `G/Riding/RideScene.cs`; stills under `docs/compare/unity/vail`, `bigsky`, `breckenridge` | #91 |
 | Take the chairs back up (ride a lift) | open | `G/Ride/RideDriver.cs:107` (`OnLift => false`); the sim has it (`Sim/Gameplay/LiftRide.cs`, `LiftRideTraceTests`) | #172 |
-| Race your own ghost | open | Timer, splits and the saved best are in (`Sim/Gameplay/TimeTrial.cs`, `TimeTrialSampleTests`); no ghost rider, walls or beacons drawn | #105 |
+| Race your own ghost | done | `G/Riding/TrialWorld.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests.GhostWithinOneCentimetreOfTs`, `TrialRunTests` | #105 |
 | Outrun the snow monster | done | `G/App/Modes.cs`, `G/Monster/Monsters.cs`; `OutrunRunTests.RunMatchesTs`; stills `docs/compare/unity/people/side-monster-chase.jpg` | #53; #296 open (camera when caught) |
 | Skier pairs and a sitting snowboarder on the runs, same people, same places | done | `G/People/PeoplePlan.cs`, `StaticPeople.cs`; `PeoplePlanTests.PlanAndSettleMatchTs`; stills `docs/compare/unity/people/` | #53 |
 | Hitting a person crashes you like a tree | done | `StaticPeople` posts go to `G/Ride/ColliderFeed.cs` | #53 |
@@ -324,8 +324,8 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Riding a lift, the lift picker, lift sounds, the monster on the cable | open | `Sim/Gameplay/LiftRide.cs` is not wired | #172 |
 | **Modes** | | | |
 | Time trial: courses, timing, splits, the HUD panel, the finish arrow, off course cancels, bests per jump mode | done | `Sim/Gameplay/TimeTrial.cs`, `Courses.cs`; `CourseBoundaryTests`, `ModesTraceTests`, `SaveImportTests` | #27, #57 |
-| Start and finish gates in the world | gap | `G/Props/TrialGates.cs` is never enabled outside its test | #378 |
-| Route walls, beacons, the ghost of your best | open | | #105 |
+| Start and finish gates in the world | partial | On while the Time trial mode rides (`G/Riding/TrialWorld.cs`); the Settings > Time trials toggle in Free ride is not | #378 |
+| Route walls, beacons, the ghost of your best | done | `G/Props/TrialRoute.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests` against TS vectors; the minimap's route line is #412 | #105 |
 | Outrun: the chase, difficulties, base or Endless, its HUD and end card | done | `G/App/Modes.cs`; `OutrunRunTests.RunMatchesTs`, `OutrunTraceTests` | #53 |
 | Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #378 |
 | Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:89`) | #296 open |

@@ -15,6 +15,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Seeded random numbers: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rng.cs#Rng`
 - Shared SmoothStep, segment distance and point in polygon: `unity/Packages/com.snowboardanywhere.sim/Runtime/Geom2D.cs#Geom2D`
 - Modes (time trial, Outrun, replays, saves): `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/`
+- Time trial walls, beacons and ghost: `unity/Assets/Game/Riding/TrialWorld.cs#TrialWorld`, `unity/Assets/Game/Props/TrialRoute.cs#TrialRoute`, `unity/Assets/Game/Rider/GhostRider.cs#GhostRider`
 
 ## Sim tests and golden traces
 - Tests: `dotnet/SnowboardAnywhere.Sim.Tests/`, run with `dotnet test dotnet/SnowboardAnywhere.Sim.Tests`
