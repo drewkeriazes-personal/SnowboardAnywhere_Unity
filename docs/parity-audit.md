@@ -98,7 +98,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | M-9 Unity blocks a format bump | MapPacker#282 | open | |
 | U-99 first release | #71 | closed | |
 | T-04 the TS game's future | SnowboardAnywhere#896 | open | |
-| U-100 handoff | #72 | open | |
+| U-100 handoff | #72 | closed | |
 | FEAT-494 conventions | #152 | closed | |
 | FEAT-495 trace name map | #153 | closed | |
 | FEAT-496 sim rename | #154 | open | section 7 |
@@ -177,7 +177,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | **How a resort gets built, More** | | | |
 | Built in MapPacker; the game downloads and streams the pack | done | `Catalog.cs`, the pack package; the contract copy `unity/Assets/StreamingAssets/pack/contract.json`, `PackContractTests` | #104; #142 open (format range) |
 | `docs/developer-guide.md` | changed | An index of `docs/dev/*.md` | |
-| `docs/HANDOFF.md` | open | Not rewritten for the port | #72 |
+| `docs/HANDOFF.md` | changed | Rewritten for the port: the read order, picking up a card, where the port stands, the open Phase 8 cards and register rows; the TS handoff stays in the TS repo | #72 |
 | Board and `docs/README.md` links | done | `BOARD.md` still has TS steps | #319 |
 | `game/public/music/README.md` | changed | Music comes from the user's music folder (`README.md:17`); the link at `README.md:351` points at a path this repo no longer has | #379 |
 
