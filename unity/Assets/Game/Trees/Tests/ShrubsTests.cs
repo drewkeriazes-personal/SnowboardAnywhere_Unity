@@ -176,11 +176,12 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Settle(_x, _y);
             // one depth everywhere, so the kit's burial at that depth says what shows: no drift jitter
             int showing = 0, under = 0;
+            var species = ShippedContract.Value.Species;
             for (int o = 0; o < _records.Length; o += PackReader.RecordFloats)
             {
                 double ex = _records[o] - _x, ey = _records[o + 1] - _y;
                 if (ex * ex + ey * ey > Gathered * Gathered) continue;
-                var look = ShrubKit.Look(_records[o], _records[o + 1], _records[o + 3], _records[o + 4], _records[o + 5]);
+                var look = ShrubKit.Look(species, _records[o], _records[o + 1], _records[o + 3], _records[o + 4], _records[o + 5]);
                 if (ShrubKit.Bury(look.Kind, _records[o + 3], depth).Visible >= 0.04) showing++; else under++;
             }
             Assert.That(under, Is.GreaterThan(0));

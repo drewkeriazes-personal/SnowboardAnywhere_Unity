@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.Trees
         public ClumpCanopy(PackReader pack, TreeKitGpu kit, Shader bake, Shader draw)
         {
             this.pack = pack;
-            mix = Clumps.StandMix(pack.Meta);
+            mix = Clumps.StandMix(pack.Meta, ShippedContract.Value.Species);
             HeightSet Own(GridMeta m, string dir) => m == null ? null : new HeightSet(Path.Combine(pack.Dir, dir), m);
             mid = Own(pack.Meta.Mid, "mid"); far = Own(pack.Meta.Far, "far");
             mat = new Material(draw) { hideFlags = HideFlags.DontSave };
@@ -95,11 +95,12 @@ namespace SnowboardAnywhere.Game.Trees
             bm.SetVector("_BakeDir", new Vector3(0, -Mathf.Sin(eye), Mathf.Cos(eye)));
             using var cmd = new CommandBuffer { name = "clump bake" };
             var props = new MaterialPropertyBlock();
+            var species = ShippedContract.Value.Species;
             for (int k = 0; k < Clumps.Shares.Length; k++)
                 for (int sd = 0; sd < Clumps.Seeds; sd++)
                 {
                     int row = k * Clumps.Seeds + sd;
-                    var list = Clumps.Patch(Clumps.Shares[k], 1000 + k * 17 + sd * 101, mix, pack.Meta.Instances?.CrownWidths);
+                    var list = Clumps.Patch(Clumps.Shares[k], 1000 + k * 17 + sd * 101, mix, pack.Meta.Instances?.CrownWidths, species);
                     BakedTrees += list.Count;
                     props.SetFloat("_Share", (float)Clumps.Shares[k]);
                     for (int i = 0; i < Clumps.Cols; i++)

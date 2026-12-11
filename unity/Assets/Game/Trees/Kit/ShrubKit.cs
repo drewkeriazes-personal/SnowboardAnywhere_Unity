@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using static SnowboardAnywhere.Game.Trees.Kit.KitParts;
 
@@ -86,7 +87,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         // ---------------------------------------------------------------- a record
 
         /// <summary>What the record (x, y, height, radius, kind) draws as: hashed from its position, so the same every visit.</summary>
-        public static ShrubLook Look(double x, double y, double h, double r, double kindField)
+        public static ShrubLook Look(SpeciesRule species, double x, double y, double h, double r, double kindField)
         {
             int kind = (int)Math.Max(0, Math.Min(Kinds.Length - 1, DetMath.round(kindField)));
             var look = new ShrubLook
@@ -101,7 +102,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 int sp = Hash.species01(x, y, 7) < YoungSpruceShare ? 0 : 1, v = (int)(Hash.species01(x, y, 3) * TreeSpecies.Variants) % TreeSpecies.Variants;
                 look.Mesh = FirstMesh[kind] + sp * TreeSpecies.Variants + v;
                 // a young tree is bushier than a grown one of its species: 1.35 times its natural crown, nudged by the record
-                look.Crown = Math.Max(TreeSpecies.All[YoungSpecies[sp]].Radius * h * 1.35, Math.Min(r, 0.32 * h));
+                look.Crown = Math.Max(species.CrownRatio[YoungSpecies[sp]] * h * 1.35, Math.Min(r, 0.32 * h));
             }
             else
             {

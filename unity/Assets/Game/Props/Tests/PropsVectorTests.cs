@@ -182,7 +182,7 @@ namespace SnowboardAnywhere.Game.Props.Tests
         public void TrialGatesMatchTs([ValueSource(nameof(Slugs))] string slug)
         {
             var (pack, want) = Open(slug);
-            var tg = new TrialGates(Courses.buildCourses(pack.Features), new Analytic());
+            var tg = new TrialGates(Courses.buildCourses(pack.Features, ShippedContract.Value.Course), new Analytic());
             made.Add(tg.root);
             var ts = L(want["clusters"]);
             Assert.AreEqual(ts.Count, tg.clusters.Count, "clusters");

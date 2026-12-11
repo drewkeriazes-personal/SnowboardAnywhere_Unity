@@ -48,8 +48,6 @@ namespace SnowboardAnywhere.Game.Buildings
         const double SINK = 2.5;
         /// <summary>BUG-045: a canopy's post width and the fascia depth under its roof edge (m)</summary>
         const double POST = 0.35, CANOPY_FASCIA = 0.6;
-        /// <summary>BUG-024: MapPacker contract/pack-contract.json bigLodge (minArea m2, height m), for packs with no zMax</summary>
-        const double BIG_LODGE_M2 = 1500, BIG_LODGE_H = 12;
         /// <summary>a lean-to's roof falls this much across its depth at most (m), and the share of the depth it falls</summary>
         const double LEAN_RISE = 2.5, LEAN_PITCH = 0.3;
         /// <summary>edges shorter than this (m) get the plain wall quad only, no facade bands</summary>
@@ -82,20 +80,25 @@ namespace SnowboardAnywhere.Game.Buildings
         readonly double valleyFloor;
         readonly Dictionary<BuildingFeature, Shelter> shelters;
         readonly IBuildingColliders colliders;
+        /// <summary>BUG-024: the contract's big lodge, for packs with no zMax</summary>
+        readonly BigLodgeRule bigLodge;
 
-        public BuildingMesh(IReadOnlyList<BuildingFeature> all, Dictionary<BuildingFeature, Shelter> shelters, IBuildingColliders colliders)
+        public BuildingMesh(IReadOnlyList<BuildingFeature> all, Dictionary<BuildingFeature, Shelter> shelters, IBuildingColliders colliders,
+            BigLodgeRule bigLodge)
         {
             double vf = double.PositiveInfinity;
             foreach (var b in all) if (!double.IsNaN(b.ZBase) && !double.IsInfinity(b.ZBase)) vf = Math.Min(vf, b.ZBase);
             valleyFloor = double.IsInfinity(vf) ? 0 : vf;
             this.shelters = shelters;
             this.colliders = colliders;
+            this.bigLodge = bigLodge;
         }
 
         /// <summary>every building into its 1 km cell's buffers (binned by its first point), in the order TS makes its meshes</summary>
-        public static List<((int x, int y) key, MeshBuf mesh)> Cells(Features f, Dictionary<BuildingFeature, Shelter> shelters, IBuildingColliders colliders)
+        public static List<((int x, int y) key, MeshBuf mesh)> Cells(Features f, Dictionary<BuildingFeature, Shelter> shelters,
+            IBuildingColliders colliders, BigLodgeRule bigLodge)
         {
-            var extrude = new BuildingMesh(f.Buildings, shelters, colliders);
+            var extrude = new BuildingMesh(f.Buildings, shelters, colliders, bigLodge);
             var cells = new List<((int, int), MeshBuf)>();
             var at = new Dictionary<(int, int), MeshBuf>();
             foreach (var b in f.Buildings)
@@ -125,7 +128,7 @@ namespace SnowboardAnywhere.Game.Buildings
             double height = Math.Max(3, b.Height != 0 && !double.IsNaN(b.Height) ? b.Height : 5);
             // older packs: a big named lodge with only the 5.5 m default is 3 to 4 storeys (Eagle's Nest); packs with zMax
             // already apply this in MapPacker's build_pack.py
-            if (b.ZMax == null && named && height <= 5.5 && area > BIG_LODGE_M2) height = BIG_LODGE_H;
+            if (b.ZMax == null && named && height <= 5.5 && area > bigLodge.MinArea) height = bigLodge.Height;
             // FEAT-071: the pipeline's untagged default becomes a height by class and size
             if (b.HeightDefault) height = ClassHeight(style, kind, area, named);
             double top = hi + height;

@@ -7,6 +7,7 @@ using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.TestTools;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.EditorTests
 {
@@ -34,7 +35,7 @@ namespace SnowboardAnywhere.Game.EditorTests
         public void FailedCellIsNotRetried()
         {
             var pack = PackReader.Load(dir);
-            var stream = new TreeStream(new TreeGenerator(pack, treeLines: false)) { Forest = 0 };
+            var stream = new TreeStream(new TreeGenerator(pack, ShippedContract.Value, treeLines: false)) { Forest = 0 };
             var inst = pack.Meta.Instances;
             double x = inst.MinX + inst.CellSize / 2, y = inst.MinY + inst.CellSize / 2;
             LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
@@ -49,7 +50,7 @@ namespace SnowboardAnywhere.Game.EditorTests
         public void StemlessCellIsBuiltOnce()
         {
             var pack = PackReader.Load(dir);
-            var stream = new TreeStream(new TreeGenerator(pack, treeLines: false)) { Forest = 1 };
+            var stream = new TreeStream(new TreeGenerator(pack, ShippedContract.Value, treeLines: false)) { Forest = 1 };
             var inst = pack.Meta.Instances;
             double x = inst.MinX + inst.CellSize * 1.5, y = inst.MinY + inst.CellSize * 1.5;
             int ready = 0;

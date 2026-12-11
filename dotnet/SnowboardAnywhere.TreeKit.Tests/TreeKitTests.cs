@@ -41,7 +41,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
         public void GeometryMatchesTs()
         {
             var f = Fixture();
-            var (l0, l1) = TreeShapes.Build(Nums(f["cellMean"]), Nums(f["barkMean"]));
+            var species = PackContract.Load(TestContext.CurrentContext.TestDirectory).Species;
+            var (l0, l1) = TreeShapes.Build(species, Nums(f["cellMean"]), Nums(f["barkMean"]));
             var attrs = ((List<object>)f["attrs"]).ConvertAll(x => (string)x);
             int checkedRows = 0;
             foreach (Dictionary<string, object> m in (List<object>)f["meshes"])

@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.Lifts
 
     /// <summary>
     /// FEAT-441 (U-52): one lift's line, the TS world/Lifts.ts `build` without the meshes: the towers (the pack's, else
-    /// spaced every 140 m on the line, plus a tower wherever a span would run closer than 7 m to loaded ground), the
+    /// spaced by the contract's rule, plus a tower wherever a span would run closer than 7 m to loaded ground), the
     /// haul rope with its sag, and where every carrier and the rider's seat are at a time. Pack metres, double, no
     /// UnityEngine. The fields the sims read carry U-27's `LiftLine` names (kind, speed, riderDrop, length, lateral,
     /// upFromA, bottom, top, towerUp), so this can extend that class once #90 lands.
@@ -22,15 +22,6 @@ namespace SnowboardAnywhere.Game.Lifts
         public const double SEAT_DROP = 2.1;
         /// <summary>the rider origin below the cable in a gondola: grip on the cable, rider on the bench (TS LiftModels)</summary>
         public static readonly double GONDOLA_RIDER_DROP = -(-3.7 + 0.48) + 0.32;
-        /// <summary>
-        /// MapPacker contract/pack-contract.json `liftTowers` (FEAT-420): towers stood on a line with no pylons, one per
-        /// spacing m between the end stations, at the gondola or chair height. The pipeline places them the same way
-        /// (pipeline/lift_towers.py), so a pack that has them and one that doesn't look alike. LiftTowerTests checks these
-        /// against the contract.
-        /// </summary>
-        public const double TOWER_SPACING = 140, GONDOLA_TOWER_H = 14, CHAIR_TOWER_H = 11;
-        public static readonly string[] GondolaTypes = { "gondola", "mixed_lift", "cable_car" };
-
         static double Speed(LiftKind k) => k == LiftKind.chair ? 2.6 : k == LiftKind.gondola ? 5.0 : k == LiftKind.surface ? 2.2 : 0.9;
         static double Spacing(LiftKind k) => k == LiftKind.chair ? 22 : k == LiftKind.gondola ? 60 : k == LiftKind.surface ? 10 : 0;
 
@@ -61,9 +52,9 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>BUG-058: metres the carriers have moved along the loop to keep the rider's own in its slot (kept over rebuilds)</summary>
         public double shift;
 
-        public static LiftKind KindOf(string type)
+        public static LiftKind KindOf(string type, LiftTowerRule rule)
         {
-            if (Array.IndexOf(GondolaTypes, type) >= 0) return LiftKind.gondola;
+            if (rule.IsGondola(type)) return LiftKind.gondola;
             if (type == "platter" || type == "t-bar" || type == "j-bar" || type == "rope_tow") return LiftKind.surface;
             if (type == "magic_carpet") return LiftKind.carpet;
             return LiftKind.chair;
@@ -76,13 +67,16 @@ namespace SnowboardAnywhere.Game.Lifts
         /// Build a lift on the ground loaded now. <paramref name="realGround"/> is the height of the loaded terrain at (x, y),
         /// or NaN where no tile has loaded (never a fallback: that put cables underground, BUG-011). Station heights are the
         /// pipeline's (1 m DEM). Needs two or more stations. With <paramref name="into"/>, rebuilds that lift in place (a ride
-        /// in progress goes on) and keeps its shift.
+        /// in progress goes on) and keeps its shift. A line with no pylons gets the contract's <paramref name="rule"/>:
+        /// one per spacing m between the end stations at the gondola or chair height, as MapPacker's lift_towers.py places
+        /// them, so a pack that has them and one that doesn't look alike.
         /// </summary>
-        public static LiftRuntime Build(LiftFeature lift, Func<double, double, double> realGround, LiftRuntime into = null)
+        public static LiftRuntime Build(LiftFeature lift, Func<double, double, double> realGround, LiftTowerRule rule,
+            LiftRuntime into = null)
         {
             var a = lift.Stations[0];
             var b = lift.Stations[lift.Stations.Length - 1];
-            var kind = KindOf(lift.Type);
+            var kind = KindOf(lift.Type, rule);
             double dirX = b[0] - a[0], dirY = b[1] - a[1];
             double dirLen = Geom2D.Length(dirX, dirY), dl = dirLen > 0 ? dirLen : 1;
             double lx = dirY / dl, ly = -dirX / dl;
@@ -117,12 +111,12 @@ namespace SnowboardAnywhere.Game.Lifts
                 return rt;
             }
 
-            double towerH = kind == LiftKind.surface ? 4.5 : kind == LiftKind.gondola ? GONDOLA_TOWER_H : CHAIR_TOWER_H;
+            double towerH = kind == LiftKind.surface ? 4.5 : kind == LiftKind.gondola ? rule.GondolaHeight : rule.ChairHeight;
             double termH = kind == LiftKind.surface ? 3.6 : 7.5; // cable height at the terminals
             var towers = rt.towers;
             if (lift.Towers == null || lift.Towers.Length == 0)
             {
-                int n = Math.Max(1, (int)Math.Floor(dl / (kind == LiftKind.surface ? 60 : TOWER_SPACING)));
+                int n = Math.Max(1, (int)Math.Floor(dl / (kind == LiftKind.surface ? 60 : rule.Spacing)));
                 for (int i = 1; i < n; i++)
                 {
                     double t = (double)i / n, x = a[0] + dirX * t, y = a[1] + dirY * t;

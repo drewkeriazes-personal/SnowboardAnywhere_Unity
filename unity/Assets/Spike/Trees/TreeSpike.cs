@@ -5,6 +5,7 @@ using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.Rendering;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Spike.Trees
 {
@@ -68,7 +69,7 @@ namespace SnowboardAnywhere.Spike.Trees
             Release();
             Pack = PackReader.Load(Path.Combine(PacksDir, slug));
             stemsAt = start;
-            Generator = new TreeGenerator(Pack);
+            Generator = new TreeGenerator(Pack, ShippedContract.Value);
             Forest = Forest.Load(Generator, start.x, start.y, stemReach);
             Debug.Log($"[trees] {slug}: {Forest.Crowns} crowns + {Forest.StemCount} stems in {Forest.Cells.Length} cells");
 

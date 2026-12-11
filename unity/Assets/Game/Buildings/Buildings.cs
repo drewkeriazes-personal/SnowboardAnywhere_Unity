@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.Buildings
         {
             feed = colliders;
             var shelters = Shelters.Find(features.Buildings, Shelters.Stations(features.Lifts));
-            foreach (var (k, m) in BuildingMesh.Cells(features, shelters, feed == null ? null : this))
+            foreach (var (k, m) in BuildingMesh.Cells(features, shelters, feed == null ? null : this, ShippedContract.Value.BigLodge))
             {
                 var go = new GameObject($"buildings {k.x}_{k.y}", typeof(MeshFilter), typeof(MeshRenderer));
                 go.transform.SetParent(transform, false);

@@ -41,6 +41,8 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             return PackReader.Load(dir);
         }
 
+        static LiftTowerRule Towers => ShippedContract.Value.LiftTowers;
+
         static double D(object o) => (double)o;
         static double[] V(object o) => ((List<object>)o).Select(D).ToArray();
 
@@ -64,7 +66,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             for (int i = 0; i < lifts.Count; i++)
             {
                 var w = (Dictionary<string, object>)want[i];
-                var rt = LiftRuntime.Build(lifts[i], (x, y) => double.NaN);
+                var rt = LiftRuntime.Build(lifts[i], (x, y) => double.NaN, Towers);
                 Assert.AreEqual((string)w["kind"], rt.kind.ToString(), $"{lifts[i].Name}: kind");
                 AssertTowers(rt, w, $"{slug} {lifts[i].Name}");
                 towers += rt.towers.Count;
@@ -83,7 +85,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
                 double x0 = f.Stations.Min(p => p[0]) - 30, y0 = f.Stations.Min(p => p[1]) - 30, x1 = f.Stations.Max(p => p[0]) + 30, y1 = f.Stations.Max(p => p[1]) + 30;
                 var sets = r.Sets.Where(s => s != r.Fine || lv == "level2").ToList();
                 while (sets.Count(s => !stream.Request(s, x0, y0, x1, y1)) > 0) { stream.Apply(); System.Threading.Thread.Sleep(2); }
-                var rt = LiftRuntime.Build(f, (x, y) => LiftNetwork.RealGround(r, x, y));
+                var rt = LiftRuntime.Build(f, (x, y) => LiftNetwork.RealGround(r, x, y), Towers);
                 string what = $"{slug} {f.Name} {lv}";
                 AssertTowers(rt, w, what);
                 Assert.That(rt.length, Is.EqualTo(D(w["length"])).Within(Tol), $"{what}: cable length");
@@ -118,19 +120,27 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             }
         }
 
-        /// <summary>the spacing and heights agree with MapPacker's contract/pack-contract.json `liftTowers` (FEAT-420), when the checkout is there</summary>
+        /// <summary>a line with no pylons takes its spacing, heights and gondola types from the contract it is given</summary>
         [Test]
-        public void TowerRuleMatchesMapPackerContract()
+        public void TowerRuleComesFromTheContract()
         {
-            string mp = Environment.GetEnvironmentVariable("SBA_MAPPACKER");
-            if (string.IsNullOrEmpty(mp)) mp = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "git", "MapPacker-SnowboardAnywhere");
-            string f = Path.Combine(mp, "contract", "pack-contract.json");
-            if (!File.Exists(f)) Assert.Ignore($"no MapPacker contract at {f} (set SBA_MAPPACKER)");
-            var t = (Dictionary<string, object>)((Dictionary<string, object>)Json.Parse(File.ReadAllText(f)))["liftTowers"];
-            Assert.AreEqual(D(t["spacing"]), LiftRuntime.TOWER_SPACING, "spacing");
-            Assert.AreEqual(D(t["gondolaHeight"]), LiftRuntime.GONDOLA_TOWER_H, "gondola height");
-            Assert.AreEqual(D(t["chairHeight"]), LiftRuntime.CHAIR_TOWER_H, "chair height");
-            CollectionAssert.AreEqual(((List<object>)t["gondolaTypes"]).Cast<string>(), LiftRuntime.GondolaTypes, "gondola types");
+            var lift = new LiftFeature
+            {
+                Name = "pylonless chair", Type = "chair_lift", Towers = new double[0][],
+                Stations = new[] { new[] { 0.0, 0, 2500 }, new[] { 0.0, 1000, 2800 } },
+            };
+            string copy = Path.Combine(Application.streamingAssetsPath, PackContract.RelativePath);
+            var o = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(copy));
+            o["liftTowers"]["spacing"] = Towers.Spacing / 2;
+            o["liftTowers"]["chairHeight"] = 20.0;
+            o["liftTowers"]["gondolaTypes"] = new Newtonsoft.Json.Linq.JArray(lift.Type);
+            var rule = PackContract.Parse(o.ToString()).LiftTowers;
+            var shipped = LiftRuntime.Build(lift, (x, y) => double.NaN, Towers);
+            var other = LiftRuntime.Build(lift, (x, y) => double.NaN, rule);
+            Assert.That(other.kind, Is.EqualTo(LiftKind.gondola), "gondola types");
+            Assert.That(other.towers.Count, Is.GreaterThan(shipped.towers.Count), "spacing");
+            Assert.That(shipped.towers.Count, Is.EqualTo((int)Math.Floor(1000 / Towers.Spacing) - 1), "towers between the stations");
+            Assert.That(shipped.towers.All(t => t[3] == Towers.ChairHeight), "the shipped chair height");
         }
 
         /// <summary>the mazes' rope walls go into U-29's ColliderFeed and switch off with the setting</summary>

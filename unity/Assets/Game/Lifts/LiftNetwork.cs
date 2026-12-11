@@ -35,6 +35,7 @@ namespace SnowboardAnywhere.Game.Lifts
         public const double RingRadius = 28;
 
         readonly PackStream stream;
+        readonly LiftTowerRule towerRule = ShippedContract.Value.LiftTowers;
         readonly List<LiftRuntime> lifts = new List<LiftRuntime>();
         readonly List<GameObject> objects = new List<GameObject>();
         readonly List<Transform[]> carriers = new List<Transform[]>();
@@ -64,7 +65,7 @@ namespace SnowboardAnywhere.Game.Lifts
             foreach (var f in stream.Reader.Features.Lifts)
             {
                 if (f.Stations == null || f.Stations.Length < 2) continue;
-                var rt = LiftRuntime.Build(f, Ground);
+                var rt = LiftRuntime.Build(f, Ground, towerRule);
                 lifts.Add(rt); level.Add(0); objects.Add(null); carriers.Add(null); rings.Add(null);
                 Draw(lifts.Count - 1);
             }
@@ -146,7 +147,7 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>rebuild lift i on the ground loaded now; the runtime keeps its identity (a ride in progress goes on)</summary>
         void Rebuild(int i, int lv)
         {
-            LiftRuntime.Build(lifts[i].feature, Ground, lifts[i]);
+            LiftRuntime.Build(lifts[i].feature, Ground, towerRule, lifts[i]);
             level[i] = lv;
             Draw(i);
             PlaceCarriers(i, time, null);
