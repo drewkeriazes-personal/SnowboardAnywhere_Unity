@@ -351,15 +351,15 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 
 ### URL parameters
 
-Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `dotnet/SnowboardAnywhere.Options.Tests/GameOptionsTests.cs`). Parsed is not applied: the only readers in the game are `RideScene`, `UserProfile.LoadSettings` and `App` (`QuitAfter`).
+Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `dotnet/SnowboardAnywhere.Options.Tests/GameOptionsTests.cs`). Parsed is not applied: the readers in the game are `RideScene` (with the live options, `RideScene.OnOption`), `UserProfile.LoadSettings` and `App` (`-cam eye`, `QuitAfter`, the stills).
 
 | Parameter | Outcome | Evidence | Card |
 | --- | --- | --- | --- |
 | `time` (the sun), `weather`, `valleyfog`, `rider`, `stance`, `lens`, `lowgfx` (the Low preset), `nomoguls`, `nodeform`, `bridgeguess` | done | `RideScene.cs:143`, `:180`, `:298`, `:322-329`; `UserProfile.cs:56-59` | #64 |
 | `pack` | open | `G/App/App.cs:102` reads it (#391) before the last resort; no test starts `App` with it (`PerfRunTests` passes none) | #428 |
 | `x`, `y`, `h` (spawn) | gap | Only `StillCapture` reads them | #385 |
-| `cam=eye`, `pitch`, `fov`, `eye`, `spot` | changed | The Editor's `StillCapture` shoots the pose; the player has no eye camera (`docs/dev/command-line.md`) | #129 |
-| `cam`, `debug=moguls`, live changes from the dev console | open | Nothing listens to `GameOptions.Changed` | #129 |
+| `cam=eye`, `pitch`, `fov`, `eye`, `spot` | changed | `-cam eye` holds the menu's eye camera at the pose, without TS's keys (`G/App/App.cs` `HoldEyeOption`, the register in `docs/port-decisions.md`); the Editor's `StillCapture` shoots spots; `LiveOptionsTests` | #129 |
+| `cam=fp`, `debug=moguls`, live changes from the dev console | done | `RideScene.OnOption`, `App.OnOption`; `LiveOptionsTests.TheConsolesLiveOptionsChangeTheScene` | #129 |
 | `menuframe`, `headless` | changed | `-menuStill` saves the menu frame; the tests drive `App` directly | |
 | `treelines=runs` | dropped | The register | #79 |
 | `boardRange` | open | Lift riding | #172 |

@@ -78,7 +78,8 @@ namespace SnowboardAnywhere.Game.App
         readonly GameConfig _config;
         readonly HudStill _hudStill;
         readonly PerfRun _perf;
-        readonly bool _inputViewArg;
+        /// <summary>-inputView, read each frame (the dev console may change it)</summary>
+        readonly AppArgs _args;
         /// <summary>the ride bindings: a copy of the committed asset, rebound from the settings</summary>
         readonly InputActionAsset _actions;
         RideControls _controls;
@@ -108,7 +109,7 @@ namespace SnowboardAnywhere.Game.App
             _config = config;
             _hudStill = args.HudStill;
             _perf = args.Perf;
-            _inputViewArg = args.InputView;
+            _args = args;
             OutrunSeed = args.OutrunSeed;
             _hud.onRetry = Restart;
             _hud.onExit = ToFreeRide;
@@ -484,7 +485,7 @@ namespace SnowboardAnywhere.Game.App
             // the end card: TS shows EATEN once the eat sequence is done, ESCAPED a moment in (OutrunMode.card)
             if (o != null && !_hud.outrunCardOpen && _outrunMode.card != null)
                 _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
-            _hud.input.Update(_inputViewArg || _settings.inputView, _controls.Input, Gamepad.current);
+            _hud.input.Update(_args.InputView || _settings.inputView, _controls.Input, Gamepad.current);
         }
 
         public void Dispose()

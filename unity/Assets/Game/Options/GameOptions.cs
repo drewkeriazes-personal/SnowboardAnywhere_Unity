@@ -19,6 +19,9 @@ namespace SnowboardAnywhere.Game.Options
         FlagOrText,
     }
 
+    /// <summary>-cam: the eye camera held at -x -y -h -pitch -fov -eye, or the ride camera in first person</summary>
+    public enum CamOption { Eye, FirstPerson }
+
     /// <summary>One command-line option: its TS URL parameter's name and meaning, its kind and the values it takes.</summary>
     public sealed class OptionSpec
     {
@@ -110,7 +113,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("menuStillAt", OptionKind.Number, false, "seconds the menu is live before -menuStill saves; default 8 (U-71)", min: 0),
             new OptionSpec("hudStill", OptionKind.Text, false, "save a HUD still to this PNG (U-73)"),
             new OptionSpec("hudStillAt", OptionKind.Number, false, "seconds before -hudStill saves (U-73)", min: 0),
-            new OptionSpec("hudStillMode", OptionKind.Text, false, "the mode -hudStill rides (U-73)"),
+            new OptionSpec("hudStillMode", OptionKind.Text, false, "the mode -hudStill rides; default free (U-73)", new[] { "free", "trial", "outrun" }),
             new OptionSpec("inputView", OptionKind.Flag, true, "the input display on (U-73)"),
             new OptionSpec("accounts", OptionKind.Flag, false, "open the account panel at boot (U-78)"),
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
@@ -124,11 +127,13 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("perfPreset", OptionKind.Text, false, "the Graphics detail level -perf measures, over the default settings", new[] { "low", "medium", "high" }),
             new OptionSpec("perfHold", OptionKind.Number, false, "seconds -perf measures each view; default 10", min: 0),
             new OptionSpec("perfRide", OptionKind.Number, false, "seconds -perf rides standing, then tucking; default 10", min: 0),
+            new OptionSpec("mapStill", OptionKind.Text, false, "save the map and the mountain view stills into this folder"),
+            new OptionSpec("dualsenseTest", OptionKind.Flag, false, "the DualSense test panel"),
         };
 
         /// <summary>
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
-        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views, -spots; the Editor stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
+        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards; the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views, -spots; the Editor stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over without a warning, with the word after them when it is not an option.
         /// </summary>
         static readonly HashSet<string> PassThrough = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -138,6 +143,7 @@ namespace SnowboardAnywhere.Game.Options
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
             "out", "size", "month", "cloudtime", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
             "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground", "compare", "nowells", "hidetrees", "norocks", "noshrubs",
+            "noocclusion", "midcards",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
@@ -292,11 +298,13 @@ namespace SnowboardAnywhere.Game.Options
         public string Debug => Text("debug");
         /// <summary>BUG-053: the extra HUD lines and tuning panels (-debug, not on a release build)</summary>
         public bool DebugHud => Debug != null && !Hosted;
+        /// <summary>tint the terrain by mogul amplitude: -debug moguls (or -debugMoguls), not on a release build (TS World.ts)</summary>
+        public bool DebugMoguls => DebugHud && Debug == "moguls";
         public string Rider => Text("rider");
         public string Lens => Text("lens");
         public string Stance => Text("stance");
         public bool LowGfx => Has("lowgfx");
-        public string Cam => Text("cam");
+        public CamOption? Cam => Text("cam") switch { "eye" => CamOption.Eye, "fp" => CamOption.FirstPerson, _ => (CamOption?)null };
         public double? Pitch => Num("pitch");
         public double? Fov => Num("fov");
         public double? Eye => Num("eye");
@@ -347,9 +355,16 @@ namespace SnowboardAnywhere.Game.Options
         public bool InputView => Has("inputView");
         public bool Accounts => Has("accounts");
         public string UiStill => Text("uiStill");
-        public double? OutrunSeed => Num("outrunSeed");
+        public uint? OutrunSeed => Num("outrunSeed") is double seed ? (uint)seed : (uint?)null;
         public double? QuitAfter => Num("quitAfter");
         public string Get => Text("get");
+        public string Perf => Text("perf");
+        public string PerfSpots => Text("perfSpots");
+        public string PerfPreset => Text("perfPreset");
+        public double? PerfHold => Num("perfHold");
+        public double? PerfRide => Num("perfRide");
+        public string MapStill => Text("mapStill");
+        public bool DualSenseTest => Has("dualsenseTest");
 
         /// <summary>
         /// -spot (one spot; StillCapture resolves each piece of a comma list with the static overload) resolved against the compare folder (docs/compare): `<spot>/<view>` of -pack (the TS form), or

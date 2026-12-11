@@ -30,12 +30,13 @@ namespace SnowboardAnywhere.Game.EditorTools
         const double TolM = 1e-3, TolDeg = 1e-3;
 
         static CommandArgs Args => CommandArgs.Current;
+        static GameOptions Options => GameOptions.Current;
 
         public static void Run()
         {
-            Debug.Log($"StillCapture: options {GameOptions.Current}; {string.Join("; ", GameOptions.Current.Warnings)}");
+            Debug.Log($"StillCapture: options {Options}; {string.Join("; ", Options.Warnings)}");
             int code = 0;
-            foreach (string spot in (Args.Get("-spot") ?? "").Split(','))
+            foreach (string spot in Options.Spot.Split(','))
                 try { code |= Capture(spot.Length > 0 ? spot : null); } catch (Exception e) { Debug.LogException(e); code = 1; }
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
@@ -51,7 +52,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
             string compare = Args.Get("-compare"); // <compare>/<spot>/spot.json instead of docs/compare/<pack>/<spot>/
-            var at = GameOptions.SpotAt(spot, GameOptions.Current.Pack, Args.Get("-view"), (pk, sp) => // -spot in the TS form too
+            var at = GameOptions.SpotAt(spot, Options.Pack, Options.View, (pk, sp) => // -spot in the TS form too
                 Directory.Exists(compare != null ? Path.Combine(repo, compare, sp) : Path.Combine(repo, "docs", "compare", pk, sp)));
             spot = at?.Folder;
             string view = at?.View, slug;
@@ -62,17 +63,17 @@ namespace SnowboardAnywhere.Game.EditorTools
                 slug = spot.Split('/')[0];
                 poses = EyePose.FromSpot(Path.Combine(repo, compare ?? Path.Combine("docs", "compare", slug), spot.Substring(slug.Length + 1), "spot.json"));
                 if (view != null) poses = poses.FindAll(p => p.id == view);
-                if (poses.Count == 0 && view != null && Args.Get("-spot").Contains(",")) { Debug.Log($"StillCapture: {spot} has no view {view}, skipped"); return 0; }
+                if (poses.Count == 0 && view != null && Options.Spot.Contains(",")) { Debug.Log($"StillCapture: {spot} has no view {view}, skipped"); return 0; }
                 if (poses.Count == 0) throw new ArgumentException($"{spot} has no view {view}");
                 outDir = Path.Combine("docs", "compare", "unity", spot);
             }
             else
             {
-                slug = Args.Get("-pack") ?? throw new ArgumentException("give -spot <pack>/<spot> or -pack <slug> -x -y -h");
+                slug = Options.Pack.Length > 0 ? Options.Pack : throw new ArgumentException("give -spot <pack>/<spot> or -pack <slug> -x -y -h");
                 var p = new EyePose
                 {
-                    x = Args.Number("-x"), y = Args.Number("-y"), h = Args.Number("-h"),
-                    pitch = Args.Number("-pitch", 0), fov = Args.Number("-fov", 75), eye = Args.Number("-eye", 1.7),
+                    x = Options.X ?? throw Required("-x"), y = Options.Y ?? throw Required("-y"), h = Options.H ?? throw Required("-h"),
+                    pitch = Options.Pitch ?? 0, fov = Options.Fov ?? 75, eye = Options.Eye ?? 1.7,
                 };
                 p.id = string.Format(CultureInfo.InvariantCulture, "{0}_{1}_{2}", p.x, p.y, p.h);
                 poses = new List<EyePose> { p };
@@ -84,7 +85,7 @@ namespace SnowboardAnywhere.Game.EditorTools
 
             ShaderUtil.allowAsyncCompilation = false; // no placeholder shaders in the still
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open(slug, Args.Get("-packs"));
+            var stream = PackStream.Open(slug);
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
             var cam = MakeScene(stream, out var terrain, out var sky);
             var scene = new StillScene(stream, cam, terrain, sky);
@@ -96,9 +97,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             sky.CloudTime = Args.Number("-cloudtime", 0);
             foreach (var pose in poses)
             {
-                string weather = Args.Get("-weather") ?? pose.weather ?? "scattered";
+                string weather = Options.Cover ?? pose.weather ?? "scattered";
                 var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
-                sky.SetWeather(cover, Args.Has("-valleyfog"));
+                sky.SetWeather(cover, Options.ValleyFog);
                 Debug.Log($"StillCapture: weather {weather}{(sky.ValleyFog ? " with valley fog" : "")}, cloud time {sky.CloudTime} s");
                 if (cam.TryGetComponent<GoggleLens>(out var lens)) lens.Weather = Weather.Names[(int)cover]; // what Auto reads
                 scene.Ground = EyeCamera.Place(cam, pose, terrain.GroundNow);
@@ -118,6 +119,8 @@ namespace SnowboardAnywhere.Game.EditorTools
             rt.Release();
             return code;
         }
+
+        static ArgumentException Required(string option) => new ArgumentException($"give -spot <pack>/<spot> or -pack <slug> -x -y -h ({option} is missing)");
 
         /// <summary>log the pose asked for beside the pose the camera is at, read back through the frame; false if they differ</summary>
         static bool Check(EyePose want, Camera cam, double ground, int w, int h)
@@ -158,14 +161,14 @@ namespace SnowboardAnywhere.Game.EditorTools
         public static Camera MakeScene(PackStream stream, out TerrainLod terrain, out SkyRig sky)
         {
             var cam = Eye();
-            sky = SkyRig.Create(stream.Reader.Meta, Args.Get("-time"), (int)Args.Number("-month", 2));
+            sky = SkyRig.Create(stream.Reader.Meta, Options.TimeNow, Options.Hour, (int)Args.Number("-month", 2));
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
-                sky.Light.Azimuth, sky.Light.Elevation, Args.Get("-time") ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
+                sky.Light.Azimuth, sky.Light.Elevation, Options.TimeNow ? "now" : Options.Hour?.ToString(CultureInfo.InvariantCulture) ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
             terrain = Ground(stream);
-            if (Args.Get("-lens") != null) // Capture sets its Weather per view
+            if (Options.Lens != null) // Capture sets its Weather per view
             {
                 var lens = cam.gameObject.AddComponent<GoggleLens>();
-                lens.Setting = Args.Get("-lens");
+                lens.Setting = Options.Lens;
                 lens.ThroughGoggles = !Args.Has("-helmet");
                 Debug.Log($"StillCapture: lens {lens.Setting}{(lens.ThroughGoggles ? "" : " (helmet cam)")}");
             }

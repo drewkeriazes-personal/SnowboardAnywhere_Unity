@@ -13,8 +13,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
 
         public override void Setup(StillScene scene)
         {
-            scene.Terrain.SetMoguls(scene.Args.Has("-nomoguls") ? 0 : 1, TerrainMoguls.SeasonCreep(2, DateTime.UtcNow.Year));
-            TerrainLod.SetMogulDebug(scene.Args.Has("-debugMoguls"));
+            scene.Terrain.SetMoguls(scene.Options.NoMoguls ? 0 : 1, TerrainMoguls.SeasonCreep(2, DateTime.UtcNow.Year));
+            TerrainLod.SetMogulDebug(scene.Options.DebugMoguls);
         }
     }
 }

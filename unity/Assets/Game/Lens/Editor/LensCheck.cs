@@ -101,20 +101,21 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
 
         static void StartBench()
         {
-            string spot = Args.Get("-spot") ?? throw new ArgumentException("give -spot <pack>/<spot>");
+            var o = GameOptions.Current;
+            string spot = o.Spot.Length > 0 ? o.Spot : throw new ArgumentException("give -spot <pack>/<spot>");
             var poses = EyePose.FromSpot(Path.Combine(Repo, "docs", "compare", spot, "spot.json"));
-            var pose = poses.Find(p => p.id == (Args.Get("-view") ?? poses[0].id));
+            var pose = poses.Find(p => p.id == (o.View ?? poses[0].id));
             var (w, h) = Args.Size(1280, 720);
             int n = (int)Args.Number("-bench", 300);
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
-            var stream = PackStream.Open(spot.Split('/')[0], Args.Get("-packs"));
+            var stream = PackStream.Open(spot.Split('/')[0]);
             var cam = StillCapture.MakeScene(stream, out var terrain, out _);
             EyeCamera.Place(cam, pose, terrain.GroundNow);
             StillCapture.Settle(terrain, cam);
             var lens = cam.gameObject.AddComponent<GoggleLens>();
-            lens.Setting = Args.Get("-lens") ?? "rose";
+            lens.Setting = o.Lens ?? "rose";
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
 
             var recs = LensPass.Samplers.Select(s => { var r = Recorder.Get(s.name); r.enabled = true; return r; }).ToArray();

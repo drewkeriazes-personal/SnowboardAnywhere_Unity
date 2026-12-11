@@ -51,22 +51,15 @@ namespace SnowboardAnywhere.Game.Sky
         readonly Vector4[] atmo = new Vector4[10];
 
         /// <summary>
-        /// Build the sky for a pack: the sun from <paramref name="time"/> (TS ?time=: an hour such as "16.5", "now", or
-        /// null for the pack's own sun) in <paramref name="month"/> (1..12, TS Settings.month, default 2).
+        /// Build the sky for a pack: the sun from -time (TS ?time=: <paramref name="timeNow"/> the live clock, else
+        /// <paramref name="hour"/> such as 16.5, else the pack's own sun) in <paramref name="month"/> (1..12, TS Settings.month, default 2).
         /// </summary>
-        public static SkyRig Create(PackMeta meta, string time = null, int month = 2)
+        public static SkyRig Create(PackMeta meta, bool timeNow = false, double? hour = null, int month = 2)
         {
             var lonlat = (List<object>)meta.Raw["lonlat"];
             var rig = new GameObject("Sky").AddComponent<SkyRig>();
             rig.Clock = new SkyClock((double)lonlat[0], (double)lonlat[1], meta.SunAzimuth, meta.SunElevation) { Month = month };
-            if (time == "now") rig.Clock.TimeParam = SkyClock.Mode.Now;
-            else if (time != null)
-            {
-                if (!double.TryParse(time, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hour))
-                    throw new ArgumentException($"SkyRig: time \"{time}\" is not an hour (such as 16.5) or \"now\"", nameof(time));
-                rig.Clock.TimeParam = SkyClock.Mode.Hour;
-                rig.Clock.TimeHour = hour;
-            }
+            rig.Clock.SetTime(timeNow, hour);
             rig.Light = new SkyLight(meta.ZMin, (meta.ZMin + meta.ZMax) / 2);
             Weather.Set(rig.Light, rig.Cover, false);
             rig.Sun = new GameObject("Sun", typeof(UnityEngine.Light)).GetComponent<UnityEngine.Light>();

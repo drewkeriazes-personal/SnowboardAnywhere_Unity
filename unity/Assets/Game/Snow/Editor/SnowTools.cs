@@ -53,21 +53,21 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         static int Run()
         {
             var log = JsonUtility.FromJson<Log>(File.ReadAllText(Args.Get("-ride")));
-            string outDir = Path.GetFullPath(Args.Get("-out") ?? "."), packs = Args.Get("-packs");
+            string outDir = Path.GetFullPath(Args.Get("-out") ?? ".");
             Directory.CreateDirectory(outDir);
             var (w, h) = Args.Size(960, 720);
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             // the terrain and the ride each get their own stream: TerrainLod applies tiles only between its worker batches
-            var cam = StillCapture.MakeScene(PackStream.Open("synth", packs), out var terrain);
+            var cam = StillCapture.MakeScene(PackStream.Open("synth"), out var terrain);
             cam.fieldOfView = 70; cam.nearClipPlane = 0.05f; cam.farClipPlane = 20000;
-            var session = new RideSession(PackStream.Open("synth", packs));
+            var session = new RideSession(PackStream.Open("synth"));
             var sim = session.Rider;
             terrain.SetMoguls(log.start.moguls[0], log.start.moguls[1]);
             session.Ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
             var deform = new SnowDeform();
-            deform.enabled = !Args.Has("-nodeform");
+            deform.enabled = !GameOptions.Current.NoDeform;
             var tracks = new SnowTracks(session.Ground, new Material(Load(TracksShader)), new Material(Load(StampShader)), deform);
             session.Place(log.spawn.x, log.spawn.y, log.spawn.heading, log.mode == "groomer");
             var wd = log.start.world;

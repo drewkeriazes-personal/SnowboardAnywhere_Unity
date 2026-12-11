@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.DualSense",
     "rootNamespace": "SnowboardAnywhere.Game.DualSense",
     "references": [
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Sim",
         "Unity.InputSystem"
     ],

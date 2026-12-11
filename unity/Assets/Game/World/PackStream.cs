@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.World
@@ -34,9 +35,13 @@ namespace SnowboardAnywhere.Game.World
         public static PackStream Open(string slug, string packsDir = null) =>
             new PackStream(PackReader.Load(Path.Combine(string.IsNullOrEmpty(packsDir) ? DefaultPacksDir() : packsDir, slug)));
 
-        /// <summary>the SBA_PACKS environment variable, else packs/ beside the checkout's folder (read only; never inside a worktree)</summary>
+        /// <summary>
+        /// -packs, else the SBA_PACKS environment variable, else packs/ beside the checkout's folder (read only; never inside
+        /// a worktree). A player with neither gets SBA_PACKS from the packs folder beside it (PlayerPacks).
+        /// </summary>
         public static string DefaultPacksDir()
         {
+            if (GameOptions.Current.Packs is string packs) return Path.GetFullPath(packs);
             string env = Environment.GetEnvironmentVariable("SBA_PACKS");
             return !string.IsNullOrEmpty(env) ? env : Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, "..", "..", "..", "packs"));
         }

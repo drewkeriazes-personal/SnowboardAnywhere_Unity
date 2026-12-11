@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Net.Http;
+using SnowboardAnywhere.Game.Options;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -47,7 +48,7 @@ namespace SnowboardAnywhere.Game.Accounts
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void FromFlag()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-accounts") >= 0) ShowPanel();
+            if (GameOptions.Current.Accounts) ShowPanel();
         }
 
         /// <summary>Shows the sign-in panel (once) in the running game.</summary>

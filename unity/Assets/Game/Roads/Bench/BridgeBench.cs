@@ -34,13 +34,6 @@ namespace SnowboardAnywhere.Game.Roads.Bench
             new EyePose { id = "run-bridge", x = 646, y = -1846, h = 345, pitch = -6, fov = 60, eye = 2 },
         };
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void PacksFromArgs()
-        {
-            string p = Args.Get("-packs");
-            if (p != null) Environment.SetEnvironmentVariable("SBA_PACKS", Path.GetFullPath(p)); // TerrainLod opens vail from it at Start
-        }
-
         IEnumerator Start()
         {
             string outDir = Path.GetFullPath(Args.Get("-out") ?? Path.Combine(Application.dataPath, ".."));

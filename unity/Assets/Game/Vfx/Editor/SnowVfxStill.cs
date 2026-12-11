@@ -59,11 +59,10 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open(Args.Get("-pack") ?? "synth", Args.Get("-packs"));
+            var stream = PackStream.Open(GameOptions.Current.Pack is { Length: > 0 } pack ? pack : "synth");
             var cam = StillCapture.MakeScene(stream, out var terrain, out var sky);
             sky.CloudTime = 0;
-            string weather = Args.Get("-weather") ?? "off";
-            sky.SetWeather(Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}"), false);
+            sky.SetWeather(Weather.Parse(GameOptions.Current.Cover ?? "off").Value, false); // the option's choices are the covers
             cam.nearClipPlane = 0.1f;
             var vfx = SnowVfx.Create(sky, stream.GroundNow, seed: 1);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };

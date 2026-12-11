@@ -1,4 +1,3 @@
-using System.Globalization;
 using SnowboardAnywhere.Game.Options;
 using UnityEngine;
 
@@ -13,6 +12,8 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     sealed class AppArgs
     {
+        readonly GameOptions _options;
+
         public ScreenStill MenuStill { get; }
         public bool MenuPicker { get; }
         public string MapStillDir { get; }
@@ -20,21 +21,21 @@ namespace SnowboardAnywhere.Game.App
         public UiStill UiStill { get; }
         public PerfRun Perf { get; }
         public uint? OutrunSeed { get; }
-        public bool InputView { get; }
+        /// <summary>live: the dev console may turn it on or off mid-ride</summary>
+        public bool InputView => _options.InputView;
         /// <summary>a still that compares against TS at a device pixel ratio of 1</summary>
         public bool AnyStill => MenuStill != null || MapStillDir != null || HudStill != null || UiStill != null;
 
-        public AppArgs(string[] args, float menuStillAt)
+        public AppArgs(GameOptions options, float menuStillAt)
         {
-            var words = new CommandArgs(args);
-            if (words.Get("-menuStill") is string still) MenuStill = new ScreenStill(still, (float)words.Number("-menuStillAt", menuStillAt));
-            MenuPicker = words.Has("-menuPicker");
-            MapStillDir = words.Get("-mapStill");
-            if (words.Get("-outrunSeed") is string seed) OutrunSeed = uint.Parse(seed, CultureInfo.InvariantCulture);
-            HudStill = HudStill.FromArgs(args);
-            UiStill = UiStill.FromArgs(args);
-            Perf = PerfRun.FromArgs(words);
-            InputView = words.Has("-inputView");
+            _options = options;
+            if (options.MenuStill is string still) MenuStill = new ScreenStill(still, (float)(options.MenuStillAt ?? menuStillAt));
+            MenuPicker = options.MenuPicker;
+            MapStillDir = options.MapStill;
+            OutrunSeed = options.OutrunSeed;
+            HudStill = HudStill.FromOptions(options);
+            UiStill = options.UiStill is string dir ? new UiStill(dir) : null;
+            Perf = PerfRun.FromOptions(options);
         }
     }
 

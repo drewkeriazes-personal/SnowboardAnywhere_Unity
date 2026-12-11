@@ -1,0 +1,159 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.Cameras;
+using SnowboardAnywhere.Game.Lens;
+using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.World;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace SnowboardAnywhere.Game.App.Tests
+{
+    /// <summary>
+    /// FEAT-488: the options the dev console changes mid-game (GameOptions.Apply and Reset, as OptionConsole runs them)
+    /// change the scene at once: -weather, -time, -valleyfog, -lens, -debug moguls, -cam fp on the ride camera and -cam eye
+    /// on the menu; boot options are drawn from the first frame, an unrelated setting leaves them set, and picking the
+    /// setting under -weather or -lens ends it. Each check adds to one list, so a run shows every case that failed. Play
+    /// mode, with packs/synth (SBA_PACKS or packs/ beside the checkout).
+    /// </summary>
+    public sealed class LiveOptionsTests
+    {
+        static readonly int DebugMogulsId = Shader.PropertyToID("_DebugMoguls");
+        readonly List<string> _failed = new List<string>();
+
+        [SetUp] public void TestProfile() => App.TestProfile = true;
+
+        [TearDown]
+        public void PlayerProfile()
+        {
+            App.TestProfile = false;
+            GameOptions.Current = null;
+            Shader.SetGlobalFloat(DebugMogulsId, 0);
+        }
+
+        void Check(bool ok, string what)
+        {
+            if (!ok) _failed.Add(what);
+        }
+
+        static void Set(GameOptions o, params string[] words) => Assert.That(o.Apply(words, true), Is.Empty, string.Join(" ", words));
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator TheConsolesLiveOptionsChangeTheScene()
+        {
+            if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "synth", "meta.json"))) Assert.Ignore("no synth pack (set SBA_PACKS)");
+            var o = GameOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-cam", "fp", "-weather", "storm", "-lens", "blue" });
+            SceneManager.LoadScene("Main");
+            yield return null;
+            var app = Object.FindAnyObjectByType<App>();
+            for (float t0 = Time.realtimeSinceStartup; app.Menu == null || !app.Menu.ready;)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
+                yield return null;
+            }
+            var scene = app.Scene;
+            var cam = Camera.main;
+            var lens = cam.GetComponent<GoggleLens>();
+            var s = app.Settings;
+
+            // boot options, from the first frame; a change to another setting leaves them
+            Check(scene.Sky.Cover == Cover.Storm, $"boot -weather storm is drawn (got {scene.Sky.Cover})");
+            Check(lens.Setting == "blue", $"boot -lens blue is worn (got {lens.Setting})");
+            s["fov"] = 70.0;
+            scene.ApplySettings(s, "fov");
+            Check(o.Weather == "storm" && o.Lens == "blue" && scene.Sky.Cover == Cover.Storm && lens.Setting == "blue", "Field of view leaves -weather and -lens");
+
+            // the weather, valley fog and the time, set and reset live
+            Set(o, "-weather", "few", "-valleyfog", "-time", "6");
+            Check(scene.Sky.Cover == Cover.Few, $"-weather few (got {scene.Sky.Cover})");
+            Check(scene.Sky.ValleyFog, "-valleyfog");
+            Check(Math.Abs(scene.Sky.Clock.Hour(DateTime.UtcNow) - 6) < 1e-9, $"-time 6 (got {scene.Sky.Clock.Hour(DateTime.UtcNow)})");
+            o.Reset("time");
+            o.Reset("valleyfog");
+            Check(scene.Sky.Clock.TimeParam == null, "reset time: the Time of day setting");
+            Check(!scene.Sky.ValleyFog, "reset valleyfog");
+            s["clouds"] = "overcast";
+            scene.ApplySettings(s, "clouds");
+            Check(o.Weather == null && scene.Sky.Cover == Cover.Overcast, $"a Weather pick ends -weather (option {o.Weather}, drawn {scene.Sky.Cover})");
+
+            // the lens: live, then a Goggle lens pick ends it
+            Set(o, "-lens", "yellow");
+            Check(lens.Setting == "yellow", $"-lens yellow (got {lens.Setting})");
+            s["goggleLens"] = "green";
+            scene.ApplySettings(s, "goggleLens");
+            Check(o.Lens == null && lens.Setting == "green", $"a Goggle lens pick ends -lens (option {o.Lens}, worn {lens.Setting})");
+
+            // the mogul tint
+            Set(o, "-debug", "moguls");
+            Check(Shader.GetGlobalFloat(DebugMogulsId) == 1, "-debug moguls tints the terrain");
+            o.Reset("debug");
+            Check(Shader.GetGlobalFloat(DebugMogulsId) == 0, "reset debug: no tint");
+
+            // -cam fp: the ride starts in first person; reset: Settings > Camera
+            app.Menu.Pick(Mode.free);
+            Submit(app.Menu.el.Q<Button>("ride"));
+            for (float t = Time.time; Time.time - t < 1;) yield return null;
+            Check(scene.Rig != null && scene.Rig.mode == CameraMode.fp, $"boot -cam fp rides in first person (got {scene.Rig?.mode})");
+            o.Reset("cam");
+            Check(scene.Rig.mode == CameraMode.chase, $"reset cam: Settings > Camera's chase (got {scene.Rig.mode})");
+            Set(o, "-cam", "fp");
+            Check(scene.Rig.mode == CameraMode.fp, $"-cam fp mid-ride (got {scene.Rig.mode})");
+            o.Reset("cam");
+            var r = scene.Session.Rider;
+            double x = r.X, y = r.Y;
+
+            // -cam eye: the menu's eye camera held at the pose, moved when the pose changes, the menu back on reset
+            app.BackToMenu();
+            yield return null;
+            Set(o, "-cam", "eye", "-x", Num(x), "-y", Num(y), "-h", "90", "-pitch", "-10");
+            yield return null;
+            Check(At(cam, x, y, 90, -10), $"-cam eye holds the eye at {x:F1}, {y:F1}, h 90, pitch -10 ({Pose(cam)})");
+            Check(!app.Menu.shown, "the menu steps away for the eye camera");
+            Set(o, "-x", Num(x + 50));
+            yield return null;
+            Check(At(cam, x + 50, y, 90, -10), $"-x moves the held eye ({Pose(cam)})");
+            o.Reset("cam");
+            yield return null;
+            Check(app.Menu.shown, "reset cam: the menu is back");
+
+            // a scene reload leaves the options behind: the old scene no longer listens
+            Object.Destroy(scene.gameObject);
+            Object.Destroy(app.gameObject);
+            yield return null;
+            Set(o, "-weather", "storm", "-debug", "moguls", "-cam", "eye");
+            yield return null;
+
+            Assert.That(_failed, Is.Empty, string.Join("; ", _failed));
+        }
+
+        static string Num(double v) => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+
+        static bool At(Camera cam, double x, double y, double h, double pitch)
+        {
+            var (cx, cy, _) = WorldFrame.ToPack(cam.transform.position);
+            var (ch, cp, _) = WorldFrame.HeadingPitchRoll(cam.transform.rotation);
+            return Math.Abs(cx - x) < 0.01 && Math.Abs(cy - y) < 0.01 && Math.Abs(Mathf.DeltaAngle((float)ch, (float)h)) < 0.01 && Math.Abs(cp - pitch) < 0.01;
+        }
+
+        static string Pose(Camera cam)
+        {
+            var (cx, cy, _) = WorldFrame.ToPack(cam.transform.position);
+            var (ch, cp, _) = WorldFrame.HeadingPitchRoll(cam.transform.rotation);
+            return $"camera at {cx:F2}, {cy:F2}, h {ch:F2}, pitch {cp:F2}";
+        }
+
+        static void Submit(Button b)
+        {
+            b.Focus();
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
+        }
+    }
+}
