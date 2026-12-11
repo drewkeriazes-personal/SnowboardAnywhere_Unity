@@ -1,4 +1,5 @@
-"""Tests for tools/office/parity.mjs: which cards cover the open and gap rows of docs/parity-audit.md."""
+"""Tests for tools/office/parity.mjs: which cards cover the unfinished rows of docs/parity-audit.md (open and gap
+features, partly and not ported checks)."""
 import json
 import os
 import subprocess
@@ -27,9 +28,11 @@ AUDIT = """# Parity audit
 
 ## 5. Every TS check and tool
 
-| Check | Outcome | Evidence | Card |
-| --- | --- | --- | --- |
-| air time | gap | not ported | #386 |
+| TS tool | Checks | Unity replacement | Coverage | Runs | Card |
+| --- | --- | --- | --- | --- | --- |
+| `airtime` | air time | none | not ported | | #386 |
+| `crashcheck` | the open crash | `CrashTests.cs` | partly: slide, not the ghost | PC | #386 |
+| `carvecheck` | carve | `CarveCheckTests.cs` | ported, 10 of 10 | CI | #83 |
 
 ## 6. Every compare spot
 
@@ -49,16 +52,16 @@ def parity_rows(md):
 
 
 class ParityRowsTests(unittest.TestCase):
-    def test_counts_open_and_gap_rows_per_card_in_sections_2_to_5(self):
-        self.assertEqual(parity_rows(AUDIT), {172: 1, 378: 2, 380: 1, 386: 1})
+    def test_counts_unfinished_rows_per_card_in_sections_2_to_5(self):
+        self.assertEqual(parity_rows(AUDIT), {172: 1, 378: 2, 380: 1, 386: 2})
 
     def test_leaves_out_done_rows_other_repos_and_sections_outside_2_to_5(self):
         rows = parity_rows(AUDIT)
-        for card in (59, 91, 278, 99):
+        for card in (59, 91, 278, 99, 83):
             self.assertNotIn(card, rows)
 
     def test_reads_windows_line_ends(self):
-        self.assertEqual(parity_rows(AUDIT.replace("\n", "\r\n")), {172: 1, 378: 2, 380: 1, 386: 1})
+        self.assertEqual(parity_rows(AUDIT.replace("\n", "\r\n")), {172: 1, 378: 2, 380: 1, 386: 2})
 
 
 if __name__ == "__main__":
