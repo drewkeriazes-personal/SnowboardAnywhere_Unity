@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -17,11 +19,16 @@ namespace SnowboardAnywhere.Game.Trees
     /// with the TS bands and dither crossfades (TS trees/index.ts setBands, Vegetation edges) for the Trees setting.
     /// The cull also drops the trees the camera's last frame hid (<see cref="TreeOcclusion"/>).
     /// Nothing waits on the main thread: the kit (atlas and meshes) and the generator (tree lines) build on the pool too.
+    /// The kits that are not trees ride the same buffer, cull and draws: the rocks' cells and the gathered shrubs come in
+    /// through <see cref="Put"/> and are drawn by a main and a shadow draw per kit after the trees' 162.
     /// </summary>
     public sealed class TreeRenderer : MonoBehaviour
     {
         public ComputeShader cull;
         public Shader nearShader, farShader, bakeShader, clumpShader, clumpBakeShader;
+        [Tooltip("the rocks' shader (null: no rocks drawn) and the terrain material whose rock textures it shares")]
+        public Shader rockShader;
+        public Material terrainMaterial;
         [Tooltip("draw for this camera only; null: every game and scene camera")]
         public Camera targetCamera;
         [Tooltip("the TS Trees setting, 0.25..1 (1 High: LOD0 to 800 m, impostors thinning from 4500 m to 9700 m)")]
@@ -42,10 +49,18 @@ namespace SnowboardAnywhere.Game.Trees
         [Tooltip("skip the trees the camera's last frame drew something in front of (a ridge, nearer trees)")]
         public bool occlusion = true;
 
-        public const int Page = 1024, Draws = 162, NearKits = 40, ShadowDraws = 82;
+        public const int Page = 1024, TreeDraws = 162, NearKits = 40, ShadowDraws = 82;
+        /// <summary>the kits that are not trees (TreeKit.hlsl): the rock variants, then the shrub meshes</summary>
+        public const int RockKits = RockShape.Variants, ExtraKits = RockKits + ShrubKit.MeshCount;
+        /// <summary>the trees' draws, then a main and a shadow draw per extra kit</summary>
+        public const int Draws = TreeDraws + 2 * ExtraKits;
         /// <summary>bucket capacity per LOD (0..3), and per shadow caster draw</summary>
         static readonly int[] Caps = { 32768, 32768, 262144, 1048576 };
         const int ShadowCap = 8192;
+        /// <summary>bucket capacity per rock variant (Vail has 27,105 rocks in all) and per shrub mesh (about 1,500 in reach)</summary>
+        const int RockCap = 16384, ShrubCap = 2048;
+        /// <summary>the layer of a slot's key: a tree cell, a rock cell, the gathered shrubs</summary>
+        public const int TreeLayer = 0, RockLayer = 1, ShrubLayer = 2;
 
         public TreeStream Stream { get; private set; }
         public TreeKitGpu Kit { get; private set; }
@@ -63,7 +78,9 @@ namespace SnowboardAnywhere.Game.Trees
 
         Task<TreeKitGpu.Cpu> kitTask;
         Task<TreeGenerator> genTask;
-        Material[] mats; // lod0, lod1, lod2, impostor
+        Material[] mats; // lod0, lod1, lod2, impostor, rocks (null without their shader), shrubs, young conifers
+        const int RockMat = 4, ShrubMat = 5, YoungMat = 6;
+        Mesh[] rockMeshes;
         MaterialPropertyBlock[] props;
         Mesh[] meshes;
         GraphicsBuffer trees, visible, buckets, args, pages;
@@ -71,8 +88,8 @@ namespace SnowboardAnywhere.Game.Trees
         uint[] argsInit;
         int capPages;
         readonly Stack<int> free = new Stack<int>();
-        readonly Dictionary<(int, int), Slot> live = new Dictionary<(int, int), Slot>();
-        readonly Dictionary<(int, int), Task<Slot>> staging = new Dictionary<(int, int), Task<Slot>>();
+        readonly Dictionary<(int, int, int), Slot> live = new Dictionary<(int, int, int), Slot>();
+        readonly Dictionary<(int, int, int), Task<Slot>> staging = new Dictionary<(int, int, int), Task<Slot>>();
         readonly List<Slot> queue = new List<Slot>();
         readonly List<Vector2Int> pageList = new List<Vector2Int>();
         readonly Plane[] planes = new Plane[6];
@@ -83,13 +100,11 @@ namespace SnowboardAnywhere.Game.Trees
 
         sealed class Slot
         {
-            public (int, int) Key;
-            public TreeCell Cell;
+            public (int, int, int) Key;
             public TreeGpu[] Data;
             public int[] Pages;
-            public int Uploaded;
+            public int Uploaded, Count;
             public Bounds Bounds;
-            public int Count => Cell.Count;
         }
 
         static int Id(string n) => Shader.PropertyToID(n);
@@ -155,41 +170,66 @@ namespace SnowboardAnywhere.Game.Trees
             }
             else Clumps?.Off();
             ticks++;
-            var done = new List<(int, int)>();
+            var done = new List<(int, int, int)>();
             foreach (var kv in staging) if (kv.Value.IsCompleted) done.Add(kv.Key);
             foreach (var key in done)
             {
                 var t = staging[key];
                 staging.Remove(key);
                 if (t.Status != TaskStatus.RanToCompletion) { Debug.LogException(t.Exception); continue; }
-                var s = t.Result;
-                s.Pages = new int[(s.Count + Page - 1) / Page];
-                for (int i = 0; i < s.Pages.Length; i++) s.Pages[i] = Alloc();
-                queue.Add(s);
+                Enqueue(t.Result);
             }
             Upload();
         }
 
         void OnReady(TreeCell c)
         {
-            var key = (c.Cx, c.Cy);
+            var key = (TreeLayer, c.Cx, c.Cy);
             staging[key] = Task.Run(() =>
             {
                 var a = WorldFrame.ToUnity(c.MinX, c.MinY, c.ZMin - 1);
                 var b = WorldFrame.ToUnity(c.MinX + c.Size, c.MinY + c.Size, c.ZMax);
                 var bounds = new Bounds((a + b) / 2, b - a);
-                return new Slot { Key = key, Cell = c, Data = TreeGpu.Stage(c), Bounds = bounds };
+                return new Slot { Key = key, Data = TreeGpu.Stage(c), Count = c.Count, Bounds = bounds };
             });
             Unqueue(key);
         }
 
+        /// <summary>a staged slot takes its pages and waits for the upload budget</summary>
+        void Enqueue(Slot s)
+        {
+            s.Pages = new int[(s.Count + Page - 1) / Page];
+            for (int i = 0; i < s.Pages.Length; i++) s.Pages[i] = Alloc();
+            queue.Add(s);
+        }
+
         /// <summary>a cell waiting for upload under key gives its pages back</summary>
-        void Unqueue((int, int) key) => queue.RemoveAll(s => { if (!s.Key.Equals(key)) return false; FreePages(s); return true; });
+        void Unqueue((int, int, int) key) => queue.RemoveAll(s => { if (!s.Key.Equals(key)) return false; FreePages(s); return true; });
 
         void OnDropped(TreeCell c)
         {
-            var key = (c.Cx, c.Cy);
+            var key = (TreeLayer, c.Cx, c.Cy);
             staging.Remove(key);
+            Remove(key);
+        }
+
+        /// <summary>the GPU side is up: <see cref="Put"/> can take instances</summary>
+        public bool Ready => Kit != null;
+
+        /// <summary>
+        /// Instances that are not trees (<see cref="TreeGpu.Extra"/>: a rock cell, the gathered shrubs) go up like a tree
+        /// cell's, drawn once uploaded; a later Put under the same key replaces them then. Needs <see cref="Ready"/>.
+        /// </summary>
+        public void Put((int layer, int cx, int cy) key, TreeGpu[] instances, Bounds bounds)
+        {
+            Unqueue(key);
+            if (instances.Length == 0) { Remove(key); return; }
+            Enqueue(new Slot { Key = key, Data = instances, Count = instances.Length, Bounds = bounds });
+        }
+
+        /// <summary>take out what is drawn or waiting under key</summary>
+        public void Remove((int layer, int cx, int cy) key)
+        {
             Unqueue(key);
             if (live.TryGetValue(key, out var old)) { FreePages(old); live.Remove(key); }
         }
@@ -243,23 +283,36 @@ namespace SnowboardAnywhere.Game.Trees
         void MakeGpu(TreeKitGpu.Cpu cpu)
         {
             Kit = TreeKitGpu.Create(cpu, bakeShader);
-            mats = new[] { new Material(nearShader), new Material(nearShader), new Material(farShader), new Material(farShader) };
-            for (int l = 0; l < 4; l++) { mats[l].hideFlags = HideFlags.DontSave; mats[l].SetFloat("_Lod", l); }
-            foreach (var m in new[] { mats[0], mats[1] }) m.SetTexture("_TreeAtlas", Kit.Atlas);
+            mats = new[]
+            {
+                new Material(nearShader), new Material(nearShader), new Material(farShader), new Material(farShader),
+                rockShader != null ? Rocks.Material(rockShader, terrainMaterial) : null,
+                new Material(nearShader), new Material(nearShader),
+            };
+            for (int l = 0; l < mats.Length; l++)
+                if (mats[l] != null) { mats[l].hideFlags = HideFlags.DontSave; mats[l].SetFloat("_Lod", l < RockMat ? l : ShrubBand); }
+            foreach (var m in new[] { mats[0], mats[1], mats[ShrubMat], mats[YoungMat] }) m.SetTexture("_TreeAtlas", Kit.Atlas);
             mats[1].SetFloat("_WindK", 0); mats[1].SetFloat("_SnowK", 0.6f); // FEAT-157 LOD1_SNOW: a cone's whole top stands in for some boughs
+            // the shrub program, still in the wind; the young conifers are LOD1 cones, with their snow share and no alpha to coverage
+            foreach (var m in new[] { mats[ShrubMat], mats[YoungMat] }) { m.EnableKeyword("_SHRUB"); m.SetFloat("_WindK", 0); }
+            mats[YoungMat].SetFloat("_SnowK", 0.6f); mats[YoungMat].SetFloat("_A2C", 0);
+            mats[ShrubMat].name = "shrubs"; mats[YoungMat].name = "shrubs young conifers";
+            rockMeshes = mats[RockMat] != null ? Rocks.Meshes() : null;
             meshes = new Mesh[Draws];
             Array.Copy(Kit.Lod0, 0, meshes, 0, NearKits); Array.Copy(Kit.Lod1, 0, meshes, NearKits, NearKits);
             Array.Copy(Kit.Lod0, 0, meshes, ShadowDraws, NearKits); Array.Copy(Kit.Lod1, 0, meshes, ShadowDraws + NearKits, NearKits);
             meshes[80] = Kit.Crossed; meshes[81] = Kit.Billboard;
+            for (int k = 0; k < ExtraKits; k++)
+                meshes[TreeDraws + k] = meshes[TreeDraws + ExtraKits + k] = k < RockKits ? rockMeshes?[k] : Kit.Shrubs[k - RockKits];
             var bucketData = new uint[Draws * 2];
             argsInit = new uint[Draws * 5];
             uint slot = 0;
             for (int d = 0; d < Draws; d++)
             {
-                uint cap = (uint)(d >= ShadowDraws ? ShadowCap : Caps[DrawLod(d)]);
+                uint cap = (uint)DrawCap(d);
                 bucketData[d * 2] = slot; bucketData[d * 2 + 1] = cap;
                 slot += cap;
-                argsInit[d * 5] = meshes[d].GetIndexCount(0);
+                argsInit[d * 5] = meshes[d] != null ? meshes[d].GetIndexCount(0) : 0;
             }
             buckets = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Draws, 8);
             buckets.SetData(bucketData);
@@ -281,11 +334,36 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloatArray(Id("_TreeHalfW"), hw);
         }
 
-        /// <summary>the LOD of draw d: 0..39 LOD0, 40..79 LOD1, 80 LOD2, 81 impostors, then the shadow casters: 82..121 LOD0, 122..161 LOD1</summary>
+        /// <summary>the LOD of tree draw d: 0..39 LOD0, 40..79 LOD1, 80 LOD2, 81 impostors, then the shadow casters: 82..121 LOD0, 122..161 LOD1</summary>
         static int DrawLod(int d) => d >= ShadowDraws ? (d - ShadowDraws) / NearKits : d < NearKits ? 0 : d < 2 * NearKits ? 1 : d - 2 * NearKits + 2;
+
+        /// <summary>TreeKit.hlsl's band 4: the shrubs' own</summary>
+        const int ShrubBand = 4;
+
+        /// <summary>the extra kit of draw d (162..182 main, 183..203 shadow), or -1 for a tree draw</summary>
+        static int ExtraKit(int d) => d < TreeDraws ? -1 : (d - TreeDraws) % ExtraKits;
+        static bool IsShadow(int d) => d < TreeDraws ? d >= ShadowDraws : d >= TreeDraws + ExtraKits;
+
+        static int DrawCap(int d)
+        {
+            int kit = ExtraKit(d);
+            if (kit < 0) return IsShadow(d) ? ShadowCap : Caps[DrawLod(d)];
+            return (kit < RockKits ? RockCap : ShrubCap) / (IsShadow(d) ? 4 : 1);
+        }
+
+        /// <summary>the material of draw d; null when its kit has none (rocks without their shader)</summary>
+        Material DrawMaterial(int d)
+        {
+            int kit = ExtraKit(d);
+            if (kit < 0) return mats[DrawLod(d)];
+            if (kit < RockKits) return mats[RockMat];
+            return mats[ShrubKit.YoungMesh(kit - RockKits) >= 0 ? YoungMat : ShrubMat];
+        }
 
         /// <summary>TS NEAR_RADIUS for the setting: the stems reach 1000 m past it</summary>
         float nearRadius;
+        /// <summary>TS NEAR_RADIUS for the Trees setting (1500 m at High); the shrubs' reach scales with it</summary>
+        public float NearRadius => nearRadius;
         /// <summary>U-46: the clump band (near, fade, far m) when <see cref="clumpsOn"/></summary>
         Vector3 clumpBand;
 
@@ -363,7 +441,8 @@ namespace SnowboardAnywhere.Game.Trees
             if (live.Count == 0) return;
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             float a2c = Multisampled(cam, urp) ? 1 : 0;
-            mats[0].SetFloat("_A2C", a2c); mats[1].SetFloat("_A2C", a2c);
+            // the shrubs follow LOD0 and LOD1; the young conifers stay on alpha test (TS Shrubs.ts alphaToCoverage false)
+            mats[0].SetFloat("_A2C", a2c); mats[1].SetFloat("_A2C", a2c); mats[ShrubMat].SetFloat("_A2C", a2c);
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             for (int p = 0; p < 6; p++) planeVecs[p] = new Vector4(planes[p].normal.x, planes[p].normal.y, planes[p].normal.z, planes[p].distance);
             pageList.Clear();
@@ -374,7 +453,8 @@ namespace SnowboardAnywhere.Game.Trees
             {
                 var b = s.Bounds;
                 float dx = Mathf.Max(0, Mathf.Abs(pos.x - b.center.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(pos.z - b.center.z) - b.extents.z);
-                if (dx * dx + dz * dz > far * far) continue;
+                // the far edge is the trees': the rocks' cells are drawn wherever they are loaded
+                if (s.Key.Item1 == TreeLayer && dx * dx + dz * dz > far * far) continue;
                 // far crowns grow, thin and widen: pad by what the farthest impostor can reach past its cell
                 float d = Mathf.Sqrt(dx * dx + dz * dz), pad = 30 + d * 0.02f;
                 b.Expand(new Vector3(pad * 2, pad * 6, pad * 2));
@@ -398,13 +478,17 @@ namespace SnowboardAnywhere.Game.Trees
             cull.SetBuffer(c, Id("_Buckets"), buckets); cull.SetBuffer(c, Id("_Args"), args); cull.SetInt(Id("_Draws"), Draws);
             cull.Dispatch(c, (Draws + 63) / 64, 1, 1);
             var bounds = new Bounds(pos, Vector3.one * far * 2.5f);
-            for (int d = 0; d < (shadowDist > 0 ? Draws : ShadowDraws); d++)
+            for (int d = 0; d < Draws; d++)
             {
-                int lod = DrawLod(d);
-                var rp = new RenderParams(mats[lod])
+                bool shadow = IsShadow(d);
+                var mat = DrawMaterial(d);
+                if (mat == null || shadow && shadowDist <= 0) continue;
+                var rp = new RenderParams(mat)
                 {
-                    worldBounds = bounds, matProps = props[d], camera = cam, receiveShadows = true,
-                    shadowCastingMode = d >= ShadowDraws ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.Off,
+                    // the shrubs take no shadows, as in TS
+                    worldBounds = bounds, matProps = props[d], camera = cam,
+                    receiveShadows = mat != mats[ShrubMat] && mat != mats[YoungMat],
+                    shadowCastingMode = shadow ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.Off,
                 };
                 Graphics.RenderMeshIndirect(rp, meshes[d], args, 1, d);
             }
@@ -420,8 +504,16 @@ namespace SnowboardAnywhere.Game.Trees
             return n;
         }
 
-        public long LiveTrees { get { long n = 0; foreach (var s in live.Values) n += s.Count; return n; } }
-        public int LiveCells => live.Count;
+        public long LiveTrees => LiveIn(TreeLayer).count;
+        public int LiveCells => LiveIn(TreeLayer).slots;
+
+        /// <summary>the instances drawn from a layer, and the slots (cells) they came in</summary>
+        public (long count, int slots) LiveIn(int layer)
+        {
+            long n = 0; int slots = 0;
+            foreach (var s in live.Values) if (s.Key.Item1 == layer) { n += s.Count; slots++; }
+            return (n, slots);
+        }
         /// <summary>bytes of the instance, visible-index, bucket and argument buffers</summary>
         public long BufferBytes => trees == null ? 0 : (long)trees.count * trees.stride + (long)visible.count * visible.stride + args.count * args.stride + buckets.count * buckets.stride;
 
@@ -435,6 +527,8 @@ namespace SnowboardAnywhere.Game.Trees
             capPages = 0; free.Clear(); live.Clear(); staging.Clear(); queue.Clear(); ticks = 0;
             if (mats != null) foreach (var m in mats) DestroyImmediate(m);
             mats = null;
+            if (rockMeshes != null) foreach (var m in rockMeshes) DestroyImmediate(m);
+            rockMeshes = null;
             Kit?.Dispose(); Kit = null;
             occluder?.Dispose(); occluder = null;
             Cover?.Dispose(); Cover = null; Clumps?.Dispose(); Clumps = null; Stream = null; kitTask = null; genTask = null;

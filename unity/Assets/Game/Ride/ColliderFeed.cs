@@ -13,8 +13,9 @@ namespace SnowboardAnywhere.Game.Ride
     /// - Vegetation: Cylinder per tree, r = max(0.15, 0.02 h), kind 0. Wired: TreeColliders. Generated stand stems
     ///   (FEAT-074, solid within 150 m) are not: they need the stems port.
     /// - Rocks: Cylinder per rock over 0.9 m, kind 1 (rideable) or 0, with its snow height (rockCollider's fit of the
-    ///   drawn mesh, BUG-149). Hook only: the fit needs the rock mesh from the rocks render port.
-    /// - Shrubs: Brush per shrub (crown * 0.85, drag by species) and a Cylinder per young-tree trunk. Hook only.
+    ///   drawn mesh, BUG-149). Wired: Game.Trees.Rocks, a cell the owner.
+    /// - Shrubs: Brush per shrub (crown * 0.85, drag by species) and a Cylinder per young-tree trunk. Wired:
+    ///   Game.Trees.Shrubs, a cell the owner; the entries switch off and on in place as the snowpack buries them.
     /// - Buildings: Footprint per building, or Cylinder posts for an open deck. Hook only.
     /// - Bridges: Wall per railing span. LiftLines: Wall per rope span, switched with SetWall. Hook only.
     /// - SlowSigns, Landmarks, StaticPeople: Cylinder posts. TreeWells: ground height (IGround), not the Collider.

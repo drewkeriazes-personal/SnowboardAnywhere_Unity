@@ -1,6 +1,7 @@
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Trees.EditorTools
@@ -9,11 +10,17 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// The forest in the stills (U-45, TS High), settled before each still, and the tree wells round the eye (U-48, TS's
     /// default February snowpack). -notrees leaves both out, -nowells the wells, -hidetrees keeps the trees and wells but
     /// does not draw the trees; -treedump &lt;dir&gt; writes the card and impostor atlases there;
-    /// -noocclusion draws the trees a view from the same eye had hidden too.
+    /// -noocclusion draws the trees a view from the same eye had hidden too. The rocks and the shrubs
+    /// ride the forest's renderer (so -notrees leaves them out too): every rock cell in range and the shrubs in reach of
+    /// the eye, under the month's snowpack (-snowdepth sets one depth everywhere); -norocks and -noshrubs leave them out.
     /// </summary>
     sealed class TreesStillStep : StillStep
     {
         TreeRenderer _trees;
+        Rocks _rocks;
+        Shrubs _shrubs;
+        /// <summary>updates a still gives the rocks and shrubs to stream in before it says what is still missing</summary>
+        const int StreamUpdates = 20000;
 
         public override int Order => 200;
 
@@ -23,6 +30,32 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             _trees = StillCapture.MakeTrees(scene.Stream.Reader, scene.Camera);
             if (!scene.Args.Has("-nowells")) scene.Terrain.SetTrees(new TreeCellSource(scene.Stream.Reader, () => _trees.Stream?.Cells));
             _trees.drawTrees = !scene.Args.Has("-hidetrees");
+            var ground = scene.Terrain.Moguls.Ground;
+            if (!scene.Args.Has("-norocks")) _rocks = new Rocks(scene.Stream, ground, _trees, null);
+            if (scene.Args.Has("-noshrubs")) return;
+            _shrubs = new Shrubs(scene.Stream.Reader, ground, _trees, null);
+            double depth = scene.Args.Number("-snowdepth", double.NaN);
+            double? everywhere = double.IsNaN(depth) ? (double?)null : depth;
+            _shrubs.SetSnowpack(Snowpack.snowpackState(scene.Args.Number("-month", 2), SnowDay.mid, 0, everywhere));
+        }
+
+        /// <summary>every rock cell in range placed and the shrubs round the eye gathered on their ground, then uploaded</summary>
+        void StreamRocksAndShrubs(StillScene scene, EyePose pose)
+        {
+            if (_rocks == null && _shrubs == null) return;
+            int left = 0;
+            for (int i = 0; i < StreamUpdates; i++)
+            {
+                scene.Stream.Apply();
+                _rocks?.Update(pose.x, pose.y, pose.x, pose.y);
+                if (_shrubs != null) { _shrubs.NearRadius = _trees.NearRadius; _shrubs.Update(pose.x, pose.y, pose.x, pose.y); }
+                left = (_rocks?.Pending ?? 0) + (_shrubs?.Pending ?? 0) + (_shrubs?.Unresolved ?? 0);
+                if (left == 0) break;
+                System.Threading.Thread.Sleep(1);
+            }
+            StillCapture.SettleTrees(_trees, scene.Camera);
+            Debug.Log($"StillCapture: {pose.id} rocks: {_trees.LiveIn(TreeRenderer.RockLayer).count} in {_rocks?.PlacedCells ?? 0} cells; "
+                + $"shrubs: {_shrubs?.Drawn ?? 0} drawn, {_shrubs?.Buried ?? 0} under the snow; not streamed in: {left}");
         }
 
         public override void PlaceEye(StillScene scene, EyePose pose)
@@ -40,6 +73,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         {
             if (_trees == null) return;
             StillCapture.SettleTrees(_trees, scene.Camera);
+            StreamRocksAndShrubs(scene, pose);
             if (scene.Args.Get("-treedump") is string dump) { _trees.Kit.Dump(dump); _trees.Clumps?.Dump(dump); }
         }
 

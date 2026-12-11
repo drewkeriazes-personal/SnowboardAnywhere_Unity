@@ -57,6 +57,8 @@ namespace SnowboardAnywhere.Game.Riding
         public RideDriver Driver { get; private set; }
         public TerrainLod Terrain { get; private set; }
         public TreeRenderer Trees { get; private set; }
+        public Rocks Rocks { get; private set; }
+        public Shrubs Shrubs { get; private set; }
         public SkyRig Sky { get; private set; }
         public RideCamera RideCamera { get; private set; }
         /// <summary>null until the first ride frame</summary>
@@ -116,6 +118,7 @@ namespace SnowboardAnywhere.Game.Riding
             Step("trees", () => BuildTrees(pack, assets));
             Step("bridges and roads", () => BuildBridgesAndRoads(pack, assets.Roads));
             Step("rider session", () => BuildRide(stream));
+            Step("rocks and shrubs", () => BuildRocksAndShrubs(stream));
             Optional("buildings", () => BuildBuildings(pack, assets.Buildings));
             Optional("lifts", () => BuildLifts(stream));
             Optional("props", () => BuildProps(pack));
@@ -171,9 +174,19 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.bakeShader = assets.TreeBake;
             Trees.clumpShader = assets.Clumps;
             Trees.clumpBakeShader = assets.ClumpBake;
+            Trees.rockShader = assets.Rocks;
+            Trees.terrainMaterial = assets.Terrain;
             Trees.targetCamera = _cam;
             Trees.Init(pack);
             Terrain.SetTrees(new TreeCellSource(pack, () => Trees.Stream?.Cells));
+        }
+
+        /// <summary>the rocks and the shrubs: drawn by the forest's renderer, hit and brushed through the rider's collider</summary>
+        void BuildRocksAndShrubs(PackStream stream)
+        {
+            var ground = Terrain.Moguls.Ground;
+            Rocks = new Rocks(stream, ground, Trees, Session.Colliders);
+            Shrubs = new Shrubs(stream.Reader, ground, Trees, Session.Colliders);
         }
 
         /// <summary>U-54: the bridges (their decks are ridden) and the roads draped on the terrain</summary>
@@ -333,6 +346,8 @@ namespace SnowboardAnywhere.Game.Riding
             int seasonMonth = clock.Live ? now.Month : clock.Month;
             Terrain.SetMoguls(_options.NoMoguls ? 0 : 1 - 0.6 * _snowCover, TerrainMoguls.SeasonCreep(seasonMonth, now.Year));
             Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, day, _snowCover), day);
+            // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere)
+            Shrubs.SetSnowpack(Snowpack.snowpackState(seasonMonth, day, _snowCover, _options.SnowDepth));
         }
 
         // ---------------------------------------------------------------- the frame, in TS RideFrame's order
@@ -417,6 +432,13 @@ namespace SnowboardAnywhere.Game.Riding
             _lifts?.Maintain(dt, fx, fy);
             _liftLines?.Maintain(fx, fy);
             _props?.Maintain(dt, fx, fy, rx, ry); // shortcut: the landmark it returns gets no HUD toast yet, #173
+            var (cx, cy, _) = WorldFrame.ToPack(_cam.transform.position);
+            // shortcut: no prefetch point ahead of the rider, the cells stream round the focus and the camera, #399
+            Rocks.Update(fx, fy, cx, cy);
+            // boulder tops fill three times faster than the slopes; the caps lean to the lee of the snowfall's wind
+            Rocks.SetSnow(Math.Min(1, _snowCover * 3), _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
+            Shrubs.NearRadius = Trees.NearRadius;
+            Shrubs.Update(cx, cy, fx, fy);
         }
 
         /// <summary>the streaming focus (TS RideFrame fx, fy): the rider, or the camera when it is off the rider</summary>

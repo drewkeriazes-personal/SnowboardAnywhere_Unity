@@ -1,0 +1,26 @@
+{
+    "name": "SnowboardAnywhere.Game.Trees.Tests",
+    "rootNamespace": "SnowboardAnywhere.Game.Trees.Tests",
+    "references": [
+        "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Trees.Kit",
+        "SnowboardAnywhere.Game.Trees.Generation",
+        "SnowboardAnywhere.Game.Ride",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
