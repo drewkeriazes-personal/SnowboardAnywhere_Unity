@@ -100,6 +100,8 @@ namespace SnowboardAnywhere.Game.Riding
         bool _seeThroughTrees = true, _speedFov, _camShake;
         float _fov = 68, _fpShake;
         double _snowCover, _elapsed;
+        /// <summary>the top of the resort (m) for the rider's snow, fixed once the lifts are built</summary>
+        double _resortTop;
         Cover _cover = Cover.Scattered;
         SnowDay _day = SnowDay.mid;
         /// <summary>the frame <see cref="EndFrame"/> last stepped the sounds in (LateFrame steps them on frames without one)</summary>
@@ -130,6 +132,7 @@ namespace SnowboardAnywhere.Game.Riding
             Step("rocks and shrubs", () => BuildRocksAndShrubs(stream));
             Optional("buildings", () => BuildBuildings(pack, assets.Buildings));
             Optional("lifts", () => BuildLifts(stream));
+            _resortTop = DaySnow.ResortTop(_lifts?.All.Select(l => l.top[2]), Session.Pack.Meta.ZMax);
             Optional("props", () => BuildProps(pack));
             Step("snow", () => BuildSnow(assets));
             Step("tree snow", BuildTreeSnow);
@@ -379,9 +382,7 @@ namespace SnowboardAnywhere.Game.Riding
         void ApplyDaySnow()
         {
             double hour = Sky.Clock.Hour(DateTime.UtcNow);
-            var meta = Session.Pack.Meta;
-            double top = DaySnow.ResortTop(_lifts?.All.Select(l => l.top[2]), meta.ZMax);
-            DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, meta.ZMin, top);
+            DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover));
         }
