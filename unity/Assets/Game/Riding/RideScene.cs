@@ -65,6 +65,8 @@ namespace SnowboardAnywhere.Game.Riding
         public bool Detached => Rig != null && Rig.Detached;
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
         public Transform RiderBody => _view.group;
+        /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
+        public TrialWorld Trial { get; private set; }
 
         /// <summary>the profiler markers of the scene's own render passes: the sky and clouds, the lens, the snow effects</summary>
         public static IEnumerable<string> PassMarkers =>
@@ -122,6 +124,7 @@ namespace SnowboardAnywhere.Game.Riding
             Step("snow", () => BuildSnow(assets));
             Step("tree snow", BuildTreeSnow);
             Step("rider", BuildRider);
+            Optional("time trial", BuildTrial);
             Step("camera", BuildCamera);
             Step("sound", BuildSound);
         }
@@ -252,6 +255,13 @@ namespace SnowboardAnywhere.Game.Riding
             _view = new RiderView(Driver.transform);
             Driver.EyeSource = _view.Eye;
             ShowRider(false);
+        }
+
+        /// <summary>the time trial's world on the rider's ground, off until the Time trial mode rides</summary>
+        void BuildTrial()
+        {
+            Trial = new TrialWorld(transform, Session.RiderGround, _props?.gates);
+            Trial.SetEnabled(false);
         }
 
         /// <summary>U-59: the ride camera on the driver, run by <see cref="LateFrame"/>; U-58: the goggle lens on it</summary>
@@ -445,6 +455,7 @@ namespace SnowboardAnywhere.Game.Riding
         void OnDestroy()
         {
             _view?.Destroy();
+            Trial?.Destroy();
             _tracks?.Dispose();
             _prints?.Dispose();
             _deform?.Dispose();
