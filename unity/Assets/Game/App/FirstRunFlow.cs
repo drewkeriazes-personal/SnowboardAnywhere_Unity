@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.UI.Picker;
 using UnityEngine;
 
@@ -19,7 +20,7 @@ namespace SnowboardAnywhere.Game.App
         public FirstRunFlow(GameObject host, GameAssets assets, UserProfile profile, Action<string> switchResort, string error, AppArgs args)
         {
             assets.NewCamera().clearFlags = CameraClearFlags.SolidColor;
-            Screen = new FirstRun(profile.Packs, profile.Saves, switchResort, error);
+            Screen = new FirstRun(profile.Packs, profile.Saves, switchResort, error, GameOptions.Current.Get);
             _panel = new UiPanel(host, args.AnyStill);
             _panel.Root.Add(Screen.el);
             _still = args.MenuStill;

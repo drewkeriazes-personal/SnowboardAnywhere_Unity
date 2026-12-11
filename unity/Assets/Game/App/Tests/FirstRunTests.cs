@@ -10,6 +10,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Options;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -52,6 +53,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             foreach (var kv in env) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
             App.Http = new HttpClient();
             App.NextPack = null;
+            GameOptions.Current = null;
             try { Directory.Delete(tmp, true); } catch (IOException) { }
         }
 
@@ -88,6 +90,37 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return Boot(a => app = a);
             yield return Until(() => app.Menu != null && app.Menu.ready, "the menu over the last resort");
             Assert.AreEqual("tinyhill", app.PackSlug);
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator GetPicksTheResortOnceTheListIsIn()
+        {
+            GameOptions.Current = GameOptions.Parse(new[] { "-get", "tinyhill" });
+            App app = null;
+            yield return Boot(a => app = a);
+            var fr = app.FirstRun;
+            yield return Until(() => fr.retry.resolvedStyle.display == DisplayStyle.Flex, "offline: nothing to get yet");
+
+            var zip = TinyPack.Zip();
+            http.routes[CAT] = Encoding.UTF8.GetBytes(TinyPack.Catalog(zip));
+            http.routes[ZIP] = zip;
+            Submit(fr.retry);
+            yield return Until(() => Object.FindAnyObjectByType<App>() is App a && a != app && a.Menu != null && a.Menu.ready, "-get downloads it and reloads into the live menu");
+            Assert.AreEqual("tinyhill", Object.FindAnyObjectByType<App>().PackSlug);
+            Assert.True(File.Exists(Path.Combine(tmp, "user", "packs", "tinyhill", "meta.json")), "installed in the user folder");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator GetOfAResortNotListed()
+        {
+            GameOptions.Current = GameOptions.Parse(new[] { "-get", "nowhere" });
+            http.routes[CAT] = Encoding.UTF8.GetBytes(TinyPack.Catalog(TinyPack.Zip()));
+            LogAssert.Expect(LogType.Error, "FirstRun: -get nowhere is not a resort in the list");
+            App app = null;
+            yield return Boot(a => app = a);
+            yield return Until(() => app.FirstRun.note.text.StartsWith("Pick one"), "the list is in");
+            Assert.AreEqual(AppState.FirstRun, app.State, "the screen stays");
+            Assert.AreEqual("vail", app.FirstRun.picker.nav.focused?.userData, "Vail's row keeps the focus");
         }
 
         [UnityTest, Timeout(120000)]

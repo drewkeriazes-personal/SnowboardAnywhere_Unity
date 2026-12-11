@@ -136,6 +136,13 @@ namespace SnowboardAnywhere.Options.Tests
         }
 
         [Test]
+        public void GetTakesASlug()
+        {
+            Assert.That(Args("-get", "mount-bohemia").Get, Is.EqualTo("mount-bohemia"));
+            Assert.That(Args().Get, Is.Null);
+        }
+
+        [Test]
         public void TsTextValues()
         {
             var o = Url("rider=ski&lens=auto&stance=goofy&cam=fp&time=now&weather=clear&shadowtype=off&people=sitters&account=rider&treelines=runs");
