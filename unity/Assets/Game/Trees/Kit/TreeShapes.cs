@@ -182,6 +182,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static void Trunk(KitBuilder b, List<Pt> path, int sides, UvRect uv, Rgb c, Func<double, double> ao, bool close = false)
         {
+            if (b.Chords) sides = Math.Min(sides, 4);
             for (int i = 0, v0 = b.Count; i <= sides; i++) b.RootV.Add(v0 + i);
             Tube(b, path, sides, uv, c, ao, close);
         }
@@ -209,12 +210,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
 
         static double NormY(TreeForm f) => f == TreeForm.Krummholz ? 0.3 : f == TreeForm.Aspen || f == TreeForm.Lodgepole ? 0.75 : f == TreeForm.Hardwood ? 0.7 : 0.45;
 
-        static KitBuilder Lod0(Plan plan, double[] cellMean, double[] barkMean)
+        static KitBuilder Lod0(Plan plan, double[] cellMean, double[] barkMean, bool chords)
         {
             var sp = plan.Sp; var form = sp.Form; double R = plan.R;
             var r = TreeSpecies.Rng(plan.Seed + 1);
             var tn = TintsOf(sp, plan.Variant, cellMean, barkMean, r);
-            var b = new KitBuilder { NormR = R, NormY = NormY(form) };
+            var b = new KitBuilder { NormR = R, NormY = NormY(form), Chords = chords };
             var bark = TreeAtlas.BarkRect(sp.BarkSwatch);
             Func<double, double> trunkAo = y => form == TreeForm.Aspen || form == TreeForm.Snag || form == TreeForm.Lodgepole ? 0.85 + 0.15 * y : form == TreeForm.Hardwood ? 0.7 + 0.3 * y : 0.4 + 0.2 * y;
             CardAo CardAoFor(double rLocal) => (x, y, z, t) =>
@@ -438,28 +439,36 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         /// <summary>[species][variant] LOD0 and LOD1 (TS buildTreeGeometries) for the atlas's cell and bark means</summary>
-        public static (KitMesh[][] lod0, KitMesh[][] lod1) Build(SpeciesRule species, double[] cellMean, double[] barkMean)
+        public static (KitMesh[][] lod0, KitMesh[][] lod1) Build(SpeciesRule species, double[] cellMean, double[] barkMean) =>
+            (Meshes(species, p => Lod0(p, cellMean, barkMean, false)), Meshes(species, p => Lod1(p, cellMean, barkMean)));
+
+        /// <summary>[species][variant] LOD0 with each bent branch card as one quad (<see cref="KitBuilder.Chords"/>)</summary>
+        public static KitMesh[][] Lod0Chords(SpeciesRule species, double[] cellMean, double[] barkMean) =>
+            Meshes(species, p => Lod0(p, cellMean, barkMean, true));
+
+        /// <summary>one LOD's mesh per species and variant, each from its seeded plan, with the crown core where the form has one</summary>
+        static KitMesh[][] Meshes(SpeciesRule species, Func<Plan, KitBuilder> lod)
         {
             int n = TreeSpecies.Count;
-            var l0 = new KitMesh[n][]; var l1 = new KitMesh[n][];
+            var meshes = new KitMesh[n][];
             for (int s = 0; s < n; s++)
             {
                 var sp = TreeSpecies.All[s];
                 double R = species.CrownRatio[s];
-                l0[s] = new KitMesh[Variants]; l1[s] = new KitMesh[Variants];
+                meshes[s] = new KitMesh[Variants];
                 for (int v = 0; v < Variants; v++)
                 {
                     var plan = MakePlan(sp, R, v);
-                    KitBuilder b0 = Lod0(plan, cellMean, barkMean), b1 = Lod1(plan, cellMean, barkMean);
+                    var b = lod(plan);
                     if (sp.Form != TreeForm.Krummholz && sp.Form != TreeForm.Snag)
                     {
                         double lx = Math.Tan(plan.Lean) * Math.Cos(plan.LeanAz), lz = Math.Tan(plan.Lean) * Math.Sin(plan.LeanAz);
-                        b0.Core = b1.Core = new[] { R, Math.Min(0.5 * R, sp.Trunk * CORE_K), lx, lz };
+                        b.Core = new[] { R, Math.Min(0.5 * R, sp.Trunk * CORE_K), lx, lz };
                     }
-                    l0[s][v] = b0.Build(R); l1[s][v] = b1.Build(R);
+                    meshes[s][v] = b.Build(R);
                 }
             }
-            return (l0, l1);
+            return meshes;
         }
 
         /// <summary>the impostor frame's half-width per species in crown radii: every LOD0 variant's widest point, times 1.04</summary>

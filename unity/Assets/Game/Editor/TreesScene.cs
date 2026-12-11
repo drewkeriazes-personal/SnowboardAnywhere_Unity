@@ -6,7 +6,7 @@
 // cost with every tree in view drawn).
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Trees.Measure;
-using SnowboardAnywhere.Spike.Terrain;
+using SnowboardAnywhere.Game.Terrain;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -30,8 +30,8 @@ namespace SnowboardAnywhere.Game.EditorTools
             sun.type = LightType.Directional;
             sun.color = new Color(1, 0.97f, 0.92f);
             sun.transform.rotation = Quaternion.Euler(32, 330, 0);
-            var terrain = new GameObject("Terrain (U-11 spike)").AddComponent<ChunkTerrain>();
-            terrain.material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Spike/Terrain/SpikeTerrain.mat");
+            var terrain = new GameObject("Terrain").AddComponent<TerrainLod>();
+            terrain.material = AssetDatabase.LoadAssetAtPath<Material>(StillCapture.TerrainMaterial);
             terrain.enabled = false; // TreesMeasure ticks it
             var t = new GameObject("Trees").AddComponent<TreeRenderer>();
             t.cull = AssetDatabase.LoadAssetAtPath<ComputeShader>(Shaders + "TreeCull.compute");

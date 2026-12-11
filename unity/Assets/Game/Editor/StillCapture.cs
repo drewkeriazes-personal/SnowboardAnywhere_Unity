@@ -210,6 +210,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             t.wind = 0;
             t.density = (float)Args.Number("-density", t.density);
             t.occlusion = !Args.Has("-noocclusion");
+            t.midCards = (float)Args.Number("-midcards", t.midCards);
             t.Init(pack);
             return t;
         }

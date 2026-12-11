@@ -106,7 +106,8 @@ namespace SnowboardAnywhere.Game.EditorTests
             try
             {
                 var near = Array.FindAll(Resources.FindObjectsOfTypeAll<Material>(), m => m.shader == trees.nearShader);
-                Assert.AreEqual(4, near.Length, "LOD0, LOD1, shrub and young conifer materials");
+                Assert.AreEqual(6, near.Length,
+                    "LOD0 (shadow casters, full cards, one-quad cards), LOD1, shrub and young conifer materials");
                 foreach (var (rt, a2c) in new[] { (rt1, 0f), (rt4, 1f) })
                 {
                     cam.targetTexture = rt;
