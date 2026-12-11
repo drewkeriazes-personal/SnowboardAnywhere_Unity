@@ -19,8 +19,8 @@ namespace SnowboardAnywhere.Game.Trees
         const float Y0 = -0.04f, Y1 = 1.04f;
 
         public Texture2D Atlas;
-        /// <summary>[species * 4 + variant]</summary>
-        public Mesh[] Lod0, Lod1;
+        /// <summary>[species * 4 + variant]; Lod0Mid: LOD0 with one quad a branch card, drawn from mid distance</summary>
+        public Mesh[] Lod0, Lod0Mid, Lod1;
         public Mesh Crossed, Billboard;
         /// <summary>the shrub meshes by ShrubKit's mesh index; the young conifers' are the spruce and fir <see cref="Lod1"/></summary>
         public Mesh[] Shrubs;
@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.Trees
         public sealed class Cpu
         {
             public TreeAtlas Atlas;
-            public KitMesh[][] Lod0, Lod1;
+            public KitMesh[][] Lod0, Lod0Mid, Lod1;
             public KitMesh[] Shrubs;
             public double[] HalfW;
             public SpeciesRule Species;
@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.Trees
                 var shrubs = ShrubKit.Build(a.CellMean, a.BarkMean);
                 return new Cpu
                 {
-                    Atlas = a, Lod0 = l0, Lod1 = l1, Shrubs = shrubs, HalfW = TreeShapes.HalfWidths(l0), Species = species,
+                    Atlas = a, Lod0 = l0, Lod0Mid = TreeShapes.Lod0Chords(species, a.CellMean, a.BarkMean), Lod1 = l1, Shrubs = shrubs, HalfW = TreeShapes.HalfWidths(l0), Species = species,
                 };
             }
         }
@@ -58,11 +58,12 @@ namespace SnowboardAnywhere.Game.Trees
             for (int m = 0; m < mips.Count; m++) k.Atlas.SetPixelData(mips[m], m);
             k.Atlas.Apply(false, true);
             int n = TreeSpecies.Count;
-            k.Lod0 = new Mesh[n * TreeShapes.Variants]; k.Lod1 = new Mesh[n * TreeShapes.Variants];
+            k.Lod0 = new Mesh[n * TreeShapes.Variants]; k.Lod0Mid = new Mesh[n * TreeShapes.Variants]; k.Lod1 = new Mesh[n * TreeShapes.Variants];
             for (int s = 0; s < n; s++)
                 for (int v = 0; v < TreeShapes.Variants; v++)
                 {
                     k.Lod0[s * 4 + v] = ToMesh(cpu.Lod0[s][v], $"tree lod0 {s}.{v}");
+                    k.Lod0Mid[s * 4 + v] = ToMesh(cpu.Lod0Mid[s][v], $"tree lod0 mid {s}.{v}");
                     k.Lod1[s * 4 + v] = ToMesh(cpu.Lod1[s][v], $"tree lod1 {s}.{v}");
                 }
             k.Shrubs = new Mesh[ShrubKit.MeshCount];
@@ -214,6 +215,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             foreach (var rt in new[] { ImpAlbedo, ImpNormal, ImpSnow }) if (rt != null) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); }
             foreach (var m in Lod0) UnityEngine.Object.DestroyImmediate(m);
+            foreach (var m in Lod0Mid) UnityEngine.Object.DestroyImmediate(m);
             foreach (var m in Shrubs) if (Array.IndexOf(Lod1, m) < 0) UnityEngine.Object.DestroyImmediate(m);
             foreach (var m in Lod1) UnityEngine.Object.DestroyImmediate(m);
             UnityEngine.Object.DestroyImmediate(Crossed); UnityEngine.Object.DestroyImmediate(Billboard); UnityEngine.Object.DestroyImmediate(Atlas);

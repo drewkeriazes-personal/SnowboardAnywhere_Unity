@@ -4,8 +4,9 @@
 // what the camera's last frame drew in front of it (TreeOcclusion); it goes into its draw's bucket of _Visible and bumps
 // that draw's instance count. Draws: LOD0 per species x variant
 // (0..39), LOD1 the same (40..79), LOD2 crossed quads (80), impostors (81); and the shadow casters, LOD0 (82..121) and
-// LOD1 (122..161) within _TreeShadowDist whether in view or not, so the shadow cascades draw only those. The kits that are
-// not trees (rocks, shrubs) follow: a draw per kit (162..182) and its shadow caster (183..203).
+// LOD1 (122..161) within _TreeShadowDist whether in view or not, so the shadow cascades draw only those; then LOD0 past
+// the mid edge, one quad a branch card (162..201). The kits that are not trees (rocks, shrubs) follow: a draw per kit
+// (202..222) and its shadow caster (223..243).
 #pragma kernel Cull
 #pragma kernel Clamp
 #pragma kernel Copy
@@ -66,7 +67,8 @@ void Append(uint b, uint i)
     if (slot < bucket.y) _Visible[bucket.x + slot] = i;
 }
 
-#define TREE_DRAWS 162u
+#define TREE_MID 162u
+#define TREE_DRAWS 202u
 
 // a rock (drawn wherever its cell is loaded) or a shrub (inside the shrub band); like a tree, its shadow caster skips the
 // occlusion test and its main draw skips it when the camera's last frame hid the cube round its sphere
@@ -116,7 +118,10 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     // the box the tree is drawn in: the trunk's root under the ground to the impostor frame's top
     float3 lo = t.pos - float3(w, 1.5, w), hi = t.pos + float3(w, h * 1.04, w);
     if (_HizOn > 0.5 && Hidden(lo, hi)) return;
-    if (on[0]) Append(kit, i);
+    // LOD0 is the full cards to the mid edge and the one-quad cards past it, crossfaded; its shadow stays the full cards
+    float4 bn = TreeBandOf(5u), bm = TreeBandOf(6u);
+    if (d > bn.x && d < bn.w) Append(kit, i);
+    if (d > bm.x && d < bm.w) Append(TREE_MID + kit, i);
     if (on[1]) Append(40u + kit, i);
     if (on[2]) Append(80u, i);
     if (on[3]) Append(81u, i);

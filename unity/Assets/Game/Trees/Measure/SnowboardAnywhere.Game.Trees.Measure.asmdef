@@ -6,6 +6,6 @@
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees",
-        "SnowboardAnywhere.Spike.Terrain"
+        "SnowboardAnywhere.Game.Terrain"
     ]
 }
