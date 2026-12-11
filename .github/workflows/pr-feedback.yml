@@ -37,12 +37,15 @@ concurrency:
 jobs:
   apply:
     # Only Drew's comments, never the skill's own [pr-feedback] ones.
-    # A: a reply on a review thread. B: a comment on a PR that starts with yes.
+    # A: a reply on a review thread that starts with yes, no or skip (startsWith ignores case). A session's own
+    # "Applied in <sha>" reply also comes from Drew's account and must not start a run. B: a PR comment that starts with yes.
     if: >-
       github.event.comment.user.login == 'drewkeriazes' &&
       !startsWith(github.event.comment.body, '[pr-feedback]') &&
       (
-        (github.event_name == 'pull_request_review_comment' && github.event.comment.in_reply_to_id) ||
+        (github.event_name == 'pull_request_review_comment' && github.event.comment.in_reply_to_id &&
+         (startsWith(github.event.comment.body, 'yes') || startsWith(github.event.comment.body, 'no') ||
+          startsWith(github.event.comment.body, 'skip'))) ||
         (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
          (startsWith(github.event.comment.body, 'yes') || startsWith(github.event.comment.body, 'Yes')))
       )
