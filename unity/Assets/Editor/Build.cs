@@ -3,7 +3,8 @@
 // Players land in unity/Builds/<platform>/ (gitignored). The scenes are the enabled ones in Build Settings.
 // FEAT-467 (U-93): Release builds both (Windows x64 and the Apple Silicon .app, Mono, unsigned) in one Unity run, for
 // tools/release/package.mjs, with the SBA_RELEASE define (U-80: the hosted build, no dev console or debug HUD); Windows
-// and Mac leave it off. The version is PlayerSettings.bundleVersion (ProjectSettings.asset), the one source.
+// and Mac leave it off. The version is PlayerSettings.bundleVersion (ProjectSettings.asset); for a release,
+// package.mjs writes the release's version there for the length of the build.
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
