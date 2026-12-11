@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.UI.Picker",
         "SnowboardAnywhere.Game.Packs",
+        "SnowboardAnywhere.Game.Accounts.Model",
         "SnowboardAnywhere.Sim",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",
@@ -13,7 +14,8 @@
     ],
     "overrideReferences": true,
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

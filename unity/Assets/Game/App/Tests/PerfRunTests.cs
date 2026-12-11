@@ -1,0 +1,111 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Pack;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace SnowboardAnywhere.Game.App.Tests
+{
+    /// <summary>
+    /// `-perf` through Main.unity, as tools/perf_budgets.mjs runs the player: the eye camera is held at each view of a
+    /// compare spot with the menu away, the ride stands and then tucks whatever the devices read, and the report has a
+    /// row per view and per ride window in the shape the tool reads. The times need a presented frame, so only the
+    /// player on the GPU fills them. Play mode, with packs/vail (SBA_PACKS or packs/ beside the checkout).
+    /// </summary>
+    public sealed class PerfRunTests
+    {
+        const string Spot = "born-free";
+        static readonly string[] StatKeys = { "median", "p15", "p95", "max", "n" };
+
+        string _dir;
+
+        [SetUp]
+        public void TestProfile()
+        {
+            App.TestProfile = true;
+            string name = "sba-perf-test-" + System.Guid.NewGuid().ToString("N");
+            _dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), name)).FullName;
+        }
+
+        [TearDown]
+        public void PlayerProfile()
+        {
+            App.TestProfile = false;
+            App.CommandLine = null;
+            Directory.Delete(_dir, true);
+        }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator HoldsEachViewThenRidesAndWritesTheReport()
+        {
+            if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "vail", "meta.json")))
+                Assert.Ignore("no vail pack (set SBA_PACKS)");
+            string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            string spotJson = Path.Combine(repo, "docs", "compare", "vail", Spot, "spot.json");
+            var poses = EyePose.FromSpot(spotJson);
+            string report = Path.Combine(_dir, "perf.json");
+            App.CommandLine = new[]
+            {
+                "-perf", report, "-perfSpots", spotJson, "-perfPreset", "low", "-perfHold", "0.5", "-perfRide", "1",
+            };
+            SceneManager.LoadScene("Main");
+            yield return null;
+            var app = Object.FindAnyObjectByType<App>();
+            var cam = Camera.main;
+
+            var held = new HashSet<string>();
+            var tucks = new List<bool>();
+            for (float t0 = Time.realtimeSinceStartup; !File.Exists(report);)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 840, "the run writes its report");
+                yield return null;
+                if (app.Menu == null || !app.Menu.ready) continue;
+                if (app.State == AppState.Menu && !app.Menu.shown)
+                {
+                    // the menu's drifting shot places the camera every frame: the held view has to win
+                    var (x, y, _) = WorldFrame.ToPack(cam.transform.position);
+                    var (h, pitch, _) = WorldFrame.HeadingPitchRoll(cam.transform.rotation);
+                    var at = poses.FirstOrDefault(p => System.Math.Abs(p.x - x) < 0.01 && System.Math.Abs(p.y - y) < 0.01
+                        && System.Math.Abs(Mathf.DeltaAngle((float)p.h, (float)h)) < 0.01 && System.Math.Abs(p.pitch - pitch) < 0.01);
+                    Assert.NotNull(at.id, $"the eye camera is at a view of {Spot} while the menu is away (x {x} y {y} h {h})");
+                    held.Add(at.id);
+                }
+                else if (app.State == AppState.Ride && (tucks.Count == 0 || tucks[tucks.Count - 1] != app.Scene.Driver.Tuck))
+                    tucks.Add(app.Scene.Driver.Tuck);
+            }
+            Assert.That(held, Is.EquivalentTo(poses.Select(p => p.id)), "every view was held");
+            Assert.That(tucks.Take(2), Is.EqualTo(new[] { false, true }), "the ride stands, then tucks");
+
+            var json = (Dictionary<string, object>)Json.Parse(File.ReadAllText(report));
+            TestContext.WriteLine(File.ReadAllText(report));
+            Assert.That($"{json["tool"]} {json["engine"]} {json["pack"]} {json["preset"]}", Is.EqualTo("perf unity vail low"));
+            var views = Rows(json, "views");
+            Assert.That(views.Select(v => $"{v["spot"]}/{v["view"]}"), Is.EqualTo(poses.Select(p => $"{Spot}/{p.id}")));
+            var ride = Rows(json, "ride");
+            Assert.That(ride.Select(v => $"{v["spot"]}/{v["view"]}"), Is.EqualTo(new[] { "ride/stand", "ride/tuck" }));
+            foreach (var row in views.Concat(ride))
+            {
+                string id = $"{row["spot"]}/{row["view"]}";
+                Assert.AreEqual(true, row["settled"], $"{id} settled");
+                Assert.Greater((double)((Dictionary<string, object>)row["frameMs"])["n"], 0, $"{id}: frames were timed");
+                foreach (string stat in new[] { "gpuMs", "cpuMs", "cpuMainMs", "cpuRenderMs" })
+                    Assert.That(((Dictionary<string, object>)row[stat]).Keys, Is.SupersetOf(StatKeys), $"{id} {stat}");
+                foreach (string count in new[] { "drawCalls", "batches", "setPassCalls", "triangles", "vertices" })
+                    Assert.GreaterOrEqual((double)row[count], 0, $"{id}: the {count} counter is read");
+                Assert.Greater((double)row["chunks"], 0, $"{id}: terrain chunks");
+                Assert.Greater((double)row["totalUsedMB"], 0, $"{id}: memory used");
+                Assert.Greater((double)row["gcUsedMB"], 0, $"{id}: managed heap used");
+                Assert.AreEqual(4, ((List<object>)row["treesDrawn"]).Count, $"{id}: trees drawn per LOD");
+            }
+            Assert.Greater((double)ride[1]["speedKmh"], (double)ride[0]["speedKmh"], "the tuck is faster than standing");
+        }
+
+        static List<Dictionary<string, object>> Rows(Dictionary<string, object> json, string key) =>
+            ((List<object>)json[key]).Cast<Dictionary<string, object>>().ToList();
+    }
+}

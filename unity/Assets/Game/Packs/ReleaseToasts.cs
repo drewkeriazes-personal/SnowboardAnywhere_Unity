@@ -25,17 +25,6 @@ namespace SnowboardAnywhere.Game.Packs
         void Drop(string id);
     }
 
-    /// <summary>a finished maintainer build, as U-75's build watch will report it (TS BuildChange: the build and its previous state)</summary>
-    public sealed class BuildDone
-    {
-        public long runId;
-        /// <summary>published, no-change or failed</summary>
-        public string slug, state, label, linkHref, linkText;
-        /// <summary>the state the watcher saw before; null at first sight</summary>
-        public string prevState;
-        public DateTime? doneAt;
-    }
-
     /// <summary>
     /// FEAT-457 (U-74): TS ui/ReleaseToast.ts. When a maintainer's build is published the pack downloads on its own and a
     /// toast says it is ready, with Ride; the resort being ridden is not swapped under the game, its toast offers Download
@@ -43,8 +32,7 @@ namespace SnowboardAnywhere.Game.Packs
     /// a toast too. BUG-140: a pack this game did not install is never replaced on its own: Replace or Keep mine. BUG-175
     /// (<see cref="CheckStale"/>): once at start, a pack built or copied in here that is older than the published one gets
     /// the same choice, once per published build. Announced ids are kept in the save store (`releaseToasts`), so a
-    /// restart does not say a story again. The builds come from U-75's watcher (<see cref="Changed"/>); until then only
-    /// the stale check runs.
+    /// restart does not say a story again. The builds come from <see cref="BuildWatch"/> (<see cref="Changed"/>).
     /// </summary>
     public sealed class ReleaseToasts
     {
@@ -70,6 +58,9 @@ namespace SnowboardAnywhere.Game.Packs
             this.sleep = sleep ?? Task.Delay;
         }
 
+        /// <summary>a pack was installed (the picker, if open, lists it again)</summary>
+        public event Action<string> Installed;
+
         /// <summary>the scene is going: no more toasts, catalog retries or rides (App cancels the downloads)</summary>
         public void Stop() => stopped = true;
 
@@ -88,32 +79,33 @@ namespace SnowboardAnywhere.Game.Packs
         /// <summary>the toast that ends a story: not announced again</summary>
         void Say(string key, ToastModel m) { Remember(key); view.Put(m); }
 
-        static string SlugName(string slug) => string.Join(" ", slug.Split('-').Select(w => w.Length == 0 ? w : char.ToUpperInvariant(w[0]) + w.Substring(1)));
         static string Deleted(string local) => local == "copy" ? "The copy is deleted (the MapPacker build is not touched)." : "Your local build is deleted.";
 
-        /// <summary>the builds the watcher saw change (U-75)</summary>
-        public void Changed(IEnumerable<BuildDone> changes)
+        /// <summary>the builds the watcher saw change</summary>
+        public void Changed(IEnumerable<BuildChange> changes)
         {
-            foreach (var b in changes)
+            foreach (var change in changes)
             {
-                if (!(b.state == "published" || b.state == "no-change" || b.state == "failed") || handled.Contains(b.runId)) continue;
-                if (b.prevState == b.state) continue;
+                BuildInfo b = change.Build, prev = change.Prev;
+                if (!b.IsDone || handled.Contains(b.RunId)) continue;
+                // seen finished already (its why or PR changed): nothing new to say
+                if (prev != null && prev.State == b.State) continue;
                 // first sight of a build that ended before the game started: only a recent one
-                if (b.prevState == null && (b.doneAt == null || now() - b.doneAt.Value > RECENT)) continue;
-                string id = b.runId.ToString();
+                if (prev == null && (b.Ended == null || now() - b.Ended.Value.UtcDateTime > RECENT)) continue;
+                string id = b.RunId.ToString();
                 if (Announced().Contains(id)) continue;
-                handled.Add(b.runId);
-                string name = SlugName(b.slug);
-                var m = new ToastModel { id = id, linkHref = b.linkHref, linkText = b.linkText };
-                if (b.state == "failed") { m.kind = ToastKind.failed; m.title = $"{name}: the build failed"; m.detail = b.label; Say(id, m); }
-                else if (b.state == "no-change") { m.kind = ToastKind.noChange; m.title = $"{name}: no change"; m.detail = "The build finished with nothing new to publish."; Say(id, m); }
-                else if (b.slug == current())
+                handled.Add(b.RunId);
+                string name = ResortBuilds.SlugName(b.Slug);
+                var m = new ToastModel { id = id, linkHref = b.LinkHref, linkText = b.LinkText };
+                if (b.State == BuildState.Failed) { m.kind = ToastKind.failed; m.title = $"{name}: the build failed"; m.detail = b.Label; Say(id, m); }
+                else if (b.State == BuildState.NoChange) { m.kind = ToastKind.noChange; m.title = $"{name}: no change"; m.detail = "The build finished with nothing new to publish."; Say(id, m); }
+                else if (b.Slug == current())
                 {
                     m.kind = ToastKind.update; m.title = $"A new {name} is published"; m.detail = "Download it, then ride it (the resort reloads).";
-                    m.actionLabel = "Download and ride"; m.action = () => _ = Download(id, b.slug, b.linkHref, b.linkText, true, false);
+                    m.actionLabel = "Download and ride"; m.action = () => _ = Download(id, b.Slug, b.LinkHref, b.LinkText, true, false);
                     Say(id, m);
                 }
-                else _ = Download(id, b.slug, b.linkHref, b.linkText, false, false);
+                else _ = Download(id, b.Slug, b.LinkHref, b.LinkText, false, false);
             }
         }
 
@@ -159,7 +151,7 @@ namespace SnowboardAnywhere.Game.Packs
 
         async Task Download(string id, string slug, string href, string text, bool thenRide, bool replace)
         {
-            string name = SlugName(slug);
+            string name = ResortBuilds.SlugName(slug);
             void busy(string d) => view.Put(new ToastModel { id = id, kind = ToastKind.downloading, title = thenRide ? $"Getting the new {name}" : $"{name} is published", detail = d, linkHref = href, linkText = text });
             busy("Downloading...");
             var j = await Fetch(slug, replace, busy);
@@ -189,6 +181,7 @@ namespace SnowboardAnywhere.Game.Packs
                 return;
             }
             if (j.phase == "error") { m.kind = ToastKind.failed; m.title = $"{name}: the download failed"; m.detail = j.error; Say(id, m); return; }
+            Installed?.Invoke(slug);
             if (thenRide) { Remember(id); view.Drop(id); ride(slug); return; }
             m.kind = ToastKind.ready; m.title = $"{name} is ready";
             m.preview = local?.status == "preview" || (local?.status == null && entries.Any(e => e.status == "preview"));

@@ -1,7 +1,11 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Accounts;
 using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -121,6 +125,89 @@ namespace SnowboardAnywhere.Game.UI.Picker.Tests
             Assert.AreSame(menu.nav, MenuNav.top, "the menu has the keys again");
             Assert.True(menu.shown, "and the menu stays");
             Assert.AreEqual(0, rides);
+        }
+
+        /// <summary>a signed-in maintainer, whose token never changes</summary>
+        sealed class Maintainer : IAccount
+        {
+            public AccountState State { get; } =
+                AccountState.SignedIn(new Player { Uid = "u1", DisplayName = "M", Role = Role.Maintainer, Providers = new string[0] });
+#pragma warning disable CS0067 // the account never changes in this test
+            public event System.Action<AccountState> Changed;
+#pragma warning restore CS0067
+            public Task<string> IdToken() => Task.FromResult("tok");
+        }
+
+        /// <summary>the Build it service: one queued build of aaa, one ski area to find, and every Build it accepted</summary>
+        sealed class FakeService : HttpMessageHandler
+        {
+            public readonly List<string> asked = new List<string>();
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
+            {
+                string route = request.RequestUri.AbsolutePath;
+                asked.Add($"{request.Method} {route}");
+                string json = route.EndsWith("/builds")
+                    ? "{\"builds\":[{\"slug\":\"aaa\",\"runId\":5,\"url\":\"https://github.com/x/actions/runs/5\",\"state\":\"queued\"," +
+                      "\"at\":\"2026-12-10T10:00:00Z\"}],\"checkedAt\":\"2026-12-10T10:00:05.000Z\"}"
+                    : route.EndsWith("/search")
+                    ? "{\"query\":\"brandy\",\"matches\":[{\"slug\":\"brandywine\",\"name\":\"Brandywine Ski Resort\"," +
+                      "\"osm_id\":\"way/1\"," +
+                      "\"region\":\"Ohio\",\"country\":\"US\",\"runs\":9,\"lifts\":5}],\"skipped\":2}"
+                    : "{\"slug\":\"brandywine\"}";
+                var status = route.EndsWith("/build") ? System.Net.HttpStatusCode.Accepted : System.Net.HttpStatusCode.OK;
+                return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(json, System.Text.Encoding.UTF8,
+                    "application/json") });
+            }
+        }
+
+        Button RowOf(ResortPicker picker, string slug) =>
+            picker.el.Query<Button>(className: "course").Where(b => (string)b.userData == slug).First();
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AMaintainerFindsAResortAndBuildsIt()
+        {
+            var lib = new PackLibrary(dir, new string[0], new HttpClient(), "http://127.0.0.1:9/catalog.json");
+            var account = new Maintainer();
+            var service = new FakeService();
+            var client = new BuildItClient(new HttpClient(service));
+            // the watch's timers never fire here: the picker asks it to refresh when it opens
+            var watch = new BuildWatch(account, client, null, (wait, then) => () => { });
+            watch.Start();
+            var picker = new ResortPicker(lib, new MemorySaveStore(), "aaa", _ => { }, builds: new ResortBuilds(account, client, watch));
+            root.Add(picker.el);
+            _ = picker.Open();
+            for (int i = 0; i < 600 && RowOf(picker, "aaa")?.Q<Label>(className: "cb") == null; i++) yield return null;
+
+            var aaa = RowOf(picker, "aaa");
+            Assert.AreEqual("Queued", aaa.Q<Label>(className: "cb")?.text, "a resort being rebuilt says how its build is going");
+            Assert.True(aaa.ClassListContains("build-open"));
+            Assert.AreEqual("The run on GitHub", picker.el.Q<Button>("build-link")?.text, "with the run linked under the row");
+
+            picker.el.Q<TextField>("find").value = "brandy";
+            Assert.IsNull(RowOf(picker, "brandywine"), "the search waits for a pause in the typing");
+            for (int i = 0; i < 600 && RowOf(picker, "brandywine") == null; i++) yield return null;
+            var found = RowOf(picker, "brandywine");
+            Assert.NotNull(found, "the search lists the ski area");
+            Assert.AreEqual("Build it", found.Q<Label>(className: "cb").text);
+            Assert.AreEqual("Ohio, US, 9 runs, 5 lifts", found.Q<Label>(className: "cl").text);
+            Assert.IsNull(found.parent.Q<Button>("star"), "a resort to build has no star");
+            StringAssert.StartsWith("2 more ski areas found", picker.el.Q<Label>(className: "skipped-note")?.text);
+
+            NavScreen.Press(found);
+            for (int i = 0; i < 600 && RowOf(picker,
+                "brandywine")?.Q<Label>(className: "cb").text != "Build started"; i++) yield return null;
+            Assert.AreEqual("Build started", RowOf(picker, "brandywine").Q<Label>(className: "cb").text);
+            Assert.False(RowOf(picker, "brandywine").enabledSelf, "a build that started cannot be started again");
+            Assert.AreEqual(1, service.asked.FindAll(a => a == "POST /api/resorts/build").Count);
+
+            picker.Close();
+            _ = picker.Open();
+            Assert.AreEqual("", picker.el.Q<TextField>("find").value, "it reopens with an empty field");
+            Assert.AreEqual("Build started", RowOf(picker, "brandywine")?.Q<Label>(className: "cb").text,
+                "and the build it started still listed");
+            picker.Close();
+            watch.Stop();
         }
     }
 }

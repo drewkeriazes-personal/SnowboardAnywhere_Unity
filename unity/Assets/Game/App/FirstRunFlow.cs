@@ -1,5 +1,6 @@
 using System;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Game.UI.Picker;
 using UnityEngine;
 
@@ -17,10 +18,11 @@ namespace SnowboardAnywhere.Game.App
         double _t;
 
         /// <summary><paramref name="error"/> says why a picked resort did not load (null: there was none)</summary>
-        public FirstRunFlow(GameObject host, GameAssets assets, UserProfile profile, Action<string> switchResort, string error, AppArgs args)
+        public FirstRunFlow(GameObject host, GameAssets assets, UserProfile profile, Action<string> switchResort, string error,
+            AppArgs args, ResortBuilds builds)
         {
             assets.NewCamera().clearFlags = CameraClearFlags.SolidColor;
-            Screen = new FirstRun(profile.Packs, profile.Saves, switchResort, error, GameOptions.Current.Get);
+            Screen = new FirstRun(profile.Packs, profile.Saves, switchResort, error, builds, GameOptions.Current.Get);
             _panel = new UiPanel(host, args.AnyStill);
             _panel.Root.Add(Screen.el);
             _still = args.MenuStill;

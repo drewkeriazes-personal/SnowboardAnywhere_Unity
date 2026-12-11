@@ -7,6 +7,8 @@
         "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.UI.Picker",
         "SnowboardAnywhere.Game.Packs",
+        "SnowboardAnywhere.Game.Accounts",
+        "SnowboardAnywhere.Game.Accounts.Model",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.People",

@@ -22,7 +22,8 @@ namespace SnowboardAnywhere.Game.UI.Picker
         public readonly Button retry;
         string _get;
 
-        public FirstRun(PackLibrary lib, ISaveStore store, Action<string> go, string error = null, string get = null)
+        public FirstRun(PackLibrary lib, ISaveStore store, Action<string> go, string error = null, ResortBuilds builds = null,
+            string get = null)
         {
             _get = get;
             el = new VisualElement { name = "menu" };
@@ -33,7 +34,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
             Text(title, "facts", error ?? "Download a resort to ride. It is saved in your user folder, so each one downloads once.");
 
             // current "" so every row loads or downloads; Esc has nothing to go back to
-            picker = new ResortPicker(lib, store, "", go, pinned: true);
+            picker = new ResortPicker(lib, store, "", go, pinned: true, builds: builds);
             picker.el.Q<Label>("ph").text = error != null ? "PICK A RESORT" : "GET A RESORT";
             note = Text(picker.el, "fr-note", "");
             retry = new Button(Load) { name = "retry", text = "RETRY", focusable = false };

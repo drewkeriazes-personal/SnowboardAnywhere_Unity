@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.Packs",
     "references": [
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.Accounts.Model",
         "SnowboardAnywhere.Sim"
     ],
     "autoReferenced": true,
