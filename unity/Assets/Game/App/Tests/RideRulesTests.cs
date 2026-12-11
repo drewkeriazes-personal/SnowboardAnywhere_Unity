@@ -54,6 +54,13 @@ namespace SnowboardAnywhere.Game.App.Tests
             for (int i = 0; i < n; i++) _app.Rides.Step(Dt, new Sim.Input());
         }
 
+        /// <summary>the rider 150 m across the slope: RIDE starts 6 m above Born Free's start gate, where T would land too</summary>
+        static void AwayFromTheStart()
+        {
+            var r = _app.Rides.Session.Rider;
+            _app.Rides.Session.Place(r.X + 150, r.Y, r.Heading, false);
+        }
+
         static void SetTrials(bool on)
         {
             _app.Settings["timeTrials"] = on;
@@ -69,6 +76,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var r = rides.Session.Rider;
             Assert.False(rides.TrialsOn, "off by default");
             Assert.False(_app.Scene.Trial.Enabled, "no gates in Free ride by default");
+            AwayFromTheStart();
             double x0 = r.X, y0 = r.Y;
             rides.TrialKey();
             Assert.AreEqual((x0, y0), (r.X, r.Y), "T does nothing while the gates are in");
@@ -131,6 +139,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var o = rides.Outrun;
             var r = rides.Session.Rider;
             Assert.True(o.running, "the run is on");
+            AwayFromTheStart();
             double x0 = r.X, y0 = r.Y;
             rides.TrialKey();
             Assert.AreEqual((x0, y0), (r.X, r.Y), "T does nothing while Outrun runs");
