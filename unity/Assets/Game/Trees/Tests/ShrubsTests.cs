@@ -17,7 +17,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
     /// </summary>
     public class ShrubsTests
     {
-        const string CellKey = "1_1";
+        /// <summary>synth plants its young conifers in the grid's south row and the other kinds north of it</summary>
+        const string ConiferCell = "1_0", BrushCell = "1_1";
 
         PackReader _pack;
         ColliderFeed _feed;
@@ -38,9 +39,9 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             string dir = Path.Combine(PackStream.DefaultPacksDir(), "synth");
             if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no synth pack in {dir} (set SBA_PACKS)");
             _pack = PackReader.Load(dir);
-            _records = _pack.ReadRecords("shrubs", CellKey);
+            _records = _pack.ReadRecords("shrubs", ConiferCell);
             var grid = _pack.Meta.Instances;
-            double midX = grid.MinX + 1.5 * grid.CellSize, midY = grid.MinY + 1.5 * grid.CellSize, best = double.MaxValue;
+            double midX = grid.MinX + 1.5 * grid.CellSize, midY = grid.MinY + 0.5 * grid.CellSize, best = double.MaxValue;
             for (int o = 0; o < _records.Length; o += PackReader.RecordFloats)
             {
                 double d = Geom2D.Length(_records[o] - midX, _records[o + 1] - midY);
@@ -80,7 +81,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         }
 
         [Test]
-        public void ATallYoungConiferIsATrunkAndTheRestIsBrush()
+        public void ATallYoungConiferIsATrunkAndAShortOneIsBrush()
         {
             LoadGround();
             _shrubs.SetSnowpack(Depth(0));
@@ -108,9 +109,30 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 Assert.That(_feed.Collider.brushAt(x, y, top + 10, 0.05), Is.EqualTo(0), "not above its top");
             }
             Assert.That(trunks, Is.GreaterThan(10));
-            Assert.That(brush, Is.GreaterThan(100));
             Assert.That(shortYoung, Is.GreaterThan(0), "a short young conifer is brush");
+            Assert.That(brush, Is.EqualTo(shortYoung));
             Assert.That(_feed.Collider.cylinderCount, Is.GreaterThanOrEqualTo(trunks));
+        }
+
+        [Test]
+        public void TheOtherKindsAreBrushNeverTrunks()
+        {
+            LoadGround();
+            _shrubs.SetSnowpack(Depth(0));
+            var grid = _pack.Meta.Instances;
+            double x0 = grid.MinX + 1.5 * grid.CellSize, y0 = grid.MinY + 1.5 * grid.CellSize;
+            Settle(x0, y0);
+            var records = _pack.ReadRecords("shrubs", BrushCell);
+            int brush = 0;
+            for (int o = 0; o < records.Length; o += PackReader.RecordFloats)
+            {
+                double x = records[o], y = records[o + 1], h = records[o + 3];
+                if (Geom2D.Length(x - x0, y - y0) > Gathered - 10 || h <= 0.1) continue;
+                brush++;
+                Assert.That(_feed.Collider.brushAt(x, y, _ground.terrainHeight(x, y) + h - 0.05, 0.05), Is.GreaterThan(0), $"brush at {x}, {y}");
+            }
+            Assert.That(brush, Is.GreaterThan(100));
+            Assert.That(_feed.Collider.cylinderCount, Is.EqualTo(0));
         }
 
         [Test]
@@ -149,7 +171,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         public void OnlyWhatShowsFourCentimetresInReachIsDrawn()
         {
             LoadGround();
-            const double depth = 0.6;
+            const double depth = 1.2;
             _shrubs.SetSnowpack(Depth(depth));
             Settle(_x, _y);
             // one depth everywhere, so the kit's burial at that depth says what shows: no drift jitter
@@ -212,6 +234,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         public void TheReachFollowsTheTreesSettingBetween40PercentAndAll()
         {
             LoadGround();
+            _shrubs.SetSnowpack(Depth(0));
             _shrubs.NearRadius = 1500;
             Settle(_x, _y);
             int full = _shrubs.Drawn;
@@ -233,7 +256,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             LoadGround();
             _shrubs.SetSnowpack(Depth(0));
             var grid = _pack.Meta.Instances;
-            // the camera near the middle of cell 1_1, the focus in the middle of 3_3
+            // the camera near the middle of cell 1_0, the focus in the middle of 3_3
             double midX = grid.MinX + 1.5 * grid.CellSize, fx = midX + 2 * grid.CellSize, fy = grid.MinY + 3.5 * grid.CellSize;
             Settle(_x, _y);
             Assert.That(_shrubs.LoadedCells, Is.EqualTo(1), "the next cell is over 320 m off");

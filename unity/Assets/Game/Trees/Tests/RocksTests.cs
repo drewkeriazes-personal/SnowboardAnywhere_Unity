@@ -67,6 +67,52 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         }
 
         [Test]
+        public void EachSolidRockIsACylinderOfItsFit()
+        {
+            Settle(X, Y, X, Y);
+            var grid = _stream.Reader.Meta.Instances;
+            string key = $"{(int)Math.Floor((X - grid.MinX) / grid.CellSize)}_{(int)Math.Floor((Y - grid.MinY) / grid.CellSize)}";
+            // the same records on the same loaded ground: what the cell fed the collider
+            var rocks = RockPlacer.Place(_stream.Reader.ReadRecords("rocks", key), new DemGround(_stream.Reader, false), true);
+            int rideable = 0, walls = 0;
+            foreach (var r in rocks)
+            {
+                if (!r.Solid) continue;
+                float[] hit = null;
+                foreach (var e in _feed.Collider.near(r.Fit.X, r.Fit.Y, 0.01))
+                    if (e[0] == (float)r.Fit.X && e[1] == (float)r.Fit.Y && e[2] == (float)r.Fit.Radius) hit = e;
+                Assert.That(hit, Is.Not.Null, $"a cylinder for the rock at {r.X}, {r.Y}");
+                Assert.That(hit[3], Is.EqualTo((float)r.Fit.Base));
+                Assert.That(hit[4], Is.EqualTo((float)r.Fit.Top));
+                Assert.That(hit[5], Is.EqualTo(r.Fit.Wall ? 0 : 1), "a wall is solid, the rest is rideable");
+                Assert.That(hit[6], Is.EqualTo((float)r.Fit.Ground), "with its snow height");
+                if (r.Fit.Wall) walls++; else rideable++;
+            }
+            Assert.That(rideable, Is.GreaterThan(0));
+            Assert.That(walls, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void TheSnowCapClampsAndAStillWindKeepsTheLee()
+        {
+            _rocks.SetSnow(2, 3, 4);
+            // the lee in the shader's frame: east, south
+            AssertSnow(1, 0.6f, -0.8f);
+            _rocks.SetSnow(-1, 0, 0);
+            AssertSnow(0, 0.6f, -0.8f);
+            _rocks.SetSnow(0.25, 0, -2);
+            AssertSnow(0.25f, 0, 1);
+        }
+
+        static void AssertSnow(float amount, float leeX, float leeZ)
+        {
+            var v = UnityEngine.Shader.GetGlobalVector("_RockSnow");
+            Assert.That(v.x, Is.EqualTo(amount).Within(1e-6));
+            Assert.That(v.y, Is.EqualTo(leeX).Within(1e-6));
+            Assert.That(v.z, Is.EqualTo(leeZ).Within(1e-6));
+        }
+
+        [Test]
         public void TheCellsRoundBothPointsAreKept()
         {
             Settle(X, Y, X, Y);
