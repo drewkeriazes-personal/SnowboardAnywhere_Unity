@@ -2,11 +2,8 @@
 
 Usage: python check_zips.py <folder with the two zips and SHA256SUMS.txt> <version X.Y.Z> <the built commit>
 
-Every failed check is printed as an Actions error naming it, and the exit code is 1 when there is any. The checks: the
-sums file lists the two zips and matches them; each zip is named SnowboardAnywhere-Unity-<version>-<os>.zip and holds
-one folder of that name (so it can't unpack into the browser game's folder or another version's); that folder has the
-Unity player, a README.txt of this version and commit, and THIRD-PARTY-NOTICES.txt; and the players themselves carry
-the version, which package.mjs writes into the build."""
+Prints every failed check as an Actions error and exits 1 when there is any. A zip must be named for Unity and the
+version and hold one folder of that name, so it can't unpack into the browser game's folder or another version's."""
 import hashlib
 import os
 import plistlib

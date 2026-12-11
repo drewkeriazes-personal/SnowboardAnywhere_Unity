@@ -14,8 +14,10 @@ git ls-remote --exit-code --tags origin "refs/tags/$ver" > /dev/null && rc=0 || 
 [ "$rc" = 0 ] && fail "Tag $ver already exists, and a release is never overwritten: pick a higher version"
 [ "$rc" = 2 ] || fail "Could not read the tags (git ls-remote exit $rc)"
 # drafts are listed only through the releases list
-releases=$(gh api --paginate "repos/{owner}/{repo}/releases" --jq '.[] | "\(.tag_name) \(if .draft then "draft" else "published" end)"' | tr -d '\r')
-grep -q "^$ver " <<< "$releases" && fail "A release $ver already exists ($(grep "^$ver " <<< "$releases" | cut -d' ' -f2)): pick a higher version, or delete the draft"
+state='.[] | "\(.tag_name) \(if .draft then "draft" else "published" end)"'
+releases=$(gh api --paginate "repos/{owner}/{repo}/releases" --jq "$state" | tr -d '\r')
+found=$(grep "^$ver " <<< "$releases" | cut -d' ' -f2 || true)
+[ -z "$found" ] || fail "A release $ver already exists ($found): pick a higher version, or delete the draft"
 latest=$(grep ' published$' <<< "$releases" | cut -d' ' -f1 | sort -V | tail -1 || true)
 if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$ver" | sort -V | tail -1)" != "$ver" ]; then
   fail "$ver is not above the latest release, $latest"
