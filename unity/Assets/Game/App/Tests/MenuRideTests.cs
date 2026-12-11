@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 app.Rides.OpenPause();
                 yield return null;
                 Assert.True(app.Rides.Paused, $"{m}: paused");
-                Assert.AreEqual(CursorLockMode.None, UnityEngine.Cursor.lockState, $"{m}: the pause menu lets go of the cursor, so it can be clicked");
+                Assert.AreEqual(CursorLockMode.None, UnityEngine.Cursor.lockState, $"{m}: the pause menu lets go of the cursor");
                 double px = app.Rides.Session.Rider.X, py = app.Rides.Session.Rider.Y;
                 for (int i = 0; i < 30; i++) yield return null;
                 Assert.AreEqual((px, py), (app.Rides.Session.Rider.X, app.Rides.Session.Rider.Y), $"{m}: the ride stands still while paused");

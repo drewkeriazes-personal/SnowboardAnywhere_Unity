@@ -177,8 +177,7 @@ namespace SnowboardAnywhere.Game.UI
         public void Back()
         {
             if (search.value == "") { RequestClose(); return; }
-            search.value = "";
-            ApplySearch();
+            search.value = ""; // its change callback runs the search
             screen.Focus(search);
         }
 

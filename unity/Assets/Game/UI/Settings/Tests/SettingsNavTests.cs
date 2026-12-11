@@ -103,7 +103,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
                     yield return Tap(pad.dpad.down);
                     // the bottom of the page: down stays put, or goes across to the category column (TS's spatial move does too)
                     if (screen.screen.focused == before) break;
-                    if (screen.screen.focused.GetFirstAncestorOfType<ScrollView>()?.ClassListContains("rows") != true) { screen.screen.Focus(before); break; }
+                    bool inRows = screen.screen.focused.GetFirstAncestorOfType<ScrollView>()?.ClassListContains("rows") == true;
+                    if (!inRows) { screen.screen.Focus(before); break; }
                     reached.Add(Id(screen.screen.focused));
                 }
                 yield return Tap(pad.rightShoulder);

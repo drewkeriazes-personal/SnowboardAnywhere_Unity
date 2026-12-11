@@ -6,6 +6,7 @@ using SnowboardAnywhere.Game.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI.Tests
@@ -40,12 +41,13 @@ namespace SnowboardAnywhere.Game.UI.Tests
         [UnitySetUp]
         public IEnumerator Make()
         {
-            var scene = UnityEngine.SceneManagement.SceneManager.CreateScene("Menu layout test " + System.Guid.NewGuid().ToString("N"));
-            UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
-            for (int i = UnityEngine.SceneManagement.SceneManager.sceneCount - 1; i >= 0; i--)
+            // alone in a fresh scene, as SettingsNavTests: a game left running by another test would drive the menus too
+            var scene = SceneManager.CreateScene("Menu layout test " + System.Guid.NewGuid().ToString("N"));
+            SceneManager.SetActiveScene(scene);
+            for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
             {
-                var other = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
-                if (other != scene && other.isLoaded && !other.name.StartsWith("InitTestScene")) yield return UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(other);
+                var other = SceneManager.GetSceneAt(i);
+                if (other != scene && other.isLoaded && !other.name.StartsWith("InitTestScene")) yield return SceneManager.UnloadSceneAsync(other);
             }
             while (MenuNav.top != null) MenuNav.Pop(MenuNav.top);
             MenuNav.suspended = false;
@@ -95,14 +97,19 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 run = (754.2, 5210.4, 1021.7, 24.6), dayRuns = 3, dayVertical = 2400, replayBlocked = "Not ported yet (FEAT-655)",
             };
             for (int i = 0; i < courses; i++)
-                info.courses.Add(new PauseCourse { id = "c" + i, name = i % 7 == 0 ? $"Riva Ridge to Lower Born Free and Gitalong Road {i}" : $"Course {i}", length = 900 + i * 13, best = i % 3 == 0 ? 95.4 + i : (double?)null });
+            {
+                string name = i % 7 == 0 ? $"Riva Ridge to Lower Born Free and Gitalong Road {i}" : $"Course {i}";
+                info.courses.Add(new PauseCourse { id = "c" + i, name = name, length = 900 + i * 13, best = i % 3 == 0 ? 95.4 + i : (double?)null });
+            }
             return info;
         }
 
         static MainMenu VailMenu() => new MainMenu(new MenuInfo
         {
-            place = "Mid-Vail and the Back Bowls", region = "Colorado", facts = "Elev. 11,570 ft at the top · 195 runs · 31 lifts · 3,450 ft vertical",
-            resortName = "Vail", resortMeta = "top 11,570 ft · 3,450 ft vertical · 195 runs · 31 lifts", start = "Starts at Born Free", built = 3,
+            place = "Mid-Vail and the Back Bowls", region = "Colorado",
+            facts = "Elev. 11,570 ft at the top · 195 runs · 31 lifts · 3,450 ft vertical",
+            resortName = "Vail", resortMeta = "top 11,570 ft · 3,450 ft vertical · 195 runs · 31 lifts",
+            start = "Starts at Born Free", built = 3,
         });
 
         [UnityTest, Timeout(600000)]
@@ -125,7 +132,6 @@ namespace SnowboardAnywhere.Game.UI.Tests
                     menu.Show();
                     yield return null;
                     problems.AddRange(Check(menu.el, $"{at} main menu"));
-                    LogTitle(menu, at);
                     menu.Hide();
 
                     pause.Show(VailInfo(187, null));
@@ -157,20 +163,15 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.IsEmpty(problems, $"{problems.Count} layout problems (each is printed above)");
         }
 
-        /// <summary>the title's natural height against its box (the stylesheet's margins stand in for TS line-height .88)</summary>
-        static void LogTitle(MainMenu menu, string at)
-        {
-            var h1 = menu.el.Q<Label>(className: "h1");
-            var one = h1.MeasureTextSize("X", float.NaN, VisualElement.MeasureMode.Undefined, float.NaN, VisualElement.MeasureMode.Undefined);
-            TestContext.WriteLine($"{at}: title box {h1.layout.width:F0}x{h1.layout.height:F0}, one line {one.y:F1} px high");
-        }
-
         // ---------------------------------------------------------------- the checks
 
         static bool Shown(VisualElement e)
         {
             for (var p = e; p != null; p = p.hierarchy.parent)
-                if (p.resolvedStyle.display == DisplayStyle.None || p.resolvedStyle.visibility == Visibility.Hidden || p.resolvedStyle.opacity == 0) return false;
+            {
+                var st = p.resolvedStyle;
+                if (st.display == DisplayStyle.None || st.visibility == Visibility.Hidden || st.opacity == 0) return false;
+            }
             return e.worldBound.width > 0 && e.worldBound.height > 0;
         }
 
@@ -190,13 +191,15 @@ namespace SnowboardAnywhere.Game.UI.Tests
 
         static Rect Cut(Rect a, Rect b)
         {
-            float x0 = Mathf.Max(a.xMin, b.xMin), y0 = Mathf.Max(a.yMin, b.yMin), x1 = Mathf.Min(a.xMax, b.xMax), y1 = Mathf.Min(a.yMax, b.yMax);
+            float x0 = Mathf.Max(a.xMin, b.xMin), y0 = Mathf.Max(a.yMin, b.yMin);
+            float x1 = Mathf.Min(a.xMax, b.xMax), y1 = Mathf.Min(a.yMax, b.yMax);
             return x1 > x0 && y1 > y0 ? Rect.MinMaxRect(x0, y0, x1, y1) : Rect.zero;
         }
 
         static string Name(VisualElement e)
         {
-            string t = e is TextElement te && !string.IsNullOrEmpty(te.text) ? $" \"{te.text}\"" : e.Q<Label>() is Label l && !string.IsNullOrEmpty(l.text) ? $" \"{l.text}\"" : "";
+            string text = e is TextElement te && !string.IsNullOrEmpty(te.text) ? te.text : e.Q<Label>()?.text;
+            string t = string.IsNullOrEmpty(text) ? "" : $" \"{text}\"";
             return $"{e.GetType().Name}#{e.name}.{string.Join(".", e.GetClasses().Where(c => !c.StartsWith("unity-")))}{t}";
         }
 
@@ -205,13 +208,15 @@ namespace SnowboardAnywhere.Game.UI.Tests
         {
             var problems = new List<string>();
             Rect panel = root.worldBound;
-            var items = screen.Query<VisualElement>().Where(e => (e is Button || e.ClassListContains("nav")) && !(e is Scroller) && Shown(e)).ToList();
+            var items = screen.Query<VisualElement>().Where(e => (e is Button || e.ClassListContains("nav")) && Shown(e)).ToList();
             var seen = new List<(VisualElement e, Rect r)>();
             foreach (var e in items)
             {
                 var r = Visible(e, out bool inList);
                 if (r.width <= 0) { if (!inList) problems.Add($"{at}: {Name(e)} is cut off entirely"); continue; }
-                if (!inList && (e.worldBound.xMax > panel.xMax + Slack || e.worldBound.yMax > panel.yMax + Slack || e.worldBound.xMin < panel.xMin - Slack || e.worldBound.yMin < panel.yMin - Slack))
+                var b = e.worldBound;
+                bool off = b.xMax > panel.xMax + Slack || b.yMax > panel.yMax + Slack || b.xMin < panel.xMin - Slack || b.yMin < panel.yMin - Slack;
+                if (!inList && off)
                     problems.Add($"{at}: {Name(e)} at {e.worldBound} is off the {panel.width:F0}x{panel.height:F0} panel");
                 foreach (var (o, or) in seen)
                 {
@@ -228,10 +233,12 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 if (inList && shown != l.worldBound) continue; // scrolled partly out of its list
                 bool wraps = l.resolvedStyle.whiteSpace == WhiteSpace.Normal;
                 bool ellipsis = l.resolvedStyle.textOverflow == TextOverflow.Ellipsis;
+                const VisualElement.MeasureMode free = VisualElement.MeasureMode.Undefined;
                 var need = wraps
-                    ? l.MeasureTextSize(l.text, box.width, VisualElement.MeasureMode.Exactly, float.NaN, VisualElement.MeasureMode.Undefined)
-                    : l.MeasureTextSize(l.text, float.NaN, VisualElement.MeasureMode.Undefined, float.NaN, VisualElement.MeasureMode.Undefined);
-                if (!wraps && !ellipsis && need.x > box.width + Slack) problems.Add($"{at}: {Name(l)} needs {need.x:F0} px wide, has {box.width:F0}");
+                    ? l.MeasureTextSize(l.text, box.width, VisualElement.MeasureMode.Exactly, float.NaN, free)
+                    : l.MeasureTextSize(l.text, float.NaN, free, float.NaN, free);
+                if (!wraps && !ellipsis && need.x > box.width + Slack)
+                    problems.Add($"{at}: {Name(l)} needs {need.x:F0} px wide, has {box.width:F0}");
                 if (need.y > box.height + Slack) problems.Add($"{at}: {Name(l)} needs {need.y:F0} px high, has {box.height:F0}");
             }
             return problems;
@@ -280,7 +287,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
             }
 
             float before = list.scrollOffset.y;
-            using (var e = WheelEvent.GetPooled(new Event { type = EventType.ScrollWheel, delta = new Vector2(0, -12), mousePosition = list.contentViewport.worldBound.center }))
+            var wheel = new Event { type = EventType.ScrollWheel, delta = new Vector2(0, -12), mousePosition = list.contentViewport.worldBound.center };
+            using (var e = WheelEvent.GetPooled(wheel))
             {
                 e.target = list.contentViewport;
                 list.contentViewport.SendEvent(e);
