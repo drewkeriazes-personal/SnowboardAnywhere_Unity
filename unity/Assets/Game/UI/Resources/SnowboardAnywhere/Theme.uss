@@ -104,6 +104,11 @@
 
 #menu .cards { flex-shrink: 0; margin-bottom: var(--sp-4); }
 #menu .cards .unity-scroll-view__content-container { flex-direction: row; align-items: stretch; }
+/* a slim bar under the cards when they scroll, instead of Unity's default scroller with arrow buttons */
+#menu .cards .unity-scroller--horizontal { height: 4px; margin-top: var(--sp-2); border-width: 0; background-color: var(--fill); }
+#menu .cards .unity-scroller__low-button, #menu .cards .unity-scroller__high-button { display: none; }
+#menu .cards .unity-scroller--horizontal .unity-base-slider__tracker { border-width: 0; background-color: rgba(0, 0, 0, 0); }
+#menu .cards .unity-scroller--horizontal .unity-base-slider__dragger { height: 4px; margin-top: 0; border-width: 0; border-radius: 2px; background-color: var(--line-strong); }
 #menu .card {
     width: 196px; min-height: 124px; flex-shrink: 0;
     flex-direction: column; align-items: flex-start; justify-content: flex-start;

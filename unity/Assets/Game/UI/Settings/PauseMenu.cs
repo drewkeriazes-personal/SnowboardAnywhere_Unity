@@ -81,7 +81,10 @@ namespace SnowboardAnywhere.Game.UI
             statsEl = SettingsScreen.Text(head, "stats", "");
             statsEl.enableRichText = true;
 
-            body = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            body = new ScrollView(ScrollViewMode.Vertical)
+            {
+                verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden,
+            };
             body.AddToClassList("body");
             col.Add(body);
             mainEl = SettingsScreen.Add(body, "main");
