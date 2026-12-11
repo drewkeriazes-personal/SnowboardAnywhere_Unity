@@ -44,7 +44,8 @@ namespace SnowboardAnywhere.Game.Trees
                 var shrubs = ShrubKit.Build(a.CellMean, a.BarkMean);
                 return new Cpu
                 {
-                    Atlas = a, Lod0 = l0, Lod0Mid = TreeShapes.Lod0Chords(species, a.CellMean, a.BarkMean), Lod1 = l1, Shrubs = shrubs, HalfW = TreeShapes.HalfWidths(l0), Species = species,
+                    Atlas = a, Lod0 = l0, Lod0Mid = TreeShapes.Lod0Chords(species, a.CellMean, a.BarkMean), Lod1 = l1, Shrubs = shrubs,
+                    HalfW = TreeShapes.HalfWidths(l0), Species = species,
                 };
             }
         }
@@ -58,7 +59,8 @@ namespace SnowboardAnywhere.Game.Trees
             for (int m = 0; m < mips.Count; m++) k.Atlas.SetPixelData(mips[m], m);
             k.Atlas.Apply(false, true);
             int n = TreeSpecies.Count;
-            k.Lod0 = new Mesh[n * TreeShapes.Variants]; k.Lod0Mid = new Mesh[n * TreeShapes.Variants]; k.Lod1 = new Mesh[n * TreeShapes.Variants];
+            int kits = n * TreeShapes.Variants;
+            k.Lod0 = new Mesh[kits]; k.Lod0Mid = new Mesh[kits]; k.Lod1 = new Mesh[kits];
             for (int s = 0; s < n; s++)
                 for (int v = 0; v < TreeShapes.Variants; v++)
                 {

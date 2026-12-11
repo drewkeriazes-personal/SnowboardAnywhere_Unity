@@ -442,11 +442,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public static (KitMesh[][] lod0, KitMesh[][] lod1) Build(SpeciesRule species, double[] cellMean, double[] barkMean) =>
             (Meshes(species, p => Lod0(p, cellMean, barkMean, false)), Meshes(species, p => Lod1(p, cellMean, barkMean)));
 
-        /// <summary>[species][variant] LOD0 with each bent branch card as one quad (<see cref="KitBuilder.Chords"/>), for mid distance</summary>
+        /// <summary>[species][variant] LOD0 with each bent branch card as one quad (<see cref="KitBuilder.Chords"/>)</summary>
         public static KitMesh[][] Lod0Chords(SpeciesRule species, double[] cellMean, double[] barkMean) =>
             Meshes(species, p => Lod0(p, cellMean, barkMean, true));
 
-        /// <summary>one LOD's mesh per species and variant, each from its seeded plan, with the FEAT-298 core where the form has one</summary>
+        /// <summary>one LOD's mesh per species and variant, each from its seeded plan, with the crown core where the form has one</summary>
         static KitMesh[][] Meshes(SpeciesRule species, Func<Plan, KitBuilder> lod)
         {
             int n = TreeSpecies.Count;

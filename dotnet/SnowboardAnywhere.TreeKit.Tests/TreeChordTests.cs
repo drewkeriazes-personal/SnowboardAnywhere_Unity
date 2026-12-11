@@ -17,7 +17,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
         {
             var species = PackContract.Load(TestContext.CurrentContext.TestDirectory).Species;
             var atlas = TreeAtlas.Build();
-            return (TreeShapes.Build(species, atlas.CellMean, atlas.BarkMean).lod0, TreeShapes.Lod0Chords(species, atlas.CellMean, atlas.BarkMean));
+            var full = TreeShapes.Build(species, atlas.CellMean, atlas.BarkMean).lod0;
+            return (full, TreeShapes.Lod0Chords(species, atlas.CellMean, atlas.BarkMean));
         }
 
         /// <summary>a branch card's triangle: its uvs lie in the atlas's cell rows, above the bark row</summary>
@@ -55,7 +56,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
                     Assert.That(c.Triangles, Is.LessThanOrEqualTo(f.Triangles), at);
                     if (c.Triangles < f.Triangles) fewer++;
                     // a snag has no cards
-                    if (CardArea(f) > 0) Assert.That(CardArea(c) / CardArea(f), Is.InRange(0.95, 1.05), $"{at}: card area of the chords over the bent cards");
+                    if (CardArea(f) > 0)
+                        Assert.That(CardArea(c) / CardArea(f), Is.InRange(0.95, 1.05), $"{at}: chord over bent card area");
                     // every card's tip pair is a vertex of LOD0 too: at least half of each chord card's corners
                     var at0 = new HashSet<(float, float, float)>();
                     for (int i = 0; i < f.Pos.Length; i += 3) at0.Add((f.Pos[i], f.Pos[i + 1], f.Pos[i + 2]));
