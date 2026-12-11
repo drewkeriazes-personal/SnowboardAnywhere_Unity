@@ -491,16 +491,6 @@ namespace SnowboardAnywhere.Game.Trees
             foreach (var s in live.Values) if (s.Key.Item1 == layer) { n += s.Count; slots++; }
             return (n, slots);
         }
-
-        /// <summary>instances drawn of each extra kit after the last Draw (a GPU readback; stats only)</summary>
-        public long[] DrawnExtras()
-        {
-            var a = new uint[Draws * 5];
-            args.GetData(a);
-            var n = new long[ExtraKits];
-            for (int k = 0; k < ExtraKits; k++) n[k] = a[(TreeDraws + k) * 5 + 1];
-            return n;
-        }
         /// <summary>bytes of the instance, visible-index, bucket and argument buffers</summary>
         public long BufferBytes => trees == null ? 0 : (long)trees.count * trees.stride + (long)visible.count * visible.stride + args.count * args.stride + buckets.count * buckets.stride;
 

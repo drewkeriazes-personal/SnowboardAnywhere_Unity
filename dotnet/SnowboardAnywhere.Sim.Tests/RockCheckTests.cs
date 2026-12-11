@@ -6,9 +6,9 @@ using static SnowboardAnywhere.Sim.Tests.Plane;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
-    /// Port of the TS rock check (game/tools/rockcheck.mjs). Colliders (BUG-149): every variant of each type placed by
+    /// Port of the TS rock check (game/tools/rockcheck.mjs). Colliders: every variant of each type placed by
     /// RockShape.Place on flat snow and on slopes; the collider must cover what is drawn above the snow, top out at its
-    /// highest point, and a rock that barely shows has none. Riding (BUG-141): straight and slanting into one rock on flat
+    /// highest point, and a rock that barely shows has none. Riding: straight and slanting into one rock on flat
     /// snow and down a 30 degree slope through the rider's 60 fps update loop, in each jump mode.
     /// </summary>
     public class RockCheckTests

@@ -18,7 +18,8 @@ namespace SnowboardAnywhere.Game.Trees
 
         public const int Stride = 28;
 
-        static uint Q(double v, double max, uint steps = 255) => (uint)Math.Max(0, Math.Min(steps, Math.Round(v / max * steps)));
+        /// <summary>v as one of `steps` steps of 0..max (a byte by default)</summary>
+        internal static uint Quantize(double v, double max, uint steps = 255) => (uint)Math.Max(0, Math.Min(steps, Math.Round(v / max * steps)));
 
         /// <summary>a lean component (m): 0.02 m steps round 128</summary>
         static uint S(double v) => (uint)Math.Max(0, Math.Min(255, Math.Round(v / 0.02) + 128));
@@ -40,8 +41,6 @@ namespace SnowboardAnywhere.Game.Trees
             Trim = trim,
         };
 
-        /// <summary>v as a byte of 0..max</summary>
-        public static uint Byte(double v, double max) => Q(v, max);
 
         /// <summary>a cell's trees, staged off the main thread</summary>
         public static TreeGpu[] Stage(TreeCell c)
@@ -61,10 +60,10 @@ namespace SnowboardAnywhere.Game.Trees
                     Pos = WorldFrame.ToUnity(d[r], d[r + 1], d[r + 2] - 0.3),
                     Hr = Mathf.FloatToHalf(d[r + 3]) | (uint)Mathf.FloatToHalf(c.Crown[i]) << 16,
                     Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)c.Species[i] << 10 | (uint)c.Variant[i] << 14
-                        | (uint)Math.Min(255, (int)(c.Thin[i] * 256)) << 16 | Q(c.Grow[i], 255 / 16.0) << 24,
-                    Tint = Q(c.Tint[i * 3] - 0.85, 0.3) | Q(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8 | Q(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16,
+                        | (uint)Math.Min(255, (int)(c.Thin[i] * 256)) << 16 | Quantize(c.Grow[i], 255 / 16.0) << 24,
+                    Tint = Quantize(c.Tint[i * 3] - 0.85, 0.3) | Quantize(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8 | Quantize(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16,
                     // the lean vector is in the three.js instance frame: its z flips too
-                    Trim = Q(trim[0], 3) | Q(trim[1], 2.55) << 8 | S(trim[2]) << 16 | S(-trim[3]) << 24,
+                    Trim = Quantize(trim[0], 3) | Quantize(trim[1], 2.55) << 8 | S(trim[2]) << 16 | S(-trim[3]) << 24,
                 };
             }
             return o;

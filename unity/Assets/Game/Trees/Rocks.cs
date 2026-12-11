@@ -122,9 +122,6 @@ namespace SnowboardAnywhere.Game.Trees
             _trees?.Remove((TreeRenderer.RockLayer, c.Cx, c.Cy));
         }
 
-        /// <summary>take every cell out: its draws and its colliders</summary>
-        public void Clear() => _cells.Drop(c => true, Dropped);
-
         // ---------------------------------------------------------------- the GPU side
 
         /// <summary>a rock's reach from its centre, in sizes: the unit mesh's 0.61 times the widest scale, 2</summary>
@@ -140,7 +137,7 @@ namespace SnowboardAnywhere.Game.Trees
         static TreeGpu Stage(in PlacedRock r)
         {
             uint type = r.Type == 0 ? 0u : r.Type == 1 ? 1u : 2u;
-            static uint Tone(double c) => TreeGpu.Byte(c - TintLow, TintSpan);
+            static uint Tone(double c) => TreeGpu.Quantize(c - TintLow, TintSpan);
             uint tint = Tone(r.TintR) | Tone(r.TintG) << 8 | Tone(r.TintB) << 16;
             uint tilt = Snorm16(r.TiltX) | Snorm16(r.TiltZ) << 16;
             var centre = WorldFrame.ToUnity(r.X, r.Y, r.Z - r.Size * RockShape.SinkOf(r.Type));

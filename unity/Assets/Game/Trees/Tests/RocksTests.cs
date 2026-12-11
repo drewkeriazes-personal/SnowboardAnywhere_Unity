@@ -96,9 +96,9 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         public void OneCellIsPlacedAnUpdate()
         {
             Settle(X, Y, X, Y);
-            _rocks.Clear();
+            Settle(FarX + 20000, Y, FarX + 20000, Y);
             Assert.That(_feed.Collider.cylinderCount, Is.EqualTo(0));
-            // the records are read again; the tiles are in, so each update may place a cell, and only one
+            // back: the records are read again and the tiles are in, so each update may place a cell, and only one
             int before = 0;
             var clock = Stopwatch.StartNew();
             do

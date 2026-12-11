@@ -259,18 +259,11 @@ namespace SnowboardAnywhere.Game.Trees
         /// </summary>
         static TreeGpu Stage(Vector3 foot, double h, in ShrubLook look, in ShrubBurial bury)
         {
-            uint tint = TreeGpu.Byte(look.Tint - 0.85, 0.3) * 0x010101u;
-            uint drift = TreeGpu.Byte(ShrubKit.Kinds[look.Kind].Drift, DriftMax);
-            uint snowBits = TreeGpu.Byte(bury.SnowLine, 1) | TreeGpu.Byte(bury.Mound, 1) << 8 | drift << 16;
+            uint tint = TreeGpu.Quantize(look.Tint - 0.85, 0.3) * 0x010101u;
+            uint drift = TreeGpu.Quantize(ShrubKit.Kinds[look.Kind].Drift, DriftMax);
+            uint snowBits = TreeGpu.Quantize(bury.SnowLine, 1) | TreeGpu.Quantize(bury.Mound, 1) << 8 | drift << 16;
             // a kit mesh is flipped to Unity's z, so the three.js yaw flips sign, as for a tree
             return TreeGpu.Extra(foot, h, look.Crown, -look.Yaw / (2 * Math.PI), 0, TreeRenderer.RockKits + look.Mesh, tint, snowBits);
-        }
-
-        /// <summary>take every cell out: the draws and the colliders</summary>
-        public void Clear()
-        {
-            _cells.Drop(c => true, Dropped);
-            _trees?.Remove(Slot);
         }
     }
 }
