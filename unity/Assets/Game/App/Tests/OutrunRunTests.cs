@@ -18,8 +18,9 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// brake to a stop) plays it through the countdown, the head start, the spawn, the chase and the catch, then the eat
     /// sequence to the EATEN card. fixtures/outrun/vail-outrun.json is the same run in TS (sim/Outrun.ts with the port's
     /// fixed-step crumb timer patched in, sim/Rider.ts, world/StaticPeople.ts in Node, frame for frame in TS
-    /// RideFrame.update's order; the scripts are in FEAT-499's and BUG-188's PRs): the phase, clocks, score, rider and
-    /// monsters every 30 frames, the events, and the end must match. Play mode, needs packs/vail.
+    /// RideFrame.update's order, the rider's snow world as RideFrame.snowDay sets it; the scripts are in FEAT-499's,
+    /// BUG-188's and FEAT-658's PRs): the phase, clocks, score, rider and monsters every 30 frames, the events, and the
+    /// end must match. Play mode, needs packs/vail.
     /// </summary>
     public sealed class OutrunRunTests
     {
