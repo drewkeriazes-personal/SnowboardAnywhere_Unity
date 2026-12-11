@@ -8,7 +8,7 @@ named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `
 | --- | --- | --- |
 | `unity-verify.yml` (Unity verify) | `pr` | Merges the PR's head into `main` in the runner's `verify\` folder, then every `dotnet test` (with the packs), the batchmode compile (fails on `error CS` or `Shader error in`) and `node tools/unity_tests.mjs` with `SBA_PACKS`, `SBA_STILLS` and `SBA_MUSIC` set, failing when any test is skipped. Posts the commit status `unity-verify` on the PR's head; the stills, compile log and test results are the run's artifact |
 | `player-build.yml` (Player build) | none | `Build.Windows` of `main`, then the player smoke test (below); `unity/Builds/Windows` is the artifact `SnowboardAnywhere-win-<commit>` |
-| `unity-stills.yml` (Unity stills) | `pack`, `spots` | `node tools/unity_spots.mjs <pack> [spots]` with the spots under `docs/compare/<pack>/` on `main`; `docs/compare/unity/<pack>/` is the artifact `unity-stills-<pack>` |
+| `unity-stills.yml` (Unity stills) | `pack`, `spots`, `round` | `node tools/unity_spots.mjs <pack> [spots]` with the spots under `docs/compare/<pack>/` on `main`; `docs/compare/unity/<pack>/` is the artifact `unity-stills-<pack>`. With `round` on, the GPU round instead (below) |
 | `release-build.yml` (Release) | `version`, `notes`, `dry_run`, `fresh_install` | The whole release (`docs/dev/releases.md`). Its `build` job runs here: checks the version is new (`tools/release/new_version.sh`), runs `node tools/release/package.mjs --version <version>`, runs the Windows zip as a rider's first start (the smoke test's `-FreshInstall`, below; the input `fresh_install`, default on, leaves it out when the catalog or the download is down) and uploads the two zips and `SHA256SUMS.txt` as the run's artifact. Hosted jobs then check the zips, publish the release and copy it to the downloads repo; `dry_run` stops after the checks |
 
 Each job first runs `tools/pc-runner/preflight.ps1`: the actor must be in `.github/maintainers.txt`,
@@ -54,6 +54,7 @@ Actions tab > pick the workflow > **Run workflow** (branch `main`, the only one 
 gh workflow run unity-verify.yml -f pr=175
 gh workflow run player-build.yml
 gh workflow run unity-stills.yml -f pack=vail -f spots="prima-browns-face"
+gh workflow run unity-stills.yml -f round=true
 gh workflow run release-build.yml -f version=0.2.2
 ```
 
@@ -64,6 +65,41 @@ to 24 hours.
 
 Unity verify runs the PR's C# and tools on the PC (its tests, editor scripts, `tools/unity_tests.mjs`): dispatch it
 for a PR you have read. The workflow itself always comes from `main`; a PR's own workflow files never run here.
+
+## The GPU round
+
+Drew's GPU checks of merged PRs (stills against TS, perf runs, rides) run as one batch, so he only judges them.
+`tools/gpu_round.mjs` does each step; its header has the commands, `tools/test_gpu_round.py` its tests.
+
+1. **The list** is the merged PRs labelled `gpu: pending`, filtered with `is:pr is:merged label:"gpu: pending"`. Each
+   one names its items in a `GPU round:` line: the PR body's, or the last one in a maintainer's comment on the PR (to
+   add or correct items after the merge). Parts are split by `;`:
+   `GPU round: stills vail prima-browns-face born-free; perf vail; a ride at Mid-Vail Wildwood`.
+   `stills <pack> <spot>...` (spots under `docs/compare/<pack>/`) and `perf <pack> [spot...]` (no spots: every
+   spot) are shot; any other part is done by hand and only listed. A label per PR, not one tracking issue: office
+   sessions run in parallel, and one shared issue body edited by several of them loses items.
+2. **The run:** `gh workflow run unity-stills.yml -f round=true`. A hosted job reads the list and opens a
+   `gpu round` issue with one line per item: `<pack>/<spot>` (one line for a spot several PRs wait on), `perf/<pack>`,
+   `hand/<pr>-<n>`, and `fix/<pr>-<n>` for what the round can't shoot (no `GPU round:` line, a bad slug, a spot with no
+   `spot.json`), each naming its PRs. The PC job then gets the plan (only slugs reach a command line; no token): it
+   shoots each pack's pending spots with `unity_spots.mjs --ts-shoot`, the TS column from the TS checkout
+   (`C:\Users\Drew\git\SnowboardAnywhere`, built once into the job's temp folder through `SHOT_DIST`, so its own
+   `dist/` is not touched), builds the Windows player in `stills\` when a perf item is pending and runs
+   `perf_budgets.mjs` for each perf pack. A hosted job comments the result on the round issue, with the TS branch and
+   commit (flagged when it is not `main` at `origin/main`: pull the TS checkout before a round).
+3. **The page** is the artifact `gpu-round-<run id>` (kept 90 days): download it and open `index.html`. A drag slider
+   per view, TS left and Unity right (arrow keys move it), the two stills side by side under it, each perf pack's rows
+   and its breaks of the `desktop` budget, and the by-hand lines. Each line has good, bad and a note; the box at the
+   bottom collects them as a comment, with a Copy button and a link to the round issue.
+4. **Marking**, on the round issue: tick a line's box for good, or comment `good <key>` and `bad <key>: <note>` lines
+   (what the page's Copy gives). `gpu-round.yml` (GitHub's machines, maintainers only, one run per issue at a time)
+   writes each verdict into its line; a bad one files a `type: bug` card in Ready quoting the note, named in the line,
+   and added to the board with `ADD_TO_PROJECT_PAT` (an issue opened with the workflow token starts no
+   `add-to-project.yml`). A PR whose every line has a verdict gets a comment and loses `gpu: pending`; the issue closes
+   when every line has one. A line with a verdict is never redone, so a rerun files no second card.
+
+The round's PC job is a mode of `unity-stills.yml` rather than a fifth workflow because the job-started hook names
+the four workflows it lets through (Safety, below), and a new one would mean reinstalling the hook.
 
 ## The workspaces
 

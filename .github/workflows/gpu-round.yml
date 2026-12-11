@@ -1,0 +1,53 @@
+# Applies Drew's marks on a GPU round issue (label `gpu round`, opened by unity-stills.yml with round: true;
+# docs/pc-runner.md > The GPU round): a ticked line or a `good <key>` comment line is good, `bad <key>: <note>` files a
+# BUG card quoting the note; a PR whose every line has a verdict loses `gpu: pending`; the issue closes when every line
+# has one. Runs on GitHub's machines, never on Drew's PC. Rerun by hand: Actions > GPU round marks > Run workflow.
+
+name: GPU round marks
+
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [edited]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: 'The round issue'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  apply:
+    # Only a maintainer's event reaches the queue (.github/maintainers.txt; the script checks the file again). The
+    # concurrency is on the job, after this filter: GitHub keeps one pending run per group and a newer one cancels it,
+    # so at the workflow level a stranger's comment could cancel Drew's pending marks run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.actor == 'drewkeriazes' &&
+       contains(github.event.issue.labels.*.name, 'gpu round') && !github.event.issue.pull_request)
+    # one run per issue at a time, so a tick and a comment can't both file a card for one line
+    concurrency:
+      group: gpu-round-${{ github.event.issue.number || inputs.issue }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Apply the marks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BOARD_TOKEN: ${{ secrets.ADD_TO_PROJECT_PAT }}
+          PYTHON: python3 # tools/card_id.py; ubuntu-latest has python3, not always python
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+          WHO: ${{ github.actor }}
+        run: node tools/gpu_round.mjs apply "$ISSUE"

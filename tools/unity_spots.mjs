@@ -9,7 +9,8 @@
 //   --ts <dir>     a TS shoot_spots.mjs output folder (<spot>/eye-<view>.jpg): build side-<view>.jpg (TS above, Unity
 //                  below) and diff.json with tools/side_stacks.py (Pillow)
 //   --ts-shoot     run the TS game's shoot_spots.mjs --gpu for the same spots and size (--ts-repo or SBA_TS_REPO, the TS
-//                  checkout; --ts-build runs npx vite build first), SHOT_PACKS at the same packs, with this run's
+//                  checkout; --ts-build runs npx vite build first, into SHOT_DIST when it is set so the checkout's dist/
+//                  is left alone), SHOT_PACKS at the same packs, with this run's
 //                  spot.json files; copy its stills in as ts-eye-<view>.jpg / .png, put back every file it overwrote in
 //                  the TS checkout, then build the side stacks
 //   --no-unity     skip the Unity shoot (re-stack, or the TS column only)
@@ -92,8 +93,10 @@ function shootTs() {
   const git = (...a) => spawnSync('git', ['-C', ts, ...a], { encoding: 'utf8' }).stdout.trim();
   const statusBefore = git('status', '--porcelain');
   const t = Date.now();
+  const distDir = process.env.SHOT_DIST ? path.resolve(process.env.SHOT_DIST) : path.join(game, 'dist');
   if (args.includes('--ts-build')) {
-    const b = spawnSync('npx', ['vite', 'build'], { cwd: game, stdio: 'inherit', shell: process.platform === 'win32' });
+    const out = process.env.SHOT_DIST ? ['--outDir', distDir, '--emptyOutDir'] : [];
+    const b = spawnSync('npx', ['vite', 'build', ...out], { cwd: game, stdio: 'inherit', shell: process.platform === 'win32' });
     if (b.status) { console.log('ts: npx vite build failed'); return false; }
   }
   const tsCompare = path.join(ts, 'docs', 'compare', pack);
@@ -108,7 +111,7 @@ function shootTs() {
   }
   let ok = false;
   try {
-    const dist = path.join(game, 'dist', 'index.html');
+    const dist = path.join(distDir, 'index.html');
     console.log(`ts: ${ts} at ${git('log', '-1', '--format=%h %cd', '--date=iso')}, dist built ${fs.existsSync(dist) ? fs.statSync(dist).mtime.toISOString() : 'never (--ts-build)'}`);
     const r = spawnSync('node', [path.join('tools', 'shoot_spots.mjs'), pack, ...spots, '--gpu', '--size', size],
       { cwd: game, stdio: 'inherit', env: { ...process.env, SHOT_PACKS: packs } });

@@ -2,6 +2,12 @@
 # Unity stills > Run workflow, or `gh workflow run unity-stills.yml -f pack=vail [-f spots="spot-a spot-b"]`. Runs
 # tools/unity_spots.mjs with the spots under docs/compare/<pack>/ on main and uploads docs/compare/unity/<pack>/ as
 # the artifact unity-stills-<pack>. Nothing is committed.
+#
+# The GPU round (round: true, `gh workflow run unity-stills.yml -f round=true`; docs/pc-runner.md > The GPU round): pack
+# and spots are ignored. A hosted job lists the pending items (merged PRs labelled `gpu: pending`, their `GPU round:`
+# line) and opens a `gpu round` issue with a line per item; the PC shoots TS and Unity stills of every pending spot and
+# runs the pending perf checks, with no token; the page is the artifact gpu-round-<run id>; a hosted job comments the
+# result on the issue. Drew's marks there are applied by gpu-round.yml.
 
 name: Unity stills
 
@@ -16,13 +22,15 @@ on:
         description: 'Optional: the spots to shoot, separated by spaces (all of them when empty)'
         type: string
         default: ''
+      round:
+        description: 'The GPU round: every pending GPU item of merged PRs (pack and spots are ignored)'
+        type: boolean
+        default: false
 
-run-name: Unity stills ${{ inputs.pack }}
+run-name: ${{ inputs.round && 'GPU round' || format('Unity stills {0}', inputs.pack) }}
 
 permissions:
   contents: read
-
-concurrency: sba-pc-unity
 
 env:
   PACK: ${{ inputs.pack }}                      # through env, never ${{ }} in a script
@@ -31,8 +39,9 @@ env:
 
 jobs:
   stills:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.round
     runs-on: [self-hosted, sba-pc-unity]
+    concurrency: sba-pc-unity
     environment:
       name: sba-pc-unity
       deployment: false
@@ -70,3 +79,94 @@ jobs:
             stills/unity/Logs/unity_spots-${{ inputs.pack }}.log
           if-no-files-found: ignore
           retention-days: 30
+
+  # ---- the GPU round ----
+
+  plan:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.round
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    outputs:
+      pending: ${{ steps.plan.outputs.pending }}
+      plan: ${{ steps.plan.outputs.plan }}
+      issue: ${{ steps.plan.outputs.issue }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: The pending items, and the round issue
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node tools/gpu_round.mjs plan --open
+
+  round:
+    needs: plan
+    if: needs.plan.outputs.pending == 'true'
+    runs-on: [self-hosted, sba-pc-unity]
+    concurrency: sba-pc-unity
+    environment:
+      name: sba-pc-unity
+      deployment: false
+    timeout-minutes: 240
+    outputs:
+      status: ${{ steps.shoot.outputs.status }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: stills
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: stills
+          clean: false
+          lfs: true
+          persist-credentials: false
+      - name: Maintainer, Unity license, Editor closed
+        shell: powershell
+        run: tools/pc-runner/preflight.ps1
+      - name: Clean the tree, keep unity/Library
+        run: git clean -ffdq
+      # no token here: the plan crossed from the hosted job and gpu_round.mjs checks it holds only slugs
+      - name: Shoot TS and Unity, run perf, write the page
+        id: shoot
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+          SBA_TS_REPO: C:\Users\Drew\git\SnowboardAnywhere
+        run: SHOT_DIST="$RUNNER_TEMP/ts-dist" node tools/gpu_round.mjs shoot --unity "$UNITY_EDITOR"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpu-round-${{ github.run_id }}
+          path: |
+            stills/round
+            stills/unity/Logs/unity_spots-*.log
+            stills/unity/Logs/perf_budgets-*.log
+            stills/unity/Logs/gpu_round-build.log
+          if-no-files-found: ignore
+          retention-days: 90
+
+  report:
+    needs: [plan, round]
+    if: always() && needs.plan.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: The result on the round issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          STATUS: ${{ needs.round.outputs.status }}
+          ISSUE: ${{ needs.plan.outputs.issue }}
+        run: node tools/gpu_round.mjs report "$ISSUE"
