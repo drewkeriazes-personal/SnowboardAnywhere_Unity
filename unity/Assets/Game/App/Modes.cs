@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Monster;
 using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -45,7 +46,8 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// Time trial: the course on the start run (else the first), a few metres above its start gate on its line, facing down
     /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.OnStep, BUG-187). The pause
-    /// menu's Mode picks another course (<see cref="Pick"/>, U-72).
+    /// menu's Mode picks another course (<see cref="Pick"/>, U-72). While it rides, the gates, the course's walls and
+    /// beacons and the best run's ghost are drawn (<see cref="TrialWorld"/>; null: not drawn).
     /// </summary>
     sealed class TrialMode : RideMode
     {
@@ -54,14 +56,17 @@ namespace SnowboardAnywhere.Game.App
         readonly List<Course> courses;
         readonly Func<bool> tuck;
         readonly double runUp;
+        readonly TrialWorld view;
         Action stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
 
         /// <summary>
         /// <paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps);
         /// <paramref name="runUp"/>: metres back up the course from its start gate
         /// </summary>
-        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news, Func<bool> tuck, double runUp)
+        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news, Func<bool> tuck, double runUp,
+            TrialWorld view)
         {
+            this.view = view;
             this.runUp = runUp;
             this.courses = courses;
             this.tuck = tuck;
@@ -88,15 +93,23 @@ namespace SnowboardAnywhere.Game.App
             ride.Rider.OnStep -= stepHook;
             stepHook = () => trial.step(ride.Rider, tuck());
             ride.Rider.OnStep += stepHook;
+            view?.SetEnabled(true);
         }
 
-        public override void Frame(RideSession ride, double dt, bool tuck) => trial.update(ride.Rider, dt, tuck);
+        /// <summary>TS TimeTrialMode.update: off the board ends the run, else the trial's frame; then the trial drawn</summary>
+        public override void Frame(RideSession ride, double dt, bool tuck)
+        {
+            if (ride.Rider.Unstrapped) trial.cancel("Unstrapped");
+            else trial.update(ride.Rider, dt, tuck);
+            view?.Frame(trial, dt);
+        }
 
         public override void End(RideSession ride)
         {
             if (trial.state != TrialState.idle) trial.cancel("menu");
             ride.Rider.OnStep -= stepHook;
             stepHook = null;
+            view?.SetEnabled(false);
         }
     }
 

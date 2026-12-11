@@ -1,0 +1,102 @@
+using System;
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace SnowboardAnywhere.Game.App.Tests
+{
+    /// <summary>
+    /// The time trial's world in the production ride: RIDE on Time trial at Vail with a best saved for Born Free turns the
+    /// gates on; riding out of the start gate starts the run, and the app's own ride frame draws Born Free's walls round
+    /// the rider, the beacons and the ghost where the best was at the run's time; stepping off the board ends the run and
+    /// takes them away; back on the menu, the gates go too. Play mode, with packs/vail.
+    /// </summary>
+    public sealed class TrialRunTests
+    {
+        [SetUp] public void TestProfile() => App.TestProfile = true;
+        [TearDown] public void PlayerProfile() => App.TestProfile = false;
+
+        /// <summary>a best down Born Free at 10 m/s on the ride's ground, 10 samples a second for 30 s</summary>
+        static string BestDown(Course c, IGround ground)
+        {
+            string N(double v) => JsonOut.num(v);
+            var samples = Enumerable.Range(0, 301).Select(k =>
+            {
+                double t = k / 10.0, d = 10 * t;
+                double[] p = Courses.pointAt(c, d), q = Courses.pointAt(c, d + 1);
+                return JsonOut.obj(("t", N(t)), ("x", N(p[0])), ("y", N(p[1])), ("z", N(ground.groundHeight(p[0], p[1]))),
+                    ("h", N(Math.Atan2(q[0] - p[0], q[1] - p[1]))), ("lg", "0"), ("e", "0"), ("f", "1"));
+            });
+            return JsonOut.obj(("time", "30"), ("splits", "[]"), ("samples", JsonOut.arr(samples)),
+                ("date", JsonOut.str("2026-12-01T00:00:00.000Z")), ("jumpMode", JsonOut.str("real")));
+        }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TrialDrawsItsWorld()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            var app = Object.FindAnyObjectByType<App>();
+            float t0 = Time.realtimeSinceStartup;
+            while (app.Menu == null || !app.Menu.ready)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
+                yield return null;
+            }
+            var view = app.Scene.Trial;
+            Assert.NotNull(view, "the ride scene built the time trial's world");
+            var session = app.Scene.Session;
+            var bornFree = Courses.buildCourses(session.Pack.Features, ShippedContract.Value.Course).Find(c => c.id == "born-free");
+            Assert.NotNull(bornFree, "Vail has Born Free");
+            app.Saves.setItem("ghost:vail:born-free:real", BestDown(bornFree, session.RiderGround));
+
+            app.enabled = false; // the test runs the ride frames itself
+            app.Menu.Pick(Mode.trial);
+            var ride = app.Menu.el.Q<Button>("ride");
+            ride.Focus();
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
+            Assert.AreEqual(AppState.Ride, app.State, "RIDE on Time trial rides");
+            Assert.True(view.Enabled, "the trial's world is on");
+            var trial = app.Rides.Trial;
+
+            var tuck = new Sim.Input { Tuck = true };
+            for (int frame = 0; frame < 1200 && trial.state != TrialState.running; frame++) app.Rides.Step(1 / 60.0, tuck);
+            Assert.AreEqual(TrialState.running, trial.state, "out of the start gate the run starts");
+            Assert.AreEqual(bornFree.id, trial.course.id, "on Born Free");
+            for (int frame = 0; frame < 120; frame++) app.Rides.Step(1 / 60.0, tuck);
+            yield return null;
+
+            Assert.True(view.Route.Walls.All(w => w.gameObject.activeSelf), "the walls");
+            Assert.AreEqual(trial.course.id, view.Route.WallCourse.id, "Born Free's walls");
+            var f = trial.course.finish;
+            Assert.That(Vector3.Distance(view.Route.FinishBeacon.transform.position,
+                WorldFrame.ToUnity(f[0], f[1], session.RiderGround.groundHeight(f[0], f[1]))), Is.LessThan(0.01f), "the finish beacon");
+            Assert.True(view.Route.CheckBeacon.activeSelf, "the next checkpoint's beacon");
+            var g = trial.ghostAt(trial.time);
+            Assert.NotNull(g, "the saved best rides as the ghost");
+            Assert.True(view.Ghost.Visible, "the ghost is drawn");
+            Assert.That(Vector3.Distance(view.Ghost.Body.position, WorldFrame.ToUnity(g.x, g.y, g.z)), Is.LessThan(0.01f),
+                "the ghost where the best was");
+            Assert.True(app.Scene.RiderBody.gameObject.activeSelf, "the rider too");
+
+            session.Rider.IsOnFoot = true;
+            app.Rides.Step(1 / 60.0, new Sim.Input());
+            Assert.AreEqual(TrialState.idle, trial.state, "off the board ends the run");
+            Assert.False(view.Route.Walls.Any(w => w.gameObject.activeSelf) || view.Route.FinishBeacon.activeSelf || view.Ghost.Visible,
+                "the route and the ghost go with the run");
+            Assert.True(view.Enabled, "the gates stay while the mode rides");
+
+            app.BackToMenu();
+            Assert.False(view.Enabled, "back on the menu the trial's world is off");
+            Assert.False(view.Route.Walls.Any(w => w.gameObject.activeSelf) || view.Ghost.Visible);
+        }
+    }
+}

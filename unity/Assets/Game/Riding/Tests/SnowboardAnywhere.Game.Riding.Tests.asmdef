@@ -1,0 +1,25 @@
+{
+    "name": "SnowboardAnywhere.Game.Riding.Tests",
+    "rootNamespace": "SnowboardAnywhere.Game.Riding.Tests",
+    "references": [
+        "SnowboardAnywhere.Game.Riding",
+        "SnowboardAnywhere.Game.Props",
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Pack",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

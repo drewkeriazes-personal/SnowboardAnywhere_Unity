@@ -63,14 +63,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly Pose pose = new Pose().Copy(Poses.neutral), target = new Pose(), hipsTarget = new Pose();
         /// <summary>FEAT-046 (U-62): the crash tumble and the blend back from it</summary>
         public readonly RiderRagdoll ragdoll = new RiderRagdoll();
+        /// <summary>false: a crash is drawn as the crash pose, not a tumble (a body with no ground of its own, as the ghost)</summary>
+        public bool Ragdoll { get; set; } = true;
 
-        public RiderView(Transform parent)
+        public RiderView(Transform parent) : this(parent, RiderRig.DefaultMaterials()) { }
+
+        /// <summary>drawn in <paramref name="materials"/> (RiderRig's M order), which the view then owns</summary>
+        public RiderView(Transform parent, Material[] materials)
         {
             group = new GameObject("rider").transform;
             group.SetParent(parent, false);
             lean = new GameObject("rider lean").transform;
             lean.SetParent(group, false);
-            mats = RiderRig.DefaultMaterials();
+            mats = materials;
             rig = new RiderRig(lean, mats, goofy);
         }
 
@@ -120,7 +125,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float pv = BoardRoll(r, dt, snap, live);
             // FEAT-046: a crash is a ragdoll tumble pulled along the sim's slide, so the rider gets up where the sim is;
             // then it blends back to the animated pose (RiderRagdoll.Recover, the end of Settle)
-            if (r.Crashed > 0)
+            if (r.Crashed > 0 && Ragdoll)
             {
                 if (!ragdoll.active) ragdoll.Start(rig, r);
                 ragdoll.Update(rig, r, dt);
@@ -208,7 +213,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var t = target.Copy(Poses.neutral);
             float roll = 0;
-            if (r.Crashed > 0) t.LerpTo(Poses.crash, 1); // TS draws this only without a ragdoll; here the ragdoll takes every crash
+            if (r.Crashed > 0) t.LerpTo(Poses.crash, 1); // only without the ragdoll (Ragdoll off)
             else if (!r.OnGround)
             {
                 t.LerpTo(grab ? Poses.grab : Poses.air, 1);
