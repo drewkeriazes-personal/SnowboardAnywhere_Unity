@@ -338,6 +338,14 @@ namespace SnowboardAnywhere.Game.Trees
             Draw(cam);
         }
 
+        /// <summary>
+        /// whether <paramref name="cam"/> draws into a multisampled buffer, so LOD0 can use alpha to coverage: URP 17's rule
+        /// (UniversalRenderPipeline.InitializeStackedCameraData), where a target texture's own sample count replaces the
+        /// asset's. URP's camera data does not exist yet at beginCameraRendering, so the rule is repeated here.
+        /// </summary>
+        public static bool Multisampled(Camera cam, UniversalRenderPipelineAsset urp) =>
+            urp != null && urp.msaaSampleCount > 1 && cam.allowMSAA && (cam.targetTexture == null || cam.targetTexture.antiAliasing > 1);
+
         /// <summary>cull every page in view for <paramref name="cam"/> on the GPU and queue its 82 indirect draws</summary>
         public void Draw(Camera cam)
         {
@@ -347,7 +355,7 @@ namespace SnowboardAnywhere.Game.Trees
             if (clumpsOn) Clumps?.Draw(cam);
             if (live.Count == 0) return;
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-            mats[0].SetFloat("_A2C", urp != null && urp.msaaSampleCount > 1 && cam.allowMSAA ? 1 : 0);
+            mats[0].SetFloat("_A2C", Multisampled(cam, urp) ? 1 : 0);
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             for (int p = 0; p < 6; p++) planeVecs[p] = new Vector4(planes[p].normal.x, planes[p].normal.y, planes[p].normal.z, planes[p].distance);
             pageList.Clear();

@@ -424,7 +424,7 @@
   {
    "spot": "mid-vail-wildwood",
    "view": "east",
-   "diff": 7.51,
+   "diff": 5.94,
    "ts": "mid-vail-wildwood/ts-eye-east.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
@@ -434,7 +434,7 @@
   {
    "spot": "mid-vail-wildwood",
    "view": "north",
-   "diff": 5.75,
+   "diff": 4.1,
    "ts": "mid-vail-wildwood/ts-eye-north.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
@@ -444,7 +444,7 @@
   {
    "spot": "mid-vail-wildwood",
    "view": "south",
-   "diff": 8.0,
+   "diff": 6.57,
    "ts": "mid-vail-wildwood/ts-eye-south.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
@@ -454,7 +454,7 @@
   {
    "spot": "mid-vail-wildwood",
    "view": "southwest",
-   "diff": 7.74,
+   "diff": 6.44,
    "ts": "mid-vail-wildwood/ts-eye-southwest.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
