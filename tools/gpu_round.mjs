@@ -380,8 +380,15 @@ function cmdReport([issue]) {
 }
 
 function fileCard(n, roundUrl) {
-  const id = spawnSync(process.env.PYTHON ?? 'python', [path.join(REPO, 'tools', 'card_id.py'), 'BUG'], { encoding: 'utf8' }).stdout.trim();
-  if (!/^BUG-\d+$/.test(id)) throw new Error(`tools/card_id.py BUG printed '${id}'`);
+  // card_id.py reads the issues of all three repos: the workflow's token sees only this one, so it uses the board's
+  // classic token, which can read the other public repos
+  const token = process.env.BOARD_TOKEN || process.env.GH_TOKEN;
+  const r = spawnSync(process.env.PYTHON ?? 'python', [path.join(REPO, 'tools', 'card_id.py'), 'BUG'],
+    { encoding: 'utf8', env: { ...process.env, ...(token ? { GH_TOKEN: token } : {}) } });
+  const id = (r.stdout ?? '').trim();
+  if (!/^BUG-\d+$/.test(id)) {
+    throw new Error(`tools/card_id.py BUG gave no id (exit ${r.status ?? r.error?.code}): ${(r.stderr ?? '').trim() || id}`);
+  }
   const note = n.note || '(no note)';
   const body = [`From the GPU round ${roundUrl}: Drew marked \`${n.key}\` (${n.what}) bad.`, '', `> ${note}`, '',
     `Waited on by ${n.prs.map((p) => `#${p}`).join(', ')}.${n.url ? ` Mark: ${n.url}` : ''}`, '',
