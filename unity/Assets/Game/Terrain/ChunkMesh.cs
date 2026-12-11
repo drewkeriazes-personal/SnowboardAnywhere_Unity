@@ -158,7 +158,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public static void Return(TerrainVertex[] a) { if (a != null) pool.Add(a); }
 
         [ThreadStatic] static double[] border;
-        [ThreadStatic] static double[] cellTmp, sumTmp;
+        [ThreadStatic] static double[] maskTmp;
 
         /// <summary>
         /// Worker thread: heights (with a one-sample border for the normals), normals, masks, skirt of max(2, 3 * res) m.
@@ -186,8 +186,6 @@ namespace SnowboardAnywhere.Game.Terrain
             var v = o.Verts ??= Rent();
             var grid = o.Grid ??= new float[GridSide * GridSide];
             if (res > TerrainTracks.MaxRes) tracks = null;
-            cellTmp ??= new double[4];
-            sumTmp ??= new double[4];
             float lo = float.MaxValue, hi = float.MinValue;
             for (int j = 0; j <= N; j++)
                 for (int i = 0; i <= N; i++)
@@ -228,25 +226,12 @@ namespace SnowboardAnywhere.Game.Terrain
 
         public static float Skirt(double res) => (float)Math.Max(2, res * 3);
 
-        /// <summary>
-        /// MaskSet.SampleBilinear with buffers of this thread's own (the set's shared corner buffer would race across
-        /// workers): the mask between the four nearest cell centres, as bytes.
-        /// </summary>
+        /// <summary>the mask between the four nearest cell centres, as bytes</summary>
         static Color32 MaskAt(MaskSet m, double x, double y)
         {
-            double fx = (x - m.Meta.MinX) / m.Meta.Res - 0.5, fy = (y - m.Meta.MinY) / m.Meta.Res - 0.5;
-            double x0 = Math.Floor(fx), y0 = Math.Floor(fy), tx = fx - x0, ty = fy - y0;
-            var sum = sumTmp;
-            sum[0] = sum[1] = sum[2] = sum[3] = 0;
-            for (int k = 0; k < 4; k++)
-            {
-                double w = ((k & 1) != 0 ? tx : 1 - tx) * ((k >> 1) != 0 ? ty : 1 - ty);
-                if (w == 0) continue;
-                var c = m.Sample(m.Meta.MinX + (x0 + (k & 1) + 0.5) * m.Meta.Res, m.Meta.MinY + (y0 + (k >> 1) + 0.5) * m.Meta.Res, cellTmp);
-                for (int ch = 0; ch < 4; ch++) sum[ch] += c[ch] * w;
-            }
+            var c = m.SampleBilinear(x, y, maskTmp ??= new double[4]);
             byte B(double f) => (byte)Math.Round(Math.Max(0, Math.Min(1, f)) * 255);
-            return new Color32(B(sum[0]), B(sum[1]), B(sum[2]), B(sum[3]));
+            return new Color32(B(c[0]), B(c[1]), B(c[2]), B(c[3]));
         }
     }
 }

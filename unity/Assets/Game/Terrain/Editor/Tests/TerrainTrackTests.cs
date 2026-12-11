@@ -21,8 +21,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         [TearDown]
         public void Close() { if (terrain != null) Object.DestroyImmediate(terrain.gameObject); }
 
-        /// <summary>a terrain on `slug` settled round its start, as the ride would stream it</summary>
-        void Settle(string slug)
+        /// <summary>a terrain on `slug`, made</summary>
+        void Open(string slug)
         {
             string dir = Path.Combine(PackStream.DefaultPacksDir(), slug);
             if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no {slug} pack at {dir}");
@@ -31,7 +31,11 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             terrain.maxBuilds = int.MaxValue;
             terrain.maxUploads = int.MaxValue;
             terrain.Init();
-            double x = terrain.Pack.Meta.StartX, y = terrain.Pack.Meta.StartY;
+        }
+
+        /// <summary>settled round (x, y), as the ride would stream it</summary>
+        void Settle(double x, double y)
+        {
             var focus = WorldFrame.ToUnity(x, y, terrain.Tiles.GroundNow(x, y) + 1.7);
             var t0 = DateTime.UtcNow;
             do
@@ -58,7 +62,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         [Test]
         public void VailChunksCarryTheTrafficLayer()
         {
-            Settle("vail");
+            Open("vail");
+            Settle(terrain.Pack.Meta.StartX, terrain.Pack.Meta.StartY);
             var p = terrain.Pack;
             Assert.NotNull(p.Traffic, "this vail pack has a traffic layer");
             var c = Nearest(k => k.Res <= TerrainTracks.MaxRes);
@@ -90,11 +95,14 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         [Test]
         public void WithoutTrafficTheTracksFollowTheRunsAndTheFallLine()
         {
-            Settle("synth");
+            Open("synth");
             var p = terrain.Pack;
             Assert.IsNull(p.Traffic, "synth has no traffic layer");
             Assert.NotNull(p.DirSet, "synth has the groomers' run axes");
-            var c = Nearest(k => k.Res <= TerrainTracks.MaxRes);
+            var run = GroomedRun();
+            Settle(run.x, run.y);
+            var c = Nearest(k => k.Res <= TerrainTracks.MaxRes && k.MinX <= run.x && run.x <= k.MinX + k.Size
+                && k.MinY <= run.y && run.y <= k.MinY + k.Size);
             var o = Rebuild(c);
             var t = terrain.Tracks;
             var d = new double[4];
@@ -124,7 +132,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                         Assert.AreEqual(0.45, got.z, 0.01, "off-piste density");
                     }
                 }
-            Assert.Greater(axes + off, 0, "the synth start chunk has groomed or open snow");
+            Assert.Greater(axes, 0, "the chunk on a groomer has run axes");
+            Assert.Greater(off, 0, "and open snow off it");
             TestContext.WriteLine($"synth {c.Res} m chunk: {axes} run-axis vertices, {off} on the fall line");
 
             // a mogul field: off the groomers its own fall line, on them (no axis) the 6 m line all the same
@@ -140,6 +149,23 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Assert.AreEqual(plain.y, groomedField.y, 1e-6);
             Assert.AreEqual(0.55, groomedField.z, 1e-6, "groomed density");
             ChunkMesh.Return(o.Verts);
+        }
+
+        /// <summary>a groomed point with a run axis with open snow 12 m off (synth is 4 x 4 tiles: load it all)</summary>
+        Vector2 GroomedRun()
+        {
+            var p = terrain.Pack;
+            p.DirSet.LoadAll(); p.Mask.LoadAll();
+            var d = new double[4]; var m = new double[4];
+            for (double y = p.Mask.Meta.MinY + 64; y < p.Mask.Meta.MinY + p.Mask.Meta.TilesY * p.Mask.Size - 64; y += 16)
+                for (double x = p.Mask.Meta.MinX + 64; x < p.Mask.Meta.MinX + p.Mask.Meta.TilesX * p.Mask.Size - 64; x += 16)
+                {
+                    if (p.DirSet.Sample(x, y, d)[0] == 0 || p.Mask.Sample(x, y, m)[2] < 0.5) continue;
+                    bool open = p.Mask.Sample(x + 12, y, m)[2] == 0 || p.Mask.Sample(x - 12, y, m)[2] == 0;
+                    if (open) return new Vector2((float)x, (float)y);
+                }
+            Assert.Ignore("no groomer with a run axis beside open snow in this synth pack");
+            return default;
         }
 
         /// <summary>a point of the chunk the dir set gives no axis</summary>
@@ -218,7 +244,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 if (g.x < -0.5f) { if (in1[q * 5].x > 0.5f) deepA++; else deepB++; }
                 if (q % 2 == 0) { across += Math.Abs(g.z); along += Math.Abs(g.y); alongN++; }
             }
-            TestContext.WriteLine($"{pts} points: {agree} of {strong} steep gradients agree with the height's; deep grooves {deepA} at 0.55, {deepB} at 0.2; along-x field |d/dz| {across / alongN:F2} vs |d/dx| {along / alongN:F2}");
+            TestContext.WriteLine($"{pts} points: {agree} of {strong} steep gradients agree with the height's; "
+                + $"deep grooves {deepA} at 0.55, {deepB} at 0.2; along-x |d/dz| {across / alongN:F2} vs |d/dx| {along / alongN:F2}");
             Assert.Greater(strong, pts / 20, "some points sit on a groove's wall");
             Assert.Greater(agree, strong * 0.9, "the analytic gradient is the height's slope");
             Assert.Greater(deepA, deepB, "more density, more grooves");

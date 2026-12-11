@@ -108,8 +108,16 @@ Shader "SnowboardAnywhere/Terrain"
             float2 _TerrainSnowLee;
             float _TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring, _TerrainTreeReach, _TerrainStemReach;
 
-            struct A { float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1; float4 mogul : TEXCOORD2; float mogLine : TEXCOORD3; float4 track : TEXCOORD4; };
-            struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2; float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; float3 track : TEXCOORD6; };
+            struct A
+            {
+                float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1;
+                float4 mogul : TEXCOORD2; float mogLine : TEXCOORD3; float4 track : TEXCOORD4;
+            };
+            struct V
+            {
+                float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2;
+                float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; float3 track : TEXCOORD6;
+            };
 
             V vert(A a)
             {
@@ -232,7 +240,8 @@ Shader "SnowboardAnywhere/Terrain"
                 float scrape = smoothstep(TRK_BUSY, 0.9, i.track.z) * _TerrainSkied * wGroom;
                 float3 trk = 0.0;
                 [branch] if (skiedK > 0.01 && trackFade > 0.0 && trkDens > 0.0)
-                    trk = oldTracks(wp.xz, float2(i.track.x, -i.track.y), trkDens, 1.0 + 0.8 * _TerrainSpring) * trackFade * (1.0 - 0.75 * scrape);
+                    trk = oldTracks(wp.xz, float2(i.track.x, -i.track.y), trkDens, 1.0 + 0.8 * _TerrainSpring)
+                        * trackFade * (1.0 - 0.75 * scrape);
                 groomed *= (1.0 + 0.035 * trk.x * _TerrainSkied) * (1.0 - 0.025 * scrape);
                 snow *= 1.0 + 0.03 * trk.x * skiedK;
                 float wallK = smoothstep(0.04, 0.4, worn) * (1.0 - 0.6 * smoothstep(0.8, 1.0, worn));
@@ -336,7 +345,8 @@ Shader "SnowboardAnywhere/Terrain"
                 {
                     float3 across = float3(cd.z, 0.0, cd.w);
                     across = normalize(across - ngW * dot(across, ngW));
-                    nn = normalize(nn - across * cd.y * 0.15 * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring));
+                    float cordN = 0.15 * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
+                    nn = normalize(nn - across * cd.y * cordN);
                 }
                 // skied snow: the tracks' grooves (2.5 cm deep) dent it; chop (lumpy, cut-up powder) roughens the ungroomed
                 // snow, less in spring when it has melted smooth, and a busy groomer's loose snow is pushed to its edges
@@ -344,8 +354,10 @@ Shader "SnowboardAnywhere/Terrain"
                 {
                     float3 tg = float3(trk.y, 0.0, trk.z) * 0.025 * skiedK * wSnow;
                     nn = normalize(nn - (tg - nn * dot(tg, nn)));
-                    float sides = smoothstep(TRK_BUSY, 0.9, i.track.z) * _TerrainSkied * smoothstep(0.1, 0.35, wGroom) * (1.0 - smoothstep(0.55, 0.9, wGroom));
-                    float chop = skiedK * (1.0 - 0.7 * _TerrainSpring) * min(wS + 0.5 * sides * wSnow, 1.0) * (1.0 - smoothstep(40.0, 120.0, dist));
+                    float sides = smoothstep(TRK_BUSY, 0.9, i.track.z) * _TerrainSkied
+                        * smoothstep(0.1, 0.35, wGroom) * (1.0 - smoothstep(0.55, 0.9, wGroom));
+                    float chop = skiedK * (1.0 - 0.7 * _TerrainSpring) * min(wS + 0.5 * sides * wSnow, 1.0)
+                        * (1.0 - smoothstep(40.0, 120.0, dist));
                     [branch] if (chop > 0.0)
                     {
                         // TS's chop height fbm2(q 0.9) 0.35 + fbm2(q 2.2) 0.15, its slope from the analytic gradients
@@ -361,7 +373,8 @@ Shader "SnowboardAnywhere/Terrain"
             #endif
                 nn = normalize(nn * max(wSnow, 1e-3) + rockN * rockCov + screeN * screeCov);
                 nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * flatL * wSnow * (1.0 - 0.6 * mogK))); // flat light loses the snow's shape
-                float rough = lerp(0.9 * lerp(0.6, 1.1, flatL) * (1.0 - 0.2 * scrape) * wSnow + rockR * rockCov + screeR * screeCov, 1.0, fd);
+                float rough = lerp(0.9 * lerp(0.6, 1.1, flatL) * (1.0 - 0.2 * scrape) * wSnow
+                    + rockR * rockCov + screeR * screeCov, 1.0, fd);
 
                 // baked sky visibility (a contrast curve, faded out by 5 km as TS's per-vertex ao) and shade under the canopy
                 float2 aoUV = (pxy - _TerrainAoRect.xy) / (_TerrainAoRect.zw - _TerrainAoRect.xy);

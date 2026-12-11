@@ -349,7 +349,8 @@ namespace SnowboardAnywhere.Game.Terrain
             long t0 = Stopwatch.GetTimestamp();
             try
             {
-                ChunkMesh.Build(c.built, setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, Pack.Meta.ZMin, c.MinX, c.MinY, c.Res, c.Level, Moguls, Wells?.Drawn, Tracks);
+                ChunkMesh.Build(c.built, setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, Pack.Meta.ZMin, c.MinX, c.MinY, c.Res, c.Level,
+                    Moguls, Wells?.Drawn, Tracks);
                 c.failed = false;
             }
             catch (Exception e) { c.failed = true; Debug.LogException(e); }

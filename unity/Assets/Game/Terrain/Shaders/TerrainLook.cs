@@ -20,8 +20,9 @@ namespace SnowboardAnywhere.Game.Terrain
     /// generated stems). Inside those the ground stays snow and the trees carry the forest (so until U-45 draws them the
     /// forest there reads as open snow); past them the ground darkens. With no trees at all the ground's own forest would
     /// darken even sparse glades at the rider's feet to a black mass at grazing angles, so this is the default; the trees'
-    /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring) default to 0, TS's clear day;
-    /// the ride scene sets the new snow and the skied groomers through <see cref="SetSnowCover"/> and <see cref="SetSkied"/>.
+    /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring) default to 0,
+    /// TS's clear day; the ride scene sets the new snow and the skied groomers through <see cref="SetSnowCover"/> and
+    /// <see cref="SetSkied"/>.
     /// </summary>
     public sealed class TerrainLook
     {
