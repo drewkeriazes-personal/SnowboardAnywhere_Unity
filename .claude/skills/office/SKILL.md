@@ -7,7 +7,7 @@ description: Run board cards as Build X, one builder subagent per card, each end
 
 The PR is the gate (Drew, Dec 10): Drew merges every PR by hand, and the PR bot reviews it on open, so nothing before the PR is a gate. You claim cards and hand each one to a `builder` (`.claude/agents/builder.md`), which does the whole card as Build X does (`docs/BOARD.md` rule 2) and opens a ready PR. Why it is this shape: `docs/dev/agent-team.md`.
 
-**Scope:** every open card in this repo except epics, cards `status: in progress`, and cards labelled `human assistance requested`. One epic at a time (its Ready cards, then the rest, oldest first) unless Drew names a card or an epic. Pack-pipeline work is a MapPacker card.
+**Scope:** every open card in this repo except epics, cards `status: in progress`, and cards labelled `human assistance requested`. One epic at a time unless Drew names a card or an epic; within it, the cards covering the most open or gap rows of `docs/parity-audit.md` first, because the office's job is the way to parity (`docs/port-decisions.md` > After the port catches up), then Ready, then oldest. Keep `--max` at 3: at 6 the usage limit stopped 4 of 10 runs (retro 1). Pack-pipeline work is a MapPacker card.
 
 ## Loop
 1. **Claim:** `node tools/office/claim.mjs next [--epic <ref>]` from the main checkout (or `claim.mjs <n>` for a named card). It pushes `issue-<n>-office` atomically, makes `../wt<n>`, labels the card in progress and prints JSON. "work through epic #n" passes `--epic #n`; "run the board" keeps the epic from the last claim's JSON until it exits 3, then drops `--epic`. Stop when `claim.mjs next` exits 3.
@@ -17,10 +17,11 @@ The PR is the gate (Drew, Dec 10): Drew merges every PR by hand, and the PR bot 
    Worktree: <absolute path to ../wt<n>>
    ```
    For a few cards at once, start several builders in one message (claim each first).
-3. **Report:** read its result, not its tone. DONE: post the run line on the PR, tell Drew the PR link and its `Needs Drew:` line, remove the worktree (`node tools/rm_worktree.mjs ../wt<n>`), claim the next. BLOCKED: handle it below. The run line is what the retro measures with, from the builder's result and the usage the Agent tool reports for it:
+3. **Report:** read its result, not its tone. DONE: post the run line on the PR, update the decision queue, remove the worktree (`node tools/rm_worktree.mjs ../wt<n>`), claim the next. A PR that leaves its card open (a slice, a follow-up step) sets the card's status label back to the one the claim JSON's `was` names, so the next claim can take it. BLOCKED: handle it below. The run line is what the retro measures with, posted on every run, its numbers copied from the usage the Agent tool reports for the builder (total tokens, tool uses, duration); a run cut off by the usage limit says so and gives what was reported:
    ```
-   gh pr comment <pr> --body "Office run: <minutes> min, <tokens> tokens, <tool uses> tool calls. Cases: <n>, <n> proved to bite. Critic: <n> challenges, <n> taken."
+   gh pr comment <pr> --body "Office run: <minutes> min, <total tokens> tokens, <tool uses> tool calls. Parity: <n> rows closed. Cases: <n>, <n> proved to bite. Critic: <n> challenges, <n> taken."
    ```
+4. **Decision queue:** one open issue titled `Decision queue` (make it if there is none) holds only what waits on Drew, rewritten on each report: the open PRs in merge order (stacked and conflicting ones last), each PR's taste calls and `Needs Drew:` line, and the stop-list items. Tell Drew it changed; he reads it instead of asking for the merge order.
 
 A builder BLOCKED on a missing fact: if the repo, `gh`, the TS checkout or the web holds it, find it and start a fresh builder with it in the brief. Otherwise it is on the stop list below.
 
