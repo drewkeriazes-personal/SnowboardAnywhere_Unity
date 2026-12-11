@@ -65,4 +65,4 @@ Researched decisions that stand on their own (D4 custom chunked terrain over Uni
 
 ## After the port catches up
 
-Once U-98 (parity) is signed off, the TS game stops being the reference for anything new. New features land in Unity first (D8), and this file's floor becomes "don't regress what the Unity game does today", proven by its own compare stills, traces and tests.
+Once U-98 (parity) is signed off with no open or gap row left in [`parity-audit.md`](parity-audit.md), the TS game stops being the reference for anything new. New features land in Unity first (D8), and this file's floor becomes "don't regress what the Unity game does today", proven by its own compare stills, traces and tests.

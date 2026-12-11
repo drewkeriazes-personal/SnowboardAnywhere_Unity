@@ -203,7 +203,7 @@ Every "matches" means a Unity still from the same `spot.json` camera, judged bes
 
 | ID | Story | Size | Done when |
 | --- | --- | --- | --- |
-| U-98 | Parity audit: README feature list, every ported check, every compare spot | L (Drew's sign-off) | A table of every feature marked done, changed or dropped, with Drew's sign-off |
+| U-98 | Parity audit: README feature list, every ported check, every compare spot | L (Drew's sign-off) | A table of every feature marked done, changed or dropped, with Drew's sign-off: [`parity-audit.md`](parity-audit.md) |
 | M-9 | Make Unity a blocking consumer in MapPacker; Unity renders attract stills | S | A format bump now needs both games |
 | U-99 | First Unity release (its own numbering, restarting), PLAY.md for the native build | S | Release published by hand from the Actions tab |
 | T-04 | (TS repo) Decide the TS game's future: maintained or archived | S | Decision recorded; if archived, README points to Unity, releases stay downloadable, Build it lives in the companion service |
