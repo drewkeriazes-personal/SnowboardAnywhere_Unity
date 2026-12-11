@@ -1,12 +1,15 @@
 // U-45 (D5): the per-frame tree cull. One dispatch over the pages of every cell the CPU found in view (TreeRenderer): four
 // groups of 256 per 1024-tree page. Each tree is tested against the LOD bands (all four, so a tree on a band edge goes
-// into both LODs for the dither crossfade), the impostors' thinning and far edge, and the frustum with its drawn size;
-// it goes into its draw's bucket of _Visible and bumps that draw's instance count. Draws: LOD0 per species x variant
+// into both LODs for the dither crossfade), the impostors' thinning and far edge, the frustum with its drawn size, and
+// what the camera's last frame drew in front of it (TreeOcclusion); it goes into its draw's bucket of _Visible and bumps
+// that draw's instance count. Draws: LOD0 per species x variant
 // (0..39), LOD1 the same (40..79), LOD2 crossed quads (80), impostors (81); and the shadow casters, LOD0 (82..121) and
 // LOD1 (122..161) within _TreeShadowDist whether in view or not, so the shadow cascades draw only those.
 #pragma kernel Cull
 #pragma kernel Clamp
 #pragma kernel Copy
+#pragma kernel HizReduce
+#pragma kernel HizDown
 
 #include "TreeKit.hlsl"
 
@@ -18,6 +21,41 @@ RWByteAddressBuffer _Args;        // per draw IndirectDrawIndexedArgs (5 uints):
 uint _Draws;
 float4 _Planes[6];
 float _HalfWMax, _TreeShadowDist;
+
+// Occlusion (TreeOcclusion): the farthest eye depth the camera's last frame drew, mip 0 at 1024 x 512, each level the
+// farthest of the four texels under it; _HizVP is that frame's projection * view, so clip.w is an eye depth there
+Texture2D<float> _Hiz;
+float4x4 _HizVP;
+float _HizOn;
+static const float2 HIZ_SIZE = float2(1024, 512);
+static const int HIZ_TOP = 10;
+
+// whether the world box lo..hi lay wholly behind what that frame drew. A box that reached past the frame's edge or the
+// eye is never hidden: nothing was drawn there to hide it
+bool Hidden(float3 lo, float3 hi)
+{
+    float2 a = 1e9, b = -1e9;
+    float near = 1e9;
+    [unroll] for (uint k = 0; k < 8; k++)
+    {
+        float4 c = mul(_HizVP, float4((k & 1u) != 0 ? hi.x : lo.x, (k & 2u) != 0 ? hi.y : lo.y, (k & 4u) != 0 ? hi.z : lo.z, 1));
+        near = min(near, c.w);
+        float2 n = c.xy / max(c.w, 1e-3);
+        a = min(a, n); b = max(b, n);
+    }
+    if (near < 0.5 || any(a < -1.0) || any(b > 1.0)) return false;
+    // a texel more each way: what hid the tree a frame ago still hides it after a frame of riding
+    float2 ta = max((a * 0.5 + 0.5) * HIZ_SIZE - 1.0, 0.0), tb = min((b * 0.5 + 0.5) * HIZ_SIZE + 1.0, HIZ_SIZE - 1.0);
+    float2 ext = max(tb - ta, 1.0);
+    // the level where the box's short side lies in two texels and its long side in five: a tree is a tall thin box
+    int mip = (int)clamp(ceil(log2(max(min(ext.x, ext.y), max(ext.x, ext.y) * 0.25))), 0, HIZ_TOP);
+    int2 i0 = (int2)ta >> mip, i1 = (int2)tb >> mip;
+    float far = 0;
+    for (int y = i0.y; y <= i1.y; y++)
+        for (int x = i0.x; x <= i1.x; x++)
+            far = max(far, _Hiz.Load(int3(x, y, mip)));
+    return near > far * 1.001 + 0.1;
+}
 
 void Append(uint b, uint i)
 {
@@ -54,6 +92,9 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     float rad = sqrt(h * h * 0.25 + w * w);
     [unroll] for (uint p = 0; p < 6; p++)
         if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
+    // the box the tree is drawn in: the trunk's root under the ground to the impostor frame's top
+    float3 lo = t.pos - float3(w, 1.5, w), hi = t.pos + float3(w, h * 1.04, w);
+    if (_HizOn > 0.5 && Hidden(lo, hi)) return;
     if (on[0]) Append(kit, i);
     if (on[1]) Append(40u + kit, i);
     if (on[2]) Append(80u, i);
@@ -77,4 +118,33 @@ uint _CopyCount;
 void Copy(uint3 id : SV_DispatchThreadID)
 {
     if (id.x < _CopyCount) _To[id.x] = _From[id.x];
+}
+
+// the occlusion pyramid's level 0 from the camera's depth buffer: per texel the farthest eye depth of the depth pixels it
+// covers, rounded out. _HizFrom: near and far (swapped where the depth buffer is not reversed), then the depth's size
+Texture2D<float> _HizDepth;
+RWTexture2D<float> _HizSrc, _HizDst;
+float4 _HizFrom;
+[numthreads(8, 8, 1)]
+void HizReduce(uint3 id : SV_DispatchThreadID)
+{
+    uint2 size = (uint2)_HizFrom.zw, cells = (uint2)HIZ_SIZE;
+    uint2 p0 = id.xy * size / cells, p1 = min(((id.xy + 1u) * size + cells - 1u) / cells, size);
+    float far = 0;
+    for (uint y = p0.y; y < p1.y; y++)
+        for (uint x = p0.x; x < p1.x; x++)
+            far = max(far, _HizFrom.x * _HizFrom.y / (_HizFrom.x + _HizDepth.Load(int3(x, y, 0)) * (_HizFrom.y - _HizFrom.x)));
+    _HizDst[id.xy] = far;
+}
+
+// the next level: the farthest of the four texels under each
+[numthreads(8, 8, 1)]
+void HizDown(uint3 id : SV_DispatchThreadID)
+{
+    uint w, h, sw, sh;
+    _HizDst.GetDimensions(w, h);
+    if (id.x >= w || id.y >= h) return;
+    _HizSrc.GetDimensions(sw, sh);
+    uint2 p = id.xy * 2u, q = min(p + 1u, uint2(sw, sh) - 1u);
+    _HizDst[id.xy] = max(max(_HizSrc[p], _HizSrc[uint2(q.x, p.y)]), max(_HizSrc[uint2(p.x, q.y)], _HizSrc[q]));
 }
