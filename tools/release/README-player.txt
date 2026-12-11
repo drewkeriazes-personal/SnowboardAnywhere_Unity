@@ -17,6 +17,9 @@ Mac (Apple Silicon: M1 or newer)
   Quit: Cmd+Q.
 
 Resorts
-  Resorts are not in the zip. For now, copy a resort pack folder into a folder named packs beside the game, so that
-  (Windows) SnowboardAnywhere-win\packs\vail\meta.json or (Mac) SnowboardAnywhere-mac/packs/vail/meta.json exists.
-  Or start the game with -packs <folder of packs>. The Change resort list will download them once it is ported.
+  Resorts are not in the zip. The first start shows "No resorts yet" with the list: pick one (Vail is about 300 MB) and
+  it downloads, then opens. This needs an internet connection. More resorts: Change resort on the main menu. They are
+  kept in your user folder, so a newer version of the game finds them.
+  No internet: copy a resort folder into a folder named packs beside the game, so that
+  (Windows) SnowboardAnywhere-win\packs\vail\meta.json or (Mac) SnowboardAnywhere-mac/packs/vail/meta.json exists,
+  or start the game with -packs <folder of packs>. On a Mac the packs folder needs the xattr line above.
