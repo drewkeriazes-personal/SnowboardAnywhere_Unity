@@ -6,7 +6,7 @@
 
 ## Running it
 - In a session on the main checkout, say "run the board", "work through epic #n" or "office FEAT-123". The `office` skill (`.claude/skills/office/SKILL.md`) holds the loop and the stop list.
-- **Several sessions at once:** each takes the next free card through `node tools/office/claim.mjs next`, which pushes `issue-<n>-office` atomically, so two sessions never get the same card. It takes the card covering the most open or gap rows of `docs/parity-audit.md` first, since the office's job is the way to parity. `--dry-run` lists what is free, with each card's parity rows; `--max` (default 3) caps the team's cards in progress so the review queue and the usage limit hold.
+- **Several sessions at once:** each takes the next free card through `node tools/office/claim.mjs next`, which pushes `issue-<n>-office` atomically, so two sessions never get the same card. It takes the card covering the most unfinished rows of `docs/parity-audit.md` (sections 2 to 4: open or gap; section 5: partly or not ported) first, since the office's job is the way to parity. `--dry-run` lists what is free, with each card's parity rows; `--max` (default 3) caps the team's cards in progress so the review queue and the usage limit hold.
 - **Decisions, not questions.** The builder answers each open question from the repo, the TS checkout, `gh`, docs or the web, and posts its plan (`Decisions:` with sources, `Cases:` for every writer of the state its code reads) on the card before its first edit. A taste call is still made, marked "taste call, reply to flip it".
 - **The plan critic (on trial).** Before the first edit the builder starts one `critic`: a cheap, read-only, fresh-context subagent that reads the plan, the card and the code the plan cites, and returns at most 5 challenges. The builder takes or rebuts each. It never sees code and runs nothing, so it is not the old gatekeeper. Each PR's run line records what it changed; the retro cuts it if that stays at nothing.
 - **The only stops:** credentials and account actions, and irreversible actions beyond a PR. GPU stills, rides and the Editor's UI go in the PR's `Needs Drew:` line and don't block. GPU stills, perf runs and rides also go in a `GPU round:` line with the label `gpu: pending`: that is the list the GPU round shoots and Drew marks in one sitting (`docs/pc-runner.md` > The GPU round).
@@ -22,7 +22,7 @@
 | `.claude/agents/builder.md` | What an unattended run adds to rule 2: no questions, the critic, the result block |
 | `.claude/agents/critic.md` | One round of challenges to a plan, before any code |
 | `tools/office/claim.mjs` | Atomic claim of the next free card, WIP limit |
-| `tools/office/parity.mjs` | The open and gap rows of `docs/parity-audit.md` per card, for the claim order |
+| `tools/office/parity.mjs` | The unfinished rows of `docs/parity-audit.md` per card (each table judged by its Outcome or Coverage column), for the claim order |
 | `tools/office/check.mjs` | What CI can't run: `dotnet test` with the packs (`SBA_PACKS`) for changed projects, and the Unity tests for changes under `unity/` (one at a time, `office/unity.lock` in the main checkout). Log: `office/check.log` in the checkout it runs in. A pass is not rerun on the same commit |
 | `tools/office/guard.mjs` | The builder's PreToolUse hook: no edits outside a `../wt<n>` worktree, no secret files |
 
