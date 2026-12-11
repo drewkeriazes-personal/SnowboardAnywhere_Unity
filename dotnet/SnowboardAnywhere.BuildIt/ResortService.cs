@@ -266,8 +266,18 @@ namespace SnowboardAnywhere.BuildIt
                     return ServiceReply.Error(409, $"a build of {slug} was started {Math.Round((now - at).TotalSeconds)} s ago");
                 _started[slug] = now;
             }
-            var r = await Gh("workflow", "run", BuildWorkflow, "-R", MapPackerRepo,
-                "-f", $"slug={slug}", "-f", $"name={name}", "-f", $"osm_id={osm}", "-f", $"requested_by={account.Uid}");
+            CommandResult r;
+            try
+            {
+                r = await Gh("workflow", "run", BuildWorkflow, "-R", MapPackerRepo,
+                    "-f", $"slug={slug}", "-f", $"name={name}", "-f", $"osm_id={osm}", "-f", $"requested_by={account.Uid}");
+            }
+            catch
+            {
+                // nothing was started, so the slug is not held for the gap
+                lock (_gate) _started.Remove(slug);
+                throw;
+            }
             if (r.ExitCode == 0)
             {
                 Console.WriteLine($"[resorts] build-pack started for {slug} ({osm}), requested by {account.Uid}");

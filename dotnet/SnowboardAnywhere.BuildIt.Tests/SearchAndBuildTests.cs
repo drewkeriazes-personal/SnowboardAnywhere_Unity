@@ -221,6 +221,12 @@ namespace SnowboardAnywhere.BuildIt.Tests
             r = await rig.Post(BuildPath, Body(slug: "no-gh"));
             Assert.That(r.Status, Is.EqualTo(503));
             Assert.That(r.Error, Does.Contain("gh"));
+
+            rig.Runner.Gh["workflow run"] = _ => throw new InvalidOperationException("the process could not be started");
+            Assert.That((await rig.Post(BuildPath, Body(slug: "thrown"))).Status, Is.EqualTo(500));
+            rig.Runner.On("workflow run", _ => FakeRunner.Ok(""));
+            Assert.That((await rig.Post(BuildPath, Body(slug: "thrown"))).Status, Is.EqualTo(202),
+                "a start that threw leaves the slug free too");
         }
 
         [Test]
