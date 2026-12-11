@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Accounts/SnowboardAnywhere.Accounts.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
   </ItemGroup>
 </Project>

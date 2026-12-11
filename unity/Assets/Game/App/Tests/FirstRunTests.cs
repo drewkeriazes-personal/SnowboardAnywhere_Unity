@@ -44,6 +44,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             App.Http = new HttpClient(http = new Fake());
             App.NextPack = null;
+            // no account and no Build it service: the picker lists what any player sees
+            App.TestProfile = true;
         }
 
         [TearDown]
@@ -52,6 +54,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             foreach (var kv in env) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
             App.Http = new HttpClient();
             App.NextPack = null;
+            App.TestProfile = false;
             try { Directory.Delete(tmp, true); } catch (IOException) { }
         }
 

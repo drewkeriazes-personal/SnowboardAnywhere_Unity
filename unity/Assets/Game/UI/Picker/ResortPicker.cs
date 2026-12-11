@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Game.Accounts;
 using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -18,9 +19,11 @@ namespace SnowboardAnywhere.Game.UI.Picker
     /// and the catalog's resorts to download, favorites first under their own heading with a star beside each row.
     /// A Download or Update row shows its download's progress (it runs off the main thread in <see cref="PackLibrary"/>)
     /// and, done, goes to the resort; picked again while it runs, it cancels. The panel shows the packs on disk at once
-    /// and adds the catalog when it answers (offline: the packs on disk only). Not ported: the maintainer's search of
-    /// OpenSkiData and Build it, and the build progress on rows (U-75). Open, it is the top MenuNav screen (<see cref="nav"/>),
-    /// so the keys and the pad move through its rows and Esc / B closes it, never reaching the menu behind it.
+    /// and adds the catalog when it answers (offline: the packs on disk only). For a signed-in maintainer
+    /// (<see cref="ResortBuilds"/>) typing in Find a resort also searches OpenSkiData and lists the ski areas to build,
+    /// each with Build it, and a row whose resort has a build says how it is going, with a link to its run or publish PR.
+    /// Open, it is the top MenuNav screen (<see cref="nav"/>), so the keys and the pad move through its rows and Esc / B
+    /// closes it, never reaching the menu behind it.
     /// </summary>
     public sealed class ResortPicker
     {
@@ -32,7 +35,11 @@ namespace SnowboardAnywhere.Game.UI.Picker
         readonly string current;
         readonly Action<string> go;
         readonly bool pinned;
+        /// <summary>the maintainer's search and builds; null where there is none (a still, the tests)</summary>
+        readonly ResortBuilds builds;
         readonly TextField find;
+        readonly Label findNote;
+        readonly IVisualElementScheduledItem search;
         readonly ScrollView list;
         /// <summary>the rows drawn now, by slug: the button and its note</summary>
         readonly Dictionary<string, (Button b, Label note, Row row)> shown = new Dictionary<string, (Button, Label, Row)>();
@@ -43,9 +50,10 @@ namespace SnowboardAnywhere.Game.UI.Picker
         public bool open => el.style.display == DisplayStyle.Flex;
 
         /// <summary>`go(slug)`: ride that resort (App reloads into it). `pinned`: Esc leaves it open (the first-run screen, FEAT-487)</summary>
-        public ResortPicker(PackLibrary lib, ISaveStore store, string current, Action<string> go, bool pinned = false)
+        public ResortPicker(PackLibrary lib, ISaveStore store, string current, Action<string> go, bool pinned = false,
+            ResortBuilds builds = null)
         {
-            this.lib = lib; this.store = store; this.current = current; this.go = go; this.pinned = pinned;
+            this.lib = lib; this.store = store; this.current = current; this.go = go; this.pinned = pinned; this.builds = builds;
             el = new VisualElement { name = "resort-picker" };
             el.AddToClassList("pop");
             el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/Picker"));
@@ -53,8 +61,12 @@ namespace SnowboardAnywhere.Game.UI.Picker
             find = new TextField { name = "find", maxLength = 100 };
             find.AddToClassList("nav");
             find.textEdition.placeholder = "Find a resort";
-            find.RegisterValueChangedCallback(_ => Draw());
+            find.RegisterValueChangedCallback(_ => QueryEdited());
             el.Add(find);
+            findNote = new Label { name = "find-note" };
+            el.Add(findNote);
+            search = el.schedule.Execute(() => _ = builds.Search(find.value, Listed));
+            search.Pause();
             list = new ScrollView(ScrollViewMode.Vertical) { name = "courses", horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             el.Add(list);
             nav = new NavScreen(el)
@@ -75,6 +87,9 @@ namespace SnowboardAnywhere.Game.UI.Picker
         {
             el.style.display = DisplayStyle.Flex;
             started.Clear();
+            // each opening starts with an empty field, as TS makes the field anew
+            find.SetValueWithoutNotify("");
+            Follow(true);
             Draw();
             tick ??= el.schedule.Execute(Tick).Every(200);
             tick.Resume();
@@ -84,6 +99,49 @@ namespace SnowboardAnywhere.Game.UI.Picker
             if (open) Draw();
             return cat;
         }
+
+        /// <summary>a pack was installed or published: ask for the catalog again and list what is there now</summary>
+        public async void Reload()
+        {
+            if (!open) return;
+            await lib.ReadCatalog();
+            if (open) Draw();
+        }
+
+        /// <summary>while open the list follows the search, the builds and the account</summary>
+        void Follow(bool on)
+        {
+            if (builds == null) return;
+            search.Pause();
+            builds.Reset();
+            builds.Changed -= Draw;
+            builds.Watch.Changed -= BuildsChanged;
+            builds.Account.Changed -= AccountChanged;
+            if (!on) return;
+            builds.Changed += Draw;
+            builds.Watch.Changed += BuildsChanged;
+            builds.Account.Changed += AccountChanged;
+            _ = builds.Watch.Refresh();
+        }
+
+        void QueryEdited()
+        {
+            search.Pause();
+            if (builds != null && builds.QueryChanged(find.value)) search.ExecuteLater(ResortBuilds.SearchPauseMs);
+            Draw();
+        }
+
+        void AccountChanged(AccountState state) => builds.AccountChanged(find.value, Listed);
+
+        void BuildsChanged(IReadOnlyList<BuildInfo> all, IReadOnlyList<BuildChange> changes)
+        {
+            Draw();
+            // a build just published is in the catalog, or soon (its CDN can lag)
+            if (changes.Any(c => c.Build.State == BuildState.Published && c.Prev != null && c.Prev.State != BuildState.Published)) Reload();
+        }
+
+        /// <summary>the slugs listed without the search</summary>
+        IEnumerable<string> Listed() => ResortRows.Rows(current, lib.Local(), lib.catalog).Select(r => r.slug);
 
         /// <summary>focus the row of `slug` if it is listed (the first-run screen's suggestion)</summary>
         public void Focus(string slug)
@@ -97,6 +155,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
         {
             if (!open) return;
             el.style.display = DisplayStyle.None;
+            Follow(false);
             tick?.Pause();
             MenuNav.Pop(nav);
             if (MenuNav.typing == find) MenuNav.typing = null;
@@ -106,12 +165,13 @@ namespace SnowboardAnywhere.Game.UI.Picker
         void Draw()
         {
             var focused = nav.focused;
-            string focusSlug = focused?.userData as string, focusStar = focused?.name == "star" ? focusSlug : null;
+            string focusSlug = focused?.userData as string, focusName = focused?.name;
             list.Clear();
             shown.Clear();
             string q = find.value?.Trim() ?? "";
-            var rows = ResortRows.FavoritesFirst(ResortRows.Rows(current, lib.Local(), lib.catalog), ResortRows.Favorites(store))
-                .Where(r => q == "" || ResortRows.NameMatches(q, r.name, r.slug)).ToList();
+            var all = ResortRows.FavoritesFirst(ResortRows.Rows(current, lib.Local(), lib.catalog), ResortRows.Favorites(store));
+            var rows = builds != null ? builds.Shown(all, q)
+                : all.Where(r => q == "" || ResortRows.NameMatches(q, r.name, r.slug)).ToList();
             bool tiers = rows.Any(r => r.fav);
             for (int i = 0; i < rows.Count; i++)
             {
@@ -119,8 +179,13 @@ namespace SnowboardAnywhere.Game.UI.Picker
                 AddRow(rows[i]);
             }
             if (rows.Count == 0) Tier(q == "" ? "NO RESORTS YET: CONNECT TO DOWNLOAD ONE" : "NO RESORT BY THAT NAME", true);
+            string skipped = builds?.SkippedLine(q) ?? "";
+            if (skipped != "") list.Add(Note("skipped-note", skipped));
+            findNote.text = builds?.Note ?? "";
+            findNote.style.display = findNote.text == "" ? DisplayStyle.None : DisplayStyle.Flex;
             Tick();
-            var again = focusSlug == null ? null : list.Query<Button>().Where(b => (string)b.userData == focusSlug && (focusStar != null) == (b.name == "star")).First();
+            var again = focusSlug == null ? null
+                : list.Query<Button>().Where(b => (string)b.userData == focusSlug && b.name == focusName).First();
             if (again != null) nav.Focus(again, false);
             else nav.Refresh();
         }
@@ -133,37 +198,74 @@ namespace SnowboardAnywhere.Game.UI.Picker
             list.Add(t);
         }
 
+        static Label Note(string cls, string text)
+        {
+            var l = new Label(text);
+            l.AddToClassList(cls);
+            return l;
+        }
+
         void AddRow(Row r)
         {
             var line = new VisualElement();
             line.AddToClassList("rrow");
-            var b = new Button(() => Pick(r)) { userData = r.slug, focusable = false };
+            var b = new Button(() => Pick(r)) { userData = r.slug, focusable = false, tooltip = builds?.WhyFailed(r.slug) ?? "" };
             b.AddToClassList("course");
             if (r.act != RowAct.none) b.AddToClassList("nav");
             b.EnableInClassList("on", r.on);
             b.EnableInClassList("get", r.act == RowAct.get);
+            b.EnableInClassList("build", r.act == RowAct.build);
+            if (r.build != null) b.AddToClassList("build-" + r.build.Kind.ToString().ToLowerInvariant());
             b.SetEnabled(r.act != RowAct.none);
             var name = new VisualElement();
             name.AddToClassList("cn");
             name.Add(new Label(r.name));
             if (r.preview) { var p = new Label("PREVIEW") { tooltip = "Did not pass the resort quality gate yet" }; p.AddToClassList("badge-preview"); name.Add(p); }
             b.Add(name);
-            var note = new Label(r.note);
-            note.AddToClassList("cl");
-            b.Add(note);
             line.Add(b);
+            list.Add(line);
+            if (r.detail != null)
+            {
+                // a resort to build: its place and size, then Build it or how the build is going; no star
+                b.Add(Note("cl", r.detail));
+                var doing = Note("cb", r.note);
+                b.Add(doing);
+                shown[r.slug] = (b, doing, r);
+                AddBuildLink(r);
+                return;
+            }
+            var note = Note("cl", r.note);
+            b.Add(note);
+            if (r.build != null) b.Add(Note("cb", r.build.Label));
             string what = r.fav ? $"Remove {r.name} from favorites" : $"Add {r.name} to favorites";
             var star = new Button(() => { ResortRows.ToggleFavorite(store, r.slug); Draw(); }) { name = "star", text = r.fav ? "★" : "☆", tooltip = what, userData = r.slug, focusable = false };
             star.AddToClassList("star");
             star.AddToClassList("nav");
             star.EnableInClassList("on", r.fav);
             line.Add(star);
-            list.Add(line);
             shown[r.slug] = (b, note, r);
+            AddBuildLink(r);
+        }
+
+        /// <summary>the build's run or publish PR on GitHub, on its own line under the row</summary>
+        void AddBuildLink(Row r)
+        {
+            if (r.build == null) return;
+            var link = new Button(() => Application.OpenURL(r.build.Href))
+            {
+                name = "build-link", text = r.build.Link, userData = r.slug, focusable = false,
+            };
+            link.AddToClassList("nav");
+            list.Add(link);
         }
 
         void Pick(Row r)
         {
+            if (r.act == RowAct.build)
+            {
+                _ = builds.Build(r.slug);
+                return;
+            }
             if (r.act == RowAct.get)
             {
                 var j = lib.Job(r.slug);

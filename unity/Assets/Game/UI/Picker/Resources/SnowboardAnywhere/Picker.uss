@@ -38,6 +38,21 @@
 #resort-picker .cn > Label { flex-shrink: 1; min-width: 0; overflow: hidden; -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); white-space: nowrap; text-overflow: ellipsis; }
 #resort-picker .cl { flex-shrink: 0; margin-left: var(--sp-3); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); }
 #resort-picker Button.course.get .cl { color: var(--accent); }
+/* the maintainer's rows: a resort to build, and how a build is going (its run or publish PR linked under the row) */
+#resort-picker .cb { flex-shrink: 0; margin-left: var(--sp-3); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); }
+#resort-picker Button.course.build .cb { color: var(--accent); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); }
+#resort-picker Button.course.build-open:disabled, #resort-picker Button.course.build-failed:disabled, #resort-picker Button.course.build-done:disabled { opacity: 0.85; }
+#resort-picker Button.course.build-open .cb { color: var(--accent); }
+#resort-picker Button.course.build-failed .cb { color: var(--danger); }
+#resort-picker Button.course.build-done .cb { color: var(--ok); }
+#resort-picker #build-link {
+    align-self: flex-end; margin: 0 var(--sp-3) var(--sp-1) 0; padding: 0;
+    border-width: 0; border-bottom-width: 1px; border-color: rgba(0, 0, 0, 0); border-radius: 0; background-color: rgba(0, 0, 0, 0);
+    color: var(--link); -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-xs);
+}
+#resort-picker #build-link:hover, #resort-picker #build-link.nav-focus { border-bottom-color: var(--link); }
+#resort-picker #find-note, #resort-picker .skipped-note { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--dim); white-space: normal; }
+#resort-picker #find-note { margin-top: 0; margin-bottom: var(--sp-2); }
 #resort-picker Button.star {
     width: 44px; margin-left: var(--sp-1);
     border-width: 1px; border-color: var(--line); border-radius: var(--r-md);
