@@ -20,6 +20,9 @@
 #   round 4+    no review; adds the `review-loop` label and one comment so Drew
 #               takes a look. While the label is on the PR, automatic reviews stop.
 #               Remove the label and use Run workflow to review again.
+#
+# A push that is only one merge of the base into the branch (a shepherd's catch-up) gets no review and uses no round:
+# the code under review did not change. The next real push is reviewed as usual.
 
 name: Claude PR review
 
@@ -63,12 +66,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
         run: |
+          parents=""
+          if [ "$ACTION" = "synchronize" ]; then
+            parents=$(gh api "repos/$REPO/commits/$AFTER" --jq '[.parents[].sha] | join(" ")')
+          fi
           prior=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
             --jq '.[] | select(.user.login == "claude[bot]" and (.body | startswith("## Review"))) | .id' | wc -l)
           flagged=$(gh api "repos/$REPO/issues/$PR_NUMBER/labels" --jq '.[] | select(.name == "review-loop") | .name' | wc -l)
           round=$((prior + 1))
           if [ "$EVENT" = "workflow_dispatch" ]; then mode=full
+          elif [ "$(echo $parents | wc -w)" -eq 2 ] && [ "${parents%% *}" = "$BEFORE" ]; then mode=merge-only
           elif [ "$flagged" -gt 0 ]; then mode=paused
           elif [ "$round" -le 2 ]; then mode=full
           elif [ "$round" -eq 3 ]; then mode=blocking-only
