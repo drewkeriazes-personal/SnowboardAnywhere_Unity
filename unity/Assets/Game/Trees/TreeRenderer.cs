@@ -15,6 +15,7 @@ namespace SnowboardAnywhere.Game.Trees
     /// and each camera's frame culls every page in view in one TreeCull dispatch into 82 buckets drawn by
     /// Graphics.RenderMeshIndirect: LOD0 cards and LOD1 cones per species x variant, LOD2 crossed quads and the impostors,
     /// with the TS bands and dither crossfades (TS trees/index.ts setBands, Vegetation edges) for the Trees setting.
+    /// The cull also drops the trees the camera's last frame hid (<see cref="TreeOcclusion"/>).
     /// Nothing waits on the main thread: the kit (atlas and meshes) and the generator (tree lines) build on the pool too.
     /// </summary>
     public sealed class TreeRenderer : MonoBehaviour
@@ -38,6 +39,8 @@ namespace SnowboardAnywhere.Game.Trees
         public float wind = 1;
         [Tooltip("off: queue no draws (a measure's trees-off pass)")]
         public bool drawTrees = true;
+        [Tooltip("skip the trees the camera's last frame drew something in front of (a ridge, nearer trees)")]
+        public bool occlusion = true;
 
         public const int Page = 1024, Draws = 162, NearKits = 40, ShadowDraws = 82;
         /// <summary>bucket capacity per LOD (0..3), and per shadow caster draw</summary>
@@ -64,6 +67,7 @@ namespace SnowboardAnywhere.Game.Trees
         MaterialPropertyBlock[] props;
         Mesh[] meshes;
         GraphicsBuffer trees, visible, buckets, args, pages;
+        TreeOcclusion occluder;
         uint[] argsInit;
         int capPages;
         readonly Stack<int> free = new Stack<int>();
@@ -371,6 +375,8 @@ namespace SnowboardAnywhere.Game.Trees
             cull.SetVectorArray(Id("_Planes"), planeVecs);
             cull.SetFloat(Id("_HalfWMax"), Kit.HalfWMax);
             cull.SetFloat(Id("_TreeShadowDist"), shadowDist);
+            occluder ??= new TreeOcclusion(cull);
+            occluder.Begin(cam, k, occlusion);
             cull.Dispatch(k, pageList.Count * 4, 1, 1);
             int c = cull.FindKernel("Clamp");
             cull.SetBuffer(c, Id("_Buckets"), buckets); cull.SetBuffer(c, Id("_Args"), args); cull.SetInt(Id("_Draws"), Draws);
@@ -414,6 +420,7 @@ namespace SnowboardAnywhere.Game.Trees
             if (mats != null) foreach (var m in mats) DestroyImmediate(m);
             mats = null;
             Kit?.Dispose(); Kit = null;
+            occluder?.Dispose(); occluder = null;
             Cover?.Dispose(); Cover = null; Clumps?.Dispose(); Clumps = null; Stream = null; kitTask = null; genTask = null;
         }
     }

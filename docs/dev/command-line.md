@@ -82,5 +82,6 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-perfHold` | number >= 0 | boot | seconds `-perf` measures each view; default 10 |
 | `-perfRide` | number >= 0 | boot | seconds `-perf` rides standing, then tucking; default 10 |
 | `-quitAfter` | number >= 0 | boot | quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test, `tools/pc-runner/player_smoke.ps1`) |
+| `-get` | a slug | boot | on the first-run screen (no pack to load), pick that resort's row once the list is in: it downloads and opens. An unlisted slug logs `FirstRun: -get <slug> is not a resort in the list`. Ignored when a resort loads (the smoke test's `-FreshInstall`) |
 
 Not ported: `touch` is read but does nothing (the port has no touch controls). TS `hosted` is not an option: it is the build type.

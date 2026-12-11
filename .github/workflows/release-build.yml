@@ -1,8 +1,10 @@
 # The whole release in one run: Actions > Release > Run workflow > version, or
 # `gh workflow run release-build.yml -f version=X.Y.Z` (docs/dev/releases.md). Nothing else to click.
 #   build      Drew's PC (sba-pc-unity, docs/pc-runner.md): checks the version is new, then tools/release/package.mjs
-#              builds main as that version (Build.Release: the Windows player and the Apple Silicon .app) and the two
-#              zips and SHA256SUMS.txt become the run's artifact. No bundleVersion bump on main first.
+#              builds main as that version (Build.Release: the Windows player and the Apple Silicon .app). The Windows
+#              zip is then run as a rider's first start (tools/pc-runner/player_smoke.ps1 -FreshInstall: unzipped
+#              into a clean folder with no packs, it must download a resort and bring up the menu), and the two zips
+#              and SHA256SUMS.txt become the run's artifact. No bundleVersion bump on main first.
 #   check      Ubuntu: tools/release/check_zips.py on the artifact (names, sums, the Unity player of this version and
 #              commit, README.txt, THIRD-PARTY-NOTICES.txt).
 #   mac-check  macOS: unpacks the Mac zip as Finder does and verifies the app (arm64, exec bit, Unity's ad-hoc signature).
@@ -33,6 +35,10 @@ on:
         description: 'Dry run: build and check, publish nothing'
         type: boolean
         default: false
+      fresh_install:
+        description: 'Run the Windows zip as a first start (downloads a resort). Off only when the catalog or the download is down'
+        type: boolean
+        default: true
 
 run-name: Release ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
@@ -86,6 +92,20 @@ jobs:
         run: bash tools/release/new_version.sh "$VER"
       - name: package.mjs
         run: node tools/release/package.mjs --version "$VER"
+      # runs the zip's player on Drew's desktop; the download needs the network, hence the input to leave it out
+      - name: First start of the Windows zip
+        if: inputs.fresh_install
+        shell: powershell
+        run: |
+          $rider = Join-Path $env:RUNNER_TEMP 'rider'
+          if (Test-Path -LiteralPath $rider) { Remove-Item -LiteralPath $rider -Recurse -Force }
+          $zip = [IO.Path]::GetFileNameWithoutExtension($env:WIN_ZIP)
+          Expand-Archive -LiteralPath "release\$env:WIN_ZIP" -DestinationPath $rider
+          tools/pc-runner/player_smoke.ps1 -Exe "$rider\$zip\SnowboardAnywhere.exe" `
+            -FreshInstall mount-bohemia -Log "$env:RUNNER_TEMP\player.log"
+      - name: First start left out
+        if: ${{ !inputs.fresh_install }}
+        run: echo "First start of the Windows zip left out (fresh_install off)." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: release
@@ -100,7 +120,9 @@ jobs:
         if: failure()
         with:
           name: unity-build-log
-          path: trusted/release/unity-build.log
+          path: |
+            trusted/release/unity-build.log
+            ${{ runner.temp }}/player.log
           if-no-files-found: ignore
 
   check:

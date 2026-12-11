@@ -8,7 +8,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// <summary>
     /// The forest in the stills (U-45, TS High), settled before each still, and the tree wells round the eye (U-48, TS's
     /// default February snowpack). -notrees leaves both out, -nowells the wells, -hidetrees keeps the trees and wells but
-    /// does not draw the trees; -treedump &lt;dir&gt; writes the card and impostor atlases there.
+    /// does not draw the trees; -treedump &lt;dir&gt; writes the card and impostor atlases there;
+    /// -noocclusion draws the trees a view from the same eye had hidden too.
     /// </summary>
     sealed class TreesStillStep : StillStep
     {

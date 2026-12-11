@@ -9,7 +9,7 @@ named `sba-pc-unity`, set up the same way as MapPacker's `sba-pc` (MapPacker's `
 | `unity-verify.yml` (Unity verify) | `pr` | Merges the PR's head into `main` in the runner's `verify\` folder, then every `dotnet test` (with the packs), the batchmode compile (fails on `error CS` or `Shader error in`) and `node tools/unity_tests.mjs` with `SBA_PACKS`, `SBA_STILLS` and `SBA_MUSIC` set, failing when any test is skipped. Posts the commit status `unity-verify` on the PR's head; the stills, compile log and test results are the run's artifact |
 | `player-build.yml` (Player build) | none | `Build.Windows` of `main`, then the player smoke test (below); `unity/Builds/Windows` is the artifact `SnowboardAnywhere-win-<commit>` |
 | `unity-stills.yml` (Unity stills) | `pack`, `spots` | `node tools/unity_spots.mjs <pack> [spots]` with the spots under `docs/compare/<pack>/` on `main`; `docs/compare/unity/<pack>/` is the artifact `unity-stills-<pack>` |
-| `release-build.yml` (Release) | `version`, `notes`, `dry_run` | The whole release (`docs/dev/releases.md`). Its `build` job runs here: checks the version is new (`tools/release/new_version.sh`), runs `node tools/release/package.mjs --version <version>` and uploads the two zips and `SHA256SUMS.txt` as the run's artifact. Hosted jobs then check the zips, publish the release and copy it to the downloads repo; `dry_run` stops after the checks |
+| `release-build.yml` (Release) | `version`, `notes`, `dry_run`, `fresh_install` | The whole release (`docs/dev/releases.md`). Its `build` job runs here: checks the version is new (`tools/release/new_version.sh`), runs `node tools/release/package.mjs --version <version>`, runs the Windows zip as a rider's first start (the smoke test's `-FreshInstall`, below; the input `fresh_install`, default on, leaves it out when the catalog or the download is down) and uploads the two zips and `SHA256SUMS.txt` as the run's artifact. Hosted jobs then check the zips, publish the release and copy it to the downloads repo; `dry_run` stops after the checks |
 
 Each job first runs `tools/pc-runner/preflight.ps1`: the actor must be in `.github/maintainers.txt`,
 `unity license status` must show an active license, and an open Editor (a `Unity.exe` from the Hub's Editor folder
@@ -31,6 +31,19 @@ the repo root after `Build.Windows`:
 
 ```
 powershell -ExecutionPolicy Bypass -File tools\pc-runner\player_smoke.ps1 -Packs C:\Users\Drew\Projects\SA_Unity\packs
+```
+
+`-FreshInstall <slug>` in place of `-Packs` is a rider's first start: no `-packs`, `SBA_PACKS` cleared for the player
+and the same fresh user folder, so the player opens the first-run screen, and `-get <slug>` picks that resort there. It
+downloads from the public catalog (so the run needs the network), and the menu must come up over it. On top of the
+checks above it fails when `<user folder>\packs\<slug>\meta.json` is missing (a pack found anywhere else would also
+bring the menu up) or the player logged that the slug is not in the list. The 180 s cap applies twice, to the download
+and to the load. The release's `build` job runs it on the exe unzipped from the Windows zip, with
+`mount-bohemia`, the smallest published pack (38 MB); when that pack leaves the catalog, change the slug in
+`release-build.yml`. Locally, on any player folder with no `packs` folder beside the exe:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\pc-runner\player_smoke.ps1 -Exe <folder>\SnowboardAnywhere.exe -FreshInstall mount-bohemia
 ```
 
 ## Dispatching
