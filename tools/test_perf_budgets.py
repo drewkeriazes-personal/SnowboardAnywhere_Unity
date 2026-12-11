@@ -1,0 +1,144 @@
+"""Tests for tools/perf_budgets.mjs: the budget check, the comparison with an older report, and --check's exit codes."""
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOOL = os.path.join(REPO, "tools", "perf_budgets.mjs").replace("\\", "/")
+with open(os.path.join(REPO, "tools", "perf_budgets.json"), encoding="utf-8") as fh:
+    BUDGETS = json.load(fh)
+
+
+def call(fn, *args):
+    script = (f"import {{ {fn} }} from 'file:///{TOOL.lstrip('/')}';"
+              f"console.log(JSON.stringify({fn}(...{json.dumps(list(args))}) ?? null));")
+    out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def stat(ms, n=600):
+    return {"median": ms, "p15": ms * 0.9, "p95": ms * 1.2, "p99": ms * 1.5, "max": ms * 2, "n": n, "over33": 0}
+
+
+def row(spot="born-free", view="north", **over):
+    r = {"spot": spot, "view": view, "settled": True, "settleMs": 900, "gpuMs": stat(6), "cpuMs": stat(4), "cpuMainMs": stat(3),
+         "cpuRenderMs": stat(1), "frameMs": stat(7), "drawCalls": 900, "batches": 800, "setPassCalls": 60, "triangles": 1200000,
+         "vertices": 900000, "chunks": 300, "terrainTriangles": 600000, "treesLive": 400000, "treesDrawn": [1, 2, 3, 4],
+         "totalUsedMB": 2100.0, "gcUsedMB": 310.0, "systemUsedMB": 3000.0, "gfxUsedMB": -1, "passes": []}
+    r.update(over)
+    return r
+
+
+def report(views=None, ride=None, **over):
+    r = {"tool": "perf", "engine": "unity", "pack": "vail", "packBuild": "20261125", "preset": "medium", "size": "1920x1080",
+         "vsync": False, "development": False, "version": "0.2.0", "unityVersion": "6000.3.29f1", "gpu": "GPU", "api": "Direct3D11",
+         "cpu": "CPU", "views": views if views is not None else [row()],
+         "ride": ride if ride is not None else [row("ride", "stand"), row("ride", "tuck")]}
+    r.update(over)
+    return r
+
+
+class MetricTests(unittest.TestCase):
+    def test_reads_counts_and_dotted_times(self):
+        self.assertEqual(call("metric", row(), "drawCalls"), 900)
+        self.assertEqual(call("metric", row(), "gpuMs.p15"), 5.4)
+
+    def test_a_missing_counter_or_a_time_with_no_samples_is_not_measured(self):
+        self.assertIsNone(call("metric", row(), "gfxUsedMB"))
+        self.assertIsNone(call("metric", row(gpuMs=stat(0, n=0)), "gpuMs.p15"))
+        self.assertIsNone(call("metric", row(), "noSuch.median"))
+
+
+class CheckTests(unittest.TestCase):
+    def test_a_report_inside_every_budget_passes(self):
+        self.assertEqual(call("check", report(), BUDGETS["desktop"]), [])
+
+    def test_a_break_names_the_row_and_the_metric(self):
+        got = call("check", report(views=[row(), row(view="south", drawCalls=1812)]), BUDGETS["desktop"])
+        self.assertEqual(got, ["born-free/south: drawCalls 1812 is over 1500"])
+
+    def test_view_and_ride_rows_have_their_own_budgets(self):
+        slow_main = dict(stat(3), max=80)
+        self.assertEqual(call("check", report(views=[row(cpuMainMs=slow_main)]), BUDGETS["desktop"]), [])
+        got = call("check", report(ride=[row("ride", "tuck", cpuMainMs=slow_main)]), BUDGETS["desktop"])
+        self.assertEqual(got, ["ride/tuck: cpuMainMs.max 80 is over 50"])
+
+    def test_a_budgeted_metric_that_was_not_measured_is_a_break(self):
+        got = call("check", report(views=[row(frameMs=stat(0, n=0))], ride=[]), BUDGETS["desktop"])
+        self.assertEqual(got, ["born-free/north: frameMs.median was not measured (budget 16)"])
+
+    def test_an_optional_metric_may_be_unmeasured_but_not_over(self):
+        self.assertEqual(call("check", report(views=[row(gfxUsedMB=-1)], ride=[]), BUDGETS["desktop"]), [])
+        got = call("check", report(views=[row(gfxUsedMB=512.0)], ride=[]), BUDGETS["desktop"])
+        self.assertEqual(got, ["born-free/north: gfxUsedMB 512 is over 300"])
+
+    def test_a_view_that_never_settled_is_a_break(self):
+        got = call("check", report(views=[row(settled=False)], ride=[]), BUDGETS["desktop"])
+        self.assertEqual(len(got), 1)
+        self.assertIn("born-free/north: still streaming", got[0])
+
+    def test_a_run_that_drew_nothing_is_a_break(self):
+        # batchmode presents no frame: every counter reads 0, which no budget is over
+        got = call("check", report(views=[row(drawCalls=0, triangles=0)], ride=[]), BUDGETS["desktop"])
+        self.assertEqual(len(got), 1)
+        self.assertIn("born-free/north: nothing was drawn", got[0])
+
+    def test_the_mac_budget_is_30_fps_on_low(self):
+        mac = BUDGETS["mac-air-low"]
+        self.assertEqual(call("check", report(preset="low", views=[row(frameMs=stat(30))], ride=[row("ride", "tuck", frameMs=stat(33))]), mac), [])
+        got = call("check", report(preset="low", views=[row(frameMs=stat(40))], ride=[]), mac)
+        self.assertEqual(got, ["born-free/north: frameMs.median 40 is over 33.3"])
+        self.assertIn("preset is medium", call("check", report(), mac)[0])
+
+
+class AgainstTests(unittest.TestCase):
+    def test_a_rise_over_20_percent_breaks_and_a_smaller_one_does_not(self):
+        old = report(views=[row(gpuMs=stat(10)), row(view="south", gpuMs=stat(10))], ride=[row("ride", "tuck", frameMs=stat(10))])
+        new = report(views=[row(gpuMs=stat(11.9)), row(view="south", gpuMs=stat(12.1))], ride=[row("ride", "tuck", frameMs=stat(13))])
+        got = call("against", new, old)
+        self.assertEqual(len(got["lines"]), 3)
+        self.assertIn("born-free/north: gpuMs.p15 9 -> 10.71 ms (+19.0%)", got["lines"])
+        self.assertEqual([b.split(":")[0] for b in got["breaks"]], ["born-free/south", "ride/tuck"])
+
+    def test_a_row_missing_from_the_old_report_is_listed_not_broken(self):
+        got = call("against", report(), report(views=[], ride=[]))
+        self.assertEqual(got["breaks"], [])
+        self.assertTrue(all("not in both reports" in line for line in got["lines"]))
+
+
+class ToolTests(unittest.TestCase):
+    def run_check(self, rep, *more):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "perf.json")
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(rep, fh)
+            return subprocess.run(["node", TOOL, "--check", path, *more], capture_output=True, text=True)
+
+    def test_check_passes_a_good_report_and_prints_every_row(self):
+        got = self.run_check(report())
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        for want in ["born-free/north", "ride/stand", "ride/tuck", "900 draw calls", "PASS"]:
+            self.assertIn(want, got.stdout)
+
+    def test_check_exits_1_and_names_the_break(self):
+        got = self.run_check(report(ride=[row("ride", "tuck", triangles=2500000)]))
+        self.assertEqual(got.returncode, 1, got.stdout + got.stderr)
+        self.assertIn("BREAK ride/tuck: triangles 2500000 is over 2000000", got.stdout)
+
+    def test_an_unknown_budget_is_a_usage_error(self):
+        self.assertEqual(self.run_check(report(), "--budget", "nope").returncode, 2)
+
+    def test_the_player_gets_the_spots_the_size_and_a_clear_noon(self):
+        args = call("playerArgs", {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": ["a/spot.json", "b/spot.json"],
+                                   "size": "1920x1080", "hold": 10, "ride": 10, "preset": "low", "vsync": False, "log": "l.log"})
+        text = " ".join(args)
+        for want in ["-pack vail", "-perf o.json", "-perfSpots a/spot.json;b/spot.json", "-perfPreset low", "-weather clear", "-time 12",
+                     "-screen-width 1920 -screen-height 1080 -screen-fullscreen 0"]:
+            self.assertIn(want, text)
+        self.assertNotIn("-vsync", args)
+
+
+if __name__ == "__main__":
+    unittest.main()

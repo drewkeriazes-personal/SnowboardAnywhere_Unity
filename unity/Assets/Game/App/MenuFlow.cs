@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Game.App
         readonly ScreenStill _still;
         /// <summary>seconds on the shot (from the menu going live)</summary>
         double _t;
+        /// <summary>the pose the eye camera is held at instead of the drifting shot, or null</summary>
+        EyePose? _held;
 
         public MenuFlow(Resort resort, int packsBuilt, Camera cam, RideScene scene, Material figureMaterial, ScreenStill still)
         {
@@ -46,6 +48,7 @@ namespace SnowboardAnywhere.Game.App
             Ghosts.visible = true;
             Menu.Show();
             MenuNav.Push(Menu.nav);
+            _held = null;
             _t = 0;
             PlaceEye();
             if (Menu.ready) Ghosts.Restart(_cam);
@@ -81,7 +84,15 @@ namespace SnowboardAnywhere.Game.App
             _still?.Frame(_t, "Menu", $", {Ghosts.shown} of {Ghosts.count} ghosts out");
         }
 
-        void PlaceEye() => EyeCamera.Place(_cam, _shot.Pose(_t), _stream.GroundNow);
+        /// <summary>The menu and its ghosts away, the eye camera held at this pose (a measured view).</summary>
+        public void HoldEye(EyePose pose)
+        {
+            if (_held == null) Leave();
+            _held = pose;
+            PlaceEye();
+        }
+
+        void PlaceEye() => EyeCamera.Place(_cam, _held ?? _shot.Pose(_t), _stream.GroundNow);
 
         /// <summary>the title, facts and the resort card's line, as TS MainMenu builds them (imperial, the TS default)</summary>
         static MenuInfo Info(SnowboardAnywhere.Pack.PackReader pack, AttractShot shot, string startLabel, int built)

@@ -1,0 +1,28 @@
+---
+name: perf-check
+description: Measure the built Unity player's frame cost at a resort's compare spots and on a ride, and check it against the project's budgets (GPU and frame time, draw calls, triangles, memory). Use when Drew asks why the game is slow, before and after optimisation work, or when adding anything that scales with the scene (trees, chunks, shadows, particles).
+---
+
+# Performance check
+
+`node tools/perf_budgets.mjs` runs the production player, not a bench scene, and reads Unity's own counters (`docs/dev/testing.md` > Perf budgets has every option and the report's fields). It needs the GPU, a built player and the packs, so it runs on Drew's PC: say so in the PR's `Needs Drew:` line when you can't run it.
+
+## Procedure
+1. Build the player from the commit to measure (Editor closed on the checkout): `Unity.exe -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.EditorTools.Build.Windows -logFile -` (`CLAUDE.md` > Setup, Editor, builds). A release player, as shipped; a development player also fills `gfxUsedMB` and the per-pass GPU times, but its frame times are not the game's.
+2. Before the change: `node tools/perf_budgets.mjs vail --out <scratch>/before.json`. Close what else draws on the GPU first; the 15th percentile GPU time tolerates a busy GPU, the frame times do not.
+3. After the change, with the player rebuilt: `node tools/perf_budgets.mjs vail --against <scratch>/before.json`. It prints a line per view and ride window, each view's GPU time beside the old one, and every budget broken; exit 1 on a break.
+4. A few spots are enough while iterating (`node tools/perf_budgets.mjs vail born-free the-slot-corner --hold 5 --ride 5`); run the whole resort before the PR. `--preset low|medium|high` measures a Graphics detail level; the default settings are Medium.
+5. Stutter is judged with `--vsync` (frames paced by the display, as in play); the medians and budgets with it off.
+
+## Budgets (`tools/perf_budgets.json`)
+- `desktop` (1920 x 1080, the default): frame under 16 ms at every view and on the ride, no main-thread frame over 50 ms while riding, under 1,500 draw calls and 2 M triangles, under 1.5 M trees in memory, managed heap under 600 MB after a collection, graphics memory under 300 MB where the player reports it.
+- `mac-air-low` (`--budget mac-air-low`, on a MacBook Air): 30 fps on Low, a frame under 33.3 ms.
+- A budgeted metric that was not measured is a break, not a pass. A new budget is a new key in the JSON (a row field, or `stat.median`, `stat.p95`, `stat.max`).
+
+## Reading a break
+- GPU time up at a view: the row's `passes` (a development player) name the sky, clouds, lens and snow effects passes; the rest is the terrain, trees and shadows in URP's own passes. Compare `treesDrawn` (LOD0, LOD1, LOD2, impostors), `chunks` and `triangles` with the old report.
+- Frame time up but GPU time flat: the CPU. `cpuMainMs` against `cpuRenderMs` says which thread; then the Unity Profiler on a development player.
+- `ride/tuck` slow frames (`frameMs.over33`, `frameMs.max`): streaming. Terrain chunk builds and tree cell uploads are the usual causes.
+
+## Record
+Append a dated row per measured build to the Unity table in `docs/research/perf-log.md`: commit, pack, preset, the worst view's GPU p15 and the tuck's frame median and p95, draw calls, triangles, heap, and what changed. A time more than 20% over the last row blocks the PR until it is explained (`--against` breaks on it).

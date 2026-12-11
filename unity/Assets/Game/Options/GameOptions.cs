@@ -117,6 +117,11 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
+            new OptionSpec("perf", OptionKind.Text, false, "measure the frame cost at the -perfSpots views and on a ride, write this JSON and quit (tools/perf_budgets.mjs)"),
+            new OptionSpec("perfSpots", OptionKind.Text, false, "the spot.json files -perf holds the eye camera at, ; between them"),
+            new OptionSpec("perfPreset", OptionKind.Text, false, "the Graphics detail level -perf measures, over the default settings", new[] { "low", "medium", "high" }),
+            new OptionSpec("perfHold", OptionKind.Number, false, "seconds -perf measures each view; default 10", min: 0),
+            new OptionSpec("perfRide", OptionKind.Number, false, "seconds -perf rides standing, then tucking; default 10", min: 0),
         };
 
         /// <summary>

@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.App
     /// menu (or the first-run screen) has been up that long, then quits; `-menuPicker` opens Change resort once the menu is
     /// live; `-mapStill &lt;dir&gt;` saves the map and the mountain view; `-hudStill` and `-uiStill` are
     /// <see cref="HudStill"/> and <see cref="UiStill"/>; `-outrunSeed n` fixes every Outrun run's seed; `-inputView` turns
-    /// the input display on whatever the setting says.
+    /// the input display on whatever the setting says; `-perf` is <see cref="PerfRun"/>.
     /// </summary>
     sealed class AppArgs
     {
@@ -18,6 +18,7 @@ namespace SnowboardAnywhere.Game.App
         public string MapStillDir { get; }
         public HudStill HudStill { get; }
         public UiStill UiStill { get; }
+        public PerfRun Perf { get; }
         public uint? OutrunSeed { get; }
         public bool InputView { get; }
         /// <summary>a still that compares against TS at a device pixel ratio of 1</summary>
@@ -32,6 +33,7 @@ namespace SnowboardAnywhere.Game.App
             if (words.Get("-outrunSeed") is string seed) OutrunSeed = uint.Parse(seed, CultureInfo.InvariantCulture);
             HudStill = HudStill.FromArgs(args);
             UiStill = UiStill.FromArgs(args);
+            Perf = PerfRun.FromArgs(words);
             InputView = words.Has("-inputView");
         }
     }
