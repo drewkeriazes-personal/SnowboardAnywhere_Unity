@@ -1,11 +1,12 @@
-// FEAT-467 (U-93): the release zips, on Drew's PC (D7: Unity never builds in CI). From the repo root, Editor closed:
-//   node tools/release/package.mjs [--skip-build] [--allow-dirty]
+// The release zips, on Drew's PC (D7: Unity never builds in CI). From the repo root, Editor closed:
+//   node tools/release/package.mjs [--version X.Y.Z] [--skip-build] [--allow-dirty]
 // Runs Build.Release in batchmode (Windows x64 and the Apple Silicon .app, Mono, unsigned), then writes
-// release/SnowboardAnywhere-win.zip, release/SnowboardAnywhere-mac.zip and release/SHA256SUMS.txt (release/ is
-// gitignored), each zip one folder holding the player, README.txt (tools/release/README-player.txt) and
-// THIRD-PARTY-NOTICES.txt (tools/release/notices.mjs). The version is
-// bundleVersion in unity/ProjectSettings/ProjectSettings.asset. It ends with the gh line that uploads them as a draft
-// release, for .github/workflows/release.yml to check and publish; it uploads nothing itself.
+// release/SnowboardAnywhere-Unity-<version>-win.zip, the same with -mac, and release/SHA256SUMS.txt (release/ is
+// gitignored), each zip one folder of the zip's name holding the player, README.txt (tools/release/README-player.txt)
+// and THIRD-PARTY-NOTICES.txt (tools/release/notices.mjs). "Unity" and the version are in both names so a download
+// never unpacks into the folder of the browser game or of another version. --version is the release's version, built
+// into the players in place of bundleVersion in unity/ProjectSettings/ProjectSettings.asset (the default). It uploads
+// nothing: .github/workflows/release-build.yml runs it, checks the zips and publishes them.
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -24,8 +25,12 @@ const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).tr
 
 // fail before the several-minute build, not at the first zip entry
 if (typeof zlib.crc32 !== 'function') throw new Error('needs Node 22.2 or newer (zlib.crc32)');
-const version = /^\s*bundleVersion: (\S+)$/m.exec(fs.readFileSync(path.join(ROOT, 'unity', 'ProjectSettings', 'ProjectSettings.asset'), 'utf8'))?.[1];
-if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error(`bundleVersion is '${version}', not X.Y.Z`);
+const SETTINGS = path.join(ROOT, 'unity', 'ProjectSettings', 'ProjectSettings.asset');
+const BUNDLE_VERSION = /^(\s*bundleVersion: )(\S+)$/m;
+const settings = fs.readFileSync(SETTINGS, 'utf8');
+const asked = process.argv.indexOf('--version');
+const version = asked < 0 ? BUNDLE_VERSION.exec(settings)?.[2] : process.argv[asked + 1];
+if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error(`the version is '${version}', not X.Y.Z`);
 const commit = git('rev-parse', 'HEAD');
 // before the build: Unity itself rewrites packages-lock.json and the like
 const dirty = git('status', '--porcelain');
@@ -41,8 +46,15 @@ if (!flag('--skip-build')) {
   for (const d of ['Windows', 'Mac']) fs.rmSync(path.join(BUILDS, d), { recursive: true, force: true });
   const log = path.join(OUT, 'unity-build.log');
   console.log(`Unity batchmode Build.Release (log: ${log}), several minutes...`);
-  execFileSync(UNITY, ['-batchmode', '-quit', '-projectPath', path.join(ROOT, 'unity'),
-    '-executeMethod', 'SnowboardAnywhere.EditorTools.Build.Release', '-logFile', log], { stdio: 'inherit' });
+  // the players take their version from this file, so the release's version goes in for the build only: the file is
+  // put back even when the build fails, and main never needs a bump first
+  fs.writeFileSync(SETTINGS, settings.replace(BUNDLE_VERSION, `$1${version}`));
+  try {
+    execFileSync(UNITY, ['-batchmode', '-quit', '-projectPath', path.join(ROOT, 'unity'),
+      '-executeMethod', 'SnowboardAnywhere.EditorTools.Build.Release', '-logFile', log], { stdio: 'inherit' });
+  } finally {
+    fs.writeFileSync(SETTINGS, settings);
+  }
 }
 
 const winDir = path.join(BUILDS, 'Windows'), app = path.join(BUILDS, 'Mac', 'SnowboardAnywhere.app');
@@ -61,9 +73,11 @@ const readme = fs.readFileSync(path.join(HERE, 'README-player.txt'), 'utf8')
   .replaceAll('{version}', version).replaceAll('{commit}', commit.slice(0, 7)).replace(/\r?\n/g, '\r\n');
 const notices = thirdPartyNotices(path.join(ROOT, 'unity'));
 console.log(`THIRD-PARTY-NOTICES.txt: ${notices.count} packages and asset folders`);
+// the names carry the version, so an earlier version's zips would otherwise stay beside the new ones
+for (const f of fs.readdirSync(OUT)) if (f.endsWith('.zip')) fs.rmSync(path.join(OUT, f));
 const sums = [];
 for (const [os, src, name] of [['win', winDir, null], ['mac', app, 'SnowboardAnywhere.app']]) {
-  const top = `SnowboardAnywhere-${os}`, zip = path.join(OUT, `${top}.zip`);
+  const top = `SnowboardAnywhere-Unity-${version}-${os}`, zip = path.join(OUT, `${top}.zip`);
   const entries = [{ name: `${top}/README.txt`, data: Buffer.from(readme) },
     { name: `${top}/THIRD-PARTY-NOTICES.txt`, data: Buffer.from(notices.text) }];
   walk(src, name ? `${top}/${name}` : top, entries);
@@ -73,9 +87,8 @@ for (const [os, src, name] of [['win', winDir, null], ['mac', app, 'SnowboardAny
   console.log(`${zip}: ${(bytes.length / 1048576).toFixed(1)} MB, ${entries.length} entries`);
 }
 fs.writeFileSync(path.join(OUT, 'SHA256SUMS.txt'), sums.join('\n') + '\n');
-console.log(`\nTo publish (developer guide > Releases): upload them as a draft, then Actions > Release > Run workflow, version ${version}:
-  gh release create ${version} --draft --target ${commit} --title ${version} release/SnowboardAnywhere-win.zip release/SnowboardAnywhere-mac.zip release/SHA256SUMS.txt`);
-if (dirty) console.log('(this build has local changes, so it is not exactly the commit above: do not publish it)');
+console.log(`\nA build by hand is for trying the zips. To release (developer guide > Releases), the workflow builds its own:
+  gh workflow run release-build.yml -f version=${version}`);
 
 // skips Unity's debug folders (Burst's *_DoNotShip, IL2CPP's *_ButDontShipItWithYourGame)
 function walk(dir, prefix, out) {
