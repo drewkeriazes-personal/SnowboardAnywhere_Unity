@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
@@ -162,6 +163,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
                 sky.Light.Azimuth, sky.Light.Elevation, Args.Get("-time") ?? "pack", sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
             terrain = Ground(stream);
+            // the groomers skied out by the hour on TS's default conditions (mid-winter, no new snow), as TS's session
+            // start draws its first frame: the old tracks and the corduroy show as in the TS stills
+            TerrainLook.SetSkied(DaySnow.Skied(sky.Clock.Hour(DateTime.UtcNow), Sim.SnowDay.mid, 0), DaySnow.Spring(Sim.SnowDay.mid));
             if (Args.Get("-lens") != null) // Capture sets its Weather per view
             {
                 var lens = cam.gameObject.AddComponent<GoggleLens>();
