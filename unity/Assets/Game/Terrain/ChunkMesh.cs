@@ -17,6 +17,8 @@ namespace SnowboardAnywhere.Game.Terrain
     /// U-43: mogul = the mogul field's inputs (<see cref="TerrainMoguls.Vertex"/>: raw amplitude, draw path, downhill
     /// vector) and MogLine its tree line weight, zero on chunks coarser than 16 m. Track: the old tracks' travel direction
     /// (pack east, north; length the coherence) and density (<see cref="TerrainTracks"/>), zero on chunks coarser than 4 m.
+    /// Exposure: the ridge scour (r, before its forest gate) and the talus apron (g, zero on chunks coarser than 8 m),
+    /// <see cref="TerrainExposure"/>; zero where the build has none.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct TerrainVertex
@@ -28,6 +30,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public Vector4 Mogul;
         public float MogLine;
         public Snorm8x4 Track;
+        public Color32 Exposure;
     }
 
     /// <summary>four signed bytes the GPU reads as -1..1 (VertexAttributeFormat.SNorm8); zero is exact</summary>
@@ -67,6 +70,7 @@ namespace SnowboardAnywhere.Game.Terrain
             new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 1),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord4, VertexAttributeFormat.SNorm8, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord5, VertexAttributeFormat.UNorm8, 4),
         };
 
         /// <summary>the same for every chunk</summary>
@@ -157,7 +161,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public static TerrainVertex[] Rent() => pool.TryTake(out var a) ? a : new TerrainVertex[VertexCount];
         public static void Return(TerrainVertex[] a) { if (a != null) pool.Add(a); }
 
-        [ThreadStatic] static double[] border;
+        [ThreadStatic] static double[] border, bareBorder;
         [ThreadStatic] static double[] maskTmp;
 
         /// <summary>
@@ -166,20 +170,25 @@ namespace SnowboardAnywhere.Game.Terrain
         /// Terrain.build): the tree lines' trench in every height on chunks of 2 m and finer, the bumps in the vertex
         /// heights only (normals from the surface without them), and the shader's mogul inputs on chunks up to 16 m. With
         /// `wells` (U-48, TerrainWells.Drawn): the tree wells in every height, normals included (TS tilts them in the shader).
-        /// With `tracks`, on chunks of <see cref="TerrainTracks.MaxRes"/> m and finer: the old tracks' inputs.
+        /// With `tracks`, on chunks of <see cref="TerrainTracks.MaxRes"/> m and finer: the old tracks' inputs. With `exposure`:
+        /// the ridge and talus terms, from the heights without the wells (TS tilts the wells in the shader, so its exposure
+        /// never sees them), and the mogul field's rock factor from the exposure's rock, as TS.
         /// </summary>
         public static void Build(Output o, HeightSet[] sets, MaskSet mask, double zMin, double minX, double minY, double res, int level,
-            TerrainMoguls moguls = null, TreeWells wells = null, TerrainTracks tracks = null)
+            TerrainMoguls moguls = null, TreeWells wells = null, TerrainTracks tracks = null, TerrainExposure exposure = null)
         {
             const int b = N + 3;
-            var hb = border ??= new double[b * b];
+            var bare = bareBorder ??= new double[b * b];
+            var hb = wells != null ? border ??= new double[b * b] : bare;
             bool geo = moguls != null && moguls.Any && res <= DemGround.MOGUL_MAX_RES;
             DemGround g = geo ? moguls.Local : null;
             for (int j = -1; j <= N + 1; j++)
                 for (int i = -1; i <= N + 1; i++)
                 {
                     double x = minX + i * res, y = minY + j * res;
-                    hb[(j + 1) * b + i + 1] = Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0) + (wells != null ? wells.at(x, y) : 0);
+                    int k = (j + 1) * b + i + 1;
+                    bare[k] = Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0);
+                    if (wells != null) hb[k] = bare[k] + wells.at(x, y);
                 }
             double H(int i, int j) => hb[(j + 1) * b + i + 1];
 
@@ -195,8 +204,10 @@ namespace SnowboardAnywhere.Game.Terrain
                     double x = minX + i * res, y = minY + j * res;
                     float h = (float)(H(i, j) + (geo ? g.bumpAt(x, y) : 0));
                     var m = mask != null ? MaskAt(mask, x, y) : default;
+                    double rock = m.r / 255.0;
+                    var expo = exposure != null ? Exposed(exposure, sets, bare, b, x, y, i, j, res, m, mask != null, out rock) : default;
                     float line = 0;
-                    var mog = moguls != null ? moguls.Vertex(x, y, res, m.r / 255.0, out line) : default;
+                    var mog = moguls != null ? moguls.Vertex(x, y, res, rock, out line) : default;
                     var track = tracks != null ? Snorm8x4.From(tracks.Vertex(x, y, m.b / 255.0, mog)) : default;
                     grid[j * GridSide + i] = h;
                     lo = Math.Min(lo, h); hi = Math.Max(hi, h);
@@ -210,6 +221,7 @@ namespace SnowboardAnywhere.Game.Terrain
                         Mogul = mog,
                         MogLine = line,
                         Track = track,
+                        Exposure = expo,
                     };
                 }
             float skirt = Skirt(res);
@@ -222,6 +234,17 @@ namespace SnowboardAnywhere.Game.Terrain
             }
             o.MinY = lo - skirt;
             o.MaxY = hi;
+        }
+
+        /// <summary><see cref="TerrainExposure.Vertex"/> at grid point (i, j) from the bare heights (border layout, `b` a side)</summary>
+        static Color32 Exposed(TerrainExposure e, HeightSet[] sets, double[] bare, int b, double x, double y, int i, int j, double res,
+            Color32 m, bool masked, out double rock)
+        {
+            int k = (j + 1) * b + i + 1;
+            double east = bare[k + 1], west = bare[k - 1], north = bare[k + b], south = bare[k - b];
+            double nx = -(east - west) / (2 * res), ny = -(north - south) / (2 * res);
+            return e.Vertex(sets, x, y, bare[k], nx, ny, res, 0.25 * (east + west + north + south), m.r / 255.0,
+                masked ? m.a / 255.0 : double.NaN, out rock);
         }
 
         public static float Skirt(double res) => (float)Math.Max(2, res * 3);

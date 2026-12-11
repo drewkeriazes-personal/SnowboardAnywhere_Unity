@@ -20,10 +20,10 @@
 // (near, fade, rho, on): the clump impostors' band, where they carry the canopy. _TerrainTreeEnd is set for the shade map's
 // tree shadows, which are not ported, so nothing reads it yet.
 // TEXCOORD2.y's fraction: how deep in a tree line's trench (TerrainMoguls.Vertex), for the trench walls' shade and the
-// tracks on its floor. TEXCOORD4 (TerrainTracks, chunks of 4 m and finer, else zero): the old tracks' travel direction
+// tracks on its floor. TEXCOORD5 (TerrainExposure): the scoured ridge (x, before its forest gate) and the talus apron (y,
+// chunks of 8 m and finer), unioned into the rock and talus weights. TEXCOORD4 (TerrainTracks, chunks of 4 m and finer, else zero): the old tracks' travel direction
 // (pack east, north; length the coherence) and density, drawn by Shaders/TerrainTracks.hlsl on skied snow within 70 m.
-// Left to their cards: the drawn trees' shade map and the far canopy lift, the far vegetation through thin snowpack, the
-// scoured-ridge and talus-apron rock.
+// Left to their cards: the drawn trees' shade map and the far canopy lift, the far vegetation through thin snowpack.
 // U-49's snow sag (Snow/SnowDeform.hlsl, keyword _SNOW_DEFORM, on while SnowDeform runs): the forward, depth and
 // depth-normals vertices go through SnowSag (adds SnowDeformSagAt) and the forward pass tilts the normal with SnowDeformTilt.
 // Debug: _LevelTint 1 tints LOD levels and draws the quad grid and chunk borders; _HideSkirts 1 drops the skirts (seam check).
@@ -111,12 +111,13 @@ Shader "SnowboardAnywhere/Terrain"
             struct A
             {
                 float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1;
-                float4 mogul : TEXCOORD2; float mogLine : TEXCOORD3; float4 track : TEXCOORD4;
+                float4 mogul : TEXCOORD2; float mogLine : TEXCOORD3; float4 track : TEXCOORD4; float4 expo : TEXCOORD5;
             };
             struct V
             {
                 float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 nor : TEXCOORD1; half4 mask : COLOR; float2 uv : TEXCOORD2;
                 float3 lod : TEXCOORD3; float4 mogul : TEXCOORD4; float mogLine : TEXCOORD5; float3 track : TEXCOORD6;
+                float2 expo : TEXCOORD7;
             };
 
             V vert(A a)
@@ -131,6 +132,7 @@ Shader "SnowboardAnywhere/Terrain"
                 o.mogul = a.mogul;
                 o.mogLine = a.mogLine;
                 o.track = a.track.xyz;
+                o.expo = a.expo.xy;
                 return o;
             }
 
@@ -200,15 +202,17 @@ Shader "SnowboardAnywhere/Terrain"
 
                 // classes. U-41's chunks carry the mask on 8 m and finer; TS's chunk build unions it with steep faces
                 // (exposure.ts, the threshold easing with the vertex spacing), and coarser chunks take rock and forest from
-                // the cover levels. Here both per pixel. Not ported: the scoured-ridge and talus-apron terms (need heights).
+                // the cover levels: here both per pixel. The scoured ridges and talus aprons need the heights round a vertex,
+                // so the chunk build carries them (TerrainExposure): the scour before its forest gate, applied here with the
+                // forest this pixel draws, and the talus.
                 float3 cov = coverForest(pxy, dist);
                 bool fine = i.lod.y < 8.5;
                 float res = i.lod.y;
                 float steepLo = 0.68 - 0.022 * log2(max(1.0, res));
                 float steep = smoothstep(steepLo, steepLo + 0.2, acos(saturate(ngW.y)));
-                float wRockV = max(fine ? i.mask.r : cov.z * cov.y, steep);
-                float wScreeV = i.mask.g * (1.0 - wRockV), wGroom = i.mask.b * (1.0 - wRockV);
                 float vForest = fine ? i.mask.a : cov.x * cov.y;
+                float wRockV = max(max(fine ? i.mask.r : cov.z * cov.y, steep), 0.8 * i.expo.x * (1.0 - vForest));
+                float wScreeV = max(i.mask.g, 0.9 * i.expo.y) * (1.0 - wRockV), wGroom = i.mask.b * (1.0 - wRockV);
 
                 // ungroomed snow: wind-scoured tone, ripples along the westerly, grain; the tone evens out with distance (FEAT-092)
                 float wind = fbm2(wp.xz * 0.08 + float2(wp.y * 0.01, 0.0));
