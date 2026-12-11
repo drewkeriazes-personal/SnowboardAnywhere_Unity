@@ -68,7 +68,8 @@ void Append(uint b, uint i)
 
 #define TREE_DRAWS 162u
 
-// a rock (drawn wherever its cell is loaded) or a shrub (inside the shrub band)
+// a rock (drawn wherever its cell is loaded) or a shrub (inside the shrub band); like a tree, its shadow caster skips the
+// occlusion test and its main draw skips it when the camera's last frame hid the cube round its sphere
 void CullExtra(uint i, uint kit, Tree t, float d)
 {
     bool rock = kit < TREE_ROCK_KITS;
@@ -80,6 +81,7 @@ void CullExtra(uint i, uint kit, Tree t, float d)
     float rad = rock ? t.h * 1.25 : sqrt(t.h * t.h * 0.25 + t.r * t.r * 2.25);
     [unroll] for (uint p = 0; p < 6; p++)
         if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
+    if (_HizOn > 0.5 && Hidden(c - rad, c + rad)) return;
     Append(TREE_DRAWS + kit, i);
 }
 
