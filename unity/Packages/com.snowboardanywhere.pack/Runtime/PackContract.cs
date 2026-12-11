@@ -1,6 +1,6 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
 
 namespace SnowboardAnywhere.Pack
@@ -91,11 +91,7 @@ namespace SnowboardAnywhere.Pack
         /// <summary>the OSM aerialway types that are gondolas</summary>
         [JsonProperty("gondolaTypes", Required = Required.Always)] public IReadOnlyList<string> GondolaTypes { get; private set; }
 
-        public bool IsGondola(string type)
-        {
-            foreach (var t in GondolaTypes) if (string.Equals(t, type, StringComparison.Ordinal)) return true;
-            return false;
-        }
+        public bool IsGondola(string type) => GondolaTypes.Contains(type);
     }
 
     /// <summary>A big named lodge with no height in OSM (packs without zMax; MapPacker applies it to the rest)</summary>
