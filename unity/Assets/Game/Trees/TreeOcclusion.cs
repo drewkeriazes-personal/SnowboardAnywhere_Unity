@@ -64,7 +64,8 @@ namespace SnowboardAnywhere.Game.Trees
             v.ViewProj = cam.projectionMatrix * cam.worldToCameraMatrix;
             v.Position = pos;
             v.Frame = Time.frameCount;
-            // the eye depth of a depth d is near * far / (near + d (far - near)) reversed, and the same with the two swapped not
+            // eye depth = near * far / (near + d * (far - near)) for a reversed depth buffer; a standard one uses the same
+            // formula with near and far swapped
             bool reversed = SystemInfo.usesReversedZBuffer;
             v.Pass.Near = reversed ? cam.nearClipPlane : cam.farClipPlane;
             v.Pass.Far = reversed ? cam.farClipPlane : cam.nearClipPlane;

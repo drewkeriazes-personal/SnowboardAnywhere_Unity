@@ -18,7 +18,8 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// U-45: the forest's GPU cost in a player, as U-14's SpikeMeasure (FEAT-406) measures it. For each view (-views: a
     /// JSON list of {id, x, y, h, pitch, fov, eye}, U-14's Spike/Measure/views.json; -spots: spot.json files) the eye camera
     /// sits at the pose, the terrain (U-11's spike chunks until U-41) and the trees settle, then 3 s of warm-up and a hold of
-    /// -hold s (default 10) with the trees and one without (-density the Trees setting, default 1; -noocclusion: every tree in view drawn); per hold the median and 15th percentile of FrameTimingManager's
+    /// -hold s (default 10) with the trees and one without (-density the Trees setting, default 1; -noocclusion: every tree in
+    /// view drawn); per hold the median and 15th percentile of FrameTimingManager's
     /// GPU and CPU frame times and the trees drawn per LOD. JSON to -out. Packs: -packs, else SBA_PACKS. -pack the slug.
     /// </summary>
     public sealed class TreesMeasure : MonoBehaviour
