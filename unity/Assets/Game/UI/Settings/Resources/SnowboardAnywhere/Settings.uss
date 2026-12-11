@@ -18,7 +18,7 @@
 #settings-screen { flex-direction: column; padding: var(--sp-5) var(--sp-6) var(--sp-4) var(--sp-6); background-color: rgba(6, 10, 20, 0.9); }
 #settings-screen.over-menu { background-color: rgba(6, 10, 20, 0.85); } /* over the resort: App hides the menu, which TS blurs */
 #settings-screen.over-game { background-color: rgba(6, 10, 20, 0.8); }
-#settings-screen .top { flex-direction: row; align-items: center; margin-bottom: var(--sp-4); }
+#settings-screen .top { flex-direction: row; flex-shrink: 0; align-items: center; margin-bottom: var(--sp-4); }
 #settings-screen .title { -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xxl); letter-spacing: 1.4px; margin-right: var(--sp-4); }
 #settings-screen .cathint { flex-direction: row; }
 #settings-screen .search { margin: 0 0 0 auto; width: 260px; min-height: 36px; }
@@ -30,7 +30,8 @@
 #settings-screen .close { width: 36px; padding: 0; font-size: var(--fs-xl); }
 #settings-screen .fps { min-width: 56px; margin-left: var(--sp-4); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: middle-right; }
 
-#settings-screen .body { flex-direction: row; flex-grow: 1; flex-shrink: 1; min-height: 0; }
+/* the body takes what the top and the hint bar leave, however long a page is (its lists scroll) */
+#settings-screen .body { flex-direction: row; flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
 #settings-screen .cats { width: 200px; flex-shrink: 0; margin-right: var(--sp-5); }
 #settings-screen .cats .unity-scroll-view__content-container { min-height: 100%; }
 #settings-screen .cats .grow { flex-grow: 1; }
@@ -112,7 +113,7 @@
 #settings-screen .detail .p { margin-bottom: var(--sp-3); font-size: var(--fs-md); color: rgba(255, 255, 255, 0.85); }
 #settings-screen .detail .note { margin-bottom: var(--sp-3); font-size: var(--fs-md); color: var(--accent); }
 #settings-screen .detail .b { -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-xs); letter-spacing: 1.3px; color: var(--dim); }
-#settings-screen > .hintbar { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top-width: 1px; border-color: var(--line); }
+#settings-screen > .hintbar { flex-shrink: 0; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top-width: 1px; border-color: var(--line); }
 
 /* FEAT-285: leaving with graphics changes waiting */
 #settings-screen .leave { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(6, 10, 20, 0.6); }
@@ -126,7 +127,8 @@
 /* ---------------------------------------------------------------- the pause menu */
 #pause { flex-direction: row; background-color: rgba(6, 10, 20, 0.35); }
 #pause .col { width: 440px; max-width: 100%; height: 100%; padding: var(--sp-6) var(--sp-6) var(--sp-4) var(--sp-6); background-color: rgba(6, 10, 20, 0.85); }
-#pause .body { flex-grow: 1; flex-shrink: 1; min-height: 88px; }
+#pause .head { flex-shrink: 0; }
+#pause .body { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 88px; }
 #pause .eyebrow { font-size: var(--fs-xs); letter-spacing: 2.2px; color: var(--dim); }
 #pause .place { margin: var(--sp-1) 0 var(--sp-3) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: 46px; letter-spacing: 0.9px; }
 #pause .stats { margin-bottom: var(--sp-5); font-size: var(--fs-xs); color: var(--dim); }
