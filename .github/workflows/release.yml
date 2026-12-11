@@ -3,11 +3,11 @@
 # and uploads them as a draft release (the gh line it prints); this run checks that draft and publishes it, as the TS
 # release.yml does after its own build. Checks (job check): the draft named <version> exists with
 # SnowboardAnywhere-win.zip, SnowboardAnywhere-mac.zip and SHA256SUMS.txt; its target is a commit on main whose
-# bundleVersion is <version>; the zips match SHA256SUMS.txt and hold the player and a README.txt of that version; no
-# tag <version> exists yet (a release is never overwritten). Job mac-check unpacks the Mac zip on a Mac and verifies
-# the app (arm64, exec bit, Unity's ad-hoc signature). Then (job publish) the draft is published as is, with notes from
-# the PRs merged since the last release under Drew's own `notes` when he types any; publishing makes the tag at the
-# draft's target. Then (job mirror, FEAT-640) the same three files go to drewkeriazes/releases as
+# bundleVersion is <version>; the zips match SHA256SUMS.txt and hold the player, a README.txt of that version and
+# THIRD-PARTY-NOTICES.txt; no tag <version> exists yet (a release is never overwritten). Job mac-check unpacks the Mac
+# zip on a Mac and verifies the app (arm64, exec bit, Unity's ad-hoc signature). Then (job publish) the draft is
+# published as is, with notes from the PRs merged since the last release under Drew's own `notes` when he types any;
+# publishing makes the tag at the draft's target. Then (job mirror, FEAT-640) the same three files go to drewkeriazes/releases as
 # snowboardanywhere/unity/<version>, the public downloads repo that outlives this one going private, signed in as the
 # releases App (RELEASES_APP_ID and RELEASES_APP_KEY in the main-only environment `releases`). `dry_run` runs the
 # checks only.
@@ -97,6 +97,8 @@ jobs:
           for os in win mac; do
             unzip -p "SnowboardAnywhere-$os.zip" "SnowboardAnywhere-$os/README.txt" | head -1 | grep -q "^SnowboardAnywhere $VER " \
               || { echo "::error::SnowboardAnywhere-$os.zip's README.txt is not version $VER."; exit 1; }
+            unzip -l "SnowboardAnywhere-$os.zip" "SnowboardAnywhere-$os/THIRD-PARTY-NOTICES.txt" > /dev/null \
+              || { echo "::error::SnowboardAnywhere-$os.zip has no THIRD-PARTY-NOTICES.txt."; exit 1; }
           done
           ls -l
 
