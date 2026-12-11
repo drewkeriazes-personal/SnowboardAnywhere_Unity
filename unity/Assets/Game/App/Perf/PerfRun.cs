@@ -70,8 +70,36 @@ namespace SnowboardAnywhere.Game.App
             input.TuckDepth = 1;
         }
 
-        /// <summary>The whole run, started when the menu goes live.</summary>
+        /// <summary>
+        /// The whole run, started when the menu goes live. A step that throws quits the player with exit code 1: Unity
+        /// only stops a coroutine that throws, and the tool would wait out its timeout for a report that never comes.
+        /// </summary>
         public IEnumerator Run(App app)
+        {
+            var steps = new Stack<IEnumerator>();
+            steps.Push(Steps(app));
+            while (steps.Count > 0)
+            {
+                object next;
+                try
+                {
+                    if (!steps.Peek().MoveNext()) { steps.Pop(); continue; }
+                    next = steps.Peek().Current;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    foreach (var step in steps) (step as IDisposable)?.Dispose();
+                    Application.Quit(1);
+                    yield break;
+                }
+                // a nested step is walked here, not handed to Unity, so its throw is caught too
+                if (next is IEnumerator nested) steps.Push(nested);
+                else yield return next;
+            }
+        }
+
+        IEnumerator Steps(App app)
         {
             QualitySettings.vSyncCount = _vsync ? 1 : 0;
             var scene = app.Scene;
@@ -91,6 +119,8 @@ namespace SnowboardAnywhere.Game.App
             foreach (bool tuck in new[] { false, true })
             {
                 var row = new PerfRow { spot = "ride", view = tuck ? "tuck" : "stand" };
+                // settled is read at the start, where the window is measured; the rider slides while it waits, so place again
+                app.Rides.Place();
                 yield return Settle(scene, row);
                 app.Rides.Place();
                 yield return Wait(RestartSeconds);
