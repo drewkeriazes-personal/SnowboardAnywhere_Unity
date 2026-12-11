@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.Trees
         [Range(0.25f, 1)] public float density = 1;
         [Tooltip("the Forest setting: the share of the stand density drawn as stems")]
         [Range(0, 1)] public float forest = 1;
+        [Tooltip("off: no LOD0 cards, LOD1 cones from the camera out (the Low preset on -lowgfx, for weak GPUs)")]
+        public bool lod0 = true;
         [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]
         public bool castShadows = true;
         [Tooltip("trees uploaded per frame (28 B each); 0 uploads everything at once")]
@@ -370,17 +372,30 @@ namespace SnowboardAnywhere.Game.Trees
         static float FadeWidth(float e) => Mathf.Max(10, e * 0.05f);
         static float FarFadeWidth(float e) => Mathf.Max(60, e * 0.2f);
 
+        /// <summary>
+        /// LOD0's and LOD1's bands (from, to, each a crossfade: start in, full in, start out, gone) for their edges b0 and b1 (m
+        /// from the camera, TS TreeKit.setBands). b0 = 0 drops LOD0: its band lies past any tree and LOD1 runs from the camera.
+        /// </summary>
+        public static (Vector4 lod0, Vector4 lod1) NearBands(float b0, float b1)
+        {
+            float f0 = FadeWidth(b0) / 2, f1 = FadeWidth(b1) / 2;
+            if (b0 <= 0) return (new Vector4(1e8f, 1e8f + 1, 1e8f + 2, 1e8f + 3), new Vector4(-2, -1, b1 - f1, b1 + f1));
+            return (new Vector4(-2, -1, b0 - f0, b0 + f0), new Vector4(b0 - f0, b0 + f0, b1 - f1, b1 + f1));
+        }
+
         /// <summary>TS setVegetationDensity, Vegetation edges and TreeKit.setBands: the band edges and the far terms</summary>
         void SetBands()
         {
             float k = Mathf.Clamp(density, 0.25f, 1), near = 1500 * k, thin = 4500 * k, far = thin * 2, lodK = 0.6f + 0.4f * k;
-            float lod0 = k >= 0.6f ? 400 + (k - 0.6f) / 0.4f * 400 : 200 + Mathf.Max(0, k - 0.3f) / 0.3f * 200;
-            float b2 = near, b0 = Mathf.Min(lod0, b2 * 0.8f), b1 = Mathf.Min(Mathf.Max(400 * lodK, b0), b2 * 0.8f), b3 = far + 700;
+            float lod0Reach = k >= 0.6f ? 400 + (k - 0.6f) / 0.4f * 400 : 200 + Mathf.Max(0, k - 0.3f) / 0.3f * 200;
+            float b2 = near, b0 = lod0 ? Mathf.Min(lod0Reach, b2 * 0.8f) : 0;
+            float b1 = Mathf.Min(Mathf.Max(400 * lodK, b0), b2 * 0.8f), b3 = far + 700;
             edges[0] = b0; edges[1] = b1; edges[2] = b2; edges[3] = b3;
             nearRadius = near;
-            float f0 = FadeWidth(b0) / 2, f1 = FadeWidth(b1) / 2, f2 = FadeWidth(b2) / 2, f3 = FarFadeWidth(b3);
-            Shader.SetGlobalVector(Id("_TreeBand0"), new Vector4(-2, -1, b0 - f0, b0 + f0));
-            Shader.SetGlobalVector(Id("_TreeBand1"), new Vector4(b0 - f0, b0 + f0, b1 - f1, b1 + f1));
+            float f1 = FadeWidth(b1) / 2, f2 = FadeWidth(b2) / 2, f3 = FarFadeWidth(b3);
+            var (band0, band1) = NearBands(b0, b1);
+            Shader.SetGlobalVector(Id("_TreeBand0"), band0);
+            Shader.SetGlobalVector(Id("_TreeBand1"), band1);
             Shader.SetGlobalVector(Id("_TreeBand2"), new Vector4(b1 - f1, b1 + f1, b2 - f2, b2 + f2));
             Shader.SetGlobalVector(Id("_TreeBand3"), new Vector4(b2 - f2, b2 + f2, 1e8f, 1e8f + 1));
             Shader.SetGlobalFloat(Id("_TreeThin"), thin);

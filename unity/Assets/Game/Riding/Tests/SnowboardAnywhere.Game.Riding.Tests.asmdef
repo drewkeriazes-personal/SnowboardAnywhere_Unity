@@ -6,6 +6,8 @@
         "SnowboardAnywhere.Game.Props",
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Sky.Model",
+        "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "UnityEngine.TestRunner",

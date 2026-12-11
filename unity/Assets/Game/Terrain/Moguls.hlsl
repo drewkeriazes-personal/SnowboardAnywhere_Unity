@@ -1,8 +1,9 @@
 // FEAT-432 (U-43): the mogul field for the terrain shader, a line-for-line port of TS MOGUL_GLSL (game/src/terrain/Moguls.ts,
 // the same field as Sim.Moguls.mogulHeightGrad) and of TerrainMaterial.ts's mogul colouring, bump normal and ?debug=moguls
 // tint (FEAT-059, BUG-062). Inputs from ChunkMesh.TerrainVertex: TEXCOORD2 mogul = (raw amplitude off rock, draw path 0 none /
-// 1 shader only / 2 bumps in the geometry too, downhill vector pack east, north with the slope as its length), TEXCOORD3 the
-// tree line weight. Globals from TerrainLod: _MogulScale, _MogulCreep, _DebugMoguls, _TerrainPackOrigin.
+// 1 shader only / 2 bumps in the geometry too with the trench depth Terrain.shader reads in its fraction, downhill vector pack
+// east, north with the slope as its length), TEXCOORD3 the tree line weight. Globals from TerrainLod: _MogulScale, _MogulCreep,
+// _DebugMoguls, _TerrainPackOrigin.
 // U-42: keep the two calls in Terrain.shader (MogulShade before lighting, MogulDebug on the albedo) when replacing the look;
 // MogulShade's `k` is TS gMogK, the share by which TS also lowers its wrap light and flat-light normal pull on moguls.
 #ifndef SBA_MOGULS_INCLUDED

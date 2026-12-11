@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Game.Riding
+{
+    /// <summary>
+    /// The day's snow from the conditions drawn (port of game/src/states/RideFrame.ts snowDay and the track fill rate in
+    /// session/Session.ts): what the rider's snow model reads, how skied out the groomers are, and how fast old tracks
+    /// fill in. <see cref="RideScene"/> applies them each frame, since a live clock moves the hour.
+    /// </summary>
+    public static class DaySnow
+    {
+        /// <summary>the share of a groomer skied out by mid-afternoon, by Snow conditions (TS SKIED_BASE)</summary>
+        static double SkiedBase(SnowDay day) => day == SnowDay.fresh ? 0.15 : day == SnowDay.spring ? 0.7 : 0.9;
+
+        /// <summary>how hard it is snowing now, 0..1: a storm 1, flurries 0.3</summary>
+        public static double Storm(Cover c) => c == Cover.Storm ? 1 : c == Cover.Flurries ? 0.3 : 0;
+
+        /// <summary>how many times faster tracks and boot prints fill in while it snows (TS FILL_RATE)</summary>
+        public static float TrackFillRate(Cover c) => c == Cover.Storm ? 5 : c == Cover.Flurries ? 2 : 1;
+
+        /// <summary>
+        /// 0 fresh corduroy .. 1 tracked out: fresh first thing, skied out by mid-afternoon (8:30 to 15:00 on a smoothstep,
+        /// from 0.15 of the day's share), and new snow covers the tracks again
+        /// </summary>
+        public static double Skied(double hour, SnowDay day, double snowCover)
+        {
+            double t = Math.Max(0, Math.Min(1, (hour - 8.5) / 6.5));
+            return SkiedBase(day) * (0.15 + 0.85 * t * t * (3 - 2 * t)) * (1 - snowCover);
+        }
+
+        /// <summary>the top of the resort (m): the highest lift's unloading point, else the top of the pack's range</summary>
+        public static double ResortTop(IEnumerable<double> liftTops, double zMax)
+        {
+            double top = double.NegativeInfinity;
+            if (liftTops != null) foreach (double z in liftTops) top = Math.Max(top, z);
+            return double.IsNegativeInfinity(top) ? zMax : top;
+        }
+
+        /// <summary>the snow under the board: the hour, storm, new snow and Snow conditions, "high up" against the resort's top</summary>
+        public static void SetWorld(SnowWorld w, double hour, Cover c, double snowCover, SnowDay day, double zLow, double resortTop)
+        {
+            w.hour = hour;
+            w.storm = Storm(c);
+            w.newSnow = snowCover;
+            w.day = day;
+            w.zLow = zLow;
+            w.zHigh = resortTop;
+        }
+    }
+}
