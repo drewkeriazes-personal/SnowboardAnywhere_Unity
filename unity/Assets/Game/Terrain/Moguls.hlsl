@@ -56,13 +56,13 @@ float2 mogLine(int2 rr, float4 reg, int2 dom, int i, float U)
     return float2(float(i) * reg.y + a * sin(th), a * kap * cos(th));
 }
 // one cell's field: float3(n, dn/dU, dn/dV); L: how much of the tree line's irregular pattern applies (FEAT-268)
-// Sim.Moguls.shelfSaw: the shelf ramp at phase `ph`, float3(value, slope down the fall line, slope in the phase)
-float3 mogShelfSaw(float lam, float U, float ph, float shelfN)
+// Sim.Moguls.shelfSaw: the shelf ramp at phase `ph`, float2(value, slope down the fall line)
+float2 mogShelfSaw(float lam, float U, float ph, float shelfN)
 {
     float p = U / lam + ph / 6.2831853, x = p - floor(p), size = shelfN * lam;
     float z = max(0.0, (x - 0.7) / 0.3);
     float dx = 1.0 - 6.0 * z * (1.0 - z) / 0.3;
-    return float3(size * (x - z * z * (3.0 - 2.0 * z) - 0.35), size * dx / lam, size * dx / 6.2831853);
+    return float2(size * (x - z * z * (3.0 - 2.0 * z) - 0.35), size * dx / lam);
 }
 // one cell's field: float3(n, dn/dU, dn/dV), and in `shelf` the same for Sim.MogulShape's shelf (0 when shelfN is 0)
 float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfK, float shelfN, out float3 shelf)
@@ -141,16 +141,12 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfK, 
     shelf = 0.0;
     if (shelfN > 0.0)
     {
-        // Sim.Moguls.shelfCell: lips across the lane, zigzagging half a bump between lanes through the last half of each
-        float zb = max(0.0, (t - 0.5) / 0.5);
-        float b = zb * zb * (3.0 - 2.0 * zb), bT = 6.0 * zb * (1.0 - zb) / 0.5;
-        float odd = float(((j % 2) + 2) % 2), dir = 1.0 - 2.0 * odd;
-        float3 sw = mogShelfSaw(lam, U, reg.w + (odd + dir * b) * 3.14159265 - 1.5707963, shelfN);
-        float f = sh, fT = shT;
-        float pU = dir * 3.14159265 * bT * tU, pV = dir * 3.14159265 * bT * tV;
-        float sU = (sw.y + sw.z * pU) * f + sw.x * (fT * tU + shU), sV = sw.z * pV * f + sw.x * fT * tV;
+        // Sim.Moguls.shelfCell: lips across the lane fading to nothing in the trough, alternate lanes half a bump apart
+        float odd = float(((j % 2) + 2) % 2);
+        float2 sw = mogShelfSaw(lam, U, reg.w + odd * 3.14159265 - 1.5707963, shelfN);
+        float sU = sw.y * sh + sw.x * (shT * tU + shU), sV = sw.x * shT * tV;
         // each step takes its bump's size
-        shelf = float3(mult * sw.x * f, mult * (sU * uU + sV * vU) + multU * uU * sw.x * f, mult * sV);
+        shelf = float3(mult * sw.x * sh, mult * (sU * uU + sV * vU) + multU * uU * sw.x * sh, mult * sV);
     }
     return float3(mult * wf * sh, nU * uU + nV * vU, nV);
 }

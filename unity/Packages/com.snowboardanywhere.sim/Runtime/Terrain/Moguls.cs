@@ -36,11 +36,6 @@ namespace SnowboardAnywhere.Sim
         /// tight: 4 to 7 m becomes 2.4 to 4.2 m, the 3 to 4 m of real steep fields
         /// </summary>
         const double TIGHT_DEG0 = 25, TIGHT_DEG1 = 40, TIGHT_MAX = 0.4;
-        /// <summary>the share of the lane next to its line where a shelf's lip bends round to its neighbour's</summary>
-        const double SHELF_BEND = 0.5;
-        /// <summary>the share of a shelf's step left in the trough between bumps: none, so the lips end at the rut a rider
-        /// turns round instead of hooking through it</summary>
-        const double SHELF_TROUGH = 0;
         /// <summary>the most of the lane's widening and narrowing a full shelf replaces, so shelves keep the bumps' variety
         /// in size and spacing</summary>
         const double SHELF_WAVE = 0.5;
@@ -226,7 +221,7 @@ namespace SnowboardAnywhere.Sim
             if (shelfN > 0)
             {
                 // each step takes its bump's size, so the staircase is as uneven as the bumps
-                shelfCell(r, j, U, t, tU, tV, sh, shT, shU, shelfN, uU, vU, CELL);
+                shelfCell(r, j, U, tU, tV, sh, shT, shU, shelfN, uU, vU, CELL);
                 CELL[4] = mult * CELL[4] + multU * uU * CELL[3];
                 CELL[5] *= mult;
                 CELL[3] *= mult;
@@ -235,39 +230,32 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// <see cref="MogulShape.Shelf"/> into CELL[3..5]: lane j's shelves, a smoothed sawtooth down the fall line in bump-size
-        /// units, its lips straight across the lane and half a bump off its neighbours' (the phase steps by pi over the last
-        /// <see cref="SHELF_BEND"/> of the lane, so the lips bend downhill into the trough a rider turns round), full height
-        /// on the bump and <see cref="SHELF_TROUGH"/> of it in the trough. Continuous across the lane lines.
+        /// units, its lips straight across the lane, scaled by the bump's cross-lane profile so they fade to nothing in the
+        /// trough a rider turns round. Alternate lanes sit half a bump apart, so the lips stagger; the fade keeps that
+        /// continuous across the lane lines without bending a lip through the trough, which drew sharp hooked creases.
         /// </summary>
-        static void shelfCell(Region r, int j, double U, double t, double tU, double tV, double sh, double shT, double shU,
+        static void shelfCell(Region r, int j, double U, double tU, double tV, double sh, double shT, double shU,
             double shelfN, double uU, double vU, double[] CELL)
         {
-            double zb = Math.Max(0, (t - 1 + SHELF_BEND) / SHELF_BEND); // 0 .. 1 through the bend
-            double b = zb * zb * (3 - 2 * zb), bT = 6 * zb * (1 - zb) / SHELF_BEND;
-            // alternate lanes step the phase up then back down by pi, so the lips zigzag (staggered) instead of lining up
-            // into one long diagonal
-            double odd = ((j % 2) + 2) % 2, dir = 1 - 2 * odd;
-            double sw = shelfSaw(r, U, r.phi + (odd + dir * b) * Math.PI - Math.PI / 2, shelfN, out double swU, out double swP);
-            double f = SHELF_TROUGH + (1 - SHELF_TROUGH) * sh, fT = (1 - SHELF_TROUGH) * shT;
-            double pU = dir * Math.PI * bT * tU, pV = dir * Math.PI * bT * tV; // the phase's slopes through the bend
-            double sU = (swU + swP * pU) * f + sw * (fT * tU + (1 - SHELF_TROUGH) * shU), sV = swP * pV * f + sw * fT * tV;
-            CELL[3] = sw * f;
+            double odd = ((j % 2) + 2) % 2;
+            double sw = shelfSaw(r, U, r.phi + odd * Math.PI - Math.PI / 2, shelfN, out double swU);
+            double sU = swU * sh + sw * (shT * tU + shU), sV = sw * shT * tV;
+            CELL[3] = sw * sh;
             CELL[4] = sU * uU + sV * vU;
             CELL[5] = sV;
         }
 
         /// <summary>
-        /// The shelf ramp at `phase`, its slopes down the fall line (`swU`) and in the phase (`swP`): it rises at `shelfN`
+        /// The shelf ramp at `phase`, its slope down the fall line (`swU`): it rises at `shelfN`
         /// per metre (cancelling that share of the pitch: the shelf) for all but the last <see cref="SHELF_DROP"/> of the
         /// bump spacing, then drops back smoothly (the lip). Mean 0; phase -pi/2 puts the lip behind the lane's widest point.
         /// </summary>
-        static double shelfSaw(Region r, double U, double phase, double shelfN, out double swU, out double swP)
+        static double shelfSaw(Region r, double U, double phase, double shelfN, out double swU)
         {
             double p = U / r.lam + phase / (2 * Math.PI), x = p - Math.Floor(p), size = shelfN * r.lam;
             double z = Math.Max(0, (x - 1 + SHELF_DROP) / SHELF_DROP);
             double dx = 1 - 6 * z * (1 - z) / SHELF_DROP; // d/dx of x - smoothstep(z)
             swU = size * dx / r.lam;
-            swP = size * dx / (2 * Math.PI);
             return size * (x - z * z * (3 - 2 * z) - 0.5 * (1 - SHELF_DROP));
         }
 
