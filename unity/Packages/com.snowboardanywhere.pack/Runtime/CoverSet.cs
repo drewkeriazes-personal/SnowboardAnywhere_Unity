@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Pack
             Rect = new[] { meta.MinX, meta.MinY, meta.MinX + meta.W * meta.Res, meta.MinY + meta.H * meta.Res };
         }
 
-        public bool Loaded => cpu != null;
+        public bool Loaded => System.Threading.Volatile.Read(ref cpu) != null; // acquire: pairs with the Volatile.Write in SetPixels
 
         /// <summary>read and decode the level (and its stands image) from the pack folder</summary>
         public void Load(string packDir)
@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Pack
             }
             Pixels = rgba; StandsPixels = standsRgba;
             this.cw = cw; this.ch = ch; cres = Meta.Res * 2;
-            System.Threading.Volatile.Write(ref cpu, c); // last: Loaded and Sample read it from other threads (chunk builds)
+            System.Threading.Volatile.Write(ref cpu, c); // last, release: Loaded, Weight and Sample Volatile.Read it from other threads (chunk builds)
         }
 
         /// <summary>0 outside (or not loaded), ramping to 1 over <paramref name="blend"/> m inside the edges</summary>
@@ -99,7 +99,7 @@ namespace SnowboardAnywhere.Pack
         {
             var r = Rect;
             double d = Math.Min(Math.Min(x - r[0], r[2] - x), Math.Min(y - r[1], r[3] - y));
-            if (d <= 0 || cpu == null) return 0;
+            if (d <= 0 || System.Threading.Volatile.Read(ref cpu) == null) return 0;
             if (d >= blend) return 1;
             double t = d / blend;
             return t * t * (3 - 2 * t);
@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Pack
         /// <summary>bilinear RGBA 0..1 at (x, y) into o, o[3] as built-up (1 - A)</summary>
         public void Sample(double x, double y, double[] o)
         {
-            var c = cpu;
+            var c = System.Threading.Volatile.Read(ref cpu); // acquire: cw, ch and cres below are the ones SetPixels wrote before cpu
             double fx = Math.Min(cw - 1, Math.Max(0, (x - Rect[0]) / cres - 0.5));
             double fy = Math.Min(ch - 1, Math.Max(0, (Rect[3] - y) / cres - 0.5));
             double x0d = Math.Floor(fx), y0d = Math.Floor(fy);
