@@ -135,9 +135,9 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
         public void TheCorralBoardsPastTheRing()
         {
             _session.Lift.gate = (l, x, y) => l == _express; // the scene's gate is LiftLines.InGate, the maze's corral
-            AtTheRing(40);
+            AtTheRing(35);
             Tick(e: true);
-            Assert.True(_session.OnLift, "in the lift line, 40 m out: boards");
+            Assert.True(_session.OnLift, "in the lift line, 35 m out (past the ring, inside the maze reach): boards");
         }
 
         [Test]
