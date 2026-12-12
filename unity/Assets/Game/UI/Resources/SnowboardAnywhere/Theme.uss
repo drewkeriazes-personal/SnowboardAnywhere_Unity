@@ -76,6 +76,17 @@
 #menu .h1 { margin: -12px 0 -5px 0; -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: 104px; letter-spacing: 1px; -unity-text-align: upper-left; }
 #menu .facts { -unity-font-definition: url("../../Fonts/barlow-500.ttf"); font-size: var(--fs-md); color: rgba(255, 255, 255, 0.88); }
 #menu .corner { flex-direction: row; align-items: center; }
+/* the account line before Settings (TS #menu .corner .account): plain case, an underlined link */
+#menu .corner .account { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-right: var(--sp-3); }
+#menu .corner .account #who { -unity-font-definition: url("../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+#menu .corner .account .link {
+    min-height: 0; margin: 0 var(--sp-2); padding: 0; letter-spacing: 0;
+    border-bottom-width: 1px; border-bottom-color: rgba(255, 255, 255, 0.9);
+    -unity-font-definition: url("../../Fonts/barlow-600.ttf");
+}
+#menu .corner .account .link:hover, #menu .corner .account .link.nav-focus { border-bottom-color: var(--accent); }
+#menu .corner .account .link:disabled { opacity: 0.55; }
+#menu .corner .account #account-note { flex-basis: 100%; font-size: var(--fs-xs); color: rgba(255, 255, 255, 0.75); -unity-text-align: middle-right; }
 #menu .corner .link { -unity-font-definition: url("../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 1px; padding: 0 var(--sp-3); min-height: 36px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 
 #menu .go { margin-top: var(--sp-4); }
@@ -125,6 +136,13 @@
 #menu .card.mode.on { border-color: var(--accent); border-bottom-width: 3px; }
 #menu .card .cname { -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 0.7px; margin-bottom: var(--sp-1); }
 #menu .card .cmeta { -unity-font-definition: url("../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: upper-left; }
+#menu .cname-row { flex-direction: row; align-items: center; }
+/* a pack that did not pass the resort quality gate: on the menu's resort card, the picker's rows and the toasts */
+.badge-preview, #menu .card .badge-preview {
+    margin: 0 0 0 var(--sp-2); padding: 1px var(--sp-1);
+    border-width: 1px; border-color: var(--accent); border-radius: 4px;
+    color: var(--accent); -unity-font-definition: url("../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 0.9px;
+}
 #menu .gap { width: var(--sp-5); flex-shrink: 0; }
 #menu .seg { flex-direction: row; width: 100%; margin-top: auto; border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md); overflow: hidden; }
 #menu .seg Button { flex-grow: 1; flex-basis: 0; min-height: 36px; border-left-width: 1px; border-color: var(--line); -unity-font-definition: url("../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 0.8px; color: var(--dim); -unity-text-align: middle-center; }
