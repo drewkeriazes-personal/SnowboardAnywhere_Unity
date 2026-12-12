@@ -25,6 +25,7 @@
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Audio",
+        "SnowboardAnywhere.Game.Vfx",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.TestRunner",
