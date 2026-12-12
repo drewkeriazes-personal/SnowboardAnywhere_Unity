@@ -91,6 +91,8 @@ namespace SnowboardAnywhere.Game.Terrain
         public TerrainMoguls Moguls { get; private set; }
         /// <summary>where riders go, for the old tracks on the chunks of 4 m and finer</summary>
         public TerrainTracks Tracks { get; private set; }
+        /// <summary>the scoured-ridge and talus-apron rock the chunks carry</summary>
+        public TerrainExposure Exposure { get; private set; }
         /// <summary>the tree wells (U-48) once <see cref="SetTrees"/> gave the trees, else null; Wells.Follow the rider each frame</summary>
         public TerrainWells Wells { get; private set; }
         /// <summary>the chunks drawn this frame: a cut of the quadtree, no overlaps</summary>
@@ -152,6 +154,7 @@ namespace SnowboardAnywhere.Game.Terrain
             Look = TerrainLook.Begin(Pack);
             Moguls = new TerrainMoguls(Pack);
             Tracks = new TerrainTracks(Pack);
+            Exposure = new TerrainExposure(Pack);
             SetMoguls(Moguls.Scale, Moguls.Creep);
             if (material == null) material = new Material(Shader.Find("SnowboardAnywhere/Terrain"));
         }
@@ -304,9 +307,11 @@ namespace SnowboardAnywhere.Game.Terrain
             bool all = true;
             // bump chunks read the DEM a fall line's 30 m out (DemGround.fallAt): ask for it, so the sim reads the same
             double fall = c.Res <= DemGround.MOGUL_MAX_RES && Moguls.Any ? Sim.Moguls.MOGUL_FALL_D : 0;
+            // and the ridge and talus tests a few metres out (their sets are among the chunk's own)
+            double reach = Math.Max(fall, TerrainExposure.Reach(c.Res));
             foreach (var s in setsAt[c.Level])
             {
-                double b = Math.Max(c.Res, s.Meta.Res) * 2 + fall;
+                double b = Math.Max(c.Res, s.Meta.Res) * 2 + reach;
                 all &= Tiles.Request(s, c.MinX - b, c.MinY - b, c.MinX + c.Size + b, c.MinY + c.Size + b);
             }
             if (UsesMask(c))
@@ -320,6 +325,8 @@ namespace SnowboardAnywhere.Game.Terrain
                 all &= Tiles.Request(Pack.Moguls, c.MinX - b, c.MinY - b, c.MinX + c.Size + b, c.MinY + c.Size + b, Pack.Moguls.Dir);
             }
             if (c.Res <= TerrainTracks.MaxRes) all &= Tracks.TilesIn(Tiles, c.MinX, c.MinY, c.Size);
+            // a mogul chunk without the mask takes the forest gating its rock from the cover levels: wait for them
+            if (!UsesMask(c) && c.Res <= TerrainMoguls.ShadeMaxRes && Moguls.Any) all &= Look.Ready;
             return all;
         }
 
@@ -350,7 +357,7 @@ namespace SnowboardAnywhere.Game.Terrain
             try
             {
                 ChunkMesh.Build(c.built, setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, Pack.Meta.ZMin, c.MinX, c.MinY, c.Res, c.Level,
-                    Moguls, Wells?.Drawn, Tracks);
+                    Moguls, Wells?.Drawn, Tracks, Exposure);
                 c.failed = false;
             }
             catch (Exception e) { c.failed = true; Debug.LogException(e); }

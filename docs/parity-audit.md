@@ -6,7 +6,7 @@ What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 127 | In the Unity game, with the evidence named |
+| done | 128 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
 | dropped | 6 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
@@ -260,7 +260,8 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Far forest darkening from the cover levels | done | `Terrain.shader:273-293` | #36 |
 | Coarse chunks take forest and rock from the cover levels | changed | Per pixel, not per vertex (`docs/dev/world.md:49`) | |
 | Sun shadow box, 520 m and 200 m ahead | changed | One 4096 URP cascade to 460 m, fitted to the view (`docs/dev/sky.md:11`) | |
-| Scoured ridges and talus aprons; far canopy lift; far plants through thin snow; tree shade map | open | `Terrain.shader` header; `docs/dev/world.md` > Terrain look | #114, #184 |
+| Scoured ridges and talus aprons | done | `G/Terrain/TerrainExposure.cs` (the rider's `Sim.Exposure` formulas per vertex), `Terrain.shader` `TEXCOORD5`; `TerrainExposureTests` (China Bowl rim: each vertex against `exposure.ts`, the drawn rock against the rider's, the wells left out); the stills are in the GPU round | #114 |
+| Far canopy lift; far plants through thin snow; tree shade map | open | `Terrain.shader` header; `docs/dev/world.md` > Terrain look | #114, #184 |
 | Old tracks on skied snow (traffic layer, else run axis and fall line), a busy groomer's scrape, chop, spring snow | done | `G/Terrain/TerrainTracks.cs`, `Shaders/TerrainTracks.hlsl`, `Terrain.shader`, `_TerrainSpring` from `RideScene.ApplyDaySnow`; `TerrainTrackTests`, `DaySnowTests`, `RideSceneTests`. A chunk waits for its traffic tiles instead of TS's fallback then rebuild; the stills are in the GPU round | #114 |
 | Terrain timber in the clump band (`uClump`, `uTreeEnd`) | done | `Terrain.shader` reads `_TerrainClump` (the clumps carry the canopy past the drawn trees); `_TerrainTreeEnd` gates only the shade map's shadows, with that row; the Low and Medium stills are in the GPU round | #384 |
 | New snow buries terrain rock from its edges | done | `RideScene.ApplyDaySnow` sets `_TerrainSnowCover` and the lee (`TerrainLook.SetSnowCover`); `DaySnowTests`, `RideSceneTests` | #384 |
