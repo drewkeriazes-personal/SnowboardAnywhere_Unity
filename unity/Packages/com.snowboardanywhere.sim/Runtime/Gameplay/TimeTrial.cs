@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Sim
         public GhostSample[] samples = new GhostSample[0];
         public string date;
         public JumpMode? jumpMode;
+        /// <summary>enough samples to ride as a ghost: <see cref="TimeTrial.ghostAt"/> interpolates between two</summary>
+        public bool hasGhost => samples != null && samples.Length >= 2;
     }
 
     public enum TrialState { idle, armed, running }
@@ -269,8 +271,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>Ghost pose at the current run time (interpolated), or null.</summary>
         public GhostSample ghostAt(double t)
         {
-            var s = best?.samples;
-            if (s == null || s.Length < 2 || state != TrialState.running) return null;
+            if (best?.hasGhost != true || state != TrialState.running) return null;
+            var s = best.samples;
             if (t >= s[s.Length - 1].t) return s[s.Length - 1];
             int lo = 0, hi = s.Length - 1;
             while (hi - lo > 1) { int m = (lo + hi) >> 1; if (s[m].t <= t) lo = m; else hi = m; }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -192,6 +193,10 @@ namespace SnowboardAnywhere.Game.Snow
 
         static double Clamp01(double v) => Math.Max(0, Math.Min(1, v));
 
+        /// <summary>sections laid in every lane (board, ski and boot grooves)</summary>
+        public int Sections => lanes.Sum(l => l.Count) + bootLanes.Sum(l => l.Count);
+
+        /// <summary>every lane emptied: the snow as before the first track (a time trial's ghost run starts on it)</summary>
         public void Clear()
         {
             foreach (var l in lanes) l.Clear();

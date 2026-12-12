@@ -233,7 +233,7 @@ namespace SnowboardAnywhere.Game.App
         public void TrialKey()
         {
             if (!TrialsOn || OutrunRunning) return;
-            if (!_trialMode.ToNearest(Session)) return;
+            if (!_trialMode.ToNearest(Session, _mode == _trialMode)) return;
             _scene.OnPlaced();
         }
 

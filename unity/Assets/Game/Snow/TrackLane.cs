@@ -87,6 +87,9 @@ namespace SnowboardAnywhere.Game.Snow
             mr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
+        /// <summary>sections laid and not yet overwritten</summary>
+        public int Count => count;
+
         /// <summary>the next section starts a new stroke</summary>
         public void Gap() => lastSlot = -1;
 

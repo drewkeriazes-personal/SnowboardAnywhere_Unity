@@ -110,5 +110,96 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.False(view.Enabled, "back on the menu the trial's world is off");
             Assert.False(view.Route.Walls.Any(w => w.gameObject.activeSelf) || view.Ghost.Visible);
         }
+
+        /// <summary>
+        /// A ghost run starts on clean snow: in the Time trial mode, Pause > Restart and T above a course whose best rides
+        /// as a ghost clear the rider's tracks; with no best they stay; Free ride keeps them on Restart, and on T with the
+        /// Time trials setting on.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator GhostRunStartsOnCleanSnow()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            var app = Object.FindAnyObjectByType<App>();
+            float t0 = Time.realtimeSinceStartup;
+            while (app.Menu == null || !app.Menu.ready)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
+                yield return null;
+            }
+            app.enabled = false; // the test runs the ride frames itself
+            var scene = app.Scene;
+            var tuck = new Sim.Input { Tuck = true };
+            void Ride(int frames) { for (int f = 0; f < frames; f++) app.Rides.Step(1 / 60.0, tuck); }
+
+            Rides(app, Mode.free);
+            Ride(120);
+            int laid = scene.TrackSections;
+            Assert.Greater(laid, 0, "riding lays tracks");
+            yield return Restart(app);
+            Assert.AreEqual(laid, scene.TrackSections, "Free ride keeps its tracks on Restart");
+            app.BackToMenu();
+
+            Rides(app, Mode.trial);
+            Assert.AreEqual(laid, scene.TrackSections, "no best yet: Time trial keeps the tracks");
+            Ride(120);
+            laid = scene.TrackSections;
+            yield return Restart(app);
+            Assert.AreEqual(laid, scene.TrackSections, "no ghost to ride: Restart keeps them");
+
+            var bornFree = Courses.buildCourses(scene.Session.Pack.Features, ShippedContract.Value.Course).Find(c => c.id == "born-free");
+            app.Saves.setItem("ghost:vail:born-free:real", BestDown(bornFree, scene.Session.RiderGround));
+            Ride(60);
+            Assert.Greater(scene.TrackSections, laid, "the run-up lays more");
+            yield return Restart(app);
+            Assert.AreEqual(0, scene.TrackSections, "with a ghost, Restart leaves no lane on the run");
+            Ride(120);
+            Assert.Greater(scene.TrackSections, 0, "the new run lays its own tracks");
+            TrialKey(app);
+            Assert.AreEqual(0, scene.TrackSections, "T to a course with a ghost clears them too");
+            app.BackToMenu();
+
+            Rides(app, Mode.free);
+            app.Settings["timeTrials"] = true;
+            app.Rides.ApplySettings("timeTrials");
+            Ride(120);
+            laid = scene.TrackSections;
+            Assert.Greater(laid, 0);
+            TrialKey(app);
+            Assert.AreEqual(laid, scene.TrackSections, "Free ride with Time trials on keeps its tracks on T");
+            app.BackToMenu();
+        }
+
+        /// <summary>RIDE on the mode <paramref name="m"/>, through the menu's button</summary>
+        static void Rides(App app, Mode m)
+        {
+            app.Menu.Pick(m);
+            var ride = app.Menu.el.Q<Button>("ride");
+            ride.Focus();
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
+            Assert.AreEqual(AppState.Ride, app.State, $"RIDE on {m} rides");
+        }
+
+        /// <summary>T, and the rider above the nearest course start's gate (it ran, not an early return)</summary>
+        static void TrialKey(App app)
+        {
+            var r = app.Rides.Session.Rider;
+            var c = app.Rides.Trial.nearestStart(r.X, r.Y);
+            Assert.NotNull(c, "a course start to go to");
+            app.Rides.TrialKey();
+            Assert.That(Geom2D.Length(c.start[0] - r.X, c.start[1] - r.Y), Is.LessThan(7), $"T dropped the rider above {c.name}'s start");
+        }
+
+        /// <summary>Esc's pause menu, then its Restart</summary>
+        static IEnumerator Restart(App app)
+        {
+            app.Rides.OpenPause();
+            yield return null;
+            var b = app.Pause.el.Q<Button>("restart");
+            b.Focus();
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
+            Assert.False(app.Rides.Paused, "Restart closes the pause menu");
+        }
     }
 }

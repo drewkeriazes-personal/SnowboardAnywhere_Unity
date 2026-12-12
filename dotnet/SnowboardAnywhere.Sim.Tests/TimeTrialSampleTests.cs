@@ -107,5 +107,19 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(saved.time, Is.EqualTo(run.best.time), "saved under the arcade key");
             Assert.That(saved.samples.Length, Is.EqualTo(run.best.samples.Length), "with its samples");
         }
+
+        /// <summary>a best rides as a ghost with two samples to interpolate between, as ghostAt needs</summary>
+        [Test]
+        public void GhostNeedsTwoSamples()
+        {
+            GhostSample[] n(int k) => Enumerable.Range(0, k).Select(i => new GhostSample { t = i / 10.0 }).ToArray();
+            Assert.False(new Best { samples = null }.hasGhost, "no samples");
+            Assert.False(new Best { samples = n(1) }.hasGhost, "one sample");
+            Assert.True(new Best { samples = n(2) }.hasGhost, "two");
+            var trial = new TimeTrial("plane", new List<Course>(), null) { state = TrialState.running, best = new Best { samples = n(1) } };
+            Assert.Null(trial.ghostAt(0), "one sample draws no ghost");
+            trial.best = new Best { samples = n(2) };
+            Assert.NotNull(trial.ghostAt(0.05), "two do");
+        }
     }
 }

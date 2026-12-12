@@ -79,6 +79,8 @@ namespace SnowboardAnywhere.Game.Riding
         public StemColliders Stems => _stems;
         /// <summary>how many times faster the tracks and prints fill in now (the weather)</summary>
         public float TrackFillRate => _tracks.fillRate;
+        /// <summary>the track sections laid this session and not yet cleared or overwritten</summary>
+        public int TrackSections => _tracks.Sections;
 
         /// <summary>the profiler markers of the scene's own render passes: the sky and clouds, the lens, the snow effects</summary>
         public static IEnumerable<string> PassMarkers =>
@@ -291,7 +293,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the time trial's world on the rider's ground, off until the Time trial mode rides</summary>
         void BuildTrial()
         {
-            Trial = new TrialWorld(transform, Session.RiderGround, _props?.gates);
+            Trial = new TrialWorld(transform, Session.RiderGround, _props?.gates, _tracks);
             Trial.SetEnabled(false);
         }
 
