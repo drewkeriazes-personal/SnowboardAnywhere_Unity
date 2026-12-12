@@ -18,7 +18,8 @@ namespace SnowboardAnywhere.Game.Terrain
     /// vector) and MogLine its tree line weight, zero on chunks coarser than 16 m. Track: the old tracks' travel direction
     /// (pack east, north; length the coherence) and density (<see cref="TerrainTracks"/>), zero on chunks coarser than 4 m.
     /// Exposure: the ridge scour (r, before its forest gate) and the talus apron (g, zero on chunks coarser than 8 m),
-    /// <see cref="TerrainExposure"/>; zero where the build has none.
+    /// <see cref="TerrainExposure"/>; zero where the build has none. Lift: how far the shader raises forested ground by its
+    /// canopy past the drawn trees (m, <see cref="TerrainLift"/>), zero on chunks with the mask.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct TerrainVertex
@@ -31,6 +32,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public float MogLine;
         public Snorm8x4 Track;
         public Color32 Exposure;
+        public float Lift;
     }
 
     /// <summary>four signed bytes the GPU reads as -1..1 (VertexAttributeFormat.SNorm8); zero is exact</summary>
@@ -71,6 +73,7 @@ namespace SnowboardAnywhere.Game.Terrain
             new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 1),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord4, VertexAttributeFormat.SNorm8, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord5, VertexAttributeFormat.UNorm8, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord6, VertexAttributeFormat.Float32, 1),
         };
 
         /// <summary>the same for every chunk</summary>
@@ -172,10 +175,12 @@ namespace SnowboardAnywhere.Game.Terrain
         /// `wells` (U-48, TerrainWells.Drawn): the tree wells in every height, normals included (TS tilts them in the shader).
         /// With `tracks`, on chunks of <see cref="TerrainTracks.MaxRes"/> m and finer: the old tracks' inputs. With `exposure`:
         /// the ridge and talus terms, from the heights without the wells (TS tilts the wells in the shader, so its exposure
-        /// never sees them), and the mogul field's rock factor from the exposure's rock, as TS.
+        /// never sees them), and the mogul field's rock factor from the exposure's rock, as TS. With `cover` and no mask: the
+        /// canopy lift, which the bounds' top includes.
         /// </summary>
         public static void Build(Output o, HeightSet[] sets, MaskSet mask, double zMin, double minX, double minY, double res, int level,
-            TerrainMoguls moguls = null, TreeWells wells = null, TerrainTracks tracks = null, TerrainExposure exposure = null)
+            TerrainMoguls moguls = null, TreeWells wells = null, TerrainTracks tracks = null, TerrainExposure exposure = null,
+            CoverSet cover = null)
         {
             const int b = N + 3;
             var bare = bareBorder ??= new double[b * b];
@@ -195,6 +200,7 @@ namespace SnowboardAnywhere.Game.Terrain
             var v = o.Verts ??= Rent();
             var grid = o.Grid ??= new float[GridSide * GridSide];
             if (res > TerrainTracks.MaxRes) tracks = null;
+            if (mask != null) cover = null;
             float lo = float.MaxValue, hi = float.MinValue;
             for (int j = 0; j <= N; j++)
                 for (int i = 0; i <= N; i++)
@@ -209,8 +215,9 @@ namespace SnowboardAnywhere.Game.Terrain
                     float line = 0;
                     var mog = moguls != null ? moguls.Vertex(x, y, res, rock, out line) : default;
                     var track = tracks != null ? Snorm8x4.From(tracks.Vertex(x, y, m.b / 255.0, mog)) : default;
+                    float lift = cover != null ? (float)TerrainLift.At(cover, x, y) : 0;
                     grid[j * GridSide + i] = h;
-                    lo = Math.Min(lo, h); hi = Math.Max(hi, h);
+                    lo = Math.Min(lo, h); hi = Math.Max(hi, h + lift);
                     v[Vi(i, j)] = new TerrainVertex
                     {
                         Pos = new Vector3((float)(i * res), h, (float)(j * res)),
@@ -222,6 +229,7 @@ namespace SnowboardAnywhere.Game.Terrain
                         MogLine = line,
                         Track = track,
                         Exposure = expo,
+                        Lift = lift,
                     };
                 }
             float skirt = Skirt(res);

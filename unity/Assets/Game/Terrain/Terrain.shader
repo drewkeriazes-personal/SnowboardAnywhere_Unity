@@ -16,7 +16,8 @@
 // _TerrainSnowLee (new snow, FEAT-105), _TerrainSkied (0 fresh corduroy .. 1 tracked out), _TerrainSpring (spring snow,
 // 0 or 1), and from the trees (U-45)
 // _TerrainTreeRect (pack rect holding drawn trees; outside it the ground carries the forest, as TS outside uTreeRect),
-// _TerrainTreeReach (TS uLiftNear) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's High values. _TerrainClump
+// _TerrainTreeReach (TS uLiftNear; the canopy lift starts there) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's
+// High values. _TerrainClump
 // (near, fade, rho, on): the clump impostors' band, where they carry the canopy. _TerrainTreeEnd is set for the shade map's
 // tree shadows, which are not ported, so nothing reads it yet.
 // TEXCOORD2.y's fraction: how deep in a tree line's trench (TerrainMoguls.Vertex), for the trench walls' shade and the
@@ -24,7 +25,9 @@
 // chunks of 8 m and finer), unioned into the rock and talus weights. TEXCOORD4 (TerrainTracks, chunks of 4 m and finer, else
 // zero): the old tracks' travel direction
 // (pack east, north; length the coherence) and density, drawn by Shaders/TerrainTracks.hlsl on skied snow within 70 m.
-// Left to their cards: the drawn trees' shade map and the far canopy lift, the far vegetation through thin snowpack.
+// TEXCOORD6 (TerrainLift, chunks without the mask): the canopy lift (m), raised past the trees' reach by Shaders/TerrainLift.hlsl
+// in every pass but the shadows. _TerrainSnowpack (TerrainLook.SetSnowpack): the season's snowpack, through which the plants
+// show far off (Shaders/TerrainSnowpack.hlsl). Left to its card: the drawn trees' shade map.
 // U-49's snow sag (Snow/SnowDeform.hlsl, keyword _SNOW_DEFORM, on while SnowDeform runs): the forward, depth and
 // depth-normals vertices go through SnowSag (adds SnowDeformSagAt) and the forward pass tilts the normal with SnowDeformTilt.
 // Debug: _LevelTint 1 tints LOD levels and draws the quad grid and chunk borders; _HideSkirts 1 drops the skirts (seam check).
@@ -46,6 +49,7 @@ Shader "SnowboardAnywhere/Terrain"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Assets/Game/Snow/SnowDeform.hlsl"
+        #include "Shaders/TerrainLift.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float _LevelTint, _HideSkirts;
         CBUFFER_END
@@ -56,6 +60,8 @@ Shader "SnowboardAnywhere/Terrain"
         #endif
             return ws;
         }
+        // a chunk vertex in world space as every pass but the shadows draws it: lifted by its canopy far off, sagged by the snow
+        float3 TerrainPos(float3 os, float lift) { return SnowSag(TerrainLiftAt(TransformObjectToWorld(os), lift, _WorldSpaceCameraPos)); }
         ENDHLSL
 
         Pass
@@ -77,6 +83,7 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Shaders/TerrainNoise.hlsl"
             #include "Shaders/TerrainTracks.hlsl"
             #include "Shaders/TerrainRock.hlsl"
+            #include "Shaders/TerrainSnowpack.hlsl"
             #define SNOW float3(0.93, 0.95, 1.0)
             #define SNOW_SHADE float3(0.72, 0.80, 0.96)
             #define GROOMED float3(0.97, 0.98, 1.0)
@@ -107,12 +114,13 @@ Shader "SnowboardAnywhere/Terrain"
             TEXTURE2D(_TerrainAo); SAMPLER(sampler_TerrainAo);
             float4 _TerrainAoRect, _TerrainTreeRect, _TerrainClump;
             float2 _TerrainSnowLee;
-            float _TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring, _TerrainTreeReach, _TerrainStemReach;
+            float _TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring, _TerrainStemReach;
 
             struct A
             {
                 float4 pos : POSITION; float3 nor : NORMAL; half4 mask : COLOR; float2 uv : TEXCOORD0; float3 lod : TEXCOORD1;
                 float4 mogul : TEXCOORD2; float mogLine : TEXCOORD3; float4 track : TEXCOORD4; float4 expo : TEXCOORD5;
+                float lift : TEXCOORD6;
             };
             struct V
             {
@@ -124,7 +132,7 @@ Shader "SnowboardAnywhere/Terrain"
             V vert(A a)
             {
                 V o;
-                o.ws = SnowSag(TransformObjectToWorld(a.pos.xyz));
+                o.ws = TerrainPos(a.pos.xyz, a.lift);
                 o.cs = TransformWorldToHClip(o.ws);
                 o.nor = TransformObjectToWorldNormal(a.nor);
                 o.mask = a.mask;
@@ -281,6 +289,9 @@ Shader "SnowboardAnywhere/Terrain"
                     screeCov = smoothstep(0.5 - edge, 0.5 + edge, wScreeV * 0.65 + (bn2 - 0.5) * 0.7 - snowShift) * (1.0 - rockCov);
                 }
                 float wSnow = 1.0 - rockCov - screeCov;
+                // far off, ungroomed snow over a thin snowpack carries the plants poking through it, in patches
+                float vegK = plantCover(wp, ngW, dist, wGroom, pixM);
+                snow = lerp(snow, VEG_COL, vegK);
                 float3 base = snow * wSnow + rockAlb * rockCov + screeAlb * screeCov;
                 base = lerp(base, groomed, wGroom * wSnow);
                 // U-43 (TS BUG-062): the mogul field colours the snow and tilts the geometric normal (Unity frame); the tilt is
@@ -332,7 +343,8 @@ Shader "SnowboardAnywhere/Terrain"
                 }
                 baseH = (half3)base; MogulDebug(i.mogul, baseH); base = baseH; // over everything, as TS ?debug=moguls
                 float snowW = wSnow * (1.0 - fd);
-                glintW *= wSnow * (1.0 - wGroom * 0.6) * (1.0 - fd) * (1.0 - 0.6 * _TerrainSpring); // wet spring snow sparkles less
+                // plants do not sparkle, nor does wet spring snow much
+                glintW *= wSnow * (1.0 - wGroom * 0.6) * (1.0 - fd) * (1.0 - vegK) * (1.0 - 0.6 * _TerrainSpring);
 
                 // normal: drift relief (20, 7 and 3 m; the 20 m octave fades with distance), strong on ungroomed snow
                 float wS = wSnow * (1.0 - 0.85 * wGroom);
@@ -451,9 +463,10 @@ Shader "SnowboardAnywhere/Terrain"
             #pragma multi_compile _ _SNOW_DEFORM
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Packing.hlsl"
             struct V { float4 cs : SV_POSITION; float3 nor : TEXCOORD0; float skirt : TEXCOORD1; };
-            V vert(float4 pos : POSITION, float3 nor : NORMAL, float3 lod : TEXCOORD1)
+            V vert(float4 pos : POSITION, float3 nor : NORMAL, float3 lod : TEXCOORD1, float lift : TEXCOORD6)
             {
-                V o; o.cs = TransformWorldToHClip(SnowSag(TransformObjectToWorld(pos.xyz))); o.nor = TransformObjectToWorldNormal(nor); o.skirt = lod.z; return o;
+                V o; o.cs = TransformWorldToHClip(TerrainPos(pos.xyz, lift)); o.nor = TransformObjectToWorldNormal(nor); o.skirt = lod.z;
+                return o;
             }
             half4 frag(V i) : SV_Target
             {
@@ -478,7 +491,10 @@ Shader "SnowboardAnywhere/Terrain"
             #pragma fragment frag
             #pragma multi_compile _ _SNOW_DEFORM
             struct V { float4 cs : SV_POSITION; float skirt : TEXCOORD0; };
-            V vert(float4 pos : POSITION, float3 lod : TEXCOORD1) { V o; o.cs = TransformWorldToHClip(SnowSag(TransformObjectToWorld(pos.xyz))); o.skirt = lod.z; return o; }
+            V vert(float4 pos : POSITION, float3 lod : TEXCOORD1, float lift : TEXCOORD6)
+            {
+                V o; o.cs = TransformWorldToHClip(TerrainPos(pos.xyz, lift)); o.skirt = lod.z; return o;
+            }
             // URP may render the depth texture as a colour target (a depth prepass, MSAA): the colour must be the depth, as
             // URP's own DepthOnlyFragment returns; "return 0" left _CameraDepthTexture at the far plane (U-56's report)
             float frag(V i) : SV_Target { if (_HideSkirts > 0.5 && i.skirt > 0) discard; return i.cs.z; }

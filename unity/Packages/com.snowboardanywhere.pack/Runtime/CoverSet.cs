@@ -90,7 +90,8 @@ namespace SnowboardAnywhere.Pack
                 }
             }
             Pixels = rgba; StandsPixels = standsRgba;
-            cpu = c; this.cw = cw; this.ch = ch; cres = Meta.Res * 2;
+            this.cw = cw; this.ch = ch; cres = Meta.Res * 2;
+            System.Threading.Volatile.Write(ref cpu, c); // last: Loaded and Sample read it from other threads (chunk builds)
         }
 
         /// <summary>0 outside (or not loaded), ramping to 1 over <paramref name="blend"/> m inside the edges</summary>

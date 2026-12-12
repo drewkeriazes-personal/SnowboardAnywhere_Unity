@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Terrain
@@ -22,7 +23,8 @@ namespace SnowboardAnywhere.Game.Terrain
     /// darken even sparse glades at the rider's feet to a black mass at grazing angles, so this is the default; the trees'
     /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring) default to 0,
     /// TS's clear day; the ride scene sets the new snow and the skied groomers through <see cref="SetSnowCover"/> and
-    /// <see cref="SetSkied"/>.
+    /// <see cref="SetSkied"/>. The season's snowpack (_TerrainSnowpack, the plants far off show through a thin one) starts at
+    /// TS's mid February until the ride scene sets the day's through <see cref="SetSnowpack"/>.
     /// </summary>
     public sealed class TerrainLook
     {
@@ -47,6 +49,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 (float)(ins.MinX + ins.CellsX * ins.CellSize) + ring, (float)(ins.MinY + ins.CellsY * ins.CellSize) + ring));
             Shader.SetGlobalFloat("_TerrainTreeReach", 9000);
             Shader.SetGlobalFloat("_TerrainStemReach", 1e8f);
+            SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 0));
             pending = 2;
             Workers.Run(() =>
             {
@@ -57,7 +60,8 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         static readonly int SnowCoverId = Shader.PropertyToID("_TerrainSnowCover"), SnowLeeId = Shader.PropertyToID("_TerrainSnowLee"),
-            SkiedId = Shader.PropertyToID("_TerrainSkied"), SpringId = Shader.PropertyToID("_TerrainSpring");
+            SkiedId = Shader.PropertyToID("_TerrainSkied"), SpringId = Shader.PropertyToID("_TerrainSpring"),
+            SnowpackId = Shader.PropertyToID("_TerrainSnowpack");
         static Vector2 lee = new Vector2(1, 0);
 
         /// <summary>
@@ -82,6 +86,11 @@ namespace SnowboardAnywhere.Game.Terrain
             Shader.SetGlobalFloat(SkiedId, Mathf.Clamp01((float)skied));
             Shader.SetGlobalFloat(SpringId, Mathf.Clamp01((float)spring));
         }
+
+        /// <summary>the season's snowpack, as the shader reads it: (base, fresh, sun, the override or -1)</summary>
+        public static void SetSnowpack(SnowpackState st) =>
+            Shader.SetGlobalVector(SnowpackId, new Vector4((float)st.@base, (float)st.fresh, (float)st.sun,
+                st.@override.HasValue ? (float)Math.Max(0, st.@override.Value) : -1));
 
         /// <summary>start decoding the pack's cover levels and ao</summary>
         public static TerrainLook Begin(PackReader p) => new TerrainLook(p);

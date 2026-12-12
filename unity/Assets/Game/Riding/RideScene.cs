@@ -377,8 +377,11 @@ namespace SnowboardAnywhere.Game.Riding
             int seasonMonth = clock.Live ? now.Month : clock.Month;
             Terrain.SetMoguls(_options.NoMoguls ? 0 : 1 - 0.6 * _snowCover, TerrainMoguls.SeasonCreep(seasonMonth, now.Year));
             Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, day, _snowCover), day);
-            // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere)
-            Shrubs.SetSnowpack(Snowpack.snowpackState(seasonMonth, day, _snowCover, _options.SnowDepth));
+            // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere), and far off the plants show
+            // through where it is thin
+            var snowpack = Snowpack.snowpackState(seasonMonth, day, _snowCover, _options.SnowDepth);
+            Shrubs.SetSnowpack(snowpack);
+            TerrainLook.SetSnowpack(snowpack);
             ApplyDaySnow(); // the first frame has it too
         }
 
