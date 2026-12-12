@@ -142,11 +142,13 @@ namespace SnowboardAnywhere.Game.App.Tests
         [Test]
         public void ELiftsByDefault()
         {
-            var asset = InputActionAsset.FromJson(File.ReadAllText(Path.Combine(Application.dataPath, "Game", "Ride", "Ride.inputactions")));
+            string file = Path.Combine(Application.dataPath, "Game", "Ride", "Ride.inputactions");
+            var asset = InputActionAsset.FromJson(File.ReadAllText(file));
             try
             {
                 var paths = asset.FindAction("Ride/Lift", true).bindings.Select(b => b.path).ToList();
-                Assert.Contains(Bindings.KeyPath(Settings.DEFAULT_KEYS.First(k => k.action == "lift").codes[0]), paths, "the settings' default key, E");
+                string e = Settings.DEFAULT_KEYS.First(k => k.action == "lift").codes[0];
+                Assert.Contains(Bindings.KeyPath(e), paths, "the settings' default key, E");
                 Assert.Contains("<Gamepad>/buttonNorth", paths, "Triangle / Y");
                 Assert.True(Bindings.RIDE.Any(a => a.action == "Lift" && a.ts == "lift"), "it rebinds with the settings");
             }

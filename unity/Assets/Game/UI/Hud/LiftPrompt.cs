@@ -43,7 +43,8 @@ namespace SnowboardAnywhere.Game.UI
                 string pct = Units.F(lr.up / (l != null ? LiftLine.rideLength(l) : 1) * 100, 0);
                 string five = lr.fast ? "<b>5x speed</b>" : "5x speed";
                 string end = l?.kind == LiftKind.carpet ? "end" : "top";
-                return $"{Title(NameOf(s, l))}\n{k("lift")} skip to the {end}{Dim(pct + "%")}\n{k("tuck")} hold for {five}   {s.LookKey} look around";
+                return $"{Title(NameOf(s, l))}\n{k("lift")} skip to the {end}{Dim(pct + "%")}\n"
+                    + $"{k("tuck")} hold for {five}   {s.LookKey} look around";
             }
             if (lr.nearby == null || s.Detached) return "";
             string name = Title(NameOf(s, lr.nearby));
@@ -60,7 +61,12 @@ namespace SnowboardAnywhere.Game.UI
 
         static string NameOf(in LiftPromptState s, LiftLine l) => (l != null ? s.Name?.Invoke(l) : null) ?? "Lift";
 
-        static string Verb(LiftKind kind) =>
-            kind == LiftKind.gondola ? "board the gondola" : kind == LiftKind.surface ? "grab the lift" : kind == LiftKind.carpet ? "step on" : "ride up";
+        static string Verb(LiftKind kind) => kind switch
+        {
+            LiftKind.gondola => "board the gondola",
+            LiftKind.surface => "grab the lift",
+            LiftKind.carpet => "step on",
+            _ => "ride up",
+        };
     }
 }

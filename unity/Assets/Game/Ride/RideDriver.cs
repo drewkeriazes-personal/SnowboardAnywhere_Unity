@@ -49,7 +49,10 @@ namespace SnowboardAnywhere.Game.Ride
 
         /// <summary>U-47: the rider at the render pose with this frame's collision (lastHit, hitSpeed: cleared at each Tick); pack (0, 0) before a ride opens</summary>
         public BrushRider Brush => Session != null ? BrushRider.Of(Session.Rider) : new BrushRider { LastHit = "" };
-        /// <summary>U-47: whether the rider can brush a tree: a ride is open, the camera is on the rider and no lift carries them (TS RideFrame !onLift)</summary>
+        /// <summary>
+        /// U-47: whether the rider can brush a tree: a ride is open, the camera is on the rider and no lift carries them (TS
+        /// RideFrame !onLift)
+        /// </summary>
         public bool Brushing => Session != null && (enabled || _hosted) && !Detached && !OnLift;
 
         /// <summary>drive this session from outside: no pack opened, no input read; the host calls Tick and Place</summary>

@@ -275,7 +275,8 @@ namespace SnowboardAnywhere.Game.Riding
             double range = _options.BoardRange ?? LiftRide.BOARD_RANGE;
             _lifts = new LiftNetwork(stream, transform, range);
             _liftLines = new LiftLines(stream, _lifts.All, new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.Collider.blocked }, transform);
-            var ride = new LiftRide(Session.RiderGround, stream.Reader.Features.Buildings, _lifts, feed.Collider.blocked) { boardRange = range };
+            var buildings = stream.Reader.Features.Buildings;
+            var ride = new LiftRide(Session.RiderGround, buildings, _lifts, feed.Collider.blocked) { boardRange = range };
             ride.gate = (l, x, y) => _liftLines.InGate((LiftRuntime)l, x, y);
             Session.Lift = ride;
         }

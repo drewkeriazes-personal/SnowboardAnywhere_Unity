@@ -19,8 +19,13 @@ namespace SnowboardAnywhere.Game.UI
     public sealed class LiftPicker
     {
         /// <summary>a lift's kind in the list (TS KIND)</summary>
-        public static string KindName(Sim.LiftKind k) =>
-            k == Sim.LiftKind.gondola ? "gondola" : k == Sim.LiftKind.surface ? "surface lift" : k == Sim.LiftKind.carpet ? "carpet" : "chairlift";
+        public static string KindName(Sim.LiftKind k) => k switch
+        {
+            Sim.LiftKind.gondola => "gondola",
+            Sim.LiftKind.surface => "surface lift",
+            Sim.LiftKind.carpet => "carpet",
+            _ => "chairlift",
+        };
 
         public readonly VisualElement Root = new VisualElement { name = "lift-pick" };
         readonly VisualElement list = new VisualElement();
@@ -113,7 +118,8 @@ namespace SnowboardAnywhere.Game.UI
             if (MenuNav.lastWasPad)
             {
                 string k = MenuNav.padKind;
-                hint.text = $"{MenuNav.PadGlyph(k, 3)} {MenuNav.PadGlyph(k, 0)} board   {MenuNav.PadGlyph(k, 12)} {MenuNav.PadGlyph(k, 13)} choose   {MenuNav.PadGlyph(k, 1)} close";
+                string G(int b) => MenuNav.PadGlyph(k, b);
+                hint.text = $"{G(3)} {G(0)} board   {G(12)} {G(13)} choose   {G(1)} close";
             }
             else hint.text = $"{LiftKey}  Enter board   ↑ ↓ choose   Esc close";
         }

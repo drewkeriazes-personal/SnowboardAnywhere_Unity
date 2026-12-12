@@ -31,7 +31,9 @@ namespace SnowboardAnywhere.Game.Lifts
         public readonly GameObject Markers = new GameObject("lift markers");
         /// <summary>BUG-078: the still tools pin the carriers to this time whatever the sim time; null: the sim time</summary>
         public double? CarrierTime;
-        /// <summary>BUG-150: the ring's outer radius (m), the boarding zone itself (the lift ride's boardRange, TS Lifts.ringRadius)</summary>
+        /// <summary>
+        /// BUG-150: the ring's outer radius (m), the boarding zone itself (the lift ride's boardRange, TS Lifts.ringRadius)
+        /// </summary>
         public readonly double RingRadius;
 
         readonly PackStream stream;

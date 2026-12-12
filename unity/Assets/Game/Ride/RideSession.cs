@@ -61,7 +61,8 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>the rider at (x, y) facing `heading`, at rest; `groomed` the snow under it until the first step reads the mask</summary>
         public void Place(double x, double y, double heading, bool groomed)
         {
-            Lift?.cancel(); // every teleport leaves the lift first (TS liftRide.cancel at each reset), so no carry writes the rider after it
+            // every teleport leaves the lift first (TS liftRide.cancel at each reset), so no carry writes the rider after it
+            Lift?.cancel();
             OnLift = false;
             Surround(x, y);
             Rider.Reset(x, y, heading);
@@ -82,7 +83,10 @@ namespace SnowboardAnywhere.Game.Ride
             UpdatePose();
         }
 
-        /// <summary>a frame the sim does not run (the free camera is off the rider): not on a lift this frame (TS onLift is !detached &amp;&amp; ...)</summary>
+        /// <summary>
+        /// a frame the sim does not run (the free camera is off the rider): not on a lift this frame (TS onLift is !detached
+        /// &amp;&amp; ...)
+        /// </summary>
         public void Hold() => OnLift = false;
 
         /// <summary>the ground, masks and tree trunks round (x, y) brought in now (U-70: a map drop finds its spot after this)</summary>

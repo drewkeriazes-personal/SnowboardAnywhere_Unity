@@ -140,7 +140,9 @@ namespace SnowboardAnywhere.Game.App
             if (freshSnow && trial.loadBest(c)?.hasGhost == true) view?.ClearTracks();
         }
 
-        /// <summary>TS TimeTrialMode.update: on a lift or off the board ends the run, else the trial's frame; then the trial drawn</summary>
+        /// <summary>
+        /// TS TimeTrialMode.update: on a lift or off the board ends the run, else the trial's frame; then the trial drawn
+        /// </summary>
         public override void Frame(RideSession ride, double dt, bool tuck)
         {
             if (ride.OnLift) trial.cancel("On a lift");
@@ -174,8 +176,8 @@ namespace SnowboardAnywhere.Game.App
         Action stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
 
         /// <summary><paramref name="escapedCardAfter"/>: seconds after the escape before the end card</summary>
-        public OutrunMode(RideSession ride, ILiftNetwork lifts, string slug, ISaveStore store, Action<OutrunEvent> news, Func<OutrunConfig> config, uint? seed,
-            double escapedCardAfter)
+        public OutrunMode(RideSession ride, ILiftNetwork lifts, string slug, ISaveStore store, Action<OutrunEvent> news,
+            Func<OutrunConfig> config, uint? seed, double escapedCardAfter)
         {
             this.escapedCardAfter = escapedCardAfter;
             ground = ride.Ground;

@@ -34,7 +34,8 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             var stream = new PackStream(PackReader.Load(dir));
             _session = new RideSession(stream);
             _lifts = new LiftNetwork(stream);
-            _session.Lift = new LiftRide(_session.RiderGround, stream.Reader.Features.Buildings, _lifts, _session.Colliders.Collider.blocked);
+            var buildings = stream.Reader.Features.Buildings;
+            _session.Lift = new LiftRide(_session.RiderGround, buildings, _lifts, _session.Colliders.Collider.blocked);
             _express = _lifts.All.Single(l => l.feature.Name == "Synth Express");
             _steps = 0;
             _session.Rider.OnStep += () => _steps++;
@@ -84,7 +85,8 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             Assert.That(lr.up - up, Is.EqualTo(20 * Dt * _express.speed * LiftRide.RIDE_SPEEDUP).Within(1e-6), "at 4x the chair's speed");
             up = lr.up;
             Tick(tuck: true);
-            Assert.That(lr.up - up, Is.EqualTo(Dt * _express.speed * LiftRide.RIDE_SPEEDUP * LiftRide.FAST_FORWARD).Within(1e-6), "the tuck held: 5x that");
+            double fast = Dt * _express.speed * LiftRide.RIDE_SPEEDUP * LiftRide.FAST_FORWARD;
+            Assert.That(lr.up - up, Is.EqualTo(fast).Within(1e-6), "the tuck held: 5x that");
             int frames = 0;
             while (_session.OnLift && frames++ < 5000) { Tick(tuck: true); tower |= lr.passedTower; }
             Assert.AreEqual(0, _steps, "the rider takes no steps of their own while carried");
@@ -199,7 +201,11 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             public Twins(LiftRuntime a)
             {
                 _a = a;
-                B = new LiftLine { kind = a.kind, speed = a.speed, riderDrop = a.riderDrop, length = a.length, lateral = a.lateral, upFromA = a.upFromA, bottom = a.bottom, top = a.top, towerUp = a.towerUp };
+                B = new LiftLine
+                {
+                    kind = a.kind, speed = a.speed, riderDrop = a.riderDrop, length = a.length, lateral = a.lateral, upFromA = a.upFromA,
+                    bottom = a.bottom, top = a.top, towerUp = a.towerUp,
+                };
                 _net = new Straight();
             }
             public LiftLine nearestBoardable(double x, double y, double maxDist) => boardableNear(x, y, maxDist).FirstOrDefault();

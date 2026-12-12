@@ -91,7 +91,10 @@ namespace SnowboardAnywhere.Game.UI
 
         // ---------------------------------------------------------------- per frame
 
-        /// <summary>the prompt in the middle of the screen (TS #prompt), "" for none; hidden while the lift picker is open (TS body.lift-picking)</summary>
+        /// <summary>
+        /// the prompt in the middle of the screen (TS #prompt), "" for none; hidden while the lift picker is open (TS
+        /// body.lift-picking)
+        /// </summary>
         public void Prompt(string text)
         {
             if (liftPicker.IsOpen) text = "";

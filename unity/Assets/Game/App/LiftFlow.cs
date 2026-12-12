@@ -79,9 +79,11 @@ namespace SnowboardAnywhere.Game.App
             return LiftPrompt.Text(new LiftPromptState
             {
                 Ride = s.Lift, OnLift = s.OnLift, Detached = _scene.Detached, Rider = s.Rider, UsingPad = pad, Metric = _settings.metric,
-                Name = NameOf, Key = Key, LookKey = LiftPrompt.Key(pad ? "R stick" : _settings.KeysOf("look") is var k && k.Length > 0 ? k : "Alt"),
+                Name = NameOf, Key = Key, LookKey = LiftPrompt.Key(pad ? "R stick" : LookKeys()),
             });
         }
+
+        string LookKeys() => _settings.KeysOf("look") is var k && k.Length > 0 ? k : "Alt";
 
         static string NameOf(LiftLine l) => (l as LiftRuntime)?.feature.Name;
 
@@ -91,7 +93,8 @@ namespace SnowboardAnywhere.Game.App
         string Key(string action)
         {
             var buttons = _settings.padKeys(action);
-            if (MenuNav.lastWasPad && buttons.Count > 0) return LiftPrompt.Key(string.Join(" / ", buttons.Select(b => MenuNav.PadGlyph(MenuNav.padKind, b))));
+            if (MenuNav.lastWasPad && buttons.Count > 0)
+                return LiftPrompt.Key(string.Join(" / ", buttons.Select(b => MenuNav.PadGlyph(MenuNav.padKind, b))));
             return LiftPrompt.Key(_settings.KeysOf(action));
         }
     }
