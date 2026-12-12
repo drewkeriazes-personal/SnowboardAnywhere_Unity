@@ -31,6 +31,11 @@ namespace SnowboardAnywhere.Game.UI
 
         public bool metric => str("units") == "metric";
         public bool inputView => on("inputView");
+        /// <summary>the controller's rumble strength 0..1: Vibration's strength, 0 with Vibration off (TS Session applySettings)</summary>
+        public double rumbleStrength => on("rumble") ? num("vibration") : 0;
+        /// <summary>the DualSense's adaptive triggers and lightbar</summary>
+        public bool padTriggers => on("padTriggers");
+        public bool padLightbar => on("padLightbar");
         /// <summary>TS applyUiScale: the UI scale, clamped to 0.8 .. 1.5</summary>
         public float uiScale { get { double s = num("uiScale"); return (float)Math.Max(0.8, Math.Min(1.5, s == 0 ? 1 : s)); } }
         /// <summary>an action's key codes (KeyboardEvent.code), at most two</summary>

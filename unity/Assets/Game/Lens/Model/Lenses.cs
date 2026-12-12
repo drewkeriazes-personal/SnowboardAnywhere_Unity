@@ -17,9 +17,12 @@ namespace SnowboardAnywhere.Game.Lens
             public readonly double Brightness;
             /// <summary>local contrast exponent (detail against its neighbourhood) and mid-tone exponent (that against the wider view)</summary>
             public readonly double Local, Mid;
+            /// <summary>what the lens looks like from outside, 0xRRGGBB: the rider's goggles and the DualSense lightbar</summary>
+            public readonly int Swatch;
 
-            public Spec(double r, double g, double b, double brightness, double local, double mid)
+            public Spec(int swatch, double r, double g, double b, double brightness, double local, double mid)
             {
+                Swatch = swatch;
                 Tint = new[] { r, g, b };
                 Brightness = brightness;
                 Local = local;
@@ -29,14 +32,14 @@ namespace SnowboardAnywhere.Game.Lens
 
         public static readonly Dictionary<string, Spec> Specs = new Dictionary<string, Spec>
         {
-            ["rose"] = new Spec(1.0, 0.68, 0.62, 1.06, 1.1, 0.45),
-            ["orange"] = new Spec(1.0, 0.72, 0.4, 1.0, 0.9, 0.35),
-            ["yellow"] = new Spec(1.0, 0.9, 0.42, 1.12, 1.3, 0.5),
-            ["green"] = new Spec(0.96, 1.0, 0.84, 0.72, 0.5, 0.2),
-            ["blue"] = new Spec(0.84, 0.92, 1.0, 0.58, 0.2, 0.1),
-            ["purple"] = new Spec(1.0, 0.84, 0.94, 0.62, 0.45, 0.2),
-            ["clear"] = new Spec(1, 1, 1, 1, 0, 0),
-            ["off"] = new Spec(1, 1, 1, 1, 0, 0),
+            ["rose"] = new Spec(0xf0567e, 1.0, 0.68, 0.62, 1.06, 1.1, 0.45),
+            ["orange"] = new Spec(0xff8a00, 1.0, 0.72, 0.4, 1.0, 0.9, 0.35),
+            ["yellow"] = new Spec(0xffd23f, 1.0, 0.9, 0.42, 1.12, 1.3, 0.5),
+            ["green"] = new Spec(0x27b46a, 0.96, 1.0, 0.84, 0.72, 0.5, 0.2),
+            ["blue"] = new Spec(0x2f7bff, 0.84, 0.92, 1.0, 0.58, 0.2, 0.1),
+            ["purple"] = new Spec(0x9b5cff, 1.0, 0.84, 0.94, 0.62, 0.45, 0.2),
+            ["clear"] = new Spec(0xdfe7ea, 1, 1, 1, 1, 0, 0),
+            ["off"] = new Spec(0xff8a00, 1, 1, 1, 1, 0, 0),
         };
 
         /// <summary>the setting's values in TS order (LENS_ORDER)</summary>
@@ -63,6 +66,12 @@ namespace SnowboardAnywhere.Game.Lens
             if (setting == "auto") return Auto(weather, sunY);
             return Specs.ContainsKey(setting) ? setting : "rose";
         }
+
+        /// <summary>
+        /// the swatch of the lens worn; null (nothing rendered through the lens yet) or an unknown id is off's orange,
+        /// the goggles' colour before TS RiderView.setLens first runs
+        /// </summary>
+        public static int Swatch(string lens) => (lens != null && Specs.TryGetValue(lens, out var s) ? s : Specs["off"]).Swatch;
 
         /// <summary>the pass runs (TS GoggleLens.active: not off or clear, and some strength)</summary>
         public static bool Active(string lens, double strength) => lens != "off" && lens != "clear" && strength > 0.001;

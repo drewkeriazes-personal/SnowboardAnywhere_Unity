@@ -20,6 +20,9 @@
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Cameras",
+        "SnowboardAnywhere.Game.DualSense",
+        "SnowboardAnywhere.Game.Lens",
+        "SnowboardAnywhere.Game.Lens.Model",
         "Unity.InputSystem"
     ],
     "autoReferenced": true

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.DualSense;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
@@ -17,7 +18,8 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// The time trial's world in the production ride: RIDE on Time trial at Vail with a best saved for Born Free turns the
     /// gates on; riding out of the start gate starts the run, and the app's own ride frame draws Born Free's walls round
     /// the rider, the beacons and the ghost where the best was at the run's time; stepping off the board ends the run and
-    /// takes them away; back on the menu, the gates go too. Play mode, with packs/vail.
+    /// takes them away; back on the menu, the gates go too. The run's start ticks the controller
+    /// (PadFeedback.OnTrial). Play mode, with packs/vail.
     /// </summary>
     public sealed class TrialRunTests
     {
@@ -68,8 +70,18 @@ namespace SnowboardAnywhere.Game.App.Tests
             var trial = app.Rides.Trial;
 
             var tuck = new Sim.Input { Tuck = true };
-            for (int frame = 0; frame < 1200 && trial.state != TrialState.running; frame++) app.Rides.Step(1 / 60.0, tuck);
+            var pad = new PadRecorder();
+            var was = DualSenseService.Feedback.pad;
+            DualSenseService.Feedback.pad = pad;
+            try
+            {
+                for (int frame = 0; frame < 1200 && trial.state != TrialState.running; frame++) app.Rides.Step(1 / 60.0, tuck);
+                app.Rides.Step(1 / 60.0, tuck); // the trial's news follows the frame's pad feed: the tick shows next frame, as TS
+            }
+            finally { DualSenseService.Feedback.pad = was; }
             Assert.AreEqual(TrialState.running, trial.state, "out of the start gate the run starts");
+            double tick = 0.55 * DualSenseService.Feedback.strength;
+            Assert.That(pad.Weak, Is.GreaterThanOrEqualTo(tick - 1e-9), "the start ticks the controller");
             Assert.AreEqual(bornFree.id, trial.course.id, "on Born Free");
             for (int frame = 0; frame < 120; frame++) app.Rides.Step(1 / 60.0, tuck);
             yield return null;

@@ -18,6 +18,8 @@
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Game.Lens",
+        "SnowboardAnywhere.Game.Lens.Model",
+        "SnowboardAnywhere.Game.DualSense",
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Sky",

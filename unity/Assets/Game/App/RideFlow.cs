@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Cameras;
+using SnowboardAnywhere.Game.DualSense;
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Monster;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.People;
@@ -80,6 +82,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the ride bindings: a copy of the committed asset, rebound from the settings</summary>
         readonly InputActionAsset _actions;
         RideControls _controls;
+        /// <summary>the lens on the ride camera, whose worn lens the lightbar shows (null until first asked)</summary>
+        GoggleLens _lens;
         RideMode _mode;
         TrialMode _trialMode;
         OutrunMode _outrunMode;
@@ -283,6 +287,10 @@ namespace SnowboardAnywhere.Game.App
                 r.JumpMode = JumpMode;
                 r.Discipline = _settings.str("discipline") == "ski" ? Discipline.Ski : Discipline.Board;
             }
+            var pad = DualSenseService.Feedback;
+            pad.strength = _settings.rumbleStrength;
+            pad.triggers = _settings.padTriggers;
+            pad.lightbar = _settings.padLightbar;
             _trialMode?.trial.setMode(JumpMode);
             // TS TimeTrialMode.applySettings: turning them off ends a course picked in Mode too
             if (what == "timeTrials" && !_settings.on("timeTrials") && _mode is TrialMode) _mode = new FreeRide(); // SyncTrials detaches it
@@ -331,15 +339,23 @@ namespace SnowboardAnywhere.Game.App
 
         TrialMode TrialFor() => _trialMode ??= new TrialMode(_resort.Slug,
             _courses ??= Courses.buildCourses(_resort.Pack.Features, ShippedContract.Value.Course),
-            _resort.StartRun, _saves, _hud.OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp, _scene.Trial);
+            _resort.StartRun, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp, _scene.Trial);
 
         /// <summary>Outrun, made on its first ride (or ahead of one that starts once the map closes)</summary>
         internal OutrunMode OutrunFor() => _outrunMode ??= new OutrunMode(EnsureSession(), _resort.Slug, _saves, OnOutrunEvent, OutrunOptions,
             OutrunSeed, _config.EscapedCardAfter);
 
+        /// <summary>the trial's news: the HUD's panel, then the rumble (TS's order on the event bus)</summary>
+        void OnTrialEvent(TrialEvent e, int candidates)
+        {
+            _hud.OnTrialEvent(e, candidates);
+            DualSenseService.Feedback.OnTrial(e);
+        }
+
         void OnOutrunEvent(OutrunEvent e)
         {
             if (e.kind == OutrunEventKind.second) _hud.Toast(HudText.Second, HudText.SecondMs);
+            DualSenseService.Feedback.OnOutrun(e);
         }
 
         OutrunConfig OutrunOptions()
@@ -365,6 +381,7 @@ namespace SnowboardAnywhere.Game.App
             _hud.el.style.visibility = Paused ? Visibility.Hidden : Visibility.Visible; // the HUD steps back behind the menu (TS body.paused)
             if (Paused)
             {
+                DualSenseService.Feedback.Idle(); // TS PausedState: no rumble, triggers off, every frame behind the menu
                 if (start && !_settingsScreen.isOpen) { _pause.Hide(); _unpausedFrame = Time.frameCount; }
                 return; // the ride stands still behind the menu
             }
@@ -398,17 +415,39 @@ namespace SnowboardAnywhere.Game.App
             var rider = Session.Rider;
             rider.Boost = OutrunRunning && Outrun.boosting; // TS RideFrame.simulate: before the rider's steps
             _scene.FovBoost = rider.Boost ? 12 : 0; // TS Modes.fovBoost
-            if (!_mode.HoldsRider)
+            bool held = _mode.HoldsRider;
+            if (!held)
             {
                 _scene.Ride(dt, input);
                 if (!(_mode is OutrunMode)) RunStats.update(dt, Session.Rider, false); // TS Modes.countsRunStats
             }
+            // shortcut: no lift riding yet, so never TS's onLift; revisit when the rider rides lifts
+            FeedPad(dt, !held && !_scene.Detached && !rider.Unstrapped);
             _mode.Frame(Session, dt, input.Tuck);
             if (_mode != _trialMode && TrialsOn) _trialMode.Frame(Session, dt, input.Tuck); // TS Modes.order: free, outrun, trials
             _yeti.Frame(rider, dt, OutrunRunning, !_scene.Detached && _scene.RopeVisible);
             _mode.DrawHeld(_scene.RiderBody, _cam, (float)dt);
             _scene.EndFrame(dt);
             People.Maintain(Session.Rider.X, Session.Rider.Y);
+        }
+
+        /// <summary>
+        /// The controller's rumble, lightbar and triggers for this frame (TS RideFrame.simulate's padFx.update): the ride
+        /// frame after the rider's steps, and the menu and the map with <paramref name="riding"/> false (TS runs its frame
+        /// there with the physics off). Riding is on the board on the snow: not held by the mode, not in free fly, strapped in.
+        /// </summary>
+        internal void FeedPad(double dt, bool riding)
+        {
+            var rider = _scene.Session?.Rider;
+            if (rider == null) return;
+            if (_lens == null) _lens = _cam.GetComponent<GoggleLens>();
+            var outrun = _outrunMode?.outrun;
+            DualSenseService.Feedback.Update(dt, new PadFxFrame
+            {
+                rider = rider, riding = riding,
+                monsterDist = outrun != null && outrun.running ? outrun.dist : double.PositiveInfinity,
+                lens = Lenses.Swatch(_lens != null ? _lens.Worn : null),
+            });
         }
 
         /// <summary>
@@ -450,6 +489,7 @@ namespace SnowboardAnywhere.Game.App
 
         public void Dispose()
         {
+            DualSenseService.Feedback.Stop(); // TS Session dispose: motors and triggers off, the next session starts fresh
             _controls?.Dispose();
             UnityEngine.Object.Destroy(_actions);
         }

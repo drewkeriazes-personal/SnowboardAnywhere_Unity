@@ -45,6 +45,18 @@ namespace SnowboardAnywhere.Game.Lens.Tests
             }
         }
 
+        /// <summary>TS LENSES[id].swatch (game/src/world/Lens.ts), the rider's goggles and the lightbar</summary>
+        [TestCase("rose", 0xf0567e), TestCase("orange", 0xff8a00), TestCase("yellow", 0xffd23f), TestCase("green", 0x27b46a),
+         TestCase("blue", 0x2f7bff), TestCase("purple", 0x9b5cff), TestCase("clear", 0xdfe7ea), TestCase("off", 0xff8a00)]
+        public void SwatchesMatchTs(string lens, int swatch) => Assert.That(Lenses.Swatch(lens), Is.EqualTo(swatch));
+
+        [Test]
+        public void NoLensYetIsTheOrangeGoggles()
+        {
+            Assert.That(Lenses.Swatch(null), Is.EqualTo(0xff8a00), "before the first frame through the lens");
+            Assert.That(Lenses.Swatch("auto"), Is.EqualTo(0xff8a00), "not a lens worn");
+        }
+
         [Test]
         public void BlurLevelsMatchTs()
         {
