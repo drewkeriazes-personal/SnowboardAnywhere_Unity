@@ -39,7 +39,12 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             terrain.maxUploads = int.MaxValue;
             terrain.Init();
             int early = 0;
-            terrain.ChunkBuilt += c => { if (!terrain.Look.Ready && c.Res > 8) early++; };
+            var lastBeforeCover = new System.Collections.Generic.Dictionary<TerrainChunk, bool>(); // as each chunk was last uploaded
+            terrain.ChunkBuilt += c =>
+            {
+                if (!terrain.Look.Ready && c.Res > 8) early++;
+                lastBeforeCover[c] = !terrain.Look.Ready;
+            };
             var p = terrain.Pack;
             double sx = p.Meta.StartX, sy = p.Meta.StartY;
             var focus = WorldFrame.ToUnity(sx, sy, terrain.Tiles.GroundNow(sx, sy) + 1.7);
@@ -56,6 +61,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             {
                 var mesh = c.Renderer.GetComponent<MeshFilter>().sharedMesh;
                 bool masked = c.Res <= 8 && p.Mask != null;
+                if (!masked) Assert.IsFalse(lastBeforeCover[c], $"the {c.Res} m chunk at {c.MinX}, {c.MinY} was built again once the cover was in");
                 using (var md = Mesh.AcquireReadOnlyMeshData(mesh))
                 {
                     var v = md[0].GetVertexData<TerrainVertex>();
