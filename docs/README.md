@@ -1,12 +1,12 @@
 # SnowboardAnywhere docs
 
-Start here. Everything a session needs to know that is not code lives in this folder. The claude.ai Project docs under `claude/` are a mirror; this folder is canonical.
+The index of plans, research and data notes. A session new to the port starts at [HANDOFF.md](HANDOFF.md) (the read order, picking up a card, where the port stands). Most research notes below were written for the TS game and describe its code; the port's own docs are the plan, the port decisions, the parity audit and the area pages under [dev/](dev/). The claude.ai Project docs under `claude/` are a mirror; this folder is canonical.
 
 | Doc | Read it when |
 |---|---|
 | [bonvo-teardown-and-build-plan.md](bonvo-teardown-and-build-plan.md) | Plan of record: how Bonvo works, what we build instead, data sources, pack format, renderer and physics design, milestones M0 to M6. |
 | [unity-port-plan.md](unity-port-plan.md) | EPIC-19 (#882, the Unity port): the eight decisions (new repo copied with history, one MapPacker for both games, Unity 6.3 URP, custom terrain, double-precision C# physics), what the repo copy does and does not carry, every story with its size and done-when, how to run it with a lead session and worker agents, the research and sources. |
-| [workspace-and-sessions.md](workspace-and-sessions.md) | Repo layout, where raw data lives, rules for multiple Claude sessions, known divergences in older code. |
+| [workspace-and-sessions.md](workspace-and-sessions.md) | Which checkout is canonical, the sibling repos, where packs live, rules for multiple sessions. |
 | [data/vail-raw-data-inventory.md](data/vail-raw-data-inventory.md) | Before touching `raw/`: every folder, file naming, projections, element counts, fetch lessons, how to add a resort. |
 | [research/threejs-rendering-stack.md](research/threejs-rendering-stack.md) | M1/M3/M5: CDLOD terrain, heightmap textures, `@three.ez/instanced-mesh` and octahedral impostors for trees, CSM shadows, sky, snow shading. |
 | [research/rider-physics.md](research/rider-physics.md) | M2: carving equations (Komissarov), snowboard adaptation, carve/skid controller, surface modifiers, validation targets. |
@@ -30,7 +30,9 @@ Start here. Everything a session needs to know that is not code lives in this fo
 | [research/far-terrain.md](research/far-terrain.md) | Before far terrain, background forest or horizon work (FEAT-153, DATA-019): why distant forest looks random today, which pixel sizes matter at distance, land cover and canopy data sources, mask levels, a far class texture, the canopy silhouette lift, geomorphing, the phased plan and budgets; section 7 (FEAT-154): the view from high up, which shader term made the grey blobs, a Sentinel-2 check of the forest share, the canopy gap fraction and its frame cost. |
 | [research/feature-opportunities.md](research/feature-opportunities.md) | Deciding what to build next (FEAT-193): what works today with evidence, data we own but do not use, candidate features ranked by value per hour, and researched plans for live conditions, the run logbook, the GoPro ghost of a real day, LAN multiplayer and a route finder. |
 | [developer-guide.md](developer-guide.md) | The index of the per-area pages in [dev/](dev/): setup, C# conventions, each system, tests, CI, releases, and the TS game's features, code layout, URL parameters and milestones (pipeline scripts: MapPacker's `docs/pipeline-scripts.md`). |
-| [HANDOFF.md](HANDOFF.md) | Current state and next steps when a session picks the project up. |
+| [HANDOFF.md](HANDOFF.md) | First, when a session picks up the port: what to read in which order, where things are, how a card gets built, where the port stands. |
+| [port-decisions.md](port-decisions.md) | Before porting or changing anything: the rule (TS is the floor), the decision tree, Drew's standing calls and the register of shortcuts. |
+| [parity-audit.md](parity-audit.md) | What the Unity game has of the TS game, row by row, and which cards close the rest. |
 | [research/compare-findings-roadmap.md](research/compare-findings-roadmap.md) | Before tree, rock, building or snow realism work: what the DATA-008 photo pairs found, pack measurements per spot, root causes with code locations, the phased plan (FEAT-072, #116) and the compare metrics harness. |
 | [research/dual-stick-body.md](research/dual-stick-body.md) | Before building FEAT-220 (#504, dual-stick body control): what the stick, hard carve and lean code does today, the right-stick body lean and analog press design, the tip meter, and the numerically tuned first values for radius, washout and slam times. |
 | [research/trick-system-roadmap.md](research/trick-system-roadmap.md) | Before trick, scoring, rail, replay or control-preset work (FEAT-186 to FEAT-192, FEAT-049, FEAT-050, FEAT-061, FEAT-114): how The Snowboard Game, Steep, Riders Republic, SSX, Shredders and Skate do trick input, air rotation, grabs, landings, scoring, replays and assists, what transfers to the browser, and which cards came from it. |
