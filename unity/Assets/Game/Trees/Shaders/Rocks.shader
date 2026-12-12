@@ -2,7 +2,8 @@
 // places a rock from its instance (Rocks.cs Stage): scaled by type and size, spun by its yaw, tilted halfway to the slope.
 // The fragment is the terrain's rock surface (TerrainRock.hlsl, triplanar in world space on the faceted normal) under a
 // per-instance tint and the baked crevice shade, with snow on faces flat enough to hold it by the terrain's ledge rule;
-// while it snows (_RockSnow.x) the cap creeps down the sides and favours the lee. Lit as the terrain's rock is.
+// while it snows (_RockSnow.x) the cap creeps down the sides and favours the lee. The rock is lit as the terrain's rock is,
+// the cap as the terrain's snow (TerrainSnow.hlsl), both under the ground's sky visibility and forest shade.
 Shader "Game/Trees/Rocks"
 {
     Properties
@@ -72,8 +73,9 @@ Shader "Game/Trees/Rocks"
             static const float3 _RockTint = float3(0.135, 0.14, 0.15), _ScreeTint = float3(0.17, 0.172, 0.18);
             #include "Assets/Game/Terrain/Shaders/TerrainNoise.hlsl"
             #include "Assets/Game/Terrain/Shaders/TerrainRock.hlsl"
+            #include "Assets/Game/Terrain/Shaders/TerrainSnow.hlsl"
 
-            static const float3 CAP_ALB = float3(0.93, 0.95, 1.0), CAP_ALB_FRESH = float3(0.97, 0.98, 1.0);
+            static const float3 CAP_ALB_FRESH = float3(0.97, 0.98, 1.0);
 
             half4 Frag(Varyings i) : SV_Target
             {
@@ -82,19 +84,28 @@ Shader "Game/Trees/Rocks"
                 float3 toCam = _WorldSpaceCameraPos - i.ws;
                 float3 face = FaceNormal(i.ws), ng = float3(face.x, face.y, -face.z);
                 float3 rN; float rR;
-                float3 rock = rockSurfaceG(wp, ng, length(toCam), ddx(wp), ddy(wp), rN, rR) * i.color;
+                float dist = length(toCam);
+                float3 rock = rockSurfaceG(wp, ng, dist, ddx(wp), ddy(wp), rN, rR) * i.color;
                 // near-vertical faces stay bare; a fresh cap is brighter and smoother
                 float amt = _RockSnow.x, lee = dot(rN.xz, _RockSnow.yz) * 0.18 * amt;
                 float cap = smoothstep(lerp(0.74, 0.5, amt), lerp(0.9, 0.72, amt), rN.y + lee + (vnoise(wp * 1.7) - 0.5) * 0.14);
                 cap *= smoothstep(0.25, 0.4, rN.y);
-                float3 alb = lerp(rock, lerp(CAP_ALB, CAP_ALB_FRESH, amt), cap);
+                // the day's cap is the terrain's own snow, so a low rock's cap matches the snow round it
+                float3 alb = lerp(rock, lerp(snowTone(wp, dist, length(fwidth(wp))), CAP_ALB_FRESH, amt), cap);
                 float rough = lerp(rR, lerp(0.55, 0.45, amt), cap);
                 float3 nTs = normalize(lerp(rN, ng, cap * 0.7)), n = float3(nTs.x, nTs.y, -nTs.z);
 
+                // the rock sees the sky and the canopy its ground does: the terrain snow's ambient occlusion and forest shade
+                float2 pxy = float2(wp.x, -wp.z);
+                float3 cov = coverForest(pxy, dist);
+                float aoT = skyVisibility(pxy, dist) * (1.0 - 0.28 * cov.x * cov.y);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
-                float3 col = sun.color * sun.shadowAttenuation;
-                float nl = saturate(dot(n, sun.direction));
-                float3 c = alb * (nl * col + SampleSH(n)) + PI * col * nl * GGX(n, sun.direction, normalize(toCam), rough);
+                float3 col = sun.color * sun.shadowAttenuation, v = normalize(toCam);
+                float nlr = dot(n, sun.direction), nl = saturate(nlr), wrapNL = saturate((nlr + WRAP) / (1.0 + WRAP));
+                // the cap lit as the terrain's snow: wrap and subsurface in the sun, the cool shade tint in the sky fill
+                float3 irr = nl * col + max(wrapNL - nl, 0.0) * cap * SSS * col;
+                float3 fill = SampleSH(n) * aoT * lerp(1.0, SHADE_TINT, cap * (1.0 - 0.6 * _TerrainFlat));
+                float3 c = alb * (irr * lerp(1.0, aoT, AO_DIRECT) + fill) + PI * col * nl * GGX(n, sun.direction, v, rough);
                 return half4(c, 1); // linear light, no fog or haze: the atmosphere pass adds those, as for the terrain
             }
             ENDHLSL
