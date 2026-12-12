@@ -1,8 +1,7 @@
 /*
  * FEAT-457 (U-74): TS theme.css's #menu .pop panel and resort rows, and #release-toasts, in USS over Theme.uss's tokens.
- * As Theme.uss: no calc() (PanelSettings.scale), no grid (flex rows), no gap (margins), no box-shadow. The panel is opaque
- * where TS has --panel-strong and a backdrop blur: the UI blends in linear space, where 0.86 lets RIDE show through.
- * For the same reason the rows' fills are the TS --fill / --fill-hi over the panel worked out in sRGB (#232834, #40444f).
+ * As Theme.uss: no calc() (PanelSettings.scale), no grid (flex rows), no gap (margins), no box-shadow. The panel is TS's
+ * --panel-strong made opaque: TS blurs what is behind it (backdrop-filter), and unblurred RIDE's text reads through at 14 %.
  */
 #resort-picker {
     position: absolute;
@@ -17,7 +16,7 @@
 #resort-picker #find > .unity-base-text-field__input {
     min-height: var(--row-h); padding: 0 var(--sp-3);
     border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md);
-    background-color: #232834; color: var(--text);
+    background-color: var(--fill); color: var(--text);
     -unity-font-definition: url("../../../Fonts/barlow-500.ttf"); font-size: var(--fs-md);
 }
 #resort-picker #find:focus > .unity-base-text-field__input, #resort-picker #find.nav-focus > .unity-base-text-field__input { border-color: var(--accent); }
@@ -28,9 +27,9 @@
     flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; flex-direction: row; align-items: center;
     min-height: var(--row-h); padding: 0 var(--sp-3);
     border-width: 1px; border-color: var(--line); border-radius: var(--r-md);
-    background-color: #232834;
+    background-color: var(--fill);
 }
-#resort-picker Button.course:hover { background-color: #40444f; }
+#resort-picker Button.course:hover { background-color: var(--fill-hi); }
 #resort-picker Button.course:focus, #resort-picker Button.course.nav-focus { border-color: var(--accent); }
 #resort-picker Button.course.on { border-color: var(--accent); }
 #resort-picker Button.course:disabled { opacity: 0.55; }
@@ -56,7 +55,7 @@
 #resort-picker Button.star {
     width: 44px; margin-left: var(--sp-1);
     border-width: 1px; border-color: var(--line); border-radius: var(--r-md);
-    background-color: #232834; color: var(--dim);
+    background-color: var(--fill); color: var(--dim);
     font-size: var(--fs-lg); -unity-text-align: middle-center;
 }
 #resort-picker Button.star.on { color: var(--accent); border-color: var(--accent); }
