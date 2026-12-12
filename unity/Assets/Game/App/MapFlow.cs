@@ -48,6 +48,7 @@ namespace SnowboardAnywhere.Game.App
                 busy = () => !scene.Terrain.Settled, metric = () => settings.metric, // Settings > Units
                 rider = () => rides.Session?.Rider is { } r ? new Vector3((float)r.X, (float)r.Y, (float)r.Z) : Vector3.zero,
                 spot = DropSpot,
+                overview = on => scene.Sky.Overview = on,
             };
             var b = pack.Meta.Bounds;
             Screen = new MapScreen(new ResortMap(pack, Ground, s => resort.Stream.Request(s, b.MinX, b.MinY, b.MaxX, b.MaxY)), parts, Downhill);
