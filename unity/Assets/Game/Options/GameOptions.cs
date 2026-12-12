@@ -134,7 +134,7 @@ namespace SnowboardAnywhere.Game.Options
 
         /// <summary>
         /// Unity's own command-line flags (the Editor's and the Hub's too) and other tools' flags that are not game options (StillCapture's -out, -size, -cloudtime,
-        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards;
+        /// -month, -helmet, -notrees, -nowells, -hidetrees, -norocks, -noshrubs, -treedump, -density, -noocclusion, -midcards, -ssaoreach;
         /// the see-through still's -trace, -tsground; StillCapture's -compare; the tree measurer's -views, -spots; the Editor
         /// stills' and benches' -t, -ride, -walk, -bench, -benchat, -speed, -seconds, -vsync; SpikeMeasure's): passed over
         /// without a warning, with the word after them when it is not an option.
@@ -147,7 +147,7 @@ namespace SnowboardAnywhere.Game.Options
             "disable-assembly-updater", "upmLogFile", "job-worker-count", "disable-gpu-skinning", "systemallocator", "silent-crashes",
             "out", "size", "month", "cloudtime", "card", "measure", "status", "hold", "warmup", "tslike", "shots", "cpu", "gpu",
             "helmet", "t", "ride", "walk", "bench", "benchat", "speed", "seconds", "vsync", "notrees", "treedump", "views", "spots", "density", "trace", "tsground", "compare", "nowells", "hidetrees", "norocks", "noshrubs",
-            "noocclusion", "midcards",
+            "noocclusion", "midcards", "ssaoreach",
             "useHub", "hubIPC", "hubSessionId", "cloudEnvironment", "cloudOrganization", "licensingIpc", "accessToken",
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };

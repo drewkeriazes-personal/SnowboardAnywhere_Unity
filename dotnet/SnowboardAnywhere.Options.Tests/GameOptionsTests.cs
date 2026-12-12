@@ -206,7 +206,7 @@ namespace SnowboardAnywhere.Options.Tests
             var app = Args("-mapStill", "maps", "-dualsenseTest");
             Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest), Is.EqualTo((0, "maps", true)),
                 "the App's and the pad's own flags");
-            Assert.That(Args("-noocclusion", "-midcards", "2000").Warnings, Is.Empty, "the tree tools' flags pass through");
+            Assert.That(Args("-noocclusion", "-midcards", "2000", "-ssaoreach", "1e8").Warnings, Is.Empty, "the tree tools' flags pass through");
         }
 
         [TestCase("-hudStillMode", "bogus")]
