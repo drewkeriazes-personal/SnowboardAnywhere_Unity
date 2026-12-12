@@ -98,6 +98,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerrainSnowCover"), "the new snow buries the rock");
             Assert.AreEqual(0f, Shader.GetGlobalFloat("_TerrainSkied"), "the powder covers the groomers' tracks");
             Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerrainSpring"), "spring snow on a spring day");
+            var sp = scene.Shrubs.Snowpack;
+            float over = sp.@override.HasValue ? (float)sp.@override.Value : -1;
+            Assert.AreEqual(new Vector4((float)sp.@base, (float)sp.fresh, (float)sp.sun, over), Shader.GetGlobalVector("_TerrainSnowpack"), "the far plants show through the snowpack the shrubs sink into");
+            Assert.AreEqual(Sim.Snowpack.snowpackState(2, Sim.SnowDay.spring, 1).fresh, sp.fresh, "the day's new snow on it");
             Assert.AreEqual(5f, scene.TrackFillRate, "tracks fill in five times faster in a storm");
             set["clouds"] = "scattered"; set["newSnow"] = "none"; set["snowDay"] = "mid"; set["timeOfDay"] = 15.0;
             scene.ApplySettings(set, "newSnow");

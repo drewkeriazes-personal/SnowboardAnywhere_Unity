@@ -1,0 +1,20 @@
+// Runs Shaders/TerrainSnowpack.hlsl and Shaders/TerrainLift.hlsl on the GPU for TerrainFarLookTests
+#pragma kernel Snowpack
+#pragma kernel Plants
+#pragma kernel Lift
+#include "../../Shaders/TerrainSnowpack.hlsl"
+#include "../../Shaders/TerrainLift.hlsl"
+
+StructuredBuffer<float4> In0;  // Snowpack, Plants: wp (TS frame), dist; Lift: ws, lift
+StructuredBuffer<float4> In1;  // Snowpack, Plants: n (TS frame), groom; Lift: cam, 0
+RWStructuredBuffer<float4> Out; // Snowpack: depth; Plants: cover; Lift: the lifted ws
+
+[numthreads(64, 1, 1)]
+void Snowpack(uint3 id : SV_DispatchThreadID) { Out[id.x] = snowpackDepth(In0[id.x].y, In1[id.x].xyz); }
+
+// pix 0.5 m: the 12 m clumps in full
+[numthreads(64, 1, 1)]
+void Plants(uint3 id : SV_DispatchThreadID) { Out[id.x] = plantCover(In0[id.x].xyz, In1[id.x].xyz, In0[id.x].w, In1[id.x].w, 0.5); }
+
+[numthreads(64, 1, 1)]
+void Lift(uint3 id : SV_DispatchThreadID) { Out[id.x] = float4(TerrainLiftAt(In0[id.x].xyz, In0[id.x].w, In1[id.x].xyz), 0.0); }

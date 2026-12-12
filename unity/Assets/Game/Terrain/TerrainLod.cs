@@ -25,6 +25,7 @@ namespace SnowboardAnywhere.Game.Terrain
         internal int lastUsed, shownFrame = -1, retryAfter;
         internal bool on, failed, stale, rebuilding; // stale: built with an older mogul season or tree wells, rebuilt (rebuilding) while it stays drawn
         internal int season; // the TerrainMoguls.Season its last build started with
+        internal bool covered; // the cover levels were in when its last build started (chunks without the mask read them)
         internal double dist;
         internal readonly ChunkMesh.Output built = new ChunkMesh.Output();
         internal Mesh mesh;
@@ -223,7 +224,9 @@ namespace SnowboardAnywhere.Game.Terrain
             Unbuilt = unbuilt;
             if (!Busy) StartBatch();
             if (frame % 30 == 0) Evict();
-            Look.Poll();
+            if (!Look.Ready && Look.Poll()) // the cover is in: the chunks without the mask built before it take their lift
+                foreach (var c in chunks.Values)
+                    if (c.state == TerrainChunk.State.Built && !c.covered && !UsesMask(c)) c.stale = true;
             Shader.SetGlobalVector(PackOriginId, new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
             LastTickMs = (Stopwatch.GetTimestamp() - tick0) * 1000.0 / Stopwatch.Frequency;
         }
@@ -343,6 +346,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 if ((c.state != TerrainChunk.State.None && !rebuild) || frame < c.retryAfter || !TilesIn(c)) continue;
                 if (rebuild) c.rebuilding = true; else c.state = TerrainChunk.State.Building;
                 c.season = Moguls.Season;
+                c.covered = Look.Ready || Pack.Cover == null;
                 batch.Add(c);
             }
             if (batch.Count == 0) return;
@@ -357,7 +361,7 @@ namespace SnowboardAnywhere.Game.Terrain
             try
             {
                 ChunkMesh.Build(c.built, setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, Pack.Meta.ZMin, c.MinX, c.MinY, c.Res, c.Level,
-                    Moguls, Wells?.Drawn, Tracks, Exposure);
+                    Moguls, Wells?.Drawn, Tracks, Exposure, Pack.Cover);
                 c.failed = false;
             }
             catch (Exception e) { c.failed = true; Debug.LogException(e); }
@@ -400,7 +404,8 @@ namespace SnowboardAnywhere.Game.Terrain
             o.Verts = null;
             c.stitch = OwnStitch(c.Level);
             restitch |= c.rebuilding;
-            c.stale = c.Res <= DemGround.MOGUL_MAX_RES && c.season != Moguls.Season; // the season changed mid-build: build again
+            // the season changed mid-build, or the cover came in: build again
+            c.stale = c.Res <= DemGround.MOGUL_MAX_RES && c.season != Moguls.Season || !c.covered && Look.Ready && !UsesMask(c);
             c.rebuilding = false;
             c.go.transform.localPosition = WorldFrame.ToUnity(c.MinX, c.MinY, 0);
             c.state = TerrainChunk.State.Built;
