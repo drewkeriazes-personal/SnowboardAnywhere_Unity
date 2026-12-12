@@ -41,6 +41,9 @@ namespace SnowboardAnywhere.Game.Trees
         [Tooltip("m: past this LOD0 draws each bent branch card as one quad (its shadow keeps the full cards); at or past "
             + "LOD0's reach, never")]
         public float midCards = 300;
+        [Tooltip("m: a tree draw whose band starts this far out stays out of the SSAO prepass, whose AO ends at its Falloff "
+            + "(PrepassReach); 1e8 keeps every tree in it")]
+        public float ssaoReach = TreeBands.PrepassReach;
         [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]
         public bool castShadows = true;
         [Tooltip("trees uploaded per frame (28 B each); 0 uploads everything at once")]
@@ -387,30 +390,8 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>U-46: the clump band (near, fade, far m) when <see cref="clumpsOn"/></summary>
         Vector3 clumpBand;
 
-        static float FadeWidth(float e) => Mathf.Max(10, e * 0.05f);
-        static float FarFadeWidth(float e) => Mathf.Max(60, e * 0.2f);
-
-        /// <summary>
-        /// LOD0's and LOD1's bands (from, to, each a crossfade: start in, full in, start out, gone) for their edges b0 and b1 (m
-        /// from the camera, TS TreeKit.setBands). b0 = 0 drops LOD0: its band lies past any tree and LOD1 runs from the camera.
-        /// </summary>
-        public static (Vector4 lod0, Vector4 lod1) NearBands(float b0, float b1)
-        {
-            float f0 = FadeWidth(b0) / 2, f1 = FadeWidth(b1) / 2;
-            if (b0 <= 0) return (new Vector4(1e8f, 1e8f + 1, 1e8f + 2, 1e8f + 3), new Vector4(-2, -1, b1 - f1, b1 + f1));
-            return (new Vector4(-2, -1, b0 - f0, b0 + f0), new Vector4(b0 - f0, b0 + f0, b1 - f1, b1 + f1));
-        }
-
-        /// <summary>
-        /// LOD0's band split at <paramref name="mid"/> m into the full cards' and the one-quad cards', crossfaded there as at
-        /// any band edge; no split (the mid band past any tree) when LOD0 is off or ends before its crossfade would.
-        /// </summary>
-        public static (Vector4 near, Vector4 mid) MidBands(Vector4 lod0, float b0, float mid)
-        {
-            float f = FadeWidth(mid) / 2;
-            if (b0 <= 0 || mid + f >= lod0.z) return (lod0, new Vector4(1e8f, 1e8f + 1, 1e8f + 2, 1e8f + 3));
-            return (new Vector4(lod0.x, lod0.y, mid - f, mid + f), new Vector4(mid - f, mid + f, lod0.z, lod0.w));
-        }
+        void Prepass(int mat, Vector4 band) =>
+            mats[mat].SetShaderPassEnabled("DepthNormals", TreeBands.InSsaoPrepass(band, ssaoReach));
 
         /// <summary>TS setVegetationDensity, Vegetation edges and TreeKit.setBands: the band edges and the far terms</summary>
         void SetBands()
@@ -421,15 +402,19 @@ namespace SnowboardAnywhere.Game.Trees
             float b1 = Mathf.Min(Mathf.Max(400 * lodK, b0), b2 * 0.8f), b3 = far + 700;
             edges[0] = b0; edges[1] = b1; edges[2] = b2; edges[3] = b3;
             nearRadius = near;
-            float f1 = FadeWidth(b1) / 2, f2 = FadeWidth(b2) / 2, f3 = FarFadeWidth(b3);
-            var (band0, band1) = NearBands(b0, b1);
+            float f1 = TreeBands.FadeWidth(b1) / 2, f2 = TreeBands.FadeWidth(b2) / 2, f3 = TreeBands.FarFadeWidth(b3);
+            var (band0, band1) = TreeBands.Near(b0, b1);
             Shader.SetGlobalVector(Id("_TreeBand0"), band0);
-            var (bandNear, bandMid) = MidBands(band0, b0, midCards);
+            var (bandNear, bandMid) = TreeBands.Mid(band0, b0, midCards);
             Shader.SetGlobalVector(Id("_TreeBandNear"), bandNear);
             Shader.SetGlobalVector(Id("_TreeBandMid"), bandMid);
             Shader.SetGlobalVector(Id("_TreeBand1"), band1);
-            Shader.SetGlobalVector(Id("_TreeBand2"), new Vector4(b1 - f1, b1 + f1, b2 - f2, b2 + f2));
-            Shader.SetGlobalVector(Id("_TreeBand3"), new Vector4(b2 - f2, b2 + f2, 1e8f, 1e8f + 1));
+            var band2 = new Vector4(b1 - f1, b1 + f1, b2 - f2, b2 + f2);
+            var band3 = new Vector4(b2 - f2, b2 + f2, 1e8f, 1e8f + 1);
+            Shader.SetGlobalVector(Id("_TreeBand2"), band2);
+            Shader.SetGlobalVector(Id("_TreeBand3"), band3);
+            // the far draws' second vertex stage, SSAO's prepass, buys no pixel (TreeBands.InSsaoPrepass); band 0 draws only shadows
+            Prepass(NearMat, bandNear); Prepass(MidMat, bandMid); Prepass(1, band1); Prepass(2, band2); Prepass(3, band3);
             Shader.SetGlobalFloat(Id("_TreeThin"), thin);
             Shader.SetGlobalVector(Id("_TreeFarEdge"), new Vector2(b3 - f3, b3));
             Shader.SetGlobalVector(Id("_TreeLeanFar"), new Vector2(0.6f * (b1 - f1), b1 - f1));
