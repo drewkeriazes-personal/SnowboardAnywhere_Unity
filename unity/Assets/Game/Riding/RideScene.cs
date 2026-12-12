@@ -177,10 +177,22 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>U-41: the terrain round the camera, with the mogul season (U-43); the wells come with the trees</summary>
         void BuildTerrain(PackStream stream, Material material)
         {
+            Sim.Moguls.Shape = MogulShapeOption();
             Terrain = Child<TerrainLod>("Terrain");
             Terrain.material = material;
             Terrain.focus = _cam.transform;
             Terrain.Init(stream);
+        }
+
+        /// <summary>-mogulShape, or the ported field when it is absent or does not parse</summary>
+        MogulShape MogulShapeOption()
+        {
+            try { return MogulShape.Parse(_options.MogulShape); }
+            catch (FormatException e)
+            {
+                Debug.LogWarning($"-mogulShape ignored: {e.Message}");
+                return MogulShape.Ported;
+            }
         }
 
         /// <summary>U-45: the forest for this camera; U-48: the wells in the terrain from its cells</summary>

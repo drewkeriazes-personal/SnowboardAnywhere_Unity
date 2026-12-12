@@ -10,6 +10,10 @@
 #define SBA_MOGULS_INCLUDED
 
 float _MogulScale, _MogulCreep, _DebugMoguls;
+// Sim.MogulShape as offsets from the ported field, so a scene that never sets them draws that field:
+// (height - 1, variety - 0.3, skew, drop), and wander
+float4 _MogulShape;
+float _MogulWander;
 float4 _TerrainPackOrigin;
 
 float mogHash(int ix, int iy, int salt)
@@ -56,14 +60,17 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP)
 {
     float lam = 4.0 + 3.0 * mog01(rr.x, rr.y, 11);
     float U = U0, V = V0, uU = 1.0, vU = 0.0;
-    if (L > 0.0)
+    // a tree line's bumps (and with Sim.MogulShape's wander any field's) sit off their even spacing
+    float spacing = L * 0.300;
+    if (_MogulWander > 0.0) spacing = min(0.300, spacing + _MogulWander);
+    if (spacing > 0.0)
     {
         float p = 2.0 * U0 / lam, pm = floor(p), pf = p - pm, ps = pf * pf * (3.0 - 2.0 * pf), pd = 6.0 * pf * (1.0 - pf);
         int ipm = (int)pm;
         float sa = mogHash(rr.x * 97, rr.y * 89 + ipm, 32), sb = mogHash(rr.x * 97, rr.y * 89 + ipm + 1, 32);
         float oa = mogHash(rr.x * 97, rr.y * 89 + ipm, 33), ob = mogHash(rr.x * 97, rr.y * 89 + ipm + 1, 33);
-        U = U0 + L * 0.150 * lam * lerp(sa, sb, ps);
-        uU = 1.0 + L * 0.300 * (sb - sa) * pd;
+        U = U0 + spacing * 0.5 * lam * lerp(sa, sb, ps);
+        uU = 1.0 + spacing * (sb - sa) * pd;
         V = V0 + L * 1.200 * lerp(oa, ob, ps);
         vU = 2.0 * L * 1.200 * (ob - oa) * pd / lam;
     }
@@ -78,23 +85,47 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP)
     float g = hi.x - lo.x, gU = hi.y - lo.y;
     float t = clamp((V - lo.x) / g, 0.0, 1.0);
     float tU = -(lo.y + t * gU) / g, tV = 1.0 / g;
-    // rounding can take s a hair below 0, where pow is undefined
-    float s = max(sin(3.14159265 * t), 1e-6);
-    float sh = pow(s, 1.5), shT = 1.5 * sqrt(s) * 3.14159265 * cos(3.14159265 * t);
-    float q = g / (reg.y * 1.7);
-    float wf = q >= 1.0 ? 1.0 : pow(q, 1.5), wfG = q >= 1.0 ? 0.0 : 1.5 * sqrt(q) / (reg.y * 1.7);
     float kb = U / lam, mb = floor(kb), f = kb - mb;
     int m = (int)mb;
-    float vr = 0.300 + L * 0.150;
+    float sf = f * f * (3.0 - 2.0 * f), sfU = 6.0 * f * (1.0 - f) / lam;
+    // Sim.MogulShape skew: the lane warped to t^gamma per bump moves the crest off the middle
+    float tw = t, twT = 1.0, twU = 0.0;
+    if (_MogulShape.z > 0.0)
+    {
+        float ga = exp(_MogulShape.z * mogHash(rr.x * 97 + j, rr.y * 89 + m, 35));
+        float gz = exp(_MogulShape.z * mogHash(rr.x * 97 + j, rr.y * 89 + m + 1, 35));
+        float gam = lerp(ga, gz, sf), tc = max(t, 1e-6);
+        tw = pow(tc, gam);
+        twT = gam * tw / tc;
+        twU = tw * log(tc) * (gz - ga) * sfU;
+    }
+    // rounding can take s a hair below 0, where pow is undefined
+    float s = max(sin(3.14159265 * tw), 1e-6);
+    float sh = pow(s, 1.5), shW = 1.5 * sqrt(s) * 3.14159265 * cos(3.14159265 * tw);
+    float shT = shW * twT, shU = shW * twU;
+    // drop: the height down the fall line follows the lane's width further on where it narrows, so the downhill face is steep
+    float gw = g, gwU = gU;
+    if (_MogulShape.w > 0.0)
+    {
+        float d = _MogulShape.w * (0.6 + 0.4 * mog01(rr.x * 97 + j, rr.y, 37));
+        float kap = 6.2831853 / lam, th = kap * U + reg.w + float(j) * 3.14159265;
+        float uw = U + d * sin(th) / kap;
+        float2 ld = mogLine(rr, reg, dom, j, uw), le = mogLine(rr, reg, dom, j + 1, uw);
+        gw = le.x - ld.x;
+        gwU = (le.y - ld.y) * (1.0 + d * cos(th));
+    }
+    float q = gw / (reg.y * 1.7);
+    float wf = q >= 1.0 ? 1.0 : pow(q, 1.5), wfG = q >= 1.0 ? 0.0 : 1.5 * sqrt(q) / (reg.y * 1.7);
+    float vr = 0.300 + _MogulShape.y + L * 0.150;
     float ka = 1.0 + vr * mogHash(rr.x * 97 + j, rr.y * 89 + m, 31), kz = 1.0 + vr * mogHash(rr.x * 97 + j, rr.y * 89 + m + 1, 31);
     if (L > 0.0)
     {
         ka *= 1.0 - L * 0.850 * smoothstep(-0.050, 0.050, fadeP - mog01(rr.x * 97 + j, rr.y * 89 + m, 34));
         kz *= 1.0 - L * 0.850 * smoothstep(-0.050, 0.050, fadeP - mog01(rr.x * 97 + j, rr.y * 89 + m + 1, 34));
     }
-    float mult = lerp(ka, kz, f * f * (3.0 - 2.0 * f));
-    float multU = (kz - ka) * 6.0 * f * (1.0 - f) / lam;
-    float nU = multU * wf * sh + mult * wfG * gU * sh + mult * wf * shT * tU, nV = mult * wf * shT * tV;
+    float mult = lerp(ka, kz, sf);
+    float multU = (kz - ka) * sfU;
+    float nU = multU * wf * sh + mult * wfG * gwU * sh + mult * wf * (shT * tU + shU), nV = mult * wf * shT * tV;
     return float3(mult * wf * sh, nU * uU + nV * vU, nV);
 }
 // height and slope in one evaluation: float3(h, dh/dx, dh/dy), pack frame (Sim.Moguls.mogulHeightGrad)
@@ -103,7 +134,7 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
     float l = length(fall);
     // FEAT-268: a tree line's bumps ease off with the pitch
     float steep = lineW > 0.0 ? smoothstep(15.0, 25.0, degrees(atan(l))) : 1.0;
-    float a = min(amp, 1.0) * mogulSize(l) * (1.0 - lineW * 0.700 * (1.0 - steep));
+    float a = min(amp, 1.0) * mogulSize(l) * (1.0 + _MogulShape.x) * (1.0 - lineW * 0.700 * (1.0 - steep));
     float fadeP = 0.800 + -0.650 * steep;
     // FEAT-268 v3: and spread out along the fall line on the steep
     float sU = 1.0 / (1.0 + lineW * 0.300 * steep);
@@ -138,10 +169,12 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
     }
     float rs = rsqrt(ww);
     float nn = 0.33 + acc * rs, k = 1.0;
-    if (nn > 1.10)
+    // the soft cap's knee rides up with the height spread
+    float knee = 1.10 + _MogulShape.y;
+    if (nn > knee)
     {
-        float d = (nn - 1.10) / 0.20;
-        nn = 1.10 + 0.20 * d / (1.0 + d);
+        float d = (nn - knee) / 0.20;
+        nn = knee + 0.20 * d / (1.0 + d);
         k = 1.0 / ((1.0 + d) * (1.0 + d));
     }
     return a * float3(nn, k * rs * (dacc - acc * rs * rs * dww));
@@ -159,7 +192,7 @@ float MogulShade(float3 ws, float4 mogul, float lineW, float wSnow, float dist, 
     float2 pf = mogul.zw;
     float3 mf = mogulHG(ws.xz + _TerrainPackOrigin.xy, pf, A, _MogulCreep, lineW);
     float3 N = normalize(float3(-mf.y, 1.0, -mf.z)); // Unity world: x east, z north
-    float T = saturate(mf.x / (A * mogulSize(length(pf))));
+    float T = saturate(mf.x / (A * mogulSize(length(pf)) * (1.0 + _MogulShape.x)));
     float sunK = dot(N.xz, sunDir.xz);
     float pl = length(pf);
     float frontK = -dot(N.xz, pl > 1e-4 ? pf / pl : float2(0.0, 1.0));

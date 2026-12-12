@@ -21,11 +21,11 @@ namespace SnowboardAnywhere.Sim
         public const double MOGUL_CELL = 40;
         public const int MOGUL_REGION = 2;
 
-        const double SIZE_LO = 0.55, SIZE_HI = 1.38, SIZE_DEG0 = 16, SIZE_DEG1 = 32, VAR = 0.3;
+        const double SIZE_LO = 0.55, SIZE_HI = 1.38, SIZE_DEG0 = 16, SIZE_DEG1 = 32, VAR = MogulShape.PortedVariety;
         public const double LINE_SPACING = 0.3, LINE_SIDE = 1.2, LINE_VAR = 0.45, LINE_FADE_P = 0.15, LINE_FADE_P_FLAT = 0.8, LINE_FADE = 0.85;
         public const double LINE_STEEP_SPACING = 1.3, LINE_STEEP_DEG = 25, LINE_FLAT_DEG = 15, LINE_FLAT_AMP = 0.3;
         const double FADE_EDGE = 0.05, WF_REF = 1.7, JITTER_CELL = 25, JITTER_U = 0.8, JITTER_V = 0.8, N_MEAN = 0.33;
-        const double CAP_KNEE = 1.1, CAP_TOP = 1 + VAR;
+        const double CAP_KNEE = 1.1;
 
         /// <summary>bump height in metres per unit amplitude for a slope of `slopeTan` (rise over run)</summary>
         public static double mogulSize(double slopeTan)
@@ -122,23 +122,34 @@ namespace SnowboardAnywhere.Sim
         {
             public readonly Region[] REG = { new Region(), new Region(), new Region(), new Region() };
             public readonly double[] JG1 = new double[2], JG2 = new double[2], LA = new double[2], LB = new double[2], LC = new double[2], CELL = new double[3];
+            /// <summary>a lane's two lines further down the fall line, for <see cref="MogulShape.Drop"/></summary>
+            public readonly double[] LD = new double[2], LE = new double[2];
         }
+
+        /// <summary>
+        /// The shape knobs every evaluation reads, the shader's through TerrainLod. Set it before the terrain builds: chunks
+        /// already built keep the shape they were built with.
+        /// </summary>
+        public static MogulShape Shape { get; set; } = MogulShape.Ported;
 
         [ThreadStatic] static Scratch tls;
 
         /// <summary>one cell's field at local (U, V): [n, dn/dU, dn/dV] into CELL; `L` the tree line's pattern weight</summary>
-        static void cellField(Scratch z, Region r, double U0, double V0, double L, double fadeP)
+        static void cellField(Scratch z, Region r, double U0, double V0, double L, double fadeP, MogulShape k)
         {
             double[] LA = z.LA, LB = z.LB, LC = z.LC, CELL = z.CELL;
             double U = U0, V = V0, uU = 1, vU = 0;
-            if (L > 0)
+            // a tree line's bumps (and with Wander any field's) sit off their even spacing by a random shift per half bump
+            double spacing = L * LINE_SPACING;
+            if (k.Wander > 0) spacing = Math.Min(MogulShape.MaxWander, spacing + k.Wander);
+            if (spacing > 0)
             {
                 double p = 2 * U0 / r.lam, pmd = Math.Floor(p), pf = p - pmd, ps = pf * pf * (3 - 2 * pf), pd = 6 * pf * (1 - pf);
                 int pm = (int)pmd;
                 double sa = hash(r.rx * 97, r.ry * 89 + pm, 32), sb = hash(r.rx * 97, r.ry * 89 + pm + 1, 32);
                 double oa = hash(r.rx * 97, r.ry * 89 + pm, 33), ob = hash(r.rx * 97, r.ry * 89 + pm + 1, 33);
-                U = U0 + L * LINE_SPACING * 0.5 * r.lam * (sa + (sb - sa) * ps);
-                uU = 1 + L * LINE_SPACING * (sb - sa) * pd;
+                U = U0 + spacing * 0.5 * r.lam * (sa + (sb - sa) * ps);
+                uU = 1 + spacing * (sb - sa) * pd;
                 V = V0 + L * LINE_SIDE * (oa + (ob - oa) * ps);
                 vU = 2 * L * LINE_SIDE * (ob - oa) * pd / r.lam;
             }
@@ -151,30 +162,66 @@ namespace SnowboardAnywhere.Sim
             double g = hi[0] - lo[0], gU = hi[1] - lo[1];
             double t = Math.Min(1, Math.Max(0, (V - lo[0]) / g));
             double tU = -(lo[1] + t * gU) / g, tV = 1 / g;
-            double s = Math.Max(Math.Sin(Math.PI * t), 1e-6);
-            double sh = Math.Pow(s, 1.5), shT = 1.5 * Math.Sqrt(s) * Math.PI * Math.Cos(Math.PI * t);
-            double q = g / (r.w * WF_REF);
-            double wf = q >= 1 ? 1 : Math.Pow(q, 1.5), wfG = q >= 1 ? 0 : 1.5 * Math.Sqrt(q) / (r.w * WF_REF);
             double kb = U / r.lam, md = Math.Floor(kb), f = kb - md;
             int m = (int)md;
-            double vr = VAR + L * (LINE_VAR - VAR);
+            double sf = f * f * (3 - 2 * f), sfU = 6 * f * (1 - f) / r.lam;
+            double tw = t, twT = 1, twU = 0;
+            if (k.Skew > 0) tw = skewLane(r, j, m, t, sf, sfU, k.Skew, out twT, out twU);
+            double s = Math.Max(Math.Sin(Math.PI * tw), 1e-6);
+            double sh = Math.Pow(s, 1.5), shW = 1.5 * Math.Sqrt(s) * Math.PI * Math.Cos(Math.PI * tw); // shW: dsh/dtw
+            double shT = shW * twT, shU = shW * twU;
+            double gw = g, gwU = gU;
+            if (k.Drop > 0) gw = dropGap(z, r, j, U, k.Drop, out gwU);
+            double q = gw / (r.w * WF_REF);
+            double wf = q >= 1 ? 1 : Math.Pow(q, 1.5), wfG = q >= 1 ? 0 : 1.5 * Math.Sqrt(q) / (r.w * WF_REF);
+            double vr = k.Variety + L * (LINE_VAR - VAR);
             double ka = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m, 31), kz = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m + 1, 31);
             if (L > 0)
             {
                 ka *= 1 - L * LINE_FADE * Geom2D.SmoothStep(fadeP - h01(r.rx * 97 + j, r.ry * 89 + m, 34), -FADE_EDGE, FADE_EDGE);
                 kz *= 1 - L * LINE_FADE * Geom2D.SmoothStep(fadeP - h01(r.rx * 97 + j, r.ry * 89 + m + 1, 34), -FADE_EDGE, FADE_EDGE);
             }
-            double sf = f * f * (3 - 2 * f);
             double mult = ka + (kz - ka) * sf, multU = (kz - ka) * 6 * f * (1 - f) / r.lam;
-            double nU = multU * wf * sh + mult * wfG * gU * sh + mult * wf * shT * tU, nV = mult * wf * shT * tV;
+            double nU = multU * wf * sh + mult * wfG * gwU * sh + mult * wf * shT * tU + mult * wf * shU, nV = mult * wf * shT * tV;
             CELL[0] = mult * wf * sh;
             CELL[1] = nU * uU + nV * vU;
             CELL[2] = nV;
         }
 
         /// <summary>
-        /// Bump height (0..MOGUL_MAX_AMP m) at pack (x, y). `fallX, fallY` the downhill vector with the slope as its length,
-        /// `amp` the field strength 0..1, `creepM` the uphill shift, `line` 0..1 how much of a tree line's pattern applies.
+        /// <see cref="MogulShape.Skew"/>: lane j's coordinate `t` warped to t^gamma, gamma per bump, so the crest sits off the
+        /// lane's middle; the warped t, and its slopes in t and down the fall line (`sf` the bump blend, `sfU` its slope)
+        /// </summary>
+        static double skewLane(Region r, int j, int m, double t, double sf, double sfU, double skew, out double twT, out double twU)
+        {
+            double ga = Math.Exp(skew * hash(r.rx * 97 + j, r.ry * 89 + m, 35));
+            double gz = Math.Exp(skew * hash(r.rx * 97 + j, r.ry * 89 + m + 1, 35));
+            double gam = ga + (gz - ga) * sf, tc = Math.Max(t, 1e-9);
+            double tw = Math.Pow(tc, gam);
+            twT = gam * tw / tc;
+            twU = tw * Math.Log(tc) * (gz - ga) * sfU;
+            return tw;
+        }
+
+        /// <summary>
+        /// <see cref="MogulShape.Drop"/>: lane j's width read a little further down the fall line where the lane narrows (the
+        /// bump's downhill face) and a little behind where it widens, so the downhill face is the steep one. The lane's
+        /// width is w - A sin(th), th below, ignoring a loose line's own spacing and phase. Returns it, its slope in `gwU`.
+        /// </summary>
+        static double dropGap(Scratch z, Region r, int j, double U, double drop, out double gwU)
+        {
+            double d = drop * (0.6 + 0.4 * h01(r.rx * 97 + j, r.ry, 37));
+            double kap = 2 * Math.PI / r.lam, th = kap * U + r.phi + j * Math.PI;
+            double uw = U + d * Math.Sin(th) / kap;
+            line(r, j, uw, z.LD); line(r, j + 1, uw, z.LE);
+            gwU = (z.LE[1] - z.LD[1]) * (1 + d * Math.Cos(th));
+            return z.LE[0] - z.LD[0];
+        }
+
+        /// <summary>
+        /// Bump height (0..MOGUL_MAX_AMP m with the ported <see cref="Shape"/>) at pack (x, y). `fallX, fallY` the downhill
+        /// vector with the slope as its length, `amp` the field strength 0..1, `creepM` the uphill shift, `line` 0..1 how much
+        /// of a tree line's pattern applies.
         /// </summary>
         public static double mogulHeight(double x, double y, double amp, double fallX, double fallY, double creepM, double line = 0) =>
             mogulEval(x, y, amp, fallX, fallY, creepM, line, null);
@@ -188,9 +235,10 @@ namespace SnowboardAnywhere.Sim
             if (o != null) { o[0] = 0; o[1] = 0; o[2] = 0; }
             if (amp <= 0) return 0;
             var z = tls ??= new Scratch();
+            var shape = Shape;
             double[] JG1 = z.JG1, JG2 = z.JG2, CELL = z.CELL;
             double l = Geom2D.Length(fallX, fallY);
-            double a = Math.Min(1, amp) * mogulSize(l) * lineEase(l, line);
+            double a = Math.Min(1, amp) * mogulSize(l) * lineEase(l, line) * shape.Height;
             double steep = line > 0 ? lineSteep(l) : 1, fadeP = LINE_FADE_P_FLAT + (LINE_FADE_P - LINE_FADE_P_FLAT) * steep;
             double sU = 1 / (1 + line * (LINE_STEEP_SPACING - 1) * steep);
             double fx = 1, fy = 0;
@@ -214,7 +262,7 @@ namespace SnowboardAnywhere.Sim
                 double u = dx * fx + dy * fy;
                 double v = -dx * fy + dy * fx;
                 var r = region(floor((ix + ox) / (double)MOGUL_REGION), floor((iy + oy) / (double)MOGUL_REGION), z.REG[c]);
-                cellField(z, r, (u + creepM + ju) * sU, v + jv, line, fadeP);
+                cellField(z, r, (u + creepM + ju) * sU, v + jv, line, fadeP, shape);
                 double dev = CELL[0] - N_MEAN;
                 acc += w * dev; ww += w * w;
                 if (o != null)
@@ -226,7 +274,9 @@ namespace SnowboardAnywhere.Sim
             }
             double rs = 1 / Math.Sqrt(ww);
             double n = N_MEAN + acc * rs, k = 1;
-            if (n > CAP_KNEE) { double d = (n - CAP_KNEE) / (CAP_TOP - CAP_KNEE); n = CAP_KNEE + (CAP_TOP - CAP_KNEE) * d / (1 + d); k = 1 / ((1 + d) * (1 + d)); }
+            // the soft cap rides up with the height spread: the knee 0.2 below the tallest bump's 1 + Variety
+            double knee = CAP_KNEE + (shape.Variety - VAR), top = 1 + shape.Variety;
+            if (n > knee) { double d = (n - knee) / (top - knee); n = knee + (top - knee) * d / (1 + d); k = 1 / ((1 + d) * (1 + d)); }
             double h = a * n;
             if (o != null)
             {

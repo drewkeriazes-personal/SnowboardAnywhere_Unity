@@ -84,6 +84,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
             new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059)"),
+            new OptionSpec("mogulShape", OptionKind.Text, false,
+                "the mogul shape knobs to ride-test, e.g. height=1.4,variety=0.6,skew=0.3,drop=0.7,wander=0.25 "
+                + "(any subset; Sim.MogulShape)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("treelines", OptionKind.Text, false, "runs: plan the tree lines from the runs even when the pack has baked ones (FEAT-334)", new[] { "runs" }),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
@@ -319,6 +322,8 @@ namespace SnowboardAnywhere.Game.Options
         public bool Csm => Has("csm");
         public bool NoCsm => Has("nocsm");
         public bool NoMoguls => Has("nomoguls");
+        /// <summary>as given; Sim.MogulShape.Parse reads it</summary>
+        public string MogulShape => Text("mogulShape");
         public bool NoTreeLines => Has("notreelines");
         public bool TreeLinesFromRuns => Text("treelines") == "runs";
         public bool NoTrim => Has("notrim");

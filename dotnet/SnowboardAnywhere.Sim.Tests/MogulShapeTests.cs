@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace SnowboardAnywhere.Sim.Tests
+{
+    /// <summary>
+    /// The mogul shape knobs (<see cref="MogulShape"/>): parsing, the ported field untouched, the slope still the height's
+    /// derivative with every knob on, and each knob doing what it says on a plane.
+    /// </summary>
+    public class MogulShapeTests
+    {
+        const double Deg = 30, Amp = 1;
+        static readonly double FallY = -Math.Tan(Deg * Math.PI / 180); // a plane falling to -y
+
+        [TearDown]
+        public void Restore() => Moguls.Shape = MogulShape.Ported;
+
+        [Test]
+        public void ParsesAnySubsetAndClamps()
+        {
+            var s = MogulShape.Parse("drop=0.5, Height=1.4");
+            Assert.That((s.Height, s.Variety, s.Skew, s.Drop, s.Wander), Is.EqualTo((1.4, 0.3, 0.0, 0.5, 0.0)));
+            Assert.That(MogulShape.Parse(null), Is.SameAs(MogulShape.Ported));
+            Assert.That(MogulShape.Parse("skew=2,drop=3").Skew, Is.EqualTo(MogulShape.MaxSkew));
+            Assert.That(MogulShape.Parse("skew=2,drop=3").Drop, Is.EqualTo(MogulShape.MaxDrop));
+            Assert.Throws<FormatException>(() => MogulShape.Parse("tall=2"));
+            Assert.Throws<FormatException>(() => MogulShape.Parse("height=big"));
+        }
+
+        [Test]
+        public void KnobsAtTheirPortedValuesLeaveTheFieldBitForBit()
+        {
+            var ported = Field();
+            Moguls.Shape = new MogulShape(1, MogulShape.PortedVariety, 0, 0, 0);
+            Assert.That(Field(), Is.EqualTo(ported));
+        }
+
+        [Test]
+        public void SlopeIsTheHeightsDerivativeWithEveryKnobOn()
+        {
+            Moguls.Shape = MogulShape.Parse("height=1.5,variety=0.7,skew=0.4,drop=0.8,wander=0.3");
+            var o = new double[3];
+            const double e = 1e-5;
+            double worst = 0;
+            for (double y = 0; y < 80; y += 0.37) for (double x = 0; x < 80; x += 0.53)
+            {
+                Moguls.mogulHeightGrad(x, y, Amp, 0, FallY, 0, o);
+                double dx = (H(x + e, y) - H(x - e, y)) / (2 * e), dy = (H(x, y + e) - H(x, y - e)) / (2 * e);
+                worst = Math.Max(worst, Math.Max(Math.Abs(o[1] - dx), Math.Abs(o[2] - dy)) / (1 + Math.Abs(dx) + Math.Abs(dy)));
+            }
+            Assert.That(worst, Is.LessThan(1e-3));
+        }
+
+        [Test]
+        public void DropMakesTheDownhillFacesTheSteepOnes()
+        {
+            double ported = FaceRatio();
+            Moguls.Shape = MogulShape.Parse("drop=0.8");
+            double dropped = FaceRatio();
+            Assert.That(ported, Is.InRange(0.85, 1.15), "the ported bumps are about symmetric down the fall line");
+            Assert.That(dropped, Is.GreaterThan(1.3 * ported), "downhill faces steeper than uphill ones");
+        }
+
+        [Test]
+        public void HeightAndVarietyRaiseTheTallestCrestsAndTheSteepestFaces()
+        {
+            var (crest, face) = Extremes();
+            Moguls.Shape = MogulShape.Parse("height=1.4,variety=0.6");
+            var (crest2, face2) = Extremes();
+            Assert.That(crest2, Is.GreaterThan(1.4 * crest));
+            Assert.That(face2, Is.GreaterThan(1.3 * face));
+        }
+
+        static double H(double x, double y) => Moguls.mogulHeight(x, y, Amp, 0, FallY, 0);
+
+        static double[] Field()
+        {
+            var o = new double[3];
+            var v = new List<double>();
+            for (double y = 0; y < 60; y += 0.7) for (double x = 0; x < 60; x += 0.9)
+            {
+                Moguls.mogulHeightGrad(x, y, Amp, 0, FallY, 0.4, o, (x + y) % 3 < 1 ? 0.7 : 0);
+                v.AddRange(o);
+            }
+            return v.ToArray();
+        }
+
+        /// <summary>slopes down the fall line over a 200 m square: the 95th percentile of the faces falling away
+        /// downhill over that of the faces rising</summary>
+        static double FaceRatio()
+        {
+            var o = new double[3];
+            var down = new List<double>();
+            var up = new List<double>();
+            for (double y = 0; y < 200; y += 0.4) for (double x = 0; x < 200; x += 0.4)
+            {
+                Moguls.mogulHeightGrad(x, y, Amp, 0, FallY, 0, o);
+                double along = -o[2]; // height change per metre downhill (-y)
+                if (along < 0) down.Add(-along); else up.Add(along);
+            }
+            return Pct(down, 0.95) / Pct(up, 0.95);
+        }
+
+        /// <summary>the 99th percentile height and the 95th percentile slope (any direction) over a 200 m square</summary>
+        static (double crest, double face) Extremes()
+        {
+            var o = new double[3];
+            var h = new List<double>();
+            var g = new List<double>();
+            for (double y = 0; y < 200; y += 0.4) for (double x = 0; x < 200; x += 0.4)
+            {
+                h.Add(Moguls.mogulHeightGrad(x, y, Amp, 0, FallY, 0, o));
+                g.Add(Math.Sqrt(o[1] * o[1] + o[2] * o[2]));
+            }
+            return (Pct(h, 0.99), Pct(g, 0.95));
+        }
+
+        static double Pct(List<double> v, double p)
+        {
+            var s = v.OrderBy(x => x).ToArray();
+            return s[Math.Min(s.Length - 1, (int)(s.Length * p))];
+        }
+    }
+}
