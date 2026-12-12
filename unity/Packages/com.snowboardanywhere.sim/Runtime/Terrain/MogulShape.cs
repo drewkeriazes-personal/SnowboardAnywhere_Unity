@@ -69,7 +69,9 @@ namespace SnowboardAnywhere.Sim
             foreach (var part in text.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 var kv = part.Split('=');
-                if (kv.Length != 2 || !double.TryParse(kv[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v))
+                // NaN and Infinity parse under NumberStyles.Float and pass the clamps, so they are refused here
+                if (kv.Length != 2 || !double.TryParse(kv[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
+                    || !double.IsFinite(v))
                     throw new FormatException($"mogul shape: '{part}' is not name=number");
                 switch (kv[0].Trim().ToLowerInvariant())
                 {

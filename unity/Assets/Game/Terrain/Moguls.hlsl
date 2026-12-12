@@ -229,7 +229,7 @@ float MogulShade(float3 ws, float4 mogul, float lineW, float wSnow, float dist, 
     float2 pf = mogul.zw;
     float3 mf = mogulHG(ws.xz + _TerrainPackOrigin.xy, pf, A, _MogulCreep, lineW);
     float3 N = normalize(float3(-mf.y, 1.0, -mf.z)); // Unity world: x east, z north
-    float T = saturate(mf.x / (A * mogulSize(length(pf)) * (1.0 + _MogulShape.x)));
+    float T = saturate(mf.x / (A * mogulSize(length(pf)) * max(1.0 + _MogulShape.x, 1e-4))); // height=0 is a flat field
     float sunK = dot(N.xz, sunDir.xz);
     float pl = length(pf);
     float frontK = -dot(N.xz, pl > 1e-4 ? pf / pl : float2(0.0, 1.0));

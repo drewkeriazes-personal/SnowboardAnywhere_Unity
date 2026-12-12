@@ -28,6 +28,8 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(MogulShape.Parse("skew=2,drop=3").Drop, Is.EqualTo(MogulShape.MaxDrop));
             Assert.Throws<FormatException>(() => MogulShape.Parse("tall=2"));
             Assert.Throws<FormatException>(() => MogulShape.Parse("height=big"));
+            Assert.Throws<FormatException>(() => MogulShape.Parse("height=NaN"));
+            Assert.Throws<FormatException>(() => MogulShape.Parse("shelf=Infinity"));
         }
 
         [Test]
