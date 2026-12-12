@@ -11,9 +11,9 @@
 
 float _MogulScale, _MogulCreep, _DebugMoguls;
 // Sim.MogulShape as offsets from the ported field, so a scene that never sets them draws that field:
-// (height - 1, variety - 0.3, skew, drop), and wander
+// (height - 1, variety - 0.3, skew, drop), and (wander, shelf)
 float4 _MogulShape;
-float _MogulWander;
+float2 _MogulShape2;
 float4 _TerrainPackOrigin;
 
 float mogHash(int ix, int iy, int salt)
@@ -56,13 +56,22 @@ float2 mogLine(int2 rr, float4 reg, int2 dom, int i, float U)
     return float2(float(i) * reg.y + a * sin(th), a * kap * cos(th));
 }
 // one cell's field: float3(n, dn/dU, dn/dV); L: how much of the tree line's irregular pattern applies (FEAT-268)
-float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP)
+// Sim.Moguls.shelfSaw: the shelf ramp at phase `ph`, float3(value, slope down the fall line, slope in the phase)
+float3 mogShelfSaw(float lam, float U, float ph, float shelfN)
+{
+    float p = U / lam + ph / 6.2831853, x = p - floor(p), size = shelfN * lam;
+    float z = max(0.0, (x - 0.7) / 0.3);
+    float dx = 1.0 - 6.0 * z * (1.0 - z) / 0.3;
+    return float3(size * (x - z * z * (3.0 - 2.0 * z) - 0.35), size * dx / lam, size * dx / 6.2831853);
+}
+// one cell's field: float3(n, dn/dU, dn/dV), and in `shelf` the same for Sim.MogulShape's shelf (0 when shelfN is 0)
+float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfN, out float3 shelf)
 {
     float lam = 4.0 + 3.0 * mog01(rr.x, rr.y, 11);
     float U = U0, V = V0, uU = 1.0, vU = 0.0;
     // a tree line's bumps (and with Sim.MogulShape's wander any field's) sit off their even spacing
     float spacing = L * 0.300;
-    if (_MogulWander > 0.0) spacing = min(0.300, spacing + _MogulWander);
+    if (_MogulShape2.x > 0.0) spacing = min(0.300, spacing + _MogulShape2.x);
     if (spacing > 0.0)
     {
         float p = 2.0 * U0 / lam, pm = floor(p), pf = p - pm, ps = pf * pf * (3.0 - 2.0 * pf), pd = 6.0 * pf * (1.0 - pf);
@@ -116,6 +125,9 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP)
     }
     float q = gw / (reg.y * 1.7);
     float wf = q >= 1.0 ? 1.0 : pow(q, 1.5), wfG = q >= 1.0 ? 0.0 : 1.5 * sqrt(q) / (reg.y * 1.7);
+    // a shelf takes over the bump's shape down the fall line
+    wf += (1.0 - wf) * _MogulShape2.y;
+    wfG *= 1.0 - _MogulShape2.y;
     float vr = 0.300 + _MogulShape.y + L * 0.150;
     float ka = 1.0 + vr * mogHash(rr.x * 97 + j, rr.y * 89 + m, 31), kz = 1.0 + vr * mogHash(rr.x * 97 + j, rr.y * 89 + m + 1, 31);
     if (L > 0.0)
@@ -126,6 +138,19 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP)
     float mult = lerp(ka, kz, sf);
     float multU = (kz - ka) * sfU;
     float nU = multU * wf * sh + mult * wfG * gwU * sh + mult * wf * (shT * tU + shU), nV = mult * wf * shT * tV;
+    shelf = 0.0;
+    if (shelfN > 0.0)
+    {
+        // Sim.Moguls.shelfCell: lips across the lane, zigzagging half a bump between lanes through the last 0.3 of each
+        float zb = max(0.0, (t - 0.7) / 0.3);
+        float b = zb * zb * (3.0 - 2.0 * zb), bT = 6.0 * zb * (1.0 - zb) / 0.3;
+        float odd = float(((j % 2) + 2) % 2), dir = 1.0 - 2.0 * odd;
+        float3 sw = mogShelfSaw(lam, U, reg.w + (odd + dir * b) * 3.14159265 - 1.5707963, shelfN);
+        float f = 0.4 + 0.6 * sh, fT = 0.6 * shT;
+        float pU = dir * 3.14159265 * bT * tU, pV = dir * 3.14159265 * bT * tV;
+        float sU = (sw.y + sw.z * pU) * f + sw.x * (fT * tU + 0.6 * shU), sV = sw.z * pV * f + sw.x * fT * tV;
+        shelf = float3(sw.x * f, sU * uU + sV * vU, sV);
+    }
     return float3(mult * wf * sh, nU * uU + nV * vU, nV);
 }
 // height and slope in one evaluation: float3(h, dh/dx, dh/dy), pack frame (Sim.Moguls.mogulHeightGrad)
@@ -134,7 +159,8 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
     float l = length(fall);
     // FEAT-268: a tree line's bumps ease off with the pitch
     float steep = lineW > 0.0 ? smoothstep(15.0, 25.0, degrees(atan(l))) : 1.0;
-    float a = min(amp, 1.0) * mogulSize(l) * (1.0 + _MogulShape.x) * (1.0 - lineW * 0.700 * (1.0 - steep));
+    float size = mogulSize(l) * (1.0 + _MogulShape.x) * (1.0 - lineW * 0.700 * (1.0 - steep)), a = min(amp, 1.0) * size;
+    float shelfN = _MogulShape2.y > 0.0 && size > 0.0 ? _MogulShape2.y * l / size : 0.0;
     float fadeP = 0.800 + -0.650 * steep;
     // FEAT-268 v3: and spread out along the fall line on the steep
     float sU = 1.0 / (1.0 + lineW * 0.300 * steep);
@@ -147,7 +173,8 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
     float2 z = clamp((g - gi - 0.4) / 0.2, 0.0, 1.0);
     float2 w = z * z * (3.0 - 2.0 * z);
     float2 dw = 30.0 * z * (1.0 - z) / 40.0;
-    float acc = 0.0, ww = 0.0;
+    float acc = 0.0, ww = 0.0, shH = 0.0;
+    float2 shG = 0.0;
     float2 dacc = 0.0, dww = 0.0;
     [unroll] for (int c = 0; c < 4; c++)
     {
@@ -160,7 +187,11 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
         if (wc <= 0.0 && dwc.x == 0.0 && dwc.y == 0.0) continue;
         float2 d = pxy - (gi + o + 0.5) * 40.0;
         int2 rr = (int2)floor((gi + o) / 2.0);
-        float3 n = mogCell(rr, (dot(d, fd) + creep + ju.x) * sU, -d.x * fd.y + d.y * fd.x + jv.x, lineW, fadeP);
+        float3 shelf;
+        float3 n = mogCell(rr, (dot(d, fd) + creep + ju.x) * sU, -d.x * fd.y + d.y * fd.x + jv.x, lineW, fadeP, shelfN, shelf);
+        // shelves blend linearly (the weights sum to 1) and stay out of the cap
+        shH += wc * shelf.x;
+        shG += dwc * shelf.x + wc * (shelf.y * gU + shelf.z * gV);
         float dev = n.x - 0.33;
         float2 dh = n.y * gU + n.z * gV;
         acc += wc * dev; ww += wc * wc;
@@ -177,7 +208,7 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
         nn = knee + 0.20 * d / (1.0 + d);
         k = 1.0 / ((1.0 + d) * (1.0 + d));
     }
-    return a * float3(nn, k * rs * (dacc - acc * rs * rs * dww));
+    return a * float3(nn + shH, k * rs * (dacc - acc * rs * rs * dww) + shG);
 }
 
 // TerrainMaterial.ts's colouring (BUG-062): the field once per pixel, faded out past 900 to 1600 m where the 4 to 7 m pattern

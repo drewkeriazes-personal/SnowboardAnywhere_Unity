@@ -20,8 +20,8 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void ParsesAnySubsetAndClamps()
         {
-            var s = MogulShape.Parse("drop=0.5, Height=1.4");
-            Assert.That((s.Height, s.Variety, s.Skew, s.Drop, s.Wander), Is.EqualTo((1.4, 0.3, 0.0, 0.5, 0.0)));
+            var s = MogulShape.Parse("drop=0.5, Height=1.4,shelf=2");
+            Assert.That((s.Height, s.Variety, s.Skew, s.Drop, s.Wander, s.Shelf), Is.EqualTo((1.4, 0.3, 0.0, 0.5, 0.0, MogulShape.MaxShelf)));
             Assert.That(MogulShape.Parse(null), Is.SameAs(MogulShape.Ported));
             Assert.That(MogulShape.Parse("skew=2,drop=3").Skew, Is.EqualTo(MogulShape.MaxSkew));
             Assert.That(MogulShape.Parse("skew=2,drop=3").Drop, Is.EqualTo(MogulShape.MaxDrop));
@@ -33,14 +33,14 @@ namespace SnowboardAnywhere.Sim.Tests
         public void KnobsAtTheirPortedValuesLeaveTheFieldBitForBit()
         {
             var ported = Field();
-            Moguls.Shape = new MogulShape(1, MogulShape.PortedVariety, 0, 0, 0);
+            Moguls.Shape = new MogulShape(1, MogulShape.PortedVariety, 0, 0, 0, 0);
             Assert.That(Field(), Is.EqualTo(ported));
         }
 
         [Test]
         public void SlopeIsTheHeightsDerivativeWithEveryKnobOn()
         {
-            Moguls.Shape = MogulShape.Parse("height=1.5,variety=0.7,skew=0.4,drop=0.8,wander=0.3");
+            Moguls.Shape = MogulShape.Parse("height=1.5,variety=0.7,skew=0.4,drop=0.8,wander=0.3,shelf=1");
             var o = new double[3];
             const double e = 1e-5;
             double worst = 0;
@@ -71,6 +71,32 @@ namespace SnowboardAnywhere.Sim.Tests
             var (crest2, face2) = Extremes();
             Assert.That(crest2, Is.GreaterThan(1.4 * crest));
             Assert.That(face2, Is.GreaterThan(1.3 * face));
+        }
+
+        [Test]
+        public void ShelfTurnsTheFieldIntoAStaircase()
+        {
+            var (level, drop) = Stairs();
+            Moguls.Shape = MogulShape.Parse("shelf=1");
+            var (level2, drop2) = Stairs();
+            Assert.That(level2, Is.GreaterThan(1.3 * level), "more of the slope near level: the shelves");
+            Assert.That(drop2, Is.GreaterThan(drop + 10), "steeper lips, degrees from horizontal");
+        }
+
+        /// <summary>over a 200 m square: the share of ground within 12 degrees of level down the fall line, and the 99th
+        /// percentile steepest descent in degrees from horizontal</summary>
+        static (double level, double drop) Stairs()
+        {
+            var o = new double[3];
+            var descent = new List<double>();
+            double t = -FallY;
+            for (double y = 0; y < 200; y += 0.4) for (double x = 0; x < 200; x += 0.4)
+            {
+                Moguls.mogulHeightGrad(x, y, Amp, 0, FallY, 0, o);
+                descent.Add(t + o[2]); // the drop per metre walking downhill (-y), the plane's included
+            }
+            double flat = Math.Tan(12 * Math.PI / 180);
+            return (descent.Count(d => Math.Abs(d) < flat) / (double)descent.Count, Math.Atan(Pct(descent, 0.99)) * 180 / Math.PI);
         }
 
         static double H(double x, double y) => Moguls.mogulHeight(x, y, Amp, 0, FallY, 0);

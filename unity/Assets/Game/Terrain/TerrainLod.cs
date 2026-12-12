@@ -612,7 +612,7 @@ namespace SnowboardAnywhere.Game.Terrain
             var shape = Sim.Moguls.Shape; // the shader takes it as offsets from the ported field (Moguls.hlsl)
             Shader.SetGlobalVector("_MogulShape", new Vector4((float)(shape.Height - 1), (float)(shape.Variety - MogulShape.PortedVariety),
                 (float)shape.Skew, (float)shape.Drop));
-            Shader.SetGlobalFloat("_MogulWander", (float)shape.Wander);
+            Shader.SetGlobalVector("_MogulShape2", new Vector4((float)shape.Wander, (float)shape.Shelf));
             if (!Moguls.Set(scale, creepM)) return;
             foreach (var c in chunks.Values)
                 if (c.Res <= DemGround.MOGUL_MAX_RES && c.state == TerrainChunk.State.Built) c.stale = true;
