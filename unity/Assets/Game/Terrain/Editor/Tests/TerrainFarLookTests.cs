@@ -225,8 +225,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             var got = Run(cs, "Lift", in0, in1);
             for (int q = 0; q < dists.Length; q++)
             {
-                float t = Mathf.Clamp01((dists[q] - 9000) / 2000), want = 100 + 20 * t * t * (3 - 2 * t);
-                Assert.AreEqual(want, got[q].y, 1e-3f, $"lifted at {dists[q]} m");
+                float d = new Vector2(dists[q], 100).magnitude, t = Mathf.Clamp01((d - 9000) / 2000), want = 100 + 20 * t * t * (3 - 2 * t);
+                Assert.AreEqual(want, got[q].y, 1e-3f, $"lifted {d} m from the camera");
                 Assert.AreEqual(new Vector3(dists[q], 100, 0), (Vector3)got[dists.Length + q], $"no lift, no move at {dists[q]} m");
             }
         }
