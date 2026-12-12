@@ -1,5 +1,6 @@
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Game.Snow;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 
@@ -17,13 +18,18 @@ namespace SnowboardAnywhere.Game.Riding
         public bool Enabled { get; private set; }
 
         readonly TrialGates _gates;
+        readonly SnowTracks _tracks;
         /// <summary>the walls' pulse clock (s): ride frames only, so it stands still while paused</summary>
         double _time;
 
-        /// <summary>on the rider's <paramref name="ground"/>, with <paramref name="gates"/> (null: the props failed to build)</summary>
-        public TrialWorld(Transform parent, IGround ground, TrialGates gates)
+        /// <summary>
+        /// on the rider's <paramref name="ground"/>, with <paramref name="gates"/> (null: the props failed to build) and the
+        /// ride's <paramref name="tracks"/> (null: none)
+        /// </summary>
+        public TrialWorld(Transform parent, IGround ground, TrialGates gates, SnowTracks tracks = null)
         {
             _gates = gates;
+            _tracks = tracks;
             Route = new TrialRoute(ground);
             Route.Root.transform.SetParent(parent, false);
             Ghost = new GhostRider(parent, ground);
@@ -52,6 +58,9 @@ namespace SnowboardAnywhere.Game.Riding
             if (walls && trial.course != null) Route.Show(trial.course, trial.along, trial.nextTarget, _time, trial.outside > 0);
             else Route.Hide();
         }
+
+        /// <summary>a ghost run is about to start: the rider's old tracks go, so the ghost and the rider ride clean snow</summary>
+        public void ClearTracks() => _tracks?.Clear();
 
         public void Destroy()
         {
