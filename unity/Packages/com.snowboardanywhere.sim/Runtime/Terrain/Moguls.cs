@@ -32,9 +32,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>degrees of pitch the shelves come in over (<see cref="shelfPitch"/>), and their share below that</summary>
         const double SHELF_DEG0 = 22, SHELF_DEG1 = 38, SHELF_LIGHT = 0.35;
         /// <summary>the share of the lane next to its line where a shelf's lip bends round to its neighbour's</summary>
-        const double SHELF_BEND = 0.3;
+        const double SHELF_BEND = 0.5;
         /// <summary>the share of a shelf's step left in the trough between bumps</summary>
-        const double SHELF_TROUGH = 0.4;
+        const double SHELF_TROUGH = 0.15;
 
         /// <summary>bump height in metres per unit amplitude for a slope of `slopeTan` (rise over run)</summary>
         public static double mogulSize(double slopeTan)

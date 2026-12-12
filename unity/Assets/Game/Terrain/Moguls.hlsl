@@ -141,14 +141,14 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfK, 
     shelf = 0.0;
     if (shelfN > 0.0)
     {
-        // Sim.Moguls.shelfCell: lips across the lane, zigzagging half a bump between lanes through the last 0.3 of each
-        float zb = max(0.0, (t - 0.7) / 0.3);
-        float b = zb * zb * (3.0 - 2.0 * zb), bT = 6.0 * zb * (1.0 - zb) / 0.3;
+        // Sim.Moguls.shelfCell: lips across the lane, zigzagging half a bump between lanes through the last half of each
+        float zb = max(0.0, (t - 0.5) / 0.5);
+        float b = zb * zb * (3.0 - 2.0 * zb), bT = 6.0 * zb * (1.0 - zb) / 0.5;
         float odd = float(((j % 2) + 2) % 2), dir = 1.0 - 2.0 * odd;
         float3 sw = mogShelfSaw(lam, U, reg.w + (odd + dir * b) * 3.14159265 - 1.5707963, shelfN);
-        float f = 0.4 + 0.6 * sh, fT = 0.6 * shT;
+        float f = 0.15 + 0.85 * sh, fT = 0.85 * shT;
         float pU = dir * 3.14159265 * bT * tU, pV = dir * 3.14159265 * bT * tV;
-        float sU = (sw.y + sw.z * pU) * f + sw.x * (fT * tU + 0.6 * shU), sV = sw.z * pV * f + sw.x * fT * tV;
+        float sU = (sw.y + sw.z * pU) * f + sw.x * (fT * tU + 0.85 * shU), sV = sw.z * pV * f + sw.x * fT * tV;
         shelf = float3(sw.x * f, sU * uU + sV * vU, sV);
     }
     return float3(mult * wf * sh, nU * uU + nV * vU, nV);
