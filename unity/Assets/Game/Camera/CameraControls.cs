@@ -8,8 +8,9 @@ namespace SnowboardAnywhere.Game.Cameras
     /// DEFAULT_KEYS, sim/Pad.ts DEFAULT_PAD): C or D-pad up changes camera, G or R3 held looks behind, Alt or the right
     /// mouse button held (or the right stick) looks around, ` toggles free fly; in free fly W / S / A / D or the arrows,
     /// Q / E down / up, left Shift fast (TS updateFree reads those keys directly). The actions are built here, not in an
-    /// .inputactions asset, so nothing else owns them. Not here: rebinding (Settings > Controls), the DualSense touchpad
-    /// swipe and gyro look, the look speed and invert Y settings.
+    /// .inputactions asset, so nothing else owns them. Settings > Controller's look speed and invert look Y scale the right
+    /// stick; the DualSense's gyro look and touchpad swipe come from the host as a <see cref="PadLook"/>. Not here:
+    /// rebinding (Settings > Controls).
     /// </summary>
     public sealed class CameraControls : IDisposable
     {
@@ -19,6 +20,11 @@ namespace SnowboardAnywhere.Game.Cameras
         public readonly InputAction camera, glance, look, fly, click, mouseDelta, stickX, stickY;
         public readonly InputAction flyForward, flyBack, flyLeft, flyRight, flyDown, flyUp, flyFast;
         readonly InputAction[] all;
+
+        /// <summary>Settings > Look speed: the right stick's rate times this (TS padCfg.lookSens)</summary>
+        public float LookSpeed { get; set; } = 1;
+        /// <summary>Settings > Invert look Y: pushing the right stick up looks down</summary>
+        public bool InvertY { get; set; }
 
         public CameraControls()
         {
@@ -59,15 +65,16 @@ namespace SnowboardAnywhere.Game.Cameras
 
         /// <summary>
         /// This frame's camera input. The mouse counts while the cursor is locked or free look is held (TS onMove); the right
-        /// stick looks at TS's 840 / 600 px a second and holds free look while it is off centre (TS Controls.looking).
+        /// stick looks at TS's 840 / 600 px a second times the look speed and holds free look while it is off centre (TS
+        /// Controls.looking). <paramref name="pad"/> adds the DualSense's tilt to the look and its swipe to the camera key.
         /// </summary>
-        public CameraInput Read(float dt, bool cursorLocked)
+        public CameraInput Read(float dt, bool cursorLocked, in PadLook pad = default)
         {
-            float px = Axis(stickX), py = -Axis(stickY); // TS pad y is down
-            bool looking = look.IsPressed() || px != 0 || py != 0;
+            float px = Axis(stickX) * LookSpeed, py = -Axis(stickY) * LookSpeed * (InvertY ? -1 : 1); // TS pad y is down
+            bool looking = look.IsPressed() || px != 0 || py != 0 || pad.Looking;
             var i = new CameraInput
             {
-                cycle = camera.WasPressedThisFrame(),
+                cycle = camera.WasPressedThisFrame() || pad.Cycle,
                 fly = fly.WasPressedThisFrame(),
                 glance = glance.IsPressed(),
                 looking = looking,
@@ -84,12 +91,29 @@ namespace SnowboardAnywhere.Game.Cameras
             }
             i.lookDx += px * 840 * dt;
             i.lookDy += py * 600 * dt;
+            i.lookDx += pad.Dx;
+            i.lookDy += pad.Dy;
             return i;
         }
 
         public void Dispose()
         {
             foreach (var a in all) a.Dispose();
+        }
+    }
+
+    /// <summary>a frame of the DualSense's extras for the camera: the tilt's look turn (px of mouse movement), free look held, a swipe</summary>
+    public readonly struct PadLook
+    {
+        public readonly float Dx, Dy;
+        public readonly bool Looking, Cycle;
+
+        public PadLook(float dx, float dy, bool looking, bool cycle)
+        {
+            Dx = dx;
+            Dy = dy;
+            Looking = looking;
+            Cycle = cycle;
         }
     }
 }

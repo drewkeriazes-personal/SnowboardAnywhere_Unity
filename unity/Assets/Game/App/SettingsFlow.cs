@@ -49,6 +49,7 @@ namespace SnowboardAnywhere.Game.App
         public void Apply(string what)
         {
             _panel.SetUiScale(_settings.uiScale);
+            _panel.Root.EnableInClassList("reduce-motion", _settings.on("reduceMotion")); // the menus stop animating (TS applySettings)
             _rides.ApplySettings(what);
             if (what == "init" || what == "discipline" || what == "reset") _menu.SetDiscipline(_settings.str("discipline"));
             _scene.ApplySettings(_settings, what);

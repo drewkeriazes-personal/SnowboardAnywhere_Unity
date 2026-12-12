@@ -45,14 +45,20 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the rows the Unity version keeps but has no system for yet, with the card that brings it</summary>
         public static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
         {
-            ["camera"] = "U-59", ["speedFov"] = "U-59", ["camShake"] = "U-59", ["speedLines"] = "U-59", ["fpShake"] = "U-59", ["seeThroughTrees"] = "U-60",
-            ["fpVignette"] = "U-58", ["goggleStrength"] = "U-58", ["goggleLens"] = "U-58", ["lensStrength"] = "U-58", ["lookSens"] = "U-59", ["invertLookY"] = "U-59",
-            ["padGyro"] = "U-79", ["gyroSens"] = "U-79",
-            ["treeDensity"] = "U-45", ["forestDensity"] = "U-45", ["snowDeform"] = "U-49", ["cachePacks"] = "U-74", ["keepBuiltData"] = "U-41", ["built-clear"] = "U-41",
-            ["clouds"] = "U-57", ["valleyFog"] = "U-57", ["snowDay"] = "U-42", ["newSnow"] = "U-42", ["timeOfDay"] = "U-56", ["month"] = "U-56",
-            ["showMarkers"] = "U-52", ["roadsOnSnow"] = "U-54", ["liftLines"] = "U-52",
-            ["sfx"] = "U-76", ["music"] = "U-76", ["mute"] = "U-76", ["musicSource"] = "U-77", ["playlist"] = "U-77",
-            ["outfit.preset"] = "U-61", ["outfit.jacket"] = "U-61", ["outfit.pants"] = "U-61", ["outfit.helmet"] = "U-61", ["outfit.gloves"] = "U-61", ["outfit.board"] = "U-61", ["reduceMotion"] = "U-59",
+            ["sfx"] = "FEAT-492",
+            ["outfit.preset"] = "FEAT-657", ["outfit.jacket"] = "FEAT-657", ["outfit.pants"] = "FEAT-657", ["outfit.helmet"] = "FEAT-657",
+            ["outfit.gloves"] = "FEAT-657", ["outfit.board"] = "FEAT-657",
+        };
+
+        /// <summary>
+        /// the rows that only meant something in the browser: kept and saved, so a TS settings file round-trips, but
+        /// nothing in Unity for them to switch (docs/port-decisions.md register)
+        /// </summary>
+        public static readonly Dictionary<string, string> NotNeeded = new Dictionary<string, string>
+        {
+            ["cachePacks"] = "Unity reads resort files from disk, so there is no browser cache to keep or skip.",
+            ["keepBuiltData"] = "Unity keeps no built resort data between loads, so there is nothing to keep.",
+            ["built-clear"] = "Unity keeps no built resort data between loads, so there is nothing to clear.",
         };
 
         static readonly HashSet<string> NO_RESET = new HashSet<string> { "credits", "launcher" };
@@ -336,7 +342,7 @@ namespace SnowboardAnywhere.Game.UI
                 var src = Src(r);
                 e.EnableInClassList("gone", r.hidden?.Invoke() == true);
                 e.EnableInClassList("overridden", r.note?.Invoke(src) != null);
-                e.EnableInClassList("waiting", Waiting.ContainsKey(r.id));
+                e.EnableInClassList("waiting", Waiting.ContainsKey(r.id) || NotNeeded.ContainsKey(r.id));
                 if (r.kind == RowKind.action)
                 {
                     var b = e.Q<Button>("act");
@@ -613,6 +619,7 @@ namespace SnowboardAnywhere.Game.UI
                 var pl = SettingsRows.PresetLine(r, src);
                 if (pl != null) { Text(detail, "b", "PRESETS"); Text(detail, "p", pl); }
                 if (Waiting.TryGetValue(r.id, out var card)) Text(detail, "note", $"Saved. The Unity version does not use it yet ({card}).");
+                if (NotNeeded.TryGetValue(r.id, out var why)) Text(detail, "note", $"Saved, but not needed here: {why}");
                 if (r.id == "keys" || r.id == "padkeys") Text(detail, "note", "The Unity ride uses steer, tuck, brake, jump, grab, the presses, skate and restart so far; the rest are saved for their cards.");
             }
             else if (f?.userData is string c && c.StartsWith("reset:"))

@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Lens.Model",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime"

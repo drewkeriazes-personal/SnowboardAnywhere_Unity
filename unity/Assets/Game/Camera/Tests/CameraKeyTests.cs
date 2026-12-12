@@ -113,6 +113,34 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         }
 
         [Test]
+        public void LookSpeedAndInvertYShapeTheRightStickOnly()
+        {
+            controls.LookSpeed = 2;
+            controls.InvertY = true;
+            Set(pad.rightStick, new Vector2(1, -1));
+            var i = Read();
+            Assert.AreEqual(2 * 840 * DT, i.lookDx, 1e-3, "twice the rate");
+            Assert.AreEqual(-2 * 600 * DT, i.lookDy, 1e-3, "stick down looks up when inverted");
+            Set(pad.rightStick, Vector2.zero);
+            Press(kb.leftAltKey);
+            Set(mouse.delta, new Vector2(12, 5));
+            i = Read();
+            Assert.AreEqual(12, i.lookDx, 1e-4, "the mouse keeps its own rate");
+            Assert.AreEqual(-5, i.lookDy, 1e-4, "and its own direction");
+        }
+
+        [Test]
+        public void TheDualSenseTiltLooksAndItsSwipeChangesCamera()
+        {
+            var i = controls.Read(DT, false, new PadLook(3, -2, true, false));
+            Assert.IsTrue(i.looking, "a tilt holds free look");
+            Assert.AreEqual((3f, -2f), (i.lookDx, i.lookDy));
+            Assert.IsFalse(i.cycle);
+            Assert.IsTrue(controls.Read(DT, false, new PadLook(0, 0, false, true)).cycle, "a swipe is the camera key");
+            Assert.IsFalse(Read().cycle);
+        }
+
+        [Test]
         public void FreeFlyKeys()
         {
             Press(kb.wKey);

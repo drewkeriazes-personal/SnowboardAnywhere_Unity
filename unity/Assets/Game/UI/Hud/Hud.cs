@@ -17,6 +17,9 @@ namespace SnowboardAnywhere.Game.UI
         public readonly InputDisplay input = new InputDisplay();
         /// <summary>the lift picker over the ride (TS #lift-pick)</summary>
         public readonly LiftPicker liftPicker = new LiftPicker();
+        /// <summary>the first person goggles and the speed lines, under the HUD's text (TS #lens, #goggles, .speed-lines)</summary>
+        public readonly GoggleOverlay goggles = new GoggleOverlay();
+        public readonly SpeedLinesView speedLines = new SpeedLinesView();
         /// <summary>the press balance meter over the rider's head (TS .press-meter)</summary>
         public readonly PressMeter pressMeter = new PressMeter();
         /// <summary>the conditions readout's hold (TS keeps one in module state)</summary>
@@ -43,6 +46,8 @@ namespace SnowboardAnywhere.Game.UI
         {
             el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/Hud"));
             vignette.style.backgroundImage = Radial();
+            el.Add(goggles.el);
+            el.Add(speedLines.el);
             el.Add(vignette);
             el.Add(line);
             el.Add(help);
@@ -85,6 +90,8 @@ namespace SnowboardAnywhere.Game.UI
             Prompt("");
             Hints("");
             pressMeter.Hide();
+            goggles.Hide();
+            speedLines.Hide();
             horizon?.Frame(null, false, false, default);
             liftPicker.Hide();
             Show(trial, false); Show(arrow, false); Show(outrun, false); Show(outrunCard, false);
