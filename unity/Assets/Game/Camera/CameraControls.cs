@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Game.Cameras
         }
     }
 
-    /// <summary>a frame of the DualSense's extras for the camera: the tilt's look turn (px of mouse movement), free look held, a swipe</summary>
+    /// <summary>a frame of the DualSense's extras for the camera: the tilt's look turn (px of mouse), free look held, a swipe</summary>
     public readonly struct PadLook
     {
         public readonly float Dx, Dy;

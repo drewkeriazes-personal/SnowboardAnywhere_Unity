@@ -92,7 +92,8 @@ namespace SnowboardAnywhere.Game.UI
             if (lens == _lens) return;
             _lens = lens;
             _tint.style.opacity = swatch == null ? 0 : 1;
-            if (swatch is int c) _tint.style.unityBackgroundImageTintColor = (Color)new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
+            if (swatch is int c)
+                _tint.style.unityBackgroundImageTintColor = (Color)new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
         }
 
         /// <summary>the frost, remade at the screen's size (TS remakes its canvas when the window changes)</summary>

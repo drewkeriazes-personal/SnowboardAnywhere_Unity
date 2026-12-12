@@ -160,7 +160,7 @@ namespace SnowboardAnywhere.Game.Lens
                 Line(a, w, h, mx, my, mx + Math.Cos(dir + b) * len * 0.4, my + Math.Sin(dir + b) * len * 0.4, width, alpha);
         }
 
-        /// <summary>a soft round dot, opaque at the centre and clear at its edge (the flakes' radial gradient), <paramref name="size"/> px</summary>
+        /// <summary>a soft round dot, opaque at the centre and clear at its edge (a flake's gradient), <paramref name="size"/> px</summary>
         public static float[] Dot(int size)
         {
             var a = new float[size * size];
@@ -178,8 +178,10 @@ namespace SnowboardAnywhere.Game.Lens
         public static void Line(float[] a, int w, int h, double x0, double y0, double x1, double y1, double width, double alpha)
         {
             double half = width / 2;
-            int bx0 = Math.Max(0, (int)Math.Floor(Math.Min(x0, x1) - half - 1)), bx1 = Math.Min(w - 1, (int)Math.Ceiling(Math.Max(x0, x1) + half + 1));
-            int by0 = Math.Max(0, (int)Math.Floor(Math.Min(y0, y1) - half - 1)), by1 = Math.Min(h - 1, (int)Math.Ceiling(Math.Max(y0, y1) + half + 1));
+            int bx0 = Math.Max(0, (int)Math.Floor(Math.Min(x0, x1) - half - 1));
+            int bx1 = Math.Min(w - 1, (int)Math.Ceiling(Math.Max(x0, x1) + half + 1));
+            int by0 = Math.Max(0, (int)Math.Floor(Math.Min(y0, y1) - half - 1));
+            int by1 = Math.Min(h - 1, (int)Math.Ceiling(Math.Max(y0, y1) + half + 1));
             double dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy;
             for (int y = by0; y <= by1; y++)
                 for (int x = bx0; x <= bx1; x++)

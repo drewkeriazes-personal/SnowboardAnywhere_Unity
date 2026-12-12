@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Game.Lens
         public bool OnGround;
     }
 
-    /// <summary>one snow flake drifting across the lens: where (share of the view), its speed (share a second), size (px), life (s)</summary>
+    /// <summary>a snow flake drifting across the lens: where (share of the view), speed (share a second), size (px), life (s)</summary>
     public struct Flake
     {
         public double X, Y, Vx, Vy, Size, Life;

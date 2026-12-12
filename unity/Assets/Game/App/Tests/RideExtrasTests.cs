@@ -107,7 +107,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             Set("lookSens", 2.0);
             Set("invertLookY", true);
             Frame();
-            Check(_app.Scene.RideCamera.LookSpeed == 2 && _app.Scene.RideCamera.InvertLookY, "look speed and invert look Y reach the camera");
+            var cam = _app.Scene.RideCamera;
+            Check(cam.LookSpeed == 2 && cam.InvertLookY, "look speed and invert look Y reach the camera");
 
             // the goggles: in first person with FP goggles, the frame at 0.5 + 0.5 * strength; the effects without it
             var goggles = _app.Hud.goggles;
@@ -115,8 +116,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             Set("goggleStrength", 0.4);
             _app.Scene.RideCamera.SetMode(CameraMode.fp);
             Frame();
-            Check(Mathf.Approximately((float)goggles.fx.FrameOpacity, 0.7f), $"the frame shows in first person (got {goggles.fx.FrameOpacity})");
-            Check(goggles.el.resolvedStyle.display == DisplayStyle.Flex || goggles.el.style.display == DisplayStyle.Flex, "the goggles are drawn");
+            double opacity = goggles.fx.FrameOpacity;
+            Check(Mathf.Approximately((float)opacity, 0.7f), $"the frame shows in first person (got {opacity})");
+            Check(goggles.el.style.display == DisplayStyle.Flex, "the goggles are drawn");
             Set("fpVignette", false);
             Frame();
             Check(goggles.fx.FrameOpacity == 0 && goggles.fx.Shown, "FP goggles off: no frame, the lens effects still run");

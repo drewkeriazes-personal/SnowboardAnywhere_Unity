@@ -3,7 +3,10 @@ using NUnit.Framework;
 
 namespace SnowboardAnywhere.Game.Lens.Tests
 {
-    /// <summary>The first person goggles against TS ui/GoggleView.ts: the frame's opacity, frost, spray, the landing pulse, and the pictures.</summary>
+    /// <summary>
+    /// The first person goggles against TS ui/GoggleView.ts: the frame's opacity, frost, spray, the landing pulse, and the
+    /// pictures.
+    /// </summary>
     public class GoggleTests
     {
         const double Dt = 1 / 60.0;
@@ -81,7 +84,8 @@ namespace SnowboardAnywhere.Game.Lens.Tests
         public void LeavingFirstPersonClearsTheLens()
         {
             var g = Fx();
-            for (int f = 0; f < 120; f++) g.Update(new GoggleRider { Speed = 30, OnGround = true, LandingShock = f == 100 ? 1 : 0 }, Dt, true, true, false);
+            for (int f = 0; f < 120; f++)
+                g.Update(new GoggleRider { Speed = 30, OnGround = true, LandingShock = f == 100 ? 1 : 0 }, Dt, true, true, false);
             Assert.That(g.Flakes.Count, Is.GreaterThan(0));
             g.Update(Powder(30), Dt, false, false, false);
             Assert.That((g.Shown, g.Flakes.Count, g.Frost, g.Dark), Is.EqualTo((false, 0, 0.0, 0.0)));

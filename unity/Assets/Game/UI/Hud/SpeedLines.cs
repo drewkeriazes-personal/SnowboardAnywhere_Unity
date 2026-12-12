@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Game.UI
             s.Speed = 0.9 + _rng.next() * 0.8;
         }
 
-        /// <summary><paramref name="speed"/> in m/s; <paramref name="active"/> false hides them (free fly, a lift, on foot, the eat)</summary>
+        /// <summary><paramref name="speed"/> in m/s; <paramref name="active"/> false hides them (free fly, lift, on foot, eat)</summary>
         public void Update(double speed, double dt, bool active)
         {
             Strength = Enabled && active ? Math.Max(0, Math.Min(1, (speed - From) / (Full - From))) : 0;
@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.UI
             };
         }
 
-        /// <summary>the dark edge under each core, so a streak reads over bright snow and over sky: wider by this, at this share of the alpha</summary>
+        /// <summary>the dark edge under each core, so a streak reads over snow and sky: wider by this, at this share of the alpha</summary>
         public const double EdgeWidth = 1.5, EdgeAlpha = 0.45;
     }
 }

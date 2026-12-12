@@ -30,7 +30,8 @@ namespace SnowboardAnywhere.Game.DualSense
             foreach (var p in Gamepad.all)
             {
                 var held = p.allControls.OfType<UnityEngine.InputSystem.Controls.ButtonControl>()
-                    .Where(c => c.isPressed || c.ReadValue() > 0.05f).Select(c => c.ReadValue() < 1 ? $"{c.name}={c.ReadValue():F2}" : c.name);
+                    .Where(c => c.isPressed || c.ReadValue() > 0.05f)
+                    .Select(c => c.ReadValue() < 1 ? $"{c.name}={c.ReadValue():F2}" : c.name);
                 var sticks = new[] { p.leftStick.ReadValue(), p.rightStick.ReadValue() };
                 b.AppendLine($"[{p.deviceId}] {p.displayName} ({p.layout})");
                 b.AppendLine($"    pressed: {Or(string.Join(" ", held))}");
@@ -43,7 +44,8 @@ namespace SnowboardAnywhere.Game.DualSense
             {
                 d.ReadInput(scratch);
                 string err = d.SendError != "" ? $", write error: {d.SendError}" : "";
-                b.AppendLine($"Native HID: {(d.Bluetooth ? "Bluetooth" : "USB")}, {(d.Live ? "live" : "silent")}, {d.Reports} reports, battery {scratch.battery}%{err}");
+                string link = d.Bluetooth ? "Bluetooth" : "USB", state = d.Live ? "live" : "silent";
+                b.AppendLine($"Native HID: {link}, {state}, {d.Reports} reports, battery {scratch.battery}%{err}");
                 string touch = scratch.touchActive ? $"{scratch.touchX}, {scratch.touchY}" : "none";
                 b.AppendLine($"    gyro {string.Join(" ", scratch.gyro.Select(v => v.ToString("F0").PadLeft(5)))} deg/s · touch {touch}");
             }
