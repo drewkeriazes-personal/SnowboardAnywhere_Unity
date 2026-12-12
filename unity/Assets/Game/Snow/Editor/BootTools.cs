@@ -53,14 +53,14 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         static int Run()
         {
             var log = JsonUtility.FromJson<Log>(File.ReadAllText(Args.Get("-walk")));
-            string outDir = Path.GetFullPath(Args.Get("-out") ?? "."), packs = Args.Get("-packs");
+            string outDir = Path.GetFullPath(Args.Get("-out") ?? ".");
             Directory.CreateDirectory(outDir);
             var (w, h) = Args.Size(960, 720);
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var cam = StillCapture.MakeScene(PackStream.Open("synth", packs), out var terrain);
+            var cam = StillCapture.MakeScene(PackStream.Open("synth"), out var terrain);
             cam.fieldOfView = 70; cam.nearClipPlane = 0.05f; cam.farClipPlane = 20000;
-            var session = new RideSession(PackStream.Open("synth", packs));
+            var session = new RideSession(PackStream.Open("synth"));
             terrain.SetMoguls(log.start.moguls[0], log.start.moguls[1]);
             session.Ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
 

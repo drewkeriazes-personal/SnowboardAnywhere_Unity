@@ -79,12 +79,16 @@ namespace SnowboardAnywhere.Game.Riding
         public StemColliders Stems => _stems;
         /// <summary>how many times faster the tracks and prints fill in now (the weather)</summary>
         public float TrackFillRate => _tracks.fillRate;
+        /// <summary>the track sections laid this session and not yet cleared or overwritten</summary>
+        public int TrackSections => _tracks.Sections;
 
         /// <summary>the profiler markers of the scene's own render passes: the sky and clouds, the lens, the snow effects</summary>
         public static IEnumerable<string> PassMarkers =>
             AtmospherePass.Markers.Concat(LensPass.Samplers.Select(s => s.name)).Append(SnowVfxPass.Sampler.name);
 
         GameOptions _options;
+        /// <summary>the settings last applied, which the live options sit over</summary>
+        Settings _settings;
         Camera _cam;
         RiderView _view;
         Bridges _bridges;
@@ -146,6 +150,8 @@ namespace SnowboardAnywhere.Game.Riding
             Optional("time trial", BuildTrial);
             Step("camera", BuildCamera);
             Step("sound", BuildSound);
+            TerrainLod.SetMogulDebug(_options.DebugMoguls);
+            _options.Changed += OnOption;
         }
 
         /// <summary>a part the ride needs: its failure names it and stops the build</summary>
@@ -167,8 +173,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>U-56: the sky once per session; the ride camera without URP post-processing (the atmosphere pass tone maps)</summary>
         void BuildSky(SnowboardAnywhere.Pack.PackReader pack)
         {
-            string time = _options.TimeNow ? "now" : _options.Hour is double h ? h.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
-            Sky = SkyRig.Create(pack.Meta, time);
+            Sky = SkyRig.Create(pack.Meta, _options.TimeNow, _options.Hour);
             Sky.transform.SetParent(transform, false);
             _cam.clearFlags = CameraClearFlags.SolidColor;
             _cam.GetUniversalAdditionalCameraData().renderPostProcessing = false;
@@ -177,10 +182,22 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>U-41: the terrain round the camera, with the mogul season (U-43); the wells come with the trees</summary>
         void BuildTerrain(PackStream stream, Material material)
         {
+            Sim.Moguls.Shape = MogulShapeOption();
             Terrain = Child<TerrainLod>("Terrain");
             Terrain.material = material;
             Terrain.focus = _cam.transform;
             Terrain.Init(stream);
+        }
+
+        /// <summary>-mogulShape, or the ported field when it is absent or does not parse</summary>
+        MogulShape MogulShapeOption()
+        {
+            try { return MogulShape.Parse(_options.MogulShape); }
+            catch (FormatException e)
+            {
+                Debug.LogWarning($"-mogulShape ignored: {e.Message}");
+                return MogulShape.Ported;
+            }
         }
 
         /// <summary>U-45: the forest for this camera; U-48: the wells in the terrain from its cells</summary>
@@ -291,7 +308,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the time trial's world on the rider's ground, off until the Time trial mode rides</summary>
         void BuildTrial()
         {
-            Trial = new TrialWorld(transform, Session.RiderGround, _props?.gates);
+            Trial = new TrialWorld(transform, Session.RiderGround, _props?.gates, _tracks);
             Trial.SetEnabled(false);
         }
 
@@ -330,18 +347,23 @@ namespace SnowboardAnywhere.Game.Riding
         public void ApplySettings(Settings s, string what)
         {
             bool all = what == "init" || what == "reset";
-            if (all) RideCamera.StartMode = Enum.TryParse(s.str("camera"), out CameraMode m) ? m : CameraMode.chase;
+            _settings = s;
+            // picking the setting ends the option laid over it (TS Session.ts clears ?weather on a Weather pick; ?lens is
+            // TS's boot-time Goggle lens, so a later pick wins); the reset re-applies through OnOption, then below
+            if (what == "clouds") _options.Reset("weather");
+            if (what == "goggleLens" || what == "outfit" || what == "reset") _options.Reset("lens");
+            if (all) RideCamera.StartMode = StartCamera(s);
             _fov = (float)s.num("fov");
             _speedFov = s.on("speedFov");
             _camShake = s.on("camShake");
             _fpShake = (float)s.num("fpShake");
             _seeThroughTrees = s.on("seeThroughTrees");
-            _lens.Setting = s.str("goggleLens") ?? "rose";
+            _lens.Setting = LensSetting(s);
             _lens.Strength = (float)s.num("lensStrength");
             Trees.density = Mathf.Clamp((float)s.num("treeDensity"), 0.25f, 1);
             Trees.forest = Mathf.Clamp01((float)s.num("forestDensity"));
             Trees.castShadows = s.on("shadows");
-            _deform.enabled = s.on("snowDeform") && s.str("quality") != "low" && !_options.NoDeform;
+            _deform.enabled = DeformOn(s);
             // the software-GPU runs: LOD1 cones from the camera out on the Low preset, no LOD0 cards
             Trees.lod0 = !(_options.LowGfx && s.str("quality") == "low");
             _vfx.Flakes = s.str("quality") == "high" ? FallingSnow.High : s.str("quality") == "medium" ? FallingSnow.Medium : FallingSnow.Low;
@@ -352,6 +374,35 @@ namespace SnowboardAnywhere.Game.Riding
             if (all || what == "newSnow") _snowCover = NewSnowCover.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0;
             ApplyConditions(s);
             _music.Apply(s.num("music"), s.on("mute"), s.str("musicSource"), s.str("playlist"));
+        }
+
+        /// <summary>-cam fp over Settings > Camera (TS Session.ts)</summary>
+        CameraMode StartCamera(Settings s) =>
+            _options.Cam == CamOption.FirstPerson ? CameraMode.fp : Enum.TryParse(s.str("camera"), out CameraMode m) ? m : CameraMode.chase;
+
+        string LensSetting(Settings s) => _options.Lens ?? s.str("goggleLens") ?? "rose";
+
+        bool DeformOn(Settings s) => s.on("snowDeform") && s.str("quality") != "low" && !_options.NoDeform;
+
+        /// <summary>a live option set or reset from the dev console (or a settings pick): the scene takes it now</summary>
+        void OnOption(string name)
+        {
+            if (_settings == null) return; // before the first ApplySettings, which reads them all
+            switch (name)
+            {
+                case "time":
+                    Sky.Clock.SetTime(_options.TimeNow, _options.Hour);
+                    ApplyConditions(_settings);
+                    break;
+                case "weather":
+                case "valleyfog":
+                    ApplyConditions(_settings);
+                    break;
+                case "lens": _lens.Setting = LensSetting(_settings); break;
+                case "nodeform": _deform.enabled = DeformOn(_settings); break;
+                case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
+                case "cam": RideCamera.SetMode(StartCamera(_settings)); break;
+            }
         }
 
         /// <summary>
@@ -377,8 +428,11 @@ namespace SnowboardAnywhere.Game.Riding
             int seasonMonth = clock.Live ? now.Month : clock.Month;
             Terrain.SetMoguls(_options.NoMoguls ? 0 : 1 - 0.6 * _snowCover, TerrainMoguls.SeasonCreep(seasonMonth, now.Year));
             Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, day, _snowCover), day);
-            // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere)
-            Shrubs.SetSnowpack(Snowpack.snowpackState(seasonMonth, day, _snowCover, _options.SnowDepth));
+            // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere), and far off the plants show
+            // through where it is thin
+            var snowpack = Snowpack.snowpackState(seasonMonth, day, _snowCover, _options.SnowDepth);
+            Shrubs.SetSnowpack(snowpack);
+            TerrainLook.SetSnowpack(snowpack);
             ApplyDaySnow(); // the first frame has it too
         }
 
@@ -512,6 +566,7 @@ namespace SnowboardAnywhere.Game.Riding
 
         void OnDestroy()
         {
+            _options.Changed -= OnOption; // the options outlive a scene reload (another resort)
             _view?.Destroy();
             Trial?.Destroy();
             _tracks?.Dispose();

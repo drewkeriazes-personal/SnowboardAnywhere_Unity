@@ -48,7 +48,9 @@ namespace SnowboardAnywhere.Game.App
     /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.OnStep, BUG-187). The pause
     /// menu's Mode picks another course (<see cref="Pick"/>, U-72). While it rides, the gates, the course's walls and
     /// beacons and the best run's ghost are drawn (<see cref="TrialWorld"/>; null: not drawn). With Settings > Gameplay > Time
-    /// trials on, RideFlow attaches it beside Free ride and Outrun too (<see cref="Attach"/>, TS TimeTrialMode.on).
+    /// trials on, RideFlow attaches it beside Free ride and Outrun too (<see cref="Attach"/>, TS TimeTrialMode.on). A ghost
+    /// run starts on clean snow: placed by this mode above a course whose best rides as a ghost, the ride's tracks are
+    /// cleared (TS keeps them); Free ride keeps its tracks.
     /// </summary>
     sealed class TrialMode : RideMode
     {
@@ -89,7 +91,7 @@ namespace SnowboardAnywhere.Game.App
         public override void Begin(RideSession ride, StartPoint start)
         {
             if (course == null) { Place(ride, start); return; }
-            PlaceAbove(ride, course, start.groomed);
+            PlaceAbove(ride, course, start.groomed, true);
             Attach(ride);
         }
 
@@ -115,22 +117,27 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// T: above the course start nearest the rider (TS TimeTrialMode.toNearest and goTo); false with no course. The
-        /// picked course stays as it was.
+        /// picked course stays as it was. <paramref name="freshSnow"/>: the trial is the ride's mode, so a ghost run clears
+        /// the tracks (Free ride with the Time trials setting keeps them)
         /// </summary>
-        public bool ToNearest(RideSession ride)
+        public bool ToNearest(RideSession ride, bool freshSnow)
         {
             var c = trial.nearestStart(ride.Rider.X, ride.Rider.Y);
             if (c == null) return false;
             trial.cancel("Moved");
-            PlaceAbove(ride, c, false);
+            PlaceAbove(ride, c, false, freshSnow);
             return true;
         }
 
-        /// <summary>a few metres above <paramref name="c"/>'s start gate on its line, facing down it (TS TimeTrialMode.goTo)</summary>
-        void PlaceAbove(RideSession ride, Course c, bool groomed)
+        /// <summary>
+        /// a few metres above <paramref name="c"/>'s start gate on its line, facing down it (TS TimeTrialMode.goTo); with
+        /// <paramref name="freshSnow"/> and a best that rides as a ghost, on clean snow (the teleport hides the clear)
+        /// </summary>
+        void PlaceAbove(RideSession ride, Course c, bool groomed, bool freshSnow)
         {
             double x = c.start[0] - c.dir[0] * runUp, y = c.start[1] - c.dir[1] * runUp;
             ride.Place(x, y, System.Math.Atan2(c.dir[0], c.dir[1]), groomed);
+            if (freshSnow && trial.loadBest(c)?.hasGhost == true) view?.ClearTracks();
         }
 
         /// <summary>TS TimeTrialMode.update: off the board ends the run, else the trial's frame; then the trial drawn</summary>

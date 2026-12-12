@@ -69,7 +69,6 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var ride = CameraHarness.Build(AssetDatabase.LoadAssetAtPath<Material>(CamerasScene.TerrainMaterial));
-            ride.packsDir = Args.Get("-packs") ?? "";
             ride.Open();
             var cam = ride.rideCamera.GetComponent<Camera>();
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };

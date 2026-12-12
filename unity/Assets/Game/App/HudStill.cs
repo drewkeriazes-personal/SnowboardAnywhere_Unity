@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -21,20 +21,15 @@ namespace SnowboardAnywhere.Game.App
         double t;
         int step;
 
-        HudStill(string[] args, int i)
+        HudStill(string path, double? at, string mode)
         {
-            path = args[i + 1];
-            int k = Array.IndexOf(args, "-hudStillAt");
-            if (k >= 0 && k + 1 < args.Length) at = float.Parse(args[k + 1], CultureInfo.InvariantCulture);
-            k = Array.IndexOf(args, "-hudStillMode");
-            if (k >= 0 && k + 1 < args.Length) mode = (Mode)Enum.Parse(typeof(Mode), args[k + 1]);
+            this.path = path;
+            if (at != null) this.at = (float)at;
+            if (mode != null) this.mode = (Mode)Enum.Parse(typeof(Mode), mode); // the option's choices are Mode's names
         }
 
-        public static HudStill FromArgs(string[] args)
-        {
-            int i = Array.IndexOf(args, "-hudStill");
-            return i >= 0 && i + 1 < args.Length ? new HudStill(args, i) : null;
-        }
+        public static HudStill FromOptions(GameOptions o) =>
+            o.HudStill is string path ? new HudStill(path, o.HudStillAt, o.HudStillMode) : null;
 
         /// <summary>the scripted hands: tuck straight down</summary>
         public void Drive(Sim.Input i) { i.Tuck = true; i.Steer = 0; }

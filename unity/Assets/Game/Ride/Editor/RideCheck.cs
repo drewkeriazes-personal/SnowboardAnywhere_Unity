@@ -50,10 +50,10 @@ namespace SnowboardAnywhere.Game.EditorTools
         static int Ride()
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            string slug = Args.Get("-pack") ?? throw new ArgumentException("give -pack <slug> -out <ride.json>");
+            string slug = GameOptions.Current.PackOr(null) ?? throw new ArgumentException("give -pack <slug> -out <ride.json>");
             string outFile = Path.GetFullPath(Path.Combine(repo, Args.Get("-out") ?? throw new ArgumentException("give -out <ride.json>")));
             var wall = Stopwatch.StartNew();
-            var stream = PackStream.Open(slug, Args.Get("-packs"));
+            var stream = PackStream.Open(slug);
             var meta = stream.Reader.Meta;
             var session = new RideSession(stream);
             var r = session.Rider;

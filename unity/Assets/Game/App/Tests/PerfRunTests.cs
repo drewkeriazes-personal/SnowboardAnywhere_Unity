@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
@@ -36,7 +37,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         public void PlayerProfile()
         {
             App.TestProfile = false;
-            App.CommandLine = null;
+            GameOptions.Current = null;
             Directory.Delete(_dir, true);
         }
 
@@ -49,10 +50,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             string spotJson = Path.Combine(repo, "docs", "compare", "vail", Spot, "spot.json");
             var poses = EyePose.FromSpot(spotJson);
             string report = Path.Combine(_dir, "perf.json");
-            App.CommandLine = new[]
+            GameOptions.Current = GameOptions.Parse(new[]
             {
                 "-perf", report, "-perfSpots", spotJson, "-perfPreset", "low", "-perfHold", "0.5", "-perfRide", "1",
-            };
+            });
             SceneManager.LoadScene("Main");
             yield return null;
             var app = Object.FindAnyObjectByType<App>();

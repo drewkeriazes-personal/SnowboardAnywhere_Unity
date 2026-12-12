@@ -6,7 +6,7 @@ What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 128 | In the Unity game, with the evidence named |
+| done | 129 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
 | dropped | 6 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
@@ -210,6 +210,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | M (D-pad right) map; click or Cross to drop in; scroll, + / -, drag, Home / 0; Esc or M closes | done | `G/UI/Map/ResortMap.cs`, `MapScreen.cs`; `MapKeysTests.FlatMapKeys`, `FlatMapPad`; still `vail/map/unity-map2d.jpg` | #54 |
 | V / Triangle / the 3D view button: the mountain view and back | done | `MapScreen.Update`, `Toggle3d` | #54 |
 | Mountain view: drag, right drag or WASD, scroll or Q / E, arrows, Home, Tab through zones; on a pad both sticks, R2 / L2, L1 / R1 | done | `G/UI/Map/MountainView.cs`; `MapKeysTests.MountainViewKeysAndZones`; still `vail/map/unity-mountain.jpg` | #54 |
+| Mountain view in a storm or flurries: the resort drawn as overcast, the storm back on leaving (TS draws it almost blank: 1200 m far plane, 400 m fog) | done, past TS | `Weather.Drawn`, `SkyRig.Overview`; `WeatherDrawnTests`, `MapStormTests` | #453 |
 | Drop zones (lift tops, peaks, run tops, trial flags); a flag drop rides the course; fly down and land facing downhill | done | `G/UI/Map/DropZones.cs`; `DropZoneTests`; `MapFlow.OnDrop` | #54 |
 | Pause menu > Map | done | `RideFlow.OnPause` opens the map; `MenuRideTests.RideStartsEachMode` | #294 |
 | The minimap and the landmarks on the map | gap | `README.md:11` lists them as not in the Unity build | #381 |
@@ -261,7 +262,8 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Coarse chunks take forest and rock from the cover levels | changed | Per pixel, not per vertex (`docs/dev/world.md:49`) | |
 | Sun shadow box, 520 m and 200 m ahead | changed | One 4096 URP cascade to 460 m, fitted to the view (`docs/dev/sky.md:11`) | |
 | Scoured ridges and talus aprons | done | `G/Terrain/TerrainExposure.cs` (the rider's `Sim.Exposure` formulas per vertex), `Terrain.shader` `TEXCOORD5`; `TerrainExposureTests` (China Bowl rim: each vertex against `exposure.ts`, the drawn rock against the rider's, the wells left out); the stills are in the GPU round | #114 |
-| Far canopy lift; far plants through thin snow; tree shade map | open | `Terrain.shader` header; `docs/dev/world.md` > Terrain look | #114, #184 |
+| Far canopy lift; far plants through thin snow | done | `G/Terrain/TerrainLift.cs` (`TEXCOORD6`), `Shaders/TerrainLift.hlsl`, `Shaders/TerrainSnowpack.hlsl` (`_TerrainSnowpack` from `RideScene.ApplyConditions`); `TerrainFarLookTests`, `RideSceneTests`. No lift where no cover level has data (the register, section 8); the stills are in the GPU round | #114 |
+| Tree shade map | open | `Terrain.shader` header; `docs/dev/world.md` > Terrain look | #114, #184 |
 | Old tracks on skied snow (traffic layer, else run axis and fall line), a busy groomer's scrape, chop, spring snow | done | `G/Terrain/TerrainTracks.cs`, `Shaders/TerrainTracks.hlsl`, `Terrain.shader`, `_TerrainSpring` from `RideScene.ApplyDaySnow`; `TerrainTrackTests`, `DaySnowTests`, `RideSceneTests`. A chunk waits for its traffic tiles instead of TS's fallback then rebuild; the stills are in the GPU round | #114 |
 | Terrain timber in the clump band (`uClump`, `uTreeEnd`) | done | `Terrain.shader` reads `_TerrainClump` (the clumps carry the canopy past the drawn trees); `_TerrainTreeEnd` gates only the shade map's shadows, with that row; the Low and Medium stills are in the GPU round | #384 |
 | New snow buries terrain rock from its edges | done | `RideScene.ApplyDaySnow` sets `_TerrainSnowCover` and the lee (`TerrainLook.SetSnowCover`); `DaySnowTests`, `RideSceneTests` | #384 |
@@ -353,15 +355,15 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 
 ### URL parameters
 
-Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `dotnet/SnowboardAnywhere.Options.Tests/GameOptionsTests.cs`). Parsed is not applied: the only readers in the game are `RideScene`, `UserProfile.LoadSettings` and `App` (`QuitAfter`).
+Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `dotnet/SnowboardAnywhere.Options.Tests/GameOptionsTests.cs`). Parsed is not applied: the readers in the game are `RideScene` (with the live options, `RideScene.OnOption`), `UserProfile.LoadSettings` and `App` (`-cam eye`, `QuitAfter`, the stills).
 
 | Parameter | Outcome | Evidence | Card |
 | --- | --- | --- | --- |
 | `time` (the sun), `weather`, `valleyfog`, `rider`, `stance`, `lens`, `lowgfx` (the Low preset), `nomoguls`, `nodeform`, `bridgeguess` | done | `RideScene.cs:143`, `:180`, `:298`, `:322-329`; `UserProfile.cs:56-59` | #64 |
 | `pack` | open | `G/App/App.cs:102` reads it (#391) before the last resort; no test starts `App` with it (`PerfRunTests` passes none) | #428 |
 | `x`, `y`, `h` (spawn) | gap | Only `StillCapture` reads them | #385 |
-| `cam=eye`, `pitch`, `fov`, `eye`, `spot` | changed | The Editor's `StillCapture` shoots the pose; the player has no eye camera (`docs/dev/command-line.md`) | #129 |
-| `cam`, `debug=moguls`, live changes from the dev console | open | Nothing listens to `GameOptions.Changed` | #129 |
+| `cam=eye`, `pitch`, `fov`, `eye`, `spot` | changed | `-cam eye` holds the menu's eye camera at the pose, without TS's keys (`G/App/App.cs` `HoldEyeOption`, the register in `docs/port-decisions.md`); the Editor's `StillCapture` shoots spots; `LiveOptionsTests` | #129 |
+| `cam=fp`, `debug=moguls`, live changes from the dev console | done | `RideScene.OnOption`, `App.OnOption`; `LiveOptionsTests.TheConsolesLiveOptionsChangeTheScene` | #129 |
 | `menuframe`, `headless` | changed | `-menuStill` saves the menu frame; the tests drive `App` directly | |
 | `treelines=runs` | dropped | The register | #79 |
 | `boardRange` | open | Lift riding | #172 |
