@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the free camera is off the rider (TS RideFrame.detached): the rider stands still and the world follows the camera</summary>
         public bool Detached => Rig != null && Rig.Detached;
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
-        public Transform RiderBody => _view.group;
+        public Transform RiderBody => _view.Group;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
         public TrialWorld Trial { get; private set; }
         /// <summary>the boundary rope the out of bounds dice read (null: the pack has none, or the props failed to build)</summary>
@@ -285,8 +285,9 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>U-61: the rider's body, its eyes the cameras' (first person and the helmet cam on the head bone)</summary>
         void BuildRider()
         {
-            _view = new RiderView(Driver.transform);
+            _view = new RiderView(Driver.transform) { Bumps = new PackBumps(Session.Ground) };
             Driver.EyeSource = _view.Eye;
+            Driver.BumpAbsorb = _view.Absorb;
             ShowRider(false);
         }
 
@@ -427,7 +428,7 @@ namespace SnowboardAnywhere.Game.Riding
             double hour = Sky.Clock.Hour(DateTime.UtcNow);
             DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
-            TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover));
+            TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
         }
 
         // ---------------------------------------------------------------- the frame, in TS RideFrame's order
@@ -543,7 +544,7 @@ namespace SnowboardAnywhere.Game.Riding
 
         public void ShowRider(bool on)
         {
-            if (_view.group.gameObject.activeSelf != on) _view.group.gameObject.SetActive(on);
+            if (_view.Group.gameObject.activeSelf != on) _view.Group.gameObject.SetActive(on);
         }
 
         void OnDestroy()

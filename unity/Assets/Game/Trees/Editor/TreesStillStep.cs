@@ -79,7 +79,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         {
             if (_trees == null) return;
             var n = _trees.DrawnPerLod();
-            Debug.Log($"StillCapture: {pose.id} trees: {_trees.LiveTrees} in {_trees.LiveCells} cells, drawn lod0 {n[0]} lod1 {n[1]} lod2 {n[2]} impostors {n[3]}, "
+            Debug.Log($"StillCapture: {pose.id} trees: {_trees.LiveTrees} in {_trees.LiveCells} cells, drawn lod0 {n[0]} "
+                + $"({_trees.DrawnMid()} one-quad) lod1 {n[1]} lod2 {n[2]} impostors {n[3]}, "
                 + $"buffers {_trees.BufferBytes / 1048576.0:F1} MB"
                 + (_trees.Clumps != null ? $", clumps {_trees.Clumps.Count} ({_trees.Clumps.BakedTrees} trees baked)" : "") + $", canopy {_trees.Canopy:F2}");
         }

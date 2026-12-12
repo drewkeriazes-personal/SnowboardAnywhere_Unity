@@ -49,13 +49,20 @@ float3 TreeRotate(float3 v, float a)
 float4 _TreeBand0, _TreeBand1, _TreeBand2, _TreeBand3;
 // the shrubs' one band, band 4: from the camera out to their reach
 float4 _ShrubBand;
+// LOD0 split at mid distance (TreeRenderer.midCards): bands 5, the full cards, and 6, one quad a branch card. Band 0
+// stays LOD0 whole, for its shadow casters
+float4 _TreeBandNear, _TreeBandMid;
 // the camera the bands are measured from (also in the shadow pass)
 float3 _TreeLodCam;
 // BUG-081: impostors thin past x (m); (stem reach m, Forest density); BUG-121 far edge (m); FEAT-373 lean fade (m)
 float _TreeThin;
 float2 _TreeStemGrow, _TreeFarEdge, _TreeLeanFar;
 
-float4 TreeBandOf(uint lod) { return lod == 0 ? _TreeBand0 : lod == 1 ? _TreeBand1 : lod == 2 ? _TreeBand2 : lod == 3 ? _TreeBand3 : _ShrubBand; }
+float4 TreeBandOf(uint lod)
+{
+    return lod == 0 ? _TreeBand0 : lod == 1 ? _TreeBand1 : lod == 2 ? _TreeBand2 : lod == 3 ? _TreeBand3 : lod == 4 ? _ShrubBand
+        : lod == 5 ? _TreeBandNear : _TreeBandMid;
+}
 
 // 0..1 visibility at distance d; isIn: on the fade-in edge (TS lodVis)
 float TreeLodVis(float4 band, float d, out float isIn)

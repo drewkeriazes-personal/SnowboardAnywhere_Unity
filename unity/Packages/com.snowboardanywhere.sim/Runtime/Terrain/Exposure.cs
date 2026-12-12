@@ -29,22 +29,52 @@ namespace SnowboardAnywhere.Sim
         {
             double resB = Math.Max(res, DemGround.MOGUL_MAX_RES * 2); // auxiliary samples without the mogul bumps
             double slope = Math.Acos(1 / Geom2D.Length(nxp, nyp, 1));
-            double steepLo = 0.68 - 0.022 * log2(Math.Max(1, res));
-            double steep = Geom2D.SmoothStep(slope, steepLo, steepLo + 0.2);
+            double steep = Steep(slope, res);
             double d = Math.Max(RIDGE_D, res);
-            double relief = h - 0.25 * (g.height(x + d, y, resB) + g.height(x - d, y, resB) + g.height(x, y + d, resB) + g.height(x, y - d, resB));
-            double scour = Geom2D.SmoothStep(relief / d, 0.06, 0.2) * Geom2D.SmoothStep(h, 3250, 3550) * (1 - fo);
-            rock = Math.Max(rock, Math.Max(steep, scour * 0.8));
-            if (res <= 8 && slope > 0.2)
+            double around = 0.25 * (g.height(x + d, y, resB) + g.height(x - d, y, resB)
+                + g.height(x, y + d, resB) + g.height(x, y - d, resB));
+            rock = Rock(rock, steep, Scour(h, h - around, d), fo);
+            if (res <= TalusMaxRes && slope > TalusMinSlope)
             {
-                double du = 15, gl = Geom2D.Length(nxp, nyp);
-                double up = g.height(x - (nxp / gl) * du, y - (nyp / gl) * du, resB);
-                double talus = Geom2D.SmoothStep((up - h) / du, 0.95, 1.4) * (1 - steep);
-                scree = Math.Max(scree, talus * 0.9);
+                double gl = Geom2D.Length(nxp, nyp);
+                double up = g.height(x - (nxp / gl) * TalusReach, y - (nyp / gl) * TalusReach, resB);
+                scree = Math.Max(scree, Talus(up - h, steep) * 0.9);
             }
             o[0] = rock; o[1] = scree * (1 - rock);
             return o;
         }
+
+        /// <summary>chunks this fine or finer carry the talus apron</summary>
+        public const double TalusMaxRes = 8;
+        /// <summary>the talus test looks this far up the fall line, m, on ground steeper than TalusMinSlope (radians)</summary>
+        public const double TalusReach = 15, TalusMinSlope = 0.2;
+
+        /// <summary>
+        /// Steep faces: weight 0.5 at about 45 deg near the rider; coarse chunks average slopes down, so the threshold eases
+        /// lower with vertex spacing `res` (about 37 deg at 128 m). `slope` in radians.
+        /// </summary>
+        public static double Steep(double slope, double res)
+        {
+            double lo = 0.68 - 0.022 * log2(Math.Max(1, res));
+            return Geom2D.SmoothStep(slope, lo, lo + 0.2);
+        }
+
+        /// <summary>
+        /// Wind-scoured convex ridges above about 3,250 m, before the forest gate: `relief` the height `h` over the mean of
+        /// four neighbours `d` m away (d = max(RIDGE_D, the vertex spacing)).
+        /// </summary>
+        public static double Scour(double h, double relief, double d) =>
+            Geom2D.SmoothStep(relief / d, 0.06, 0.2) * Geom2D.SmoothStep(h, 3250, 3550);
+
+        /// <summary>
+        /// The talus apron at the foot of a steep face: `rise` the height TalusReach m up the fall line over here, steeper
+        /// than about 48 deg while the ground here (its `steep` weight) is gentler.
+        /// </summary>
+        public static double Talus(double rise, double steep) => Geom2D.SmoothStep(rise / TalusReach, 0.95, 1.4) * (1 - steep);
+
+        /// <summary>the rock weight: the mask's or the cover's `rock`, steep faces, and the scour where there is no forest `fo`</summary>
+        public static double Rock(double rock, double steep, double scour, double fo) =>
+            Math.Max(rock, Math.Max(steep, scour * (1 - fo) * 0.8));
 
         /// <summary>vertex spacing of the finest chunk the terrain draws at a point: 1 m inside the fine set, else mid, else far</summary>
         public static double finestChunkRes(DemGround g, double x, double y)

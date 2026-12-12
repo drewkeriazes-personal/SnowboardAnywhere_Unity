@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                     at = WorldFrame.ToUnity(cr.X, cr.Y, cr.Z);
                     lookY = 0.5f;
                     Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} sim at y {1:F2} m, speed {2:F2} m/s, crashed {3}, ragdoll {4}, recover {5:F2} s",
-                        s.name, cr.Y, cr.Speed, cr.Crashed > 0, view.ragdoll.active, view.ragdoll.recoverT));
+                        s.name, cr.Y, cr.Speed, cr.Crashed > 0, view.Tumble.active, view.Tumble.recoverT));
                 }
                 else
                 {
@@ -102,14 +102,14 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                         view.Update(rider, 1 / 60f, s.tuck, false);
                     }
                     Debug.Log(string.Format(CultureInfo.InvariantCulture, "RiderStills: {0} foot gap {1:F4} m, lean {2:F3} rad, flex {3:F3}, tip {4:F3} rad",
-                        s.name, view.footGap, view.leanAngle, view.flex, view.tip));
-                    if (view.footGap > 0.01f) code = 1;
+                        s.name, view.FootGap, view.LeanAngle, view.flex, view.tip));
+                    if (view.FootGap > 0.01f) code = 1;
                 }
                 // TS tools/rider.mjs's side view: 3.2 m off the toe (+1) or heel (-1) side, 0.8 m ahead, at hip height
                 foreach (var (side, label) in new[] { (1, "toe"), (-1, "heel") })
                 {
                     // the rig's own toe or heel side: drawn turned round (switch or goofy) that is the heading's other side
-                    cam.transform.position = at + new Vector3(side * view.fl * 3.2f, 1.2f, 0.8f);
+                    cam.transform.position = at + new Vector3(side * view.Facing * 3.2f, 1.2f, 0.8f);
                     cam.transform.LookAt(at + new Vector3(0, lookY, 0));
                     var tex = StillCapture.Render(cam, rt);
                     string png = Path.Combine(outDir, $"unity-{s.name}-{label}.png");
@@ -139,7 +139,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             r.Vy = r.Speed = s.speed; r.Vz = -tn * s.speed;
             var input = new SnowboardAnywhere.Sim.Input();
             for (int i = 0; i < 30; i++) { r.Update(1 / 60.0, input); view.Update(r, 1 / 60f, false, false); }
-            view.ragdoll.random = () => s.tumble;
+            view.Tumble.random = () => s.tumble;
             r.Crash(1.3);
             for (int i = 0; i < s.frames; i++) { r.Update(1 / 60.0, input); view.Update(r, 1 / 60f, false, false); }
             // the snow: 40 m across, 160 m down the fall line, centred 60 m north of the start

@@ -62,6 +62,10 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             // on the ground it rides, and on the terrain drawn under it
             var r = app.Rides.Session.Rider;
+            // the cameras read the body's bump absorb, drawn at the pose they read
+            r.ApplyRenderPose();
+            try { Assert.True(scene.Driver.Absorb(r.X, r.Y, out _, out _, out _), "the chase cameras follow the body's bump absorb"); }
+            finally { r.RestoreSimPose(); }
             double worstRide = 0, worstDrawn = 0;
             for (float s = Time.time; Time.time - s < 2;)
             {
@@ -93,12 +97,14 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.That(sw.zHigh, Is.InRange(meta.ZMin, meta.ZMax), "the resort's top, its highest lift");
             Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerrainSnowCover"), "the new snow buries the rock");
             Assert.AreEqual(0f, Shader.GetGlobalFloat("_TerrainSkied"), "the powder covers the groomers' tracks");
+            Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerrainSpring"), "spring snow on a spring day");
             Assert.AreEqual(5f, scene.TrackFillRate, "tracks fill in five times faster in a storm");
             set["clouds"] = "scattered"; set["newSnow"] = "none"; set["snowDay"] = "mid"; set["timeOfDay"] = 15.0;
             scene.ApplySettings(set, "newSnow");
             yield return null;
             Assert.AreEqual((15.0, 0.0, 0.0, Sim.SnowDay.mid), (sw.hour, sw.storm, sw.newSnow, sw.day), "and back");
             Assert.AreEqual(0.9f, Shader.GetGlobalFloat("_TerrainSkied"), 1e-6f, "skied out by mid-afternoon");
+            Assert.AreEqual(0f, Shader.GetGlobalFloat("_TerrainSpring"), "no spring snow mid-winter");
             Assert.AreEqual(1f, scene.TrackFillRate);
 
             // C's order: each camera frames the rider; the lens only in first person

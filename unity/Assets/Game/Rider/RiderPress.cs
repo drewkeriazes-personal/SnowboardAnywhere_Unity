@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>FEAT-118 / FEAT-140: bend the board under the lean and tip it up on its loaded end (after the roll is set)</summary>
         void FlexBoard(SimRider r, float dt, float ex)
         {
-            float L = fl * (float)r.Lean; // FEAT-139: the heading's nose is the rig's tail riding turned round
+            float L = Facing * (float)r.Lean; // FEAT-139: the heading's nose is the rig's tail riding turned round
             float jc = Mathf.Min(1, (float)r.JumpCharge);
             float target = r.OnGround ? Mathf.Abs(L) * (0.6f + 0.4f * jc) : 0;
             float bal = (float)(r.PressBalance * r.PressDir);
@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float h = Mathf.Min(dt, 0.05f);
             flexV += (FLEX_W * FLEX_W * (target - flex) - 2 * FLEX_ZETA * FLEX_W * flexV) * h;
             flex += flexV * h;
-            rig.flex.Bend(flex, flexDir);
+            Rig.flex.Bend(flex, flexDir);
             // FEAT-140: deep in a press the whole board tips up about its loaded tip; a held press in the air tips it half way
             float deep = Mathf.Clamp01(0.5f + 0.5f * bal);
             float tipTo = r.Pressing && r.OnGround ? Mathf.Abs(L) * PRESS_TIP * deep : !r.OnGround && r.Crashed <= 0 ? Mathf.Abs(L) * PRESS_TIP * 0.5f : 0;
@@ -84,8 +84,8 @@ namespace SnowboardAnywhere.Game.RiderBody
                 float sz = flexDir < 0 ? 1 : -1;
                 var end = V(0, 0, sz * TIP_HALF); // the loaded end (three.js +z the tail)
                 var q = Euler(sz * tipF.x, 0, -ex); // + about x lifts the nose
-                rig.board.localRotation = q;
-                rig.board.localPosition += end - q * end;
+                Rig.board.localRotation = q;
+                Rig.board.localPosition += end - q * end;
             }
         }
 
@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             t.lShoulder += k * (Q.lShoulder - t.lShoulder); t.rShoulder += k * (Q.rShoulder - t.rShoulder);
             t.lElbow += k * (Q.lElbow - t.lElbow); t.rElbow += k * (Q.rElbow - t.rElbow);
             float roll = k * (Q.hipsRot.z - N.hipsRot.z);
-            if (r.Pressing) { float lr = BAL_ROLL * fl * (float)r.PressBalance; t.hipsRot.z += lr; roll += lr; }
+            if (r.Pressing) { float lr = BAL_ROLL * Facing * (float)r.PressBalance; t.hipsRot.z += lr; roll += lr; }
             return roll;
         }
 
@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float az = h > 0 && ground ? Mathf.Abs((float)r.Vz - prevVz) / h : 0;
             prevVz = (float)r.Vz;
             bump += (Mathf.Min(1, az / BUMP_ACC) - bump) * Mathf.Min(1, h * 4);
-            float lean = fl * (float)r.Lean; // FEAT-139: in the rig's frame, so turning round is no kick
+            float lean = Facing * (float)r.Lean; // FEAT-139: in the rig's frame, so turning round is no kick
             float dL = free ? lean - prevLean : 0;
             prevLean = lean;
             corrV += CORR_KICK * dL - (CORR_W * CORR_W * corr + 2 * CORR_ZETA * CORR_W * corrV) * h;
@@ -149,11 +149,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         float HipsAlong(SimRider r, float dt, bool free)
         {
-            float leanH = free && r.OnGround ? fl * (float)r.PredictLean(leadHips) : 0;
+            float leanH = free && r.OnGround ? Facing * (float)r.PredictLean(LeadHips) : 0;
             // leaning toward the loaded end (flexDir is -1 or 1; a NaN lean is not)
             float ahead = leanH * flexDir > 0 ? 0.6f * Mathf.Abs(leanH) : 0;
             hipZF.To(Mathf.Clamp01(Mathf.Max(flex, ahead) / PRESS_FLEX), BODY_RESPONSE, dt);
-            balF.To(free && r.Pressing ? fl * (float)r.PressBalance : 0, BODY_RESPONSE, dt);
+            balF.To(free && r.Pressing ? Facing * (float)r.PressBalance : 0, BODY_RESPONSE, dt);
             return -flexDir * HIP_SHIFT * hipZF.x - BAL_SHIFT * balF.x - flexDir * TIP_SHIFT * Mathf.Max(0, tipF.x) / PRESS_TIP;
         }
 
@@ -161,7 +161,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         float HipFloor(float hipZ)
         {
             float tipRise = Mathf.Max(0, TIP_HALF + flexDir * hipZ) * Mathf.Sin(Mathf.Max(0, tipF.x));
-            return rig.flex.DeckY(hipZ) + DECK_TOP + HIP_CLEAR + tipRise;
+            return Rig.flex.DeckY(hipZ) + DECK_TOP + HIP_CLEAR + tipRise;
         }
 
         /// <summary>
@@ -173,22 +173,22 @@ namespace SnowboardAnywhere.Game.RiderBody
             float w = Mathf.Clamp01(flex / PRESS_FLEX) * (1 - 0.8f * (float)r.Squat) * (1 - 0.5f * Mathf.Min(1, (float)r.JumpCharge));
             if (w < 0.01f) return;
             bool tail = flexDir < 0; // tail loaded: the front (left, nose side) leg reaches
-            var s = rig.body.InverseTransformPoint(rig[tail ? B.LeftUpLeg : B.RightUpLeg].position);
-            var a = rig.body.InverseTransformPoint((tail ? rig.ankleL : rig.ankleR).position);
-            float reach = rig[B.LeftLeg].localPosition.magnitude + rig[B.LeftFoot].localPosition.magnitude;
+            var s = Rig.body.InverseTransformPoint(Rig[tail ? B.LeftUpLeg : B.RightUpLeg].position);
+            var a = Rig.body.InverseTransformPoint((tail ? Rig.ankleL : Rig.ankleR).position);
+            float reach = Rig[B.LeftLeg].localPosition.magnitude + Rig[B.LeftFoot].localPosition.magnitude;
             float dx = a.x - s.x, dz = a.z - s.z, dy = s.y - a.y;
             float c0 = Mathf.Sqrt(dx * dx + dy * dy + dz * dz), c = c0 + (PRESS_REACH * reach - c0) * w;
             float r2 = c * c - dx * dx - dz * dz;
             if (r2 <= 0) return;
-            rig[B.Hips].localPosition += new Vector3(0, Mathf.Sqrt(r2) - dy, 0);
+            Rig[B.Hips].localPosition += new Vector3(0, Mathf.Sqrt(r2) - dy, 0);
         }
 
         /// <summary>FEAT-125: the head takes most of the press's pelvis roll back out, so it stays up and looks ahead</summary>
         void HeadLevel()
         {
             if (Mathf.Abs(pressRoll) <= 1e-3f) return;
-            var ql = lean.rotation;
-            var head = rig[B.Head];
+            var ql = Lean.rotation;
+            var head = Rig[B.Head];
             head.rotation = ql * Euler(HEAD_LEVEL * pressRoll, 0, 0) * Quaternion.Inverse(ql) * head.rotation;
         }
 

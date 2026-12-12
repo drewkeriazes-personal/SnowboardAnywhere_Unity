@@ -10,6 +10,8 @@
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Ride",
         "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

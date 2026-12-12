@@ -2,18 +2,18 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba7 (Dec 11, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10) and refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 20 rows are open under an existing card, and 24 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 19 rows are open under an existing card, and 24 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 125 | In the Unity game, with the evidence named |
+| done | 128 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
 | dropped | 6 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
-| open | 20 | Not in the Unity game yet; an open card covers it |
+| open | 19 | Not in the Unity game yet; an open card covers it |
 | gap | 24 | Not in the Unity game and no card covered it; now on the cards in section 9 |
 
-Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the open and gap rows of sections 2 to 5 per card in the last cell, reading the outcome from the second cell; section 5's second cell is what the check covers, so its rows never count there. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
+Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the unfinished rows of sections 2 to 5 per card in the last cell: in sections 2 to 4 an Outcome of open or gap, in section 5 a Coverage that starts `partly` or `not ported`. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
 
 **Improved**, so far: one row. The DualSense works over USB and Bluetooth with no browser (section 3). Outrun's check is stronger than TS's (frame parity with a TS run, section 5), and the time trial ghost samples on the fixed step where TS drops the remainder (TS BUG-187, `docs/ts-backlog-split.md:239`); neither changes what a player sees today.
 
@@ -98,7 +98,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | M-9 Unity blocks a format bump | MapPacker#282 | open | |
 | U-99 first release | #71 | closed | |
 | T-04 the TS game's future | SnowboardAnywhere#896 | open | |
-| U-100 handoff | #72 | open | |
+| U-100 handoff | #72 | closed | |
 | FEAT-494 conventions | #152 | closed | |
 | FEAT-495 trace name map | #153 | closed | |
 | FEAT-496 sim rename | #154 | open | section 7 |
@@ -177,7 +177,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | **How a resort gets built, More** | | | |
 | Built in MapPacker; the game downloads and streams the pack | done | `Catalog.cs`, the pack package; the contract copy `unity/Assets/StreamingAssets/pack/contract.json`, `PackContractTests` | #104; #142 open (format range) |
 | `docs/developer-guide.md` | changed | An index of `docs/dev/*.md` | |
-| `docs/HANDOFF.md` | open | Not rewritten for the port | #72 |
+| `docs/HANDOFF.md` | changed | Rewritten for the port: the read order, picking up a card, where the port stands, the open Phase 8 cards and register rows; the TS handoff stays in the TS repo | #72 |
 | Board and `docs/README.md` links | done | `BOARD.md` still has TS steps | #319 |
 | `game/public/music/README.md` | changed | Music comes from the user's music folder (`README.md:17`); the link at `README.md:351` points at a path this repo no longer has | #379 |
 
@@ -260,7 +260,9 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Far forest darkening from the cover levels | done | `Terrain.shader:273-293` | #36 |
 | Coarse chunks take forest and rock from the cover levels | changed | Per pixel, not per vertex (`docs/dev/world.md:49`) | |
 | Sun shadow box, 520 m and 200 m ahead | changed | One 4096 URP cascade to 460 m, fitted to the view (`docs/dev/sky.md:11`) | |
-| Scoured ridges and talus aprons; far canopy lift; far plants through thin snow; tree shade map; old tracks on skied snow | open | `Terrain.shader:19-20`, `:196`; `docs/dev/world.md:55` | #114, #184 |
+| Scoured ridges and talus aprons | done | `G/Terrain/TerrainExposure.cs` (the rider's `Sim.Exposure` formulas per vertex), `Terrain.shader` `TEXCOORD5`; `TerrainExposureTests` (China Bowl rim: each vertex against `exposure.ts`, the drawn rock against the rider's, the wells left out); the stills are in the GPU round | #114 |
+| Far canopy lift; far plants through thin snow; tree shade map | open | `Terrain.shader` header; `docs/dev/world.md` > Terrain look | #114, #184 |
+| Old tracks on skied snow (traffic layer, else run axis and fall line), a busy groomer's scrape, chop, spring snow | done | `G/Terrain/TerrainTracks.cs`, `Shaders/TerrainTracks.hlsl`, `Terrain.shader`, `_TerrainSpring` from `RideScene.ApplyDaySnow`; `TerrainTrackTests`, `DaySnowTests`, `RideSceneTests`. A chunk waits for its traffic tiles instead of TS's fallback then rebuild; the stills are in the GPU round | #114 |
 | Terrain timber in the clump band (`uClump`, `uTreeEnd`) | done | `Terrain.shader` reads `_TerrainClump` (the clumps carry the canopy past the drawn trees); `_TerrainTreeEnd` gates only the shade map's shadows, with that row; the Low and Medium stills are in the GPU round | #384 |
 | New snow buries terrain rock from its edges | done | `RideScene.ApplyDaySnow` sets `_TerrainSnowCover` and the lee (`TerrainLook.SetSnowCover`); `DaySnowTests`, `RideSceneTests` | #384 |
 | Light dims under dense canopy | done | `G/Trees/Generation/CanopyFollow.cs`; `RideScene.cs:403` | #91 |
@@ -282,7 +284,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Tree lines and glade trim** | | | |
 | Baked tree lines ridden as a trench with a berm; mogul lines on them; side-hit piles; tracked snow on a line | done | `Sim/Terrain/TreeLines.cs`, `DemGround.cs`; `TerrainFieldTests`, `MogulCheckTests` | #22; #212 open |
 | Lines planned from the runs | dropped | The register (section 8) | #79 |
-| Trench wall shadow tone and ski tracks on its floor | open | The wall tone is in (#384: `Terrain.shader` from the depth `TerrainMoguls.Vertex` encodes, `TrenchShadeTests`); the floor's tracks come with the old tracks (the register, section 8) | #114 |
+| Trench wall shadow tone and ski tracks on its floor | done | `Terrain.shader` from the depth `TerrainMoguls.Vertex` encodes: the wall tone (#384, `TrenchShadeTests`) and the old tracks along the floor whatever the day | #114 |
 | Generated stems moved out of the trench; glade trim; crowns lean over narrow lines; puffs follow the crown | done | `Generation/TreeLineIndex.cs`, `TrimLean.cs`; `TreeVectorTests` | #34, #37 |
 | **Riding** | | | |
 | Carving on a real edge angle, sidecut, skid | done | `Sim/Rider/EdgeModel.cs`; `CarveCheckTests`; the carve traces; `G/Ride/Tests/TraceRideTests.cs` | #24, #26 |
@@ -300,7 +302,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Trunk and building wall collisions | done | `Sim/Rider/Collision.cs`; `ColliderCheckTests` | #23, #29 |
 | Rocks: ridden as domes, faces stop you | done | `G/Trees/Rocks.cs` (`RockShape` fit, kind 1 with its snow height); `RockCheckTests`, `RockVectorTests`, `RocksTests` | #83 |
 | Skis: physics, twin tracks, the menu toggle | done | `RideFlow.cs:216`, `G/Snow/SnowTracks.cs:70` | #55 |
-| Legs and the chase camera soak up mogul bumps | open | `RideDriver.Absorb` returns false | #107 |
+| Legs and the chase camera soak up mogul bumps | done | `Sim/Terrain/BumpAbsorb.cs`, `G/Rider/RiderView.cs`, `RideDriver.Absorb`; `BumpAbsorbTests` (legs equal TS to 1e-9), `MogulAbsorbTests` (camera peaks 10 vs 42, 32 vs 44 and 32, 31 vs 111 deg/s; TS 10 vs 42, 32 vs 44 and 32, 31 vs 112) | #107 |
 | Crashes: the ragdoll takes over, hits snow, trunks and walls, and blends back on the get-up; slide and get-up timings | done | `G/Rider/RiderRagdoll.cs`; `Sim/Rider/Crash.cs`; `CrashSlideTests`; stills `rider/side-crash-*.jpg` | #52; #229 open (polish) |
 | Riding switch, stance regular or goofy | done | `FakieCheckTests`; `RiderView.cs:101`; stills `rider/` | #25, #51 |
 | **Snow** | | | |
@@ -388,7 +390,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `conditionscheck` | HUD snow readout | `ST/ConditionsCheckTests.cs`, `dn/Hud/HudTests.cs` | ported, 31 of 31 | CI | |
 | `wellcheck` | tree wells | `ST/WellCheckTests.cs`; `TerrainWellTests` on Vail | ported, 6 of 6 | CI; Vail on the PC | |
 | `boundarycheck` | rope, crossings, the 1 in 30 | `ST/BoundaryCheckTests.cs`, `ST/YetiEggCheckTests.cs` | ported, 30 of 30 | CI | |
-| `mogulcheck` | bumps, tree line pattern, riding | `ST/MogulCheckTests.cs`, `ST/DrawnGroundTests.cs`, `TerrainMogulTests` | 41 of 43: the legs and camera soaking the bumps are missing | CI; the Vail part on the PC | #107 |
+| `mogulcheck` | bumps, tree line pattern, riding | `ST/MogulCheckTests.cs`, `ST/DrawnGroundTests.cs`, `TerrainMogulTests` | 43 of 43: the legs in `ST/BumpAbsorbTests.cs`, the camera in `MogulAbsorbTests` | CI; the camera and the Vail part on the PC | #107 |
 | `rockcheck` | rocks | `ST/RockCheckTests.cs` | ported, 9 of 9 (`CollidersCoverTheDrawnRocks` added) | CI | #83 |
 | `collidercheck` | cells unload, fixed colliders stay | `ST/ColliderCheckTests.cs` | about 15 of 20, on made-up cells; real streaming is missing | CI | #386 |
 | `crashcheck` | crash slide, ragdoll | `dn/Rider/CrashSlideTests.cs`, `tools/ts_crash_slides.mjs` | partly: slide and ragdoll match TS numbers; the replay, the ghost and the get-up are missing | CI | #386 |
@@ -457,7 +459,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 
 ### FEAT-518's question: do `treelinecheck` and `mogulcheck` need Unity ports?
 
-**`mogulcheck`: no more work, it is ported.** `ST/MogulCheckTests.cs` has the same samples and limits (36 labels) and `ST/DrawnGroundTests.cs` the 3 drawn-snow ones; the 2 missing are #107's. Its Vail part is `MogulCheckTests.VailSteepAndDeep`, built from the pack's `features.json` and `treeLines.json`, ignored without `packs/vail` and so run only on the PC. FEAT-389's mogul term moves 48 of Vail's 121 `mogulScore` values (Steep and Deep 1.00 to 0.86; #184), so run that test and `TerrainMogulTests` on the refreshed pack: a failure there is the pack moving, not the port.
+**`mogulcheck`: no more work, it is ported.** `ST/MogulCheckTests.cs` has the same samples and limits (36 labels) and `ST/DrawnGroundTests.cs` the 3 drawn-snow ones; #107 added the legs (`ST/BumpAbsorbTests.cs`) and the camera (`MogulAbsorbTests`). Its Vail part is `MogulCheckTests.VailSteepAndDeep`, built from the pack's `features.json` and `treeLines.json`, ignored without `packs/vail` and so run only on the PC. FEAT-389's mogul term moves 48 of Vail's 121 `mogulScore` values (Steep and Deep 1.00 to 0.86; #184), so run that test and `TerrainMogulTests` on the refreshed pack: a failure there is the pack moving, not the port.
 
 **`treelinecheck`: yes, port the part that tests game code; leave the pack's part to MapPacker.** Nothing in Unity carries its rules today, only TS-vector parity of the same functions. Unity has no planner (#79), but it does have the code under most of the rules: the trench and its berm, the side-hit piles (`Sim/Terrain/TreeLines.cs`, `linePiles`), stems moved out of the trenches (`TreeLineIndex.PlaceStem`), the snow on a line, the trim and the crown lean. Those rules belong in a Unity `TreeLineCheckTests` on the baked lines, because FEAT-389's new seeds change Unity directly, with no planner to fall back on. The rules about the pack's content (Steep and Deep's 3 or 4 lines, the drop-ins from the cat track, no detected trunk in a corridor, no trim far from runs) are MapPacker's (`pipeline/tests/test_tree_lines.py`), and the planner's own (the same lines every time from the runs, the near index, `--runs`) have no Unity code to test.
 

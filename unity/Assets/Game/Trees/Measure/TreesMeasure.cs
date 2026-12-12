@@ -8,7 +8,7 @@ using System.Text;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
-using SnowboardAnywhere.Spike.Terrain;
+using SnowboardAnywhere.Game.Terrain;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
 
@@ -17,17 +17,19 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// <summary>
     /// U-45: the forest's GPU cost in a player, as U-14's SpikeMeasure (FEAT-406) measures it. For each view (-views: a
     /// JSON list of {id, x, y, h, pitch, fov, eye}, U-14's Spike/Measure/views.json; -spots: spot.json files) the eye camera
-    /// sits at the pose, the terrain (U-11's spike chunks until U-41) and the trees settle, then 3 s of warm-up and a hold of
+    /// sits at the pose, the terrain and the trees settle, then 3 s of warm-up and a hold of
     /// -hold s (default 10) with the trees and one without (-density the Trees setting, default 1; -noocclusion: every tree in
     /// view drawn); per hold the median and 15th percentile of FrameTimingManager's
-    /// GPU and CPU frame times and the trees drawn per LOD. JSON to -out. Packs: -packs, else SBA_PACKS. -pack the slug.
+    /// GPU and CPU frame times and the trees drawn per LOD. The ground is the game's terrain (as StillCapture's), so the
+    /// occlusion sees the hills (since 4x MSAA it reads the depth the SSAO prepass draws, which U-11's spike terrain is not
+    /// in). -midcards sets TreeRenderer.midCards (2000: no one-quad cards). JSON to -out. Packs: -packs, else SBA_PACKS. -pack the slug.
     /// </summary>
     public sealed class TreesMeasure : MonoBehaviour
     {
         static CommandArgs Args => CommandArgs.Current;
 
         public TreeRenderer trees;
-        public ChunkTerrain terrain;
+        public TerrainLod terrain;
         public Camera cam;
         public float warmup = 3, hold = 10;
         readonly FrameTiming[] timing = new FrameTiming[1];
@@ -50,6 +52,7 @@ namespace SnowboardAnywhere.Game.Trees.Measure
             Application.targetFrameRate = -1;
             hold = (float)Args.Number("-hold", hold);
             trees.occlusion = !Args.Has("-noocclusion");
+            trees.midCards = (float)Args.Number("-midcards", trees.midCards);
             trees.density = (float)Args.Number("-density", trees.density); // the Trees setting (U-46: 0.6 Medium draws the clumps)
             var stream = PackStream.Open(GameOptions.Current.PackOr("vail"));
             terrain.maxBuilds = int.MaxValue;
@@ -83,8 +86,10 @@ namespace SnowboardAnywhere.Game.Trees.Measure
                     }
                     var n = pass == 0 ? trees.DrawnPerLod() : new long[4];
                     string line = string.Format(CultureInfo.InvariantCulture,
-                        "    {{ \"id\": \"{0}\", \"trees\": {1}, \"gpuMs\": {2:F3}, \"gpuP15\": {3:F3}, \"cpuMs\": {4:F3}, \"frames\": {5}, \"lod0\": {6}, \"lod1\": {7}, \"lod2\": {8}, \"impostors\": {9}, \"liveTrees\": {10}, \"bufferMB\": {11:F1}, \"clumps\": {12} }}",
-                        v.id, pass == 0 ? "true" : "false", Pct(gpu, 0.5), Pct(gpu, 0.15), Pct(cpu, 0.5), gpu.Count, n[0], n[1], n[2], n[3], trees.LiveTrees, trees.BufferBytes / 1048576.0, pass == 0 && trees.Clumps != null ? trees.Clumps.Count : 0);
+                        "    {{ \"id\": \"{0}\", \"trees\": {1}, \"gpuMs\": {2:F3}, \"gpuP15\": {3:F3}, \"cpuMs\": {4:F3}, \"frames\": {5}, \"lod0\": {6}, \"lod1\": {7}, \"lod2\": {8}, \"impostors\": {9}, \"lod0Mid\": {13}, \"liveTrees\": {10}, \"bufferMB\": {11:F1}, \"clumps\": {12} }}",
+                        v.id, pass == 0 ? "true" : "false", Pct(gpu, 0.5), Pct(gpu, 0.15), Pct(cpu, 0.5), gpu.Count,
+                        n[0], n[1], n[2], n[3], trees.LiveTrees, trees.BufferBytes / 1048576.0, pass == 0 && trees.Clumps != null ? trees.Clumps.Count : 0,
+                        pass == 0 ? trees.DrawnMid() : 0);
                     Debug.Log("[trees measure] " + line.Trim());
                     sb.Append(line).Append(vi == views.Count - 1 && pass == 1 ? "\n" : ",\n");
                 }

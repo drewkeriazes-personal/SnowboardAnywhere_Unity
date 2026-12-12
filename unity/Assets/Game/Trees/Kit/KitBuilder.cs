@@ -58,6 +58,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>FEAT-298: natural crown radius / height, core radius, lean x, lean z per unit height; null: none</summary>
         public double[] Core;
         public double NormR = 0.15, NormY = 0.5;
+        /// <summary>
+        /// a bent branch card as one quad from its root to its tip (the mid-distance cards): two triangles in place of four,
+        /// the same random draws, so the tree keeps its plan and only the kink at each card's middle goes. Trunks get at most
+        /// 4 sides (TreeShapes)
+        /// </summary>
+        public bool Chords;
 
         public int Count => Pos.Count / 3;
 
@@ -121,6 +127,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     {
         /// <summary>FEAT-157: snow hold on bark, and the share a branch card keeps at its tip</summary>
         public const double TUBE_HOLD = 0.2, TIP_HOLD = 0.4;
+        /// <summary>a chord card's root width, in card widths: the mean of the bent card's root half (0.55 to 1)</summary>
+        const double CHORD_ROOT = 0.775;
 
         public static double Lerp(double a, double b, double t) => a + (b - a) * t;
         public static double Clamp01(double v) => Math.Max(0, Math.Min(1, v));
@@ -186,10 +194,13 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 cur = cur + cd * (len / segs);
                 pts.Add(cur);
             }
+            // a chord's root is as wide as the bent card's root half on average, so the quad covers the same area
+            bool chord = b.Chords && segs == 2;
+            if (chord) { pts.RemoveAt(1); segs = 1; }
             int bas = b.Count;
             for (int s = 0; s <= segs; s++)
             {
-                double t = (double)s / segs, w = width * (s == 0 ? 0.55 : 1) * 0.5;
+                double t = (double)s / segs, w = width * (s == 0 ? (chord ? CHORD_ROOT : 0.55) : 1) * 0.5;
                 for (int k = 0; k < 2; k++)
                 {
                     int sgn = k == 1 ? 1 : -1;

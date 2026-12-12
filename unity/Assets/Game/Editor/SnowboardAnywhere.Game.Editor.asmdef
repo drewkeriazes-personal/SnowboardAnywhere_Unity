@@ -16,6 +16,7 @@
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Riding",
         "SnowboardAnywhere.Spike.Terrain",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"

@@ -2,6 +2,11 @@
 
 Pointers only: a path, and after `#` a symbol that must appear in that file. How something behaves is in the code and its tests, so open the file before you answer. CI (`tools/ci/repo_rules.py`) fails when a path here is gone or its symbol has left the file. A broken pointer gets fixed in the same PR; never guess the new home. The agent team (`docs/dev/agent-team.md`) reads this first. Rules for working here are in `CLAUDE.md`, and area pages are in `docs/developer-guide.md`.
 
+## Starting on the repo
+- What to read, in order: `docs/HANDOFF.md#Read order`
+- Picking up a card with this repo's commands: `docs/HANDOFF.md#Picking up a card`
+- Where the port stands, the open Phase 8 cards and register rows: `docs/HANDOFF.md#Where the port stands`
+
 ## Sim (physics, plain C#, double precision)
 - Package root: `unity/Packages/com.snowboardanywhere.sim/Runtime/`, built outside Unity by `dotnet/SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj`
 - Rider state and the per-step entry point: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider.cs#Update`

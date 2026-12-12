@@ -14,13 +14,14 @@ namespace SnowboardAnywhere.Game.Trees
     /// <summary>
     /// U-45 (D5): the production forest. Streams cells round the camera with <see cref="TreeStream"/> (built on the thread
     /// pool, staged to <see cref="TreeGpu"/> there too), uploads them into one GPU buffer in 1024-tree pages a budget per frame,
-    /// and each camera's frame culls every page in view in one TreeCull dispatch into 82 buckets drawn by
-    /// Graphics.RenderMeshIndirect: LOD0 cards and LOD1 cones per species x variant, LOD2 crossed quads and the impostors,
+    /// and each camera's frame culls every page in view in one TreeCull dispatch into buckets drawn by
+    /// Graphics.RenderMeshIndirect: LOD0 cards (one quad a card past the mid edge) and LOD1 cones per species x variant,
+    /// LOD2 crossed quads and the impostors,
     /// with the TS bands and dither crossfades (TS trees/index.ts setBands, Vegetation edges) for the Trees setting.
     /// The cull also drops the trees the camera's last frame hid (<see cref="TreeOcclusion"/>).
     /// Nothing waits on the main thread: the kit (atlas and meshes) and the generator (tree lines) build on the pool too.
     /// The kits that are not trees ride the same buffer, cull and draws: the rocks' cells and the gathered shrubs come in
-    /// through <see cref="Put"/> and are drawn by a main and a shadow draw per kit after the trees' 162.
+    /// through <see cref="Put"/> and are drawn by a main and a shadow draw per kit after the trees' 202.
     /// </summary>
     public sealed class TreeRenderer : MonoBehaviour
     {
@@ -37,6 +38,9 @@ namespace SnowboardAnywhere.Game.Trees
         [Range(0, 1)] public float forest = 1;
         [Tooltip("off: no LOD0 cards, LOD1 cones from the camera out (the Low preset on -lowgfx, for weak GPUs)")]
         public bool lod0 = true;
+        [Tooltip("m: past this LOD0 draws each bent branch card as one quad (its shadow keeps the full cards); at or past "
+            + "LOD0's reach, never")]
+        public float midCards = 300;
         [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]
         public bool castShadows = true;
         [Tooltip("trees uploaded per frame (28 B each); 0 uploads everything at once")]
@@ -51,7 +55,7 @@ namespace SnowboardAnywhere.Game.Trees
         [Tooltip("skip the trees the camera's last frame drew something in front of (a ridge, nearer trees)")]
         public bool occlusion = true;
 
-        public const int Page = 1024, TreeDraws = 162, NearKits = 40, ShadowDraws = 82;
+        public const int Page = 1024, TreeDraws = 202, NearKits = 40, ShadowDraws = 82, MidDraws = 162;
         /// <summary>the kits that are not trees (TreeKit.hlsl): the rock variants, then the shrub meshes</summary>
         public const int RockKits = RockShape.Variants, ExtraKits = RockKits + ShrubKit.MeshCount;
         /// <summary>the trees' draws, then a main and a shadow draw per extra kit</summary>
@@ -80,8 +84,11 @@ namespace SnowboardAnywhere.Game.Trees
 
         Task<TreeKitGpu.Cpu> kitTask;
         Task<TreeGenerator> genTask;
-        Material[] mats; // lod0, lod1, lod2, impostor, rocks (null without their shader), shrubs, young conifers
-        const int RockMat = 4, ShrubMat = 5, YoungMat = 6;
+        // lod0 (its shadow casters), lod1, lod2, impostor, rocks (null without their shader), shrubs, young conifers, then lod0's
+        // main draws: its full cards and its one-quad cards
+        Material[] mats;
+        const int RockMat = 4, ShrubMat = 5, YoungMat = 6, NearMat = 7, MidMat = 8;
+        static readonly int[] Lod0Mats = { 0, NearMat, MidMat };
         Mesh[] rockMeshes;
         MaterialPropertyBlock[] props;
         Mesh[] meshes;
@@ -289,11 +296,16 @@ namespace SnowboardAnywhere.Game.Trees
             {
                 new Material(nearShader), new Material(nearShader), new Material(farShader), new Material(farShader),
                 rockShader != null ? Rocks.Material(rockShader, terrainMaterial) : null,
-                new Material(nearShader), new Material(nearShader),
+                new Material(nearShader), new Material(nearShader), new Material(nearShader), new Material(nearShader),
             };
             for (int l = 0; l < mats.Length; l++)
-                if (mats[l] != null) { mats[l].hideFlags = HideFlags.DontSave; mats[l].SetFloat("_Lod", l < RockMat ? l : ShrubBand); }
-            foreach (var m in new[] { mats[0], mats[1], mats[ShrubMat], mats[YoungMat] }) m.SetTexture("_TreeAtlas", Kit.Atlas);
+                if (mats[l] != null)
+                {
+                    mats[l].hideFlags = HideFlags.DontSave;
+                    mats[l].SetFloat("_Lod", l < RockMat ? l : l == NearMat ? NearBand : l == MidMat ? MidBand : ShrubBand);
+                }
+            foreach (var m in new[] { mats[0], mats[1], mats[ShrubMat], mats[YoungMat], mats[NearMat], mats[MidMat] })
+                m.SetTexture("_TreeAtlas", Kit.Atlas);
             mats[1].SetFloat("_WindK", 0); mats[1].SetFloat("_SnowK", 0.6f); // FEAT-157 LOD1_SNOW: a cone's whole top stands in for some boughs
             // the shrub program, still in the wind; the young conifers are LOD1 cones, with their snow share and no alpha to coverage
             foreach (var m in new[] { mats[ShrubMat], mats[YoungMat] }) { m.EnableKeyword("_SHRUB"); m.SetFloat("_WindK", 0); }
@@ -303,6 +315,7 @@ namespace SnowboardAnywhere.Game.Trees
             meshes = new Mesh[Draws];
             Array.Copy(Kit.Lod0, 0, meshes, 0, NearKits); Array.Copy(Kit.Lod1, 0, meshes, NearKits, NearKits);
             Array.Copy(Kit.Lod0, 0, meshes, ShadowDraws, NearKits); Array.Copy(Kit.Lod1, 0, meshes, ShadowDraws + NearKits, NearKits);
+            Array.Copy(Kit.Lod0Mid, 0, meshes, MidDraws, NearKits);
             meshes[80] = Kit.Crossed; meshes[81] = Kit.Billboard;
             for (int k = 0; k < ExtraKits; k++)
                 meshes[TreeDraws + k] = meshes[TreeDraws + ExtraKits + k] = k < RockKits ? rockMeshes?[k] : Kit.Shrubs[k - RockKits];
@@ -336,15 +349,20 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloatArray(Id("_TreeHalfW"), hw);
         }
 
-        /// <summary>the LOD of tree draw d: 0..39 LOD0, 40..79 LOD1, 80 LOD2, 81 impostors, then the shadow casters: 82..121 LOD0, 122..161 LOD1</summary>
-        static int DrawLod(int d) => d >= ShadowDraws ? (d - ShadowDraws) / NearKits : d < NearKits ? 0 : d < 2 * NearKits ? 1 : d - 2 * NearKits + 2;
+        /// <summary>
+        /// the LOD of tree draw d: 0..39 LOD0, 40..79 LOD1, 80 LOD2, 81 impostors, then the shadow casters: 82..121 LOD0,
+        /// 122..161 LOD1, then 162..201 LOD0 past the mid edge
+        /// </summary>
+        static int DrawLod(int d) =>
+            d >= MidDraws ? 0 : d >= ShadowDraws ? (d - ShadowDraws) / NearKits
+            : d < NearKits ? 0 : d < 2 * NearKits ? 1 : d - 2 * NearKits + 2;
 
-        /// <summary>TreeKit.hlsl's band 4: the shrubs' own</summary>
-        const int ShrubBand = 4;
+        /// <summary>TreeKit.hlsl's bands 4: the shrubs' own; 5 and 6: LOD0's full cards and its one-quad cards past the mid edge</summary>
+        const int ShrubBand = 4, NearBand = 5, MidBand = 6;
 
-        /// <summary>the extra kit of draw d (162..182 main, 183..203 shadow), or -1 for a tree draw</summary>
+        /// <summary>the extra kit of draw d (202..222 main, 223..243 shadow), or -1 for a tree draw</summary>
         static int ExtraKit(int d) => d < TreeDraws ? -1 : (d - TreeDraws) % ExtraKits;
-        static bool IsShadow(int d) => d < TreeDraws ? d >= ShadowDraws : d >= TreeDraws + ExtraKits;
+        static bool IsShadow(int d) => d < TreeDraws ? d >= ShadowDraws && d < MidDraws : d >= TreeDraws + ExtraKits;
 
         static int DrawCap(int d)
         {
@@ -357,7 +375,7 @@ namespace SnowboardAnywhere.Game.Trees
         Material DrawMaterial(int d)
         {
             int kit = ExtraKit(d);
-            if (kit < 0) return mats[DrawLod(d)];
+            if (kit < 0) return d < NearKits ? mats[NearMat] : d >= MidDraws ? mats[MidMat] : mats[DrawLod(d)];
             if (kit < RockKits) return mats[RockMat];
             return mats[ShrubKit.YoungMesh(kit - RockKits) >= 0 ? YoungMat : ShrubMat];
         }
@@ -383,6 +401,17 @@ namespace SnowboardAnywhere.Game.Trees
             return (new Vector4(-2, -1, b0 - f0, b0 + f0), new Vector4(b0 - f0, b0 + f0, b1 - f1, b1 + f1));
         }
 
+        /// <summary>
+        /// LOD0's band split at <paramref name="mid"/> m into the full cards' and the one-quad cards', crossfaded there as at
+        /// any band edge; no split (the mid band past any tree) when LOD0 is off or ends before its crossfade would.
+        /// </summary>
+        public static (Vector4 near, Vector4 mid) MidBands(Vector4 lod0, float b0, float mid)
+        {
+            float f = FadeWidth(mid) / 2;
+            if (b0 <= 0 || mid + f >= lod0.z) return (lod0, new Vector4(1e8f, 1e8f + 1, 1e8f + 2, 1e8f + 3));
+            return (new Vector4(lod0.x, lod0.y, mid - f, mid + f), new Vector4(mid - f, mid + f, lod0.z, lod0.w));
+        }
+
         /// <summary>TS setVegetationDensity, Vegetation edges and TreeKit.setBands: the band edges and the far terms</summary>
         void SetBands()
         {
@@ -395,6 +424,9 @@ namespace SnowboardAnywhere.Game.Trees
             float f1 = FadeWidth(b1) / 2, f2 = FadeWidth(b2) / 2, f3 = FarFadeWidth(b3);
             var (band0, band1) = NearBands(b0, b1);
             Shader.SetGlobalVector(Id("_TreeBand0"), band0);
+            var (bandNear, bandMid) = MidBands(band0, b0, midCards);
+            Shader.SetGlobalVector(Id("_TreeBandNear"), bandNear);
+            Shader.SetGlobalVector(Id("_TreeBandMid"), bandMid);
             Shader.SetGlobalVector(Id("_TreeBand1"), band1);
             Shader.SetGlobalVector(Id("_TreeBand2"), new Vector4(b1 - f1, b1 + f1, b2 - f2, b2 + f2));
             Shader.SetGlobalVector(Id("_TreeBand3"), new Vector4(b2 - f2, b2 + f2, 1e8f, 1e8f + 1));
@@ -414,7 +446,7 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloat(Id("_TreeKitCore"), Stream.Generator.Widths != null ? 1 : 0);
             Shader.SetGlobalFloat(Id("_TreeTrimK"), 1);
             Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
-            mats[0].SetFloat("_WindK", wind);
+            foreach (int l in Lod0Mats) mats[l].SetFloat("_WindK", wind);
             Shader.SetGlobalVector(Id("_TreeSnow"), new Vector3(snowLoad, snowMelt, snowGhost));
             var (lo, hi) = GhostBand;
             float oz = (float)WorldFrame.Origin.z;
@@ -446,7 +478,7 @@ namespace SnowboardAnywhere.Game.Trees
         public static bool Multisampled(Camera cam, UniversalRenderPipelineAsset urp) =>
             urp != null && urp.msaaSampleCount > 1 && cam.allowMSAA && (cam.targetTexture == null || cam.targetTexture.antiAliasing > 1);
 
-        /// <summary>cull every page in view for <paramref name="cam"/> on the GPU and queue its 82 indirect draws</summary>
+        /// <summary>cull every page in view for <paramref name="cam"/> on the GPU and queue its indirect draws</summary>
         public void Draw(Camera cam)
         {
             if (!drawTrees || Kit == null) return;
@@ -457,7 +489,8 @@ namespace SnowboardAnywhere.Game.Trees
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             float a2c = Multisampled(cam, urp) ? 1 : 0;
             // the shrubs follow LOD0 and LOD1; the young conifers stay on alpha test (TS Shrubs.ts alphaToCoverage false)
-            mats[0].SetFloat("_A2C", a2c); mats[1].SetFloat("_A2C", a2c); mats[ShrubMat].SetFloat("_A2C", a2c);
+            foreach (int l in Lod0Mats) mats[l].SetFloat("_A2C", a2c);
+            mats[1].SetFloat("_A2C", a2c); mats[ShrubMat].SetFloat("_A2C", a2c);
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             for (int p = 0; p < 6; p++) planeVecs[p] = new Vector4(planes[p].normal.x, planes[p].normal.y, planes[p].normal.z, planes[p].distance);
             pageList.Clear();
@@ -509,14 +542,41 @@ namespace SnowboardAnywhere.Game.Trees
             }
         }
 
-        /// <summary>instances per LOD after the last Draw (a GPU readback; stats only): LOD0, LOD1, LOD2, impostors</summary>
+        /// <summary>
+        /// instances per LOD after the last Draw (a GPU readback; stats only): LOD0 (its one-quad cards too), LOD1, LOD2, impostors
+        /// </summary>
         public long[] DrawnPerLod()
+        {
+            var a = ReadArgs();
+            var n = new long[4];
+            for (int d = 0; d < TreeDraws; d++) if (!IsShadow(d)) n[DrawLod(d)] += a[d * 5 + 1];
+            return n;
+        }
+
+        /// <summary>LOD0 trees drawn as one-quad cards past the mid edge after the last Draw (a GPU readback; stats only)</summary>
+        public long DrawnMid()
+        {
+            var a = ReadArgs();
+            long n = 0;
+            for (int d = MidDraws; d < TreeDraws; d++) n += a[d * 5 + 1];
+            return n;
+        }
+
+        /// <summary>rocks and shrubs drawn after the last Draw, main and shadow caster draws (a GPU readback; stats only)</summary>
+        public (long main, long shadow) DrawnExtras()
+        {
+            var a = ReadArgs();
+            long main = 0, shadow = 0;
+            for (int d = TreeDraws; d < Draws; d++) { if (IsShadow(d)) shadow += a[d * 5 + 1]; else main += a[d * 5 + 1]; }
+            return (main, shadow);
+        }
+
+        /// <summary>every draw's IndirectDrawIndexedArgs, 5 uints a draw: the instance count at d * 5 + 1</summary>
+        uint[] ReadArgs()
         {
             var a = new uint[Draws * 5];
             args.GetData(a);
-            var n = new long[4];
-            for (int d = 0; d < ShadowDraws; d++) n[DrawLod(d)] += a[d * 5 + 1];
-            return n;
+            return a;
         }
 
         public long LiveTrees => LiveIn(TreeLayer).count;

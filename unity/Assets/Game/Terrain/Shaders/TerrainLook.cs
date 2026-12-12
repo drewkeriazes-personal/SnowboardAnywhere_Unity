@@ -20,8 +20,9 @@ namespace SnowboardAnywhere.Game.Terrain
     /// generated stems). Inside those the ground stays snow and the trees carry the forest (so until U-45 draws them the
     /// forest there reads as open snow); past them the ground darkens. With no trees at all the ground's own forest would
     /// darken even sparse glades at the rider's feet to a black mass at grazing angles, so this is the default; the trees'
-    /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied) default to 0, TS's clear day;
-    /// the ride scene sets the new snow and the skied groomers through <see cref="SetSnowCover"/> and <see cref="SetSkied"/>.
+    /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring) default to 0,
+    /// TS's clear day; the ride scene sets the new snow and the skied groomers through <see cref="SetSnowCover"/> and
+    /// <see cref="SetSkied"/>.
     /// </summary>
     public sealed class TerrainLook
     {
@@ -56,7 +57,7 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         static readonly int SnowCoverId = Shader.PropertyToID("_TerrainSnowCover"), SnowLeeId = Shader.PropertyToID("_TerrainSnowLee"),
-            SkiedId = Shader.PropertyToID("_TerrainSkied");
+            SkiedId = Shader.PropertyToID("_TerrainSkied"), SpringId = Shader.PropertyToID("_TerrainSpring");
         static Vector2 lee = new Vector2(1, 0);
 
         /// <summary>
@@ -72,8 +73,15 @@ namespace SnowboardAnywhere.Game.Terrain
             Shader.SetGlobalVector(SnowLeeId, lee);
         }
 
-        /// <summary>0 fresh corduroy .. 1 skied out: skiing wipes the corduroy</summary>
-        public static void SetSkied(double skied) => Shader.SetGlobalFloat(SkiedId, Mathf.Clamp01((float)skied));
+        /// <summary>
+        /// 0 fresh corduroy .. 1 skied out (skiing wipes the corduroy and lays the old tracks), and spring snow 0..1 (wet:
+        /// warmer, softer corduroy, wider tracks, less chop and fewer glints)
+        /// </summary>
+        public static void SetSkied(double skied, double spring = 0)
+        {
+            Shader.SetGlobalFloat(SkiedId, Mathf.Clamp01((float)skied));
+            Shader.SetGlobalFloat(SpringId, Mathf.Clamp01((float)spring));
+        }
 
         /// <summary>start decoding the pack's cover levels and ao</summary>
         public static TerrainLook Begin(PackReader p) => new TerrainLook(p);

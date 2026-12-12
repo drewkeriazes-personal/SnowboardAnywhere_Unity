@@ -32,7 +32,11 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         void Draw(RidePose _)
         {
-            view ??= new RiderView(transform);
+            if (view == null)
+            {
+                view = new RiderView(transform) { Bumps = new Sim.PackBumps(driver.Session.Ground) };
+                driver.BumpAbsorb = view.Absorb;
+            }
             view.FirstPerson = rideCamera != null && rideCamera.Rig != null && rideCamera.Rig.FirstPerson;
             var sim = driver.Session.Rider;
             var input = driver.LastInput;

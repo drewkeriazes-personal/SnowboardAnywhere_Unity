@@ -141,7 +141,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
             int k = 0;
             foreach (var b in new[] { RiderRig.B.LeftHand, RiderRig.B.RightHand, RiderRig.B.Head })
             {
-                var (x, y, z) = WorldFrame.ToPack(view.rig[b].position);
+                var (x, y, z) = WorldFrame.ToPack(view.Rig[b].position);
                 double d = Math.Sqrt((x - ts[k]) * (x - ts[k]) + (z - ts[k + 1]) * (z - ts[k + 1]) + (-y - ts[k + 2]) * (-y - ts[k + 2]));
                 sb.AppendFormat(CultureInfo.InvariantCulture, " {0} {1:F3} m", b, d);
                 k += 3;

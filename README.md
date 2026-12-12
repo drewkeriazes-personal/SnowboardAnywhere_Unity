@@ -347,7 +347,7 @@ its README has the rest. The pack layout both repos follow is MapPacker's
 ## More
 
 - [docs/developer-guide.md](docs/developer-guide.md): the index of the per-area pages in `docs/dev/` (setup, C# conventions, each system, tests, CI, releases, the TS game reference)
-- [docs/HANDOFF.md](docs/HANDOFF.md): current state and next steps
+- [docs/HANDOFF.md](docs/HANDOFF.md): start here when picking up the port: what to read, picking up a card, where the port stands
 - [Project board](https://github.com/users/drewkeriazes/projects/2): open work, one issue per card ([how it works](docs/BOARD.md))
 - [docs/README.md](docs/README.md): index of plans, research and data notes
 - [game/public/music/README.md](game/public/music/README.md): playlists and music credits
