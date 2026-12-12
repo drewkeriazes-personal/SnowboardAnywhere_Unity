@@ -221,7 +221,8 @@ namespace SnowboardAnywhere.Game.Sky
                 float far = Drawn == Cover.Storm ? (float)Weather.StormFar : EyeCamera.Far;
                 if (cam.farClipPlane != far) cam.farClipPlane = far;
             }
-            if (pass.Clouds != null) pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudTime, (float)Weather.Coverage(Drawn), CloudSteps, 0));
+            if (pass.Clouds != null)
+                pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudTime, (float)Weather.Coverage(Drawn), CloudSteps, 0));
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
 
