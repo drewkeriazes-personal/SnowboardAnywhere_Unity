@@ -16,13 +16,7 @@ namespace SnowboardAnywhere.Game.App
         double t;
         int step;
 
-        UiStill(string dir) { this.dir = dir; Directory.CreateDirectory(dir); }
-
-        public static UiStill FromArgs(string[] args)
-        {
-            int i = Array.IndexOf(args, "-uiStill");
-            return i >= 0 && i + 1 < args.Length ? new UiStill(args[i + 1]) : null;
-        }
+        public UiStill(string dir) { this.dir = dir; Directory.CreateDirectory(dir); }
 
         void Shot(string name)
         {

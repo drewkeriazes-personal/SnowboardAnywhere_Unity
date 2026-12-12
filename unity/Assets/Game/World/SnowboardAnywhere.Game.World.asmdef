@@ -2,6 +2,7 @@
     "name": "SnowboardAnywhere.Game.World",
     "rootNamespace": "SnowboardAnywhere.Game.World",
     "references": [
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Pack"
     ],
     "autoReferenced": true

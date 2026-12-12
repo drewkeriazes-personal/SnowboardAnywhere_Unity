@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open("vail", Args.Get("-packs"));
+            var stream = PackStream.Open("vail");
             var cam = StillCapture.MakeScene(stream, out var terrain);
             var look = terrain.material;
             var debug = new Material(look);
@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var crisp = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
             int code = 0;
-            string only = Args.Get("-view");
+            string only = GameOptions.Current.View;
             foreach (var pose in Views(Path.Combine(Application.dataPath, "..", ViewsPath)))
             {
                 if (only != null && pose.id != only) continue;
@@ -157,7 +157,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
         public static void BuildScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open("vail", Args.Get("-packs"));
+            var stream = PackStream.Open("vail");
             var cam = StillCapture.MakeScene(stream, out var terrain); // the stream is not saved; the scene opens its own at Start
             terrain.maxBuilds = TerrainLod.DefaultMaxBuilds; // the capture builds everything at once; play mode in batches
             var ride = new GameObject("Terrain ride").AddComponent<TerrainRide>();

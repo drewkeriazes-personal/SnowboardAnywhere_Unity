@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open("vail", Args.Get("-packs"));
+            var stream = PackStream.Open("vail");
             var cam = StillCapture.MakeScene(stream, out var terrain, out _);
             cam.aspect = (float)w / h;
             var trees = StillCapture.MakeTrees(stream.Reader, cam);

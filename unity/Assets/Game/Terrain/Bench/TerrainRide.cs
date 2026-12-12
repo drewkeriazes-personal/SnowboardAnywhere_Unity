@@ -51,13 +51,6 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
 
         readonly FrameTiming[] timing = new FrameTiming[1];
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void PacksFromArgs()
-        {
-            string p = Args.Get("-packs");
-            if (p != null) Environment.SetEnvironmentVariable("SBA_PACKS", Path.GetFullPath(p));
-        }
-
         IEnumerator Start()
         {
             bool vsync = Args.Has("-vsync");
