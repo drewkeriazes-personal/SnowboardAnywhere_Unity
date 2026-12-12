@@ -61,11 +61,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             app.Saves.setItem("ghost:vail:born-free:real", BestDown(bornFree, session.RiderGround));
 
             app.enabled = false; // the test runs the ride frames itself
-            app.Menu.Pick(Mode.trial);
-            var ride = app.Menu.el.Q<Button>("ride");
-            ride.Focus();
-            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
-            Assert.AreEqual(AppState.Ride, app.State, "RIDE on Time trial rides");
+            Rides(app, Mode.trial);
             Assert.True(view.Enabled, "the trial's world is on");
             var trial = app.Rides.Trial;
 
@@ -148,7 +144,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return Restart(app);
             Assert.AreEqual(laid, scene.TrackSections, "no ghost to ride: Restart keeps them");
 
-            var bornFree = Courses.buildCourses(scene.Session.Pack.Features, ShippedContract.Value.Course).Find(c => c.id == "born-free");
+            var courses = Courses.buildCourses(scene.Session.Pack.Features, ShippedContract.Value.Course);
+            var bornFree = courses.Find(c => c.id == "born-free");
             app.Saves.setItem("ghost:vail:born-free:real", BestDown(bornFree, scene.Session.RiderGround));
             Ride(60);
             Assert.Greater(scene.TrackSections, laid, "the run-up lays more");
@@ -188,7 +185,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             var c = app.Rides.Trial.nearestStart(r.X, r.Y);
             Assert.NotNull(c, "a course start to go to");
             app.Rides.TrialKey();
-            Assert.That(Geom2D.Length(c.start[0] - r.X, c.start[1] - r.Y), Is.LessThan(7), $"T dropped the rider above {c.name}'s start");
+            Assert.That(Geom2D.Length(c.start[0] - r.X, c.start[1] - r.Y), Is.LessThan(7),
+                $"T dropped the rider above {c.name}'s start");
         }
 
         /// <summary>Esc's pause menu, then its Restart</summary>

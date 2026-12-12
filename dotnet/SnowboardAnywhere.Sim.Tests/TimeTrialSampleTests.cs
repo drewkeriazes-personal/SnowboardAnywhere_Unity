@@ -116,7 +116,10 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.False(new Best { samples = null }.hasGhost, "no samples");
             Assert.False(new Best { samples = n(1) }.hasGhost, "one sample");
             Assert.True(new Best { samples = n(2) }.hasGhost, "two");
-            var trial = new TimeTrial("plane", new List<Course>(), null) { state = TrialState.running, best = new Best { samples = n(1) } };
+            var trial = new TimeTrial("plane", new List<Course>(), null)
+            {
+                state = TrialState.running, best = new Best { samples = n(1) },
+            };
             Assert.Null(trial.ghostAt(0), "one sample draws no ghost");
             trial.best = new Best { samples = n(2) };
             Assert.NotNull(trial.ghostAt(0.05), "two do");
