@@ -20,6 +20,9 @@ namespace SnowboardAnywhere.Game.Accounts
 
         public const string EmailInUse = "That email already belongs to another account. Sign in the way you usually do, then add this method from your account.";
         public const string BadCredentials = "That email and password do not open an account. Check them, or sign in the way you usually do and add a password from your account.";
+        public const string AddEmailInUse = "That email already belongs to another account, so it cannot be added to this one.";
+        public const string AddGitHubInUse = "That GitHub account already belongs to another account, so it cannot be added to this one.";
+        public const string AlreadyAdded = "This account already has that sign-in method.";
         public const string ResetSent = "If that email has an account, a reset link is on its way.";
         const string KeyRefused = "Sign-in is not set up for the desktop game: this API key only takes requests from the web game.";
 
@@ -50,6 +53,7 @@ namespace SnowboardAnywhere.Game.Accounts
                 case "USER_NOT_FOUND": return "auth/user-not-found";
                 case "TOKEN_EXPIRED": return "auth/user-token-expired";
                 case "INVALID_REFRESH_TOKEN": case "INVALID_ID_TOKEN": return "auth/invalid-user-token";
+                case "CREDENTIAL_TOO_OLD_LOGIN_AGAIN": return "auth/requires-recent-login";
             }
             return "auth/" + key.ToLowerInvariant().Replace('_', '-');
         }
@@ -58,8 +62,9 @@ namespace SnowboardAnywhere.Game.Accounts
         public static bool EndsSession(string code) =>
             code == "auth/user-token-expired" || code == "auth/invalid-user-token" || code == "auth/user-disabled" || code == "auth/user-not-found";
 
-        /// <summary>TS signInFailure: a code to our failure and the line the player reads.</summary>
-        public static AuthResult SignInFailure(string code, bool password)
+        /// <summary>TS signInFailure: a code to our failure and the line the player reads. `adding`: the method was being
+        /// added to the signed-in account, so a method in use elsewhere says it cannot join this one.</summary>
+        public static AuthResult SignInFailure(string code, bool password, bool adding = false)
         {
             switch (code)
             {
@@ -69,7 +74,9 @@ namespace SnowboardAnywhere.Game.Accounts
                 case "auth/account-exists-with-different-credential":
                 case "auth/email-already-in-use":
                 case "auth/credential-already-in-use":
+                    if (adding) return AuthResult.Fail(FailureCode.EmailInUse, password ? AddEmailInUse : AddGitHubInUse);
                     return AuthResult.Fail(FailureCode.EmailInUse, EmailInUse);
+                case "auth/provider-already-linked": return AuthResult.Fail(FailureCode.AlreadyAdded, AlreadyAdded);
                 case Network: return AuthResult.Fail(FailureCode.Network, "No connection to the sign-in service. Try again, or play as a guest.");
                 case "auth/too-many-requests": return AuthResult.Fail(FailureCode.TooManyRequests, "Too many tries. Wait a few minutes, then try again.");
                 case "auth/operation-not-allowed":

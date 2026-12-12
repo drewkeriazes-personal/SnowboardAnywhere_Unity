@@ -137,10 +137,17 @@ namespace SnowboardAnywhere.Game.Accounts
 
         /// <summary>signInWithIdp with a GitHub access token (GithubAuthProvider.credential in the JS SDK). With "Link
         /// accounts that use the same email" on, an email another account has comes back as needConfirmation, not an error.</summary>
-        public async Task<Session> SignInGitHub(string accessToken)
+        public Task<Session> SignInGitHub(string accessToken) => GitHubIdp(accessToken, null);
+
+        /// <summary>Links the GitHub identity to the account `idToken` signs in (signInWithIdp with an ID token, as the JS
+        /// SDK's linkWithPopup does). One that belongs to another account answers FEDERATED_USER_ID_ALREADY_LINKED.</summary>
+        public Task<Session> LinkGitHub(string idToken, string accessToken) => GitHubIdp(accessToken, idToken);
+
+        async Task<Session> GitHubIdp(string accessToken, string idToken)
         {
             var a = await Call<SessionAnswer>("signInWithIdp", new
             {
+                idToken,
                 postBody = "access_token=" + Uri.EscapeDataString(accessToken) + "&providerId=" + Providers.GitHub,
                 requestUri = RequestUri,
                 returnSecureToken = true,
@@ -149,6 +156,11 @@ namespace SnowboardAnywhere.Game.Accounts
             if (a.NeedConfirmation) throw new AuthException("auth/account-exists-with-different-credential");
             return SessionFrom(a);
         }
+
+        /// <summary>Adds an email and password to the account `idToken` signs in (accounts:update, the JS SDK's
+        /// linkWithCredential). On an account that already has a password this changes it, so the caller checks first.</summary>
+        public async Task<Session> LinkPassword(string idToken, string email, string password) =>
+            SessionFrom(await Call<SessionAnswer>("update", new { idToken, email, password, returnSecureToken = true }));
 
         /// <summary>securetoken's refresh grant: a new ID token (and the refresh token, which may change)</summary>
         public async Task<Session> Refresh(string refreshToken)
