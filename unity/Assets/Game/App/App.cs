@@ -123,7 +123,7 @@ namespace SnowboardAnywhere.Game.App
                 _maps = new MapFlow(_resort, Rides, Scene, cam, Settings);
                 _builds = NewBuilds();
                 _picker = new ResortPicker(_profile.Packs, _profile.Saves, slug, SwitchResort, builds: _builds);
-                _panel = new UiPanel(gameObject, _args.AnyStill);
+                _panel = new UiPanel(gameObject, _args.AnyStill, cam);
                 _screens.Stack(_panel, _menu.Menu.el, _maps.Screen.el);
                 _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
                 _menu.Menu.el.Add(_picker.el);
