@@ -140,10 +140,13 @@ namespace SnowboardAnywhere.Game.App
             if (freshSnow && trial.loadBest(c)?.hasGhost == true) view?.ClearTracks();
         }
 
-        /// <summary>TS TimeTrialMode.update: off the board ends the run, else the trial's frame; then the trial drawn</summary>
+        /// <summary>
+        /// TS TimeTrialMode.update: on a lift or off the board ends the run, else the trial's frame; then the trial drawn
+        /// </summary>
         public override void Frame(RideSession ride, double dt, bool tuck)
         {
-            if (ride.Rider.Unstrapped) trial.cancel("Unstrapped");
+            if (ride.OnLift) trial.cancel("On a lift");
+            else if (ride.Rider.Unstrapped) trial.cancel("Unstrapped");
             else trial.update(ride.Rider, dt, tuck);
             view?.Frame(trial, dt);
         }
@@ -155,7 +158,8 @@ namespace SnowboardAnywhere.Game.App
     /// Outrun: from the top of the start run (or the map drop-in, U-70) with the settings' options (Gameplay > Modes, TS
     /// defaults normal and reach the base), the monsters drawn by U-63's MonsterView (chase pose, big prints) and, caught, the eat sequence; `card` is set
     /// (and logged) when the HUD's end card is due: EATEN once the eat sequence is done, ESCAPED 2.5 s in. `seed` fixes the
-    /// run (null: a fresh seed each run, as TS). No lifts in the Unity ride yet, so the monster never follows a chair.
+    /// run (null: a fresh seed each run, as TS). On a lift the monster follows the cable behind the chair (`lifts`, the
+    /// scene's network; <see cref="NoLifts"/> when they failed to build).
     /// </summary>
     sealed class OutrunMode : RideMode
     {
@@ -172,13 +176,14 @@ namespace SnowboardAnywhere.Game.App
         Action stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
 
         /// <summary><paramref name="escapedCardAfter"/>: seconds after the escape before the end card</summary>
-        public OutrunMode(RideSession ride, string slug, ISaveStore store, Action<OutrunEvent> news, Func<OutrunConfig> config, uint? seed, double escapedCardAfter)
+        public OutrunMode(RideSession ride, ILiftNetwork lifts, string slug, ISaveStore store, Action<OutrunEvent> news,
+            Func<OutrunConfig> config, uint? seed, double escapedCardAfter)
         {
             this.escapedCardAfter = escapedCardAfter;
             ground = ride.Ground;
             this.config = config;
             this.news = news;
-            outrun = new Outrun(ride.Ground, ride.Pack.Features, slug, NoLifts.Instance, store) { seed = seed };
+            outrun = new Outrun(ride.Ground, ride.Pack.Features, slug, lifts ?? NoLifts.Instance, store) { seed = seed };
         }
 
         public override void Begin(RideSession ride, StartPoint start)
@@ -199,7 +204,7 @@ namespace SnowboardAnywhere.Game.App
         public override void Frame(RideSession ride, double dt, bool tuck)
         {
             if (!outrun.active) return;
-            outrun.update(dt, ride.Rider, null);
+            outrun.update(dt, ride.Rider, ride.OnLift ? ride.Lift : null); // TS OutrunMode: the ride only while on a lift
             foreach (var e in outrun.events)
             {
                 news(e);
@@ -245,7 +250,7 @@ namespace SnowboardAnywhere.Game.App
 
     }
 
-    /// <summary>the lifts an Outrun monster can follow: none, as the Unity ride has no lift riding yet (#172)</summary>
+    /// <summary>the lifts an Outrun monster can follow when the scene's lifts failed to build: none</summary>
     sealed class NoLifts : ILiftNetwork
     {
         public static readonly NoLifts Instance = new NoLifts();

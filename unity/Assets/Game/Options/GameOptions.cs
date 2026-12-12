@@ -103,7 +103,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("shadowsize", OptionKind.Number, true, "the sun shadow map's side in texels; default 4096 High, 2048 otherwise (FEAT-237)", min: 1),
             new OptionSpec("yetiodds", OptionKind.Number, true, "the chance a boundary rope crossing wakes the yeti, 0 to 1; default 1/30 (FEAT-305)", min: 0, max: 1, clamp: true),
             new OptionSpec("people", OptionKind.Text, false, "center: a skier pair across every static-people spot; sitters: a sitting snowboarder; off: none (FEAT-307)", new[] { "center", "sitters", "off" }),
-            new OptionSpec("boardRange", OptionKind.Number, true, "the lift boarding zone radius, metres; default 28 (FEAT-323)", min: double.Epsilon),
+            new OptionSpec("boardRange", OptionKind.Number, false, "the lift boarding zone radius, metres; default 28 (FEAT-323)", min: double.Epsilon),
             new OptionSpec("x", OptionKind.Number, true, "spawn (or eye camera) pack metres east"),
             new OptionSpec("y", OptionKind.Number, true, "spawn (or eye camera) pack metres north"),
             new OptionSpec("h", OptionKind.Number, true, "spawn (or eye camera) heading, degrees clockwise from north"),

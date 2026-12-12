@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using LiftKind = SnowboardAnywhere.Sim.LiftKind;
 
 namespace SnowboardAnywhere.Game.Lifts
 {
