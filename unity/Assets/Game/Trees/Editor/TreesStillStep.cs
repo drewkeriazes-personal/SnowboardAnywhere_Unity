@@ -34,9 +34,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             if (!scene.Args.Has("-norocks")) _rocks = new Rocks(scene.Stream, ground, _trees, null);
             if (scene.Args.Has("-noshrubs")) return;
             _shrubs = new Shrubs(scene.Stream.Reader, ground, _trees, null);
-            double depth = scene.Args.Number("-snowdepth", double.NaN);
-            double? everywhere = double.IsNaN(depth) ? (double?)null : depth;
-            _shrubs.SetSnowpack(Snowpack.snowpackState(scene.Args.Number("-month", 2), SnowDay.mid, 0, everywhere));
+            _shrubs.SetSnowpack(Snowpack.snowpackState(scene.Args.Number("-month", 2), SnowDay.mid, 0, scene.Options.SnowDepth));
         }
 
         /// <summary>every rock cell in range placed and the shrubs round the eye gathered on their ground, then uploaded</summary>

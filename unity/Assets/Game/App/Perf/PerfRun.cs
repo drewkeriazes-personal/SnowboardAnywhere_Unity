@@ -27,7 +27,6 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>frames in a row with nothing streaming before a view counts as settled</summary>
         const int QuietFrames = 5;
         const double KmhPerMs = 3.6;
-        static readonly string[] Presets = { "low", "medium", "high" };
 
         readonly string _out, _preset;
         readonly List<(string Spot, EyePose Pose)> _views = new List<(string, EyePose)>();
@@ -35,23 +34,24 @@ namespace SnowboardAnywhere.Game.App
         readonly bool _vsync;
         bool _tuck;
 
-        PerfRun(CommandArgs words)
+        PerfRun(GameOptions o)
         {
-            _out = Path.GetFullPath(words.Get("-perf"));
-            _preset = words.Get("-perfPreset");
-            if (_preset != null && Array.IndexOf(Presets, _preset) < 0)
-                throw new ArgumentException($"-perfPreset wants one of {string.Join(", ", Presets)}, not {_preset}");
-            _holdSeconds = words.Number("-perfHold", 10);
-            _rideSeconds = words.Number("-perfRide", 10);
-            _vsync = words.Has("-vsync");
-            foreach (string file in (words.Get("-perfSpots") ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            // a refused -perf* value would measure the defaults into a report that looks valid, so the run stops instead
+            string refused = o.Warnings.Find(w => w.StartsWith("-perf", StringComparison.Ordinal));
+            if (refused != null) throw new ArgumentException(refused);
+            _out = Path.GetFullPath(o.Perf);
+            _preset = o.PerfPreset;
+            _holdSeconds = o.PerfHold ?? 10;
+            _rideSeconds = o.PerfRide ?? 10;
+            _vsync = CommandArgs.Current.Has("-vsync");
+            foreach (string file in (o.PerfSpots ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string spot = Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(file)));
                 foreach (var pose in EyePose.FromSpot(file)) _views.Add((spot, pose));
             }
         }
 
-        public static PerfRun FromArgs(CommandArgs words) => words.Get("-perf") != null ? new PerfRun(words) : null;
+        public static PerfRun FromOptions(GameOptions o) => o.Perf != null ? new PerfRun(o) : null;
 
         /// <summary>The measured settings over the defaults: the preset, the back buffer's own resolution, no frame cap.</summary>
         public void Preset(Settings settings)

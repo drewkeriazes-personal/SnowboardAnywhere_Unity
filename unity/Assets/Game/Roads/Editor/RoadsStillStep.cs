@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.Roads.EditorTools
             _bridges.Init(scene.Stream.Reader);
             _roads = new GameObject("Roads").AddComponent<Roads>();
             _roads.decks = _bridges.Decks;
-            _roads.Init(scene.Terrain, scene.Args.Has("-roadsOnSnow"));
+            _roads.Init(scene.Terrain, scene.Options.RoadsOnSnow);
         }
 
         public override void Settle(StillScene scene, EyePose pose)
