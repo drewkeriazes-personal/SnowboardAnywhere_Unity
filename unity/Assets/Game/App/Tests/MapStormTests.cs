@@ -90,10 +90,18 @@ namespace SnowboardAnywhere.Game.App.Tests
             AssertStorm("dropped in");
         }
 
-        /// <summary>a few rendered frames: the far plane is set as each camera renders</summary>
+        /// <summary>
+        /// a few frames, then the main camera rendered once: the sky sets its far plane as it renders, and batchmode renders
+        /// no camera by itself
+        /// </summary>
         static IEnumerator Frames()
         {
             for (int i = 0; i < 3; i++) yield return null;
+            var cam = Camera.main;
+            var rt = new RenderTexture(64, 36, 24);
+            cam.targetTexture = rt;
+            try { cam.Render(); }
+            finally { cam.targetTexture = null; rt.Release(); Object.Destroy(rt); }
         }
 
         void AssertStorm(string when)
