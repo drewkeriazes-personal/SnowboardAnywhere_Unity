@@ -50,7 +50,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 if (up < 0 && r.Crashed <= 0) up = i;
                 if (up >= 0 && i > up + 30) break;
             }
-            TestContext.WriteLine($"{deg} deg: up after {(up + 1) / 60.0:F2} s, ragdoll {ragFrames} frames, still active {view.Tumble.active}");
+            TestContext.WriteLine($"{deg} deg: up after {(up + 1) / 60.0:F2} s, ragdoll {ragFrames} frames, still active " +
+                $"{view.Tumble.active}");
             Assert.That(up, Is.GreaterThanOrEqualTo(0), "the slide ends");
             Assert.That(ragFrames, Is.GreaterThan(0), "the ragdoll tumbled the slide");
             Assert.False(view.Tumble.active, "the ragdoll let go once the rider is up");

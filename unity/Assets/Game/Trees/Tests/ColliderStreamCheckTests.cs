@@ -58,19 +58,20 @@ namespace SnowboardAnywhere.Game.Trees.Tests
 
         /// <summary>how many cylinders sit at each point [x, y, radius] (a rock held twice reads 2), as collidercheck's held</summary>
         int[] Held(IEnumerable<float[]> pts) => pts.Select(p =>
-            _feed.Collider.near(p[0], p[1], 0.01).Count(c => Math.Abs(c[0] - p[0]) < 1e-3 && Math.Abs(c[1] - p[1]) < 1e-3 && Math.Abs(c[2] - p[2]) < 1e-3)).ToArray();
+            _feed.Collider.near(p[0], p[1], 0.01).Count(c => Math.Abs(c[0] - p[0]) < 1e-3 && Math.Abs(c[1] - p[1]) < 1e-3
+                && Math.Abs(c[2] - p[2]) < 1e-3)).ToArray();
 
-        /// <summary>every cylinder within r of (x, y): the collider's near reads a few metres, so walk it in 8 m steps</summary>
-        List<float[]> Around(double x, double y, double r)
+        /// <summary>
+        /// the solid rocks of the instance cell at (x, y) as [x, y, radius]: the same records on the same loaded ground give
+        /// the cylinders the cell fed the collider (as RocksTests reads them)
+        /// </summary>
+        List<float[]> SolidRocks(double x, double y)
         {
-            var seen = new HashSet<float[]>();
-            for (double gy = y - r; gy <= y + r; gy += 8)
-                for (double gx = x - r; gx <= x + r; gx += 8)
-                    foreach (var c in _feed.Collider.near(gx, gy, 12)) if (Math.Abs(c[0] - x) <= r && Math.Abs(c[1] - y) <= r) seen.Add(c);
-            return seen.ToList();
+            var grid = _stream.Reader.Meta.Instances;
+            string key = $"{(int)Math.Floor((x - grid.MinX) / grid.CellSize)}_{(int)Math.Floor((y - grid.MinY) / grid.CellSize)}";
+            return RockPlacer.Place(_stream.Reader.ReadRecords("rocks", key), new DemGround(_stream.Reader, false), true)
+                .Where(r => r.Solid).Select(r => new[] { (float)r.Fit.X, (float)r.Fit.Y, (float)r.Fit.Radius }).ToList();
         }
-
-        static bool IsTrunk(float[] c) => Math.Abs(c[2] - Math.Max(0.15f, 0.02f * (c[4] - c[3] - 1))) < 1e-3f && c[5] == 0;
 
         static string Times(int[] held) => string.Join("/", held.Distinct().OrderBy(n => n));
 
@@ -93,8 +94,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 int n = At(X, Y);
                 if (rocks == null)
                 {
-                    // the rocks: every cylinder that is not a trunk (radius max(0.15, 0.02 h), from z - 1 to z + h) or one of ours
-                    rocks = Around(X, Y, 300).Where(c => !IsTrunk(c) && !fixedOnes.Contains(c) && c != post).ToList();
+                    rocks = SolidRocks(X, Y);
                     homeN = n;
                     Check(rocks.Count > 0, $"back home ({trip}): rocks loaded ({rocks.Count} solid rocks)");
                     Check(_trees.CellCount > 0 && homeN > FixedN + 1 + rocks.Count,
@@ -115,9 +115,11 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 Check(Kept(), $"4.5 km off ({trip}): the post and the fixed cylinders stay");
                 int back = At(X, Y);
                 held = Held(rocks);
-                Check(held.All(h => h == 1) && back == homeN, $"back from 4.5 km ({trip}): each rock held once ({Times(held)}, {back} vs {homeN})");
+                Check(held.All(h => h == 1) && back == homeN,
+                    $"back from 4.5 km ({trip}): each rock held once ({Times(held)}, {back} vs {homeN})");
                 far = At(X + 60000, Y + 60000);
-                Check(far == FixedN + 1 && Kept(), $"far away ({trip}): trees and rocks gone, only the fixed cylinders and the post left ({far})");
+                Check(far == FixedN + 1 && Kept(),
+                    $"far away ({trip}): trees and rocks gone, only the fixed cylinders and the post left ({far})");
             }
             Assert.IsEmpty(fails, string.Join("\n", fails));
         }

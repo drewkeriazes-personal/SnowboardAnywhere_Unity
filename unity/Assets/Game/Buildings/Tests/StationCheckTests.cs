@@ -26,17 +26,20 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
 
         static double[][] Rect(double cx, double cy, double w, double h) => new[]
         {
-            new[] { cx - w / 2, cy - h / 2 }, new[] { cx + w / 2, cy - h / 2 }, new[] { cx + w / 2, cy + h / 2 }, new[] { cx - w / 2, cy + h / 2 },
+            new[] { cx - w / 2, cy - h / 2 }, new[] { cx + w / 2, cy - h / 2 }, new[] { cx + w / 2, cy + h / 2 }, new[] { cx - w / 2,
+                cy + h / 2 },
         };
 
-        static BuildingFeature Bld(double[][] pts, string name = null, double height = 5.5, bool heightDefault = true, string kind = "yes") =>
+        static BuildingFeature Bld(double[][] pts, string name = null, double height = 5.5, bool heightDefault = true,
+            string kind = "yes") =>
             new BuildingFeature { Points = pts, ZBase = 100, Height = height, HeightDefault = heightDefault, Kind = kind, Name = name };
 
         static LiftFeature Lift(string name, string type, double[] a, double[] b) =>
             new LiftFeature { Name = name, Type = type, Stations = new[] { a, b }, Towers = new double[0][], Cable = new double[0][] };
 
         static bool Inside(double[][] pts, double x, double y) =>
-            x >= pts.Min(p => p[0]) - 0.01 && x <= pts.Max(p => p[0]) + 0.01 && y >= pts.Min(p => p[1]) - 0.01 && y <= pts.Max(p => p[1]) + 0.01;
+            x >= pts.Min(p => p[0]) - 0.01 && x <= pts.Max(p => p[0]) + 0.01 && y >= pts.Min(p => p[1]) - 0.01 && y <= pts.Max(p
+                => p[1]) + 0.01;
 
         [Test]
         public void StationShelters()
@@ -67,11 +70,13 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
 
             var rec = new Recorder();
             var cells = BuildingMesh.Cells(f, sh, rec, ShippedContract.Value.BigLodge);
-            bool Solid(BuildingFeature q) => rec.feet.Any(p => p.Length == q.Points.Length && p.Select((v, i) => v[0] == q.Points[i][0] && v[1] == q.Points[i][1]).All(x => x));
+            bool Solid(BuildingFeature q) => rec.feet.Any(p => p.Length == q.Points.Length && p.Select((v, i) => v[0] == q.Points[i][0]
+                && v[1] == q.Points[i][1]).All(x => x));
             Ok(!Solid(pav) && !Solid(leanTo) && !Solid(gondola), "no shelter registers a solid footprint");
             Ok(Solid(lodgeTop) && Solid(bigNext) && Solid(offBy) && Solid(house), "ordinary buildings keep their solid footprints");
             var pavPosts = rec.posts.Where(p => Inside(pav.Points, p[0], p[1])).ToList();
-            Ok(pavPosts.Count == 4 && pavPosts.All(p => Math.Abs(p[0]) >= 2.5), $"the pavilion has its 4 corner posts, none on the lift's line ({pavPosts.Count})");
+            Ok(pavPosts.Count == 4 && pavPosts.All(p => Math.Abs(p[0]) >= 2.5),
+                $"the pavilion has its 4 corner posts, none on the lift's line ({pavPosts.Count})");
             var leanPosts = rec.posts.Where(p => Inside(leanTo.Points, p[0], p[1])).ToList();
             Ok(leanPosts.Count == 2 && leanPosts.All(p => p[1] > -2.5),
                 $"the lean-to has posts only on its open side ({string.Join(", ", leanPosts.Select(p => p[1].ToString("F2")))})");

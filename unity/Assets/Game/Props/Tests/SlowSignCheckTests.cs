@@ -37,15 +37,18 @@ namespace SnowboardAnywhere.Game.Props.Tests
             var fails = new List<string>();
             TestContext.WriteLine($"{slug}: {sites.Count} signs on {f.Runs.Count} runs");
             foreach (var s in sites)
-                TestContext.WriteLine($"  {s.name ?? "(unnamed)",-28} {s.difficulty,-13} {s.reason,-5} at {s.along / s.length * 100:F0}% of {s.length:F0} m");
+                TestContext.WriteLine($"  {s.name ?? "(unnamed)",-28} {s.difficulty,-13} {s.reason,-5} at " +
+                    $"{s.along / s.length * 100:F0}% of {s.length:F0} m");
 
             var bad = sites.Where(s => !SlowSignSites.SLOW_DIFFICULTIES.Contains(s.difficulty)).ToList();
             if (bad.Count > 0) fails.Add($"green and blue only: {string.Join(", ", bad.Select(s => $"{s.name} ({s.difficulty})"))}");
             var high = sites.Where(s => s.along < (1 - SlowSignSites.LOWER_SHARE) * s.length - 1e-6).ToList();
-            if (high.Count > 0) fails.Add($"bottom quarter of the run only: {string.Join(", ", high.Select(s => $"{s.name} at {s.along / s.length * 100:F0}%"))}");
+            if (high.Count > 0) fails.Add($"bottom quarter of the run only: " +
+                $"{string.Join(", ", high.Select(s => $"{s.name} at {s.along / s.length * 100:F0}%"))}");
             int runsWith = sites.Select(s => s.run).Distinct().Count();
             int qualifying = f.Runs.Count(r => !r.Area && SlowSignSites.SLOW_DIFFICULTIES.Contains(r.Difficulty));
-            if (!(runsWith <= Math.Max(3, qualifying * 0.15))) fails.Add($"sparse: {runsWith} of {qualifying} green and blue ways have a sign");
+            if (!(runsWith <= Math.Max(3,
+                qualifying * 0.15))) fails.Add($"sparse: {runsWith} of {qualifying} green and blue ways have a sign");
             var ok = SlowSignSites.SignClear(f);
             var blocked = sites.Where(s => !ok(s.cx + s.sx * SlowSignSites.OFFSET, s.cy + s.sy * SlowSignSites.OFFSET)).ToList();
             if (blocked.Count > 0) fails.Add($"clear of lifts and buildings: {string.Join(", ", blocked.Select(s => s.name))}");

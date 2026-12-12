@@ -35,11 +35,13 @@ namespace SnowboardAnywhere.Game.People.Tests
         static double RunLength(RunFeature r)
         {
             double s = 0;
-            for (int i = 1; i < r.Points.Length; i++) s += Geom2D.Length(r.Points[i][0] - r.Points[i - 1][0], r.Points[i][1] - r.Points[i - 1][1]);
+            for (int i = 1; i < r.Points.Length; i++) s += Geom2D.Length(r.Points[i][0] - r.Points[i - 1][0],
+                r.Points[i][1] - r.Points[i - 1][1]);
             return s;
         }
 
-        static string Key(PlannedPerson p) => $"{p.id}:{p.kind}:{p.center}:{p.side}:{p.x:R},{p.y:R},{p.z:R},{p.dx:R},{p.dy:R},{p.frac:R},{p.seed:R}";
+        static string Key(PlannedPerson p)
+            => $"{p.id}:{p.kind}:{p.center}:{p.side}:{p.x:R},{p.y:R},{p.z:R},{p.dx:R},{p.dy:R},{p.frac:R},{p.seed:R}";
 
         [Test]
         public void ThePlan()
@@ -53,10 +55,12 @@ namespace SnowboardAnywhere.Game.People.Tests
             var typical = runs.Where(q => !q.r.Area && q.len >= PeoplePlan.LONG_RUN).ToList();
             int none = typical.Count(q => q.n == 0);
             double mean = typical.Sum(q => q.n) / (double)Math.Max(1, typical.Count);
-            TestContext.WriteLine($"vail: {plan.Count} people on {f.Runs.Count} runs, {typical.Count} runs of {PeoplePlan.LONG_RUN} m or more");
+            TestContext.WriteLine($"vail: {plan.Count} people on {f.Runs.Count} runs, {typical.Count} runs of " +
+                $"{PeoplePlan.LONG_RUN} m or more");
             if (!runs.All(q => q.n <= 2)) fails.Add($"0 to 2 per run: most on one run {runs.Max(q => q.n)}");
             if (!(none / (double)Math.Max(1, typical.Count) >= 0.35 && mean >= 0.3 && mean <= 1.2))
-                fails.Add($"a typical run shows 0 to 2 and many none: {100.0 * none / Math.Max(1, typical.Count):F0}% none, {mean:F2} a run");
+                fails.Add($"a typical run shows 0 to 2 and many none: {100.0 * none / Math.Max(1, typical.Count):F0}% none, " +
+                    $"{mean:F2} a run");
             if (!(runs.All(q => q.len >= PeoplePlan.LONG_RUN || q.n <= 1) && runs.All(q => q.len >= PeoplePlan.MIN_RUN || q.n == 0)))
                 fails.Add("short runs at most one, the shortest none");
 
@@ -66,7 +70,8 @@ namespace SnowboardAnywhere.Game.People.Tests
                 foreach (var l in f.Lifts)
                 {
                     for (int i = 1; i < l.Stations.Length; i++)
-                        liftMin = Math.Min(liftMin, Geom2D.SegDist(p.x, p.y, l.Stations[i - 1][0], l.Stations[i - 1][1], l.Stations[i][0], l.Stations[i][1]));
+                        liftMin = Math.Min(liftMin, Geom2D.SegDist(p.x, p.y, l.Stations[i - 1][0], l.Stations[i - 1][1], l.Stations[i][0],
+                            l.Stations[i][1]));
                     foreach (var s in l.Stations) stationMin = Math.Min(stationMin, Geom2D.Length(p.x - s[0], p.y - s[1]));
                 }
             if (!(liftMin >= PeoplePlan.LIFT_CLEAR - 1e-6 && stationMin >= PeoplePlan.TOP_CLEAR - 1e-6))
@@ -77,7 +82,8 @@ namespace SnowboardAnywhere.Game.People.Tests
             if (!(startMin >= PeoplePlan.AVOID_CLEAR)) fails.Add($"clear of the Free ride start: nearest {startMin:F0} m");
             var pairs = plan.Where(p => p.kind == PersonKind.pair).ToList();
             double centre = pairs.Count(p => p.center) / (double)Math.Max(1, pairs.Count);
-            if (!(pairs.Count < 20 || (centre > 0.03 && centre < 0.2))) fails.Add($"about 1 in 10 pairs dead centre: {100 * centre:F0}% of {pairs.Count}");
+            if (!(pairs.Count < 20 || (centre > 0.03
+                && centre < 0.2))) fails.Add($"about 1 in 10 pairs dead centre: {100 * centre:F0}% of {pairs.Count}");
             if (!PeoplePlan.Plan(f, "vail", avoid).Select(Key).SequenceEqual(plan.Select(Key))) fails.Add("the same plan twice");
 
             // slowsigncheck: the people planned with the signs passed keep clear of them
@@ -113,14 +119,19 @@ namespace SnowboardAnywhere.Game.People.Tests
                 Assert.NotNull(spot, "a person settled");
                 people.Maintain(spot.x, spot.y);
                 int verts = spot.mesh != null ? spot.mesh.GetComponent<UnityEngine.MeshFilter>().sharedMesh.vertexCount : 0;
-                TestContext.WriteLine($"{spot.plan.id} ({spot.plan.kind}) at ({spot.x:F1}, {spot.y:F1}), {spot.slope * 180 / Math.PI:F1} deg, {verts} vertices");
+                TestContext.WriteLine($"{spot.plan.id} ({spot.plan.kind}) at ({spot.x:F1}, {spot.y:F1}), " +
+                    $"{spot.slope * 180 / Math.PI:F1} deg, {verts} vertices");
                 var fails = new List<string>();
                 if (!(spot.mesh != null && verts > 1000)) fails.Add($"settled and baked: {verts} vertices in one mesh");
                 var hit = Ride(feed.Collider, spot, 0);
-                if (!(hit.crashed > 0 && hit.past < 0)) fails.Add($"riding into it stops the rider like any obstacle: crashed {hit.crashed:F2}, stopped {hit.past:F2} m from it");
+                if (!(hit.crashed > 0 && hit.past < 0))
+                    fails.Add($"riding into it stops the rider like any obstacle: crashed {hit.crashed:F2}, stopped " +
+                        $"{hit.past:F2} m from it");
                 var clear = Ride(feed.Collider, spot, 15);
-                if (!(clear.crashed == 0 && clear.past >= 10)) fails.Add($"15 m to the side rides on by: crashed {clear.crashed:F2}, reached {clear.past:F1} m past it");
-                TestContext.WriteLine($"straight at it: crashed {hit.crashed:F2} at {hit.past:F2} m; 15 m aside: {clear.past:F1} m past it");
+                if (!(clear.crashed == 0 && clear.past >= 10))
+                    fails.Add($"15 m to the side rides on by: crashed {clear.crashed:F2}, reached {clear.past:F1} m past it");
+                TestContext.WriteLine($"straight at it: crashed {hit.crashed:F2} at {hit.past:F2} m; 15 m aside: {clear.past:F1} " +
+                    $"m past it");
                 Assert.IsEmpty(fails, string.Join("\n", fails));
             }
             finally { people.Destroy(); }
@@ -174,14 +185,17 @@ namespace SnowboardAnywhere.Game.People.Tests
         {
             void Grid(GridMeta g, double size, Func<int, int, bool> load)
             {
-                int tx0 = Math.Max(0, (int)Math.Floor((x - r - g.MinX) / size)), tx1 = Math.Min(g.TilesX - 1, (int)Math.Floor((x + r - g.MinX) / size));
-                int ty0 = Math.Max(0, (int)Math.Floor((y - r - g.MinY) / size)), ty1 = Math.Min(g.TilesY - 1, (int)Math.Floor((y + r - g.MinY) / size));
+                int tx0 = Math.Max(0, (int)Math.Floor((x - r - g.MinX) / size)), tx1 = Math.Min(g.TilesX - 1,
+                    (int)Math.Floor((x + r - g.MinX) / size));
+                int ty0 = Math.Max(0, (int)Math.Floor((y - r - g.MinY) / size)), ty1 = Math.Min(g.TilesY - 1,
+                    (int)Math.Floor((y + r - g.MinY) / size));
                 for (int ty = ty0; ty <= ty1; ty++) for (int tx = tx0; tx <= tx1; tx++) load(tx, ty);
             }
             var f = pack.Fine;
             Grid(f.Meta, f.Size, (tx, ty) => f.IsLoaded(tx, ty) || f.LoadTile(tx, ty));
             foreach (var m in new[] { pack.Mask, pack.Moguls })
-                if (m != null) Grid(m.Meta, m.Size, (tx, ty) => m.Has(m.Meta.MinX + (tx + 0.5) * m.Size, m.Meta.MinY + (ty + 0.5) * m.Size) || m.LoadTile(tx, ty));
+                if (m != null) Grid(m.Meta, m.Size, (tx, ty) => m.Has(m.Meta.MinX + (tx + 0.5) * m.Size,
+                    m.Meta.MinY + (ty + 0.5) * m.Size) || m.LoadTile(tx, ty));
         }
     }
 }
