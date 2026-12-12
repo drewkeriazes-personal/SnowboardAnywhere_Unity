@@ -1,6 +1,7 @@
 /*
  * FEAT-457 (U-74): TS theme.css's #menu .pop panel and resort rows, and #release-toasts, in USS over Theme.uss's tokens.
- * As Theme.uss: no calc() (PanelSettings.scale), no grid (flex rows), no gap (margins), no box-shadow, no backdrop blur.
+ * As Theme.uss: no calc() (PanelSettings.scale), no grid (flex rows), no gap (margins), no box-shadow. The panel is TS's
+ * --panel-strong made opaque: TS blurs what is behind it (backdrop-filter), and unblurred RIDE's text reads through at 14 %.
  */
 #resort-picker {
     position: absolute;
@@ -8,7 +9,7 @@
     width: 440px; max-height: 52%;
     padding: var(--sp-4) var(--sp-5);
     border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-lg);
-    background-color: var(--panel-strong);
+    background-color: rgb(10, 16, 30);
 }
 #resort-picker #ph { -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 0.7px; }
 #resort-picker #find { margin: var(--sp-2) 0; }
