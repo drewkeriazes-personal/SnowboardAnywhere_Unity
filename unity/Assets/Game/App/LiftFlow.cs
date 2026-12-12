@@ -27,17 +27,17 @@ namespace SnowboardAnywhere.Game.App
             _settings = settings;
             _scene = scene;
             var picker = hud.liftPicker;
-            picker.onPick = i =>
+            picker.OnPick = i =>
             {
                 _pickerFrame = Time.frameCount;
                 var lr = Ride;
                 if (lr != null && i < lr.choices.Count) lr.boardLift(_scene.Session.Rider, lr.choices[i]);
             };
-            picker.onClose = () => _pickerFrame = Time.frameCount;
+            picker.OnClose = () => _pickerFrame = Time.frameCount;
         }
 
         LiftRide Ride => _scene.Session?.Lift;
-        public bool Picking => _hud.liftPicker.open;
+        public bool Picking => _hud.liftPicker.IsOpen;
         /// <summary>this frame the picker picked or closed</summary>
         public bool PickerFrame => Time.frameCount == _pickerFrame;
 
@@ -62,10 +62,11 @@ namespace SnowboardAnywhere.Game.App
         void OpenPicker(LiftRide lr)
         {
             var r = _scene.Session.Rider;
-            _hud.liftPicker.liftKey = _settings.KeysOf("lift");
+            _hud.liftPicker.LiftKey = _settings.KeysOf("lift");
             _hud.liftPicker.Show(lr.choices.Select(l => new LiftChoice
             {
-                name = NameOf(l), kind = LiftPicker.KindName(l.kind), dist = Dist(Geom2D.Length(l.bottom[0] - r.X, l.bottom[1] - r.Y)),
+                Name = NameOf(l), Kind = LiftPicker.KindName(l.kind),
+                Dist = Dist(Geom2D.Length(l.bottom[0] - r.X, l.bottom[1] - r.Y)),
             }).ToList());
         }
 
@@ -77,8 +78,8 @@ namespace SnowboardAnywhere.Game.App
             bool pad = MenuNav.lastWasPad;
             return LiftPrompt.Text(new LiftPromptState
             {
-                ride = s.Lift, onLift = s.OnLift, detached = _scene.Detached, rider = s.Rider, usingPad = pad, metric = _settings.metric,
-                name = NameOf, key = Key, lookKey = pad ? LiftPrompt.Key("R stick") : LiftPrompt.Key(_settings.KeysOf("look") is var k && k.Length > 0 ? k : "Alt"),
+                Ride = s.Lift, OnLift = s.OnLift, Detached = _scene.Detached, Rider = s.Rider, UsingPad = pad, Metric = _settings.metric,
+                Name = NameOf, Key = Key, LookKey = LiftPrompt.Key(pad ? "R stick" : _settings.KeysOf("look") is var k && k.Length > 0 ? k : "Alt"),
             });
         }
 

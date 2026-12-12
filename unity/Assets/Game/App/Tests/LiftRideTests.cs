@@ -117,7 +117,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var lr = Session.Lift;
             Assert.That(lr.choices.Count, Is.GreaterThanOrEqualTo(2), "in both zones");
             Assert.False(_app.Rides.Interact(true), "E does not board here");
-            Assert.True(_app.Rides.LiftPicking && _app.Hud.liftPicker.open, "it opens the picker");
+            Assert.True(_app.Rides.LiftPicking && _app.Hud.liftPicker.IsOpen, "it opens the picker");
             var first = lr.choices[0];
             _app.Hud.liftPicker.PickFocused();
             Assert.False(_app.Rides.LiftPicking, "the pick closes it");

@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>one lift in the picker's list: its name, its kind ("chairlift") and how far its loading point is</summary>
     public struct LiftChoice
     {
-        public string name, kind, dist;
+        public string Name, Kind, Dist;
     }
 
     /// <summary>
@@ -22,26 +22,26 @@ namespace SnowboardAnywhere.Game.UI
         public static string KindName(Sim.LiftKind k) =>
             k == Sim.LiftKind.gondola ? "gondola" : k == Sim.LiftKind.surface ? "surface lift" : k == Sim.LiftKind.carpet ? "carpet" : "chairlift";
 
-        public readonly VisualElement el = new VisualElement { name = "lift-pick" };
+        public readonly VisualElement Root = new VisualElement { name = "lift-pick" };
         readonly VisualElement list = new VisualElement();
         readonly Label hint = new Label { name = "hint", enableRichText = true };
         readonly NavScreen screen;
         readonly List<Button> buttons = new List<Button>();
         /// <summary>the index of the lift picked in the list Show was given</summary>
-        public Action<int> onPick;
+        public Action<int> OnPick;
         /// <summary>closed without a pick</summary>
-        public Action onClose;
-        public bool open { get; private set; }
+        public Action OnClose;
+        public bool IsOpen { get; private set; }
         /// <summary>the interact key as the hint shows it (its keyboard key, TS k('lift'))</summary>
-        public string liftKey = "E";
+        public string LiftKey = "E";
 
         public LiftPicker()
         {
-            el.Add(new Label("Which lift?") { name = "title" });
-            el.Add(list);
-            el.Add(hint);
-            el.style.display = DisplayStyle.None;
-            screen = new NavScreen(el)
+            Root.Add(new Label("Which lift?") { name = "title" });
+            Root.Add(list);
+            Root.Add(hint);
+            Root.style.display = DisplayStyle.None;
+            screen = new NavScreen(Root)
             {
                 onBack = Close,
                 // E (the menus' next-category key) and Triangle / Y (peek) board the focused lift too; peek's release is ours as well
@@ -65,33 +65,33 @@ namespace SnowboardAnywhere.Game.UI
                 int at = i;
                 var b = new Button(() => Pick(at)) { focusable = false };
                 b.AddToClassList("nav");
-                b.Add(new Label(lifts[i].name ?? "Lift"));
-                var kind = new Label($"{lifts[i].kind} · {lifts[i].dist}");
+                b.Add(new Label(lifts[i].Name ?? "Lift"));
+                var kind = new Label($"{lifts[i].Kind} · {lifts[i].Dist}");
                 kind.AddToClassList("lk");
                 b.Add(kind);
                 list.Add(b);
                 buttons.Add(b);
             }
-            el.style.display = DisplayStyle.Flex;
-            open = true;
+            Root.style.display = DisplayStyle.Flex;
+            IsOpen = true;
             Hints();
             MenuNav.Push(screen);
         }
 
         public void Close()
         {
-            if (!open) return;
+            if (!IsOpen) return;
             Hide();
-            onClose?.Invoke();
+            OnClose?.Invoke();
         }
 
         /// <summary>take it down without a pick or a close (the ride is leaving)</summary>
         public void Hide()
         {
-            if (!open) return;
-            open = false;
+            if (!IsOpen) return;
+            IsOpen = false;
             MenuNav.Pop(screen);
-            el.style.display = DisplayStyle.None;
+            Root.style.display = DisplayStyle.None;
         }
 
         /// <summary>board the focused lift (the nearest when nothing has focus)</summary>
@@ -103,9 +103,9 @@ namespace SnowboardAnywhere.Game.UI
 
         void Pick(int i)
         {
-            if (!open || i < 0 || i >= buttons.Count) return;
+            if (!IsOpen || i < 0 || i >= buttons.Count) return;
             Hide();
-            onPick?.Invoke(i);
+            OnPick?.Invoke(i);
         }
 
         void Hints()
@@ -115,7 +115,7 @@ namespace SnowboardAnywhere.Game.UI
                 string k = MenuNav.padKind;
                 hint.text = $"{MenuNav.PadGlyph(k, 3)} {MenuNav.PadGlyph(k, 0)} board   {MenuNav.PadGlyph(k, 12)} {MenuNav.PadGlyph(k, 13)} choose   {MenuNav.PadGlyph(k, 1)} close";
             }
-            else hint.text = $"{liftKey}  Enter board   ↑ ↓ choose   Esc close";
+            else hint.text = $"{LiftKey}  Enter board   ↑ ↓ choose   Esc close";
         }
     }
 }

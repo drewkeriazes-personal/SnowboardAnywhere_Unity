@@ -148,8 +148,8 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
 
         string Prompt(bool metric = true) => LiftPrompt.Text(new LiftPromptState
         {
-            ride = _session.Lift, onLift = _session.OnLift, rider = _session.Rider, metric = metric,
-            name = l => (l as LiftRuntime)?.feature.Name, key = a => $"[{a}]", lookKey = "[look]",
+            Ride = _session.Lift, OnLift = _session.OnLift, Rider = _session.Rider, Metric = metric,
+            Name = l => (l as LiftRuntime)?.feature.Name, Key = a => $"[{a}]", LookKey = "[look]",
         });
 
         [Test]

@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Game.UI
             runCard.pickingMode = PickingMode.Position;
             el.Add(runCard);
             el.Add(outrunCard);
-            el.Add(liftPicker.el);
+            el.Add(liftPicker.Root);
             Hide();
         }
 
@@ -94,7 +94,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the prompt in the middle of the screen (TS #prompt), "" for none; hidden while the lift picker is open (TS body.lift-picking)</summary>
         public void Prompt(string text)
         {
-            if (liftPicker.open) text = "";
+            if (liftPicker.IsOpen) text = "";
             if (text == promptShown) return;
             promptShown = text;
             prompt.text = text;
