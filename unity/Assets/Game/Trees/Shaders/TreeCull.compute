@@ -32,10 +32,13 @@ float4x4 _HizVP;
 float _HizOn;
 static const float2 HIZ_SIZE = float2(1024, 512);
 static const int HIZ_TOP = 10;
+// levels finer for a tree in LOD0's band (TreeRenderer.occlusionDetail)
+int _HizFineLod0;
 
-// whether the world box lo..hi lay wholly behind what that frame drew. A box that reached past the frame's edge or the
-// eye is never hidden: nothing was drawn there to hide it
-bool Hidden(float3 lo, float3 hi)
+// whether the world box lo..hi lay wholly behind what that frame drew, tested `fine` levels finer than the one where it
+// spans 2 x 5 texels (at most (1 + 2^fine) x (1 + 4 * 2^fine) loads). A box that reached past the frame's edge or the eye
+// is never hidden: nothing was drawn there to hide it
+bool Hidden(float3 lo, float3 hi, int fine)
 {
     float2 a = 1e9, b = -1e9;
     float near = 1e9;
@@ -51,13 +54,13 @@ bool Hidden(float3 lo, float3 hi)
     float2 ta = max((a * 0.5 + 0.5) * HIZ_SIZE - 1.0, 0.0), tb = min((b * 0.5 + 0.5) * HIZ_SIZE + 1.0, HIZ_SIZE - 1.0);
     float2 ext = max(tb - ta, 1.0);
     // the level where the box's short side lies in two texels and its long side in five: a tree is a tall thin box
-    int mip = (int)clamp(ceil(log2(max(min(ext.x, ext.y), max(ext.x, ext.y) * 0.25))), 0, HIZ_TOP);
+    int mip = (int)clamp(ceil(log2(max(min(ext.x, ext.y), max(ext.x, ext.y) * 0.25))) - fine, 0, HIZ_TOP);
     int2 i0 = (int2)ta >> mip, i1 = (int2)tb >> mip;
-    float far = 0;
+    // the first texel the box is not wholly behind ends the test: a tree in view stops after a load or two
     for (int y = i0.y; y <= i1.y; y++)
         for (int x = i0.x; x <= i1.x; x++)
-            far = max(far, _Hiz.Load(int3(x, y, mip)));
-    return near > far * 1.001 + 0.1;
+            if (near <= _Hiz.Load(int3(x, y, mip)) * 1.001 + 0.1) return false;
+    return true;
 }
 
 void Append(uint b, uint i)
@@ -84,7 +87,7 @@ void CullExtra(uint i, uint kit, Tree t, float d)
     float rad = rock ? t.h * 1.25 : sqrt(t.h * t.h * 0.25 + t.r * t.r * 2.25);
     [unroll] for (uint p = 0; p < 6; p++)
         if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
-    if (_HizOn > 0.5 && Hidden(c - rad, c + rad)) return;
+    if (_HizOn > 0.5 && Hidden(c - rad, c + rad, 0)) return;
     Append(TREE_DRAWS + kit, i);
 }
 
@@ -118,7 +121,8 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
         if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
     // the box the tree is drawn in: the trunk's root under the ground to the impostor frame's top
     float3 lo = t.pos - float3(w, 1.5, w), hi = t.pos + float3(w, h * 1.04, w);
-    if (_HizOn > 0.5 && Hidden(lo, hi)) return;
+    // the coarse test hides most of them for a few loads; a LOD0 tree it lets through gets the finer one
+    if (_HizOn > 0.5 && (Hidden(lo, hi, 0) || on[0] && _HizFineLod0 > 0 && Hidden(lo, hi, _HizFineLod0))) return;
     // LOD0 is the full cards to the mid edge and the one-quad cards past it, crossfaded; its shadow stays the full cards
     float4 bn = TreeBandOf(5u), bm = TreeBandOf(6u);
     if (d > bn.x && d < bn.w) Append(kit, i);
