@@ -87,9 +87,14 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             Tick(tuck: true);
             double fast = Dt * _express.speed * LiftRide.RIDE_SPEEDUP * LiftRide.FAST_FORWARD;
             Assert.That(lr.up - up, Is.EqualTo(fast).Within(1e-6), "the tuck held: 5x that");
-            int frames = 0;
-            while (_session.OnLift && frames++ < 5000) { Tick(tuck: true); tower |= lr.passedTower; }
-            Assert.AreEqual(0, _steps, "the rider takes no steps of their own while carried");
+            int frames = 0, carriedSteps = 0;
+            while (_session.OnLift && frames++ < 5000)
+            {
+                Tick(tuck: true);
+                tower |= lr.passedTower;
+                if (_session.OnLift) carriedSteps = _steps; // the unload frame steps the rider, as TS RideFrame does
+            }
+            Assert.AreEqual(0, carriedSteps, "the rider takes no steps of their own while carried");
             Assert.True(tower, "the chair passed a tower (the clunk)");
             Assert.False(_session.OnLift || lr.riding, "off at the top");
             Assert.That(FromTop(), Is.LessThan(LiftRideUnloadReach), "stepped off beside the top station");
