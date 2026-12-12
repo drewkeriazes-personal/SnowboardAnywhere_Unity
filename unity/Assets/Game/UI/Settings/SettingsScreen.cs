@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Game.UI
             ["padGyro"] = "U-79", ["gyroSens"] = "U-79",
             ["treeDensity"] = "U-45", ["forestDensity"] = "U-45", ["snowDeform"] = "U-49", ["cachePacks"] = "U-74", ["keepBuiltData"] = "U-41", ["built-clear"] = "U-41",
             ["clouds"] = "U-57", ["valleyFog"] = "U-57", ["snowDay"] = "U-42", ["newSnow"] = "U-42", ["timeOfDay"] = "U-56", ["month"] = "U-56",
-            ["showMarkers"] = "U-52", ["showLabels"] = "U-55", ["roadsOnSnow"] = "U-54", ["liftLines"] = "U-52",
+            ["showMarkers"] = "U-52", ["roadsOnSnow"] = "U-54", ["liftLines"] = "U-52",
             ["sfx"] = "U-76", ["music"] = "U-76", ["mute"] = "U-76", ["musicSource"] = "U-77", ["playlist"] = "U-77",
             ["outfit.preset"] = "U-61", ["outfit.jacket"] = "U-61", ["outfit.pants"] = "U-61", ["outfit.helmet"] = "U-61", ["outfit.gloves"] = "U-61", ["outfit.board"] = "U-61", ["reduceMotion"] = "U-59",
         };

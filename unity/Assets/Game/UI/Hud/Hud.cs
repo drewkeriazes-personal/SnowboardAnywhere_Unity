@@ -17,6 +17,8 @@ namespace SnowboardAnywhere.Game.UI
         public readonly InputDisplay input = new InputDisplay();
         /// <summary>the lift picker over the ride (TS #lift-pick)</summary>
         public readonly LiftPicker liftPicker = new LiftPicker();
+        /// <summary>the press balance meter over the rider's head (TS .press-meter)</summary>
+        public readonly PressMeter pressMeter = new PressMeter();
         /// <summary>the conditions readout's hold (TS keeps one in module state)</summary>
         readonly Conditions conditions = new Conditions();
         readonly TrialText trialText = new TrialText();
@@ -24,8 +26,10 @@ namespace SnowboardAnywhere.Game.UI
         public Action onRetry, onExit;
 
         readonly VisualElement line = Box("hud");
-        readonly Label toast = Text("toast"), prompt = Text("prompt");
+        readonly Label toast = Text("toast"), prompt = Text("prompt"), help = Text("help");
         string promptShown = "";
+        /// <summary>the peak and town names of this session's pack, or null before a ride</summary>
+        HorizonLabels horizon;
         readonly VisualElement trial = Box("trial"), arrow = Box("finish-arrow"), arrowHead = Part("arrow");
         readonly Label trialTop = Text(), trialBottom = Text(), arrowDist = Text();
         readonly VisualElement trialBar = Part("bar"), trialFill = new VisualElement();
@@ -41,6 +45,8 @@ namespace SnowboardAnywhere.Game.UI
             vignette.style.backgroundImage = Radial();
             el.Add(vignette);
             el.Add(line);
+            el.Add(help);
+            el.Add(pressMeter.el);
             el.Add(toast);
             el.Add(prompt);
             trialBar.Add(trialFill);
@@ -77,6 +83,9 @@ namespace SnowboardAnywhere.Game.UI
         {
             SetLine("");
             Prompt("");
+            Hints("");
+            pressMeter.Hide();
+            horizon?.Frame(null, false, false, default);
             liftPicker.Hide();
             Show(trial, false); Show(arrow, false); Show(outrun, false); Show(outrunCard, false);
             vignette.style.opacity = 0;
@@ -105,6 +114,29 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public string promptText => promptShown;
+
+        /// <summary>the key hints in the corner (TS #help), "" for none; hidden on a HUD under 700 px wide, as TS's media rule</summary>
+        public void Hints(string text)
+        {
+            if (help.text != text) help.text = text;
+            Show(help, text.Length > 0 && !(el.layout.width < 700));
+        }
+
+        public string hintsText => help.text;
+        public bool hintsShown => help.style.display == DisplayStyle.Flex;
+
+        /// <summary>a new session's horizon labels, under the rest of the HUD</summary>
+        public void SetHorizon(HorizonLabels labels)
+        {
+            horizon?.el.RemoveFromHierarchy();
+            horizon = labels;
+            if (labels != null) el.Insert(0, labels.el);
+        }
+
+        public HorizonLabels Horizon => horizon;
+
+        /// <summary>the horizon labels for this frame (see <see cref="HorizonLabels.Frame"/>), on the HUD's size</summary>
+        public void Labels(Camera cam, bool visible, bool metric) => horizon?.Frame(cam, visible, metric, el.layout.size);
 
         /// <summary>the clocks: the toast and the run card (10 s)</summary>
         public void Tick(double dt)

@@ -18,6 +18,7 @@ namespace SnowboardAnywhere.Game.App
         readonly Hud _hud;
         readonly Settings _settings;
         readonly RideScene _scene;
+        readonly KeyLabels _keys;
         /// <summary>the frame the picker picked or closed: its E, Enter or Esc is not also a ride press (TS padMute)</summary>
         int _pickerFrame = -1;
 
@@ -26,6 +27,7 @@ namespace SnowboardAnywhere.Game.App
             _hud = hud;
             _settings = settings;
             _scene = scene;
+            _keys = new KeyLabels(settings, LiftPrompt.Key);
             var picker = hud.liftPicker;
             picker.OnPick = i =>
             {
@@ -79,23 +81,12 @@ namespace SnowboardAnywhere.Game.App
             return LiftPrompt.Text(new LiftPromptState
             {
                 Ride = s.Lift, OnLift = s.OnLift, Detached = _scene.Detached, Rider = s.Rider, UsingPad = pad, Metric = _settings.metric,
-                Name = NameOf, Key = Key, LookKey = LiftPrompt.Key(pad ? "R stick" : LookKeys()),
+                Name = NameOf, Key = _keys.K, LookKey = _keys.Look(),
             });
         }
-
-        string LookKeys() => _settings.KeysOf("look") is var k && k.Length > 0 ? k : "Alt";
 
         static string NameOf(LiftLine l) => (l as LiftRuntime)?.feature.Name;
 
         string Dist(double m) => _settings.metric ? $"{Units.F(m, 0)} m" : $"{Units.F(m * 3.28084, 0)} ft";
-
-        /// <summary>TS KeyLabels.k: the pad's glyphs while the pad is in use, else the keyboard keys</summary>
-        string Key(string action)
-        {
-            var buttons = _settings.padKeys(action);
-            if (MenuNav.lastWasPad && buttons.Count > 0)
-                return LiftPrompt.Key(string.Join(" / ", buttons.Select(b => MenuNav.PadGlyph(MenuNav.padKind, b))));
-            return LiftPrompt.Key(_settings.KeysOf(action));
-        }
     }
 }

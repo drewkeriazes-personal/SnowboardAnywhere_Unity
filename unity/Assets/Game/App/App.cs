@@ -242,6 +242,7 @@ namespace SnowboardAnywhere.Game.App
             if (State != AppState.Ride) return;
             State = AppState.Map;
             Hud.Prompt(""); // TS ContextPrompt: none over the map
+            Hud.Labels(null, false, false); // the map and the mountain view draw their own peaks
             RideFlow.ReleaseCursor();
             _maps.Open();
         }

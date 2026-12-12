@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- U-73: the HUD's plain C# text (unity/Assets/Game/UI/Hud/HudText.cs, no UnityEngine) against the TS HUD -->
+  <!-- U-73: the HUD's plain C# (unity/Assets/Game/UI/Hud/HudText.cs, KeyHints.cs, HorizonPick.cs, no UnityEngine) against the TS HUD -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/KeyHints.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/HorizonPick.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

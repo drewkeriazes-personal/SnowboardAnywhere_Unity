@@ -81,7 +81,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-70 map and mountain view | #54 | closed | Minimap, landmarks, piste lines (#380, #381); #171 |
 | U-71 theme, main menu, ghosts | #55 | closed | |
 | U-72 settings and pause | #56 | closed | Settings saved but not applied (#382); #147 |
-| U-73 HUD | #57 | closed | Press meter, ride prompts (#381) |
+| U-73 HUD | #57 | closed | The press meter and the riding key hints are in (#381); the strap rows of the prompt and hints (#380) |
 | U-74 resort picker | #58 | closed | |
 | U-75 Build it | #59 | closed | The build watch to the toasts has no test (#428) |
 | U-76 audio | #60 | closed | #147 |
@@ -218,7 +218,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Menus** | | | |
 | Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs` | #56 |
 | B / Square switches Snowboard and Skis on the main menu | done | `MenuNav`, `MainMenu.cs:128` | #55 |
-| The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done in menus | `MenuNav.Hints`, `PadGlyph`. No prompts while riding (TS `ContextPrompt`, `KeyHints`) | #381 |
+| The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done | Menus: `MenuNav.Hints`, `PadGlyph`. Riding: the corner hints (`G/UI/Hud/KeyHints.cs`, `KeyLabels.cs`, `G/App/RideHud.cs`; `KeyHintsTests`, `HudRideTests.HintsFollowTheRider`, `KeysNoteShowsOnce`) and the lift prompt (`LiftPrompt`); the strap rows of both wait for the strap key | #381, #380 |
 | Main menu: RIDE with the mode cards, "or drop in from the map", Change resort, Settings, Controls, Credits | done | `MainMenu.cs`; `MenuRideTests`, `PickerNavTests` | #55, #58 |
 | Pause: stats, Resume, Restart, Mode, Settings, quick toggles, Quit pressed twice | done | `PauseMenu.cs`; still `vail/settings/unity-pause.jpg`; layout at three window sizes and three UI scales, the course list scroll and close as Esc: `MenuLayoutTests` | #56, #294 |
 | Settings: Q / E (L1 / R1) category, left / right change, R / Square twice resets, V / Triangle peeks, search, Apply or Discard | done | `G/UI/Settings/SettingsScreen.cs`; `SettingsNavTests.PadReachesEveryRow` | #56 |
@@ -241,7 +241,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Input display | done | `G/UI/Hud/InputDisplay.cs`; `-inputView` | #57 |
 | **Riding, as the README describes it** | | | |
 | Press toast with time, distance and best | done | `RideFlow.EnsureSession` to `HudText.PressToast` | #57 |
-| Press balance meter above the rider | gap | No port of the meter; the input and physics are in | #381 |
+| Press balance meter above the rider | done | `G/UI/Hud/PressMeter.cs`, placed by `G/App/RideHud.cs`; `HudRideTests.PressMeterOverTheHead`, `TheNeedleStaysWhereThePressWasLost`. Its look on the GPU is Drew's | #381 |
 | Switch riding, SWITCH on the HUD, spin names | done | `G/UI/Hud/HudText.cs`; `FakieCheckTests` | #57 |
 | Snow line on the HUD, units | done | `HudText.Line`; `dotnet/SnowboardAnywhere.Hud.Tests`; still `vail/hud/unity-free.jpg` | #57 |
 | Crash tumble and slide; the fall line setting | done | `Sim/Rider/Crash.cs`; `CrashSlideTests` | #25, #52 |
@@ -320,7 +320,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Buildings, station shelters and their colliders | done | `G/Buildings/Buildings.cs`, `Shelters.cs`; `BuildingsParityTests.MatchesTs` | #43 |
 | Buildings wait for real ground | open | `RideScene.cs:204` | #173 |
 | Roads and catwalks; bridges with rideable decks | done | `G/Roads/Roads.cs`, `Bridges.cs`, `BridgeDecks.cs`; stills `vail/roads` | #44; #146 open |
-| Peak and town labels on the horizon | gap | No label code; `showLabels` is in `Waiting` | #381 |
+| Peak and town labels on the horizon | done | `G/UI/Hud/HorizonLabels.cs`, `HorizonPick.cs`, `Pack/SightLine.cs`; `HorizonPickTests`, `HudRideTests.LabelsFollowTheSetting`. Re-projected every frame between TS's 15 Hz picks | #381 |
 | Landmarks (the Back Bowls arch) | done | `G/Props/Landmarks.cs`; `PropsVectorTests.LandmarksPlaceAndBuildAsTs` | #45; #170 open |
 | Landmark name toast | open | `RideScene.cs:414` | #173 |
 | Start at the pack's start landmark | gap | Unity starts at `GameConfig.StartRun` (Born Free) or the top run | #431 |

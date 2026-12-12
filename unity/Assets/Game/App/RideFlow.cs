@@ -66,6 +66,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the pause menu's Quit</summary>
         internal event Action Quit;
         internal event Action<double[]> SpawnChanged;
+        /// <summary>a session's start showed Settings' one-time key layout note and cleared it: save the settings</summary>
+        internal event Action KeysNoteShown { add => _rideHud.KeysNoteShown += value; remove => _rideHud.KeysNoteShown -= value; }
 
         readonly RideScene _scene;
         readonly Camera _cam;
@@ -79,6 +81,7 @@ namespace SnowboardAnywhere.Game.App
         readonly HudStill _hudStill;
         readonly PerfRun _perf;
         readonly LiftFlow _lifts;
+        readonly RideHud _rideHud;
         /// <summary>-inputView, read each frame (the dev console may change it)</summary>
         readonly AppArgs _args;
         /// <summary>the ride bindings: a copy of the committed asset, rebound from the settings</summary>
@@ -113,6 +116,7 @@ namespace SnowboardAnywhere.Game.App
             _args = args;
             OutrunSeed = args.OutrunSeed;
             _lifts = new LiftFlow(_hud, settings, scene);
+            _rideHud = new RideHud(_hud, settings, scene, cam);
             _hud.onRetry = Restart;
             _hud.onExit = ToFreeRide;
             _pause.onAction = OnPause;
@@ -149,6 +153,7 @@ namespace SnowboardAnywhere.Game.App
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
             _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, GameOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves, _hud.Toast);
+            _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             return Session;
         }
 
@@ -487,8 +492,11 @@ namespace SnowboardAnywhere.Game.App
             _seenHome = rig.home;
         }
 
-        /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>
-        void HudFrame(float dt)
+        /// <summary>
+        /// the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display, the press meter, the
+        /// key hints and the horizon labels); the play mode tests call it after <see cref="Step"/>
+        /// </summary>
+        public void HudFrame(float dt)
         {
             _rideT += dt;
             if (dt > 0) Fps += (1 / dt - Fps) * Math.Min(1, dt * 2);
@@ -510,6 +518,7 @@ namespace SnowboardAnywhere.Game.App
             if (o != null && !_hud.outrunCardOpen && _outrunMode.card != null)
                 _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
             _hud.input.Update(_args.InputView || _settings.inputView, _controls.Input, Gamepad.current);
+            _rideHud.Frame(dt, OutrunRunning, Eat?.active == true);
         }
 
         public void Dispose()

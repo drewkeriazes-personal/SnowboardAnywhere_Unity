@@ -361,7 +361,7 @@ namespace SnowboardAnywhere.Game.UI.Map
                 if (!Project(m.x, m.y, m.z + 3, out var s)) { m.sx = float.NaN; continue; }
                 m.sx = s.x; m.sy = s.y;
                 if (m.kind == MarkKind.run && dist >= RUN_NAMES_DIST) m.seen = false;
-                else if (recheck) m.seen = SightClear(p.pack, cp.x, cp.y, cp.z, m.x, m.y, m.z + 3);
+                else if (recheck) m.seen = SightLine.Clear(p.pack, cp.x, cp.y, cp.z, m.x, m.y, m.z + 3);
             }
             var target = flight?.zone ?? (focus >= 0 ? p.zones[focus] : hover);
             labels.Begin();
@@ -453,22 +453,6 @@ namespace SnowboardAnywhere.Game.UI.Map
                     g.fillColor = MapRaster.Hex(0xc08a4b); g.Fill();
                 }
             }
-        }
-
-        /// <summary>TS ui/Labels.ts sightClear: no far-set ground more than 15 m over the line from the eye to the point</summary>
-        static bool SightClear(PackReader pack, double cx, double cy, double cz, double x, double y, double z)
-        {
-            var far = pack.Far ?? pack.Mid;
-            if (far == null) return true;
-            double d = Geom2D.Length(x - cx, y - cy);
-            int n = (int)Math.Min(40, Math.Max(6, Math.Floor(d / 1500)));
-            for (int i = 1; i < n; i++)
-            {
-                double t = (double)i / n, h = far.Sample(cx + (x - cx) * t, cy + (y - cy) * t);
-                if (double.IsNaN(h)) continue;
-                if (h > cz + (z - cz) * t + 15) return false;
-            }
-            return true;
         }
 
         // ---------------------------------------------------------------- the mouse

@@ -35,6 +35,7 @@ namespace SnowboardAnywhere.Game.App
             menu.OpenSettings += OpenOverMenu;
             menu.DisciplineChanged += d => { settings["discipline"] = d; Changed("save"); Changed("discipline"); };
             rides.CameraCycled += m => { settings["camera"] = m.ToString(); Changed("save"); };
+            rides.KeysNoteShown += () => Changed("save");
         }
 
         /// <summary>a setting changed (TS onChange): "save" writes them, anything else applies them</summary>

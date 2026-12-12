@@ -66,6 +66,8 @@ namespace SnowboardAnywhere.Game.Riding
         public CameraRig Rig => RideCamera.Rig;
         /// <summary>the free camera is off the rider (TS RideFrame.detached): the rider stands still and the world follows the camera</summary>
         public bool Detached => Rig != null && Rig.Detached;
+        /// <summary>the weather drawn is a storm (the horizon's names hide in it)</summary>
+        public bool Storm => _cover == Cover.Storm;
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
         public Transform RiderBody => _view.Group;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>

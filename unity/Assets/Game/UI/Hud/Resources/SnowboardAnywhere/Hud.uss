@@ -89,3 +89,23 @@
 
 #input-view { position: absolute; left: 50%; bottom: 72px; translate: -50% 0; width: 300px; height: 108px; }
 #input-view .t { position: absolute; width: 80px; -unity-text-align: upper-center; color: rgba(255, 255, 255, 0.75); }
+
+/* the key hints in the corner (TS #help) */
+#help {
+    position: absolute; right: 16px; top: 16px; opacity: 0.8; font-size: 12px; -unity-text-align: upper-right;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* the press balance meter over the head (TS .press-meter); TS's drop shadow is left out */
+#press-meter { position: absolute; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+#press-meter.show { opacity: 1; }
+
+/* peak and town names on the horizon (TS #labels); each label's bottom centre is its point */
+#labels { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+#labels .label {
+    position: absolute; translate: -50% -100%; font-size: 12px; white-space: nowrap; padding-bottom: 10px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+#labels .label.town { -unity-font-style: italic; }
+#labels .label .tick { position: absolute; left: 50%; bottom: 0; width: 1px; height: 8px; background-color: rgba(255, 255, 255, 0.7); display: none; }
+#labels .label.peak .tick { display: flex; }
