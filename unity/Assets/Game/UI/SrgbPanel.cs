@@ -139,7 +139,8 @@ namespace SnowboardAnywhere.Game.UI
                 data.Material = Material;
                 b.UseTexture(src);
                 b.SetRenderAttachment(dst, 0);
-                b.SetRenderFunc((PassData d, RasterGraphContext ctx) => Blitter.BlitTexture(ctx.cmd, d.Scene, new Vector4(1, 1, 0, 0), d.Material, 0));
+                b.SetRenderFunc((PassData d, RasterGraphContext ctx) =>
+                    Blitter.BlitTexture(ctx.cmd, d.Scene, new Vector4(1, 1, 0, 0), d.Material, 0));
             }
             res.cameraColor = dst;
         }

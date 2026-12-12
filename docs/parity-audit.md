@@ -79,7 +79,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-62 ragdoll | #52 | closed | #229 |
 | U-63 people and the monster | #53 | closed | #296 |
 | U-70 map and mountain view | #54 | closed | Minimap, landmarks, piste lines (#380, #381); #171 |
-| U-71 theme, main menu, ghosts | #55 | closed | #122 |
+| U-71 theme, main menu, ghosts | #55 | closed | |
 | U-72 settings and pause | #56 | closed | Settings saved but not applied (#382); #147 |
 | U-73 HUD | #57 | closed | Press meter, ride prompts (#381) |
 | U-74 resort picker | #58 | closed | |

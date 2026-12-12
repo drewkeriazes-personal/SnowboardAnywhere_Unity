@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            _screen = new RenderTexture(new RenderTextureDescriptor(W, H, GraphicsFormat.R8G8B8A8_SRGB, GraphicsFormat.D24_UNorm_S8_UInt));
+            _screen = ScreenTexture(W, H);
             _camGo = new GameObject("SrgbPanelTests camera");
             _cam = _camGo.AddComponent<Camera>();
             _cam.targetTexture = _screen;
@@ -68,6 +68,9 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Object.Destroy(_screen);
         }
 
+        static RenderTexture ScreenTexture(int w, int h) =>
+            new RenderTexture(new RenderTextureDescriptor(w, h, GraphicsFormat.R8G8B8A8_SRGB, GraphicsFormat.D24_UNorm_S8_UInt));
+
         static VisualElement Box(float x, float y, float w, float h, Color c)
         {
             var e = new VisualElement();
@@ -101,13 +104,18 @@ namespace SnowboardAnywhere.Game.UI.Tests
         // sRGB blend of a over b at alpha
         static float Over(float a, float b, float alpha) => a * alpha + b * (1 - alpha);
 
+        // TS --panel-strong (rgba 10, 16, 30, 0.86) over sRGB 200
+        static void PanelOverScene(Color32 got, string what) =>
+            Near(got, Over(10, 200, Alpha), Over(16, 200, Alpha), Over(30, 200, Alpha), what);
+
+        const float Alpha = 219 / 255f;
+
         [UnityTest]
         public IEnumerator FillsBlendInSrgbOverTheSceneAndOverUi()
         {
             yield return null;
-            float al = 219 / 255f;
-            Near(At(50, 50), Over(10, 200, al), Over(16, 200, al), Over(30, 200, al), "--panel-strong over the scene");
-            Near(At(150, 50), Over(10, 255, al), Over(16, 209, al), Over(30, 102, al), "--panel-strong over RIDE");
+            PanelOverScene(At(50, 50), "--panel-strong over the scene");
+            Near(At(150, 50), Over(10, 255, Alpha), Over(16, 209, Alpha), Over(30, 102, Alpha), "--panel-strong over RIDE");
             Near(At(250, 50), 128, 128, 128, "white at 0.5 over black");
             Near(At(50, 150), 200, 200, 200, "the scene where there is no UI");
         }
@@ -126,7 +134,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
                     Near(At(351, 50), 255, 255, 255, $"the column at {scale}");
                     Near(At(350, 50), 200, 200, 200, $"left of the column at {scale}");
                     Near(At(352, 50), 200, 200, 200, $"right of the column at {scale}");
-                    Near(At(50, 50), Over(10, 200, 219 / 255f), Over(16, 200, 219 / 255f), Over(30, 200, 219 / 255f), $"the panel at {scale}");
+                    PanelOverScene(At(50, 50), $"the panel at {scale}");
                 }
             }
             finally { urp.renderScale = was; }
@@ -136,7 +144,10 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public IEnumerator TheTextureFollowsTheSizeAndKeepsItThroughAZeroSize()
         {
             Assert.That((_srgb.Target.width, _srgb.Target.height), Is.EqualTo((W, H)), "the camera's size");
-            _srgb.Fit(320, 160);
+            // the window resizes: the camera's size changes, and Update refits before the panel lays out
+            var small = ScreenTexture(320, 160);
+            _cam.targetTexture = small;
+            yield return null;
             yield return null;
             Assert.That((_srgb.Target.width, _srgb.Target.height), Is.EqualTo((320, 160)));
             Assert.That(_settings.targetTexture, Is.SameAs(_srgb.Target));
@@ -145,6 +156,9 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var t = _srgb.Target;
             _srgb.Fit(0, 0);
             Assert.That(_srgb.Target, Is.SameAs(t), "a minimised window keeps the texture");
+            _cam.targetTexture = _screen;
+            small.Release();
+            Object.Destroy(small);
         }
 
         [UnityTest]
