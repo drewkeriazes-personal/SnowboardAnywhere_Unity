@@ -354,9 +354,8 @@ namespace SnowboardAnywhere.Game.App
             _resort.StartRun, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp, _scene.Trial);
 
         /// <summary>Outrun, made on its first ride (or ahead of one that starts once the map closes)</summary>
-        internal OutrunMode OutrunFor() => _outrunMode ??= new OutrunMode(EnsureSession(), _scene.Lifts, _resort.Slug, _saves, OnOutrunEvent,
-            OutrunOptions,
-            OutrunSeed, _config.EscapedCardAfter);
+        internal OutrunMode OutrunFor() => _outrunMode ??= new OutrunMode(EnsureSession(), _scene.Lifts, _resort.Slug, _saves,
+            OnOutrunEvent, OutrunOptions, OutrunSeed, _config.EscapedCardAfter);
 
         /// <summary>the trial's news: the HUD's panel, then the rumble (TS's order on the event bus)</summary>
         void OnTrialEvent(TrialEvent e, int candidates)
