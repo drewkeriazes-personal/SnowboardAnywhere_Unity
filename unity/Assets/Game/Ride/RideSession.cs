@@ -11,7 +11,9 @@ namespace SnowboardAnywhere.Game.Ride
     /// per-frame hit clears (RideFrame), then Rider.Update with the frame's real dt, whose 1/120 s accumulator (capped at
     /// 0.1 s a frame) makes the fixed steps. Unity's FixedUpdate and PhysX play no part. After the steps the pose is read
     /// interpolated between the last two (applyRenderPose / restoreSimPose), for drawing. Plain C# under a MonoBehaviour,
-    /// so a test can drive it frame by frame.
+    /// so a test can drive it frame by frame. With <see cref="Lift"/> set (the production scene's lifts), each frame first
+    /// runs the lift ride (TS RideFrame.simulate): E boards in a boarding zone, and while the rider is carried the rider's
+    /// own steps are skipped.
     /// </summary>
     public sealed class RideSession
     {
@@ -26,6 +28,10 @@ namespace SnowboardAnywhere.Game.Ride
         public ColliderFeed Colliders { get; } = new ColliderFeed();
         public TreeColliders Trees { get; }
         public Rider Rider { get; }
+        /// <summary>the lift ride on the scene's lifts, or null with none (the tools, a scene whose lifts failed to build)</summary>
+        public LiftRide Lift { get; set; }
+        /// <summary>the last Tick carried the rider on a lift (TS RideFrame onLift); false after a frame with no Tick</summary>
+        public bool OnLift { get; private set; }
         /// <summary>the interpolated pose after the last Tick or Place, in Unity terms</summary>
         public RidePose Pose { get; private set; }
 
@@ -55,20 +61,29 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>the rider at (x, y) facing `heading`, at rest; `groomed` the snow under it until the first step reads the mask</summary>
         public void Place(double x, double y, double heading, bool groomed)
         {
+            Lift?.cancel(); // every teleport leaves the lift first (TS liftRide.cancel at each reset), so no carry writes the rider after it
+            OnLift = false;
             Surround(x, y);
             Rider.Reset(x, y, heading);
             Rider.Surface.Groomed = groomed ? 1 : 0;
             UpdatePose();
         }
 
-        /// <summary>one frame of real time `dt` with this frame's input</summary>
-        public void Tick(double dt, Sim.Input input)
+        /// <summary>
+        /// one frame of real time `dt` with this frame's input; <paramref name="interact"/> is E this frame (board, skip to
+        /// the top), and the tuck held fast-forwards a ride
+        /// </summary>
+        public void Tick(double dt, Sim.Input input, bool interact = false)
         {
             Surround(Rider.X, Rider.Y);
             Rider.LastHit = ""; Rider.HitSpeed = 0; // TS RideFrame clears these before each frame
-            Rider.Update(dt, input);
+            OnLift = Lift != null && Lift.update(Rider, dt, interact, input.Tuck);
+            if (!OnLift) Rider.Update(dt, input);
             UpdatePose();
         }
+
+        /// <summary>a frame the sim does not run (the free camera is off the rider): not on a lift this frame (TS onLift is !detached &amp;&amp; ...)</summary>
+        public void Hold() => OnLift = false;
 
         /// <summary>the ground, masks and tree trunks round (x, y) brought in now (U-70: a map drop finds its spot after this)</summary>
         public void Surround(double x, double y)

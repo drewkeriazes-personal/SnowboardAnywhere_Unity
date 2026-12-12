@@ -241,6 +241,7 @@ namespace SnowboardAnywhere.Game.App
         {
             if (State != AppState.Ride) return;
             State = AppState.Map;
+            Hud.Prompt(""); // TS ContextPrompt: none over the map
             RideFlow.ReleaseCursor();
             _maps.Open();
         }

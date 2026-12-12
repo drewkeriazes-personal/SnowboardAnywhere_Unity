@@ -22,17 +22,17 @@ namespace SnowboardAnywhere.Game.Lifts
     /// <see cref="NearestBoardable"/>, <see cref="BoardableNear"/>, LiftRuntime.SeatAt (the seat `up` m from the loading
     /// point) and LiftRuntime.CarrierAt (any carrier's grip at a time). While riding, pass Update the rider's lift and `up`
     /// (BUG-058: the line keeps step with the rider) and the seat as `hide` (that carrier is not drawn: the rider's own chair
-    /// is). Not wired in yet: the session that owns the rider calls these.
+    /// is). It is the sims' <see cref="ILiftNetwork"/>: the ride's LiftRide and Outrun ask it about the lines.
     /// </summary>
-    public sealed class LiftNetwork
+    public sealed class LiftNetwork : ILiftNetwork
     {
         public readonly GameObject Root = new GameObject("lifts");
         /// <summary>the boarding rings (game UI: hidden for the eye camera, as TS RideFrame does)</summary>
         public readonly GameObject Markers = new GameObject("lift markers");
         /// <summary>BUG-078: the still tools pin the carriers to this time whatever the sim time; null: the sim time</summary>
         public double? CarrierTime;
-        /// <summary>BUG-150: the ring's outer radius (m), the boarding zone itself (TS LiftRide BOARD_RANGE)</summary>
-        public const double RingRadius = 28;
+        /// <summary>BUG-150: the ring's outer radius (m), the boarding zone itself (the lift ride's boardRange, TS Lifts.ringRadius)</summary>
+        public readonly double RingRadius;
 
         readonly PackStream stream;
         readonly LiftTowerRule towerRule = ShippedContract.Value.LiftTowers;
@@ -50,9 +50,11 @@ namespace SnowboardAnywhere.Game.Lifts
 
         public IReadOnlyList<LiftRuntime> All => lifts;
 
-        public LiftNetwork(PackStream stream, Transform parent = null)
+        /// <param name="ringRadius">the boarding zone's radius, which the ring draws (m)</param>
+        public LiftNetwork(PackStream stream, Transform parent = null, double ringRadius = LiftRide.BOARD_RANGE)
         {
             this.stream = stream;
+            RingRadius = ringRadius;
             Root.transform.SetParent(parent, false);
             Markers.transform.SetParent(Root.transform, false);
             lit = new Material(Resources.Load<Shader>("Lift"));
@@ -210,6 +212,19 @@ namespace SnowboardAnywhere.Game.Lifts
                 if (d < maxDist) o.Add((d, l));
             }
             return o.OrderBy(e => e.d).Select(e => e.l).ToList(); // stable, as JS sort: lifts sharing a loading point keep pack order
+        }
+
+        // ---------------------------------------------------------------- ILiftNetwork (the lift ride and Outrun)
+
+        LiftLine ILiftNetwork.nearestBoardable(double x, double y, double maxDist) => NearestBoardable(x, y, maxDist);
+        IReadOnlyList<LiftLine> ILiftNetwork.boardableNear(double x, double y, double maxDist) => BoardableNear(x, y, maxDist);
+        double ILiftNetwork.rideLength(LiftLine l) => LiftLine.rideLength(l);
+
+        Vec3 ILiftNetwork.seatAt(LiftLine l, double up, Vec3 o)
+        {
+            ((LiftRuntime)l).SeatAt(up, tmp);
+            o.x = tmp[0]; o.y = tmp[1]; o.z = tmp[2];
+            return o;
         }
 
         // ---------------------------------------------------------------- drawing

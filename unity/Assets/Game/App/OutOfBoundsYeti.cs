@@ -35,11 +35,12 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// once a ride frame, after the modes (TS Modes.update): <paramref name="outrun"/> a real Outrun run is on;
-        /// <paramref name="live"/> false (the free camera off the rider, the rope hidden) only tracks the position
+        /// <paramref name="onLift"/> carried on a lift (the egg ends); <paramref name="live"/> false (the free camera off the
+        /// rider, the rope hidden) only tracks the position
         /// </summary>
-        public void Frame(Rider rider, double dt, bool outrun, bool live)
+        public void Frame(Rider rider, double dt, bool outrun, bool onLift, bool live)
         {
-            egg.update(rider, dt, outrun, false, false, live);
+            egg.update(rider, dt, outrun, false, onLift, live);
             if (egg.on) monsters.Update(egg.sim, ground, (float)dt);
         }
     }

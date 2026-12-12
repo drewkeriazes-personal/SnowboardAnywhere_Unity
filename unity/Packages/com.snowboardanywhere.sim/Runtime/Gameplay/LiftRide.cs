@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Sim
     /// holding tuck multiplies that by FAST_FORWARD. At the top the rider steps off beside the station, clear of its roof
     /// and the cable, pushing off downhill at UNLOAD_PUSH (BUG-151); out of a gondola they step out on foot (BUG-058).
     /// </summary>
-    public sealed class LiftRide
+    public sealed class LiftRide : IRideState
     {
         public const double PROMPT_RANGE = 60; // m: show the boarding card
         /// <summary>FEAT-323: the boarding zone, metres from a lift's loading point (BUG-150: the gold ring's radius)</summary>
@@ -86,6 +86,9 @@ namespace SnowboardAnywhere.Sim
         }
 
         public bool riding => lift != null;
+        LiftLine IRideState.lift => lift;
+        double IRideState.up => up;
+        bool IRideState.fast => fast;
 
         /// <summary>Call every frame before the physics step. Returns true when the rider is on a lift (physics skipped).</summary>
         public bool update(Rider rider, double dt, bool boardPressed, bool fastHeld = false)

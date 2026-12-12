@@ -14,6 +14,7 @@
         "SnowboardAnywhere.Game.Monster",
         "SnowboardAnywhere.Game.People",
         "SnowboardAnywhere.Game.Riding",
+        "SnowboardAnywhere.Game.Lifts",
         "SnowboardAnywhere.Game.Props",
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Cameras",

@@ -15,6 +15,8 @@ namespace SnowboardAnywhere.Game.UI
     {
         public readonly VisualElement el = new VisualElement { name = "hud-root", pickingMode = PickingMode.Ignore };
         public readonly InputDisplay input = new InputDisplay();
+        /// <summary>the lift picker over the ride (TS #lift-pick)</summary>
+        public readonly LiftPicker liftPicker = new LiftPicker();
         /// <summary>the conditions readout's hold (TS keeps one in module state)</summary>
         readonly Conditions conditions = new Conditions();
         readonly TrialText trialText = new TrialText();
@@ -22,7 +24,8 @@ namespace SnowboardAnywhere.Game.UI
         public Action onRetry, onExit;
 
         readonly VisualElement line = Box("hud");
-        readonly Label toast = Text("toast");
+        readonly Label toast = Text("toast"), prompt = Text("prompt");
+        string promptShown = "";
         readonly VisualElement trial = Box("trial"), arrow = Box("finish-arrow"), arrowHead = Part("arrow");
         readonly Label trialTop = Text(), trialBottom = Text(), arrowDist = Text();
         readonly VisualElement trialBar = Part("bar"), trialFill = new VisualElement();
@@ -39,6 +42,7 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(vignette);
             el.Add(line);
             el.Add(toast);
+            el.Add(prompt);
             trialBar.Add(trialFill);
             trial.Add(trialTop); trial.Add(trialBar); trial.Add(trialBottom);
             el.Add(trial);
@@ -53,6 +57,7 @@ namespace SnowboardAnywhere.Game.UI
             runCard.pickingMode = PickingMode.Position;
             el.Add(runCard);
             el.Add(outrunCard);
+            el.Add(liftPicker.el);
             Hide();
         }
 
@@ -71,6 +76,8 @@ namespace SnowboardAnywhere.Game.UI
         public void Hide()
         {
             SetLine("");
+            Prompt("");
+            liftPicker.Hide();
             Show(trial, false); Show(arrow, false); Show(outrun, false); Show(outrunCard, false);
             vignette.style.opacity = 0;
             toast.RemoveFromClassList("show");
@@ -83,6 +90,18 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         // ---------------------------------------------------------------- per frame
+
+        /// <summary>the prompt in the middle of the screen (TS #prompt), "" for none; hidden while the lift picker is open (TS body.lift-picking)</summary>
+        public void Prompt(string text)
+        {
+            if (liftPicker.open) text = "";
+            if (text == promptShown) return;
+            promptShown = text;
+            prompt.text = text;
+            prompt.EnableInClassList("show", text.Length > 0);
+        }
+
+        public string promptText => promptShown;
 
         /// <summary>the clocks: the toast and the run card (10 s)</summary>
         public void Tick(double dt)

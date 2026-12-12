@@ -45,8 +45,9 @@ namespace SnowboardAnywhere.Game.Riding
     /// and <see cref="LateFrame"/> from LateUpdate in every state (the camera, then the lens, tree fade and canopy light
     /// that read it, then the world kept round the rider, or the camera when it is detached or on the menu). The terrain,
     /// trees, roads, bridges, sky clouds and falling snow stream round the camera in their own updates.
-    /// Not here yet: riding a lift (#172; the lifts run and their ropes are solid), and (#173) the storm's growing new snow, the
-    /// trees' snow of the day (TS treeSnowState), the landmark toast.
+    /// The lifts are ridden through the session's LiftRide (E in the gold ring). Not here yet: the rider's own chair and the
+    /// seated pose (#470), and (#173) the storm's growing new snow, the trees' snow of the day (TS treeSnowState), the
+    /// landmark toast.
     /// </summary>
     public sealed class RideScene : MonoBehaviour
     {
@@ -75,6 +76,8 @@ namespace SnowboardAnywhere.Game.Riding
         public bool RopeVisible => _props?.rope != null && _props.rope.Visible;
         /// <summary>degrees on the camera's field of view (Outrun's boost, TS Modes.fovBoost)</summary>
         public float FovBoost { get; set; }
+        /// <summary>the lifts (null if they failed to build): the lift ride and Outrun ride them</summary>
+        public LiftNetwork Lifts => _lifts;
         /// <summary>the stand's generated stems that are solid round the rider</summary>
         public StemColliders Stems => _stems;
         /// <summary>how many times faster the tracks and prints fill in now (the weather)</summary>
@@ -262,12 +265,19 @@ namespace SnowboardAnywhere.Game.Riding
             buildings.Build(pack.Features, Session.Colliders);
         }
 
-        /// <summary>U-52: the lifts and the lift lines, whose ropes are walls the setting switches</summary>
+        /// <summary>
+        /// U-52: the lifts and the lift lines, whose ropes are walls the setting switches; the session's lift ride on them,
+        /// its boarding zone the gold ring (-boardRange sets both, TS Session.ts) and a maze's corral (TS FEAT-073)
+        /// </summary>
         void BuildLifts(PackStream stream)
         {
-            _lifts = new LiftNetwork(stream, transform);
             var feed = Session.Colliders;
+            double range = _options.BoardRange ?? LiftRide.BOARD_RANGE;
+            _lifts = new LiftNetwork(stream, transform, range);
             _liftLines = new LiftLines(stream, _lifts.All, new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.Collider.blocked }, transform);
+            var ride = new LiftRide(Session.RiderGround, stream.Reader.Features.Buildings, _lifts, feed.Collider.blocked) { boardRange = range };
+            ride.gate = (l, x, y) => _liftLines.InGate((LiftRuntime)l, x, y);
+            Session.Lift = ride;
         }
 
         /// <summary>SLOW signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
@@ -455,7 +465,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// detached), the sim's steps (none while the free camera is detached, as TS), then on the render pose the body, the
         /// spray (before the tree snow, which puffs into the same ring), the snow off the trees, the tracks and the sounds.
         /// </summary>
-        public void Ride(double dt, Sim.Input input)
+        public void Ride(double dt, Sim.Input input, bool interact = false)
         {
             var r = Session.Rider;
             bool detached = Detached;
@@ -463,14 +473,18 @@ namespace SnowboardAnywhere.Game.Riding
             var (fx, fy) = Focus(detached);
             Terrain.Wells.Follow(fx, fy);
             _stems.Update(r.X, r.Y); // before the step: a restart's stems are solid on its first step
-            if (!detached) Driver.Tick(dt, input);
+            if (!detached) Driver.Tick(dt, input, interact);
+            else Session.Hold();
+            bool seated = Driver.LiftAirborne; // TS onLift && liftRide.airborneRide: on a chair or in a gondola
             ShowRider(true);
-            DrawRider((float)dt, input.Tuck, input.Grab);
-            _vfx.Ride(r, Session.Pose.Position, (float)dt);
+            DrawRider((float)dt, input.Tuck, input.Grab, seated);
+            _vfx.Ride(r, Session.Pose.Position, (float)dt, seated);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing);
-            SnowTrail.Frame(_tracks, _deform, r, (float)dt, _prints);
+            SnowTrail.Frame(_tracks, _deform, r, (float)dt, _prints, seated);
             _riderSounds.tuck = input.Tuck;
             _riderSounds.treeThump = thump;
+            _riderSounds.onLift = Session.OnLift;
+            _riderSounds.chairPassed = Session.OnLift && Session.Lift.passedTower;
         }
 
         /// <summary>
@@ -488,7 +502,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the rider placed (a start, a restart, a drop-in): the body there, the camera behind it, the old spray gone (TS BUG-147)</summary>
         public void OnPlaced()
         {
-            DrawRider(0, false, false);
+            DrawRider(0, false, false, false);
             _vfx.Spray.Clear();
             Rig?.Snap();
         }
@@ -527,7 +541,10 @@ namespace SnowboardAnywhere.Game.Riding
             var (fx, fy) = Focus(detached);
             if (detached) Terrain.Wells.Follow(fx, fy);
             var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.X, r.Y);
-            _lifts?.Update(_elapsed);
+            // BUG-058: the carried lift's carriers keep step with the rider. shortcut: the network's own carrier stands in
+            // for the rider's chair (nothing hidden) until the rider's own chair and seated pose land, #470
+            var lift = view == RideView.Riding && Driver.LiftAirborne ? (LiftRuntime)Session.Lift.lift : null;
+            _lifts?.Update(_elapsed, null, lift, lift != null ? Session.Lift.up : 0);
             _lifts?.Maintain(dt, fx, fy);
             _liftLines?.Maintain(fx, fy);
             _props?.Maintain(dt, fx, fy, rx, ry); // shortcut: the landmark it returns gets no HUD toast yet, #173
@@ -550,12 +567,12 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>TS RiderView.update on the render pose, drawn for first person in the first person and helmet cams (U-60)</summary>
-        void DrawRider(float dt, bool tuck, bool grab)
+        void DrawRider(float dt, bool tuck, bool grab, bool seated)
         {
             var r = Session.Rider;
             _view.FirstPerson = Rig != null && Rig.FirstPerson;
             r.ApplyRenderPose();
-            try { _view.Update(r, dt, tuck, grab); }
+            try { _view.Update(r, dt, tuck, grab, seated); }
             finally { r.RestoreSimPose(); }
         }
 

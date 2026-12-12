@@ -115,6 +115,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Lift",
+                    "type": "Button",
+                    "id": "3b4cd3ac-282c-4078-bb46-0e791540018a",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "StickX",
                     "type": "Value",
                     "id": "5b13aa88-327b-40a8-b79d-15ebd1c91c36",
@@ -439,6 +448,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "StickY",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "941f4b5e-55d3-46e9-ba45-cab75d9620bc",
+                    "path": "<Keyboard>/e",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Lift",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "489a2c59-67fe-4f25-8b7f-7bf1a05dfa4e",
+                    "path": "<Gamepad>/buttonNorth",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Lift",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

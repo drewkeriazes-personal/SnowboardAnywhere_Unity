@@ -49,8 +49,8 @@ namespace SnowboardAnywhere.Game.Ride
 
         /// <summary>U-47: the rider at the render pose with this frame's collision (lastHit, hitSpeed: cleared at each Tick); pack (0, 0) before a ride opens</summary>
         public BrushRider Brush => Session != null ? BrushRider.Of(Session.Rider) : new BrushRider { LastHit = "" };
-        /// <summary>U-47: whether the rider can brush a tree: a ride is open and the camera is on the rider (lifts come later)</summary>
-        public bool Brushing => Session != null && (enabled || _hosted) && !Detached;
+        /// <summary>U-47: whether the rider can brush a tree: a ride is open, the camera is on the rider and no lift carries them (TS RideFrame !onLift)</summary>
+        public bool Brushing => Session != null && (enabled || _hosted) && !Detached && !OnLift;
 
         /// <summary>drive this session from outside: no pack opened, no input read; the host calls Tick and Place</summary>
         public void Host(RideSession session)
@@ -93,11 +93,11 @@ namespace SnowboardAnywhere.Game.Ride
             Posed?.Invoke(Session.Pose);
         }
 
-        /// <summary>one frame: real time dt with this frame's input</summary>
-        public void Tick(double dt, Sim.Input input)
+        /// <summary>one frame: real time dt with this frame's input; <paramref name="interact"/> is E (board or skip a lift)</summary>
+        public void Tick(double dt, Sim.Input input, bool interact = false)
         {
             LastInput = input;
-            Session.Tick(dt, input);
+            Session.Tick(dt, input, interact);
             Posed?.Invoke(Session.Pose);
         }
 
@@ -105,9 +105,8 @@ namespace SnowboardAnywhere.Game.Ride
 
         public Rider Rider => Session?.Rider;
         public bool Tuck => LastInput != null && LastInput.Tuck;
-        /// <summary>no lift riding in the Unity ride yet</summary>
-        public bool OnLift => false; // shortcut: a stand-in until the rider can ride a lift, #172
-        public bool LiftAirborne => false;
+        public bool OnLift => Session != null && Session.OnLift;
+        public bool LiftAirborne => OnLift && Session.Lift.airborneRide;
 
         public bool Eye(out Vector3 eye)
         {

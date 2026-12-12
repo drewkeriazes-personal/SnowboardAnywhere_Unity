@@ -61,7 +61,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-shadowsize` | number >= 1 | live | the sun shadow map's side in texels; default 4096 High, 2048 otherwise (FEAT-237) |
 | `-yetiodds` | number 0 to 1 (clamped) | live | the chance a boundary rope crossing wakes the yeti, 0 to 1; default 1/30 (FEAT-305) |
 | `-people` | center, sitters, off | boot | center: a skier pair across every static-people spot; sitters: a sitting snowboarder; off: none (FEAT-307) |
-| `-boardRange` | number > 0 | live | the lift boarding zone radius, metres; default 28 (FEAT-323) |
+| `-boardRange` | number > 0 | boot | the lift boarding zone radius, metres; default 28 (FEAT-323); the gold ring is drawn at it |
 | `-x` | number | live | spawn (or eye camera) pack metres east |
 | `-y` | number | live | spawn (or eye camera) pack metres north |
 | `-h` | number | live | spawn (or eye camera) heading, degrees clockwise from north |

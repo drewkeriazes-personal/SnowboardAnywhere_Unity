@@ -16,6 +16,7 @@
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.Riding",
+        "SnowboardAnywhere.Game.Lifts",
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Trees",
