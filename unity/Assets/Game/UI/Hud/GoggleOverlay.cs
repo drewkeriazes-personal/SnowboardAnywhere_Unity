@@ -27,7 +27,9 @@ namespace SnowboardAnywhere.Game.UI
         readonly List<VisualElement> _flakeEls = new List<VisualElement>();
         readonly System.Random _random = new System.Random();
         Texture2D _frostTex, _dotTex;
-        readonly List<Texture2D> _frameTex = new List<Texture2D>();
+        /// <summary>the frame's masks, rasterised off the main thread at start (about 0.1 s of work)</summary>
+        readonly System.Threading.Tasks.Task<GoggleArt.Frame> _art = System.Threading.Tasks.Task.Run(() => GoggleArt.BuildFrame(FrameSize));
+        bool _frameBuilt;
         Vector2Int _frostSize;
         int _lens = -1;
 
@@ -75,14 +77,14 @@ namespace SnowboardAnywhere.Game.UI
 
         void ShowFrame(int? swatch)
         {
-            if (_frameTex.Count == 0)
+            if (!_frameBuilt)
             {
-                var art = GoggleArt.BuildFrame(FrameSize);
+                if (!_art.IsCompleted) return; // the frame shows once its masks are ready
+                _frameBuilt = true;
+                var art = _art.Result;
                 foreach (var (e, mask) in new[] { (_frameDark, art.Dark), (_tint, art.Tint), (_light, art.Light) })
                 {
-                    var t = Mask(mask, art.Size, art.Size);
-                    _frameTex.Add(t);
-                    e.style.backgroundImage = t;
+                    e.style.backgroundImage = Mask(mask, art.Size, art.Size);
                     Stretch(e);
                 }
             }
@@ -90,7 +92,7 @@ namespace SnowboardAnywhere.Game.UI
             if (lens == _lens) return;
             _lens = lens;
             _tint.style.opacity = swatch == null ? 0 : 1;
-            if (swatch is int c) _tint.style.unityBackgroundImageTintColor = new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
+            if (swatch is int c) _tint.style.unityBackgroundImageTintColor = (Color)new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
         }
 
         /// <summary>the frost, remade at the screen's size (TS remakes its canvas when the window changes)</summary>

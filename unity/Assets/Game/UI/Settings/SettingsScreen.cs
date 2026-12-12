@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.UI
     /// the game, the per-category and Reset all double press, the key and controller slots (SettingsSlots.cs), and the
     /// FEAT-285 draft: the held graphics rows edit a copy until Apply, and leaving with changes waiting asks Apply, Discard
     /// or Keep editing. Every row comes from SettingsRows; rows whose system the Unity version does not have yet say so in
-    /// the detail panel (`Waiting`). One instance, reused; `Tick` runs it each frame while open.
+    /// the detail panel (`Waiting`, `NotNeeded`: SettingsNotes.cs). One instance, reused; `Tick` runs it each frame while open.
     /// </summary>
     public sealed partial class SettingsScreen
     {
@@ -41,25 +41,6 @@ namespace SnowboardAnywhere.Game.UI
         public Func<string> pickFile;
         /// <summary>Peek: the screens step out of the way while it is held</summary>
         public event Action<bool> peeked;
-
-        /// <summary>the rows the Unity version keeps but has no system for yet, with the card that brings it</summary>
-        public static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
-        {
-            ["sfx"] = "FEAT-492",
-            ["outfit.preset"] = "FEAT-657", ["outfit.jacket"] = "FEAT-657", ["outfit.pants"] = "FEAT-657", ["outfit.helmet"] = "FEAT-657",
-            ["outfit.gloves"] = "FEAT-657", ["outfit.board"] = "FEAT-657",
-        };
-
-        /// <summary>
-        /// the rows that only meant something in the browser: kept and saved, so a TS settings file round-trips, but
-        /// nothing in Unity for them to switch (docs/port-decisions.md register)
-        /// </summary>
-        public static readonly Dictionary<string, string> NotNeeded = new Dictionary<string, string>
-        {
-            ["cachePacks"] = "Unity reads resort files from disk, so there is no browser cache to keep or skip.",
-            ["keepBuiltData"] = "Unity keeps no built resort data between loads, so there is nothing to keep.",
-            ["built-clear"] = "Unity keeps no built resort data between loads, so there is nothing to clear.",
-        };
 
         static readonly HashSet<string> NO_RESET = new HashSet<string> { "credits", "launcher" };
         SettingsOpen o;

@@ -112,8 +112,8 @@ namespace SnowboardAnywhere.Game.Riding
         MusicPlayer _music;
         GoggleLens _lens;
         readonly TreeFade _fade = new TreeFade();
-        bool _seeThroughTrees = true, _speedFov, _camShake, _invertLookY;
-        float _fov = 68, _fpShake, _lookSpeed = 1;
+        bool _seeThroughTrees = true, _speedFov, _camShake;
+        float _fov = 68, _fpShake;
         double _snowCover, _elapsed;
         /// <summary>the top of the resort (m) for the rider's snow, fixed once the lifts are built</summary>
         double _resortTop;
@@ -368,12 +368,9 @@ namespace SnowboardAnywhere.Game.Riding
             if (all) RideCamera.StartMode = StartCamera(s);
             _fov = (float)s.num("fov");
             _speedFov = s.on("speedFov");
-            // Reduce motion turns camera shake, first person shake and the speed lines (RideOverlays) off together
-            bool still = s.on("reduceMotion");
-            _camShake = s.on("camShake") && !still;
-            _fpShake = still ? 0 : (float)s.num("fpShake");
-            _lookSpeed = (float)s.num("lookSens");
-            _invertLookY = s.on("invertLookY");
+            _camShake = s.on("camShake") && !s.on("reduceMotion"); // Reduce motion: no shakes (and no speed lines, RideOverlays)
+            _fpShake = s.on("reduceMotion") ? 0 : (float)s.num("fpShake");
+            (RideCamera.LookSpeed, RideCamera.InvertLookY) = ((float)s.num("lookSens"), s.on("invertLookY"));
             _seeThroughTrees = s.on("seeThroughTrees");
             _lens.Setting = LensSetting(s);
             _lens.Strength = (float)s.num("lensStrength");
@@ -530,8 +527,6 @@ namespace SnowboardAnywhere.Game.Riding
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
             }
-            RideCamera.LookSpeed = _lookSpeed;
-            RideCamera.InvertLookY = _invertLookY;
             if (view == RideView.Riding) RideCamera.Frame(dt);
             rig = Rig;
             bool onRider = view != RideView.Menu && rig != null;

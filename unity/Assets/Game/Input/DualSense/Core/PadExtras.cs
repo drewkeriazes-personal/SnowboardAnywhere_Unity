@@ -58,8 +58,7 @@ namespace SnowboardAnywhere.Game.DualSense
         {
             for (int i = 0; i < 3; i++)
             {
-                double r = gyro[i] - _bias[i];
-                if (double.IsNaN(r)) { _rate[i] = 0; continue; }
+                double r = gyro[i] - _bias[i]; // a NaN fails both tests below, so it neither learns nor turns
                 if (Math.Abs(r) < DriftBelow) _bias[i] += r * Math.Min(1, dt * 0.5);
                 _rate[i] = Math.Abs(r) > GyroDead ? r - Math.Sign(r) * GyroDead : 0;
             }

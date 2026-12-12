@@ -27,7 +27,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-headless` | flag | boot | test tools drive the loop |
 | `-menuframe` | flag | boot | keep the live frame at the main menu's crossfade (FEAT-177) |
 | `-account` | guest, player, maintainer, rider, unconfigured | boot | a fake account for the tools; ignored on a release build (FEAT-273) |
-| `-debug` | flag, or moguls, pad | live | bare: the debug HUD lines and tuning panels (not on a release build); moguls: tint the terrain by mogul amplitude (BUG-062); pad: the controller overlay (FEAT-137) |
+| `-debug` | flag, or moguls, pad | live | bare: the debug HUD lines and tuning panels (not on a release build); moguls: tint the terrain by mogul amplitude (BUG-062); pad: the controller overlay (FEAT-137; `PadDebugOverlay`, read once at start) |
 | `-rider` | ski, board | live | ski or board |
 | `-lens` | auto, rose, orange, yellow, green, blue, purple, clear, off | live | goggle lens, over Settings > Camera (FEAT-130) |
 | `-stance` | regular, goofy | live | over Settings > Gameplay > Stance (FEAT-139) |

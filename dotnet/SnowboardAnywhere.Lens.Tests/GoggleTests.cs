@@ -52,13 +52,15 @@ namespace SnowboardAnywhere.Game.Lens.Tests
         public void SprayIsCappedAtSixtyFlakes()
         {
             var g = Fx();
-            var r = new GoggleRider { Speed = 40, Skid = 1, OnGround = true };
-            for (int f = 0; f < 120; f++)
+            // a skid this hard would put out hundreds a second, more than leave the view
+            var r = new GoggleRider { Speed = 20, Skid = 100, OnGround = true };
+            int most = 0;
+            for (int f = 0; f < 60; f++)
             {
                 g.Update(r, Dt, true, true, false);
-                Assert.That(g.Flakes.Count, Is.LessThanOrEqualTo(GoggleFx.MaxFlakes));
+                most = Math.Max(most, g.Flakes.Count);
             }
-            Assert.That(g.Flakes.Count, Is.GreaterThan(10));
+            Assert.That(most, Is.EqualTo(GoggleFx.MaxFlakes));
         }
 
         [Test]
