@@ -121,6 +121,26 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
         }
 
         [Test]
+        public void TheRingEdgeIsTheBoardRange()
+        {
+            AtTheRing(LiftRide.BOARD_RANGE - 0.5);
+            Tick(e: true);
+            Assert.True(_session.OnLift, "just inside the 28 m ring: boards");
+            AtTheRing(LiftRide.BOARD_RANGE + 0.5);
+            Tick(e: true);
+            Assert.False(_session.OnLift, "just outside: not");
+        }
+
+        [Test]
+        public void TheCorralBoardsPastTheRing()
+        {
+            _session.Lift.gate = (l, x, y) => l == _express; // the scene's gate is LiftLines.InGate, the maze's corral
+            AtTheRing(40);
+            Tick(e: true);
+            Assert.True(_session.OnLift, "in the lift line, 40 m out: boards");
+        }
+
+        [Test]
         public void ESkipsToTheTop()
         {
             Board();
