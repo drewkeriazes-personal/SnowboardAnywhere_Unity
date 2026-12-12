@@ -29,6 +29,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the share of the bump spacing a shelf's lip drops over: on a 30 degree pitch at 5 m spacing a level shelf
         /// steps down about 2 m at 60 to 70 degrees</summary>
         const double SHELF_DROP = 0.3;
+        /// <summary>degrees of pitch the shelves come in over (<see cref="shelfPitch"/>), and their share below that</summary>
+        const double SHELF_DEG0 = 22, SHELF_DEG1 = 38, SHELF_LIGHT = 0.35;
         /// <summary>the share of the lane next to its line where a shelf's lip bends round to its neighbour's</summary>
         const double SHELF_BEND = 0.3;
         /// <summary>the share of a shelf's step left in the trough between bumps</summary>
@@ -41,6 +43,13 @@ namespace SnowboardAnywhere.Sim
             double t = Math.Min(1, Math.Max(0, (d - SIZE_DEG0) / (SIZE_DEG1 - SIZE_DEG0)));
             return SIZE_LO + (SIZE_HI - SIZE_LO) * t * t * (3 - 2 * t);
         }
+
+        /// <summary>
+        /// the share of <see cref="MogulShape.Shelf"/> a pitch gets: riders brake into shelves on the steep and flow round
+        /// rounded bumps on a moderate black, so a light touch up to SHELF_DEG0 and all of it from SHELF_DEG1
+        /// </summary>
+        public static double shelfPitch(double slopeTan) =>
+            SHELF_LIGHT + (1 - SHELF_LIGHT) * Geom2D.SmoothStep(Math.Atan(Math.Abs(slopeTan)) * (180 / Math.PI), SHELF_DEG0, SHELF_DEG1);
 
         /// <summary>FEAT-268: 0 at LINE_FLAT_DEG of pitch and gentler .. 1 from LINE_STEEP_DEG</summary>
         public static double lineSteep(double slopeTan) =>
@@ -145,9 +154,9 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// one cell's field at local (U, V): [n, dn/dU, dn/dV, shelf, its dU, its dV] into CELL; `L` the tree line's pattern
-        /// weight, `shelfN` the shelf's rise per metre in units of the bump size (0: none)
+        /// weight, `shelf` the share of the pitch the shelves cancel here, `shelfN` their rise per metre in bump-size units
         /// </summary>
-        static void cellField(Scratch z, Region r, double U0, double V0, double L, double fadeP, MogulShape k, double shelfN)
+        static void cellField(Scratch z, Region r, double U0, double V0, double L, double fadeP, MogulShape k, double shelf, double shelfN)
         {
             double[] LA = z.LA, LB = z.LB, LC = z.LC, CELL = z.CELL;
             double U = U0, V = V0, uU = 1, vU = 0;
@@ -187,7 +196,7 @@ namespace SnowboardAnywhere.Sim
             double q = gw / (r.w * WF_REF);
             double wf = q >= 1 ? 1 : Math.Pow(q, 1.5), wfG = q >= 1 ? 0 : 1.5 * Math.Sqrt(q) / (r.w * WF_REF);
             // a shelf's sawtooth takes over the bump's shape down the fall line from the lane's widening and narrowing
-            if (k.Shelf > 0) { wf += (1 - wf) * k.Shelf; wfG *= 1 - k.Shelf; }
+            if (shelf > 0) { wf += (1 - wf) * shelf; wfG *= 1 - shelf; }
             double vr = k.Variety + L * (LINE_VAR - VAR);
             double ka = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m, 31), kz = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m + 1, 31);
             if (L > 0)
@@ -293,7 +302,7 @@ namespace SnowboardAnywhere.Sim
             double[] JG1 = z.JG1, JG2 = z.JG2, CELL = z.CELL;
             double l = Geom2D.Length(fallX, fallY);
             double size = mogulSize(l) * lineEase(l, line) * shape.Height, a = Math.Min(1, amp) * size;
-            double shelfN = shape.Shelf > 0 && size > 0 ? shape.Shelf * l / size : 0;
+            double shelf = shape.Shelf * shelfPitch(l), shelfN = shelf > 0 && size > 0 ? shelf * l / size : 0;
             double steep = line > 0 ? lineSteep(l) : 1, fadeP = LINE_FADE_P_FLAT + (LINE_FADE_P - LINE_FADE_P_FLAT) * steep;
             double sU = 1 / (1 + line * (LINE_STEEP_SPACING - 1) * steep);
             double fx = 1, fy = 0;
@@ -305,7 +314,7 @@ namespace SnowboardAnywhere.Sim
             int ix = (int)fix, iy = (int)fiy;
             double wx = cellBlend(gx - fix), wy = cellBlend(gy - fiy);
             double dwx = cellBlendD(gx - fix) / MOGUL_CELL, dwy = cellBlendD(gy - fiy) / MOGUL_CELL;
-            double acc = 0, ww = 0, dax = 0, day = 0, dwx2 = 0, dwy2 = 0, shelf = 0, shelfX = 0, shelfY = 0;
+            double acc = 0, ww = 0, dax = 0, day = 0, dwx2 = 0, dwy2 = 0, shelfH = 0, shelfX = 0, shelfY = 0;
             for (int c = 0; c < 4; c++)
             {
                 int ox = c & 1, oy = c >> 1;
@@ -317,7 +326,7 @@ namespace SnowboardAnywhere.Sim
                 double u = dx * fx + dy * fy;
                 double v = -dx * fy + dy * fx;
                 var r = region(floor((ix + ox) / (double)MOGUL_REGION), floor((iy + oy) / (double)MOGUL_REGION), z.REG[c]);
-                cellField(z, r, (u + creepM + ju) * sU, v + jv, line, fadeP, shape, shelfN);
+                cellField(z, r, (u + creepM + ju) * sU, v + jv, line, fadeP, shape, shelf, shelfN);
                 double dev = CELL[0] - N_MEAN;
                 acc += w * dev; ww += w * w;
                 if (o != null)
@@ -329,7 +338,7 @@ namespace SnowboardAnywhere.Sim
                 if (shelfN > 0)
                 {
                     // the shelves blend linearly (the weights sum to 1) and stay out of the cap: a cap would round their lips
-                    shelf += w * CELL[3];
+                    shelfH += w * CELL[3];
                     shelfX += dwdx * CELL[3] + w * (CELL[4] * Ux + CELL[5] * Vx);
                     shelfY += dwdy * CELL[3] + w * (CELL[4] * Uy + CELL[5] * Vy);
                 }
@@ -340,7 +349,7 @@ namespace SnowboardAnywhere.Sim
             double knee = CAP_KNEE + (shape.Variety - VAR), top = 1 + shape.Variety;
             if (n > knee) { double d = (n - knee) / (top - knee); n = knee + (top - knee) * d / (1 + d); k = 1 / ((1 + d) * (1 + d)); }
             double h = a * n;
-            if (shelfN > 0) h += a * shelf;
+            if (shelfN > 0) h += a * shelfH;
             if (o != null)
             {
                 double s = a * k * rs, t = acc * rs * rs;

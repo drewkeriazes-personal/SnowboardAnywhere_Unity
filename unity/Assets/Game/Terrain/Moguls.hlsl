@@ -65,7 +65,7 @@ float3 mogShelfSaw(float lam, float U, float ph, float shelfN)
     return float3(size * (x - z * z * (3.0 - 2.0 * z) - 0.35), size * dx / lam, size * dx / 6.2831853);
 }
 // one cell's field: float3(n, dn/dU, dn/dV), and in `shelf` the same for Sim.MogulShape's shelf (0 when shelfN is 0)
-float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfN, out float3 shelf)
+float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfK, float shelfN, out float3 shelf)
 {
     float lam = 4.0 + 3.0 * mog01(rr.x, rr.y, 11);
     float U = U0, V = V0, uU = 1.0, vU = 0.0;
@@ -126,8 +126,8 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfN, 
     float q = gw / (reg.y * 1.7);
     float wf = q >= 1.0 ? 1.0 : pow(q, 1.5), wfG = q >= 1.0 ? 0.0 : 1.5 * sqrt(q) / (reg.y * 1.7);
     // a shelf takes over the bump's shape down the fall line
-    wf += (1.0 - wf) * _MogulShape2.y;
-    wfG *= 1.0 - _MogulShape2.y;
+    wf += (1.0 - wf) * shelfK;
+    wfG *= 1.0 - shelfK;
     float vr = 0.300 + _MogulShape.y + L * 0.150;
     float ka = 1.0 + vr * mogHash(rr.x * 97 + j, rr.y * 89 + m, 31), kz = 1.0 + vr * mogHash(rr.x * 97 + j, rr.y * 89 + m + 1, 31);
     if (L > 0.0)
@@ -160,7 +160,9 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
     // FEAT-268: a tree line's bumps ease off with the pitch
     float steep = lineW > 0.0 ? smoothstep(15.0, 25.0, degrees(atan(l))) : 1.0;
     float size = mogulSize(l) * (1.0 + _MogulShape.x) * (1.0 - lineW * 0.700 * (1.0 - steep)), a = min(amp, 1.0) * size;
-    float shelfN = _MogulShape2.y > 0.0 && size > 0.0 ? _MogulShape2.y * l / size : 0.0;
+    // Sim.Moguls.shelfPitch: a light touch on moderate pitches, all of it on the steep
+    float shelfK = _MogulShape2.y * (0.35 + 0.65 * smoothstep(22.0, 38.0, degrees(atan(l))));
+    float shelfN = shelfK > 0.0 && size > 0.0 ? shelfK * l / size : 0.0;
     float fadeP = 0.800 + -0.650 * steep;
     // FEAT-268 v3: and spread out along the fall line on the steep
     float sU = 1.0 / (1.0 + lineW * 0.300 * steep);
@@ -188,7 +190,7 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
         float2 d = pxy - (gi + o + 0.5) * 40.0;
         int2 rr = (int2)floor((gi + o) / 2.0);
         float3 shelf;
-        float3 n = mogCell(rr, (dot(d, fd) + creep + ju.x) * sU, -d.x * fd.y + d.y * fd.x + jv.x, lineW, fadeP, shelfN, shelf);
+        float3 n = mogCell(rr, (dot(d, fd) + creep + ju.x) * sU, -d.x * fd.y + d.y * fd.x + jv.x, lineW, fadeP, shelfK, shelfN, shelf);
         // shelves blend linearly (the weights sum to 1) and stay out of the cap
         shH += wc * shelf.x;
         shG += dwc * shelf.x + wc * (shelf.y * gU + shelf.z * gV);

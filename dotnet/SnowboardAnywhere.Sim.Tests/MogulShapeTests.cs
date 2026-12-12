@@ -76,23 +76,23 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void ShelfTurnsTheFieldIntoAStaircase()
         {
-            var (level, drop) = Stairs();
+            var (level, drop) = Stairs(40);
             Moguls.Shape = MogulShape.Parse("shelf=1");
-            var (level2, drop2) = Stairs();
+            var (level2, drop2) = Stairs(40);
             Assert.That(level2, Is.GreaterThan(1.3 * level), "more of the slope near level: the shelves");
             Assert.That(drop2, Is.GreaterThan(drop + 10), "steeper lips, degrees from horizontal");
         }
 
-        /// <summary>over a 200 m square: the share of ground within 12 degrees of level down the fall line, and the 99th
-        /// percentile steepest descent in degrees from horizontal</summary>
-        static (double level, double drop) Stairs()
+        /// <summary>over a 200 m square of a plane at `deg`: the share of ground within 12 degrees of level down the fall
+        /// line, and the 99th percentile steepest descent in degrees from horizontal (shelves are full from 38 degrees)</summary>
+        static (double level, double drop) Stairs(double deg)
         {
             var o = new double[3];
             var descent = new List<double>();
-            double t = -FallY;
+            double t = Math.Tan(deg * Math.PI / 180);
             for (double y = 0; y < 200; y += 0.4) for (double x = 0; x < 200; x += 0.4)
             {
-                Moguls.mogulHeightGrad(x, y, Amp, 0, FallY, 0, o);
+                Moguls.mogulHeightGrad(x, y, Amp, 0, -t, 0, o);
                 descent.Add(t + o[2]); // the drop per metre walking downhill (-y), the plane's included
             }
             double flat = Math.Tan(12 * Math.PI / 180);
