@@ -38,8 +38,12 @@ namespace SnowboardAnywhere.Sim
         const double TIGHT_DEG0 = 25, TIGHT_DEG1 = 40, TIGHT_MAX = 0.4;
         /// <summary>the share of the lane next to its line where a shelf's lip bends round to its neighbour's</summary>
         const double SHELF_BEND = 0.5;
-        /// <summary>the share of a shelf's step left in the trough between bumps</summary>
-        const double SHELF_TROUGH = 0.15;
+        /// <summary>the share of a shelf's step left in the trough between bumps: none, so the lips end at the rut a rider
+        /// turns round instead of hooking through it</summary>
+        const double SHELF_TROUGH = 0;
+        /// <summary>the most of the lane's widening and narrowing a full shelf replaces, so shelves keep the bumps' variety
+        /// in size and spacing</summary>
+        const double SHELF_WAVE = 0.5;
 
         /// <summary>bump height in metres per unit amplitude for a slope of `slopeTan` (rise over run)</summary>
         public static double mogulSize(double slopeTan)
@@ -205,7 +209,7 @@ namespace SnowboardAnywhere.Sim
             double q = gw / (r.w * WF_REF);
             double wf = q >= 1 ? 1 : Math.Pow(q, 1.5), wfG = q >= 1 ? 0 : 1.5 * Math.Sqrt(q) / (r.w * WF_REF);
             // a shelf's sawtooth takes over the bump's shape down the fall line from the lane's widening and narrowing
-            if (shelf > 0) { wf += (1 - wf) * shelf; wfG *= 1 - shelf; }
+            if (shelf > 0) { wf += (1 - wf) * shelf * SHELF_WAVE; wfG *= 1 - shelf * SHELF_WAVE; }
             double vr = k.Variety + L * (LINE_VAR - VAR);
             double ka = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m, 31), kz = 1 + vr * hash(r.rx * 97 + j, r.ry * 89 + m + 1, 31);
             if (L > 0)
@@ -219,7 +223,14 @@ namespace SnowboardAnywhere.Sim
             CELL[1] = nU * uU + nV * vU;
             CELL[2] = nV;
             CELL[3] = CELL[4] = CELL[5] = 0;
-            if (shelfN > 0) shelfCell(r, j, U, t, tU, tV, sh, shT, shU, shelfN, uU, vU, CELL);
+            if (shelfN > 0)
+            {
+                // each step takes its bump's size, so the staircase is as uneven as the bumps
+                shelfCell(r, j, U, t, tU, tV, sh, shT, shU, shelfN, uU, vU, CELL);
+                CELL[4] = mult * CELL[4] + multU * uU * CELL[3];
+                CELL[5] *= mult;
+                CELL[3] *= mult;
+            }
         }
 
         /// <summary>

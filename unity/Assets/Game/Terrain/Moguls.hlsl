@@ -126,8 +126,8 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfK, 
     float q = gw / (reg.y * 1.7);
     float wf = q >= 1.0 ? 1.0 : pow(q, 1.5), wfG = q >= 1.0 ? 0.0 : 1.5 * sqrt(q) / (reg.y * 1.7);
     // a shelf takes over the bump's shape down the fall line
-    wf += (1.0 - wf) * shelfK;
-    wfG *= 1.0 - shelfK;
+    wf += (1.0 - wf) * shelfK * 0.5;
+    wfG *= 1.0 - shelfK * 0.5;
     float vr = 0.300 + _MogulShape.y + L * 0.150;
     float ka = 1.0 + vr * mogHash(rr.x * 97 + j, rr.y * 89 + m, 31), kz = 1.0 + vr * mogHash(rr.x * 97 + j, rr.y * 89 + m + 1, 31);
     if (L > 0.0)
@@ -146,10 +146,11 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfK, 
         float b = zb * zb * (3.0 - 2.0 * zb), bT = 6.0 * zb * (1.0 - zb) / 0.5;
         float odd = float(((j % 2) + 2) % 2), dir = 1.0 - 2.0 * odd;
         float3 sw = mogShelfSaw(lam, U, reg.w + (odd + dir * b) * 3.14159265 - 1.5707963, shelfN);
-        float f = 0.15 + 0.85 * sh, fT = 0.85 * shT;
+        float f = sh, fT = shT;
         float pU = dir * 3.14159265 * bT * tU, pV = dir * 3.14159265 * bT * tV;
-        float sU = (sw.y + sw.z * pU) * f + sw.x * (fT * tU + 0.85 * shU), sV = sw.z * pV * f + sw.x * fT * tV;
-        shelf = float3(sw.x * f, sU * uU + sV * vU, sV);
+        float sU = (sw.y + sw.z * pU) * f + sw.x * (fT * tU + shU), sV = sw.z * pV * f + sw.x * fT * tV;
+        // each step takes its bump's size
+        shelf = float3(mult * sw.x * f, mult * (sU * uU + sV * vU) + multU * uU * sw.x * f, mult * sV);
     }
     return float3(mult * wf * sh, nU * uU + nV * vU, nV);
 }
