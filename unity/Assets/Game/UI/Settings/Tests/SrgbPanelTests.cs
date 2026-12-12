@@ -151,7 +151,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             yield return null;
             Assert.That((_srgb.Target.width, _srgb.Target.height), Is.EqualTo((320, 160)));
             Assert.That(_settings.targetTexture, Is.SameAs(_srgb.Target));
-            var layout = _host.GetComponent<UIDocument>().rootVisualElement.layout;
+            var layout = _host.GetComponent<UIDocument>().rootVisualElement.panel.visualTree.layout;
             Assert.That((layout.width, layout.height), Is.EqualTo((320f, 160f)), "the panel lays out to its texture");
             var t = _srgb.Target;
             _srgb.Fit(0, 0);
