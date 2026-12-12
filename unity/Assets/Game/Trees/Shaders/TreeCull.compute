@@ -11,6 +11,7 @@
 #pragma kernel Clamp
 #pragma kernel Copy
 #pragma kernel HizReduce
+#pragma kernel HizReduceMS
 #pragma kernel HizDown
 
 #include "TreeKit.hlsl"
@@ -147,19 +148,55 @@ void Copy(uint3 id : SV_DispatchThreadID)
 }
 
 // the occlusion pyramid's level 0 from the camera's depth buffer: per texel the farthest eye depth of the depth pixels it
-// covers, rounded out. _HizFrom: near and far (swapped where the depth buffer is not reversed), then the depth's size
+// covers, rounded out. _HizFrom: near and far (swapped where the depth buffer is not reversed), then the depth's size.
+// HizReduceMS reads a multisampled depth buffer's every sample, so the pyramid holds what the frame itself drew and not
+// URP's resolved copy, which is the SSAO prepass's depth and leaves out the trees TreeRenderer keeps out of that prepass
 Texture2D<float> _HizDepth;
+Texture2DMS<float> _HizDepthMS;
 RWTexture2D<float> _HizSrc, _HizDst;
 float4 _HizFrom;
+float HizEye(float raw) { return _HizFrom.x * _HizFrom.y / (_HizFrom.x + raw * (_HizFrom.y - _HizFrom.x)); }
+void HizCells(uint2 id, out uint2 p0, out uint2 p1)
+{
+    uint2 size = (uint2)_HizFrom.zw, cells = (uint2)HIZ_SIZE;
+    p0 = id * size / cells; p1 = min(((id + 1u) * size + cells - 1u) / cells, size);
+}
 [numthreads(8, 8, 1)]
 void HizReduce(uint3 id : SV_DispatchThreadID)
 {
-    uint2 size = (uint2)_HizFrom.zw, cells = (uint2)HIZ_SIZE;
-    uint2 p0 = id.xy * size / cells, p1 = min(((id.xy + 1u) * size + cells - 1u) / cells, size);
+    uint2 p0, p1;
+    HizCells(id.xy, p0, p1);
     float far = 0;
     for (uint y = p0.y; y < p1.y; y++)
         for (uint x = p0.x; x < p1.x; x++)
-            far = max(far, _HizFrom.x * _HizFrom.y / (_HizFrom.x + _HizDepth.Load(int3(x, y, 0)) * (_HizFrom.y - _HizFrom.x)));
+            far = max(far, HizEye(_HizDepth.Load(int3(x, y, 0))));
+    _HizDst[id.xy] = far;
+}
+[numthreads(8, 8, 1)]
+void HizReduceMS(uint3 id : SV_DispatchThreadID)
+{
+    uint2 p0, p1;
+    HizCells(id.xy, p0, p1);
+    uint w, h, n;
+    _HizDepthMS.GetDimensions(w, h, n);
+    n = min(n, 8u);
+    float far = 0;
+    for (uint y = p0.y; y < p1.y; y++)
+        for (uint x = p0.x; x < p1.x; x++)
+        {
+            float d[8];
+            for (uint s = 0; s < n; s++) d[s] = HizEye(_HizDepthMS.Load(int2(x, y), s));
+            // a pixel is as deep as the nearest half of its samples reach, as the prepass's alpha test at the pixel's
+            // centre counted it: alpha to coverage leaves a pixel at half alpha with half its samples on what lies behind
+            float px = 1e30;
+            for (uint a = 0; a < n; a++)
+            {
+                uint nearer = 0;
+                for (uint b = 0; b < n; b++) nearer += d[b] <= d[a] ? 1u : 0u;
+                if (nearer >= max(n / 2u, 1u)) px = min(px, d[a]);
+            }
+            far = max(far, px);
+        }
     _HizDst[id.xy] = far;
 }
 

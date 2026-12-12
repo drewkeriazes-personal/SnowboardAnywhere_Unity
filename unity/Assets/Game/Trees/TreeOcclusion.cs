@@ -18,12 +18,12 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>a camera that moved further than this since its depth was drawn (m) tests nothing: a cut, not a ride</summary>
         const float MaxMove = 5;
 
-        static readonly int DepthId = Shader.PropertyToID("_HizDepth"), SrcId = Shader.PropertyToID("_HizSrc"),
-            DstId = Shader.PropertyToID("_HizDst"), FromId = Shader.PropertyToID("_HizFrom"), HizId = Shader.PropertyToID("_Hiz"),
-            VpId = Shader.PropertyToID("_HizVP"), OnId = Shader.PropertyToID("_HizOn");
+        static readonly int DepthId = Shader.PropertyToID("_HizDepth"), DepthMsId = Shader.PropertyToID("_HizDepthMS"),
+            SrcId = Shader.PropertyToID("_HizSrc"), DstId = Shader.PropertyToID("_HizDst"), FromId = Shader.PropertyToID("_HizFrom"),
+            HizId = Shader.PropertyToID("_Hiz"), VpId = Shader.PropertyToID("_HizVP"), OnId = Shader.PropertyToID("_HizOn");
 
         readonly ComputeShader cull;
-        readonly int reduce, down;
+        readonly int reduce, reduceMs, down;
         readonly Dictionary<Camera, View> views = new Dictionary<Camera, View>();
         readonly List<Camera> gone = new List<Camera>();
 
@@ -42,6 +42,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             this.cull = cull;
             reduce = cull.FindKernel("HizReduce");
+            reduceMs = cull.FindKernel("HizReduceMS");
             down = cull.FindKernel("HizDown");
         }
 
@@ -110,7 +111,7 @@ namespace SnowboardAnywhere.Game.Trees
                 public TextureHandle Depth;
                 public Vector4 From;
                 public ComputeShader Cull;
-                public int Reduce, Down;
+                public int Reduce, Down, DepthId;
                 public RenderTexture Hiz;
             }
 
@@ -127,8 +128,12 @@ namespace SnowboardAnywhere.Game.Trees
                 var res = frame.Get<UniversalResourceData>();
                 if (res.isActiveTargetBackBuffer || !res.activeDepthTexture.IsValid()) return;
                 var depth = res.activeDepthTexture;
-                // a multisampled depth can't be loaded as a plain texture: take URP's resolved copy when the frame has one
-                if (graph.GetTextureDesc(depth).msaaSamples != MSAASamples.None) depth = res.cameraDepthTexture;
+                // a multisampled depth is read sample by sample where URP binds its samples (D3D); elsewhere (Metal, Vulkan
+                // resolve in hardware) through URP's resolved copy, which is the SSAO prepass's depth and so misses the trees
+                // TreeRenderer keeps out of it: fewer trees hidden there, the same picture
+                var attached = graph.GetTextureDesc(depth);
+                bool multi = attached.msaaSamples != MSAASamples.None, samples = multi && attached.bindTextureMS;
+                if (multi && !samples) depth = res.cameraDepthTexture;
                 if (!depth.IsValid()) return;
                 var desc = graph.GetTextureDesc(depth);
                 using var b = graph.AddUnsafePass<PassData>("Tree occlusion depth", out var data);
@@ -136,7 +141,8 @@ namespace SnowboardAnywhere.Game.Trees
                 // near and far for the eye depth, then the depth's size
                 data.From = new Vector4(Near, Far, desc.width, desc.height);
                 data.Cull = owner.cull;
-                data.Reduce = owner.reduce;
+                data.Reduce = samples ? owner.reduceMs : owner.reduce;
+                data.DepthId = samples ? DepthMsId : DepthId;
                 data.Down = owner.down;
                 data.Hiz = view.Hiz;
                 b.UseTexture(depth);
@@ -148,7 +154,7 @@ namespace SnowboardAnywhere.Game.Trees
             static void Build(UnsafeCommandBuffer cmd, PassData d)
             {
                 cmd.SetComputeVectorParam(d.Cull, FromId, d.From);
-                cmd.SetComputeTextureParam(d.Cull, d.Reduce, DepthId, d.Depth, 0, RenderTextureSubElement.Depth);
+                cmd.SetComputeTextureParam(d.Cull, d.Reduce, d.DepthId, d.Depth, 0, RenderTextureSubElement.Depth);
                 cmd.SetComputeTextureParam(d.Cull, d.Reduce, DstId, d.Hiz, 0);
                 cmd.DispatchCompute(d.Cull, d.Reduce, Width / 8, Height / 8, 1);
                 for (int m = 1; m < Mips; m++)
