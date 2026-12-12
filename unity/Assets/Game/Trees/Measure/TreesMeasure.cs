@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.Trees.Measure
             trees.midCards = (float)Args.Number("-midcards", trees.midCards);
             trees.ssaoReach = (float)Args.Number("-ssaoreach", trees.ssaoReach);
             trees.density = (float)Args.Number("-density", trees.density); // the Trees setting (U-46: 0.6 Medium draws the clumps)
-            var stream = PackStream.Open(Args.Get("-pack") ?? "vail", Args.Get("-packs"));
+            var stream = PackStream.Open(GameOptions.Current.PackOr("vail"));
             terrain.maxBuilds = int.MaxValue;
             terrain.Init(stream);
             var load = Stopwatch.StartNew();

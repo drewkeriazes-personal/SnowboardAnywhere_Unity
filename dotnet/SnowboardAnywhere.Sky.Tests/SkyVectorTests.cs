@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
                 var (lon, lat, az, el) = Resort(fx, slug);
                 var clock = new SkyClock(lon, lat, az, el) { Month = row.GetProperty("month").GetInt32() };
                 var time = row.GetProperty("time");
-                if (time.ValueKind == JsonValueKind.Number) { clock.TimeParam = SkyClock.Mode.Hour; clock.TimeHour = time.GetDouble(); }
+                if (time.ValueKind == JsonValueKind.Number) clock.SetTime(false, time.GetDouble());
                 var tod = row.GetProperty("timeOfDay");
                 if (tod.ValueKind == JsonValueKind.Number) { clock.Setting = SkyClock.Mode.Hour; clock.SettingHour = tod.GetDouble(); }
                 string at = $"{slug} time {time} timeOfDay {tod} month {clock.Month}";

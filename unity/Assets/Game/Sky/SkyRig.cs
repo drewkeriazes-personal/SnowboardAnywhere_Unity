@@ -24,9 +24,17 @@ namespace SnowboardAnywhere.Game.Sky
         public SkyClock Clock { get; private set; }
         public SkyLight Light { get; private set; }
         public UnityEngine.Light Sun { get; private set; }
-        /// <summary>the weather drawn, and the valley fog toggle (TS Settings clouds and valleyFog)</summary>
+        /// <summary>the weather set, and the valley fog toggle (TS Settings clouds and valleyFog)</summary>
         public Cover Cover { get; private set; } = Cover.Scattered;
         public bool ValleyFog { get; private set; }
+        /// <summary>the map's mountain view is on: a storm or flurries is drawn as overcast (<see cref="Weather.Drawn"/>)</summary>
+        public bool Overview
+        {
+            get => overview;
+            set { if (overview == value) return; overview = value; SetWeather(Cover, ValleyFog); }
+        }
+        /// <summary>the weather drawn: the light, the far plane, the cumulus and the falling snow read it</summary>
+        public Cover Drawn => Weather.Drawn(Cover, overview);
         /// <summary>seconds of wind: where the cumulus are (TS Clouds.time; advances in play mode, 0 for a still)</summary>
         public double CloudTime;
         /// <summary>cumulus march steps (TS Quality: high 64, medium 44, low 28)</summary>
@@ -35,6 +43,7 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>the sun direction in Unity world (toward the sun)</summary>
         public Vector3 SunDir => WorldFrame.Dir(Light.SunDirPack);
 
+        bool overview;
         float clockTimer;
         Texture2D skyView;
         int skyViewVersion = -1;
@@ -51,22 +60,16 @@ namespace SnowboardAnywhere.Game.Sky
         readonly Vector4[] atmo = new Vector4[10];
 
         /// <summary>
-        /// Build the sky for a pack: the sun from <paramref name="time"/> (TS ?time=: an hour such as "16.5", "now", or
-        /// null for the pack's own sun) in <paramref name="month"/> (1..12, TS Settings.month, default 2).
+        /// Build the sky for a pack: the sun from -time (TS ?time=: <paramref name="timeNow"/> the live clock, else
+        /// <paramref name="hour"/> such as 16.5, else the pack's own sun) in <paramref name="month"/> (1..12, TS Settings.month,
+        /// default 2).
         /// </summary>
-        public static SkyRig Create(PackMeta meta, string time = null, int month = 2)
+        public static SkyRig Create(PackMeta meta, bool timeNow = false, double? hour = null, int month = 2)
         {
             var lonlat = (List<object>)meta.Raw["lonlat"];
             var rig = new GameObject("Sky").AddComponent<SkyRig>();
             rig.Clock = new SkyClock((double)lonlat[0], (double)lonlat[1], meta.SunAzimuth, meta.SunElevation) { Month = month };
-            if (time == "now") rig.Clock.TimeParam = SkyClock.Mode.Now;
-            else if (time != null)
-            {
-                if (!double.TryParse(time, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hour))
-                    throw new ArgumentException($"SkyRig: time \"{time}\" is not an hour (such as 16.5) or \"now\"", nameof(time));
-                rig.Clock.TimeParam = SkyClock.Mode.Hour;
-                rig.Clock.TimeHour = hour;
-            }
+            rig.Clock.SetTime(timeNow, hour);
             rig.Light = new SkyLight(meta.ZMin, (meta.ZMin + meta.ZMax) / 2);
             Weather.Set(rig.Light, rig.Cover, false);
             rig.Sun = new GameObject("Sun", typeof(UnityEngine.Light)).GetComponent<UnityEngine.Light>();
@@ -93,7 +96,7 @@ namespace SnowboardAnywhere.Game.Sky
         public void SetWeather(Cover cover, bool valleyFog)
         {
             Cover = cover; ValleyFog = valleyFog;
-            Weather.Set(Light, cover, valleyFog);
+            Weather.Set(Light, Drawn, valleyFog);
             ApplyClock(); // TS env.setStorm etc. re-run setSun
         }
 
@@ -135,7 +138,7 @@ namespace SnowboardAnywhere.Game.Sky
             m.SetTexture(SkyViewId, skyView);
             m.SetVector(SunDiscId, new Vector4((float)L.SunDisc[0], (float)L.SunDisc[1], (float)L.SunDisc[2], (float)L.Exposure));
             m.SetVector(DeckId, new Vector4((float)L.Deck[0], (float)L.Deck[1], (float)L.Deck[2], (float)L.Deck[3]));
-            pass.Clouds = Weather.Coverage(Cover) > 0 ? CloudMaterial() : null;
+            pass.Clouds = Weather.Coverage(Drawn) > 0 ? CloudMaterial() : null;
             m.SetVector(WeatherId, new Vector4((float)L.CirrusOn, L.Storm ? 1 : 0, pass.Clouds != null ? 1 : 0, 0));
             if (pass.Clouds == null) return;
             var (sun, skyCol, groundCol) = Weather.CloudLight(L);
@@ -215,10 +218,11 @@ namespace SnowboardAnywhere.Game.Sky
             if (pass == null || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
             if (cam.CompareTag("MainCamera")) // the eye camera only: TS's storm draws nothing past its fog
             {
-                float far = Cover == Cover.Storm ? (float)Weather.StormFar : EyeCamera.Far;
+                float far = Drawn == Cover.Storm ? (float)Weather.StormFar : EyeCamera.Far;
                 if (cam.farClipPlane != far) cam.farClipPlane = far;
             }
-            if (pass.Clouds != null) pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudTime, (float)Weather.Coverage(Cover), CloudSteps, 0));
+            if (pass.Clouds != null)
+                pass.Clouds.SetVector(CloudParamsId, new Vector4((float)CloudTime, (float)Weather.Coverage(Drawn), CloudSteps, 0));
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
 

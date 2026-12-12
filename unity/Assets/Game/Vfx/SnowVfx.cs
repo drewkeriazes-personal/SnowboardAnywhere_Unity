@@ -94,7 +94,7 @@ namespace SnowboardAnywhere.Game.Vfx
         public void Advance(float dt)
         {
             if (Sky == null) return;
-            Snow.Set(Weather.FallingSnow(Sky.Cover), Flakes);
+            Snow.Set(Weather.FallingSnow(Sky.Drawn), Flakes);
             Snow.Update(dt);
             float k = 0.45f + 0.6f * (float)Sky.Light.HemiIntensity / 1.4f; // TS RideFrame snow.update brightness
             SnowColor = new Vector4(0.95f * k, 0.96f * k, k, (float)Sky.Light.Exposure);

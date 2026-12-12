@@ -43,15 +43,16 @@ namespace SnowboardAnywhere.Game.EditorTools
         static int Capture()
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            string slug = Args.Get("-pack") ?? "vail";
-            double cx = Args.Number("-x", -1568), cy = Args.Number("-y", 1608);
+            var o = GameOptions.Current;
+            string slug = o.PackOr("vail");
+            double cx = o.X ?? -1568, cy = o.Y ?? 1608;
             string outDir = Path.GetFullPath(Path.Combine(repo, Args.Get("-out") ?? Path.Combine("docs", "compare", "unity", slug, "tree-snow")));
             Directory.CreateDirectory(outDir);
             var (w, h) = Args.Size(960, 540);
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var stream = PackStream.Open(slug, Args.Get("-packs"));
+            var stream = PackStream.Open(slug);
             var cam = StillCapture.MakeScene(stream, out var terrain);
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
             trees.snowLoad = 1; trees.snowMelt = 0; // after a storm (TS treeSnowState(1, 'fresh', Feb))

@@ -38,7 +38,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
         {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
-            var stream = PackStream.Open("vail", Args.Get("-packs"));
+            var stream = PackStream.Open("vail");
             SkyRig.Create(stream.Reader.Meta);
             var cam = new GameObject("Eye camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;

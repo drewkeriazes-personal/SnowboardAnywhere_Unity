@@ -29,6 +29,8 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// <summary>where the rider lands at a zone, [x, y, heading], once the ground and the trees there are in</summary>
         public Func<DropZone, double[]> spot;
         public Action onToggle;
+        /// <summary>the view turned on (true) or off: the game draws its weather for a view from km out (SkyRig.Overview)</summary>
+        public Action<bool> overview;
         /// <summary>put the rider down at (x, y) facing h; the map closes</summary>
         public Action<DropZone, double, double, double> drop;
     }
@@ -148,6 +150,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             if (on) return;
             on = true; msg = ""; focus = -1; hover = null;
             el.style.display = DisplayStyle.Flex;
+            p.overview?.Invoke(true);
             Place(OrbitPose());
         }
 
@@ -157,6 +160,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             if (!on) return;
             on = false; flight = null; down = null;
             el.style.display = DisplayStyle.None;
+            p.overview?.Invoke(false);
         }
 
         /// <summary>one frame: the keys, the pad and the mouse move the orbit (or the flight moves the camera), then the marks</summary>

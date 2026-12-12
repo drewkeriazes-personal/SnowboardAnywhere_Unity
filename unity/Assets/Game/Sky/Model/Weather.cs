@@ -41,6 +41,13 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>the eye camera's far plane in a storm (m): nothing past its fog is drawn (else EyeCamera.Far)</summary>
         public const double StormFar = 1200;
 
+        /// <summary>
+        /// The cover drawn for the setting <paramref name="c"/>. From the map's mountain view (<paramref name="overview"/>) a
+        /// storm or flurries reads as overcast: the storm's 400 m whiteout and 1200 m far plane hide the resort from km out,
+        /// and the falling flakes ride round the camera, so from up high they only veil the view.
+        /// </summary>
+        public static Cover Drawn(Cover c, bool overview) => overview && (c == Cover.Storm || c == Cover.Flurries) ? Cover.Overcast : c;
+
         /// <summary>U-42 hook (TS terrain.setFlatLight): how flat the snow surface reads</summary>
         public static double FlatLight(Cover c) => c == Cover.Storm ? 1 : IsOvercast(c) ? 0.85 : 0;
 

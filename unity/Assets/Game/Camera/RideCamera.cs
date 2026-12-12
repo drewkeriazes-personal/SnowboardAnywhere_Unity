@@ -39,15 +39,25 @@ namespace SnowboardAnywhere.Game.Cameras
             if (!HostDriven) Frame(Time.deltaTime);
         }
 
+        /// <summary>the start camera, and the rig's camera now when it is made (the dev console's -cam)</summary>
+        public void SetMode(CameraMode mode)
+        {
+            _startMode = mode;
+            if (Rig == null) return;
+            Rig.mode = mode;
+            Rig.home = mode == CameraMode.free ? CameraMode.chase : mode;
+            if (mode == CameraMode.free) Rig.EnterFree(); // the free pose starts at the camera, as on every other way into free
+        }
+
         /// <summary>one camera frame: the rig made (and snapped behind the rider) the first time the target has one, the keys read, the rig run</summary>
         public void Frame(float dt)
         {
             if (Rig == null)
             {
                 if (!(_target is ICameraTarget t) || t.Rider == null) return;
-                Rig = new CameraRig(GetComponent<Camera>(), t) { mode = _startMode, home = _startMode == CameraMode.free ? CameraMode.chase : _startMode };
+                Rig = new CameraRig(GetComponent<Camera>(), t);
                 Rig.Snap();
-                if (_startMode == CameraMode.free) Rig.EnterFree(); // the free pose starts at the snapped camera, as on every other way into free
+                SetMode(_startMode);
             }
             var i = _controls.Read(dt, Cursor.lockState == CursorLockMode.Locked);
             if (_controls.click.WasPressedThisFrame() && (Rig.mode == CameraMode.free || Rig.FirstPerson)) Cursor.lockState = CursorLockMode.Locked;

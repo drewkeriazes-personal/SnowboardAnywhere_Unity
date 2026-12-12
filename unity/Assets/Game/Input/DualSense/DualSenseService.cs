@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Game.Options;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -35,7 +36,7 @@ namespace SnowboardAnywhere.Game.DualSense
             var go = new GameObject("DualSense") { hideFlags = HideFlags.HideInHierarchy };
             UnityEngine.Object.DontDestroyOnLoad(go);
             go.AddComponent<Runner>();
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-dualsenseTest") >= 0) go.AddComponent<DualSenseTestPanel>();
+            if (GameOptions.Current.DualSenseTest) go.AddComponent<DualSenseTestPanel>();
         }
 
         /// <summary>Each frame (the player's Runner, or the Editor test window): finds a DualSense, drops one that went away, sends what changed.</summary>

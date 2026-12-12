@@ -46,7 +46,10 @@ namespace SnowboardAnywhere.Game.EditorTools
         public Camera Camera { get; }
         public TerrainLod Terrain { get; }
         public SkyRig Sky { get; }
+        /// <summary>the tool's own words (-out, -month, -notrees, ...)</summary>
         public CommandArgs Args => CommandArgs.Current;
+        /// <summary>the game options (-nomoguls, -debug moguls, -roadsOnSnow, -snowdepth, ...)</summary>
+        public GameOptions Options => GameOptions.Current;
 
         /// <summary>The ground height under the eye for this view, in metres; a step that moves the eye sets it.</summary>
         public double Ground { get; set; }

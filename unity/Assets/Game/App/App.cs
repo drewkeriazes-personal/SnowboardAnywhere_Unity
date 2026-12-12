@@ -7,6 +7,7 @@ using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.UI.Map;
 using SnowboardAnywhere.Game.UI.Picker;
+using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -35,8 +36,6 @@ namespace SnowboardAnywhere.Game.App
         public static HttpClient Http { get; set; } = new HttpClient();
         /// <summary>set by tests before Main.unity loads, so the App never touches the player's settings, saves or packs</summary>
         public static bool TestProfile { get; set; }
-        /// <summary>the command line Start reads instead of the process's (tests), or null</summary>
-        public static string[] CommandLine { get; set; }
 
         public AppState State { get; private set; }
         public string PackSlug => _resort?.Slug;
@@ -56,6 +55,9 @@ namespace SnowboardAnywhere.Game.App
         public FirstRun FirstRun => _firstRun?.Screen;
 
         AppArgs _args;
+        GameOptions _options;
+        /// <summary>-cam eye holds the menu's eye camera (the menu away)</summary>
+        bool _eyeHeld;
         UserProfile _profile;
         Resort _resort;
         UiPanel _panel;
@@ -97,7 +99,8 @@ namespace SnowboardAnywhere.Game.App
         void Start()
         {
             var cfg = _config != null ? _config : ScriptableObject.CreateInstance<GameConfig>();
-            _args = new AppArgs(CommandLine ?? Environment.GetCommandLineArgs(), cfg.MenuStillAt);
+            _options = GameOptions.Current;
+            _args = new AppArgs(_options, cfg.MenuStillAt);
             // a measured run rides the default settings and saves nothing, as a test does
             _profile = new UserProfile(TestProfile || _args.Perf != null, cfg.PacksDir, Http);
             string asked = GameOptions.Current.Pack; // "" when the command line names none
@@ -132,6 +135,7 @@ namespace SnowboardAnywhere.Game.App
                 if (_builds != null) _builds.Watch.Changed += (all, changes) => _releases.Changed(changes);
                 _ = _releases.CheckStale();
                 Wire();
+                _options.Changed += OnOption;
                 _settings.Apply("init");
                 EnterMenu();
             }
@@ -202,6 +206,7 @@ namespace SnowboardAnywhere.Game.App
                 if (_args.MenuPicker) _picker.Open();
                 if (_args.HudStill is { } h) { m.Pick(h.mode); OnRide(h.mode); }
                 if (_args.Perf is { } perf) StartCoroutine(perf.Run(this));
+                HoldEyeOption();
             };
         }
 
@@ -253,6 +258,38 @@ namespace SnowboardAnywhere.Game.App
             State = AppState.Menu;
             Rides.Leave();
             _menu.Enter();
+            _eyeHeld = false;
+            if (Menu.ready) HoldEyeOption();
+        }
+
+        /// <summary>
+        /// -cam eye (TS ?cam=eye): the menu's eye camera held at -x -y -h -pitch -fov -eye, by default the resort's start
+        /// and TS's pitch 0, fov 75, 1.7 m (Session.ts). TS opens straight at it with keys to move; here it holds the view
+        /// on the menu (the perf run's way), and a ride in progress keeps riding until the next menu.
+        /// </summary>
+        void HoldEyeOption()
+        {
+            if (_options.Cam != CamOption.Eye) return;
+            var start = _resort.Start;
+            _menu.HoldEye(new EyePose
+            {
+                id = "cam", x = _options.X ?? start.X, y = _options.Y ?? start.Y, h = _options.H ?? start.Heading * 180 / Math.PI,
+                pitch = _options.Pitch ?? 0, fov = _options.Fov ?? 75, eye = _options.Eye ?? 1.7,
+            });
+            _eyeHeld = true;
+        }
+
+        /// <summary>the dev console set -cam or the eye pose: on the live menu, hold the eye there or give the menu back</summary>
+        void OnOption(string name)
+        {
+            if (State != AppState.Menu || !Menu.ready) return;
+            switch (name)
+            {
+                case "cam": case "x": case "y": case "h": case "pitch": case "fov": case "eye":
+                    if (_options.Cam == CamOption.Eye) HoldEyeOption();
+                    else if (_eyeHeld) EnterMenu();
+                    break;
+            }
         }
 
         void Update()
@@ -278,6 +315,7 @@ namespace SnowboardAnywhere.Game.App
 
         void OnDestroy()
         {
+            if (_options != null) _options.Changed -= OnOption;
             DisposeSystems();
             _firstRun?.Dispose();
             GraphicsApply.Restore();

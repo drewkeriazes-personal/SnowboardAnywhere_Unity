@@ -8,6 +8,7 @@
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Snow",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "UnityEngine.TestRunner",

@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.EditorTests",
     "references": [
         "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Terrain",
