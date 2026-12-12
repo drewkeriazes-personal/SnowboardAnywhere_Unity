@@ -130,11 +130,7 @@ namespace SnowboardAnywhere.Game.Accounts
             UserInfo u;
             try
             {
-                string clientId = await rest.GitHubClientId();
-                var code = await github.Start(clientId);
-                show(code);
-                string token = await github.Wait(clientId, code, ct);
-                s = await rest.SignInGitHub(token);
+                s = await rest.SignInGitHub(await GitHubToken(show, ct));
                 u = await rest.Lookup(s.IdToken);
             }
             catch (OperationCanceledException) { return AuthResult.Fail(FailureCode.Cancelled, ""); }
@@ -158,18 +154,21 @@ namespace SnowboardAnywhere.Game.Accounts
             if (refused != null) return refused;
             int start = seq;
             string token;
-            try
-            {
-                string clientId = await rest.GitHubClientId();
-                var code = await github.Start(clientId);
-                show(code);
-                token = await github.Wait(clientId, code, ct);
-            }
+            try { token = await GitHubToken(show, ct); }
             catch (OperationCanceledException) { return AuthResult.Fail(FailureCode.Cancelled, ""); }
             catch (AuthException x) { return AuthErrors.SignInFailure(x.Code, false, true); }
             if (start != seq) return AuthResult.Fail(FailureCode.Cancelled, "");
             return await Link(false, id => rest.LinkGitHub(id, token), "");
         });
+
+        /// <summary>GitHub's access token, once the player has typed the code `show` gets at GitHub</summary>
+        async Task<string> GitHubToken(Action<DeviceCode> show, CancellationToken ct)
+        {
+            string clientId = await rest.GitHubClientId();
+            var code = await github.Start(clientId);
+            show(code);
+            return await github.Wait(clientId, code, ct);
+        }
 
         /// <summary>TS doAdd's guards, before any request: a guest, or a method the account has (accounts:update would
         /// change that password rather than refuse)</summary>

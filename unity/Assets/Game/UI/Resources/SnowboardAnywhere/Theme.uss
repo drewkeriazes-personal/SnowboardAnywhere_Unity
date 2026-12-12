@@ -77,7 +77,7 @@
 #menu .facts { -unity-font-definition: url("../../Fonts/barlow-500.ttf"); font-size: var(--fs-md); color: rgba(255, 255, 255, 0.88); }
 #menu .corner { flex-direction: row; align-items: center; }
 /* the account line before Settings (TS #menu .corner .account): plain case, an underlined link */
-#menu .corner .account { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: flex-end; margin-right: var(--sp-3); }
+#menu .corner .account { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 1; max-width: 360px; margin-right: var(--sp-3); }
 #menu .corner .account #who { -unity-font-definition: url("../../Fonts/barlow-600.ttf"); font-size: var(--fs-sm); color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 #menu .corner .account .link {
     min-height: 0; margin: 0 var(--sp-2); padding: 0; letter-spacing: 0;
