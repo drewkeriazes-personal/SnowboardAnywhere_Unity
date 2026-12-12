@@ -36,6 +36,9 @@ namespace SnowboardAnywhere.Game.App
 
         PerfRun(GameOptions o)
         {
+            // a refused -perf* value would measure the defaults into a report that looks valid, so the run stops instead
+            string refused = o.Warnings.Find(w => w.StartsWith("-perf", StringComparison.Ordinal));
+            if (refused != null) throw new ArgumentException(refused);
             _out = Path.GetFullPath(o.Perf);
             _preset = o.PerfPreset;
             _holdSeconds = o.PerfHold ?? 10;
