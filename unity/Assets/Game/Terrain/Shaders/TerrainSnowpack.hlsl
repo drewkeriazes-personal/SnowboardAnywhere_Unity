@@ -1,6 +1,6 @@
 // The season's snowpack and the plants that show through it far off (port of game/src/sim/Snowpack.ts SNOWPACK_GLSL and
 // game/src/terrain/TerrainMaterial.ts's BUG-081 term). _TerrainSnowpack = (base, fresh, sun, override or -1) as
-// TerrainLook.SetSnowpack packs a Sim.SnowpackState; the constants are Sim.Snowpack's, and TerrainSnowpackTests holds this
+// TerrainLook.SetSnowpack packs a Sim.SnowpackState; the constants are Sim.Snowpack's, and TerrainFarLookTests holds this
 // file to it on the GPU. Positions and normals are in the TS frame (x east, y up, z south).
 #ifndef SBA_TERRAIN_SNOWPACK
 #define SBA_TERRAIN_SNOWPACK
