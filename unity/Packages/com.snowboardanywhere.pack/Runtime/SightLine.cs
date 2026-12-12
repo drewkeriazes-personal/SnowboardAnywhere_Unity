@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Pack
             return far == null || Clear(far.Sample, cx, cy, cz, x, y, z);
         }
 
-        /// <summary><see cref="Clear(PackReader, double, double, double, double, double, double)"/> on any height sampler (NaN: no data)</summary>
+        /// <summary>the same on any height sampler (NaN: no data)</summary>
         public static bool Clear(Func<double, double, double> height, double cx, double cy, double cz, double x, double y, double z)
         {
             double dx = x - cx, dy = y - cy, d = Math.Sqrt(dx * dx + dy * dy);

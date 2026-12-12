@@ -28,8 +28,7 @@ namespace SnowboardAnywhere.Game.UI
             _items = HorizonPick.Keep(pack.Features, pack.Meta.Bounds, ground);
         }
 
-        /// <summary>the labels showing now (tests)</summary>
-        public IReadOnlyList<HorizonPlaced> Placed => _placed;
+        /// <summary>how many labels show now</summary>
         public int ShownCount { get; private set; }
 
         /// <summary>
@@ -81,7 +80,8 @@ namespace SnowboardAnywhere.Game.UI
             l.EnableInClassList("peak", peak);
             l.EnableInClassList("town", !peak);
             // a peak's name bold and its height plain, smaller and dimmer
-            l.text = peak ? $"<b><noparse>{p.Item.Name}</noparse></b><size=11><color=#FFFFFFBF>{p.Height}</color></size>" : $"<noparse>{p.Item.Name}</noparse>";
+            string name = $"<noparse>{p.Item.Name}</noparse>";
+            l.text = peak ? $"<b>{name}</b><size=11><color=#FFFFFFBF>{p.Height}</color></size>" : name;
             l.style.left = Mathf.Round(sx);
             l.style.top = Mathf.Round(sy);
             l.style.opacity = (float)p.Opacity * (peak ? 1 : 0.9f);

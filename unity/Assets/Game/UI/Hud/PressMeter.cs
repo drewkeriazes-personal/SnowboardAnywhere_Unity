@@ -23,7 +23,8 @@ namespace SnowboardAnywhere.Game.UI
         const float EndAt = 1.27f;
         static readonly (float from, float to, Color color)[] Zones =
         {
-            (-1, -0.7f, Hex(0xef4444)), (-0.7f, -0.3f, Hex(0xf59e0b)), (-0.3f, 0.3f, Hex(0x22c55e)), (0.3f, 0.7f, Hex(0xf59e0b)), (0.7f, 1, Hex(0xef4444)),
+            (-1, -0.7f, Hex(0xef4444)), (-0.7f, -0.3f, Hex(0xf59e0b)), (-0.3f, 0.3f, Hex(0x22c55e)),
+            (0.3f, 0.7f, Hex(0xf59e0b)), (0.7f, 1, Hex(0xef4444)),
         };
 
         public readonly VisualElement el = new VisualElement { name = "press-meter", pickingMode = PickingMode.Ignore };
@@ -47,7 +48,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the cross (the end that slams) is at the top</summary>
         public bool CrossAtTop => _dir > 0;
         /// <summary>the glyph at the top (0) or bottom (1): its scale, 0.8 to 1.3 as the needle nears it</summary>
-        public float EndScale(int end) => 0.8f + 0.5f * _near[end];
+        float EndScale(int end) => 0.8f + 0.5f * _near[end];
         /// <summary>the meter's top left in the HUD</summary>
         public Vector2 Position => new Vector2(el.style.left.value.value, el.style.top.value.value);
 

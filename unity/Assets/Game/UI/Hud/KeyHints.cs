@@ -45,31 +45,29 @@ namespace SnowboardAnywhere.Game.UI
         public static string Text(IKeyLabels keys, bool usingPad, in HintState s, bool strapKey)
         {
             string K(string a) => keys.K(a);
-            string strap = strapKey && (keys.PadKey("board").Length > 0 || keys.Keys("board").Length > 0) ? $"{K("board")} unstrap{Dot}" : "";
-            if (usingPad)
-            {
-                string L = keys.Stick('L');
-                if (s.OnLift) return $"{K("lift")} skip{Dot}{K("tuck")} hold for 5x{Dot}{K("glance")} look behind{Dot}{keys.Stick('R')} look around";
-                if (s.OutrunRunning) return Outrun(keys);
-                if (s.OnFoot) return $"{L} walk{Dot}{K("grab")} sprint{Dot}{K("jump")} jump / climb{Dot}{K("lift")} strap in{Dot}{K("glance")} look behind";
-                if (!s.OnGround) return $"{L} spin{Dot}{K("tuck")} front flip{Dot}{K("brake")} backflip{Dot}{K("grab")} grab";
-                if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{K("brake")} brake";
-                return $"{L} steer{Dot}{K("tuck")} tuck{Dot}{K("brake")} brake{Dot}hold {K("jump")} jump (+ {L} up / down nollie / ollie){Dot}"
-                    + $"{K("grab")} squat (+ steer: hard carve){Dot}{K("pressNose")} {K("pressTail")} press ({L} balance){Dot}hold {K("skate")} skate (back foot out)\n"
-                    + $"{K("lift")} interact{Dot}hold {K("glance")} look behind{Dot}{K("camera")} camera{Dot}{K("map")} map{Dot}{keys.Pg(PadStart)} pause";
-            }
-            string up = keys.K1("tuck"), down = keys.K1("brake");
-            if (s.OnLift) return $"{K("lift")} skip{Dot}{K("tuck")} hold for 5x{Dot}{K("glance")} look behind{Dot}{K("look")} look around";
-            if (s.OutrunRunning) return Outrun(keys);
-            if (s.OnFoot) return $"{up}{keys.K1("left")}{down}{keys.K1("right")} walk{Dot}{K("grab")} sprint{Dot}{K("jump")} jump / climb{Dot}{K("lift")} strap in{Dot}{K("glance")} look behind";
-            if (!s.OnGround) return $"{K("left")} {K("right")} spin{Dot}{K("tuck")} front flip{Dot}{K("brake")} backflip{Dot}{K("grab")} grab";
-            if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{K("brake")} brake";
-            return $"{K("left")} {K("right")} steer{Dot}{K("tuck")} tuck{Dot}{K("brake")} brake{Dot}hold {K("jump")} jump (+ {up} / {down} nollie / ollie){Dot}"
-                + $"{K("grab")} squat (+ steer: hard carve){Dot}{K("pressNose")} {K("pressTail")} press ({up} / {down} balance){Dot}hold {K("skate")} skate (back foot out)\n"
-                + $"{K("lift")} interact{Dot}hold {K("glance")} look behind{Dot}{K("camera")} camera{Dot}{K("map")} map{Dot}hold {K("restart")} restart{Dot}Esc pause";
-        }
+            // the pad and the keyboard differ only in these words
+            string up = keys.K1("tuck"), down = keys.K1("brake"), stick = keys.Stick('L');
+            string steer = usingPad ? stick : $"{K("left")} {K("right")}";
+            string look = usingPad ? keys.Stick('R') : K("look");
+            string walk = usingPad ? stick : $"{up}{keys.K1("left")}{down}{keys.K1("right")}";
+            string popDir = usingPad ? $"{stick} up / down" : $"{up} / {down}";
+            string balance = usingPad ? stick : $"{up} / {down}";
+            string pause = usingPad ? keys.Pg(PadStart) + " pause" : $"hold {K("restart")} restart{Dot}Esc pause";
+            bool strapBound = keys.PadKey("board").Length > 0 || keys.Keys("board").Length > 0;
+            string strap = strapKey && strapBound ? $"{K("board")} unstrap{Dot}" : "";
 
-        static string Outrun(IKeyLabels keys) => $"{keys.K("boost")} boost{Dot}{keys.K("glance")} look behind{Dot}{keys.K("jump")} jump";
+            if (s.OnLift) return $"{K("lift")} skip{Dot}{K("tuck")} hold for 5x{Dot}{K("glance")} look behind{Dot}{look} look around";
+            if (s.OutrunRunning) return $"{K("boost")} boost{Dot}{K("glance")} look behind{Dot}{K("jump")} jump";
+            if (s.OnFoot)
+                return $"{walk} walk{Dot}{K("grab")} sprint{Dot}{K("jump")} jump / climb{Dot}{K("lift")} strap in{Dot}"
+                    + $"{K("glance")} look behind";
+            if (!s.OnGround) return $"{steer} spin{Dot}{K("tuck")} front flip{Dot}{K("brake")} backflip{Dot}{K("grab")} grab";
+            if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{K("brake")} brake";
+            return $"{steer} steer{Dot}{K("tuck")} tuck{Dot}{K("brake")} brake{Dot}hold {K("jump")} jump (+ {popDir} nollie / ollie){Dot}"
+                + $"{K("grab")} squat (+ steer: hard carve){Dot}{K("pressNose")} {K("pressTail")} press ({balance} balance){Dot}"
+                + $"hold {K("skate")} skate (back foot out)\n"
+                + $"{K("lift")} interact{Dot}hold {K("glance")} look behind{Dot}{K("camera")} camera{Dot}{K("map")} map{Dot}{pause}";
+        }
 
         /// <summary>the hints with a one-time note above them, bold on its own line ("" for none)</summary>
         public static string WithNote(string note, string hints) => note.Length > 0 ? $"<b>{note}</b>\n{hints}" : hints;

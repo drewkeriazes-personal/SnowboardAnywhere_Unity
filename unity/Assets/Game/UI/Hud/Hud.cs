@@ -123,7 +123,6 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public string hintsText => help.text;
-        public bool hintsShown => help.style.display == DisplayStyle.Flex;
 
         /// <summary>a new session's horizon labels, under the rest of the HUD</summary>
         public void SetHorizon(HorizonLabels labels)

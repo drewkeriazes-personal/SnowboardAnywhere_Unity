@@ -41,7 +41,8 @@ namespace SnowboardAnywhere.Game.App
             _keys = new KeyLabels(settings, k => k); // TS #help's keys have no keycap style
         }
 
-        /// <summary>a new session: its pack's horizon labels, and the key layout note if the saved keys predate the defaults (TS Session start)</summary>
+        /// <summary>a new session: its pack's horizon labels,
+        /// and the key layout note if the saved keys predate the defaults (TS Session start)</summary>
         public void Start(SnowboardAnywhere.Pack.PackReader pack, Func<double, double, double> ground)
         {
             _hud.SetHorizon(new HorizonLabels(pack, ground));

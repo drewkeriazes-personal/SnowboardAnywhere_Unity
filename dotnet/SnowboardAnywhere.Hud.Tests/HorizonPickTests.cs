@@ -17,7 +17,8 @@ namespace SnowboardAnywhere.Hud.Tests
         const double W = 1000, H = 600;
         static readonly Box Resort = new Box { MinX = -1000, MinY = -1000, MaxX = 1000, MaxY = 1000 };
 
-        /// <summary>north is ahead: nx is the bearing over 45 degrees, ny the rise over 45 degrees; behind (y &lt;= 0) is off the view</summary>
+        /// <summary>north is ahead: nx is the bearing over 45 degrees,
+        /// ny the rise over 45 degrees; behind (y &lt;= 0) is off the view</summary>
         static bool North(double x, double y, double z, out double nx, out double ny)
         {
             nx = x / Math.Max(1e-9, y);
@@ -25,7 +26,8 @@ namespace SnowboardAnywhere.Hud.Tests
             return y > 0;
         }
 
-        static HorizonItem Peak(string name, double x, double y, double z) => new HorizonItem { Name = name, Kind = HorizonKind.Peak, X = x, Y = y, Z = z, Rank = z };
+        static HorizonItem Peak(string name, double x, double y, double z) => new HorizonItem { Name = name,
+            Kind = HorizonKind.Peak, X = x, Y = y, Z = z, Rank = z };
         static List<HorizonPlaced> Pick(IReadOnlyList<HorizonItem> items, bool metric = true) =>
             HorizonPick.Pick(items, 0, 0, 0, North, W, H, _ => true, metric);
 
@@ -70,7 +72,8 @@ namespace SnowboardAnywhere.Hud.Tests
             CollectionAssert.AreEqual(new[] { "Ok" }, Pick(items).Select(p => p.Item.Name));
             // twelve peaks spread across the view: the ten best only; six towns: four
             var many = Enumerable.Range(0, 12).Select(i => Peak($"P{i}", -4000 + i * 700, 5000, 3000 + i)).ToList();
-            many.AddRange(Enumerable.Range(0, 6).Select(i => new HorizonItem { Name = $"T{i}", Kind = HorizonKind.Town, X = -4000 + i * 1500, Y = 5000, Z = -3000, Rank = 1 }));
+            many.AddRange(Enumerable.Range(0, 6).Select(i => new HorizonItem { Name = $"T{i}", Kind = HorizonKind.Town,
+                X = -4000 + i * 1500, Y = 5000, Z = -3000, Rank = 1 }));
             var p = Pick(many);
             Assert.AreEqual(10, p.Count(x => x.Item.Kind == HorizonKind.Peak));
             Assert.AreEqual(4, p.Count(x => x.Item.Kind == HorizonKind.Town));
@@ -128,7 +131,8 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             Func<double, double, double> ridge = (x, y) => y > 2000 && y < 3000 ? 116 : 0;
             Assert.False(Pack.SightLine.Clear(ridge, 0, 0, 100, 0, 5000, 100), "a ridge 16 m over the line");
-            Assert.True(Pack.SightLine.Clear((x, y) => y > 2000 && y < 3000 ? 115 : 0, 0, 0, 100, 0, 5000, 100), "15 m over is still clear");
+            Assert.True(Pack.SightLine.Clear((x, y) => y > 2000 && y < 3000 ? 115 : 0, 0, 0, 100, 0, 5000, 100),
+                "15 m over is still clear");
             Assert.True(Pack.SightLine.Clear((x, y) => double.NaN, 0, 0, 0, 0, 5000, 0), "no data");
         }
     }

@@ -27,7 +27,9 @@ namespace SnowboardAnywhere.Game.UI
         public string Height;
     }
 
-    /// <summary>A pack point in normalised view coordinates (-1 .. 1, y up); false when it is behind the camera or past its far plane.</summary>
+    /// <summary>
+    /// A pack point in normalised view coordinates (-1 .. 1, y up); false when it is behind the camera or past its far plane.
+    /// </summary>
     public delegate bool ToView(double x, double y, double z, out double nx, out double ny);
 
     /// <summary>
@@ -38,24 +40,28 @@ namespace SnowboardAnywhere.Game.UI
     public static class HorizonPick
     {
         const int MaxPeaks = 10, MaxTowns = 4;
-        /// <summary>the tallest peaks kept outside the resort, by rank, not over a fixed height (3,900 m kept Colorado's and dropped Ohio's)</summary>
+        /// <summary>the tallest peaks kept outside the resort, by rank, not over a height (3900 m dropped every peak in Ohio)</summary>
         const int OutsidePeaks = 120;
         const double PeakRange = 90000, TownRange = 60000, NearestM = 300;
+        /// <summary>labels fade from these distances (m) to <see cref="FadeMost"/> lighter at their range's end</summary>
+        const double PeakFadeFrom = 30000, TownFadeFrom = 15000, FadeMost = 0.6;
         /// <summary>a label a little off the view's edge still shows, as it slides out</summary>
         const double EdgeNdc = 1.05;
 
-        /// <summary>the labels worth considering: every named peak in the resort and the 120 tallest outside it, then the towns, villages and cities</summary>
+        /// <summary>the labels worth considering: the resort's named peaks, the 120 tallest outside, the towns, villages, cities</summary>
         public static List<HorizonItem> Keep(Features f, Box bounds, Func<double, double, double> ground)
         {
             bool InResort(PointFeature p) => p.X > bounds.MinX && p.X < bounds.MaxX && p.Y > bounds.MinY && p.Y < bounds.MaxY;
             var peaks = f.Peaks.Where(p => !string.IsNullOrEmpty(p.Name)).OrderByDescending(p => p.Z).ToList();
             var kept = peaks.Where(InResort).Concat(peaks.Where(p => !InResort(p)).Take(OutsidePeaks));
-            var items = kept.Select(p => new HorizonItem { Name = p.Name, Kind = HorizonKind.Peak, X = p.X, Y = p.Y, Z = p.Z, Rank = p.Z }).ToList();
+            var items = kept.Select(p => new HorizonItem { Name = p.Name, Kind = HorizonKind.Peak, X = p.X, Y = p.Y, Z = p.Z, Rank = p.Z })
+                .ToList();
             foreach (var l in f.Labels)
             {
                 double rank = l.Kind == "city" ? 3 : l.Kind == "town" ? 2 : l.Kind == "village" ? 1 : 0;
                 if (string.IsNullOrEmpty(l.Name) || rank == 0) continue;
-                items.Add(new HorizonItem { Name = l.Name, Kind = HorizonKind.Town, X = l.X, Y = l.Y, Z = l.Z > 0 ? l.Z : ground(l.X, l.Y), Rank = rank });
+                double z = l.Z > 0 ? l.Z : ground(l.X, l.Y);
+                items.Add(new HorizonItem { Name = l.Name, Kind = HorizonKind.Town, X = l.X, Y = l.Y, Z = z, Rank = rank });
             }
             return items;
         }
@@ -65,7 +71,8 @@ namespace SnowboardAnywhere.Game.UI
         /// (rank less 0.01 a metre), on screen, in sight (<paramref name="clear"/>), clear of the ones already placed, up to
         /// 10 peaks and 4 towns.
         /// </summary>
-        public static List<HorizonPlaced> Pick(IReadOnlyList<HorizonItem> items, double cx, double cy, double cz, ToView view, double w, double h,
+        public static List<HorizonPlaced> Pick(IReadOnlyList<HorizonItem> items, double cx, double cy, double cz, ToView view,
+            double w, double h,
             Func<HorizonItem, bool> clear, bool metric)
         {
             var placed = new List<HorizonPlaced>();
@@ -83,8 +90,10 @@ namespace SnowboardAnywhere.Game.UI
                 var box = (sx - bw / 2, sy - bh - 10, sx + bw / 2, sy + 4);
                 if (boxes.Any(p => box.Item1 < p.x1 && box.Item3 > p.x0 && box.Item2 < p.y1 && box.Item4 > p.y0)) continue;
                 boxes.Add(box);
-                double fade = peak ? 1 - Math.Max(0, (d - 30000) / (PeakRange - 30000)) * 0.6 : 1 - Math.Max(0, (d - 15000) / (TownRange - 15000)) * 0.6;
-                placed.Add(new HorizonPlaced { Item = it, Sx = sx, Sy = sy, Opacity = fade, Height = peak ? HeightText(it.Z, metric) : "" });
+                double from = peak ? PeakFadeFrom : TownFadeFrom, range = peak ? PeakRange : TownRange;
+                double fade = 1 - Math.Max(0, (d - from) / (range - from)) * FadeMost;
+                string height = peak ? HeightText(it.Z, metric) : "";
+                placed.Add(new HorizonPlaced { Item = it, Sx = sx, Sy = sy, Opacity = fade, Height = height });
                 if (peak) peaks++; else towns++;
             }
             return placed;
@@ -94,7 +103,8 @@ namespace SnowboardAnywhere.Game.UI
         public static bool Screen(HorizonItem it, ToView view, double w, double h, out double sx, out double sy)
         {
             sx = sy = 0;
-            if (!view(it.X, it.Y, it.AnchorZ, out double nx, out double ny) || Math.Abs(nx) > EdgeNdc || Math.Abs(ny) > EdgeNdc) return false;
+            if (!view(it.X, it.Y, it.AnchorZ, out double nx, out double ny)) return false;
+            if (Math.Abs(nx) > EdgeNdc || Math.Abs(ny) > EdgeNdc) return false;
             sx = (nx + 1) / 2 * w;
             sy = (1 - ny) / 2 * h;
             return true;
