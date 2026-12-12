@@ -10,14 +10,16 @@ namespace SnowboardAnywhere.Game.App
     /// The UI root, styled by Theme.uss, at CSS px times the device pixel ratio as the TS menu (Screen.dpi / 96: Windows
     /// display scaling, Retina; 1 for the stills, which compare against TS at a ratio of 1), times Settings > UI scale.
     /// <see cref="Viewport"/> marks it narrow or short, so the menus reflow as the window or the scale changes.
+    /// <see cref="SrgbPanel"/> composites it onto the game's camera in sRGB, so its translucent fills match the browser's.
     /// </summary>
     sealed class UiPanel : IDisposable
     {
         public VisualElement Root { get; }
         readonly PanelSettings _settings;
         readonly float _dpr;
+        readonly SrgbPanel _srgb;
 
-        public UiPanel(GameObject host, bool still)
+        public UiPanel(GameObject host, bool still, Camera camera)
         {
             var doc = host.AddComponent<UIDocument>();
             _settings = ScriptableObject.CreateInstance<PanelSettings>();
@@ -25,6 +27,7 @@ namespace SnowboardAnywhere.Game.App
             _settings.scaleMode = PanelScaleMode.ConstantPixelSize;
             _dpr = !still && Screen.dpi > 0 ? Screen.dpi / 96f : 1;
             _settings.scale = _dpr;
+            _srgb = SrgbPanel.Attach(host, _settings, camera);
             doc.panelSettings = _settings;
             Root = doc.rootVisualElement;
             Viewport.Track(Root);
@@ -32,7 +35,11 @@ namespace SnowboardAnywhere.Game.App
 
         public void SetUiScale(float uiScale) => _settings.scale = _dpr * uiScale;
 
-        public void Dispose() => UnityEngine.Object.Destroy(_settings);
+        public void Dispose()
+        {
+            UnityEngine.Object.Destroy(_srgb);
+            UnityEngine.Object.Destroy(_settings);
+        }
     }
 
     /// <summary>

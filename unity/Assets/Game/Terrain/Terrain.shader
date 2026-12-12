@@ -84,14 +84,8 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Shaders/TerrainTracks.hlsl"
             #include "Shaders/TerrainRock.hlsl"
             #include "Shaders/TerrainSnowpack.hlsl"
-            #define SNOW float3(0.93, 0.95, 1.0)
-            #define SNOW_SHADE float3(0.72, 0.80, 0.96)
+            #include "Shaders/TerrainSnow.hlsl"
             #define GROOMED float3(0.97, 0.98, 1.0)
-            #define SHADE_TINT float3(0.80, 0.93, 1.22)
-            #define SSS float3(0.30, 0.48, 0.80)
-            #define WRAP 0.45
-            #define AO_POW 2.6
-            #define AO_DIRECT 0.6
             #define FOREST_LO 0.08
             #define FOREST_HI 0.45
             #define FOREST_DRAWN 0.7
@@ -101,20 +95,15 @@ Shader "SnowboardAnywhere/Terrain"
             #define COVER_NEAR 300.0
             #define COVER_FULL 600.0
             #define TREE_ASPECT 2.5
-            #define STAND_NEAR 1200.0
-            #define STAND_FAR 2800.0
             #define CORD_FREQ 3.3
             #define PASS_W 4.2
             #define WORN_K 0.45
             #define TRK_BUSY 0.55
             #define SPRING_TINT float3(0.975, 0.955, 0.925)
 
-            TEXTURE2D(_TerrainCov0); TEXTURE2D(_TerrainCov1); TEXTURE2D(_TerrainCov2); SAMPLER(sampler_TerrainCov0);
-            float4 _TerrainCovRect[3];
-            TEXTURE2D(_TerrainAo); SAMPLER(sampler_TerrainAo);
-            float4 _TerrainAoRect, _TerrainTreeRect, _TerrainClump;
+            float4 _TerrainTreeRect, _TerrainClump;
             float2 _TerrainSnowLee;
-            float _TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring, _TerrainStemReach;
+            float _TerrainSnowCover, _TerrainSkied, _TerrainSpring;
 
             struct A
             {
@@ -147,24 +136,6 @@ Shader "SnowboardAnywhere/Terrain"
 
             // Unity world to the TS frame (and back for directions: flip z)
             float3 ToTs(float3 ws) { float3 o = _TerrainPackOrigin.xyz; return float3(ws.x + o.x, ws.y + o.z, -(ws.z + o.y)); }
-
-            // FEAT-153 cover levels: (forest share, how much of it is data, rock). Blend weight of a level, and its uv (row 0 north)
-            float covW(float2 p, float4 r) { float2 d = min(p - r.xy, r.zw - p); return smoothstep(0.0, 500.0, min(d.x, d.y)); }
-            float2 covUV(float2 p, float4 r) { return float2((p.x - r.x) / (r.z - r.x), (r.w - p.y) / (r.w - r.y)); }
-            float3 coverForest(float2 p, float dist)
-            {
-                float stemR = _TerrainStemReach < 1e7 ? _TerrainStemReach : 0.0; // 1e8: no stems drawn
-                float farK = smoothstep(max(STAND_NEAR, stemR), max(STAND_FAR, 1.5 * stemR), dist);
-                float3 t0 = SAMPLE_TEXTURE2D(_TerrainCov0, sampler_TerrainCov0, covUV(p, _TerrainCovRect[0])).rgb;
-                float3 t1 = SAMPLE_TEXTURE2D(_TerrainCov1, sampler_TerrainCov0, covUV(p, _TerrainCovRect[1])).rgb;
-                float3 t2 = SAMPLE_TEXTURE2D(_TerrainCov2, sampler_TerrainCov0, covUV(p, _TerrainCovRect[2])).rgb;
-                float w0 = covW(p, _TerrainCovRect[0]), w1 = covW(p, _TerrainCovRect[1]), w2 = covW(p, _TerrainCovRect[2]);
-                float2 f = float2(lerp(t0.g, t0.r, farK), t0.b) * w0; float c = w0;
-                f = lerp(f, float2(lerp(t1.g, t1.r, farK), t1.b), w1); c = lerp(c, 1.0, w1);
-                f = lerp(f, float2(lerp(t2.g, t2.r, farK), t2.b), w2); c = lerp(c, 1.0, w2);
-                f = c > 1e-4 ? f / c : 0.0;
-                return float3(f.x, c, f.y);
-            }
 
             // corduroy across the fall line (TS corduroy): x ridge profile (faded by distance), y its slope, zw the across-slope
             // direction (TS xz); passTone the groomer pass tone, seam its edge weight
@@ -223,13 +194,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float wRockV = max(max(fine ? i.mask.r : cov.z * cov.y, steep), 0.8 * i.expo.x * (1.0 - vForest));
                 float wScreeV = max(i.mask.g, 0.9 * i.expo.y) * (1.0 - wRockV), wGroom = i.mask.b * (1.0 - wRockV);
 
-                // ungroomed snow: wind-scoured tone, ripples along the westerly, grain; the tone evens out with distance (FEAT-092)
-                float wind = fbm2(wp.xz * 0.08 + float2(wp.y * 0.01, 0.0));
-                float rippleK = 1.0 - smoothstep(30.0, 140.0, dist);
-                float ripple = rippleK > 0.0 ? vnoise(float3(wp.x * 0.35, 0.0, wp.z * 1.6)) * rippleK : 0.0;
-                float grain = pixM < 0.4 ? vnoise(wp * 2.5) : 0.5; // FEAT-431: its mean once a 40 cm cell is under a pixel
-                float windAmt = lerp(0.55, 0.1, smoothstep(80.0, 700.0, dist));
-                float3 snow = lerp(SNOW_SHADE, SNOW, 1.0 - windAmt + windAmt * wind) * (0.93 + 0.05 * grain + 0.04 * ripple);
+                float3 snow = snowTone(wp, dist, pixM); // ungroomed (TerrainSnow.hlsl)
                 // groomed: even snow, corduroy down the fall line (the smooth vertex normal's; TS's 6 m line or the pack's run
                 // axis is not on U-41's chunks), groomer passes; skiing wipes it out, spring sun softens it (FEAT-077)
                 float4 cd = 0.0; float3 groomed = GROOMED;
@@ -394,10 +359,7 @@ Shader "SnowboardAnywhere/Terrain"
                     + rockR * rockCov + screeR * screeCov, 1.0, fd);
 
                 // baked sky visibility (a contrast curve, faded out by 5 km as TS's per-vertex ao) and shade under the canopy
-                float2 aoUV = (pxy - _TerrainAoRect.xy) / (_TerrainAoRect.zw - _TerrainAoRect.xy);
-                float ao = SAMPLE_TEXTURE2D(_TerrainAo, sampler_TerrainAo, aoUV).r;
-                ao = all(aoUV == saturate(aoUV)) ? ao : 1.0;
-                float aoT = lerp(1.0, pow(max(ao, 1e-4), AO_POW), 1.0 - smoothstep(3500.0, 5000.0, dist)) * (1.0 - 0.28 * forestV * (1.0 - fd));
+                float aoT = skyVisibility(pxy, dist) * (1.0 - 0.28 * forestV * (1.0 - fd));
 
                 // lighting (Unity frame): sun with wrap and subsurface on snow (FEAT-047), GGX sheen, glints; hemisphere fill
                 float3 n = float3(nn.x, nn.y, -nn.z), v = normalize(_WorldSpaceCameraPos - i.ws);
