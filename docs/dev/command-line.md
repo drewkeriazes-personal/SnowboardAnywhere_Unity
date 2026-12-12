@@ -45,7 +45,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-csm` | flag | boot | force cascaded shadows on |
 | `-nocsm` | flag | boot | force cascaded shadows off |
 | `-nomoguls` | flag | boot | flatten the mogul fields (FEAT-059) |
-| `-mogulShape` | knobs | boot | the mogul shape knobs to ride-test, knobs `height`, `variety`, `skew`, `drop`, `wander`, `shelf`, e.g. `shelf=1,variety=0.4,wander=0.15` (any subset; the rest stay ported; Sim.MogulShape). A knob it does not know leaves the field ported, with a warning |
+| `-mogulShape` | knobs | boot | the mogul shape knobs to ride-test, knobs `height`, `variety`, `skew`, `drop`, `wander`, `shelf`, `tight`, e.g. `shelf=0.7,tight=0.7,variety=0.4,wander=0.15` (any subset; the rest stay ported; Sim.MogulShape). A knob it does not know leaves the field ported, with a warning |
 | `-notreelines` | flag | boot | no worn tree lines and no glade trim (FEAT-333, FEAT-303) |
 | `-treelines` | runs | boot | runs: plan the tree lines from the runs even when the pack has baked ones (FEAT-334) |
 | `-notrim` | flag | boot | the glade trees keep their low branches (FEAT-303) |

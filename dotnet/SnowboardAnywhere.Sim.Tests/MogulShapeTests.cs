@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Sim.Tests
         public void ParsesAnySubsetAndClamps()
         {
             var s = MogulShape.Parse("drop=0.5, Height=1.4,shelf=2");
-            Assert.That((s.Height, s.Variety, s.Skew, s.Drop, s.Wander, s.Shelf), Is.EqualTo((1.4, 0.3, 0.0, 0.5, 0.0, MogulShape.MaxShelf)));
+            Assert.That((s.Height, s.Variety, s.Skew, s.Drop, s.Wander, s.Shelf),
+                Is.EqualTo((1.4, 0.3, 0.0, 0.5, 0.0, MogulShape.MaxShelf)));
             Assert.That(MogulShape.Parse(null), Is.SameAs(MogulShape.Ported));
             Assert.That(MogulShape.Parse("skew=2,drop=3").Skew, Is.EqualTo(MogulShape.MaxSkew));
             Assert.That(MogulShape.Parse("skew=2,drop=3").Drop, Is.EqualTo(MogulShape.MaxDrop));
@@ -33,14 +34,14 @@ namespace SnowboardAnywhere.Sim.Tests
         public void KnobsAtTheirPortedValuesLeaveTheFieldBitForBit()
         {
             var ported = Field();
-            Moguls.Shape = new MogulShape(1, MogulShape.PortedVariety, 0, 0, 0, 0);
+            Moguls.Shape = new MogulShape(1, MogulShape.PortedVariety, 0, 0, 0, 0, 0);
             Assert.That(Field(), Is.EqualTo(ported));
         }
 
         [Test]
         public void SlopeIsTheHeightsDerivativeWithEveryKnobOn()
         {
-            Moguls.Shape = MogulShape.Parse("height=1.5,variety=0.7,skew=0.4,drop=0.8,wander=0.3,shelf=1");
+            Moguls.Shape = MogulShape.Parse("height=1.5,variety=0.7,skew=0.8,drop=0.8,wander=0.3,shelf=1,tight=1");
             var o = new double[3];
             const double e = 1e-5;
             double worst = 0;
@@ -97,6 +98,33 @@ namespace SnowboardAnywhere.Sim.Tests
             }
             double flat = Math.Tan(12 * Math.PI / 180);
             return (descent.Count(d => Math.Abs(d) < flat) / (double)descent.Count, Math.Atan(Pct(descent, 0.99)) * 180 / Math.PI);
+        }
+
+        [Test]
+        public void TightPacksMoreBumpsOnTheSteepOnly()
+        {
+            double steep = Crests(40), gentle = Crests(20);
+            Moguls.Shape = MogulShape.Parse("tight=1");
+            Assert.That(Crests(40), Is.GreaterThan(1.8 * steep), "about 1 / 0.6^2 as many bumps at 40 degrees");
+            Assert.That(Crests(20), Is.EqualTo(gentle), "none below 25 degrees");
+        }
+
+        /// <summary>local maxima of the bumps (over +-1 m) in an 80 m square of a plane at `deg`</summary>
+        static double Crests(double deg)
+        {
+            double t = Math.Tan(deg * Math.PI / 180), px = 0.25;
+            int n = 320, count = 0;
+            var h = new double[n * n];
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) h[j * n + i] = Moguls.mogulHeight(i * px, j * px, Amp, 0, -t, 0);
+            for (int j = 4; j < n - 4; j++) for (int i = 4; i < n - 4; i++)
+            {
+                double v = h[j * n + i];
+                bool peak = v > 0.1;
+                for (int q = -4; q <= 4 && peak; q++)
+                    for (int r = -4; r <= 4 && peak; r++) peak = (q == 0 && r == 0) || h[(j + q) * n + i + r] <= v;
+                if (peak) count++;
+            }
+            return count;
         }
 
         static double H(double x, double y) => Moguls.mogulHeight(x, y, Amp, 0, FallY, 0);

@@ -31,6 +31,11 @@ namespace SnowboardAnywhere.Sim
         const double SHELF_DROP = 0.3;
         /// <summary>degrees of pitch the shelves come in over (<see cref="shelfPitch"/>), and their share below that</summary>
         const double SHELF_DEG0 = 22, SHELF_DEG1 = 38, SHELF_LIGHT = 0.35;
+        /// <summary>
+        /// degrees of pitch <see cref="MogulShape.Tight"/> comes in over, and the share the bump spacing shrinks by at full
+        /// tight: 4 to 7 m becomes 2.4 to 4.2 m, the 3 to 4 m of real steep fields
+        /// </summary>
+        const double TIGHT_DEG0 = 25, TIGHT_DEG1 = 40, TIGHT_MAX = 0.4;
         /// <summary>the share of the lane next to its line where a shelf's lip bends round to its neighbour's</summary>
         const double SHELF_BEND = 0.5;
         /// <summary>the share of a shelf's step left in the trough between bumps</summary>
@@ -50,6 +55,10 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public static double shelfPitch(double slopeTan) =>
             SHELF_LIGHT + (1 - SHELF_LIGHT) * Geom2D.SmoothStep(Math.Atan(Math.Abs(slopeTan)) * (180 / Math.PI), SHELF_DEG0, SHELF_DEG1);
+
+        /// <summary>how much of <see cref="MogulShape.Tight"/> a pitch gets: none to TIGHT_DEG0, all of it from TIGHT_DEG1</summary>
+        public static double tightPitch(double slopeTan) =>
+            Geom2D.SmoothStep(Math.Atan(Math.Abs(slopeTan)) * (180 / Math.PI), TIGHT_DEG0, TIGHT_DEG1);
 
         /// <summary>FEAT-268: 0 at LINE_FLAT_DEG of pitch and gentler .. 1 from LINE_STEEP_DEG</summary>
         public static double lineSteep(double slopeTan) =>
@@ -252,18 +261,17 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// <see cref="MogulShape.Skew"/>: lane j's coordinate `t` warped to t^gamma, gamma per bump, so the crest sits off the
-        /// lane's middle; the warped t, and its slopes in t and down the fall line (`sf` the bump blend, `sfU` its slope)
+        /// <see cref="MogulShape.Skew"/>: lane j's coordinate `t` warped to t + c t (1 - t), c per bump, so the crest sits off
+        /// the lane's middle; the warped t, and its slopes in t and down the fall line (`sf` the bump blend, `sfU` its
+        /// slope). The warp keeps a finite slope at both edges, so the lane lines stay smooth.
         /// </summary>
         static double skewLane(Region r, int j, int m, double t, double sf, double sfU, double skew, out double twT, out double twU)
         {
-            double ga = Math.Exp(skew * hash(r.rx * 97 + j, r.ry * 89 + m, 35));
-            double gz = Math.Exp(skew * hash(r.rx * 97 + j, r.ry * 89 + m + 1, 35));
-            double gam = ga + (gz - ga) * sf, tc = Math.Max(t, 1e-9);
-            double tw = Math.Pow(tc, gam);
-            twT = gam * tw / tc;
-            twU = tw * Math.Log(tc) * (gz - ga) * sfU;
-            return tw;
+            double ca = skew * hash(r.rx * 97 + j, r.ry * 89 + m, 35), cz = skew * hash(r.rx * 97 + j, r.ry * 89 + m + 1, 35);
+            double c = ca + (cz - ca) * sf;
+            twT = 1 + c * (1 - 2 * t);
+            twU = t * (1 - t) * (cz - ca) * sfU;
+            return t + c * t * (1 - t);
         }
 
         /// <summary>
@@ -302,13 +310,16 @@ namespace SnowboardAnywhere.Sim
             double[] JG1 = z.JG1, JG2 = z.JG2, CELL = z.CELL;
             double l = Geom2D.Length(fallX, fallY);
             double size = mogulSize(l) * lineEase(l, line) * shape.Height, a = Math.Min(1, amp) * size;
-            double shelf = shape.Shelf * shelfPitch(l), shelfN = shelf > 0 && size > 0 ? shelf * l / size : 0;
+            // tight: the whole pattern shrinks by `g` on the steep; the shelves' rise per pattern metre shrinks with it
+            double g = shape.Tight > 0 ? 1 / (1 - TIGHT_MAX * shape.Tight * tightPitch(l)) : 1;
+            double shelf = shape.Shelf * shelfPitch(l), shelfN = shelf > 0 && size > 0 ? shelf * l / size / g : 0;
             double steep = line > 0 ? lineSteep(l) : 1, fadeP = LINE_FADE_P_FLAT + (LINE_FADE_P - LINE_FADE_P_FLAT) * steep;
             double sU = 1 / (1 + line * (LINE_STEEP_SPACING - 1) * steep);
             double fx = 1, fy = 0;
             if (l > 1e-6) { fx = fallX / l; fy = fallY / l; }
             double ju = JITTER_U * jitter(x, y, 1, JG1), jv = JITTER_V * jitter(x, y, 2, JG2);
-            double Ux = (fx + JITTER_U * JG1[0]) * sU, Uy = (fy + JITTER_U * JG1[1]) * sU, Vx = -fy + JITTER_V * JG2[0], Vy = fx + JITTER_V * JG2[1];
+            double Ux = (fx + JITTER_U * JG1[0]) * sU * g, Uy = (fy + JITTER_U * JG1[1]) * sU * g;
+            double Vx = (-fy + JITTER_V * JG2[0]) * g, Vy = (fx + JITTER_V * JG2[1]) * g;
             double gx = x / MOGUL_CELL - 0.5, gy = y / MOGUL_CELL - 0.5;
             double fix = Math.Floor(gx), fiy = Math.Floor(gy);
             int ix = (int)fix, iy = (int)fiy;
@@ -326,7 +337,7 @@ namespace SnowboardAnywhere.Sim
                 double u = dx * fx + dy * fy;
                 double v = -dx * fy + dy * fx;
                 var r = region(floor((ix + ox) / (double)MOGUL_REGION), floor((iy + oy) / (double)MOGUL_REGION), z.REG[c]);
-                cellField(z, r, (u + creepM + ju) * sU, v + jv, line, fadeP, shape, shelf, shelfN);
+                cellField(z, r, (u + creepM + ju) * sU * g, (v + jv) * g, line, fadeP, shape, shelf, shelfN);
                 double dev = CELL[0] - N_MEAN;
                 acc += w * dev; ww += w * w;
                 if (o != null)

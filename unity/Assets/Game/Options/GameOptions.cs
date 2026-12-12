@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
             new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059)"),
             new OptionSpec("mogulShape", OptionKind.Text, false,
-                "the mogul shape knobs to ride-test, e.g. shelf=1,variety=0.4,wander=0.15 or height=1.4,drop=0.7 "
+                "the mogul shape knobs to ride-test, e.g. shelf=0.7,tight=0.7,variety=0.4 or height=1.4,drop=0.7 "
                 + "(any subset; Sim.MogulShape)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("treelines", OptionKind.Text, false, "runs: plan the tree lines from the runs even when the pack has baked ones (FEAT-334)", new[] { "runs" }),

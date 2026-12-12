@@ -11,9 +11,9 @@
 
 float _MogulScale, _MogulCreep, _DebugMoguls;
 // Sim.MogulShape as offsets from the ported field, so a scene that never sets them draws that field:
-// (height - 1, variety - 0.3, skew, drop), and (wander, shelf)
+// (height - 1, variety - 0.3, skew, drop), and (wander, shelf, tight)
 float4 _MogulShape;
-float2 _MogulShape2;
+float3 _MogulShape2;
 float4 _TerrainPackOrigin;
 
 float mogHash(int ix, int iy, int salt)
@@ -97,16 +97,16 @@ float3 mogCell(int2 rr, float U0, float V0, float L, float fadeP, float shelfK, 
     float kb = U / lam, mb = floor(kb), f = kb - mb;
     int m = (int)mb;
     float sf = f * f * (3.0 - 2.0 * f), sfU = 6.0 * f * (1.0 - f) / lam;
-    // Sim.MogulShape skew: the lane warped to t^gamma per bump moves the crest off the middle
+    // Sim.MogulShape skew: the lane warped to t + c t (1 - t) per bump moves the crest off the middle
     float tw = t, twT = 1.0, twU = 0.0;
     if (_MogulShape.z > 0.0)
     {
-        float ga = exp(_MogulShape.z * mogHash(rr.x * 97 + j, rr.y * 89 + m, 35));
-        float gz = exp(_MogulShape.z * mogHash(rr.x * 97 + j, rr.y * 89 + m + 1, 35));
-        float gam = lerp(ga, gz, sf), tc = max(t, 1e-6);
-        tw = pow(tc, gam);
-        twT = gam * tw / tc;
-        twU = tw * log(tc) * (gz - ga) * sfU;
+        float ca = _MogulShape.z * mogHash(rr.x * 97 + j, rr.y * 89 + m, 35);
+        float cz = _MogulShape.z * mogHash(rr.x * 97 + j, rr.y * 89 + m + 1, 35);
+        float c = lerp(ca, cz, sf);
+        tw = t + c * t * (1.0 - t);
+        twT = 1.0 + c * (1.0 - 2.0 * t);
+        twU = t * (1.0 - t) * (cz - ca) * sfU;
     }
     // rounding can take s a hair below 0, where pow is undefined
     float s = max(sin(3.14159265 * tw), 1e-6);
@@ -162,14 +162,16 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
     float size = mogulSize(l) * (1.0 + _MogulShape.x) * (1.0 - lineW * 0.700 * (1.0 - steep)), a = min(amp, 1.0) * size;
     // Sim.Moguls.shelfPitch: a light touch on moderate pitches, all of it on the steep
     float shelfK = _MogulShape2.y * (0.35 + 0.65 * smoothstep(22.0, 38.0, degrees(atan(l))));
-    float shelfN = shelfK > 0.0 && size > 0.0 ? shelfK * l / size : 0.0;
+    // Sim.MogulShape tight: the pattern shrinks by gT on the steep
+    float gT = 1.0 / (1.0 - 0.4 * _MogulShape2.z * smoothstep(25.0, 40.0, degrees(atan(l))));
+    float shelfN = shelfK > 0.0 && size > 0.0 ? shelfK * l / size / gT : 0.0;
     float fadeP = 0.800 + -0.650 * steep;
     // FEAT-268 v3: and spread out along the fall line on the steep
     float sU = 1.0 / (1.0 + lineW * 0.300 * steep);
     float2 fd = l > 1e-6 ? fall / l : float2(1.0, 0.0);
     float3 ju = 0.8 * mogJitter(pxy, 1), jv = 0.8 * mogJitter(pxy, 2);
     // slopes of U and V in pack x, y, the warp included
-    float2 gU = (fd + ju.yz) * sU, gV = float2(-fd.y, fd.x) + jv.yz;
+    float2 gU = (fd + ju.yz) * sU * gT, gV = (float2(-fd.y, fd.x) + jv.yz) * gT;
     float2 g = pxy / 40.0 - 0.5;
     float2 gi = floor(g);
     float2 z = clamp((g - gi - 0.4) / 0.2, 0.0, 1.0);
@@ -190,7 +192,8 @@ float3 mogulHG(float2 pxy, float2 fall, float amp, float creep, float lineW)
         float2 d = pxy - (gi + o + 0.5) * 40.0;
         int2 rr = (int2)floor((gi + o) / 2.0);
         float3 shelf;
-        float3 n = mogCell(rr, (dot(d, fd) + creep + ju.x) * sU, -d.x * fd.y + d.y * fd.x + jv.x, lineW, fadeP, shelfK, shelfN, shelf);
+        float U = (dot(d, fd) + creep + ju.x) * sU * gT, V = (-d.x * fd.y + d.y * fd.x + jv.x) * gT;
+        float3 n = mogCell(rr, U, V, lineW, fadeP, shelfK, shelfN, shelf);
         // shelves blend linearly (the weights sum to 1) and stay out of the cap
         shH += wc * shelf.x;
         shG += dwc * shelf.x + wc * (shelf.y * gU + shelf.z * gV);
