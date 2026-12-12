@@ -14,6 +14,8 @@ Tracks, tree wells, bootprints, spray and falling snow. Part of the [developer g
 
 Checks: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter DrawnGroundTests` (mogulcheck's three drawn-snow lines, identical to TS; its six legs and chase camera lines are the rider's, `docs/dev/rider.md`), and in the terrain's edit mode tests `TerrainMogulTests` (on Vail's Back Bowls gateway field: drawn = ridden at the vertices, drawn = `DrawnGround` between them up to the DEM's own triangle error, no seams, `-nomoguls` rebuilds flat) and `MogulShaderTests` (`Moguls.hlsl` in a compute shader against `Sim.Moguls.mogulHeightGrad` at 4,096 points; needs the GPU).
 
+Snow and air on a real pack: `SnowCheckTests` (TS `snowcheck`'s 14 Vail spots and 16 rules: the snow kind by hour, weather and aspect, the speed, the carve radius, skid, chop rattle, restart in powder, the worn tree line) and `AirCheckTests` (TS `aircheck`'s seeded 16 groomer and 10 cat track spots, a tuck and linked carves with no jump input: at most 1 terrain takeoff per km, none on the carves, limits from TS's Vail numbers in SnowboardAnywhere#616), in `dotnet/SnowboardAnywhere.Sim.Tests` over `VailRide` (`DemGround` with the baked tree lines and the detected trunks; no stems, rocks or wells). They need `SBA_PACKS` with Vail, so they run on the PC.
+
 ## Tree wells (FEAT-437, U-48)
 
 In deep snow the snow dips round a spruce or fir trunk (TS `world/TreeWells.ts`, FEAT-216). The sim half is #82's `Sim.TreeWells` (the stamp, the bilinear `at`); U-48 rides it and draws it:
