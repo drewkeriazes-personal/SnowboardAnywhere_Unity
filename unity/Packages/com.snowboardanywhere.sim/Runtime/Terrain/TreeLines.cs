@@ -101,6 +101,11 @@ namespace SnowboardAnywhere.Sim
         public int count { get; private set; }
         /// <summary>total length of the lines, m</summary>
         public double length { get; private set; }
+        /// <summary>
+        /// the side hit at each segment's start and end (two per segment, m, + left of the line's direction); segments run in
+        /// the baked lines' order, one per point whose strength is over 0.02
+        /// </summary>
+        public ReadOnlySpan<float> Piles => pile;
 
         /// <summary>every run's centreline segments (ax, ay, bx, by) and, per segment, 0..1 how hard riders brake there</summary>
         readonly float[] runSeg, runBrake;

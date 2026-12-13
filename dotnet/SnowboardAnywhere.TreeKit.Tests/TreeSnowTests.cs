@@ -99,50 +99,6 @@ namespace SnowboardAnywhere.TreeKit.Tests
             }
         }
 
-        /// <summary>TS tools/treepuffcheck.mjs's seeded Math.random (BUG-144)</summary>
-        static Func<double> Seeded(uint seed)
-        {
-            uint a = seed;
-            return () =>
-            {
-                unchecked
-                {
-                    a += 0x6d2b79f5;
-                    int t = DetMath.imul((int)(a ^ (a >> 15)), (int)(a | 1));
-                    t ^= t + DetMath.imul(t ^ (int)((uint)t >> 7), t | 61);
-                    return ((uint)(t ^ (int)((uint)t >> 14))) / 4294967296.0;
-                }
-            };
-        }
-
-        /// <summary>the generator's flat-ground forest (treepuffcheck's forest())</summary>
-        sealed class Forest : ICrownSource
-        {
-            public readonly List<double[]> Trees = new List<double[]>(); // species, x, y, z, h, cr
-            readonly CrownHit c = new CrownHit();
-            public bool TrunkAt(double x, double y, double z, double reach, CrownHit o)
-            {
-                double best = double.PositiveInfinity;
-                foreach (var t in Trees)
-                {
-                    if (z < t[3] - 1 || z > t[3] + t[4]) continue;
-                    double gap = DetMath.hypot(x - t[1], y - t[2]) - Math.Max(0.15, t[4] * 0.02);
-                    if (gap < reach && gap < best) { best = gap; o.Set(t[1], t[2], t[3], t[4], t[5], (int)t[0], 1, z + 0.9, t[5]); }
-                }
-                return best < double.PositiveInfinity;
-            }
-            public bool CrownContact(double x, double y, double z, CrownHit o)
-            {
-                double best = 0;
-                foreach (var t in Trees)
-                {
-                    double k = TreeBrush.CrownOverlap((int)t[0], t[1], t[2], t[3], t[4], t[5], x, y, z, c);
-                    if (k > best) { best = k; o.Set(t[1], t[2], t[3], t[4], t[5], (int)t[0], k, c.At, c.R); }
-                }
-                return best > 0;
-            }
-        }
-
         sealed class Sink : IPuffSink
         {
             public readonly List<double[]> Emits = new List<double[]>();
@@ -157,10 +113,10 @@ namespace SnowboardAnywhere.TreeKit.Tests
             var ride = D(f["ride"]);
             var s = Nums(ride["snow"]); var b = Nums(ride["band"]);
             var day = new TreeSnowDay { Load = s[0], Melt = s[1], Ghost = s[2], GhostLo = b[0], GhostHi = b[1] };
-            var forest = new Forest();
+            var forest = new FlatForest();
             foreach (var t in L(ride["trees"])) { var c = D(t); forest.Trees.Add(new[] { N(c["species"]), N(c["x"]), N(c["y"]), N(c["z"]), N(c["h"]), N(c["cr"]) }); }
             var sink = new Sink();
-            var brush = new TreeBrush(forest, sink, day, Seeded((uint)N(f["seed"])));
+            var brush = new TreeBrush(forest, sink, day, FlatForest.Seeded((uint)N(f["seed"])));
             int i = 0, particles = 0;
             foreach (var o in L(ride["frames"]))
             {
