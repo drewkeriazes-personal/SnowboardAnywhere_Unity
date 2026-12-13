@@ -7,15 +7,15 @@ namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
     /// The skier (TS riderView/BoardFlex.ts rollSkis and the skis' tip-up, riderView/Limbs.ts skiHands): each ski rolls past
-    /// the body's lean about its own edge on the turn's side (FEAT-127), both tip up about the end that stays down on a lean
-    /// (FEAT-112), the hands are placed by IK in the chest's frame and the poles aimed at a plant point beside the boots.
+    /// the body's lean about its own edge on the turn's side, both tip up about the end that stays down on a lean,
+    /// the hands are placed by IK in the chest's frame and the poles aimed at a plant point beside the boots.
     /// The snowboard's passes (flex, press, deck clearance, balance arms, one-footed skating) are not run for skis.
     /// </summary>
     public sealed partial class RiderView
     {
-        /// <summary>FEAT-112: the most the skis tip up on a full lean (rad), about the end TIP_HALF m out</summary>
+        /// <summary>the most the skis tip up on a full lean (rad), about the end TIP_HALF m out</summary>
         const float LEAN_TIP = 18 * D2R;
-        /// <summary>FEAT-127: each ski rolls on its own edge, this far off its centre (m)</summary>
+        /// <summary>each ski rolls on its own edge, this far off its centre (m)</summary>
         const float SKI_EDGE_OFF = 0.05f;
 
         /// <summary>the skis' roll by `ex` past the lean (the pivot `pv` off centre), then their tip on a lean</summary>
