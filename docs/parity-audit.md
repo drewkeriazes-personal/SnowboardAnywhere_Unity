@@ -2,16 +2,16 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba7 (Dec 11, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10) and refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 17 rows are open under an existing card, and 21 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 18 rows are open under an existing card, and 17 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 136 | In the Unity game, with the evidence named |
+| done | 138 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
-| dropped | 6 | Left out on purpose; the row says where that was decided |
+| dropped | 7 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
-| open | 17 | Not in the Unity game yet; an open card covers it |
-| gap | 19 | Not in the Unity game and no card covered it; now on the cards in section 9 |
+| open | 18 | Not in the Unity game yet; an open card covers it |
+| gap | 17 | Not in the Unity game and no card covered it; now on the cards in section 9 |
 
 Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the unfinished rows of sections 2 to 5 per card in the last cell: in sections 2 to 4 an Outcome of open or gap, in section 5 a Coverage that starts `partly` or `not ported`. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
 
@@ -355,20 +355,22 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 
 ### URL parameters
 
-Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `dotnet/SnowboardAnywhere.Options.Tests/GameOptionsTests.cs`). Parsed is not applied: the readers in the game are `RideScene` (with the live options, `RideScene.OnOption`), `UserProfile.LoadSettings` and `App` (`-cam eye`, `QuitAfter`, the stills).
+Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `dotnet/SnowboardAnywhere.Options.Tests/GameOptionsTests.cs`). Every option has a reader in the game (#385): `RideScene` (with the live options, `RideScene.OnOption`), `UserProfile.LoadSettings`, `App` (`-cam eye`, `QuitAfter`, the stills, the spawn), `RideFlow`, `SettingsFlow` (the shadows) and `TreeRenderer.knobs`. The TS parameters the port leaves out are in `GameOptions.NotPorted`.
 
 | Parameter | Outcome | Evidence | Card |
 | --- | --- | --- | --- |
 | `time` (the sun), `weather`, `valleyfog`, `rider`, `stance`, `lens`, `lowgfx` (the Low preset), `nomoguls`, `nodeform`, `bridgeguess` | done | `RideScene.cs:143`, `:180`, `:298`, `:322-329`; `UserProfile.cs:56-59` | #64 |
 | `pack` | done | `G/App/App.cs:113` reads it after the picker's choice and before the last resort; an unknown slug opens the first-run screen, as TS's BUG-105; `AppHookupTests` (`ThePackOptionOpensThatResort`, `AnUnknownPackOpensTheFirstRunScreen`, `ThePickersChoiceBeatsThePackOption`) | #428 |
-| `x`, `y`, `h` (spawn) | gap | Only `StillCapture` reads them | #385 |
+| `x`, `y`, `h` (spawn) | done | `RideFlow.LoadSpawn` over the drop-in and the start (`Spawn.Over`), cleared by a drop-in, Reset to resort start and a resort switch; `SpawnOverTests`, `SpawnOptionsTests.TheSpawnOptionsPlaceTheRider` | #385 |
 | `cam=eye`, `pitch`, `fov`, `eye`, `spot` | changed | `-cam eye` holds the menu's eye camera at the pose, without TS's keys (`G/App/App.cs` `HoldEyeOption`, the register in `docs/port-decisions.md`); the Editor's `StillCapture` shoots spots; `LiveOptionsTests` | #129 |
 | `cam=fp`, `debug=moguls`, live changes from the dev console | done | `RideScene.OnOption`, `App.OnOption`; `LiveOptionsTests.TheConsolesLiveOptionsChangeTheScene` | #129 |
 | `menuframe`, `headless` | changed | `-menuStill` saves the menu frame; the tests drive `App` directly | |
 | `treelines=runs` | dropped | The register | #79 |
 | `boardRange` | done | `RideScene.BuildLifts` (the zone and the ring), read at the scene's build as TS reads its params once | #172 |
 | `snowdepth` | done | `RideScene.cs:360` (`Shrubs.SetSnowpack`); `ShrubsTests.TheSnowpackSwitchesTheCollidersInPlace` | #83 |
-| `account`, `debug`, `debug=pad`, `notreelines`, `notrim`, `evenstems`, `csm` / `nocsm`, `noimpostors`, `noclumps`, `clumpfar`, `lod0`, `shadowahead`, `shadowtype`, `shadowsize`, `people` | gap | Parsed, no reader | #385 |
+| `debug` (the HUD's tuning lines), `debug=pad`, `notreelines`, `notrim`, `evenstems`, `csm` / `nocsm`, `noimpostors`, `noclumps`, `clumpfar`, `lod0`, `shadowtype`, `shadowsize`, `people` | done | `HudText.Line` (`HudTests.HudLineWithDebug`, against TS `fixtures/hud/hud-debug.json`); `DualSenseService.cs:41`; `ForestKnobs` on `TreeRenderer` and `TerrainLod.Init` (`TreeBandsTests`, `ClumpVectorTests.ClumpBand`, `TerrainTreeLinesOffTests`); `GraphicsApply` (`GraphicsApplyTests`); `PeoplePlan` modes (`PeoplePlanTests.PeopleModesKeepTheSpots`) | #385 |
+| `debug`: the tuning sliders, the replay's take keys, the map's mogul strokes, the menu shot form | open | Not in the Unity game | #491 |
+| `account`, `shadowahead`, and `headless`, `menuframe`, `touch`, `treelines` out of the parser | dropped | `GameOptions.NotPorted` gives each reason; `account` is in the register | #385 |
 
 ## 5. Every TS check and tool
 
@@ -592,6 +594,7 @@ The gaps, grouped onto nine cards under SnowboardAnywhere#906. The board and `do
 | #383 FEAT-657 | Rider body: the flip, one-footed skating, skis and poles, outfit colours, the board set down in loose snow |
 | #384 FEAT-658 | Snow and terrain: the day never reaches the snow you ride, new snow does not bury rock, generated stems are not solid |
 | #385 FEAT-659 | Command-line options parsed and never read, `-pack` among them |
+| #491 FEAT-700 | The rest of `-debug`: tuning sliders, replay take keys, map mogul strokes, menu shot form |
 | #386 FEAT-660 | TS checks with no Unity port: the tree line rules, air time, snow at Vail spots, rider pose numbers, the rules behind the vector tests |
 
 The refresh at f3d2fba7 filed two more: #428 (FEAT-675), tests for `App`'s `-pack` and build-watch-to-toast lines, whose rows stay open until a test drives them; and #429 (FEAT-676), load and tile timing (TS `loadperf`, `tileperf`), which #67 did not cover.

@@ -32,6 +32,24 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>
+        /// m the LOD0 cards reach for the Trees setting k (0.25..1; TS lod0ForDensity: 800 High, 400 Medium, 200 Low), or
+        /// -lod0's <paramref name="over"/>, at least 10 (TS setLod0Reach)
+        /// </summary>
+        public static float Lod0Reach(float k, double? over) => over is double m ? Mathf.Max(10, (float)m)
+            : k >= 0.6f ? 400 + (k - 0.6f) / 0.4f * 400 : 200 + Mathf.Max(0, k - 0.3f) / 0.3f * 200;
+
+        /// <summary>
+        /// LOD2's and the impostors' bands for edges b1, b2 and the far edge b3 (TS TreeKit.setBands): the impostors from b2 out,
+        /// or with <paramref name="impostors"/> off (-noimpostors) LOD2's crossed quads to the far edge and no impostors.
+        /// </summary>
+        public static (Vector4 lod2, Vector4 impostor) Far(float b1, float b2, float b3, bool impostors)
+        {
+            float f1 = FadeWidth(b1) / 2, f2 = FadeWidth(b2) / 2, f3 = FarFadeWidth(b3);
+            if (!impostors) return (new Vector4(b1 - f1, b1 + f1, b3 - f3, b3), new Vector4(1e8f, 1e8f + 1, 1e8f + 2, 1e8f + 3));
+            return (new Vector4(b1 - f1, b1 + f1, b2 - f2, b2 + f2), new Vector4(b2 - f2, b2 + f2, 1e8f, 1e8f + 1));
+        }
+
+        /// <summary>
         /// LOD0's band split at <paramref name="mid"/> m into the full cards' and the one-quad cards', crossfaded there as at
         /// any band edge; no split (the mid band past any tree) when LOD0 is off or ends before its crossfade would.
         /// </summary>

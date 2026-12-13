@@ -138,13 +138,25 @@ namespace SnowboardAnywhere.Game.App
         bool Metric => _settings.metric;
         JumpMode JumpMode => _settings.str("jumpMode") == "arcade" ? JumpMode.Arcade : JumpMode.Real;
 
-        /// <summary>the drop-in saved for this resort, if any</summary>
-        internal void LoadSpawn() => SetSpawn(Spawn.Load(_saves, _resort.Slug));
+        /// <summary>the drop-in saved for this resort, if any, with -x -y -h over it</summary>
+        internal void LoadSpawn()
+        {
+            var o = GameOptions.Current;
+            var s = _resort.Start;
+            SetSpawn(Spawn.Over(Spawn.Load(_saves, _resort.Slug), o.X, o.Y, o.H, s.X, s.Y, s.Heading));
+        }
 
         internal void ResetSpawn()
         {
             Spawn.Reset(_saves, _resort.Slug);
+            ClearSpawnOptions(); // TS resetStart deletes x, y and h from the URL
             SetSpawn(null);
+        }
+
+        /// <summary>-x -y -h are a start the next ride takes until a drop-in or Reset to resort start replaces it</summary>
+        static void ClearSpawnOptions()
+        {
+            foreach (string at in new[] { "x", "y", "h" }) GameOptions.Current.Reset(at);
         }
 
         void SetSpawn(double[] s)
@@ -158,7 +170,11 @@ namespace SnowboardAnywhere.Game.App
         {
             if (Session != null) return Session;
             Session = _scene.Session;
-            People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders) { GroundReady = _scene.Terrain.GroundReady };
+            var people = PeoplePlan.ModeOf(GameOptions.Current.People);
+            People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders, mode: people)
+            {
+                GroundReady = _scene.Terrain.GroundReady,
+            };
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
             r.TrickLanded += n => _hud.Toast(n, HudText.TrickMs);
@@ -217,7 +233,7 @@ namespace SnowboardAnywhere.Game.App
             var s = _resort.Start;
             var at = SpawnPoint != null
                 ? new StartPoint { x = SpawnPoint[0], y = SpawnPoint[1], heading = SpawnPoint[2] }
-                : new StartPoint { x = s.X, y = s.Y, heading = s.Heading, groomed = s.Groomed };
+                : new StartPoint { x = s.X, y = s.Y, heading = Spawn.StartHeading(GameOptions.Current.H, s.Heading), groomed = s.Groomed };
             _yeti.egg.moved(); // TS Modes.restart and interrupt: a teleport, and the yeti is left behind
             if (_mode is OutrunMode) _trialMode?.trial.cancel("Outrun"); // TS OutrunMode.onStart
             _mode.Begin(Session, at);
@@ -278,8 +294,9 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a map drop-in: the rider there, the new start saved; a trial start (<paramref name="course"/>) rides that course</summary>
         internal void DropIn(double x, double y, double h, Course course)
         {
-            SetSpawn(new[] { x, y, h });
             Spawn.Save(_saves, _resort.Slug, x, y, h);
+            ClearSpawnOptions(); // TS writes the drop-in over x, y and h in the URL
+            SetSpawn(new[] { x, y, h });
             _yeti.egg.moved(); // TS modes.interrupt: a teleport, and the yeti is left behind
             if (course != null)
             {
@@ -552,7 +569,7 @@ namespace SnowboardAnywhere.Game.App
             var stats = new HudStats
             {
                 fps = Fps, chunks = terrain.Built, triangles = terrain.Triangles, trees = (int)_scene.Trees.LiveTrees,
-                camMode = _scene.Rig?.mode.ToString() ?? "chase",
+                camMode = _scene.Rig?.mode.ToString() ?? "chase", debug = GameOptions.Current.DebugHud,
             };
             _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);
             _hud.Prompt(_lifts.Prompt());

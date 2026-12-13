@@ -245,6 +245,8 @@ namespace SnowboardAnywhere.Game.App
         public void SwitchResort(string slug)
         {
             NextPack = slug;
+            // TS drops the drop-in position with the pack it was on (MainMenu.ts, FirstRun.ts, ReleaseToast.ts)
+            foreach (string at in new[] { "x", "y", "h" }) _options?.Reset(at);
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
@@ -316,6 +318,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the dev console set -cam or the eye pose: on the live menu, hold the eye there or give the menu back</summary>
         void OnOption(string name)
         {
+            if (name == "shadowtype" || name == "shadowsize") _settings?.ApplyGraphics();
+            if (name == "x" || name == "y" || name == "h") Rides?.LoadSpawn(); // the next ride's start
             if (State != AppState.Menu || !Menu.ready) return;
             switch (name)
             {

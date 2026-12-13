@@ -13,8 +13,11 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 - `GameOptions.Current` is the run's options, parsed once from the process's command line; read the typed properties (`Pack`, `Spot`, `Weather`, `Cover`, `Hour`, `TimeNow`, `Debug`, `DebugHud`, `NoMoguls`, `X`, `Pitch`, ...), never `Environment.GetCommandLineArgs()`. A new option goes in `GameOptions.Specs` and in the table below.
 - Spellings: `-name value`, `--name value`, `-name=value`, names in any case. A number takes the next word even when it starts with `-` (`-pitch -9.6`); bare `-debug` does not swallow a following option. The last of a repeated option wins.
 - As in TS, a value that does not parse (a word not in the list, a number out of range, a time that is not `now` or 0 to 24) is left out; here each one, and each unknown option, also adds a line to `GameOptions.Warnings`, which the game logs at boot (`GameOptions:` lines in the player log). Unity's own flags (`-batchmode`, `-logFile`, `-screen-*`, `-force-*`, ...) and other tools' flags (`-out`, `-size`, `-month`, `-cloudtime`, `-helmet`, `-notrees`, `-nowells`, `-hidetrees`, `-treedump`, `-density`, the see-through still's `-trace` and `-tsground`, StillCapture's `-compare`, `-noocclusion` and `-midcards`, the tree measurer's `-views` and `-spots`, the perf run's `-vsync`, the Editor stills' and benches' `-t`, `-ride`, `-walk`, `-bench`, `-benchat`, `-speed`, `-seconds`, `-vsync`, SpikeMeasure's) pass through quietly.
-- A release player (scripting define `SBA_RELEASE`, for U-93's packaging; no build sets it yet) is TS's hosted build: `-account` reads null, `-debug` gives no debug HUD (`DebugHud`), and there is no dev console.
+- A release player (scripting define `SBA_RELEASE`, for U-93's packaging; no build sets it yet) is TS's hosted build: `-debug` gives no debug HUD (`DebugHud`), and there is no dev console.
 - `-spot`: `SpotAt(docs/compare)` resolves `<spot>/<view>` of `-pack` (the TS form), `<pack>/<spot>` with `-view` (StillCapture's form, every view without it), or `<pack>/<spot>/<view>`. StillCapture reads it, so `-pack vail -spot china-bowl-north-rim/southwest` shoots that view; for its comma list (U-91) it resolves each piece the same way with the static `GameOptions.SpotAt(spot, pack, view, isSpot)`, where `isSpot` looks under `-compare` when given. The player does not read it (`-cam eye` takes `-x -y -h`). `App` lays `-rider`, `-lens`, `-stance` and `-lowgfx` over the loaded settings at boot, as TS `Game.ts` does.
+- `-x -y -h` are the next ride's start (`RideFlow.LoadSpawn`, `Spawn.Over`), each over the saved map drop-in and then the resort start, `-h` in degrees, as TS `Session.ts` reads `?x= &y= &h=`. `-x` or `-y` makes a custom start (the menu shows Reset to resort start); `-h` alone only turns the resort start. A map drop-in, Reset to resort start and a resort switch clear them, as TS rewrites or drops them in the URL. Set from the console they move the next ride's start (and the held eye camera under `-cam eye`).
+- The forest's before / after switches (`-notreelines`, `-evenstems`, `-notrim`, `-noimpostors`, `-noclumps`, `-clumpfar`, `-lod0`) go on `TreeRenderer.knobs` (`Trees/ForestKnobs.cs`) when the ride scene is built; `-notreelines` also takes the worn lines' moguls out of the ground (`TerrainLod.Init`). `-people` picks `PeoplePlan`'s mode. The sun shadow options (`-csm`, `-nocsm`, `-shadowtype`, `-shadowsize`) go through `GraphicsApply` with Settings > Graphics (`SettingsFlow.ApplyGraphics`), again when the console sets `-shadowtype` or `-shadowsize`.
+- TS parameters the port leaves out are in `GameOptions.NotPorted` with the reason, which the warning prints when one is given: `headless`, `menuframe`, `account`, `touch`, `treelines`, `shadowahead`.
 - Nothing outside `Game/Options/` looks an option up by name (FEAT-488): the App, the stills, the perf run, the Editor tools and benches read `GameOptions.Current` (a `StillStep` reads `scene.Options`), and `GameOptionsTests.NoOptionIsParsedOutsideOptions` fails on a `CommandArgs` or `GetCommandLineArgs()` lookup of one. A tool's own words (`-out`, `-size`, `-month`, ...) stay with `CommandArgs`. A tool given a bad value for a game option gets the option's warning and its default, where it used to stop; a required one (`StillCapture`'s `-x -y -h` without `-spot`) still stops it.
 - `-packs` is read in one place, `PackStream.DefaultPacksDir()`: `-packs` (as a full path), else `SBA_PACKS`, else `packs/` beside the checkout. In a player with neither, a `packs` folder beside the exe or app becomes `SBA_PACKS` (`Boot/PlayerPacks.cs`).
 - Live options in the game (`RideScene.OnOption`, `App.OnOption`): `-weather`, `-valleyfog` and `-time` redraw the conditions; `-lens` the goggle lens; `-nodeform` the snow dents; `-debug moguls` the mogul tint (not on a release build, as TS); `-inputView` is read each frame. `-weather` and `-lens` sit over Settings > Weather and Goggle lens until the player picks that setting (or resets the settings), which clears the option, as TS clears its weather override; `-time` always wins over Time of day, as in TS. `-cam fp` starts the ride camera in first person and, set mid-ride, switches it; `reset cam` goes back to Settings > Camera. `-cam eye` holds the menu's eye camera at `-x -y -h -pitch -fov -eye` (default: the resort's start, pitch 0, fov 75, 1.7 m) once the menu is live, the menu away; changing any of them moves it, `reset cam` brings the menu back, and set during a ride it waits for the next menu. TS's eye camera keys are not ported (`docs/port-decisions.md`).
@@ -24,13 +27,10 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | Option | Takes | Console | What |
 | --- | --- | --- | --- |
 | `-pack` | a slug | boot | resort pack to load (vail, breckenridge, bigsky, synth); none: the last played. A pack that is not on this PC opens the first-run screen |
-| `-headless` | flag | boot | test tools drive the loop |
-| `-menuframe` | flag | boot | keep the live frame at the main menu's crossfade (FEAT-177) |
-| `-account` | guest, player, maintainer, rider, unconfigured | boot | a fake account for the tools; ignored on a release build (FEAT-273) |
-| `-debug` | flag, or moguls, pad | live | bare: the debug HUD lines and tuning panels (not on a release build); moguls: tint the terrain by mogul amplitude (BUG-062); pad: the controller overlay (FEAT-137; `PadDebugOverlay`, read once at start) |
-| `-rider` | ski, board | live | ski or board |
+| `-debug` | flag, or moguls, pad | live | bare: the HUD's tuning lines, the edge model's and the snow's numbers (`HudText`, not on a release build; TS's tuning sliders, replay take keys, map mogul strokes and menu shot form are #491); moguls: tint the terrain by mogul amplitude (BUG-062); pad: the controller overlay (FEAT-137; `PadDebugOverlay`, read once at start) |
+| `-rider` | ski, board | boot | ski or board |
 | `-lens` | auto, rose, orange, yellow, green, blue, purple, clear, off | live | goggle lens, over Settings > Camera (FEAT-130) |
-| `-stance` | regular, goofy | live | over Settings > Gameplay > Stance (FEAT-139) |
+| `-stance` | regular, goofy | boot | over Settings > Gameplay > Stance (FEAT-139) |
 | `-lowgfx` | flag | boot | the low preset, no shadows, sparse trees |
 | `-cam` | eye, fp | live | fp: start in first person; eye: the still camera at eye height over x, y (DATA-008) |
 | `-pitch` | number -90 to 90 | live | eye camera degrees up (negative is down); default 0 |
@@ -39,7 +39,6 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-spot` | `<spot>/<view>` | live | the compare spot `<spot>/<view>` under `docs/compare/<pack>/` (TS: where P saves); StillCapture shoots that view's pose. `<pack>/<spot>[/<view>]` works too (StillCapture's form), and StillCapture takes a comma list of them |
 | `-time` | now, or 0 to 24 | live | now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting |
 | `-weather` | clear, off, cirrus, few, scattered, broken, overcast, flurries, storm | live | the cloud cover, over the setting (FEAT-078) |
-| `-touch` | flag | boot | force the touch controls (TS only: the Unity port has none, so it does nothing) |
 | `-bridgeguess` | flag | boot | add the segment-chord bridge detector |
 | `-noimpostors` | flag | boot | no tree impostors (LOD2 crossed quads to the far edge instead) |
 | `-nodeform` | flag | live | no snow deformation (FEAT-044) |
@@ -49,20 +48,18 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-nomoguls` | flag | boot | flatten the mogul fields (FEAT-059) |
 | `-mogulShape` | knobs | boot | the mogul shape knobs to ride-test, knobs `height`, `variety`, `skew`, `drop`, `wander`, `shelf`, `tight`, e.g. `shelf=0.7,tight=0.7,variety=0.4,wander=0.15` (any subset; the rest stay ported; Sim.MogulShape). A knob it does not know leaves the field ported, with a warning |
 | `-notreelines` | flag | boot | no worn tree lines and no glade trim (FEAT-333, FEAT-303) |
-| `-treelines` | runs | boot | runs: plan the tree lines from the runs even when the pack has baked ones (FEAT-334) |
 | `-notrim` | flag | boot | the glade trees keep their low branches (FEAT-303) |
 | `-evenstems` | flag | boot | the generated stems scatter evenly, without clumps (FEAT-337) |
 | `-snowdepth` | number >= 0 | boot | one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159) |
 | `-noclumps` | flag | boot | no clump impostors in the far forest (FEAT-292) |
 | `-clumpfar` | number >= 0 | boot | metres the clump impostors reach at least; default 9000 (FEAT-292) |
-| `-lod0` | number >= 0 | live | metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low) |
-| `-shadowahead` | number 0 to 250 (clamped) | live | metres ahead along the view the sun's shadow box is centred; default 200, 0 on the rider, at most 250 (FEAT-304) |
-| `-shadowtype` | basic, pcf, soft, off | live | the sun shadow filter; off: no sun shadows (FEAT-237) |
-| `-shadowsize` | number >= 1 | live | the sun shadow map's side in texels; default 4096 High, 2048 otherwise (FEAT-237) |
+| `-lod0` | number >= 0 | boot | metres the LOD0 branch-card trees reach, at least 10 (BUG-107; default 800 High, 400 Medium, 200 Low) |
+| `-shadowtype` | basic, pcf, soft, off | live | the sun shadow filter; off: no sun shadows (FEAT-237). basic is URP's hard shadows, pcf soft at Low quality (4 taps), soft (the default) soft at the pipeline's quality |
+| `-shadowsize` | number >= 1 | live | the sun shadow map's side in texels; default 4096 High, 2048 otherwise (FEAT-237); URP takes the nearest power of two from 256 to 8192 |
 | `-yetiodds` | number 0 to 1 (clamped) | live | the chance a boundary rope crossing wakes the yeti, 0 to 1; default 1/30 (FEAT-305) |
 | `-people` | center, sitters, off | boot | center: a skier pair across every static-people spot; sitters: a sitting snowboarder; off: none (FEAT-307) |
 | `-boardRange` | number > 0 | boot | the lift boarding zone radius, metres; default 28 (FEAT-323); the gold ring is drawn at it |
-| `-x` | number | live | spawn (or eye camera) pack metres east |
+| `-x` | number | live | spawn (or eye camera) pack metres east; a drop-in, Reset to resort start or a resort switch clears it |
 | `-y` | number | live | spawn (or eye camera) pack metres north |
 | `-h` | number | live | spawn (or eye camera) heading, degrees clockwise from north |
 | `-view` | a view id | live | the view of a `<pack>/<spot>` given to -spot (StillCapture's spelling) |
@@ -89,4 +86,4 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-quitAfter` | number >= 0 | boot | quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test, `tools/pc-runner/player_smoke.ps1`) |
 | `-get` | a slug | boot | on the first-run screen (no pack to load), pick that resort's row once the list is in: it downloads and opens. An unlisted slug logs `FirstRun: -get <slug> is not a resort in the list`. Ignored when a resort loads (the smoke test's `-FreshInstall`) |
 
-Not ported: `touch` is read but does nothing (the port has no touch controls). TS `hosted` is not an option: it is the build type.
+Not ported: `headless`, `menuframe`, `account`, `touch`, `treelines` and `shadowahead` (`GameOptions.NotPorted` has each reason). TS `hosted` is not an option: it is the build type.

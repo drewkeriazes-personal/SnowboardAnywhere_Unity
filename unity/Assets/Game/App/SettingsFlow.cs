@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
 using UnityEngine.UIElements;
@@ -54,7 +55,15 @@ namespace SnowboardAnywhere.Game.App
             if (what == "init" || what == "discipline" || what == "reset") _menu.SetDiscipline(_settings.str("discipline"));
             _scene.ApplySettings(_settings, what);
             _scene.ApplyOutfit(_settings);
-            GraphicsApply.Apply(_settings, _scene.Sky.Sun);
+            ApplyGraphics();
+        }
+
+        /// <summary>Settings > Graphics with the command line's shadow overrides; again when the console sets one</summary>
+        public void ApplyGraphics()
+        {
+            var o = GameOptions.Current;
+            var shadows = new ShadowOptions { Csm = o.Csm, NoCsm = o.NoCsm, Type = o.ShadowType, Size = o.ShadowSize };
+            GraphicsApply.Apply(_settings, _scene.Sky.Sun, shadows);
         }
 
         void OpenOverMenu(string cat)

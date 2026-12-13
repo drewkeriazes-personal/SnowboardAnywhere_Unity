@@ -22,6 +22,9 @@ namespace SnowboardAnywhere.Game.Options
     /// <summary>-cam: the eye camera held at -x -y -h -pitch -fov -eye, or the ride camera in first person</summary>
     public enum CamOption { Eye, FirstPerson }
 
+    /// <summary>-shadowtype: the sun shadow filter (TS three.js BasicShadowMap, PCFShadowMap, PCFSoftShadowMap), or none</summary>
+    public enum ShadowFilter { Basic, Pcf, Soft, Off }
+
     /// <summary>One command-line option: its TS URL parameter's name and meaning, its kind and the values it takes.</summary>
     public sealed class OptionSpec
     {
@@ -62,15 +65,11 @@ namespace SnowboardAnywhere.Game.Options
         public static readonly OptionSpec[] Specs =
         {
             new OptionSpec("pack", OptionKind.Text, false, "resort pack to load (vail, breckenridge, bigsky, synth); none: the last played"),
-            new OptionSpec("headless", OptionKind.Flag, false, "test tools drive the loop"),
-            new OptionSpec("menuframe", OptionKind.Flag, false, "keep the live frame at the main menu's crossfade (FEAT-177)"),
-            new OptionSpec("account", OptionKind.Text, false, "a fake account for the tools; ignored on a release build (FEAT-273)",
-                new[] { "guest", "player", "maintainer", "rider", "unconfigured" }),
-            new OptionSpec("debug", OptionKind.FlagOrText, true, "bare: the debug HUD lines and tuning panels (not on a release build); moguls: tint the terrain by mogul amplitude (BUG-062); pad: the controller overlay (FEAT-137)",
+            new OptionSpec("debug", OptionKind.FlagOrText, true, "bare: the HUD's tuning lines (not on a release build); moguls: tint the terrain by mogul amplitude (BUG-062); pad: the controller overlay (FEAT-137)",
                 new[] { "", "moguls", "pad" }),
-            new OptionSpec("rider", OptionKind.Text, true, "ski or board", new[] { "ski", "board" }),
+            new OptionSpec("rider", OptionKind.Text, false, "ski or board", new[] { "ski", "board" }),
             new OptionSpec("lens", OptionKind.Text, true, "goggle lens, over Settings > Camera (FEAT-130)", Lenses),
-            new OptionSpec("stance", OptionKind.Text, true, "over Settings > Gameplay > Stance (FEAT-139)", new[] { "regular", "goofy" }),
+            new OptionSpec("stance", OptionKind.Text, false, "over Settings > Gameplay > Stance (FEAT-139)", new[] { "regular", "goofy" }),
             new OptionSpec("lowgfx", OptionKind.Flag, false, "the low preset, no shadows, sparse trees"),
             new OptionSpec("cam", OptionKind.Text, true, "fp: start in first person; eye: the still camera at eye height over x, y (DATA-008)", new[] { "eye", "fp" }),
             new OptionSpec("pitch", OptionKind.Number, true, "eye camera degrees up (negative is down); default 0", min: -90, max: 90),
@@ -79,7 +78,6 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("spot", OptionKind.Text, true, "the compare spot <spot>/<view> under docs/compare/<pack>/ (TS: where P saves); StillCapture shoots that view's pose. <pack>/<spot>[/<view>] works too (StillCapture's form), or a comma list of them for StillCapture"),
             new OptionSpec("time", OptionKind.Text, true, "now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting"),
             new OptionSpec("weather", OptionKind.Text, true, "the cloud cover, over the setting (FEAT-078)", Covers),
-            new OptionSpec("touch", OptionKind.Flag, false, "force the touch controls (TS only: the Unity port has none, so it does nothing)"),
             new OptionSpec("bridgeguess", OptionKind.Flag, false, "add the segment-chord bridge detector"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
@@ -91,14 +89,12 @@ namespace SnowboardAnywhere.Game.Options
                 "the mogul shape knobs to ride-test, e.g. shelf=0.7,tight=0.7,variety=0.4 or height=1.4,drop=0.7 "
                 + "(any subset; Sim.MogulShape)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
-            new OptionSpec("treelines", OptionKind.Text, false, "runs: plan the tree lines from the runs even when the pack has baked ones (FEAT-334)", new[] { "runs" }),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
             new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
             new OptionSpec("noclumps", OptionKind.Flag, false, "no clump impostors in the far forest (FEAT-292)"),
             new OptionSpec("clumpfar", OptionKind.Number, false, "metres the clump impostors reach at least; default 9000 (FEAT-292)", min: 0),
-            new OptionSpec("lod0", OptionKind.Number, true, "metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low)", min: 0),
-            new OptionSpec("shadowahead", OptionKind.Number, true, "metres ahead along the view the sun's shadow box is centred; default 200, 0 on the rider, at most 250 (FEAT-304)", min: 0, max: 250, clamp: true),
+            new OptionSpec("lod0", OptionKind.Number, false, "metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low)", min: 0),
             new OptionSpec("shadowtype", OptionKind.Text, true, "the sun shadow filter; off: no sun shadows (FEAT-237)", new[] { "basic", "pcf", "soft", "off" }),
             new OptionSpec("shadowsize", OptionKind.Number, true, "the sun shadow map's side in texels; default 4096 High, 2048 otherwise (FEAT-237)", min: 1),
             new OptionSpec("yetiodds", OptionKind.Number, true, "the chance a boundary rope crossing wakes the yeti, 0 to 1; default 1/30 (FEAT-305)", min: 0, max: 1, clamp: true),
@@ -155,12 +151,23 @@ namespace SnowboardAnywhere.Game.Options
         };
         static readonly string[] PassThroughPrefixes = { "screen-", "force-", "cacheServer", "vr", "xr", "profiler", "deepprofiling", "debugCodeOptimization", "player-connection", "gfx-" };
 
+        /// <summary>the TS URL parameters the port leaves out, and why: given one, the parse warns with the reason</summary>
+        public static readonly IReadOnlyDictionary<string, string> NotPorted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["headless"] = "TS's test tools step its loop; the Unity tests drive App directly",
+            ["menuframe"] = "TS keeps the menu's crossfade frame for its shooter; -menuStill saves the menu's screen",
+            ["account"] = "TS's fake accounts are an in-memory Firebase for its browser checks; the Unity tests hand App an account service",
+            ["touch"] = "the port has no touch controls",
+            ["treelines"] = "the tree lines planned from the runs are not ported; every current pack bakes them",
+            ["shadowahead"] = "URP fits the sun's shadow to the view out to the shadow distance, so there is no shadow box to move ahead",
+        };
+
         static readonly Dictionary<string, OptionSpec> ByName = Specs.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>name to value as given ("" for a flag or a bare -debug), after its check; a number in invariant form</summary>
         readonly Dictionary<string, string> values = new Dictionary<string, string>();
 
-        /// <summary>a release build (TS's hosted build): -account and the debug HUD are off, as TS does on `npm run host` and the launcher</summary>
+        /// <summary>a release build (TS's hosted build): the debug HUD is off, as TS does on `npm run host` and the launcher</summary>
         public readonly bool Hosted;
         /// <summary>what the parse left out and why, one line each</summary>
         public readonly List<string> Warnings = new List<string>();
@@ -206,6 +213,11 @@ namespace SnowboardAnywhere.Game.Options
                 if (!ByName.TryGetValue(name, out var spec))
                 {
                     if (IsPassThrough(name)) { if (value == null && nextIsWord) i++; }
+                    else if (NotPorted.TryGetValue(name, out string why))
+                    {
+                        if (value == null && nextIsWord) i++;
+                        Warn($"-{name} is a TS option the port leaves out: {why} (ignored)");
+                    }
                     else Warn($"unknown option -{name} (ignored)");
                     continue;
                 }
@@ -299,13 +311,9 @@ namespace SnowboardAnywhere.Game.Options
         public string Pack => Text("pack") ?? "";
         /// <summary>-pack, else <paramref name="fallback"/> (a tool's default resort, or null for none)</summary>
         public string PackOr(string fallback) => Pack.Length > 0 ? Pack : fallback;
-        public bool Headless => Has("headless");
-        public bool MenuFrame => Has("menuframe");
-        /// <summary>null on a release build</summary>
-        public string Account => Hosted ? null : Text("account");
         /// <summary>"" when bare, null when absent: moguls, pad</summary>
         public string Debug => Text("debug");
-        /// <summary>BUG-053: the extra HUD lines and tuning panels (-debug, not on a release build)</summary>
+        /// <summary>BUG-053: the HUD's tuning lines (-debug, not on a release build)</summary>
         public bool DebugHud => Debug != null && !Hosted;
         /// <summary>tint the terrain by mogul amplitude: -debug moguls (or -debugMoguls), not on a release build (TS World.ts)</summary>
         public bool DebugMoguls => DebugHud && Debug == "moguls";
@@ -328,7 +336,6 @@ namespace SnowboardAnywhere.Game.Options
         public string Weather => Text("weather");
         /// <summary>the cloud cover (TS parseWeather: clear is off), null for the setting</summary>
         public string Cover => Weather == "clear" ? "off" : Weather;
-        public bool Touch => Has("touch");
         public bool BridgeGuess => Has("bridgeguess");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
@@ -339,15 +346,16 @@ namespace SnowboardAnywhere.Game.Options
         /// <summary>as given; Sim.MogulShape.Parse reads it</summary>
         public string MogulShape => Text("mogulShape");
         public bool NoTreeLines => Has("notreelines");
-        public bool TreeLinesFromRuns => Text("treelines") == "runs";
         public bool NoTrim => Has("notrim");
         public bool EvenStems => Has("evenstems");
         public double? SnowDepth => Num("snowdepth");
         public bool NoClumps => Has("noclumps");
         public double? ClumpFar => Num("clumpfar");
         public double? Lod0 => Num("lod0");
-        public double? ShadowAhead => Num("shadowahead");
-        public string ShadowType => Text("shadowtype");
+        public ShadowFilter? ShadowType => Text("shadowtype") switch
+        {
+            "basic" => ShadowFilter.Basic, "pcf" => ShadowFilter.Pcf, "soft" => ShadowFilter.Soft, "off" => ShadowFilter.Off, _ => (ShadowFilter?)null,
+        };
         public double? ShadowSize => Num("shadowsize");
         public double? YetiOdds => Num("yetiodds");
         public string People => Text("people");

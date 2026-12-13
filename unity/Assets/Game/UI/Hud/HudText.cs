@@ -58,6 +58,8 @@ namespace SnowboardAnywhere.Game.UI
         public double fps;
         public int chunks, triangles, trees;
         public string camMode;
+        /// <summary>-debug (not on a release build): two more rows, the edge model's and the snow's numbers</summary>
+        public bool debug;
     }
 
     /// <summary>one run card row: the label, the value, a new personal best</summary>
@@ -109,8 +111,8 @@ namespace SnowboardAnywhere.Game.UI
         static string Raw(string s) => s.Length == 0 ? s : $"<noparse>{s}</noparse>";
 
         /// <summary>
-        /// TS hudLine without ?debug: speed, height, slope and the snow (the conditions readout with its hold, `now` in
-        /// seconds), the run so far, then the frame rate and position. `conditions` keeps the hold, one per HUD.
+        /// TS hudLine: speed, height, slope and the snow (the conditions readout with its hold, `now` in seconds), the run
+        /// so far, then the frame rate and position, and with `st.debug` the tuning rows. `conditions` keeps the hold, one per HUD.
         /// </summary>
         public static string Line(Rider r, RunStats stats, bool metric, Conditions conditions, double now, HudStats st)
         {
@@ -138,7 +140,37 @@ namespace SnowboardAnywhere.Game.UI
                     $"top {Units.Speed(stats.topSpeed, metric)}{Dot}{Units.Height(stats.vertical, metric)} vert{Dot}{Units.Distance(stats.distance, metric)}"));
             s.Append('\n').Append(Dim($"{Units.F(st.fps, 0)} fps{Dot}{st.chunks} chunks{Dot}{Units.F(st.triangles / 1000.0, 0)}k tris{Dot}trees {st.trees}{Dot}cam {st.camMode}" +
                 $"{Dot}pos {Units.F(r.X, 0)}, {Units.F(r.Y, 0)}"));
+            if (st.debug) s.Append('\n').Append(Dim(EdgeLine(r))).Append('\n').Append(Dim(SnowLine(r)));
             return s.ToString();
+        }
+
+        /// <summary>
+        /// BUG-053 -debug: the edge model's numbers for tuning (edge angle, the lateral acceleration it balances, turn radius
+        /// and rate, the brake's cut and swing)
+        /// </summary>
+        static string EdgeLine(Rider r)
+        {
+            const double Deg = 180 / Math.PI;
+            var s = new System.Text.StringBuilder();
+            s.Append($"edge {Units.F(r.Edge * Deg, 0)}°{Dot}aLat {Units.F(r.CarveAcc, 1)} m/s² ({Units.F(r.LateralG)} g){Dot}R ")
+                .Append(double.IsInfinity(r.TurnRadius) || double.IsNaN(r.TurnRadius) ? "∞" : Units.F(r.TurnRadius, 0) + " m")
+                .Append($"{Dot}{Units.F(r.TurnRate * Deg, 0)}°/s");
+            if (r.HardCarve > 0) s.Append($"{Dot}hard {Units.F(r.HardCarve)} short {Units.F(r.CarveShort)} g wash {Units.F(r.Washout)}"); // FEAT-148
+            // FEAT-134: the heading's angle off the fall line, the slope, and the edge catch's chance per second
+            double off = Math.Atan2(r.Normal[0], r.Normal[1]) - r.Heading;
+            s.Append($"{Dot}fall {Units.F(Math.Abs(Math.Atan2(Math.Sin(off), Math.Cos(off))) * Deg, 0)}° of {Units.F(r.SlopeDeg, 0)}°{Dot}catch {Units.F(r.CatchRisk, 1)}/s");
+            if (r.BrakeAmt > 0)
+                s.Append($"{Dot}brake Ψ {Units.F(r.BrakePsi * Deg, 0)}° γ {Units.F(Math.Abs(r.Slip) * Deg, 0)}° {Units.F(r.BrakeAcc, 1)} m/s² mod {Units.F(r.BrakeMod)}");
+            return s.ToString();
+        }
+
+        /// <summary>FEAT-053 -debug: the snow weights and what they set</summary>
+        static string SnowLine(Rider r)
+        {
+            var n = r.Snow;
+            return $"snow groomed {Units.F(n.groomed)} powder {Units.F(n.powder)} chop {Units.F(n.chop)} ice {Units.F(n.ice)} slush {Units.F(n.slush)} rock {Units.F(n.rock)}" +
+                $"{Dot}depth {Units.F(n.depth * 100, 0)} cm{Dot}grip x{Units.F(n.grip)}{Dot}turn x{Units.F(n.turn)}{Dot}drag {Units.F(n.drag0)} + {Units.F(n.drag1, 4)}v" +
+                $"{Dot}chop {Units.F(r.Chop)}{Dot}sink {Units.F(r.NoseSink)}";
         }
 
         // ---------------------------------------------------------------- the run card (FEAT-055)

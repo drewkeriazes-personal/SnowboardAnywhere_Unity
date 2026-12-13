@@ -209,7 +209,7 @@ namespace SnowboardAnywhere.Game.Riding
             Terrain = Child<TerrainLod>("Terrain");
             Terrain.material = material;
             Terrain.focus = _cam.transform;
-            Terrain.Init(stream);
+            Terrain.Init(stream, !_options.NoTreeLines); // TS Pack.treeLines: the worn lines' moguls go with them
         }
 
         /// <summary>-mogulShape, or the ported field when it is absent or does not parse</summary>
@@ -237,6 +237,12 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.terrainMaterial = assets.Terrain;
             Trees.targetCamera = _cam;
             Trees.GroundReady = Terrain.GroundReady; // the tree and rock cells wait for the terrain under them
+            Trees.knobs = new ForestKnobs // TS World.ts and Game.ts: read once, when the world is built
+            {
+                TreeLines = !_options.NoTreeLines, StemClumps = !_options.EvenStems, Trim = !_options.NoTrim,
+                Impostors = !_options.NoImpostors, Clumps = !_options.NoClumps, ClumpFar = _options.ClumpFar ?? Clumps.FarMin,
+                Lod0Reach = _options.Lod0,
+            };
             Trees.Init(pack);
             Terrain.SetTrees(new TreeCellSource(pack, () => Trees.Stream?.Cells));
         }

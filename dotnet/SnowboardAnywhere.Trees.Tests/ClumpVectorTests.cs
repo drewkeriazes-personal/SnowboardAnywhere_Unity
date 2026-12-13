@@ -87,6 +87,11 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.That(Clumps.Band(1, out _, out _, out _), Is.False, "High: the trees reach as far");
             Assert.That(Clumps.Band(0.6, out double near, out double fade, out double far), Is.True, "Medium");
             Assert.That((near, fade, far), Is.EqualTo((5490.0, 610.0, 9000.0)));
+            // -clumpfar: the reach's floor (TS Vegetation.ts:402, Math.max(FAR_RADIUS, clumpFarMin))
+            Assert.That(Clumps.Band(0.6, out _, out _, out far, farMin: 12000) && far == 12000, Is.True, "Medium, -clumpfar 12000");
+            Assert.That(Clumps.Band(1, out _, out _, out far, farMin: 20000) && far == 20000, Is.True, "High: clumps past its trees with -clumpfar 20000");
+            bool on = Clumps.Band(0.6, out _, out _, out far, farMin: 0);
+            Assert.That((on, far), Is.EqualTo((false, 5400.0)), "a floor under the trees' own reach: theirs, and no band");
         }
 
         [Test]

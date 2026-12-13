@@ -38,6 +38,8 @@ namespace SnowboardAnywhere.Game.Trees
         [Range(0, 1)] public float forest = 1;
         [Tooltip("off: no LOD0 cards, LOD1 cones from the camera out (the Low preset on -lowgfx, for weak GPUs)")]
         public bool lod0 = true;
+        /// <summary>the command line's forest switches; set before Init</summary>
+        public ForestKnobs knobs = new ForestKnobs();
         [Tooltip("m: past this LOD0 draws each bent branch card as one quad (its shadow keeps the full cards); at or past "
             + "LOD0's reach, never")]
         public float midCards = 300;
@@ -145,7 +147,7 @@ namespace SnowboardAnywhere.Game.Trees
             });
             genTask = Task.Run(() =>
             {
-                var g = new TreeGenerator(pack, contract); GeneratorMs = (DateTime.UtcNow - t0).TotalMilliseconds; return g;
+                var g = new TreeGenerator(pack, contract, knobs.TreeLines, knobs.StemClumps); GeneratorMs = (DateTime.UtcNow - t0).TotalMilliseconds; return g;
             });
             if (!subscribed) { RenderPipelineManager.beginCameraRendering += OnCamera; subscribed = true; }
         }
@@ -440,20 +442,18 @@ namespace SnowboardAnywhere.Game.Trees
         void SetBands()
         {
             float k = Mathf.Clamp(density, 0.25f, 1), near = 1500 * k, thin = 4500 * k, far = thin * 2, lodK = 0.6f + 0.4f * k;
-            float lod0Reach = k >= 0.6f ? 400 + (k - 0.6f) / 0.4f * 400 : 200 + Mathf.Max(0, k - 0.3f) / 0.3f * 200;
-            float b2 = near, b0 = lod0 ? Mathf.Min(lod0Reach, b2 * 0.8f) : 0;
+            float b2 = near, b0 = lod0 ? Mathf.Min(TreeBands.Lod0Reach(k, knobs.Lod0Reach), b2 * 0.8f) : 0;
             float b1 = Mathf.Min(Mathf.Max(400 * lodK, b0), b2 * 0.8f), b3 = far + 700;
             edges[0] = b0; edges[1] = b1; edges[2] = b2; edges[3] = b3;
             nearRadius = near;
-            float f1 = TreeBands.FadeWidth(b1) / 2, f2 = TreeBands.FadeWidth(b2) / 2, f3 = TreeBands.FarFadeWidth(b3);
+            float f1 = TreeBands.FadeWidth(b1) / 2, f3 = TreeBands.FarFadeWidth(b3);
             var (band0, band1) = TreeBands.Near(b0, b1);
             Shader.SetGlobalVector(Id("_TreeBand0"), band0);
             var (bandNear, bandMid) = TreeBands.Mid(band0, b0, midCards);
             Shader.SetGlobalVector(Id("_TreeBandNear"), bandNear);
             Shader.SetGlobalVector(Id("_TreeBandMid"), bandMid);
             Shader.SetGlobalVector(Id("_TreeBand1"), band1);
-            var band2 = new Vector4(b1 - f1, b1 + f1, b2 - f2, b2 + f2);
-            var band3 = new Vector4(b2 - f2, b2 + f2, 1e8f, 1e8f + 1);
+            var (band2, band3) = TreeBands.Far(b1, b2, b3, knobs.Impostors);
             Shader.SetGlobalVector(Id("_TreeBand2"), band2);
             Shader.SetGlobalVector(Id("_TreeBand3"), band3);
             // the far draws' second vertex stage, SSAO's prepass, buys no pixel (TreeBands.InSsaoPrepass); band 0 draws only shadows
@@ -464,7 +464,8 @@ namespace SnowboardAnywhere.Game.Trees
             float stemReach = Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f;
             Shader.SetGlobalVector(Id("_TreeStemGrow"), new Vector2(stemReach, forest));
             // U-46: past where these trees end, the clumps (Medium and below) or the terrain's own timber carry the forest
-            clumpsOn = Trees.Clumps.Band(density, out double cn, out double cf, out double cr) && Pack.Cover != null;
+            clumpsOn = Trees.Clumps.Band(density, out double cn, out double cf, out double cr, knobs.ClumpFar)
+                && knobs.Clumps && Pack.Cover != null;
             clumpBand = clumpsOn ? new Vector3((float)cn, (float)cf, (float)cr) : Vector3.zero;
             // for U-42's terrain shader (TS Terrain.update): uLiftNear, uStemReach, uClump and uTreeEnd
             Shader.SetGlobalFloat(Id("_TerrainTreeReach"), clumpsOn ? clumpBand.z : far);
@@ -472,7 +473,7 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalVector(Id("_TerrainClump"), clumpsOn ? new Vector4(clumpBand.x, clumpBand.y, (float)Trees.Clumps.Rho, 1) : Vector4.zero);
             Shader.SetGlobalVector(Id("_TerrainTreeEnd"), clumpsOn ? new Vector2(clumpBand.x - clumpBand.y, clumpBand.x + clumpBand.y) : new Vector2(b3 - f3, b3));
             Shader.SetGlobalFloat(Id("_TreeKitCore"), Stream.Generator.Widths != null ? 1 : 0);
-            Shader.SetGlobalFloat(Id("_TreeTrimK"), 1);
+            Shader.SetGlobalFloat(Id("_TreeTrimK"), knobs.Trim ? 1 : 0);
             Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
             foreach (int l in Lod0Mats) mats[l].SetFloat("_WindK", wind);
             Shader.SetGlobalVector(Id("_TreeSnow"), new Vector3(snowLoad, snowMelt, snowGhost));
