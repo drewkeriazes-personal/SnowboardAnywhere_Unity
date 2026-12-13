@@ -176,13 +176,15 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             public FakeService(string builds) => _builds = builds;
 
-            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+            protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
             {
+                // a real answer comes back on a later frame, after App.Start has joined the watch to the toasts
+                await Task.Yield();
                 bool builds = req.RequestUri.ToString() == BuildIt + "/api/resorts/builds" && _builds != null;
                 if (builds) Interlocked.Increment(ref _asked);
-                return Task.FromResult(builds
+                return builds
                     ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(_builds, Encoding.UTF8, "application/json") }
-                    : new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("") });
+                    : new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("") };
             }
         }
     }
