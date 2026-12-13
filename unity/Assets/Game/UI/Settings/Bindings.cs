@@ -18,8 +18,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the ride actions (Ride.inputactions) and their TS keymap names</summary>
         public static readonly (string action, string ts)[] RIDE =
         {
-            ("Left", "left"), ("Right", "right"), ("Tuck", "tuck"), ("Brake", "brake"), ("Jump", "jump"), ("Grab", "grab"), ("Squat", "squat"),
-            ("PressNose", "pressNose"), ("PressTail", "pressTail"), ("Skate", "skate"), ("Restart", "restart"),
+            ("Left", "left"), ("Right", "right"), ("Tuck", "tuck"), ("Brake", "brake"), ("Jump", "jump"), ("Grab", "grab"),
+            ("Squat", "squat"), ("PressNose", "pressNose"), ("PressTail", "pressTail"), ("Skate", "skate"), ("Restart", "restart"),
             ("Trial", "trial"), ("Boost", "boost"), ("Lift", "lift"), ("Replay", "replay"), ("Rewind", "rewind"),
             ("Board", "board"), ("Piste", "piste"), ("Map", "map"),
         };

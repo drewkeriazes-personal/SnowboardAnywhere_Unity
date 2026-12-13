@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             _background = InputSystem.settings.backgroundBehavior;
             _editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _kb = InputSystem.AddDevice<Keyboard>("RideKeysKeyboard");
             _pad = InputSystem.AddDevice<Gamepad>("RideKeysPad");
         }
@@ -179,7 +180,8 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             yield return Boot();
             var lifts = _app.Scene.Lifts;
-            var lift = lifts.All.First(l => l.kind == LiftKind.chair && lifts.BoardableNear(l.bottom[0], l.bottom[1], 2 * LiftRide.BOARD_RANGE).Count == 1);
+            var lift = lifts.All.First(l => l.kind == LiftKind.chair
+                && lifts.BoardableNear(l.bottom[0], l.bottom[1], 2 * LiftRide.BOARD_RANGE).Count == 1);
             double dx = lift.top[0] - lift.bottom[0], dy = lift.top[1] - lift.bottom[1];
             Rides.Session.Place(lift.bottom[0], lift.bottom[1], Math.Atan2(dx, dy), false);
             Still();

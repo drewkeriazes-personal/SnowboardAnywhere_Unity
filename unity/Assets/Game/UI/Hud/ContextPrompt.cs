@@ -74,7 +74,8 @@ namespace SnowboardAnywhere.Game.UI
             string said = msg.Length > 0 ? "\n" + msg : "";
             string name = Title(NameOf(s, lr.nearby));
             string strapIn = r.Unstrapped ? "strap in and " : "";
-            if (lr.canBoard && lr.choices.Count > 1) return $"{Title($"{lr.choices.Count} lifts here")}\n{k("lift")} {strapIn}pick a lift{strap}{said}";
+            if (lr.canBoard && lr.choices.Count > 1)
+                return $"{Title($"{lr.choices.Count} lifts here")}\n{k("lift")} {strapIn}pick a lift{strap}{said}";
             if (lr.canBoard) return $"{name}\n{k("lift")} {strapIn}{Verb(lr.nearby.kind)}{strap}{said}";
             if (lr.blocker == "fast") return $"{name}\nslow down to board {(s.UsingPad ? k("brake") : Key("↓"))} brake{said}";
             string dist = s.Metric ? $"{Units.F(lr.nearbyDist, 0)} m" : $"{Units.F(lr.nearbyDist * 3.28084, 0)} ft";

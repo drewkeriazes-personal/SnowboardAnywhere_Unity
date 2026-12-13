@@ -121,7 +121,8 @@ namespace SnowboardAnywhere.Game.Cameras
         public IReadOnlyList<string> Look { get; }
         public IReadOnlyList<string> Fly { get; }
 
-        public CameraBindings(IReadOnlyList<string> camera, IReadOnlyList<string> glance, IReadOnlyList<string> look, IReadOnlyList<string> fly)
+        public CameraBindings(IReadOnlyList<string> camera, IReadOnlyList<string> glance, IReadOnlyList<string> look,
+            IReadOnlyList<string> fly)
         {
             Camera = camera;
             Glance = glance;

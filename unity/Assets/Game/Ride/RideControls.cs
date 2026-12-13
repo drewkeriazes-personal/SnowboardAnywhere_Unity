@@ -31,7 +31,8 @@ namespace SnowboardAnywhere.Game.Ride
         {
             var m = _map = asset.FindActionMap("Ride", true);
             InputAction A(string n) => m.FindAction(n, true);
-            _left = A("Left"); _right = A("Right"); _tuck = A("Tuck"); _brake = A("Brake"); _jump = A("Jump"); _grab = A("Grab"); _squat = A("Squat");
+            _left = A("Left"); _right = A("Right"); _tuck = A("Tuck"); _brake = A("Brake"); _jump = A("Jump"); _grab = A("Grab");
+            _squat = A("Squat");
             _pressNose = A("PressNose"); _pressTail = A("PressTail"); _skate = A("Skate"); _restart = A("Restart");
             _trial = A("Trial"); _boost = A("Boost"); _lift = A("Lift"); _replay = A("Replay"); _rewind = A("Rewind");
             _board = A("Board"); _piste = A("Piste"); _mapKey = A("Map");

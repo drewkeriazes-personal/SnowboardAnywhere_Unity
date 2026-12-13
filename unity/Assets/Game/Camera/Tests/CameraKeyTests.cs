@@ -146,7 +146,8 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         {
             controls.Dispose();
             controls = new CameraControls(new CameraBindings(
-                new[] { "<Keyboard>/v", "<Gamepad>/buttonNorth" }, new[] { "<Keyboard>/h" }, new[] { "<Keyboard>/j" }, new[] { "<Keyboard>/f1" }));
+                new[] { "<Keyboard>/v", "<Gamepad>/buttonNorth" }, new[] { "<Keyboard>/h" }, new[] { "<Keyboard>/j" },
+                new[] { "<Keyboard>/f1" }));
             Assert.IsTrue(Tap(kb.vKey).cycle, "V changes camera");
             Assert.IsTrue(Tap(pad.buttonNorth).cycle, "and its button");
             Assert.IsFalse(Tap(kb.cKey).cycle, "C no longer does");

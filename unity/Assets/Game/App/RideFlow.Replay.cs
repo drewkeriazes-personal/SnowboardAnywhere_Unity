@@ -83,7 +83,10 @@ namespace SnowboardAnywhere.Game.App
             People.Maintain(rider.X, rider.Y);
         }
 
-        /// <summary>a replay, a rewind or an unstrap: a trial run stops; the yeti is left behind unless you only unstrapped (TS Modes.interrupt)</summary>
+        /// <summary>
+        /// a replay, a rewind or an unstrap: a trial run stops; the yeti is left behind unless you only unstrapped (TS
+        /// Modes.interrupt)
+        /// </summary>
         void Interrupt(string why)
         {
             if (TrialsOn) _trialMode.trial.cancel(why);

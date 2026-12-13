@@ -15,7 +15,12 @@ namespace SnowboardAnywhere.Hud.Tests
         sealed class Flat : IGround
         {
             public double groundHeight(double x, double y, double z = double.NaN) => 0;
-            public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN) { o ??= new double[3]; o[0] = 0; o[1] = 0; o[2] = 1; return o; }
+            public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN)
+            {
+                o ??= new double[3];
+                o[0] = 0; o[1] = 0; o[2] = 1;
+                return o;
+            }
             public double mogulAmp(double x, double y, bool render, double[] line) => 0;
             public double wornAt(double x, double y) => 0;
             public double[] maskSample(double x, double y, double[] o) => null;
