@@ -73,6 +73,14 @@ namespace SnowboardAnywhere.Game.Riding
         public bool Detached => Rig != null && Rig.Detached;
         /// <summary>the weather drawn is a storm (the horizon's names hide in it)</summary>
         public bool Storm => _cover == Cover.Storm;
+        /// <summary>the music and its Next track key</summary>
+        public MusicPlayer Music => _music;
+        /// <summary>the piste lines are drawn (P while riding; the mountain view shows them); false if they failed to build</summary>
+        public bool PisteLines
+        {
+            get => _runs != null && _runs.Visible;
+            set { if (_runs != null && _runs.Visible != value) _runs.Toggle(); }
+        }
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
         public Transform RiderBody => _view.Group;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
@@ -110,6 +118,7 @@ namespace SnowboardAnywhere.Game.Riding
         RiderView _view;
         Bridges _bridges;
         Roads.Roads _roads;
+        RunsOverlay _runs;
         LiftNetwork _lifts;
         LiftLines _liftLines;
         WorldProps _props;
@@ -157,6 +166,7 @@ namespace SnowboardAnywhere.Game.Riding
             Step("bridges and roads", () => BuildBridgesAndRoads(pack, assets.Roads));
             Step("rider session", () => BuildRide(stream));
             Step("rocks and shrubs", () => BuildRocksAndShrubs(stream));
+            Optional("piste lines", () => BuildRuns(assets.RunLines));
             Optional("buildings", () => BuildBuildings(pack, assets.Buildings));
             Optional("lifts", () => BuildLifts(stream));
             _resortTop = DaySnow.ResortTop(_lifts?.All.Select(l => l.top[2]), Session.Pack.Meta.ZMax);
@@ -255,6 +265,14 @@ namespace SnowboardAnywhere.Game.Riding
             _roads.focus = _cam.transform;
             _roads.decks = _bridges.Decks;
             _roads.Init(Terrain, _options.RoadsOnSnow);
+        }
+
+        /// <summary>the piste lines draped on the terrain, hidden until P</summary>
+        void BuildRuns(Shader shader)
+        {
+            _runs = Child<RunsOverlay>("Piste lines");
+            _runs.shader = shader;
+            _runs.Init(Terrain);
         }
 
         /// <summary>

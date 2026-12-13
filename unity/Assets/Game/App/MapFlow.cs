@@ -30,6 +30,8 @@ namespace SnowboardAnywhere.Game.App
         bool _outrunAfterMap;
         /// <summary>the key that opened the map is not its close key this frame</summary>
         bool _justOpened;
+        /// <summary>the piste lines as they were while riding, given back when the mountain view closes</summary>
+        bool _pisteWhileRiding;
 
         public MapFlow(Resort resort, RideFlow rides, RideScene scene, Camera cam, Settings settings)
         {
@@ -48,13 +50,25 @@ namespace SnowboardAnywhere.Game.App
                 busy = () => !scene.Terrain.Settled, metric = () => settings.metric, // Settings > Units
                 rider = () => rides.Session?.Rider is { } r ? new Vector3((float)r.X, (float)r.Y, (float)r.Z) : Vector3.zero,
                 spot = DropSpot,
-                overview = on => scene.Sky.Overview = on,
+                overview = Overview,
             };
             var b = pack.Meta.Bounds;
             Screen = new MapScreen(new ResortMap(pack, Ground, s => resort.Stream.Request(s, b.MinX, b.MinY, b.MaxX, b.MaxY)), parts, Downhill);
             Screen.Dropped += OnDrop;
             Screen.Closed += OnClosed;
             Screen.blocked = () => rides.OutrunRunning ? "during Outrun" : null;
+            Screen.mapKey = () => rides.MapKeyPressed;
+        }
+
+        /// <summary>
+        /// the mountain view opened (true) or closed: the weather drawn for a view from km out (SkyRig.Overview), and the
+        /// piste lines shown over it, then put back as the ride had them (TS MountainView.open and close)
+        /// </summary>
+        void Overview(bool on)
+        {
+            _scene.Sky.Overview = on;
+            if (on) _pisteWhileRiding = _scene.PisteLines;
+            _scene.PisteLines = on || _pisteWhileRiding;
         }
 
         /// <summary>"or drop in from the map" on the menu: the mode the ride starts in (an Outrun waits for the map to close)</summary>

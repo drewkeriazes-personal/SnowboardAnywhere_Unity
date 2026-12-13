@@ -39,7 +39,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-22 terrain fields | #22 | closed | |
 | U-23 collider | #23 | closed | |
 | U-24 rider riding | #24 | closed | |
-| U-25 air, crash, on foot | #25 | closed | On foot has no key in the game (#380) |
+| U-25 air, crash, on foot | #25 | closed | B / E strap out and in, and walking, climbing and sprinting are reachable (#380); the body is not drawn on foot yet (#485) |
 | U-26 golden trace harness | #26 | closed | |
 | U-27 gameplay sims | #27 | closed | The replay viewer and rewind are wired in (#381) |
 | U-28 saves | #28 | closed | |
@@ -65,10 +65,10 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-48 tree wells | #38 | closed | |
 | U-49 snow deformation | #39 | closed | #145 |
 | U-50 spray and falling snow | #40 | closed | |
-| U-51 bootprints | #41 | closed | Not reachable until on foot is (#380) |
+| U-51 bootprints | #41 | closed | Reachable: B unstraps and you walk (#380) |
 | U-52 lifts | #42 | closed | #470 (the rider's own chair and the seated pose) |
 | U-53 buildings | #43 | closed | #173 (wait for real ground) |
-| U-54 roads, bridges, piste overlay | #44 | closed | The piste overlay is built but not shown (#380) |
+| U-54 roads, bridges, piste overlay | #44 | closed | P shows the piste overlay, and the mountain view does too (#380) |
 | U-55 signs, rope, landmarks, gates | #45 | closed | Gates on only in the Time trial mode (#378); landmark toast #173; #170 |
 | U-56 sky and sun | #46 | closed | |
 | U-57 clouds and weather | #47 | closed | |
@@ -78,10 +78,10 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-61 rider rig | #51 | closed | |
 | U-62 ragdoll | #52 | closed | #229 |
 | U-63 people and the monster | #53 | closed | #296 |
-| U-70 map and mountain view | #54 | closed | Minimap, landmarks, piste lines (#380, #381); #171 |
+| U-70 map and mountain view | #54 | closed | Minimap, landmarks (#381); the piste lines are in (#380); #171 |
 | U-71 theme, main menu, ghosts | #55 | closed | |
 | U-72 settings and pause | #56 | closed | Settings saved but not applied (#382, done); #147 |
-| U-73 HUD | #57 | closed | The press meter and the riding key hints are in (#381); the strap rows of the prompt and hints (#380) |
+| U-73 HUD | #57 | closed | The press meter and the riding key hints are in (#381); the strap rows of the prompt and hints are in (#380) |
 | U-74 resort picker | #58 | closed | |
 | U-75 Build it | #59 | closed | The build watch to the toasts has no test (#428) |
 | U-76 audio | #60 | closed | #147 |
@@ -193,16 +193,16 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Shift squat, hard carve, grab | done | `Ride.inputactions` (Grab); the sim's checks (section 5) | #29, #24 |
 | Q / Z nose and tail press, W / S balance | done | `RideControls.Read` (balance block) | #29 |
 | X skate | done | `Ride.inputactions` (Skate) | #29 |
-| B (L3) strap in or out anywhere; W / S walk, Space climb, Shift sprint on foot | gap | The sim walks and climbs (`ClimbCheckTests`), but no key unstraps: "board" is only a settings slot (`G/UI/Settings/Settings.cs`) | #380 |
-| E (Triangle) ride a lift, the lift list, skip to the top, the gondola bench | partly | E, the list, skip and 5x: `G/App/LiftFlow.cs`, `G/UI/Hud/LiftPicker.cs`, `LiftPrompt.cs`; `LiftRideTests`. The gondola bench and rack: #470 | #172, #470 |
-| P (D-pad left) piste lines, riding and in the 3D view | gap | `G/Roads/RunsOverlay.cs` is built, nothing uses it | #380 |
+| B (L3) strap in or out anywhere; W / S walk, Space climb, Shift sprint on foot | done | `G/App/LiftFlow.cs` (`Strap`), `RideFlow.Keys.cs`, the prompt's strap rows (`G/UI/Hud/ContextPrompt.cs`); `RideKeysTests.BStrapsOutWalksAndStrapsIn`, `ByALiftBStrapsAndEBoards`, `ContextPromptTests`. The body drawn on foot: #485 | #380, #485 |
+| E (Triangle) ride a lift, the lift list, skip to the top, the gondola bench | partly | E, the list, skip and 5x: `G/App/LiftFlow.cs`, `G/UI/Hud/LiftPicker.cs`, `ContextPrompt.cs`; `LiftRideTests`. The gondola bench and rack: #470 | #172, #470 |
+| P (D-pad left) piste lines, riding and in the 3D view | done | `G/Roads/RunsOverlay.cs` on the ride scene (`RideScene.PisteLines`), the mountain view's `MapFlow.Overview`; `RideKeysTests.PShowsThePisteLinesAndTheMountainViewDoesToo` | #380 |
 | T go to the nearest time trial | done | `Ride.inputactions` (Trial), `RideFlow.TrialKey`; `RideRulesTests.TimeTrialsSettingAndTheTKey` | #378 |
 | N (D-pad down) next song | done | `G/Audio/Jukebox/MusicPlayer.cs` | #61 |
-| R hold 0.6 s to restart, with a fill ring | gap | A tap restarts (`RideControls.RestartPressed`, `RideFlow.cs:301`); TS holds (`game/src/states/RidingState.ts`). Not in the register, so a regression, not a change | #380 |
+| R hold 0.6 s to restart, with a fill ring | done | `G/Ride/RestartHold.cs`, `G/UI/Hud/RestartRing.cs`, `RideFlow.Keys.cs`; `RestartHoldTests`, `RideKeysTests.RHeldRestartsATapDoesNot`. The ring's look is Drew's GPU | #380 |
 | K / Backspace / Create: replay viewer and rewind; pause > Replay | done | `G/App/ReplayFlow.cs`, `RideFlow.Replay.cs`, sim `ReplayViewer`, `Rewind`; `ReplayViewerTests`, `RewindTests`, `ReplayRideTests`. The ?debug take tool is a register row; the bar's look and the photo on the GPU are Drew's | #381 |
 | F (L3) boost in Outrun | done | `Ride.inputactions` (Boost), `RideFlow.BoostKey`; the rider's drag and +12 degrees of FOV; the HUD names the bound key; `RideRulesTests.OutrunBoost` | #378 |
 | Esc (Options) pause and settings | done | `RideFlow.Frame`; `SettingsNavTests.PadWalksThePauseMenu` | #56 |
-| Two slots per action in Settings > Controls | done for the 10 ride actions | `G/UI/Settings/SettingsSlots.cs`, `Bindings.Apply`. Camera, map, look, glance, fly and pause keys are fixed (`G/Camera/CameraControls.cs`) | #380 |
+| Two slots per action in Settings > Controls | done | `G/UI/Settings/SettingsSlots.cs`, `Bindings.Apply` (the ride actions), `RideScene.ApplyKeys` (camera, look behind, free look, free fly, next track); `CameraKeyTests.TheCameraKeysRebind`, `RideKeysTests.SettingsRebindTheCameraMapTrackAndSquat`. Pause and the free fly movement keys are fixed, as in TS (`sim/Pad.ts` PAUSE_BUTTONS) | #380 |
 | **Cameras** | | | |
 | C (D-pad up) changes camera, 7 modes in TS order | done | `CameraControls.cs`; `CameraKeyTests`, `CameraRigTests.CCyclesEveryCameraInTsOrder`; stills `docs/compare/unity/cameras/vail-born-free/` | #49 |
 | G (R3) look behind; Alt, right mouse or right stick look around; ` free fly | done | `CameraKeyTests` (one test each) | #49 |
@@ -218,7 +218,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Menus** | | | |
 | Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs` | #56 |
 | B / Square switches Snowboard and Skis on the main menu | done | `MenuNav`, `MainMenu.cs:128` | #55 |
-| The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done | Menus: `MenuNav.Hints`, `PadGlyph`. Riding: the corner hints (`G/UI/Hud/KeyHints.cs`, `KeyLabels.cs`, `G/App/RideHud.cs`; `KeyHintsTests`, `HudRideTests.HintsFollowTheRider`, `KeysNoteShowsOnce`) and the lift prompt (`LiftPrompt`); the strap rows of both wait for the strap key | #381, #380 |
+| The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done | Menus: `MenuNav.Hints`, `PadGlyph`. Riding: the corner hints (`G/UI/Hud/KeyHints.cs`, `KeyLabels.cs`, `G/App/RideHud.cs`; `KeyHintsTests`, `HudRideTests.HintsFollowTheRider`, `KeysNoteShowsOnce`) and the prompt (`ContextPrompt`), with the strap rows of both | #381, #380 |
 | Main menu: RIDE with the mode cards, "or drop in from the map", Change resort, Settings, Controls, Credits | done | `MainMenu.cs`; `MenuRideTests`, `PickerNavTests` | #55, #58 |
 | Pause: stats, Resume, Restart, Mode, Settings, quick toggles, Quit pressed twice | done | `PauseMenu.cs`; still `vail/settings/unity-pause.jpg`; layout at three window sizes and three UI scales, the course list scroll and close as Esc: `MenuLayoutTests` | #56, #294 |
 | Settings: Q / E (L1 / R1) category, left / right change, R / Square twice resets, V / Triangle peeks, search, Apply or Discard | done | `G/UI/Settings/SettingsScreen.cs`; `SettingsNavTests.PadReachesEveryRow` | #56 |
@@ -292,7 +292,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Carving on a real edge angle, sidecut, skid | done | `Sim/Rider/EdgeModel.cs`; `CarveCheckTests`; the carve traces; `G/Ride/Tests/TraceRideTests.cs` | #24, #26 |
 | Lean and carve poses, body lead, board lag | done | `G/Rider/RiderView.cs`; stills `docs/compare/unity/rider/` | #51 |
 | Hard carve: 80 degree edge, washout, toast, hand drag, spray | done | `EdgeModel.cs`; `HardCarveCheckTests`; `G/Vfx/Spray.cs` | #24 |
-| A separate squat binding | gap | `G/Ride/RideControls.cs` has no Squat action (squat follows Grab) | #380 |
+| A separate squat binding | done | `Ride.inputactions` (Squat), `RideControls.Read`; `RideKeysTests.SettingsRebindTheCameraMapTrackAndSquat` | #380 |
 | Tuck, brake, hockey stop, side-slip | done | `Sim/Rider/Brake.cs`; `BrakeCheckTests`; the brake traces | #24 |
 | Edge catch: Realistic, Assisted, Off | done | `RideFlow.cs:214`; `FallCheckTests` | #24 |
 | Charged jumps, ollie, nollie, Jump height; lips and side hits | done | `Sim/Rider/Jumps.cs`; `JumpCheckTests`, `LipCheckTests`; the jump traces | #25 |
@@ -596,7 +596,7 @@ The gaps, grouped onto nine cards under SnowboardAnywhere#906. The board and `do
 
 The refresh at f3d2fba7 filed two more: #428 (FEAT-675), tests for `App`'s `-pack` and build-watch-to-toast lines, whose rows stay open until a test drives them; and #429 (FEAT-676), load and tile timing (TS `loadperf`, `tileperf`), which #67 did not cover.
 
-The three a player meets first: the Snow conditions, New snow and Time of day settings do not change the snow under the board (#384); B does not strap out, so nothing on foot is reachable (#380); and the Outrun chase is silent (#430).
+The three a player meets first: the Snow conditions, New snow and Time of day settings do not change the snow under the board (#384); B now straps out (#380), but the rider is not drawn on foot yet (#485); and the Outrun chase is silent (#430).
 
 Not determined by this audit: whether `mazecheck`'s cases are covered by `LiftTowerTests`; whether sign-in works in a release zip (it needs `firebase.json` on the build machine); a real second PC over the LAN (untested) and the Mac build (untested, #261); where the rock textures and music tracks come from (`prep_textures.py`, `fetch-music.ps1`). No test was run for this page: each done row rests on the code path and the test existing, and on `main`'s checks being green.
 

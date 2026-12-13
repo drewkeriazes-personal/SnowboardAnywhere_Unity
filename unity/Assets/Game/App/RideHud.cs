@@ -71,8 +71,7 @@ namespace SnowboardAnywhere.Game.App
                     OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
                     LiftNearby = lift?.nearby != null,
                 };
-                // the strap key has no handler yet, so the hints leave it out (docs/port-decisions.md register)
-                _hud.Hints(KeyHints.WithNote(_note, KeyHints.Text(_keys, MenuNav.lastWasPad, state, strapKey: false)));
+                _hud.Hints(KeyHints.WithNote(_note, KeyHints.Text(_keys, MenuNav.lastWasPad, state)));
             }
             _hud.Labels(_cam, _settings.on("showLabels") && !_scene.Storm, _settings.metric);
         }

@@ -43,6 +43,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>fixes every Outrun run's seed (tests, `-outrunSeed n`); null: a fresh seed each run, as TS</summary>
         public uint? OutrunSeed { get; set; }
         public bool Paused => _pause.open;
+        /// <summary>the keyboard and pad while riding (null on the menu)</summary>
+        public RideControls Controls => _controls;
         /// <summary>the session's recording, the replay viewer and the rewind</summary>
         public ReplayFlow Replays => _replays;
         /// <summary>the replay viewer is open or the rewind is held: the recording drives the rider</summary>
@@ -410,6 +412,9 @@ namespace SnowboardAnywhere.Game.App
         internal void Frame(float dt)
         {
             _replays.Restore(); // a replayed pose a frame left behind never reaches the sim
+            bool holding = _restartCounting;
+            _restartCounting = false; // set again below only on a frame that reaches the riding keys
+            _hud.restartRing.Update(null);
             var pad = Gamepad.current;
             bool start = Bindings.PausePressed(pad); // Options, or the PS button (TS PAUSE_BUTTONS)
             // the HUD steps back behind the menu (TS body.paused), and out of the replay viewer's photo
@@ -433,17 +438,19 @@ namespace SnowboardAnywhere.Game.App
             if (_replays.Rewinding) { RewindKeys(esc, dt); return; }
             if (esc && Time.frameCount != _unpausedFrame && !_lifts.PickerFrame) { OpenPause(); return; }
             // M, or D-pad right or a touchpad click on a pad (README), opens the map
-            if ((keys != null && keys.mKey.wasPressedThisFrame) || Bindings.MapPadPressed(pad)) { MapPressed?.Invoke(); return; }
+            if (_controls.MapPressed) { MapPressed?.Invoke(); return; }
+            bool restart = RestartFrame(dt, holding);
             if (_controls.TrialPressed) TrialKey();
             if (_controls.BoostPressed) BoostKey();
             // the replay viewer (K) and the practice rewind (hold) freeze the sim and take the rest of this frame (TS states.go)
             if (_controls.ReplayPressed && _replays.Blocked(OutrunRunning) == null) { OpenReplay(); return; }
             if (_replays.RewindWanted(_controls.RewindHeld, OutrunRunning)) { _replays.StartRewind(); return; }
+            if (_controls.PistePressed) _scene.PisteLines = !_scene.PisteLines;
+            StrapKeys();
             bool interact = Interact(_controls.LiftPressed);
             if (_lifts.Picking) { HudFrame(dt); return; } // E opened the picker: it takes the rest of this frame (TS states.go)
             FeedPadLook(dt);
-            if (_controls.RestartPressed) Restart();
-            else
+            if (!restart) // the frame the hold fires places the rider and does not step
             {
                 var input = _controls.Read(Session.Rider);
                 _hudStill?.Drive(input);
@@ -538,6 +545,7 @@ namespace SnowboardAnywhere.Game.App
             _rideT += dt;
             if (dt > 0) Fps += (1 / dt - Fps) * Math.Min(1, dt * 2);
             _hud.Tick(dt);
+            _lifts.Tick(dt);
             var terrain = _scene.Terrain;
             var stats = new HudStats
             {
