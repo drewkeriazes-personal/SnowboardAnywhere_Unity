@@ -81,6 +81,9 @@ namespace SnowboardAnywhere.Hud.Tests
             var r = Standing();
             r.StrapState = StrapState.Off;
             Assert.AreEqual("", Text(r), "nothing while the straps come off");
+            r.IsOnFoot = true;
+            r.StrapState = StrapState.On;
+            Assert.AreEqual("", Text(r), "nor while they go back on");
             Assert.AreEqual("slow down to unstrap", Text(Standing(), msg: "slow down to unstrap"), "a message replaces the row");
         }
 
