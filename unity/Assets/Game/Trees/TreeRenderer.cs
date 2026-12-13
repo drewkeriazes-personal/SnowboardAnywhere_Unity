@@ -19,14 +19,17 @@ namespace SnowboardAnywhere.Game.Trees
     /// LOD2 crossed quads and the impostors,
     /// with the TS bands and dither crossfades (TS trees/index.ts setBands, Vegetation edges) for the Trees setting.
     /// The cull also drops the trees the camera's last frame hid (<see cref="TreeOcclusion"/>).
-    /// Nothing waits on the main thread: the kit (atlas and meshes) and the generator (tree lines) build on the pool too.
+    /// The kit (atlases and meshes) is baked in the Editor and loaded (<see cref="TreeKitAssets"/>); the generator (tree
+    /// lines) builds on the pool, so nothing waits on the main thread.
     /// The kits that are not trees ride the same buffer, cull and draws: the rocks' cells and the gathered shrubs come in
     /// through <see cref="Put"/> and are drawn by a main and a shadow draw per kit after the trees' 202.
     /// </summary>
     public sealed partial class TreeRenderer : MonoBehaviour
     {
         public ComputeShader cull;
-        public Shader nearShader, farShader, bakeShader, clumpShader, clumpBakeShader;
+        public Shader nearShader, farShader, clumpShader, clumpBakeShader;
+        [Tooltip("the baked tree kit; null: Resources/TreeKit (Game > Trees > Bake tree kit)")]
+        public TreeKitAssets kit;
         [Tooltip("the rocks' shader (null: no rocks drawn) and the terrain material whose rock textures it shares")]
         public Shader rockShader;
         public Material terrainMaterial;
@@ -87,11 +90,9 @@ namespace SnowboardAnywhere.Game.Trees
         public float Canopy => (float)canopy.Value;
         readonly CanopyFollow canopy = new CanopyFollow();
         bool clumpsOn;
-        /// <summary>ms the kit and the generator took on the pool (logged once ready)</summary>
-        public double KitMs { get; private set; }
+        /// <summary>ms the generator took on the pool (logged once ready)</summary>
         public double GeneratorMs { get; private set; }
 
-        Task<TreeKitGpu.Cpu> kitTask;
         Task<TreeGenerator> genTask;
         // lod0 (its shadow casters), lod1, lod2, impostor, rocks (null without their shader), shrubs, young conifers, then lod0's
         // main draws: its full cards and its one-quad cards
@@ -133,18 +134,22 @@ namespace SnowboardAnywhere.Game.Trees
 
         static int Id(string n) => Shader.PropertyToID(n);
 
-        /// <summary>start the kit and the generator on the thread pool; the stream starts once both are in</summary>
+        /// <summary>
+        /// put the baked kit on the GPU and start the generator on the thread pool; the stream starts once it is in.
+        /// Throws when the kit is missing (never baked, or its import failed); logs an error when it was baked for other
+        /// species crown ratios than the shipped contract's (synced without a re-bake).
+        /// </summary>
         public void Init(PackReader pack)
         {
             Release();
+            var contract = ShippedContract.Value; // main thread: the worker below can't ask Unity for the path
+            MakeGpu(kit != null ? kit : TreeKitAssets.Load()); // before Pack: a missing kit leaves nothing for Update to tick
             Pack = pack;
+            if (!Kit.Assets.BuiltFor(contract.Species))
+                Debug.LogError("[trees] the baked tree kit was built for other species crown ratios than the pack contract's: "
+                    + "bake it again (Game > Trees > Bake tree kit)");
             Cover = TreeCover.Begin(pack);
             var t0 = DateTime.UtcNow;
-            var contract = ShippedContract.Value; // main thread: the workers below can't ask Unity for the path
-            kitTask = Task.Run(() =>
-            {
-                var k = TreeKitGpu.Cpu.Build(contract.Species); KitMs = (DateTime.UtcNow - t0).TotalMilliseconds; return k;
-            });
             genTask = Task.Run(() =>
             {
                 var g = new TreeGenerator(pack, contract, knobs.TreeLines, knobs.StemClumps); GeneratorMs = (DateTime.UtcNow - t0).TotalMilliseconds; return g;
@@ -169,18 +174,13 @@ namespace SnowboardAnywhere.Game.Trees
             Cover.Poll();
             var (px, py, _) = WorldFrame.ToPack(cam);
             canopy.Update(Pack.CanopyAt(px, py), Time.deltaTime, px, py);
-            if (Kit == null && kitTask != null && kitTask.IsCompleted)
-            {
-                if (kitTask.Status == TaskStatus.RanToCompletion) MakeGpu(kitTask.Result);
-                else { Debug.LogException(kitTask.Exception); kitTask = null; }
-            }
             if (Stream == null && genTask != null && genTask.IsCompleted)
             {
                 if (genTask.Status != TaskStatus.RanToCompletion) { Debug.LogException(genTask.Exception); genTask = null; return; }
                 Stream = new TreeStream(genTask.Result);
                 Stream.CellReady += OnReady;
                 Stream.CellDropped += OnDropped;
-                Debug.Log($"[trees] kit {KitMs:F0} ms, generator (tree lines) {GeneratorMs:F0} ms on the pool");
+                Debug.Log($"[trees] generator (tree lines) {GeneratorMs:F0} ms on the pool");
             }
             if (Stream == null || Kit == null) return;
             SetBands();
@@ -337,9 +337,9 @@ namespace SnowboardAnywhere.Game.Trees
             }
         }
 
-        void MakeGpu(TreeKitGpu.Cpu cpu)
+        void MakeGpu(TreeKitAssets assets)
         {
-            Kit = TreeKitGpu.Create(cpu, bakeShader);
+            Kit = new TreeKitGpu(assets);
             mats = new[]
             {
                 new Material(nearShader), new Material(nearShader), new Material(farShader), new Material(farShader),
@@ -353,7 +353,11 @@ namespace SnowboardAnywhere.Game.Trees
                     mats[l].SetFloat("_Lod", l < RockMat ? l : l == NearMat ? NearBand : l == MidMat ? MidBand : ShrubBand);
                 }
             foreach (var m in new[] { mats[0], mats[1], mats[ShrubMat], mats[YoungMat], mats[NearMat], mats[MidMat] })
+            {
                 m.SetTexture("_TreeAtlas", Kit.Atlas);
+                m.SetTexture("_TreeDetail", Kit.Detail);
+                m.SetFloat("_ThroughK", Kit.Assets.MeanThrough > 0 ? 1 / Kit.Assets.MeanThrough : 1);
+            }
             mats[1].SetFloat("_WindK", 0); mats[1].SetFloat("_SnowK", 0.6f); // FEAT-157 LOD1_SNOW: a cone's whole top stands in for some boughs
             // the shrub program, still in the wind; the young conifers are LOD1 cones, with their snow share and no alpha to coverage
             foreach (var m in new[] { mats[ShrubMat], mats[YoungMat] }) { m.EnableKeyword("_SHRUB"); m.SetFloat("_WindK", 0); }
@@ -566,9 +570,8 @@ namespace SnowboardAnywhere.Game.Trees
                 if (mat == null || shadow && shadowDist <= 0) continue;
                 var rp = new RenderParams(mat)
                 {
-                    // the shrubs take no shadows, as in TS
-                    worldBounds = bounds, matProps = props[d], camera = cam,
-                    receiveShadows = mat != mats[ShrubMat] && mat != mats[YoungMat],
+                    // trees and shrubs take no shadows, as in TS (TreeNear reads no shadow map)
+                    worldBounds = bounds, matProps = props[d], camera = cam, receiveShadows = false,
                     shadowCastingMode = shadow ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.Off,
                 };
                 Graphics.RenderMeshIndirect(rp, meshes[d], args, 1, d);
@@ -589,7 +592,7 @@ namespace SnowboardAnywhere.Game.Trees
             rockMeshes = null;
             Kit?.Dispose(); Kit = null;
             occluder?.Dispose(); occluder = null;
-            Cover?.Dispose(); Cover = null; Clumps?.Dispose(); Clumps = null; Stream = null; kitTask = null; genTask = null;
+            Cover?.Dispose(); Cover = null; Clumps?.Dispose(); Clumps = null; Stream = null; genTask = null;
         }
     }
 }

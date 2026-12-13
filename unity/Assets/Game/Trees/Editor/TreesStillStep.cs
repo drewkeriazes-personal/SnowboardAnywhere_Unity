@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             if (_trees == null) return;
             StillCapture.SettleTrees(_trees, scene.Camera);
             StreamRocksAndShrubs(scene, pose);
-            if (scene.Args.Get("-treedump") is string dump) { _trees.Kit.Dump(dump); _trees.Clumps?.Dump(dump); }
+            if (scene.Args.Get("-treedump") is string dump) TreeDump.Write(_trees, dump);
         }
 
         public override void AfterRender(StillScene scene, EyePose pose)

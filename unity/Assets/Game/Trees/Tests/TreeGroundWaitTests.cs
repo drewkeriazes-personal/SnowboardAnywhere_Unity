@@ -34,7 +34,6 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             trees.cull = AssetDatabase.LoadAssetAtPath<ComputeShader>(Shaders + "TreeCull.compute");
             trees.nearShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "TreeNear.shader");
             trees.farShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "TreeFar.shader");
-            trees.bakeShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "TreeBake.shader");
             trees.clumpShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "Clumps.shader");
             trees.clumpBakeShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "ClumpBake.shader");
             trees.GroundReady = (x0, y0, x1, y1) => x0 != Rect[0] || ready; // every other rect is ready

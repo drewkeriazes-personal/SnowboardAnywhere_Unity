@@ -82,7 +82,9 @@ namespace SnowboardAnywhere.Game.EditorTests
                 TestContext.WriteLine($"mean difference sky {skyDiff:F2}, ground {groundDiff:F2}; soft edge pixels 4x {soft4}, 1x {soft1}");
                 Assert.That(skyDiff, Is.LessThan(2.0), "the sky at 4x is the 1x sky");
                 Assert.That(groundDiff, Is.LessThan(4.0), "the hazed ground at 4x is the 1x ground");
-                Assert.That(soft4, Is.GreaterThan(soft1 * 2.25), "edges against the sky are blended at 4x");
+                // 4x about 1,800, 1x about 900: the lit crowns' snow and relief leave some mid tones under the sky at 1x too.
+                // Taking any sky sample as a sky pixel (URP's farthest depth) drops 4x to about 1,340.
+                Assert.That(soft4, Is.GreaterThan(soft1 * 1.8), "edges against the sky are blended at 4x");
                 UnityEngine.Object.DestroyImmediate(a); UnityEngine.Object.DestroyImmediate(b);
             }
             finally

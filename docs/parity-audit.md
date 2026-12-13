@@ -564,11 +564,11 @@ Each row of the register, in its order: closed by its card, or still open with t
 | `DetMath` in `Collider`, `Courses`, `Boundary.resample` | open, standing | #155 is closed and left it: `ColliderQueryTests` and `CourseBoundaryTests` still compare bit for bit |
 | `DetMath` in `Geom2D.SegDist` | open | #323 is closed but did not give people placement its own copy: `Game/People/PeoplePlan.cs:86` still calls `Geom2D.SegDist`, as do `Boundary` and `LiftLine` |
 | Hand-written JSON parser, `Dictionary<string, object>` | open | #142 and #156 are open |
-| Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | open | #169, #170 and #171 are open |
+| Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | partly | #169: `GreyCanvas` draws the tree atlas once in the Editor's kit bake, and the player loads the baked kit (`TreeKitAssetTests`); #170 and #171 are open |
 | Scenes and objects built from code | open, standing | #157 is closed; its trigger (about 2 parallel agents) has not fired |
 | The spike scenes and `Assets/Spike/` stay | open | #158 is open |
 | Settings as a JSON object that keeps unknown fields | open | #156 is open |
-| Trees lit only by StillCapture's fixed sun in checks | closed in the ride by #91 (SkyRig lights them); the look is open | Forest tone and near-tree shadows have not been judged on Drew's GPU (section 6), and #169 is open |
+| Near-tree tone | changed by #169: the trees take no shadows, as TS's, so a crown's far side is no longer near black; the look is open | Not yet judged on Drew's GPU (section 6) |
 | No lift riding in the production ride | done | #172; the seated rider is #470 |
 | Buildings show before the ground under them is real | done | #173 |
 | No storm snow growth, a fixed tree snow load, no landmark toast | done | #173 |

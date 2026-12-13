@@ -49,7 +49,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
         public void MeshesMatchTs()
         {
             var f = Fixture();
-            var built = ShrubKit.Build(Nums(f["cellMean"]), Nums(f["barkMean"]));
+            var built = ShrubShapes.Build(Nums(f["cellMean"]), Nums(f["barkMean"]));
             var meshes = (List<object>)f["meshes"];
             int compared = 0, slots = 0;
             foreach (var b in built) if (b != null) slots++;

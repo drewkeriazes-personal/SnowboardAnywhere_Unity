@@ -183,7 +183,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 double t = ((z + b - tz) / h - bse) / (1 - bse);
                 if (t < 0 || t > 1) continue;
-                double r0 = cr * TreeShapes.CrownProfile(s.Form, t), r = reach != null ? reach(z + b - tz, r0) : r0, o = r > 0 ? Clamp01((r + HALF_W - d) / CONTACT_DEEP) : 0;
+                double r0 = cr * CrownProfile.At(s.Form, t), r = reach != null ? reach(z + b - tz, r0) : r0;
+                double o = r > 0 ? Clamp01((r + HALF_W - d) / CONTACT_DEEP) : 0;
                 if (o > best) { best = o; hit.At = z + b; hit.R = r; }
             }
             return best;
@@ -374,7 +375,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 double pz = Math.Min(top - 0.1, h.At - 0.2 + 1.8 * random());
                 double t = Clamp01(((pz - h.Z) / h.H - bse) / (1 - bse));
-                double rr = h.Cr * TreeShapes.CrownProfile(s.Form, t) * (0.55 + 0.45 * random());
+                double rr = h.Cr * CrownProfile.At(s.Form, t) * (0.55 + 0.45 * random());
                 double side = (random() - 0.5) * 1.6;
                 double px = h.X + ux * rr - uy * side, py = h.Y + uy * rr + ux * side;
                 double outk = random();
@@ -409,7 +410,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 double t = Math.Pow(random(), 0.8); // a little more low down, where the crown is wide
                 double pz = h.Z + h.H * (bse + (1 - bse) * t);
-                double rr = h.Cr * TreeShapes.CrownProfile(s.Form, t) * (0.5 + 0.5 * random());
+                double rr = h.Cr * CrownProfile.At(s.Form, t) * (0.5 + 0.5 * random());
                 double a = random() * Math.PI * 2, ux = Math.Cos(a), uy = Math.Sin(a);
                 double px = h.X + ux * rr, py = h.Y + uy * rr, outk = random(), fall = pz - h.Z;
                 if (random() < CLUMPS)

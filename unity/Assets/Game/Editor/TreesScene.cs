@@ -37,7 +37,6 @@ namespace SnowboardAnywhere.Game.EditorTools
             t.cull = AssetDatabase.LoadAssetAtPath<ComputeShader>(Shaders + "TreeCull.compute");
             t.nearShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "TreeNear.shader");
             t.farShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "TreeFar.shader");
-            t.bakeShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "TreeBake.shader");
             t.clumpShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "Clumps.shader");
             t.clumpBakeShader = AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "ClumpBake.shader");
             t.targetCamera = cam;

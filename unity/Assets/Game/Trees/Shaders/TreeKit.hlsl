@@ -153,12 +153,29 @@ float TreeGGX(float3 n, float3 l, float3 v)
 }
 
 // what the needles add to the light (TS treeNeedleExtra, in Unity's light units: no 1/pi): the snow under the crown
-// lights its underside, and the sun behind the needles shows through them
-float3 TreeNeedleExtra(float3 alb, float3 n, float3 v, float cov, float3 ground, float3 sunDir, float3 sunColor)
+// lights its underside, and the sun behind the needles shows through them, by through (the card's translucency over the
+// cards' mean: 1 on average, more through thin needles, none through stems and bark; 1 where no map is drawn)
+float3 TreeNeedleExtra(float3 alb, float3 n, float3 v, float cov, float3 ground, float3 sunDir, float3 sunColor, float through)
 {
     float3 fill = ground * float3(0.85, 1.0, 1.05) * 0.35 * saturate(0.6 - 0.6 * n.y);
-    float back = pow(saturate(dot(-v, sunDir)), 4.0) * smoothstep(0.0, 0.15, sunDir.y);
+    float back = pow(saturate(dot(-v, sunDir)), 4.0) * smoothstep(0.0, 0.15, sunDir.y) * through;
     return alb * (fill + sunColor * float3(0.9, 1.15, 0.5) * 0.35 * back) * (1.0 - cov);
+}
+float3 TreeNeedleExtra(float3 alb, float3 n, float3 v, float cov, float3 ground, float3 sunDir, float3 sunColor)
+{
+    return TreeNeedleExtra(alb, n, v, cov, ground, sunDir, sunColor, 1.0);
+}
+
+// the card detail map's relief on the soft crown normal n: the tangent frame from the screen derivatives of the
+// position and the uv (no mesh tangents: the cards keep the bent normal on both faces); d is the map's normal, -1..1
+float3 TreeDetailNormal(float3 n, float3 pos, float2 uv, float2 d, float k)
+{
+    float3 dp1 = ddx(pos), dp2 = ddy(pos);
+    float2 du1 = ddx(uv), du2 = ddy(uv);
+    float3 r1 = cross(dp2, n), r2 = cross(n, dp1);
+    float3 t = r1 * du1.x + r2 * du2.x, b = r1 * du1.y + r2 * du2.y;
+    float s = rsqrt(max(max(dot(t, t), dot(b, b)), 1e-20));
+    return normalize(n + k * s * (t * d.x + b * d.y));
 }
 
 // SPEC_K: the share of the direct specular the trees keep (pi: three's GGX against Unity's diffuse units)

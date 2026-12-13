@@ -8,11 +8,12 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     public struct UvRect { public double U0, V0, U1, V1; }
 
     /// <summary>
-    /// U-45: the FEAT-156 tree atlas (TS world/trees/textures.ts), drawn in code at load, same layout: one 1024 x 1024 grey
-    /// RGBA image, the top 768 px 4 x 3 cells of 256 px of branch sprays (TreeSpecies cells; a spray runs from the trunk end
-    /// at u = 0 to its tip at u = 1, centred across), the bottom 256 px 8 bark swatches of 128 x 256 that wrap round and up
-    /// the trunk. Transparent texels carry their cell's mean grey so mips do not fringe, and every mip rescales alpha so the
-    /// share of texels over the 0.5 cutoff stays as at full size. The geometry divides its tints by the cell means.
+    /// U-45: the FEAT-156 tree atlas (TS world/trees/textures.ts), drawn in code by the Editor's kit bake, same layout: one
+    /// 1024 x 1024 grey RGBA image, the top 768 px 4 x 3 cells of 256 px of branch sprays (TreeSpecies cells; a spray runs
+    /// from the trunk end at u = 0 to its tip at u = 1, centred across), the bottom 256 px 8 bark swatches of 128 x 256 that
+    /// wrap round and up the trunk. Transparent texels carry their cell's mean grey so mips do not fringe, and every mip
+    /// rescales alpha so the share of texels over the 0.5 cutoff stays as at full size. The geometry divides its tints by
+    /// the cell means.
     /// </summary>
     public sealed class TreeAtlas
     {
@@ -35,6 +36,26 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             double x0 = i * BARK_W + inset, x1 = (i + 1) * BARK_W - inset, y0 = 3 * CELL_PX + inset, y1 = 3 * CELL_PX + BARK_H - inset;
             return new UvRect { U0 = x0 / Size, U1 = x1 / Size, V0 = 1 - y1 / Size, V1 = 1 - y0 / Size };
+        }
+
+        /// <summary>a branch cell or a bark swatch of the atlas, in texels with y up from the bottom row (v up)</summary>
+        public struct Region
+        {
+            /// <summary>the branch cell (TreeSpecies cells), or the bark swatch when <see cref="Bark"/></summary>
+            public int Cell;
+            public bool Bark;
+            public int X0, Y0, W, H;
+        }
+
+        /// <summary>the 12 branch cells, then the 8 bark swatches</summary>
+        public static IEnumerable<Region> Layout()
+        {
+            for (int c = 0; c < 12; c++)
+                yield return new Region
+                {
+                    Cell = c, X0 = c % CELLS_X * CELL_PX, Y0 = Size - (c / CELLS_X + 1) * CELL_PX, W = CELL_PX, H = CELL_PX,
+                };
+            for (int i = 0; i < 8; i++) yield return new Region { Cell = i, Bark = true, X0 = i * BARK_W, Y0 = 0, W = BARK_W, H = BARK_H };
         }
 
         sealed class Spray

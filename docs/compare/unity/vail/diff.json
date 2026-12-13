@@ -4,7 +4,7 @@
   {
    "spot": "back-bowls-campbells",
    "view": "east",
-   "diff": 7.69,
+   "diff": 6.54,
    "ts": "back-bowls-campbells/ts-eye-east.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
@@ -14,7 +14,7 @@
   {
    "spot": "back-bowls-campbells",
    "view": "northwest",
-   "diff": 2.01,
+   "diff": 1.37,
    "ts": "back-bowls-campbells/ts-eye-northwest.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
@@ -334,7 +334,7 @@
   {
    "spot": "china-bowl-north-rim",
    "view": "southwest",
-   "diff": 5.7,
+   "diff": 5.34,
    "ts": "china-bowl-north-rim/ts-eye-southwest.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
@@ -424,7 +424,7 @@
   {
    "spot": "mid-vail-wildwood",
    "view": "east",
-   "diff": 5.94,
+   "diff": 6.25,
    "ts": "mid-vail-wildwood/ts-eye-east.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
@@ -434,7 +434,7 @@
   {
    "spot": "mid-vail-wildwood",
    "view": "north",
-   "diff": 4.1,
+   "diff": 4.36,
    "ts": "mid-vail-wildwood/ts-eye-north.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
@@ -444,7 +444,7 @@
   {
    "spot": "mid-vail-wildwood",
    "view": "south",
-   "diff": 6.57,
+   "diff": 6.94,
    "ts": "mid-vail-wildwood/ts-eye-south.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",
@@ -454,7 +454,7 @@
   {
    "spot": "mid-vail-wildwood",
    "view": "southwest",
-   "diff": 6.44,
+   "diff": 6.84,
    "ts": "mid-vail-wildwood/ts-eye-southwest.png",
    "pack": {
     "unity": "20261125T165832Z-503a2e",

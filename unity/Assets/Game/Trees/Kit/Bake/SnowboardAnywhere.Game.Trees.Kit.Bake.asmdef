@@ -1,0 +1,15 @@
+{
+    "name": "SnowboardAnywhere.Game.Trees.Kit.Bake",
+    "rootNamespace": "SnowboardAnywhere.Game.Trees.Kit",
+    "references": [
+        "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Trees.Generation",
+        "SnowboardAnywhere.Game.Trees.Kit"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false,
+    "noEngineReferences": true
+}
