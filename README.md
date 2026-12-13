@@ -33,23 +33,15 @@ times) something notices.
 **Just want to ride the Unity build?** Follow [PLAY.md](PLAY.md): on Windows or an Apple Silicon Mac, download the zip from the [downloads page](https://github.com/drewkeriazes/releases) (Unity version), unzip it and double-click `SnowboardAnywhere.exe` (or `SnowboardAnywhere` on a Mac); nothing to install. Neither is code-signed yet, so Windows asks once (More info > Run anyway) and so does a Mac (`xattr` or Open Anyway, in PLAY.md). Resorts are not in the zip: the first start asks you to pick one to download, and **Change resort** on the main menu gets more (they are kept in your user folder, so an update keeps them). Offline, put a pack in a `packs` folder beside the game (`packs/vail/meta.json`), or start it with `-packs <folder>`. The browser game's own guide is [PLAY.md in the TS repo](https://github.com/drewkeriazes-personal/SnowboardAnywhere/blob/main/PLAY.md).
 A release is one run of Actions > Release > Run workflow with the new version: it builds on Drew's PC, checks the zips, publishes them and copies them to [drewkeriazes/releases](https://github.com/drewkeriazes/releases) ([developer guide > Releases](docs/dev/releases.md#releases)).
 
-From the source (the developer version):
-
-```
-cd game
-npm install
-npm run dev
-```
-
-Open http://localhost:5173/?pack=vail. Use `?pack=synth` for a synthetic test mountain if you have
-no resort pack yet. With no pack in `packs/` at all (a fresh clone), http://localhost:5173/ opens a
-"No resorts yet" screen with the resort list: pick one to download it (below).
+From the source (the developer version): open `unity/` in the Unity 6000.3.29f1 Editor and press Play, or build a player
+with `Build.Windows` ([developer guide > Setup](docs/dev/setup.md)). With no pack yet, the game opens a "No resorts yet"
+screen with the resort list: pick one to download it (below).
 
 **The Unity port** takes the URL parameters below as command-line options with the same names: `SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather cirrus -time 16 -debug moguls` (every option: [developer guide > Command-line options](docs/dev/command-line.md#command-line-options-and-the-dev-console-feat-463-u-80)). F1 opens the dev console, which sets the live ones mid-game (`weather storm`, `time 16`, `help`).
 
 Signing in is optional and changes nothing about riding: the game starts as a guest and plays everything. Sign in (in the corner of the main menu) opens the account panel: Sign in with GitHub, or an email and password (Make an account sends a link to verify the address first; Forgot your password? under the form emails a link to set a new one). Signed in, the corner's Account link opens the same panel, where you can add the other method to your account and sign out. Sign-in works on this PC, through the launcher or `npm run dev`, not from another computer, and only at `http://localhost:5173` (another port is refused until it is added to the browser key's website list; see [developer guide > Accounts](docs/dev/ts-game.md#accounts-feat-273)).
 
-In the Unity build (U-78), the same accounts sign in from a panel shown with the `-accounts` player flag: GitHub by a code you type at github.com/login/device (the panel opens it and copies the code), or an email and password. The build stays signed in between runs until Sign out. Setup: [developer guide > Accounts over the Firebase Auth REST API](docs/dev/app.md#accounts-over-the-firebase-auth-rest-api-feat-461-u-78).
+In the Unity build the same accounts sign in from the main menu's corner (Sign in, or Account once signed in), which opens the account panel over the cards; `-accounts` opens it once the menu is up. GitHub signs in by a code you type at github.com/login/device (the panel opens it and copies the code), or with an email and password. Signed in, the panel adds the other method to your account (Add GitHub, or Add email and password, which sends a link to verify the address) and signs out. The build stays signed in between runs until Sign out. Setup: [developer guide > Accounts over the Firebase Auth REST API](docs/dev/app.md#accounts-over-the-firebase-auth-rest-api-feat-461-u-78).
 
 ### Getting a resort
 
@@ -57,10 +49,8 @@ Resort packs are not in this repo. Published ones (Vail, Breckenridge, Big Sky) 
 [MapPacker-SnowboardAnywhere](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere):
 
 ```
-cd game
-npm run get vail          # download, check and unpack into packs/vail (about 240 MB)
-npm run get -- --list     # what is published, and which you have
-npm run get synth         # the synthetic test mountain the CI checks run on (no real data)
+gh release download synth/v5 -R drewkeriazes-personal/MapPacker-SnowboardAnywhere -p synth.zip   # then unzip into packs/synth
+gh release list -R drewkeriazes-personal/MapPacker-SnowboardAnywhere                              # what is published
 ```
 
 Or open **Change resort** on the main menu: a published resort you don't have shows "Download (size)";
@@ -350,4 +340,3 @@ its README has the rest. The pack layout both repos follow is MapPacker's
 - [docs/HANDOFF.md](docs/HANDOFF.md): start here when picking up the port: what to read, picking up a card, where the port stands
 - [Project board](https://github.com/users/drewkeriazes/projects/2): open work, one issue per card ([how it works](docs/BOARD.md))
 - [docs/README.md](docs/README.md): index of plans, research and data notes
-- [game/public/music/README.md](game/public/music/README.md): playlists and music credits

@@ -13,6 +13,8 @@ namespace SnowboardAnywhere.Game.UI
     {
         public string place, region, facts, resortName, resortMeta, start;
         public int built;
+        /// <summary>the pack did not pass the resort quality gate yet: its card says Preview</summary>
+        public bool preview;
     }
 
     /// <summary>
@@ -24,7 +26,8 @@ namespace SnowboardAnywhere.Game.UI
     /// (<see cref="Note"/>): the course list and Outrun options panels (the pause menu's Mode has them). FEAT-455 (U-72):
     /// Settings, Controls and Credits open the settings screen (<see cref="OpenSettings"/>), and <see cref="nav"/> moves the
     /// focus with the keys and the pad (MenuNav; B or Square / X switches Snowboard / Skis). Change resort fires
-    /// <see cref="ChangeResort"/> (U-74's picker).
+    /// <see cref="ChangeResort"/> (U-74's picker). The corner's <see cref="account"/> slot holds the account line, which
+    /// the app fills (Game.Accounts AccountLine).
     /// </summary>
     public sealed class MainMenu
     {
@@ -42,6 +45,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>FEAT-455: Snowboard / Skis changed here (the settings keep it)</summary>
         public event Action<string> DisciplineChanged;
         public readonly NavScreen nav;
+        /// <summary>the corner's account line slot, before Settings (empty until the app mounts the line)</summary>
+        public readonly VisualElement account;
         public Mode mode { get; private set; } = Mode.free;
         public string discipline { get; private set; } = "board";
         public bool ready { get; private set; }
@@ -70,6 +75,7 @@ namespace SnowboardAnywhere.Game.UI
             Text(title, "h1", o.place.ToUpperInvariant());
             if (!string.IsNullOrEmpty(o.facts)) Text(title, "facts", o.facts);
             var corner = Add(top, "corner");
+            account = Add(corner, "account");
             foreach (var (label, cat) in new[] { ("Settings", null), ("Controls", "controls"), ("Credits", "credits") })
                 Link(corner, label.ToUpperInvariant(), () => OpenSettingsFor(cat));
 
@@ -98,7 +104,9 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(cards);
             var resort = Add(cards, "card");
             resort.AddToClassList("resort");
-            Text(resort, "cname", o.resortName.ToUpperInvariant());
+            var cname = Add(resort, "cname-row");
+            Text(cname, "cname", o.resortName.ToUpperInvariant());
+            if (o.preview) Text(cname, "badge-preview", "PREVIEW").tooltip = "Did not pass the resort quality gate yet";
             Text(resort, "cmeta", o.resortMeta);
             seg = Add(resort, "seg");
             foreach (var (d, label) in new[] { ("board", "SNOWBOARD"), ("ski", "SKIS") })

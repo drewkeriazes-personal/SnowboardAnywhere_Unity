@@ -29,7 +29,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the pose the eye camera is held at instead of the drifting shot, or null</summary>
         EyePose? _held;
 
-        public MenuFlow(Resort resort, int packsBuilt, Camera cam, RideScene scene, Material figureMaterial, ScreenStill still)
+        /// <summary>`packStatus`: the resort's pack status on disk ("preview" shows the card's badge; null without a marker)</summary>
+        public MenuFlow(Resort resort, int packsBuilt, string packStatus, Camera cam, RideScene scene, Material figureMaterial, ScreenStill still)
         {
             _cam = cam;
             _scene = scene;
@@ -40,7 +41,9 @@ namespace SnowboardAnywhere.Game.App
             _shot = content.Shot(resort.Name, resort.Start.X, resort.Start.Y, resort.Start.Heading);
             Ghosts = new AttractGhosts(content.ghosts, figureMaterial);
             Debug.Log($"App: {resort.Slug} shot {_shot.id} ({content.dir ?? "no attract folder"}), {Ghosts.count} ghosts");
-            Menu = new MainMenu(Info(pack, _shot, $"Starts at {resort.StartRun}", packsBuilt));
+            var info = Info(pack, _shot, $"Starts at {resort.StartRun}", packsBuilt);
+            info.preview = packStatus == "preview";
+            Menu = new MainMenu(info);
         }
 
         public void Enter()

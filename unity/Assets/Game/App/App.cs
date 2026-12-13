@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Net.Http;
+using SnowboardAnywhere.Game.Accounts;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Game.Riding;
@@ -71,6 +72,8 @@ namespace SnowboardAnywhere.Game.App
         ResortPicker _picker;
         ReleaseToasts _releases;
         ResortBuilds _builds;
+        AccountPanel _account;
+        AccountLine _accountLine;
 
         /// <summary>-quitAfter's cap on the wait for the menu: past it the run quits with exit code 1</summary>
         public const float MenuLiveCapSeconds = 180;
@@ -122,7 +125,8 @@ namespace SnowboardAnywhere.Game.App
                 building = "menu";
                 Settings = _profile.LoadSettings(GameOptions.Current);
                 _args.Perf?.Preset(Settings);
-                _menu = new MenuFlow(_resort, _profile.Packs.Local().Count, cam, Scene, _assets.FigureMaterial, _args.MenuStill);
+                var local = _profile.Packs.Local();
+                _menu = new MenuFlow(_resort, local.Count, local.TryGetValue(slug, out var mine) ? mine.status : null, cam, Scene, _assets.FigureMaterial, _args.MenuStill);
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
                 Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args);
                 _maps = new MapFlow(_resort, Rides, Scene, cam, Settings);
@@ -132,6 +136,7 @@ namespace SnowboardAnywhere.Game.App
                 _screens.Stack(_panel, _menu.Menu.el, _maps.Screen.el);
                 _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
                 _menu.Menu.el.Add(_picker.el);
+                MountAccount();
                 _releases = new ReleaseToasts(_profile.Packs, _screens.Toasts, _profile.Saves, () => PackSlug, SwitchResort);
                 _releases.Installed += _ => _picker.Reload();
                 if (_builds != null) _builds.Watch.Changed += (all, changes) => _releases.Changed(changes);
@@ -157,6 +162,25 @@ namespace SnowboardAnywhere.Game.App
             State = AppState.FirstRun;
             _builds = NewBuilds();
             _firstRun = new FirstRunFlow(host, _assets, _profile, SwitchResort, error, _args, _builds);
+        }
+
+        /// <summary>
+        /// The account line in the menu's corner and the panel it opens over the cards. A test or a still gets an account
+        /// that never signs in (no request, no saved session; Sign in shows off), so what it shows never depends on the PC.
+        /// </summary>
+        void MountAccount()
+        {
+            IAccountService account = TestProfile || _args.AnyStill ? FirebaseAccount.Unavailable("") : Accounts.Accounts.Service;
+            _account = new AccountPanel(account);
+            _menu.Menu.el.Add(_account.el);
+            _accountLine = new AccountLine(_menu.Menu.account, account, OpenAccount);
+        }
+
+        /// <summary>the account panel, in place of the resort picker (one pop-up over the cards at a time, as TS)</summary>
+        public void OpenAccount()
+        {
+            _picker.Close();
+            _account.Open();
         }
 
         /// <summary>
@@ -195,7 +219,7 @@ namespace SnowboardAnywhere.Game.App
             m.Ride += OnRide;
             m.Map += RideFromMap;
             m.ResetStart += Rides.ResetSpawn;
-            m.ChangeResort += _picker.Toggle;
+            m.ChangeResort += () => { _account.Close(); _picker.Toggle(); };
             Rides.SpawnChanged += s => m.SetStart($"Starts at {_resort.StartRun}", s != null);
             Rides.LoadSpawn();
             Rides.MapPressed += OpenMap;
@@ -206,6 +230,7 @@ namespace SnowboardAnywhere.Game.App
                 if (GameOptions.Current.QuitAfter is double seconds && !_menuWentLive) StartCoroutine(QuitAfterMenuLive(seconds));
                 if (_args.MapStillDir != null) StartCoroutine(_maps.Stills(_args.MapStillDir, () => RideFromMap(Mode.free)));
                 if (_args.MenuPicker) _picker.Open();
+                if (_options.Accounts) OpenAccount();
                 if (_args.HudStill is { } h) { m.Pick(h.mode); OnRide(h.mode); }
                 if (_args.Perf is { } perf) StartCoroutine(perf.Run(this));
                 HoldEyeOption();
@@ -225,6 +250,7 @@ namespace SnowboardAnywhere.Game.App
             Rides.Pick(m);
             State = AppState.Ride;
             _picker.Close();
+            _account.Close();
             _menu.Leave();
             Rides.Enter();
             _settings.Apply("ride");
@@ -335,6 +361,8 @@ namespace SnowboardAnywhere.Game.App
             Rides?.Dispose();
             Menu?.Dispose();
             _panel?.Dispose();
+            _accountLine?.Dispose();
+            _account?.Dispose();
             // a scene reload (SwitchResort) builds a new library and toasts: the old ones must not install or ride on
             _releases?.Stop();
             _builds?.Watch.Stop();

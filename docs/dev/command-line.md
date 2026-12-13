@@ -76,7 +76,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-hudStillAt` | number >= 0 | boot | seconds before `-hudStill` saves (U-73) |
 | `-hudStillMode` | free, trial, outrun | boot | the mode -hudStill rides; default free (U-73) |
 | `-inputView` | flag | live | the input display on (U-73) |
-| `-accounts` | flag | boot | open the account panel at boot (U-78) |
+| `-accounts` | flag | boot | open the menu's account panel once the menu is live |
 | `-uiStill` | a path | boot | save the settings and pause stills into this folder (U-72) |
 | `-outrunSeed` | number 0 to 4294967295 | boot | fix every Outrun run's seed (tests); none: a fresh seed each run (U-63) |
 | `-perf` | a path | boot | measure the frame cost at the `-perfSpots` views and on a ride, write this JSON and quit (`tools/perf_budgets.mjs`, [Perf budgets](testing.md#perf-budgets-feat-466-u-92)) |

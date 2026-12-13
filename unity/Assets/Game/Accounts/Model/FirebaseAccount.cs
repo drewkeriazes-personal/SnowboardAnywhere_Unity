@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,11 +8,12 @@ namespace SnowboardAnywhere.Game.Accounts
 {
     /// <summary>
     /// U-78: the account over the Firebase Auth REST API, ported from TS game/src/account/firebaseAccount.ts: email and
-    /// password sign-in and sign-up, the verification hold, the password reset email, GitHub (device flow), sign-out,
-    /// and the ID token for <c>Authorization: Bearer</c>, refreshed before it expires. Fail closed: anything unreadable
-    /// is a player, never a maintainer. Run it from one thread (Unity's main thread); the awaits come back to it.
+    /// password sign-in and sign-up, the verification hold, the password reset email, GitHub (device flow), adding the
+    /// other method to the signed-in account, sign-out, and the ID token for <c>Authorization: Bearer</c>, refreshed
+    /// before it expires. Fail closed: anything unreadable is a player, never a maintainer. Run it from one thread
+    /// (Unity's main thread); the awaits come back to it.
     /// </summary>
-    public sealed class FirebaseAccount : IAccount
+    public sealed class FirebaseAccount : IAccountService
     {
         /// <summary>refresh this long before the ID token expires (the JS SDK's margin)</summary>
         public static readonly TimeSpan RefreshMargin = TimeSpan.FromMinutes(5);
@@ -84,11 +86,19 @@ namespace SnowboardAnywhere.Game.Accounts
             return inFlight;
         }
 
+        /// <summary>TS passwordFields: the trimmed email, or the line for a blank field (null when both are there)</summary>
+        static AuthResult BlankField(string email, string password, out string trimmed)
+        {
+            trimmed = (email ?? "").Trim();
+            if (trimmed == "") return AuthResult.Fail(FailureCode.InvalidEmail, "Type your email address.");
+            if (string.IsNullOrEmpty(password)) return AuthResult.Fail(FailureCode.BadCredentials, "Type your password.");
+            return null;
+        }
+
         async Task<AuthResult> DoPassword(string email, string password, bool create)
         {
-            string e = (email ?? "").Trim();
-            if (e == "") return AuthResult.Fail(FailureCode.InvalidEmail, "Type your email address.");
-            if (string.IsNullOrEmpty(password)) return AuthResult.Fail(FailureCode.BadCredentials, "Type your password.");
+            var blank = BlankField(email, password, out string e);
+            if (blank != null) return blank;
             Session s;
             UserInfo u;
             try
@@ -120,11 +130,7 @@ namespace SnowboardAnywhere.Game.Accounts
             UserInfo u;
             try
             {
-                string clientId = await rest.GitHubClientId();
-                var code = await github.Start(clientId);
-                show(code);
-                string token = await github.Wait(clientId, code, ct);
-                s = await rest.SignInGitHub(token);
+                s = await rest.SignInGitHub(await GitHubToken(show, ct));
                 u = await rest.Lookup(s.IdToken);
             }
             catch (OperationCanceledException) { return AuthResult.Fail(FailureCode.Cancelled, ""); }
@@ -132,11 +138,80 @@ namespace SnowboardAnywhere.Game.Accounts
             return Opened(s, u);
         }
 
-        AuthResult Opened(Session s, UserInfo u)
+        /// <summary>FEAT-274: adds an email and password to the signed-in account, never a sign-in or a new account. An
+        /// unverified address gets a verification link (not a gate: the account was opened by its other method).</summary>
+        public Task<AuthResult> AddPassword(string email, string password) => Once(async () =>
+        {
+            var refused = AddRefused(Providers.Password) ?? BlankField(email, password, out _);
+            if (refused != null) return refused;
+            return await Link(true, id => rest.LinkPassword(id, email.Trim(), password), email.Trim());
+        });
+
+        /// <summary>FEAT-274: adds GitHub to the signed-in account, through the same device flow as signing in with it.</summary>
+        public Task<AuthResult> AddGitHub(Action<DeviceCode> show, CancellationToken ct) => Once(async () =>
+        {
+            var refused = AddRefused(Providers.GitHub);
+            if (refused != null) return refused;
+            int start = seq;
+            string token;
+            try { token = await GitHubToken(show, ct); }
+            catch (OperationCanceledException) { return AuthResult.Fail(FailureCode.Cancelled, ""); }
+            catch (AuthException x) { return AuthErrors.SignInFailure(x.Code, false, true); }
+            if (start != seq) return AuthResult.Fail(FailureCode.Cancelled, "");
+            return await Link(false, id => rest.LinkGitHub(id, token), "");
+        });
+
+        /// <summary>GitHub's access token, once the player has typed the code `show` gets at GitHub</summary>
+        async Task<string> GitHubToken(Action<DeviceCode> show, CancellationToken ct)
+        {
+            string clientId = await rest.GitHubClientId();
+            var code = await github.Start(clientId);
+            show(code);
+            return await github.Wait(clientId, code, ct);
+        }
+
+        /// <summary>TS doAdd's guards, before any request: a guest, or a method the account has (accounts:update would
+        /// change that password rather than refuse)</summary>
+        AuthResult AddRefused(string provider)
+        {
+            if (State.Kind != AccountKind.SignedIn || user == null)
+                return AuthResult.Fail(FailureCode.NotSignedIn, "Sign in first, then add a sign-in method from your account.");
+            return user.Providers.Contains(provider) ? AuthResult.Fail(FailureCode.AlreadyAdded, AuthErrors.AlreadyAdded) : null;
+        }
+
+        /// <summary>Links with a fresh ID token and opens the answer's session. Signed out, or another account signed in,
+        /// while it runs: nothing is reported added to a session that is gone.</summary>
+        async Task<AuthResult> Link(bool password, Func<string, Task<Session>> link, string typed)
+        {
+            int start = seq;
+            string uid = user.Uid;
+            string idToken = await IdToken();
+            if (start != seq || user?.Uid != uid) return AuthResult.Fail(FailureCode.Cancelled, "");
+            if (idToken == null) return AuthErrors.SignInFailure(AuthErrors.Network, password, true);
+            Session s;
+            UserInfo u;
+            try
+            {
+                s = await link(idToken);
+                u = await rest.Lookup(s.IdToken);
+            }
+            catch (AuthException x) { return AuthErrors.SignInFailure(x.Code, password, true); }
+            if (start != seq || user?.Uid != uid) return AuthResult.Fail(FailureCode.Cancelled, "");
+            string note = "Added: you can sign in either way now.";
+            if (password && !u.EmailVerified)
+            {
+                try { await rest.SendVerification(s.IdToken); note = $"Added. We sent a link to {u.Email ?? typed} to verify the address."; }
+                catch (AuthException) { } // the method is added either way
+                if (start != seq) return AuthResult.Fail(FailureCode.Cancelled, "");
+            }
+            return Opened(s, u, note);
+        }
+
+        AuthResult Opened(Session s, UserInfo u, string note = "")
         {
             ++seq;
             Open(s, u);
-            return AuthResult.Success(State.Player);
+            return AuthResult.Success(State.Player, note);
         }
 
         void Open(Session s, UserInfo u)
