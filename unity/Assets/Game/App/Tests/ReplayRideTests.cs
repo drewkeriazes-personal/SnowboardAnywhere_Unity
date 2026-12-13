@@ -302,8 +302,10 @@ namespace SnowboardAnywhere.Game.App.Tests
 
                 yield return Press(Key.K);
                 Assert.True(Replays.ViewerOpen, "K opens the viewer");
+                Replays.Restore(); // the sim's rider, not the replayed pose the coroutine sees between Update and LateUpdate
                 double x = Rider.X, y = Rider.Y;
                 yield return Press(Key.R);
+                Replays.Restore();
                 Assert.AreEqual(x, Rider.X, "R does nothing in the viewer");
                 Assert.AreEqual(y, Rider.Y);
                 yield return Press(Key.Escape);
@@ -331,6 +333,39 @@ namespace SnowboardAnywhere.Game.App.Tests
                 yield return Press(Key.R);
                 Assert.False(Replays.ViewerOpen, "nothing opens behind the map");
                 Assert.AreEqual(x, Rider.X, "and R does nothing there");
+                Assert.AreEqual(AppState.Map, _app.State, "R does not leave the map");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(kb);
+                InputSystem.settings.backgroundBehavior = background;
+                InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
+            }
+        }
+
+        /// <summary>Esc while the rewind is held lands it, then opens the pause menu (TS RewindState)</summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator EscInTheRewindLandsThenPauses()
+        {
+            var background = InputSystem.settings.backgroundBehavior;
+            var editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var kb = InputSystem.AddDevice<Keyboard>("ReplayTestKeyboard");
+            try
+            {
+                yield return Boot();
+                _app.enabled = true;
+                for (int i = 0; i < 900 && Replays.Recording.samples.Count <= 21; i++) yield return null;
+                kb.MakeCurrent();
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Backspace));
+                for (int i = 0; i < 10; i++) yield return null;
+                Assert.True(Replays.Rewinding);
+                InputSystem.QueueStateEvent(kb, new KeyboardState(Key.Backspace, Key.Escape));
+                yield return null;
+                Assert.False(Replays.Rewinding, "Esc in the rewind lands");
+                Assert.True(Rides.Paused, "and pauses");
             }
             finally
             {

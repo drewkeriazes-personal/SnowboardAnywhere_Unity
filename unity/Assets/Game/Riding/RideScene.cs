@@ -22,6 +22,7 @@ using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.Riding
@@ -513,24 +514,37 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>
-        /// the view after this frame's render as a PNG at <paramref name="path"/> (whatever UI is up is in it, so the caller
-        /// hides the HUD for the frame); <paramref name="done"/> gets null, or the error that stopped the save
+        /// the camera's view next frame as a PNG at <paramref name="path"/> (the UI is laid over the camera, so the caller
+        /// hides the HUD first); <paramref name="done"/> gets null, or the error that stopped the save
         /// </summary>
-        public void SaveShot(string path, Action<Exception> done) => StartCoroutine(Shot(path, done));
+        public void SaveShot(string path, Action<Exception> done) => StartCoroutine(Shot(_cam, path, done));
 
-        static IEnumerator Shot(string path, Action<Exception> done)
+        /// <summary>a render request into a texture, as StillCapture does: it renders in batchmode too, where the screen does not</summary>
+        static IEnumerator Shot(Camera cam, string path, Action<Exception> done)
         {
-            yield return new WaitForEndOfFrame();
+            yield return null; // the HUD's hidden state reaches the UI's texture
+            var rt = RenderTexture.GetTemporary(cam.pixelWidth, cam.pixelHeight, 24);
             Texture2D tex = null;
             Exception error = null;
+            var prev = RenderTexture.active;
             try
             {
-                tex = ScreenCapture.CaptureScreenshotAsTexture();
+                var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
+                if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
+                else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+                RenderTexture.active = rt;
+                tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 File.WriteAllBytes(path, tex.EncodeToPNG());
             }
             catch (Exception e) { error = e; }
-            finally { if (tex != null) Destroy(tex); }
+            finally
+            {
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+                if (tex != null) Destroy(tex);
+            }
             done(error);
         }
 
