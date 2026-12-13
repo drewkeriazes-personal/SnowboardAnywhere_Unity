@@ -29,6 +29,8 @@ namespace SnowboardAnywhere.Game.Accounts.Tests
         MainMenu menu;
         AccountPanel panel;
         AccountLine line;
+        /// <summary>the links the panel asked the browser to open</summary>
+        readonly List<string> opened = new List<string>();
 
         public override void Setup()
         {
@@ -78,6 +80,8 @@ namespace SnowboardAnywhere.Game.Accounts.Tests
         {
             menu = new MainMenu(new MenuInfo { place = "Test", region = "", facts = "", resortName = "AAA", resortMeta = "", start = "", built = 1, preview = preview });
             panel = new AccountPanel(account);
+            opened.Clear();
+            panel.OpenUrl = opened.Add;
             menu.el.Add(panel.el);
             line = new AccountLine(menu.account, account, panel.Open);
             root.Add(menu.el);
@@ -192,6 +196,10 @@ namespace SnowboardAnywhere.Game.Accounts.Tests
             NavScreen.Press(panel.el.Q<Button>("github"));
             yield return null;
             Assert.AreEqual("ABCD-1234", panel.el.Q<Label>(className: "acct-code").text, "the code to type at GitHub");
+            CollectionAssert.AreEqual(new[] { "about:blank" }, opened, "GitHub's page opens once");
+            NavScreen.Press(panel.el.Q<Button>("open-github"));
+            yield return null;
+            CollectionAssert.AreEqual(new[] { "about:blank", "about:blank" }, opened, "Open GitHub again opens it again");
             Assert.True(On("cancel"), "the GitHub wait keeps its Cancel");
             account.Set(AccountState.Guest);
             Assert.NotNull(panel.el.Q(className: "acct-code"), "an account change while busy does not redraw over the code");
