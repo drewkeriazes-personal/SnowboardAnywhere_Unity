@@ -165,9 +165,17 @@ namespace SnowboardAnywhere.Game.DualSense
         /// <summary>Session over.</summary>
         public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0; prevPressing = false; prevChop = 0; }
 
+        /// <summary>the rumble sent last (0..1) and where it went: the `-debug pad` overlay</summary>
+        public double StrongNow { get; private set; }
+        public double WeakNow { get; private set; }
+        public string RumbleStatus { get; private set; } = "nothing sent yet";
+
         void Output(double strong, double weak)
         {
-            if (pad != null && pad.Live) { pad.SetRumble(strong, weak); return; }
+            StrongNow = strong;
+            WeakNow = weak;
+            if (pad != null && pad.Live) { pad.SetRumble(strong, weak); RumbleStatus = "DualSense (native HID)"; return; }
+            RumbleStatus = fallbackRumble == null ? "no rumble out" : "Input System motors";
             if (fallbackRumble == null) return;
             bool off = strong < 0.02 && weak < 0.02;
             if (off) { if (lastStrong > 0 || lastWeak > 0) { fallbackRumble(0, 0); lastStrong = lastWeak = 0; } return; }

@@ -11,7 +11,8 @@ namespace SnowboardAnywhere.Game.DualSense
     /// and keeps it open; on macOS it is MacDualSense (a stub for now). `Feedback` is the ride's PadFeedback: the ride session
     /// calls Feedback.Update each frame with a PadFxFrame (Idle in menus, Stop at the end), and its rumble falls back to the
     /// Input System's motors for any other pad. Buttons and sticks stay with the Input System; this adds what it can't do.
-    /// Starts with the player (not in batchmode); `-dualsenseTest` on the player's command line opens the hardware test panel.
+    /// Starts with the player (not in batchmode); `-dualsenseTest` on the player's command line opens the hardware test panel,
+    /// `-debug pad` the controller overlay.
     /// </summary>
     public static class DualSenseService
     {
@@ -37,6 +38,7 @@ namespace SnowboardAnywhere.Game.DualSense
             UnityEngine.Object.DontDestroyOnLoad(go);
             go.AddComponent<Runner>();
             if (GameOptions.Current.DualSenseTest) go.AddComponent<DualSenseTestPanel>();
+            if (GameOptions.Current.Debug == "pad") go.AddComponent<PadDebugOverlay>(); // as TS, on a release build too
         }
 
         /// <summary>Each frame (the player's Runner, or the Editor test window): finds a DualSense, drops one that went away, sends what changed.</summary>

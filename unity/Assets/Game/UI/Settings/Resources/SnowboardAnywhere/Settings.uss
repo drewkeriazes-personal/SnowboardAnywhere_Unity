@@ -206,3 +206,6 @@
 .narrow #settings-screen .keyrow .lbl { font-size: var(--fs-sm); }
 .narrow #settings-screen .keyrow .ctl { width: 52%; }
 .narrow #settings-screen .leave .box { width: 90%; }
+
+/* Settings > Reduce motion: the toggles snap (TS theme.css .reduce-motion #settings *) */
+.reduce-motion #settings-screen .tgl .knob { transition-duration: 0s; }

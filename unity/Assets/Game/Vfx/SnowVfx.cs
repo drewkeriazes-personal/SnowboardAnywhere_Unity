@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Game.Vfx
         void OnPosed(RidePose pose) => Ride(followed.Session.Rider, pose.Position, Time.deltaTime);
 
         /// <summary>one frame of the board's spray from rider `r` (the sim pose) drawn at `drawn` (its render pose, Unity): in the air the spray starts from the snow under it</summary>
-        public void Ride(Sim.Rider r, Vector3 drawn, float dt)
+        public void Ride(Sim.Rider r, Vector3 drawn, float dt, bool seated = false)
         {
             var surface = drawn;
             if (!r.OnGround && Ground != null)
@@ -76,7 +76,7 @@ namespace SnowboardAnywhere.Game.Vfx
                 double g = Ground(r.X, r.Y);
                 if (!double.IsNaN(g)) surface.y = WorldFrame.ToUnity(r.X, r.Y, g).y;
             }
-            Ride(BoardSnow.FromRider(r, surface), dt);
+            Ride(BoardSnow.FromRider(r, surface, seated), dt);
         }
 
         /// <summary>one frame of the board's spray, and its light at the rider</summary>

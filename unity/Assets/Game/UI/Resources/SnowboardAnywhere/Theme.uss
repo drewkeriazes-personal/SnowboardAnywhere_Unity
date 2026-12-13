@@ -176,3 +176,6 @@
 .short #menu .card { min-height: 92px; padding: var(--sp-2) var(--sp-3); }
 .short #menu .card .cmeta { display: none; }
 .short #menu .card.resort .cmeta { display: flex; }
+
+/* Settings > Reduce motion: the menu stops animating (TS theme.css .reduce-motion); the HUD keeps its fades, as TS */
+.reduce-motion #menu, .reduce-motion #menu .ride, .reduce-motion #menu .card, .reduce-motion #menu .loadbar { transition-duration: 0s; }

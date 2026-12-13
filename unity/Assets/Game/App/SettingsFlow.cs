@@ -35,6 +35,7 @@ namespace SnowboardAnywhere.Game.App
             menu.OpenSettings += OpenOverMenu;
             menu.DisciplineChanged += d => { settings["discipline"] = d; Changed("save"); Changed("discipline"); };
             rides.CameraCycled += m => { settings["camera"] = m.ToString(); Changed("save"); };
+            rides.KeysNoteShown += () => Changed("save");
         }
 
         /// <summary>a setting changed (TS onChange): "save" writes them, anything else applies them</summary>
@@ -48,6 +49,7 @@ namespace SnowboardAnywhere.Game.App
         public void Apply(string what)
         {
             _panel.SetUiScale(_settings.uiScale);
+            _panel.Root.EnableInClassList("reduce-motion", _settings.on("reduceMotion")); // the menus stop animating (TS applySettings)
             _rides.ApplySettings(what);
             if (what == "init" || what == "discipline" || what == "reset") _menu.SetDiscipline(_settings.str("discipline"));
             _scene.ApplySettings(_settings, what);
