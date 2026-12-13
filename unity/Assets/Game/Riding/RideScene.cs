@@ -391,7 +391,8 @@ namespace SnowboardAnywhere.Game.Riding
             // shortcut: the storm's new snow does not grow as you ride, and the trees keep TreeRenderer's default snow (TS treeSnowState), #173
             if (all || what == "newSnow") _snowCover = NewSnowCover.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0;
             ApplyConditions(s);
-            _music.Apply(s.num("music"), s.on("mute"), s.str("musicSource"), s.str("playlist"));
+            _sounds.SetVolume(s.SfxVolume, s.Muted);
+            _music.Apply(s.MusicVolume, s.Muted, s.str("musicSource"), s.str("playlist"));
         }
 
         /// <summary>-cam fp over Settings > Camera (TS Session.ts)</summary>
@@ -523,6 +524,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             if (view == RideView.Menu) ShowRider(false);
             if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
+            _sounds.Paused = _music.Paused = view == RideView.Paused; // TS PausedState's duck: effects off, the music at 0.3
             var rig = Rig;
             if (rig != null)
             {

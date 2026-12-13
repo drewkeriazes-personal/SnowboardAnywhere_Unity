@@ -23,6 +23,19 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             Assert.That(music, Is.EqualTo(20 * Mathf.Log10(0.5f)).Within(0.01f), "TS music default 0.5");
         }
 
+        /// <summary>the volume settings' linear 0..1 as mixer dB: 1 is 0 dB, silence is the -80 dB floor</summary>
+        [Test]
+        public void DbMapsGainToTheMixerFloor()
+        {
+            Assert.That(GameMixer.Db(1), Is.EqualTo(0).Within(1e-6f));
+            Assert.That(GameMixer.Db(0.5f), Is.EqualTo(-6.0206f).Within(1e-3f));
+            Assert.That(GameMixer.Db(0.8f), Is.EqualTo(-1.9382f).Within(1e-3f));
+            Assert.That(GameMixer.Db(0), Is.EqualTo(-80));
+            Assert.That(GameMixer.Db(1e-5f), Is.EqualTo(-80), "below the floor");
+            Assert.That(GameMixer.Db(-1), Is.EqualTo(-80), "negative");
+            Assert.That(GameMixer.Db(float.NaN), Is.EqualTo(-80), "a broken settings value");
+        }
+
         [Test]
         public void RideSoundsRenderWindAndCarve()
         {

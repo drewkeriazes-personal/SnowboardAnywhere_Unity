@@ -80,9 +80,8 @@ namespace SnowboardAnywhere.Game.Audio
 
         /// <summary>
         /// The settings (TS Session applySettings): music volume 0..1, mute, the source ("files", "builtin", "off")
-        /// and the playlist (a name or Playlists.SHUFFLE_ALL). Nothing calls it yet: U-72's settings (#127) read
-        /// `music`, `mute`, `musicSource` and `playlist` and call it once both are merged; until then TS's defaults
-        /// play (0.5, files, Lofi hip-hop).
+        /// and the playlist (a name or Playlists.SHUFFLE_ALL). Until the first call TS's defaults play (0.5, files,
+        /// Lofi hip-hop).
         /// </summary>
         public void Apply(double music, bool mute, string source, string playlist)
         {
@@ -99,7 +98,23 @@ namespace SnowboardAnywhere.Game.Audio
             ApplyGain();
         }
 
-        void ApplyGain() => GameMixer.Mixer?.SetFloat("MusicVolume", GameMixer.Db((float)bus.gain));
+        /// <summary>the music's gain behind the pause menu, a share of its volume (TS PausedState setDuck)</summary>
+        public const double PausedDuck = 0.3;
+
+        /// <summary>behind the pause menu the music plays at <see cref="PausedDuck"/> (TS GameAudio.setDuck)</summary>
+        public bool Paused
+        {
+            get => bus.duck < 1;
+            set
+            {
+                double duck = value ? PausedDuck : 1;
+                if (bus.duck == duck) return;
+                bus.duck = duck;
+                ApplyGain();
+            }
+        }
+
+        void ApplyGain() => GameMixer.SetGain("MusicVolume", bus.gain);
 
         void Toast(string text)
         {
