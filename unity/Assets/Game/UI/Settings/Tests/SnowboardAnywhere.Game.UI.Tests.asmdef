@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.UI.Tests",
     "references": [
         "SnowboardAnywhere.Game.UI",
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.Accounts",
         "SnowboardAnywhere.Game.Accounts.Model",
         "SnowboardAnywhere.Sim",

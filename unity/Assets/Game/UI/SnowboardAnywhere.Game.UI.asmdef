@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Lens.Model",
         "Unity.InputSystem",

@@ -464,7 +464,8 @@ namespace SnowboardAnywhere.Game.Trees
             float stemReach = Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f;
             Shader.SetGlobalVector(Id("_TreeStemGrow"), new Vector2(stemReach, forest));
             // U-46: past where these trees end, the clumps (Medium and below) or the terrain's own timber carry the forest
-            clumpsOn = knobs.Clumps && Trees.Clumps.Band(density, out double cn, out double cf, out double cr, knobs.ClumpFar) && Pack.Cover != null;
+            clumpsOn = Trees.Clumps.Band(density, out double cn, out double cf, out double cr, knobs.ClumpFar)
+                && knobs.Clumps && Pack.Cover != null;
             clumpBand = clumpsOn ? new Vector3((float)cn, (float)cf, (float)cr) : Vector3.zero;
             // for U-42's terrain shader (TS Terrain.update): uLiftNear, uStemReach, uClump and uTreeEnd
             Shader.SetGlobalFloat(Id("_TerrainTreeReach"), clumpsOn ? clumpBand.z : far);

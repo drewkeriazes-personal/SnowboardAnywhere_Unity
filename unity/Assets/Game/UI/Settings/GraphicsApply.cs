@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Game.Options;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -9,8 +10,8 @@ namespace SnowboardAnywhere.Game.UI
     {
         /// <summary>-csm, -nocsm: force the cascades on or off (off wins)</summary>
         public bool Csm, NoCsm;
-        /// <summary>-shadowtype: basic, pcf, soft or off (null: soft, TS's PCFSoftShadowMap)</summary>
-        public string Type;
+        /// <summary>-shadowtype (null: soft, TS's PCFSoftShadowMap)</summary>
+        public ShadowFilter? Type;
         /// <summary>-shadowsize: the shadow map's side in texels (null: Detail's)</summary>
         public double? Size;
     }
@@ -50,11 +51,11 @@ namespace SnowboardAnywhere.Game.UI
         /// TS FEAT-237's filters on URP: off (or Shadows off) none; basic URP's hard shadows (TS BasicShadowMap, unfiltered);
         /// pcf soft at Low, URP's 4 PCF taps (TS PCFShadowMap); soft, the default, soft at the pipeline's quality
         /// </summary>
-        public static (LightShadows, SoftShadowQuality) SunShadows(bool shadowsOn, string type)
+        public static (LightShadows, SoftShadowQuality) SunShadows(bool shadowsOn, ShadowFilter? type)
         {
-            if (!shadowsOn || type == "off") return (LightShadows.None, SoftShadowQuality.UsePipelineSettings);
-            if (type == "basic") return (LightShadows.Hard, SoftShadowQuality.UsePipelineSettings);
-            return (LightShadows.Soft, type == "pcf" ? SoftShadowQuality.Low : SoftShadowQuality.UsePipelineSettings);
+            if (!shadowsOn || type == ShadowFilter.Off) return (LightShadows.None, SoftShadowQuality.UsePipelineSettings);
+            if (type == ShadowFilter.Basic) return (LightShadows.Hard, SoftShadowQuality.UsePipelineSettings);
+            return (LightShadows.Soft, type == ShadowFilter.Pcf ? SoftShadowQuality.Low : SoftShadowQuality.UsePipelineSettings);
         }
 
         /// <summary>

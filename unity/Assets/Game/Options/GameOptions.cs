@@ -22,6 +22,9 @@ namespace SnowboardAnywhere.Game.Options
     /// <summary>-cam: the eye camera held at -x -y -h -pitch -fov -eye, or the ride camera in first person</summary>
     public enum CamOption { Eye, FirstPerson }
 
+    /// <summary>-shadowtype: the sun shadow filter (TS three.js BasicShadowMap, PCFShadowMap, PCFSoftShadowMap), or none</summary>
+    public enum ShadowFilter { Basic, Pcf, Soft, Off }
+
     /// <summary>One command-line option: its TS URL parameter's name and meaning, its kind and the values it takes.</summary>
     public sealed class OptionSpec
     {
@@ -349,7 +352,10 @@ namespace SnowboardAnywhere.Game.Options
         public bool NoClumps => Has("noclumps");
         public double? ClumpFar => Num("clumpfar");
         public double? Lod0 => Num("lod0");
-        public string ShadowType => Text("shadowtype");
+        public ShadowFilter? ShadowType => Text("shadowtype") switch
+        {
+            "basic" => ShadowFilter.Basic, "pcf" => ShadowFilter.Pcf, "soft" => ShadowFilter.Soft, "off" => ShadowFilter.Off, _ => (ShadowFilter?)null,
+        };
         public double? ShadowSize => Num("shadowsize");
         public double? YetiOdds => Num("yetiodds");
         public string People => Text("people");
