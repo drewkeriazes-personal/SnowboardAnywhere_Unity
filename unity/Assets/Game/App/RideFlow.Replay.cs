@@ -1,5 +1,4 @@
 using SnowboardAnywhere.Sim;
-using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace SnowboardAnywhere.Game.App
@@ -14,11 +13,7 @@ namespace SnowboardAnywhere.Game.App
             _replays.OpenViewer();
         }
 
-        public void CloseReplay()
-        {
-            _replays.CloseViewer();
-            _unpausedFrame = Time.frameCount; // the Esc that closed it does not pause
-        }
+        public void CloseReplay() => _replays.CloseViewer();
 
         /// <summary>the viewer's frame: closed by Esc (or Options), K while it may open, or Circle; else its keys</summary>
         void ViewerKeys(bool esc, Gamepad pad, float dt)
