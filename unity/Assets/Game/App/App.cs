@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.App
         public static HttpClient Http { get; set; } = new HttpClient();
         /// <summary>set by tests before Main.unity loads, so the App never touches the player's settings, saves or packs</summary>
         public static bool TestProfile { get; set; }
+        /// <summary>a test profile's account for the build watch; null (the default) leaves a test without one</summary>
+        public static IAccount TestAccount { get; set; }
 
         public AppState State { get; private set; }
         public string PackSlug => _resort?.Slug;
@@ -185,13 +187,14 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// The maintainer's resort search, Build it and build watch, over the Build it service on this PC
-        /// (<c>SBA_BUILDIT_URL</c>, else its default port). Null in a test or a still, which never ask the account or
-        /// the service. The watch asks nothing until a maintainer is signed in.
+        /// (<c>SBA_BUILDIT_URL</c>, else its default port). Null in a still, and in a test not given a
+        /// <see cref="TestAccount"/>, which never ask the account or the service. The watch asks nothing until a
+        /// maintainer is signed in.
         /// </summary>
         ResortBuilds NewBuilds()
         {
-            if (TestProfile || _args.AnyStill) return null;
-            var account = Accounts.Accounts.Service;
+            if (_args.AnyStill || (TestProfile && TestAccount == null)) return null;
+            IAccount account = TestProfile ? TestAccount : Accounts.Accounts.Service;
             var client = new BuildItClient(Http, Environment.GetEnvironmentVariable("SBA_BUILDIT_URL"));
             var watch = new BuildWatch(account, client);
             watch.Start();
