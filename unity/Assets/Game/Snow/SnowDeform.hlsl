@@ -6,6 +6,8 @@
 //   _SnowDeformWin       the window in pack metres: south-west corner x (east), y (north), 1 / size, strength (0 = off)
 //   _SnowDeformWorldWin  the same window in Unity world metres: corner x, z, 1 / size, strength
 //   _SnowDeformPx        1 / resolution, texel size (m), the mip level whose texel is about SAG_TEXEL (1 m), 0
+//   _SnowDeformHold      FEAT-152, a board set down in deep powder: its centre (Unity world x, z) and travel direction
+//                        (unit x, z); _SnowDeformHoldK 0..1 how much of the sag is held back ahead of and beside it (0 off)
 // Texture u runs east and v north from the window's south-west corner on every platform.
 // The terrain (U-42) sinks each vertex by SnowDeformSagAt(ws) and tilts its normal with SnowDeformTilt; the sharp trench
 // is the track ribbon (Tracks.shader), which rides the same sag.
@@ -14,7 +16,8 @@
 
 TEXTURE2D(_SnowDeform);
 SAMPLER(sampler_SnowDeform);
-float4 _SnowDeformWin, _SnowDeformWorldWin, _SnowDeformPx;
+float4 _SnowDeformWin, _SnowDeformWorldWin, _SnowDeformPx, _SnowDeformHold;
+float _SnowDeformHoldK;
 
 /// metres per 1.0 in the r and g channels
 #define SNOW_DEFORM_HEIGHT 0.5
@@ -22,6 +25,12 @@ float4 _SnowDeformWin, _SnowDeformWorldWin, _SnowDeformPx;
 #define SNOW_DEFORM_EDGE_FADE 6.0
 /// the sag is the stamp averaged over about this many metres (the mip read), the terrain's near vertex spacing
 #define SNOW_DEFORM_SAG_TEXEL 1.0
+/// FEAT-152: the held region, from HOLD_BACK m behind the board's centre (none) to HOLD_FRONT m ahead (all of it), out to
+/// HOLD_R m from the centre, gone by HOLD_R + HOLD_FADE
+#define SNOW_DEFORM_HOLD_BACK -0.4
+#define SNOW_DEFORM_HOLD_FRONT 0.3
+#define SNOW_DEFORM_HOLD_R 1.4
+#define SNOW_DEFORM_HOLD_FADE 1.0
 
 float2 SnowDeformUV(float3 ws) { return (ws.xz - _SnowDeformWorldWin.xy) * _SnowDeformWorldWin.z; }
 float2 SnowDeformUVPack(float2 packXY) { return (packXY - _SnowDeformWin.xy) * _SnowDeformWin.z; }
@@ -33,8 +42,23 @@ float SnowDeformFade(float2 uv)
     return smoothstep(0, SNOW_DEFORM_EDGE_FADE * _SnowDeformWin.z, min(e.x, e.y)) * _SnowDeformWin.w;
 }
 
-/// the soft sag (m, <= 0): the depression averaged over about SNOW_DEFORM_SAG_TEXEL metres by the mipmap
-float SnowDeformSag(float2 uv) { return -SAMPLE_TEXTURE2D_LOD(_SnowDeform, sampler_SnowDeform, uv, _SnowDeformPx.z).r * SNOW_DEFORM_HEIGHT; }
+/// FEAT-152: 1 where the sag applies, less ahead of and beside a board buried in deep powder. The sag is the stamp
+/// blurred over about a metre, so it would open a dip round the nose and the boots; there it is held back, and it stays
+/// behind and under the board where the trench is.
+float SnowDeformHold(float2 uv)
+{
+    if (_SnowDeformHoldK <= 0) return 1;
+    float2 d = uv / _SnowDeformWorldWin.z + _SnowDeformWorldWin.xy - _SnowDeformHold.xy;
+    float h = smoothstep(SNOW_DEFORM_HOLD_BACK, SNOW_DEFORM_HOLD_FRONT, dot(d, _SnowDeformHold.zw))
+        * (1 - smoothstep(SNOW_DEFORM_HOLD_R, SNOW_DEFORM_HOLD_R + SNOW_DEFORM_HOLD_FADE, length(d)));
+    return 1 - _SnowDeformHoldK * h;
+}
+
+/// the soft sag (m, <= 0): the depression averaged over about SNOW_DEFORM_SAG_TEXEL metres by the mipmap, less the hold
+float SnowDeformSag(float2 uv)
+{
+    return -SAMPLE_TEXTURE2D_LOD(_SnowDeform, sampler_SnowDeform, uv, _SnowDeformPx.z).r * SNOW_DEFORM_HEIGHT * SnowDeformHold(uv);
+}
 
 /// its slope (d/d east, d/d north) by central differences SNOW_DEFORM_SAG_TEXEL apart
 float2 SnowDeformSagSlope(float2 uv)

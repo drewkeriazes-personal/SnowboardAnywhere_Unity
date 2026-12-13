@@ -53,6 +53,7 @@ namespace SnowboardAnywhere.Game.App
             _rides.ApplySettings(what);
             if (what == "init" || what == "discipline" || what == "reset") _menu.SetDiscipline(_settings.str("discipline"));
             _scene.ApplySettings(_settings, what);
+            _scene.ApplyOutfit(_settings);
             GraphicsApply.Apply(_settings, _scene.Sky.Sun);
         }
 

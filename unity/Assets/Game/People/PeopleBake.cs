@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using static SnowboardAnywhere.Game.RiderBody.RigMath;
 using B = SnowboardAnywhere.Game.RiderBody.RiderRig.B;
@@ -16,9 +17,9 @@ namespace SnowboardAnywhere.Game.People
 
     /// <summary>
     /// FEAT-307 (U-63): the static people's meshes, a port of TS world/people/models.ts. Each person is posed once on the
-    /// rider's own rig (U-61's RiderRig: the same skinned body; skis and poles added here, as TS RiderRig builds them for
-    /// the ski discipline) and baked into one plain mesh, so a pair of skiers or a sitting snowboarder is one renderer and
-    /// nothing is animated. TS bakes the outfit into vertex colours under one material; here the mesh has a submesh per
+    /// rider's own rig (U-61's RiderRig: the same skinned body, and for a skier its skis and poles) and baked into one
+    /// plain mesh, so a pair of skiers or a sitting snowboarder is one renderer and nothing is animated. TS bakes the
+    /// outfit into vertex colours under one material; here the mesh has a submesh per
     /// colour over a shared palette of URP Lit materials (roughness 0.8, as TS), since URP Lit reads no vertex colour.
     /// Frames (three.js, as TS, mirrored through RigMath): a skier's origin is the snow under the middle of the skis,
     /// facing -z (the tips); a sitter's is the snow under the seat, facing +x (downhill), the board along z below it.
@@ -49,9 +50,6 @@ namespace SnowboardAnywhere.Game.People
             public Transform root;
             public RiderRig rig;
             public Material[] mats;
-            /// <summary>skis: the two skis (TS carriers) and the pole grips, children of the hand bones</summary>
-            public Transform[] skis;
-            public Transform lPole, rPole;
         }
 
         Kit board, ski;
@@ -78,73 +76,12 @@ namespace SnowboardAnywhere.Game.People
             if (k != null) return k;
             k = new Kit { root = new GameObject(skis ? "people kit (ski)" : "people kit (board)").transform, mats = RiderRig.DefaultMaterials() };
             k.root.SetParent(parent, false);
-            k.rig = new RiderRig(k.root, k.mats, false);
+            k.rig = new RiderRig(k.root, k.mats, false, skis ? Discipline.Ski : Discipline.Board);
             foreach (var r in k.root.GetComponentsInChildren<Renderer>()) r.enabled = false; // posed and read, never drawn
-            if (skis) AddSkis(k);
             return k;
         }
 
-        /// <summary>TS RiderRig's ski discipline: two skis under the board group with the ankle anchors on them, and poles</summary>
-        static void AddSkis(Kit k)
-        {
-            var rig = k.rig;
-            const float sl = 0.85f, sw = 0.05f;
-            // the extruded ski outline: straight, rounded at three.js +z, 15 mm thick
-            var shape = new RigMesh();
-            shape.Add(0, RigMesh.Strip(z => z <= sl - 0.1f ? sw : sw * Mathf.Sqrt(Mathf.Max(0, 1 - Mathf.Pow((z - (sl - 0.1f)) / 0.1f, 2))), 0, 0.015f, -sl, sl, 24));
-            var skiMesh = shape.Build("ski");
-            var bind = new RigMesh();
-            bind.Add(0, RigMesh.Box(0.09f, 0.05f, 0.32f));
-            var bindMesh = bind.Build("ski binding");
-            k.skis = new Transform[2];
-            var anchors = new[] { rig.ankleL, rig.ankleR };
-            for (int i = 0; i < 2; i++)
-            {
-                var s = k.skis[i] = new GameObject(i == 0 ? "ski left" : "ski right").transform;
-                s.SetParent(rig.board, false);
-                s.localPosition = V(i == 0 ? -0.12f : 0.12f, 0, 0);
-                Part(s, skiMesh, k.mats[(int)M.Board], Vector3.zero);
-                Part(s, bindMesh, k.mats[(int)M.Boots], V(0, 0.03f, 0.05f));
-                anchors[i].SetParent(s, false);
-                anchors[i].localPosition = V(0, 0.055f + RiderRig.ANKLE_H, 0.11f);
-                anchors[i].localRotation = Quaternion.identity;
-            }
-            rig.deck.gameObject.SetActive(false);
-            var shaft = new RigMesh();
-            shaft.Add(0, RigMesh.Cylinder(0.008f, 0.008f, 1.15f, 5));
-            var shaftMesh = shaft.Build("pole shaft");
-            var basket = new RigMesh();
-            basket.Add(0, RigMesh.Cylinder(0.05f, 0.05f, 0.016f, 10)); // TS: a torus lying flat; a flat ring here
-            var basketMesh = basket.Build("pole basket");
-            Transform Pole(Transform hand, string side)
-            {
-                var g = new GameObject($"pole {side}").transform;
-                g.SetParent(hand, false);
-                g.localPosition = V(0, -0.06f, 0);
-                Part(g, shaftMesh, k.mats[(int)M.Helmet], V(0, -0.55f, 0));
-                Part(g, basketMesh, k.mats[(int)M.Boots], V(0, -1.03f, 0));
-                return g;
-            }
-            k.lPole = Pole(rig[B.LeftHand], "left");
-            k.rPole = Pole(rig[B.RightHand], "right");
-        }
-
-        static void Part(Transform parent, Mesh mesh, Material mat, Vector3 at)
-        {
-            var t = new GameObject(mesh.name).transform;
-            t.SetParent(parent, false);
-            t.localPosition = at;
-            t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = t.gameObject.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.enabled = false;
-        }
-
-        static void Dress(Kit k, Outfit o)
-        {
-            void C(M m, string hex) { ColorUtility.TryParseHtmlString(hex, out var c); k.mats[(int)m].SetColor("_BaseColor", c); }
-            C(M.Jacket, o.jacket); C(M.Pants, o.pants); C(M.Helmet, o.helmet); C(M.Board, o.board); C(M.Gloves, o.gloves);
-        }
+        static void Dress(Kit k, Outfit o) => RiderRig.SetOutfit(k.mats, o.jacket, o.pants, o.helmet, o.board, o.gloves);
 
         /// <summary>FK from a pose table, as TS models.ts applyPose (the feet left square to the shins)</summary>
         static void ApplyPose(RiderRig rig, Pose p, float headYaw = 0)
@@ -190,7 +127,7 @@ namespace SnowboardAnywhere.Game.People
                 float s = i == 0 ? -1 : 1;
                 RiderIK.TwoBone(rig[i == 0 ? B.LeftArm : B.RightArm], rig[i == 0 ? B.LeftForeArm : B.RightForeArm], rig[i == 0 ? B.LeftHand : B.RightHand],
                     k.root.TransformPoint(V(s * 0.3f, 1.05f, -0.28f)), k.root.TransformDirection(V(s * 0.7f, -0.4f, 0.6f).normalized));
-                var grip = i == 0 ? k.lPole : k.rPole;
+                var grip = i == 0 ? rig.poleL : rig.poleR;
                 var plant = k.root.TransformPoint(V(s * 0.42f, -s * downhill * 0.42f * Mathf.Tan(slope) + 0.02f, -0.12f));
                 grip.rotation = Quaternion.FromToRotation(Vector3.down, (plant - grip.position).normalized);
             }

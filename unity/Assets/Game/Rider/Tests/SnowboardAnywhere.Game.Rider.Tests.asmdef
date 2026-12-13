@@ -6,6 +6,7 @@
         "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Snow",
         "SnowboardAnywhere.Sim",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

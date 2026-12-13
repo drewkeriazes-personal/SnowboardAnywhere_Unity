@@ -6,12 +6,12 @@ What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 134 | In the Unity game, with the evidence named |
+| done | 136 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
 | dropped | 6 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
 | open | 17 | Not in the Unity game yet; an open card covers it |
-| gap | 21 | Not in the Unity game and no card covered it; now on the cards in section 9 |
+| gap | 19 | Not in the Unity game and no card covered it; now on the cards in section 9 |
 
 Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the unfinished rows of sections 2 to 5 per card in the last cell: in sections 2 to 4 an Outcome of open or gap, in section 5 a Coverage that starts `partly` or `not ported`. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
 
@@ -297,8 +297,8 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Edge catch: Realistic, Assisted, Off | done | `RideFlow.cs:214`; `FallCheckTests` | #24 |
 | Charged jumps, ollie, nollie, Jump height; lips and side hits | done | `Sim/Rider/Jumps.cs`; `JumpCheckTests`, `LipCheckTests`; the jump traces | #25 |
 | Spins and flips in the physics, trick names | done | `Sim/Rider/Tricks.cs`; `RideFlow.cs:122` | #25 |
-| The flip drawn on the body; skating one-footed with skate prints; skis, poles and ski poses; the board set down in loose snow and snow over a buried board | gap | `RiderView.cs:18` lists each as not ported | #383 |
-| Outfit colours | gap | Default outfit only (`G/Rider/RiderRig.cs:238`); the rows wait in `SettingsScreen.Waiting` | #383 |
+| The flip drawn on the body; skating one-footed with skate prints; skis, poles and ski poses; the board set down in loose snow and snow over a buried board | done | `G/Rider/RiderSnow.cs`, `RiderSkate.cs`, `RiderSki.cs`, `RiderRig.cs`, `Resources/RiderSnow.shader`, `G/Snow/SnowDeform.hlsl` (the hold); `RiderGearTests`, `PowderSetDownTests` | #383 |
+| Outfit colours | done | `RiderRig.SetOutfit` from `SettingsFlow.Apply` (`RideScene.ApplyOutfit`); `RiderGearTests` | #383 |
 | Grabs, presses (slam or stall), the bent board | done | `Sim/Rider/Press.cs`; `PressCheckTests`; `G/Rider/BoardFlex.cs`; stills `rider/` | #24, #51 |
 | Skating on the flat: physics, key, sound | done | `SkateCheckTests` | #25 |
 | Trunk and building wall collisions | done | `Sim/Rider/Collision.cs`; `ColliderCheckTests` | #23, #29 |
@@ -420,7 +420,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `getpackcheck` | pack download and swap | `dn/Packs/PackTests.cs`, `NetworkTests.cs` | partly: the states; the copy is the TS command line's | CI | |
 | `accountcheck` | accounts on fakes | `dn/Accounts/AccountTests.cs`, `ModelTests.cs` | ported in substance | CI | |
 | `accountmenucheck` | the menu's account line and panel | `G/Accounts/Tests/AccountMenuTests.cs` | ported: the line in each state, Sign in from the corner, the keys in the fields, refusals, busy, adding a method, Sign out (fakes, as TS) | PC | #379 |
-| `aircheck`, `snowcheck`, `powdercheck` | air time on groomers; snow kinds and speeds at Vail spots; the board in loose snow | `dn/Sim/AirCheckTests.cs`, `dn/Sim/SnowCheckTests.cs` (over `VailRide`: the baked lines and detected trunks, no stems, rocks or wells) | `aircheck` ported: TS's seeded spots, at most 1 terrain takeoff per km (0.29 measured) and none on carves, limits set from TS's Vail numbers (SnowboardAnywhere#616); `snowcheck` 16 of 18 rules (the URL hour is `DaySnowTests`; no console errors without a browser); `powdercheck` not ported | PC (needs Vail) | powdercheck with #383 |
+| `aircheck`, `snowcheck`, `powdercheck` | air time on groomers; snow kinds and speeds at Vail spots; the board in loose snow | `dn/Sim/AirCheckTests.cs`, `dn/Sim/SnowCheckTests.cs` (over `VailRide`: the baked lines and detected trunks, no stems, rocks or wells) | `aircheck` ported: TS's seeded spots, at most 1 terrain takeoff per km (0.29 measured) and none on carves, limits set from TS's Vail numbers (SnowboardAnywhere#616); `snowcheck` 16 of 18 rules (the URL hour is `DaySnowTests`; no console errors without a browser); `powdercheck` ported for the board (`G/Rider/Tests/PowderSetDownTests.cs`, on a plane with the sim's own powder and groomer days, so no Vail); its on-foot check (boots down by the boot sink) waits for the body on foot | PC (needs Vail) | powdercheck's on-foot check with #485 |
 | `hardposecheck`, `leadcheck`, `leancheck` | rider clearances and body lead | `G/Rider/Tests/RiderPoseCheckTests.cs`; stills in `RiderStills.cs`, `tools/ts_rider_stills.mjs` | ported as numbers: the hard carve clearance, lean, hips and squat; the lead order and yaw. The board-past-the-edge and tap-kink rules fail in TS too (4.30 deg, 0.214) and are ignored until #474. `leancheck` has no pass or fail; these rules cover its numbers | PC | #474 |
 | `trailcheck`, `walkcheck` | tracks; foot plants | `G/Snow/Editor/SnowTools.cs`, `BootTools.cs`, `SnowToolsRideTests` | partly: stills and plants against TS; the tracks stills render under the sky with TS's tone mapping (TS's powder ride, no clipped snow); no rider, spray or trees in them, and `BootTools` still draws in flat light | PC | #488 |
 | `buildprogresscheck`, `resortsearchcheck`, `skippedcheck`, `gatecheck` | Build it | `dn/BuildIt/BuildProgressTests.cs`, `SearchAndBuildTests.cs`, `BuildsRouteTests.cs` (`TheGate`), `dn/Packs/ResortBuildsTests.cs` (`SkippedNoteAndSlugName`), `BuildWatchTests.cs` | ported in substance; gatecheck's launcher bundle half is not needed (no launcher) | CI | #59 |
