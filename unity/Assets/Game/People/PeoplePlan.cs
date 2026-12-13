@@ -9,6 +9,9 @@ namespace SnowboardAnywhere.Game.People
 {
     public enum PersonKind { pair, sitter }
 
+    /// <summary>-people (TS PeopleMode): as planned, every spot a centred pair, every spot a sitter, or none (FEAT-307)</summary>
+    public enum PeopleMode { Planned, Center, Sitters, Off }
+
     /// <summary>a planned spot (TS world/people/plan.ts PlannedPerson)</summary>
     public sealed class PlannedPerson
     {
@@ -103,9 +106,11 @@ namespace SnowboardAnywhere.Game.People
         /// its length, each a chatting pair of skiers (55%) or a snowboarder sitting (45%), away from the lifts, the
         /// clearances and each other. Same features and slug, same plan, draw for draw with TS.
         /// </summary>
-        public static List<PlannedPerson> Plan(Features features, string slug, List<double[]> avoid = null, List<double[]> signs = null)
+        public static List<PlannedPerson> Plan(Features features, string slug, List<double[]> avoid = null, List<double[]> signs = null,
+            PeopleMode mode = PeopleMode.Planned)
         {
             var output = new List<PlannedPerson>();
+            if (mode == PeopleMode.Off) return output;
             for (int ri = 0; ri < features.Runs.Count; ri++)
             {
                 var run = features.Runs[ri];
@@ -124,8 +129,9 @@ namespace SnowboardAnywhere.Game.People
                     double lo = n == 1 ? 0.15 : k == 0 ? 0.15 : 0.55, hi = n == 1 ? 0.85 : k == 0 ? 0.45 : 0.85;
                     double t = lo + (hi - lo) * rand.next();
                     var kind = rand.next() < 0.55 ? PersonKind.pair : PersonKind.sitter;
-                    double cr = rand.next();
+                    double cr = rand.next(); // drawn every time, so -people center keeps the same spots
                     bool center = kind == PersonKind.pair && cr < 1.0 / CENTER_ONE_IN;
+                    if (mode != PeopleMode.Planned) (kind, center) = mode == PeopleMode.Center ? (PersonKind.pair, true) : (PersonKind.sitter, false);
                     int side = rand.next() < 0.5 ? -1 : 1;
                     double frac = 0.6 + 0.25 * rand.next();
                     double seed = rand.next();
@@ -153,6 +159,10 @@ namespace SnowboardAnywhere.Game.People
             }
             return output;
         }
+
+        /// <summary>TS parsePeopleMode: the -people word (null: as planned; 0 is off too)</summary>
+        public static PeopleMode ModeOf(string word) =>
+            word == "center" ? PeopleMode.Center : word == "sitters" ? PeopleMode.Sitters : word == "off" || word == "0" ? PeopleMode.Off : PeopleMode.Planned;
 
         static bool Within(List<double[]> pts, double x, double y, double r)
         {

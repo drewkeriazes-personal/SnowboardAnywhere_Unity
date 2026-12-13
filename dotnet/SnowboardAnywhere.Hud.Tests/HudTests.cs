@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Hud.Tests
     /// </summary>
     public class HudTests
     {
-        static JsonElement fixture;
+        static JsonElement fixture, debugFixture;
 
         [OneTimeSetUp]
         public void Load()
@@ -29,7 +29,10 @@ namespace SnowboardAnywhere.Hud.Tests
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
             {
                 string p = Path.Combine(d.FullName, "fixtures", "hud", "hud-run.json");
-                if (File.Exists(p)) { fixture = JsonDocument.Parse(File.ReadAllText(p)).RootElement; return; }
+                if (!File.Exists(p)) continue;
+                fixture = JsonDocument.Parse(File.ReadAllText(p)).RootElement;
+                debugFixture = JsonDocument.Parse(File.ReadAllText(Path.Combine(d.FullName, "fixtures", "hud", "hud-debug.json"))).RootElement;
+                return;
             }
             throw new FileNotFoundException("no fixtures/hud/hud-run.json above the test directory");
         }
@@ -63,8 +66,10 @@ namespace SnowboardAnywhere.Hud.Tests
 
         static readonly HudStats stats = new HudStats { fps = 60, chunks = 12, triangles = 345678, trees = 0, camMode = "chase" };
 
-        static (List<(int i, string line)> frames, RunSummary summary) Ride(bool metric)
+        static (List<(int i, string line)> frames, RunSummary summary) Ride(bool metric, bool debug = false)
         {
+            var st = stats;
+            st.debug = debug;
             const double DT = 1.0 / 60;
             var r = new Rider(new BandGround(), null);
             r.Reset(0, 0, 0);
@@ -86,7 +91,7 @@ namespace SnowboardAnywhere.Hud.Tests
                 prevJump = inp.JumpHeld;
                 r.Update(DT, inp);
                 rs.update(DT, r, false);
-                string line = HudText.Line(r, rs, metric, cond, 100 + s, stats);
+                string line = HudText.Line(r, rs, metric, cond, 100 + s, st);
                 if (i % 15 == 14) frames.Add((i, Plain(line)));
             }
             if (summary == null) rs.end();
@@ -114,6 +119,37 @@ namespace SnowboardAnywhere.Hud.Tests
             // the run reaches every band
             foreach (var s in metric ? new[] { "Powder 15 cm · floating", "Powder 30 cm · floating, in the trees", "Moguls 0.6 m · Groomed", "AIR" } : new[] { "Powder 6 in · floating", "Powder 12 in · floating, in the trees", "Moguls 2 ft · Groomed", "AIR" })
                 Assert.That(seen.Any(t => t.Contains(s)), s);
+        }
+
+        /// <summary>
+        /// -debug: the same run with TS's tuning rows (fixtures/hud/hud-debug.json, printed by the same generator with
+        /// `debug: true`), every row identical
+        /// </summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void HudLineWithDebug(bool metric)
+        {
+            var want = debugFixture.GetProperty("frames").GetProperty(metric ? "metric" : "imperial").EnumerateArray().ToList();
+            var (got, _) = Ride(metric, debug: true);
+            Assert.That(got.Count, Is.EqualTo(want.Count));
+            int bad = 0;
+            bool brake = false, straight = false;
+            for (int k = 0; k < got.Count; k++)
+            {
+                string w = want[k].GetProperty("line").GetString();
+                if (got[k].line != w && bad++ < 5) TestContext.WriteLine($"frame {got[k].i}:\n  TS   {w}\n  Unity {got[k].line}");
+                brake |= w.Contains(" brake Ψ"); straight |= w.Contains(" R ∞ ");
+            }
+            Assert.That(bad, Is.Zero);
+            Assert.That((brake, straight), Is.EqualTo((true, true)), "the run shows the brake and a straight line");
+            // the run never carves hard: TS's hard-carve part (HudLine.ts:41), and no tuning rows without -debug
+            var r = new Rider(new BandGround(), null);
+            r.Reset(0, 0, 0);
+            r.HardCarve = 0.5; r.CarveShort = 0.25; r.Washout = 0.125;
+            var on = stats; on.debug = true;
+            var rs = new RunStats(runs(), new MemorySaveStore());
+            Assert.That(Plain(HudText.Line(r, rs, metric, new Conditions(), 0, on)), Does.Contain(" · hard 0.50 short 0.25 g wash 0.13 · fall "));
+            Assert.That(HudText.Line(r, rs, metric, new Conditions(), 0, stats), Does.Not.Contain("edge "));
         }
 
         // ---------------------------------------------------------------- the run card

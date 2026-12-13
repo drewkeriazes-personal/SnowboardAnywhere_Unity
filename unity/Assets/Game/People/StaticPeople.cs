@@ -18,8 +18,8 @@ namespace SnowboardAnywhere.Game.People
     /// the other side and then nearer the middle before it is dropped. Settled people are a few cylinders in the
     /// collider (kind 0, a hard obstacle: through <see cref="ColliderFeed"/>, one owner per spot) and a baked mesh within
     /// SHOW_R (<see cref="PeopleBake"/>), dropped past DROP_R, casting shadows within SHADOW_R; a spot's first mesh waits
-    /// for the drawn terrain under it (<see cref="GroundReady"/>). Not ported: the ?people= modes (U-80) and
-    /// `visible` (hiding them and their posts, for a later Nature mode or People setting).
+    /// for the drawn terrain under it (<see cref="GroundReady"/>). Not ported: `visible` (hiding them and their posts, for a
+    /// later Nature mode or People setting).
     /// </summary>
     public sealed class StaticPeople
     {
@@ -63,15 +63,16 @@ namespace SnowboardAnywhere.Game.People
         readonly PeopleBake bake;
         readonly double[] maskTmp = new double[4];
 
-        /// <summary>the plan for the pack (its start, landmarks and SLOW sign sites kept clear), nothing settled yet</summary>
-        public StaticPeople(PackReader pack, DemGround ground, ColliderFeed feed, Transform parent = null)
+        /// <summary>the plan for the pack (its start, landmarks and SLOW sign sites kept clear) in -people's mode, none settled yet</summary>
+        public StaticPeople(PackReader pack, DemGround ground, ColliderFeed feed, Transform parent = null,
+            PeopleMode mode = PeopleMode.Planned)
         {
             this.pack = pack; this.ground = ground; this.feed = feed;
             group = new GameObject("static people").transform;
             group.SetParent(parent, false);
             bake = new PeopleBake(group);
             var (avoid, signs) = PeoplePlan.Clearances(pack);
-            foreach (var p in PeoplePlan.Plan(pack.Features, pack.Meta.Slug, avoid, signs))
+            foreach (var p in PeoplePlan.Plan(pack.Features, pack.Meta.Slug, avoid, signs, mode))
                 spots.Add(new Spot { plan = p, x = p.x, y = p.y, z = p.z, fx = p.dx, fy = p.dy, turn = p.seed < 0.5 ? 1 : -1 });
         }
 

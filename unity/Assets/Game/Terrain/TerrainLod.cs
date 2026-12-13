@@ -140,8 +140,11 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>FEAT-431 (U-42): the per-pixel pack data the terrain shader reads (cover levels, ao)</summary>
         public TerrainLook Look { get; private set; }
 
-        /// <summary>stream the given pack, else open packsDir / slug</summary>
-        public void Init(PackStream stream = null)
+        /// <summary>
+        /// stream the given pack, else open packsDir / slug; <paramref name="treeLines"/> off (-notreelines): no worn lines
+        /// in the ground
+        /// </summary>
+        public void Init(PackStream stream = null, bool treeLines = true)
         {
             Tiles = stream ?? PackStream.Open(slug, packsDir);
             var far = Pack.Far ?? Pack.Mid ?? Pack.Fine;
@@ -155,7 +158,7 @@ namespace SnowboardAnywhere.Game.Terrain
             }
             eps = Pack.Sets[0].Meta.Res / 4;
             Look = TerrainLook.Begin(Pack);
-            Moguls = new TerrainMoguls(Pack);
+            Moguls = new TerrainMoguls(Pack, treeLines);
             Tracks = new TerrainTracks(Pack);
             Exposure = new TerrainExposure(Pack);
             SetMoguls(Moguls.Scale, Moguls.Creep);

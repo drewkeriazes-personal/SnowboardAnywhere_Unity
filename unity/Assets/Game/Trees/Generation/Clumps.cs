@@ -39,6 +39,8 @@ namespace SnowboardAnywhere.Game.Trees
         public const double HsMin = 0.75, HsMax = 1.25;
         /// <summary>the share of the canopy the clumps carry (the terrain adds what they miss: TS TerrainMaterial uClump)</summary>
         public const double Rho = 0.7;
+        /// <summary>m the clumps reach at least (TS CLUMP_FAR_MIN)</summary>
+        public const double FarMin = 9000;
         /// <summary>floats per placed clump: three.js x, y, z; class row + height draw; slope x, y; flip; tint</summary>
         public const int Floats = 8;
 
@@ -254,12 +256,13 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>
         /// TS Vegetation.update's clump band for a Trees setting 0.25..1 (setVegetationDensity, not the Low preset): where the
         /// clumps fade in (near +- fade, over the trees' own far fade) and how far they reach (m), or false where the trees
-        /// already reach about as far (High, density over about 0.87: no clumps, BUG-130).
+        /// already reach about as far (High, density over about 0.87: no clumps, BUG-130). <paramref name="farMin"/>: how
+        /// far they reach at least (TS CLUMP_FAR_MIN, or -clumpfar).
         /// </summary>
-        public static bool Band(double density, out double near, out double fade, out double far)
+        public static bool Band(double density, out double near, out double fade, out double far, double farMin = FarMin)
         {
             double k = Math.Max(0.25, Math.Min(1, density)), farR = 4500 * k * 2, e1 = farR + 700, e0 = e1 - Math.Max(60, e1 * 0.2);
-            far = Math.Max(farR, 9000);
+            far = Math.Max(farR, farMin);
             near = (e0 + e1) / 2; fade = (e1 - e0) / 2;
             return near + fade < far - 600;
         }

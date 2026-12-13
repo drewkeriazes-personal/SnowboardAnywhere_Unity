@@ -31,11 +31,22 @@ namespace SnowboardAnywhere.Options.Tests
         static GameOptions Args(params string[] a) => GameOptions.Parse(a);
 
         [Test]
-        public void EveryTsKeyIsAnOption()
+        public void EveryTsKeyIsAnOptionOrNotPorted()
         {
             var names = GameOptions.Specs.Select(s => s.Name).ToList();
             Assert.That(names, Is.Unique);
-            foreach (var k in TsKeys) Assert.That(names, Does.Contain(k), k);
+            foreach (var k in TsKeys)
+                Assert.That(names.Contains(k) != GameOptions.NotPorted.ContainsKey(k), Is.True, $"{k}: an option, or not ported, never both");
+            foreach (var why in GameOptions.NotPorted.Values) Assert.That(why, Is.Not.Empty);
+        }
+
+        [TestCase("account", "guest")] [TestCase("headless", null)] [TestCase("menuframe", null)] [TestCase("touch", null)]
+        [TestCase("treelines", "runs")] [TestCase("shadowahead", "0")]
+        public void ANotPortedOptionWarnsWithItsReason(string name, string value)
+        {
+            var o = value == null ? Args("-" + name, "-nomoguls") : Args("-" + name, value, "-nomoguls");
+            Assert.That(o.Warnings.Single(), Does.Contain("the port leaves out: " + GameOptions.NotPorted[name]));
+            Assert.That((o.Has(name), o.NoMoguls, o.ToString()), Is.EqualTo((false, true, "-nomoguls")), "its value is taken with it, the next option still read");
         }
 
         /// <summary>the list above against the TS checkout when it is on this PC (not on CI)</summary>
@@ -57,10 +68,10 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(o.Spot, Is.EqualTo(""));
             Assert.That(o.Debug, Is.Null);
             Assert.That(o.DebugHud, Is.False);
-            Assert.That(new object[] { o.Rider, o.Lens, o.Stance, o.Cam, o.Weather, o.Account, o.ShadowType, o.People }, Has.All.Null);
-            Assert.That(new[] { o.Pitch, o.Fov, o.Eye, o.Hour, o.SnowDepth, o.ClumpFar, o.Lod0, o.ShadowAhead, o.ShadowSize, o.YetiOdds, o.BoardRange, o.X, o.Y, o.H }, Has.All.Null);
-            Assert.That(new[] { o.Headless, o.MenuFrame, o.LowGfx, o.TimeNow, o.Touch, o.BridgeGuess, o.NoImpostors, o.NoDeform, o.ValleyFog, o.Csm, o.NoCsm,
-                o.NoMoguls, o.NoTreeLines, o.TreeLinesFromRuns, o.NoTrim, o.EvenStems, o.NoClumps }, Has.All.False);
+            Assert.That(new object[] { o.Rider, o.Lens, o.Stance, o.Cam, o.Weather, o.ShadowType, o.People }, Has.All.Null);
+            Assert.That(new[] { o.Pitch, o.Fov, o.Eye, o.Hour, o.SnowDepth, o.ClumpFar, o.Lod0, o.ShadowSize, o.YetiOdds, o.BoardRange, o.X, o.Y, o.H }, Has.All.Null);
+            Assert.That(new[] { o.LowGfx, o.TimeNow, o.BridgeGuess, o.NoImpostors, o.NoDeform, o.ValleyFog, o.Csm, o.NoCsm,
+                o.NoMoguls, o.NoTreeLines, o.NoTrim, o.EvenStems, o.NoClumps }, Has.All.False);
             Assert.That(o.Warnings, Is.Empty);
             Assert.That(o.ToString(), Is.EqualTo(""));
         }
@@ -83,7 +94,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That((o.Cam, o.Spot, o.Cover), Is.EqualTo(((CamOption?)CamOption.Eye, "china-bowl-north-rim/southwest", "cirrus")));
         }
 
-        [TestCase("headless")] [TestCase("menuframe")] [TestCase("lowgfx")] [TestCase("touch")] [TestCase("bridgeguess")]
+        [TestCase("lowgfx")] [TestCase("bridgeguess")]
         [TestCase("noimpostors")] [TestCase("nodeform")] [TestCase("valleyfog")] [TestCase("csm")] [TestCase("nocsm")]
         [TestCase("nomoguls")] [TestCase("notreelines")] [TestCase("notrim")] [TestCase("evenstems")] [TestCase("noclumps")]
         public void TsFlags(string name)
@@ -96,8 +107,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(Args("-" + name + "=1").Warnings.Single(), Does.Contain("takes no value"));
         }
 
-        [TestCase("snowdepth", "1.5", 1.5)] [TestCase("clumpfar", "12000", 12000.0)] [TestCase("lod0", "400", 400.0)]
-        [TestCase("shadowahead", "0", 0.0)] [TestCase("shadowahead", "900", 250.0)] [TestCase("shadowsize", "2048", 2048.0)]
+        [TestCase("snowdepth", "1.5", 1.5)] [TestCase("clumpfar", "12000", 12000.0)] [TestCase("lod0", "400", 400.0)] [TestCase("shadowsize", "2048", 2048.0)]
         [TestCase("yetiodds", "1", 1.0)] [TestCase("yetiodds", "5", 1.0)] [TestCase("yetiodds", "-2", 0.0)] [TestCase("boardRange", "40", 40.0)]
         [TestCase("pitch", "-9.6", -9.6)] [TestCase("fov", "63.5", 63.5)] [TestCase("eye", "200", 200.0)]
         [TestCase("x", "-620", -620.0)] [TestCase("y", "93.9", 93.9)] [TestCase("h", "450", 450.0)]
@@ -114,8 +124,8 @@ namespace SnowboardAnywhere.Options.Tests
         [TestCase("fov", "0", "out of range")] [TestCase("snowdepth", "-1", "out of range")] [TestCase("time", "25", "not now or an hour")]
         [TestCase("time", "noon", "not now or an hour")] [TestCase("weather", "sunny", "not one of")] [TestCase("rider", "sled", "not one of")]
         [TestCase("stance", "left", "not one of")] [TestCase("cam", "chase", "not one of")] [TestCase("lens", "pink", "not one of")]
-        [TestCase("shadowtype", "hard", "not one of")] [TestCase("people", "crowd", "not one of")] [TestCase("account", "root", "not one of")]
-        [TestCase("treelines", "trees", "not one of")] [TestCase("debug", "fps", "not one of")] [TestCase("spot", "a/b/c/d", "is not <spot>")]
+        [TestCase("shadowtype", "hard", "not one of")] [TestCase("people", "crowd", "not one of")]
+        [TestCase("debug", "fps", "not one of")] [TestCase("spot", "a/b/c/d", "is not <spot>")]
         [TestCase("spot", "../etc", "is not <spot>")]
         public void BadValuesAreLeftOutWithAWarning(string name, string value, string why)
         {
@@ -145,11 +155,11 @@ namespace SnowboardAnywhere.Options.Tests
         [Test]
         public void TsTextValues()
         {
-            var o = Url("rider=ski&lens=auto&stance=goofy&cam=fp&time=now&weather=clear&shadowtype=off&people=sitters&account=rider&treelines=runs");
+            var o = Url("rider=ski&lens=auto&stance=goofy&cam=fp&time=now&weather=clear&shadowtype=off&people=sitters");
             Assert.That(o.Warnings, Is.Empty);
             Assert.That((o.Rider, o.Lens, o.Stance, o.Cam, o.TimeNow, o.Hour),
                 Is.EqualTo(("ski", "auto", "goofy", (CamOption?)CamOption.FirstPerson, true, (double?)null)));
-            Assert.That((o.Weather, o.Cover, o.ShadowType, o.People, o.Account, o.TreeLinesFromRuns), Is.EqualTo(("clear", "off", "off", "sitters", "rider", true)));
+            Assert.That((o.Weather, o.Cover, o.ShadowType, o.People), Is.EqualTo(("clear", "off", "off", "sitters")));
             Assert.That(Url("time=16.5").Hour, Is.EqualTo(16.5));
             foreach (var w in new[] { "off", "cirrus", "few", "scattered", "broken", "overcast", "flurries", "storm" }) Assert.That(Url("weather=" + w).Cover, Is.EqualTo(w));
         }
@@ -162,9 +172,9 @@ namespace SnowboardAnywhere.Options.Tests
             // bare -debug before another option does not swallow it
             var o = Args("-debug", "-nomoguls");
             Assert.That((o.Debug, o.NoMoguls), Is.EqualTo(("", true)));
-            // a release build (TS hosted): no debug HUD, no fake account; -debug pad still reads
-            var h = Url("debug=pad&account=guest", hosted: true);
-            Assert.That((h.Debug, h.DebugHud, h.Account), Is.EqualTo(("pad", false, (string)null)));
+            // a release build (TS hosted): no debug HUD; -debug pad still reads
+            var h = Url("debug=pad", hosted: true);
+            Assert.That((h.Debug, h.DebugHud, Url("debug", hosted: true).DebugHud), Is.EqualTo(("pad", false, false)));
         }
 
         [Test]
@@ -311,7 +321,7 @@ namespace SnowboardAnywhere.Options.Tests
             foreach (var s in GameOptions.Specs) Assert.That(s.Help, Is.Not.Empty, s.Name);
             var live = GameOptions.Specs.Where(s => s.Live).Select(s => s.Name).ToList();
             Assert.That(live, Is.SupersetOf(new[] { "debug", "weather", "time", "spot", "cam", "x", "y", "h", "pitch", "fov", "eye" }));
-            Assert.That(live, Has.None.AnyOf("pack", "headless", "lowgfx", "nomoguls", "notreelines"));
+            Assert.That(live, Has.None.AnyOf("pack", "lowgfx", "nomoguls", "notreelines", "rider", "stance", "lod0"));
         }
     }
 

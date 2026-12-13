@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using SnowboardAnywhere.Pack;
@@ -30,6 +31,22 @@ namespace SnowboardAnywhere.Game.UI.Map
             }
             catch { return null; } // TS: JSON.parse in a try, null on a bad value
         }
+
+        /// <summary>
+        /// The next ride's custom start (TS Session.ts:92-95): -x, -y and -h (degrees) over the saved drop-in [x, y, h],
+        /// each on its own, the resort start under both. Null, the resort start, unless -x, -y or a drop-in gives one
+        /// (TS hasCustomStart); -h alone turns the resort start instead (<see cref="StartHeading"/>).
+        /// </summary>
+        public static double[] Over(double[] saved, double? x, double? y, double? hDeg, double startX, double startY,
+            double startHeading)
+        {
+            if (x == null && y == null && saved == null) return null;
+            double heading = hDeg is double h ? h * Math.PI / 180 : saved?[2] ?? startHeading;
+            return new[] { x ?? saved?[0] ?? startX, y ?? saved?[1] ?? startY, heading };
+        }
+
+        /// <summary>the resort start's heading, radians, or -h (degrees) over it</summary>
+        public static double StartHeading(double? hDeg, double heading) => hDeg is double h ? h * Math.PI / 180 : heading;
 
         /// <summary>forget the drop-in: the next ride starts at the resort start</summary>
         public static void Reset(ISaveStore store, string slug) => store?.removeItem(Key(slug));
