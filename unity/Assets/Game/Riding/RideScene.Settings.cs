@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using SnowboardAnywhere.Game.Audio;
-using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Lifts;

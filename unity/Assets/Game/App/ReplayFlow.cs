@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     public sealed class ReplayFlow
     {
-        /// <summary>the trackside camera: ahead along the line, to the side, over the ground (m), and how far the rider gets before it moves on</summary>
+        /// <summary>the trackside camera: ahead along the line, to the side, over the ground, and the rider's distance that moves it on (m)</summary>
         const double TrackAhead = 25, TrackSide = 10, TrackHeight = 1.6, TrackMoveOn = 45, TrackLookUp = 1;
         /// <summary>the trackside camera's field of view: this much under the setting, never under the floor (deg)</summary>
         const float TrackFovUnder = 25, TrackFovFloor = 15;
@@ -94,7 +94,7 @@ namespace SnowboardAnywhere.Game.App
             _scene.CameraOverride = null;
         }
 
-        /// <summary>one viewer frame with these keys: the clock, then the recorded moment on the rider and the scene, then the bar</summary>
+        /// <summary>one viewer frame with these keys: the clock, the recorded moment on the rider and the scene, then the bar</summary>
         public void ViewerFrame(double dt, in ReplayKeys keys)
         {
             var change = Viewer.Frame(Recording, dt, keys);
@@ -154,7 +154,8 @@ namespace SnowboardAnywhere.Game.App
             var f = _cam.transform.forward;
             double bearing = (Math.Atan2(f.x, f.z) * 180 / Math.PI + 360) % 360;
             var inv = CultureInfo.InvariantCulture;
-            string path = Path.Combine(_shotsDir, $"{_slug}_{x.ToString("0.0", inv)}_{y.ToString("0.0", inv)}_{bearing.ToString("0", inv)}.png");
+            string name = $"{_slug}_{x.ToString("0.0", inv)}_{y.ToString("0.0", inv)}_{bearing.ToString("0", inv)}.png";
+            string path = Path.Combine(_shotsDir, name);
             TakingPhoto = true;
             _hud.el.style.visibility = Visibility.Hidden;
             _scene.SaveShot(path, error =>

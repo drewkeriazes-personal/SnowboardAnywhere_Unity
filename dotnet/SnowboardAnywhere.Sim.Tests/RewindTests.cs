@@ -7,7 +7,9 @@ namespace SnowboardAnywhere.Sim.Tests
     {
         static readonly PlaneGround Ground = new PlaneGround(20);
 
-        /// <summary>10 s of samples down the fall line, mid-air from <paramref name="airFrom"/> s on; even samples switch, odd ones on foot</summary>
+        /// <summary>
+        /// 10 s of samples down the fall line, mid-air from <paramref name="airFrom"/> s on; even samples switch, odd ones on foot
+        /// </summary>
         static Replay Recording(double airFrom = double.PositiveInfinity, bool allCrashed = false)
         {
             var r = new Replay();
@@ -16,7 +18,10 @@ namespace SnowboardAnywhere.Sim.Tests
                 double t = i * 0.05;
                 bool air = t >= airFrom - 1e-9;
                 int f = (air ? 0 : 1) | (allCrashed ? 4 : 0) | (i % 2 == 0 ? 8 : 0);
-                r.samples.Add(new ReplaySample { t = t, x = 1, y = -t * 10, z = 3, h = 0.2, hd = 0.3, vx = 0.5, vy = -10, vz = -2, f = f, fl = air ? 1 : 0, on = i % 2 });
+                r.samples.Add(new ReplaySample
+                {
+                    t = t, x = 1, y = -t * 10, z = 3, h = 0.2, hd = 0.3, vx = 0.5, vy = -10, vz = -2, f = f, fl = air ? 1 : 0, on = i % 2,
+                });
             }
             r.t = 10;
             return r;
@@ -63,7 +68,8 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var rp = Recording(airFrom);
             var r = Rider();
-            r.Flip = 2; r.FlipRate = 1; r.Spin = 3; r.AirTime = 1; r.JumpCharge = 0.5; r.LandingShock = 0.7; r.Washout = 0.2; r.CrashSide = 1; r.Crashed = 1;
+            r.Flip = 2; r.FlipRate = 1; r.Spin = 3; r.AirTime = 1; r.JumpCharge = 0.5;
+            r.LandingShock = 0.7; r.Washout = 0.2; r.CrashSide = 1; r.Crashed = 1;
             r.Switch = !@switch; r.IsOnFoot = !onFoot;
             var w = new Rewind();
             rp.overlay(r, w.Frame(rp, 1.5), Ground); // 3 s back: 7 s, mid-air
@@ -81,7 +87,8 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.True(r.OnGround);
             Assert.AreEqual(@switch, r.Switch, "ridden the way round it was");
             Assert.AreEqual(onFoot, r.IsOnFoot);
-            Assert.AreEqual(0, r.Flip + r.FlipRate + r.Spin + r.AirTime + r.JumpCharge + r.LandingShock + r.Washout + r.CrashSide + r.Crashed);
+            Assert.AreEqual(0, r.Flip + r.FlipRate + r.Spin + r.AirTime + r.JumpCharge, "the air cleared");
+            Assert.AreEqual(0, r.LandingShock + r.Washout + r.CrashSide + r.Crashed, "the crash cleared");
             Assert.AreEqual(0, w.Back);
         }
 

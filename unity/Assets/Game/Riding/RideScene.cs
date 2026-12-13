@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Game.Riding
         Held,
         /// <summary>the pause menu: nothing moves</summary>
         Paused,
-        /// <summary>the replay viewer or the rewind: the recording on the rider, the camera without its keys (C picks the viewer's camera)</summary>
+        /// <summary>the replay viewer or the rewind: the recording on the rider, the camera without its keys (C is the viewer's)</summary>
         Replay,
     }
 
@@ -448,7 +448,8 @@ namespace SnowboardAnywhere.Game.Riding
             var rig = Rig;
             if (rig != null)
             {
-                rig.baseFov = _fov + FovBoost + PhotoFov; // Settings > Camera: the rig is made on the first ride frame, so these go on each frame
+                // Settings > Camera: the rig is made on the first ride frame, so these go on each frame
+                rig.baseFov = _fov + FovBoost + PhotoFov;
                 rig.speedFov = _speedFov;
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;

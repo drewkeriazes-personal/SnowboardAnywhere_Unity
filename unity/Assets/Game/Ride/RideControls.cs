@@ -9,7 +9,8 @@ namespace SnowboardAnywhere.Game.Ride
     /// (ui/Settings.ts DEFAULT_KEYS) and pad map (sim/Pad.ts DEFAULT_PAD). The bindings are in Ride.inputactions;
     /// the stick's per-axis dead zone and the trigger travel are TS padCfg's (dead 0.18, trigDead 0.3 by default).
     /// FEAT-455 (U-72): the settings rebind the actions (Game/UI/Settings/Bindings.cs) and set the dead zones and invert steer.
-    /// Restart, Trial, Boost, Lift, Replay and Rewind are presses the app reads. Not here: touch, the other riding keys (board, camera, map...).
+    /// Restart, Trial, Boost, Lift, Replay and Rewind are presses the app reads. Not here: touch, the other riding keys
+    /// (board, camera, map...).
     /// </summary>
     public sealed class RideControls : IDisposable
     {
@@ -22,7 +23,8 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>kept across frames like TS Controls.input: the sim clears jumpReleased when a step consumes it</summary>
         public Input Input { get; } = new Input();
         readonly InputActionMap _map;
-        readonly InputAction _left, _right, _tuck, _brake, _jump, _grab, _pressNose, _pressTail, _skate, _restart, _trial, _boost, _lift, _replay, _rewind, _stickX, _stickY;
+        readonly InputAction _left, _right, _tuck, _brake, _jump, _grab, _pressNose, _pressTail, _skate;
+        readonly InputAction _restart, _trial, _boost, _lift, _replay, _rewind, _stickX, _stickY;
         bool _jumpPrev;
 
         public RideControls(InputActionAsset asset)

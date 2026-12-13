@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace SnowboardAnywhere.Game.App
 {
-    /// <summary>The ride's replay viewer and practice rewind branches (TS ReplayState, RewindState): when they open, close and land.</summary>
+    /// <summary>The ride's replay viewer and rewind branches (TS ReplayState, RewindState): when they open, close and land.</summary>
     public sealed partial class RideFlow
     {
         /// <summary>K, Create or the pause menu's Replay: the viewer opens and the trial run stops (TS modes.interrupt)</summary>
@@ -88,7 +88,7 @@ namespace SnowboardAnywhere.Game.App
             People.Maintain(rider.X, rider.Y);
         }
 
-        /// <summary>the rider was moved or stopped riding (a replay, a rewind): a trial run stops, the yeti is left behind (TS Modes.interrupt)</summary>
+        /// <summary>a replay or a rewind: a trial run stops, the yeti is left behind (TS Modes.interrupt)</summary>
         void Interrupt(string why)
         {
             if (TrialsOn) _trialMode.trial.cancel(why);

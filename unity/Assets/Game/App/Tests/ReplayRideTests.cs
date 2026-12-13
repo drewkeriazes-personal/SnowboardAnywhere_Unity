@@ -281,7 +281,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             var background = InputSystem.settings.backgroundBehavior;
             var editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             var kb = InputSystem.AddDevice<Keyboard>("ReplayTestKeyboard");
             try
             {
@@ -345,7 +346,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             string file = Path.Combine(Application.dataPath, "Game", "Ride", "Ride.inputactions");
             var actions = InputActionAsset.FromJson(File.ReadAllText(file));
             var map = actions.FindActionMap("Ride", true);
-            Assert.That(map.FindAction("Replay", true).bindings.Select(b => b.path), Is.EquivalentTo(new[] { "<Keyboard>/k", "<Gamepad>/select" }));
+            Assert.That(map.FindAction("Replay", true).bindings.Select(b => b.path),
+                Is.EquivalentTo(new[] { "<Keyboard>/k", "<Gamepad>/select" }));
             Assert.That(map.FindAction("Rewind", true).bindings.Select(b => b.path), Is.EquivalentTo(new[] { "<Keyboard>/backspace" }));
             Assert.Contains(("Replay", "replay"), Bindings.RIDE);
             Assert.Contains(("Rewind", "rewind"), Bindings.RIDE);

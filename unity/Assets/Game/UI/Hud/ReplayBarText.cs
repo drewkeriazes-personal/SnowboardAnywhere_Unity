@@ -4,15 +4,18 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>The replay viewer's bar as text: the play state and speed, the clock, the fill and the keys. Port of game/src/ui/ReplayBar.ts.</summary>
+    /// <summary>The replay viewer's bar as text: the play state and speed, the clock, the fill, the keys. Port of game/src/ui/ReplayBar.ts.</summary>
     public static class ReplayBarText
     {
         // the standard mapping's buttons the viewer reads (TS sim/Pad.ts PAD)
         const int Cross = 0, Circle = 1, Square = 2, Triangle = 3, L1 = 4, R1 = 5, Left = 14, Right = 15;
 
         /// <summary>m:ss</summary>
-        public static string Clock(double t) =>
-            $"{Math.Floor(t / 60).ToString(CultureInfo.InvariantCulture)}:{Math.Floor(t % 60).ToString("00", CultureInfo.InvariantCulture)}";
+        public static string Clock(double t)
+        {
+            var inv = CultureInfo.InvariantCulture;
+            return $"{Math.Floor(t / 60).ToString(inv)}:{Math.Floor(t % 60).ToString("00", inv)}";
+        }
 
         public static string Head(bool playing, double speed) =>
             $"<b>REPLAY {(playing ? "▶" : "❚❚")} {speed.ToString(CultureInfo.InvariantCulture)}x</b>";
@@ -23,16 +26,17 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the scrub line's fill, 0..1</summary>
         public static double Fill(double at, double span) => Math.Max(0, Math.Min(1, at / span));
 
-        public static string CameraName(ReplayCamera c) => c == ReplayCamera.Trackside ? "trackside" : c == ReplayCamera.Free ? "free" : "follow";
+        public static string CameraName(ReplayCamera c) =>
+            c == ReplayCamera.Trackside ? "trackside" : c == ReplayCamera.Free ? "free" : "follow";
 
         public static string Keys(IKeyLabels k, bool usingPad, ReplayCamera cam, double hour)
         {
             string c = CameraName(cam);
             if (usingPad)
-                return $"{k.Pg(Cross)} play · {k.Pg(Left)}{k.Pg(Right)} scrub · {k.Pg(L1)} {k.Pg(R1)} speed · {k.Pg(Triangle)} camera ({c}) · "
-                    + $"{k.Pg(Square)} hide · {k.Pg(Circle)} close";
-            return $"Space play · ← → scrub · ↑ ↓ speed · C camera ({c}) · - = FOV · , . time of day {hour.ToString("0.0", CultureInfo.InvariantCulture)}h · "
-                + "H hide · P photo · K / Esc close";
+                return $"{k.Pg(Cross)} play · {k.Pg(Left)}{k.Pg(Right)} scrub · {k.Pg(L1)} {k.Pg(R1)} speed · "
+                    + $"{k.Pg(Triangle)} camera ({c}) · {k.Pg(Square)} hide · {k.Pg(Circle)} close";
+            string h = hour.ToString("0.0", CultureInfo.InvariantCulture);
+            return $"Space play · ← → scrub · ↑ ↓ speed · C camera ({c}) · - = FOV · , . time of day {h}h · H hide · P photo · K / Esc close";
         }
     }
 }
