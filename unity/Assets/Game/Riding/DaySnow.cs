@@ -18,6 +18,17 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>how hard it is snowing now, 0..1: a storm 1, flurries 0.3</summary>
         public static double Storm(Cover c) => c == Cover.Storm ? 1 : c == Cover.Flurries ? 0.3 : 0;
 
+        /// <summary>
+        /// The new snow (0..1) after dt s more of this weather: a storm adds 1 per 10 minutes, flurries a fifth of that,
+        /// up to 1; it never melts in a session (TS RideFrame.snowDay and Session's sky.snowCover)
+        /// </summary>
+        public static double Grow(double snowCover, Cover c, double dt) =>
+            c == Cover.Storm ? Math.Min(1, snowCover + dt / 600) : c == Cover.Flurries ? Math.Min(1, snowCover + dt / 3000) : snowCover;
+
+        /// <summary>how much sun gets through this weather, 0..1, for the sun-side melt on the trees (TS RideFrame CLEAR)</summary>
+        public static double Clear(Cover c) => ClearBy[(int)c];
+        static readonly double[] ClearBy = { 1, 1, 0.9, 0.7, 0.4, 0.1, 0.05, 0 }; // Off, Cirrus, Few, Scattered, Broken, Overcast, Flurries, Storm
+
         /// <summary>how many times faster tracks and boot prints fill in while it snows (TS FILL_RATE)</summary>
         public static float TrackFillRate(Cover c) => c == Cover.Storm ? 5 : c == Cover.Flurries ? 2 : 1;
 

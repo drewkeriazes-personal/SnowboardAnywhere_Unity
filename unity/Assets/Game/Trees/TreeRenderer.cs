@@ -108,6 +108,9 @@ namespace SnowboardAnywhere.Game.Trees
         readonly Dictionary<(int, int, int), Slot> live = new Dictionary<(int, int, int), Slot>();
         readonly Dictionary<(int, int, int), Task<Slot>> staging = new Dictionary<(int, int, int), Task<Slot>>();
         readonly List<Slot> queue = new List<Slot>();
+        /// <summary>BUG-088: slots waiting for the ground under them, and the keys whose ground was once ready (TS cell.grounded)</summary>
+        readonly List<Slot> held = new List<Slot>();
+        readonly HashSet<(int, int, int)> grounded = new HashSet<(int, int, int)>();
         readonly List<Vector2Int> pageList = new List<Vector2Int>();
         readonly Plane[] planes = new Plane[6];
         readonly Vector4[] planeVecs = new Vector4[6];
@@ -122,6 +125,8 @@ namespace SnowboardAnywhere.Game.Trees
             public int[] Pages;
             public int Uploaded, Count;
             public Bounds Bounds;
+            /// <summary>the pack rect (min x, min y, max x, max y) whose ground it waits for; null: it does not wait</summary>
+            public double[] Ground;
         }
 
         static int Id(string n) => Shader.PropertyToID(n);
@@ -146,7 +151,7 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>kit baked, stream started, every cell in reach built, staged and uploaded</summary>
-        public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && queue.Count == 0
+        public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && queue.Count == 0 && held.Count == 0
             && Cover.Ready && (!clumpsOn || Clumps.Busy == 0);
 
         void Update()
@@ -196,6 +201,12 @@ namespace SnowboardAnywhere.Game.Trees
                 if (t.Status != TaskStatus.RanToCompletion) { Debug.LogException(t.Exception); continue; }
                 Enqueue(t.Result);
             }
+            for (int i = held.Count - 1; i >= 0; i--)
+            {
+                var s = held[i];
+                held.RemoveAt(i);
+                Enqueue(s); // held again if its ground is still not ready
+            }
             Upload();
         }
 
@@ -207,21 +218,37 @@ namespace SnowboardAnywhere.Game.Trees
                 var a = WorldFrame.ToUnity(c.MinX, c.MinY, c.ZMin - 1);
                 var b = WorldFrame.ToUnity(c.MinX + c.Size, c.MinY + c.Size, c.ZMax);
                 var bounds = new Bounds((a + b) / 2, b - a);
-                return new Slot { Key = key, Data = TreeGpu.Stage(c), Count = c.Count, Bounds = bounds };
+                var ground = new[] { c.MinX, c.MinY, c.MinX + c.Size, c.MinY + c.Size };
+                return new Slot { Key = key, Data = TreeGpu.Stage(c), Count = c.Count, Bounds = bounds, Ground = ground };
             });
             Unqueue(key);
         }
 
-        /// <summary>a staged slot takes its pages and waits for the upload budget</summary>
+        /// <summary>
+        /// BUG-088: is the ground real over (minX, minY, maxX, maxY) pack metres (TerrainLod.GroundReady)? A tree or rock
+        /// cell is not uploaded until it is, and once it was its key stays grounded until the cell drops; null: no wait.
+        /// </summary>
+        public Func<double, double, double, double, bool> GroundReady;
+
+        /// <summary>a staged slot takes its pages and waits for the upload budget, or for the ground under it (BUG-088)</summary>
         void Enqueue(Slot s)
         {
+            if (s.Ground != null && GroundReady != null && !grounded.Contains(s.Key))
+            {
+                if (!GroundReady(s.Ground[0], s.Ground[1], s.Ground[2], s.Ground[3])) { held.Add(s); return; }
+                grounded.Add(s.Key);
+            }
             s.Pages = new int[(s.Count + Page - 1) / Page];
             for (int i = 0; i < s.Pages.Length; i++) s.Pages[i] = Alloc();
             queue.Add(s);
         }
 
         /// <summary>a cell waiting for upload under key gives its pages back</summary>
-        void Unqueue((int, int, int) key) => queue.RemoveAll(s => { if (!s.Key.Equals(key)) return false; FreePages(s); return true; });
+        void Unqueue((int, int, int) key)
+        {
+            queue.RemoveAll(s => { if (!s.Key.Equals(key)) return false; FreePages(s); return true; });
+            held.RemoveAll(s => s.Key.Equals(key));
+        }
 
         void OnDropped(TreeCell c)
         {
@@ -236,20 +263,30 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>
         /// Instances that are not trees (<see cref="TreeGpu.Extra"/>: a rock cell, the gathered shrubs) go up like a tree
         /// cell's, drawn once uploaded; a later Put under the same key replaces them then. Needs <see cref="Ready"/>.
+        /// With <paramref name="ground"/> (a pack rect: min x, min y, max x, max y) they wait for <see cref="GroundReady"/> there.
         /// </summary>
-        public void Put((int layer, int cx, int cy) key, TreeGpu[] instances, Bounds bounds)
+        public void Put((int layer, int cx, int cy) key, TreeGpu[] instances, Bounds bounds, double[] ground = null)
         {
             Unqueue(key);
-            if (instances.Length == 0) { Remove(key); return; }
-            Enqueue(new Slot { Key = key, Data = instances, Count = instances.Length, Bounds = bounds });
+            if (instances.Length == 0) { Take(key); return; } // the key stays grounded
+            Enqueue(new Slot { Key = key, Data = instances, Count = instances.Length, Bounds = bounds, Ground = ground });
         }
 
-        /// <summary>take out what is drawn or waiting under key</summary>
+        /// <summary>take out what is drawn or waiting under key; the cell left, so its ground is asked about again</summary>
         public void Remove((int layer, int cx, int cy) key)
+        {
+            Take(key);
+            grounded.Remove(key);
+        }
+
+        void Take((int layer, int cx, int cy) key)
         {
             Unqueue(key);
             if (live.TryGetValue(key, out var old)) { FreePages(old); live.Remove(key); }
         }
+
+        /// <summary>tree and rock cells waiting for the ground under them</summary>
+        public int Held => held.Count;
 
         void FreePages(Slot s) { if (s.Pages != null) foreach (int p in s.Pages) free.Push(p); s.Pages = null; }
 
@@ -543,7 +580,7 @@ namespace SnowboardAnywhere.Game.Trees
             if (subscribed) { RenderPipelineManager.beginCameraRendering -= OnCamera; subscribed = false; }
             foreach (var b in new[] { trees, visible, buckets, args, pages }) b?.Release();
             trees = visible = buckets = args = pages = null;
-            capPages = 0; free.Clear(); live.Clear(); staging.Clear(); queue.Clear(); ticks = 0;
+            capPages = 0; free.Clear(); live.Clear(); staging.Clear(); queue.Clear(); held.Clear(); grounded.Clear(); ticks = 0;
             if (mats != null) foreach (var m in mats) DestroyImmediate(m);
             mats = null;
             if (rockMeshes != null) foreach (var m in rockMeshes) DestroyImmediate(m);

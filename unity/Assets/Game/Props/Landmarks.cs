@@ -170,15 +170,18 @@ namespace SnowboardAnywhere.Game.Props
             s.bank.localPosition = new Vector3(b.x, (float)((both ? zs[0] : low) - low), b.z);
         }
 
-        /// <summary>each frame: re-seat until the posts stand on 1 m tiles; the landmark the rider (rx, ry) just passed through, once a session</summary>
-        public Landmark Maintain(double rx, double ry)
+        /// <summary>
+        /// each frame: re-seat until the posts stand on 1 m tiles; the landmark the rider (rx, ry) just passed through, once a
+        /// session. <paramref name="passing"/> false (no rider there: the menu's camera) tests none, so none is used up.
+        /// </summary>
+        public Landmark Maintain(double rx, double ry, bool passing = true)
         {
             Landmark passed = null;
             for (int i = 0; i < list.Count; i++)
             {
                 var l = list[i];
                 if (seats[i].res > 1) Place(seats[i], l);
-                if (Math.Sqrt((rx - l.x) * (rx - l.x) + (ry - l.y) * (ry - l.y)) < l.span && seen.Add(l.id)) passed = l;
+                if (Math.Sqrt((rx - l.x) * (rx - l.x) + (ry - l.y) * (ry - l.y)) < l.span && passing && seen.Add(l.id)) passed = l;
             }
             return passed;
         }

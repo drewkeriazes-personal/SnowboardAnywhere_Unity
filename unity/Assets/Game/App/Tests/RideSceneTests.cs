@@ -110,6 +110,24 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual(0.9f, Shader.GetGlobalFloat("_TerrainSkied"), 1e-6f, "skied out by mid-afternoon");
             Assert.AreEqual(0f, Shader.GetGlobalFloat("_TerrainSpring"), "no spring snow mid-winter");
             Assert.AreEqual(1f, scene.TrackFillRate);
+            Assert.AreEqual(0.35f, scene.Trees.snowLoad, 1e-6f, "a mid-winter February load on the trees (TS treeSnowState)");
+
+            // a storm piles up new snow as you ride (1 per 10 minutes), and the bumps under the board soften with it
+            set["clouds"] = "storm";
+            scene.ApplySettings(set, "clouds");
+            double cover0 = scene.SnowCover;
+            float storm0 = Time.time;
+            for (int i = 0; i < 30; i++) yield return null;
+            double grown = scene.SnowCover - cover0, want = (Time.time - storm0) / 600.0;
+            Assert.That(grown, Is.InRange(want * 0.5, want * 1.5), "the storm's new snow grows at 1 per 10 minutes");
+            Assert.AreEqual(1 - 0.6 * scene.SnowCover, scene.Terrain.Moguls.Ground.mogulScale, 1e-9, "the sim's bumps follow it every frame");
+            Assert.Greater(scene.Trees.snowLoad, 0.35f, "and the trees load up");
+            set["clouds"] = "scattered";
+            scene.ApplySettings(set, "newSnow");
+
+            // BUG-088: the props wait for the real ground, which is in round the rider by now
+            Assert.IsTrue(scene.Terrain.GroundReady(r.X - 50, r.Y - 50, r.X + 50, r.Y + 50), "the ground round the rider is real");
+
 
             // C's order: each camera frames the rider; the lens only in first person
             var lens = cam.GetComponent<GoggleLens>();
@@ -130,6 +148,20 @@ namespace SnowboardAnywhere.Game.App.Tests
                     Assert.Less(Vector3.Distance(cam.transform.position, eye), 0.35f, $"{want}: on the head");
                 }
                 else Assert.That(far, Is.InRange(1f, 40f), $"{want}: behind the rider");
+            }
+
+            // the landmark the rider rides through is toasted (TS HudEvents)
+            if (scene.Landmarks.Count > 0)
+            {
+                string passed = null;
+                void Seen(string n) => passed = n;
+                scene.LandmarkPassed += Seen;
+                var l = scene.Landmarks[0];
+                r.X = l.x; r.Y = l.y; r.Z = scene.Session.RiderGround.groundHeight(l.x, l.y);
+                for (int i = 0; i < 3 && passed == null; i++) yield return null;
+                scene.LandmarkPassed -= Seen;
+                Assert.AreEqual(l.name, passed, "the rider passed through it");
+                Assert.That(app.Hud.el.Q<Label>("toast").text, Does.Contain(l.name), "its name toasted");
             }
 
             app.BackToMenu();

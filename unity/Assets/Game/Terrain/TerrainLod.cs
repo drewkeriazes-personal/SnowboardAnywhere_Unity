@@ -101,6 +101,8 @@ namespace SnowboardAnywhere.Game.Terrain
 
         readonly Dictionary<long, TerrainChunk> chunks = new Dictionary<long, TerrainChunk>();
         readonly List<TerrainChunk> wanted = new List<TerrainChunk>();
+        /// <summary>the wanted chunks the last Tick had not built (TS notGround), which <see cref="GroundReady"/> tests</summary>
+        readonly List<TerrainChunk> notGround = new List<TerrainChunk>();
         List<TerrainChunk> shown = new List<TerrainChunk>(), shownBefore = new List<TerrainChunk>();
         readonly HashSet<long> shownKeys = new HashSet<long>();
         readonly HashSet<long> aboveShown = new HashSet<long>(); // every ancestor of a drawn chunk
@@ -220,7 +222,12 @@ namespace SnowboardAnywhere.Game.Terrain
             Built = shown.Count;
 
             int unbuilt = 0;
-            foreach (var c in wanted) if (c.state != TerrainChunk.State.Built || c.stale) unbuilt++;
+            notGround.Clear();
+            foreach (var c in wanted)
+            {
+                if (c.state != TerrainChunk.State.Built || c.stale) unbuilt++;
+                if (c.state != TerrainChunk.State.Built) notGround.Add(c); // a hole, or a parent or children drawn in its place
+            }
             Unbuilt = unbuilt;
             if (!Busy) StartBatch();
             if (frame % 30 == 0) Evict();
@@ -229,6 +236,20 @@ namespace SnowboardAnywhere.Game.Terrain
                     if (c.state == TerrainChunk.State.Built && !c.covered && !UsesMask(c)) c.stale = true;
             Shader.SetGlobalVector(PackOriginId, new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
             LastTickMs = (Stopwatch.GetTimestamp() - tick0) * 1000.0 / Stopwatch.Frequency;
+        }
+
+        /// <summary>
+        /// BUG-088 (port of TS Terrain.groundReady): whether the ground drawn over a rect (pack metres) is the real
+        /// terrain: every chunk the last <see cref="Tick"/> wanted over it is built. A chunk is built only once its tiles
+        /// are in, so a built one is never a stand-in. Props placed at their real heights (buildings, lifts, rocks,
+        /// people, tree cells) wait for it, so they never hang over a ground still to come. False before the first Tick.
+        /// </summary>
+        public bool GroundReady(double minX, double minY, double maxX, double maxY)
+        {
+            if (frame == 0) return false;
+            foreach (var c in notGround)
+                if (c.MinX < maxX && c.MinX + c.Size > minX && c.MinY < maxY && c.MinY + c.Size > minY) return false;
+            return true;
         }
 
         // per frame, not in Init: WorldFrame.SetOrigin may move the origin at runtime
