@@ -23,6 +23,7 @@ MonoBehaviour:
     _clumpBake: {fileID: 4800000, guid: dd3d511c90f289a4c9438d1667e6405b, type: 3}
     _rocks: {fileID: 4800000, guid: 49061713ba444596bae77f6c3be58635, type: 3}
     _roads: {fileID: 4800000, guid: 54e8efa31d26a364680bbf3e89fac8c7, type: 3}
+    _runLines: {fileID: 4800000, guid: 0d92f90390445e34688145041760d180, type: 3}
     _tracks: {fileID: 4800000, guid: a7c748ce9920e044b87458ebc6e92dd4, type: 3}
     _trackStamp: {fileID: 4800000, guid: 5d3758891dde8994c8a74c877a117274, type: 3}
     _bootprints: {fileID: 4800000, guid: 33272a15beaa28548b306159ef97dd4c, type: 3}

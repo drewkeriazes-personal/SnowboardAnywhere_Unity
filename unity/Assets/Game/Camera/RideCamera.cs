@@ -31,8 +31,22 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>null until the target has a rider</summary>
         public CameraRig Rig { get; private set; }
         CameraControls _controls;
+        CameraBindings _bindings = CameraBindings.Default;
 
-        void OnEnable() => _controls = new CameraControls();
+        /// <summary>Settings > Controls' camera keys; kept here, since each OnEnable makes new controls from them</summary>
+        public CameraBindings Bindings
+        {
+            get => _bindings;
+            set
+            {
+                _bindings = value ?? CameraBindings.Default;
+                if (_controls == null) return;
+                _controls.Dispose();
+                _controls = new CameraControls(_bindings);
+            }
+        }
+
+        void OnEnable() => _controls = new CameraControls(_bindings);
 
         void OnDisable()
         {

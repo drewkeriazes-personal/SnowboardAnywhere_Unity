@@ -21,6 +21,11 @@ namespace SnowboardAnywhere.Game.UI.Map
         public event Action Closed;
         /// <summary>why a drop-in can't happen now ("during Outrun"), or null</summary>
         public Func<string> blocked;
+        /// <summary>
+        /// the map key went down this frame (the game's rebound map action, TS MapState's action('map')); null: M, D-pad
+        /// right or a touchpad click
+        /// </summary>
+        public Func<bool> mapKey;
 
         public bool open => map.fullOpen;
 
@@ -70,9 +75,9 @@ namespace SnowboardAnywhere.Game.UI.Map
         public void Update(float dt)
         {
             if (!map.fullOpen) return;
-            // Esc, M, Circle, or the map's own buttons (D-pad right, a touchpad click: TS MapState's action('map'))
-            if (MapDraw.Pressed(Key.Escape) || MapDraw.Pressed(Key.M) || MapDraw.PadPressed(g => g.buttonEast)
-                || Bindings.MapPadPressed(MapDraw.pad))
+            // Esc, Circle, or the map key (M, D-pad right, a touchpad click by default: TS MapState's action('map'))
+            bool mapKeyDown = mapKey?.Invoke() ?? (MapDraw.Pressed(Key.M) || Bindings.MapPadPressed(MapDraw.pad));
+            if (MapDraw.Pressed(Key.Escape) || mapKeyDown || MapDraw.PadPressed(g => g.buttonEast))
             {
                 Close();
                 return;
