@@ -16,9 +16,9 @@ namespace SnowboardAnywhere.Game.Trees.Tests
 {
     /// <summary>
     /// The tree kit baked in the Editor (TreeKitBake, TreeKitImporter, TreeKitAssets): the committed bake is what the code
-    /// bakes now, byte for byte, the game loads it with no CPU copy and no generator in the player's assemblies, and
-    /// TreeRenderer has it on the GPU at Init, keeps it across a re-Init, refuses a missing one and says when the contract
-    /// moved on. The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
+    /// bakes now (its GPU-rendered impostors to a tolerance), the game loads it with no CPU copy and no generator in the
+    /// player's assemblies, and TreeRenderer has it on the GPU at Init, keeps it across a re-Init, refuses a missing one
+    /// and says when the contract moved on. The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
     /// </summary>
     public sealed class TreeKitAssetTests
     {
@@ -28,29 +28,43 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         [TearDown]
         public void Close() { if (trees != null) Object.DestroyImmediate(trees.gameObject); }
 
+        /// <summary>
+        /// The impostors are rendered on this machine's GPU, so another GPU, driver or Unity pin draws them a little
+        /// differently: they must match in shape and come within this mean difference per byte (of 255) at level 0, which
+        /// stray edge texels stay under and a changed impostor shader or view does not.
+        /// </summary>
+        const double ImpostorMeanTolerance = 2;
+
         [Test]
         public void TheCommittedKitIsWhatTheCodeBakes()
         {
             var species = ShippedContract.Value.Species;
-            byte[] fresh = TreeKitBake.Bake(species).Write(), again = TreeKitBake.Bake(species).Write();
-            Assert.IsTrue(fresh.SequenceEqual(again), "two bakes of the same code differ");
-            var committed = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath));
-            if (committed.SequenceEqual(fresh)) return;
-            // say which part moved: the CPU parts are the same on every machine, the impostors are this GPU's
-            KitFile a = KitFile.Read(committed), b = KitFile.Read(fresh);
-            string Part()
+            KitFile fresh = TreeKitBake.Bake(species);
+            Assert.IsTrue(fresh.Write().SequenceEqual(TreeKitBake.Bake(species).Write()), "two bakes of the same code differ");
+            var committed = KitFile.Read(
+                File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
+            string stale = $"{TreeKitBake.AssetPath} is not what the code bakes: run Game > Trees > Bake tree kit and commit it";
+            foreach (var (name, was, now) in new[]
             {
-                var parts = new[]
-                {
-                    ("atlas", a.Atlas, b.Atlas), ("detail", a.Detail, b.Detail), ("impostor albedo", a.ImpAlbedo, b.ImpAlbedo),
-                    ("impostor normal", a.ImpNormal, b.ImpNormal), ("impostor snow", a.ImpSnow, b.ImpSnow),
-                };
-                foreach (var (name, x, y) in parts)
-                    if (x.Mips.Count != y.Mips.Count || !x.Mips.Zip(y.Mips, (p, q) => p.SequenceEqual(q)).All(s => s)) return name;
-                return "meshes or numbers";
+                ("impostor albedo", committed.ImpAlbedo, fresh.ImpAlbedo), ("impostor normal", committed.ImpNormal, fresh.ImpNormal),
+                ("impostor snow", committed.ImpSnow, fresh.ImpSnow),
+            })
+            {
+                Assert.AreEqual((was.Width, was.Height, was.Srgb, was.Mips.Count), (now.Width, now.Height, now.Srgb, now.Mips.Count),
+                    $"{name} shape; {stale}");
+                byte[] p = was.Mips[0], q = now.Mips[0];
+                Assert.AreEqual(p.Length, q.Length, $"{name} size; {stale}");
+                double mean = p.Zip(q, (x, y) => (double)Math.Abs(x - y)).Sum() / p.Length;
+                Assert.LessOrEqual(mean, ImpostorMeanTolerance, $"{name} mean byte difference; {stale}");
             }
-            Assert.Fail($"{TreeKitBake.AssetPath} is not what the code bakes ({Part()} differ): "
-                + "run Game > Trees > Bake tree kit and commit it");
+            // the rest is CPU work, the same on every machine: byte for byte, both written by this runtime's Deflate
+            committed.ImpAlbedo = fresh.ImpAlbedo; committed.ImpNormal = fresh.ImpNormal; committed.ImpSnow = fresh.ImpSnow;
+            if (committed.Write().SequenceEqual(fresh.Write())) return;
+            bool Same(KitFile.Image x, KitFile.Image y) =>
+                x.Mips.Count == y.Mips.Count && x.Mips.Zip(y.Mips, (p, q) => p.SequenceEqual(q)).All(s => s);
+            string part = !Same(committed.Atlas, fresh.Atlas) ? "atlas"
+                : !Same(committed.Detail, fresh.Detail) ? "detail" : "meshes or numbers";
+            Assert.Fail($"{part} differ; {stale}");
         }
 
         [Test]
