@@ -23,6 +23,8 @@ namespace SnowboardAnywhere.Game.App
 
         public PackLibrary Packs { get; }
         public FileSaveStore Saves { get; }
+        /// <summary>the player's folder (SBA_USER_DIR, a test's temp folder, or persistentDataPath)</summary>
+        public string Dir { get; }
         bool IsTest { get; }
         readonly string _tempDir;
 
@@ -33,6 +35,7 @@ namespace SnowboardAnywhere.Game.App
             if (string.IsNullOrEmpty(user) && test)
                 user = _tempDir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "SnowboardAnywhere-test-" + Guid.NewGuid().ToString("N"))).FullName;
             if (string.IsNullOrEmpty(user)) user = Application.persistentDataPath;
+            Dir = user;
             string dev = string.IsNullOrEmpty(packsDir) ? PackStream.DefaultPacksDir() : packsDir;
             Packs = new PackLibrary(Path.Combine(user, "packs"), new[] { dev }, http, Environment.GetEnvironmentVariable("SBA_CATALOG"));
             Saves = FileSaveStore.inFolder(user);

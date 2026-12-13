@@ -109,3 +109,18 @@
 #labels .label.town { -unity-font-style: italic; }
 #labels .label .tick { position: absolute; left: 50%; bottom: 0; width: 1px; height: 8px; background-color: rgba(255, 255, 255, 0.7); display: none; }
 #labels .label.peak .tick { display: flex; }
+
+/* the replay viewer's bar (TS #replay, hud.css) */
+#replay {
+    position: absolute; left: 50%; bottom: 18px; translate: -50% 0; width: 92%; max-width: 720px;
+    background-color: rgba(20, 24, 34, 0.8); border-radius: 12px; padding: 8px 14px;
+}
+#replay Label { font-size: 13px; }
+#replay .head { flex-direction: row; justify-content: space-between; }
+#replay .track { height: 6px; background-color: rgba(255, 255, 255, 0.2); border-radius: 3px; margin: 6px 0; }
+#replay .track > VisualElement { height: 6px; background-color: #facc15; border-radius: 3px; }
+#replay .keys { opacity: 0.75; }
+
+/* the viewer's clean view (H) hides what TS's body.eye-mode hides (index.html) */
+#hud-root.clean #hud, #hud-root.clean #prompt, #hud-root.clean #trial, #hud-root.clean #finish-arrow, #hud-root.clean #help,
+#hud-root.clean #labels, #hud-root.clean #goggles, #hud-root.clean #outrun, #hud-root.clean #outrun-vignette { visibility: hidden; }

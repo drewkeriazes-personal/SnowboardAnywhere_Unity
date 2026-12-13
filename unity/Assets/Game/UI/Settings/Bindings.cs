@@ -19,8 +19,9 @@ namespace SnowboardAnywhere.Game.UI
         public static readonly (string action, string ts)[] RIDE =
         {
             ("Left", "left"), ("Right", "right"), ("Tuck", "tuck"), ("Brake", "brake"), ("Jump", "jump"), ("Grab", "grab"),
-            ("PressNose", "pressNose"), ("PressTail", "pressTail"), ("Skate", "skate"), ("Restart", "restart"),
-            ("Trial", "trial"), ("Boost", "boost"), ("Lift", "lift"),
+            ("Squat", "squat"), ("PressNose", "pressNose"), ("PressTail", "pressTail"), ("Skate", "skate"), ("Restart", "restart"),
+            ("Trial", "trial"), ("Boost", "boost"), ("Lift", "lift"), ("Replay", "replay"), ("Rewind", "rewind"),
+            ("Board", "board"), ("Piste", "piste"), ("Map", "map"),
         };
 
         static readonly Dictionary<Key, string> RENAMED = new Dictionary<Key, string>
@@ -83,7 +84,7 @@ namespace SnowboardAnywhere.Game.UI
         public static bool PausePressed(Gamepad p) =>
             p != null && (p.startButton.wasPressedThisFrame || HomeButton(p)?.wasPressedThisFrame == true);
 
-        /// <summary>D-pad right or a touchpad click went down this frame: the map's buttons (TS DEFAULT_PAD.map)</summary>
+        /// <summary>D-pad right or a touchpad click went down this frame: the map's default buttons (TS DEFAULT_PAD.map)</summary>
         public static bool MapPadPressed(Gamepad p) =>
             p != null && (p.dpad.right.wasPressedThisFrame || (p as DualShockGamepad)?.touchpadButton.wasPressedThisFrame == true);
 
@@ -97,11 +98,17 @@ namespace SnowboardAnywhere.Game.UI
             {
                 var a = map.FindAction(name, true);
                 for (int i = a.bindings.Count - 1; i >= 0; i--) a.ChangeBinding(i).Erase();
-                foreach (var c in s.keys(ts)) { var p = KeyPath(c); if (p != null) a.AddBinding(p); }
-                foreach (var b in s.padKeys(ts)) { var p = PadPath(b); if (p != null) a.AddBinding(p); }
+                foreach (var p in Paths(s, ts)) a.AddBinding(p);
             }
             if (was) map.Enable();
         }
+
+        /// <summary>
+        /// the binding paths of a TS action's keys and buttons in the settings; a key this keyboard has none for, or a button
+        /// the Input System can't read, is left out
+        /// </summary>
+        public static string[] Paths(Settings s, string ts) =>
+            s.keys(ts).Select(KeyPath).Concat(s.padKeys(ts).Select(PadPath)).Where(p => p != null).ToArray();
 
         /// <summary>the key pressed this frame, as a TS code (Mouse2 for the right button), else null</summary>
         public static string PressedKey()

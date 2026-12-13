@@ -44,16 +44,16 @@ namespace SnowboardAnywhere.Hud.Tests
                 + "[Shift / R Shift] squat (+ steer: hard carve) · "
                 + "[Q] [Z] press (W / S balance) · hold [X] skate (back foot out)\n"
                 + "[E] interact · hold [G] look behind · [C] camera · [M] map · hold [R] restart · Esc pause",
-                KeyHints.Text(new Defaults(), false, Riding, true));
+                KeyHints.Text(new Defaults(), false, Riding));
         }
 
         [Test]
         public void RidingPad()
         {
             StringAssert.StartsWith("[L stick] steer · [R2] tuck · [L2] brake · hold [✕] jump (+ [L stick] up / down nollie / ollie)",
-                KeyHints.Text(new Defaults { Pad = true }, true, Riding, true));
+                KeyHints.Text(new Defaults { Pad = true }, true, Riding));
             StringAssert.EndsWith("\n[△] interact · hold [R3] look behind · [D-pad ↑] camera · [M] map · [Options] pause",
-                KeyHints.Text(new Defaults { Pad = true }, true, Riding, true));
+                KeyHints.Text(new Defaults { Pad = true }, true, Riding));
         }
 
         [Test]
@@ -61,23 +61,23 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             var k = new Defaults();
             Assert.AreEqual("[E] skip · [W / ↑] hold for 5x · [G] look behind · [Alt / Right mouse] look around",
-                KeyHints.Text(k, false, new HintState { OnLift = true }, true));
+                KeyHints.Text(k, false, new HintState { OnLift = true }));
             Assert.AreEqual("[F] boost · [G] look behind · [Space] jump",
-                KeyHints.Text(k, false, new HintState { OutrunRunning = true, OnGround = true }, true));
+                KeyHints.Text(k, false, new HintState { OutrunRunning = true, OnGround = true }));
             Assert.AreEqual("WASD walk · [Shift / R Shift] sprint · [Space] jump / climb · [E] strap in · [G] look behind",
-                KeyHints.Text(k, false, new HintState { OnFoot = true, OnGround = true }, true));
+                KeyHints.Text(k, false, new HintState { OnFoot = true, OnGround = true }));
             Assert.AreEqual("[A / ←] [D / →] spin · [W / ↑] front flip · [S / ↓] backflip · [Shift / R Shift] grab",
-                KeyHints.Text(k, false, new HintState(), true));
+                KeyHints.Text(k, false, new HintState()));
             Assert.AreEqual("[E] ride the lift · [B] unstrap · [S / ↓] brake",
-                KeyHints.Text(k, false, new HintState { OnGround = true, LiftNearby = true }, true));
+                KeyHints.Text(k, false, new HintState { OnGround = true, LiftNearby = true }));
             var p = new Defaults { Pad = true };
             Assert.AreEqual("[△] skip · [R2] hold for 5x · [R3] look behind · [R stick] look around",
-                KeyHints.Text(p, true, new HintState { OnLift = true }, true));
+                KeyHints.Text(p, true, new HintState { OnLift = true }));
             Assert.AreEqual("[L stick] walk · [□] sprint · [✕] jump / climb · [△] strap in · [R3] look behind",
-                KeyHints.Text(p, true, new HintState { OnFoot = true, OnGround = true }, true));
-            Assert.AreEqual("[L stick] spin · [R2] front flip · [L2] backflip · [□] grab", KeyHints.Text(p, true, new HintState(), true));
+                KeyHints.Text(p, true, new HintState { OnFoot = true, OnGround = true }));
+            Assert.AreEqual("[L stick] spin · [R2] front flip · [L2] backflip · [□] grab", KeyHints.Text(p, true, new HintState()));
             Assert.AreEqual("[△] ride the lift · [○] unstrap · [L2] brake",
-                KeyHints.Text(p, true, new HintState { OnGround = true, LiftNearby = true }, true));
+                KeyHints.Text(p, true, new HintState { OnGround = true, LiftNearby = true }));
         }
 
         /// <summary>TS's order: a lift beats Outrun, Outrun beats on foot, on foot beats the air, the air beats a lift near</summary>
@@ -86,25 +86,25 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             var k = new Defaults();
             var all = new HintState { OnLift = true, OutrunRunning = true, OnFoot = true, LiftNearby = true };
-            StringAssert.StartsWith("[E] skip", KeyHints.Text(k, false, all, true));
+            StringAssert.StartsWith("[E] skip", KeyHints.Text(k, false, all));
             all.OnLift = false;
-            StringAssert.StartsWith("[F] boost", KeyHints.Text(k, false, all, true));
+            StringAssert.StartsWith("[F] boost", KeyHints.Text(k, false, all));
             all.OutrunRunning = false;
-            StringAssert.Contains("walk", KeyHints.Text(k, false, all, true));
+            StringAssert.Contains("walk", KeyHints.Text(k, false, all));
             all.OnFoot = false;
-            StringAssert.Contains("spin", KeyHints.Text(k, false, all, true));
+            StringAssert.Contains("spin", KeyHints.Text(k, false, all));
             all.OnGround = true;
-            StringAssert.StartsWith("[E] ride the lift", KeyHints.Text(k, false, all, true));
+            StringAssert.StartsWith("[E] ride the lift", KeyHints.Text(k, false, all));
         }
 
-        /// <summary>the unstrap shows only when the strap key works and is bound to a key or button</summary>
+        /// <summary>the unstrap shows only when the strap key is bound to a key or button</summary>
         [Test]
-        public void TheStrapSegmentNeedsAWorkingBoundKey()
+        public void TheStrapSegmentNeedsABoundKey()
         {
             var near = new HintState { OnGround = true, LiftNearby = true };
-            Assert.AreEqual("[E] ride the lift · [S / ↓] brake", KeyHints.Text(new Defaults(), false, near, false), "no strap handler");
+            Assert.AreEqual("[E] ride the lift · [B] unstrap · [S / ↓] brake", KeyHints.Text(new Defaults(), false, near));
             Assert.AreEqual("[E] ride the lift · [S / ↓] brake",
-                KeyHints.Text(new Defaults { StrapBound = false }, false, near, true), "nothing bound");
+                KeyHints.Text(new Defaults { StrapBound = false }, false, near), "nothing bound");
         }
 
         [Test]

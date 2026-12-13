@@ -89,6 +89,13 @@ namespace SnowboardAnywhere.Game.Ride
         /// </summary>
         public void Hold() => OnLift = false;
 
+        /// <summary>a frame with the rider moved outside the sim (a replay on it): not on a lift, the pose read from it as it is</summary>
+        public void Repose()
+        {
+            OnLift = false;
+            UpdatePose();
+        }
+
         /// <summary>the ground, masks and tree trunks round (x, y) brought in now (U-70: a map drop finds its spot after this)</summary>
         public void Surround(double x, double y)
         {

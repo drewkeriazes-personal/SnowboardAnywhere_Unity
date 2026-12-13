@@ -31,8 +31,22 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>null until the target has a rider</summary>
         public CameraRig Rig { get; private set; }
         CameraControls _controls;
+        CameraBindings _bindings = CameraBindings.Default;
 
-        void OnEnable() => _controls = new CameraControls();
+        /// <summary>Settings > Controls' camera keys; kept here, since each OnEnable makes new controls from them</summary>
+        public CameraBindings Bindings
+        {
+            get => _bindings;
+            set
+            {
+                _bindings = value ?? CameraBindings.Default;
+                if (_controls == null) return;
+                _controls.Dispose();
+                _controls = new CameraControls(_bindings);
+            }
+        }
+
+        void OnEnable() => _controls = new CameraControls(_bindings);
 
         void OnDisable()
         {
@@ -55,8 +69,11 @@ namespace SnowboardAnywhere.Game.Cameras
             if (mode == CameraMode.free) Rig.EnterFree(); // the free pose starts at the camera, as on every other way into free
         }
 
-        /// <summary>one camera frame: the rig made (and snapped behind the rider) the first time the target has one, the keys read, the rig run</summary>
-        public void Frame(float dt)
+        /// <summary>
+        /// one camera frame: the rig made (and snapped behind the rider) the first time the target has one, the keys read,
+        /// the rig run; <paramref name="keys"/> false leaves out the camera cycle and free fly toggle (the replay viewer has its own)
+        /// </summary>
+        public void Frame(float dt, bool keys = true)
         {
             if (Rig == null)
             {
@@ -69,6 +86,7 @@ namespace SnowboardAnywhere.Game.Cameras
             _controls.InvertY = InvertLookY;
             var i = _controls.Read(dt, Cursor.lockState == CursorLockMode.Locked, Pad);
             Pad = default;
+            if (!keys) { i.cycle = false; i.fly = false; }
             if (_controls.click.WasPressedThisFrame() && (Rig.mode == CameraMode.free || Rig.FirstPerson)) Cursor.lockState = CursorLockMode.Locked;
             Rig.Frame(dt, i);
         }
