@@ -36,6 +36,9 @@ namespace SnowboardAnywhere.Game.Accounts
         public bool open => el.style.display == DisplayStyle.Flex;
         /// <summary>the line under the panel's buttons ("" when none)</summary>
         public string Note => note;
+        /// <summary>opens GitHub's code page in the browser; tests replace it so a run opens no browser or "open with"
+        /// box</summary>
+        public Action<string> OpenUrl { get; set; } = Application.OpenURL;
 
         public AccountPanel(IAccountService account)
         {
@@ -123,7 +126,7 @@ namespace SnowboardAnywhere.Game.Accounts
             {
                 code = c;
                 GUIUtility.systemCopyBuffer = c.UserCode;
-                Application.OpenURL(c.VerificationUri);
+                OpenUrl(c.VerificationUri);
                 Draw(null);
             };
             return add ? account.AddGitHub(show, githubCancel.Token) : account.SignInGitHub(show, githubCancel.Token);
@@ -147,7 +150,7 @@ namespace SnowboardAnywhere.Game.Accounts
                 el.Add(Text("ph", v.Kind == PanelKind.Account ? "ADD GITHUB" : "SIGN IN WITH GITHUB"));
                 el.Add(Text("acct-p", $"At {code.VerificationUri} (opened in your browser), enter this code. It is on the clipboard too."));
                 el.Add(Text("acct-code", code.UserCode));
-                el.Add(Act("open-github", "Open GitHub again", "acct-btn", () => Application.OpenURL(code.VerificationUri), true));
+                el.Add(Act("open-github", "Open GitHub again", "acct-btn", () => OpenUrl(code.VerificationUri), true));
                 el.Add(Act("cancel", "Cancel", "acct-btn", () => githubCancel?.Cancel(), true));
             }
             else if (v.Kind == PanelKind.SignIn) DrawSignIn();

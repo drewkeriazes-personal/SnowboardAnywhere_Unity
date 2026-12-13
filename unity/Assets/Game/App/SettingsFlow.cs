@@ -8,8 +8,8 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// The player settings, opened over the menu or the pause menu, saved in the profile and applied live
     /// (TS Session applySettings): UI scale, the ride's half (<see cref="RideFlow.ApplySettings"/>), the menu's
-    /// discipline, the ride scene's share (cameras, lens, trees, weather, sun, snow, music) and the graphics. Units, the
-    /// input display, Outrun's options and the volumes are read where they are used.
+    /// discipline, the ride scene's share (cameras, lens, trees, weather, sun, snow, music and the volumes) and the
+    /// graphics. Units, the input display and Outrun's options are read where they are used.
     /// </summary>
     sealed class SettingsFlow
     {
@@ -54,6 +54,7 @@ namespace SnowboardAnywhere.Game.App
             _rides.ApplySettings(what);
             if (what == "init" || what == "discipline" || what == "reset") _menu.SetDiscipline(_settings.str("discipline"));
             _scene.ApplySettings(_settings, what);
+            _scene.ApplyOutfit(_settings);
             ApplyGraphics();
         }
 

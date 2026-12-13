@@ -64,6 +64,7 @@ namespace SnowboardAnywhere.Game.App.EditorTools
             ClumpBake = Load<Shader>(Trees + "ClumpBake.shader"),
             Rocks = Load<Shader>(Trees + "Rocks.shader"),
             Roads = Load<Shader>("Assets/Game/Roads/Roads.shader"),
+            RunLines = Load<Shader>("Assets/Game/Roads/RunLines.shader"),
             Tracks = Load<Shader>(Snow + "Tracks.shader"),
             TrackStamp = Load<Shader>(Snow + "Stamp.shader"),
             Bootprints = Load<Shader>(Snow + "Bootprints.shader"),

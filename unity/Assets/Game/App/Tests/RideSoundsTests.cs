@@ -73,5 +73,73 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(sounds.PeakOutputRms, 1e-3f, "the audio thread wrote the ride sounds");
             app.BackToMenu();
         }
+
+        /// <summary>
+        /// Settings > Audio drives the mixer (TS Session applySettings, GameAudio setVolumes and setDuck): the volumes from
+        /// the menu's settings, Mute silences both buses, and behind the pause menu the effects go silent and the music
+        /// drops to 0.3 of its volume, a volume changed there included, until the ride resumes.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator VolumesMuteAndPauseDriveTheMixer()
+        {
+            SceneManager.LoadScene("Main");
+            yield return null;
+            var app = Object.FindAnyObjectByType<App>();
+            float t0 = Time.realtimeSinceStartup;
+            while (app.Menu == null || !app.Menu.ready)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 300, "the menu goes live");
+                yield return null;
+            }
+            var s = app.Settings;
+            Levels(s.SfxVolume, s.MusicVolume, "the saved volumes on start");
+
+            s.SfxVolume = 0.4;
+            app.SettingChanged("sfx");
+            s.MusicVolume = 0.25;
+            app.SettingChanged("music");
+            Levels(0.4, 0.25, "set on the menu");
+
+            app.Menu.Pick(Mode.free);
+            var ride = app.Menu.el.Q<Button>("ride");
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
+            Assert.AreEqual(AppState.Ride, app.State);
+            yield return null;
+            yield return null;
+            Levels(0.4, 0.25, "riding");
+
+            s.Muted = true;
+            app.SettingChanged("mute");
+            Levels(0, 0, "muted");
+            s.Muted = false;
+            app.SettingChanged("mute");
+            Levels(0.4, 0.25, "unmuted");
+
+            app.Rides.OpenPause();
+            yield return null; // LateUpdate reads the paused view after this frame's Update
+            yield return null;
+            Levels(0, 0.25 * MusicPlayer.PausedDuck, "paused");
+            s.SfxVolume = 0.6;
+            app.SettingChanged("sfx");
+            Levels(0, 0.25 * MusicPlayer.PausedDuck, "an Effects change behind the pause stays silent");
+
+            app.Pause.Hide();
+            yield return null;
+            yield return null;
+            Levels(0.6, 0.25, "resumed");
+
+            s.SfxVolume = 0.8;
+            s.MusicVolume = 0.5;
+            app.SettingChanged("sfx");
+            app.BackToMenu();
+        }
+
+        static void Levels(double sfx, double music, string what)
+        {
+            Assert.True(GameMixer.Mixer.GetFloat("SfxVolume", out float sfxDb), "SfxVolume is exposed");
+            Assert.True(GameMixer.Mixer.GetFloat("MusicVolume", out float musicDb), "MusicVolume is exposed");
+            Assert.AreEqual(GameMixer.Db((float)sfx), sfxDb, 0.01, $"{what}: SFX dB");
+            Assert.AreEqual(GameMixer.Db((float)music), musicDb, 0.01, $"{what}: music dB");
+        }
     }
 }

@@ -45,6 +45,22 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void DefaultsAreTs() => Assert.AreEqual(fx.GetProperty("defaults").GetString(), Game.UI.Settings.Defaults().json);
 
+        /// <summary>the audio rows' typed view: TS's defaults, the saved fields under it, and a restart keeps them</summary>
+        [Test]
+        public void VolumesAndMuteSurviveARestart()
+        {
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual((0.8, 0.5, false), (s.SfxVolume, s.MusicVolume, s.Muted), "TS defaults");
+            s.SfxVolume = 0.35;
+            s.MusicVolume = 0.1;
+            s.Muted = true;
+            Assert.AreEqual((0.35, 0.1, true), (s.num("sfx"), s.num("music"), s.on("mute")), "the saved fields");
+            var store = new MemorySaveStore();
+            s.Save(store);
+            var back = Game.UI.Settings.Load(store);
+            Assert.AreEqual((0.35, 0.1, true), (back.SfxVolume, back.MusicVolume, back.Muted), "loaded again");
+        }
+
         /// <summary>TS Session applySettings: padFx.strength = rumble ? vibration : 0, and the triggers and lightbar as set</summary>
         [Test]
         public void PadFeedbackSettings()

@@ -9,7 +9,8 @@ namespace SnowboardAnywhere.Game.Ride
     /// (ui/Settings.ts DEFAULT_KEYS) and pad map (sim/Pad.ts DEFAULT_PAD). The bindings are in Ride.inputactions;
     /// the stick's per-axis dead zone and the trigger travel are TS padCfg's (dead 0.18, trigDead 0.3 by default).
     /// FEAT-455 (U-72): the settings rebind the actions (Game/UI/Settings/Bindings.cs) and set the dead zones and invert steer.
-    /// Restart, Trial, Boost and Lift are presses the app reads. Not here: touch, the other riding keys (board, camera, map...).
+    /// Restart (held), Trial, Boost, Lift, Board, Piste, Map, Replay and Rewind are keys the app reads. The camera keys are
+    /// CameraControls'. Not here: touch.
     /// </summary>
     public sealed class RideControls : IDisposable
     {
@@ -22,7 +23,8 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>kept across frames like TS Controls.input: the sim clears jumpReleased when a step consumes it</summary>
         public Input Input { get; } = new Input();
         readonly InputActionMap _map;
-        readonly InputAction _left, _right, _tuck, _brake, _jump, _grab, _pressNose, _pressTail, _skate, _restart, _trial, _boost, _lift, _stickX, _stickY;
+        readonly InputAction _left, _right, _tuck, _brake, _jump, _grab, _squat, _pressNose, _pressTail, _skate;
+        readonly InputAction _restart, _trial, _boost, _lift, _board, _piste, _mapKey, _replay, _rewind, _stickX, _stickY;
         bool _jumpPrev;
 
         public RideControls(InputActionAsset asset)
@@ -30,8 +32,10 @@ namespace SnowboardAnywhere.Game.Ride
             var m = _map = asset.FindActionMap("Ride", true);
             InputAction A(string n) => m.FindAction(n, true);
             _left = A("Left"); _right = A("Right"); _tuck = A("Tuck"); _brake = A("Brake"); _jump = A("Jump"); _grab = A("Grab");
+            _squat = A("Squat");
             _pressNose = A("PressNose"); _pressTail = A("PressTail"); _skate = A("Skate"); _restart = A("Restart");
-            _trial = A("Trial"); _boost = A("Boost"); _lift = A("Lift");
+            _trial = A("Trial"); _boost = A("Boost"); _lift = A("Lift"); _replay = A("Replay"); _rewind = A("Rewind");
+            _board = A("Board"); _piste = A("Piste"); _mapKey = A("Map");
             _stickX = A("StickX"); _stickY = A("StickY");
             m.Enable();
         }
@@ -40,12 +44,24 @@ namespace SnowboardAnywhere.Game.Ride
         public void Dispose() => _map.Disable();
 
         public bool RestartPressed => _restart.WasPressedThisFrame();
+        /// <summary>R held: the ride restarts after a hold (RestartHold); TS 'restart' held</summary>
+        public bool RestartHeld => _restart.IsPressed();
+        /// <summary>B, or L3 on a pad: strap in or out, anywhere (TS 'board')</summary>
+        public bool BoardPressed => _board.WasPressedThisFrame();
+        /// <summary>P, or D-pad left: the piste lines on or off (TS 'piste')</summary>
+        public bool PistePressed => _piste.WasPressedThisFrame();
+        /// <summary>M, or D-pad right or a touchpad click: the map opens, or closes (TS 'map')</summary>
+        public bool MapPressed => _mapKey.WasPressedThisFrame();
         /// <summary>T: to the nearest time trial start (TS 'trial')</summary>
         public bool TrialPressed => _trial.WasPressedThisFrame();
         /// <summary>F, or L3 on a pad: Outrun's boost (TS 'boost')</summary>
         public bool BoostPressed => _boost.WasPressedThisFrame();
         /// <summary>E, or Triangle / Y on a pad: board a lift in its zone, skip to the top while riding (TS 'lift', interact)</summary>
         public bool LiftPressed => _lift.WasPressedThisFrame();
+        /// <summary>K, or Create / Select on a pad: the replay viewer opens, or closes (TS 'replay')</summary>
+        public bool ReplayPressed => _replay.WasPressedThisFrame();
+        /// <summary>Backspace held: the practice rewind (TS 'rewind'; no pad button by default)</summary>
+        public bool RewindHeld => _rewind.IsPressed();
 
         bool Held(InputAction a) => a.ReadValue<float>() > TrigDead;
 
@@ -75,8 +91,9 @@ namespace SnowboardAnywhere.Game.Ride
             double lean = (Held(_pressNose) ? 1 : 0) - (Held(_pressTail) ? 1 : 0);
             i.Steer = steer;
             i.Tuck = tk; i.Brake = br; i.JumpHeld = jp;
+            // one "get small" key squats on the snow and grabs in the air; the squat-only slot has no default binding
             i.Grab = Held(_grab);
-            i.Squat = i.Grab; // TS: one "get small" key; the separate squat action has no default binding
+            i.Squat = i.Grab || Held(_squat);
             i.Skate = Held(_skate);
             // FEAT-112: while charging a jump, W / S lean forward / back instead of tucking or braking
             if (i.JumpHeld && (i.Tuck || i.Brake))
