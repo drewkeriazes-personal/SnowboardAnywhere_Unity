@@ -9,8 +9,6 @@ namespace SnowboardAnywhere.Game.UI
         public static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
         {
             ["sfx"] = "FEAT-492",
-            ["outfit.preset"] = "FEAT-657", ["outfit.jacket"] = "FEAT-657", ["outfit.pants"] = "FEAT-657", ["outfit.helmet"] = "FEAT-657",
-            ["outfit.gloves"] = "FEAT-657", ["outfit.board"] = "FEAT-657",
         };
 
         /// <summary>

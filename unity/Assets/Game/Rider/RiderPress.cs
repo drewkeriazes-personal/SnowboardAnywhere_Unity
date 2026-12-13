@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         float PressPose(Pose t, SimRider r, float lean)
         {
-            Pose Q = lean < 0 ? Poses.pressTail : Poses.pressNose, N = Poses.neutral;
+            Pose Q = lean < 0 ? Poses.Board.pressTail : Poses.Board.pressNose, N = Poses.Board.neutral;
             float k = Smooth(0.05f, 0.9f, Mathf.Abs(lean));
             t.hipsRot += k * (Q.hipsRot - N.hipsRot); t.torso += k * (Q.torso - N.torso); t.head += k * (Q.head - N.head);
             t.lShoulder += k * (Q.lShoulder - t.lShoulder); t.rShoulder += k * (Q.rShoulder - t.rShoulder);
@@ -145,7 +145,8 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// FEAT-125 / FEAT-140: how far along the board (three.js z) the hips sit: over the loaded end ahead of the bend
-        /// (BUG-056), on toward the end the press balance runs to, and on over a tipped board's loaded end.
+        /// (BUG-056), on toward the end the press balance runs to, on over a tipped board's loaded end, and skating over the
+        /// front foot (the leading end: three.js -z drawn the normal way round).
         /// </summary>
         float HipsAlong(SimRider r, float dt, bool free)
         {
@@ -154,7 +155,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             float ahead = leanH * flexDir > 0 ? 0.6f * Mathf.Abs(leanH) : 0;
             hipZF.To(Mathf.Clamp01(Mathf.Max(flex, ahead) / PRESS_FLEX), BODY_RESPONSE, dt);
             balF.To(free && r.Pressing ? Facing * (float)r.PressBalance : 0, BODY_RESPONSE, dt);
-            return -flexDir * HIP_SHIFT * hipZF.x - BAL_SHIFT * balF.x - flexDir * TIP_SHIFT * Mathf.Max(0, tipF.x) / PRESS_TIP;
+            return -flexDir * HIP_SHIFT * hipZF.x - BAL_SHIFT * balF.x - flexDir * TIP_SHIFT * Mathf.Max(0, tipF.x) / PRESS_TIP
+                - Facing * SKATE_HIP * Smooth(0.5f, 1, (float)r.SkateFoot); // BUG-054: skating, the weight over the front foot
         }
 
         /// <summary>BUG-047 / FEAT-140: the least hip height over the deck at `hipZ`, on the bend and up a tipped board</summary>

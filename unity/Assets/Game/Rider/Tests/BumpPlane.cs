@@ -13,6 +13,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         readonly double _sl, _amp;
         readonly DrawnGround _drawn;
 
+        /// <summary>the groomed share the mask reports (0: off-piste, so a powder day's loose snow sets the board down)</summary>
+        public double Groomed;
+
         public BumpPlane(double deg, double amp)
         {
             _sl = Math.Tan(deg * Math.PI / 180);
@@ -54,7 +57,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
 
         public double[] maskSample(double x, double y, double[] o)
         {
-            o[0] = o[1] = o[2] = o[3] = 0;
+            o[0] = o[1] = o[3] = 0;
+            o[2] = Groomed;
             return o;
         }
 

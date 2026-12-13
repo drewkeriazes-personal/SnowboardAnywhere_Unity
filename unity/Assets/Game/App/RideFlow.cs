@@ -505,6 +505,7 @@ namespace SnowboardAnywhere.Game.App
             if (_mode != _trialMode && TrialsOn) _trialMode.Frame(Session, dt, input.Tuck); // TS Modes.order: free, outrun, trials
             _yeti.Frame(rider, dt, OutrunRunning, onLift, !_scene.Detached && _scene.RopeVisible);
             _mode.DrawHeld(_scene.RiderBody, _cam, (float)dt);
+            _scene.HoldPowder(held || Eat?.active == true);
             _scene.EndFrame(dt);
             People.Maintain(Session.Rider.X, Session.Rider.Y);
         }

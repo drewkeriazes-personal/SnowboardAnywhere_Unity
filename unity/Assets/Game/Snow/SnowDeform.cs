@@ -15,8 +15,8 @@ namespace SnowboardAnywhere.Game.Snow
     /// their vertices (SnowDeform.hlsl); the sharp trench is the ribbon itself. An unchanged window over unchanged stamps
     /// is not re-rendered.
     /// Globals: _SnowDeform, _SnowDeformWin (pack metres), _SnowDeformWorldWin (Unity metres), _SnowDeformPx, and the
-    /// global keyword _SNOW_DEFORM while it is on. Not ported: FEAT-152's hold (the snow wall ahead of a board buried in
-    /// deep powder), which needs the rider view (U-61).
+    /// global keyword _SNOW_DEFORM while it is on, and FEAT-152's hold (<see cref="SetHold"/>: the snow wall kept ahead
+    /// of a board set down in deep powder, _SnowDeformHold and _SnowDeformHoldK).
     /// </summary>
     public sealed class SnowDeform : IDisposable
     {
@@ -26,6 +26,7 @@ namespace SnowboardAnywhere.Game.Snow
         public const string Keyword = "_SNOW_DEFORM";
         static readonly int TexId = Shader.PropertyToID("_SnowDeform"), WinId = Shader.PropertyToID("_SnowDeformWin"),
             WorldWinId = Shader.PropertyToID("_SnowDeformWorldWin"), PxId = Shader.PropertyToID("_SnowDeformPx"), StampWinId = Shader.PropertyToID("_SnowStampWin");
+        static readonly int HoldId = Shader.PropertyToID("_SnowDeformHold"), HoldKId = Shader.PropertyToID("_SnowDeformHoldK");
 
         static int stampVersion;
         /// <summary>a stamp source changed its geometry (an added section, a fill-in tick, a clear)</summary>
@@ -119,8 +120,20 @@ namespace SnowboardAnywhere.Game.Snow
             Shader.SetGlobalVector(WorldWinId, new Vector4((float)(originX - o.x), (float)(originY - o.y), inv, strength));
         }
 
+        /// <summary>
+        /// FEAT-152 (TS setDeformHold): hold back the sag ahead of and beside the board set down in deep powder by `k` (0..1,
+        /// 0 off). `x, y` the board's centre and `fx, fy` its travel direction (pack, unit).
+        /// </summary>
+        public static void SetHold(double x, double y, double fx, double fy, double k)
+        {
+            var o = WorldFrame.Origin;
+            Shader.SetGlobalVector(HoldId, new Vector4((float)(x - o.x), (float)(y - o.y), (float)fx, (float)fy));
+            Shader.SetGlobalFloat(HoldKId, (float)k);
+        }
+
         public void Dispose()
         {
+            Shader.SetGlobalFloat(HoldKId, 0);
             Shader.SetGlobalVector(WinId, Vector4.zero);
             Shader.SetGlobalVector(WorldWinId, Vector4.zero);
             Shader.DisableKeyword(Keyword);

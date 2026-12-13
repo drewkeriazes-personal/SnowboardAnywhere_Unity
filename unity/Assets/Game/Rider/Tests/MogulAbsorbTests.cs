@@ -131,7 +131,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void TheViewPosesTheAbsorb()
         {
-            var p = new BumpPlane(16, 0.61);
+            // groomed: nothing set down in loose snow (that is PowderSetDownTests'), so the board's height is the absorb's
+            var p = new BumpPlane(16, 0.61) { Groomed = 1 };
             var r = new Rider(p, null);
             r.Reset(0, 0, Math.PI, 1);
             var root = new GameObject("views");
@@ -181,7 +182,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [Test]
         public void OnFootTheAbsorbWaits()
         {
-            var p = new BumpPlane(16, 0.61);
+            // groomed: nothing set down in loose snow (that is PowderSetDownTests'), so the board's height is the absorb's
+            var p = new BumpPlane(16, 0.61) { Groomed = 1 };
             var r = new Rider(p, null);
             r.Reset(0, 0, Math.PI, 1);
             var root = new GameObject("view");

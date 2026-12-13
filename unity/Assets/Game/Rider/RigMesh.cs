@@ -41,6 +41,17 @@ namespace SnowboardAnywhere.Game.RiderBody
                 nrm.AddRange(n.Select(v => v.normalized));
             }
 
+            /// <summary>turn each triangle so its front face is on the side its vertex normals point (pieces built in any order)</summary>
+            public void Orient()
+            {
+                for (int i = 0; i < idx.Count; i += 3)
+                {
+                    int a = idx[i], b = idx[i + 1], c = idx[i + 2];
+                    var f = Vector3.Cross(pos[c] - pos[b], pos[a] - pos[b]);
+                    if (Vector3.Dot(f, nrm[a] + nrm[b] + nrm[c]) < 0) { idx[i + 1] = c; idx[i + 2] = b; }
+                }
+            }
+
             /// <summary>skin every vertex fully to one bone</summary>
             public Piece Rigid(int bone, Vector3 at)
             {
@@ -222,6 +233,62 @@ namespace SnowboardAnywhere.Game.RiderBody
                     if (top) p.idx.AddRange(new[] { i, i + 1, centre }); else p.idx.AddRange(new[] { i + 1, i, centre });
                 }
             }
+            return p;
+        }
+
+        /// <summary>
+        /// three.js ExtrudeGeometry of a convex outline (x, z), from y0 up to y1, no bevel: flat top and base, flat sides
+        /// </summary>
+        public static Piece Prism(IList<Vector2> outline, float y0, float y1)
+        {
+            var p = new Piece();
+            int n = outline.Count;
+            var mid = Vector2.zero;
+            foreach (var o in outline) mid += o / n;
+            foreach (var (y, up) in new[] { (y1, Vector3.up), (y0, Vector3.down) })
+            {
+                int c = p.pos.Count;
+                p.pos.Add(new Vector3(mid.x, y, mid.y)); p.nrm.Add(up);
+                foreach (var o in outline) { p.pos.Add(new Vector3(o.x, y, o.y)); p.nrm.Add(up); }
+                for (int i = 0; i < n; i++) p.idx.AddRange(new[] { c, c + 1 + i, c + 1 + (i + 1) % n });
+            }
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = outline[i], b = outline[(i + 1) % n];
+                var side = new Vector3(b.y - a.y, 0, a.x - b.x).normalized;
+                if (Vector2.Dot(new Vector2(side.x, side.z), (a + b) / 2 - mid) < 0) side = -side;
+                int k = p.pos.Count;
+                p.pos.AddRange(new[]
+                {
+                    new Vector3(a.x, y0, a.y), new Vector3(b.x, y0, b.y), new Vector3(b.x, y1, b.y), new Vector3(a.x, y1, a.y),
+                });
+                p.nrm.AddRange(new[] { side, side, side, side });
+                p.idx.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+            }
+            p.Orient();
+            return p;
+        }
+
+        /// <summary>three.js TorusGeometry turned flat (its axis along y): ring radius r, tube radius t</summary>
+        public static Piece Torus(float r, float t, int radial, int tubular)
+        {
+            var p = new Piece();
+            for (int j = 0; j <= radial; j++)
+                for (int i = 0; i <= tubular; i++)
+                {
+                    float u = (float)i / tubular * Mathf.PI * 2, v = (float)j / radial * Mathf.PI * 2;
+                    var centre = new Vector3(r * Mathf.Cos(u), 0, r * Mathf.Sin(u));
+                    var n = new Vector3(Mathf.Cos(v) * Mathf.Cos(u), Mathf.Sin(v), Mathf.Cos(v) * Mathf.Sin(u));
+                    p.pos.Add(centre + n * t); p.nrm.Add(n);
+                }
+            for (int j = 1; j <= radial; j++)
+                for (int i = 1; i <= tubular; i++)
+                {
+                    int row = (tubular + 1) * j, prev = (tubular + 1) * (j - 1);
+                    int a = row + i - 1, b = prev + i - 1, c = prev + i, d = row + i;
+                    p.idx.AddRange(new[] { a, b, d, b, c, d });
+                }
+            p.Orient();
             return p;
         }
 
