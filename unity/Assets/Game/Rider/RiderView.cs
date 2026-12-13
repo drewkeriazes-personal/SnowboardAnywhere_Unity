@@ -58,6 +58,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>worst ankle-to-binding distance after the last solve (m); 0 means the boots are on the bindings</summary>
         public float FootGap { get; private set; }
         public float LeanAngle => leanF.x;
+        /// <summary>
+        /// The lead chain this frame, as the pose checks read it: the edge (share of full) the shoulders' and the hips'
+        /// pose are built for, the board's drawn roll and the physics roll it follows (rad), the shoulders' yaw lead and
+        /// the drawn board yaw (rad)
+        /// </summary>
+        public float EdgeUpper => edgeUpperF.x;
+        public float EdgeHips => edgeHipsF.x;
+        public float BoardRollDrawn => rollF.x;
+        public float PhysRoll { get; private set; }
+        public float YawLead => yawLeadF.x;
+        public float DrawnYaw => yawF.x;
+        /// <summary>the blended pose before FK (read only: the view writes it every frame)</summary>
+        public Pose BlendedPose => pose;
 
         readonly Follow rollF = new Follow(), yawF = new Follow(), leanF = new Follow(), yawLeadF = new Follow(), edgeUpperF = new Follow(), edgeHipsF = new Follow();
         bool prevGround = true, visLive, restarted = true;
@@ -185,6 +198,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             float bk = r.BrakeSide != 0 ? (float)r.BrakeAmt : 0;
             float rollT = live ? Facing * (float)(r.Edge * (1 - bk) + r.BrakeSide * r.BrakePsi * bk) : 0;
+            PhysRoll = rollT;
             if (snap) rollF.Snap(rollT); else rollF.To(rollT, BoardLag, dt);
             if (live && rollF.x * rollT >= 0 && Mathf.Abs(rollF.x) > Mathf.Abs(rollT)) rollF.To(rollT, BoardLag / 4, dt);
             float pv = EDGE_OFF * Mathf.Clamp(rollF.x / EDGE_PIVOT_ROLL, -1, 1);
