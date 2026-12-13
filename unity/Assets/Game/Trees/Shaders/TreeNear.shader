@@ -3,7 +3,7 @@
 // kRoot and kCore; per instance the tree. The vertex stage keeps a widened crown's trunk at its natural width (FEAT-298),
 // works the glade trim (FEAT-303) and the lean over a tree line (FEAT-373), sinks the trunk's base (BUG-177) and sways
 // LOD0 in the wind; the fragment dithers the LOD crossfade, thins trimmed boughs, fades see-through trees (U-60's hook),
-// lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light and ambient. Back faces keep the bent normal.
+// lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light (casting, not taking, shadows, as TS) and ambient. Back faces keep the bent normal.
 // The atlas's detail map bends that normal by the needles' relief and weights the sun through them by their translucency.
 // _SHRUB (TS treeMaterial's shrub program): the shrub meshes and the young conifers' LOD1 in the shrub band (_Lod 4), with
 // no core, trim, root, shed or ghosts; per instance the snow line, the mound and the drift, which lay snow round the
@@ -213,8 +213,6 @@ Shader "Game/Trees/Near"
             #pragma target 4.5
             #pragma multi_compile_local _ _SHRUB
             #pragma multi_compile_fog
-            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
@@ -232,7 +230,9 @@ Shader "Game/Trees/Near"
                 float4 det = SAMPLE_TEXTURE2D(_TreeDetail, sampler_TreeAtlas, i.uv);
                 float3 bent = TreeDetailNormal(normalize(i.normalWS), i.positionWS, i.uv, (det.rg * 255.0 - 128.0) / 127.0, _DetailK);
                 float3 view = normalize(_WorldSpaceCameraPos - i.positionWS);
-                Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                // the trees cast shadows but take none, as TS's (Vegetation.ts: receiveShadow false): the cascades put a
+                // crown's far side in its own cards' shadow, leaving it the sky's fill alone, near black
+                Light sun = GetMainLight();
                 float cov = 0.0, load = i.snow.z, ghost = i.snow.w;
                 if (load > 0.001)
                 {
@@ -257,9 +257,8 @@ Shader "Game/Trees/Near"
                 }
             #endif
                 float3 n = cov > 0.0 ? normalize(lerp(bent, float3(0, 1, 0), 0.6 * cov * (1.0 - 0.7 * ghost))) : bent;
-                float shade = sun.shadowAttenuation * sun.distanceAttenuation;
-                float3 col = alb * (sun.color * saturate(dot(n, sun.direction)) * shade + SampleSH(n) * lerp(1.0, TREE_SNOW_SHADE, cov))
-                    + sun.color * TreeGGX(n, sun.direction, view) * TREE_SPEC_K * shade
+                float3 col = alb * (sun.color * saturate(dot(n, sun.direction)) + SampleSH(n) * lerp(1.0, TREE_SNOW_SHADE, cov))
+                    + sun.color * TreeGGX(n, sun.direction, view) * TREE_SPEC_K
                     + TreeNeedleExtra(needle, bent, view, cov, SampleSH(float3(0, -1, 0)), sun.direction, sun.color, det.b * _ThroughK);
                 return half4(MixFog(col, i.lod.w), a);
             }

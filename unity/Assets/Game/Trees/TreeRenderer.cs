@@ -570,9 +570,8 @@ namespace SnowboardAnywhere.Game.Trees
                 if (mat == null || shadow && shadowDist <= 0) continue;
                 var rp = new RenderParams(mat)
                 {
-                    // the shrubs take no shadows, as in TS
-                    worldBounds = bounds, matProps = props[d], camera = cam,
-                    receiveShadows = mat != mats[ShrubMat] && mat != mats[YoungMat],
+                    // trees and shrubs take no shadows, as in TS (TreeNear reads no shadow map)
+                    worldBounds = bounds, matProps = props[d], camera = cam, receiveShadows = false,
                     shadowCastingMode = shadow ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.Off,
                 };
                 Graphics.RenderMeshIndirect(rp, meshes[d], args, 1, d);
