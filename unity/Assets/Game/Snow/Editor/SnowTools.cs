@@ -4,9 +4,8 @@
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity
 //     -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SnowTools.Ride -logFile - -ride <log.json> -out <dir>
 //     [-packs <dir>] [-size 960x720] [-nodeform] [-time <hour>] [-month <1..12>] [-weather <cover>] [-cloudtime <s>]
-// The stills are drawn as the game draws them, under the sky and its tone mapping: at the log's hour (-time overrides),
-// in February, under scattered cloud (TS's default Clouds setting), the log's snow day on the terrain; the cumulus move
-// on from -cloudtime (default 0) with the ride's time. TS's powder log is fixtures/snow/powder-ride.json.
+// Stills render under the sky and its tone mapping, as the game: the log's hour and snow day, February, scattered cloud
+// (TS's defaults), cumulus at -cloudtime plus the ride's time. TS's powder log: fixtures/snow/powder-ride.json.
 // Writes <mode>_<shot>.png and deform_<mode>_<shot>.png (the 64 m window, r depression, g lip) and logs "SnowTools:"
 // lines: the rider beside TS's at each shot, the trench across the track 3 m behind the rider from the 64 m target (12.5 cm
 // texels, as TS's probe) and from a 2 m capture of the same stamps at 2 mm texels (while moving), and the deformation
@@ -62,7 +61,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
 
-        /// <summary>replay the ride log at <paramref name="ridePath"/> on synth and write its stills (w x h) into <paramref name="outDir"/>; 0 on success</summary>
+        /// <summary>replay the ride log at <paramref name="ridePath"/> on synth, its stills w x h into <paramref name="outDir"/>;
+        /// 0 on success</summary>
         public static int Run(string ridePath, string outDir, int w, int h)
         {
             var log = JsonUtility.FromJson<Log>(File.ReadAllText(ridePath));
@@ -75,7 +75,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             var wd = log.start.world;
             var cam = StillCapture.MakeScene(PackStream.Open("synth"), out var terrain, out var sky, wd.hour);
             string weather = GameOptions.Current.Cover ?? "scattered";
-            sky.SetWeather(Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}"), GameOptions.Current.ValleyFog);
+            var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
+            sky.SetWeather(cover, GameOptions.Current.ValleyFog);
             double cloudTime = Args.Number("-cloudtime", 0);
             cam.fieldOfView = 70; cam.nearClipPlane = EyeCamera.Near; // the sky sets the far plane, as for the game's eye
             var session = new RideSession(PackStream.Open("synth"));
