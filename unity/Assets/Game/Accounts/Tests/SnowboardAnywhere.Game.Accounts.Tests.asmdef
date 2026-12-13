@@ -1,0 +1,21 @@
+{
+    "name": "SnowboardAnywhere.Game.Accounts.Tests",
+    "rootNamespace": "SnowboardAnywhere.Game.Accounts.Tests",
+    "references": [
+        "SnowboardAnywhere.Game.Accounts",
+        "SnowboardAnywhere.Game.Accounts.Model",
+        "SnowboardAnywhere.Game.UI",
+        "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

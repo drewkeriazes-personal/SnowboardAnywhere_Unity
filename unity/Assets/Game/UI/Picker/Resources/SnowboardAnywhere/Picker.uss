@@ -62,11 +62,6 @@
 #resort-picker Button.star:focus, #resort-picker Button.star.nav-focus { border-color: var(--accent); }
 #resort-picker .tier { margin: var(--sp-2) 0 var(--sp-1) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-xs); letter-spacing: 1.5px; color: var(--dim); }
 #resort-picker .tier.first { margin-top: 0; }
-.badge-preview {
-    margin-left: var(--sp-2); padding: 1px var(--sp-1);
-    border-width: 1px; border-color: var(--accent); border-radius: 4px;
-    color: var(--accent); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 0.9px;
-}
 
 /* ---------------------------------------------------------------- the release toasts, over the menu and the ride */
 #release-toasts { position: absolute; right: var(--sp-4); top: 24%; width: 320px; color: var(--text); }

@@ -1,0 +1,9 @@
+{
+  "name": "Lover's Leap rocks in the forest (BUG-227)",
+  "game": { "x": 1540, "y": -3738 },
+  "views": [
+    { "id": "chase", "eye": { "x": 1540, "y": -3741, "eye": 3.5, "h": 85, "pitch": -18, "fov": 70 } },
+    { "id": "top-a", "eye": { "x": 1556, "y": -3742, "eye": 25, "h": 90, "pitch": -75, "fov": 70 } },
+    { "id": "top-b", "eye": { "x": 1540, "y": -3815, "eye": 25, "h": 90, "pitch": -75, "fov": 70 } }
+  ]
+}

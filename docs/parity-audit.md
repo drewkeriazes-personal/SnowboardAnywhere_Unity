@@ -2,16 +2,16 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba7 (Dec 11, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10) and refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 19 rows are open under an existing card, and 24 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 19 rows are open under an existing card, and 21 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 129 | In the Unity game, with the evidence named |
+| done | 132 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
 | dropped | 6 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
 | open | 19 | Not in the Unity game yet; an open card covers it |
-| gap | 24 | Not in the Unity game and no card covered it; now on the cards in section 9 |
+| gap | 21 | Not in the Unity game and no card covered it; now on the cards in section 9 |
 
 Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the unfinished rows of sections 2 to 5 per card in the last cell: in sections 2 to 4 an Outcome of open or gap, in section 5 a Coverage that starts `partly` or `not ported`. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
 
@@ -86,7 +86,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-75 Build it | #59 | closed | The build watch to the toasts has no test (#428) |
 | U-76 audio | #60 | closed | #147 |
 | U-77 jukebox | #61 | closed | |
-| U-78 accounts | #62 | closed | No way in from the menu (#379) |
+| U-78 accounts | #62 | closed | The menu's corner line and panel came with #379 |
 | U-79 DualSense | #63 | closed | #117, #119; gyro and touchpad (#382) |
 | U-80 command line | #64 | closed | Options parsed but not read: section 4; #129 |
 | U-90 Unity tests | #65 | closed | |
@@ -140,14 +140,14 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Apple Silicon Mac zip, Open Anyway | done, not run on a Mac | `Build.cs` (`.Mac`), `package.mjs`, `PLAY.md` | #68, #261 |
 | Build a zip (`npm run package`) | changed | `node tools/release/package.mjs` on Drew's PC (`docs/dev/releases.md`) | #68 |
 | Releases by hand from the Actions tab | done | `.github/workflows/release-build.yml` (one run), copied to drewkeriazes/releases | #353, #71, #396 |
-| From source: `npm install`, `npm run dev` | changed | Open `unity/` in the Editor or build with `Build.Windows` (`docs/dev/setup.md`). `README.md:35` still shows the npm block | #379 |
+| From source: `npm install`, `npm run dev` | changed | Open `unity/` in the Editor or build with `Build.Windows` (`docs/dev/setup.md`, `README.md` > Play) | #379 |
 | `?pack=vail`, `?pack=synth` | changed | Command-line options with the same names (`G/Options/GameOptions.cs`, `docs/dev/command-line.md`); section 4 | #64 |
 | "No resorts yet" screen with the resort list | done | `FirstRun.cs`; `FirstRunTests`; still `firstrun/firstrun-online.png` | #123 |
 | Sign-in is optional; a guest plays everything | done | `G/Accounts/Accounts.cs`; `AccountTests.UnavailableAccountIsAGuestThatSaysWhy` | #62 |
-| Sign in link in the main menu's corner; Account link when signed in | gap | The corner has Settings, Controls and Credits only (`MainMenu.cs:73`); the panel shows only with the `-accounts` player flag (`Accounts.cs:50`) | #379 |
+| Sign in link in the main menu's corner; Account link when signed in | done | `G/Accounts/AccountLine.cs` in `MainMenu.account`, `AccountPanel.cs` over the cards (`App.MountAccount`); `AccountMenuTests.TheCornerLineFollowsTheAccount`, `SignInFromTheCornerWithTheKeys`, `MenuRideTests` (the panel and the picker swap) | #379 |
 | Sign in with GitHub | changed | The device flow, a code typed at github.com/login/device: `G/Accounts/Model/GitHubDevice.cs`; `AccountTests.GitHubDeviceFlowSignsIn` | #62 |
-| Email and password; Make an account with a verify link; Forgot your password; Sign out | done, behind `-accounts` | `FirebaseAccount` (`SignInPassword`, `HoldForVerification`, `SendPasswordReset`, `SignOut`); `AccountTests` (one test each) | #62 |
-| Add the other sign-in method to your account | gap | `G/Accounts/AccountPanel.cs:14` and `docs/dev/app.md:94` say not ported | #379 |
+| Email and password; Make an account with a verify link; Forgot your password; Sign out | done | `FirebaseAccount` (`SignInPassword`, `HoldForVerification`, `SendPasswordReset`, `SignOut`); `AccountTests` (one test each) | #62 |
+| Add the other sign-in method to your account | done | `FirebaseAccount.AddPassword`, `AddGitHub` (REST accounts:update and signInWithIdp with the ID token); `AddMethodTests`, `AccountMenuTests.TheAccountAddsTheMissingMethod` | #379 |
 | Sign-in works only on this PC at `localhost:5173` | changed | REST with the project key; the session is kept per OS user (`G/Accounts/Model/TokenStore.cs`, DPAPI on Windows). A build signs in only where `tools/firebase_config.mjs` wrote `firebase.json` | #62 |
 | **Getting a resort** | | | |
 | Packs published by MapPacker, downloaded from the releases repo | done | `G/Packs/Catalog.cs`, `PackInstall.cs`; `NetworkTests.DownloadsSynthFromTheReleasesRepo` | #357 |
@@ -166,7 +166,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Ride on a toast reloads into that resort | done | `App.SwitchResort` | #58 |
 | Replace / Keep mine for a pack built here | changed | Checked once at start, not on a build event: `ReleaseToasts.CheckStale`; `ToastTests.APackBuiltHereGetsReplaceOrKeepMine` | #58 |
 | Preview badge on the toast and the picker row | done | `ToastStack.cs:37`, `ResortPicker.cs:149` | #58 |
-| Preview badge on the menu's resort card | gap | No "preview" in `G/UI/MainMenu.cs` | #379 |
+| Preview badge on the menu's resort card | done | `MenuInfo.preview` from the pack's status on disk (`App`, `MenuFlow`), drawn in `MainMenu`; `AccountMenuTests.ThePreviewBadgeOnTheResortCard` | #379 |
 | Each build announced once, also across restarts | done | `ReleaseToasts.Announced`; `ToastTests.StaleCheckOncePerPublishedBuild` | #58 |
 | `npm run get -- --from` (ride an unpublished build) | changed | No copy: `SBA_PACKS` or `-packs` names the folder, read and never written (`G/Boot/PlayerPacks.cs`); `PackTests.ADevPackIsShadowedNotTouched` | #58, #69 |
 | **Play on another computer** | | | |
@@ -179,7 +179,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | `docs/developer-guide.md` | changed | An index of `docs/dev/*.md` | |
 | `docs/HANDOFF.md` | changed | Rewritten for the port: the read order, picking up a card, where the port stands, the open Phase 8 cards and register rows; the TS handoff stays in the TS repo | #72 |
 | Board and `docs/README.md` links | done | `BOARD.md` still has TS steps | #319 |
-| `game/public/music/README.md` | changed | Music comes from the user's music folder (`README.md:17`); the link at `README.md:351` points at a path this repo no longer has | #379 |
+| `game/public/music/README.md` | changed | Music comes from the user's music folder (`README.md:17`); the dead link is gone from `README.md` > More | #379 |
 
 ## 3. README features: controls and controllers
 
@@ -419,7 +419,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `releasecheck` | release toast | `dn/Packs/ToastTests.cs` | its cases ported; the browser half not | CI | |
 | `getpackcheck` | pack download and swap | `dn/Packs/PackTests.cs`, `NetworkTests.cs` | partly: the states; the copy is the TS command line's | CI | |
 | `accountcheck` | accounts on fakes | `dn/Accounts/AccountTests.cs`, `ModelTests.cs` | ported in substance | CI | |
-| `accountmenucheck` | the menu's account line and panel | none | not ported | | #379 |
+| `accountmenucheck` | the menu's account line and panel | `G/Accounts/Tests/AccountMenuTests.cs` | ported: the line in each state, Sign in from the corner, the keys in the fields, refusals, busy, adding a method, Sign out (fakes, as TS) | PC | #379 |
 | `aircheck`, `snowcheck`, `powdercheck` | air time on groomers; snow kinds and speeds at Vail spots; the board in loose snow | `dn/Sim/AirCheckTests.cs`, `dn/Sim/SnowCheckTests.cs` (over `VailRide`: the baked lines and detected trunks, no stems, rocks or wells) | `aircheck` ported: TS's seeded spots, at most 1 terrain takeoff per km (0.29 measured) and none on carves, limits set from TS's Vail numbers (SnowboardAnywhere#616); `snowcheck` 16 of 18 rules (the URL hour is `DaySnowTests`; no console errors without a browser); `powdercheck` not ported | PC (needs Vail) | powdercheck with #383 |
 | `hardposecheck`, `leadcheck`, `leancheck` | rider clearances and body lead | `G/Rider/Tests/RiderPoseCheckTests.cs`; stills in `RiderStills.cs`, `tools/ts_rider_stills.mjs` | ported as numbers: the hard carve clearance, lean, hips and squat; the lead order and yaw. The board-past-the-edge and tap-kink rules fail in TS too (4.30 deg, 0.214) and are ignored until #474. `leancheck` has no pass or fail; these rules cover its numbers | PC | #474 |
 | `trailcheck`, `walkcheck` | tracks; foot plants | `G/Snow/Editor/SnowTools.cs`, `BootTools.cs` | partly: stills and plants against TS | PC | #145 |

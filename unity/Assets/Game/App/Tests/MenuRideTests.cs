@@ -41,6 +41,17 @@ namespace SnowboardAnywhere.Game.App.Tests
             for (float s = Time.realtimeSinceStartup; Time.realtimeSinceStartup - s < 10;) { most = Mathf.Max(most, app.Ghosts.shown); yield return null; }
             Assert.Greater(most, 0, "a ghost rides through the shot");
 
+            // the account panel and the resort picker share the space over the cards, one at a time (TS's one .pop)
+            var pop = app.Menu.el.Q("account-pop");
+            var picker = app.Menu.el.Q("resort-picker");
+            Assert.AreEqual("Playing as guest", app.Menu.account.Q<Label>("who").text, "the corner's account line");
+            app.OpenAccount();
+            Assert.AreEqual(DisplayStyle.Flex, pop.style.display.value, "the account panel opens");
+            Submit(app.Menu.el.Q<Button>("change"));
+            Assert.AreEqual((DisplayStyle.None, DisplayStyle.Flex), (pop.style.display.value, picker.style.display.value), "Change resort swaps it for the picker");
+            app.OpenAccount();
+            Assert.AreEqual((DisplayStyle.Flex, DisplayStyle.None), (pop.style.display.value, picker.style.display.value), "and back");
+
             var ride = app.Menu.el.Q<Button>("ride");
             foreach (var m in new[] { Mode.free, Mode.trial, Mode.outrun })
             {
@@ -49,6 +60,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 yield return null;
                 Assert.AreEqual(AppState.Ride, app.State, $"RIDE on {m} rides");
                 Assert.False(app.Menu.shown, "the menu is away");
+                Assert.AreEqual(DisplayStyle.None, pop.style.display.value, "RIDE closes the account panel");
                 double x = app.Rides.Session.Rider.X, y = app.Rides.Session.Rider.Y;
                 // a second of game time, not a frame count: the ride steps on Time.deltaTime, and once the tiles are in a
                 // batchmode frame can take about 1 ms (120 frames were 0.13 s, 1.5 cm from a standing start)
