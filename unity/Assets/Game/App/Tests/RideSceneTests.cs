@@ -118,14 +118,14 @@ namespace SnowboardAnywhere.Game.App.Tests
             double cover0 = scene.SnowCover;
             float storm0 = Time.time;
             for (int i = 0; i < 30; i++) yield return null;
-            double grown = scene.SnowCover - cover0, want = (Time.time - storm0) / 600.0;
-            Assert.That(grown, Is.InRange(want * 0.5, want * 1.5), "the storm's new snow grows at 1 per 10 minutes");
+            double grown = scene.SnowCover - cover0, rate = (Time.time - storm0) / 600.0;
+            Assert.That(grown, Is.InRange(rate * 0.5, rate * 1.5), "the storm's new snow grows at 1 per 10 minutes");
             Assert.AreEqual(1 - 0.6 * scene.SnowCover, scene.Terrain.Moguls.Ground.mogulScale, 1e-9, "the sim's bumps follow it every frame");
             Assert.Greater(scene.Trees.snowLoad, 0.35f, "and the trees load up");
             set["clouds"] = "scattered";
             scene.ApplySettings(set, "newSnow");
 
-            // BUG-088: the props wait for the real ground, which is in round the rider by now
+            // the props wait for the real ground, which is in round the rider by now
             Assert.IsTrue(scene.Terrain.GroundReady(r.X - 50, r.Y - 50, r.X + 50, r.Y + 50), "the ground round the rider is real");
 
 

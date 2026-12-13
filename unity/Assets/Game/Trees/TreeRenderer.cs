@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Game.Trees
         readonly Dictionary<(int, int, int), Slot> live = new Dictionary<(int, int, int), Slot>();
         readonly Dictionary<(int, int, int), Task<Slot>> staging = new Dictionary<(int, int, int), Task<Slot>>();
         readonly List<Slot> queue = new List<Slot>();
-        /// <summary>BUG-088: slots waiting for the ground under them, and the keys whose ground was once ready (TS cell.grounded)</summary>
+        /// <summary>slots waiting for the ground under them, and the keys whose ground was once ready (TS cell.grounded)</summary>
         readonly List<Slot> held = new List<Slot>();
         readonly HashSet<(int, int, int)> grounded = new HashSet<(int, int, int)>();
         readonly List<Vector2Int> pageList = new List<Vector2Int>();
@@ -151,7 +151,8 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>kit baked, stream started, every cell in reach built, staged and uploaded</summary>
-        public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && queue.Count == 0 && held.Count == 0
+        public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && queue.Count == 0
+            && held.Count == 0
             && Cover.Ready && (!clumpsOn || Clumps.Busy == 0);
 
         void Update()
@@ -225,12 +226,12 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>
-        /// BUG-088: is the ground real over (minX, minY, maxX, maxY) pack metres (TerrainLod.GroundReady)? A tree or rock
+        /// is the ground real over (minX, minY, maxX, maxY) pack metres (TerrainLod.GroundReady)? A tree or rock
         /// cell is not uploaded until it is, and once it was its key stays grounded until the cell drops; null: no wait.
         /// </summary>
         public Func<double, double, double, double, bool> GroundReady;
 
-        /// <summary>a staged slot takes its pages and waits for the upload budget, or for the ground under it (BUG-088)</summary>
+        /// <summary>a staged slot takes its pages and waits for the upload budget, or for the ground under it</summary>
         void Enqueue(Slot s)
         {
             if (s.Ground != null && GroundReady != null && !grounded.Contains(s.Key))

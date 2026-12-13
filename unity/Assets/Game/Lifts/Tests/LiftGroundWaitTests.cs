@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.Lifts.Tests
 {
     /// <summary>
-    /// BUG-088 (TS Lifts.reveal): each lift stays hidden until the terrain drawn under its whole cable is real, a rebuild
+    /// TS Lifts.reveal: each lift stays hidden until the terrain drawn under its whole cable is real, a rebuild
     /// keeps it as it was, and with no ground query every lift shows at once. Needs packs/synth (SBA_PACKS).
     /// </summary>
     public sealed class LiftGroundWaitTests

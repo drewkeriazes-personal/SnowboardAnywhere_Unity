@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.Terrain.EditorTests
 {
     /// <summary>
-    /// BUG-088 (TS Terrain.groundReady): the ground over a rect is real once every chunk the terrain wants there is built;
+    /// TS Terrain.groundReady: the ground over a rect is real once every chunk the terrain wants there is built;
     /// before the first frame nothing is, and a rect outside every chunk holds nothing back (vail; skipped without the pack).
     /// </summary>
     public sealed class TerrainGroundReadyTests

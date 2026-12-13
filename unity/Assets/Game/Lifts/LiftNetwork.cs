@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.Lifts
         readonly List<GameObject> rings = new List<GameObject>();
         /// <summary>terrain level each lift was built on: 0 none (station heights only), 1 coarse to far, 2 fine (1 m)</summary>
         readonly List<int> level = new List<int>();
-        /// <summary>BUG-088: each lift is drawn (the ground under its cable was real once, or nothing is waited for)</summary>
+        /// <summary>each lift is drawn (the ground under its cable was real once, or nothing is waited for)</summary>
         readonly List<bool> shown = new List<bool>();
         readonly Func<double, double, double, double, bool> groundReady;
         readonly Material lit, cable, ring;
@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Game.Lifts
 
         /// <param name="ringRadius">the boarding zone's radius, which the ring draws (m)</param>
         /// <param name="groundReady">
-        /// BUG-088: is the terrain drawn over (minX, minY, maxX, maxY) pack metres real (TerrainLod.GroundReady)? Each lift
+        /// is the terrain drawn over (minX, minY, maxX, maxY) pack metres real (TerrainLod.GroundReady)? Each lift
         /// is hidden until it is under its whole cable; null shows them at once
         /// </param>
         public LiftNetwork(PackStream stream, Transform parent = null, double ringRadius = LiftRide.BOARD_RANGE,
@@ -178,21 +178,24 @@ namespace SnowboardAnywhere.Game.Lifts
             for (int i = 0; i < lifts.Count; i++) PlaceCarriers(i, time, hide);
         }
 
-        /// <summary>BUG-088 (TS Lifts.reveal): show each lift still hidden once the terrain under its whole cable is real</summary>
+        /// <summary>TS Lifts.reveal: show each lift still hidden once the terrain under its whole cable is real</summary>
         void Reveal()
         {
             for (int i = 0; i < lifts.Count; i++)
             {
                 if (shown[i]) continue;
                 double x0 = double.MaxValue, y0 = double.MaxValue, x1 = double.MinValue, y1 = double.MinValue;
-                foreach (var p in lifts[i].curve) { x0 = Math.Min(x0, p[0]); x1 = Math.Max(x1, p[0]); y0 = Math.Min(y0, p[1]); y1 = Math.Max(y1, p[1]); }
+                foreach (var p in lifts[i].curve)
+                {
+                    x0 = Math.Min(x0, p[0]); x1 = Math.Max(x1, p[0]); y0 = Math.Min(y0, p[1]); y1 = Math.Max(y1, p[1]);
+                }
                 if (!groundReady(x0, y0, x1, y1)) continue;
                 shown[i] = true;
                 objects[i].SetActive(true);
             }
         }
 
-        /// <summary>lift i is drawn (BUG-088: false while the ground under it is still coming)</summary>
+        /// <summary>lift i is drawn (false while the ground under it is still coming)</summary>
         public bool Shown(int i) => shown[i];
 
         void PlaceCarriers(int i, double t, Vector3? hide)

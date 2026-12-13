@@ -83,7 +83,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// Whether the two coarsest height sets have their tiles under the cell, asking for them if not: a rock is never
         /// placed on the floor of the pack's range with a flat normal. The fine tiles are not waited for: far rocks sit on
         /// the coarser ground, as in TS. The colliders go in once these are; the drawing also waits for the terrain drawn under
-        /// the cell (BUG-088, TreeRenderer.GroundReady), as TS shows a loaded cell only then.
+        /// the cell (TreeRenderer.GroundReady), as TS shows a loaded cell only then.
         /// </summary>
         bool GroundIn(RecordCell c)
         {

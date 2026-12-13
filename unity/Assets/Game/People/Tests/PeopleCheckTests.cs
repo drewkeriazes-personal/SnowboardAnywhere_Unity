@@ -99,7 +99,7 @@ namespace SnowboardAnywhere.Game.People.Tests
         /// peoplecheck's rides: the first spot that settles, a rider at 12 m/s straight down its fall line from 30 m above it,
         /// and one 15 m to the side; the collider holds the people's posts only, as the TS plane does
         /// </summary>
-        /// <summary>BUG-088: a settled person's first mesh waits for the drawn terrain round its spot; once built it stays</summary>
+        /// <summary>a settled person's first mesh waits for the drawn terrain round its spot; once built it stays</summary>
         [Test]
         public void APersonWaitsForTheGroundUnderIt()
         {
@@ -124,7 +124,8 @@ namespace SnowboardAnywhere.Game.People.Tests
                 Assert.NotNull(spot, "a person settled");
                 people.Maintain(spot.x, spot.y);
                 Assert.IsNull(spot.mesh, "no mesh while the ground under it is still coming");
-                Assert.Contains($"{spot.x - 4:R} {spot.y - 4:R} {spot.x + 4:R} {spot.y + 4:R}", asked, "asked about a 4 m box round it (TS)");
+                string box = $"{spot.x - 4:R} {spot.y - 4:R} {spot.x + 4:R} {spot.y + 4:R}";
+                Assert.Contains(box, asked, "asked about a 4 m box round it (TS)");
                 ready = true;
                 people.Maintain(spot.x, spot.y);
                 Assert.NotNull(spot.mesh, "built once it is real");

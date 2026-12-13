@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.Trees.Tests
 {
     /// <summary>
-    /// BUG-088 (TS Vegetation and Rocks): a tree or rock cell put with a ground rect waits for TreeRenderer.GroundReady
+    /// TS Vegetation and Rocks: a tree or rock cell put with a ground rect waits for TreeRenderer.GroundReady
     /// there before it goes up; once its ground was real the key stays grounded (a regenerated cell, an empty Put) until the
     /// cell is removed. On the GPU, with packs/vail (SBA_PACKS; skipped without it).
     /// </summary>

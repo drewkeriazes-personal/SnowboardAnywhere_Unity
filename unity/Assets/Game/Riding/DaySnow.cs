@@ -27,7 +27,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>how much sun gets through this weather, 0..1, for the sun-side melt on the trees (TS RideFrame CLEAR)</summary>
         public static double Clear(Cover c) => ClearBy[(int)c];
-        static readonly double[] ClearBy = { 1, 1, 0.9, 0.7, 0.4, 0.1, 0.05, 0 }; // Off, Cirrus, Few, Scattered, Broken, Overcast, Flurries, Storm
+        /// <summary>by <see cref="Cover"/>: off, cirrus, few, scattered, broken, overcast, flurries, storm</summary>
+        static readonly double[] ClearBy = { 1, 1, 0.9, 0.7, 0.4, 0.1, 0.05, 0 };
 
         /// <summary>how many times faster tracks and boot prints fill in while it snows (TS FILL_RATE)</summary>
         public static float TrackFillRate(Cover c) => c == Cover.Storm ? 5 : c == Cover.Flurries ? 2 : 1;

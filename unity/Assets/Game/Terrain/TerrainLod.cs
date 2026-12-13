@@ -239,7 +239,7 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>
-        /// BUG-088 (port of TS Terrain.groundReady): whether the ground drawn over a rect (pack metres) is the real
+        /// Port of TS Terrain.groundReady: whether the ground drawn over a rect (pack metres) is the real
         /// terrain: every chunk the last <see cref="Tick"/> wanted over it is built. A chunk is built only once its tiles
         /// are in, so a built one is never a stand-in. Props placed at their real heights (buildings, lifts, rocks,
         /// people, tree cells) wait for it, so they never hang over a ground still to come. False before the first Tick.

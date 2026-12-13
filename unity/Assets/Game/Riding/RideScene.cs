@@ -214,7 +214,7 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.rockShader = assets.Rocks;
             Trees.terrainMaterial = assets.Terrain;
             Trees.targetCamera = _cam;
-            Trees.GroundReady = Terrain.GroundReady; // BUG-088: the tree and rock cells wait for the terrain under them
+            Trees.GroundReady = Terrain.GroundReady; // the tree and rock cells wait for the terrain under them
             Trees.Init(pack);
             Terrain.SetTrees(new TreeCellSource(pack, () => Trees.Stream?.Cells));
         }
@@ -255,7 +255,7 @@ namespace SnowboardAnywhere.Game.Riding
             Driver.Host(Session);
         }
 
-        /// <summary>U-53: the buildings, solid; each cell shown once the terrain under it is real (BUG-088)</summary>
+        /// <summary>U-53: the buildings, solid; each cell shown once the terrain under it is real</summary>
         void BuildBuildings(SnowboardAnywhere.Pack.PackReader pack, Material material)
         {
             var buildings = Child<Buildings.Buildings>("Buildings");

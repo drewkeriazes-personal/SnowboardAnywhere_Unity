@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public double Load = 0.4, Melt, Ghost, GhostLo = 3450, GhostHi = 3560;
 
         /// <summary>
-        /// FEAT-157 (port of TS trees/snow.ts treeSnowState): the day's snow on the trees. The load is the season's base (by
+        /// Port of TS trees/snow.ts treeSnowState: the day's snow on the trees. The load is the season's base (by
         /// Snow conditions, deeper in mid-winter) topped up by new snow (full at 2/3 of a storm's); the sun side melts back
         /// from late morning to mid-afternoon, far more in spring, under a clear sky, less where new snow lies; snow ghosts
         /// only in deep winter, never in spring. `newSnow` 0..1, `month` 1..12, `hour` local, `clear` 0..1 the sun let through.
@@ -84,7 +84,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             double baseLoad = BaseLoad(day) * (0.4 + 0.6 * w);
             double load = baseLoad + (1 - baseLoad) * TreeBrush.Clamp01(newSnow * 1.5);
             double warm = day == SnowDay.spring ? 0.9 : day == SnowDay.mid ? 0.45 : 0.2;
-            double melt = TreeBrush.Clamp01(warm * TreeBrush.Smooth(10.5, 15, hour) * (1 - TreeBrush.Smooth(17, 19, hour) * 0.3) * clear * (1 - newSnow));
+            double sun = TreeBrush.Smooth(10.5, 15, hour) * (1 - TreeBrush.Smooth(17, 19, hour) * 0.3);
+            double melt = TreeBrush.Clamp01(warm * sun * clear * (1 - newSnow));
             double ghost = day == SnowDay.spring ? 0 : TreeBrush.Smooth(0.55, 0.95, w);
             return (load, melt, ghost);
         }

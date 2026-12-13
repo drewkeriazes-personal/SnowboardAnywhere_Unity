@@ -8,11 +8,12 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Riding
 {
-    /// <summary>The conditions drawn (TS Session applySun and the weather, RideFrame.snowDay): the sun, the weather, the day's snow.</summary>
+    /// <summary>The conditions drawn (TS Session applySun and the weather, RideFrame.snowDay): the sun, weather and day's snow</summary>
     public sealed partial class RideScene
     {
         /// <summary>TS Session NEW_SNOW: the New snow setting as the snow cover 0..1 (FEAT-105)</summary>
-        static readonly Dictionary<string, double> NewSnowCover = new Dictionary<string, double> { ["none"] = 0, ["dusting"] = 0.25, ["6in"] = 0.6, ["powder"] = 1 };
+        static readonly Dictionary<string, double> NewSnowCover =
+            new Dictionary<string, double> { ["none"] = 0, ["dusting"] = 0.25, ["6in"] = 0.6, ["powder"] = 1 };
 
         /// <summary>the new snow, 0..1: the New snow setting, grown by a storm or flurries as you ride (never melting)</summary>
         double _snowCover;
@@ -81,7 +82,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>
         /// The day's snow, each frame (TS RideFrame.snowDay; a live clock moves the hour): under the board, burying the
         /// rock to the lee of the falling snow's wind, the groomers skied out through the day, and the snow on the trees
-        /// (FEAT-157: heavy after a storm and mid-winter, melting back on the sun side late on a clear day, snow ghosts high up
+        /// (heavy after a storm and mid-winter, melting back on the sun side late on a clear day, snow ghosts high up
         /// in deep winter).
         /// </summary>
         void ApplyDaySnow()
