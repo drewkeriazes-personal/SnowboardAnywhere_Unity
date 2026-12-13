@@ -163,14 +163,16 @@ namespace SnowboardAnywhere.Game.EditorTools
         }
 
         /// <summary>the same under U-56's sky (-time, -month), which sets the sun, the ambient probe the terrain shader reads,
-        /// and the haze; -lens adds the goggle lens (-helmet: the helmet cam's untinted view)</summary>
-        public static Camera MakeScene(PackStream stream, out TerrainLod terrain, out SkyRig sky)
+        /// and the haze; -lens adds the goggle lens (-helmet: the helmet cam's untinted view). <paramref name="hour"/> is the
+        /// local hour to use when -time is not given (null: the pack's own sun).</summary>
+        public static Camera MakeScene(PackStream stream, out TerrainLod terrain, out SkyRig sky, double? hour = null)
         {
             var cam = Eye();
-            sky = SkyRig.Create(stream.Reader.Meta, Options.TimeNow, Options.Hour, (int)Args.Number("-month", 2));
+            hour = Options.TimeNow ? null : Options.Hour ?? hour;
+            sky = SkyRig.Create(stream.Reader.Meta, Options.TimeNow, hour, (int)Args.Number("-month", 2));
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: sun azimuth {0:F4} elevation {1:F4} (time {2}, month {3}, hour {4:F2}, UTC offset {5})",
                 sky.Light.Azimuth, sky.Light.Elevation,
-                Options.TimeNow ? "now" : Options.Hour?.ToString(CultureInfo.InvariantCulture) ?? "pack",
+                Options.TimeNow ? "now" : hour?.ToString(CultureInfo.InvariantCulture) ?? "pack",
                 sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), sky.Clock.UtcOffset));
             terrain = Ground(stream);
             // the groomers skied out by the hour on TS's default conditions (mid-winter, no new snow), as TS's session
