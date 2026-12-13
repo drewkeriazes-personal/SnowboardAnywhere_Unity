@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.App
     /// (Modes.cs), the run stats, the static people round the rider, the HUD and the pause menu. Each ride frame is
     /// <see cref="Step"/>, in TS RideFrame.update's order.
     /// </summary>
-    public sealed class RideFlow : IDisposable
+    public sealed partial class RideFlow : IDisposable
     {
         /// <summary>made on the first ride (or map drop), kept for the next</summary>
         public RideSession Session { get; private set; }
@@ -43,6 +43,12 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>fixes every Outrun run's seed (tests, `-outrunSeed n`); null: a fresh seed each run, as TS</summary>
         public uint? OutrunSeed { get; set; }
         public bool Paused => _pause.open;
+        /// <summary>the keyboard and pad while riding (null on the menu)</summary>
+        public RideControls Controls => _controls;
+        /// <summary>the session's recording, the replay viewer and the rewind</summary>
+        public ReplayFlow Replays => _replays;
+        /// <summary>the replay viewer is open or the rewind is held: the recording drives the rider</summary>
+        public bool Replaying => _replays.ViewerOpen || _replays.Rewinding;
         internal bool OutrunRunning => _mode is OutrunMode && Outrun.active;
         /// <summary>the trial's courses while riding one (the map's course flags), else null</summary>
         internal IReadOnlyList<Course> TrialCourses => TrialsOn ? _trialMode.all : null;
@@ -83,6 +89,7 @@ namespace SnowboardAnywhere.Game.App
         readonly LiftFlow _lifts;
         readonly RideHud _rideHud;
         readonly RideOverlays _overlays;
+        readonly ReplayFlow _replays;
         /// <summary>-inputView, read each frame (the dev console may change it)</summary>
         readonly AppArgs _args;
         /// <summary>the ride bindings: a copy of the committed asset, rebound from the settings</summary>
@@ -103,7 +110,7 @@ namespace SnowboardAnywhere.Game.App
         readonly DsInput _padReport = new DsInput();
 
         internal RideFlow(Resort resort, RideScene scene, Camera cam, FileSaveStore saves, Settings settings, AppScreens screens,
-            InputActionAsset actions, GameConfig config, AppArgs args)
+            InputActionAsset actions, GameConfig config, AppArgs args, string shotsDir)
         {
             _resort = resort;
             _scene = scene;
@@ -122,6 +129,7 @@ namespace SnowboardAnywhere.Game.App
             _lifts = new LiftFlow(_hud, settings, scene);
             _rideHud = new RideHud(_hud, settings, scene, cam);
             _overlays = new RideOverlays(_hud, settings, scene, cam);
+            _replays = new ReplayFlow(scene, _hud, settings, cam, resort.Slug, shotsDir);
             _hud.onRetry = Restart;
             _hud.onExit = ToFreeRide;
             _pause.onAction = OnPause;
@@ -150,7 +158,8 @@ namespace SnowboardAnywhere.Game.App
         {
             if (Session != null) return Session;
             Session = _scene.Session;
-            People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders);
+            People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders) { GroundReady = _scene.Terrain.GroundReady };
+            _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
             r.TrickLanded += n => _hud.Toast(n, HudText.TrickMs);
             r.WashedOut += side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
@@ -159,6 +168,7 @@ namespace SnowboardAnywhere.Game.App
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
             _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, GameOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves, _hud.Toast);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
+            _replays.Record(Session);
             return Session;
         }
 
@@ -340,7 +350,7 @@ namespace SnowboardAnywhere.Game.App
                 run = RunStats.active ? (RunStats.time, RunStats.distance, RunStats.vertical, RunStats.topSpeed) : ((double, double, double, double)?)null,
                 dayRuns = RunStats.day?.runs ?? 0, dayVertical = RunStats.day?.vertical ?? 0,
                 mode = _mode is TrialMode ? Mode.trial : _mode is OutrunMode ? Mode.outrun : Mode.free, course = (_mode as TrialMode)?.course?.id,
-                replayBlocked = "Not ported yet (FEAT-655)",
+                replayBlocked = _replays.Blocked(OutrunRunning),
             };
             var trial = TrialFor().trial;
             trial.setMode(JumpMode);
@@ -359,6 +369,7 @@ namespace SnowboardAnywhere.Game.App
                 case PauseAction.freeride: case PauseAction.outrunStop: ToFreeRide(); break;
                 case PauseAction.trial: _mode.End(Session); _mode = TrialFor(); _trialMode.Pick(arg); Place(); break;
                 case PauseAction.outrunStart: _mode.End(Session); _mode = OutrunFor(); Place(); break;
+                case PauseAction.replay: OpenReplay(); break;
             }
         }
 
@@ -401,9 +412,14 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>one frame riding: the pause and map keys, a restart or the ride frame with the devices' input, then the HUD</summary>
         internal void Frame(float dt)
         {
+            _replays.Restore(); // a replayed pose a frame left behind never reaches the sim
+            bool holding = _restartCounting;
+            _restartCounting = false; // set again below only on a frame that reaches the riding keys
+            _hud.restartRing.Update(null);
             var pad = Gamepad.current;
             bool start = Bindings.PausePressed(pad); // Options, or the PS button (TS PAUSE_BUTTONS)
-            _hud.el.style.visibility = Paused ? Visibility.Hidden : Visibility.Visible; // the HUD steps back behind the menu (TS body.paused)
+            // the HUD steps back behind the menu (TS body.paused), and out of the replay viewer's photo
+            _hud.el.style.visibility = Paused || _replays.TakingPhoto ? Visibility.Hidden : Visibility.Visible;
             if (Paused)
             {
                 DualSenseService.Feedback.Idle(); // TS PausedState: no rumble, triggers off, every frame behind the menu
@@ -419,16 +435,23 @@ namespace SnowboardAnywhere.Game.App
             }
             var keys = Keyboard.current;
             bool esc = start || keys != null && keys.escapeKey.wasPressedThisFrame;
+            if (_replays.ViewerOpen) { ViewerKeys(esc, pad, dt); return; }
+            if (_replays.Rewinding) { RewindKeys(esc, dt); return; }
             if (esc && Time.frameCount != _unpausedFrame && !_lifts.PickerFrame) { OpenPause(); return; }
             // M, or D-pad right or a touchpad click on a pad (README), opens the map
-            if ((keys != null && keys.mKey.wasPressedThisFrame) || Bindings.MapPadPressed(pad)) { MapPressed?.Invoke(); return; }
+            if (_controls.MapPressed) { MapPressed?.Invoke(); return; }
+            bool restart = RestartFrame(dt, holding);
             if (_controls.TrialPressed) TrialKey();
             if (_controls.BoostPressed) BoostKey();
+            // the replay viewer (K) and the practice rewind (hold) freeze the sim and take the rest of this frame (TS states.go)
+            if (_controls.ReplayPressed && _replays.Blocked(OutrunRunning) == null) { OpenReplay(); return; }
+            if (_replays.RewindWanted(_controls.RewindHeld, OutrunRunning)) { _replays.StartRewind(); return; }
+            if (_controls.PistePressed) _scene.PisteLines = !_scene.PisteLines;
+            StrapKeys();
             bool interact = Interact(_controls.LiftPressed);
             if (_lifts.Picking) { HudFrame(dt); return; } // E opened the picker: it takes the rest of this frame (TS states.go)
             FeedPadLook(dt);
-            if (_controls.RestartPressed) Restart();
-            else
+            if (!restart) // the frame the hold fires places the rider and does not step
             {
                 var input = _controls.Read(Session.Rider);
                 _hudStill?.Drive(input);
@@ -524,6 +547,7 @@ namespace SnowboardAnywhere.Game.App
             _rideT += dt;
             if (dt > 0) Fps += (1 / dt - Fps) * Math.Min(1, dt * 2);
             _hud.Tick(dt);
+            _lifts.Tick(dt);
             var terrain = _scene.Terrain;
             var stats = new HudStats
             {
@@ -540,9 +564,10 @@ namespace SnowboardAnywhere.Game.App
             // the end card: TS shows EATEN once the eat sequence is done, ESCAPED a moment in (OutrunMode.card)
             if (o != null && !_hud.outrunCardOpen && _outrunMode.card != null)
                 _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
-            _hud.input.Update(_args.InputView || _settings.inputView, _controls.Input, Gamepad.current);
+            bool viewer = _replays.ViewerOpen;
+            _hud.input.Update((_args.InputView || _settings.inputView) && !viewer, _controls.Input, Gamepad.current);
             _rideHud.Frame(dt, OutrunRunning, Eat?.active == true);
-            _overlays.Frame(dt, Eat?.active == true);
+            _overlays.Frame(dt, Eat?.active == true, Replaying);
         }
 
         public void Dispose()

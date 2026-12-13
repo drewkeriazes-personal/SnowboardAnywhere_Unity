@@ -8,7 +8,7 @@ using SimRider = SnowboardAnywhere.Sim.Rider;
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
-    /// FEAT-152 (TS world/SnowCover.ts buryGate and buryShape): where the board sits in loose snow. From BURY_FROM of loose
+    /// TS world/SnowCover.ts buryGate and buryShape: where the board sits in loose snow. From BURY_FROM of loose
     /// snow, all in by BURY_FULL, the board is tail low and nose up: the tail sinks with the depth, less as the board planes
     /// (TAIL_SLOW of the depth slow, TAIL_PLANED by the sim's planing speed, a few cm at high speed), and the nose floats
     /// near the surface until, slow in deep snow, the nose dig (the sim's NoseSink) takes it down to the tail and past it.
@@ -61,13 +61,13 @@ namespace SnowboardAnywhere.Game.RiderBody
     }
 
     /// <summary>
-    /// FEAT-152: the sag in the snow held ahead of a buried board (TS powderHold, for Deform.setDeformHold): its centre and
+    /// The sag in the snow held ahead of a buried board (TS powderHold, for Deform.setDeformHold): its centre and
     /// travel direction (pack x east, y north) and its strength 0..1
     /// </summary>
     public struct PowderHold { public double x, y, fx, fy, k; }
 
     /// <summary>
-    /// FEAT-152 (TS riderView/Effects.ts setDown) and FEAT-110 (RiderView.update's flip): in loose snow the whole rider is
+    /// TS riderView/Effects.ts setDown and RiderView.update's flip: in loose snow the whole rider is
     /// drawn set down into it, lowered along the snow normal by the board's middle and pitched nose up about it, so the legs
     /// stay on the bindings; visual only, the physics, tracks and cameras keep the surface. The rider's materials
     /// (RiderSnow.shader) turn to snow below the untouched surface, and the sag ahead of the board is held for the snow
@@ -82,7 +82,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float BURY_TAU = 0.1f, COVER_FULL = 0.03f, HOLD_FULL = 0.05f;
         /// <summary>a full press moves the held sag this far (m) toward the end that is down</summary>
         const float HOLD_SHIFT = 0.35f;
-        /// <summary>FEAT-110: the flip's pivot, about the hips, above the board (m)</summary>
+        /// <summary>the flip's pivot, about the hips, above the board (m)</summary>
         const float FLIP_PIVOT = 0.7f;
         static readonly int SnowOriginId = Shader.PropertyToID("_RiderSnowOrigin"), SnowNId = Shader.PropertyToID("_RiderSnowN"),
             SnowCoverKId = Shader.PropertyToID("_RiderSnowCoverK");
@@ -151,7 +151,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// FEAT-110: in the air the flip pitches the rider and board about the board's side axis through the hips; a
+        /// In the air the flip pitches the rider and board about the board's side axis through the hips; a
         /// front flip (+) puts the nose down
         /// </summary>
         void AirFlip(SimRider r)

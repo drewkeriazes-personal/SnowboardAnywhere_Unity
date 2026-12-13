@@ -105,6 +105,23 @@ namespace SnowboardAnywhere.Game.Props.Tests
             }
         }
 
+        /// <summary>
+        /// the landmark the rider passes through, once a session; none for a point that is not a rider (the menu's camera),
+        /// which leaves it to toast on the first ride past
+        /// </summary>
+        [Test]
+        public void ALandmarkIsPassedOnceAndNotByTheMenusCamera([ValueSource(nameof(Slugs))] string slug)
+        {
+            var (pack, _) = Open(slug);
+            var lm = new Landmarks(pack.Meta, new Analytic(), new ColliderFeed());
+            made.Add(lm.root);
+            if (lm.list.Count == 0) Assert.Ignore($"{slug} has no landmarks");
+            var l = lm.list[0];
+            Assert.IsNull(lm.Maintain(l.x, l.y, passing: false), "the menu's camera in it");
+            Assert.AreSame(l, lm.Maintain(l.x, l.y), "the rider through it");
+            Assert.IsNull(lm.Maintain(l.x, l.y), "once a session");
+        }
+
         [Test]
         public void LandmarksPlaceAndBuildAsTs([ValueSource(nameof(Slugs))] string slug)
         {

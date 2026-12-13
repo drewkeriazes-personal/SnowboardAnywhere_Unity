@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Game.App",
         "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.Accounts.Model",
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.UI.Picker",
         "SnowboardAnywhere.Game.UI.Map",
@@ -23,6 +24,8 @@
         "SnowboardAnywhere.Game.DualSense",
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Trees.Kit",
+        "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Audio",

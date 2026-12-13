@@ -174,10 +174,10 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
 
         // ---------------------------------------------------------------- the prompt
 
-        string Prompt(bool metric = true) => LiftPrompt.Text(new LiftPromptState
+        string Prompt(bool metric = true) => ContextPrompt.Text(new ContextPromptState
         {
             Ride = _session.Lift, OnLift = _session.OnLift, Rider = _session.Rider, Metric = metric,
-            Name = l => (l as LiftRuntime)?.feature.Name, Key = a => $"[{a}]", LookKey = "[look]",
+            Name = l => (l as LiftRuntime)?.feature.Name, Key = a => $"[{a}]", PadKey = a => "", Keys = a => a, LookKey = "[look]",
         });
 
         [Test]
@@ -201,7 +201,8 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             StringAssert.Contains("[tuck] hold for 5x speed", Prompt());
             AtTheRing(300);
             Tick();
-            Assert.AreEqual("", Prompt(), "no lift near");
+            StringAssert.DoesNotContain("Synth Express", Prompt(), "no lift near: at most the strap row");
+            StringAssert.DoesNotContain("[lift]", Prompt());
         }
 
         /// <summary>two lifts loading at one spot (a fake network over two copies of the line): pick a lift</summary>

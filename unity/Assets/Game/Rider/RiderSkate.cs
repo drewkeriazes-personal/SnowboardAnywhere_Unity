@@ -10,7 +10,7 @@ using SimRider = SnowboardAnywhere.Sim.Rider;
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
-    /// BUG-054, skating one-footed (TS riderView/BodyPose.ts skatePose and riderView/SkateLegs.ts). Unclipping and clipping
+    /// Skating one-footed (TS riderView/BodyPose.ts skatePose and riderView/SkateLegs.ts). Unclipping and clipping
     /// in (the sim's SkateFoot between 0 and 1) the rider bends down and back toward the back binding while the back hand
     /// reaches the ratchet; with the boot out on the snow they stand taller than the riding crouch, chest turned the way
     /// they are going, bobbing into each push. After the feet are pinned the back boot leaves its binding for a spot on the
