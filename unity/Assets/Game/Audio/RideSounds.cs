@@ -131,8 +131,11 @@ namespace SnowboardAnywhere.Game.Audio
             return g != null && g.Length > 0 ? g[0] : null;
         }
 
-        /// <summary>a gain as mixer dB: 20 log10, floored at -80 dB, a group's lowest attenuation (0, negative or NaN too)</summary>
-        public static float Db(float gain) => !(gain > 1e-4f) ? -80 : Mathf.Max(-80, 20 * Mathf.Log10(gain));
+        /// <summary>
+        /// a gain as mixer dB: 20 log10, floored at -80 dB, a group's lowest attenuation (0, negative or NaN too), and
+        /// capped at 0 dB, since the sliders stop at 1 and TS clamps its music to 1
+        /// </summary>
+        public static float Db(float gain) => !(gain > 1e-4f) ? -80 : Mathf.Clamp(20 * Mathf.Log10(gain), -80, 0);
 
         /// <summary>an exposed volume (SfxVolume, MusicVolume) to a linear gain; Unity takes it in Play mode only</summary>
         public static void SetGain(string param, double gain)

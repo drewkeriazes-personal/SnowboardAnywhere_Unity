@@ -34,6 +34,7 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             Assert.That(GameMixer.Db(1e-5f), Is.EqualTo(-80), "below the floor");
             Assert.That(GameMixer.Db(-1), Is.EqualTo(-80), "negative");
             Assert.That(GameMixer.Db(float.NaN), Is.EqualTo(-80), "a broken settings value");
+            Assert.That(GameMixer.Db(2), Is.EqualTo(0), "a hand-edited volume above 1");
         }
 
         [Test]
