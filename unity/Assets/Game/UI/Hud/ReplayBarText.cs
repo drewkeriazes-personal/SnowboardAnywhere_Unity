@@ -4,7 +4,7 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>The replay viewer's bar as text: the play state and speed, the clock, the fill, the keys. Port of game/src/ui/ReplayBar.ts.</summary>
+    /// <summary>The replay viewer's bar as text: play state and speed, clock, fill, keys. Port of game/src/ui/ReplayBar.ts.</summary>
     public static class ReplayBarText
     {
         // the standard mapping's buttons the viewer reads (TS sim/Pad.ts PAD)
@@ -36,7 +36,8 @@ namespace SnowboardAnywhere.Game.UI
                 return $"{k.Pg(Cross)} play · {k.Pg(Left)}{k.Pg(Right)} scrub · {k.Pg(L1)} {k.Pg(R1)} speed · "
                     + $"{k.Pg(Triangle)} camera ({c}) · {k.Pg(Square)} hide · {k.Pg(Circle)} close";
             string h = hour.ToString("0.0", CultureInfo.InvariantCulture);
-            return $"Space play · ← → scrub · ↑ ↓ speed · C camera ({c}) · - = FOV · , . time of day {h}h · H hide · P photo · K / Esc close";
+            return $"Space play · ← → scrub · ↑ ↓ speed · C camera ({c}) · - = FOV · , . time of day {h}h · "
+                + "H hide · P photo · K / Esc close";
         }
     }
 }

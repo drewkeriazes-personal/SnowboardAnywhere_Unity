@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     public sealed class ReplayFlow
     {
-        /// <summary>the trackside camera: ahead along the line, to the side, over the ground, and the rider's distance that moves it on (m)</summary>
+        /// <summary>the trackside camera: ahead along the line, to the side, over the ground, and the distance that moves it on (m)</summary>
         const double TrackAhead = 25, TrackSide = 10, TrackHeight = 1.6, TrackMoveOn = 45, TrackLookUp = 1;
         /// <summary>the trackside camera's field of view: this much under the setting, never under the floor (deg)</summary>
         const float TrackFovUnder = 25, TrackFovFloor = 15;
