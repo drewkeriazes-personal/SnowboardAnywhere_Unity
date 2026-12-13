@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.Riding
     {
         [SerializeField] Material _terrain, _buildings;
         [SerializeField] ComputeShader _treeCull;
-        [SerializeField] Shader _treeNear, _treeFar, _treeBake, _clumps, _clumpBake, _rocks;
+        [SerializeField] Shader _treeNear, _treeFar, _clumps, _clumpBake, _rocks;
         [SerializeField] Shader _roads, _tracks, _trackStamp, _bootprints, _printStamp;
 
         /// <summary>U-41's Game/Terrain/Terrain.mat and U-53's Game/Buildings/Buildings.mat</summary>
@@ -22,7 +22,6 @@ namespace SnowboardAnywhere.Game.Riding
         public ComputeShader TreeCull { get => _treeCull; set => _treeCull = value; }
         public Shader TreeNear { get => _treeNear; set => _treeNear = value; }
         public Shader TreeFar { get => _treeFar; set => _treeFar = value; }
-        public Shader TreeBake { get => _treeBake; set => _treeBake = value; }
         public Shader Clumps { get => _clumps; set => _clumps = value; }
         public Shader ClumpBake { get => _clumpBake; set => _clumpBake = value; }
         /// <summary>the rocks the forest's renderer draws (Game/Trees/Shaders/Rocks.shader)</summary>

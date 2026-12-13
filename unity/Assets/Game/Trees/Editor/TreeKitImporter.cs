@@ -1,0 +1,101 @@
+using System.IO;
+using SnowboardAnywhere.Game.Trees.Kit;
+using UnityEditor;
+using UnityEditor.AssetImporters;
+using UnityEngine;
+
+namespace SnowboardAnywhere.Game.Trees.EditorTools
+{
+    /// <summary>
+    /// Imports a baked tree kit (<see cref="KitFile"/>, written by <see cref="TreeKitBake"/>) as a <see cref="TreeKitAssets"/>
+    /// with its textures and meshes as sub-assets, none of them readable, so a player keeps no CPU copy. The meshes turn
+    /// from the TS frame to Unity's here: z flipped (positions, normals, the core's lean) and the winding reversed.
+    /// </summary>
+    [ScriptedImporter(1, "treekit")]
+    public sealed class TreeKitImporter : ScriptedImporter
+    {
+        public override void OnImportAsset(AssetImportContext ctx)
+        {
+            KitFile f;
+            try { f = KitFile.Read(File.ReadAllBytes(ctx.assetPath)); }
+            catch (InvalidDataException e) { ctx.LogImportError($"{ctx.assetPath}: {e.Message}"); return; }
+            var kit = ScriptableObject.CreateInstance<TreeKitAssets>();
+            kit.name = "TreeKit";
+            ctx.AddObjectToAsset("kit", kit);
+            ctx.SetMainObject(kit);
+            Texture2D Add(Texture2D t) { Unreadable(t); ctx.AddObjectToAsset(t.name, t); return t; }
+            kit.Atlas = Add(ToTexture(f.Atlas, "tree atlas", 4));
+            kit.Detail = Add(ToTexture(f.Detail, "tree atlas detail", 4));
+            kit.ImpAlbedo = Add(ToTexture(f.ImpAlbedo, "tree impostor albedo", 1));
+            kit.ImpNormal = Add(ToTexture(f.ImpNormal, "tree impostor normal", 1));
+            kit.ImpSnow = Add(ToTexture(f.ImpSnow, "tree impostor snow", 1));
+            Mesh[] Meshes(KitMesh[] src, string name)
+            {
+                var o = new Mesh[src.Length];
+                for (int i = 0; i < o.Length; i++)
+                {
+                    if (src[i] == null) continue;
+                    o[i] = ToMesh(src[i], $"{name} {i / TreeSpecies.Variants}.{i % TreeSpecies.Variants}");
+                    Unreadable(o[i]);
+                    ctx.AddObjectToAsset(o[i].name, o[i]);
+                }
+                return o;
+            }
+            kit.Lod0 = Meshes(f.Lod0, "tree lod0");
+            kit.Lod0Mid = Meshes(f.Lod0Mid, "tree lod0 mid");
+            kit.Lod1 = Meshes(f.Lod1, "tree lod1");
+            var shrubs = Meshes(f.Shrubs, "shrub");
+            for (int m = 0; m < shrubs.Length; m++)
+            {
+                int young = ShrubKit.YoungMesh(m);
+                if (young >= 0)
+                    shrubs[m] = kit.Lod1[ShrubKit.YoungSpecies[young / TreeSpecies.Variants] * TreeSpecies.Variants + young % TreeSpecies.Variants];
+            }
+            kit.Shrubs = shrubs;
+            kit.HalfW = System.Array.ConvertAll(f.HalfW, x => (float)x);
+            kit.CrownRatio = f.CrownRatio;
+            kit.MeanThrough = (float)CardMaps.MeanThrough(f.Atlas.Mips[0], f.Detail.Mips[0]);
+        }
+
+        /// <summary>an RGBA32 image with its own mips, clamped and trilinear</summary>
+        public static Texture2D ToTexture(KitFile.Image img, string name, int aniso)
+        {
+            var t = new Texture2D(img.Width, img.Height, TextureFormat.RGBA32, img.Mips.Count, !img.Srgb)
+            { name = name, filterMode = FilterMode.Trilinear, anisoLevel = aniso, wrapMode = TextureWrapMode.Clamp };
+            for (int m = 0; m < img.Mips.Count; m++) t.SetPixelData(img.Mips[m], m);
+            t.Apply(false, false);
+            return t;
+        }
+
+        /// <summary>a kit mesh in Unity's frame: z flipped (positions, normals, the core's lean), winding reversed</summary>
+        public static Mesh ToMesh(KitMesh km, string name)
+        {
+            int n = km.VertexCount;
+            var pos = new Vector3[n]; var nor = new Vector3[n]; var uv = new Vector2[n]; var col = new Color[n]; var hr = new Vector2[n]; var core = new Vector4[n];
+            for (int i = 0; i < n; i++)
+            {
+                pos[i] = new Vector3(km.Pos[i * 3], km.Pos[i * 3 + 1], -km.Pos[i * 3 + 2]);
+                nor[i] = new Vector3(km.Nor[i * 3], km.Nor[i * 3 + 1], -km.Nor[i * 3 + 2]);
+                uv[i] = new Vector2(km.Uv[i * 2], km.Uv[i * 2 + 1]);
+                col[i] = new Color(km.Col[i * 3], km.Col[i * 3 + 1], km.Col[i * 3 + 2], 1);
+                hr[i] = new Vector2(km.Hold[i], km.Root[i]);
+                core[i] = new Vector4(km.Core[i * 4], km.Core[i * 4 + 1], km.Core[i * 4 + 2], -km.Core[i * 4 + 3]);
+            }
+            var idx = new int[km.Idx.Length];
+            for (int i = 0; i < idx.Length; i += 3) { idx[i] = km.Idx[i]; idx[i + 1] = km.Idx[i + 2]; idx[i + 2] = km.Idx[i + 1]; }
+            var m = new Mesh { name = name };
+            m.SetVertices(pos); m.SetNormals(nor); m.SetUVs(0, uv); m.SetColors(col); m.SetUVs(1, hr); m.SetUVs(2, core);
+            m.SetIndices(idx, MeshTopology.Triangles, 0);
+            m.bounds = new Bounds(new Vector3(0, 0.5f, 0), new Vector3(3, 1.2f, 3));
+            return m;
+        }
+
+        /// <summary>drop the CPU copy a player would keep (the asset still stores the data)</summary>
+        static void Unreadable(Object o)
+        {
+            var so = new SerializedObject(o);
+            so.FindProperty("m_IsReadable").boolValue = false;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}

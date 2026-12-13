@@ -49,7 +49,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
             var (full, chords) = Build();
             int fewer = 0;
             for (int s = 0; s < full.Length; s++)
-                for (int v = 0; v < TreeShapes.Variants; v++)
+                for (int v = 0; v < TreeSpecies.Variants; v++)
                 {
                     KitMesh f = full[s][v], c = chords[s][v];
                     string at = $"species {s} variant {v}";

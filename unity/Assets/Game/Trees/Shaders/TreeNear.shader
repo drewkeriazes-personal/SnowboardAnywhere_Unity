@@ -4,6 +4,7 @@
 // works the glade trim (FEAT-303) and the lean over a tree line (FEAT-373), sinks the trunk's base (BUG-177) and sways
 // LOD0 in the wind; the fragment dithers the LOD crossfade, thins trimmed boughs, fades see-through trees (U-60's hook),
 // lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light and ambient. Back faces keep the bent normal.
+// The atlas's detail map bends that normal by the needles' relief and weights the sun through them by their translucency.
 // _SHRUB (TS treeMaterial's shrub program): the shrub meshes and the young conifers' LOD1 in the shrub band (_Lod 4), with
 // no core, trim, root, shed or ghosts; per instance the snow line, the mound and the drift, which lay snow round the
 // stems where they leave the snowpack and over a half-buried mat or sapling.
@@ -12,6 +13,9 @@ Shader "Game/Trees/Near"
     Properties
     {
         [NoScaleOffset] _TreeAtlas ("Atlas", 2D) = "white" {}
+        [NoScaleOffset] _TreeDetail ("Atlas detail (normal rg, translucency b)", 2D) = "bump" {}
+        _DetailK ("Detail relief", Float) = 0.6
+        _ThroughK ("Translucency over the cards' mean (1 / mean)", Float) = 1
         _Lod ("LOD (0 cards, 1 cones, 4 shrubs, 5 cards to the mid edge, 6 one-quad cards past it)", Float) = 0
         _WindK ("Wind", Float) = 1
         _SnowK ("Snow amount", Float) = 1
@@ -30,9 +34,10 @@ Shader "Game/Trees/Near"
         StructuredBuffer<TreeGpu> _Trees;
         StructuredBuffer<uint> _Visible;
         uint _Base;
-        float _Lod, _WindK, _SnowK, _A2C;
+        float _Lod, _WindK, _SnowK, _A2C, _DetailK, _ThroughK;
         float _TreeKitCore, _TreeTrimK, _TreeWindTime;
         TEXTURE2D(_TreeAtlas); SAMPLER(sampler_TreeAtlas);
+        TEXTURE2D(_TreeDetail);
         // FEAT-217 (TreeSnowShed): the shaken trees nearest the rider, two a tree: (base x, z (Unity), the share of the near
         // side's snow gone, the contact height over the drawn base) and (the near side's direction x, z, the share all round)
         float4 _TreeShed[16];
@@ -224,7 +229,9 @@ Shader "Game/Trees/Near"
                 }
                 else clip(a - 0.5);
                 float3 alb = tex.rgb * i.color, needle = alb;
-                float3 bent = normalize(i.normalWS), view = normalize(_WorldSpaceCameraPos - i.positionWS);
+                float4 det = SAMPLE_TEXTURE2D(_TreeDetail, sampler_TreeAtlas, i.uv);
+                float3 bent = TreeDetailNormal(normalize(i.normalWS), i.positionWS, i.uv, (det.rg * 255.0 - 128.0) / 127.0, _DetailK);
+                float3 view = normalize(_WorldSpaceCameraPos - i.positionWS);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float cov = 0.0, load = i.snow.z, ghost = i.snow.w;
                 if (load > 0.001)
@@ -253,7 +260,7 @@ Shader "Game/Trees/Near"
                 float shade = sun.shadowAttenuation * sun.distanceAttenuation;
                 float3 col = alb * (sun.color * saturate(dot(n, sun.direction)) * shade + SampleSH(n) * lerp(1.0, TREE_SNOW_SHADE, cov))
                     + sun.color * TreeGGX(n, sun.direction, view) * TREE_SPEC_K * shade
-                    + TreeNeedleExtra(needle, bent, view, cov, SampleSH(float3(0, -1, 0)), sun.direction, sun.color);
+                    + TreeNeedleExtra(needle, bent, view, cov, SampleSH(float3(0, -1, 0)), sun.direction, sun.color, det.b * _ThroughK);
                 return half4(MixFog(col, i.lod.w), a);
             }
             ENDHLSL

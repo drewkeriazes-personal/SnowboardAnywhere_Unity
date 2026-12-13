@@ -282,12 +282,10 @@ namespace SnowboardAnywhere.Game.Trees
             Graphics.RenderPrimitives(rp, MeshTopology.Triangles, 6, count);
         }
 
-        /// <summary>the three clump atlases as PNGs in dir</summary>
-        public void Dump(string dir)
-        {
-            if (albedo == null) return;
-            TreeKitGpu.Save(albedo, dir, "clump-albedo", true); TreeKitGpu.Save(normal, dir, "clump-normal", false); TreeKitGpu.Save(snow, dir, "clump-snow", false);
-        }
+        /// <summary>the clump albedo, normal and snow atlases, once baked (null before)</summary>
+        public Texture Albedo => albedo;
+        public Texture Normal => albedo != null ? normal : null;
+        public Texture Snow => snow;
 
         public void Dispose()
         {

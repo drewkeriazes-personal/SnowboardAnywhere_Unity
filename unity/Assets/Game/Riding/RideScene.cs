@@ -208,7 +208,6 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.cull = assets.TreeCull;
             Trees.nearShader = assets.TreeNear;
             Trees.farShader = assets.TreeFar;
-            Trees.bakeShader = assets.TreeBake;
             Trees.clumpShader = assets.Clumps;
             Trees.clumpBakeShader = assets.ClumpBake;
             Trees.rockShader = assets.Rocks;

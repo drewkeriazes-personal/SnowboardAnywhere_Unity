@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Trees.Kit",
+        "SnowboardAnywhere.Game.Trees.Kit.Bake",
         "SnowboardAnywhere.Game.Trees.Generation",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.Ride",

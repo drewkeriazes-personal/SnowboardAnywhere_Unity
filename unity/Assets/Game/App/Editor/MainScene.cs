@@ -60,7 +60,6 @@ namespace SnowboardAnywhere.Game.App.EditorTools
             TreeCull = Load<ComputeShader>(Trees + "TreeCull.compute"),
             TreeNear = Load<Shader>(Trees + "TreeNear.shader"),
             TreeFar = Load<Shader>(Trees + "TreeFar.shader"),
-            TreeBake = Load<Shader>(Trees + "TreeBake.shader"),
             Clumps = Load<Shader>(Trees + "Clumps.shader"),
             ClumpBake = Load<Shader>(Trees + "ClumpBake.shader"),
             Rocks = Load<Shader>(Trees + "Rocks.shader"),

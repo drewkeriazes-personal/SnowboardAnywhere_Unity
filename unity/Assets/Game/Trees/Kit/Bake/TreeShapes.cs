@@ -14,7 +14,6 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     /// </summary>
     public static class TreeShapes
     {
-        public const int Variants = 4;
         /// <summary>FEAT-298: the core a widened crown keeps at its natural width, in trunk radii</summary>
         const double CORE_K = 1.6;
 
@@ -43,22 +42,6 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         static bool IsConifer(TreeForm f) => f == TreeForm.Spruce || f == TreeForm.Fir || f == TreeForm.Douglas || f == TreeForm.Lodgepole || f == TreeForm.Hemlock || f == TreeForm.Limber;
-
-        /// <summary>the crown radius profile (share of the max) at t = 0 (crown base) .. 1 (top)</summary>
-        public static double CrownProfile(TreeForm form, double t)
-        {
-            switch (form)
-            {
-                case TreeForm.Spruce: return t < 0.15 ? 0.86 + 0.14 * t / 0.15 : Math.Pow(1 - (t - 0.15) / 0.85, 0.92);
-                case TreeForm.Fir: return t < 0.06 ? 0.9 + 0.1 * t / 0.06 : Math.Pow(1 - (t - 0.06) / 0.94, 1.12);
-                case TreeForm.Douglas: return t < 0.12 ? 0.85 + 0.15 * t / 0.12 : Math.Pow(1 - (t - 0.12) / 0.88, 0.8);
-                case TreeForm.Lodgepole: return Math.Pow(Math.Sin(Math.PI * Math.Min(1, 0.12 + t * 0.95)), 0.7);
-                case TreeForm.Hemlock: return t < 0.1 ? 0.88 + 0.12 * t / 0.1 : Math.Pow(1 - (t - 0.1) / 0.9, 0.85);
-                case TreeForm.Limber: return t < 0.15 ? 0.8 + 0.2 * t / 0.15 : 0.25 + 0.75 * Math.Pow(1 - (t - 0.15) / 0.85, 0.75);
-                case TreeForm.Hardwood: return Math.Sqrt(Math.Max(0, Math.Sin(Math.PI * Math.Min(1, 0.25 + 0.75 * t))));
-                default: return 1 - t;
-            }
-        }
 
         static void HardwoodPlan(Plan plan, Func<double> r)
         {
@@ -118,7 +101,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     if (i > 1 && i < n - 2 && r() < 0.08 + 0.04 * variant + (form == TreeForm.Limber ? 0.16 : 0)) continue;
                     double t = (i + 0.3 + (r() - 0.5) * 0.5) / n;
                     double y = Lerp(y0, y1, t);
-                    double rr = R * CrownProfile(form, Clamp01(t)) * (form == TreeForm.Limber ? 0.7 + 0.6 * r() : 0.88 + 0.24 * r());
+                    double rr = R * CrownProfile.At(form, Clamp01(t)) * (form == TreeForm.Limber ? 0.7 + 0.6 * r() : 0.88 + 0.24 * r());
                     double rot = r() * Math.PI * 2;
                     int cards = (int)Math.Floor(Lerp(sp.Cards[0], sp.Cards[1], r()) + 0.5);
                     plan.Whorls.Add(new Whorl { Y = y, R = Math.Max(R * 0.12, rr), Rot = rot, Cards = cards });
@@ -255,7 +238,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     {
                         double az = plan.Seed + k * 1.1 + j * Math.PI / 2;
                         double yy = yb + k * fillH * 0.62;
-                        double rr = R * CrownProfile(form, Clamp01((yy + fillH * 0.5 - sp.CrownBase) / (plan.CrownTop - sp.CrownBase))) * 0.9;
+                        double rr = R * CrownProfile.At(form, Clamp01((yy + fillH * 0.5 - sp.CrownBase) / (plan.CrownTop - sp.CrownBase))) * 0.9;
                         b.HoldK = 0.35;
                         Card(b, new V3(0, yy, 0), new V3(0, 1, 0), fillH * 1.1, rr * 1.6, az, 0, fillCell, tn.Needle, Const(0.55), true);
                         b.HoldK = 1;
@@ -390,7 +373,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     double ya = Lerp(y0, y1, ta), yb = Lerp(y0, y1, tb);
                     double rr = 0;
                     foreach (var w in plan.Whorls) if (w.Y >= ya - 0.02 && w.Y < yb + 0.02) rr = Math.Max(rr, w.R);
-                    if (rr == 0) rr = R * CrownProfile(form, ta);
+                    if (rr == 0) rr = R * CrownProfile.At(form, ta);
                     double top = k == tiers - 1 ? (plan.Top == "broken" ? y1 : form == TreeForm.Limber ? y1 : 1) : Lerp(y0, y1, Math.Min(1, tb + 0.18));
                     double droop = form == TreeForm.Spruce ? 0.35 : form == TreeForm.Fir ? 0.12 : lodge ? 0 : form == TreeForm.Hemlock ? 0.3 : form == TreeForm.Limber ? -0.05 : 0.15;
                     if (form == TreeForm.Limber && k == tiers - 1) Blob(b, 0, ya, 0, rr, (top - ya) * 0.6, 0.03, 5, r() * 6.28, dense, c);
@@ -455,8 +438,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 var sp = TreeSpecies.All[s];
                 double R = species.CrownRatio[s];
-                meshes[s] = new KitMesh[Variants];
-                for (int v = 0; v < Variants; v++)
+                meshes[s] = new KitMesh[TreeSpecies.Variants];
+                for (int v = 0; v < TreeSpecies.Variants; v++)
                 {
                     var plan = MakePlan(sp, R, v);
                     var b = lod(plan);
