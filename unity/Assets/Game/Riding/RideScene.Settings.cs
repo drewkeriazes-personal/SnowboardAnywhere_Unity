@@ -55,7 +55,8 @@ namespace SnowboardAnywhere.Game.Riding
             _lifts?.Markers.SetActive(s.on("showMarkers"));
             if (all || what == "newSnow") _snowCover = NewSnowCover.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0;
             ApplyConditions(s);
-            _music.Apply(s.num("music"), s.on("mute"), s.str("musicSource"), s.str("playlist"));
+            _sounds.SetVolume(s.SfxVolume, s.Muted);
+            _music.Apply(s.MusicVolume, s.Muted, s.str("musicSource"), s.str("playlist"));
             if (all || what == "keys" || what == "padKeys") ApplyKeys(s);
         }
 

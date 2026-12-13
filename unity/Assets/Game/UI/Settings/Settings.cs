@@ -36,6 +36,12 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the DualSense's adaptive triggers and lightbar</summary>
         public bool padTriggers => on("padTriggers");
         public bool padLightbar => on("padLightbar");
+        /// <summary>Settings > Audio > Effects, 0..1 (the saved field `sfx`)</summary>
+        public double SfxVolume { get => num("sfx"); set => this["sfx"] = value; }
+        /// <summary>Settings > Audio > Music, 0..1 (the saved field `music`)</summary>
+        public double MusicVolume { get => num("music"); set => this["music"] = value; }
+        /// <summary>Settings > Audio > Mute: both volumes count as 0 (the saved field `mute`)</summary>
+        public bool Muted { get => on("mute"); set => this["mute"] = value; }
         /// <summary>TS applyUiScale: the UI scale, clamped to 0.8 .. 1.5</summary>
         public float uiScale { get { double s = num("uiScale"); return (float)Math.Max(0.8, Math.Min(1.5, s == 0 ? 1 : s)); } }
         /// <summary>an action's key codes (KeyboardEvent.code), at most two</summary>
