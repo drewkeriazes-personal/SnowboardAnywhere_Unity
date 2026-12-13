@@ -17,6 +17,29 @@
 }
 #toast.show { opacity: 1; translate: -50% 0; }
 
+#prompt {
+    position: absolute; left: 50%; top: 18%; translate: -50% -8px; opacity: 0; min-width: 220px;
+    transition-property: opacity, translate; transition-duration: 0.25s, 0.25s;
+    font-size: 16px; -unity-text-align: upper-center; background-color: rgba(20, 24, 34, 0.82);
+    border-width: 2px; border-color: var(--accent); border-radius: 14px; padding: 12px 22px;
+}
+#prompt.show { opacity: 1; translate: -50% 0; }
+
+#lift-pick {
+    position: absolute; left: 50%; top: 18%; translate: -50% 0; min-width: 280px;
+    background-color: rgba(20, 24, 34, 0.9); border-width: 2px; border-color: var(--accent); border-radius: 14px; padding: 12px 16px;
+}
+#lift-pick #title { font-size: 20px; -unity-font-style: bold; -unity-text-align: upper-center; margin-bottom: 8px; }
+#lift-pick Button {
+    flex-direction: row; justify-content: space-between; margin: 3px 0; padding: 8px 12px; border-width: 0; border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.08); color: var(--text);
+}
+#lift-pick Button.nav-focus { background-color: var(--accent); color: #1a1a1a; }
+#lift-pick Button Label { font-size: 15px; }
+#lift-pick Button.nav-focus Label { color: #1a1a1a; }
+#lift-pick Button .lk { opacity: 0.75; font-size: 13px; margin-left: 14px; }
+#lift-pick #hint { font-size: 12px; opacity: 0.75; -unity-text-align: upper-center; margin-top: 8px; }
+
 #trial, #outrun {
     position: absolute; top: 16px; left: 50%; translate: -50% 0; min-width: 200px;
     background-color: rgba(20, 24, 34, 0.78); border-width: 2px; border-color: #facc15; border-radius: 12px; padding: 8px 18px;
@@ -66,3 +89,23 @@
 
 #input-view { position: absolute; left: 50%; bottom: 72px; translate: -50% 0; width: 300px; height: 108px; }
 #input-view .t { position: absolute; width: 80px; -unity-text-align: upper-center; color: rgba(255, 255, 255, 0.75); }
+
+/* the key hints in the corner (TS #help) */
+#help {
+    position: absolute; right: 16px; top: 16px; opacity: 0.8; font-size: 12px; -unity-text-align: upper-right;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* the press balance meter over the head (TS .press-meter); TS's drop shadow is left out */
+#press-meter { position: absolute; opacity: 0; transition-property: opacity; transition-duration: 0.2s; }
+#press-meter.show { opacity: 1; }
+
+/* peak and town names on the horizon (TS #labels); each label's bottom centre is its point */
+#labels { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+#labels .label {
+    position: absolute; translate: -50% -100%; font-size: 12px; white-space: nowrap; padding-bottom: 10px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+#labels .label.town { -unity-font-style: italic; }
+#labels .label .tick { position: absolute; left: 50%; bottom: 0; width: 1px; height: 8px; background-color: rgba(255, 255, 255, 0.7); display: none; }
+#labels .label.peak .tick { display: flex; }

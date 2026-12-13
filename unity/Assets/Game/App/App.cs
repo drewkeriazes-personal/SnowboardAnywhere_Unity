@@ -50,6 +50,8 @@ namespace SnowboardAnywhere.Game.App
         public PauseMenu Pause => _screens?.Pause;
         public RideFlow Rides { get; private set; }
         internal SettingsFlow SettingsFlow => _settings;
+        /// <summary>a setting changed outside the Settings screen (the play mode tests): saved and applied as the screen does</summary>
+        public void SettingChanged(string what) => _settings?.Changed(what);
         internal MenuFlow MenuFlow => _menu;
         public MapScreen Map => _maps?.Screen;
         /// <summary>the first-run screen, when there was no resort to load (else null)</summary>
@@ -267,6 +269,8 @@ namespace SnowboardAnywhere.Game.App
         {
             if (State != AppState.Ride) return;
             State = AppState.Map;
+            Hud.Prompt(""); // TS ContextPrompt: none over the map
+            Hud.Labels(null, false, false); // the map and the mountain view draw their own peaks
             RideFlow.ReleaseCursor();
             _maps.Open();
         }
@@ -326,7 +330,11 @@ namespace SnowboardAnywhere.Game.App
             SettingsScreen.Tick(Time.unscaledDeltaTime);
             if (_args.UiStill != null && Menu.ready) _args.UiStill.Frame(this, Time.unscaledDeltaTime);
             if (State == AppState.Ride) { Rides.Frame(dt); return; }
-            if (State == AppState.Menu) _menu.Frame(dt);
+            if (State == AppState.Menu)
+            {
+                _menu.HoldStill = Settings.on("reduceMotion");
+                _menu.Frame(dt);
+            }
             else _maps.Frame(dt);
             Rides.FeedPad(dt, false); // the controller as TS's frame with the physics off: lightbar on, triggers off
         }

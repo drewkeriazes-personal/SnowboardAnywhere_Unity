@@ -66,6 +66,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the pause menu's Quit</summary>
         internal event Action Quit;
         internal event Action<double[]> SpawnChanged;
+        /// <summary>a session's start showed Settings' one-time key layout note and cleared it: save the settings</summary>
+        internal event Action KeysNoteShown { add => _rideHud.KeysNoteShown += value; remove => _rideHud.KeysNoteShown -= value; }
 
         readonly RideScene _scene;
         readonly Camera _cam;
@@ -78,6 +80,9 @@ namespace SnowboardAnywhere.Game.App
         readonly GameConfig _config;
         readonly HudStill _hudStill;
         readonly PerfRun _perf;
+        readonly LiftFlow _lifts;
+        readonly RideHud _rideHud;
+        readonly RideOverlays _overlays;
         /// <summary>-inputView, read each frame (the dev console may change it)</summary>
         readonly AppArgs _args;
         /// <summary>the ride bindings: a copy of the committed asset, rebound from the settings</summary>
@@ -93,6 +98,9 @@ namespace SnowboardAnywhere.Game.App
         int _unpausedFrame = -1;
         /// <summary>the ride's clock (s, the conditions hold)</summary>
         double _rideT;
+        /// <summary>the DualSense's gyro look and touchpad swipe, and the report they read</summary>
+        readonly PadExtras _padExtras = new PadExtras();
+        readonly DsInput _padReport = new DsInput();
 
         internal RideFlow(Resort resort, RideScene scene, Camera cam, FileSaveStore saves, Settings settings, AppScreens screens,
             InputActionAsset actions, GameConfig config, AppArgs args)
@@ -111,6 +119,9 @@ namespace SnowboardAnywhere.Game.App
             _perf = args.Perf;
             _args = args;
             OutrunSeed = args.OutrunSeed;
+            _lifts = new LiftFlow(_hud, settings, scene);
+            _rideHud = new RideHud(_hud, settings, scene, cam);
+            _overlays = new RideOverlays(_hud, settings, scene, cam);
             _hud.onRetry = Restart;
             _hud.onExit = ToFreeRide;
             _pause.onAction = OnPause;
@@ -147,6 +158,7 @@ namespace SnowboardAnywhere.Game.App
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
             _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, GameOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves, _hud.Toast);
+            _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             return Session;
         }
 
@@ -238,6 +250,15 @@ namespace SnowboardAnywhere.Game.App
             _scene.OnPlaced();
         }
 
+        /// <summary>
+        /// E pressed this frame as the ride frame's interact (board, skip), or the lift picker opened in a zone of two or
+        /// more lifts (then false); the play mode tests press it here
+        /// </summary>
+        public bool Interact(bool pressed) => _lifts.Interact(pressed, OutrunRunning);
+
+        /// <summary>the lift picker is open over the ride</summary>
+        public bool LiftPicking => _lifts.Picking;
+
         /// <summary>F, or L3: Outrun's boost while a run is on (TS OutrunMode.boostKey; the whoosh waits for the chase sounds, #430)</summary>
         public void BoostKey()
         {
@@ -292,6 +313,9 @@ namespace SnowboardAnywhere.Game.App
             pad.strength = _settings.rumbleStrength;
             pad.triggers = _settings.padTriggers;
             pad.lightbar = _settings.padLightbar;
+            _padExtras.Gyro = _settings.on("padGyro");
+            _padExtras.GyroSpeed = _settings.num("gyroSens");
+            _padExtras.InvertY = _settings.on("invertLookY");
             _trialMode?.trial.setMode(JumpMode);
             // TS TimeTrialMode.applySettings: turning them off ends a course picked in Mode too
             if (what == "timeTrials" && !_settings.on("timeTrials") && _mode is TrialMode) _mode = new FreeRide(); // SyncTrials detaches it
@@ -343,8 +367,8 @@ namespace SnowboardAnywhere.Game.App
             _resort.StartRun, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp, _scene.Trial);
 
         /// <summary>Outrun, made on its first ride (or ahead of one that starts once the map closes)</summary>
-        internal OutrunMode OutrunFor() => _outrunMode ??= new OutrunMode(EnsureSession(), _resort.Slug, _saves, OnOutrunEvent, OutrunOptions,
-            OutrunSeed, _config.EscapedCardAfter);
+        internal OutrunMode OutrunFor() => _outrunMode ??= new OutrunMode(EnsureSession(), _scene.Lifts, _resort.Slug, _saves,
+            OnOutrunEvent, OutrunOptions, OutrunSeed, _config.EscapedCardAfter);
 
         /// <summary>the trial's news: the HUD's panel, then the rumble (TS's order on the event bus)</summary>
         void OnTrialEvent(TrialEvent e, int candidates)
@@ -378,7 +402,7 @@ namespace SnowboardAnywhere.Game.App
         internal void Frame(float dt)
         {
             var pad = Gamepad.current;
-            bool start = pad != null && pad.startButton.wasPressedThisFrame;
+            bool start = Bindings.PausePressed(pad); // Options, or the PS button (TS PAUSE_BUTTONS)
             _hud.el.style.visibility = Paused ? Visibility.Hidden : Visibility.Visible; // the HUD steps back behind the menu (TS body.paused)
             if (Paused)
             {
@@ -386,19 +410,30 @@ namespace SnowboardAnywhere.Game.App
                 if (start && !_settingsScreen.isOpen) { _pause.Hide(); _unpausedFrame = Time.frameCount; }
                 return; // the ride stands still behind the menu
             }
+            if (_lifts.Picking)
+            {
+                // TS LiftPickState: the picker has the keys (MenuNav) and the rider stands still under it
+                _lifts.PickerKey(_controls.LiftPressed);
+                HudFrame(dt);
+                return;
+            }
             var keys = Keyboard.current;
-            if ((start || keys != null && keys.escapeKey.wasPressedThisFrame) && Time.frameCount != _unpausedFrame) { OpenPause(); return; }
-            // M, or D-pad right on a pad (README), opens the map
-            if ((keys != null && keys.mKey.wasPressedThisFrame) || (pad != null && pad.dpad.right.wasPressedThisFrame)) { MapPressed?.Invoke(); return; }
+            bool esc = start || keys != null && keys.escapeKey.wasPressedThisFrame;
+            if (esc && Time.frameCount != _unpausedFrame && !_lifts.PickerFrame) { OpenPause(); return; }
+            // M, or D-pad right or a touchpad click on a pad (README), opens the map
+            if ((keys != null && keys.mKey.wasPressedThisFrame) || Bindings.MapPadPressed(pad)) { MapPressed?.Invoke(); return; }
             if (_controls.TrialPressed) TrialKey();
             if (_controls.BoostPressed) BoostKey();
+            bool interact = Interact(_controls.LiftPressed);
+            if (_lifts.Picking) { HudFrame(dt); return; } // E opened the picker: it takes the rest of this frame (TS states.go)
+            FeedPadLook(dt);
             if (_controls.RestartPressed) Restart();
             else
             {
                 var input = _controls.Read(Session.Rider);
                 _hudStill?.Drive(input);
                 _perf?.Drive(input);
-                Step(dt, input);
+                Step(dt, input, interact);
             }
             HudFrame(dt);
             _hudStill?.Frame(_hud, Metric, dt);
@@ -407,11 +442,12 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// One ride frame with this input (the play mode tests call it with scripted input), in TS RideFrame.update's order:
-        /// unless the mode holds the rider (Outrun caught), the ride scene's frame (the rider's steps and what follows the
-        /// rider) and the run stats; then the mode's frame and the rider it holds; then the end of the frame (the sounds hear
-        /// the hits, which are then cleared) and the people round the rider (TS people.maintain). LateUpdate runs the camera.
+        /// unless the mode holds the rider (Outrun caught), the ride scene's frame (the lift ride or the rider's steps, and
+        /// what follows the rider) and the run stats; then the mode's frame and the rider it holds; then the end of the frame
+        /// (the sounds hear the hits, which are then cleared) and the people round the rider (TS people.maintain). LateUpdate
+        /// runs the camera. <paramref name="interact"/> is E this frame (board a lift, skip to the top).
         /// </summary>
-        public void Step(double dt, Sim.Input input)
+        public void Step(double dt, Sim.Input input, bool interact = false)
         {
             var rider = Session.Rider;
             rider.Boost = OutrunRunning && Outrun.boosting; // TS RideFrame.simulate: before the rider's steps
@@ -419,14 +455,15 @@ namespace SnowboardAnywhere.Game.App
             bool held = _mode.HoldsRider;
             if (!held)
             {
-                _scene.Ride(dt, input);
-                if (!(_mode is OutrunMode)) RunStats.update(dt, Session.Rider, false); // TS Modes.countsRunStats
+                _scene.Ride(dt, input, interact);
+                if (!(_mode is OutrunMode)) RunStats.update(dt, Session.Rider, Session.OnLift); // TS Modes.countsRunStats
             }
-            // shortcut: no lift riding yet, so never TS's onLift; revisit when the rider rides lifts
-            FeedPad(dt, !held && !_scene.Detached && !rider.Unstrapped);
+            else Session.Hold(); // TS's eaten drive runs no lift
+            bool onLift = Session.OnLift;
+            FeedPad(dt, !held && !_scene.Detached && !onLift && !rider.Unstrapped);
             _mode.Frame(Session, dt, input.Tuck);
             if (_mode != _trialMode && TrialsOn) _trialMode.Frame(Session, dt, input.Tuck); // TS Modes.order: free, outrun, trials
-            _yeti.Frame(rider, dt, OutrunRunning, !_scene.Detached && _scene.RopeVisible);
+            _yeti.Frame(rider, dt, OutrunRunning, onLift, !_scene.Detached && _scene.RopeVisible);
             _mode.DrawHeld(_scene.RiderBody, _cam, (float)dt);
             _scene.EndFrame(dt);
             People.Maintain(Session.Rider.X, Session.Rider.Y);
@@ -452,6 +489,19 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
+        /// The DualSense's tilt and touchpad swipe for this frame's camera (TS Controls.readPad's extras, read only while
+        /// the native HID reports: TS's `gp.source === 'hid'`)
+        /// </summary>
+        void FeedPadLook(float dt)
+        {
+            var device = DualSenseService.Device;
+            bool live = device != null && device.Live;
+            if (live) device.ReadInput(_padReport);
+            _padExtras.Frame(dt, live ? _padReport : null);
+            _scene.RideCamera.Pad = new PadLook((float)_padExtras.Dx, (float)_padExtras.Dy, _padExtras.Looking, _padExtras.Cycle);
+        }
+
+        /// <summary>
         /// The rig's home moves only when C cycles to a camera other than free fly (<see cref="CameraRig.Frame"/>), so a new
         /// home is the pick to save. A new rig (a new resort) starts from the setting and is only recorded.
         /// </summary>
@@ -464,8 +514,11 @@ namespace SnowboardAnywhere.Game.App
             _seenHome = rig.home;
         }
 
-        /// <summary>the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display)</summary>
-        void HudFrame(float dt)
+        /// <summary>
+        /// the HUD after the frame (TS RideFrame.draw's hudLine, the modes' hud(), the input display, the press meter, the
+        /// key hints and the horizon labels); the play mode tests call it after <see cref="Step"/>
+        /// </summary>
+        public void HudFrame(float dt)
         {
             _rideT += dt;
             if (dt > 0) Fps += (1 / dt - Fps) * Math.Min(1, dt * 2);
@@ -477,6 +530,7 @@ namespace SnowboardAnywhere.Game.App
                 camMode = _scene.Rig?.mode.ToString() ?? "chase",
             };
             _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);
+            _hud.Prompt(_lifts.Prompt());
             var trial = TrialsOn ? _trialMode.trial : null;
             var f = trial?.course?.finish;
             _hud.Trial(dt, trial, Metric, _cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], Session.Ground.groundHeight(f[0], f[1]) + 6));
@@ -486,6 +540,8 @@ namespace SnowboardAnywhere.Game.App
             if (o != null && !_hud.outrunCardOpen && _outrunMode.card != null)
                 _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
             _hud.input.Update(_args.InputView || _settings.inputView, _controls.Input, Gamepad.current);
+            _rideHud.Frame(dt, OutrunRunning, Eat?.active == true);
+            _overlays.Frame(dt, Eat?.active == true);
         }
 
         public void Dispose()

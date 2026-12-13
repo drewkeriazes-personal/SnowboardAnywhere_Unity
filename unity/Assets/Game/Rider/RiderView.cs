@@ -123,15 +123,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var m in mats) RiderRig.Gone(m);
         }
 
-        /// <summary>one frame: the sim's state (its render pose applied), the frame's dt and the tuck and grab inputs</summary>
-        public void Update(SimRider r, float dt, bool tuck, bool grab)
+        /// <summary>
+        /// one frame: the sim's state (its render pose applied), the frame's dt and the tuck and grab inputs;
+        /// <paramref name="seated"/> on a chair or in a gondola, where the legs soak up no bumps (the seated pose is #470)
+        /// </summary>
+        public void Update(SimRider r, float dt, bool tuck, bool grab, bool seated = false)
         {
             SetStance(r.Goofy);
             Facing = r.Switch != r.Goofy ? -1 : 1;
             // on foot TS's gait draws the rider and leaves the absorb as it was; this view has no gait, so the board sits at
             // the sim's height then
             bool strapped = r.FootU <= 0;
-            if (strapped || Bumps == null) Absorb.Update(Bumps, r, dt);
+            if (strapped || Bumps == null) Absorb.Update(seated ? null : Bumps, r, dt);
             absorbHips = strapped ? (float)Absorb.Hips : 0;
             Group.position = WorldFrame.ToUnity(r.X, r.Y, r.Z + (strapped ? Absorb.BoardOff : 0));
             // ---- orientation: the board along its yaw, up along the ground normal (toward world up in the air)

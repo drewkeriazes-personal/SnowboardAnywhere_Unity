@@ -6,6 +6,7 @@ using NUnit.Framework;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using LiftKind = SnowboardAnywhere.Sim.LiftKind;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
