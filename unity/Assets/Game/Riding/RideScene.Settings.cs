@@ -90,6 +90,15 @@ namespace SnowboardAnywhere.Game.Riding
             }
         }
 
+        /// <summary>the replay viewer's hour over the Time of day setting, or null to give the setting back (TS applySun)</summary>
+        public void SetReplayHour(double? hour)
+        {
+            _replayHour = hour;
+            if (_settings != null) ApplyConditions(_settings);
+        }
+
+        double? _replayHour;
+
         /// <summary>
         /// The conditions drawn (TS applySun, the weather and RideFrame.snowDay): the sun's hour and month, the weather (the
         /// command line's -weather and -valleyfog over the setting), the snow of the day under the board, on the rock and
@@ -98,7 +107,7 @@ namespace SnowboardAnywhere.Game.Riding
         void ApplyConditions(Settings s)
         {
             var clock = Sky.Clock;
-            object tod = s["timeOfDay"];
+            object tod = _replayHour ?? s["timeOfDay"];
             clock.Setting = tod is double hour ? SkyClock.Mode.Hour : tod as string == "now" ? SkyClock.Mode.Now : SkyClock.Mode.Pack;
             if (tod is double h) clock.SettingHour = h;
             int month = (int)s.num("month");

@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.Audio;
 using SnowboardAnywhere.Game.Audio.Dsp;
@@ -35,6 +37,8 @@ namespace SnowboardAnywhere.Game.Riding
         Held,
         /// <summary>the pause menu: nothing moves</summary>
         Paused,
+        /// <summary>the replay viewer or the rewind: the recording on the rider, the camera without its keys (C picks the viewer's camera)</summary>
+        Replay,
     }
 
     /// <summary>
@@ -78,6 +82,13 @@ namespace SnowboardAnywhere.Game.Riding
         public bool RopeVisible => _props?.rope != null && _props.rope.Visible;
         /// <summary>degrees on the camera's field of view (Outrun's boost, TS Modes.fovBoost)</summary>
         public float FovBoost { get; set; }
+        /// <summary>the replay viewer's zoom (deg added to the field of view), 0 when it is closed</summary>
+        public float PhotoFov { get; set; }
+        /// <summary>
+        /// places the camera instead of the rig in <see cref="RideView.Replay"/> (the viewer's trackside camera), or null;
+        /// first person and free fly win over it
+        /// </summary>
+        public Action CameraOverride { get; set; }
         /// <summary>the lifts (null if they failed to build): the lift ride and Outrun ride them</summary>
         public LiftNetwork Lifts => _lifts;
         /// <summary>the stand's generated stems that are solid round the rider</summary>
@@ -384,6 +395,29 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>
+        /// A replay or rewind frame, the recording already on the rider (TS RideFrame's `recording` drive): no sim step,
+        /// no lift, no tracks or prints; the body and the spray drawn there, the trees shaken without taking their snow,
+        /// and the ride sounds hearing the replayed rider. <paramref name="tuck"/> is the recorded tuck.
+        /// </summary>
+        public void Replayed(double dt, bool tuck)
+        {
+            var r = Session.Rider;
+            bool detached = Detached;
+            Driver.Detached = detached;
+            var (fx, fy) = Focus(detached);
+            Terrain.Wells.Follow(fx, fy);
+            Driver.Show(new Sim.Input { Tuck = tuck });
+            ShowRider(true);
+            DrawRider((float)dt, tuck, false, false);
+            _vfx.Ride(r, Session.Pose.Position, (float)dt, false);
+            double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing, live: false);
+            _riderSounds.tuck = tuck;
+            _riderSounds.treeThump = thump;
+            _riderSounds.onLift = false;
+            _riderSounds.chairPassed = false;
+        }
+
+        /// <summary>
         /// The end of a ride frame, after the mode's (TS RideFrame.update): the ride sounds hear this frame's hits, then the
         /// hits are cleared, so a frame without a step (paused, the map, held) hears none.
         /// </summary>
@@ -414,12 +448,17 @@ namespace SnowboardAnywhere.Game.Riding
             var rig = Rig;
             if (rig != null)
             {
-                rig.baseFov = _fov + FovBoost; // Settings > Camera: the rig is made on the first ride frame, so these go on each frame
+                rig.baseFov = _fov + FovBoost + PhotoFov; // Settings > Camera: the rig is made on the first ride frame, so these go on each frame
                 rig.speedFov = _speedFov;
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
             }
             if (view == RideView.Riding) RideCamera.Frame(dt);
+            else if (view == RideView.Replay)
+            {
+                if (CameraOverride != null && rig != null && !rig.FirstPerson && !rig.Detached) CameraOverride();
+                else RideCamera.Frame(dt, keys: false);
+            }
             rig = Rig;
             bool onRider = view != RideView.Menu && rig != null;
             // U-58: through the goggles in first person only; the helmet cam is a GoPro, untinted (TS cam.mode === 'fp')
@@ -470,6 +509,28 @@ namespace SnowboardAnywhere.Game.Riding
             r.ApplyRenderPose();
             try { _view.Update(r, dt, tuck, grab, seated); }
             finally { r.RestoreSimPose(); }
+        }
+
+        /// <summary>
+        /// the view after this frame's render as a PNG at <paramref name="path"/> (whatever UI is up is in it, so the caller
+        /// hides the HUD for the frame); <paramref name="done"/> gets null, or the error that stopped the save
+        /// </summary>
+        public void SaveShot(string path, Action<Exception> done) => StartCoroutine(Shot(path, done));
+
+        static IEnumerator Shot(string path, Action<Exception> done)
+        {
+            yield return new WaitForEndOfFrame();
+            Texture2D tex = null;
+            Exception error = null;
+            try
+            {
+                tex = ScreenCapture.CaptureScreenshotAsTexture();
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+            }
+            catch (Exception e) { error = e; }
+            finally { if (tex != null) Destroy(tex); }
+            done(error);
         }
 
         public void ShowRider(bool on)

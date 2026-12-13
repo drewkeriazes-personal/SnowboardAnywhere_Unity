@@ -41,7 +41,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-24 rider riding | #24 | closed | |
 | U-25 air, crash, on foot | #25 | closed | On foot has no key in the game (#380) |
 | U-26 golden trace harness | #26 | closed | |
-| U-27 gameplay sims | #27 | closed | The replay viewer (#381) is not wired into the game |
+| U-27 gameplay sims | #27 | closed | The replay viewer and rewind are wired in (#381) |
 | U-28 saves | #28 | closed | |
 | T-02 TS export button | SnowboardAnywhere#894 | closed | |
 | U-29 Unity driver | #29 | closed | |
@@ -199,7 +199,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | T go to the nearest time trial | done | `Ride.inputactions` (Trial), `RideFlow.TrialKey`; `RideRulesTests.TimeTrialsSettingAndTheTKey` | #378 |
 | N (D-pad down) next song | done | `G/Audio/Jukebox/MusicPlayer.cs` | #61 |
 | R hold 0.6 s to restart, with a fill ring | gap | A tap restarts (`RideControls.RestartPressed`, `RideFlow.cs:301`); TS holds (`game/src/states/RidingState.ts`). Not in the register, so a regression, not a change | #380 |
-| K / Backspace / Create: replay viewer and rewind; pause > Replay | gap | `RideFlow.cs:238` (`replayBlocked = "Not ported yet"`); the sim records replays (#27) | #381 |
+| K / Backspace / Create: replay viewer and rewind; pause > Replay | done | `G/App/ReplayFlow.cs`, `RideFlow.Replay.cs`, sim `ReplayViewer`, `Rewind`; `ReplayViewerTests`, `RewindTests`, `ReplayRideTests`. The ?debug take tool is a register row; the bar's look and the photo on the GPU are Drew's | #381 |
 | F (L3) boost in Outrun | done | `Ride.inputactions` (Boost), `RideFlow.BoostKey`; the rider's drag and +12 degrees of FOV; the HUD names the bound key; `RideRulesTests.OutrunBoost` | #378 |
 | Esc (Options) pause and settings | done | `RideFlow.Frame`; `SettingsNavTests.PadWalksThePauseMenu` | #56 |
 | Two slots per action in Settings > Controls | done for the 10 ride actions | `G/UI/Settings/SettingsSlots.cs`, `Bindings.Apply`. Camera, map, look, glance, fly and pause keys are fixed (`G/Camera/CameraControls.cs`) | #380 |
@@ -333,7 +333,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Outrun: the chase, difficulties, base or Endless, its HUD and end card | done | `G/App/Modes.cs`; `OutrunRunTests.RunMatchesTs`, `OutrunTraceTests` | #53 |
 | Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #430 |
 | Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:89`) | #296 open |
-| Replay or rewind shakes trees without taking their snow | gap | No replay viewer | #381 |
+| Replay or rewind shakes trees without taking their snow | done | `RideScene.Replayed` brushes with `live` false; `ReplayRideTests.ReplayShakesTreesWithoutTakingSnow` | #381 |
 | Run stats: live run, run card, day totals, bests | done | `Sim/Gameplay/RunStats.cs`; `HudTests` | #57 |
 | **Sky, weather, cameras** | | | |
 | The real sun for the date and time; resort default, real time, a fixed hour, the month | done | `G/Sky/Model/Sun.cs`; `dotnet/SnowboardAnywhere.Sky.Tests` | #46 |
@@ -412,7 +412,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `oobcheck` | rope and yeti in the game | `ST/YetiEggCheckTests.cs`, `PropsVectorTests`, `RideRulesTests.DuckingTheRopeWakesTheYeti` | ported: the yeti wakes over the rope in the game | CI; PC | |
 | `menucheck` | menus, settings, rebind | `SettingsNavTests`, `dn/Settings/SettingsTests.cs`, `MenuRideTests`, `PickerNavTests` | partly | CI; PC | #294 |
 | `padcheck` | DualSense reports, menus on a pad, rumble in a session | `dn/DualSense/TsVectorTests.cs`, `DeviceTests.cs`, `PadEventTests.cs`; `SettingsNavTests`; `PadFeedRideTests` | reports ported as vectors; the ride's feed and Vibration off in play mode; menus partly | CI; PC | #117 |
-| `statecheck` | riding, replay, pause, rewind, map | `MenuRideTests`, `MapKeysTests` | about 9 of 20: no replay viewer or rewind | PC | #381 |
+| `statecheck` | riding, replay, pause, rewind, map | `MenuRideTests`, `MapKeysTests`, `ReplayRideTests` | the replay and rewind checks (open, close on Esc not into pause, R does nothing there, frozen sim, nothing behind the map); the minimap's are #381's next slice | PC | #381 |
 | `switchcheck` | switch as drawn | `ST/FakieCheckTests.cs`, `HudTests`, `G/Rider/Editor/RiderStills.cs` | partly: physics and HUD; the drawing is stills | CI; PC | |
 | `favoritescheck` | favorites | `dn/Packs/PackTests.cs`, `PickerNavTests` | partly: no test presses the star | CI; PC | |
 | `saveexportcheck` | saves export | `ST/SaveImportTests.cs` | partly: imports a TS export | CI | |

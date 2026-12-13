@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.App
             KeysNoteShown?.Invoke();
         }
 
-        /// <summary>after the ride frame</summary>
+        /// <summary>after the ride frame (under a replay the overlay's Pressing false keeps the meter down, TS's `!plan.replay`)</summary>
         public void Frame(double dt, bool outrunRunning, bool eating)
         {
             var session = _scene.Session;

@@ -128,7 +128,8 @@ namespace SnowboardAnywhere.Game.App
                 var local = _profile.Packs.Local();
                 _menu = new MenuFlow(_resort, local.Count, local.TryGetValue(slug, out var mine) ? mine.status : null, cam, Scene, _assets.FigureMaterial, _args.MenuStill);
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
-                Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args);
+                Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args,
+                    System.IO.Path.Combine(_profile.Dir, "shots"));
                 _maps = new MapFlow(_resort, Rides, Scene, cam, Settings);
                 _builds = NewBuilds();
                 _picker = new ResortPicker(_profile.Packs, _profile.Saves, slug, SwitchResort, builds: _builds);
@@ -343,8 +344,10 @@ namespace SnowboardAnywhere.Game.App
         void LateUpdate()
         {
             if (Scene == null) return; // the first-run screen
-            var view = State == AppState.Menu ? RideView.Menu : State == AppState.Map ? RideView.Held : Rides.Paused ? RideView.Paused : RideView.Riding;
+            var view = State == AppState.Menu ? RideView.Menu : State == AppState.Map ? RideView.Held : Rides.Paused ? RideView.Paused
+                : Rides.Replaying ? RideView.Replay : RideView.Riding;
             Scene.LateFrame(Time.deltaTime, view);
+            Rides.AfterCamera();
         }
 
         void OnDestroy()
