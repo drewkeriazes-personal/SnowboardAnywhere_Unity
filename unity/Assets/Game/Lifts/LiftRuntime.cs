@@ -5,19 +5,15 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Lifts
 {
-    public enum LiftKind { chair, gondola, surface, carpet }
-
     /// <summary>
     /// FEAT-441 (U-52): one lift's line, the TS world/Lifts.ts `build` without the meshes: the towers (the pack's, else
     /// spaced by the contract's rule, plus a tower wherever a span would run closer than 7 m to loaded ground), the
     /// haul rope with its sag, and where every carrier and the rider's seat are at a time. Pack metres, double, no
-    /// UnityEngine. The fields the sims read carry U-27's `LiftLine` names (kind, speed, riderDrop, length, lateral,
-    /// upFromA, bottom, top, towerUp), so this can extend that class once #90 lands.
+    /// UnityEngine. It is the sims' <see cref="LiftLine"/> (kind, speed, riderDrop, length, lateral, upFromA, bottom, top,
+    /// towerUp), as TS LiftRuntime extends LiftLine, so the lift ride and Outrun ride these.
     /// </summary>
-    public sealed class LiftRuntime
+    public sealed class LiftRuntime : LiftLine
     {
-        /// <summary>m along the line from the station node to where you board and unload (TS sim/LiftLine LOAD_OFFSET)</summary>
-        public const double LOAD_OFFSET = 8;
         /// <summary>height of the chair seat below the cable (hanger and chair)</summary>
         public const double SEAT_DROP = 2.1;
         /// <summary>the rider origin below the cable in a gondola: grip on the cable, rider on the bench (TS LiftModels)</summary>
@@ -26,18 +22,6 @@ namespace SnowboardAnywhere.Game.Lifts
         static double Spacing(LiftKind k) => k == LiftKind.chair ? 22 : k == LiftKind.gondola ? 60 : k == LiftKind.surface ? 10 : 0;
 
         public LiftFeature feature;
-        public LiftKind kind;
-        public double speed, riderDrop;
-        /// <summary>cable length from station a to station b</summary>
-        public double length;
-        /// <summary>across the line, unit (pack x, y)</summary>
-        public double[] lateral;
-        /// <summary>true when station a (curve start) is the lower terminal</summary>
-        public bool upFromA;
-        /// <summary>the loading and unloading points (pack x, y, z)</summary>
-        public double[] bottom, top;
-        /// <summary>distance from the bottom station node of each tower along the line, ascending</summary>
-        public double[] towerUp;
         /// <summary>heading of the line from station a to b, radians clockwise from north</summary>
         public double yaw;
         /// <summary>how far each side of the centre line the two ropes run (m)</summary>
@@ -215,7 +199,7 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>Rideable length between the loading and unloading points.</summary>
-        public double RideLength => Math.Max(1, length - 2 * LOAD_OFFSET);
+        public double RideLength => rideLength(this);
 
         /// <summary>the point d m along the cable centre line from station a, into o (pack x, y, z)</summary>
         public double[] PointAt(double d, double[] o)

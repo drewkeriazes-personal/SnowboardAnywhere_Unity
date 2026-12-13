@@ -95,7 +95,10 @@ namespace SnowboardAnywhere.Game.App
             PlaceEye();
         }
 
-        void PlaceEye() => EyeCamera.Place(_cam, _held ?? _shot.Pose(_t), _stream.GroundNow);
+        /// <summary>Settings > Reduce motion: the backdrop holds still at the shot's start (TS AttractState)</summary>
+        public bool HoldStill { get; set; }
+
+        void PlaceEye() => EyeCamera.Place(_cam, _held ?? _shot.Pose(HoldStill ? 0 : _t), _stream.GroundNow);
 
         /// <summary>the title, facts and the resort card's line, as TS MainMenu builds them (imperial, the TS default)</summary>
         static MenuInfo Info(SnowboardAnywhere.Pack.PackReader pack, AttractShot shot, string startLabel, int built)

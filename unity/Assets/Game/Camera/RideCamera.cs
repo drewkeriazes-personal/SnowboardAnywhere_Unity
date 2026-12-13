@@ -22,6 +22,12 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>LateUpdate does nothing; the host calls Frame</summary>
         public bool HostDriven { get; set; }
 
+        /// <summary>Settings > Look speed and Invert look Y, onto the right stick</summary>
+        public float LookSpeed { get; set; } = 1;
+        public bool InvertLookY { get; set; }
+        /// <summary>the DualSense's tilt and swipe for the next <see cref="Frame"/> (the host sets it each ride frame; used once)</summary>
+        public PadLook Pad { get; set; }
+
         /// <summary>null until the target has a rider</summary>
         public CameraRig Rig { get; private set; }
         CameraControls _controls;
@@ -59,7 +65,10 @@ namespace SnowboardAnywhere.Game.Cameras
                 Rig.Snap();
                 SetMode(_startMode);
             }
-            var i = _controls.Read(dt, Cursor.lockState == CursorLockMode.Locked);
+            _controls.LookSpeed = LookSpeed;
+            _controls.InvertY = InvertLookY;
+            var i = _controls.Read(dt, Cursor.lockState == CursorLockMode.Locked, Pad);
+            Pad = default;
             if (_controls.click.WasPressedThisFrame() && (Rig.mode == CameraMode.free || Rig.FirstPerson)) Cursor.lockState = CursorLockMode.Locked;
             Rig.Frame(dt, i);
         }

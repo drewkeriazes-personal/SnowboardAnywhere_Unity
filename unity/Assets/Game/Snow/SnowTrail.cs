@@ -38,10 +38,10 @@ namespace SnowboardAnywhere.Game.Snow
         }
 
         /// <summary>one frame after the physics: lanes on the render pose, then the window on the sim pose</summary>
-        public static void Frame(SnowTracks tracks, SnowDeform deform, Sim.Rider r, float dt, BootTrail prints = null)
+        public static void Frame(SnowTracks tracks, SnowDeform deform, Sim.Rider r, float dt, BootTrail prints = null, bool seated = false)
         {
             r.ApplyRenderPose();
-            try { tracks.Update(r, dt, false); prints?.Update(r, dt, tracks.fillRate); }
+            try { tracks.Update(r, dt, seated); prints?.Update(r, dt, tracks.fillRate); }
             finally { r.RestoreSimPose(); }
             deform.Update(r.X, r.Y, r.Vx, r.Vy);
         }
