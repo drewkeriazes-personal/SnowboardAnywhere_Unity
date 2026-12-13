@@ -162,7 +162,7 @@ namespace SnowboardAnywhere.Game.Options
             ["shadowahead"] = "URP fits the sun's shadow to the view out to the shadow distance, so there is no shadow box to move ahead",
         };
 
-        static readonly Dictionary<string, OptionSpec> ByName =Specs.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
+        static readonly Dictionary<string, OptionSpec> ByName = Specs.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>name to value as given ("" for a flag or a bare -debug), after its check; a number in invariant form</summary>
         readonly Dictionary<string, string> values = new Dictionary<string, string>();
