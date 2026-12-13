@@ -8,7 +8,6 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the rows the Unity version keeps but has no system for yet, with the card that brings it</summary>
         public static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
         {
-            ["sfx"] = "FEAT-492",
         };
 
         /// <summary>

@@ -22,6 +22,9 @@ namespace SnowboardAnywhere.Game.Audio
         RideAudio audio;
         RiderSounds fromDriver;
         float[] mono = new float[0];
+        /// <summary>the Effects volume as set (TS sfxVolume, 0.8 until the settings apply)</summary>
+        double _volume = 0.8;
+        bool _paused;
 
         void Awake() => Init();
 
@@ -45,6 +48,27 @@ namespace SnowboardAnywhere.Game.Audio
         /// enabled, since Unity bypasses <c>OnAudioFilterRead</c> on a disabled one and the ride would go silent.
         /// </summary>
         public bool HostDriven { get; set; }
+
+        /// <summary>the Effects volume 0..1, 0 when muted (TS GameAudio.setVolumes; Session applySettings)</summary>
+        public void SetVolume(double sfx, bool mute)
+        {
+            _volume = mute ? 0 : sfx;
+            ApplyLevel();
+        }
+
+        /// <summary>behind the pause menu the effects go silent (TS GameAudio.setDuck below 1)</summary>
+        public bool Paused
+        {
+            get => _paused;
+            set
+            {
+                if (_paused == value) return;
+                _paused = value;
+                ApplyLevel();
+            }
+        }
+
+        void ApplyLevel() => GameMixer.SetGain("SfxVolume", _paused ? 0 : _volume);
 
         void Update()
         {
@@ -93,8 +117,8 @@ namespace SnowboardAnywhere.Game.Audio
 
     /// <summary>
     /// The GameAudio mixer (Resources/GameAudio.mixer, built by Game/Audio/Editor/GameMixerBuild): Master with SFX and
-    /// Music under it, as TS's master, sfx and music gains, at TS's settings defaults (sfx 0.8, music 0.5). The
-    /// volume settings and the pause duck (TS setVolumes, setDuck) set its exposed SfxVolume and MusicVolume (dB) when they are ported.
+    /// Music under it, as TS's master, sfx and music gains, at TS's settings defaults (sfx 0.8, music 0.5). RideSounds
+    /// and MusicPlayer set its exposed SfxVolume and MusicVolume (dB) from the volume settings and the pause duck.
     /// </summary>
     public static class GameMixer
     {
@@ -107,7 +131,16 @@ namespace SnowboardAnywhere.Game.Audio
             return g != null && g.Length > 0 ? g[0] : null;
         }
 
-        /// <summary>a gain as mixer dB (the mixer's floor is -80 dB)</summary>
-        public static float Db(float gain) => gain <= 1e-4f ? -80 : Mathf.Max(-80, 20 * Mathf.Log10(gain));
+        /// <summary>
+        /// a gain as mixer dB: 20 log10, floored at -80 dB, a group's lowest attenuation (0, negative or NaN too), and
+        /// capped at 0 dB, since the sliders stop at 1 and TS clamps its music to 1
+        /// </summary>
+        public static float Db(float gain) => !(gain > 1e-4f) ? -80 : Mathf.Clamp(20 * Mathf.Log10(gain), -80, 0);
+
+        /// <summary>an exposed volume (SfxVolume, MusicVolume) to a linear gain; Unity takes it in Play mode only</summary>
+        public static void SetGain(string param, double gain)
+        {
+            if (Mixer != null) Mixer.SetFloat(param, Db((float)gain));
+        }
     }
 }
