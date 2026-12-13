@@ -33,11 +33,12 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>
         /// each frame (RideFrame's order): the rope round the streaming focus (fx, fy), the landmarks and signs re-seated,
         /// sign posts near the rider (rx, ry), the gates near the rider while trials are on; the landmark just passed through
+        /// (none while <paramref name="riding"/> is false: (rx, ry) is then the menu's camera, not a rider)
         /// </summary>
-        public Landmark Maintain(double dt, double fx, double fy, double rx, double ry)
+        public Landmark Maintain(double dt, double fx, double fy, double rx, double ry, bool riding = true)
         {
             rope?.Update(dt, fx, fy);
-            var passed = landmarks.Maintain(rx, ry);
+            var passed = landmarks.Maintain(rx, ry, riding);
             slowSigns.Maintain(fx, fy, rx, ry);
             gates.UpdateGates(rx, ry);
             return passed;

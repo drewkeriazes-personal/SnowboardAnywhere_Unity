@@ -51,14 +51,10 @@ namespace SnowboardAnywhere.Game.Riding
     /// that read it, then the world kept round the rider, or the camera when it is detached or on the menu). The terrain,
     /// trees, roads, bridges, sky clouds and falling snow stream round the camera in their own updates.
     /// The lifts are ridden through the session's LiftRide (E in the gold ring). Not here yet: the rider's own chair and the
-    /// seated pose (#470), and (#173) the storm's growing new snow, the trees' snow of the day (TS treeSnowState), the
-    /// landmark toast.
+    /// seated pose (#470). The conditions drawn are in RideScene.Conditions.cs.
     /// </summary>
     public sealed partial class RideScene : MonoBehaviour
     {
-        /// <summary>TS Session NEW_SNOW: the New snow setting as the snow cover 0..1 (FEAT-105)</summary>
-        static readonly Dictionary<string, double> NewSnowCover = new Dictionary<string, double> { ["none"] = 0, ["dusting"] = 0.25, ["6in"] = 0.6, ["powder"] = 1 };
-
         public RideSession Session { get; private set; }
         public RideDriver Driver { get; private set; }
         public TerrainLod Terrain { get; private set; }
@@ -89,6 +85,10 @@ namespace SnowboardAnywhere.Game.Riding
         public Boundary Boundary => _props?.rope?.boundary;
         /// <summary>the rope is drawn (TS BoundaryRope.visible: hidden, the out of bounds yeti is off with it)</summary>
         public bool RopeVisible => _props?.rope != null && _props.rope.Visible;
+        /// <summary>the pack's landmarks (none if the props failed to build)</summary>
+        public IReadOnlyList<Landmark> Landmarks => (IReadOnlyList<Landmark>)_props?.landmarks.list ?? Array.Empty<Landmark>();
+        /// <summary>the rider passed through a named landmark (once a session each, never on the menu): its name</summary>
+        public event Action<string> LandmarkPassed;
         /// <summary>degrees on the camera's field of view (Outrun's boost, TS Modes.fovBoost)</summary>
         public float FovBoost { get; set; }
         /// <summary>the replay viewer's zoom (deg added to the field of view), 0 when it is closed</summary>
@@ -135,11 +135,7 @@ namespace SnowboardAnywhere.Game.Riding
         readonly TreeFade _fade = new TreeFade();
         bool _seeThroughTrees = true, _speedFov, _camShake;
         float _fov = 68, _fpShake;
-        double _snowCover, _elapsed;
-        /// <summary>the top of the resort (m) for the rider's snow, fixed once the lifts are built</summary>
-        double _resortTop;
-        Cover _cover = Cover.Scattered;
-        SnowDay _day = SnowDay.mid;
+        double _elapsed;
         /// <summary>the frame <see cref="EndFrame"/> last stepped the sounds in (LateFrame steps them on frames without one)</summary>
         int _soundsFrame = -1;
 
@@ -240,6 +236,7 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.rockShader = assets.Rocks;
             Trees.terrainMaterial = assets.Terrain;
             Trees.targetCamera = _cam;
+            Trees.GroundReady = Terrain.GroundReady; // the tree and rock cells wait for the terrain under them
             Trees.Init(pack);
             Terrain.SetTrees(new TreeCellSource(pack, () => Trees.Stream?.Cells));
         }
@@ -288,12 +285,12 @@ namespace SnowboardAnywhere.Game.Riding
             Driver.Host(Session);
         }
 
-        /// <summary>U-53: the buildings, solid; shown at once (TerrainLod has no TS groundReady for BUG-088's wait yet)</summary>
+        /// <summary>U-53: the buildings, solid; each cell shown once the terrain under it is real</summary>
         void BuildBuildings(SnowboardAnywhere.Pack.PackReader pack, Material material)
         {
-            // shortcut: no GroundReady, so the buildings show before the ground under them is real (TS BUG-088); revisit when TerrainLod has groundReady, #173
             var buildings = Child<Buildings.Buildings>("Buildings");
             buildings.material = material;
+            buildings.GroundReady = Terrain.GroundReady;
             buildings.Build(pack.Features, Session.Colliders);
         }
 
@@ -305,7 +302,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var feed = Session.Colliders;
             double range = _options.BoardRange ?? LiftRide.BOARD_RANGE;
-            _lifts = new LiftNetwork(stream, transform, range);
+            _lifts = new LiftNetwork(stream, transform, range, Terrain.GroundReady); // each shown once the ground under it is real
             _liftLines = new LiftLines(stream, _lifts.All, new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.Collider.blocked }, transform);
             var buildings = stream.Reader.Features.Buildings;
             var ride = new LiftRide(Session.RiderGround, buildings, _lifts, feed.Collider.blocked) { boardRange = range };
@@ -502,10 +499,12 @@ namespace SnowboardAnywhere.Game.Riding
             _lifts?.Update(_elapsed, null, lift, lift != null ? Session.Lift.up : 0);
             _lifts?.Maintain(dt, fx, fy);
             _liftLines?.Maintain(fx, fy);
-            _props?.Maintain(dt, fx, fy, rx, ry); // shortcut: the landmark it returns gets no HUD toast yet, #173
+            var passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
+            if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
             var (cx, cy, _) = WorldFrame.ToPack(_cam.transform.position);
             // shortcut: no prefetch point ahead of the rider, the cells stream round the focus and the camera, #399
             Rocks.Update(fx, fy, cx, cy);
+            GrowSnow(dt);
             ApplyDaySnow();
             // boulder tops fill three times faster than the slopes; the caps lean to the lee of the snowfall's wind
             Rocks.SetSnow(Math.Min(1, _snowCover * 3), _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);

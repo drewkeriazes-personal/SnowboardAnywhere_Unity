@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Game.Terrain
             get
             {
                 if (localPack != pack) { local = new DemGround(pack, treeLines); localPack = pack; }
-                local.setMoguls(Scale, Creep);
+                if (local != Ground) local.setMoguls(Scale, Creep); // the main thread's is the sim's, set live by Set
                 return local;
             }
         }
@@ -72,14 +72,18 @@ namespace SnowboardAnywhere.Game.Terrain
             return Sim.Moguls.MOGUL_CREEP_M_PER_DAY * Math.Max(0, Math.Min(150, days));
         }
 
-        /// <summary>set the season (TS Pack.setMoguls then Terrain.setMoguls); true when the bump chunks must be rebuilt</summary>
+        /// <summary>
+        /// Set the season (TS Pack.setMoguls then Terrain.setMoguls): the sim's ground takes it at once, every call (a storm
+        /// softens the bumps under the board smoothly), while the bump chunks are rebuilt only past the thresholds; true
+        /// when they must be.
+        /// </summary>
         public bool Set(double scale, double creepM)
         {
             scale = Math.Max(0, Math.Min(1, scale));
+            Ground.setMoguls(scale, creepM);
             bool rebuild = Any && (Math.Abs(scale - Scale) > RebuildScale || Math.Abs(creepM - Creep) > RebuildCreep);
             if (!rebuild) return false;
             Scale = scale; Creep = creepM; Season++;
-            Ground.setMoguls(Scale, Creep);
             return true;
         }
 

@@ -22,7 +22,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.Riding
 {
-    /// <summary>The ride scene's half of the settings (TS Session applySettings) and the conditions it draws.</summary>
+    /// <summary>The ride scene's half of the settings (TS Session applySettings); the conditions it draws are in RideScene.Conditions.cs.</summary>
     public sealed partial class RideScene
     {
         /// <summary>the settings onto the scene: "init" once, then the name of each setting that changed</summary>
@@ -53,7 +53,6 @@ namespace SnowboardAnywhere.Game.Riding
             _roads.SetOnSnow(s.on("roadsOnSnow") || _options.RoadsOnSnow);
             _liftLines?.SetEnabled(s.on("liftLines"));
             _lifts?.Markers.SetActive(s.on("showMarkers"));
-            // shortcut: the storm's new snow does not grow as you ride, and the trees keep TreeRenderer's default snow (TS treeSnowState), #173
             if (all || what == "newSnow") _snowCover = NewSnowCover.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0;
             ApplyConditions(s);
             _music.Apply(s.num("music"), s.on("mute"), s.str("musicSource"), s.str("playlist"));
@@ -105,48 +104,5 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         double? _replayHour;
-
-        /// <summary>
-        /// The conditions drawn (TS applySun, the weather and RideFrame.snowDay): the sun's hour and month, the weather (the
-        /// command line's -weather and -valleyfog over the setting), the snow of the day under the board, on the rock and
-        /// groomers, in the mogul fields and tree wells, and how fast old tracks fill in.
-        /// </summary>
-        void ApplyConditions(Settings s)
-        {
-            var clock = Sky.Clock;
-            object tod = _replayHour ?? s["timeOfDay"];
-            clock.Setting = tod is double hour ? SkyClock.Mode.Hour : tod as string == "now" ? SkyClock.Mode.Now : SkyClock.Mode.Pack;
-            if (tod is double h) clock.SettingHour = h;
-            int month = (int)s.num("month");
-            clock.Month = month >= 1 && month <= 12 ? month : 2;
-            var cover = _cover = Weather.Parse(_options.Cover ?? s.str("clouds") ?? "scattered") ?? Cover.Scattered;
-            Sky.SetWeather(cover, s.on("valleyFog") || _options.ValleyFog); // applies the clock too
-            _lens.Weather = Weather.Names[(int)cover];
-            _tracks.fillRate = DaySnow.TrackFillRate(cover);
-
-            var day = _day = Enum.TryParse(s.str("snowDay"), out SnowDay d) ? d : SnowDay.mid;
-            var now = DateTime.UtcNow;
-            int seasonMonth = clock.Live ? now.Month : clock.Month;
-            Terrain.SetMoguls(_options.NoMoguls ? 0 : 1 - 0.6 * _snowCover, TerrainMoguls.SeasonCreep(seasonMonth, now.Year));
-            Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, day, _snowCover), day);
-            // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere), and far off the plants show
-            // through where it is thin
-            var snowpack = Snowpack.snowpackState(seasonMonth, day, _snowCover, _options.SnowDepth);
-            Shrubs.SetSnowpack(snowpack);
-            TerrainLook.SetSnowpack(snowpack);
-            ApplyDaySnow(); // the first frame has it too
-        }
-
-        /// <summary>
-        /// The day's snow, each frame (TS RideFrame.snowDay; a live clock moves the hour): under the board, burying the
-        /// rock to the lee of the falling snow's wind, and the groomers skied out through the day.
-        /// </summary>
-        void ApplyDaySnow()
-        {
-            double hour = Sky.Clock.Hour(DateTime.UtcNow);
-            DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
-            TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
-            TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
-        }
     }
 }

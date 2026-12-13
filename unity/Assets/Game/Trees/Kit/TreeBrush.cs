@@ -73,6 +73,31 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public double Load = 0.4, Melt, Ghost, GhostLo = 3450, GhostHi = 3560;
 
         /// <summary>
+        /// Port of TS trees/snow.ts treeSnowState: the day's snow on the trees. The load is the season's base (by
+        /// Snow conditions, deeper in mid-winter) topped up by new snow (full at 2/3 of a storm's); the sun side melts back
+        /// from late morning to mid-afternoon, far more in spring, under a clear sky, less where new snow lies; snow ghosts
+        /// only in deep winter, never in spring. `newSnow` 0..1, `month` 1..12, `hour` local, `clear` 0..1 the sun let through.
+        /// </summary>
+        public static (double load, double melt, double ghost) OfDay(double newSnow, SnowDay day, int month, double hour, double clear)
+        {
+            double w = WinterDepth(month) * (day == SnowDay.spring ? 0.6 : 1);
+            double baseLoad = BaseLoad(day) * (0.4 + 0.6 * w);
+            double load = baseLoad + (1 - baseLoad) * TreeBrush.Clamp01(newSnow * 1.5);
+            double warm = day == SnowDay.spring ? 0.9 : day == SnowDay.mid ? 0.45 : 0.2;
+            double sun = TreeBrush.Smooth(10.5, 15, hour) * (1 - TreeBrush.Smooth(17, 19, hour) * 0.3);
+            double melt = TreeBrush.Clamp01(warm * sun * clear * (1 - newSnow));
+            double ghost = day == SnowDay.spring ? 0 : TreeBrush.Smooth(0.55, 0.95, w);
+            return (load, melt, ghost);
+        }
+
+        /// <summary>how deep in the winter a month is: 1 January to March, 0.7 in December (early season), 0 in summer</summary>
+        static double WinterDepth(int month) => month >= 1 && month <= 12 ? WinterByMonth[month - 1] : 0;
+        static readonly double[] WinterByMonth = { 1, 1, 1, 0.75, 0.4, 0.15, 0, 0, 0, 0.15, 0.6, 0.7 };
+
+        /// <summary>the load on the trees at the base of the season, before any new snow</summary>
+        static double BaseLoad(SnowDay day) => day == SnowDay.fresh ? 0.55 : day == SnowDay.spring ? 0.12 : 0.35;
+
+        /// <summary>
         /// FEAT-217: the load on a tree based at (x, y, z) (pack metres), 0..1, as the shader gives it (TreeKit.hlsl
         /// TreeSnowLoad): the day's load +-15 % by the tree, or the snow-ghost load in the ghost band. The tree's share
         /// is <see cref="Hash.position01"/>, not TS's sin hash (#77), so it is the same on every platform and on the GPU.

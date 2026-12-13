@@ -61,15 +61,15 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-44 tree generator | #34 | closed | |
 | U-45 tree instancing | #35 | closed | #102, #169 |
 | U-46 far forest | #36 | closed | #211 |
-| U-47 snow on trees | #37 | closed | #173 (the day's snow load) |
+| U-47 snow on trees | #37 | closed | The day's snow load came with #173 |
 | U-48 tree wells | #38 | closed | |
 | U-49 snow deformation | #39 | closed | #145 |
 | U-50 spray and falling snow | #40 | closed | |
 | U-51 bootprints | #41 | closed | Reachable: B unstraps and you walk (#380) |
 | U-52 lifts | #42 | closed | #470 (the rider's own chair and the seated pose) |
-| U-53 buildings | #43 | closed | #173 (wait for real ground) |
+| U-53 buildings | #43 | closed | The wait for real ground came with #173 |
 | U-54 roads, bridges, piste overlay | #44 | closed | P shows the piste overlay, and the mountain view does too (#380) |
-| U-55 signs, rope, landmarks, gates | #45 | closed | Gates on only in the Time trial mode (#378); landmark toast #173; #170 |
+| U-55 signs, rope, landmarks, gates | #45 | closed | Gates on only in the Time trial mode (#378); the landmark toast came with #173; #170 |
 | U-56 sky and sun | #46 | closed | |
 | U-57 clouds and weather | #47 | closed | |
 | U-58 goggle lens | #48 | closed | |
@@ -247,7 +247,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Crash tumble and slide; the fall line setting | done | `Sim/Rider/Crash.cs`; `CrashSlideTests` | #25, #52 |
 | Goggle lens in first person, helmet cam untinted | done | `G/Lens/`; `RideScene.cs:293` | #48 |
 | Run, top speed, vertical, distance; the run card | done | `Hud.ShowRunCard`; still `vail/hud/unity-card.jpg` | #57 |
-| The storm piles up new snow as you ride | open | `RideScene.cs:303` | #173 |
+| The storm piles up new snow as you ride | done | `DaySnow.Grow`, `RideScene.Conditions.cs` (`GrowSnow`, the sim's bumps soften each frame); `DaySnowTests.AStormPilesUpNewSnow`, `RideSceneTests` | #173 |
 
 ## 4. Features in detail, and the URL parameters
 
@@ -280,7 +280,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Tree wells and snow on the trees** | | | |
 | Wells round conifer trunks, ridden and drawn; depth by snowpack; none on groomers | changed | Chunks are rebuilt, not a vertex texture (`docs/dev/snow.md:22`): `G/Terrain/TerrainWells.cs`; `WellCheckTests`, `TerrainWellTests`; stills `vail/tree-well` | #38; #124, #146 open |
 | Snow on the boughs; the snow-ghost band above treeline | done | `TreeNear.shader`, `TreeFar.shader`, `TreeRenderer.cs:317` | #37 |
-| The day's snow load (conditions, month, new snow) and sun-side melt | open | `TreeRenderer.cs:35` (`snowLoad = 0.35f`, fixed) | #173 |
+| The day's snow load (conditions, month, new snow) and sun-side melt | done | `TreeSnowDay.OfDay` (TS `treeSnowState`), set each frame in `RideScene.Conditions.cs`; `TreeSnowDayTests` (nine TS vectors), `RideSceneTests` | #173 |
 | Each tree's load varies | changed | An integer hash for the TS sin hash (the register, section 8) | #77 |
 | Brushing a crown drops snow; bare on the near side, back in 4 minutes; a trunk slam shakes it all off; thump and hiss | done | `G/Trees/Kit/TreeBrush.cs`, `TreeSnowShed.cs`; `TreeSnowTests`; stills `vail/tree-snow` | #37 |
 | **Tree lines and glade trim** | | | |
@@ -318,11 +318,11 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **World** | | | |
 | Rocks with snow caps | done | `G/Trees/Shaders/Rocks.shader`, `Terrain/Shaders/TerrainRock.hlsl`, the cap from New snow (`RideScene.cs:449`); `RocksTests.TheSnowCapClampsAndAStillWindKeepsTheLee`. No still shot yet | #83 |
 | Buildings, station shelters and their colliders | done | `G/Buildings/Buildings.cs`, `Shelters.cs`; `BuildingsParityTests.MatchesTs` | #43 |
-| Buildings wait for real ground | open | `RideScene.cs:204` | #173 |
+| Buildings, lifts, rocks, people and tree cells wait for real ground | done | `TerrainLod.GroundReady` (TS `groundReady`); `TerrainGroundReadyTests`, `LiftGroundWaitTests`, `TreeGroundWaitTests`, `PeopleCheckTests.APersonWaitsForTheGroundUnderIt` | #173 |
 | Roads and catwalks; bridges with rideable decks | done | `G/Roads/Roads.cs`, `Bridges.cs`, `BridgeDecks.cs`; stills `vail/roads` | #44; #146 open |
 | Peak and town labels on the horizon | done | `G/UI/Hud/HorizonLabels.cs`, `HorizonPick.cs`, `Pack/SightLine.cs`; `HorizonPickTests`, `HudRideTests.LabelsFollowTheSetting`. Re-projected every frame between TS's 15 Hz picks | #381 |
 | Landmarks (the Back Bowls arch) | done | `G/Props/Landmarks.cs`; `PropsVectorTests.LandmarksPlaceAndBuildAsTs` | #45; #170 open |
-| Landmark name toast | open | `RideScene.cs:414` | #173 |
+| Landmark name toast | done | `RideScene.LandmarkPassed`, `RideFlow` (3 s); `PropsVectorTests.ALandmarkIsPassedOnceAndNotByTheMenusCamera`, `RideSceneTests` | #173 |
 | Start at the pack's start landmark | gap | Unity starts at `GameConfig.StartRun` (Born Free) or the top run | #431 |
 | Lift towers, cables, moving chairs, markers, the boarding ring, lift-line mazes | done | `G/Lifts/LiftNetwork.cs`, `LiftLines.cs`; `LiftTowerTests` | #42 |
 | Riding a lift, the lift picker, lift sounds, the monster on the cable | done | `G/App/LiftFlow.cs`, `RideScene.Ride` (`RiderSounds.onLift`, `chairPassed`), `OutrunMode` on `RideScene.Lifts`; `LiftRideSessionTests`, `LiftRideTests` | #172 |
@@ -396,7 +396,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `rockcheck` | rocks | `ST/RockCheckTests.cs` | ported, 9 of 9 (`CollidersCoverTheDrawnRocks` added) | CI | #83 |
 | `collidercheck` | cells unload, fixed colliders stay | `ST/ColliderCheckTests.cs` (made-up cells); `G/Trees/Tests/ColliderStreamCheckTests.cs` (Vail's tree and rock cells streamed out and back twice round one collider) | ported: each rock held once after each return, the rocks still solid at 1.8 km and gone at 4.5 km, the same count back home, the post and fixed cylinders always there | CI; PC on Vail | |
 | `crashcheck` | crash slide, ragdoll | `dn/Rider/CrashSlideTests.cs`, `tools/ts_crash_slides.mjs`; `G/Rider/Tests/CrashGetUpTests.cs` | slide and ragdoll match TS numbers; the get-up is ported (the slide ends and the ragdoll lets go, at 22 and 0 degrees); the replay and the ghost wait on the replay viewer | CI; PC | #381 |
-| `treepuffcheck`, `standcheck`, `slowsigncheck`, `stationcheck`, `peoplecheck` | snow off boughs; stand stems; SLOW sign sites; shelters; people | `dn/TreeKit/TreePuffCheckTests.cs`, `dn/Trees/StandCheckTests.cs`, `G/Props/Tests/SlowSignCheckTests.cs`, `G/Buildings/Tests/StationCheckTests.cs`, `G/People/Tests/PeopleCheckTests.cs`; the TS vectors in `TreeSnowTests`, `TreeVectorTests`, `PropsVectorTests`, `BuildingsParityTests`, `PeoplePlanTests` | the checks' own rules ported: treepuffcheck 41 of 41 (the day's loads set as TS `treeSnowState` gives them, #173), standcheck 17 of 17, slowsigncheck on Vail, Big Sky and Breckenridge, stationcheck 11 of 11, peoplecheck's plan and its rides on a 15 degree slope; the `?people=` modes and hiding people are not in the game | CI; PC on Vail, Big Sky and Breckenridge | |
+| `treepuffcheck`, `standcheck`, `slowsigncheck`, `stationcheck`, `peoplecheck` | snow off boughs; stand stems; SLOW sign sites; shelters; people | `dn/TreeKit/TreePuffCheckTests.cs`, `dn/Trees/StandCheckTests.cs`, `G/Props/Tests/SlowSignCheckTests.cs`, `G/Buildings/Tests/StationCheckTests.cs`, `G/People/Tests/PeopleCheckTests.cs`; the TS vectors in `TreeSnowTests`, `TreeVectorTests`, `PropsVectorTests`, `BuildingsParityTests`, `PeoplePlanTests` | the checks' own rules ported: treepuffcheck 41 of 41 (the day's loads set as TS `treeSnowState` gives them, which `TreeSnowDay.OfDay` ports), standcheck 17 of 17, slowsigncheck on Vail, Big Sky and Breckenridge, stationcheck 11 of 11, peoplecheck's plan and its rides on a 15 degree slope; the `?people=` modes and hiding people are not in the game | CI; PC on Vail, Big Sky and Breckenridge | |
 | `treelinecheck` | worn tree lines | `dn/Trees/TreeLineCheckTests.cs` (Vail's baked lines), `dn/Trees/TreeLineRulesTests.cs` (off-pack); TS vectors also in `ST/TerrainFieldTests.cs`, `TreeVectorTests.TreeLineReads`, `TreeSnowTests.TrimAndLeanMatchTs`, `dn/Pack/SynthParityTests.BakedTreeLinesMatchTs` | 26 of 34 rules ported, one of them (the pile steepness) ignored until #212; the 6 about the pack's own lines and trunks are MapPacker-SnowboardAnywhere#318, the near index's 2 not needed (Unity has none) | CI for the off-pack rules; PC on Vail | #212 |
 | `glancecheck` | look behind | `CameraRigTests` | partly: on a plane | PC | |
 | `treefadecheck` | see-through trees | `TreeFadeTests`; `G/Camera/Editor/SeeThroughStills.cs`, `tools/ts_seethrough.mjs` | partly: the ease in tests, the scene as a replay of TS's run | PC, GPU | |
@@ -568,8 +568,8 @@ Each row of the register, in its order: closed by its card, or still open with t
 | Settings as a JSON object that keeps unknown fields | open | #156 is open |
 | Trees lit only by StillCapture's fixed sun in checks | closed in the ride by #91 (SkyRig lights them); the look is open | Forest tone and near-tree shadows have not been judged on Drew's GPU (section 6), and #169 is open |
 | No lift riding in the production ride | done | #172; the seated rider is #470 |
-| Buildings show before the ground under them is real | open | #173 is open |
-| No storm snow growth, a fixed tree snow load, no landmark toast | open | #173 is open |
+| Buildings show before the ground under them is real | done | #173 |
+| No storm snow growth, a fixed tree snow load, no landmark toast | done | #173 |
 | Terrain, trees, roads and bridges stream in their own updates | open, standing | No card; its trigger (trees popping near the rider in a far camera) has not been reported |
 | Unity tests and builds only on Drew's PC | open, standing | D7; no Pro seat |
 | The TS sin hash replaced by the integer `Hash.position01` | closed by #77 | Different variants by design; Drew has not asked for the TS ones |
