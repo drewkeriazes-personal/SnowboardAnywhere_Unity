@@ -73,21 +73,21 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-56 sky and sun | #46 | closed | |
 | U-57 clouds and weather | #47 | closed | |
 | U-58 goggle lens | #48 | closed | |
-| U-59 cameras | #49 | closed | #176, #177; look speed, invert look Y, reduce motion (#382) |
+| U-59 cameras | #49 | closed | #176, #177; look speed, invert look Y, reduce motion (#382, done) |
 | U-60 see-through trees | #50 | closed | |
 | U-61 rider rig | #51 | closed | |
 | U-62 ragdoll | #52 | closed | #229 |
 | U-63 people and the monster | #53 | closed | #296 |
 | U-70 map and mountain view | #54 | closed | Minimap, landmarks, piste lines (#380, #381); #171 |
 | U-71 theme, main menu, ghosts | #55 | closed | |
-| U-72 settings and pause | #56 | closed | Settings saved but not applied (#382); #147 |
+| U-72 settings and pause | #56 | closed | Settings saved but not applied (#382, done); #147 |
 | U-73 HUD | #57 | closed | The press meter and the riding key hints are in (#381); the strap rows of the prompt and hints (#380) |
 | U-74 resort picker | #58 | closed | |
 | U-75 Build it | #59 | closed | The build watch to the toasts has no test (#428) |
 | U-76 audio | #60 | closed | #147 |
 | U-77 jukebox | #61 | closed | |
 | U-78 accounts | #62 | closed | No way in from the menu (#379) |
-| U-79 DualSense | #63 | closed | #117, #119; gyro and touchpad (#382) |
+| U-79 DualSense | #63 | closed | #117, #119; gyro and touchpad (#382, done) |
 | U-80 command line | #64 | closed | Options parsed but not read: section 4; #129 |
 | U-90 Unity tests | #65 | closed | |
 | U-91 stills tooling | #66 | closed | |
@@ -214,7 +214,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Drop zones (lift tops, peaks, run tops, trial flags); a flag drop rides the course; fly down and land facing downhill | done | `G/UI/Map/DropZones.cs`; `DropZoneTests`; `MapFlow.OnDrop` | #54 |
 | Pause menu > Map | done | `RideFlow.OnPause` opens the map; `MenuRideTests.RideStartsEachMode` | #294 |
 | The minimap and the landmarks on the map | gap | `README.md:11` lists them as not in the Unity build | #381 |
-| Touchpad click opens the map; the PS button pauses | gap | `RideFlow` reads only `dpad.right`; the Input System has no PS button | #382 |
+| Touchpad click opens the map; the PS button pauses | done | `Bindings.PausePressed`, `MapPadPressed` (the Input System has `DualSenseGamepadHID.playStationButton`), read by `RideFlow.Frame` and `MapScreen.Update`; `PadButtonsTests` | #382 |
 | **Menus** | | | |
 | Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs` | #56 |
 | B / Square switches Snowboard and Skis on the main menu | done | `MenuNav`, `MainMenu.cs:128` | #55 |
@@ -224,7 +224,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Settings: Q / E (L1 / R1) category, left / right change, R / Square twice resets, V / Triangle peeks, search, Apply or Discard | done | `G/UI/Settings/SettingsScreen.cs`; `SettingsNavTests.PadReachesEveryRow` | #56 |
 | Every setting exists and is saved | done | `SettingsTests`; a TS export imports (`SavesIO.cs`) | #56 |
 | Settings that apply: feel, jump height, stance, press balance, fall line, graphics presets, frame cap, see-through trees, UI scale, units, field of view, camera, lens, weather, time, month, snow, trees, music | done | `RideFlow.ApplySettings`, `GraphicsApply.cs`, `RideScene.cs:287-300` | #56, #91 |
-| Settings saved but not applied: reduce motion and speed lines, look speed, invert look Y, cache resort files, keep built resort data, goggle frame | gap | Each is in `SettingsScreen.Waiting` under a story that is closed. `Waiting` also still marks rows that do apply | #382 |
+| Settings saved but not applied: reduce motion and speed lines, look speed, invert look Y, cache resort files, keep built resort data, goggle frame | done; cache rows changed | Reduce motion in `RideScene.ApplySettings`, `RideOverlays`, `SettingsFlow.Apply` (the menus) and `MenuFlow.HoldStill`; look speed and invert Y in `CameraControls`; `RideExtrasTests`, `CameraKeyTests`. Cache resort files and Keep built resort data are browser-only and say so (`SettingsScreen.NotNeeded`, register row). `Waiting` keeps only Sound effects and the outfit; `PadButtonsTests.WaitingListsOnlyRowsNothingReads` | #382 |
 | Volumes and mute | open | | #147 |
 | Rocks: Realistic rides over, Arcade kicks | done | `G/Trees/Rocks.cs` feeds each solid rock to `ColliderFeed`, and the jump mode picks the response (`Sim/Rider/Collision.cs`); `RockCheckTests.RealGentleRocks`, `ArcadeKicker`, `RocksTests.EachSolidRockIsACylinderOfItsFit`. Not ridden against TS yet | #83 |
 | Touch in menus and touch controls | dropped | `docs/unity-port-plan.md:299` | |
@@ -234,10 +234,10 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | R2 / L2 by depth | open | | #325 |
 | Settings > Controller: stick and trigger dead zones; Test vibration | done | `RideFlow.ApplySettings`; `SettingsScreen.cs:475` | #56 |
 | Vibration on or off and strength; rumble for crashes, landings, checkpoints, the monster; lightbar; adaptive triggers | done | `RideFlow.FeedPad` feeds `PadFeedback` each frame as TS RideFrame does; `PadEventTests`, `PadFeedRideTests`, `TrialRunTests`. Rider's goggles still orange (#446); Test vibration skips the native HID (#447) | #117 |
-| Gyro look; touchpad swipes change camera | gap | The reports carry them (`DualSenseReports`); `CameraControls` does not read them | #382 |
+| Gyro look; touchpad swipes change camera | done; feel not checked on a pad | `Core/PadExtras` (TS `Controls.readPad`), fed by `RideFlow.FeedPadLook` into `CameraControls.Read`; `PadExtrasTests`, `CameraKeyTests`. TS's gyro signs are its own first guess: Drew checks them on a DualSense | #382 |
 | Connect button and the browser's device picker | changed | Native HID: `DualSenseService` finds the pad itself (`docs/dev/app.md:60`) | #63 |
 | USB or Bluetooth | improved on Windows | `WindowsHid`, the Bluetooth report CRC in `DualSenseReports`: no browser needed. macOS is a stub | #63; #119 open |
-| `?debug=pad` overlay | gap | `-debug pad` is parsed, nothing reads it | #382 |
+| `?debug=pad` overlay | done | `-debug pad`: `Input/DualSense/PadDebugOverlay.cs` (TS `PadNav.debug`), without TS's per-cause rumble breakdown | #382 |
 | Input display | done | `G/UI/Hud/InputDisplay.cs`; `-inputView` | #57 |
 | **Riding, as the README describes it** | | | |
 | Press toast with time, distance and best | done | `RideFlow.EnsureSession` to `HudText.PressToast` | #57 |
@@ -339,7 +339,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | The real sun for the date and time; resort default, real time, a fixed hour, the month | done | `G/Sky/Model/Sun.cs`; `dotnet/SnowboardAnywhere.Sky.Tests` | #46 |
 | Clouds, cirrus, contrails; flurries and storm with falling snow | done | `G/Sky/Model/Weather.cs`; `G/Vfx/FallingSnow.cs`; stills `vail/china-bowl-north-rim/weather` | #47 |
 | Speed field of view, snow rumble, landing shake | done | `CameraRig.cs` | #49 |
-| First person goggles overlay (frame, frost, drift) | gap | Nothing in `G/Lens` or `G/Camera`; `fpVignette` is in `Waiting` | #382 |
+| First person goggles overlay (frame, frost, drift) | done; look not judged against TS | `G/UI/Hud/GoggleOverlay.cs`, `G/Lens/Model/GoggleArt.cs` and `GoggleFx.cs`; `GoggleTests`, `RideExtrasTests`. Speed lines: `G/UI/Hud/SpeedLines.cs`, `SpeedLinesTests` | #382 |
 | First person legs, board and arms | open | `G/Rider/RiderFirstPerson.cs` | #176, #177 |
 | Goggle lenses, Auto by weather | done | `G/Lens/GoggleLens.cs`; `LensVectorTests`; stills `vail/china-bowl-north-rim/lens` | #48 |
 | See-through trees | done | `G/Camera/TreeFadeDriver.cs`; `TreeFadeTests`; `docs/compare/unity/seethrough/` | #50 |

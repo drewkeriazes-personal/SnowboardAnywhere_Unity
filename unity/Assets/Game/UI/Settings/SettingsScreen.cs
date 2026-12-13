@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Game.UI
     /// the game, the per-category and Reset all double press, the key and controller slots (SettingsSlots.cs), and the
     /// FEAT-285 draft: the held graphics rows edit a copy until Apply, and leaving with changes waiting asks Apply, Discard
     /// or Keep editing. Every row comes from SettingsRows; rows whose system the Unity version does not have yet say so in
-    /// the detail panel (`Waiting`). One instance, reused; `Tick` runs it each frame while open.
+    /// the detail panel (`Waiting`, `NotNeeded`: SettingsNotes.cs). One instance, reused; `Tick` runs it each frame while open.
     /// </summary>
     public sealed partial class SettingsScreen
     {
@@ -41,19 +41,6 @@ namespace SnowboardAnywhere.Game.UI
         public Func<string> pickFile;
         /// <summary>Peek: the screens step out of the way while it is held</summary>
         public event Action<bool> peeked;
-
-        /// <summary>the rows the Unity version keeps but has no system for yet, with the card that brings it</summary>
-        public static readonly Dictionary<string, string> Waiting = new Dictionary<string, string>
-        {
-            ["camera"] = "U-59", ["speedFov"] = "U-59", ["camShake"] = "U-59", ["speedLines"] = "U-59", ["fpShake"] = "U-59", ["seeThroughTrees"] = "U-60",
-            ["fpVignette"] = "U-58", ["goggleStrength"] = "U-58", ["goggleLens"] = "U-58", ["lensStrength"] = "U-58", ["lookSens"] = "U-59", ["invertLookY"] = "U-59",
-            ["padGyro"] = "U-79", ["gyroSens"] = "U-79",
-            ["treeDensity"] = "U-45", ["forestDensity"] = "U-45", ["snowDeform"] = "U-49", ["cachePacks"] = "U-74", ["keepBuiltData"] = "U-41", ["built-clear"] = "U-41",
-            ["clouds"] = "U-57", ["valleyFog"] = "U-57", ["snowDay"] = "U-42", ["newSnow"] = "U-42", ["timeOfDay"] = "U-56", ["month"] = "U-56",
-            ["showMarkers"] = "U-52", ["roadsOnSnow"] = "U-54", ["liftLines"] = "U-52",
-            ["sfx"] = "U-76", ["music"] = "U-76", ["mute"] = "U-76", ["musicSource"] = "U-77", ["playlist"] = "U-77",
-            ["outfit.preset"] = "U-61", ["outfit.jacket"] = "U-61", ["outfit.pants"] = "U-61", ["outfit.helmet"] = "U-61", ["outfit.gloves"] = "U-61", ["outfit.board"] = "U-61", ["reduceMotion"] = "U-59",
-        };
 
         static readonly HashSet<string> NO_RESET = new HashSet<string> { "credits", "launcher" };
         SettingsOpen o;
@@ -336,7 +323,7 @@ namespace SnowboardAnywhere.Game.UI
                 var src = Src(r);
                 e.EnableInClassList("gone", r.hidden?.Invoke() == true);
                 e.EnableInClassList("overridden", r.note?.Invoke(src) != null);
-                e.EnableInClassList("waiting", Waiting.ContainsKey(r.id));
+                e.EnableInClassList("waiting", Waiting.ContainsKey(r.id) || NotNeeded.ContainsKey(r.id));
                 if (r.kind == RowKind.action)
                 {
                     var b = e.Q<Button>("act");
@@ -613,6 +600,7 @@ namespace SnowboardAnywhere.Game.UI
                 var pl = SettingsRows.PresetLine(r, src);
                 if (pl != null) { Text(detail, "b", "PRESETS"); Text(detail, "p", pl); }
                 if (Waiting.TryGetValue(r.id, out var card)) Text(detail, "note", $"Saved. The Unity version does not use it yet ({card}).");
+                if (NotNeeded.TryGetValue(r.id, out var why)) Text(detail, "note", $"Saved, but not needed here: {why}");
                 if (r.id == "keys" || r.id == "padkeys") Text(detail, "note", "The Unity ride uses steer, tuck, brake, jump, grab, the presses, skate and restart so far; the rest are saved for their cards.");
             }
             else if (f?.userData is string c && c.StartsWith("reset:"))

@@ -9,6 +9,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/KeyHints.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/HorizonPick.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/SpeedLines.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

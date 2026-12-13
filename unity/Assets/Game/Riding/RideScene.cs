@@ -368,8 +368,9 @@ namespace SnowboardAnywhere.Game.Riding
             if (all) RideCamera.StartMode = StartCamera(s);
             _fov = (float)s.num("fov");
             _speedFov = s.on("speedFov");
-            _camShake = s.on("camShake");
-            _fpShake = (float)s.num("fpShake");
+            _camShake = s.on("camShake") && !s.on("reduceMotion"); // Reduce motion: no shakes (and no speed lines, RideOverlays)
+            _fpShake = s.on("reduceMotion") ? 0 : (float)s.num("fpShake");
+            (RideCamera.LookSpeed, RideCamera.InvertLookY) = ((float)s.num("lookSens"), s.on("invertLookY"));
             _seeThroughTrees = s.on("seeThroughTrees");
             _lens.Setting = LensSetting(s);
             _lens.Strength = (float)s.num("lensStrength");

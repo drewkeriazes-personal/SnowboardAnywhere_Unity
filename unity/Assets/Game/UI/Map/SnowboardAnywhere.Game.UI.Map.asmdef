@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Game.UI",
         "Unity.InputSystem"
     ],
     "autoReferenced": true

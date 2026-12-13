@@ -75,6 +75,18 @@ namespace SnowboardAnywhere.Game.UI
             null, (p as DualShockGamepad)?.touchpadButton,
         };
 
+        /// <summary>the PS button (TS PAD.HOME) of a DualSense or DualShock 4, else null (the Input System gives other pads none)</summary>
+        public static ButtonControl HomeButton(Gamepad p) =>
+            p is DualSenseGamepadHID ds ? ds.playStationButton : p is DualShock4GamepadHID d4 ? d4.playStationButton : null;
+
+        /// <summary>Options / Start or the PS button went down this frame: TS PAUSE_BUTTONS, which act as Esc</summary>
+        public static bool PausePressed(Gamepad p) =>
+            p != null && (p.startButton.wasPressedThisFrame || HomeButton(p)?.wasPressedThisFrame == true);
+
+        /// <summary>D-pad right or a touchpad click went down this frame: the map's buttons (TS DEFAULT_PAD.map)</summary>
+        public static bool MapPadPressed(Gamepad p) =>
+            p != null && (p.dpad.right.wasPressedThisFrame || (p as DualShockGamepad)?.touchpadButton.wasPressedThisFrame == true);
+
         /// <summary>the ride map's key and button bindings from the settings (the map is disabled while they change)</summary>
         public static void Apply(InputActionAsset asset, Settings s)
         {
