@@ -3,7 +3,10 @@
 // each shot moment write a still and measure the trench. From the repo root, on the GPU (no -quit, no -nographics):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity
 //     -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SnowTools.Ride -logFile - -ride <log.json> -out <dir>
-//     [-packs <dir>] [-size 960x720] [-nodeform]
+//     [-packs <dir>] [-size 960x720] [-nodeform] [-time <hour>] [-month <1..12>] [-weather <cover>] [-cloudtime <s>]
+// The stills are drawn as the game draws them, under the sky and its tone mapping: at the log's hour (-time overrides),
+// in February, under scattered cloud (TS's default Clouds setting), the log's snow day on the terrain; the cumulus move
+// on from -cloudtime (default 0) with the ride's time. TS's powder log is fixtures/snow/powder-ride.json.
 // Writes <mode>_<shot>.png and deform_<mode>_<shot>.png (the 64 m window, r depression, g lip) and logs "SnowTools:"
 // lines: the rider beside TS's at each shot, the trench across the track 3 m behind the rider from the 64 m target (12.5 cm
 // texels, as TS's probe) and from a 2 m capture of the same stamps at 2 mm texels (while moving), and the deformation
@@ -16,6 +19,10 @@ using System.Text;
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Riding;
+using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Game.Terrain;
+using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEditor;
@@ -46,22 +53,31 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         public static void Ride()
         {
             int code = 1;
-            try { code = Run(); } catch (Exception e) { Debug.LogException(e); }
+            try
+            {
+                var (w, h) = Args.Size(960, 720);
+                code = Run(Args.Get("-ride"), Args.Get("-out") ?? ".", w, h);
+            }
+            catch (Exception e) { Debug.LogException(e); }
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
 
-        static int Run()
+        /// <summary>replay the ride log at <paramref name="ridePath"/> on synth and write its stills (w x h) into <paramref name="outDir"/>; 0 on success</summary>
+        public static int Run(string ridePath, string outDir, int w, int h)
         {
-            var log = JsonUtility.FromJson<Log>(File.ReadAllText(Args.Get("-ride")));
-            string outDir = Path.GetFullPath(Args.Get("-out") ?? ".");
+            var log = JsonUtility.FromJson<Log>(File.ReadAllText(ridePath));
+            outDir = Path.GetFullPath(outDir);
             Directory.CreateDirectory(outDir);
-            var (w, h) = Args.Size(960, 720);
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             // the terrain and the ride each get their own stream: TerrainLod applies tiles only between its worker batches
-            var cam = StillCapture.MakeScene(PackStream.Open("synth"), out var terrain);
-            cam.fieldOfView = 70; cam.nearClipPlane = 0.05f; cam.farClipPlane = 20000;
+            var wd = log.start.world;
+            var cam = StillCapture.MakeScene(PackStream.Open("synth"), out var terrain, out var sky, wd.hour);
+            string weather = GameOptions.Current.Cover ?? "scattered";
+            sky.SetWeather(Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}"), GameOptions.Current.ValleyFog);
+            double cloudTime = Args.Number("-cloudtime", 0);
+            cam.fieldOfView = 70; cam.nearClipPlane = EyeCamera.Near; // the sky sets the far plane, as for the game's eye
             var session = new RideSession(PackStream.Open("synth"));
             var sim = session.Rider;
             terrain.SetMoguls(log.start.moguls[0], log.start.moguls[1]);
@@ -70,10 +86,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             deform.enabled = !GameOptions.Current.NoDeform;
             var tracks = new SnowTracks(session.Ground, new Material(Load(TracksShader)), new Material(Load(StampShader)), deform);
             session.Place(log.spawn.x, log.spawn.y, log.spawn.heading, log.mode == "groomer");
-            var wd = log.start.world;
             var sw = sim.SnowWorld;
             sw.hour = wd.hour; sw.storm = wd.storm; sw.newSnow = wd.newSnow; sw.zLow = wd.zLow; sw.zHigh = wd.zHigh;
             sw.day = (SnowDay)Enum.Parse(typeof(SnowDay), wd.day);
+            DrawDay(sky, sw.day, wd.newSnow);
 
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var input = new Sim.Input();
@@ -91,6 +107,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     if (!shoot) continue;
                     var sh = log.shots[shot++];
                     StillCapture.Settle(terrain, cam);
+                    sky.CloudTime = cloudTime + step * Dt;
                     var tex = StillCapture.Render(cam, rt);
                     File.WriteAllBytes(Path.Combine(outDir, $"{log.mode}_{sh.label}.png"), tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
@@ -104,6 +121,15 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             tracks.Dispose();
             deform.Dispose();
             return 0;
+        }
+
+        /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow at the sky's hour)</summary>
+        static void DrawDay(SkyRig sky, SnowDay day, double newSnow)
+        {
+            double hour = sky.Clock.Hour(DateTime.UtcNow);
+            TerrainLook.SetSnowCover(newSnow, FallingSnow.CalmWind.x, FallingSnow.CalmWind.y);
+            TerrainLook.SetSkied(DaySnow.Skied(hour, day, newSnow), DaySnow.Spring(day));
+            TerrainLook.SetSnowpack(Snowpack.snowpackState(sky.Clock.Month, day, newSnow));
         }
 
         static Shader Load(string path) => AssetDatabase.LoadAssetAtPath<Shader>(path) ?? throw new FileNotFoundException(path);
