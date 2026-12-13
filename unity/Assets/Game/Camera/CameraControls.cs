@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine.InputSystem;
 
 namespace SnowboardAnywhere.Game.Cameras
@@ -9,8 +11,9 @@ namespace SnowboardAnywhere.Game.Cameras
     /// mouse button held (or the right stick) looks around, ` toggles free fly; in free fly W / S / A / D or the arrows,
     /// Q / E down / up, left Shift fast (TS updateFree reads those keys directly). The actions are built here, not in an
     /// .inputactions asset, so nothing else owns them. Settings > Controller's look speed and invert look Y scale the right
-    /// stick; the DualSense's gyro look and touchpad swipe come from the host as a <see cref="PadLook"/>. Not here:
-    /// rebinding (Settings > Controls).
+    /// stick; the DualSense's gyro look and touchpad swipe come from the host as a <see cref="PadLook"/>. Settings > Controls
+    /// rebinds the camera, look behind, free look and free fly keys through a <see cref="CameraBindings"/>; the free fly
+    /// movement keys stay fixed, as in TS.
     /// </summary>
     public sealed class CameraControls : IDisposable
     {
@@ -26,12 +29,15 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>Settings > Invert look Y: pushing the right stick up looks down</summary>
         public bool InvertY { get; set; }
 
-        public CameraControls()
+        /// <param name="bindings">the rebindable keys' paths; null: TS's defaults</param>
+        public CameraControls(CameraBindings bindings = null)
         {
-            camera = Button("Camera", "<Keyboard>/c", "<Gamepad>/dpad/up");
-            glance = Button("Glance", "<Keyboard>/g", "<Gamepad>/rightStickPress");
-            look = Button("Look", "<Keyboard>/leftAlt", "<Keyboard>/rightAlt", "<Mouse>/rightButton");
-            fly = Button("Fly", "<Keyboard>/backquote");
+            var b = bindings ?? CameraBindings.Default;
+            camera = Button("Camera", b.Camera);
+            glance = Button("Glance", b.Glance);
+            // either Alt looks whatever is bound (TS Controls.looking reads both directly)
+            look = Button("Look", b.Look.Concat(new[] { "<Keyboard>/leftAlt", "<Keyboard>/rightAlt" }).Distinct());
+            fly = Button("Fly", b.Fly);
             click = Button("Click", "<Mouse>/leftButton");
             mouseDelta = new InputAction("MouseDelta", InputActionType.Value, "<Mouse>/delta");
             // per axis, like RideControls' left stick, so the Input System's radial dead zone does not apply on top of TS's
@@ -48,7 +54,9 @@ namespace SnowboardAnywhere.Game.Cameras
             foreach (var a in all) a.Enable();
         }
 
-        static InputAction Button(string name, params string[] bindings)
+        static InputAction Button(string name, params string[] bindings) => Button(name, (IEnumerable<string>)bindings);
+
+        static InputAction Button(string name, IEnumerable<string> bindings)
         {
             var a = new InputAction(name, InputActionType.Button);
             foreach (var b in bindings) a.AddBinding(b);
@@ -100,6 +108,30 @@ namespace SnowboardAnywhere.Game.Cameras
         {
             foreach (var a in all) a.Dispose();
         }
+    }
+
+    /// <summary>
+    /// The camera's rebindable keys and buttons as Input System paths (Settings > Controls' camera, glance, look and fly
+    /// rows). The host builds them from the settings; <see cref="Default"/> is TS's keymap.
+    /// </summary>
+    public sealed class CameraBindings
+    {
+        public IReadOnlyList<string> Camera { get; }
+        public IReadOnlyList<string> Glance { get; }
+        public IReadOnlyList<string> Look { get; }
+        public IReadOnlyList<string> Fly { get; }
+
+        public CameraBindings(IReadOnlyList<string> camera, IReadOnlyList<string> glance, IReadOnlyList<string> look, IReadOnlyList<string> fly)
+        {
+            Camera = camera;
+            Glance = glance;
+            Look = look;
+            Fly = fly;
+        }
+
+        public static readonly CameraBindings Default = new CameraBindings(
+            new[] { "<Keyboard>/c", "<Gamepad>/dpad/up" }, new[] { "<Keyboard>/g", "<Gamepad>/rightStickPress" },
+            new[] { "<Keyboard>/leftAlt", "<Mouse>/rightButton" }, new[] { "<Keyboard>/backquote" });
     }
 
     /// <summary>a frame of the DualSense's extras for the camera: the tilt's look turn (px of mouse), free look held, a swipe</summary>

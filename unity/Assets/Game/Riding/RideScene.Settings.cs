@@ -57,6 +57,15 @@ namespace SnowboardAnywhere.Game.Riding
             if (all || what == "newSnow") _snowCover = NewSnowCover.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0;
             ApplyConditions(s);
             _music.Apply(s.num("music"), s.on("mute"), s.str("musicSource"), s.str("playlist"));
+            if (all || what == "keys" || what == "padKeys") ApplyKeys(s);
+        }
+
+        /// <summary>Settings > Controls' keys the scene reads itself: the camera's and Next track (the ride's are RideFlow's)</summary>
+        void ApplyKeys(Settings s)
+        {
+            string[] P(string action) => Bindings.Paths(s, action);
+            RideCamera.Bindings = new CameraBindings(P("camera"), P("glance"), P("look"), P("fly"));
+            _music.BindTrack(P("track"));
         }
 
         /// <summary>-cam fp over Settings > Camera (TS Session.ts)</summary>

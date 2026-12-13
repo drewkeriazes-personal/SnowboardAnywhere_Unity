@@ -140,6 +140,36 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             Assert.IsFalse(Read().cycle);
         }
 
+        /// <summary>Settings > Controls rebinds the camera, look behind, free look and free fly keys; either Alt still looks</summary>
+        [Test]
+        public void TheCameraKeysRebind()
+        {
+            controls.Dispose();
+            controls = new CameraControls(new CameraBindings(
+                new[] { "<Keyboard>/v", "<Gamepad>/buttonNorth" }, new[] { "<Keyboard>/h" }, new[] { "<Keyboard>/j" }, new[] { "<Keyboard>/f1" }));
+            Assert.IsTrue(Tap(kb.vKey).cycle, "V changes camera");
+            Assert.IsTrue(Tap(pad.buttonNorth).cycle, "and its button");
+            Assert.IsFalse(Tap(kb.cKey).cycle, "C no longer does");
+            Assert.IsFalse(Tap(pad.dpad.up).cycle, "nor D-pad up");
+            Press(kb.hKey);
+            Assert.IsTrue(Read().glance, "H looks behind");
+            Release(kb.hKey);
+            Press(kb.gKey);
+            Assert.IsFalse(Read().glance, "G no longer does");
+            Release(kb.gKey);
+            Press(kb.jKey);
+            Assert.IsTrue(Read().looking, "J looks around");
+            Release(kb.jKey);
+            Press(mouse.rightButton);
+            Assert.IsFalse(Read().looking, "the right button is no longer bound");
+            Release(mouse.rightButton);
+            Press(kb.rightAltKey);
+            Assert.IsTrue(Read().looking, "either Alt always looks (TS Controls.looking)");
+            Release(kb.rightAltKey);
+            Assert.IsTrue(Tap(kb.f1Key).fly, "F1 toggles free fly");
+            Assert.IsFalse(Tap(kb.backquoteKey).fly, "` no longer does");
+        }
+
         [Test]
         public void FreeFlyKeys()
         {

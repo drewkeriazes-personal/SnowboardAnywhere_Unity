@@ -8,10 +8,12 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
-    /// The ride's half of the lift ride (TS RidingState's E, LiftPickState and ContextPrompt's lift rows): E this frame
-    /// becomes the session's interact (board, skip to the top), except in the zones of two or more lifts, where it opens
-    /// the lift picker over the ride, and while an Outrun chase runs, when a lift can't be skipped (TS Modes.liftSkipBlocked).
-    /// The picker holds the rider still; a pick boards that lift. The prompt names the lift you are on or near.
+    /// The ride's half of the lift ride and the strap (TS RidingState's E and B, LiftPickState and ContextPrompt): E this
+    /// frame becomes the session's interact (board, skip to the top), except in the zones of two or more lifts, where it
+    /// opens the lift picker over the ride, and while an Outrun chase runs, when a lift can't be skipped (TS
+    /// Modes.liftSkipBlocked). The picker holds the rider still; a pick boards that lift. B straps in or out anywhere, and E
+    /// does too away from lifts; a refused strap says why for a moment. The prompt names the lift you are on or near, or
+    /// the strap key.
     /// </summary>
     sealed class LiftFlow
     {
@@ -21,13 +23,17 @@ namespace SnowboardAnywhere.Game.App
         readonly KeyLabels _keys;
         /// <summary>the frame the picker picked or closed: its E, Enter or Esc is not also a ride press (TS padMute)</summary>
         int _pickerFrame = -1;
+        /// <summary>why the last strap was refused, shown for <see cref="SayFor"/> s (TS RideFrame.say)</summary>
+        string _boardMsg = "";
+        double _boardMsgLeft;
+        const double SayFor = 1.5;
 
         public LiftFlow(Hud hud, Settings settings, RideScene scene)
         {
             _hud = hud;
             _settings = settings;
             _scene = scene;
-            _keys = new KeyLabels(settings, LiftPrompt.Key);
+            _keys = new KeyLabels(settings, ContextPrompt.Key);
             var picker = hud.liftPicker;
             picker.OnPick = i =>
             {
@@ -55,6 +61,38 @@ namespace SnowboardAnywhere.Game.App
             return !(outrunRunning && lr.riding);
         }
 
+        /// <summary>
+        /// The strap keys this frame (TS RidingState): the strap key (<paramref name="board"/>) anywhere, but not while a
+        /// chase runs and L3 also boosts; E (<paramref name="interact"/>) when no lift is near; never on a lift or in free
+        /// fly. True when an unstrap started (the ride's trial stops, TS modes.interrupt).
+        /// </summary>
+        public bool Strap(bool board, bool interact, bool boost, bool outrunRunning)
+        {
+            interact &= !PickerFrame; // the E that picked or closed the picker
+            var s = _scene.Session;
+            var lr = s?.Lift;
+            bool riding = lr != null && lr.riding;
+            bool ask = (board && !(boost && outrunRunning)) || (interact && !riding && lr?.nearby == null);
+            if (!ask || _scene.Detached || riding || s == null) return false;
+            var r = s.Rider;
+            string why = r.ToggleBoard();
+            Say(why == "fast" ? "slow down to unstrap" : why == "moving" ? "stand still to strap in" : why == "air" ? "land first" : "");
+            return why == "" && r.StrapState == StrapState.Off;
+        }
+
+        /// <summary>a strap message for a moment; "" clears the one showing</summary>
+        void Say(string msg)
+        {
+            _boardMsg = msg;
+            _boardMsgLeft = msg.Length > 0 ? SayFor : 0;
+        }
+
+        /// <summary>the strap message showing now, "" for none</summary>
+        public string BoardMsg => _boardMsgLeft > 0 ? _boardMsg : "";
+
+        /// <summary>the strap message's clock (each HUD frame)</summary>
+        public void Tick(double dt) => _boardMsgLeft -= dt;
+
         /// <summary>the interact key while the picker is open, when it is rebound off E (MenuNav reads E itself)</summary>
         public void PickerKey(bool pressed)
         {
@@ -78,10 +116,10 @@ namespace SnowboardAnywhere.Game.App
             var s = _scene.Session;
             if (s == null) return "";
             bool pad = MenuNav.lastWasPad;
-            return LiftPrompt.Text(new LiftPromptState
+            return ContextPrompt.Text(new ContextPromptState
             {
-                Ride = s.Lift, OnLift = s.OnLift, Detached = _scene.Detached, Rider = s.Rider, UsingPad = pad, Metric = _settings.metric,
-                Name = NameOf, Key = _keys.K, LookKey = _keys.Look(),
+                Ride = s.Lift, OnLift = s.OnLift, Detached = _scene.Detached, Rider = s.Rider, BoardMsg = BoardMsg, UsingPad = pad,
+                Metric = _settings.metric, Name = NameOf, Key = _keys.K, PadKey = _keys.PadKey, Keys = _keys.Keys, LookKey = _keys.Look(),
             });
         }
 

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using SnowboardAnywhere.Game.Audio.Music;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -70,9 +72,7 @@ namespace SnowboardAnywhere.Game.Audio
             // the jukebox plays over a silent looping clip; OnAudioFilterRead writes over it
             silent = AudioClip.Create("Jukebox", sr, 1, sr, false);
             track = new InputAction("Track");
-            track.AddBinding("<Keyboard>/n");
-            track.AddBinding("<Gamepad>/dpad/down");
-            track.Enable();
+            BindTrack(new[] { "<Keyboard>/n", "<Gamepad>/dpad/down" });
             queue = new MusicQueue(this, rng.next) { onTrack = Toast };
             ApplyGain();
             queue.Load(Playlists.FromFolder(folder ?? Folder));
@@ -182,6 +182,19 @@ namespace SnowboardAnywhere.Game.Audio
             filePlaying = true;
             queue.TrackPlaying();
         }
+
+        /// <summary>Settings > Controls' Next track keys and buttons, as Input System paths (TS 'track': N, D-pad down)</summary>
+        public void BindTrack(IEnumerable<string> paths)
+        {
+            if (track == null) Init();
+            track.Disable();
+            for (int i = track.bindings.Count - 1; i >= 0; i--) track.ChangeBinding(i).Erase();
+            foreach (var p in paths) track.AddBinding(p);
+            track.Enable();
+        }
+
+        /// <summary>the Next track key's binding paths</summary>
+        public IEnumerable<string> TrackBindings => track.bindings.Select(b => b.path);
 
         void OnDestroy()
         {
