@@ -107,7 +107,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             string[] applied =
             {
                 "camera", "speedLines", "fpVignette", "goggleStrength", "lookSens", "invertLookY", "padGyro", "gyroSens", "reduceMotion",
-                "music",
+                "music", "outfit.preset", "outfit.jacket", "outfit.pants", "outfit.helmet", "outfit.gloves", "outfit.board",
             };
             foreach (var k in applied)
                 Assert.That(SettingsScreen.Waiting.ContainsKey(k), Is.False, k);
@@ -116,7 +116,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 Assert.That(SettingsScreen.NotNeeded.ContainsKey(k), Is.True, k);
                 Assert.That(SettingsRows.ById(k), Is.Not.Null, $"{k} is still a row, saved for TS");
             }
-            string[] waiting = { "sfx", "outfit.preset", "outfit.jacket", "outfit.pants", "outfit.helmet", "outfit.gloves", "outfit.board" };
+            string[] waiting = { "sfx" };
             Assert.That(SettingsScreen.Waiting.Keys, Is.EquivalentTo(waiting));
         }
     }

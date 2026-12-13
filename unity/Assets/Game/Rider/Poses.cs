@@ -33,7 +33,16 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
     }
 
-    /// <summary>The snowboard pose table (TS POSES), angles as written there in degrees</summary>
+    /// <summary>
+    /// A discipline's pose table (TS RiderModel.ts POSES and SKI_POSES), angles as written there in degrees. The skier's
+    /// has no press poses: a press only tips the skis (FEAT-112).
+    /// </summary>
+    public sealed class PoseTable
+    {
+        public Pose neutral, tuck, carveToe, carveHeel, carveToeDeep, carveHeelDeep, crouch, squat, air, grab, land, pressTail, pressNose, crash;
+    }
+
+    /// <summary>The snowboard and ski pose tables</summary>
     public static class Poses
     {
         static Vector3 E(float x, float y, float z) => new Vector3(x, y, z) * RigMath.D2R;
@@ -45,7 +54,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                 rElbow = rElbow, lHip = lHip, rHip = rHip, lKnee = lKnee, rKnee = rKnee,
             };
 
-        public static readonly Pose
+        /// <summary>Stance sideways: the hips yaw 90 so the chest faces +x</summary>
+        public static readonly PoseTable Board = new PoseTable
+        {
             neutral = P(0.92f, E(4, -90, 0), E(8, 45, 0), E(-6, 40, 0), E(10, 0, -55), E(10, 0, 55), 25, 25, E(18, 0, -11), E(18, 0, 11), 35, 35),
             tuck = P(0.68f, E(12, -90, 0), E(45, 40, 0), E(-35, 45, 0), E(60, 0, -20), E(60, 0, 20), 90, 90, E(60, 0, -11), E(60, 0, 11), 95, 95),
             carveToe = P(0.84f, E(6, -90, 0), E(-14, 50, 0), E(-4, 50, 0), E(-10, 0, -85), E(-10, 0, 40), 20, 60, E(35, 0, -11), E(35, 0, 11), 60, 60),
@@ -62,6 +73,25 @@ namespace SnowboardAnywhere.Game.RiderBody
             // FEAT-125 press over the tail (ollie load) or the nose: added to the riding pose as offsets from neutral, the arms out to balance
             pressTail = P(0.92f, E(2, -90, -20), E(-2, 50, 0), E(-12, 45, 0), E(15, 0, -112), E(-25, 0, 128), 15, 25, E(18, 0, -11), E(18, 0, 11), 35, 35),
             pressNose = P(0.92f, E(6, -90, 20), E(12, 40, 0), E(-14, 40, 0), E(-25, 0, -128), E(15, 0, 112), 25, 15, E(18, 0, -11), E(18, 0, 11), 35, 35),
-            crash = P(0.3f, E(-70, -40, 60), E(30, 20, 20), E(20, 0, 0), E(-80, 0, -120), E(40, 0, 140), 90, 30, E(30, 0, -11), E(-20, 0, 11), 60, 20);
+            crash = P(0.3f, E(-70, -40, 60), E(30, 20, 20), E(20, 0, 0), E(-80, 0, -120), E(40, 0, 140), 90, 30, E(30, 0, -11), E(-20, 0, 11), 60, 20),
+        };
+
+        /// <summary>The skier's: a forward stance (no hips yaw), the poles held forward</summary>
+        public static readonly PoseTable Ski = new PoseTable
+        {
+            neutral = P(0.94f, E(4, 0, 0), E(12, 0, 0), E(-8, 0, 0), E(35, 0, -15), E(35, 0, 15), 50, 50, E(22, 0, -1.8f), E(22, 0, 1.8f), 35, 35),
+            tuck = P(0.66f, E(15, 0, 0), E(60, 0, 0), E(-50, 0, 0), E(75, 0, -10), E(75, 0, 10), 110, 110, E(70, 0, -1.2f), E(70, 0, 1.2f), 100, 100),
+            carveToe = P(0.84f, E(6, 0, 12), E(18, 0, -14), E(-8, 0, -4), E(30, 0, -40), E(30, 0, 10), 50, 60, E(35, 0, -6), E(45, 0, 1.2f), 55, 75),
+            carveHeel = P(0.84f, E(6, 0, -12), E(18, 0, 14), E(-8, 0, 4), E(30, 0, -10), E(30, 0, 40), 60, 50, E(45, 0, -1.2f), E(35, 0, 6), 75, 55),
+            // FEAT-126 hard carve at full lean: hips low and rolled into the turn, chest angulated back over the outside ski
+            carveToeDeep = P(0.62f, E(12, 0, 18), E(24, 0, -26), E(-14, 0, -16), E(45, 0, -35), E(40, 0, 15), 55, 60, E(60, 0, -6), E(70, 0, 1.2f), 90, 110),
+            carveHeelDeep = P(0.62f, E(12, 0, -18), E(24, 0, 26), E(-14, 0, 16), E(40, 0, -15), E(45, 0, 35), 60, 55, E(70, 0, -1.2f), E(60, 0, 6), 110, 90),
+            crouch = P(0.55f, E(8, 0, 0), E(35, 0, 0), E(-25, 0, 0), E(-10, 0, -20), E(-10, 0, 20), 40, 40, E(80, 0, -1.8f), E(80, 0, 1.8f), 115, 115),
+            squat = P(0.32f, E(22, 0, 0), E(18, 0, 0), E(-30, 0, 0), E(70, 0, -15), E(70, 0, 15), 20, 20, E(115, 0, -1.8f), E(115, 0, 1.8f), 140, 140),
+            air = P(0.8f, E(0, 0, 0), E(10, 0, 0), E(-10, 0, 0), E(-20, 0, -70), E(-20, 0, 70), 30, 30, E(45, 0, -2.4f), E(45, 0, 2.4f), 70, 70),
+            grab = P(0.62f, E(10, 0, 0), E(45, 0, 0), E(-30, 0, 0), E(70, 0, -20), E(70, 0, 20), 20, 20, E(90, 0, -2.4f), E(90, 0, 2.4f), 120, 120),
+            land = P(0.52f, E(8, 0, 0), E(40, 0, 0), E(-25, 0, 0), E(30, 0, -30), E(30, 0, 30), 70, 70, E(85, 0, -1.8f), E(85, 0, 1.8f), 125, 125),
+            crash = P(0.3f, E(-70, 40, 60), E(30, 0, 20), E(20, 0, 0), E(-80, 0, -120), E(40, 0, 140), 90, 30, E(30, 0, -12), E(-20, 0, 15), 60, 20),
+        };
     }
 }

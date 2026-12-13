@@ -309,10 +309,14 @@ namespace SnowboardAnywhere.Game.Riding
             _shed.enabled = false;
         }
 
-        /// <summary>U-61: the rider's body, its eyes the cameras' (first person and the helmet cam on the head bone)</summary>
+        /// <summary>
+        /// U-61: the rider's body, its eyes the cameras' (first person and the helmet cam on the head bone); the skating boot
+        /// stands on the pack's snow and leaves a print with the boot sink each time it comes down (TS footPlant)
+        /// </summary>
         void BuildRider()
         {
-            _view = new RiderView(Driver.transform) { Bumps = new PackBumps(Session.Ground) };
+            _view = new RiderView(Driver.transform) { Bumps = new PackBumps(Session.Ground), Ground = Session.Ground };
+            _view.OnPlant = p => _prints.prints.Add(p, Session.Rider.Sink);
             Driver.EyeSource = _view.Eye;
             Driver.BumpAbsorb = _view.Absorb;
             ShowRider(false);
@@ -578,6 +582,24 @@ namespace SnowboardAnywhere.Game.Riding
             r.ApplyRenderPose();
             try { _view.Update(r, dt, tuck, grab, seated); }
             finally { r.RestoreSimPose(); }
+        }
+
+        /// <summary>
+        /// FEAT-152 (TS RideFrame): the snow wall kept ahead of the player's board set down in powder, every ride frame;
+        /// none while the rider is hidden or `held` (being eaten)
+        /// </summary>
+        public void HoldPowder(bool held)
+        {
+            var h = _view.PowderHold;
+            SnowDeform.SetHold(h.x, h.y, h.fx, h.fy, !held && _view.Group.gameObject.activeSelf ? h.k : 0);
+        }
+
+        /// <summary>the outfit's colours on the rider (TS Session's settings outfit, applied as the settings change)</summary>
+        public void ApplyOutfit(Settings s)
+        {
+            var o = s.obj("outfit");
+            string C(string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
+            _view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
         }
 
         public void ShowRider(bool on)

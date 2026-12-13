@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using Object = UnityEngine.Object;
 using static SnowboardAnywhere.Game.RiderBody.RigMath;
@@ -9,8 +10,9 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// <summary>
     /// FEAT-048 skeletal rider (TS world/RiderRig.ts): one bone hierarchy with Mixamo names, a smooth skinned body built
     /// in code (tubes along the bones with blended weights at the joints, spheres and boxes for the head and boots), and
-    /// the snowboard as rigid meshes the boots are pinned to by two-bone IK (RiderIK). Bind pose: standing, arms hanging,
-    /// every bone rotation identity. All sizes are the TS ones, built in three.js's frame and mirrored (RigMath).
+    /// the snowboard (or two skis, with poles in the hands) as rigid meshes the boots are pinned to by two-bone IK (RiderIK).
+    /// Bind pose: standing, arms hanging, every bone rotation identity. All sizes are the TS ones, built in three.js's frame
+    /// and mirrored (RigMath).
     /// </summary>
     public sealed class RiderRig
     {
@@ -34,6 +36,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         public const float ANKLE_H = 0.1f;
         /// <summary>half the board's length (m)</summary>
         public const float BOARD_HALF = 0.78f;
+        /// <summary>each ski sits this far out from the centre line (m)</summary>
+        const float SKI_X = 0.12f;
 
         /// <summary>outfit material slots, in submesh order</summary>
         public enum M { Jacket, Pants, Helmet, Gloves, Boots, Board, Skin, Goggles }
@@ -41,12 +45,21 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>child of the lean group: the bones and the skinned body</summary>
         public readonly Transform body;
         public readonly Transform[] bones = new Transform[18];
-        /// <summary>the board group, child of the lean group; the deck carries the bindings</summary>
+        public readonly Discipline discipline;
+        /// <summary>the board (or skis) group, child of the lean group; the snowboard's deck carries the bindings (null on skis)</summary>
         public readonly Transform board, deck;
+        /// <summary>
+        /// the rigid parts the boots ride on (the deck, or each ski), with the one under each foot: the crash hangs them from
+        /// the feet and puts them back at rest after (TS carriers)
+        /// </summary>
+        public readonly Transform[] carriers;
+        readonly Vector3[] carrierRest;
         /// <summary>ankle targets on the bindings (position and boot orientation)</summary>
         public readonly Transform ankleL, ankleR;
+        /// <summary>the ski poles' grips, children of the hands; each shaft runs down the grip's local -y (null on a board)</summary>
+        public readonly Transform poleL, poleR;
         public readonly Material[] mats;
-        /// <summary>FEAT-118: the deck's bend</summary>
+        /// <summary>FEAT-118: the deck's bend (null on skis)</summary>
         public readonly BoardFlex flex;
         /// <summary>the head and torso meshes, hidden in first person (U-59)</summary>
         public readonly SkinnedMeshRenderer head, core;
@@ -55,11 +68,12 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// Build under `lean`. FEAT-139 goofy: the same body (left foot toward the nose end of a regular board) on a board
-        /// turned round, so drawn turned round it is a true goofy stance.
+        /// turned round, so drawn turned round it is a true goofy stance. Skis have no stance.
         /// </summary>
-        public RiderRig(Transform lean, Material[] mats, bool goofy)
+        public RiderRig(Transform lean, Material[] mats, bool goofy, Discipline discipline = Discipline.Board)
         {
             this.mats = mats;
+            this.discipline = discipline;
             body = New("rider body", lean);
             for (int i = 0; i < bones.Length; i++)
             {
@@ -140,10 +154,25 @@ namespace SnowboardAnywhere.Game.RiderBody
             core = Skin("body core", coreM);
             Skin("body limbs", limbsM);
 
-            // ---- the snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bent by BoardFlex); 0.13 m
-            // half-width at the nose tapering to 0.92 of that at the tail, rounded tips. FEAT-139: goofy's nose is three.js +z.
-            board = New("snowboard", lean);
-            deck = New("deck", board);
+            board = New(discipline == Discipline.Board ? "snowboard" : "skis", lean);
+            if (discipline == Discipline.Board) (deck, ankleL, ankleR, flex) = Snowboard(goofy);
+            else
+            {
+                (ankleL, ankleR) = (Ski(-SKI_X, "left"), Ski(SKI_X, "right"));
+                poleL = Pole(this[B.LeftHand], "left");
+                poleR = Pole(this[B.RightHand], "right");
+            }
+            carriers = deck != null ? new[] { deck } : new[] { ankleL.parent, ankleR.parent };
+            carrierRest = Array.ConvertAll(carriers, c => c.localPosition);
+        }
+
+        /// <summary>
+        /// The snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bent by BoardFlex); 0.13 m half-width at the
+        /// nose tapering to 0.92 of that at the tail, rounded tips. FEAT-139: goofy's nose is three.js +z.
+        /// </summary>
+        (Transform deck, Transform ankleL, Transform ankleR, BoardFlex flex) Snowboard(bool goofy)
+        {
+            var deck = New("deck", board);
             const float L = BOARD_HALF, Wd = 0.13f, tip = 0.12f;
             float nz = goofy ? -1 : 1;
             float Outline(float z)
@@ -181,9 +210,86 @@ namespace SnowboardAnywhere.Game.RiderBody
                 anchor[i].localPosition = V(-0.04f, 0.01f + ANKLE_H, 0);
                 anchor[i].localRotation = Euler(0, -Mathf.PI / 2, 0);
             }
-            ankleL = anchor[0]; ankleR = anchor[1];
-            flex = new BoardFlex(deckMesh, binds);
+            return (deck, anchor[0], anchor[1], new BoardFlex(deckMesh, binds));
         }
+
+        /// <summary>
+        /// One ski `x` m out (TS's extruded outline: 1.7 m by 10 cm, 1.5 cm thick, one end rounded over its last 10 cm, which
+        /// TS's turn of the shape puts at the tail, three.js +z), a binding block, and the ankle anchor on it, toe forward
+        /// </summary>
+        Transform Ski(float x, string side)
+        {
+            var ski = New($"ski {side}", board);
+            ski.localPosition = V(x, 0, 0);
+            var m = new RigMesh();
+            m.Add(0, RigMesh.Prism(SkiOutline(), 0, 0.015f));
+            Rigid($"ski base {side}", ski, m.Build("ski"), mats[(int)M.Board]);
+            var binding = New($"binding {side}", ski);
+            binding.localPosition = V(0, 0.03f, 0.05f);
+            var bm = new RigMesh();
+            bm.Add(0, RigMesh.Box(0.09f, 0.05f, 0.32f)); // top at 0.055
+            Rigid("binding", binding, bm.Build("ski binding"), mats[(int)M.Boots]);
+            var a = New($"ankle anchor {side}", ski);
+            a.localPosition = V(0, 0.055f + ANKLE_H, 0.11f);
+            return a;
+        }
+
+        /// <summary>
+        /// TS's ski shape (x, y): from (-sw, -sl + 0.1) a quadratic curve round (-sw, -sl) to (0, -sl), another round
+        /// (sw, -sl) to (sw, -sl + 0.1), then straight to (sw, sl) and (-sw, sl); three.js's 12 segments a curve. Turned flat
+        /// as TS does (rotateX(-PI / 2)), the shape's y is three.js -z.
+        /// </summary>
+        static List<Vector2> SkiOutline()
+        {
+            const float sl = 0.85f, sw = 0.05f;
+            const int seg = 12;
+            var o = new List<Vector2>();
+            void Quad(Vector2 a, Vector2 c, Vector2 b)
+            {
+                for (int i = 0; i < seg; i++)
+                {
+                    float t = (float)i / seg, u = 1 - t;
+                    o.Add(u * u * a + 2 * u * t * c + t * t * b);
+                }
+            }
+            Quad(new Vector2(-sw, -sl + 0.1f), new Vector2(-sw, -sl), new Vector2(0, -sl));
+            Quad(new Vector2(0, -sl), new Vector2(sw, -sl), new Vector2(sw, -sl + 0.1f));
+            o.Add(new Vector2(sw, -sl + 0.1f));
+            o.Add(new Vector2(sw, sl));
+            o.Add(new Vector2(-sw, sl));
+            return o.ConvertAll(p => new Vector2(p.x, -p.y));
+        }
+
+        /// <summary>
+        /// a ski pole on the hand: the grip 6 cm down the hand, a 1.15 m shaft (helmet colour) and the basket near its
+        /// tip
+        /// </summary>
+        Transform Pole(Transform hand, string side)
+        {
+            var grip = New($"pole {side}", hand);
+            grip.localPosition = V(0, -0.06f, 0);
+            var m = new RigMesh();
+            m.Add(0, Moved(RigMesh.Cylinder(0.008f, 0.008f, 1.15f, 5), 0, -0.55f, 0));
+            m.Add(1, Moved(RigMesh.Torus(0.05f, 0.008f, 5, 10), 0, -1.03f, 0));
+            Rigid($"pole {side}", grip, m.Build("pole"), mats[(int)M.Helmet], mats[(int)M.Boots]);
+            return grip;
+        }
+
+        /// <summary>the carriers back at rest under the bindings, after the crash hung them from the feet (TS restCarriers)</summary>
+        public void RestCarriers()
+        {
+            for (int i = 0; i < carriers.Length; i++)
+            {
+                carriers[i].localPosition = carrierRest[i];
+                carriers[i].localRotation = Quaternion.identity;
+            }
+        }
+
+        /// <summary>the carrier under a foot (0 left, 1 right): the deck under both, or the foot's own ski</summary>
+        public int CarrierOf(int foot) => foot == 0 ? 0 : carriers.Length - 1;
+
+        /// <summary>a carrier's rest x along the rig (three.js and Unity alike)</summary>
+        public float CarrierRestX(int i) => carrierRest[i].x;
 
         static RigMesh.Piece Moved(RigMesh.Piece p, float x, float y, float z) { p.Translate(new Vector3(x, y, z)); return p; }
 
@@ -193,6 +299,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var meshes = new HashSet<Mesh>();
             foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>()) meshes.Add(r.sharedMesh);
             foreach (var f in board.GetComponentsInChildren<MeshFilter>()) meshes.Add(f.sharedMesh);
+            foreach (var f in body.GetComponentsInChildren<MeshFilter>()) meshes.Add(f.sharedMesh); // the poles
             Gone(body.gameObject);
             Gone(board.gameObject);
             foreach (var m in meshes) Gone(m);
@@ -235,13 +342,30 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// The TS default outfit (world/RiderModel.ts defaultMaterials) as URP Lit materials, in M order, copied from
-        /// Resources/RiderLit.mat. That asset is what puts URP Lit in a player build (Shader.Find alone would find
-        /// nothing there), with only the variants a plain opaque Lit material needs.
+        /// An outfit's colours (hex, as Settings keeps them) on the material slots (TS RiderView.setOutfit). A colour that does
+        /// not parse keeps the one before, as three.js's Color.set does.
         /// </summary>
-        public static Material[] DefaultMaterials()
+        public static void SetOutfit(Material[] mats, string jacket, string pants, string helmet, string board, string gloves)
         {
-            var lit = Resources.Load<Material>("RiderLit");
+            void Set(M slot, string hex)
+            {
+                if (ColorUtility.TryParseHtmlString(hex ?? "", out var c)) mats[(int)slot].SetColor("_BaseColor", c);
+            }
+            Set(M.Jacket, jacket); Set(M.Pants, pants); Set(M.Helmet, helmet); Set(M.Board, board); Set(M.Gloves, gloves);
+        }
+
+        /// <summary>the player rider's template: URP Lit with the snow cover (RiderSnow.shader)</summary>
+        public const string SNOW_TEMPLATE = "RiderSnow";
+
+        /// <summary>
+        /// The TS default outfit (world/RiderModel.ts defaultMaterials) as URP Lit materials, in M order, copied from
+        /// Resources/RiderLit.mat (or another template there, such as <see cref="SNOW_TEMPLATE"/>). That asset is what puts
+        /// its shader in a player build (Shader.Find alone would find nothing there), with only the variants a plain opaque
+        /// material needs.
+        /// </summary>
+        public static Material[] DefaultMaterials(string template = "RiderLit")
+        {
+            var lit = Resources.Load<Material>(template);
             Material Mat(string name, uint rgb, float roughness = 0.8f, float metal = 0)
             {
                 var m = new Material(lit) { name = name };

@@ -9,8 +9,8 @@ namespace SnowboardAnywhere.Game.Snow
     /// the feet stand beside the body and each boot leaves a print as it steps off the binding onto the snow beside the
     /// board (front foot by u 0.6, back foot by 0.72: the board set-down). Strapping back in leaves none. Each plant goes to
     /// <see cref="onPlant"/> with the boot sink (TS events footPlant, Session: bootprints.add(plant, rider.sink)).
-    /// Not ported: the skate stroke's prints (TS SkateLegs.ts, a boot beside the board while skating), which read the
-    /// drawn board's matrix (U-61).
+    /// The skate stroke's prints come from the rider view instead (RiderSkate.cs, TS SkateLegs.ts), as they read the drawn
+    /// board.
     /// </summary>
     public sealed class FootSteps
     {

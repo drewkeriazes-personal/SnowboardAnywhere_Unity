@@ -12,8 +12,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// Started from the rig's pose on the first crashed frame, with the sim's velocity and the way the crash falls; then
     /// every frame the particles (RagdollBody) are stepped toward the sim's slide with the sim's snow friction, each bone
     /// is turned to point along its particles (parents first) with the pelvis on its particle, and the board hangs from
-    /// the front foot. When the sim is up again the last ragdoll pose is eased back into the animated one over
-    /// RECOVER s. The slide itself is the sim's (Crash.cs); this only draws the body on it.
+    /// the front foot (each ski from its own boot). When the sim is up again the last ragdoll pose is eased back into the
+    /// animated one over RECOVER s. The slide itself is the sim's (Crash.cs); this only draws the body on it.
     /// </summary>
     public sealed class RiderRagdoll
     {
@@ -78,7 +78,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             for (int i = 0; i < RagdollBody.N; i++) p[i] = WorldFrame.ToUnity(body.px[i], -body.pz[i], body.py[i]);
         }
 
-        /// <summary>one crashed frame: step toward the sim's slide, turn the bones onto the particles, hang the board from the front foot</summary>
+        /// <summary>
+        /// one crashed frame: step toward the sim's slide, turn the bones onto the particles, hang the gear from the
+        /// feet
+        /// </summary>
         public void Update(RiderRig rig, SimRider r, float dt)
         {
             body.Step(dt, r.X, r.Z, -r.Y, r.CrashMu); // FEAT-288: the sim's snow friction
@@ -105,25 +108,32 @@ namespace SnowboardAnywhere.Game.RiderBody
             HangBoard(rig);
         }
 
-        /// <summary>the board stays strapped on: the deck placed so the front binding's ankle anchor is on the left foot (TS hangCarriersFromFeet)</summary>
+        /// <summary>
+        /// the gear stays strapped on: each carrier placed so the ankle anchor on it is on its foot, the board from the front
+        /// (left) foot, each ski from its own boot (TS hangCarriersFromFeet)
+        /// </summary>
         static void HangBoard(RiderRig rig)
         {
-            Transform deck = rig.deck, anchor = rig.ankleL, foot = rig[B.LeftFoot];
-            var relQ = Quaternion.Inverse(deck.rotation) * anchor.rotation;
-            var relP = deck.InverseTransformPoint(anchor.position);
-            deck.rotation = foot.rotation * Quaternion.Inverse(relQ);
-            deck.position = foot.position - deck.rotation * relP;
+            for (int s = 0; s < 2; s++)
+            {
+                int ci = rig.CarrierOf(s);
+                if (s == 1 && ci == rig.CarrierOf(0)) break; // one board under both feet
+                Transform carrier = rig.carriers[ci], anchor = s == 0 ? rig.ankleL : rig.ankleR, foot = rig[RiderIK.Foot[s]];
+                var relQ = Quaternion.Inverse(carrier.rotation) * anchor.rotation;
+                var relP = carrier.InverseTransformPoint(anchor.position);
+                carrier.rotation = foot.rotation * Quaternion.Inverse(relQ);
+                carrier.position = foot.position - carrier.rotation * relP;
+            }
         }
 
-        /// <summary>the sim is up: let go, keep the last pose to ease out of, and put the board back under the bindings</summary>
+        /// <summary>the sim is up: let go, keep the last pose to ease out of, and put the board (or skis) back under the bindings</summary>
         public void Stop(RiderRig rig)
         {
             body.Stop();
             for (int i = 0; i < 18; i++) recoverQ[i] = rig.bones[i].localRotation;
             recoverHips = rig[B.Hips].localPosition;
             recoverT = RECOVER;
-            rig.deck.localPosition = Vector3.zero;
-            rig.deck.localRotation = Quaternion.identity;
+            rig.RestCarriers();
         }
 
         /// <summary>FEAT-046: after the animated pose, ease from the last ragdoll pose into it</summary>

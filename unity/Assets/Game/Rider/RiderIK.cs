@@ -44,14 +44,20 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// Pin both boots to the binding anchors: first the pelvis is nudged (fewest centimetres) until both ankles are in
-        /// reach, then each leg is solved and the foot takes the binding's orientation. `lPole` and `rPole` are the world
+        /// Pin both boots to the binding anchors (<see cref="SolveLegs"/> on the anchors). `lPole` and `rPole` are the world
         /// directions the knees point. Returns the worst ankle-to-binding gap (m).
         /// </summary>
-        public static float PinFeet(RiderRig rig, Vector3 lPole, Vector3 rPole)
+        public static float PinFeet(RiderRig rig, Vector3 lPole, Vector3 rPole) =>
+            SolveLegs(rig, rig.ankleL.position, rig.ankleR.position, rig.ankleL.rotation, rig.ankleR.rotation, lPole, rPole);
+
+        /// <summary>
+        /// Both ankles on world targets with the given boot orientations (the bindings, or a boot out on the snow skating):
+        /// first the pelvis is nudged (fewest centimetres) until both are in reach, then each leg is solved and the foot takes
+        /// its orientation. Returns the worst ankle-to-target gap (m).
+        /// </summary>
+        public static float SolveLegs(RiderRig rig, Vector3 lAnkle, Vector3 rAnkle, Quaternion lQ, Quaternion rQ,
+            Vector3 lPole, Vector3 rPole)
         {
-            // the ankles ride the board, so they hold still while the pelvis moves
-            Vector3 lAnkle = rig.ankleL.position, rAnkle = rig.ankleR.position;
             float reach = rig[B.LeftLeg].localPosition.magnitude + rig[B.LeftFoot].localPosition.magnitude;
             float cMax = reach * 0.985f, cMin = 0.3f;
             var hips = rig[B.Hips];
@@ -72,9 +78,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             float gap = 0;
             for (int s = 0; s < 2; s++)
             {
-                var anchor = s == 0 ? rig.ankleL : rig.ankleR;
                 gap = Mathf.Max(gap, TwoBone(rig[UpLeg[s]], rig[Leg[s]], rig[Foot[s]], s == 0 ? lAnkle : rAnkle, s == 0 ? lPole : rPole));
-                rig[Foot[s]].rotation = anchor.rotation;
+                rig[Foot[s]].rotation = s == 0 ? lQ : rQ;
             }
             return gap;
         }
