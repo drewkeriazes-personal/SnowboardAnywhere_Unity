@@ -27,8 +27,11 @@ namespace SnowboardAnywhere.Game.App
             _cam = cam;
         }
 
-        /// <summary>after the ride frame; <paramref name="eating"/> while Outrun's eat sequence has the camera</summary>
-        public void Frame(double dt, bool eating)
+        /// <summary>
+        /// after the ride frame; <paramref name="eating"/> while Outrun's eat sequence has the camera, <paramref name="replaying"/>
+        /// while the recording drives the rider (no speed lines, TS's `recording` drive)
+        /// </summary>
+        public void Frame(double dt, bool eating, bool replaying = false)
         {
             var session = _scene.Session;
             if (session == null) return;
@@ -46,7 +49,7 @@ namespace SnowboardAnywhere.Game.App
             };
             _hud.goggles.Frame(rider, dt, fp, fp && _settings.on("fpVignette"), onLift, _settings.num("goggleStrength"), swatch);
             _hud.speedLines.lines.Enabled = _settings.on("speedLines") && !_settings.on("reduceMotion");
-            _hud.speedLines.Frame(r.Speed, dt, !_scene.Detached && !onLift && !eating && !r.IsOnFoot);
+            _hud.speedLines.Frame(r.Speed, dt, !replaying && !_scene.Detached && !onLift && !eating && !r.IsOnFoot);
         }
     }
 }

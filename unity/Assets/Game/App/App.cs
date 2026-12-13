@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.App
         public static HttpClient Http { get; set; } = new HttpClient();
         /// <summary>set by tests before Main.unity loads, so the App never touches the player's settings, saves or packs</summary>
         public static bool TestProfile { get; set; }
+        /// <summary>a test profile's account for the build watch; null (the default) leaves a test without one</summary>
+        public static IAccount TestAccount { get; set; }
 
         public AppState State { get; private set; }
         public string PackSlug => _resort?.Slug;
@@ -128,7 +130,8 @@ namespace SnowboardAnywhere.Game.App
                 var local = _profile.Packs.Local();
                 _menu = new MenuFlow(_resort, local.Count, local.TryGetValue(slug, out var mine) ? mine.status : null, cam, Scene, _assets.FigureMaterial, _args.MenuStill);
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
-                Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args);
+                Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args,
+                    System.IO.Path.Combine(_profile.Dir, "shots"));
                 _maps = new MapFlow(_resort, Rides, Scene, cam, Settings);
                 _builds = NewBuilds();
                 _picker = new ResortPicker(_profile.Packs, _profile.Saves, slug, SwitchResort, builds: _builds);
@@ -185,13 +188,14 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// The maintainer's resort search, Build it and build watch, over the Build it service on this PC
-        /// (<c>SBA_BUILDIT_URL</c>, else its default port). Null in a test or a still, which never ask the account or
-        /// the service. The watch asks nothing until a maintainer is signed in.
+        /// (<c>SBA_BUILDIT_URL</c>, else its default port). Null in a still, and in a test not given a
+        /// <see cref="TestAccount"/>, which never ask the account or the service. The watch asks nothing until a
+        /// maintainer is signed in.
         /// </summary>
         ResortBuilds NewBuilds()
         {
-            if (TestProfile || _args.AnyStill) return null;
-            var account = Accounts.Accounts.Service;
+            if (_args.AnyStill || (TestProfile && TestAccount == null)) return null;
+            IAccount account = TestProfile ? TestAccount : Accounts.Accounts.Service;
             var client = new BuildItClient(Http, Environment.GetEnvironmentVariable("SBA_BUILDIT_URL"));
             var watch = new BuildWatch(account, client);
             watch.Start();
@@ -343,8 +347,10 @@ namespace SnowboardAnywhere.Game.App
         void LateUpdate()
         {
             if (Scene == null) return; // the first-run screen
-            var view = State == AppState.Menu ? RideView.Menu : State == AppState.Map ? RideView.Held : Rides.Paused ? RideView.Paused : RideView.Riding;
+            var view = State == AppState.Menu ? RideView.Menu : State == AppState.Map ? RideView.Held : Rides.Paused ? RideView.Paused
+                : Rides.Replaying ? RideView.Replay : RideView.Riding;
             Scene.LateFrame(Time.deltaTime, view);
+            Rides.AfterCamera();
         }
 
         void OnDestroy()

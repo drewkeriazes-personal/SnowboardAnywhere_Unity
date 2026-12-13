@@ -143,11 +143,14 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>
         /// TS TimeTrialMode.update: on a lift or off the board ends the run, else the trial's frame; then the trial drawn
         /// </summary>
-        public override void Frame(RideSession ride, double dt, bool tuck)
+        public override void Frame(RideSession ride, double dt, bool tuck) => Frame(ride, dt, tuck, false);
+
+        /// <summary><paramref name="frozen"/>: a replay or rewind is on the rider, so the run's clock and gates wait</summary>
+        public void Frame(RideSession ride, double dt, bool tuck, bool frozen)
         {
             if (ride.OnLift) trial.cancel("On a lift");
             else if (ride.Rider.Unstrapped) trial.cancel("Unstrapped");
-            else trial.update(ride.Rider, dt, tuck);
+            else if (!frozen) trial.update(ride.Rider, dt, tuck);
             view?.Frame(trial, dt);
         }
 

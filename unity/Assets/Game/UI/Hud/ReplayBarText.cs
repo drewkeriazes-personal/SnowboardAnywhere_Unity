@@ -1,0 +1,43 @@
+using System;
+using System.Globalization;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Game.UI
+{
+    /// <summary>The replay viewer's bar as text: play state and speed, clock, fill, keys. Port of game/src/ui/ReplayBar.ts.</summary>
+    public static class ReplayBarText
+    {
+        // the standard mapping's buttons the viewer reads (TS sim/Pad.ts PAD)
+        const int Cross = 0, Circle = 1, Square = 2, Triangle = 3, L1 = 4, R1 = 5, Left = 14, Right = 15;
+
+        /// <summary>m:ss</summary>
+        public static string Clock(double t)
+        {
+            var inv = CultureInfo.InvariantCulture;
+            return $"{Math.Floor(t / 60).ToString(inv)}:{Math.Floor(t % 60).ToString("00", inv)}";
+        }
+
+        public static string Head(bool playing, double speed) =>
+            $"<b>REPLAY {(playing ? "▶" : "❚❚")} {speed.ToString(CultureInfo.InvariantCulture)}x</b>";
+
+        /// <summary>`at` seconds into a recording `span` long</summary>
+        public static string Time(double at, double span) => $"{Clock(at)} / {Clock(span)}";
+
+        /// <summary>the scrub line's fill, 0..1</summary>
+        public static double Fill(double at, double span) => Math.Max(0, Math.Min(1, at / span));
+
+        public static string CameraName(ReplayCamera c) =>
+            c == ReplayCamera.Trackside ? "trackside" : c == ReplayCamera.Free ? "free" : "follow";
+
+        public static string Keys(IKeyLabels k, bool usingPad, ReplayCamera cam, double hour)
+        {
+            string c = CameraName(cam);
+            if (usingPad)
+                return $"{k.Pg(Cross)} play · {k.Pg(Left)}{k.Pg(Right)} scrub · {k.Pg(L1)} {k.Pg(R1)} speed · "
+                    + $"{k.Pg(Triangle)} camera ({c}) · {k.Pg(Square)} hide · {k.Pg(Circle)} close";
+            string h = hour.ToString("0.0", CultureInfo.InvariantCulture);
+            return $"Space play · ← → scrub · ↑ ↓ speed · C camera ({c}) · - = FOV · , . time of day {h}h · "
+                + "H hide · P photo · K / Esc close";
+        }
+    }
+}
