@@ -70,7 +70,13 @@ namespace SnowboardAnywhere.Game.UI.Map
         public void Update(float dt)
         {
             if (!map.fullOpen) return;
-            if (MapDraw.Pressed(Key.Escape) || MapDraw.Pressed(Key.M) || MapDraw.PadPressed(g => g.buttonEast)) { Close(); return; }
+            // Esc, M, Circle, or the map's own buttons (D-pad right, a touchpad click: TS MapState's action('map'))
+            if (MapDraw.Pressed(Key.Escape) || MapDraw.Pressed(Key.M) || MapDraw.PadPressed(g => g.buttonEast)
+                || Bindings.MapPadPressed(MapDraw.pad))
+            {
+                Close();
+                return;
+            }
             if (MapDraw.Pressed(Key.V) || MapDraw.PadPressed(g => g.buttonNorth)) Toggle3d();
             if (mountain.on) mountain.Update(dt);
             else map.Update(dt);
