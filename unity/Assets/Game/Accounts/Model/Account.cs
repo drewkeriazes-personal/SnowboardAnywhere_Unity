@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SnowboardAnywhere.Game.Accounts
@@ -52,10 +53,26 @@ namespace SnowboardAnywhere.Game.Accounts
         Task<string> IdToken();
     }
 
+    /// <summary>The account the menu's corner line and panel drive (TS AccountService): sign in, add the other method,
+    /// reset a password, sign out. FirebaseAccount is the one; the panel's tests drive a fake.</summary>
+    public interface IAccountService : IAccount
+    {
+        /// <summary>false when sign-in can't work here (no config); UnavailableReason says why</summary>
+        bool Available { get; }
+        string UnavailableReason { get; }
+        Task<AuthResult> SignInPassword(string email, string password, bool create);
+        /// <summary>`show` gets the code to type at GitHub; cancelling `ct` reads as a cancelled sign-in</summary>
+        Task<AuthResult> SignInGitHub(Action<DeviceCode> show, CancellationToken ct);
+        Task<AuthResult> AddPassword(string email, string password);
+        Task<AuthResult> AddGitHub(Action<DeviceCode> show, CancellationToken ct);
+        Task<AuthResult> SendPasswordReset(string email);
+        void SignOut();
+    }
+
     public enum FailureCode
     {
         None, Cancelled, EmailInUse, UnauthorizedDomain, Network, NotEnabled, Unavailable,
-        BadCredentials, Unverified, WeakPassword, InvalidEmail, TooManyRequests, Unknown,
+        BadCredentials, Unverified, WeakPassword, InvalidEmail, TooManyRequests, AlreadyAdded, NotSignedIn, Unknown,
     }
 
     /// <summary>A sign-in or reset outcome. When Ok, Message is the optional note (a reset's "on its way" line).</summary>

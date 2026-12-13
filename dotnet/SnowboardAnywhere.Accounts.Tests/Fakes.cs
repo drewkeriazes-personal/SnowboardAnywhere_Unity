@@ -28,6 +28,9 @@ namespace SnowboardAnywhere.Accounts.Tests
             return this;
         }
 
+        /// <summary>forgets every route (the requests stay recorded), so the next call's answers are set anew</summary>
+        public FakeHttp Clear() { routes.Clear(); return this; }
+
         public FakeHttp Error(string fragment, string message, int status = 400) =>
             On(fragment, status, "{\"error\":{\"code\":" + status + ",\"message\":\"" + message + "\"}}");
 

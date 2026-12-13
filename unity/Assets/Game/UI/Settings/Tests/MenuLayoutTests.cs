@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Accounts;
 using SnowboardAnywhere.Game.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -104,13 +105,19 @@ namespace SnowboardAnywhere.Game.UI.Tests
             return info;
         }
 
-        static MainMenu VailMenu() => new MainMenu(new MenuInfo
+        /// <summary>Vail's menu, a preview pack, with the account line at its longest: a guest with the no-config reason</summary>
+        static MainMenu VailMenu()
         {
-            place = "Mid-Vail and the Back Bowls", region = "Colorado",
-            facts = "Elev. 11,570 ft at the top · 195 runs · 31 lifts · 3,450 ft vertical",
-            resortName = "Vail", resortMeta = "top 11,570 ft · 3,450 ft vertical · 195 runs · 31 lifts",
-            start = "Starts at Born Free", built = 3,
-        });
+            var menu = new MainMenu(new MenuInfo
+            {
+                place = "Mid-Vail and the Back Bowls", region = "Colorado",
+                facts = "Elev. 11,570 ft at the top · 195 runs · 31 lifts · 3,450 ft vertical",
+                resortName = "Vail", resortMeta = "top 11,570 ft · 3,450 ft vertical · 195 runs · 31 lifts",
+                start = "Starts at Born Free", built = 3, preview = true,
+            });
+            new AccountLine(menu.account, FirebaseAccount.Unavailable("Sign-in is off: this build has no Firebase config. You can play as a guest."), () => { });
+            return menu;
+        }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator MenusFitEveryWindowAndScale()

@@ -1,0 +1,61 @@
+/*
+ * The account panel: TS theme.css's #menu .pop.acct and its .acct-* rules, in USS over Theme.uss's tokens. As
+ * Picker.uss: no calc() (PanelSettings.scale), no gap (margins), no box-shadow, and the panel is TS's --panel-strong
+ * made opaque because nothing blurs what is behind it.
+ */
+#account-pop {
+    position: absolute;
+    right: var(--sp-6); top: 116px;
+    width: 380px; max-height: 80%;
+    padding: var(--sp-4) var(--sp-5);
+    border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-lg);
+    background-color: rgb(10, 16, 30);
+}
+#account-pop .ph { -unity-font-definition: url("../../../UI/Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 0.7px; }
+#account-pop .acct-p { margin: var(--sp-2) 0 var(--sp-3) 0; font-size: var(--fs-sm); color: var(--dim); }
+#account-pop .acct-who { margin: var(--sp-2) 0 0 0; -unity-font-definition: url("../../../UI/Fonts/barlow-600.ttf"); font-size: var(--fs-md); color: var(--text); }
+#account-pop .acct-code { -unity-font-definition: url("../../../UI/Fonts/barlow-condensed-800.ttf"); font-size: 32px; letter-spacing: 2px; color: var(--accent); }
+#account-pop .acct-or { margin: var(--sp-4) 0 var(--sp-2) 0; -unity-font-definition: url("../../../UI/Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-xs); letter-spacing: 1.5px; color: var(--dim); }
+#account-pop .acct-form { margin-bottom: var(--sp-2); }
+#account-pop TextField { margin: 0 0 var(--sp-2) 0; }
+#account-pop TextField > .unity-base-text-field__input {
+    min-height: 40px; padding: 0 var(--sp-3);
+    border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md);
+    background-color: var(--fill); color: var(--text);
+    -unity-font-definition: url("../../../UI/Fonts/barlow-500.ttf"); font-size: var(--fs-md);
+}
+#account-pop TextField:focus > .unity-base-text-field__input, #account-pop TextField.nav-focus > .unity-base-text-field__input { border-color: var(--accent); }
+#account-pop TextField .unity-text-element--placeholder { color: var(--dim); }
+#account-pop TextField:disabled { opacity: 0.55; }
+#account-pop .acct-row { flex-direction: row; }
+#account-pop .acct-row > Button { flex-grow: 1; flex-basis: 0; }
+#account-pop .acct-row > Button:first-child { margin-right: var(--sp-2); }
+#account-pop Button.acct-btn, #account-pop Button.primary {
+    min-height: var(--row-h); margin: var(--sp-2) 0 0 0; padding: 0 var(--sp-3);
+    border-width: 1px; border-color: var(--line-strong); border-radius: var(--r-md);
+    background-color: var(--fill);
+    -unity-font-definition: url("../../../UI/Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-md); letter-spacing: 0.75px; -unity-text-align: middle-center;
+}
+#account-pop .acct-row > Button.acct-btn { margin-top: 0; }
+#account-pop Button.primary {
+    margin-top: var(--sp-3); border-width: 0;
+    background-color: var(--accent); color: var(--accent-ink);
+    -unity-font-definition: url("../../../UI/Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-lg);
+}
+#account-pop Button.acct-btn:hover { background-color: var(--fill-hi); }
+#account-pop Button.acct-btn.nav-focus, #account-pop Button.primary.nav-focus { border-width: 2px; border-color: var(--accent); }
+#account-pop Button.primary.nav-focus { border-color: var(--bg-deep); }
+#account-pop Button:disabled { opacity: 0.55; }
+#account-pop Button.acct-link {
+    align-self: flex-start; margin: var(--sp-1) 0 0 0; padding: var(--sp-1);
+    border-width: 0; border-bottom-width: 1px; border-color: rgba(0, 0, 0, 0); border-bottom-color: var(--dim); border-radius: 0;
+    color: var(--dim); -unity-font-definition: url("../../../UI/Fonts/barlow-500.ttf"); font-size: var(--fs-sm);
+}
+#account-pop Button.acct-link:hover, #account-pop Button.acct-link.nav-focus { color: var(--text); border-color: var(--accent); }
+#account-pop Button.acct-out { margin-top: var(--sp-4); background-color: rgba(0, 0, 0, 0); }
+#account-pop .acct-note { margin: var(--sp-3) 0 0 0; color: #ffb4a8; }
+#account-pop .acct-note.ok { color: var(--accent); }
+
+/* the window too narrow or too short (TS theme.css @media #menu .pop; Viewport.cs) */
+.narrow #account-pop { right: var(--sp-4); max-width: 90%; }
+.short #account-pop { top: var(--sp-3); max-height: 90%; }
