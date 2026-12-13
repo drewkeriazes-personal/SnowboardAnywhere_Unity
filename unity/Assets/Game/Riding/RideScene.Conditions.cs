@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.Riding
         void ApplyConditions(Settings s)
         {
             var clock = Sky.Clock;
-            object tod = s["timeOfDay"];
+            object tod = _replayHour ?? s["timeOfDay"];
             clock.Setting = tod is double hour ? SkyClock.Mode.Hour : tod as string == "now" ? SkyClock.Mode.Now : SkyClock.Mode.Pack;
             if (tod is double h) clock.SettingHour = h;
             int month = (int)s.num("month");

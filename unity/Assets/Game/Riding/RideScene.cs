@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.Audio;
 using SnowboardAnywhere.Game.Audio.Dsp;
@@ -20,6 +22,7 @@ using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.Riding
@@ -35,6 +38,8 @@ namespace SnowboardAnywhere.Game.Riding
         Held,
         /// <summary>the pause menu: nothing moves</summary>
         Paused,
+        /// <summary>the replay viewer or the rewind: the recording on the rider, the camera without its keys (C is the viewer's)</summary>
+        Replay,
     }
 
     /// <summary>
@@ -64,6 +69,14 @@ namespace SnowboardAnywhere.Game.Riding
         public bool Detached => Rig != null && Rig.Detached;
         /// <summary>the weather drawn is a storm (the horizon's names hide in it)</summary>
         public bool Storm => _cover == Cover.Storm;
+        /// <summary>the music and its Next track key</summary>
+        public MusicPlayer Music => _music;
+        /// <summary>the piste lines are drawn (P while riding; the mountain view shows them); false if they failed to build</summary>
+        public bool PisteLines
+        {
+            get => _runs != null && _runs.Visible;
+            set { if (_runs != null && _runs.Visible != value) _runs.Toggle(); }
+        }
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
         public Transform RiderBody => _view.Group;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
@@ -78,6 +91,13 @@ namespace SnowboardAnywhere.Game.Riding
         public event Action<string> LandmarkPassed;
         /// <summary>degrees on the camera's field of view (Outrun's boost, TS Modes.fovBoost)</summary>
         public float FovBoost { get; set; }
+        /// <summary>the replay viewer's zoom (deg added to the field of view), 0 when it is closed</summary>
+        public float PhotoFov { get; set; }
+        /// <summary>
+        /// places the camera instead of the rig in <see cref="RideView.Replay"/> (the viewer's trackside camera), or null;
+        /// first person and free fly win over it
+        /// </summary>
+        public Action CameraOverride { get; set; }
         /// <summary>the lifts (null if they failed to build): the lift ride and Outrun ride them</summary>
         public LiftNetwork Lifts => _lifts;
         /// <summary>the stand's generated stems that are solid round the rider</summary>
@@ -98,6 +118,7 @@ namespace SnowboardAnywhere.Game.Riding
         RiderView _view;
         Bridges _bridges;
         Roads.Roads _roads;
+        RunsOverlay _runs;
         LiftNetwork _lifts;
         LiftLines _liftLines;
         WorldProps _props;
@@ -141,6 +162,7 @@ namespace SnowboardAnywhere.Game.Riding
             Step("bridges and roads", () => BuildBridgesAndRoads(pack, assets.Roads));
             Step("rider session", () => BuildRide(stream));
             Step("rocks and shrubs", () => BuildRocksAndShrubs(stream));
+            Optional("piste lines", () => BuildRuns(assets.RunLines));
             Optional("buildings", () => BuildBuildings(pack, assets.Buildings));
             Optional("lifts", () => BuildLifts(stream));
             _resortTop = DaySnow.ResortTop(_lifts?.All.Select(l => l.top[2]), Session.Pack.Meta.ZMax);
@@ -246,6 +268,14 @@ namespace SnowboardAnywhere.Game.Riding
             _roads.focus = _cam.transform;
             _roads.decks = _bridges.Decks;
             _roads.Init(Terrain, _options.RoadsOnSnow);
+        }
+
+        /// <summary>the piste lines draped on the terrain, hidden until P</summary>
+        void BuildRuns(Shader shader)
+        {
+            _runs = Child<RunsOverlay>("Piste lines");
+            _runs.shader = shader;
+            _runs.Init(Terrain);
         }
 
         /// <summary>
@@ -357,70 +387,6 @@ namespace SnowboardAnywhere.Game.Riding
             return go.AddComponent<T>();
         }
 
-        // ---------------------------------------------------------------- settings (the ride's half of TS Session applySettings)
-
-        /// <summary>the settings onto the scene: "init" once, then the name of each setting that changed</summary>
-        public void ApplySettings(Settings s, string what)
-        {
-            bool all = what == "init" || what == "reset";
-            _settings = s;
-            // picking the setting ends the option laid over it (TS Session.ts clears ?weather on a Weather pick; ?lens is
-            // TS's boot-time Goggle lens, so a later pick wins); the reset re-applies through OnOption, then below
-            if (what == "clouds") _options.Reset("weather");
-            if (what == "goggleLens" || what == "outfit" || what == "reset") _options.Reset("lens");
-            if (all) RideCamera.StartMode = StartCamera(s);
-            _fov = (float)s.num("fov");
-            _speedFov = s.on("speedFov");
-            _camShake = s.on("camShake") && !s.on("reduceMotion"); // Reduce motion: no shakes (and no speed lines, RideOverlays)
-            _fpShake = s.on("reduceMotion") ? 0 : (float)s.num("fpShake");
-            (RideCamera.LookSpeed, RideCamera.InvertLookY) = ((float)s.num("lookSens"), s.on("invertLookY"));
-            _seeThroughTrees = s.on("seeThroughTrees");
-            _lens.Setting = LensSetting(s);
-            _lens.Strength = (float)s.num("lensStrength");
-            Trees.density = Mathf.Clamp((float)s.num("treeDensity"), 0.25f, 1);
-            Trees.forest = Mathf.Clamp01((float)s.num("forestDensity"));
-            Trees.castShadows = s.on("shadows");
-            _deform.enabled = DeformOn(s);
-            // the software-GPU runs: LOD1 cones from the camera out on the Low preset, no LOD0 cards
-            Trees.lod0 = !(_options.LowGfx && s.str("quality") == "low");
-            _vfx.Flakes = s.str("quality") == "high" ? FallingSnow.High : s.str("quality") == "medium" ? FallingSnow.Medium : FallingSnow.Low;
-            _roads.SetOnSnow(s.on("roadsOnSnow") || _options.RoadsOnSnow);
-            _liftLines?.SetEnabled(s.on("liftLines"));
-            _lifts?.Markers.SetActive(s.on("showMarkers"));
-            if (all || what == "newSnow") _snowCover = NewSnowCover.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0;
-            ApplyConditions(s);
-            _music.Apply(s.num("music"), s.on("mute"), s.str("musicSource"), s.str("playlist"));
-        }
-
-        /// <summary>-cam fp over Settings > Camera (TS Session.ts)</summary>
-        CameraMode StartCamera(Settings s) =>
-            _options.Cam == CamOption.FirstPerson ? CameraMode.fp : Enum.TryParse(s.str("camera"), out CameraMode m) ? m : CameraMode.chase;
-
-        string LensSetting(Settings s) => _options.Lens ?? s.str("goggleLens") ?? "rose";
-
-        bool DeformOn(Settings s) => s.on("snowDeform") && s.str("quality") != "low" && !_options.NoDeform;
-
-        /// <summary>a live option set or reset from the dev console (or a settings pick): the scene takes it now</summary>
-        void OnOption(string name)
-        {
-            if (_settings == null) return; // before the first ApplySettings, which reads them all
-            switch (name)
-            {
-                case "time":
-                    Sky.Clock.SetTime(_options.TimeNow, _options.Hour);
-                    ApplyConditions(_settings);
-                    break;
-                case "weather":
-                case "valleyfog":
-                    ApplyConditions(_settings);
-                    break;
-                case "lens": _lens.Setting = LensSetting(_settings); break;
-                case "nodeform": _deform.enabled = DeformOn(_settings); break;
-                case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
-                case "cam": RideCamera.SetMode(StartCamera(_settings)); break;
-            }
-        }
-
         // ---------------------------------------------------------------- the frame, in TS RideFrame's order
 
         /// <summary>
@@ -448,6 +414,29 @@ namespace SnowboardAnywhere.Game.Riding
             _riderSounds.treeThump = thump;
             _riderSounds.onLift = Session.OnLift;
             _riderSounds.chairPassed = Session.OnLift && Session.Lift.passedTower;
+        }
+
+        /// <summary>
+        /// A replay or rewind frame, the recording already on the rider (TS RideFrame's `recording` drive): no sim step,
+        /// no lift, no tracks or prints; the body and the spray drawn there, the trees shaken without taking their snow,
+        /// and the ride sounds hearing the replayed rider. <paramref name="tuck"/> is the recorded tuck.
+        /// </summary>
+        public void Replayed(double dt, bool tuck)
+        {
+            var r = Session.Rider;
+            bool detached = Detached;
+            Driver.Detached = detached;
+            var (fx, fy) = Focus(detached);
+            Terrain.Wells.Follow(fx, fy);
+            Driver.Show(new Sim.Input { Tuck = tuck });
+            ShowRider(true);
+            DrawRider((float)dt, tuck, false, false);
+            _vfx.Ride(r, Session.Pose.Position, (float)dt, false);
+            double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing, live: false);
+            _riderSounds.tuck = tuck;
+            _riderSounds.treeThump = thump;
+            _riderSounds.onLift = false;
+            _riderSounds.chairPassed = false;
         }
 
         /// <summary>
@@ -481,12 +470,18 @@ namespace SnowboardAnywhere.Game.Riding
             var rig = Rig;
             if (rig != null)
             {
-                rig.baseFov = _fov + FovBoost; // Settings > Camera: the rig is made on the first ride frame, so these go on each frame
+                // Settings > Camera: the rig is made on the first ride frame, so these go on each frame
+                rig.baseFov = _fov + FovBoost + PhotoFov;
                 rig.speedFov = _speedFov;
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
             }
             if (view == RideView.Riding) RideCamera.Frame(dt);
+            else if (view == RideView.Replay)
+            {
+                if (CameraOverride != null && rig != null && !rig.FirstPerson && !rig.Detached) CameraOverride();
+                else RideCamera.Frame(dt, keys: false);
+            }
             rig = Rig;
             bool onRider = view != RideView.Menu && rig != null;
             // U-58: through the goggles in first person only; the helmet cam is a GoPro, untinted (TS cam.mode === 'fp')
@@ -539,6 +534,41 @@ namespace SnowboardAnywhere.Game.Riding
             r.ApplyRenderPose();
             try { _view.Update(r, dt, tuck, grab, seated); }
             finally { r.RestoreSimPose(); }
+        }
+
+        /// <summary>
+        /// the camera's view next frame as a PNG at <paramref name="path"/> (the UI is laid over the camera, so the caller
+        /// hides the HUD first); <paramref name="done"/> gets null, or the error that stopped the save
+        /// </summary>
+        public void SaveShot(string path, Action<Exception> done) => StartCoroutine(Shot(_cam, path, done));
+
+        /// <summary>a render request into a texture, as StillCapture does: it renders in batchmode too, where the screen does not</summary>
+        static IEnumerator Shot(Camera cam, string path, Action<Exception> done)
+        {
+            yield return null; // the HUD's hidden state reaches the UI's texture
+            var rt = RenderTexture.GetTemporary(cam.pixelWidth, cam.pixelHeight, 24);
+            Texture2D tex = null;
+            Exception error = null;
+            var prev = RenderTexture.active;
+            try
+            {
+                var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
+                if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
+                else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
+                RenderTexture.active = rt;
+                tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+            }
+            catch (Exception e) { error = e; }
+            finally
+            {
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+                if (tex != null) Destroy(tex);
+            }
+            done(error);
         }
 
         public void ShowRider(bool on)

@@ -38,11 +38,8 @@ namespace SnowboardAnywhere.Game.UI
         const int PadStart = 9;
         const string Dot = " · ";
 
-        /// <summary>
-        /// The hints for this frame. <paramref name="strapKey"/>: the strap key works, so the hints by a lift name it
-        /// with the unstrap (TS shows it whenever the key or button is bound).
-        /// </summary>
-        public static string Text(IKeyLabels keys, bool usingPad, in HintState s, bool strapKey)
+        /// <summary>the hints for this frame; by a lift they name the strap key's unstrap whenever it is bound</summary>
+        public static string Text(IKeyLabels keys, bool usingPad, in HintState s)
         {
             string K(string a) => keys.K(a);
             // the pad and the keyboard differ only in these words
@@ -54,7 +51,7 @@ namespace SnowboardAnywhere.Game.UI
             string balance = usingPad ? stick : $"{up} / {down}";
             string pause = usingPad ? keys.Pg(PadStart) + " pause" : $"hold {K("restart")} restart{Dot}Esc pause";
             bool strapBound = keys.PadKey("board").Length > 0 || keys.Keys("board").Length > 0;
-            string strap = strapKey && strapBound ? $"{K("board")} unstrap{Dot}" : "";
+            string strap = strapBound ? $"{K("board")} unstrap{Dot}" : "";
 
             if (s.OnLift) return $"{K("lift")} skip{Dot}{K("tuck")} hold for 5x{Dot}{K("glance")} look behind{Dot}{look} look around";
             if (s.OutrunRunning) return $"{K("boost")} boost{Dot}{K("glance")} look behind{Dot}{K("jump")} jump";

@@ -22,6 +22,10 @@ namespace SnowboardAnywhere.Game.UI
         public readonly SpeedLinesView speedLines = new SpeedLinesView();
         /// <summary>the press balance meter over the rider's head (TS .press-meter)</summary>
         public readonly PressMeter pressMeter = new PressMeter();
+        /// <summary>the replay viewer's bar (TS #replay)</summary>
+        public readonly ReplayBar replayBar = new ReplayBar();
+        /// <summary>the ring that fills while restart is held (TS #restart-ring)</summary>
+        public readonly RestartRing restartRing = new RestartRing();
         /// <summary>the conditions readout's hold (TS keeps one in module state)</summary>
         readonly Conditions conditions = new Conditions();
         readonly TrialText trialText = new TrialText();
@@ -68,7 +72,9 @@ namespace SnowboardAnywhere.Game.UI
             runCard.pickingMode = PickingMode.Position;
             el.Add(runCard);
             el.Add(outrunCard);
+            el.Add(restartRing.el);
             el.Add(liftPicker.Root);
+            el.Add(replayBar.el);
             Hide();
         }
 
@@ -90,6 +96,9 @@ namespace SnowboardAnywhere.Game.UI
             Prompt("");
             Hints("");
             pressMeter.Hide();
+            replayBar.Hide();
+            restartRing.Update(null);
+            Clean(false);
             goggles.Hide();
             speedLines.Hide();
             horizon?.Frame(null, false, false, default);
@@ -130,6 +139,9 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public string hintsText => help.text;
+
+        /// <summary>the replay viewer's clean view: the HUD's text and panels hidden, as TS's eye mode</summary>
+        public void Clean(bool on) => el.EnableInClassList("clean", on);
 
         /// <summary>a new session's horizon labels, under the rest of the HUD</summary>
         public void SetHorizon(HorizonLabels labels)
