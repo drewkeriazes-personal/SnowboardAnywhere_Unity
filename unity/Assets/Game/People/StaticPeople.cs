@@ -17,8 +17,8 @@ namespace SnowboardAnywhere.Game.People
     /// trees or on rock, not too steep, not just below a rollover, clear of the trunks and roofs in the collider), trying
     /// the other side and then nearer the middle before it is dropped. Settled people are a few cylinders in the
     /// collider (kind 0, a hard obstacle: through <see cref="ColliderFeed"/>, one owner per spot) and a baked mesh within
-    /// SHOW_R (<see cref="PeopleBake"/>), dropped past DROP_R, casting shadows within SHADOW_R. Not ported: TS's wait for
-    /// the drawn terrain under a spot (BUG-088; the spike terrain has no such query yet), the ?people= modes (U-80) and
+    /// SHOW_R (<see cref="PeopleBake"/>), dropped past DROP_R, casting shadows within SHADOW_R; a spot's first mesh waits
+    /// for the drawn terrain under it (<see cref="GroundReady"/>). Not ported: the ?people= modes (U-80) and
     /// `visible` (hiding them and their posts, for a later Nature mode or People setting).
     /// </summary>
     public sealed class StaticPeople
@@ -54,6 +54,8 @@ namespace SnowboardAnywhere.Game.People
         }
 
         public readonly Transform group;
+        /// <summary>is the terrain drawn over (minX, minY, maxX, maxY) pack metres real? null builds at once</summary>
+        public Func<double, double, double, double, bool> GroundReady;
         public readonly List<Spot> spots = new List<Spot>();
         readonly PackReader pack;
         readonly DemGround ground;
@@ -104,6 +106,7 @@ namespace SnowboardAnywhere.Game.People
                 if (s.mesh == null || res < s.res)
                 {
                     if (budget <= 0) continue;
+                    if (s.mesh == null && GroundReady != null && !GroundReady(s.x - 4, s.y - 4, s.x + 4, s.y + 4)) continue;
                     budget--;
                     Seat(s);
                     Build(s);

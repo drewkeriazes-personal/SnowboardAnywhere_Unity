@@ -82,10 +82,9 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>
         /// Whether the two coarsest height sets have their tiles under the cell, asking for them if not: a rock is never
         /// placed on the floor of the pack's range with a flat normal. The fine tiles are not waited for: far rocks sit on
-        /// the coarser ground, as in TS.
+        /// the coarser ground, as in TS. The colliders go in once these are; the drawing also waits for the terrain drawn under
+        /// the cell (TreeRenderer.GroundReady), as TS shows a loaded cell only then.
         /// </summary>
-        // shortcut: rocks wait for the height tiles, not for the terrain chunks drawn under them (TS groundReady),
-        // revisit when TerrainLod has groundReady, #173
         bool GroundIn(RecordCell c)
         {
             var sets = _stream.Reader.Sets;
@@ -112,7 +111,8 @@ namespace SnowboardAnywhere.Game.Trees
                 var reach = new Bounds(data[i].Pos, Vector3.one * (float)(rocks[i].Size * 2 * MeshReach));
                 if (i == 0) bounds = reach; else bounds.Encapsulate(reach);
             }
-            _trees.Put((TreeRenderer.RockLayer, c.Cx, c.Cy), data, bounds);
+            double cs = _cells.Grid.CellSize;
+            _trees.Put((TreeRenderer.RockLayer, c.Cx, c.Cy), data, bounds, new[] { c.MinX, c.MinY, c.MinX + cs, c.MinY + cs });
         }
 
         void Dropped(RecordCell c)

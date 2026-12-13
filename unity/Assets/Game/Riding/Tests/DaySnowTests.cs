@@ -23,6 +23,24 @@ namespace SnowboardAnywhere.Game.Riding.Tests
         }
 
         [Test]
+        public void AStormPilesUpNewSnow()
+        {
+            Assert.AreEqual(0.1 + 60.0 / 600, DaySnow.Grow(0.1, Cover.Storm, 60), 1e-12, "a storm: 1 per 10 minutes");
+            Assert.AreEqual(0.1 + 60.0 / 3000, DaySnow.Grow(0.1, Cover.Flurries, 60), 1e-12, "flurries: a fifth of that");
+            Assert.AreEqual(1, DaySnow.Grow(0.99, Cover.Storm, 60), "up to 1");
+            foreach (var c in new[] { Cover.Off, Cover.Cirrus, Cover.Few, Cover.Scattered, Cover.Broken, Cover.Overcast })
+                Assert.AreEqual(0.4, DaySnow.Grow(0.4, c, 60), c.ToString() + ": no new snow, and none melts");
+        }
+
+        [Test]
+        public void TheSunThroughTheWeather()
+        {
+            var want = new[] { (Cover.Off, 1.0), (Cover.Cirrus, 1), (Cover.Few, 0.9), (Cover.Scattered, 0.7), (Cover.Broken, 0.4),
+                (Cover.Overcast, 0.1), (Cover.Flurries, 0.05), (Cover.Storm, 0) }; // TS RideFrame CLEAR
+            foreach (var (c, clear) in want) Assert.AreEqual(clear, DaySnow.Clear(c), c.ToString());
+        }
+
+        [Test]
         public void GroomersAreSkiedOutThroughTheDay()
         {
             Assert.AreEqual(0.9 * 0.15, DaySnow.Skied(7, SnowDay.mid, 0), 1e-12, "first thing: fresh corduroy");

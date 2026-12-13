@@ -99,6 +99,43 @@ namespace SnowboardAnywhere.Game.People.Tests
         /// peoplecheck's rides: the first spot that settles, a rider at 12 m/s straight down its fall line from 30 m above it,
         /// and one 15 m to the side; the collider holds the people's posts only, as the TS plane does
         /// </summary>
+        /// <summary>a settled person's first mesh waits for the drawn terrain round its spot; once built it stays</summary>
+        [Test]
+        public void APersonWaitsForTheGroundUnderIt()
+        {
+            var pack = Vail();
+            var ground = new DemGround(pack);
+            foreach (var s in pack.Sets) if (s != pack.Fine) s.LoadAll();
+            bool ready = false;
+            var asked = new List<string>();
+            var people = new StaticPeople(pack, ground, new ColliderFeed())
+            {
+                GroundReady = (x0, y0, x1, y1) => { asked.Add($"{x0:R} {y0:R} {x1:R} {y1:R}"); return ready; },
+            };
+            try
+            {
+                StaticPeople.Spot spot = null;
+                foreach (var s in people.spots)
+                {
+                    LoadTiles(pack, s.plan.x, s.plan.y, 160);
+                    people.Settle(s);
+                    if (s.state == StaticPeople.State.placed) { spot = s; break; }
+                }
+                Assert.NotNull(spot, "a person settled");
+                people.Maintain(spot.x, spot.y);
+                Assert.IsNull(spot.mesh, "no mesh while the ground under it is still coming");
+                string box = $"{spot.x - 4:R} {spot.y - 4:R} {spot.x + 4:R} {spot.y + 4:R}";
+                Assert.Contains(box, asked, "asked about a 4 m box round it (TS)");
+                ready = true;
+                people.Maintain(spot.x, spot.y);
+                Assert.NotNull(spot.mesh, "built once it is real");
+                ready = false;
+                people.Maintain(spot.x, spot.y);
+                Assert.NotNull(spot.mesh, "a built person stays");
+            }
+            finally { people.Destroy(); }
+        }
+
         [Test]
         public void RidingIntoAPersonStops()
         {

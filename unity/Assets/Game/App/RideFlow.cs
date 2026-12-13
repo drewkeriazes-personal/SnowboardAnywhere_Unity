@@ -150,7 +150,8 @@ namespace SnowboardAnywhere.Game.App
         {
             if (Session != null) return Session;
             Session = _scene.Session;
-            People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders);
+            People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders) { GroundReady = _scene.Terrain.GroundReady };
+            _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
             r.TrickLanded += n => _hud.Toast(n, HudText.TrickMs);
             r.WashedOut += side => _hud.Toast(HudText.Washout(side), HudText.TrickMs);
