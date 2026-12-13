@@ -2,15 +2,15 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba7 (Dec 11, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10) and refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 19 rows are open under an existing card, and 21 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. What is missing is mostly wiring and view work on top of a sim that already has the behaviour: 17 rows are open under an existing card, and 21 are gaps that had no card until this audit filed nine (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 132 | In the Unity game, with the evidence named |
+| done | 134 | In the Unity game, with the evidence named |
 | changed | 32 | Works differently on purpose; the row says how |
 | dropped | 6 | Left out on purpose; the row says where that was decided |
 | improved | 1 | Better than TS, with evidence |
-| open | 19 | Not in the Unity game yet; an open card covers it |
+| open | 17 | Not in the Unity game yet; an open card covers it |
 | gap | 21 | Not in the Unity game and no card covered it; now on the cards in section 9 |
 
 Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the unfinished rows of sections 2 to 5 per card in the last cell: in sections 2 to 4 an Outcome of open or gap, in section 5 a Coverage that starts `partly` or `not ported`. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
@@ -161,7 +161,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Favorites: the star, listed first, kept | done | `ResortRows.ToggleFavorite`; `PackTests.StaleNoteAndFavorites`. The star by keyboard or pad is wired (`MenuNav`) but no test presses it | #58 |
 | Find a resort filter | done | `ResortPicker` (`find`), `ResortRows.NameMatches` | #58 |
 | Maintainer search of OpenSkiData, Build it, the "can't build yet" line, build progress on the row | done | `G/Packs/Builds/ResortBuilds.cs` (`SkippedLine`), `G/UI/Picker/ResortPicker.cs`, the `dotnet/SnowboardAnywhere.BuildIt` service a maintainer runs (`docs/dev/app.md`); `ResortBuildsTests`, `PickerNavTests.AMaintainerFindsAResortAndBuildsIt`, `EndToEndTests`. The real `gh`, Firebase key and the rows' look are not checked | #59 |
-| A published build downloads itself; the "is ready" toast; "Download and ride"; other format, no change and failed toasts | open | The toasts (`G/Packs/ReleaseToasts.cs`, `ToastTests`) and the build watch (`G/Packs/Builds/BuildWatch.cs`, `BuildWatchTests`) are in and tested; `App.cs:131` joins them, and no test drives that line | #428 |
+| A published build downloads itself; the "is ready" toast; "Download and ride"; other format, no change and failed toasts | done | The toasts (`G/Packs/ReleaseToasts.cs`, `ToastTests`) and the build watch (`G/Packs/Builds/BuildWatch.cs`, `BuildWatchTests`), joined in `App.Start` (`App.cs:144`); `AppHookupTests.APublishedBuildReachesTheToasts` drives App's own watch (a fake maintainer and Build it service) to the toast | #428 |
 | The toast never pauses the ride or takes the keys | done | `G/UI/Picker/ToastStack.cs` (buttons take no focus) | #58 |
 | Ride on a toast reloads into that resort | done | `App.SwitchResort` | #58 |
 | Replace / Keep mine for a pack built here | changed | Checked once at start, not on a build event: `ReleaseToasts.CheckStale`; `ToastTests.APackBuiltHereGetsReplaceOrKeepMine` | #58 |
@@ -360,7 +360,7 @@ Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `d
 | Parameter | Outcome | Evidence | Card |
 | --- | --- | --- | --- |
 | `time` (the sun), `weather`, `valleyfog`, `rider`, `stance`, `lens`, `lowgfx` (the Low preset), `nomoguls`, `nodeform`, `bridgeguess` | done | `RideScene.cs:143`, `:180`, `:298`, `:322-329`; `UserProfile.cs:56-59` | #64 |
-| `pack` | open | `G/App/App.cs:102` reads it (#391) before the last resort; no test starts `App` with it (`PerfRunTests` passes none) | #428 |
+| `pack` | done | `G/App/App.cs:113` reads it after the picker's choice and before the last resort; an unknown slug opens the first-run screen, as TS's BUG-105; `AppHookupTests` (`ThePackOptionOpensThatResort`, `AnUnknownPackOpensTheFirstRunScreen`, `ThePickersChoiceBeatsThePackOption`) | #428 |
 | `x`, `y`, `h` (spawn) | gap | Only `StillCapture` reads them | #385 |
 | `cam=eye`, `pitch`, `fov`, `eye`, `spot` | changed | `-cam eye` holds the menu's eye camera at the pose, without TS's keys (`G/App/App.cs` `HoldEyeOption`, the register in `docs/port-decisions.md`); the Editor's `StillCapture` shoots spots; `LiveOptionsTests` | #129 |
 | `cam=fp`, `debug=moguls`, live changes from the dev console | done | `RideScene.OnOption`, `App.OnOption`; `LiveOptionsTests.TheConsolesLiveOptionsChangeTheScene` | #129 |
