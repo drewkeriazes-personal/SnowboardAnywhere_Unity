@@ -42,7 +42,7 @@ The steps are `docs/BOARD.md` rule 2; this is the short version with this repo's
 As of Dec 11, 2026 (`main` at f6a43ee4). The live record is `docs/parity-audit.md`; its first lines give the counts and its section 9 the gap cards.
 
 - **The physics is at parity**: the sim checks are ported and the ten golden traces replay within 1e-9.
-- **The world, the menus and the three modes are in.** What is missing is mostly wiring and view work on top of a sim that already has the behaviour: lift riding (#172), strapping out and walking (#380), the snow settings reaching the snow you ride (#384), the Outrun chase sounds (#430), and the other cards in the audit's section 9.
+- **The world, the menus and the three modes are in.** What is missing is mostly wiring and view work on top of a sim that already has the behaviour: lift riding (#172), the rider drawn on foot (#485), the snow settings reaching the snow you ride (#384), the Outrun chase sounds (#430), and the other cards in the audit's section 9.
 - **Not at parity yet** until the audit's sections 2 to 5 have no open or gap row and Drew has looked at the side stacks in its section 6. Until then the TS game is the reference for every behaviour.
 - To see what is free: `node tools/office/claim.mjs --dry-run` lists unclaimed cards with the parity rows each one closes; `node tools/office/parity.mjs` counts the unfinished rows per card.
 
