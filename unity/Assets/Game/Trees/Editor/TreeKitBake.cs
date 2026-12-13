@@ -17,9 +17,10 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// species (<see cref="TreeShapes"/>, <see cref="ShrubShapes"/>), and the impostor atlases rendered from LOD0 on the
     /// GPU (TS TreeKit.bake): 8 views a species round its trunk at 6 degrees up, a row per species, 128 px tiles, albedo
     /// (sRGB), normal and snow mask, each with its GPU mips. Bake again after a change to any of those or to the contract's
-    /// crown ratios; TreeKitBakeTests fails until then. The same code bakes the same bytes.
+    /// crown ratios; TreeKitAssetTests fails until then. The same code bakes the same bytes.
     ///   Menu: Game > Trees > Bake tree kit
-    ///   Batchmode: Unity.exe -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Trees.EditorTools.TreeKitBake.Run -logFile -
+    ///   Batchmode: Unity.exe -batchmode -quit -projectPath unity
+    ///     -executeMethod SnowboardAnywhere.Game.Trees.EditorTools.TreeKitBake.Run -logFile -
     /// </summary>
     public static class TreeKitBake
     {
@@ -54,7 +55,10 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             var f = new KitFile
             {
                 Atlas = new KitFile.Image { Width = TreeAtlas.Size, Height = TreeAtlas.Size, Srgb = true, Mips = atlas.Mips },
-                Detail = new KitFile.Image { Width = TreeAtlas.Size, Height = TreeAtlas.Size, Mips = CardMaps.Mips(CardMaps.Build(atlas.Mips[0])) },
+                Detail = new KitFile.Image
+                {
+                    Width = TreeAtlas.Size, Height = TreeAtlas.Size, Mips = CardMaps.Mips(CardMaps.Build(atlas.Mips[0])),
+                },
                 Lod0 = l0.SelectMany(v => v).ToArray(),
                 Lod0Mid = TreeShapes.Lod0Chords(species, atlas.CellMean, atlas.BarkMean).SelectMany(v => v).ToArray(),
                 Lod1 = l1.SelectMany(v => v).ToArray(),
@@ -76,7 +80,10 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             {
                 var mat = Made(new Material(AssetDatabase.LoadAssetAtPath<Shader>(BakeShaderPath)));
                 mat.SetTexture("_TreeAtlas", Made(TreeKitImporter.ToTexture(f.Atlas, "tree atlas", 4)));
-                var dst = new[] { Rt(true, 0, true, "impostor albedo"), Rt(false, 0, true, "impostor normal"), Rt(false, 0, true, "impostor snow") };
+                var dst = new[]
+                {
+                    Rt(true, 0, true, "impostor albedo"), Rt(false, 0, true, "impostor normal"), Rt(false, 0, true, "impostor snow"),
+                };
                 var tiles = new[] { Rt(true, 24, false, "bake tile"), Rt(false, 24, false, "bake tile") };
                 foreach (var rt in dst.Concat(tiles)) Made(rt);
                 var lod0 = new Mesh[n];
@@ -98,7 +105,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             }
         }
 
-        static void Draw(CommandBuffer cmd, Material mat, RenderTexture[] dst, RenderTexture[] tiles, Mesh[] lod0, KitFile f, double[] cellMean)
+        static void Draw(
+            CommandBuffer cmd, Material mat, RenderTexture[] dst, RenderTexture[] tiles, Mesh[] lod0, KitFile f, double[] cellMean)
         {
             var props = new MaterialPropertyBlock();
             float el = 6 * Mathf.Deg2Rad;
@@ -109,14 +117,17 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                 {
                     var km = f.Lod0[s * TreeSpecies.Variants];
                     float r = (float)f.CrownRatio[s], hw = (float)f.HalfW[s] * r;
-                    Vector4 fill = pass == 1 ? new Vector4(0.5f, 1, 0.5f, 0) : pass == 2 ? new Vector4(0.3f, 0.6f, 0.8f, 0) : MeanColour(km, cellMean[TreeSpecies.All[s].Cells[0]]);
+                    Vector4 fill = pass == 1 ? new Vector4(0.5f, 1, 0.5f, 0)
+                        : pass == 2 ? new Vector4(0.3f, 0.6f, 0.8f, 0)
+                        : MeanColour(km, cellMean[TreeSpecies.All[s].Cells[0]]);
                     var proj = Matrix4x4.Ortho(-hw, hw, -0.54f, 0.54f, 0.1f, 40);
                     for (int i = 0; i < Angles; i++)
                     {
                         float a = i / (float)Angles * Mathf.PI * 2;
                         var eye = new Vector3(Mathf.Sin(a) * 12, 0.5f + 12 * Mathf.Tan(el), -Mathf.Cos(a) * 12);
                         var target = new Vector3(0, 0.5f, 0);
-                        var view = Matrix4x4.Scale(new Vector3(1, 1, -1)) * Matrix4x4.TRS(eye, Quaternion.LookRotation(target - eye, Vector3.up), Vector3.one).inverse;
+                        var look = Matrix4x4.TRS(eye, Quaternion.LookRotation(target - eye, Vector3.up), Vector3.one);
+                        var view = Matrix4x4.Scale(new Vector3(1, 1, -1)) * look.inverse;
                         cmd.SetRenderTarget(tile);
                         cmd.ClearRenderTarget(true, false, Color.clear);
                         cmd.SetViewProjectionMatrices(view, proj);
@@ -144,7 +155,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         static RenderTexture Rt(bool srgb, int depth, bool atlas, string name)
         {
             int w = atlas ? Angles * Tile : Tile, h = atlas ? TreeSpecies.Count * Tile : Tile;
-            var rt = new RenderTexture(w, h, depth, RenderTextureFormat.ARGB32, srgb ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear)
+            var space = srgb ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear;
+            var rt = new RenderTexture(w, h, depth, RenderTextureFormat.ARGB32, space)
             { useMipMap = atlas, autoGenerateMips = false, wrapMode = TextureWrapMode.Clamp, name = "tree " + name };
             rt.Create();
             return rt;

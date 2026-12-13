@@ -183,7 +183,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 double t = ((z + b - tz) / h - bse) / (1 - bse);
                 if (t < 0 || t > 1) continue;
-                double r0 = cr * CrownProfile.At(s.Form, t), r = reach != null ? reach(z + b - tz, r0) : r0, o = r > 0 ? Clamp01((r + HALF_W - d) / CONTACT_DEEP) : 0;
+                double r0 = cr * CrownProfile.At(s.Form, t), r = reach != null ? reach(z + b - tz, r0) : r0;
+                double o = r > 0 ? Clamp01((r + HALF_W - d) / CONTACT_DEEP) : 0;
                 if (o > best) { best = o; hit.At = z + b; hit.R = r; }
             }
             return best;

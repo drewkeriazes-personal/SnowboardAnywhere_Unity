@@ -71,11 +71,22 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public static readonly int[] FirstMesh = { 0, 3, 5, 7, 15 };
         public const int MeshCount = 17;
 
-        /// <summary>which young conifer a mesh is, as its <see cref="YoungSpecies"/> index * TreeSpecies.Variants + variant; -1 for a shrub's own mesh</summary>
+        /// <summary>
+        /// which young conifer a mesh is, as its <see cref="YoungSpecies"/> index * TreeSpecies.Variants + variant;
+        /// -1 for a shrub's own mesh
+        /// </summary>
         public static int YoungMesh(int mesh)
         {
             int young = mesh - FirstMesh[YoungConifer];
             return young >= 0 && young < YoungSpecies.Length * TreeSpecies.Variants ? young : -1;
+        }
+
+        /// <summary>the kit's LOD1 tree mesh a young conifer draws with; -1 for a shrub's own mesh</summary>
+        public static int YoungLod1(int mesh)
+        {
+            int young = YoungMesh(mesh);
+            if (young < 0) return -1;
+            return YoungSpecies[young / TreeSpecies.Variants] * TreeSpecies.Variants + young % TreeSpecies.Variants;
         }
 
         /// <summary>a buried hump fades out under this much more snow (m) than the shrub's height</summary>

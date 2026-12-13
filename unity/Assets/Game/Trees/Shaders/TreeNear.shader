@@ -3,7 +3,8 @@
 // kRoot and kCore; per instance the tree. The vertex stage keeps a widened crown's trunk at its natural width (FEAT-298),
 // works the glade trim (FEAT-303) and the lean over a tree line (FEAT-373), sinks the trunk's base (BUG-177) and sways
 // LOD0 in the wind; the fragment dithers the LOD crossfade, thins trimmed boughs, fades see-through trees (U-60's hook),
-// lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light (casting, not taking, shadows, as TS) and ambient. Back faces keep the bent normal.
+// lays the snow (FEAT-157) less what a rider shook off (FEAT-217, U-47) and lights the needles with URP's main light
+// (the trees cast shadows but take none, as TS's) and ambient. Back faces keep the bent normal.
 // The atlas's detail map bends that normal by the needles' relief and weights the sun through them by their translucency.
 // _SHRUB (TS treeMaterial's shrub program): the shrub meshes and the young conifers' LOD1 in the shrub band (_Lod 4), with
 // no core, trim, root, shed or ghosts; per instance the snow line, the mound and the drift, which lay snow round the

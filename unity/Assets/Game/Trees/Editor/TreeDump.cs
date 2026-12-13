@@ -20,14 +20,16 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             var c = trees.Clumps;
             if (c?.Albedo != null)
             {
-                Save(c.Albedo, dir, "clump-albedo", true); Save(c.Normal, dir, "clump-normal", false); Save(c.Snow, dir, "clump-snow", false);
+                Save(c.Albedo, dir, "clump-albedo", true); Save(c.Normal, dir, "clump-normal", false);
+                Save(c.Snow, dir, "clump-snow", false);
             }
         }
 
         /// <summary>a texture's level 0 as a PNG</summary>
         static void Save(Texture t, string dir, string name, bool srgb)
         {
-            var rt = RenderTexture.GetTemporary(t.width, t.height, 0, RenderTextureFormat.ARGB32, srgb ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear);
+            var space = srgb ? RenderTextureReadWrite.sRGB : RenderTextureReadWrite.Linear;
+            var rt = RenderTexture.GetTemporary(t.width, t.height, 0, RenderTextureFormat.ARGB32, space);
             Graphics.Blit(t, rt);
             var prev = RenderTexture.active;
             RenderTexture.active = rt;

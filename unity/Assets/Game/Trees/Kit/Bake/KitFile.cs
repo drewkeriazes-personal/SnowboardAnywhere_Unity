@@ -56,7 +56,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 using var z = new DeflateStream(new MemoryStream(bytes, 8, bytes.Length - 8), CompressionMode.Decompress);
                 using var r = new BinaryReader(z);
-                var k = new KitFile { Atlas = ReadImage(r), Detail = ReadImage(r), ImpAlbedo = ReadImage(r), ImpNormal = ReadImage(r), ImpSnow = ReadImage(r) };
+                var k = new KitFile
+                {
+                    Atlas = ReadImage(r), Detail = ReadImage(r), ImpAlbedo = ReadImage(r), ImpNormal = ReadImage(r), ImpSnow = ReadImage(r),
+                };
                 k.Lod0 = ReadMeshes(r); k.Lod0Mid = ReadMeshes(r); k.Lod1 = ReadMeshes(r); k.Shrubs = ReadMeshes(r);
                 k.HalfW = ReadDoubles(r); k.CrownRatio = ReadDoubles(r);
                 return k;
@@ -85,7 +88,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             w.Write(m != null);
             if (m == null) return;
-            foreach (var a in new[] { m.Pos, m.Nor, m.Uv, m.Col, m.Hold, m.Core, m.Root }) { w.Write(a.Length); foreach (float f in a) w.Write(f); }
+            foreach (var a in new[] { m.Pos, m.Nor, m.Uv, m.Col, m.Hold, m.Core, m.Root })
+            {
+                w.Write(a.Length);
+                foreach (float f in a) w.Write(f);
+            }
             w.Write(m.Idx.Length); foreach (int i in m.Idx) w.Write(i);
             w.Write(m.CastCount);
         }

@@ -238,7 +238,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     {
                         double az = plan.Seed + k * 1.1 + j * Math.PI / 2;
                         double yy = yb + k * fillH * 0.62;
-                        double rr = R * CrownProfile.At(form, Clamp01((yy + fillH * 0.5 - sp.CrownBase) / (plan.CrownTop - sp.CrownBase))) * 0.9;
+                        double ct = Clamp01((yy + fillH * 0.5 - sp.CrownBase) / (plan.CrownTop - sp.CrownBase));
+                        double rr = R * CrownProfile.At(form, ct) * 0.9;
                         b.HoldK = 0.35;
                         Card(b, new V3(0, yy, 0), new V3(0, 1, 0), fillH * 1.1, rr * 1.6, az, 0, fillCell, tn.Needle, Const(0.55), true);
                         b.HoldK = 1;

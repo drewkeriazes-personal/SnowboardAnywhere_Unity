@@ -47,9 +47,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             var shrubs = Meshes(f.Shrubs, "shrub");
             for (int m = 0; m < shrubs.Length; m++)
             {
-                int young = ShrubKit.YoungMesh(m);
-                if (young >= 0)
-                    shrubs[m] = kit.Lod1[ShrubKit.YoungSpecies[young / TreeSpecies.Variants] * TreeSpecies.Variants + young % TreeSpecies.Variants];
+                int lod1 = ShrubKit.YoungLod1(m);
+                if (lod1 >= 0) shrubs[m] = kit.Lod1[lod1];
             }
             kit.Shrubs = shrubs;
             kit.HalfW = System.Array.ConvertAll(f.HalfW, x => (float)x);
@@ -71,7 +70,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         public static Mesh ToMesh(KitMesh km, string name)
         {
             int n = km.VertexCount;
-            var pos = new Vector3[n]; var nor = new Vector3[n]; var uv = new Vector2[n]; var col = new Color[n]; var hr = new Vector2[n]; var core = new Vector4[n];
+            var pos = new Vector3[n]; var nor = new Vector3[n]; var uv = new Vector2[n];
+            var col = new Color[n]; var hr = new Vector2[n]; var core = new Vector4[n];
             for (int i = 0; i < n; i++)
             {
                 pos[i] = new Vector3(km.Pos[i * 3], km.Pos[i * 3 + 1], -km.Pos[i * 3 + 2]);

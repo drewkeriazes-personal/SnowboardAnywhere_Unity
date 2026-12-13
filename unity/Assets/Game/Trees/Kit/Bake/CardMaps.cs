@@ -93,7 +93,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     for (int x = 0; x < ns; x++, i0 += 8, q += 4)
                     {
                         int i1 = i0 + rowS;
-                        for (int ch = 0; ch < 4; ch++) o[q + ch] = (byte)((prev[i0 + ch] + prev[i0 + 4 + ch] + prev[i1 + ch] + prev[i1 + 4 + ch] + 2) >> 2);
+                        for (int ch = 0; ch < 4; ch++)
+                            o[q + ch] = (byte)((prev[i0 + ch] + prev[i0 + 4 + ch] + prev[i1 + ch] + prev[i1 + 4 + ch] + 2) >> 2);
                     }
                 }
                 mips.Add(o);

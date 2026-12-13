@@ -125,7 +125,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
                 Pos = new[] { k, 0, 0, 0, 1, 0, 0, 0, 1 }, Nor = new float[9], Uv = new float[6], Col = new float[9], Hold = new float[3],
                 Core = new float[12], Root = new float[3], Idx = new[] { 0, 1, 2 }, CastCount = 3,
             };
-            KitFile.Image I(bool srgb) => new KitFile.Image { Width = 2, Height = 2, Srgb = srgb, Mips = { new byte[16], new byte[] { 1, 2, 3, 4 } } };
+            KitFile.Image I(bool srgb) =>
+                new KitFile.Image { Width = 2, Height = 2, Srgb = srgb, Mips = { new byte[16], new byte[] { 1, 2, 3, 4 } } };
             return new KitFile
             {
                 Atlas = I(true), Detail = I(false), ImpAlbedo = I(true), ImpNormal = I(false), ImpSnow = I(false),

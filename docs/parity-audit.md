@@ -568,7 +568,7 @@ Each row of the register, in its order: closed by its card, or still open with t
 | Scenes and objects built from code | open, standing | #157 is closed; its trigger (about 2 parallel agents) has not fired |
 | The spike scenes and `Assets/Spike/` stay | open | #158 is open |
 | Settings as a JSON object that keeps unknown fields | open | #156 is open |
-| Trees lit only by StillCapture's fixed sun in checks | closed in the ride by #91 (SkyRig lights them); the look is open | Forest tone and near-tree shadows have not been judged on Drew's GPU (section 6), and #169 is open |
+| Near-tree tone | changed by #169: the trees take no shadows, as TS's, so a crown's far side is no longer near black; the look is open | Not yet judged on Drew's GPU (section 6) |
 | No lift riding in the production ride | done | #172; the seated rider is #470 |
 | Buildings show before the ground under them is real | done | #173 |
 | No storm snow growth, a fixed tree snow load, no landmark toast | done | #173 |

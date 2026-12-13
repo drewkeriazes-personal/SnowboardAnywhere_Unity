@@ -51,7 +51,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public static IEnumerable<Region> Layout()
         {
             for (int c = 0; c < 12; c++)
-                yield return new Region { Cell = c, X0 = c % CELLS_X * CELL_PX, Y0 = Size - (c / CELLS_X + 1) * CELL_PX, W = CELL_PX, H = CELL_PX };
+                yield return new Region
+                {
+                    Cell = c, X0 = c % CELLS_X * CELL_PX, Y0 = Size - (c / CELLS_X + 1) * CELL_PX, W = CELL_PX, H = CELL_PX,
+                };
             for (int i = 0; i < 8; i++) yield return new Region { Cell = i, Bark = true, X0 = i * BARK_W, Y0 = 0, W = BARK_W, H = BARK_H };
         }
 
