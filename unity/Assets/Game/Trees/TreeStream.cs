@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using SnowboardAnywhere.Game.World;
-using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Trees
 {
@@ -11,9 +9,9 @@ namespace SnowboardAnywhere.Game.Trees
     /// streams them: every cell within <see cref="Reach"/> m with its detected crowns, and the stand's stems at
     /// <see cref="Forest"/> density in cells within <see cref="StemReach"/> m (kept until <see cref="StemHyst"/> m farther, so a
     /// cell does not regenerate at each crossing). U-45 draws <see cref="Cells"/> and listens to <see cref="CellReady"/> and
-    /// <see cref="CellDropped"/>; <see cref="Instance"/> puts one tree in the Unity frame.
+    /// <see cref="CellDropped"/>.
     /// </summary>
-    public sealed class TreeStream
+    public sealed partial class TreeStream
     {
         public readonly TreeGenerator Generator;
         /// <summary>m from the camera: the far edge cells load to (TS High: 9000 + the 700 m tail + 250 m ahead), where the stems stop (1500 + 1000), their hysteresis</summary>
@@ -76,7 +74,7 @@ namespace SnowboardAnywhere.Game.Trees
                 if (t.Status != TaskStatus.RanToCompletion)
                 {
                     failed[key] = density;
-                    Debug.LogException(t.Exception?.GetBaseException() ?? new TaskCanceledException(t));
+                    Report(t.Exception?.GetBaseException() ?? new TaskCanceledException(t));
                     continue;
                 }
                 failed.Remove(key);
@@ -94,16 +92,7 @@ namespace SnowboardAnywhere.Game.Trees
             foreach (var key in scratch) { CellDropped?.Invoke(cells[key]); cells.Remove(key); asked.Remove(key); }
         }
 
-        /// <summary>
-        /// Tree i of a cell in the Unity frame: its base (sunk 0.3 m, as TS draws it), its yaw as degrees about Unity +y and
-        /// its scale (crown radius across, height up). TS yaws are three.js angles about +y with z = -north; Unity's z is
-        /// north, so the angle flips sign (and a mesh built in three.js coordinates flips z).
-        /// </summary>
-        public static (Vector3 pos, float yawDeg, Vector2 scale) Instance(TreeCell c, int i)
-        {
-            var d = c.Records;
-            int o = i * 6;
-            return (WorldFrame.ToUnity(d[o], d[o + 1], d[o + 2] - 0.3), -c.Yaw[i] * Mathf.Rad2Deg, new Vector2(c.Crown[i], d[o + 3]));
-        }
+        /// <summary>a failed cell build, for the Unity log (TreeStream.Unity.cs)</summary>
+        static partial void Report(Exception e);
     }
 }

@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.Monster
 
         public MonsterView View(int id) => views.TryGetValue(id, out var v) && v.visible ? v : null;
         public int Shown { get { int n = 0; foreach (var v in views.Values) if (v.visible) n++; return n; } }
-        public int Prints => prints.count;
+        public int Prints => prints.Count;
 
         /// <summary>per frame: each sim monster's view in its chase pose, except `posing` (the one the eat sequence holds, -1 none)</summary>
         public void Update(Outrun outrun, IGround ground, float dt, int posing = -1)
@@ -63,16 +63,17 @@ namespace SnowboardAnywhere.Game.Monster
         }
     }
 
-    /// <summary>the monster's big prints: a boot-sole dent (TS Bootprints' outline, 3.2 times a boot) on the snow, MAX at a time</summary>
+    /// <summary>the monster's big prints drawn: a boot-sole dent (TS Bootprints' outline, 3.2 times a boot) per ring slot</summary>
     sealed class Footprints
     {
-        const int MAX = 160, SEG = 20;
+        const int MAX = FootprintRing.Max, SEG = 20;
         const float SCALE = 3.2f, HL = 0.16f * SCALE, HW = 0.065f * SCALE;
         readonly Transform[] slots = new Transform[MAX];
+        readonly FootprintRing ring = new FootprintRing();
         readonly Mesh mesh;
         readonly Material mat;
-        int head;
-        public int count;
+
+        public int Count => ring.Count;
 
         public Footprints(Transform parent)
         {
@@ -111,17 +112,17 @@ namespace SnowboardAnywhere.Game.Monster
         {
             var (px, py, _) = WorldFrame.ToPack(foot);
             var up = WorldFrame.Dir(ground.groundNormal(px, py, nrm));
-            var s = slots[head];
-            head = (head + 1) % MAX;
-            if (!s.gameObject.activeSelf) { s.gameObject.SetActive(true); count++; }
+            var (slot, z) = ring.Add(px, py, ground);
+            var s = slots[slot];
+            s.gameObject.SetActive(true);
             var fwd = Vector3.ProjectOnPlane(Quaternion.Euler(0, WorldFrame.Yaw(heading), 0) * Vector3.forward, up);
-            s.SetPositionAndRotation(WorldFrame.ToUnity(px, py, ground.groundHeight(px, py) + 0.015), Quaternion.LookRotation(fwd, up));
+            s.SetPositionAndRotation(WorldFrame.ToUnity(px, py, z), Quaternion.LookRotation(fwd, up));
         }
 
         public void Clear()
         {
             foreach (var s in slots) s.gameObject.SetActive(false);
-            count = head = 0;
+            ring.Clear();
         }
 
         public void Destroy()

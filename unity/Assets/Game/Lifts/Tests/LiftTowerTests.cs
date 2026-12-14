@@ -1,9 +1,6 @@
-using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
-using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
@@ -12,47 +9,39 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.Lifts.Tests
 {
     /// <summary>
-    /// The lift mazes on vail against the rider's collider; the tower, cable and seat parity with TS is tested in dotnet
-    /// (EngineFree.Tests LiftTowerTests). Needs packs/vail (SBA_PACKS, else packs/ beside the checkout).
+    /// The lift mazes' GameObjects follow the rules: a built maze draws a mesh under Root, and the setting hides Root. The
+    /// rules themselves (ropes as collider walls, the gate, the 900 m reach) and the tower parity with TS are tested in
+    /// dotnet (Lifts.Tests, EngineFree.Tests). Needs packs/synth (SBA_PACKS, else packs/ beside the checkout).
     /// </summary>
     public sealed class LiftTowerTests
     {
-        static PackReader Pack(string slug)
-        {
-            string dir = Path.Combine(PackStream.DefaultPacksDir(), slug);
-            if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no pack at {dir}");
-            return PackReader.Load(dir);
-        }
-
-        /// <summary>the mazes' rope walls go into U-29's ColliderFeed and switch off with the setting</summary>
         [Test]
-        public void MazeRopesAreColliderFeedWalls()
+        public void TheMazesDrawAndHideWithTheSetting()
         {
-            var stream = new PackStream(Pack("vail"));
-            var feed = new ColliderFeed();
-            var spans = new List<double[]>();
-            var colliders = new LiftLineColliders
-            {
-                Wall = (x1, y1, x2, y2, z0, z1) => { spans.Add(new[] { x1, y1, x2, y2, z0, z1 }); return feed.Wall(x1, y1, x2, y2, z0, z1); },
-                SetWall = feed.SetWall, Blocked = feed.Collider.blocked,
-            };
+            string dir = Path.Combine(PackStream.DefaultPacksDir(), "synth");
+            if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no pack at {dir}");
+            var stream = new PackStream(PackReader.Load(dir));
             var lifts = new LiftNetwork(stream);
-            var lines = new LiftLines(stream, lifts.All, colliders);
+            var lines = new LiftLines(stream, lifts.All, null);
             try
             {
-                var pete = lifts.All.First(l => l.feature.Name == "Pete's Express Lift");
-                var t0 = DateTime.UtcNow;
-                while (lines.Maintain(pete.bottom[0], pete.bottom[1]) && (DateTime.UtcNow - t0).TotalSeconds < 60) { stream.Apply(); System.Threading.Thread.Sleep(2); }
-                Assert.That(spans.Count, Is.GreaterThan(20), "rope spans near Pete's Express");
-                var s = spans[0];
-                double mx = (s[0] + s[2]) / 2, my = (s[1] + s[3]) / 2, z = s[4] + 0.5;
-                Assert.IsTrue(feed.Collider.blocked(mx, my, z, 0.2), "a rider at a rope is blocked");
-                Assert.IsTrue(lines.InGate(pete, pete.bottom[0], pete.bottom[1]), "the loading point is in the gate");
+                var express = lifts.All.Single(l => l.feature.Name == "Synth Express");
+                var t0 = System.DateTime.UtcNow;
+                while (lines.Maintain(express.bottom[0], express.bottom[1]) && (System.DateTime.UtcNow - t0).TotalSeconds < 60)
+                {
+                    stream.Apply();
+                    System.Threading.Thread.Sleep(2);
+                }
+                var maze = lines.Root.GetComponentsInChildren<MeshFilter>().FirstOrDefault(f => f.name.StartsWith("lift line "));
+                Assert.IsNotNull(maze, "the maze's mesh under Root");
+                Assert.That(maze.sharedMesh.vertexCount, Is.GreaterThan(0));
+                Assert.IsTrue(lines.Root.activeSelf);
                 lines.SetEnabled(false);
-                Assert.IsFalse(feed.Collider.blocked(mx, my, z, 0.2), "the setting off drops the ropes");
-                Debug.Log($"LiftTowerTests: {spans.Count} rope walls into ColliderFeed within 900 m of Pete's Express");
+                Assert.IsFalse(lines.Root.activeSelf, "the setting off hides the mazes");
+                lines.SetEnabled(true);
+                Assert.IsTrue(lines.Root.activeSelf);
             }
-            finally { Object.DestroyImmediate(lines.Root); Object.DestroyImmediate(lifts.Root); }
+            finally { Object.DestroyImmediate(lines.Root); lifts.Dispose(); }
         }
     }
 }

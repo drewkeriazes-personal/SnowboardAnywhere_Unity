@@ -7,36 +7,13 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Trees.Tests
 {
     /// <summary>
-    /// Which tree draws go into URP's SSAO (DepthNormals) prepass (TreeBands.InSsaoPrepass), and the SSAO settings the
-    /// rule leans on: nothing deeper than Falloff plus Radius moves a pixel's AO, so a draw that starts at PrepassReach
-    /// can stay out while that holds out to PrepassMaxAngle off the view axis.
+    /// The SSAO settings that TreeBands.InSsaoPrepass leans on (its draws: dotnet TreeBandsTests): nothing deeper than
+    /// Falloff plus Radius moves a pixel's AO, so a draw that starts at PrepassReach can stay out while that holds out to
+    /// PrepassMaxAngle off the view axis.
     /// </summary>
     public sealed class TreeSsaoPrepassTests
     {
         const float Reach = TreeBands.PrepassReach;
-
-        [Test]
-        public void OnHighOnlyTheFullCardsDrawTwice()
-        {
-            var (lod0, lod1) = TreeBands.Near(800, 800);
-            var (near, mid) = TreeBands.Mid(lod0, 800, 300);
-            Assert.IsTrue(TreeBands.InSsaoPrepass(near, Reach), "the full cards, from the camera");
-            Assert.IsFalse(TreeBands.InSsaoPrepass(mid, Reach), "the one-quad cards, from 292.5 m");
-            Assert.IsFalse(TreeBands.InSsaoPrepass(lod1, Reach), "the cones, from 780 m");
-        }
-
-        [Test]
-        public void ConesFromTheCameraStayIn()
-        {
-            var (off, lod1) = TreeBands.Near(0, 288);
-            var (near, mid) = TreeBands.Mid(off, 0, 300);
-            Assert.IsTrue(TreeBands.InSsaoPrepass(lod1, Reach), "-lowgfx: LOD1 from the camera");
-            Assert.IsFalse(TreeBands.InSsaoPrepass(near, Reach), "no LOD0 at all");
-            Assert.IsFalse(TreeBands.InSsaoPrepass(mid, Reach), "no one-quad cards");
-            var (low, lowCones) = TreeBands.Near(200, 280);
-            Assert.IsTrue(TreeBands.InSsaoPrepass(low, Reach), "Low's cards");
-            Assert.IsTrue(TreeBands.InSsaoPrepass(lowCones, Reach), "Low's cones, from 195 m");
-        }
 
         [Test]
         public void TheRuleHoldsForTheRenderersSsao()

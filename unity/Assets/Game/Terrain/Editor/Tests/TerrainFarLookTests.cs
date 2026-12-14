@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                             Assert.AreEqual(want, t.Lift, 1e-3f, $"the drawn lift at {x}, {y} ({c.Res} m chunk)");
                             if (want > 0.5f) lifted++;
                             bool inside = i > 0 && j > 0 && i < ChunkMesh.N && j < ChunkMesh.N; // the ring is stitched
-                            if (inside) Assert.LessOrEqual(t.Pos.y + t.Lift, mesh.bounds.max.y + 1e-3f, "the bounds hold the lifted canopy");
+                            if (inside) Assert.LessOrEqual(t.Pos.Y + t.Lift, mesh.bounds.max.y + 1e-3f, "the bounds hold the lifted canopy");
                         }
                     for (int k = 0; k < ChunkMesh.Ring; k++)
                         Assert.AreEqual(v[k].Lift, v[ChunkMesh.Ring + k].Lift, "a skirt vertex carries its edge's lift");

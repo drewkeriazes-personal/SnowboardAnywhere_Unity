@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The input rules (ride and camera mapping, menu intents and focus, binding paths, replay keys) that the Unity
+       adapters feed from the Input System, on plain snapshots. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- not SnowboardAnywhere.Input: that namespace would hide the sim's Input type from the files under test -->
+    <RootNamespace>SnowboardAnywhere.InputTests</RootNamespace>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/App/ReplayKeyMap.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/CameraMapping.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/RideMapping.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/BindingPaths.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/DeviceSnapshot.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/MenuGlyphs.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/MenuIntents.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>

@@ -16,6 +16,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Riding quality events (turn ends, landings, falls): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/TurnTracker.cs#TurnTracker`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Types.cs#TurnEnded`
 - Ground and colliders: `unity/Packages/com.snowboardanywhere.sim/Runtime/Ground.cs#IGround`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Collider.cs#Collider`
 - Terrain from a pack's DEM: `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/DemGround.cs#DemGround`
+- Drawn terrain LOD (chunk choice, stitching, drawn heights), engine-free: `unity/Assets/Game/Terrain/TerrainQuadtree.cs#TerrainQuadtree`; its Unity host: `unity/Assets/Game/Terrain/TerrainLod.cs#TerrainLod`
 - JS number semantics for bit-exact parity: `unity/Packages/com.snowboardanywhere.sim/Runtime/DetMath.cs#DetMath`
 - Seeded random numbers: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rng.cs#Rng`
 - Shared SmoothStep, segment distance and point in polygon: `unity/Packages/com.snowboardanywhere.sim/Runtime/Geom2D.cs#Geom2D`
@@ -49,7 +50,13 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
 - Riding a lift (E, the picker, the prompt): `unity/Assets/Game/Ride/RideSession.cs#RideSession`, `unity/Assets/Game/App/LiftFlow.cs#LiftFlow`
+- Lift rules without Unity (maze plans and rope walls, rebuilds, reveal, boarding): `unity/Assets/Game/Lifts/LiftLines.cs#LiftLines`, `unity/Assets/Game/Lifts/LiftNetwork.cs#LiftNetwork`; their meshes `LiftLines.Unity.cs`, `LiftNetwork.Unity.cs`
+- The ride's modes, keys and frame order (pick, restart, pause, map, trial, Outrun): `unity/Assets/Game/App/RideModes.cs#RideModes`, its Unity side `unity/Assets/Game/App/RideFlow.Host.cs#RideFlow`, E and the strap `unity/Assets/Game/App/LiftKeys.cs#LiftKeys`
 - The replay viewer and the rewind (K, Backspace): `unity/Assets/Game/App/ReplayFlow.cs#ReplayFlow`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/ReplayViewer.cs#ReplayViewer`
+- What the settings make of the ride scene's look (fov, lens, trees, flakes, sky clock, weather, new snow): `unity/Assets/Game/Riding/SceneLook.cs#SceneLook`
+- The settings screen's draft, resets and search, and the step rules it shares with the pause menu: `unity/Assets/Game/UI/Settings/SettingsEditor.cs#SettingsEditor`, `unity/Assets/Game/UI/Settings/RowStep.cs#StepRule`
+- The pause menu's words: `unity/Assets/Game/UI/Settings/PauseText.cs#PauseText`
+- Input rules on plain snapshots (tested in `dotnet/SnowboardAnywhere.Input.Tests`): the ride `unity/Assets/Game/Ride/RideMapping.cs#RideMapping`, the camera `unity/Assets/Game/Camera/CameraMapping.cs#CameraMapping`, the menus `unity/Assets/Game/UI/Settings/MenuIntents.cs#MenuIntents`, focus `unity/Assets/Game/UI/Settings/MenuIntents.cs#NavFocus`, binding paths `unity/Assets/Game/UI/Settings/BindingPaths.cs#KeyPath`, replay keys `unity/Assets/Game/App/ReplayKeyMap.cs#ReplayKeyMap`; the Input System adapters fill them (`RideControls`, `CameraControls`, `MenuNav`, `Bindings.ReadDevices`)
 - The UI root and its sRGB blending (translucent fills as the browser draws them): `unity/Assets/Game/App/AppScreens.cs#UiPanel`, `unity/Assets/Game/UI/SrgbPanel.cs#SrgbPanelPass`
 
 ## Build it (the maintainer's resort search and builds)
@@ -58,3 +65,9 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The game's watcher: `unity/Assets/Game/Packs/Builds/BuildWatch.cs#BuildWatch`
 - The picker's search and build rows: `unity/Assets/Game/Packs/Builds/ResortBuilds.cs#ResortBuilds`
 - The shared typed HTTP helper: `unity/Assets/Game/Accounts/Model/Rest.cs#Send`
+
+## Forest streaming
+- Instance pages, the upload budget and the wait for the ground: `unity/Assets/Game/Trees/TreePages.cs#Upload`
+- Indirect draw indices (LOD, extra kit, shadow, capacity): `unity/Assets/Game/Trees/TreeDrawMap.cs#DrawCap`
+- LOD band edges for the Trees setting: `unity/Assets/Game/Trees/TreeBands.cs#Edges`
+- The GPU side (cull, draws, buffer growth): `unity/Assets/Game/Trees/TreeRenderer.cs#Draw`
