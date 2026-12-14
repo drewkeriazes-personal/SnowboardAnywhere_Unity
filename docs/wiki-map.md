@@ -16,6 +16,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Riding quality events (turn ends, landings, falls): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/TurnTracker.cs#TurnTracker`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Types.cs#TurnEnded`
 - Ground and colliders: `unity/Packages/com.snowboardanywhere.sim/Runtime/Ground.cs#IGround`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Collider.cs#Collider`
 - Terrain from a pack's DEM: `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/DemGround.cs#DemGround`
+- Drawn terrain LOD (chunk choice, stitching, drawn heights), engine-free: `unity/Assets/Game/Terrain/TerrainQuadtree.cs#TerrainQuadtree`; its Unity host: `unity/Assets/Game/Terrain/TerrainLod.cs#TerrainLod`
 - JS number semantics for bit-exact parity: `unity/Packages/com.snowboardanywhere.sim/Runtime/DetMath.cs#DetMath`
 - Seeded random numbers: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rng.cs#Rng`
 - Shared SmoothStep, segment distance and point in polygon: `unity/Packages/com.snowboardanywhere.sim/Runtime/Geom2D.cs#Geom2D`

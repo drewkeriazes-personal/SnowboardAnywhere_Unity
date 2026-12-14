@@ -1,80 +1,24 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace SnowboardAnywhere.Game.Terrain
 {
     /// <summary>
-    /// One terrain vertex as the GPU sees it. U-42's shader reads: the normal (central differences of the chunk's heights),
-    /// the pack mask (R rock, G scree, B groomed, A canopy; zero on chunks coarser than 8 m), the chunk UV (0..1 across
-    /// the chunk, south-west corner 0) and lod = (level, grid spacing in metres, 1 on skirt vertices, 0 elsewhere).
-    /// The world position comes from the object transform; pack x, y = world x, z plus the global _TerrainPackOrigin.
-    /// U-43: mogul = the mogul field's inputs (<see cref="TerrainMoguls.Vertex"/>: raw amplitude, draw path, downhill
-    /// vector) and MogLine its tree line weight, zero on chunks coarser than 16 m. Track: the old tracks' travel direction
-    /// (pack east, north; length the coherence) and density (<see cref="TerrainTracks"/>), zero on chunks coarser than 4 m.
-    /// Exposure: the ridge scour (r, before its forest gate) and the talus apron (g, zero on chunks coarser than 8 m),
-    /// <see cref="TerrainExposure"/>; zero where the build has none. Lift: how far the shader raises forested ground by its
-    /// canopy past the drawn trees (m, <see cref="TerrainLift"/>), zero on chunks with the mask.
-    /// </summary>
-    [StructLayout(LayoutKind.Sequential)]
-    public struct TerrainVertex
-    {
-        public Vector3 Pos, Normal;
-        public Color32 Mask;
-        public Vector2 Uv;
-        public Vector3 Lod;
-        public Vector4 Mogul;
-        public float MogLine;
-        public Snorm8x4 Track;
-        public Color32 Exposure;
-        public float Lift;
-    }
-
-    /// <summary>four signed bytes the GPU reads as -1..1 (VertexAttributeFormat.SNorm8); zero is exact</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    public struct Snorm8x4
-    {
-        public sbyte X, Y, Z, W;
-
-        public static Snorm8x4 From(Vector3 v) => new Snorm8x4 { X = B(v.x), Y = B(v.y), Z = B(v.z) };
-
-        static sbyte B(float f) => (sbyte)Math.Round(Math.Max(-1f, Math.Min(1f, f)) * 127);
-
-        public Vector3 ToVector3() => new Vector3(X / 127f, Y / 127f, Z / 127f);
-    }
-
-    /// <summary>
     /// FEAT-430 (U-41): the mesh of one chunk, built on a worker thread from the pack's height and mask sets (read only;
-    /// <see cref="TerrainLod"/> applies new tiles only while no build runs). An N x N quad grid with a skirt. The vertex
+    /// <see cref="TerrainQuadtree"/> applies new tiles only while no build runs). An N x N quad grid with a skirt. The vertex
     /// buffer starts with the perimeter (4N vertices, counter-clockwise from the south-west corner seen from above: south,
     /// east, north, west) and the skirt under it (4N), then the interior, so edge stitching rewrites one contiguous range.
     /// </summary>
-    public static class ChunkMesh
+    public static partial class ChunkMesh
     {
         public const int N = 32; // quads per chunk side, as TS
         public const int Ring = 4 * N;
         public const int VertexCount = 2 * Ring + (N - 1) * (N - 1);
         public const int IndexCount = N * N * 6 + Ring * 6;
         public const int GridSide = N + 1;
-
-        public static readonly VertexAttributeDescriptor[] Layout =
-        {
-            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
-            new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
-            new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 3),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 4),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 1),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord4, VertexAttributeFormat.SNorm8, 4),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord5, VertexAttributeFormat.UNorm8, 4),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord6, VertexAttributeFormat.Float32, 1),
-        };
 
         /// <summary>the same for every chunk</summary>
         public static readonly ushort[] Indices = MakeIndices();
@@ -210,21 +154,21 @@ namespace SnowboardAnywhere.Game.Terrain
                     double x = minX + i * res, y = minY + j * res;
                     float h = (float)(H(i, j) + (geo ? g.bumpAt(x, y) : 0));
                     var m = mask != null ? MaskAt(mask, x, y) : default;
-                    double rock = m.r / 255.0;
+                    double rock = m.R / 255.0;
                     var expo = exposure != null ? Exposed(exposure, sets, bare, b, x, y, i, j, res, m, mask != null, out rock) : default;
                     float line = 0;
                     var mog = moguls != null ? moguls.Vertex(x, y, res, rock, out line) : default;
-                    var track = tracks != null ? Snorm8x4.From(tracks.Vertex(x, y, m.b / 255.0, mog)) : default;
+                    var track = tracks != null ? Snorm8x4.From(tracks.Vertex(x, y, m.B / 255.0, mog)) : default;
                     float lift = cover != null ? (float)TerrainLift.At(cover, x, y) : 0;
                     grid[j * GridSide + i] = h;
                     lo = Math.Min(lo, h); hi = Math.Max(hi, h + lift);
                     v[Vi(i, j)] = new TerrainVertex
                     {
-                        Pos = new Vector3((float)(i * res), h, (float)(j * res)),
-                        Normal = new Vector3((float)(nx / len), (float)(1 / len), (float)(ny / len)),
+                        Pos = new Float3((float)(i * res), h, (float)(j * res)),
+                        Normal = new Float3((float)(nx / len), (float)(1 / len), (float)(ny / len)),
                         Mask = m,
-                        Uv = new Vector2((float)i / N, (float)j / N),
-                        Lod = new Vector3(level, (float)res, 0),
+                        Uv = new Float2((float)i / N, (float)j / N),
+                        Lod = new Float3(level, (float)res, 0),
                         Mogul = mog,
                         MogLine = line,
                         Track = track,
@@ -236,8 +180,8 @@ namespace SnowboardAnywhere.Game.Terrain
             for (int k = 0; k < Ring; k++)
             {
                 var s = v[k];
-                s.Pos.y -= skirt;
-                s.Lod.z = 1;
+                s.Pos.Y -= skirt;
+                s.Lod.Z = 1;
                 v[Ring + k] = s;
             }
             o.MinY = lo - skirt;
@@ -245,23 +189,23 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary><see cref="TerrainExposure.Vertex"/> at grid point (i, j) from the bare heights (border layout, `b` a side)</summary>
-        static Color32 Exposed(TerrainExposure e, HeightSet[] sets, double[] bare, int b, double x, double y, int i, int j, double res,
-            Color32 m, bool masked, out double rock)
+        static Rgba32 Exposed(TerrainExposure e, HeightSet[] sets, double[] bare, int b, double x, double y, int i, int j, double res,
+            Rgba32 m, bool masked, out double rock)
         {
             int k = (j + 1) * b + i + 1;
             double east = bare[k + 1], west = bare[k - 1], north = bare[k + b], south = bare[k - b];
             double nx = -(east - west) / (2 * res), ny = -(north - south) / (2 * res);
-            return e.Vertex(sets, x, y, bare[k], nx, ny, res, 0.25 * (east + west + north + south), m.r / 255.0,
-                masked ? m.a / 255.0 : double.NaN, out rock);
+            return e.Vertex(sets, x, y, bare[k], nx, ny, res, 0.25 * (east + west + north + south), m.R / 255.0,
+                masked ? m.A / 255.0 : double.NaN, out rock);
         }
 
         public static float Skirt(double res) => (float)Math.Max(2, res * 3);
 
         /// <summary>the mask between the four nearest cell centres, as bytes</summary>
-        static Color32 MaskAt(MaskSet m, double x, double y)
+        static Rgba32 MaskAt(MaskSet m, double x, double y)
         {
             var c = m.SampleBilinear(x, y, maskTmp ??= new double[4]);
-            return new Color32(Unorm8(c[0]), Unorm8(c[1]), Unorm8(c[2]), Unorm8(c[3]));
+            return new Rgba32(Unorm8(c[0]), Unorm8(c[1]), Unorm8(c[2]), Unorm8(c[3]));
         }
 
         /// <summary>0..1 as the byte a UNorm8 attribute holds</summary>

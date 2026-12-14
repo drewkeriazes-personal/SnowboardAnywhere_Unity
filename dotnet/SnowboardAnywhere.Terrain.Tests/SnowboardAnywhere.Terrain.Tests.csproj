@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The terrain's engine-free core (unity/Assets/Game/Terrain: chunk choice, stitching, height queries, the chunk
+       builds) with the tile stream it reads, so GitHub CI compiles and tests it without Unity. TerrainLod and the
+       *.Unity.cs partials stay in Unity. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/Terrain/ChunkMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainChunk.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainExposure.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainLift.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainMoguls.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainQuadtree.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainQuadtree.Edges.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainTracks.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainVertex.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainWells.cs" />
+    <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Options/SnowboardAnywhere.Options.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Trees/SnowboardAnywhere.Trees.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>

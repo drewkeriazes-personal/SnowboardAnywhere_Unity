@@ -52,7 +52,7 @@ FEAT-390's rules for readable code, carried from the TS game to the C# (TS repo,
 **Size and shape**
 
 4. **One job per file, class and method.** The file name says the job; a file holding two unrelated jobs splits. A method past about 80 lines (shader source excepted) is a finding; one past 150 splits.
-5. **Files aim under 600 lines; 1,000 is the hard cap.** Over 600 is a lean finding: split the file when you next add to it. No file crosses 1,000 lines in a PR. Over 600 on `main` today: `Terrain/TerrainLod.cs` 754, `App/App.cs` 737 (FEAT-499 splits it), `UI/Settings/SettingsScreen.cs` 690, all under `unity/Assets/Game/`.
+5. **Files aim under 600 lines; 1,000 is the hard cap.** Over 600 is a lean finding: split the file when you next add to it. No file crosses 1,000 lines in a PR. Over 600 on `main` today: `App/App.cs` 737 (FEAT-499 splits it), `UI/Settings/SettingsScreen.cs` 690, all under `unity/Assets/Game/`.
 6. **Shaders live in their own `.shader` and `.hlsl` files**, not in C# strings (already so).
 7. **Folders by area.** Game code goes in the `unity/Assets/Game/<Area>/` that owns it, one asmdef per area; UnityEngine-free code goes in a package's `Runtime/` (already so). A new area is a new folder with its asmdef, not files at the top of `Game/`.
 8. **One home per helper.** `System.Math` or `Mathf` (as above) first, then the sim package's shared helpers. Grep before writing a `SmoothStep`, `Clamp01`, segment distance or point-in-polygon: FEAT-390's survey of the port found 4 copies of `SmoothStep`, 4 of `SegDist` and 2 of point in polygon, which FEAT-514 merges.
