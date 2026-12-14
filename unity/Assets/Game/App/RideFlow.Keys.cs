@@ -1,32 +1,35 @@
-using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.UI;
+using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SnowboardAnywhere.Game.App
 {
-    /// <summary>The riding keys that act on the ride itself (TS RidingState): the restart hold and the strap.</summary>
+    /// <summary>The riding keys read from the devices into the frame's <see cref="RideKeys"/> (TS RidingState's keys).</summary>
     public sealed partial class RideFlow
     {
-        readonly RestartHold _restartHold = new RestartHold();
-        /// <summary>the last frame reached the riding keys, so a hold carries on (TS RidingState.exit resets it)</summary>
-        bool _restartCounting;
-
-        /// <summary>
-        /// R held for <see cref="RestartHold.Seconds"/> restarts the run, once per hold, with the ring filling meanwhile.
-        /// <paramref name="holding"/>: the last frame counted too; else the hold starts again. True on the frame it fires.
-        /// </summary>
-        bool RestartFrame(float dt, bool holding)
+        /// <summary>this frame's keys; none on a frame with no ride controls (the menu)</summary>
+        RideKeys ReadKeys()
         {
-            if (!holding) _restartHold.Reset();
-            _restartCounting = true;
-            bool fired = _restartHold.Tick(dt, _controls.RestartHeld);
-            _hud.restartRing.Update(_restartHold.Fill);
-            if (fired) Restart();
-            return fired;
-        }
-
-        /// <summary>B or L3 anywhere, E away from lifts: strap in or out; an unstrap stops a trial run (TS modes.interrupt)</summary>
-        void StrapKeys()
-        {
-            if (_lifts.Strap(_controls.BoardPressed, _controls.LiftPressed, _controls.BoostPressed, OutrunRunning)) Interrupt("Unstrapped");
+            var pad = Gamepad.current;
+            var keys = Keyboard.current;
+            var c = _controls;
+            return new RideKeys
+            {
+                FrameCount = Time.frameCount,
+                Start = Bindings.PausePressed(pad), // Options, or the PS button (TS PAUSE_BUTTONS)
+                Escape = keys != null && keys.escapeKey.wasPressedThisFrame,
+                Back = pad?.buttonEast.wasPressedThisFrame == true,
+                // M, or D-pad right or a touchpad click on a pad (README), opens the map
+                Map = c != null && c.MapPressed,
+                Trial = c != null && c.TrialPressed,
+                Boost = c != null && c.BoostPressed,
+                Replay = c != null && c.ReplayPressed,
+                Piste = c != null && c.PistePressed,
+                Board = c != null && c.BoardPressed,
+                Lift = c != null && c.LiftPressed,
+                RestartHeld = c != null && c.RestartHeld,
+                RewindHeld = c != null && c.RewindHeld,
+            };
         }
 
         /// <summary>the map's key this frame (M, D-pad right, a touchpad click, or what Settings > Controls binds), for its close</summary>

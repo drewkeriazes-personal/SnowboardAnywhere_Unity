@@ -9,9 +9,6 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>TS MenuKeys NavIntent</summary>
-    public enum Intent { up, down, left, right, select, back, next, prev, prevCat, nextCat, peek, reset, discipline }
-
     /// <summary>
     /// FEAT-455 (U-72): a menu screen's focus, TS ui/MenuNav.ts Screen. Its items are the elements under `root` with the
     /// class `nav` that are shown; the focused one carries `nav-focus`. The arrows and the D-pad move to the nearest item in
@@ -86,47 +83,33 @@ namespace SnowboardAnywhere.Game.UI
         void Move(Intent dir)
         {
             if (focused == null || !Shown(focused)) { FocusPrimary(); return; }
-            Rect a = focused.worldBound;
-            VisualElement best = null;
-            float bestScore = float.PositiveInfinity;
-            foreach (var el in Items())
-            {
-                if (el == focused) continue;
-                Rect b = el.worldBound;
-                float dx = b.center.x - a.center.x, dy = b.center.y - a.center.y;
-                float along = dir == Intent.up ? -dy : dir == Intent.down ? dy : dir == Intent.left ? -dx : dx;
-                if (along <= 1) continue;
-                float score;
-                if (dir == Intent.up || dir == Intent.down) score = along + 2 * Mathf.Abs(dx);
-                else
-                {
-                    float gap = Mathf.Max(0, Mathf.Max(a.yMin, b.yMin) - Mathf.Min(a.yMax, b.yMax));
-                    score = along + 2 * Mathf.Abs(dy) + (gap > 0 ? 400 : 0);
-                }
-                if (score < bestScore) { bestScore = score; best = el; }
-            }
-            if (best != null) Focus(best);
+            var others = Items().Where(el => el != focused).ToList();
+            int best = NavFocus.Best(Box(focused), others.Select(Box).ToList(), dir);
+            if (best >= 0) Focus(others[best]);
+        }
+
+        static NavRect Box(VisualElement e)
+        {
+            Rect r = e.worldBound;
+            return new NavRect(r.center.x, r.center.y, r.yMin, r.yMax);
         }
     }
 
     /// <summary>
-    /// FEAT-455 (U-72): the menus' input, TS ui/MenuNav.ts and ui/PadNav.ts: the fixed menu keys (TS MenuKeys, never the
-    /// riding keymap, so a rebind can never lock you out) and the pad's buttons as intents, sent to the screen on top of
-    /// the stack. Directions repeat while held (0.35 s, then every 0.11 s, as PadNav). While a text field has the focus
-    /// only the arrows up and down, Tab, Enter and Esc are menu keys. One per app; `Frame` runs it.
+    /// The menus' screen stack: each frame reads the devices once into a <see cref="DeviceSnapshot"/> and sends
+    /// <see cref="MenuIntents"/>' intents to the screen on top (the fixed menu keys, never the riding keymap, so a rebind
+    /// can never lock you out). One per app; `Frame` runs it.
     /// </summary>
-    public static class MenuNav
+    public static partial class MenuNav
     {
-        const float REPEAT_DELAY = 0.35f, REPEAT_RATE = 0.11f;
         static readonly List<NavScreen> stack = new List<NavScreen>();
-        static Intent? held;
-        static float heldT;
-        static bool dirWait, peekDown;
+        static readonly MenuIntents intents = new MenuIntents();
+        static readonly List<(Intent intent, bool down)> frameIntents = new List<(Intent, bool)>();
         /// <summary>a key or button slot is waiting for its key: the menus ignore input</summary>
         public static bool suspended;
         /// <summary>a text field (the settings search) takes the keys</summary>
         public static TextField typing;
-        public static bool lastWasPad { get; private set; }
+        public static bool lastWasPad => intents.LastWasPad;
 
         public static NavScreen top => stack.Count > 0 ? stack[stack.Count - 1] : null;
         public static bool Open(NavScreen s) => s != null && stack.Contains(s);
@@ -135,14 +118,14 @@ namespace SnowboardAnywhere.Game.UI
         {
             stack.Remove(s);
             stack.Add(s);
-            held = null; dirWait = true;
+            intents.Settle();
             s.FocusPrimary();
         }
 
         public static void Pop(NavScreen s)
         {
             stack.Remove(s);
-            held = null; dirWait = true;
+            intents.Settle();
         }
 
         /// <summary>which kind of controller the glyphs show (TS PadKind; 'ps' with none, as TS)</summary>
@@ -153,82 +136,15 @@ namespace SnowboardAnywhere.Game.UI
             // a screen whose panel went with its scene (a reload, a test's scene) never takes the keys again
             while (top != null && top.root.panel == null) stack.RemoveAt(stack.Count - 1);
             var s = top;
-            var kb = Keyboard.current;
-            var pad = Gamepad.current;
-            bool wasPad = lastWasPad;
-            if (kb != null && kb.anyKey.wasPressedThisFrame) lastWasPad = false;
-            if (pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame
-                || pad.dpad.ReadValue() != Vector2.zero || pad.leftStick.ReadValue().sqrMagnitude > 0.36f || pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame)) lastWasPad = true;
-            if (wasPad != lastWasPad) s?.onInputKind?.Invoke();
+            var devices = Bindings.ReadDevices(Keyboard.current, Gamepad.current);
+            if (intents.TrackKind(devices)) s?.onInputKind?.Invoke();
             if (s == null || suspended) return;
             bool text = typing != null && typing.focusController?.focusedElement == typing;
-
-            // directions, with repeat
-            Intent? dir = null;
-            if (kb != null) dir = kb.upArrowKey.isPressed ? Intent.up : kb.downArrowKey.isPressed ? Intent.down : !text && kb.leftArrowKey.isPressed ? Intent.left : !text && kb.rightArrowKey.isPressed ? Intent.right : (Intent?)null;
-            if (dir == null && pad != null)
-            {
-                var st = pad.leftStick.ReadValue();
-                dir = pad.dpad.up.isPressed || st.y > 0.6f ? Intent.up : pad.dpad.down.isPressed || st.y < -0.6f ? Intent.down
-                    : pad.dpad.left.isPressed || st.x < -0.6f ? Intent.left : pad.dpad.right.isPressed || st.x > 0.6f ? Intent.right : (Intent?)null;
-            }
-            Intent? step = null;
-            if (dirWait) { if (dir == null) dirWait = false; }
-            else if (dir != null)
-            {
-                if (held != dir) { held = dir; heldT = -REPEAT_DELAY; step = dir; }
-                else { heldT += dt; if (heldT >= REPEAT_RATE) { heldT = 0; step = dir; } }
-            }
-            else held = null;
-            if (step != null) s.Handle(step.Value, true);
-
-            if (kb != null)
-            {
-                bool shift = kb.shiftKey.isPressed;
-                if (kb.tabKey.wasPressedThisFrame) s.Handle(shift ? Intent.prev : Intent.next, true);
-                if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || !text && kb.spaceKey.wasPressedThisFrame) s.Handle(Intent.select, true);
-                if (kb.escapeKey.wasPressedThisFrame) s.Handle(Intent.back, true);
-                if (!text)
-                {
-                    if (kb.qKey.wasPressedThisFrame) s.Handle(Intent.prevCat, true);
-                    if (kb.eKey.wasPressedThisFrame) s.Handle(Intent.nextCat, true);
-                    if (kb.rKey.wasPressedThisFrame) s.Handle(Intent.reset, true);
-                    if (kb.bKey.wasPressedThisFrame) s.Handle(Intent.discipline, true);
-                }
-            }
-            if (pad != null)
-            {
-                if (pad.buttonSouth.wasPressedThisFrame) s.Handle(Intent.select, true);
-                if (pad.buttonEast.wasPressedThisFrame) s.Handle(Intent.back, true);
-                if (pad.leftShoulder.wasPressedThisFrame) s.Handle(Intent.prevCat, true);
-                if (pad.rightShoulder.wasPressedThisFrame) s.Handle(Intent.nextCat, true);
-                if (pad.buttonWest.wasPressedThisFrame) { s.Handle(Intent.reset, true); s.Handle(Intent.discipline, true); }
-            }
-            // Peek is held: V or Triangle / Y
-            bool peek = kb != null && !text && kb.vKey.isPressed || pad != null && pad.buttonNorth.isPressed;
-            if (peek != peekDown) { peekDown = peek; s.Handle(Intent.peek, peek); }
+            intents.Read(devices, dt, text, frameIntents);
+            foreach (var (intent, down) in frameIntents) s.Handle(intent, down);
         }
 
         // ---------------------------------------------------------------- the hint bar (TS HintBar.ts, PadGlyphs.ts)
-
-        /// <summary>TS padButtonName / padGlyph as text: PlayStation shapes on a DualSense, else letters</summary>
-        public static string PadGlyph(string kind, int b)
-        {
-            if (kind == "ps")
-                switch (b)
-                {
-                    case 0: return "✕"; case 1: return "○"; case 2: return "□"; case 3: return "△";
-                    case 4: return "L1"; case 5: return "R1"; case 6: return "L2"; case 7: return "R2"; case 8: return "Create"; case 9: return "Options"; case 16: return "PS"; case 17: return "Touchpad";
-                }
-            else
-                switch (b)
-                {
-                    case 0: return "A"; case 1: return "B"; case 2: return "X"; case 3: return "Y";
-                    case 4: return "LB"; case 5: return "RB"; case 6: return "LT"; case 7: return "RT"; case 8: return kind == "xbox" ? "View" : "Select"; case 9: return kind == "xbox" ? "Menu" : "Start"; case 16: return kind == "xbox" ? "Guide" : "Home"; case 17: return "Touchpad";
-                }
-            switch (b) { case 10: return "L3"; case 11: return "R3"; case 12: return "D-pad ↑"; case 13: return "D-pad ↓"; case 14: return "D-pad ←"; case 15: return "D-pad →"; }
-            return "";
-        }
 
         /// <summary>a hint: an intent or move / adjust / cat, with its label (TS Hint)</summary>
         public static void Hints(VisualElement bar, params (string what, string label)[] items)
@@ -250,37 +166,6 @@ namespace SnowboardAnywhere.Game.UI
                 t.AddToClassList("hint-text");
                 h.Add(t);
                 bar.Add(h);
-            }
-        }
-
-        static string KeyChip(string i)
-        {
-            switch (i)
-            {
-                case "move": return "↑↓";
-                case "adjust": return "←→";
-                case "cat": return "Q E";
-                case "select": return "Enter / Space";
-                case "back": return "Esc";
-                case "peek": return "V";
-                case "reset": return "R";
-                case "discipline": return "B";
-                default: return "";
-            }
-        }
-
-        static string PadChip(string k, string i)
-        {
-            switch (i)
-            {
-                case "move": return PadGlyph(k, 12) + " " + PadGlyph(k, 13);
-                case "adjust": return PadGlyph(k, 14) + " " + PadGlyph(k, 15);
-                case "cat": return PadGlyph(k, 4) + " " + PadGlyph(k, 5);
-                case "select": return PadGlyph(k, 0);
-                case "back": return PadGlyph(k, 1);
-                case "peek": return PadGlyph(k, 3);
-                case "reset": case "discipline": return PadGlyph(k, 2);
-                default: return "";
             }
         }
     }

@@ -1,0 +1,347 @@
+using System;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.App;
+using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Ride.Tests
+{
+    /// <summary>The moves between modes: pick, place, end, restart, Free ride, the pause menu's Mode, T, boost, the map.</summary>
+    public class RideModesTests
+    {
+        FakeHost _host;
+        RideModes _modes;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _host = new FakeHost();
+            _modes = new RideModes(_host);
+        }
+
+        /// <summary>the picked mode placed at its start, with the log cleared</summary>
+        void Ride(Mode m)
+        {
+            _modes.Pick(m);
+            _modes.Place();
+            _host.Log.Clear();
+        }
+
+        /// <summary>a trial run going on <paramref name="c"/>, so a cancel reports its reason</summary>
+        void Running(string courseId = "c1")
+        {
+            var t = _modes.Trial;
+            t.state = TrialState.running;
+            t.course = _host.Courses.Find(c => c.id == courseId);
+        }
+
+        [Test]
+        public void NeedsAHost() => Assert.Throws<ArgumentNullException>(() => new RideModes(null));
+
+        [Test]
+        public void PickRidesEachMode()
+        {
+            _modes.Pick(Mode.free);
+            Assert.AreEqual(Mode.free, _modes.Current);
+            Assert.False(_modes.TrialsOn, "no gates in Free ride with the setting off");
+            _modes.Pick(Mode.trial);
+            Assert.AreEqual(Mode.trial, _modes.Current);
+            Assert.True(_modes.EnsureTrial().Attached, "the trial mode's gates are out");
+            _modes.Pick(Mode.outrun);
+            Assert.AreEqual(Mode.outrun, _modes.Current);
+            Assert.False(_modes.EnsureTrial().Attached, "Outrun detaches the gates");
+            Assert.False(_modes.OutrunRunning, "the chase starts on Place");
+        }
+
+        [Test]
+        public void EndBeforeAnyRide()
+        {
+            _modes.End();
+            CollectionAssert.AreEqual(new[] { "HidePause", "YetiMoved", "EndRun" }, _host.Log);
+            Assert.False(_modes.TrialsOn);
+        }
+
+        [Test]
+        public void EndLeavesNoModeAndDetachesTheTrial()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.free);
+            Running();
+            _modes.End();
+            Assert.False(_modes.TrialsOn, "no mode, no gates");
+            Assert.False(_modes.EnsureTrial().Attached);
+            CollectionAssert.AreEqual(new[] { "Quit" }, _host.Cancels);
+            Assert.False(_host.TrialView.Shown);
+        }
+
+        [Test]
+        public void EndingTheTrialModeStopsItsRunForTheMenu()
+        {
+            Ride(Mode.trial);
+            Running();
+            _modes.End();
+            CollectionAssert.AreEqual(new[] { "menu" }, _host.Cancels);
+        }
+
+        [Test]
+        public void PlaceRidesFromTheStart()
+        {
+            Ride(Mode.free);
+            _modes.Place();
+            CollectionAssert.AreEqual(new[] { "EndRun", "HideOutrunCard", "YetiMoved", "Place", "Placed" }, _host.Log);
+            Assert.AreEqual(500, _host.FakeRide.Rider.X);
+            Assert.AreEqual(500, _host.FakeRide.Rider.Y);
+        }
+
+        [Test]
+        public void OutrunPlacesThenToastsAndStartsTheChase()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.free);
+            Running();
+            _modes.RideOutrun();
+            Assert.True(_modes.OutrunRunning);
+            CollectionAssert.AreEqual(new[] { "Outrun" }, _host.Cancels, "Outrun stops the trial run (TS OutrunMode.onStart)");
+            CollectionAssert.AreEqual(new[] { "Outrun: survive" }, _host.Toasts);
+            int toast = _host.Log.IndexOf("OutrunToast");
+            Assert.That(toast, Is.GreaterThan(_host.Log.IndexOf("Place")).And.LessThan(_host.Log.IndexOf("Placed")));
+        }
+
+        [Test]
+        public void TrialPlacesAboveItsCourse()
+        {
+            Ride(Mode.trial);
+            var r = _host.FakeRide.Rider;
+            Assert.AreEqual(0, r.X, 1e-9);
+            Assert.AreEqual(210, r.Y, 1e-9, "10 m back up the course from its start gate");
+            Assert.AreEqual(Math.Atan2(0, -1), r.Heading, 1e-9, "facing down it");
+        }
+
+        [Test]
+        public void ATrialWithNoCoursesRidesFromTheStart()
+        {
+            _host.Courses.Clear();
+            Ride(Mode.trial);
+            Assert.AreEqual(500, _host.FakeRide.Rider.X);
+            Assert.AreEqual(500, _host.FakeRide.Rider.Y);
+        }
+
+        [Test]
+        public void FreeRideKeepsATrialRunWhileTheSettingIsOn()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.trial);
+            Running();
+            _modes.ToFreeRide();
+            Assert.AreEqual(Mode.free, _modes.Current);
+            Assert.True(_modes.EnsureTrial().Attached, "the gates stay out");
+            CollectionAssert.IsEmpty(_host.Cancels, "the run goes on");
+        }
+
+        [Test]
+        public void FreeRideEndsTheTrialWithTheSettingOff()
+        {
+            Ride(Mode.trial);
+            Running();
+            _modes.ToFreeRide();
+            Assert.False(_modes.EnsureTrial().Attached);
+            CollectionAssert.AreEqual(new[] { "menu" }, _host.Cancels);
+        }
+
+        [Test]
+        public void TimeTrialsOffEndsATrialMode()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.trial);
+            _modes.SettingsChanged("fov");
+            Assert.AreEqual(Mode.trial, _modes.Current, "another setting leaves the mode");
+            Running();
+            _host.TimeTrials = false;
+            _modes.SettingsChanged("timeTrials");
+            Assert.AreEqual(Mode.free, _modes.Current);
+            Assert.False(_modes.EnsureTrial().Attached);
+            CollectionAssert.AreEqual(new[] { "Time trials off" }, _host.Cancels);
+        }
+
+        [Test]
+        public void TheSettingAttachesTheTrialBesideFreeRide()
+        {
+            Ride(Mode.free);
+            Assert.False(_modes.TrialsOn);
+            _host.TimeTrials = true;
+            _modes.SettingsChanged("timeTrials");
+            Assert.True(_modes.TrialsOn);
+            Assert.True(_modes.EnsureTrial().Attached);
+            Assert.True(_host.TrialView.Shown);
+        }
+
+        [Test]
+        public void PauseModeScreenSwitchesMode()
+        {
+            Ride(Mode.free);
+            _modes.RideCourse("c2");
+            Assert.AreEqual(Mode.trial, _modes.Current);
+            Assert.AreEqual("c2", _modes.CourseId);
+            Assert.AreEqual(1210, _host.FakeRide.Rider.Y, 1e-9, "above c2's start");
+            _modes.RideOutrun();
+            Assert.AreEqual(Mode.outrun, _modes.Current);
+            Assert.True(_modes.OutrunRunning);
+            _modes.ToFreeRide();
+            Assert.False(_modes.Outrun.active, "Stop the chase ends it");
+        }
+
+        [Test]
+        public void RestartInFreeRideStopsTheTrialRunAndPlacesAgain()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.free);
+            Running();
+            _modes.Restart();
+            CollectionAssert.AreEqual(new[] { "Restarted" }, _host.Cancels);
+            CollectionAssert.Contains(_host.Log, "Placed");
+        }
+
+        [Test]
+        public void TrialKeyWithNoCourseStaysPut()
+        {
+            _host.TimeTrials = true;
+            _host.Courses.Clear();
+            Ride(Mode.free);
+            _modes.TrialKey();
+            CollectionAssert.IsEmpty(_host.Log);
+        }
+
+        [Test]
+        public void TrialKeyGoesToTheNearestStart()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.free);
+            _modes.TrialKey();
+            CollectionAssert.AreEqual(new[] { "Place", "Placed" }, _host.Log);
+            Assert.AreEqual(210, _host.FakeRide.Rider.Y, 1e-9, "c1 is nearer (500, 500) than c2");
+        }
+
+        [Test]
+        public void TrialKeyIsOffWithoutGatesAndDuringOutrun()
+        {
+            Ride(Mode.free);
+            _modes.TrialKey();
+            _host.TimeTrials = true;
+            Ride(Mode.outrun);
+            _modes.TrialKey();
+            CollectionAssert.IsEmpty(_host.Log);
+        }
+
+        [Test]
+        public void BoostOnlyWhileTheChaseRuns()
+        {
+            Ride(Mode.free);
+            _modes.BoostKey();
+            Ride(Mode.outrun);
+            _modes.Outrun.adrenaline = 1;
+            _modes.BoostKey();
+            Assert.True(_modes.Outrun.boosting);
+        }
+
+        [Test]
+        public void ACourseDropRidesThatCourse()
+        {
+            Ride(Mode.free);
+            _modes.DropIn(1, 2, 0.5, _host.Courses[1]);
+            Assert.AreEqual(Mode.trial, _modes.Current);
+            Assert.AreEqual("c2", _modes.CourseId);
+            Assert.AreEqual(1210, _host.FakeRide.Rider.Y, 1e-9);
+            CollectionAssert.AreEqual(new[] { "SaveSpawn", "YetiMoved", "Place", "Placed" }, _host.Log);
+        }
+
+        [Test]
+        public void ADropElsewhereMovesTheRiderAndStopsTheRun()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.free);
+            Running();
+            _modes.DropIn(1, 2, 0.5, null);
+            Assert.AreEqual(Mode.free, _modes.Current);
+            Assert.AreEqual(1, _host.FakeRide.Rider.X);
+            Assert.AreEqual(2, _host.FakeRide.Rider.Y);
+            CollectionAssert.AreEqual(new[] { "Moved" }, _host.Cancels);
+        }
+
+        [Test]
+        public void OutrunFromTheMapStartsWhenItCloses()
+        {
+            Assert.AreEqual(Mode.free, _modes.MapFromMenu(Mode.outrun), "the ride starts free until the map closes");
+            Ride(Mode.free);
+            _modes.MapClosed();
+            Assert.AreEqual(Mode.outrun, _modes.Current);
+            Assert.True(_modes.OutrunRunning);
+            CollectionAssert.AreEqual(new[] { "YetiEnd", "OutrunToast" }, _host.Log);
+            _host.Log.Clear();
+            _modes.MapClosed();
+            CollectionAssert.IsEmpty(_host.Log, "it starts once");
+        }
+
+        [Test]
+        public void TheMapFromMenuKeepsOtherModes()
+        {
+            Assert.AreEqual(Mode.trial, _modes.MapFromMenu(Mode.trial));
+            Ride(Mode.trial);
+            _modes.MapClosed();
+            Assert.AreEqual(Mode.trial, _modes.Current);
+        }
+
+        [Test]
+        public void AFlagDropCancelsTheWaitingOutrun()
+        {
+            _modes.MapFromMenu(Mode.outrun);
+            Ride(Mode.free);
+            _modes.MapDrop(1, 2, 0, _host.Courses[0]);
+            _modes.MapClosed();
+            Assert.AreEqual(Mode.trial, _modes.Current);
+        }
+
+        [Test]
+        public void APlainDropKeepsTheWaitingOutrun()
+        {
+            _modes.MapFromMenu(Mode.outrun);
+            Ride(Mode.free);
+            _modes.MapDrop(1, 2, 0, null);
+            _modes.MapClosed();
+            Assert.AreEqual(Mode.outrun, _modes.Current);
+        }
+
+        [Test]
+        public void LeavingTheRideDropsTheWaitingOutrun()
+        {
+            _modes.MapFromMenu(Mode.outrun);
+            Ride(Mode.free);
+            _modes.MapLeft();
+            _modes.MapClosed();
+            Assert.AreEqual(Mode.free, _modes.Current);
+        }
+
+        [Test]
+        public void ReplayAndRewindLeaveTheYetiBehind()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.free);
+            Running();
+            _modes.OpenReplay();
+            CollectionAssert.AreEqual(new[] { "YetiMoved", "OpenViewer" }, _host.Log);
+            Running();
+            _host.Log.Clear();
+            _modes.LandRewind();
+            CollectionAssert.AreEqual(new[] { "LandRewind", "YetiMoved" }, _host.Log);
+            CollectionAssert.AreEqual(new[] { "Replay", "Rewound" }, _host.Cancels);
+        }
+
+        [Test]
+        public void ARewindThatDidNotLandInterruptsNothing()
+        {
+            Ride(Mode.free);
+            _host.Lands = false;
+            _modes.LandRewind();
+            CollectionAssert.AreEqual(new[] { "LandRewind" }, _host.Log);
+        }
+    }
+}

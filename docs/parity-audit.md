@@ -248,7 +248,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Crash tumble and slide; the fall line setting | done | `Sim/Rider/Crash.cs`; `CrashSlideTests` | #25, #52 |
 | Goggle lens in first person, helmet cam untinted | done | `G/Lens/`; `RideScene.cs:293` | #48 |
 | Run, top speed, vertical, distance; the run card | done | `Hud.ShowRunCard`; still `vail/hud/unity-card.jpg` | #57 |
-| The storm piles up new snow as you ride | done | `DaySnow.Grow`, `RideScene.Conditions.cs` (`GrowSnow`, the sim's bumps soften each frame); `DaySnowTests.AStormPilesUpNewSnow`, `RideSceneTests` | #173 |
+| The storm piles up new snow as you ride | done | `DaySnow.Grow`, `RideScene.Settings.cs` (`GrowSnow`, the sim's bumps soften each frame); `DaySnowTests.AStormPilesUpNewSnow`, `RideSceneTests` | #173 |
 
 ## 4. Features in detail, and the URL parameters
 
@@ -281,7 +281,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Tree wells and snow on the trees** | | | |
 | Wells round conifer trunks, ridden and drawn; depth by snowpack; none on groomers | changed | Chunks are rebuilt, not a vertex texture (`docs/dev/snow.md:22`): `G/Terrain/TerrainWells.cs`; `WellCheckTests`, `TerrainWellTests`; stills `vail/tree-well` | #38; #124, #146 open |
 | Snow on the boughs; the snow-ghost band above treeline | done | `TreeNear.shader`, `TreeFar.shader`, `TreeRenderer.cs:317` | #37 |
-| The day's snow load (conditions, month, new snow) and sun-side melt | done | `TreeSnowDay.OfDay` (TS `treeSnowState`), set each frame in `RideScene.Conditions.cs`; `TreeSnowDayTests` (nine TS vectors), `RideSceneTests` | #173 |
+| The day's snow load (conditions, month, new snow) and sun-side melt | done | `TreeSnowDay.OfDay` (TS `treeSnowState`), set each frame in `RideScene.Settings.cs`; `TreeSnowDayTests` (nine TS vectors), `RideSceneTests` | #173 |
 | Each tree's load varies | changed | An integer hash for the TS sin hash (the register, section 8) | #77 |
 | Brushing a crown drops snow; bare on the near side, back in 4 minutes; a trunk slam shakes it all off; thump and hiss | done | `G/Trees/Kit/TreeBrush.cs`, `TreeSnowShed.cs`; `TreeSnowTests`; stills `vail/tree-snow` | #37 |
 | **Tree lines and glade trim** | | | |
@@ -304,15 +304,15 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Skating on the flat: physics, key, sound | done | `SkateCheckTests` | #25 |
 | Trunk and building wall collisions | done | `Sim/Rider/Collision.cs`; `ColliderCheckTests` | #23, #29 |
 | Rocks: ridden as domes, faces stop you | done | `G/Trees/Rocks.cs` (`RockShape` fit, kind 1 with its snow height); `RockCheckTests`, `RockVectorTests`, `RocksTests` | #83 |
-| Skis: physics, twin tracks, the menu toggle | done | `RideFlow.cs:216`, `G/Snow/SnowTracks.cs:70` | #55 |
+| Skis: physics, twin tracks, the menu toggle | done | `RideFlow.cs:216`, `G/Snow/TrackLayer.cs:43`; `TrackLayerTests.SkiBandsMergeAtOverlapAndSplitAtEightyPercent` | #55 |
 | Legs and the chase camera soak up mogul bumps | done | `Sim/Terrain/BumpAbsorb.cs`, `G/Rider/RiderView.cs`, `RideDriver.Absorb`; `BumpAbsorbTests` (legs equal TS to 1e-9), `MogulAbsorbTests` (camera peaks 10 vs 42, 32 vs 44 and 32, 31 vs 111 deg/s; TS 10 vs 42, 32 vs 44 and 32, 31 vs 112) | #107 |
 | Crashes: the ragdoll takes over, hits snow, trunks and walls, and blends back on the get-up; slide and get-up timings | done | `G/Rider/RiderRagdoll.cs`; `Sim/Rider/Crash.cs`; `CrashSlideTests`; stills `rider/side-crash-*.jpg` | #52; #229 open (polish) |
 | Riding switch, stance regular or goofy | done | `FakieCheckTests`; `RiderView.cs:101`; stills `rider/` | #25, #51 |
 | **Snow** | | | |
 | The snow model (powder, chop, ice and the rest) and its effect on the ride | done | `Sim/SnowConditions.cs`; `ConditionsCheckTests` | #24 |
 | The day drives the snow you ride: hour, storm, new snow, the Snow conditions setting | done | `G/Riding/DaySnow.cs`, written each frame by `RideScene.ApplyDaySnow` (the groomers' skied-out look too); `DaySnowTests`, `RideSceneTests` | #384 |
-| Spray, rumble, track depth and sound follow the snow | done | `Spray.cs`, `G/Camera/CameraRig.cs:195`, `SnowTracks.cs:131` | #39, #40 |
-| 3D tracks, the knife-cut carve line, tracks over the bumps as drawn | done | `SnowTracks.cs`; `DrawnGroundTests`; stills `synth/tracks` | #39 |
+| Spray, rumble, track depth and sound follow the snow | done | `Spray.cs`, `G/Camera/CameraRig.cs:195`, `TrackLayer.cs:95`; `TrackLayerTests` | #39, #40 |
+| 3D tracks, the knife-cut carve line, tracks over the bumps as drawn | done | `SnowTracks.cs` over `TrackLayer.cs`; `DrawnGroundTests`, `TrackLayerTests`, `TrackRingTests`; stills `synth/tracks` | #39 |
 | Tracks fill faster while it snows | done | `RideScene.ApplyConditions` sets `SnowTracks.fillRate` (`DaySnow.TrackFillRate`); `DaySnowTests`, `RideSceneTests` | #384 |
 | Snow sag under tracks; Snow dents setting | done | `G/Snow/SnowDeform.cs`; `RideScene.cs:298` | #39 |
 | Powder spray, hockey-stop sheet, landing burst, bow wave | done | `Spray.cs`; stills `synth/snow-vfx` | #40 |

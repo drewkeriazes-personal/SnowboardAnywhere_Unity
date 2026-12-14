@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The ride's mode flow (unity/Assets/Game/App/RideModes.cs and the modes, lift keys and host interface it uses), which
+       has no UnityEngine reference, tested without Unity or a pack. RideFlow, LiftFlow and MapFlow are its Unity side. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/App/IRide.cs" />
+    <Compile Include="../../unity/Assets/Game/App/IRideHost.cs" />
+    <Compile Include="../../unity/Assets/Game/App/LiftKeys.cs" />
+    <Compile Include="../../unity/Assets/Game/App/Modes.cs" />
+    <Compile Include="../../unity/Assets/Game/App/RideKeys.cs" />
+    <Compile Include="../../unity/Assets/Game/App/RideModes.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/RestartHold.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>
