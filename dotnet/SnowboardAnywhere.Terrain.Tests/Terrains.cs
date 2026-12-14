@@ -56,6 +56,9 @@ namespace SnowboardAnywhere.Terrain.Tests
         public static string PackDir(string slug)
         {
             string dir = Path.Combine(PackStream.DefaultPacksDir(Assets), slug);
+            // CI unpacks synth into the checkout's own packs/ (checks.yml), as EngineFree.Tests' Repo.PackDir reads it
+            string inCheckout = Path.Combine(Assets, "..", "..", "packs", slug);
+            if (!File.Exists(Path.Combine(dir, "meta.json")) && File.Exists(Path.Combine(inCheckout, "meta.json"))) dir = Path.GetFullPath(inCheckout);
             if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no {slug} pack at {dir} (set SBA_PACKS)");
             return dir;
         }
