@@ -26,8 +26,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var a = AttractContent.Load(PackReader.Load(Repo.PackDir("synth")), GameAttract);
             Assert.AreEqual(((string)null, 0, 0), (a.dir, a.shots.Count, a.ghosts.Count), "no entry");
             var shot = a.Shot("Synth", 10, 20, System.Math.PI / 2);
-            Assert.AreEqual(("start", 10.0, 20.0, 90.0, -10.0, 55.0, 15.0), (shot.id, shot.x, shot.y, shot.h, shot.pitch, shot.fov, shot.eye),
-                "downhill from 15 m up");
+            Assert.AreEqual(("start", 10.0, 20.0, 90.0, -10.0, 55.0, 15.0),
+                (shot.id, shot.x, shot.y, shot.h, shot.pitch, shot.fov, shot.eye), "downhill from 15 m up");
         }
     }
 }

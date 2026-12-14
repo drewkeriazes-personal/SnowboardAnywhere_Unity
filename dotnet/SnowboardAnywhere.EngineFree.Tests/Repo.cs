@@ -7,7 +7,7 @@ using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
-    /// <summary>The checkout these tests run from: its fixtures, the game's StreamingAssets, and the packs as the game finds them.</summary>
+    /// <summary>The checkout these tests run from: its fixtures, StreamingAssets, and the packs as the game finds them.</summary>
     static class Repo
     {
         public static readonly string Root = FindRoot();
@@ -23,7 +23,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         static string FindRoot()
         {
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
-                if (Directory.Exists(Path.Combine(d.FullName, "fixtures")) && Directory.Exists(Path.Combine(d.FullName, "unity"))) return d.FullName;
+                if (Directory.Exists(Path.Combine(d.FullName, "fixtures")) && Directory.Exists(Path.Combine(d.FullName, "unity")))
+                    return d.FullName;
             throw new DirectoryNotFoundException("no checkout (fixtures/ and unity/) above " + TestContext.CurrentContext.TestDirectory);
         }
 

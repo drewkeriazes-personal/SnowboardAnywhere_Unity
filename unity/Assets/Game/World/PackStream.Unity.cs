@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.World
     {
         public PackStream(PackReader reader) : this(reader, Debug.LogError) { }
 
-        /// <summary>packs/&lt;slug&gt;/ under <paramref name="packsDir"/> (empty: <see cref="DefaultPacksDir()"/>); meta and features, no tiles yet</summary>
+        /// <summary>packs/&lt;slug&gt;/ under <paramref name="packsDir"/> (empty: <see cref="DefaultPacksDir()"/>); no tiles yet</summary>
         public static PackStream Open(string slug, string packsDir = null) =>
             new PackStream(PackReader.Load(Path.Combine(string.IsNullOrEmpty(packsDir) ? DefaultPacksDir() : packsDir, slug)));
 
