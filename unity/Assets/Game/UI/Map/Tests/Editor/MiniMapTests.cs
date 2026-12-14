@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
@@ -79,8 +80,10 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         [Test]
         public void AtMostFourLiftNamesInsideTheCircle()
         {
-            var (x, y) = Base();
-            mini.Draw(At(x, y), 0);
+            // by a lift's middle, where its name goes
+            var lift = pack.Features.Lifts.First(l => !string.IsNullOrEmpty(l.Name) && l.Stations?.Length >= 2 && l.Type != "magic_carpet");
+            double[] a = lift.Stations[0], b = lift.Stations[lift.Stations.Length - 1];
+            mini.Draw(At((a[0] + b[0]) / 2 - 30, (a[1] + b[1]) / 2), 0);
             Assert.That(mini.Names, Is.InRange(1, 4), "the nearest lift names");
         }
     }

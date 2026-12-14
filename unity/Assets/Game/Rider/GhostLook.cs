@@ -54,40 +54,50 @@ namespace SnowboardAnywhere.Game.RiderBody
                 case GhostStyle.Heavenly:
                     return new GhostLook
                     {
-                        TintShare = 0.65f, Tint = Hex("#ffe7a3"), Opacity = 0.42f, Glow = Hex("#6b4a10"), Rim = Hex("#ffd76a", 0.8f), RimPower = 2.2f,
-                        ParticleStart = Hex("#fff1b8", 0.7f), ParticleEnd = Hex("#ffcf4a", 0), ParticleRate = 18, ParticleLife = 1.4f, ParticleRise = 1.1f,
+                        TintShare = 0.65f, Tint = Hex("#ffe7a3"), Opacity = 0.42f, Glow = Hex("#6b4a10"),
+                        Rim = Hex("#ffd76a", 0.8f), RimPower = 2.2f,
+                        ParticleStart = Hex("#fff1b8", 0.7f), ParticleEnd = Hex("#ffcf4a", 0),
+                        ParticleRate = 18, ParticleLife = 1.4f, ParticleRise = 1.1f,
                         ParticleSize = new Vector2(0.05f, 0.12f), ParticleGrowth = 0.6f, Stretched = true, Additive = true,
                         Trail = Hex("#ffd76a", 0.55f), Marker = Hex("#ffd166"), Halo = true,
                     };
                 case GhostStyle.Fire:
                     return new GhostLook
                     {
-                        TintShare = 0.6f, Tint = Hex("#ff8a3d"), Opacity = 0.4f, Glow = Hex("#7a2006"), Rim = Hex("#ff5a1f", 0.85f), RimPower = 1.8f,
-                        ParticleStart = Hex("#ffd15a", 0.8f), ParticleEnd = Hex("#c2200c", 0), ParticleRate = 60, ParticleLife = 0.7f, ParticleRise = 2.2f,
+                        TintShare = 0.6f, Tint = Hex("#ff8a3d"), Opacity = 0.4f, Glow = Hex("#7a2006"),
+                        Rim = Hex("#ff5a1f", 0.85f), RimPower = 1.8f,
+                        ParticleStart = Hex("#ffd15a", 0.8f), ParticleEnd = Hex("#c2200c", 0),
+                        ParticleRate = 60, ParticleLife = 0.7f, ParticleRise = 2.2f,
                         ParticleSize = new Vector2(0.06f, 0.22f), ParticleGrowth = 0.25f, Additive = true,
                         Trail = Hex("#ff6a2a", 0.6f), Marker = Hex("#ff7a2e"),
                     };
                 case GhostStyle.Shadow:
                     return new GhostLook
                     {
-                        TintShare = 0.85f, Tint = Hex("#16161d"), Opacity = 0.62f, Glow = Hex("#000000"), Rim = Hex("#000000", 0.95f), RimPower = 1.6f,
-                        ParticleStart = Hex("#14141a", 0.45f), ParticleEnd = Hex("#2a2a35", 0), ParticleRate = 26, ParticleLife = 1.2f, ParticleRise = 0.5f,
+                        TintShare = 0.85f, Tint = Hex("#16161d"), Opacity = 0.62f, Glow = Hex("#000000"),
+                        Rim = Hex("#000000", 0.95f), RimPower = 1.6f,
+                        ParticleStart = Hex("#14141a", 0.45f), ParticleEnd = Hex("#2a2a35", 0),
+                        ParticleRate = 26, ParticleLife = 1.2f, ParticleRise = 0.5f,
                         ParticleSize = new Vector2(0.18f, 0.35f), ParticleGrowth = 1.8f,
                         Trail = Hex("#101016", 0.55f), Marker = Hex("#1f1f2b"),
                     };
                 case GhostStyle.Smoke:
                     return new GhostLook
                     {
-                        TintShare = 0.9f, Tint = Hex("#b9bec7"), Opacity = 0.12f, Glow = Hex("#202226"), Rim = Hex("#d9dde3", 0.35f), RimPower = 1.4f,
-                        ParticleStart = Hex("#c9cdd4", 0.4f), ParticleEnd = Hex("#9aa0a8", 0), ParticleRate = 45, ParticleLife = 2.2f, ParticleRise = 0.35f,
+                        TintShare = 0.9f, Tint = Hex("#b9bec7"), Opacity = 0.12f, Glow = Hex("#202226"),
+                        Rim = Hex("#d9dde3", 0.35f), RimPower = 1.4f,
+                        ParticleStart = Hex("#c9cdd4", 0.4f), ParticleEnd = Hex("#9aa0a8", 0),
+                        ParticleRate = 45, ParticleLife = 2.2f, ParticleRise = 0.35f,
                         ParticleSize = new Vector2(0.35f, 0.6f), ParticleGrowth = 2.6f,
                         Trail = Hex("#c2c6cd", 0.45f), Marker = Hex("#c9cdd4"),
                     };
                 default:
                     return new GhostLook
                     {
-                        TintShare = 0.6f, Tint = Hex("#9fd8ff"), Opacity = 0.38f, Glow = Hex("#2a5a80"), Rim = Hex("#e6f6ff", 0.6f), RimPower = 2.5f,
-                        ParticleStart = Hex("#f2fbff", 0.9f), ParticleEnd = Hex("#9fd8ff", 0), ParticleRate = 22, ParticleLife = 0.9f, ParticleRise = 0.25f,
+                        TintShare = 0.6f, Tint = Hex("#9fd8ff"), Opacity = 0.38f, Glow = Hex("#2a5a80"),
+                        Rim = Hex("#e6f6ff", 0.6f), RimPower = 2.5f,
+                        ParticleStart = Hex("#f2fbff", 0.9f), ParticleEnd = Hex("#9fd8ff", 0),
+                        ParticleRate = 22, ParticleLife = 0.9f, ParticleRise = 0.25f,
                         ParticleSize = new Vector2(0.025f, 0.06f), ParticleGrowth = 0.3f, Additive = true,
                         Trail = Hex("#9fd8ff", 0.5f), Marker = Hex("#9fd8ff"),
                     };

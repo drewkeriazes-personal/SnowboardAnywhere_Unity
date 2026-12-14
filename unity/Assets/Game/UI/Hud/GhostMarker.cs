@@ -4,7 +4,10 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>What the HUD draws for the time trial ghost: the race (null: none), the point over its head and its style's colour.</summary>
+    /// <summary>
+    /// What the HUD draws for the time trial ghost: the race (null: none), the point over its head and its style's
+    /// colour.
+    /// </summary>
     public struct GhostHud
     {
         public GhostRace Race;
@@ -56,7 +59,7 @@ namespace SnowboardAnywhere.Game.UI
             else if (_flash > 0) _flash = Mathf.Max(0, _flash - (float)dt);
             var v = cam.WorldToViewportPoint(ghost.Head);
             float angle = 0;
-            Pinned = !EdgePin.OnScreen(v, out _);
+            Pinned = !EdgePin.OnScreen(v);
             At = Pinned ? EdgePin.Pin(v, size, out angle) : new Vector2(v.x * size.x, (1 - v.y) * size.y);
             el.style.left = At.x;
             el.style.top = At.y;

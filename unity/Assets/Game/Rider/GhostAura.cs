@@ -78,7 +78,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             var gradient = new Gradient();
             gradient.SetKeys(
                 new[] { new GradientColorKey(look.ParticleStart, 0), new GradientColorKey(look.ParticleEnd, 1) },
-                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(look.ParticleStart.a, 0.15f), new GradientAlphaKey(look.ParticleEnd.a, 1) });
+                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(look.ParticleStart.a, 0.15f),
+                    new GradientAlphaKey(look.ParticleEnd.a, 1) });
             var colour = _particles.colorOverLifetime;
             colour.color = new ParticleSystem.MinMaxGradient(gradient);
             var size = _particles.sizeOverLifetime;
@@ -99,7 +100,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             if (head == null)
             {
-                if (_particles.isPlaying || _particles.particleCount > 0) _particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                if (_particles.isPlaying || _particles.particleCount > 0)
+                    _particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 if (_halo.activeSelf) _halo.SetActive(false);
                 return;
             }

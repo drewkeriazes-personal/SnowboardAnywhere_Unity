@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,7 +17,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         public double[] Lift;
         /// <summary>Outrun's base and its monsters</summary>
         public double[] Base;
-        public IReadOnlyList<double[]> Monsters;
+        public IReadOnlyList<MonsterState> Monsters;
         /// <summary>the time trial ghost and its style's colour</summary>
         public double[] Ghost;
         public Color GhostColor;
@@ -96,11 +97,13 @@ namespace SnowboardAnywhere.Game.UI.Map
             _image.style.width = (float)(_raster.width * k);
             _image.style.height = (float)(_raster.height * k);
             _labels.Begin();
-            _labels.PlaceNames(_features, ToScreen, 4, 10, false, (x, y) => Vector2.Distance(new Vector2(x, y), Centre) < Size / 2 - 6, new[] { m.X, m.Y });
+            bool inCircle(float x, float y) => Vector2.Distance(new Vector2(x, y), Centre) < Size / 2 - 6;
+            _labels.PlaceNames(_features, ToScreen, 4, 10, false, inCircle, new[] { m.X, m.Y });
             _labels.End();
             _marks.MarkDirtyRepaint();
         }
 
+        static readonly Color Monster = new Color(124 / 255f, 58 / 255f, 237 / 255f, 0.9f);
         static Vector2 Centre => new Vector2(Size / 2, Size / 2);
 
         /// <summary>a pack point on the minimap (px from its top left) round the rider last drawn</summary>
@@ -136,7 +139,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             if (_m.Base != null) MapDraw.Ring(p, ToScreen(_m.Base[0], _m.Base[1]), 6, MapRaster.Hex(0x4ade80), 2.5f);
             if (_m.Monsters != null)
                 foreach (var mo in _m.Monsters)
-                    MapDraw.Dot(p, PinToRim(ToScreen(mo[0], mo[1])), (float)(6 + 2 * Math.Sin(ms / 120)), new Color(124 / 255f, 58 / 255f, 237 / 255f, 0.9f), white);
+                    MapDraw.Dot(p, PinToRim(ToScreen(mo.x, mo.y)), (float)(6 + 2 * Math.Sin(ms / 120)), Monster, white);
             if (_m.Ghost != null) MapDraw.Dot(p, PinToRim(ToScreen(_m.Ghost[0], _m.Ghost[1])), 5, _m.GhostColor, new Color(1, 1, 1, 0.85f));
             Rider(p);
         }
@@ -166,7 +169,10 @@ namespace SnowboardAnywhere.Game.UI.Map
         {
             p.fillColor = c;
             p.BeginPath();
-            p.MoveTo(new Vector2(x, y)); p.LineTo(new Vector2(x + w, y)); p.LineTo(new Vector2(x + w, y + h)); p.LineTo(new Vector2(x, y + h));
+            p.MoveTo(new Vector2(x, y));
+            p.LineTo(new Vector2(x + w, y));
+            p.LineTo(new Vector2(x + w, y + h));
+            p.LineTo(new Vector2(x, y + h));
             p.ClosePath();
             p.Fill();
         }

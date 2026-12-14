@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Game.Riding.Tests
                 world.Frame(Running(BornFree, FixtureBest()), 1 / 60.0);
                 foreach (var m in world.Ghost.Materials)
                 {
-                    Assert.AreEqual(look.Rim, m.GetColor("_RimColor"), $"{style}: the rim on {m.name}");
+                    Assert.True(look.Rim == m.GetColor("_RimColor"), $"{style}: the rim on {m.name}"); // Color == is to 1e-5
                     Assert.AreEqual(look.Opacity, m.GetColor("_BaseColor").a, 1e-6, $"{style}: the body's opacity");
                 }
                 float dst = world.Ghost.Aura.ParticleMaterial.GetFloat("_DstBlend");
@@ -100,7 +100,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             var trail = world.Ghost.Trail;
             Assert.True(trail.Visible);
             Assert.False(trail.Points.Any(p => double.IsNaN(p.x) || double.IsNaN(p.y)), "a NaN sample is left out");
-            Assert.False(trail.Mesh.vertices.Any(v => float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z)), "and the mesh stays finite");
+            Assert.False(trail.Mesh.vertices.Any(v => float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z)),
+                "and the mesh stays finite");
         }
     }
 }

@@ -20,7 +20,8 @@ namespace SnowboardAnywhere.Sim.Tests
             double[] a = { 0, 0, g.groundHeight(0, 0) }, b = { 0, 400, g.groundHeight(0, 400) };
             return new Course
             {
-                id = "straight", name = "Straight", points = new[] { a, b }, cum = new double[] { 0, 400 }, length = 400, drop = a[2] - b[2],
+                id = "straight", name = "Straight", points = new[] { a, b }, cum = new double[] { 0, 400 }, length = 400,
+                    drop = a[2] - b[2],
                 checkpoints = new double[] { 150, 300 }, start = a, finish = b, dir = new double[] { 0, 1 },
             };
         }

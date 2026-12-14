@@ -110,7 +110,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             Aura.Show(_view.Rig[RiderRig.B.Head]);
         }
 
-        /// <summary>the trail behind the pose shown, from <paramref name="best"/>'s samples up to run time <paramref name="time"/></summary>
+        /// <summary>
+        /// the trail behind the pose shown, from <paramref name="best"/>'s samples up to run time
+        /// <paramref name="time"/>
+        /// </summary>
         public void ShowTrail(Best best, double time) => Trail.Show(best, time, Pose);
 
         public void Destroy()

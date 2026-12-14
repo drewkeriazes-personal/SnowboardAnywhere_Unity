@@ -218,7 +218,7 @@ namespace SnowboardAnywhere.Game.UI
             if (t != null && t.state != TrialState.idle && t.course != null && cam != null)
             {
                 var v = cam.WorldToViewportPoint(finish);
-                if (!EdgePin.OnScreen(v, out _))
+                if (!EdgePin.OnScreen(v))
                 {
                     var at = EdgePin.Pin(v, el.layout.size, out float angle);
                     arrow.style.left = at.x;

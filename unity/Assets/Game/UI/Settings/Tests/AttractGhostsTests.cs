@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -7,6 +8,7 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace SnowboardAnywhere.Game.UI.Tests
@@ -18,11 +20,14 @@ namespace SnowboardAnywhere.Game.UI.Tests
     /// </summary>
     public sealed class AttractGhostsTests
     {
-        /// <summary>a flat field at 0 m, with a <see cref="Ridge"/> m high wall across y -50..-45</summary>
+        /// <summary>
+        /// a flat field at 0 m, with a <see cref="Ridge"/> m high bank across y -55..-35 (wider than the 8 sight
+        /// samples' spacing)
+        /// </summary>
         sealed class Field : IGround
         {
             public double Ridge;
-            public double groundHeight(double x, double y, double z = double.NaN) => y > -50 && y < -45 ? Ridge : 0;
+            public double groundHeight(double x, double y, double z = double.NaN) => y > -55 && y < -35 ? Ridge : 0;
             public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN)
             {
                 o ??= new double[3];
@@ -74,7 +79,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
         AttractGhosts Ghosts(params AttractGhost[] takes) => _ghosts = new AttractGhosts(takes.ToList(), _field);
 
         static Renderer[] Meshes(RiderView v) => v.Group.GetComponentsInChildren<Renderer>(true);
-        static bool Drawn(RiderView v, string name) => Meshes(v).Any(r => r.name.StartsWith(name) && r.enabled && r.gameObject.activeInHierarchy);
+        static bool Drawn(RiderView v, string name) =>
+            Meshes(v).Any(r => r.name.StartsWith(name) && r.enabled && r.gameObject.activeInHierarchy);
 
         static bool Wears(RiderView v, string hex)
         {
@@ -88,19 +94,20 @@ namespace SnowboardAnywhere.Game.UI.Tests
 
         static bool Near(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) < 0.03f;
 
-        [Test]
-        public void RidesInTheTakesOutfitAndGear()
+        [UnityTest]
+        public IEnumerator RidesInTheTakesOutfitAndGear()
         {
             var g = Ghosts(Take("ski", "goofy", "Neon 90s"), Take("board", "regular", "no such outfit", 3));
             g.Restart(Cam(-30));
             g.Update(0.6);
+            yield return null; // the board rig a skier replaces goes at the end of the frame
             Assert.AreEqual(2, g.shown, "both ride");
             var ski = g.View(0);
-            Assert.True(Drawn(ski, "ski L") && Drawn(ski, "pole L"), "skis and poles on the ski take");
+            Assert.True(Drawn(ski, "ski left") && Drawn(ski, "pole left"), "skis and poles on the ski take");
             Assert.False(Drawn(ski, "deck"), "no board under a skier");
             Assert.True(Wears(ski, "#d6ff00"), "Neon 90s' jacket");
             var board = g.View(1);
-            Assert.True(Drawn(board, "deck") && !Drawn(board, "ski L"), "a board under the board take");
+            Assert.True(Drawn(board, "deck") && !Drawn(board, "ski left"), "a board under the board take");
             Assert.True(Wears(board, "#15171c"), "an unknown outfit picks the preset by its place, as TS: All black for the 2nd");
         }
 

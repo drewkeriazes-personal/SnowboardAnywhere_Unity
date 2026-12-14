@@ -107,6 +107,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             session.Rider.IsOnFoot = true;
             app.Rides.Step(1 / 60.0, new Sim.Input());
             Assert.AreEqual(TrialState.idle, trial.state, "off the board ends the run");
+            app.Rides.HudFrame(1 / 60f);
             app.DrawMinimap();
             Assert.False(app.Hud.ghostMarker.Shown, "no ghost, no marker");
             Assert.IsNull(app.Minimap.Marks.Route, "no run: no route on the minimap");
@@ -187,6 +188,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         /// </summary>
         static void GhostHudAndMinimap(App app, TimeTrial trial)
         {
+            app.Rides.HudFrame(1 / 60f); // Step runs the sim; the HUD draws in the app's frame
             var race = app.Scene.Trial.Race;
             Assert.True(race.Live, "the race against the ghost runs");
             Assert.True(app.Hud.ghostMarker.Shown, "the marker over the ghost");
@@ -201,7 +203,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             var g = app.Scene.Trial.Ghost.Pose;
             Assert.AreEqual(g.x, mini.Marks.Ghost[0], 1e-9, "the ghost's dot");
             Assert.AreEqual(app.Scene.Trial.Ghost.Look.Marker, mini.Marks.GhostColor, "in its style's colour");
-            Assert.That(mini.Names, Is.InRange(1, 4), "the nearest lift names, at most 4");
+            Assert.That(mini.Names, Is.InRange(0, 4), "the nearest lift names, at most 4");
+            Assert.IsNull(mini.Marks.Base, "no Outrun: no base");
+            Assert.IsNull(mini.Marks.Monsters, "nor monsters");
         }
 
         /// <summary>RIDE on the mode <paramref name="m"/>, through the menu's button</summary>

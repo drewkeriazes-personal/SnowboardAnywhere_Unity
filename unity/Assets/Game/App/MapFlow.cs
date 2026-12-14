@@ -114,19 +114,15 @@ namespace SnowboardAnywhere.Game.App
             var trial = _rides.TrialsOn ? _rides.Trial : null;
             var outrun = _rides.Outrun;
             bool chase = outrun != null && outrun.active;
-            _monsters.Clear();
-            if (chase) foreach (var mo in outrun.monsters) _monsters.Add(new[] { mo.x, mo.y });
             var ghost = GhostNow();
             Mini.Frame(new MiniMarks
             {
                 X = r.X, Y = r.Y, Heading = r.Heading,
                 Route = trial != null && trial.state != TrialState.idle ? trial.course?.points : null,
-                Lift = session.Lift?.nearby?.bottom, Base = chase ? outrun.@base : null, Monsters = _monsters,
+                Lift = session.Lift?.nearby?.bottom, Base = chase ? outrun.@base : null, Monsters = chase ? outrun.monsters : null,
                 Ghost = ghost.pose, GhostColor = ghost.color,
             }, Time.unscaledTimeAsDouble);
         }
-
-        readonly System.Collections.Generic.List<double[]> _monsters = new System.Collections.Generic.List<double[]>();
 
         /// <summary>the trial ghost where it is drawn now (pack x, y), or null</summary>
         (double[] pose, Color color) GhostNow()

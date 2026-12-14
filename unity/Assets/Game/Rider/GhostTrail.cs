@@ -57,7 +57,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             GhostMaterials.Blend(Material, look.Additive);
         }
 
-        /// <summary>the trail of <paramref name="best"/>'s ghost at run time <paramref name="time"/>, ending at <paramref name="now"/>; null hides it</summary>
+        /// <summary>
+        /// the trail of <paramref name="best"/>'s ghost at run time <paramref name="time"/>, ending at
+        /// <paramref name="now"/>; null hides it
+        /// </summary>
         public void Show(Best best, double time, GhostSample now)
         {
             _points.Clear();

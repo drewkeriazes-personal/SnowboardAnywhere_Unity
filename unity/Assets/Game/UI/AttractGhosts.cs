@@ -58,12 +58,16 @@ namespace SnowboardAnywhere.Game.UI
             for (int i = 0; i < takes.Count; i++)
             {
                 var take = takes[i].take;
-                var rider = new SimRider(ground, null) { Discipline = take.discipline == "ski" ? Discipline.Ski : Discipline.Board, Goofy = take.stance == "goofy" };
+                var rider = new SimRider(ground, null)
+                {
+                    Discipline = take.discipline == "ski" ? Discipline.Ski : Discipline.Board, Goofy = take.stance == "goofy",
+                };
                 var mats = Materials();
                 var view = new RiderView(_root, mats) { Ragdoll = false };
                 view.Group.name = $"Ghost {i} ({takes[i].file})";
                 // an unknown outfit picks a preset by the ghost's place, as TS's build
-                if (!Settings.OUTFIT_PRESETS.TryGetValue(take.outfit ?? "", out var o)) o = Settings.OUTFIT_PRESETS[presets[i % presets.Count]];
+                if (!Settings.OUTFIT_PRESETS.TryGetValue(take.outfit ?? "", out var o))
+                    o = Settings.OUTFIT_PRESETS[presets[i % presets.Count]];
                 view.SetOutfit(o["jacket"], o["pants"], o["helmet"], o["board"], o["gloves"]);
                 view.Group.gameObject.SetActive(false);
                 _ghosts.Add(new Ghost { Take = takes[i], Rider = rider, View = view, Mats = mats });
@@ -99,7 +103,8 @@ namespace SnowboardAnywhere.Game.UI
             GeometryUtility.CalculateFrustumPlanes(cam, _planes);
             foreach (var g in _ghosts)
             {
-                g.Take.fitWindow(s => GeometryUtility.TestPlanesAABB(_planes, new Bounds(WorldFrame.ToUnity(s.x, s.y, s.z + 1), Vector3.one * (2 * GhostR))));
+                g.Take.fitWindow(s => GeometryUtility.TestPlanesAABB(_planes, new Bounds(WorldFrame.ToUnity(s.x, s.y, s.z + 1),
+                    Vector3.one * (2 * GhostR))));
                 g.Posed = g.Hidden = false;
             }
             _t = 0;
@@ -158,7 +163,8 @@ namespace SnowboardAnywhere.Game.UI
             bool shadow = a >= 1 && !far;
             if (shadow == g.Shadow) return;
             g.Shadow = shadow;
-            foreach (var r in g.View.Group.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            var mode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            foreach (var r in g.View.Group.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = mode;
         }
 
         /// <summary>the distance LOD (0 all, 1 mid, 2 far): the meshes off its keep list hidden</summary>
@@ -175,7 +181,10 @@ namespace SnowboardAnywhere.Game.UI
             }
         }
 
-        /// <summary>the rider's head behind the terrain from the camera: a march along the sight line, a sample per 25 m or so (8 to 40)</summary>
+        /// <summary>
+        /// the rider's head behind the terrain from the camera: a march along the sight line, a sample per 25 m or so
+        /// (8 to 40)
+        /// </summary>
         bool BehindTerrain((double x, double y, double z) c, ReplaySample s)
         {
             double hz = s.z + 1.8;

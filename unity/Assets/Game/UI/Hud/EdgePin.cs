@@ -9,11 +9,8 @@ namespace SnowboardAnywhere.Game.UI
     public static class EdgePin
     {
         /// <summary>the point is on screen: in front of the camera and inside 92 % of the width and 90 % of the height</summary>
-        public static bool OnScreen(Vector3 viewport, out Vector2 ndc)
-        {
-            ndc = new Vector2(viewport.x * 2 - 1, viewport.y * 2 - 1);
-            return viewport.z >= 0 && Mathf.Abs(ndc.x) < 0.92f && Mathf.Abs(ndc.y) < 0.9f;
-        }
+        public static bool OnScreen(Vector3 viewport) =>
+            viewport.z >= 0 && Mathf.Abs(viewport.x * 2 - 1) < 0.92f && Mathf.Abs(viewport.y * 2 - 1) < 0.9f;
 
         /// <summary>the edge spot (panel px, y down) and the turn (rad, clockwise from up) toward a point off screen</summary>
         public static Vector2 Pin(Vector3 viewport, Vector2 size, out float angle)
