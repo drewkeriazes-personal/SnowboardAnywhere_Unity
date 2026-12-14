@@ -102,6 +102,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             noise.enabled = true;
             noise.strength = 0.4f;
             noise.frequency = 0.6f;
+            // big puffs start high enough that they never cut into the snow (a hard edge where a quad meets the ground)
+            _wake.transform.localPosition = new Vector3(0, Mathf.Max(0.4f, look.WakeSize.y * 0.55f), 0);
             GhostMaterials.Blend(WakeMaterial, look.WakeAdditive);
             _wakeOn = look.WakeRate > 0;
             PillarMaterial.SetColor("_Color", look.Pillar);

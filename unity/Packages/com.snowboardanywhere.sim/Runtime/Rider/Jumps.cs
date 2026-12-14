@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>Follow the ground after a step on the snow, and leave it over a convex rollover at speed (`spd` the
         /// speed before the step, `n` the ground normal it started on).</summary>
         /// <summary>how fast a snow bank turns a board riding into it (per s), and the bank height (m) where it turns fully</summary>
-        const double BermTurnRate = 10, BermFull = 0.3;
+        const double BermTurnRate = 5, BermFull = 0.3;
 
         /// <summary>
         /// A ghost's snow bank turns a board riding into it along the run, as a luge wall does, instead of letting it

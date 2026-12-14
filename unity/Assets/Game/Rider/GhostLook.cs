@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.RiderBody
@@ -108,8 +108,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleStart = Hex("#14141a", 0.45f), ParticleEnd = Hex("#2a2a35", 0),
                         ParticleRate = 26, ParticleLife = 1.2f, ParticleRise = 0.5f,
                         ParticleSize = new Vector2(0.18f, 0.35f), ParticleGrowth = 1.8f,
-                        // flat light: a pale wash over the snow that hides its bumps, rather than a dark line
-                        Trail = Hex("#c6cbd3", 0.72f), TrailWidth = 3.2f, Marker = Hex("#1f1f2b"),
+                        Trail = Hex("#14141b", 0.5f), TrailWidth = 1.8f, Marker = Hex("#1f1f2b"),
                         // a bank of dark smoke hanging behind it (Smoke's, folded in): hard to see through from close behind
                         WakeStart = Hex("#1d1e25", 0.62f), WakeEnd = Hex("#3a3c46", 0), WakeRate = 36, WakeLife = 5.5f,
                         WakeSize = new Vector2(1.3f, 2.5f), WakeGrowth = 2.6f, WakeRise = 0.25f,

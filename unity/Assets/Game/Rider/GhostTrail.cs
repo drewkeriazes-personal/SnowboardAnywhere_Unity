@@ -132,11 +132,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the half width (m) of the path at a point <paramref name="age"/> s old</summary>
         double HalfWidth(double age)
         {
-            if (_mode == Mode.Glow) return _glowWidth / 2;
-            // both lasting paths fan out as a cone off the tail of the board
+            // every trail fans out as a cone off the tail of the board
             double k = System.Math.Min(1, System.Math.Max(0, age / ConeAge));
             k = k * k * (3 - 2 * k);
-            double full = _mode == Mode.Burn ? BurnWidth : IceWidth;
+            double full = _mode == Mode.Burn ? BurnWidth : _mode == Mode.Ice ? IceWidth : _glowWidth;
             return (ConeTip + (full - ConeTip) * k) / 2;
         }
 

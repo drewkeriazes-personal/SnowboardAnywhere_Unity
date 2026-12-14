@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         const double ScorchedRock = 0.6;
         /// <summary>a bank's crest height (m), its width from the path's edge outward (m), where its crest sits across that
         /// width, and the ghost's age (s) over which it builds from nothing</summary>
-        public const double BankHeight = 0.8, BankWidth = 1.8, BankCrest = 0.45, BankFrom = 0.2, BankBuilt = 1.5;
+        public const double BankHeight = 0.5, BankWidth = 2.6, BankCrest = 0.5, BankFrom = 0.2, BankBuilt = 1.5;
         /// <summary>the segment grid's cell (m): wider than a half path plus a bank</summary>
         const double Cell = 8;
 
