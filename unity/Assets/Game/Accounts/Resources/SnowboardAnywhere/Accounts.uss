@@ -43,8 +43,7 @@
     -unity-font-definition: url("../../../UI/Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-lg);
 }
 #account-pop Button.acct-btn:hover { background-color: var(--fill-hi); }
-#account-pop Button.acct-btn.nav-focus, #account-pop Button.primary.nav-focus { border-width: 2px; border-color: var(--accent); }
-#account-pop Button.primary.nav-focus { border-color: var(--bg-deep); }
+#account-pop Button.acct-btn.nav-focus { border-width: 2px; border-color: var(--accent); }
 #account-pop Button:disabled { opacity: 0.55; }
 #account-pop Button.acct-link {
     align-self: flex-start; margin: var(--sp-1) 0 0 0; padding: var(--sp-1);

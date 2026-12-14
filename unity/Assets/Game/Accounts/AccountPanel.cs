@@ -237,6 +237,7 @@ namespace SnowboardAnywhere.Game.Accounts
             var b = new Button(click) { name = name, text = busy && pressed == name ? "Working..." : label, focusable = false };
             foreach (var c in cls.Split(' ')) b.AddToClassList(c);
             b.AddToClassList("nav");
+            if (b.ClassListContains("primary")) FocusRing.Add(b, FocusLook.Gap);
             b.SetEnabled(always || !busy);
             return b;
         }

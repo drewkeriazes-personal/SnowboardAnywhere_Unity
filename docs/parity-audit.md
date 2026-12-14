@@ -197,7 +197,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | E (Triangle) ride a lift, the lift list, skip to the top, the gondola bench | partly | E, the list, skip and 5x: `G/App/LiftFlow.cs`, `G/UI/Hud/LiftPicker.cs`, `ContextPrompt.cs`; `LiftRideTests`. The gondola bench and rack: #470 | #172, #470 |
 | P (D-pad left) piste lines, riding and in the 3D view | done | `G/Roads/RunsOverlay.cs` on the ride scene (`RideScene.PisteLines`), the mountain view's `MapFlow.Overview`; `RideKeysTests.PShowsThePisteLinesAndTheMountainViewDoesToo` | #380 |
 | T go to the nearest time trial | done | `Ride.inputactions` (Trial), `RideFlow.TrialKey`; `RideRulesTests.TimeTrialsSettingAndTheTKey` | #378 |
-| N (D-pad down) next song | done | `G/Audio/Jukebox/MusicPlayer.cs` | #61 |
+| N (D-pad down) next song | done | `G/Audio/Jukebox/MusicPlayer.cs`, only riding, on the map and in replay as TS (`RideScene.LateFrame`); `RideKeysTests.DpadDownSkipsTheTrackOnlyRidingOnTheMapAndInReplay` | #61, #514 |
 | R hold 0.6 s to restart, with a fill ring | done | `G/Ride/RestartHold.cs`, `G/UI/Hud/RestartRing.cs`, `RideFlow.Keys.cs`; `RestartHoldTests`, `RideKeysTests.RHeldRestartsATapDoesNot`. The ring's look is Drew's GPU | #380 |
 | K / Backspace / Create: replay viewer and rewind; pause > Replay | done | `G/App/ReplayFlow.cs`, `RideFlow.Replay.cs`, sim `ReplayViewer`, `Rewind`; `ReplayViewerTests`, `RewindTests`, `ReplayRideTests`. The ?debug take tool is a register row; the bar's look and the photo on the GPU are Drew's | #381 |
 | F (L3) boost in Outrun | done | `Ride.inputactions` (Boost), `RideFlow.BoostKey`; the rider's drag and +12 degrees of FOV; the HUD names the bound key; `RideRulesTests.OutrunBoost` | #378 |
@@ -216,7 +216,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | The minimap and the landmarks on the map | gap | `README.md:11` lists them as not in the Unity build | #381 |
 | Touchpad click opens the map; the PS button pauses | done | `Bindings.PausePressed`, `MapPadPressed` (the Input System has `DualSenseGamepadHID.playStationButton`), read by `RideFlow.Frame` and `MapScreen.Update`; `PadButtonsTests` | #382 |
 | **Menus** | | | |
-| Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs` | #56 |
+| Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs`; the gold focus ring `G/UI/FocusRing.cs`, `FocusRingTests` | #56, #513 |
 | B / Square switches Snowboard and Skis on the main menu | done | `MenuNav`, `MainMenu.cs:128` | #55 |
 | The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done | Menus: `MenuNav.Hints`, `PadGlyph`. Riding: the corner hints (`G/UI/Hud/KeyHints.cs`, `KeyLabels.cs`, `G/App/RideHud.cs`; `KeyHintsTests`, `HudRideTests.HintsFollowTheRider`, `KeysNoteShowsOnce`) and the prompt (`ContextPrompt`), with the strap rows of both | #381, #380 |
 | Main menu: RIDE with the mode cards, "or drop in from the map", Change resort, Settings, Controls, Credits | done | `MainMenu.cs`; `MenuRideTests`, `PickerNavTests` | #55, #58 |
