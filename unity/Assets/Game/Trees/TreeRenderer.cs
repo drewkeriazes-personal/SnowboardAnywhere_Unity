@@ -511,7 +511,8 @@ namespace SnowboardAnywhere.Game.Trees
         public (long count, int slots) LiveIn(int layer) => Slots.LiveIn(layer);
         /// <summary>bytes of the instance, visible-index, bucket and argument buffers</summary>
         public long BufferBytes => trees == null ? 0
-            : (long)trees.count * trees.stride + (long)visible.count * visible.stride + args.count * args.stride + buckets.count * buckets.stride;
+            : (long)trees.count * trees.stride + (long)visible.count * visible.stride
+                + args.count * args.stride + buckets.count * buckets.stride;
 
         void OnDestroy() => Release();
 

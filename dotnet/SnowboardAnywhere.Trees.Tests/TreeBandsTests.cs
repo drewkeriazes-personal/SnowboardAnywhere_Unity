@@ -46,9 +46,11 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         [Test]
         public void Lod0ReachIsTheSettingsUnlessTheOptionSetsIt()
         {
-            Assert.That((TreeBands.Lod0Reach(1, null), TreeBands.Lod0Reach(0.6f, null), TreeBands.Lod0Reach(0.3f, null)), Is.EqualTo((800f, 400f, 200f)),
+            Assert.That((TreeBands.Lod0Reach(1, null), TreeBands.Lod0Reach(0.6f, null), TreeBands.Lod0Reach(0.3f, null)),
+                Is.EqualTo((800f, 400f, 200f)),
                 "High, Medium, Low (Drew's call: 800, 400, 200)");
-            Assert.That((TreeBands.Lod0Reach(1, 300), TreeBands.Lod0Reach(0.3f, 1200), TreeBands.Lod0Reach(1, 0)), Is.EqualTo((300f, 1200f, 10f)),
+            Assert.That((TreeBands.Lod0Reach(1, 300), TreeBands.Lod0Reach(0.3f, 1200), TreeBands.Lod0Reach(1, 0)),
+                Is.EqualTo((300f, 1200f, 10f)),
                 "-lod0 over any setting, at least 10 m");
         }
 

@@ -20,10 +20,12 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.AreEqual(Enumerable.Range(0, ExtraKits).Concat(Enumerable.Range(0, ExtraKits)),
                 Enumerable.Range(TreeDraws, 2 * ExtraKits).Select(ExtraKit), "each extra kit a main and a shadow draw");
             Assert.AreEqual(ExtraKits, Enumerable.Range(TreeDraws, 2 * ExtraKits).Count(IsShadow));
-            Assert.AreEqual((32768, 32768, 262144, 1048576, 8192), (DrawCap(0), DrawCap(NearKits), DrawCap(80), DrawCap(81), DrawCap(ShadowDraws)));
+            Assert.AreEqual((32768, 32768, 262144, 1048576, 8192),
+                (DrawCap(0), DrawCap(NearKits), DrawCap(80), DrawCap(81), DrawCap(ShadowDraws)));
             Assert.AreEqual(32768, DrawCap(MidDraws), "the one-quad cards share LOD0's capacity");
             Assert.AreEqual((16384, 4096, 2048, 512),
-                (DrawCap(TreeDraws), DrawCap(TreeDraws + ExtraKits), DrawCap(TreeDraws + RockKits), DrawCap(TreeDraws + ExtraKits + RockKits)),
+                (DrawCap(TreeDraws), DrawCap(TreeDraws + ExtraKits),
+                    DrawCap(TreeDraws + RockKits), DrawCap(TreeDraws + ExtraKits + RockKits)),
                 "a rock variant's and a shrub mesh's, a quarter for their shadows");
             Assert.AreEqual(6023680, Enumerable.Range(0, Draws).Sum(DrawCap), "the visible-index buffer's slots");
         }
