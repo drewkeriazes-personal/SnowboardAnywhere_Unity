@@ -21,5 +21,11 @@ namespace SnowboardAnywhere.Game.Cameras
         double BumpAt(double x, double y);
         /// <summary>the rider view's bump absorb if current at (x, y): smoothed height, its rate, the field's weight</summary>
         bool Absorb(double x, double y, out double z, out double vz, out double weight);
+        /// <summary>
+        /// <paramref name="v"/> turned <paramref name="degrees"/> about +y: Quaternion.AngleAxis(degrees, Vector3.up) * v in
+        /// the game. AngleAxis is native and takes its sine and cosine from the platform's C runtime, which System.Math
+        /// does not match bit for bit, so the free-look orbit asks the host instead of copying it.
+        /// </summary>
+        Float3 TurnAboutUp(float degrees, Float3 v);
     }
 }

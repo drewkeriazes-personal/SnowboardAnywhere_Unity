@@ -44,6 +44,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 z = vz = weight = 0;
                 return false;
             }
+
+            public Func<float, Float3, Float3> Turned = EngineFree.Tests.TurnAboutUp.Of;
+            public Float3 TurnAboutUp(float degrees, Float3 v) => Turned(degrees, v);
         }
 
         static ChaseCamera Riding(Plane p, int frames, out CameraPose pose, float fov = 70)
@@ -146,6 +149,21 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.AreEqual(1f, UnityMath.Max(float.NaN, 1));
             Assert.IsNaN(UnityMath.Clamp(float.NaN, 0, 1), "NaN passes Mathf.Clamp");
             Assert.AreEqual(0.0174532924f, UnityMath.Deg2Rad);
+        }
+
+        [Test]
+        public void TheFreeLookOrbitTurnsThroughTheHost()
+        {
+            var p = new Plane();
+            var cam = Riding(p, 120, out _);
+            int asked = 0;
+            p.Turned = (deg, v) => { asked++; return EngineFree.Tests.TurnAboutUp.Of(deg, v); };
+            for (int i = 0; i < 30; i++)
+            {
+                p.Rider.Update(Dt, new Sim.Input());
+                cam.Update(Dt, new CameraInput { looking = true, lookDx = 20 }, 68);
+            }
+            Assert.AreEqual(30, asked, "one turn a frame, from the host");
         }
 
         [Test]

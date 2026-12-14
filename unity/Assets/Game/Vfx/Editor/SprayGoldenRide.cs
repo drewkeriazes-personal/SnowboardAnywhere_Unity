@@ -40,7 +40,8 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
 
         public static SprayStep At(int i)
         {
-            float speed = i < 150 ? 12 : i < 200 ? 12 - (i - 150) * 0.2f : i < 320 ? 12 : i < 360 ? 1.5f : 14;
+            // the ramp in double, rounded once: what Unity's Mono computed when it recorded the golden
+            float speed = i < 150 ? 12 : i < 200 ? (float)(12 - (i - 150) * (double)0.2f) : i < 320 ? 12 : i < 360 ? 1.5f : 14;
             var fwd = new Float3(0.6f, 0, 0.8f);
             var s = new SprayStep
             {

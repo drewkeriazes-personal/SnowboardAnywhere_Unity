@@ -90,7 +90,7 @@ namespace SnowboardAnywhere.Game.Vfx
         (float kind, float life, float size) Pick(double soft)
         {
             bool cloud = _rnd.NextDouble() < soft;
-            return cloud ? (1, 1.5f + R * 1.5f, 0.14f + R * 0.12f) : (0, 0.3f + R * 0.3f, 0.1f + R * 0.08f);
+            return cloud ? (1, Mad(1.5f, R, 1.5f), Mad(0.14f, R, 0.12f)) : (0, Mad(0.3f, R, 0.3f), Mad(0.1f, R, 0.08f));
         }
 
         static double Clamp01(double v) => Math.Clamp(v, 0, 1);
@@ -131,12 +131,13 @@ namespace SnowboardAnywhere.Game.Vfx
             int k = Math.Min(budget, (int)Math.Round(b.LandingShock * 100 * (0.4 + 1.2 * soft) * (1 - 0.6 * hard) * snowLeft));
             for (int i = 0; i < k; i++)
             {
-                float along = (R - 0.5f) * 1.6f, side = (R - 0.5f) * 0.5f;
-                float ang = R * UnityMath.PI * 2, @out = 1 + R * 3;
+                float along = Centred(R, 1.6f), side = Centred(R, 0.5f);
+                float ang = (float)((double)R * UnityMath.PI * 2), @out = Mad(1, R, 3);
                 var (kind, life, size) = Pick(Math.Min(1, soft + 0.3));
                 var p = g + f * along + right * side;
                 p.Y = g.Y + 0.05f;
-                var v = new Float3((float)Math.Cos(ang) * @out, (1 + R * 2.5f) * (kind > 0 ? 0.6f : 1), (float)Math.Sin(ang) * @out)
+                var v = new Float3(
+                        UnityMath.Cos(ang) * @out, (float)((1 + (double)R * 2.5f) * (kind > 0 ? 0.6f : 1)), UnityMath.Sin(ang) * @out)
                     + dir * sp * 0.2f;
                 Spawn(p, v, life * 1.2f, size * 1.3f, kind);
             }
@@ -151,8 +152,8 @@ namespace SnowboardAnywhere.Game.Vfx
             Float3 f, Float3 right, int budget)
         {
             float edgeS = (float)Math.Sin(Math.Min(1.2, Math.Abs(b.Edge)));
-            double rate = 30 * sp * (0.15 + edgeS) * depthK * (1 + 2 * Math.Min(1, b.Skid)) * (1 + 1.5 * b.HardCarve) * (1 - 0.7 * hard)
-                * snowLeft;
+            double rate = 30 * (double)sp * (0.15 + edgeS) * depthK * (1 + 2 * Math.Min(1, b.Skid)) * (1 + 1.5 * b.HardCarve)
+                * (1 - 0.7 * hard) * snowLeft;
             double sheetRate = b.Scrape * 350 * (0.5 + soft) * Math.Min(1, sp / 4) * (1 - 0.5 * hard) * snowLeft;
             _acc += (rate + sheetRate) * dt;
             int m = Math.Min(budget, (int)Math.Floor(_acc));
@@ -169,23 +170,26 @@ namespace SnowboardAnywhere.Game.Vfx
                 if (_rnd.NextDouble() < sheetShare)
                 {
                     // a low sheet: on ahead of the board and out along it, not up
-                    float along = (R - 0.5f) * 1.5f, throwV = sp * (0.9f + 0.5f * R) + 1, @out = (R - 0.5f) * 3;
+                    float along = Centred(R, 1.5f), throwV = (float)((double)sp * (0.9f + 0.5f * (double)R) + 1), @out = Centred(R, 3);
                     var p = g + f * along + dir * 0.2f;
                     p.Y = g.Y + 0.05f;
                     var v = dir * throwV + f * @out;
-                    v.Y = (0.6f + 1.4f * R) * (0.5f + 0.5f * scrape) * (kind > 0 ? 0.5f : 1);
+                    v.Y = (float)((0.6f + 1.4f * (double)R) * (0.5f + 0.5f * (double)scrape) * (kind > 0 ? 0.5f : 1));
                     Spawn(p, v, life, size, kind);
                 }
                 else
                 {
                     // along the engaged edge (spread along the board when carving, across the band in a skid)
-                    float along = (R - 0.5f) * (1.3f - 0.6f * skid), off = 0.13f + 0.15f * skid * R;
-                    float @out = (1 + R * 2.5f) * (0.4f + 0.6f * UnityMath.Min(1, sp / 10)) * (0.5f + edgeS);
+                    float along = (float)(((double)R - 0.5f) * (1.3f - 0.6f * (double)skid));
+                    float off = (float)(0.13f + 0.15f * (double)skid * R);
+                    float @out = (float)((1 + (double)R * 2.5f) * (0.4f + 0.6f * (double)UnityMath.Min(1, sp / 10))
+                        * (0.5f + (double)edgeS));
                     // a cloud of powder lifts less than a wisp is flung: it billows out low and hangs
-                    float up = ((1.2f + 2.5f * R) * (0.5f + edgeS) + 1.5f * skid * R) * (kind > 0 ? 0.45f : 1);
+                    float up = (float)(((1.2f + 2.5f * (double)R) * (0.5f + (double)edgeS) + 1.5f * (double)skid * R)
+                        * (kind > 0 ? 0.45f : 1));
                     var p = g + f * along + right * (sideSign * off);
                     p.Y = g.Y + 0.05f;
-                    var v = right * (sideSign * @out) + dir * (sp * 0.3f) + new Float3((R - 0.5f) * 1.5f, 0, (R - 0.5f) * 1.5f);
+                    var v = right * (sideSign * @out) + dir * (sp * 0.3f) + new Float3(Centred(R, 1.5f), 0, Centred(R, 1.5f));
                     v.Y = up;
                     Spawn(p, v, life, size, kind);
                 }
@@ -204,23 +208,23 @@ namespace SnowboardAnywhere.Game.Vfx
             if (deep <= 0 || budget <= 0) { _deepAcc = 0; return; }
             double fwd = Math.Max(0, b.Lean), back = Math.Max(0, -b.Lean);
             double going = Clamp01((sp - BowFrom) / (BowFull - BowFrom));
-            double bow = deep * going * (0.6 + 0.4 * Math.Min(1, sp / 20)) * (1 - BowTail * back) * (1 + BowNose * fwd);
-            double spill = deep * Clamp01(sp / 1.5) * (1 - Clamp01((sp - 2) / 4));
+            double bow = deep * going * (0.6 + 0.4 * Math.Min(1, (double)sp / 20)) * (1 - BowTail * back) * (1 + BowNose * fwd);
+            double spill = deep * Clamp01(sp / 1.5) * (1 - Clamp01(((double)sp - 2) / 4));
             double rooster = deep * going * back;
             double bowRate = BowRate * bow, spillRate = SpillRate * spill, rate = bowRate + spillRate + RoosterRate * rooster;
             _deepAcc = Math.Min(PerFrameCap, _deepAcc + rate * dt);
             int m = Math.Min(budget, (int)Math.Floor(_deepAcc));
             _deepAcc -= m;
             double bowTo = bowRate / Math.Max(1e-3, rate), spillTo = bowTo + spillRate / Math.Max(1e-3, rate);
-            float lift = 0.6f + 0.4f * UnityMath.Min(1, sp / 15);
+            float lift = Mad(0.6f, UnityMath.Min(1, sp / 15), 0.4f);
             for (; m > 0; m--)
             {
-                var o = right * ((R - 0.5f) * 0.32f);
+                var o = right * Centred(R, 0.32f);
                 double k = _rnd.NextDouble();
                 if (k < bowTo)
                 {
                     // off the nose, out to its sides, up over the front foot
-                    float at = 0.6f + 0.2f * R, keep = 0.45f + 0.3f * R, up = (1.4f + 2.2f * R) * lift;
+                    float at = Mad(0.6f, R, 0.2f), keep = Mad(0.45f, R, 0.3f), up = (float)((1.4f + 2.2f * (double)R) * lift);
                     var (kind, life, size) = Pick(0.75);
                     var v = dir * (sp * keep) + o * 6 + Float3.Up * (up * (kind > 0 ? 0.7f : 1));
                     Spawn(At(g, dir * at + o, 0.04f), v, life, size, kind);
@@ -228,14 +232,14 @@ namespace SnowboardAnywhere.Game.Vfx
                 else if (k < spillTo)
                 {
                     // small, low, falling back onto the board: over the tail, or over the nose on a nose press
-                    float s = _rnd.NextDouble() < fwd ? 1 : -1, at = 0.5f + 0.25f * R;
-                    Spawn(At(g, dir * (s * at) + o, 0.03f), dir * (sp * 0.85f) + o * 2 + Float3.Up * (0.4f + 0.6f * R),
-                        0.35f + 0.3f * R, 0.07f + 0.05f * R, 0);
+                    float s = _rnd.NextDouble() < fwd ? 1 : -1, at = Mad(0.5f, R, 0.25f);
+                    Spawn(At(g, dir * (s * at) + o, 0.03f), dir * (sp * 0.85f) + o * 2 + Float3.Up * Mad(0.4f, R, 0.6f),
+                        Mad(0.35f, R, 0.3f), Mad(0.07f, R, 0.05f), 0);
                 }
                 else
                 {
                     // a tail press's rooster tail: up off the buried tail and left behind it
-                    float at = 0.7f + 0.15f * R, keep = 0.15f + 0.3f * R, up = (1.0f + 1.8f * R) * lift;
+                    float at = Mad(0.7f, R, 0.15f), keep = Mad(0.15f, R, 0.3f), up = (float)((1.0f + 1.8f * (double)R) * lift);
                     var (kind, life, size) = Pick(0.6);
                     var v = dir * (sp * keep) + o * 4 + Float3.Up * (up * (kind > 0 ? 0.7f : 1));
                     Spawn(At(g, -dir * at + o, 0.04f), v, life, size, kind);
@@ -244,6 +248,14 @@ namespace SnowboardAnywhere.Game.Vfx
         }
 
         /// <summary>g moved horizontally by d, then h above g's height</summary>
+        /// <summary>
+        /// a + x * k, and (x - 0.5) * k below, as Unity's Mono gives them: in double, rounded once to float (Mono widens a
+        /// float formula; .NET would round after each operation and land an ulp away)
+        /// </summary>
+        static float Mad(float a, float x, float k) => (float)(a + (double)x * k);
+
+        static float Centred(float x, float k) => (float)(((double)x - 0.5f) * k);
+
         static Float3 At(Float3 g, Float3 d, float h) => new Float3(g.X + d.X, g.Y + h, g.Z + d.Z);
     }
 }

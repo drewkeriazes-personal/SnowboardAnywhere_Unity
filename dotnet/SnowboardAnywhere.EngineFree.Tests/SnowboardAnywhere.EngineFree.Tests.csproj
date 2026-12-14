@@ -56,6 +56,7 @@
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Views.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ICameraSubject.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/Editor/CameraGoldenReplay.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/Editor/CameraGoldenRide.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/BoardSnow.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/SprayEmitter.cs" />

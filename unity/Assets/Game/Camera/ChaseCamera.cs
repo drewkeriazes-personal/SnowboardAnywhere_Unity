@@ -8,8 +8,9 @@ namespace SnowboardAnywhere.Game.Cameras
     /// The ride cameras' math without UnityEngine: the four third-person framings with their lag, lead and look-ahead,
     /// first person and the helmet cam, free fly, look behind and free look, the speed FOV, the ground clearance and the
     /// trunk pull-in, the chair framing and the rumble. Each frame gives a <see cref="CameraPose"/> that
-    /// <see cref="CameraRig"/> puts on the Unity camera. The float math copies Unity's (Float3, UnityMath, (float)Math
-    /// calls) so its bits match the rig it came out of; the camera golden holds it to them. Port of
+    /// <see cref="CameraRig"/> puts on the Unity camera. The float math copies Unity's (Float3, UnityMath, and Mono's
+    /// double evaluation of a float formula, see UnityMath) so its bits match the rig it came out of under Mono and .NET
+    /// alike; the camera golden holds it to them. Port of
     /// game/src/world/ChaseCamera.ts.
     /// </summary>
     public sealed partial class ChaseCamera
@@ -140,21 +141,23 @@ namespace SnowboardAnywhere.Game.Cameras
         {
             Mode = CameraMode.free;
             _freePos = cameraPosition;
-            _yaw = (float)Math.Atan2(cameraForward.X, cameraForward.Z);
-            _pitch = (float)Math.Asin(UnityMath.Clamp(cameraForward.Y, -1, 1));
+            _yaw = UnityMath.Atan2(cameraForward.X, cameraForward.Z);
+            _pitch = UnityMath.Asin(UnityMath.Clamp(cameraForward.Y, -1, 1));
         }
 
-        /// <summary>free fly: the mouse turns, W / S along the view, A / D sideways, Q / E down / up, Shift fast; 1.5 m over the snow</summary>
+        /// <summary>
+        /// free fly: the mouse turns, W / S along the view, A / D sideways, Q / E down / up, Shift fast; 1.5 m over the snow
+        /// </summary>
         CameraPose UpdateFree(float dt, in CameraInput i)
         {
-            _yaw += i.lookDx * 0.003f;
-            _pitch = UnityMath.Clamp(_pitch - i.lookDy * 0.003f, -1.5f, 1.5f);
+            _yaw = (float)(_yaw + (double)i.lookDx * 0.003f);
+            _pitch = UnityMath.Clamp((float)(_pitch - (double)i.lookDy * 0.003f), -1.5f, 1.5f);
             var dir = new Float3(
-                (float)Math.Sin(_yaw) * (float)Math.Cos(_pitch), (float)Math.Sin(_pitch), (float)Math.Cos(_yaw) * (float)Math.Cos(_pitch));
-            var right = new Float3((float)Math.Cos(_yaw), 0, -(float)Math.Sin(_yaw));
+                UnityMath.Sin(_yaw) * UnityMath.Cos(_pitch), UnityMath.Sin(_pitch), UnityMath.Cos(_yaw) * UnityMath.Cos(_pitch));
+            var right = new Float3(UnityMath.Cos(_yaw), 0, -UnityMath.Sin(_yaw));
             float speed = (i.flyFast ? 400 : 60) * dt;
             _freePos += dir * (speed * i.flyForward) + right * (speed * i.flySide);
-            _freePos.Y += speed * i.flyRise;
+            _freePos.Y = (float)(_freePos.Y + (double)speed * i.flyRise);
             float ground = Ground(_freePos) + 1.5f;
             if (_freePos.Y < ground) _freePos.Y = ground;
             return new CameraPose { Aim = CameraAim.LookAt, Position = _freePos, Target = _freePos + dir, Fov = 70 };
@@ -167,23 +170,25 @@ namespace SnowboardAnywhere.Game.Cameras
         (float x, float y, float roll) Rumble(Rider r, float dt, float scale, float landScale)
         {
             float ls = (float)r.LandingShock;
-            if (ls > _lastShock + 0.2f && ls > 0.4f) _shake = UnityMath.Min(1, ls);
+            if (ls > (double)_lastShock + 0.2f && ls > 0.4f) _shake = UnityMath.Min(1, ls);
             _lastShock = ls;
-            _shake *= (float)Math.Exp(-dt * 7);
+            _shake *= UnityMath.Exp(-dt * 7);
             if (!CamShake) return (0, 0, 0);
             var s = r.Surface;
             var sn = r.Snow;
             float spd = (float)Geom2D.Length(r.Vx, r.Vy);
-            float rough = r.OnGround && !r.IsOnFoot
-                ? (float)((1 - 0.8 * s.Groomed) * (1 + 1.5 * Math.Min(1, s.Rock + s.Scree))
+            double rough = r.OnGround && !r.IsOnFoot
+                ? (double)(float)((1 - 0.8 * s.Groomed) * (1 + 1.5 * Math.Min(1, s.Rock + s.Scree))
                     * Math.Max(0.15, 1 + 1.0 * sn.jolt + 0.6 * r.Chop - 0.7 * sn.powder - 0.6 * sn.ice)) * UnityMath.Min(1, spd / 25)
                 : 0;
-            _rumbleT += dt * (6 + spd * 0.6f);
-            float t = _rumbleT, a = rough * 0.03f * scale, sk = _shake * _shake * 0.12f * landScale;
+            _rumbleT = (float)(_rumbleT + (double)dt * (6 + (double)spd * 0.6f));
+            float t = _rumbleT;
+            float a = (float)((double)rough * 0.03f * scale), sk = (float)((double)_shake * _shake * 0.12f * landScale);
             return (
-                a * ((float)Math.Sin(t * 1.7f) + 0.5f * (float)Math.Sin(t * 4.3f)) + sk * (float)Math.Sin(t * 23),
-                a * ((float)Math.Sin(t * 2.3f + 1) + 0.5f * (float)Math.Sin(t * 5.1f)) + sk * (float)Math.Sin(t * 29 + 2),
-                a * 0.4f * (float)Math.Sin(t * 1.3f + 2) + sk * 0.3f * (float)Math.Sin(t * 17));
+                (float)((double)a * (UnityMath.Sin(t * 1.7f) + 0.5 * UnityMath.Sin(t * 4.3f)) + (double)sk * UnityMath.Sin(t * 23)),
+                (float)((double)a * (UnityMath.Sin((float)((double)t * 2.3f + 1)) + 0.5 * UnityMath.Sin(t * 5.1f))
+                    + (double)sk * UnityMath.Sin((float)((double)t * 29 + 2))),
+                (float)((double)a * 0.4f * UnityMath.Sin((float)((double)t * 1.3f + 2)) + (double)sk * 0.3f * UnityMath.Sin(t * 17)));
         }
 
         /// <summary>the drawn snow under a Unity point, as a Unity y (NaN where the pack has none)</summary>
@@ -195,9 +200,9 @@ namespace SnowboardAnywhere.Game.Cameras
 
         static Float3 HeadingDir(double heading) => new Float3((float)Math.Sin(heading), 0, (float)Math.Cos(heading));
 
-        static float Flat(Float3 v) => (float)Math.Sqrt(v.X * v.X + v.Z * v.Z);
+        static float Flat(Float3 v) => UnityMath.Sqrt((float)((double)v.X * v.X + (double)v.Z * v.Z));
 
         /// <summary>for p += (target - p) * kf each frame of dt, the time to lead a steady target by so p lands on it</summary>
-        static float LagTime(float dt, float kf) => kf > 1e-6f ? dt * (1 - kf) / kf : 0;
+        static float LagTime(float dt, float kf) => kf > 1e-6f ? (float)((double)dt * (1 - (double)kf) / kf) : 0;
     }
 }

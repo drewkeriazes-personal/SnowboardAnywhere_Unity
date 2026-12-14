@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         [Test]
         public void TheRigPutsTheGoldenOnTheCamera()
         {
-            string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "..", CameraGoldenRide.Fixture);
+            string path = CameraGolden.Repo(CameraGoldenRide.Fixture);
             if (!File.Exists(path))
                 Assert.Fail($"no {CameraGoldenRide.Fixture}: record it with CameraGolden.Record (its summary has the command)");
             var (want, _) = CameraGoldenRide.Read(File.ReadAllText(path));
@@ -35,31 +35,40 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             }
         }
 
-        /// <summary>the orbit's rotation is built in C# as AngleAxis builds it natively; bit for bit over a dense sweep</summary>
+        /// <summary>the core under Unity's Mono gives the recorded poses too, not only under dotnet</summary>
         [Test]
-        public void TurnAboutUpIsAngleAxis()
+        public void TheCoreReplaysTheGoldenUnderMono()
         {
-            var vs = new[]
+            int frames = 0;
+            CameraGolden.Replay((f, pose, cam) =>
             {
-                new Vector3(0.6f, 0, 0.8f), new Vector3(-0.28f, 0, 0.96f), new Vector3(1, 0, 0), new Vector3(0.1f, 0.3f, -0.9f),
-            };
-            int checks = 0;
-            for (float deg = -400; deg <= 400; deg += 0.37f)
-            {
-                foreach (var v in vs)
-                {
-                    var want = Quaternion.AngleAxis(deg, Vector3.up) * v;
-                    var got = Float3.TurnAboutUp(deg, v.ToFloat3());
-                    Assert.AreEqual(Bits(want.x), Bits(got.X), $"x at {deg:R} deg");
-                    Assert.AreEqual(Bits(want.y), Bits(got.Y), $"y at {deg:R} deg");
-                    Assert.AreEqual(Bits(want.z), Bits(got.Z), $"z at {deg:R} deg");
-                    checks++;
-                }
-            }
-            foreach (float deg in new[] { 180f, -180f, 180 * 0.999f, UnityMath.PI * UnityMath.Rad2Deg, -UnityMath.PI * UnityMath.Rad2Deg })
-                Assert.AreEqual(Bits((Quaternion.AngleAxis(deg, Vector3.up) * vs[0]).x), Bits(Float3.TurnAboutUp(deg, vs[0].ToFloat3()).X));
-            Assert.Greater(checks, 8000);
+                string off = CameraGoldenReplay.Difference(f, pose, cam);
+                Assert.IsNull(off, off);
+                frames++;
+            });
+            Assert.AreEqual(CameraGoldenRide.Frames, frames);
         }
+
+        /// <summary>the turn tape dotnet replays is what AngleAxis gives, and what this replay asks for, in order</summary>
+        [Test]
+        public void TheTurnTapeIsUnitysOwnTurns()
+        {
+            string path = CameraGolden.Repo(CameraGoldenReplay.TurnFixture);
+            if (!File.Exists(path))
+                Assert.Fail($"no {CameraGoldenReplay.TurnFixture}: record it with CameraGolden.RecordTurns (its summary has the command)");
+            var want = CameraGoldenReplay.ReadTurns(File.ReadAllText(path));
+            var got = CameraGolden.Replay((f, pose, cam) => { });
+            Assert.AreEqual(want.Count, got.Count, "turns");
+            for (int i = 0; i < want.Count; i++)
+            {
+                float[] w = Floats(want[i]), g = Floats(got[i]);
+                for (int k = 0; k < w.Length; k++)
+                    Assert.AreEqual(Bits(w[k]), Bits(g[k]), $"turn {i} float {k} (degrees, v 1-3, turned 4-6)");
+            }
+        }
+
+        static float[] Floats(GoldenTurn t) =>
+            new[] { t.Degrees, t.V.X, t.V.Y, t.V.Z, t.Turned.X, t.Turned.Y, t.Turned.Z };
 
         static int Bits(float f) => BitConverter.SingleToInt32Bits(f);
     }

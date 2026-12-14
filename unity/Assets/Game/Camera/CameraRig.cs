@@ -115,6 +115,8 @@ namespace SnowboardAnywhere.Game.Cameras
             public double BumpAt(double x, double y) => _target.BumpAt(x, y);
             public bool Absorb(double x, double y, out double z, out double vz, out double weight) =>
                 _target.Absorb(x, y, out z, out vz, out weight);
+
+            public Float3 TurnAboutUp(float degrees, Float3 v) => Float3Unity.TurnAboutUp(degrees, v);
         }
     }
 }

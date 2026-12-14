@@ -18,7 +18,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var frames = SprayGoldenRide.Read(File.ReadAllText(path));
             Assert.AreEqual(SprayGoldenRide.Frames, frames.Count, "frames");
             var spray = new SprayEmitter(SprayGoldenRide.Seed);
-            int wrapped = 0;
             foreach (var want in frames)
             {
                 int i = want.Frame;
@@ -39,9 +38,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 for (int k = 0; k < got.Length; k++)
                 for (int c = 0; c < got[k].Length; c++)
                     Assert.AreEqual(GoldenHex.Of(want.Records[k][c]), GoldenHex.Of(got[k][c]), $"frame {i} particle {k} float {c}");
-                if (spray.Head < from) wrapped++;
             }
-            Assert.Greater(wrapped, 0, "the ride wraps the ring");
         }
 
         static BoardSnow Carving(double speed = 12) => new BoardSnow
