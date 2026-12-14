@@ -23,6 +23,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public const int GAIN = 0, FREQ = LAYERS, SGAIN = 2 * LAYERS, SRATE = SGAIN + SCRAPES, RUMBLE = SRATE + SCRAPES, RUMBLE_F = RUMBLE + 1, LIFT = RUMBLE + 2, PARAMS = LIFT + 1;
         public const int GRIND = 0, DRAG = 1, SKID = 2;
         const int QUANTUM = 128;
+        const float ROCK_QUIET = 1e-3f;
 
         static readonly (FilterType type, float f, float q)[] LayerDefs =
         {
@@ -38,6 +39,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         readonly Scrape[] scrapes = new Scrape[SCRAPES];
         /// <summary>the board sliding on stone, not in TS; its params are `stone.Params`, outside the TS param block</summary>
         public readonly StoneScrape stone;
+        /// <summary>which rock the board is on, voicing the stone scrape and the gravel's ring</summary>
+        public readonly RockCharacter rock;
         /// <summary>
         /// the audio thread's own random source for what TS doesn't have (the scrapes' jumps and drift, the stone scrape),
         /// so `random` is drawn exactly as TS draws it; seeded, so a render replays
@@ -66,6 +69,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             scrapes[SKID] = new Scrape(fine, new[] { (600f, 4f, 1.8f), (1300f, 5f, 1.6f), (2400f, 5f, 1.0f) }, 2.2,
                 random() * 1.9 * sampleRate, sampleRate, grit);
             stone = new StoneScrape(sampleRate, grit);
+            rock = new RockCharacter(grit);
             for (int i = 0; i < LAYERS; i++) { layers[i] = new Biquad(LayerDefs[i].type); p[FREQ + i] = LayerDefs[i].f; }
             for (int i = 0; i < SCRAPES; i++) p[SRATE + i] = 1;
             p[RUMBLE_F] = 42;
@@ -110,8 +114,12 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         {
             Array.Copy(p, q, PARAMS); // k-rate: the values as they stood at the quantum's start
             for (int i = 0; i < LAYERS; i++) layers[i].Set(q[FREQ + i], LayerDefs[i].q, sampleRate);
-            for (int i = 0; i < SCRAPES; i++) scrapes[i].Glide();
-            stone.Quantum();
+            // the gains ease out exponentially and never reach 0, so quiet is below a level nobody hears
+            bool rocky = stone.Params[StoneScrape.Gain] > ROCK_QUIET;
+            for (int i = 0; i < SCRAPES; i++) rocky |= q[SGAIN + i] > ROCK_QUIET;
+            rock.Quantum(rocky, n / sampleRate);
+            for (int i = 0; i < SCRAPES; i++) scrapes[i].Glide(rock.Ring);
+            stone.Quantum(rock);
             liftLp.Set(180, 1, sampleRate);
             double dRumble = q[RUMBLE_F] / sampleRate, dLift = 55 / sampleRate;
             int len = noise.Length;
@@ -163,16 +171,19 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 curve = WebAudio.TanhCurve(drive);
                 bands = new Biquad[modes.Length];
                 for (int i = 0; i < modes.Length; i++) bands[i] = new Biquad(FilterType.bandpass);
-                Glide();
+                Glide(1);
             }
 
             double Grain() => (GRAIN_MIN + GRAIN_SPAN * grit.next()) * sampleRate;
 
-            /// <summary>once a render quantum: the bands a tenth of the way to this patch's tuning (about 25 ms at 48 kHz)</summary>
-            public void Glide()
+            /// <summary>
+            /// once a render quantum: the bands a tenth of the way to this patch's tuning (about 25 ms at 48 kHz), times
+            /// the rock's ring
+            /// </summary>
+            public void Glide(double ring)
             {
                 tune += (tuneTarget - tune) * 0.1;
-                for (int i = 0; i < bands.Length; i++) bands[i].Set((float)(modes[i].f * tune), modes[i].q, sampleRate);
+                for (int i = 0; i < bands.Length; i++) bands[i].Set((float)(modes[i].f * tune * ring), modes[i].q, sampleRate);
             }
 
             float Read(ref double at, float rate)

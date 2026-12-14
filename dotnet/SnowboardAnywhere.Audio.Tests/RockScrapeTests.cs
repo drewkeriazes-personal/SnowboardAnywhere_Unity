@@ -79,6 +79,30 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         [Test]
+        public void EachRockCrossingAndLongStretchGetsANewCharacter()
+        {
+            var synth = new Synth(SR, new Rng(1).next);
+            var seen = new System.Collections.Generic.HashSet<int>();
+            int last = -1;
+            for (int crossing = 0; crossing < 8; crossing++)
+            {
+                synth.stone.Params[StoneScrape.Gain] = 0.1f;
+                Render(synth, 0.5);
+                Assert.That(synth.rock.Index, Is.Not.EqualTo(last), $"crossing {crossing} sounds like the last rock");
+                last = synth.rock.Index; seen.Add(last);
+                synth.stone.Params[StoneScrape.Gain] = 1e-5f; // as RideAudio's ease leaves it, never quite 0
+                Render(synth, 0.5);
+            }
+            TestContext.WriteLine($"rock characters over 8 crossings: {string.Join(",", seen)}");
+            Assert.That(seen.Count, Is.GreaterThanOrEqualTo(3));
+            synth.stone.Params[StoneScrape.Gain] = 0.1f;
+            Render(synth, 0.5);
+            int start = synth.rock.Index;
+            Render(synth, 9);
+            Assert.That(synth.rock.Index, Is.Not.EqualTo(start), "a long stretch moves on within 8 s");
+        }
+
+        [Test]
         public void RideDrivesTheStoneScrapeOnRockOnly()
         {
             var audio = new RideAudio(SR, new Rng(1).next);
