@@ -188,6 +188,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double gap = race.Ghost.DistanceGap;
             race.Rider.Y -= 30; // the rider's nearest point jumps back up the course
             race.Frame(1 / Fps);
+            Assert.That(race.Ghost.DistanceGap, Is.EqualTo(gap).Within(0.5), "the jump frame keeps the furthest point reached");
             race.Rider.Y += 30;
             race.Frame(1 / Fps);
             Assert.IsEmpty(race.Passes, "no pass");

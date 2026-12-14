@@ -31,7 +31,6 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the rider's furthest distance along the course this run, held as the ghost's is</summary>
         double _riderAlong = double.NegativeInfinity;
         /// <summary>the run time last seen: a smaller one is a new run, even with no idle frame between</summary>
-        double _lastTime = double.NegativeInfinity;
 
         /// <summary>a run is on against a ghost, and the numbers below are this frame's</summary>
         public bool Live { get; private set; }
@@ -54,8 +53,6 @@ namespace SnowboardAnywhere.Sim
             var best = trial.best;
             Live = trial.state == TrialState.running && trial.course != null && best != null && best.hasGhost;
             if (!Live) { Reset(); return; }
-            if (trial.time < _lastTime) Reset();
-            _lastTime = trial.time;
             if (best != _best || trial.course != _course) Project(best, trial.course);
             var s = best.samples;
             var last = s[s.Length - 1];
@@ -86,7 +83,6 @@ namespace SnowboardAnywhere.Sim
             _lastGap = double.NaN;
             _rate = 0;
             _riderAlong = double.NegativeInfinity;
-            _lastTime = double.NegativeInfinity;
             Trend = GapTrend.Steady;
             GhostFinished = false;
         }
