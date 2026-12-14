@@ -165,11 +165,17 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
         // ---------------------------------------------------------------- continuous layers
         void Lerp(int i, double target, double k) => p[i] = (float)(p[i] + (target - p[i]) * k);
-        void Ease(int i, double target, double dt) => p[i] = (float)(p[i] + (target - p[i]) * Math.Min(1, dt / (target > p[i] ? 0.03 : 0.12)));
+        void Ease(int i, double target, double dt) => p[i] = Eased(p[i], target, dt);
+        /// <summary>toward `target`, rising in about 0.03 s and falling in 0.12 s</summary>
+        static float Eased(float from, double target, double dt) =>
+            (float)(from + (target - from) * Math.Min(1, dt / (target > from ? 0.03 : 0.12)));
         void Freq(Synth.L l, double f) => p[Synth.FREQ + (int)l] = (float)f;
         static int G(Synth.L l) => Synth.GAIN + (int)l;
 
-        /// <summary>FEAT-103 / FEAT-328: board on exposed rock or scree: edge grind, base drag, a sideways skid scrape, the low body, ticks and pebbles</summary>
+        /// <summary>
+        /// board on exposed rock or scree: edge grind, base drag, a sideways skid scrape, the low body, the stone scrape,
+        /// ticks and pebbles
+        /// </summary>
         void RockScrape(IRideSounds r, bool onSnow, double dt)
         {
             var s = r.surface; double spd = r.speed;
@@ -189,6 +195,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Freq(Synth.L.rockBody, 110 + 110 * v);
             Ease(Synth.SGAIN + Synth.SKID, Math.Min(0.45, (rock + 0.5 * scree) * scrub * (0.5 + 0.5 * v) * load * 0.55), dt);
             p[Synth.SRATE + Synth.SKID] = (float)(0.7 + 0.6 * scrub + 0.5 * v);
+            double looseness = scree / Math.Max(1e-3, rock + scree);
+            Stone(rock, scree, looseness, v, edge, scrub, load, dt);
             double hit = rock + 1.6 * scree;
             if (hit > 0.15 && spd > 0.3)
             {
@@ -196,12 +204,26 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 if (tickT <= 0)
                 {
                     tickT = (1 / (8 + 40 * v + 30 * scrub)) * (0.4 + 1.2 * random()) / Math.Min(1.5, hit);
-                    double looseness = scree / Math.Max(1e-3, rock + scree);
                     Burst(FilterType.bandpass, 1200 + 2300 * random() * (1 - 0.4 * looseness), 0.012 + 0.025 * random(), 0.2 * Math.Min(1, hit) * (0.5 + 0.5 * v), 0.9);
                     if (random() < 0.2 * (1 - 0.5 * looseness)) Burst(FilterType.lowpass, 250 + 300 * random(), 0.05 + 0.04 * random(), 0.22 * Math.Min(1, hit) * v, 0.8);
                 }
             }
             else tickT = 0;
+        }
+
+        /// <summary>
+        /// The stone scrape (not in TS): the base rasps on any rock it slides over, more when it skids or edges; loose scree
+        /// rasps less and lower. A hard edge on bare rock squeals now and then, up to 2.5 times a second; scree never does.
+        /// </summary>
+        void Stone(double rock, double scree, double looseness, double v, double edge, double scrub, double load, double dt)
+        {
+            var st = synth.stone.Params;
+            double rasp = (rock + 0.4 * scree) * v * load * (0.4 + 0.6 * Math.Max(scrub, 0.6 * edge));
+            st[StoneScrape.Gain] = Eased(st[StoneScrape.Gain], Math.Min(0.18, rasp * 0.18), dt);
+            st[StoneScrape.Rate] = (float)(20 + 50 * v + 30 * scrub);
+            st[StoneScrape.Tone] = (float)((1000 + 900 * v) * (1 - 0.3 * looseness));
+            st[StoneScrape.Squeals] = (float)(rock * Math.Max(0, edge - 0.4) / 0.6 * v * 2.5);
+            st[StoneScrape.SquealGain] = (float)Math.Min(0.25, 0.18 * rock * load);
         }
 
         /// <summary>one frame of `dt` seconds (TS GameAudio.update)</summary>

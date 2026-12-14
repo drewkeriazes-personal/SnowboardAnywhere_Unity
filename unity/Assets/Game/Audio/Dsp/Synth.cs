@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Audio.Dsp
 {
     /// <summary>
     /// The TS GameAudio node graph (audio/Audio.ts start()) as plain C#, rendered a 128-sample render quantum at a time
     /// as WebAudio does: one 2 s white-noise buffer that every continuous layer reads at the same position (TS starts
-    /// them all at once on the same buffer), each layer a biquad and a gain; the three rock scrapes, a looped click train
-    /// at a playback rate through fixed resonant bands into a tanh shaper; the powder rumble (triangle) and the lift hum
-    /// (sawtooth through a low-pass). The main thread writes `p` (the AudioParam values, float as WebAudio keeps them)
+    /// them all at once on the same buffer), each layer a biquad and a gain; the three rock scrapes, a click train at a
+    /// playback rate through resonant bands into a tanh shaper; the stone scrape under them; the powder rumble (triangle)
+    /// and the lift hum (sawtooth through a low-pass). The main thread writes `p` (the AudioParam values, float as WebAudio keeps them)
     /// and queues one-shot voices; the audio thread calls Render. Output is the sfx bus before its volume, which the
     /// Audio Mixer's SFX group applies.
     /// </summary>
@@ -35,6 +36,13 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public readonly float[] noise;
         readonly Biquad[] layers = new Biquad[LAYERS];
         readonly Scrape[] scrapes = new Scrape[SCRAPES];
+        /// <summary>the board sliding on stone, not in TS; its params are `stone.Params`, outside the TS param block</summary>
+        public readonly StoneScrape stone;
+        /// <summary>
+        /// the audio thread's own random source for what TS doesn't have (the scrapes' jumps and drift, the stone scrape),
+        /// so `random` is drawn exactly as TS draws it; seeded, so a render replays
+        /// </summary>
+        readonly Rng grit = new Rng(0x5c3a7e);
         readonly Biquad liftLp = new Biquad(FilterType.lowpass);
         readonly ConcurrentQueue<Voice> incoming = new ConcurrentQueue<Voice>();
         readonly List<Voice> voices = new List<Voice>();
@@ -51,9 +59,13 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             for (int i = 0; i < n; i++) noise[i] = (float)(random() * 2 - 1);
             var fine = ClickTrain(450, 4, n, random); var coarse = ClickTrain(260, 6, n, random);
             // TS builds rockDrag, then rockGrind, then rockSkid
-            scrapes[DRAG] = new Scrape(coarse, new[] { (300f, 5f, 2.2f), (700f, 5f, 2.0f), (1400f, 5f, 1.3f), (2600f, 4f, 0.5f) }, 1.6, random() * 1.9 * sampleRate, sampleRate);
-            scrapes[GRIND] = new Scrape(fine, new[] { (1180f, 12f, 2.6f), (2270f, 14f, 2.0f), (3300f, 12f, 1.0f) }, 1.8, random() * 1.9 * sampleRate, sampleRate);
-            scrapes[SKID] = new Scrape(fine, new[] { (600f, 4f, 1.8f), (1300f, 5f, 1.6f), (2400f, 5f, 1.0f) }, 2.2, random() * 1.9 * sampleRate, sampleRate);
+            scrapes[DRAG] = new Scrape(coarse, new[] { (300f, 5f, 2.2f), (700f, 5f, 2.0f), (1400f, 5f, 1.3f), (2600f, 4f, 0.5f) }, 1.6,
+                random() * 1.9 * sampleRate, sampleRate, grit);
+            scrapes[GRIND] = new Scrape(fine, new[] { (1180f, 12f, 2.6f), (2270f, 14f, 2.0f), (3300f, 12f, 1.0f) }, 1.8,
+                random() * 1.9 * sampleRate, sampleRate, grit);
+            scrapes[SKID] = new Scrape(fine, new[] { (600f, 4f, 1.8f), (1300f, 5f, 1.6f), (2400f, 5f, 1.0f) }, 2.2,
+                random() * 1.9 * sampleRate, sampleRate, grit);
+            stone = new StoneScrape(sampleRate, grit);
             for (int i = 0; i < LAYERS; i++) { layers[i] = new Biquad(LayerDefs[i].type); p[FREQ + i] = LayerDefs[i].f; }
             for (int i = 0; i < SCRAPES; i++) p[SRATE + i] = 1;
             p[RUMBLE_F] = 42;
@@ -98,6 +110,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         {
             Array.Copy(p, q, PARAMS); // k-rate: the values as they stood at the quantum's start
             for (int i = 0; i < LAYERS; i++) layers[i].Set(q[FREQ + i], LayerDefs[i].q, sampleRate);
+            for (int i = 0; i < SCRAPES; i++) scrapes[i].Glide();
+            stone.Quantum(n);
             liftLp.Set(180, 1, sampleRate);
             double dRumble = q[RUMBLE_F] / sampleRate, dLift = 55 / sampleRate;
             int len = noise.Length;
@@ -111,6 +125,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                     sum += y * q[GAIN + i];
                 }
                 for (int i = 0; i < SCRAPES; i++) sum += scrapes[i].Next(q[SRATE + i]) * q[SGAIN + i];
+                sum += stone.Next();
                 sum += WebAudio.Osc(OscType.triangle, rumblePh, dRumble) * q[RUMBLE];
                 rumblePh += dRumble; if (rumblePh >= 1) rumblePh -= 1;
                 sum += liftLp.Process(WebAudio.Osc(OscType.sawtooth, liftPh, dLift)) * q[LIFT];
@@ -121,30 +136,73 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 if (!voices[v].Mix(output, at, n)) voices.RemoveAt(v);
         }
 
-        /// <summary>a looped click train at a playback rate (linear between samples), through resonant bands summed into a tanh shaper</summary>
+        /// <summary>
+        /// A click train at a playback rate (linear between samples), through resonant bands summed into a tanh shaper.
+        /// TS loops its 2 s buffer as is, which repeats audibly at a steady speed and rings at the same pitch; here the
+        /// read jumps to a fresh spot every 60 to 240 ms of buffer (a 6 ms equal-power crossfade, the clicks being
+        /// uncorrelated), and each jump retunes the bands by up to 12 % as the board moves onto a new patch of rock.
+        /// </summary>
         sealed class Scrape
         {
+            const double GRAIN_MIN = 0.06, GRAIN_SPAN = 0.18, FADE = 0.006, DRIFT = 0.12;
             readonly float[] clicks, curve;
+            readonly (float f, float q, float g)[] modes;
             readonly Biquad[] bands;
-            readonly float[] levels;
-            double pos;
+            readonly double sampleRate;
+            readonly Rng grit;
+            readonly int fadeLen;
+            double pos, fadePos, grainLeft, tune = 1, tuneTarget = 1;
+            int fadeLeft;
 
-            public Scrape(float[] clicks, (float f, float q, float g)[] modes, double drive, double offset, double sampleRate)
+            public Scrape(float[] clicks, (float f, float q, float g)[] modes, double drive, double offset, double sampleRate, Rng grit)
             {
-                this.clicks = clicks; pos = offset;
+                this.clicks = clicks; this.modes = modes; this.sampleRate = sampleRate; this.grit = grit;
+                pos = offset;
+                fadeLen = (int)(FADE * sampleRate);
+                grainLeft = Grain();
                 curve = WebAudio.TanhCurve(drive);
-                bands = new Biquad[modes.Length]; levels = new float[modes.Length];
-                for (int i = 0; i < modes.Length; i++) { bands[i] = new Biquad(FilterType.bandpass); bands[i].Set(modes[i].f, modes[i].q, sampleRate); levels[i] = modes[i].g; }
+                bands = new Biquad[modes.Length];
+                for (int i = 0; i < modes.Length; i++) bands[i] = new Biquad(FilterType.bandpass);
+                Glide();
+            }
+
+            double Grain() => (GRAIN_MIN + GRAIN_SPAN * grit.next()) * sampleRate;
+
+            /// <summary>once a render quantum: the bands a tenth of the way to this patch's tuning (about 25 ms at 48 kHz)</summary>
+            public void Glide()
+            {
+                tune += (tuneTarget - tune) * 0.1;
+                for (int i = 0; i < bands.Length; i++) bands[i].Set((float)(modes[i].f * tune), modes[i].q, sampleRate);
+            }
+
+            float Read(ref double at, float rate)
+            {
+                int n = clicks.Length, k = (int)at;
+                double f = at - k;
+                float x = (float)((1 - f) * clicks[k] + f * clicks[k + 1 < n ? k + 1 : 0]);
+                at += rate; if (at >= n) at -= n;
+                return x;
             }
 
             public float Next(float rate)
             {
-                int n = clicks.Length, k = (int)pos;
-                double f = pos - k;
-                float x = (float)((1 - f) * clicks[k] + f * clicks[k + 1 < n ? k + 1 : 0]);
-                pos += rate; if (pos >= n) pos -= n;
+                float x = Read(ref pos, rate);
+                if (fadeLeft > 0)
+                {
+                    double a = (1 - (double)fadeLeft / fadeLen) * Math.PI / 2;
+                    x = (float)(x * Math.Sin(a) + Read(ref fadePos, rate) * Math.Cos(a));
+                    fadeLeft--;
+                }
+                grainLeft -= rate;
+                if (grainLeft <= 0)
+                {
+                    fadePos = pos; fadeLeft = fadeLen;
+                    pos = grit.next() * clicks.Length;
+                    grainLeft = Grain();
+                    tuneTarget = 1 + DRIFT * (2 * grit.next() - 1);
+                }
                 float sum = 0;
-                for (int i = 0; i < bands.Length; i++) sum += bands[i].Process(x) * levels[i];
+                for (int i = 0; i < bands.Length; i++) sum += bands[i].Process(x) * modes[i].g;
                 return WebAudio.Shape(curve, sum);
             }
         }
