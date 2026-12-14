@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The map's engine-free cores under unity/Assets/Game/UI/Map (the base image, the 2D view, the mountain view's
+       orbit, flight and marks, the label boxes), tested on hand-built data with no pack. DropZones.cs and Spawn.cs
+       also compile in EngineFree.Tests, whose pack-backed DropZoneTests need its Repo and RideSession. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/UI/Map/BaseMap.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/DropZones.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/LabelBoxes.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/MapCanvas.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/MapGrid.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/MapViewport.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/MountainMarks.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/MountainOrbit.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/Spawn.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>
