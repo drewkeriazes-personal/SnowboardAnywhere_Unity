@@ -5,9 +5,6 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>the modes on the menu's cards (TS PauseMode kind)</summary>
-    public enum Mode { free, trial, outrun }
-
     /// <summary>what the menu names: counted from the pack and the shot, never typed (TS MainMenuOpts)</summary>
     public struct MenuInfo
     {
