@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             App.TestProfile = false;
         }
 
-        IEnumerator Boot(Mode mode = Mode.free)
+        IEnumerator BootToMenu()
         {
             SceneManager.LoadScene("Main");
             yield return null;
@@ -65,6 +65,11 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.Less(Time.realtimeSinceStartup - t0, 540, "the menu goes live");
                 yield return null;
             }
+        }
+
+        IEnumerator Boot(Mode mode = Mode.free)
+        {
+            yield return BootToMenu();
             _app.Menu.Pick(mode);
             var ride = _app.Menu.el.Q<Button>("ride");
             ride.Focus();
@@ -295,6 +300,72 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.False(_app.Scene.PisteLines, "back to the 2D map: as the ride had them");
             yield return Tap(Key.M);
             Assert.AreEqual(AppState.Ride, _app.State, "M closes the map");
+        }
+
+        /// <summary>
+        /// D-pad down (TS's track action with N) skips the song only where TS reads it: riding, on the map and in the
+        /// replay viewer (RidingState, MapState, ReplayState). On the main menu and the pause menu it only moves the focus.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator DpadDownSkipsTheTrackOnlyRidingOnTheMapAndInReplay()
+        {
+            yield return BootToMenu();
+            var music = _app.Scene.Music.queue;
+            object playing = music.queue[music.qi];
+            var focus = _app.Menu.nav.focused;
+            yield return TapPad(GamepadButton.DpadDown);
+            yield return null;
+            Assert.AreNotSame(focus, _app.Menu.nav.focused, "on the main menu D-pad down moves the focus");
+            Assert.AreSame(playing, music.queue[music.qi], "and the song plays on");
+
+            var ride = _app.Menu.el.Q<Button>("ride");
+            using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
+            Assert.AreEqual(AppState.Ride, _app.State);
+            for (int i = 0; i < 10; i++) yield return null;
+            playing = music.queue[music.qi];
+            yield return TapPad(GamepadButton.DpadDown);
+            Assert.AreNotSame(playing, music.queue[music.qi], "riding, D-pad down skips");
+
+            yield return Tap(Key.Escape);
+            yield return null;
+            Assert.True(Rides.Paused, "Esc pauses");
+            playing = music.queue[music.qi];
+            yield return TapPad(GamepadButton.DpadDown);
+            yield return null;
+            Assert.AreSame(playing, music.queue[music.qi], "on the pause menu the song plays on");
+            yield return Tap(Key.Escape);
+            yield return null;
+            Assert.False(Rides.Paused, "Esc resumes");
+
+            yield return Tap(Key.M);
+            yield return null;
+            Assert.AreEqual(AppState.Map, _app.State, "M opens the map");
+            playing = music.queue[music.qi];
+            yield return TapPad(GamepadButton.DpadDown);
+            Assert.AreNotSame(playing, music.queue[music.qi], "on the map, D-pad down skips");
+            yield return Tap(Key.M);
+            yield return null;
+            Assert.AreEqual(AppState.Ride, _app.State, "M closes it");
+
+            yield return Seconds(2); // something recorded to rewind and replay
+            Keys(Key.Backspace);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.True(Rides.Replays.Rewinding, "Backspace held rewinds");
+            playing = music.queue[music.qi];
+            yield return TapPad(GamepadButton.DpadDown);
+            yield return null;
+            Assert.AreSame(playing, music.queue[music.qi], "in the rewind the song plays on (TS RewindState reads only the rewind key)");
+            Keys();
+            yield return null;
+            yield return null;
+            Assert.False(Rides.Replays.Rewinding, "let go, the rewind lands");
+            Rides.OpenReplay();
+            yield return null;
+            yield return null;
+            Assert.True(Rides.Replaying, "the replay viewer is open");
+            playing = music.queue[music.qi];
+            yield return TapPad(GamepadButton.DpadDown);
+            Assert.AreNotSame(playing, music.queue[music.qi], "in the replay viewer, D-pad down skips");
         }
 
         [UnityTest, Timeout(900000)]

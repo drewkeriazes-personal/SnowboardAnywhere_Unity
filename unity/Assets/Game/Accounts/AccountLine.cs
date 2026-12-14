@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Game.UI;
 using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.Accounts
@@ -24,6 +25,7 @@ namespace SnowboardAnywhere.Game.Accounts
             link = new Button(() => open()) { name = "account-link", focusable = false };
             link.AddToClassList("link");
             link.AddToClassList("nav");
+            FocusRing.Add(link, FocusLook.Bar);
             note = new Label { name = "account-note" };
             host.Add(who);
             host.Add(link);
