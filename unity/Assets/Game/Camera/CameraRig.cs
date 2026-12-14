@@ -60,6 +60,8 @@ namespace SnowboardAnywhere.Game.Cameras
         public bool glance;
         /// <summary>Outrun (FEAT-101): footfall kick 0..1 on the chase cameras, decays on its own</summary>
         public float kick;
+        /// <summary>the pose the last frame (or <see cref="Snap"/>) gave the camera, in plain numbers</summary>
+        public CameraPose Pose { get; private set; }
 
         Vector3 pos, look, desired, fwd;
         // free fly
@@ -130,6 +132,7 @@ namespace SnowboardAnywhere.Game.Cameras
             look = WorldFrame.ToUnity(r.X, r.Y, r.Z + 1.2);
             camera.transform.position = pos;
             camera.transform.LookAt(look);
+            Pose = new CameraPose { Aim = CameraAim.LookAt, Position = pos.ToFloat3(), Target = look.ToFloat3(), Fov = camera.fieldOfView };
             rumbleT = 0; // BUG-147: the rumble starts over too, so a still after a snap is the same every run
         }
 
@@ -164,6 +167,7 @@ namespace SnowboardAnywhere.Game.Cameras
             camera.transform.position = freePos;
             camera.transform.LookAt(freePos + dir);
             camera.fieldOfView = 70;
+            Pose = new CameraPose { Aim = CameraAim.LookAt, Position = freePos.ToFloat3(), Target = (freePos + dir).ToFloat3(), Fov = 70 };
         }
 
         /// <summary>
@@ -287,6 +291,8 @@ namespace SnowboardAnywhere.Game.Cameras
             // the helmet cam is a fixed wide lens; first person opens with speed
             float fov = helmet ? baseFov + 40 : baseFov + 30 + (speedFov ? Mathf.Min(14, (float)r.Speed * 0.4f) + (tuck ? 3 : 0) : 0) - (float)r.LandingShock * 6;
             camera.fieldOfView += (fov - camera.fieldOfView) * Mathf.Min(1, dt * 5);
+            var euler = new Float3(-pch * Mathf.Rad2Deg, yw * Mathf.Rad2Deg, (fpRoll + jx) * Mathf.Rad2Deg);
+            Pose = new CameraPose { Aim = CameraAim.Euler, Position = t.position.ToFloat3(), Euler = euler, Fov = camera.fieldOfView };
         }
 
         /// <summary>chase-camera orbit while free look is held (radians), eased back on release; `glance` swings it round behind</summary>
@@ -337,6 +343,7 @@ namespace SnowboardAnywhere.Game.Cameras
                 t.position = pos;
                 t.LookAt(look);
                 camera.fieldOfView += (baseFov - camera.fieldOfView) * Mathf.Min(1, dt * 4);
+                Pose = new CameraPose { Aim = CameraAim.LookAt, Position = pos.ToFloat3(), Target = look.ToFloat3(), Fov = camera.fieldOfView };
                 return;
             }
             bool cine = mode == CameraMode.cine;
@@ -397,10 +404,12 @@ namespace SnowboardAnywhere.Game.Cameras
             aim += vel * (f.lead * LagTime(dt, kl));
             look = Vector3.LerpUnclamped(look, aim, kl);
             t.position = pos;
+            var placed = pos;
             if (kick > 0.001f)
             {
                 float s = kick * 0.25f;
                 t.position += new Vector3(UnityEngine.Random.value - 0.5f, UnityEngine.Random.value - 0.5f, UnityEngine.Random.value - 0.5f) * s;
+                placed = t.position;
                 kick *= Mathf.Exp(-dt * 9);
             }
             t.LookAt(look);
@@ -411,6 +420,11 @@ namespace SnowboardAnywhere.Game.Cameras
             // the FOV opens with speed (about +15 deg at 25 m/s) and a little more in a tuck
             float fov = (cine ? baseFov - 22 : baseFov) + (speedFov ? Mathf.Min(22, (float)r.Speed * 0.6f) + (tuck ? 4 : 0) : 0);
             camera.fieldOfView += (fov - camera.fieldOfView) * Mathf.Min(1, dt * 4);
+            Pose = new CameraPose
+            {
+                Aim = CameraAim.LookAtShaken, Position = placed.ToFloat3(), Target = look.ToFloat3(),
+                ShakeX = rx, ShakeY = ry, ShakeRoll = rr * 0.5f * Mathf.Rad2Deg, Fov = camera.fieldOfView,
+            };
         }
 
         /// <summary>

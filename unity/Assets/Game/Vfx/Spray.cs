@@ -46,6 +46,9 @@ namespace SnowboardAnywhere.Game.Vfx
         public float Time { get; private set; }
         /// <summary>particles spawned in the last update (for checks)</summary>
         public int Spawned;
+        /// <summary>the ring the GPU reads, and the slot the next particle goes in</summary>
+        public Record[] Records => ring;
+        public int Head => head;
         /// <summary>the wind the clouds drift on (Unity world x, z; m/s), set from the weather</summary>
         public Vector2 Wind = new Vector2(0.6f, -0.2f);
 
