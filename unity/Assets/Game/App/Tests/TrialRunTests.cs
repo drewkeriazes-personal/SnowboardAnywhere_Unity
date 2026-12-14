@@ -111,10 +111,24 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.That(Vector3.Distance(view.Ghost.Body.position, WorldFrame.ToUnity(g.x, g.y, g.z)), Is.LessThan(0.01f),
                 "the ghost where the best was");
             Assert.True(app.Scene.RiderBody.gameObject.activeSelf, "the rider too");
+            GhostHudAndMinimap(app, trial);
+            app.Settings["ghostStyle"] = "fire";
+            app.SettingChanged("ghostStyle");
+            Assert.AreEqual(RiderBody.GhostStyle.Fire, view.Ghost.Style, "Settings > Ghost style switches it live");
+            app.Hud.Clean(true);
+            yield return null;
+            Assert.AreEqual(Visibility.Hidden, app.Minimap.el.resolvedStyle.visibility, "the clean view hides the minimap");
+            Assert.AreEqual(Visibility.Hidden, app.Hud.ghostMarker.el.resolvedStyle.visibility, "and the ghost's marker");
+            app.Hud.Clean(false);
 
             session.Rider.IsOnFoot = true;
             app.Rides.Step(1 / 60.0, new Sim.Input());
             Assert.AreEqual(TrialState.idle, trial.state, "off the board ends the run");
+            app.Rides.HudFrame(1 / 60f);
+            app.DrawMinimap();
+            Assert.False(app.Hud.ghostMarker.Shown, "no ghost, no marker");
+            Assert.IsNull(app.Minimap.Marks.Route, "no run: no route on the minimap");
+            Assert.IsNull(app.Minimap.Marks.Ghost, "nor the ghost");
             Assert.False(view.Route.Walls.Any(w => w.gameObject.activeSelf) || view.Route.FinishBeacon.activeSelf || view.Ghost.Visible,
                 "the route and the ghost go with the run");
             Assert.True(view.Enabled, "the gates stay while the mode rides");
@@ -183,6 +197,32 @@ namespace SnowboardAnywhere.Game.App.Tests
             TrialKey(app);
             Assert.AreEqual(laid, scene.TrackSections, "Free ride with Time trials on keeps its tracks on T");
             app.BackToMenu();
+        }
+
+        /// <summary>
+        /// the HUD's view of the ghost mid-run: the marker over it with the gap and its speed, the trial panel's live gap,
+        /// and the minimap's route and ghost round the rider
+        /// </summary>
+        static void GhostHudAndMinimap(App app, TimeTrial trial)
+        {
+            app.Rides.HudFrame(1 / 60f); // Step runs the sim; the HUD draws in the app's frame
+            var race = app.Scene.Trial.Race;
+            Assert.True(race.Live, "the race against the ghost runs");
+            Assert.True(app.Hud.ghostMarker.Shown, "the marker over the ghost");
+            Assert.AreEqual(HudText.GhostMarker(race, app.Settings.metric), app.Hud.ghostMarker.Text, "its gap and speed");
+            StringAssert.Contains(HudText.GhostGap(race), app.Hud.TrialLines, "the panel's live gap");
+            app.DrawMinimap();
+            var mini = app.Minimap;
+            Assert.True(mini.Shown, "the minimap rides");
+            var r = app.Rides.Session.Rider;
+            Assert.AreEqual(r.X, mini.Marks.X, 1e-9, "round the rider");
+            Assert.AreSame(trial.course.points, mini.Marks.Route, "the run's route");
+            var g = app.Scene.Trial.Ghost.Pose;
+            Assert.AreEqual(g.x, mini.Marks.Ghost[0], 1e-9, "the ghost's dot");
+            Assert.AreEqual(app.Scene.Trial.Ghost.Look.Marker, mini.Marks.GhostColor, "in its style's colour");
+            Assert.That(mini.Names, Is.InRange(0, 4), "the nearest lift names, at most 4");
+            Assert.IsNull(mini.Marks.Base, "no Outrun: no base");
+            Assert.IsNull(mini.Marks.Monsters, "nor monsters");
         }
 
         /// <summary>RIDE on the mode <paramref name="m"/>, through the menu's button</summary>

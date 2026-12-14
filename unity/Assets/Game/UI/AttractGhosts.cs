@@ -1,64 +1,211 @@
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
+using UnityEngine.Rendering;
+using SimRider = SnowboardAnywhere.Sim.Rider;
 
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
-    /// FEAT-454 (U-71): riders dropping lines behind the main menu (TS world/AttractGhosts.ts): U-28's `AttractGhost`
-    /// clock on stand-in figures. Every take starts when the menu goes live (<see cref="Restart"/>), sets off after its
-    /// `delay` and again every `every` seconds, and shows only over the window fitted to the shot's frustum (FEAT-177),
-    /// so it rides in and out instead of popping. Not drawn yet: the fade where a window starts or ends in frame
-    /// (`alpha`; the stand-in is opaque), the distance LODs and the behind-the-terrain skip (TS costs on full rider
-    /// meshes; the depth buffer hides a stand-in), and park / unpark (the figures are cheap). U-61's rider body
-    /// replaces the figures.
+    /// Riders dropping lines behind the main menu: each take's replay poses a full rider body in its outfit (board or
+    /// skis, goofy turned round), on <see cref="AttractGhost"/>'s clock and window. A take that starts or ends in frame
+    /// fades there; a ghost behind the terrain is neither drawn nor posed; further out a ghost is posed less often and
+    /// draws fewer meshes. Port of game/src/world/AttractGhosts.ts.
     /// </summary>
     public sealed class AttractGhosts
     {
-        const float GHOST_R = 3;
+        /// <summary>the ghost's size for the in-frame tests (m, a sphere round the rider)</summary>
+        const float GhostR = 3;
+        /// <summary>posed every frame inside NearM, every 2nd to LodM, every FarEvery-th beyond (m from the camera)</summary>
+        const float NearM = 80, LodM = 250;
+        const int FarEvery = 4;
+        /// <summary>
+        /// the renderers kept far out, by object name (RiderRig): the board or skis and the body's jacket and pants meshes; at
+        /// mid distance also the head and the poles. The bindings go first: under a few px they can't be seen. TS drops
+        /// the head, hands and feet far out too; here the hands and feet are submeshes of the limbs, so they stay
+        /// </summary>
+        static readonly string[] FarKeep = { "deck", "ski ", "body core", "body limbs" };
+        static readonly string[] MidKeep = { "deck", "ski ", "body core", "body limbs", "body head", "pole " };
 
-        readonly Transform root;
-        readonly List<AttractGhost> ghosts;
-        readonly List<Figure> figs = new List<Figure>();
-        readonly Plane[] planes = new Plane[6];
-        double t;
-
-        public AttractGhosts(List<AttractGhost> ghosts, Material material)
+        sealed class Ghost
         {
-            this.ghosts = ghosts;
-            root = new GameObject("Attract ghosts").transform;
-            for (int i = 0; i < ghosts.Count; i++) figs.Add(new Figure($"Ghost {i} ({ghosts[i].file})", ghosts[i].take.outfit, i, root, material));
+            public AttractGhost Take;
+            public SimRider Rider;
+            public RiderView View;
+            public Material[] Mats;
+            public float Alpha = -1;
+            public bool Hidden, Posed, Shadow = true;
+            public double Px, Py, Pz, Skipped;
+            public int Lod = -1;
         }
 
-        public int count => ghosts.Count;
+        readonly Transform _root;
+        readonly IGround _ground;
+        readonly List<Ghost> _ghosts = new List<Ghost>();
+        readonly Plane[] _planes = new Plane[6];
+        Camera _cam;
+        double _t;
+        int _frame;
+
+        /// <summary>the takes' riders on <paramref name="ground"/> (the ground normal under a pose, and the terrain in the way)</summary>
+        public AttractGhosts(List<AttractGhost> takes, IGround ground)
+        {
+            _ground = ground;
+            _root = new GameObject("Attract ghosts").transform;
+            var presets = new List<string>(Settings.OUTFIT_PRESETS.Keys);
+            for (int i = 0; i < takes.Count; i++)
+            {
+                var take = takes[i].take;
+                var rider = new SimRider(ground, null)
+                {
+                    Discipline = take.discipline == "ski" ? Discipline.Ski : Discipline.Board, Goofy = take.stance == "goofy",
+                };
+                var mats = Materials();
+                var view = new RiderView(_root, mats) { Ragdoll = false };
+                view.Group.name = $"Ghost {i} ({takes[i].file})";
+                // an unknown outfit picks a preset by the ghost's place, as TS's build
+                if (!Settings.OUTFIT_PRESETS.TryGetValue(take.outfit ?? "", out var o))
+                    o = Settings.OUTFIT_PRESETS[presets[i % presets.Count]];
+                view.SetOutfit(o["jacket"], o["pants"], o["helmet"], o["board"], o["gloves"]);
+                view.Group.gameObject.SetActive(false);
+                _ghosts.Add(new Ghost { Take = takes[i], Rider = rider, View = view, Mats = mats });
+            }
+        }
+
+        /// <summary>
+        /// the outfit on the see-through template, opaque until a fade: it writes depth as an opaque body does (three.js
+        /// keeps depth writes on a transparent material), and is see-through from the start so a fade needs no new variant
+        /// </summary>
+        static Material[] Materials()
+        {
+            var mats = RiderRig.DefaultMaterials("RiderGhost");
+            foreach (var m in mats)
+            {
+                m.SetFloat("_ZWrite", 1);
+                m.SetColor("_EmissionColor", Color.black);
+            }
+            return mats;
+        }
+
+        public int count => _ghosts.Count;
         /// <summary>the ghosts drawn now</summary>
-        public int shown { get { int n = 0; foreach (var f in figs) if (f.visible) n++; return n; } }
+        public int shown { get { int n = 0; foreach (var g in _ghosts) if (g.View.Group.gameObject.activeSelf) n++; return n; } }
+        /// <summary>a ghost's body and its fade now (tests and stills)</summary>
+        public RiderView View(int i) => _ghosts[i].View;
+        public float Alpha(int i) => _ghosts[i].Alpha;
 
         /// <summary>every take from its start, its window fitted to the camera on the shot's start pose</summary>
         public void Restart(Camera cam)
         {
-            GeometryUtility.CalculateFrustumPlanes(cam, planes);
-            foreach (var g in ghosts)
-                g.fitWindow(s => GeometryUtility.TestPlanesAABB(planes, new Bounds(WorldFrame.ToUnity(s.x, s.y, s.z + 1), Vector3.one * (2 * GHOST_R))));
-            t = 0;
+            _cam = cam;
+            GeometryUtility.CalculateFrustumPlanes(cam, _planes);
+            foreach (var g in _ghosts)
+            {
+                g.Take.fitWindow(s => GeometryUtility.TestPlanesAABB(_planes, new Bounds(WorldFrame.ToUnity(s.x, s.y, s.z + 1),
+                    Vector3.one * (2 * GhostR))));
+                g.Posed = g.Hidden = false;
+            }
+            _t = 0;
             Update(0);
         }
 
         public void Update(double dt)
         {
-            t += dt;
-            for (int i = 0; i < ghosts.Count; i++)
+            _t += dt;
+            _frame++;
+            for (int i = 0; i < _ghosts.Count; i++) Step(_ghosts[i], i, dt);
+        }
+
+        void Step(Ghost g, int i, double dt)
+        {
+            var go = g.View.Group.gameObject;
+            double lt = g.Take.localTime(_t);
+            var s = g.Take.poseAt(_t);
+            if (s == null) { Show(go, false); g.Posed = g.Hidden = false; return; }
+            var c = _cam != null ? WorldFrame.ToPack(_cam.transform.position) : (s.x, s.y, s.z);
+            double d = Length(s.x - c.x, s.y - c.y, s.z - c.z);
+            bool far = d > LodM;
+            int every = far ? FarEvery : d > NearM ? 2 : 1;
+            bool beat = every == 1 || (_frame + i) % every == 0;
+            // checked on the ghost's beat, and once for one just into its window, but not every frame while behind the terrain
+            if (_cam != null && (beat || (!g.Posed && !g.Hidden))) g.Hidden = BehindTerrain(c, s);
+            Show(go, !g.Hidden);
+            if (g.Hidden) { g.Posed = false; return; }
+            Fade(g, (float)g.Take.alpha(lt), far);
+            g.Skipped += dt;
+            if (!beat && g.Posed)
             {
-                var s = ghosts[i].poseAt(t);
-                figs[i].visible = s != null;
-                if (s == null) continue;
-                // TS RiderView turns a goofy rider's board round; the stand-in is symmetric, so only the yaw and edge show
-                figs[i].Pose(WorldFrame.ToUnity(s.x, s.y, s.z), Quaternion.Euler(0, WorldFrame.Yaw(s.hd), 0),
-                    Quaternion.Euler(0, WorldFrame.Yaw(s.h - s.hd), (float)(-s.e * Tuning.EdgeFull * 180 / System.Math.PI)));
+                // between full updates further out: slide by the change of position
+                g.View.Group.position += WorldFrame.Dir(s.x - g.Px, s.y - g.Py, s.z - g.Pz);
+                g.Px = s.x; g.Py = s.y; g.Pz = s.z;
+                return;
+            }
+            g.Take.take.replay.overlay(g.Rider, s, _ground);
+            g.View.Update(g.Rider, (float)g.Skipped, (s.f & 2) != 0, false);
+            g.Skipped = 0; g.Px = s.x; g.Py = s.y; g.Pz = s.z; g.Posed = true;
+            Lod(g, far ? 2 : d > NearM ? 1 : 0);
+        }
+
+        static double Length(double x, double y, double z) => System.Math.Sqrt(x * x + y * y + z * z);
+
+        static void Show(GameObject go, bool on) { if (go.activeSelf != on) go.SetActive(on); }
+
+        /// <summary>the take's in-frame fade on every material, and no shadow while fading or far out</summary>
+        static void Fade(Ghost g, float a, bool far)
+        {
+            if (a != g.Alpha)
+            {
+                g.Alpha = a;
+                foreach (var m in g.Mats) { var col = m.GetColor("_BaseColor"); col.a = a; m.SetColor("_BaseColor", col); }
+            }
+            bool shadow = a >= 1 && !far;
+            if (shadow == g.Shadow) return;
+            g.Shadow = shadow;
+            var mode = shadow ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            foreach (var r in g.View.Group.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = mode;
+        }
+
+        /// <summary>the distance LOD (0 all, 1 mid, 2 far): the meshes off its keep list hidden</summary>
+        static void Lod(Ghost g, int lod)
+        {
+            if (lod == g.Lod) return;
+            g.Lod = lod;
+            var keep = lod == 2 ? FarKeep : MidKeep;
+            foreach (var r in g.View.Group.GetComponentsInChildren<Renderer>(true))
+            {
+                bool on = lod == 0;
+                foreach (var k in keep) on |= r.name.StartsWith(k);
+                r.enabled = on;
             }
         }
 
-        public bool visible { set => root.gameObject.SetActive(value); }
+        /// <summary>
+        /// the rider's head behind the terrain from the camera: a march along the sight line, a sample per 25 m or so
+        /// (8 to 40)
+        /// </summary>
+        bool BehindTerrain((double x, double y, double z) c, ReplaySample s)
+        {
+            double hz = s.z + 1.8;
+            int n = System.Math.Max(8, System.Math.Min(40, (int)System.Math.Round(Length(s.x - c.x, s.y - c.y, hz - c.z) / 25)));
+            for (int i = 1; i < n; i++)
+            {
+                double k = (double)i / n, x = c.x + (s.x - c.x) * k, y = c.y + (s.y - c.y) * k, z = c.z + (hz - c.z) * k;
+                double h = _ground.groundHeight(x, y, z);
+                if (!double.IsNaN(h) && !double.IsInfinity(h) && h > z + 0.3) return true;
+            }
+            return false;
+        }
+
+        public bool visible { set => _root.gameObject.SetActive(value); }
+
+        /// <summary>the riders' objects, meshes and materials gone</summary>
+        public void Destroy()
+        {
+            foreach (var g in _ghosts) g.View.Destroy();
+            _ghosts.Clear();
+            RiderRig.Gone(_root.gameObject);
+        }
     }
 }

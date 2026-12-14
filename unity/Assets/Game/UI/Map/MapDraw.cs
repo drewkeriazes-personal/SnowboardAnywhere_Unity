@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -111,5 +113,52 @@ namespace SnowboardAnywhere.Game.UI.Map
         public void End() { for (int i = used; i < pool.Count; i++) pool[i].style.display = DisplayStyle.None; }
 
         public int count => used;
+
+        /// <summary>
+        /// TS ResortMap.drawLabels: lift names, and with <paramref name="runs"/> run names, placed so none overlap, each trying
+        /// right, left, above and below its point. Long lifts go first, or with <paramref name="near"/> (the minimap) the
+        /// nearest; at most <paramref name="max"/>, each point and box <paramref name="inside"/> the view.
+        /// </summary>
+        public void PlaceNames(Features f, Func<double, double, Vector2> toScreen, int max, float size, bool runs,
+            Func<float, float, bool> inside, double[] near = null)
+        {
+            var cands = new List<(string name, double x, double y, double prio, bool lift)>();
+            foreach (var l in f.Lifts)
+            {
+                if (string.IsNullOrEmpty(l.Name) || l.Stations == null || l.Stations.Length < 2 || l.Type == "magic_carpet") continue;
+                double[] a = l.Stations[0], b = l.Stations[l.Stations.Length - 1];
+                double mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+                double prio = near != null ? -Math.Sqrt((mx - near[0]) * (mx - near[0]) + (my - near[1]) * (my - near[1]))
+                    : Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]));
+                cands.Add((l.Name, mx, my, prio, true));
+            }
+            if (runs)
+            {
+                var seen = new HashSet<string>();
+                foreach (var r in f.Runs)
+                {
+                    if (string.IsNullOrEmpty(r.Name) || r.Points == null || r.Points.Length < 2 || !seen.Add(r.Name)) continue;
+                    var m = r.Points[r.Points.Length / 2];
+                    cands.Add((r.Name, m[0], m[1], r.Points.Length * 0.01, false));
+                }
+            }
+            cands = cands.OrderByDescending(c => c.prio).ToList(); // stable, as JS sort: equal-priority labels keep pack order
+            float h = size + 2, pad = 2;
+            foreach (var c in cands)
+            {
+                if (count >= max) break;
+                var p = toScreen(c.x, c.y);
+                if (!inside(p.x, p.y)) continue;
+                float w = Width(c.name, size) + pad * 2;
+                foreach (var (ax, ay, align) in new[] { (p.x + 6, p.y, 0), (p.x - 6, p.y, 1), (p.x, p.y - h, 2), (p.x, p.y + h, 2) })
+                {
+                    float x0 = align == 0 ? ax : align == 1 ? ax - w : ax - w / 2;
+                    var box = new Rect(x0, ay - h / 2, w, h);
+                    if (!Free(box) || !inside(box.xMin, box.yMin) || !inside(box.xMax, box.yMax)) continue;
+                    Put(c.name, box, size, MapRaster.Hex(c.lift ? 0x5a0a14 : 0x1f2937), false, new Color(1, 1, 1, 0.85f));
+                    break;
+                }
+            }
+        }
     }
 }

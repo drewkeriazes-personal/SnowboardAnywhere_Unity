@@ -21,6 +21,11 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Shared SmoothStep, segment distance and point in polygon: `unity/Packages/com.snowboardanywhere.sim/Runtime/Geom2D.cs#Geom2D`
 - Modes (time trial, Outrun, replays, saves): `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/`
 - Time trial walls, beacons and ghost: `unity/Assets/Game/Riding/TrialWorld.cs#TrialWorld`, `unity/Assets/Game/Props/TrialRoute.cs#TrialRoute`, `unity/Assets/Game/Rider/GhostRider.cs#GhostRider`
+- Ghost styles, aura, wake and trail: `unity/Assets/Game/Rider/GhostLook.cs#GhostLook`, `unity/Assets/Game/Rider/GhostAura.cs#GhostAura`, `unity/Assets/Game/Rider/GhostWake.cs#GhostWake`, `unity/Assets/Game/Rider/GhostTrail.cs#GhostTrail`, `unity/Assets/Game/Rider/GhostFire.cs#GhostFire`
+- Ghost abilities (the path under the player's board): `unity/Assets/Game/Rider/GhostPatch.cs#GhostPatch`, `unity/Assets/Game/Rider/GhostBanks.cs#GhostBanks`, `unity/Assets/Game/Rider/GhostMelt.cs#GhostMelt`, `unity/Packages/com.snowboardanywhere.sim/Runtime/SnowConditions.cs#ISnowPatch`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Jumps.cs#BermTurn`
+- The race against the ghost (gaps, pass) and its HUD marker: `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/GhostRace.cs#GhostRace`, `unity/Assets/Game/UI/Hud/GhostMarker.cs#GhostMarker`
+- The minimap: `unity/Assets/Game/UI/Map/MiniMap.cs#MiniMap`
+- The menu's ghosts: `unity/Assets/Game/UI/AttractGhosts.cs#AttractGhosts`
 
 ## Sim tests and golden traces
 - Tests: `dotnet/SnowboardAnywhere.Sim.Tests/`, run with `dotnet test dotnet/SnowboardAnywhere.Sim.Tests`
@@ -47,6 +52,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - What the settings make of the ride scene's look (fov, lens, trees, flakes, sky clock, weather, new snow): `unity/Assets/Game/Riding/SceneLook.cs#SceneLook`
 - The settings screen's draft, resets and search, and the step rules it shares with the pause menu: `unity/Assets/Game/UI/Settings/SettingsEditor.cs#SettingsEditor`, `unity/Assets/Game/UI/Settings/RowStep.cs#StepRule`
 - The pause menu's words: `unity/Assets/Game/UI/Settings/PauseText.cs#PauseText`
+- Input rules on plain snapshots (tested in `dotnet/SnowboardAnywhere.Input.Tests`): the ride `unity/Assets/Game/Ride/RideMapping.cs#RideMapping`, the camera `unity/Assets/Game/Camera/CameraMapping.cs#CameraMapping`, the menus `unity/Assets/Game/UI/Settings/MenuIntents.cs#MenuIntents`, focus `unity/Assets/Game/UI/Settings/MenuIntents.cs#NavFocus`, binding paths `unity/Assets/Game/UI/Settings/BindingPaths.cs#KeyPath`, replay keys `unity/Assets/Game/App/ReplayKeyMap.cs#ReplayKeyMap`; the Input System adapters fill them (`RideControls`, `CameraControls`, `MenuNav`, `Bindings.ReadDevices`)
 - The UI root and its sRGB blending (translucent fills as the browser draws them): `unity/Assets/Game/App/AppScreens.cs#UiPanel`, `unity/Assets/Game/UI/SrgbPanel.cs#SrgbPanelPass`
 
 ## Build it (the maintainer's resort search and builds)

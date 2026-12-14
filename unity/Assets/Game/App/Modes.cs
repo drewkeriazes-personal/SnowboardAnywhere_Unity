@@ -103,6 +103,7 @@ namespace SnowboardAnywhere.Game.App
             if (attached) return;
             stepHook = () => trial.step(ride.Rider, tuck());
             ride.Rider.OnStep += stepHook;
+            if (view != null) view.Player = ride.Rider; // the ghost's lasting path rides under this rider
             view?.SetEnabled(true);
         }
 

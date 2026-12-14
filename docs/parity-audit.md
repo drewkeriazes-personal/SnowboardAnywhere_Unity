@@ -15,7 +15,7 @@ What the TS game has, and what the Unity game has of it, as of `main` at f3d2fba
 
 Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the unfinished rows of sections 2 to 5 per card in the last cell: in sections 2 to 4 an Outcome of open or gap, in section 5 a Coverage that starts `partly` or `not ported`. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
 
-**Improved**, so far: one row. The DualSense works over USB and Bluetooth with no browser (section 3). Outrun's check is stronger than TS's (frame parity with a TS run, section 5), and the time trial ghost samples on the fixed step where TS drops the remainder (TS BUG-187, `docs/ts-backlog-split.md:239`); neither changes what a player sees today. Since then (#516, #517) the time trial starts at a visible gate line with shared starts forking into sub-gates, and nearby finishes share one sign (section 5).
+**Improved**, so far: two rows. The time trial ghost has styles with a trail, a marker with its gap, a live time gap and a pass cue (section 2, #506 and #507). The DualSense works over USB and Bluetooth with no browser (section 3). Outrun's check is stronger than TS's (frame parity with a TS run, section 5), and the time trial ghost samples on the fixed step where TS drops the remainder (TS BUG-187, `docs/ts-backlog-split.md:239`); neither changes what a player sees today. Since then (#516, #517) the time trial starts at a visible gate line with shared starts forking into sub-gates, and nearby finishes share one sign (section 5).
 
 Paths: `G/` is `unity/Assets/Game/`, `Sim/` is `unity/Packages/com.snowboardanywhere.sim/Runtime/`, stills are under `docs/compare/unity/`, and `#n` is a card in this repo unless it names another.
 
@@ -78,7 +78,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-61 rider rig | #51 | closed | |
 | U-62 ragdoll | #52 | closed | #229 |
 | U-63 people and the monster | #53 | closed | #296 |
-| U-70 map and mountain view | #54 | closed | Minimap, landmarks (#381); the piste lines are in (#380); #171 |
+| U-70 map and mountain view | #54 | closed | Landmarks (#381); the minimap and the piste lines are in (#412, #380); #171 |
 | U-71 theme, main menu, ghosts | #55 | closed | |
 | U-72 settings and pause | #56 | closed | Settings saved but not applied (#382, done); #147 |
 | U-73 HUD | #57 | closed | The press meter and the riding key hints are in (#381); the strap rows of the prompt and hints are in (#380) |
@@ -118,7 +118,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | **Intro** | | | |
 | Real mountains from packs: lidar terrain, trees, lifts, runs, buildings | done | `G/Riding/RideScene.cs`; stills under `docs/compare/unity/vail`, `bigsky`, `breckenridge` | #91 |
 | Take the chairs back up (ride a lift) | done | `G/Ride/RideSession.cs` (`Lift`, `Tick`), `G/Riding/RideScene.cs` (`BuildLifts`); `LiftRideSessionTests`, `LiftRideTests`. Seated on your own chair: #470 | #172 |
-| Race your own ghost | done | `G/Riding/TrialWorld.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests.GhostWithinOneCentimetreOfTs`, `TrialRunTests` | #105 |
+| Race your own ghost | improved | `G/Riding/TrialWorld.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests.GhostWithinOneCentimetreOfTs`, `TrialRunTests`; Unity adds ghost styles with a trail, a marker with the gap, a live time gap and a pass cue (`GhostRaceTests`, `TrialWorldGhostTests`) | #105, #506, #507 |
 | Outrun the snow monster | done | `G/App/Modes.cs`, `G/Monster/Monsters.cs`; `OutrunRunTests.RunMatchesTs`; stills `docs/compare/unity/people/side-monster-chase.jpg` | #53; #296 open (camera when caught) |
 | Skier pairs and a sitting snowboarder on the runs, same people, same places | done | `G/People/PeoplePlan.cs`, `StaticPeople.cs`; `PeoplePlanTests.PlanAndSettleMatchTs`; stills `docs/compare/unity/people/` | #53 |
 | Hitting a person crashes you like a tree | done | `StaticPeople` posts go to `G/Ride/ColliderFeed.cs` | #53 |
@@ -213,7 +213,8 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Mountain view in a storm or flurries: the resort drawn as overcast, the storm back on leaving (TS draws it almost blank: 1200 m far plane, 400 m fog) | done, past TS | `Weather.Drawn`, `SkyRig.Overview`; `WeatherDrawnTests`, `MapStormTests` | #453 |
 | Drop zones (lift tops, peaks, run tops, trial flags); a flag drop rides the course; fly down and land facing downhill | done | `G/UI/Map/DropZones.cs`; `DropZoneTests`; `MapFlow.OnDrop` | #54 |
 | Pause menu > Map | done | `RideFlow.OnPause` opens the map; `MenuRideTests.RideStartsEachMode` | #294 |
-| The minimap and the landmarks on the map | gap | `README.md:11` lists them as not in the Unity build | #381 |
+| The minimap | done | `G/UI/Map/MiniMap.cs`, `G/App/MapFlow.cs` `MiniFrame`; `MiniMapTests`, `TrialRunTests`; the ghost's dot is new (#508) | #412, #508 |
+| The landmarks on the map | gap | `README.md:13` lists them as not in the Unity build | #381 |
 | Touchpad click opens the map; the PS button pauses | done | `Bindings.PausePressed`, `MapPadPressed` (the Input System has `DualSenseGamepadHID.playStationButton`), read by `RideFlow.Frame` and `MapScreen.Update`; `PadButtonsTests` | #382 |
 | **Menus** | | | |
 | Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs`; the gold focus ring `G/UI/FocusRing.cs`, `FocusRingTests` | #56, #513 |
@@ -329,7 +330,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Modes** | | | |
 | Time trial: courses, timing, splits, the HUD panel, the finish arrow, off course cancels, bests per jump mode | improved | `Sim/Gameplay/TimeTrial.cs`, `Courses.cs`; `CourseBoundaryTests`, `ModesTraceTests`, `SaveImportTests`. The clock starts on crossing the gate's line, not on leaving TS's invisible 14 m circle; a shared start forks into a lane and sub-gate per course, and the start shows GO (`TrialStarts.cs`, `UI/Hud/TrialFlash.cs`; `TrialStartTests`, `ModesTraceTests` against TS with the start moved, `TrialRunTests`) | #27, #57, #516 |
 | Start and finish gates in the world | improved | On while the Time trial mode rides or Settings > Time trials is on (`G/Riding/TrialWorld.cs`, `RideFlow.SyncTrials`); `TrialWorldTests`, `PropsVectorTests.TrialSignsBuildAsTs`, `TrialRunTests`, `RideRulesTests`. Starts stand at their lines and finishes within 120 m share one sign, so no two signs overlap on Vail or Breckenridge (`TrialSigns.cs`; `TrialStartTests.NoTwoSignsOverlap`), where TS stacks them | #105, #378, #516, #517 |
-| Route walls, beacons, the ghost of your best | done | `G/Props/TrialRoute.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests` against TS vectors; the minimap's route line is #412 | #105 |
+| Route walls, beacons, the ghost of your best | done | `G/Props/TrialRoute.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests` against TS vectors; the minimap's route line and flag: `MiniMap.cs`, `TrialRunTests` | #105, #412 |
 | Outrun: the chase, difficulties, base or Endless, its HUD and end card | done | `G/App/Modes.cs`; `OutrunRunTests.RunMatchesTs`, `OutrunTraceTests` | #53 |
 | Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #430 |
 | Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:89`) | #296 open |
@@ -348,7 +349,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Four playlists, Shuffle all, the jukebox fallback | done | TS's tracks (plus 12 Lofi hip-hop tracks) are the music bundle, repo-root `music/`, downloaded by the game from its own release (`G/Packs/MusicBundle.cs`, `G/App/MusicFlow.cs`); the player's own folder or `SBA_MUSIC` plays instead when it has music, and the jukebox until the bundle is installed: `G/Audio/Jukebox/MusicPlayer.cs`, `Playlists.Pick`; `JukeboxParityTests`, `MusicPlayerTests`, `BundleMusicTests`, `MusicBundleTests`, `MusicBundleRideTests` | #61, #245 |
 | Spotify | dropped | `docs/unity-port-plan.md:299` | |
 | The menu's still shown first, then a crossfade to the live resort; the shot's weather and time held on the menu | gap | A dark background and a load bar; `G/UI/Attract.cs:15` | #379 |
-| Menu ghosts ride the takes | changed | A capsule on a board, with no fades or LODs (`G/UI/AttractGhosts.cs`, `Figure.cs`); no decision is written down for this | #379 |
+| Menu ghosts ride the takes | done | Full rider bodies in the takes' outfits and gear, with the in-frame fade, the distance LODs and pose cadence, and the behind-the-terrain skip (`G/UI/AttractGhosts.cs`; `AttractGhostsTests`, `MenuRideTests`); the LODs keep the hands and feet far out, which are submeshes of the limbs here | #510 |
 | Course list and Outrun options on the menu cards | changed | Only in the pause menu's Mode (`docs/dev/app.md:19`) | |
 | Loading screen while the world streams; per-frame build budgets | changed | The menu's load bar; worker threads with caps (`TerrainLod.maxBuilds`, `TreeRenderer.uploadBudget`) | |
 | Button shapes drawn for the pad in use | changed | Text glyphs (`G/UI/Settings/MenuNav.cs:212`) | |
@@ -414,7 +415,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `oobcheck` | rope and yeti in the game | `ST/YetiEggCheckTests.cs`, `PropsVectorTests`, `RideRulesTests.DuckingTheRopeWakesTheYeti` | ported: the yeti wakes over the rope in the game | CI; PC | |
 | `menucheck` | menus, settings, rebind | `SettingsNavTests`, `dn/Settings/SettingsTests.cs`, `MenuRideTests`, `PickerNavTests` | partly | CI; PC | #294 |
 | `padcheck` | DualSense reports, menus on a pad, rumble in a session | `dn/DualSense/TsVectorTests.cs`, `DeviceTests.cs`, `PadEventTests.cs`; `SettingsNavTests`; `PadFeedRideTests` | reports ported as vectors; the ride's feed and Vibration off in play mode; menus partly | CI; PC | #117 |
-| `statecheck` | riding, replay, pause, rewind, map | `MenuRideTests`, `MapKeysTests`, `ReplayRideTests` | the replay and rewind checks (open, close on Esc not into pause, R does nothing there, frozen sim, nothing behind the map); the minimap's are #381's next slice | PC | #381 |
+| `statecheck` | riding, replay, pause, rewind, map | `MenuRideTests`, `MapKeysTests`, `ReplayRideTests` | the replay and rewind checks (open, close on Esc not into pause, R does nothing there, frozen sim, nothing behind the map); the minimap's frame is `MiniMapTests` and `TrialRunTests` | PC | #381 |
 | `switchcheck` | switch as drawn | `ST/FakieCheckTests.cs`, `HudTests`, `G/Rider/Editor/RiderStills.cs` | partly: physics and HUD; the drawing is stills | CI; PC | |
 | `favoritescheck` | favorites | `dn/Packs/PackTests.cs`, `PickerNavTests` | partly: no test presses the star | CI; PC | |
 | `saveexportcheck` | saves export | `ST/SaveImportTests.cs` | partly: imports a TS export | CI | |

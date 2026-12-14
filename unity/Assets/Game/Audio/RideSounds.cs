@@ -97,6 +97,9 @@ namespace SnowboardAnywhere.Game.Audio
             audio.Update(sounds ?? fromDriver, dt);
         }
 
+        /// <summary>the time trial ghost and the rider passed each other</summary>
+        public void GhostPass() { if (audio == null) Init(); audio.GhostPass(); }
+
         /// <summary>
         /// The loudest block (RMS) the audio thread has written: 0 while the filter is bypassed (the component disabled) or
         /// the audio system is off, so a test can tell real output from a synth that only renders when called.

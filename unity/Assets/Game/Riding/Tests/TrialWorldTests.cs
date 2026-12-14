@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Riding.Tests
     /// wall colour, and the ghost of a made-up best). Then when TrialWorld shows and hides each part for the trial's
     /// states. Needs packs/vail (SBA_PACKS) for the courses.
     /// </summary>
-    public sealed class TrialWorldTests
+    public sealed partial class TrialWorldTests
     {
         /// <summary>the props tests' ground (TS gen.mjs), with its exact normal</summary>
         sealed class Analytic : IGround, IPropGround

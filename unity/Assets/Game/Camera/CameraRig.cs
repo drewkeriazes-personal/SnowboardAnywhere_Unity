@@ -5,13 +5,6 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Cameras
 {
-    /// <summary>One frame of camera input, in TS units: look deltas in mouse pixels (y down), the free fly keys -1, 0 or 1.</summary>
-    public struct CameraInput
-    {
-        public bool cycle, fly, glance, looking, flyFast;
-        public float lookDx, lookDy;
-        public int flyForward, flySide, flyRise;
-    }
 
     /// <summary>
     /// FEAT-448 (U-59): TS game/src/world/ChaseCamera.ts on a Unity camera, line for line: the four third-person framings

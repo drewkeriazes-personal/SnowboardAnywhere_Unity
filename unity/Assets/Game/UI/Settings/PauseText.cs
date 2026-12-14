@@ -7,7 +7,14 @@ namespace SnowboardAnywhere.Game.UI
     public enum PauseAction { resume, restart, map, quit, replay, freeride, trial, outrunStart, outrunStop }
 
     /// <summary>a time trial course in the Mode screen</summary>
-    public struct PauseCourse { public string id, name; public double length; public double? best; }
+    public struct PauseCourse
+    {
+        public string id, name;
+        public double length;
+        public double? best;
+        /// <summary>how far the rider is from its start (m), or null if not known</summary>
+        public double? away;
+    }
 
     /// <summary>what the pause menu shows, read from the ride each time it opens (TS PauseInfo)</summary>
     public sealed class PauseInfo

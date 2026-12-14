@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Game.UI
         public readonly ReplayBar replayBar = new ReplayBar();
         /// <summary>the ring that fills while restart is held (TS #restart-ring)</summary>
         public readonly RestartRing restartRing = new RestartRing();
+        /// <summary>the triangle over the time trial ghost, pinned to the edge off screen</summary>
+        public readonly GhostMarker ghostMarker = new GhostMarker();
         /// <summary>the conditions readout's hold (TS keeps one in module state)</summary>
         readonly Conditions conditions = new Conditions();
         readonly TrialText trialText = new TrialText();
@@ -37,6 +39,7 @@ namespace SnowboardAnywhere.Game.UI
         string promptShown = "";
         /// <summary>the peak and town names of this session's pack, or null before a ride</summary>
         HorizonLabels horizon;
+        VisualElement minimap;
         readonly VisualElement trial = Box("trial"), arrow = Box("finish-arrow"), arrowHead = Part("arrow");
         readonly Label trialTop = Text(), trialBottom = Text(), arrowDist = Text();
         readonly VisualElement trialBar = Part("bar"), trialFill = new VisualElement();
@@ -67,6 +70,7 @@ namespace SnowboardAnywhere.Game.UI
             arrow.Add(arrowHead); arrow.Add(arrowDist);
             arrowHead.generateVisualContent += DrawArrow;
             el.Add(arrow);
+            el.Add(ghostMarker.el);
             orBar.Add(orFill); adr.Add(adrFill);
             outrun.Add(orTop); outrun.Add(orBar); outrun.Add(orBottom); outrun.Add(adr);
             el.Add(outrun);
@@ -107,6 +111,8 @@ namespace SnowboardAnywhere.Game.UI
             speedLines.Hide();
             horizon?.Frame(null, false, false, default);
             liftPicker.Hide();
+            ghostMarker.Update(0, default, false, null, default);
+            if (minimap != null) Show(minimap, false);
             Show(trial, false); Show(arrow, false); Show(outrun, false); Show(outrunCard, false);
             vignette.style.opacity = 0;
             toast.RemoveFromClassList("show");
@@ -146,6 +152,8 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>the replay viewer's clean view: the HUD's text and panels hidden, as TS's eye mode</summary>
         public void Clean(bool on) => el.EnableInClassList("clean", on);
+        /// <summary>the trial panel's lower lines as drawn (rich text)</summary>
+        public string TrialLines => trialBottom.text;
 
         /// <summary>a new session's horizon labels, under the rest of the HUD</summary>
         public void SetHorizon(HorizonLabels labels)
@@ -156,6 +164,15 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         public HorizonLabels Horizon => horizon;
+
+        /// <summary>the minimap (the map's, which draws it), over the bottom-left line; off until it draws</summary>
+        public void SetMinimap(VisualElement e)
+        {
+            minimap?.RemoveFromHierarchy();
+            minimap = e;
+            el.Insert(el.IndexOf(line) + 1, e);
+            Show(e, false);
+        }
 
         /// <summary>the horizon labels for this frame (see <see cref="HorizonLabels.Frame"/>), on the HUD's size</summary>
         public void Labels(Camera cam, bool visible, bool metric) => horizon?.Frame(cam, visible, metric, el.layout.size);
@@ -193,32 +210,31 @@ namespace SnowboardAnywhere.Game.UI
             }
         }
 
-        /// <summary>the time trial panel and, while a course is on, the edge arrow toward its finish (`finish` in Unity terms)</summary>
-        public void Trial(double dt, TimeTrial t, bool metric, Camera cam, Vector3 finish)
+        /// <summary>
+        /// the time trial panel and, while a course is on, the edge arrow toward its finish (`finish` in Unity terms); with a
+        /// ghost, its marker and the panel's live gap
+        /// </summary>
+        public void Trial(double dt, TimeTrial t, bool metric, Camera cam, Vector3 finish, GhostHud ghost = default)
         {
-            var p = t == null ? new PanelText() : trialText.Update(dt, t, metric);
+            var race = ghost.Race;
+            var p = t == null ? new PanelText() : trialText.Update(dt, t, metric, race);
             Panel(trial, trialTop, trialBottom, trialBar, trialFill, p);
             bool on = false;
             if (t != null && t.state != TrialState.idle && t.course != null && cam != null)
             {
                 var v = cam.WorldToViewportPoint(finish);
-                bool behind = v.z < 0;
-                float nx = v.x * 2 - 1, ny = v.y * 2 - 1;
-                bool onScreen = !behind && Mathf.Abs(nx) < 0.92f && Mathf.Abs(ny) < 0.9f;
-                if (!onScreen)
+                if (!EdgePin.OnScreen(v))
                 {
-                    float ax = behind ? -nx : nx, ay = behind ? -ny : ny, m = Mathf.Max(Mathf.Abs(ax), Mathf.Abs(ay));
-                    if (m == 0) m = 1;
-                    ax /= m; ay /= m;
-                    var size = el.layout.size;
-                    arrow.style.left = (ax * 0.88f + 1) / 2 * size.x;
-                    arrow.style.top = (1 - ay * 0.85f) / 2 * size.y;
-                    arrowHead.style.rotate = new Rotate(Angle.Radians(Mathf.Atan2(ax, ay)));
+                    var at = EdgePin.Pin(v, el.layout.size, out float angle);
+                    arrow.style.left = at.x;
+                    arrow.style.top = at.y;
+                    arrowHead.style.rotate = new Rotate(Angle.Radians(angle));
                     arrowDist.text = HudText.TrialDist(Math.Max(0, t.course.length - t.along), metric);
                     on = true;
                 }
             }
             Show(arrow, on);
+            ghostMarker.Update(dt, race != null && race.Live && cam != null ? ghost : default, metric, cam, el.layout.size);
         }
 
         /// <summary>The trial's news (TS HudEvents 'trial').</summary>

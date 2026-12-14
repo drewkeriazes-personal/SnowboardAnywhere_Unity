@@ -7,6 +7,8 @@
         "SnowboardAnywhere.Game.Accounts",
         "SnowboardAnywhere.Game.Accounts.Model",
         "SnowboardAnywhere.Sim",
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Game.World",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",
         "Unity.RenderPipelines.Core.Runtime",

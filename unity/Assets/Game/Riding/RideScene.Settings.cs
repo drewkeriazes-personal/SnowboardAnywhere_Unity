@@ -58,6 +58,11 @@ namespace SnowboardAnywhere.Game.Riding
             _roads.SetOnSnow(look.RoadsOnSnow);
             _liftLines?.SetEnabled(look.LiftLines);
             _lifts?.Markers.SetActive(look.ShowMarkers);
+            if (Trial != null)
+            {
+                Trial.Ghost.Style = GhostLook.Parse(s.str("ghostStyle"));
+                Trial.Ghost.Abilities = s.on("ghostAbilities");
+            }
             if (all || what == "newSnow") _snowCover = look.NewSnow;
             ApplyConditions(look);
             _sounds.SetVolume(s.SfxVolume, s.Muted);
