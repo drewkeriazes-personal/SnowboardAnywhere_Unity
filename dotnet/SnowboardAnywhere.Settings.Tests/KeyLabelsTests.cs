@@ -18,13 +18,15 @@ namespace SnowboardAnywhere.Settings.Tests
 
         static string Mark(string k) => $"[{k}]";
 
-        readonly FakePad _pad = new FakePad();
+        FakePad _pad;
         Game.UI.Settings _settings;
         KeyLabels _keys;
 
         [SetUp]
         public void Make()
         {
+            // NUnit keeps one fixture instance for all its tests: a fresh pad each, so one test's pad state never leaks
+            _pad = new FakePad();
             _settings = Game.UI.Settings.Defaults();
             _keys = new KeyLabels(_settings, Mark, _pad);
         }
