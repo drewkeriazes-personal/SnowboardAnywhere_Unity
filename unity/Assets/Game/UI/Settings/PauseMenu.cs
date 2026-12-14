@@ -101,7 +101,7 @@ namespace SnowboardAnywhere.Game.UI
                 var b = SettingsScreen.Btn(list, "item", "", () => Press(a));
                 b.name = a;
                 b.AddToClassList("nav");
-                if (a == "resume") b.AddToClassList("primary");
+                if (a == "resume") { b.AddToClassList("primary"); FocusRing.Add(b, FocusLook.Gap); }
                 SettingsScreen.Text(b, "lbl", label);
                 SettingsScreen.Text(b, "v", "").name = "v-" + a;
             }
@@ -187,7 +187,7 @@ namespace SnowboardAnywhere.Game.UI
             var b = SettingsScreen.Btn(parent, "go", label, () => Go((PauseAction)Enum.Parse(typeof(PauseAction), action)));
             b.name = action;
             b.AddToClassList("nav");
-            if (primary) b.AddToClassList("primary");
+            if (primary) { b.AddToClassList("primary"); FocusRing.Add(b, FocusLook.Gap); }
             return b;
         }
 

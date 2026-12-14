@@ -369,6 +369,10 @@ namespace SnowboardAnywhere.Game.App
             var view = State == AppState.Menu ? RideView.Menu : State == AppState.Map ? RideView.Held : Rides.Paused ? RideView.Paused
                 : Rides.Replaying ? RideView.Replay : RideView.Riding;
             Scene.LateFrame(Time.deltaTime, view);
+            // TS reads the track key in RidingState, MapState and ReplayState only (RewindState reads only the rewind key);
+            // it takes effect from the next frame's Update
+            Scene.Music.TrackKeyActive = view == RideView.Riding || view == RideView.Held
+                || view == RideView.Replay && !Rides.Replays.Rewinding;
             Rides.AfterCamera();
         }
 

@@ -134,7 +134,10 @@
 #pause { flex-direction: row; background-color: rgba(6, 10, 20, 0.35); }
 #pause .col { width: 440px; max-width: 100%; height: 100%; padding: var(--sp-6) var(--sp-6) var(--sp-4) var(--sp-6); background-color: rgba(6, 10, 20, 0.85); }
 #pause .head { flex-shrink: 0; }
-#pause .body { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 88px; }
+/* the 5 px focus ring outside a primary needs room inside the list's viewport, which clips: the padding makes it and the
+   negative margin gives it back, so nothing moves */
+#pause .body { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 88px; margin: -5px; }
+#pause .body .unity-scroll-view__content-container { padding: 5px; }
 #pause .eyebrow { font-size: var(--fs-xs); letter-spacing: 2.2px; color: var(--dim); }
 #pause .place { margin: var(--sp-1) 0 var(--sp-3) 0; -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: 46px; letter-spacing: 0.9px; }
 #pause .stats { margin-bottom: var(--sp-5); font-size: var(--fs-xs); color: var(--dim); }
@@ -146,7 +149,8 @@
 #pause Button.primary .lbl, #pause Button.primary.go { color: var(--accent-ink); font-size: var(--fs-xl); -unity-text-align: middle-center; }
 #pause .list Button.blocked .lbl { color: var(--dim); }
 #pause .nav-focus { border-width: 2px; border-color: var(--accent); }
-#pause Button.primary.nav-focus { border-color: var(--bg-deep); }
+/* a primary's focus is its FocusRing (the dark gap, then gold), outside its own unchanged border */
+#pause Button.primary.nav-focus { border-width: 1px; }
 #pause .sh { margin: var(--sp-5) 0 var(--sp-1) 0; padding-bottom: var(--sp-1); border-bottom-width: 1px; border-color: var(--line); -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 1.6px; color: var(--dim); }
 #pause .qrow { flex-direction: row; align-items: center; min-height: var(--row-h); padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: rgba(0, 0, 0, 0); }
 #pause .qrow:hover { background-color: var(--fill); }
