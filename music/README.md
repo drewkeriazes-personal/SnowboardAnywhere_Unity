@@ -48,6 +48,7 @@ fit the late-90s snowboard-game vibe:
 - Melodic house candidates (check the licence): Tomality Deep House Music Pack https://tomality.itch.io/deep-house-music-pack, fardifferent ESCAPE https://fardifferent.itch.io/escape
 - No tracks by commercial artists (Nora En Pure, Lupe Fiasco and so on); only the feel.
 
-This folder ships in the game (Unity copies StreamingAssets into the player). The audio is in Git LFS
-(`.gitattributes`); commit `playlist.json`, `CREDITS.md` and the `.meta` files with it. A player's own
-music folder (`SBA_MUSIC`, or `music` in the game's save folder) plays instead when it has music.
+This folder is the music bundle (FEAT-560): `node tools/release/music.mjs --version <N> --pin` zips it as its
+own release, and the game downloads that into its save folder (`music-bundle/<N>/`). Any change here, credits
+included, is a new bundle version. The audio is in Git LFS (`.gitattributes`). A player's own music folder
+(`SBA_MUSIC`, or `music` in the game's save folder) plays instead when it has music.

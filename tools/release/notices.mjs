@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const LICENCE_FILE = /^(licen[cs]e|copying|notice|ofl|credits|third[ _-]?party[ _-]?notices)s?(\.(md|txt))?$/i;
+const LICENCE_FILE = /^(licen[cs]e|copying|notice|ofl|third[ _-]?party[ _-]?notices)s?(\.(md|txt))?$/i;
 // shipped files that are someone's work: each needs a licence file in its folder or above, or a credit in ASSET_CREDITS
 const MEDIA = /\.(ttf|otf|dll|so|dylib|bundle|jpe?g|png|tga|psd|exr|hdr|wav|ogg|mp3|fbx|obj|blend)$/i;
 const ASSET_CREDITS = JSON.parse(fs.readFileSync(path.join(HERE, 'asset-credits.json'), 'utf8'));
@@ -20,10 +20,17 @@ left out.
 `;
 
 export function thirdPartyNotices(project) {
-  const sections = [...packageSections(project), ...assetSections(project)];
+  const sections = [...packageSections(project), ...assetSections(project), ...musicSections(project)];
   const rule = '='.repeat(100);
   const text = [HEADER, ...sections.map((s) => `${rule}\n${s.title}\n${rule}\n\n${s.body.trim()}\n`)].join('\n');
   return { text: text.replace(/\r?\n/g, '\r\n'), count: sections.length };
+}
+
+// The music is its own download (music.mjs) and carries its CREDITS.md; the game shows those credits, so they are here too
+function musicSections(project) {
+  const credits = path.join(project, '..', 'music', 'CREDITS.md');
+  if (!fs.existsSync(credits)) return [];
+  return [{ title: 'Music (the music bundle, downloaded separately: music/CREDITS.md)', body: fs.readFileSync(credits, 'utf8') }];
 }
 
 function packageSections(project) {

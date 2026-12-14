@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Add a folder of downloaded tracks to one station in unity/Assets/StreamingAssets/music: convert to loudness-matched
+  Add a folder of downloaded tracks to one station in music/ (the music bundle): convert to loudness-matched
   OGG in the station's own folder, update playlist.json and the track tables in CREDITS.md.
 .DESCRIPTION
   Downloads happen in the browser (itch.io, OpenGameArt and FMA need a click). Put one station's
@@ -20,7 +20,7 @@ param(
   [Parameter(Mandatory = $true)] [string] $Source,
   [Parameter(Mandatory = $true)] [string] $Playlist,
   [switch] $Append,
-  [string] $Out = (Join-Path $PSScriptRoot "..\unity\Assets\StreamingAssets\music")
+  [string] $Out = (Join-Path $PSScriptRoot "..\music")
 )
 $ErrorActionPreference = 'Stop'
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { throw "ffmpeg not found on PATH (winget install Gyan.FFmpeg)" }
