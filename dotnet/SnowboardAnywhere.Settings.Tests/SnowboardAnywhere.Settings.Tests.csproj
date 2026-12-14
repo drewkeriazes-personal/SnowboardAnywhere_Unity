@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/IKeyLabels.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/KeyLabels.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SavesIO.cs" />
