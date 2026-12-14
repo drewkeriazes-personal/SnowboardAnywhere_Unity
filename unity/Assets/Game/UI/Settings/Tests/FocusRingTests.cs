@@ -41,7 +41,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
             for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
             {
                 var other = SceneManager.GetSceneAt(i);
-                if (other != scene && other.isLoaded && !other.name.StartsWith("InitTestScene")) yield return SceneManager.UnloadSceneAsync(other);
+                if (other != scene && other.isLoaded && !other.name.StartsWith("InitTestScene"))
+                    yield return SceneManager.UnloadSceneAsync(other);
             }
             while (MenuNav.top != null) MenuNav.Pop(MenuNav.top);
             MenuNav.suspended = false;

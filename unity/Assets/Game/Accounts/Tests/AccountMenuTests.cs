@@ -133,7 +133,7 @@ namespace SnowboardAnywhere.Game.Accounts.Tests
             Assert.AreEqual(2, account.Subscribers, "the panel and the new line: the disposed line no longer listens");
         }
 
-        /// <summary>the panel opens on its primary (Sign in with GitHub) with TS's dark gap and gold ring (theme.css button.primary)</summary>
+        /// <summary>the panel opens on its primary (Sign in with GitHub) with TS's dark gap and gold ring (button.primary)</summary>
         [UnityTest, Timeout(60000)]
         public IEnumerator ThePanelsPrimaryShowsTheGoldRing()
         {
@@ -152,7 +152,8 @@ namespace SnowboardAnywhere.Game.Accounts.Tests
             Assert.AreEqual(github.worldBound.xMin - 5, ring.worldBound.xMin, 0.5f, "5 px outside the button");
             var gap = ring.Q(className: "focus-in").resolvedStyle;
             Assert.AreEqual(3f, gap.borderTopWidth, "the 3 px dark gap");
-            Assert.That(Vector4.Distance(new Color32(0x06, 0x0a, 0x14, 0xff), (Vector4)gap.borderTopColor), Is.LessThan(0.01f), "--bg-deep");
+            var bgDeep = new Color32(0x06, 0x0a, 0x14, 0xff);
+            Assert.That(Vector4.Distance(bgDeep, (Vector4)gap.borderTopColor), Is.LessThan(0.01f), "--bg-deep");
         }
 
         [UnityTest, Timeout(60000)]
