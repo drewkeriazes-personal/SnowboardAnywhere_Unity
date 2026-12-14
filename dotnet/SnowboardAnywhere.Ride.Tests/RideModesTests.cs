@@ -46,10 +46,10 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.False(_modes.TrialsOn, "no gates in Free ride with the setting off");
             _modes.Pick(Mode.trial);
             Assert.AreEqual(Mode.trial, _modes.Current);
-            Assert.True(_modes.EnsureTrial().attached, "the trial mode's gates are out");
+            Assert.True(_modes.EnsureTrial().Attached, "the trial mode's gates are out");
             _modes.Pick(Mode.outrun);
             Assert.AreEqual(Mode.outrun, _modes.Current);
-            Assert.False(_modes.EnsureTrial().attached, "Outrun detaches the gates");
+            Assert.False(_modes.EnsureTrial().Attached, "Outrun detaches the gates");
             Assert.False(_modes.OutrunRunning, "the chase starts on Place");
         }
 
@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Ride.Tests
             Running();
             _modes.End();
             Assert.False(_modes.TrialsOn, "no mode, no gates");
-            Assert.False(_modes.EnsureTrial().attached);
+            Assert.False(_modes.EnsureTrial().Attached);
             CollectionAssert.AreEqual(new[] { "Quit" }, _host.Cancels);
             Assert.False(_host.TrialView.Shown);
         }
@@ -134,7 +134,7 @@ namespace SnowboardAnywhere.Ride.Tests
             Running();
             _modes.ToFreeRide();
             Assert.AreEqual(Mode.free, _modes.Current);
-            Assert.True(_modes.EnsureTrial().attached, "the gates stay out");
+            Assert.True(_modes.EnsureTrial().Attached, "the gates stay out");
             CollectionAssert.IsEmpty(_host.Cancels, "the run goes on");
         }
 
@@ -144,7 +144,7 @@ namespace SnowboardAnywhere.Ride.Tests
             Ride(Mode.trial);
             Running();
             _modes.ToFreeRide();
-            Assert.False(_modes.EnsureTrial().attached);
+            Assert.False(_modes.EnsureTrial().Attached);
             CollectionAssert.AreEqual(new[] { "menu" }, _host.Cancels);
         }
 
@@ -159,7 +159,7 @@ namespace SnowboardAnywhere.Ride.Tests
             _host.TimeTrials = false;
             _modes.SettingsChanged("timeTrials");
             Assert.AreEqual(Mode.free, _modes.Current);
-            Assert.False(_modes.EnsureTrial().attached);
+            Assert.False(_modes.EnsureTrial().Attached);
             CollectionAssert.AreEqual(new[] { "Time trials off" }, _host.Cancels);
         }
 
@@ -171,7 +171,7 @@ namespace SnowboardAnywhere.Ride.Tests
             _host.TimeTrials = true;
             _modes.SettingsChanged("timeTrials");
             Assert.True(_modes.TrialsOn);
-            Assert.True(_modes.EnsureTrial().attached);
+            Assert.True(_modes.EnsureTrial().Attached);
             Assert.True(_host.TrialView.Shown);
         }
 

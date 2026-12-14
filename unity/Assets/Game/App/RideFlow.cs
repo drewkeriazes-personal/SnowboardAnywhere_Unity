@@ -271,9 +271,9 @@ namespace SnowboardAnywhere.Game.App
                 replayBlocked = _replays.Blocked(OutrunRunning),
             };
             var trialMode = _modes.EnsureTrial();
-            var trial = trialMode.trial;
+            var trial = trialMode.Trial;
             trial.setMode(JumpMode);
-            foreach (var c in trialMode.all)
+            foreach (var c in trialMode.All)
                 info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time,
                     away = Geom2D.Length(c.start[0] - s.X, c.start[1] - s.Y) });
             _pause.Show(info);
@@ -372,7 +372,7 @@ namespace SnowboardAnywhere.Game.App
             _hud.Trial(dt, trial, Metric, _cam, finish, trial != null && _scene.Trial != null ? _scene.Trial.HudGhost : default);
             var o = _modes.ModeOutrun;
             _hud.Outrun(o, Metric, _settings.KeysOf("boost"));
-            // the end card: TS shows EATEN once the eat sequence is done, ESCAPED a moment in (OutrunMode.card)
+            // the end card: TS shows EATEN once the eat sequence is done, ESCAPED a moment in (OutrunMode.EndCard)
             if (o != null && !_hud.outrunCardOpen && _modes.OutrunCard != null)
                 _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
             bool viewer = _replays.ViewerOpen;

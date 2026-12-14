@@ -90,8 +90,8 @@ namespace SnowboardAnywhere.Game.App
         {
             var s = _resort.Start;
             return SpawnPoint != null
-                ? new StartPoint { x = SpawnPoint[0], y = SpawnPoint[1], heading = SpawnPoint[2] }
-                : new StartPoint { x = s.X, y = s.Y, heading = Spawn.StartHeading(GameOptions.Current.H, s.Heading), groomed = s.Groomed };
+                ? new StartPoint { X = SpawnPoint[0], Y = SpawnPoint[1], Heading = SpawnPoint[2] }
+                : new StartPoint { X = s.X, Y = s.Y, Heading = Spawn.StartHeading(GameOptions.Current.H, s.Heading), Groomed = s.Groomed };
         }
 
         void IRideHost.SaveSpawn(double x, double y, double heading)

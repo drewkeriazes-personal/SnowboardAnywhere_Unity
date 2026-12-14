@@ -7,8 +7,8 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>where a ride starts: the start run's top, or the map drop-in (TS spawn.ts); pack metres, radians</summary>
     struct StartPoint
     {
-        public double x, y, heading;
-        public bool groomed;
+        public double X, Y, Heading;
+        public bool Groomed;
     }
 
     /// <summary>
@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>after Frame: a held rider drawn by the mode, and the camera with it</summary>
         public virtual void DrawHeld(float dt) { }
 
-        protected static void Place(IRide ride, StartPoint start) => ride.Place(start.x, start.y, start.heading, start.groomed);
+        protected static void Place(IRide ride, StartPoint start) => ride.Place(start.X, start.Y, start.Heading, start.Groomed);
     }
 
     /// <summary>Free ride: the top of the start run, or the map drop-in</summary>
@@ -59,13 +59,14 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     sealed class TrialMode : RideMode
     {
-        public readonly TimeTrial trial;
-        public Course course { get; private set; }
-        readonly List<Course> courses;
-        readonly Func<bool> tuck;
-        readonly double runUp;
-        readonly ITrialView view;
-        Action stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
+        public TimeTrial Trial { get; }
+        /// <summary>the course the next Begin starts above</summary>
+        public Course Course { get; private set; }
+        readonly List<Course> _courses;
+        readonly Func<bool> _tuck;
+        readonly double _runUp;
+        readonly ITrialView _view;
+        Action _stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
 
         /// <summary>
         /// <paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps);
@@ -75,50 +76,48 @@ namespace SnowboardAnywhere.Game.App
             double runUp, ITrialView view, Action<string> log)
         {
             if (log == null) throw new ArgumentNullException(nameof(log));
-            this.view = view;
-            this.runUp = runUp;
-            this.courses = courses;
-            this.tuck = tuck;
-            course = courses.Find(c => c.name == run) ?? (courses.Count > 0 ? courses[0] : null);
-            trial = new TimeTrial(slug, courses, store);
-            trial.onEvent = e =>
+            _view = view;
+            _runUp = runUp;
+            _courses = courses;
+            _tuck = tuck;
+            Course = courses.Find(c => c.name == run) ?? (courses.Count > 0 ? courses[0] : null);
+            Trial = new TimeTrial(slug, courses, store);
+            Trial.onEvent = e =>
             {
                 log($"Time trial: {e.kind} {e.course?.name} {e.time:F2} s{(e.isBest ? " (best)" : "")}");
-                news(e, trial.candidates.Count);
+                news(e, Trial.candidates.Count);
             };
         }
 
-        public string courseName => course?.name;
-        public IReadOnlyList<Course> all => courses;
+        public IReadOnlyList<Course> All => _courses;
 
-        /// <summary>the course the next Begin starts above</summary>
-        public void Pick(string id) => course = courses.Find(c => c.id == id) ?? course;
+        public void Pick(string id) => Course = _courses.Find(c => c.id == id) ?? Course;
 
         public override void Begin(IRide ride, StartPoint start)
         {
-            if (course == null) { Place(ride, start); return; }
-            PlaceAbove(ride, course, start.groomed, true);
+            if (Course == null) { Place(ride, start); return; }
+            PlaceAbove(ride, Course, start.Groomed, true);
             Attach(ride);
         }
 
         /// <summary>the gates are out and the trial samples the rider's steps (this mode, or the Time trials setting in another)</summary>
-        public bool attached => stepHook != null;
+        public bool Attached => _stepHook != null;
 
         public void Attach(IRide ride)
         {
-            if (attached) return;
-            stepHook = () => trial.step(ride.Rider, tuck());
-            ride.Rider.OnStep += stepHook;
-            view?.Show(ride.Rider);
+            if (Attached) return;
+            _stepHook = () => Trial.step(ride.Rider, _tuck());
+            ride.Rider.OnStep += _stepHook;
+            _view?.Show(ride.Rider);
         }
 
         /// <summary>the gates in; a run in progress stops for <paramref name="why"/></summary>
         public void Detach(IRide ride, string why)
         {
-            trial.cancel(why);
-            ride.Rider.OnStep -= stepHook;
-            stepHook = null;
-            view?.Hide();
+            Trial.cancel(why);
+            ride.Rider.OnStep -= _stepHook;
+            _stepHook = null;
+            _view?.Hide();
         }
 
         /// <summary>
@@ -128,9 +127,9 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         public bool ToNearest(IRide ride, bool freshSnow)
         {
-            var c = trial.nearestStart(ride.Rider.X, ride.Rider.Y);
+            var c = Trial.nearestStart(ride.Rider.X, ride.Rider.Y);
             if (c == null) return false;
-            trial.cancel("Moved");
+            Trial.cancel("Moved");
             PlaceAbove(ride, c, false, freshSnow);
             return true;
         }
@@ -141,9 +140,9 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         void PlaceAbove(IRide ride, Course c, bool groomed, bool freshSnow)
         {
-            double x = c.start[0] - c.dir[0] * runUp, y = c.start[1] - c.dir[1] * runUp;
+            double x = c.start[0] - c.dir[0] * _runUp, y = c.start[1] - c.dir[1] * _runUp;
             ride.Place(x, y, Math.Atan2(c.dir[0], c.dir[1]), groomed);
-            if (freshSnow && trial.loadBest(c)?.hasGhost == true) view?.ClearTracks();
+            if (freshSnow && Trial.loadBest(c)?.hasGhost == true) _view?.ClearTracks();
         }
 
         /// <summary>
@@ -154,11 +153,11 @@ namespace SnowboardAnywhere.Game.App
         /// <summary><paramref name="frozen"/>: a replay or rewind is on the rider, so the run's clock and gates wait</summary>
         public void Frame(IRide ride, double dt, bool tuck, bool frozen)
         {
-            if (ride.OnLift) trial.cancel("On a lift");
-            else if (ride.Rider.Unstrapped) trial.cancel("Unstrapped");
-            else if (!frozen) trial.update(ride.Rider, dt, tuck);
-            else trial.Hold(ride.Rider);
-            view?.Frame(trial, dt);
+            if (ride.OnLift) Trial.cancel("On a lift");
+            else if (ride.Rider.Unstrapped) Trial.cancel("Unstrapped");
+            else if (!frozen) Trial.update(ride.Rider, dt, tuck);
+            else Trial.Hold(ride.Rider);
+            _view?.Frame(Trial, dt);
         }
 
         public override void End(IRide ride) => Detach(ride, "menu");
@@ -183,21 +182,22 @@ namespace SnowboardAnywhere.Game.App
 
     /// <summary>
     /// Outrun: from the top of the start run (or the map drop-in) with the settings' options (Gameplay > Modes, TS defaults
-    /// normal and reach the base); the monsters and, caught, the eat sequence are drawn by <see cref="View"/>. `card` is
-    /// set (and logged) when the HUD's end card is due: EATEN once the eat sequence is done, ESCAPED a moment in.
+    /// normal and reach the base); the monsters and, caught, the eat sequence are drawn by <see cref="View"/>.
+    /// <see cref="EndCard"/> is set (and logged) when the HUD's end card is due: EATEN once the eat sequence is done,
+    /// ESCAPED a moment in.
     /// </summary>
     sealed class OutrunMode : RideMode
     {
-        public readonly Outrun outrun;
+        public Outrun Outrun { get; }
         /// <summary>the end card's line, once it is due (null before)</summary>
-        public string card { get; private set; }
+        public string EndCard { get; private set; }
         public IOutrunView View { get; }
 
-        readonly Action<OutrunEvent> news;
-        readonly Func<OutrunConfig> config;
-        readonly double escapedCardAfter;
-        readonly Action<string> log;
-        Action stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
+        readonly Action<OutrunEvent> _news;
+        readonly Func<OutrunConfig> _config;
+        readonly double _escapedCardAfter;
+        readonly Action<string> _log;
+        Action _stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
 
         /// <summary>
         /// <paramref name="outrun"/>: the chase's sim on the ride's ground and lifts; <paramref name="escapedCardAfter"/>:
@@ -206,12 +206,12 @@ namespace SnowboardAnywhere.Game.App
         public OutrunMode(Outrun outrun, IOutrunView view, Action<OutrunEvent> news, Func<OutrunConfig> config, double escapedCardAfter,
             Action<string> log)
         {
-            this.outrun = outrun;
+            Outrun = outrun;
             View = view ?? throw new ArgumentNullException(nameof(view));
-            this.news = news;
-            this.config = config;
-            this.escapedCardAfter = escapedCardAfter;
-            this.log = log ?? throw new ArgumentNullException(nameof(log));
+            _news = news;
+            _config = config;
+            _escapedCardAfter = escapedCardAfter;
+            _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
         public override void Begin(IRide ride, StartPoint start)
@@ -224,48 +224,48 @@ namespace SnowboardAnywhere.Game.App
         public void StartHere(IRide ride)
         {
             End(ride);
-            outrun.start(config(), ride.Rider);
-            stepHook = () => outrun.step(ride.Rider);
-            ride.Rider.OnStep += stepHook;
+            Outrun.start(_config(), ride.Rider);
+            _stepHook = () => Outrun.step(ride.Rider);
+            ride.Rider.OnStep += _stepHook;
         }
 
         public override void Frame(IRide ride, double dt, bool tuck)
         {
-            if (!outrun.active) return;
-            outrun.update(dt, ride.Rider, ride.OnLift ? ride.Lift : null); // TS OutrunMode: the ride only while on a lift
-            foreach (var e in outrun.events)
+            if (!Outrun.active) return;
+            Outrun.update(dt, ride.Rider, ride.OnLift ? ride.Lift : null); // TS OutrunMode: the ride only while on a lift
+            foreach (var e in Outrun.events)
             {
-                news(e);
+                _news(e);
                 if (e.kind == OutrunEventKind.footfall) continue;
-                log($"Outrun: {e.kind} at {outrun.time:F2} s");
+                _log($"Outrun: {e.kind} at {Outrun.time:F2} s");
                 if (e.kind == OutrunEventKind.caught && e.m != null) View.Caught(e.m, ride.Rider.X, ride.Rider.Y, ride.Rider.Z);
             }
-            outrun.events.Clear();
-            View.Frame(outrun, (float)dt);
-            if (card != null) return;
-            if (View.Eaten) Card("EATEN");
-            else if (outrun.phase == OutrunPhase.escaped && outrun.t > escapedCardAfter) Card("ESCAPED");
+            Outrun.events.Clear();
+            View.Frame(Outrun, (float)dt);
+            if (EndCard != null) return;
+            if (View.Eaten) ShowCard("EATEN");
+            else if (Outrun.phase == OutrunPhase.escaped && Outrun.t > _escapedCardAfter) ShowCard("ESCAPED");
         }
 
-        void Card(string what)
+        void ShowCard(string what)
         {
-            card = $"Outrun: {what}. Score {outrun.score:F0}, {outrun.time:F1} s, {outrun.closeCalls} close calls"
-                + $"{(outrun.isBest ? ", a new best" : "")}. R to retry, Esc for the menu.";
-            log(card);
+            EndCard = $"Outrun: {what}. Score {Outrun.score:F0}, {Outrun.time:F1} s, {Outrun.closeCalls} close calls"
+                + $"{(Outrun.isBest ? ", a new best" : "")}. R to retry, Esc for the menu.";
+            _log(EndCard);
         }
 
         /// <summary>caught: the rider stands still from the frame after the catch (TS RideFrame's `eaten` drive)</summary>
-        public override bool HoldsRider => outrun.phase == OutrunPhase.caught;
+        public override bool HoldsRider => Outrun.phase == OutrunPhase.caught;
 
         public override void DrawHeld(float dt) => View.DrawHeld(dt);
 
         public override void End(IRide ride)
         {
-            outrun.stop();
-            ride.Rider.OnStep -= stepHook;
-            stepHook = null;
+            Outrun.stop();
+            ride.Rider.OnStep -= _stepHook;
+            _stepHook = null;
             View.Clear();
-            card = null;
+            EndCard = null;
         }
     }
 

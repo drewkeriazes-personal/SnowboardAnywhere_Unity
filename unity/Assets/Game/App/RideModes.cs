@@ -31,14 +31,14 @@ namespace SnowboardAnywhere.Game.App
         IRide Ride => _host.Session;
 
         /// <summary>the mode sims, made on their first ride (null before)</summary>
-        public TimeTrial Trial => _trialMode?.trial;
-        public Outrun Outrun => _outrunMode?.outrun;
+        public TimeTrial Trial => _trialMode?.Trial;
+        public Outrun Outrun => _outrunMode?.Outrun;
         /// <summary>Outrun's end card line (null until it is due)</summary>
-        public string OutrunCard => _outrunMode?.card;
+        public string OutrunCard => _outrunMode?.EndCard;
         public IOutrunView OutrunView => _outrunMode?.View;
         public bool OutrunRunning => _mode is OutrunMode && Outrun.active;
         /// <summary>Outrun is the mode on the cards (its HUD panel shows), running or not</summary>
-        public Outrun ModeOutrun => _mode is OutrunMode ? _outrunMode.outrun : null;
+        public Outrun ModeOutrun => _mode is OutrunMode ? _outrunMode.Outrun : null;
         /// <summary>the eat sequence holds the rider</summary>
         public bool Eating => _outrunMode?.View.Eating == true;
         /// <summary>
@@ -47,11 +47,11 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         public bool TrialsOn => _mode is TrialMode || (_mode != null && _host.TimeTrialsSetting);
         /// <summary>the trial's courses while riding one (the map's course flags), else null</summary>
-        public IReadOnlyList<Course> TrialCourses => TrialsOn ? _trialMode.all : null;
+        public IReadOnlyList<Course> TrialCourses => TrialsOn ? _trialMode.All : null;
         /// <summary>the mode on the cards; free with none</summary>
         public Mode Current => _mode is TrialMode ? Mode.trial : _mode is OutrunMode ? Mode.outrun : Mode.free;
         /// <summary>the course the trial mode rides, else null</summary>
-        public string CourseId => (_mode as TrialMode)?.course?.id;
+        public string CourseId => (_mode as TrialMode)?.Course?.id;
 
         /// <summary>the trial mode, made on first ask (the pause menu lists its courses and bests)</summary>
         public TrialMode EnsureTrial() => _trialMode ??= _host.MakeTrial();
@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Game.App
             _host.HidePause();
             _mode?.End(Ride);
             _mode = null;
-            if (_trialMode?.attached == true) _trialMode.Detach(Ride, "Quit");
+            if (_trialMode?.Attached == true) _trialMode.Detach(Ride, "Quit");
             _host.YetiMoved();
             _host.EndRun();
         }
@@ -85,7 +85,7 @@ namespace SnowboardAnywhere.Game.App
             _host.HideOutrunCard();
             var at = _host.Start();
             _host.YetiMoved(); // TS Modes.restart and interrupt: a teleport, and the yeti is left behind
-            if (_mode is OutrunMode) _trialMode?.trial.cancel("Outrun"); // TS OutrunMode.onStart
+            if (_mode is OutrunMode) _trialMode?.Trial.cancel("Outrun"); // TS OutrunMode.onStart
             _mode.Begin(Ride, at);
             SyncTrials();
             if (_mode is OutrunMode) _host.OutrunToast(OutrunToastText());
@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.App
         public void Restart()
         {
             _mode.End(Ride);
-            _trialMode?.trial.cancel("Restarted");
+            _trialMode?.Trial.cancel("Restarted");
             Place();
         }
 
@@ -136,7 +136,7 @@ namespace SnowboardAnywhere.Game.App
         {
             if (Ride == null || _mode == null) return;
             if (TrialsOn) EnsureTrial().Attach(Ride);
-            else if (_trialMode?.attached == true) _trialMode.Detach(Ride, "Time trials off");
+            else if (_trialMode?.Attached == true) _trialMode.Detach(Ride, "Time trials off");
         }
 
         /// <summary>a setting changed (<paramref name="what"/> its key; "init", "reset" and the like for many)</summary>
@@ -171,11 +171,11 @@ namespace SnowboardAnywhere.Game.App
                 _mode.End(Ride);
                 _mode = EnsureTrial();
                 _trialMode.Pick(course.id);
-                _mode.Begin(Ride, new StartPoint { x = x, y = y, heading = h });
+                _mode.Begin(Ride, new StartPoint { X = x, Y = y, Heading = h });
             }
             else
             {
-                if (TrialsOn) _trialMode.trial.cancel("Moved"); // TS modes.interrupt
+                if (TrialsOn) _trialMode.Trial.cancel("Moved"); // TS modes.interrupt
                 Ride.Place(x, y, h, false);
             }
             _host.Placed();
@@ -184,7 +184,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the prepared Outrun from where the rider is (the map has closed)</summary>
         public void StartOutrunHere()
         {
-            _trialMode?.trial.cancel("Outrun"); // TS OutrunMode.onStart
+            _trialMode?.Trial.cancel("Outrun"); // TS OutrunMode.onStart
             _host.YetiEnd();
             _outrunMode.StartHere(Ride);
             _mode = _outrunMode;
@@ -375,7 +375,7 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         void Interrupt(string why)
         {
-            if (TrialsOn) _trialMode.trial.cancel(why);
+            if (TrialsOn) _trialMode.Trial.cancel(why);
             if (why != "Unstrapped") _host.YetiMoved();
         }
     }

@@ -93,7 +93,7 @@ namespace SnowboardAnywhere.Ride.Tests
         public readonly FakeTrialView TrialView = new FakeTrialView();
         public readonly FakeOutrunView OutrunView = new FakeOutrunView();
         public List<Course> Courses = new List<Course> { TestCourse("c1", "Run", 0, 200), TestCourse("c2", "Other", 1000, 1200) };
-        public StartPoint StartAt = new StartPoint { x = 500, y = 500, heading = 0.5 };
+        public StartPoint StartAt = new StartPoint { X = 500, Y = 500, Heading = 0.5 };
 
         public bool TimeTrials, IsPaused, IsSettingsOpen, Picking, IsPickerFrame, IsViewerOpen, IsRewinding, IsDetached;
         public bool IsRopeVisible = true;
