@@ -36,6 +36,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             _view.Group.name = "ghost rider";
             _view.Group.gameObject.SetActive(false);
             Aura = new GhostAura(_view.Group, parent, GhostMaterials.Glow);
+            Fire = new GhostFire(_view.Group, parent, ground, GhostMaterials.Glow);
             Trail = new GhostTrail(parent, ground, GhostMaterials.Glow);
             Materials = mats;
             Style = GhostStyle.Ice;
@@ -48,6 +49,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         public bool Visible => _view.Group.gameObject.activeSelf;
         public GhostAura Aura { get; }
         public GhostTrail Trail { get; }
+        /// <summary>Fire's flames, light and glow on the snow (its ability, with <see cref="Melt"/>)</summary>
+        public GhostFire Fire { get; }
+        /// <summary>Fire's melt along the trail, once the snow's deformation is handed in (<see cref="MeltInto"/>), else null</summary>
+        public GhostMelt Melt { get; private set; }
+        bool Melts => Look.Ability == GhostAbility.Melt;
         /// <summary>the body's materials, in RiderRig's M order</summary>
         public Material[] Materials { get; }
         /// <summary>the pose shown now (pack metres), or null while hidden</summary>
@@ -78,6 +84,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 }
                 Aura.Apply(Look);
                 Trail.Apply(Look);
+                if (!Melts) { Fire.Hide(); Melt?.Hide(); }
             }
         }
 
@@ -90,6 +97,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 Aura.Show(null);
                 Trail.Hide();
+                Fire.Hide();
+                Melt?.Hide();
                 if (go.activeSelf) go.SetActive(false);
                 return;
             }
@@ -108,18 +117,29 @@ namespace SnowboardAnywhere.Game.RiderBody
             _ground.groundNormal(s.x, s.y, r.Normal);
             _view.Update(r, dt, (s.f & 2) != 0, false);
             Aura.Show(_view.Rig[RiderRig.B.Head]);
+            if (Melts) Fire.Show(s.x, s.y, s.t);
         }
+
+        /// <summary>the melt stamps into <paramref name="deform"/> with the tracks' <paramref name="stamp"/> material</summary>
+        public void MeltInto(Snow.SnowDeform deform, Material stamp) => Melt = new GhostMelt(_ground, deform, stamp);
 
         /// <summary>
         /// the trail behind the pose shown, from <paramref name="best"/>'s samples up to run time
         /// <paramref name="time"/>
         /// </summary>
-        public void ShowTrail(Best best, double time) => Trail.Show(best, time, Pose);
+        public void ShowTrail(Best best, double time)
+        {
+            Trail.Show(best, time, Pose);
+            if (Melts && Trail.Visible) Melt?.Show(Trail.Points, time, GhostTrail.Window);
+            else Melt?.Hide();
+        }
 
         public void Destroy()
         {
             Aura.Destroy();
             Trail.Destroy();
+            Fire.Destroy();
+            Melt?.Destroy();
             _view.Destroy();
         }
     }

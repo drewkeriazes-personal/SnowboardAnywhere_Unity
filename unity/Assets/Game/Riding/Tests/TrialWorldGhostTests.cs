@@ -1,8 +1,10 @@
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Game.Snow;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace SnowboardAnywhere.Game.Riding.Tests
 {
@@ -105,6 +107,97 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             Assert.False(trail.Points.Any(p => double.IsNaN(p.x) || double.IsNaN(p.y)), "a NaN sample is left out");
             Assert.False(trail.Mesh.vertices.Any(v => float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z)),
                 "and the mesh stays finite");
+        }
+
+        /// <summary>the fixture best slowed to 18 s, 12 s in (samples either side of the trail's 8 s window)</summary>
+        TimeTrial SlowRunAt(double t)
+        {
+            var best = FixtureBest();
+            best.time *= 3;
+            foreach (var s in best.samples) s.t *= 3;
+            return RunAt(t, best);
+        }
+
+        [Test]
+        public void FireBurnsLightsAndMelts()
+        {
+            var deform = new SnowDeform();
+            var stamp = new Material(Shader.Find("Hidden/SnowboardAnywhere/SnowStamp"));
+            try
+            {
+                world.Ghost.MeltInto(deform, stamp);
+                world.Ghost.Style = GhostStyle.Fire;
+                Assert.AreEqual(GhostAbility.Melt, world.Ghost.Look.Ability, "Fire is the style with an ability");
+                var trial = SlowRunAt(12);
+                var fire = world.Ghost.Fire;
+                Assert.True(fire.Flames.isPlaying && fire.Embers.isPlaying, "flames and embers");
+                Assert.True(fire.Light.enabled && fire.Light.type == LightType.Point && fire.Light.shadows == LightShadows.None, "one point light, no shadows");
+                Assert.True(fire.Glowing, "the glow on the snow");
+                Assert.That(fire.Flames.main.maxParticles + fire.Embers.main.maxParticles, Is.LessThanOrEqualTo(208), "the particle budget");
+
+                var melt = world.Ghost.Melt;
+                Assert.True(melt.On && deform.sources.Contains(melt), "the melt stamps into the snow");
+                var offsets = new System.Collections.Generic.List<Vector2>();
+                melt.Mesh.GetUVs(1, offsets);
+                Assert.AreEqual(-GhostMelt.Depth, offsets[offsets.Count - 1].x, 0.01, "deepest where the ghost is");
+                Assert.That(offsets[0].x, Is.GreaterThan(-GhostMelt.Depth * 0.1f), "filled back in at the trail's old end");
+                var trail = world.Ghost.Trail.Material;
+                Assert.AreEqual(10f, trail.GetFloat("_DstBlend"), "the slush darkens the snow (alpha blend)");
+                Assert.AreEqual(1f, trail.GetFloat("_OnSnow"), "and lies down in the melt");
+
+                // the window rendered round the ghost: the snow sags under the trail a second behind it
+                var p = world.Ghost.Trail.Points[world.Ghost.Trail.Points.Count - 4];
+                deform.Update(p.x, p.y, 0, 0);
+                Assert.That(Depression(deform, p.x, p.y), Is.GreaterThan(0.02f), "the snow sank there");
+
+                world.Ghost.Style = GhostStyle.Ice;
+                world.Frame(trial, 1 / 60.0);
+                Assert.False(fire.Light.enabled || fire.Glowing || fire.Flames.isPlaying, "other styles do not burn");
+                Assert.False(melt.On || deform.sources.Contains(melt), "nor melt");
+                Assert.AreEqual(5f, trail.GetFloat("_SrcBlend"));
+                Assert.AreEqual(0f, trail.GetFloat("_OnSnow"), "Ice's trail as it was");
+                deform.Capture();
+                Assert.AreEqual(0, Depression(deform, p.x, p.y), 1e-3, "the snow is back");
+
+                world.Ghost.Style = GhostStyle.Fire;
+                SlowRunAt(12);
+                trial.cancel("Off course");
+                world.Frame(trial, 1 / 60.0);
+                Assert.False(fire.Light.enabled || melt.On, "the run's end puts it out");
+            }
+            finally
+            {
+                deform.Dispose();
+                Object.DestroyImmediate(stamp);
+            }
+        }
+
+        [Test]
+        public void FireFlickers()
+        {
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (float t = 0; t < 10; t += 0.01f)
+            {
+                float f = GhostFire.Flicker(t);
+                lo = Mathf.Min(lo, f); hi = Mathf.Max(hi, f);
+            }
+            Assert.That(lo, Is.GreaterThanOrEqualTo(0.6f));
+            Assert.That(hi, Is.LessThanOrEqualTo(1.2f));
+            Assert.That(hi - lo, Is.GreaterThan(0.3f), "it flickers");
+        }
+
+        /// <summary>the window's depression (m) at pack (x, y)</summary>
+        static float Depression(SnowDeform d, double x, double y)
+        {
+            var prev = RenderTexture.active;
+            RenderTexture.active = d.Texture;
+            var t = new Texture2D(d.Resolution, d.Resolution, TextureFormat.RGBA32, false, true);
+            t.ReadPixels(new Rect(0, 0, d.Resolution, d.Resolution), 0, 0);
+            RenderTexture.active = prev;
+            int ix = (int)((x - d.originX) / d.size * d.Resolution), iy = (int)((y - d.originY) / d.size * d.Resolution);
+            float r = t.GetPixel(ix, iy).r * 0.5f;
+            Object.DestroyImmediate(t);
+            return r;
         }
     }
 }

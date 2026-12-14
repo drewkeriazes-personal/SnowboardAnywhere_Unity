@@ -15,6 +15,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>how far back the trail reaches (s of the ghost's run), its width (m) and its height over the ground (m)</summary>
         public const double Window = 8;
         const float Width = 0.5f, Lift = 0.04f;
+        /// <summary>a melting style's slush is as wide as its melted band</summary>
+        const float MeltWidth = GhostMelt.Width;
         /// <summary>a 10 Hz ghost over the window, the current pose and room for faster old ghosts</summary>
         const int MaxPoints = 128;
 
@@ -27,6 +29,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly List<int> _tris = new List<int>(MaxPoints * 6);
         readonly List<(double x, double y, double t)> _points = new List<(double, double, double)>(MaxPoints);
         Color _colour = Color.white;
+        float _width = Width;
 
         public Material Material { get; }
         /// <summary>the ribbon drawn (its vertex colours carry the fade)</summary>
@@ -54,7 +57,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void Apply(GhostLook look)
         {
             _colour = look.Trail;
-            GhostMaterials.Blend(Material, look.Additive);
+            bool melts = look.Ability == GhostAbility.Melt;
+            _width = melts ? MeltWidth : Width;
+            GhostMaterials.Blend(Material, look.Additive && !melts); // slush darkens the snow
+            Material.SetFloat("_OnSnow", melts ? 1 : 0); // the slush lies down in its own melt
         }
 
         /// <summary>
@@ -100,7 +106,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 var a = _points[i > 0 ? i - 1 : i];
                 var b = _points[i < n - 1 ? i + 1 : i];
                 double dx = b.x - a.x, dy = b.y - a.y, len = System.Math.Sqrt(dx * dx + dy * dy);
-                double px = len > 1e-6 ? -dy / len * Width / 2 : Width / 2, py = len > 1e-6 ? dx / len * Width / 2 : 0;
+                double px = len > 1e-6 ? -dy / len * _width / 2 : _width / 2, py = len > 1e-6 ? dx / len * _width / 2 : 0;
                 var p = _points[i];
                 foreach (int side in new[] { -1, 1 })
                 {

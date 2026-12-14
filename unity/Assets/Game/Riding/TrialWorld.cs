@@ -47,6 +47,7 @@ namespace SnowboardAnywhere.Game.Riding
             Route = new TrialRoute(ground);
             Route.Root.transform.SetParent(parent, false);
             Ghost = new GhostRider(parent, ground);
+            if (tracks?.Deform != null) Ghost.MeltInto(tracks.Deform, tracks.StampMaterial); // Fire's melt dents the ride's snow
         }
 
         /// <summary>on: the gates stand round the rider; off: gates, route and ghost gone</summary>

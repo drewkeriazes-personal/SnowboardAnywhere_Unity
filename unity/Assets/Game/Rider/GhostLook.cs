@@ -7,6 +7,12 @@ namespace SnowboardAnywhere.Game.RiderBody
     public enum GhostStyle { Ice, Heavenly, Fire, Shadow, Smoke }
 
     /// <summary>
+    /// What a style does to the world beyond its look: Fire's flames light the snow round it and melt its trail into
+    /// slush (a sag and a wet tint, drawn only: the snow the player rides is unchanged)
+    /// </summary>
+    public enum GhostAbility { None, Melt }
+
+    /// <summary>
     /// One ghost style's palette and particles: the body (the outfit tinted, see-through, with a rim and a glow), the
     /// particles off it, the trail on the snow and the HUD's marker colour. The body, particles and trail share it so
     /// they always match.
@@ -38,6 +44,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the HUD marker and the map dot</summary>
         public Color Marker { get; private set; }
         public bool Halo { get; private set; }
+        public GhostAbility Ability { get; private set; }
 
         static Color Hex(string hex, float a = 1)
         {
@@ -64,12 +71,13 @@ namespace SnowboardAnywhere.Game.RiderBody
                 case GhostStyle.Fire:
                     return new GhostLook
                     {
-                        TintShare = 0.6f, Tint = Hex("#ff8a3d"), Opacity = 0.4f, Glow = Hex("#7a2006"),
-                        Rim = Hex("#ff5a1f", 0.85f), RimPower = 1.8f,
+                        TintShare = 0.6f, Tint = Hex("#ff8a3d"), Opacity = 0.4f, Glow = Hex("#b5380c"),
+                        Rim = Hex("#ffb347", 0.9f), RimPower = 1.6f,
                         ParticleStart = Hex("#ffd15a", 0.8f), ParticleEnd = Hex("#c2200c", 0),
                         ParticleRate = 60, ParticleLife = 0.7f, ParticleRise = 2.2f,
                         ParticleSize = new Vector2(0.06f, 0.22f), ParticleGrowth = 0.25f, Additive = true,
-                        Trail = Hex("#ff6a2a", 0.6f), Marker = Hex("#ff7a2e"),
+                        // the trail is the melt: wet grey slush, blended over the snow
+                        Trail = Hex("#3b4652", 0.5f), Marker = Hex("#ff7a2e"), Ability = GhostAbility.Melt,
                     };
                 case GhostStyle.Shadow:
                     return new GhostLook
