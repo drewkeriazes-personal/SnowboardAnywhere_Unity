@@ -82,15 +82,20 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         /// <summary>
-        /// While the focus jumps, every frame draws disjoint built chunks. Not a full cover: a newly wanted coarse chunk
+        /// While the focus comes down, built parents stand in for their unbuilt children: every frame covers the root once.
+        /// While it jumps, every frame draws disjoint built chunks. Not a full cover: a newly wanted coarse chunk
         /// whose drawn descendants sit two levels down (the level between them was never a chunk) leaves a hole until it
         /// builds, as TerrainLod always has.
         /// </summary>
         [Test]
-        public void StandInsNeverOverlapWhileTheFocusJumps()
+        public void StandInsNeverOverlapWhileTheFocusMoves()
         {
             double x = pack.Meta.StartX, y = pack.Meta.StartY;
-            Terrains.Settle(tree, x, y, 1.7);
+            // down from 3 km: a drawn parent stands in while only some of its new children are built (a few per batch)
+            Terrains.Settle(tree, x, y, 3000);
+            tree.MaxBuilds = 4;
+            Terrains.Settle(tree, x, y, 1.7, eachTick: () => AssertCut(true));
+            tree.MaxBuilds = int.MaxValue;
             var far = pack.Far ?? pack.Mid ?? pack.Fine;
             double tx = (far.Meta.MinX + far.Meta.MaxX) / 2 + (far.Meta.MaxX - far.Meta.MinX) / 4, ty = (far.Meta.MinY + far.Meta.MaxY) / 2;
             Assert.Greater(Math.Abs(tx - x) + Math.Abs(ty - y), 500, "a jump well past the start's fine chunks");
