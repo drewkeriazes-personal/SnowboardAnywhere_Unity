@@ -124,8 +124,9 @@ namespace SnowboardAnywhere.InputTests
         public void BalanceFromTheStickIsTheStickAloneNotItsForcedTuck()
         {
             var m = new RideMapping();
-            var i = m.Map(new RideSnapshot { PressNose = 1, StickY = 0.59f }, OnSnow());
-            double v = 0.59f;
+            // 0.7 past the 0.18 dead zone is 0.63 of the travel: past half, so the stick forces a tuck (0.59 lands on 0.5)
+            var i = m.Map(new RideSnapshot { PressNose = 1, StickY = 0.7f }, OnSnow());
+            double v = 0.7f;
             double padY = (v - 0.18f) / (1 - 0.18f);
             Assert.That(padY, Is.GreaterThan(0.5), "the stick forces a tuck");
             Assert.AreEqual(padY, i.Balance, 1e-12, "no key term from the forced tuck");
