@@ -106,11 +106,14 @@ namespace SnowboardAnywhere.Map.Tests
         {
             var o = new FakeMountain().Orbit(
                 FakeMountain.Zone("A", 10, 20), FakeMountain.Zone("B", 30, 40), FakeMountain.Zone("C", 50, 60));
+            o.Distance = 4000;
             o.Cycle(-1);
             Assert.AreEqual(2, o.Focus, "the first Shift Tab is the last zone");
             Assert.AreEqual((50.0, 60.0), (o.TargetX, o.TargetY));
-            Assert.AreEqual(2500, o.Distance, "from at most 2.5 km");
+            Assert.AreEqual(2500, o.Distance, "pulled in to 2.5 km");
+            o.Distance = 1000;
             o.Cycle(1);
+            Assert.AreEqual(1000, o.Distance, "a closer view stays as close");
             Assert.AreEqual(0, o.Focus, "wraps forward");
             o.Focus = -1;
             o.Cycle(1);
