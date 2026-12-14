@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
     /// What a ghost style leaves round it beyond its body's aura (<see cref="GhostLook"/>): a wake of particles that stay
-    /// where they were dropped (Heavenly's sparkles, Ice's snow spray, Smoke's bank of smoke, Shadow's dark wisps), a
+    /// where they were dropped (Heavenly's sparkles, Ice's snow spray, Shadow's bank of dark smoke), a
     /// pillar of light standing on it (Heavenly) and a pool of darkness on the snow under it (Shadow).
     /// </summary>
     public sealed class GhostWake

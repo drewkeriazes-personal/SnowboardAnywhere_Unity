@@ -70,6 +70,38 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>Follow the ground after a step on the snow, and leave it over a convex rollover at speed (`spd` the
         /// speed before the step, `n` the ground normal it started on).</summary>
+        /// <summary>how fast a snow bank turns a board riding into it (per s), and the bank height (m) where it turns fully</summary>
+        const double BermTurnRate = 10, BermFull = 0.3;
+
+        /// <summary>
+        /// A ghost's snow bank turns a board riding into it along the run, as a luge wall does, instead of letting it
+        /// climb over: the part of the travel up the bank is bent away, speed kept, and the board's heading turns with it.
+        /// </summary>
+        static void BermTurn(Rider r, double dt)
+        {
+            var p = r.SnowPatch;
+            if (p == null) return;
+            double h = p.Bank(r.X, r.Y);
+            if (h <= 0) return;
+            const double e = 0.1;
+            double gx = (p.Bank(r.X + e, r.Y) - p.Bank(r.X - e, r.Y)) / (2 * e);
+            double gy = (p.Bank(r.X, r.Y + e) - p.Bank(r.X, r.Y - e)) / (2 * e);
+            double gl = Geom2D.Length(gx, gy);
+            if (gl < 1e-6) return;
+            double ux = gx / gl, uy = gy / gl; // up the bank
+            double into = r.Vx * ux + r.Vy * uy;
+            if (into <= 0) return;
+            double spd = Geom2D.Length(r.Vx, r.Vy), before = Math.Atan2(r.Vx, r.Vy);
+            double k = Math.Min(1, BermTurnRate * dt * Math.Min(1, h / BermFull));
+            r.Vx -= ux * into * k; r.Vy -= uy * into * k;
+            double s2 = Geom2D.Length(r.Vx, r.Vy);
+            if (s2 < 1e-6) return;
+            r.Vx *= spd / s2; r.Vy *= spd / s2;
+            double turn = Math.Atan2(r.Vx, r.Vy) - before;
+            if (turn > Math.PI) turn -= 2 * Math.PI; else if (turn < -Math.PI) turn += 2 * Math.PI;
+            r.Heading += turn; r.BoardYaw += turn;
+        }
+
         public static void FollowGround(Rider r, double dt, double spd, double[] n)
         {
             var pack = r.Pack;
@@ -98,6 +130,12 @@ namespace SnowboardAnywhere.Sim
                     var nt = pack.groundNormal(r.X, r.Y, NT, r.Z);
                     r.Vz = Math.Min(r.Vz, -(r.Vx * nt[0] + r.Vy * nt[1]) / Math.Max(0.2, nt[2]));
                 }
+                // off a ghost's snow bank, as off a rock's dome: never climbing faster than the ground under the bank
+                if (r.SnowPatch != null && r.SnowPatch.Bank(r.X, r.Y) > 0)
+                {
+                    var nt = pack.groundNormal(r.X, r.Y, NT, r.Z);
+                    r.Vz = Math.Min(r.Vz, -(r.Vx * nt[0] + r.Vy * nt[1]) / Math.Max(0.2, nt[2]));
+                }
                 // leaving a lip climbing with the board pre-loaded springs you up a little more
                 if (bumps < 1 && r.Vz > spd * LipRise)
                 {
@@ -110,6 +148,7 @@ namespace SnowboardAnywhere.Sim
             {
                 r.Z = g2;
                 r.Vz = vzSurf;
+                BermTurn(r, dt);
             }
             r.Speed = Geom2D.Length(r.Vx, r.Vy);
             r.MaxSpeed = Math.Max(r.MaxSpeed, r.Speed);

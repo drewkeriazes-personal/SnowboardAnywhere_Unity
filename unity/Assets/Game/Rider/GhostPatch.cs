@@ -16,6 +16,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         public static readonly SnowFeel Scorched = new SnowFeel(0.8, 1.4, 0.04, 0.85, 1.3, 0.05);
         /// <summary>glazed ice: a third of groomed's grip, almost no drag</summary>
         public static readonly SnowFeel Glazed = new SnowFeel(0.3, 0.02, 0, 1.0, 0.3, 0.003);
+        /// <summary>
+        /// Heavenly's trail: a little more grip and a push along the board's travel (a negative drag, m/s^2), strongest
+        /// where the ghost just passed and gone where its trail has faded (<see cref="GhostTrail.Window"/>)
+        /// </summary>
+        public static readonly SnowFeel Blessed = new SnowFeel(1.1, -1.8, 0, 1.0, 0.8, 0.02);
         /// <summary>the share of rock the singed strip reads as (the scrape sound and the rock grip)</summary>
         const double ScorchedRock = 0.6;
         /// <summary>a bank's crest height (m), its width from the path's edge outward (m), where its crest sits across that
@@ -44,10 +49,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             if (!On) return;
             Sync();
-            Nearest(x, y, out double d, out double h, out _);
+            Nearest(x, y, out double d, out double h, out double age);
             if (double.IsInfinity(d) || h <= 0) return;
             double k = Math.Clamp((d / h - 0.75) / 0.25, 0, 1);
             double w = 1 - k * k * (3 - 2 * k);
+            if (_ability == GhostAbility.Boost)
+            {
+                Blessed.BlendInto(snow, w * Math.Max(0, 1 - age / GhostTrail.Window));
+                return;
+            }
             if (_ability == GhostAbility.Melt)
             {
                 Scorched.BlendInto(snow, w);
@@ -100,6 +110,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var pts = _trail.Points;
             int n = pts.Count;
+            // a glowing trail drops its old points, so its indices move: it is short, read it all
+            if (!_trail.Lasting) { for (int i = 1; i < n; i++) Segment(i, x, y, each); return; }
             long key = Key(Math.Floor(x / Cell), Math.Floor(y / Cell));
             if (_grid.TryGetValue(key, out var list)) foreach (int i in list) Segment(i, x, y, each);
             if (n >= 2 && _indexed < n - 1) for (int i = _indexed + 1; i <= n - 1; i++) Segment(i, x, y, each);
@@ -121,6 +133,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the grid follows the trail: settled segments go in once; a shorter trail (a new run) starts it over</summary>
         void Sync()
         {
+            if (!_trail.Lasting) return;
             int n = _trail.Points.Count;
             if (n < _seenCount) Reset();
             _seenCount = n;

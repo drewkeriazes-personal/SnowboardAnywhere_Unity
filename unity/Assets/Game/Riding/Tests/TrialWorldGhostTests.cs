@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.Riding.Tests
                 Assert.AreEqual(look.Marker, world.HudGhost.Color, $"{style}: the marker's colour");
             }
             Assert.AreEqual(GhostStyle.Ice, GhostLook.Parse(null), "no setting: Ice");
-            Assert.AreEqual(GhostStyle.Smoke, GhostLook.Parse("SMOKE"));
+            Assert.AreEqual(GhostStyle.Shadow, GhostLook.Parse("SMOKE"), "Smoke is folded into Shadow");
             Assert.AreEqual(GhostStyle.Ice, GhostLook.Parse("glitter"), "an unknown name: Ice");
         }
 

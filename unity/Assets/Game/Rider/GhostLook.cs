@@ -1,16 +1,16 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>Settings > Gameplay > Ghost style: the time trial ghost's aura.</summary>
-    public enum GhostStyle { Ice, Heavenly, Fire, Shadow, Smoke }
+    public enum GhostStyle { Ice, Heavenly, Fire, Shadow }
 
     /// <summary>
     /// What a style does to the world beyond its look: Fire burns a path down to bare ground (slow, scraping), Ice glazes
-    /// an icy path (fast, little grip) and builds small snow piles beside it (bogging, like deep powder)
+    /// an icy path between rideable snow banks (a luge run), Heavenly's glowing trail pushes a rider on it along
     /// </summary>
-    public enum GhostAbility { None, Melt, Freeze }
+    public enum GhostAbility { None, Melt, Freeze, Boost }
 
     /// <summary>
     /// One ghost style's palette and particles: the body (the outfit tinted, see-through, with a rim and a glow), the
@@ -84,10 +84,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleStart = Hex("#fff1b8", 0.7f), ParticleEnd = Hex("#ffcf4a", 0),
                         ParticleRate = 18, ParticleLife = 1.4f, ParticleRise = 1.1f,
                         ParticleSize = new Vector2(0.05f, 0.12f), ParticleGrowth = 0.6f, Stretched = true, Additive = true,
-                        Trail = Hex("#ffd76a", 0.8f), TrailWidth = 0.9f, Marker = Hex("#ffd166"), Halo = true,
+                        Trail = Hex("#ffd76a", 0.8f), TrailWidth = 1.4f, Marker = Hex("#ffd166"), Halo = true,
                         WakeStart = Hex("#fff3c4", 0.9f), WakeEnd = Hex("#ffc93a", 0), WakeRate = 70, WakeLife = 2.4f,
                         WakeSize = new Vector2(0.05f, 0.14f), WakeGrowth = 0.4f, WakeRise = 0.35f, WakeAdditive = true,
-                        Pillar = Hex("#ffe08a", 0.35f),
+                        Pillar = Hex("#ffe08a", 0.35f), Ability = GhostAbility.Boost,
                     };
                 case GhostStyle.Fire:
                     return new GhostLook
@@ -110,22 +110,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleSize = new Vector2(0.18f, 0.35f), ParticleGrowth = 1.8f,
                         // flat light: a pale wash over the snow that hides its bumps, rather than a dark line
                         Trail = Hex("#c6cbd3", 0.72f), TrailWidth = 3.2f, Marker = Hex("#1f1f2b"),
-                        WakeStart = Hex("#0b0b10", 0.55f), WakeEnd = Hex("#1c1c26", 0), WakeRate = 40, WakeLife = 2.6f,
-                        WakeSize = new Vector2(0.4f, 0.9f), WakeGrowth = 2.2f, WakeRise = 0.3f,
+                        // a bank of dark smoke hanging behind it (Smoke's, folded in): hard to see through from close behind
+                        WakeStart = Hex("#1d1e25", 0.62f), WakeEnd = Hex("#3a3c46", 0), WakeRate = 36, WakeLife = 5.5f,
+                        WakeSize = new Vector2(1.3f, 2.5f), WakeGrowth = 2.6f, WakeRise = 0.25f,
                         Pool = Hex("#050508", 0.7f),
-                    };
-                case GhostStyle.Smoke:
-                    return new GhostLook
-                    {
-                        TintShare = 0.9f, Tint = Hex("#b9bec7"), Opacity = 0.12f, Glow = Hex("#202226"),
-                        Rim = Hex("#d9dde3", 0.35f), RimPower = 1.4f,
-                        ParticleStart = Hex("#c9cdd4", 0.4f), ParticleEnd = Hex("#9aa0a8", 0),
-                        ParticleRate = 45, ParticleLife = 2.2f, ParticleRise = 0.35f,
-                        ParticleSize = new Vector2(0.35f, 0.6f), ParticleGrowth = 2.6f,
-                        Trail = Hex("#c2c6cd", 0.3f), Marker = Hex("#c9cdd4"),
-                        // a bank of smoke hanging behind it: hard to see through from close behind
-                        WakeStart = Hex("#b4b9c1", 0.6f), WakeEnd = Hex("#9aa0a8", 0), WakeRate = 34, WakeLife = 5.5f,
-                        WakeSize = new Vector2(1.4f, 2.6f), WakeGrowth = 2.6f, WakeRise = 0.25f,
                     };
                 default:
                     return new GhostLook
@@ -145,7 +133,8 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>the saved setting (Settings' wire name, "ice" .. "smoke"); missing or unknown is Ice</summary>
         public static GhostStyle Parse(string wire) =>
-            Enum.TryParse(wire ?? "", true, out GhostStyle s) && Enum.IsDefined(typeof(GhostStyle), s) ? s : GhostStyle.Ice;
+            string.Equals(wire, "smoke", StringComparison.OrdinalIgnoreCase) ? GhostStyle.Shadow // Smoke folded into Shadow
+            : Enum.TryParse(wire ?? "", true, out GhostStyle s) && Enum.IsDefined(typeof(GhostStyle), s) ? s : GhostStyle.Ice;
     }
 }
 

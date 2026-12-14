@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.UI
         public static readonly string[] HELD_FIELDS = GFX_FIELDS.Concat(new[] { "snowDeform" }).ToArray();
         public static readonly Opt[] GFX_OPTS = O(("low", "Low"), ("medium", "Medium"), ("high", "High"), ("ultra", "Ultra"));
         /// <summary>the time trial ghost's styles (Game.RiderBody.GhostStyle by name; the setting is new in Unity, not in TS's defaults)</summary>
-        public static readonly Opt[] GHOST_STYLES = O(("ice", "Ice"), ("heavenly", "Heavenly"), ("fire", "Fire"), ("shadow", "Shadow"), ("smoke", "Smoke"));
+        public static readonly Opt[] GHOST_STYLES = O(("ice", "Ice"), ("heavenly", "Heavenly"), ("fire", "Fire"), ("shadow", "Shadow"));
         public static readonly Opt[] FEEL_OPTS = O(("arcade", "Arcade"), ("realistic", "Realistic"));
         static double FullRes => Math.Min(2, Settings.DevicePixelRatio);
 
