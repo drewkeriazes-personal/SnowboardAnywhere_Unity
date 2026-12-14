@@ -24,6 +24,13 @@ namespace SnowboardAnywhere.Game.Packs
         public Task task;
         internal readonly CancellationTokenSource cancel = new CancellationTokenSource();
         public PackJob(string slug) { this.slug = slug; }
+        /// <summary>an install's progress callback: the phase and bytes, from the thread pool</summary>
+        internal void Report(Phase p, long received, long total)
+        {
+            Interlocked.Exchange(ref this.received, received);
+            Interlocked.Exchange(ref this.total, total);
+            phase = p.ToString();
+        }
         public bool running => phase == "download" || phase == "unzip";
 
         /// <summary>the row's or toast's line while it runs, as TS: Downloading 42%, Unpacking...</summary>
@@ -113,12 +120,7 @@ namespace SnowboardAnywhere.Game.Packs
                 CatalogEntry entry;
                 try { entry = cat.Find(j.slug); }
                 catch (KeyNotFoundException) { j.waitCatalog = true; throw; }
-                await PackInstall.Install(entry, installDir, http, replace, (p, r, t) =>
-                {
-                    Interlocked.Exchange(ref j.received, r);
-                    Interlocked.Exchange(ref j.total, t);
-                    j.phase = p.ToString();
-                }, j.cancel.Token).ConfigureAwait(false);
+                await PackInstall.Install(entry, installDir, http, replace, j.Report, j.cancel.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (j.cancel.IsCancellationRequested) { j.phase = "cancelled"; }
             catch (Exception e)

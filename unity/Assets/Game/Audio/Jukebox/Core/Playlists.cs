@@ -56,6 +56,13 @@ namespace SnowboardAnywhere.Game.Audio.Music
         }
 
         /// <summary>
+        /// The folder the game plays: the player's own when it has music (as <see cref="FromFolder"/> reads it), else
+        /// the installed music bundle (null when there is none: no playlists, so the jukebox). A player's playlist.json
+        /// that does not parse counts as no music, so a broken file falls back to the bundle instead of muting it.
+        /// </summary>
+        public static string Pick(string own, string bundle) => FromFolder(own).Count > 0 ? own : bundle;
+
+        /// <summary>
         /// The playlists of a music folder: its playlist.json (TS's game/public/music layout, so that folder can be
         /// copied in as it is), else one playlist per subfolder holding audio files, in name order. A subfolder named
         /// like a station or TS's folder for it (ska, house, metal, hiphop) fills that station; any other name is a

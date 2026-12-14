@@ -31,7 +31,7 @@ env:
   PR: ${{ inputs.pr }}                          # through env, never ${{ }} in a script
   SBA_PACKS: C:\Users\Drew\Projects\SA_Unity\packs
   SBA_SYNTH_PACK: C:\Users\Drew\Projects\SA_Unity\packs\synth
-  SBA_MUSIC: C:\Users\Drew\git\SnowboardAnywhere\game\public\music
+  SBA_MUSIC: ${{ github.workspace }}\verify\music   # the checkout's music bundle source (LFS), for EveryFormatLoads
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 

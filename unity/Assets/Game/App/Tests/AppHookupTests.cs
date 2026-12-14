@@ -115,10 +115,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return Until(() => app.Menu != null && app.Menu.ready, "the menu goes live");
             var toasts = Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)
                 .Select(d => d.rootVisualElement?.Q("release-toasts")).First(t => t != null);
-            yield return Until(() => toasts.childCount > 0, "the published build's toast", 60);
+            // the music offer may share the stack (no music bundle in a test's user folder)
+            VisualElement Published() => toasts.Query(className: "rt").Where(t => t.Q<Label>(className: "rt-title").text == "A new Synth is published").First();
+            yield return Until(() => Published() != null, "the published build's toast", 60);
             Assert.Greater(service.BuildsAsked, 0, "App's watch asked the Build it service");
-            Assert.AreEqual("A new Synth is published", toasts.Q<Label>(className: "rt-title").text);
-            Assert.AreEqual("DOWNLOAD AND RIDE", toasts.Q<Button>(className: "rt-go").text);
+            Assert.AreEqual("DOWNLOAD AND RIDE", Published().Q<Button>(className: "rt-go").text);
         }
 
         /// <summary>the catalog and the Build it service on a fake: offline, but for the builds answer when one is given</summary>

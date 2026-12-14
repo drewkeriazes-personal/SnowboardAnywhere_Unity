@@ -118,8 +118,8 @@ well.
 
 Packs are read in place from `C:\Users\Drew\Projects\SA_Unity\packs` (`SBA_PACKS`, `SBA_SYNTH_PACK`) and never
 written. Nothing is linked into a checkout's `packs/` (`git worktree remove` and `git clean` follow a junction
-and empty its target). `SBA_MUSIC` is the TS checkout's `game\public\music`, read only. Stills from unity-verify go
-to the job's temp folder (`SBA_STILLS`).
+and empty its target). `SBA_MUSIC` is the checkout's own `music\` (the music bundle's source, pulled with LFS).
+Stills from unity-verify go to the job's temp folder (`SBA_STILLS`).
 
 ## Safety: a public repo and a runner on Drew's PC
 
