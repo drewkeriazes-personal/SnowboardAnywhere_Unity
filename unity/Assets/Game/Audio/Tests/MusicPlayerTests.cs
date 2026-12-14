@@ -15,8 +15,8 @@ namespace SnowboardAnywhere.Game.Audio.Tests
     /// </summary>
     public class MusicPlayerTests
     {
-        /// <summary>a 16-bit mono WAV of a sine at `hz`</summary>
-        static void Tone(string path, double hz, double sec, int sr = 22050)
+        /// <summary>a 16-bit mono WAV of a sine at `hz` (the app tests' music bundle plays one too)</summary>
+        public static void Tone(string path, double hz, double sec, int sr = 22050)
         {
             int n = (int)(sec * sr);
             using var w = new BinaryWriter(File.Create(path));

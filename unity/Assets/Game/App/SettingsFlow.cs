@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using SnowboardAnywhere.Game.Audio.Music;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
@@ -66,11 +69,21 @@ namespace SnowboardAnywhere.Game.App
             GraphicsApply.Apply(_settings, _scene.Sky.Sun, shadows);
         }
 
+        /// <summary>Settings > Credits: the tracks of the playlists the music loaded (TS Audio.credits)</summary>
+        IEnumerable<Credit> Credits() => (_scene.Music?.queue?.credits ?? Enumerable.Empty<(string list, TrackInfo track)>()).Select(c => new Credit
+        {
+            Title = c.track.title, Artist = c.track.artist, License = c.track.license, Url = c.track.url, Playlist = c.list,
+        });
+
         void OpenOverMenu(string cat)
         {
             // TS blurs the menu behind the screen; UI Toolkit has no blur, so the menu steps out while it is open
             _menu.el.style.visibility = Visibility.Hidden;
-            _screen.Open(new SettingsOpen { overGame = false, onChange = Changed, cat = cat, onClose = () => _menu.el.style.visibility = Visibility.Visible });
+            _screen.Open(new SettingsOpen
+            {
+                overGame = false, onChange = Changed, cat = cat, credits = Credits,
+                onClose = () => _menu.el.style.visibility = Visibility.Visible,
+            });
         }
 
         /// <summary>Settings from the pause menu: over the live game, with the frame rate and Peek</summary>
@@ -79,7 +92,7 @@ namespace SnowboardAnywhere.Game.App
             _pause.Behind(true);
             _screen.Open(new SettingsOpen
             {
-                overGame = true, onChange = Changed, fps = () => _rides.Fps, cat = cat,
+                overGame = true, onChange = Changed, fps = () => _rides.Fps, cat = cat, credits = Credits,
                 onClose = () => { _pause.Behind(false); _pause.Refresh(); },
             });
         }

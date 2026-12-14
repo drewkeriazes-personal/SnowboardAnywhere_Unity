@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.Audio.Music;
+using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -21,8 +22,8 @@ namespace SnowboardAnywhere.Game.Audio
     [RequireComponent(typeof(AudioSource))]
     public sealed class MusicPlayer : MonoBehaviour, IMusicOut
     {
-        /// <summary>the music folder: SBA_MUSIC, else &lt;persistentDataPath&gt;/music</summary>
-        public static string Folder
+        /// <summary>the player's music folder: SBA_MUSIC, else &lt;persistentDataPath&gt;/music</summary>
+        public static string OwnFolder
         {
             get
             {
@@ -31,7 +32,38 @@ namespace SnowboardAnywhere.Game.Audio
             }
         }
 
-        /// <summary>a folder other than Folder (the tests)</summary>
+        /// <summary>
+        /// the music bundle the game expects (tools/release/music.mjs --pin; StreamingAssets is a plain folder on Windows and
+        /// macOS); a test sets its own, and null reads the shipped one again
+        /// </summary>
+        public static MusicManifest Pin
+        {
+            get => pin ?? MusicManifest.Read(Path.Combine(Application.streamingAssetsPath, "music-bundle.json"));
+            set => pin = value;
+        }
+        static MusicManifest pin;
+
+        /// <summary>where the bundle installs: the App sets the profile's folder's music-bundle/ (SBA_USER_DIR in tests)</summary>
+        public static string BundleRoot
+        {
+            get => bundleRoot ?? Path.Combine(Application.persistentDataPath, MusicBundle.Folder);
+            set => bundleRoot = value;
+        }
+        static string bundleRoot;
+
+        /// <summary>the folder that plays: <see cref="OwnFolder"/> when it has music, else the installed bundle, else none (the jukebox)</summary>
+        public static string Folder
+        {
+            get
+            {
+                string own = OwnFolder, picked = Playlists.Pick(own, MusicBundle.Installed(BundleRoot, Pin));
+                if (picked != own && Directory.Exists(own) && Directory.EnumerateFileSystemEntries(own).Any())
+                    Debug.LogWarning($"[music] {own} has no playlists that load; playing the music bundle");
+                return picked;
+            }
+        }
+
+        /// <summary>a folder other than Folder (the tests); Init sets it to Folder otherwise</summary>
         public string folder;
         public MusicQueue queue;
         /// <summary>the now-playing text and until when it shows (unscaled time)</summary>
@@ -75,7 +107,16 @@ namespace SnowboardAnywhere.Game.Audio
             BindTrack(new[] { "<Keyboard>/n", "<Gamepad>/dpad/down" });
             queue = new MusicQueue(this, rng.next) { onTrack = Toast };
             ApplyGain();
-            queue.Load(Playlists.FromFolder(folder ?? Folder));
+            if (string.IsNullOrEmpty(folder)) folder = Folder; // resolved once, so the files play from the folder the playlists came from
+            queue.Load(Playlists.FromFolder(folder));
+        }
+
+        /// <summary>the music bundle just installed: stop, pick the folder again and play its playlists (the credits follow)</summary>
+        public void Reload()
+        {
+            Stop();
+            folder = Folder;
+            queue.Load(Playlists.FromFolder(folder));
         }
 
         /// <summary>
@@ -127,7 +168,7 @@ namespace SnowboardAnywhere.Game.Audio
         public void PlayFile(TrackInfo t)
         {
             Stop();
-            var path = Path.Combine(folder ?? Folder, t.file);
+            var path = Path.Combine(folder, t.file);
             var type = AudioTypeOf(path);
             if (type == AudioType.UNKNOWN || !File.Exists(path)) { failPending = true; return; }
             loading = UnityWebRequestMultimedia.GetAudioClip(new Uri(Path.GetFullPath(path)).AbsoluteUri, type);

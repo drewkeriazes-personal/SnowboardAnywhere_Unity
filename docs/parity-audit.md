@@ -346,7 +346,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | See-through trees | done | `G/Camera/TreeFadeDriver.cs`; `TreeFadeTests`; `docs/compare/unity/seethrough/` | #50 |
 | **Sound, music, menus, loading** | | | |
 | Board sound by surface, carve, wind, one-shots, rock scrapes | done | `G/Audio/Dsp/RideAudio.cs`; `RideSoundsTests.RideIsNotSilent`; `docs/compare/unity/audio/` | #60 |
-| Four playlists, Shuffle all, the jukebox fallback | changed | Tracks come from the user's music folder or `SBA_MUSIC`, none ship: `G/Audio/Jukebox/MusicPlayer.cs`; `JukeboxParityTests`, `MusicPlayerTests` | #61 |
+| Four playlists, Shuffle all, the jukebox fallback | done | TS's tracks (plus 12 Lofi hip-hop tracks) are the music bundle, repo-root `music/`, downloaded by the game from its own release (`G/Packs/MusicBundle.cs`, `G/App/MusicFlow.cs`); the player's own folder or `SBA_MUSIC` plays instead when it has music, and the jukebox until the bundle is installed: `G/Audio/Jukebox/MusicPlayer.cs`, `Playlists.Pick`; `JukeboxParityTests`, `MusicPlayerTests`, `BundleMusicTests`, `MusicBundleTests`, `MusicBundleRideTests` | #61, #245 |
 | Spotify | dropped | `docs/unity-port-plan.md:299` | |
 | The menu's still shown first, then a crossfade to the live resort; the shot's weather and time held on the menu | gap | A dark background and a load bar; `G/UI/Attract.cs:15` | #379 |
 | Menu ghosts ride the takes | done | Full rider bodies in the takes' outfits and gear, with the in-frame fade, the distance LODs and pose cadence, and the behind-the-terrain skip (`G/UI/AttractGhosts.cs`; `AttractGhostsTests`, `MenuRideTests`); the LODs keep the hands and feet far out, which are submeshes of the limbs here | #510 |
@@ -456,7 +456,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `sync_contract` | `tools/sync_contract.mjs`; `dn/Pack/PackContractTests.CopyMatchesMapPackerMain` | ported; the format range is #142 | #104, #142 |
 | `resort_build_routes`, `build_progress`, `accounts` (folder) | the `dotnet/SnowboardAnywhere.BuildIt` service (`ResortService.cs`, `BuildProgress.cs`, `TokenVerifier.cs`) | ported | #59 |
 | `set_role` | none | not needed: an account admin tool, stays in the TS repo | |
-| `prep_textures`, `fetch-music` | none | not determined: where the Unity rock textures and the music tracks come from is not scripted here | |
+| `prep_textures`, `fetch-music` | partial | `tools/fetch-music.ps1` adds tracks to `music/`, and `tools/release/music.mjs` zips it as the music bundle; where the rock textures come from is not scripted here | #245 |
 | `trace_record`, `fixtures` (folder) | stays in TS; read by `ST/TraceStepTests.cs`, `ST/TraceEnvelopeTests.cs`, `TraceRideTests` | ported as the reader | #364 |
 | `pack_export` | stays in TS; read by `dn/Pack/SynthParityTests.cs` | ported as the reader | |
 | `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | none; the takes are played (`ST/AttractTests.cs`) | not ported | #182, #248 |
