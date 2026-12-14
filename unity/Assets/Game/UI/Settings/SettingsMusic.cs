@@ -1,4 +1,5 @@
 using System;
+using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
@@ -19,7 +20,7 @@ namespace SnowboardAnywhere.Game.UI
             if (musicStatus == null || (musicTimer += dt) < MusicLineEvery) return;
             musicTimer = 0;
             foreach (var (r, e) in rowEls)
-                if (r.id == MusicRow) e.Q<UnityEngine.UIElements.Label>(className: "status").text = musicStatus();
+                if (r.id == MusicRow) e.Q<Label>(className: "status").text = musicStatus();
         }
     }
 }
