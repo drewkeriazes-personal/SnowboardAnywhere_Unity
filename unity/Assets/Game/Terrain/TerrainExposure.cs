@@ -1,7 +1,6 @@
 using System;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Terrain
 {
@@ -39,7 +38,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// mask's rock and canopy under the vertex (forest NaN on chunks without the mask: the cover's); `rock` gets the
         /// exposure's rock weight for the mogul field. Any thread.
         /// </summary>
-        public Color32 Vertex(HeightSet[] sets, double x, double y, double h, double nxp, double nyp, double res, double around,
+        public Rgba32 Vertex(HeightSet[] sets, double x, double y, double h, double nxp, double nyp, double res, double around,
             double maskRock, double maskForest, out double rock)
         {
             var aux = res < AuxRes ? _auxSets : sets;
@@ -60,7 +59,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 double gl = Math.Sqrt(nxp * nxp + nyp * nyp), du = Exposure.TalusReach;
                 talus = Exposure.Talus(ChunkMesh.Height(aux, z, x - nxp / gl * du, y - nyp / gl * du) - h, steep);
             }
-            return new Color32(ChunkMesh.Unorm8(scour), ChunkMesh.Unorm8(talus), 0, 0);
+            return new Rgba32(ChunkMesh.Unorm8(scour), ChunkMesh.Unorm8(talus), 0, 0);
         }
 
         /// <summary>
