@@ -67,8 +67,11 @@ namespace SnowboardAnywhere.Terrain.Tests
                 MaxUploads = int.MaxValue,
             };
 
-        /// <summary>Tick round (x, y), <paramref name="eye"/> m over the ground, until every wanted chunk is built and stitched.</summary>
-        public static void Settle(TerrainQuadtree t, double x, double y, double eye, bool finishEachTick = false)
+        /// <summary>
+        /// Tick round (x, y), <paramref name="eye"/> m over the ground, until every wanted chunk is built and stitched;
+        /// <paramref name="eachTick"/> after every Tick
+        /// </summary>
+        public static void Settle(TerrainQuadtree t, double x, double y, double eye, bool finishEachTick = false, Action eachTick = null)
         {
             t.Finish();
             double z = t.Tiles.GroundNow(x, y) + eye;
@@ -76,6 +79,7 @@ namespace SnowboardAnywhere.Terrain.Tests
             do
             {
                 t.Tick(x, y, z);
+                eachTick?.Invoke();
                 if (finishEachTick) t.Finish();
                 if (t.Busy || t.Tiles.Pending > 0) Thread.Sleep(1);
                 Assert.Less((DateTime.UtcNow - t0).TotalSeconds, 300, "settle");
