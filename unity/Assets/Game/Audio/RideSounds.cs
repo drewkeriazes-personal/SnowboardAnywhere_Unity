@@ -68,6 +68,15 @@ namespace SnowboardAnywhere.Game.Audio
             }
         }
 
+        /// <summary>
+        /// A time trial run has started: the lift chime's voice (RideAudio.Chime), a placeholder until Drew picks a start
+        /// sample (docs/port-decisions.md register)
+        /// </summary>
+        public void StartCue() { if (audio == null) Init(); audio.Chime(); }
+
+        /// <summary>the synth this plays (its one-shot log is how a test hears a cue)</summary>
+        public RideAudio Audio => audio;
+
         void ApplyLevel() => GameMixer.SetGain("SfxVolume", _paused ? 0 : _volume);
 
         void Update()

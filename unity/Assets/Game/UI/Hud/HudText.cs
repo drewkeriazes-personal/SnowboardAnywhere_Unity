@@ -235,6 +235,11 @@ namespace SnowboardAnywhere.Game.UI
         public static string TrialDist(double m, bool metric) =>
             metric ? (m >= 1000 ? Units.F(m / 1000) + " km" : Units.F(m, 0) + " m") : (m >= 1609 ? Units.F(m / 1609.34) + " mi" : Units.F(m * 3.28084, 0) + " ft");
 
+        /// <summary>a shared start's choice, its courses' names left to right as the rider faces (the first 4 of more)</summary>
+        public static string ForkHint(IReadOnlyList<string> names) => names.Count == 2
+            ? $"2 courses: keep left for {names[0]}, right for {names[1]}"
+            : $"{names.Count} courses, left to right: {string.Join(" · ", names.Take(4))}";
+
         public const string Ahead = "#4ade80", Behind = "#f87171";
 
         /// <summary>the marker over the ghost: the distance gap along the course (+ while it leads) and its speed</summary>
@@ -302,7 +307,8 @@ namespace SnowboardAnywhere.Game.UI
             if (!(running || trial.state == TrialState.armed || splitTimer > 0)) return new PanelText { bar = double.NaN };
             var c = trial.course;
             var top = new List<string>();
-            if (trial.state == TrialState.armed && trial.candidates.Count > 1) top.Add($"<size=14><noparse>{string.Join(" · ", trial.candidates.Select(e => e.c.name).Take(4))}</noparse></size>");
+            if (trial.state == TrialState.armed && trial.candidates.Count > 1)
+                top.Add($"<size=14><noparse>{HudText.ForkHint(trial.candidates.Select(l => l.Course.name).ToList())}</noparse></size>");
             else if (c != null) top.Add($"<size=14><noparse>{c.name}</noparse></size>");
             if (running) top.Add($"<size=30><b>{HudText.TrialTime(trial.time)}</b></size>");
             double bar = double.NaN;

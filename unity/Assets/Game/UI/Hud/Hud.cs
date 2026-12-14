@@ -47,6 +47,8 @@ namespace SnowboardAnywhere.Game.UI
         readonly Label orTop = Text(), orBottom = Text();
         readonly VisualElement vignette = Box("outrun-vignette"), outrunCard = Box("outrun-card"), runCard = Box("run-card");
         double toastLeft, cardLeft, lineAt = double.NegativeInfinity;
+        /// <summary>the time trial's GO</summary>
+        public readonly TrialFlash trialFlash = new TrialFlash();
         RunSummary cardSummary;
 
         public Hud()
@@ -61,6 +63,7 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(pressMeter.el);
             el.Add(toast);
             el.Add(prompt);
+            el.Add(trialFlash.el);
             trialBar.Add(trialFill);
             trial.Add(trialTop); trial.Add(trialBar); trial.Add(trialBottom);
             el.Add(trial);
@@ -100,6 +103,7 @@ namespace SnowboardAnywhere.Game.UI
             Prompt("");
             Hints("");
             pressMeter.Hide();
+            trialFlash.Hide();
             replayBar.Hide();
             restartRing.Update(null);
             Clean(false);
@@ -173,11 +177,12 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the horizon labels for this frame (see <see cref="HorizonLabels.Frame"/>), on the HUD's size</summary>
         public void Labels(Camera cam, bool visible, bool metric) => horizon?.Frame(cam, visible, metric, el.layout.size);
 
-        /// <summary>the clocks: the toast and the run card (10 s)</summary>
+        /// <summary>the clocks: the toast, the run card (10 s) and the trial's GO</summary>
         public void Tick(double dt)
         {
             if (toastLeft > 0 && (toastLeft -= dt) <= 0) toast.RemoveFromClassList("show");
             if (cardLeft > 0 && (cardLeft -= dt) <= 0) HideRunCard();
+            trialFlash.Tick(dt);
         }
 
         /// <summary>
@@ -233,7 +238,11 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>The trial's news (TS HudEvents 'trial').</summary>
-        public void OnTrialEvent(TrialEvent e, int candidates) => trialText.OnEvent(e, candidates);
+        public void OnTrialEvent(TrialEvent e, int candidates)
+        {
+            trialText.OnEvent(e, candidates);
+            if (e.kind == TrialEventKind.start) trialFlash.Show(e.course.name);
+        }
 
         /// <summary>the Outrun panel and the frost from the edges</summary>
         public void Outrun(Outrun o, bool metric, string boostKey)

@@ -195,43 +195,52 @@ namespace SnowboardAnywhere.Game.Props.Tests
             }
         }
 
+        /// <summary>
+        /// Each sign is built as TS builds one for the same courses (poles and banner, sized to its rows). Where the signs
+        /// stand is no longer TS's (BUG-246, BUG-247: starts at their lines, finishes merged within 120 m), so their places
+        /// are checked by the sim's TrialStartTests; a sign here is matched to a TS one by its kind and course list.
+        /// </summary>
         [Test]
-        public void TrialGatesMatchTs([ValueSource(nameof(Slugs))] string slug)
+        public void TrialSignsBuildAsTs([ValueSource(nameof(Slugs))] string slug)
         {
             var (pack, want) = Open(slug);
             var tg = new TrialGates(Courses.buildCourses(pack.Features, ShippedContract.Value.Course), new Analytic());
             made.Add(tg.root);
             var ts = L(want["clusters"]);
-            Assert.AreEqual(ts.Count, tg.clusters.Count, "clusters");
-            for (int i = 0; i < ts.Count; i++)
-            {
-                var t = L(ts[i]); var k = tg.clusters[i];
-                Assert.AreEqual(t[0], k.kind);
-                Near(D(t[1]), k.x, 1e-5, $"cluster {i} x"); Near(D(t[2]), k.y, 1e-5, $"cluster {i} y");
-                Near(D(t[3]), k.dir[0], 1e-5, $"cluster {i} dx"); Near(D(t[4]), k.dir[1], 1e-5, $"cluster {i} dy");
-                Assert.AreEqual(t[5], string.Join(",", k.courses.Select(c => c.id)));
-            }
+            var tsParts = new Dictionary<string, List<object>>();
+            foreach (Dictionary<string, object> step in L(want["gates"]))
+                foreach (List<object> g in L(step["gates"]))
+                {
+                    var t = L(ts[(int)D(g[0])]);
+                    tsParts[$"{t[0]}:{t[5]}"] = L(g[5]);
+                }
             tg.Enabled = true;
+            int compared = 0;
             foreach (Dictionary<string, object> step in L(want["gates"]))
             {
                 tg.UpdateGates(D(step["x"]), D(step["y"]));
-                var gs = L(step["gates"]);
-                Assert.AreEqual(gs.Select(g => (int)D(L(g)[0])).OrderBy(i => i), tg.gates.Keys.OrderBy(i => i), "gates kept");
-                foreach (List<object> g in gs)
+                foreach (var (i, place) in tg.gates)
                 {
-                    var tr = tg.gates[(int)D(g[0])].transform;
-                    Near(D(g[1]), tr.localPosition.x, 1e-3, "gate x"); Near(D(g[2]), tr.localPosition.y, 1e-3, "gate z"); Near(-D(g[3]), tr.localPosition.z, 1e-3, "gate y");
-                    Near(-D(g[4]), Mathf.DeltaAngle(0, tr.localEulerAngles.y) * Math.PI / 180, 1e-5, "gate heading");
-                    var kids = L(g[5]);
-                    Assert.AreEqual(kids.Count, tr.childCount);
-                    for (int c = 0; c < kids.Count; c++)
+                    var signs = tg.clusters[i].Signs;
+                    Assert.AreEqual(signs.Count, place.transform.childCount, "a child per sign");
+                    for (int n = 0; n < signs.Count; n++)
                     {
-                        var q = L(kids[c]); var ch = tr.GetChild(c); var b = ch.GetComponent<MeshFilter>().sharedMesh.bounds;
-                        Near(D(q[0]), ch.localPosition.x, 1e-4, "part x"); Near(D(q[1]), ch.localPosition.y, 1e-4, "part y"); Near(-D(q[2]), ch.localPosition.z, 1e-4, "part z");
-                        Near(D(q[3]), b.min.x, 1e-4, "part min x"); Near(D(q[4]), b.min.y, 1e-4, "part min y"); Near(D(q[6]), b.max.x, 1e-4, "part max x"); Near(D(q[7]), b.max.y, 1e-4, "part max y");
+                        string key = $"{(signs[n].Kind == SignKind.Start ? "start" : "finish")}:{string.Join(",", signs[n].Courses.Select(c => c.id))}";
+                        if (!tsParts.TryGetValue(key, out var kids)) continue;
+                        var tr = place.transform.GetChild(n);
+                        Assert.AreEqual(kids.Count, tr.childCount, key);
+                        for (int c = 0; c < kids.Count; c++)
+                        {
+                            var q = L(kids[c]); var ch = tr.GetChild(c); var b = ch.GetComponent<MeshFilter>().sharedMesh.bounds;
+                            Near(D(q[0]), ch.localPosition.x, 1e-4, "part x"); Near(D(q[1]), ch.localPosition.y, 1e-4, "part y"); Near(-D(q[2]), ch.localPosition.z, 1e-4, "part z");
+                            Near(D(q[3]), b.min.x, 1e-4, "part min x"); Near(D(q[4]), b.min.y, 1e-4, "part min y"); Near(D(q[6]), b.max.x, 1e-4, "part max x"); Near(D(q[7]), b.max.y, 1e-4, "part max y");
+                        }
+                        compared++;
                     }
                 }
             }
+            Assert.That(compared, Is.GreaterThan(0), "signs matched to TS's");
+            TestContext.WriteLine($"{slug}: {compared} signs built as TS's");
         }
     }
 }
