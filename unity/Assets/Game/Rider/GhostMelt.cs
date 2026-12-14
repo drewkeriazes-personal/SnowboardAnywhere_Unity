@@ -8,13 +8,13 @@ using UnityEngine.Rendering;
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
-    /// The Fire ghost's melt: a band along its trail stamped into the snow's deformation window, so the terrain and the
-    /// tracks sag there (SnowDeform's soft sag, as the board's tracks make), deepest where the ghost just passed and filling
-    /// back in over the trail's window. Drawn only: the sim rides its own ground and never reads the window.
+    /// The Fire ghost's melt: its burned path stamped into the snow's deformation window, so the terrain and the tracks
+    /// sag there (SnowDeform's soft sag, as the board's tracks make) for the whole run. Drawn only: the sim never reads
+    /// the window (how the path rides is <see cref="GhostPatch"/>).
     /// </summary>
     public sealed class GhostMelt : SnowDeform.ISource
     {
-        /// <summary>the melted band's width (m) and its depth where the ghost just passed (m)</summary>
+        /// <summary>the melted path's depth (m): the snow down to the ground</summary>
         public const float Depth = 0.35f;
 
         readonly IGround _ground;
@@ -61,12 +61,11 @@ namespace SnowboardAnywhere.Game.RiderBody
                 double half = halfWidths[i];
                 double px = len > 1e-6 ? -dy / len * half : half, py = len > 1e-6 ? dx / len * half : 0;
                 var p = points[i];
-                float depth = Depth; // melted to the ground for the whole run
-                foreach (int side in new[] { -1, 1 })
+                for (int side = -1; side <= 1; side += 2)
                 {
                     double x = p.x + side * px, y = p.y + side * py;
                     _verts.Add(WorldFrame.ToUnity(x, y, _ground.groundHeight(x, y)));
-                    _offset.Add(new Vector2(-depth, 0));
+                    _offset.Add(new Vector2(-Depth, 0));
                 }
                 if (i == 0) continue;
                 int k = i * 2;

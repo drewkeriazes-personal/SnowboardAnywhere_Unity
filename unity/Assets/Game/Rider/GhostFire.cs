@@ -1,4 +1,3 @@
-using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -22,12 +21,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float GlowRadius = 3.5f, GlowLift = 0.03f, GlowAlpha = 0.55f;
         const int GlowGrid = 9;
 
-        readonly IGround _ground;
         readonly ParticleSystem _flames, _embers, _wake;
         readonly Light _light;
-        readonly Transform _glow;
-        readonly Mesh _glowMesh;
-        readonly Vector3[] _glowVerts = new Vector3[GlowGrid * GlowGrid];
+        readonly GroundDisc _glow;
         bool _on;
 
         public Material FlameMaterial { get; }
@@ -35,13 +31,14 @@ namespace SnowboardAnywhere.Game.RiderBody
         public Light Light => _light;
         public ParticleSystem Flames => _flames;
         public ParticleSystem Embers => _embers;
+        /// <summary>the flames left burning on the path behind it</summary>
+        public ParticleSystem Wake => _wake;
         /// <summary>the glow on the snow is drawn</summary>
-        public bool Glowing => _glow.gameObject.activeSelf;
+        public bool Glowing => _glow.Shown;
 
         /// <summary>the fire on <paramref name="body"/> (the ghost's root); the glow on the snow under <paramref name="parent"/></summary>
         public GhostFire(Transform body, Transform parent, IGround ground, Shader glow)
         {
-            _ground = ground;
             FlameMaterial = new Material(glow) { name = "ghost flames" };
             FlameMaterial.SetFloat("_Shape", 1);
             GhostMaterials.Blend(FlameMaterial, true);
@@ -61,16 +58,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             GlowMaterial = new Material(glow) { name = "ghost fire glow" };
             GlowMaterial.SetFloat("_OnSnow", 1);
             GhostMaterials.Blend(GlowMaterial, true);
-            _glowMesh = GlowDisc();
-            var g = new GameObject("ghost fire glow", typeof(MeshFilter), typeof(MeshRenderer));
-            g.transform.SetParent(parent, false);
-            g.GetComponent<MeshFilter>().sharedMesh = _glowMesh;
-            var r = g.GetComponent<MeshRenderer>();
-            r.sharedMaterial = GlowMaterial;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            _glow = g.transform;
-            g.SetActive(false);
+            _glow = new GroundDisc("ghost fire glow", parent, ground, GlowMaterial, GlowGrid, GlowRadius, GlowLift);
         }
 
         /// <summary>burning at pack (<paramref name="x"/>, <paramref name="y"/>) at run time <paramref name="time"/> (s)</summary>
@@ -83,14 +71,13 @@ namespace SnowboardAnywhere.Game.RiderBody
                 _embers.Play(true);
                 _wake.Play(true);
                 _light.enabled = true;
-                _glow.gameObject.SetActive(true);
             }
             float flicker = Flicker((float)time);
             _light.intensity = LightIntensity * flicker;
             var c = Warm;
             c.a = GlowAlpha * flicker;
             GlowMaterial.SetColor("_Color", c);
-            Drape(x, y);
+            _glow.Show(x, y);
         }
 
         /// <summary>out: every flame and ember gone, the light and the glow off</summary>
@@ -102,7 +89,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             _embers.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             _wake.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             _light.enabled = false;
-            _glow.gameObject.SetActive(false);
+            _glow.Hide();
         }
 
         /// <summary>0.7 to 1.15: two incommensurate wobbles and a fast crackle, so it never visibly repeats</summary>
@@ -174,7 +161,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             return ps;
         }
 
-        static ParticleSystem NewSystem(Transform body, string name, float over, int max, Material m, ParticleSystemShapeType shapeType, float radius)
+        /// <summary>a stopped world-space particle system on <paramref name="body"/>, <paramref name="over"/> m up, unlit and unshadowed</summary>
+        internal static ParticleSystem NewSystem(Transform body, string name, float over, int max, Material m,
+            ParticleSystemShapeType shapeType, float radius)
         {
             var go = new GameObject(name);
             go.transform.SetParent(body, false);
@@ -223,50 +212,11 @@ namespace SnowboardAnywhere.Game.RiderBody
             n.quality = ParticleSystemNoiseQuality.Low;
         }
 
-        /// <summary>a flat grid of GlowGrid x GlowGrid points across the disc, its UV the soft disc of the glow shader</summary>
-        static Mesh GlowDisc()
-        {
-            var uv = new Vector2[GlowGrid * GlowGrid];
-            var tri = new int[(GlowGrid - 1) * (GlowGrid - 1) * 6];
-            int t = 0;
-            for (int j = 0; j < GlowGrid; j++)
-                for (int i = 0; i < GlowGrid; i++)
-                {
-                    uv[j * GlowGrid + i] = new Vector2((float)i / (GlowGrid - 1), (float)j / (GlowGrid - 1));
-                    if (i == GlowGrid - 1 || j == GlowGrid - 1) continue;
-                    int k = j * GlowGrid + i;
-                    tri[t++] = k; tri[t++] = k + GlowGrid; tri[t++] = k + 1;
-                    tri[t++] = k + 1; tri[t++] = k + GlowGrid; tri[t++] = k + GlowGrid + 1;
-                }
-            var colours = new Color[uv.Length];
-            for (int i = 0; i < colours.Length; i++) colours[i] = Color.white;
-            var m = new Mesh { name = "ghost fire glow", vertices = new Vector3[uv.Length], uv = uv, colors = colours, triangles = tri };
-            m.MarkDynamic();
-            return m;
-        }
-
-        /// <summary>the disc laid on the snow round pack (x, y): each grid point at the ground's height there</summary>
-        void Drape(double x, double y)
-        {
-            var parent = _glow.parent;
-            for (int j = 0; j < GlowGrid; j++)
-                for (int i = 0; i < GlowGrid; i++)
-                {
-                    double px = x + (2.0 * i / (GlowGrid - 1) - 1) * GlowRadius, py = y + (2.0 * j / (GlowGrid - 1) - 1) * GlowRadius;
-                    double h = _ground.groundHeight(px, py);
-                    if (double.IsNaN(h)) h = _ground.groundHeight(x, y);
-                    _glowVerts[j * GlowGrid + i] = parent.InverseTransformPoint(WorldFrame.ToUnity(px, py, h + GlowLift));
-                }
-            _glowMesh.vertices = _glowVerts;
-            _glowMesh.RecalculateBounds();
-        }
-
         public void Destroy()
         {
-            RiderRig.Gone(_glowMesh);
+            _glow.Destroy();
             RiderRig.Gone(FlameMaterial);
             RiderRig.Gone(GlowMaterial);
-            RiderRig.Gone(_glow.gameObject);
         }
     }
 }

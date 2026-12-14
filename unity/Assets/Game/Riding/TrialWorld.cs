@@ -75,7 +75,9 @@ namespace SnowboardAnywhere.Game.Riding
             _time += dt;
             Ghost.Show(trial.ghostAt(trial.time), (float)dt);
             Ghost.ShowTrail(trial.best, trial.time);
-            if (Player != null) Player.SnowPatch = trial.state == TrialState.running && Ghost.Abilities && Ghost.Look.Ability != GhostAbility.None ? Ghost.Patch : null;
+            // Settings > Time trial > Ghost abilities: the ghost's path rides differently, only while the run is on
+            bool rides = trial.state == TrialState.running && Ghost.Abilities && Ghost.Look.Ability != GhostAbility.None;
+            if (Player != null) Player.SnowPatch = rides ? Ghost.Patch : null;
             Race.Update(trial, dt);
             if (Race.Pass != GhostPass.None) _sounds?.GhostPass();
             bool walls = trial.state == TrialState.running || (trial.state == TrialState.armed && trial.candidates.Count == 1);

@@ -68,8 +68,6 @@ namespace SnowboardAnywhere.Sim
             return false;
         }
 
-        /// <summary>Follow the ground after a step on the snow, and leave it over a convex rollover at speed (`spd` the
-        /// speed before the step, `n` the ground normal it started on).</summary>
         /// <summary>how fast a snow bank turns a board riding into it (per s), and the bank height (m) where it turns fully</summary>
         const double BermTurnRate = 5, BermFull = 0.3;
 
@@ -83,9 +81,7 @@ namespace SnowboardAnywhere.Sim
             if (p == null) return;
             double h = p.Bank(r.X, r.Y);
             if (h <= 0) return;
-            const double e = 0.1;
-            double gx = (p.Bank(r.X + e, r.Y) - p.Bank(r.X - e, r.Y)) / (2 * e);
-            double gy = (p.Bank(r.X, r.Y + e) - p.Bank(r.X, r.Y - e)) / (2 * e);
+            Collision.BankSlope(p, r.X, r.Y, out double gx, out double gy);
             double gl = Geom2D.Length(gx, gy);
             if (gl < 1e-6) return;
             double ux = gx / gl, uy = gy / gl; // up the bank
@@ -102,6 +98,8 @@ namespace SnowboardAnywhere.Sim
             r.Heading += turn; r.BoardYaw += turn;
         }
 
+        /// <summary>Follow the ground after a step on the snow, and leave it over a convex rollover at speed (`spd` the
+        /// speed before the step, `n` the ground normal it started on).</summary>
         public static void FollowGround(Rider r, double dt, double spd, double[] n)
         {
             var pack = r.Pack;
@@ -130,8 +128,10 @@ namespace SnowboardAnywhere.Sim
                     var nt = pack.groundNormal(r.X, r.Y, NT, r.Z);
                     r.Vz = Math.Min(r.Vz, -(r.Vx * nt[0] + r.Vy * nt[1]) / Math.Max(0.2, nt[2]));
                 }
-                // off a ghost's snow bank, as off a rock's dome: never climbing faster than the ground under the bank
-                if (r.SnowPatch != null && r.SnowPatch.Bank(r.X, r.Y) > 0)
+                // off a ghost's snow bank, as off a rock's dome: never climbing faster than the ground under the bank,
+                // also on the step that just went over its edge onto plain snow
+                var bank = r.SnowPatch;
+                if (bank != null && (bank.Bank(r.X, r.Y) > 0 || bank.Bank(r.X - r.Vx * dt, r.Y - r.Vy * dt) > 0))
                 {
                     var nt = pack.groundNormal(r.X, r.Y, NT, r.Z);
                     r.Vz = Math.Min(r.Vz, -(r.Vx * nt[0] + r.Vy * nt[1]) / Math.Max(0.2, nt[2]));

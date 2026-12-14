@@ -38,13 +38,19 @@ namespace SnowboardAnywhere.Sim
             return f > g ? f : g;
         }
 
+        /// <summary>the rise per metre of a patch's bank at (x, y) along x and y, from samples 0.1 m either side</summary>
+        public static void BankSlope(ISnowPatch p, double x, double y, out double gx, out double gy)
+        {
+            const double e = 0.1;
+            gx = (p.Bank(x + e, y) - p.Bank(x - e, y)) / (2 * e);
+            gy = (p.Bank(x, y + e) - p.Bank(x, y - e)) / (2 * e);
+        }
+
         /// <summary>the normal <paramref name="n"/> tilted by the slope of a patch's bank at (x, y), if there is one</summary>
         static void TiltByBank(ISnowPatch p, double x, double y, double[] n)
         {
-            const double e = 0.1;
-            double bx0 = p.Bank(x - e, y), bx1 = p.Bank(x + e, y), by0 = p.Bank(x, y - e), by1 = p.Bank(x, y + e);
-            if (bx0 == 0 && bx1 == 0 && by0 == 0 && by1 == 0) return;
-            double gx = (bx1 - bx0) / (2 * e), gy = (by1 - by0) / (2 * e);
+            BankSlope(p, x, y, out double gx, out double gy);
+            if (gx == 0 && gy == 0) return;
             double nz = Math.Max(0.2, n[2]), hx = -n[0] / nz + gx, hy = -n[1] / nz + gy, l = Geom2D.Length(hx, hy, 1);
             n[0] = -hx / l; n[1] = -hy / l; n[2] = 1 / l;
         }

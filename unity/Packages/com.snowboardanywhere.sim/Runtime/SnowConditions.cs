@@ -34,7 +34,9 @@ namespace SnowboardAnywhere.Sim
     /// <summary>Something laid on the snow that rides differently: called after the snow is worked out at each step.</summary>
     public interface ISnowPatch
     {
-        /// <summary>change <paramref name="snow"/> (and <paramref name="surface"/>) at pack (<paramref name="x"/>, <paramref name="y"/>)</summary>
+        /// <summary>
+        /// change <paramref name="snow"/> (and <paramref name="surface"/>) at pack (<paramref name="x"/>, <paramref name="y"/>)
+        /// </summary>
         void Apply(double x, double y, SnowState snow, SurfaceInfo surface);
         /// <summary>snow heaped on the ground at (x, y) that rides as ground (m over it; 0 for none)</summary>
         double Bank(double x, double y);

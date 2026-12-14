@@ -59,13 +59,13 @@ namespace SnowboardAnywhere.Game.Riding.Tests
         [Test]
         public void TrailFadesOverItsWindow()
         {
-            // the fixture's 6 s run slowed to 18 s, so 12 s in the trail has samples both sides of its 8 s window
-            var best = FixtureBest();
-            best.time *= 3;
-            foreach (var s in best.samples) s.t *= 3;
+            // Heavenly's glowing trail; the fixture's 6 s run slowed to 18 s, so 12 s in it has samples both sides of its
+            // 8 s window
+            world.Ghost.Style = GhostStyle.Heavenly;
             double t = 12;
-            RunAt(t, best);
+            SlowRunAt(t);
             var trail = world.Ghost.Trail;
+            Assert.False(trail.Lasting, "Heavenly's trail glows and fades");
             Assert.True(trail.Visible, "a trail behind the ghost");
             Assert.That(trail.Points.Count, Is.GreaterThan(2));
             Assert.True(trail.Points.All(p => p.t > t - GhostTrail.Window && p.t <= t), "only the last 8 s of the run");
@@ -127,20 +127,22 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             {
                 world.Ghost.MeltInto(deform, stamp);
                 world.Ghost.Style = GhostStyle.Fire;
+                world.Ghost.Abilities = true;
                 Assert.AreEqual(GhostAbility.Melt, world.Ghost.Look.Ability, "Fire is the style with an ability");
                 var trial = SlowRunAt(12);
                 var fire = world.Ghost.Fire;
-                Assert.True(fire.Flames.isPlaying && fire.Embers.isPlaying, "flames and embers");
+                Assert.True(fire.Flames.isPlaying && fire.Embers.isPlaying && fire.Wake.isPlaying, "flames, embers and the burning wake");
                 Assert.True(fire.Light.enabled && fire.Light.type == LightType.Point && fire.Light.shadows == LightShadows.None, "one point light, no shadows");
                 Assert.True(fire.Glowing, "the glow on the snow");
-                Assert.That(fire.Flames.main.maxParticles + fire.Embers.main.maxParticles, Is.LessThanOrEqualTo(208), "the particle budget");
+                int particles = fire.Flames.main.maxParticles + fire.Embers.main.maxParticles + fire.Wake.main.maxParticles;
+                Assert.That(particles, Is.LessThanOrEqualTo(468), "the particle budget");
 
                 var melt = world.Ghost.Melt;
                 Assert.True(melt.On && deform.sources.Contains(melt), "the melt stamps into the snow");
                 var offsets = new System.Collections.Generic.List<Vector2>();
                 melt.Mesh.GetUVs(1, offsets);
                 Assert.AreEqual(-GhostMelt.Depth, offsets[offsets.Count - 1].x, 0.01, "deepest where the ghost is");
-                Assert.That(offsets[0].x, Is.GreaterThan(-GhostMelt.Depth * 0.1f), "filled back in at the trail's old end");
+                Assert.AreEqual(-GhostMelt.Depth, offsets[0].x, 1e-6, "melted the whole run: the path's first point too");
                 var trail = world.Ghost.Trail.Material;
                 Assert.AreEqual(10f, trail.GetFloat("_DstBlend"), "the slush darkens the snow (alpha blend)");
                 Assert.AreEqual(1f, trail.GetFloat("_OnSnow"), "and lies down in the melt");

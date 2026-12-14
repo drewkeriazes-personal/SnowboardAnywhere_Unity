@@ -6,19 +6,21 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
-    /// The time trial ghost's trail. Most styles leave a glowing ribbon on the snow along the ghost's last
-    /// <see cref="Window"/> seconds, fading with age. A style with an ability lays a path that stays for the whole run:
-    /// Fire burns a cone off the tail of its board (flames for <see cref="BurnAge"/> s, then a singed strip of bare
-    /// ground), Ice glazes an icy strip. Those paths ride differently (<see cref="GhostPatch"/>).
+    /// The time trial ghost's trail, fanning out as a cone off the tail of its board. Heavenly and Shadow leave a glowing
+    /// ribbon along the ghost's last <see cref="Window"/> seconds, fading with age. Fire and Ice lay a path that stays for
+    /// the whole run: Fire's burns for a second, then lies as a singed strip of bare ground; Ice's is glazed. How the
+    /// paths ride is <see cref="GhostPatch"/>.
     /// </summary>
     public sealed class GhostTrail
     {
-        /// <summary>how far back the glowing trail reaches (s of the ghost's run), its width (m) and its height over the ground (m)</summary>
+        /// <summary>how far back the glowing trail reaches (s of the ghost's run)</summary>
         public const double Window = 8;
+        /// <summary>a glowing trail's width unless its style sets one, and every trail's height over the ground (m)</summary>
         const float Width = 0.5f, Lift = 0.04f;
-        /// <summary>the lasting paths' cone: from <see cref="ConeTip"/> m wide at the board to their full width over <see cref="ConeAge"/> s</summary>
+        /// <summary>Fire's burned path's width, and every trail's width at the board's tail (m)</summary>
         public const float BurnWidth = 3.6f, ConeTip = 0.3f;
-        public const double ConeAge = 0.6, BurnAge = 1.0;
+        /// <summary>the age (s) at which a trail's cone reaches its full width</summary>
+        public const double ConeAge = 0.6;
         /// <summary>Ice's glazed strip (m)</summary>
         public const float IceWidth = 2.4f;
         /// <summary>a 10 Hz ghost over the window, the current pose and room for faster old ghosts</summary>
@@ -45,6 +47,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the vertices of settled rows of a lasting path, by point index (their ground reads are done once)</summary>
         readonly List<Vector3[]> _rows = new List<Vector3[]>();
         double _lastTime = double.NaN;
+        /// <summary>the best a lasting path was read from, and the next of its samples not yet read</summary>
+        Best _pathBest;
+        int _next;
+        /// <summary>a row's vertices until it settles into <see cref="_rows"/></summary>
+        readonly Vector3[] _row = new Vector3[PathColumns];
         Color _colour = Color.white;
         Mode _mode;
         float _glowWidth = Width;
@@ -86,6 +93,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             _glowWidth = look.TrailWidth > 0 ? look.TrailWidth : Width;
             _mode = look.Ability == GhostAbility.Melt ? Mode.Burn : look.Ability == GhostAbility.Freeze ? Mode.Ice : Mode.Glow;
             _rows.Clear();
+            _pathBest = null; // the path is read again in the new mode
             GhostMaterials.Blend(Material, look.Additive && _mode == Mode.Glow); // a lasting path covers the snow
             Material.SetFloat("_OnSnow", _mode == Mode.Burn ? 1 : 0); // the burned ground lies down in its own melt
             Material.SetFloat("_Bare", _mode == Mode.Burn ? 1 : _mode == Mode.Ice ? 2 : 0);
@@ -97,26 +105,75 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         public void Show(Best best, double time, GhostSample now)
         {
-            _points.Clear();
-            _half.Clear();
             if (best == null || now == null) { Hide(); return; }
-            if (!(time >= _lastTime)) _rows.Clear(); // a new run: the old path's rows go
+            bool newRun = !(time >= _lastTime) || best != _pathBest;
             _lastTime = time;
-            bool lasting = Lasting;
-            double window = lasting ? double.PositiveInfinity : Window;
-            int max = lasting ? PathPoints : MaxPoints;
-            foreach (var s in best.samples)
-            {
-                if (s.t <= time - window) continue;
-                if (s.t >= now.t || _points.Count == max - 1) break;
-                if (lasting && _points.Count > 0 && Dist(_points[_points.Count - 1], s.x, s.y) < PathStep) continue;
-                Add(s.x, s.y, s.t, time);
-            }
-            // the pose's own time: a finished ghost stands at its last sample, and its trail fades out behind it
-            if (now.t > time - window) Add(now.x, now.y, now.t, time);
+            if (Lasting) ShowPath(best, time, now, newRun);
+            else ShowGlow(best, time, now);
             if (_points.Count < 2) { Hide(); return; }
             Build(time);
             if (!_root.gameObject.activeSelf) _root.gameObject.SetActive(true);
+        }
+
+        /// <summary>the last <see cref="Window"/> s of the run, read afresh each frame (at most <see cref="MaxPoints"/>)</summary>
+        void ShowGlow(Best best, double time, GhostSample now)
+        {
+            _points.Clear();
+            _half.Clear();
+            var samples = best.samples;
+            for (int i = FirstAfter(samples, time - Window); i < samples.Length; i++)
+            {
+                var s = samples[i];
+                if (s.t >= now.t || _points.Count == MaxPoints - 1) break;
+                Add(s.x, s.y, s.t, time);
+            }
+            // the pose's own time: a finished ghost stands at its last sample, and its trail fades out behind it
+            if (now.t > time - Window) Add(now.x, now.y, now.t, time);
+        }
+
+        /// <summary>
+        /// the whole run so far, one point every <see cref="PathStep"/> m: kept from frame to frame, reading only the
+        /// samples the ghost passed since the last one (a new run or a new best starts it over), then the pose
+        /// </summary>
+        void ShowPath(Best best, double time, GhostSample now, bool newRun)
+        {
+            int last = _points.Count - 1;
+            if (newRun)
+            {
+                _points.Clear(); _half.Clear(); _rows.Clear();
+                _next = 0;
+                _pathBest = best;
+            }
+            else if (last >= 0) { _points.RemoveAt(last); _half.RemoveAt(last); } // last frame's pose
+            var samples = best.samples;
+            for (; _next < samples.Length; _next++)
+            {
+                var s = samples[_next];
+                if (s.t >= now.t || _points.Count == PathPoints - 1) break;
+                if (_points.Count > 0 && Dist(_points[_points.Count - 1], s.x, s.y) < PathStep) continue;
+                Add(s.x, s.y, s.t, time);
+            }
+            Add(now.x, now.y, now.t, time);
+            // the cone's young end widens with age: back to the first point already at its full width
+            for (int i = _points.Count - 1; i >= 0; i--)
+            {
+                double age = time - _points[i].t, h = HalfWidth(age);
+                if (age >= ConeAge && h == _half[i]) break;
+                _half[i] = h;
+            }
+        }
+
+        /// <summary>the first of <paramref name="samples"/> (in time order) later than <paramref name="cut"/> s</summary>
+        static int FirstAfter(GhostSample[] samples, double cut)
+        {
+            int lo = 0, hi = samples.Length;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (samples[mid].t <= cut) lo = mid + 1;
+                else hi = mid;
+            }
+            return lo;
         }
 
         static double Dist((double x, double y, double t) p, double x, double y) =>
@@ -143,6 +200,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             _points.Clear();
             _half.Clear();
+            _pathBest = null;
             if (_root.gameObject.activeSelf) _root.gameObject.SetActive(false);
         }
 
@@ -165,7 +223,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 if (row == null)
                 {
                     row = Row(i, cols);
-                    if (Lasting && age > Settled && i == _rows.Count) _rows.Add(row);
+                    if (Lasting && age > Settled && i == _rows.Count) _rows.Add((Vector3[])row.Clone());
                 }
                 float v = (float)System.Math.Min(age, Settled + 1);
                 for (int j = 0; j < cols; j++)
@@ -191,7 +249,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             _mesh.RecalculateBounds();
         }
 
-        /// <summary>the <paramref name="cols"/> vertices across point <paramref name="i"/>, on the ground</summary>
+        /// <summary>the <paramref name="cols"/> vertices across point <paramref name="i"/>, on the ground (in a shared buffer)</summary>
         Vector3[] Row(int i, int cols)
         {
             int n = _points.Count;
@@ -201,7 +259,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             double half = _half[i];
             double px = len > 1e-6 ? -dy / len * half : half, py = len > 1e-6 ? dx / len * half : 0;
             var p = _points[i];
-            var row = new Vector3[cols];
+            var row = _row;
             for (int j = 0; j < cols; j++)
             {
                 double side = 2.0 * j / (cols - 1) - 1;

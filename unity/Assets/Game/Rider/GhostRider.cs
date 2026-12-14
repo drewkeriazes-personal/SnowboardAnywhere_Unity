@@ -59,7 +59,17 @@ namespace SnowboardAnywhere.Game.RiderBody
         public GhostPatch Patch { get; } = new GhostPatch();
         bool Freezes => Look.Ability == GhostAbility.Freeze;
         /// <summary>Settings > Time trial > Ghost abilities: the trail changes the ride (and Ice's banks stand); off, looks only</summary>
-        public bool Abilities { get; set; }
+        public bool Abilities
+        {
+            get => _abilities;
+            set
+            {
+                if (value == _abilities) return;
+                _abilities = value;
+                if (!value) Melt?.Hide(); // the burned path stays, lying on unmelted snow
+            }
+        }
+        bool _abilities;
         /// <summary>Fire's flames, light and glow on the snow (its ability, with <see cref="Melt"/>)</summary>
         public GhostFire Fire { get; }
         /// <summary>Fire's melt along the trail, once the snow's deformation is handed in (<see cref="MeltInto"/>), else null</summary>
@@ -147,7 +157,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void ShowTrail(Best best, double time)
         {
             Trail.Show(best, time, Pose);
-            if (Melts && Trail.Visible) Melt?.Show(Trail.Points, Trail.HalfWidths);
+            if (Melts && _abilities && Trail.Visible) Melt?.Show(Trail.Points, Trail.HalfWidths);
             else Melt?.Hide();
             if (Freezes && Abilities && Trail.Visible) Banks.Show(Trail);
             else Banks.Hide();

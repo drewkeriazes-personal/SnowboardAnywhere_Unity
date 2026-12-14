@@ -30,7 +30,6 @@ namespace SnowboardAnywhere.Sim
         double _lastGap = double.NaN, _rate;
         /// <summary>the rider's furthest distance along the course this run, held as the ghost's is</summary>
         double _riderAlong = double.NegativeInfinity;
-        /// <summary>the run time last seen: a smaller one is a new run, even with no idle frame between</summary>
 
         /// <summary>a run is on against a ghost, and the numbers below are this frame's</summary>
         public bool Live { get; private set; }

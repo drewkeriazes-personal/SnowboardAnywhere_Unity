@@ -176,7 +176,7 @@ namespace SnowboardAnywhere.Game.UI
                 Toggle("timeTrials", "Time trials", s => $"Start and finish gates on real runs, a timer, and a ghost of your best run. Off by default{KeysLine(s, "trial", "; ", " takes you to the nearest course")}."),
                 Pick("ghostStyle", "Ghost style", GHOST_STYLES, "The look of your best run's ghost and the trail it leaves, fanning out behind it. Ice glazes an icy path, Heavenly leaves a gold line under a pillar of light, Fire burns a path to bare ground, Shadow trails darkness and smoke.")
                     .With(r => r.get = s => s.str("ghostStyle") ?? "ice"),
-                Toggle("ghostAbilities", "Ghost abilities", "The ghost's trail changes your ride: Ice's path is fast and slippery between banks of snow you can ride like a luge run, Heavenly's gold line pushes you along, Fire's burned path slows you. Off: the trails are looks only and your bests race the plain mountain.")
+                Toggle("ghostAbilities", "Ghost abilities", "The ghost's trail changes your ride: Ice's path is fast and slippery between banks of snow you can ride like a luge run, Heavenly's gold line pushes you along, Fire burns its path to bare ground that slows you. Off: the trails are looks only (Fire's path lies on unmelted snow) and your bests race the plain mountain.")
                     .With(r => r.get = s => s.on("ghostAbilities")),
             } },
             new Section { cat = "gameplay", title = "Modes", rows = new[] {
