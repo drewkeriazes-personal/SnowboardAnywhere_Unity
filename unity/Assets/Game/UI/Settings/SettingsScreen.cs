@@ -44,10 +44,10 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>Peek: the screens step out of the way while it is held</summary>
         public event Action<bool> peeked;
 
-        static readonly HashSet<string> NO_RESET = new HashSet<string> { "credits", "launcher" };
         SettingsOpen o;
         string cat = "gameplay";
-        Settings draft;
+        readonly SettingsEditor editor;
+        readonly DoublePress resetArm = new DoublePress();
         readonly TextField search;
         readonly VisualElement detail, hintBar, leave, cathint, peekB, nomatch;
         readonly ScrollView rowsEl, catsEl;
@@ -56,7 +56,6 @@ namespace SnowboardAnywhere.Game.UI
         readonly Dictionary<string, VisualElement> pages = new Dictionary<string, VisualElement>();
         readonly List<(Row r, VisualElement e)> rowEls = new List<(Row, VisualElement)>();
         readonly Dictionary<string, string> status = new Dictionary<string, string>();
-        (string what, float t)? armed;
         float fpsTimer, rumbleLeft;
         Gamepad rumbling;
         bool peeking;
@@ -67,7 +66,7 @@ namespace SnowboardAnywhere.Game.UI
         public SettingsScreen(Settings s)
         {
             this.s = s;
-            draft = s.Copy();
+            editor = new SettingsEditor(s);
             el.styleSheets.Add(Resources.Load<StyleSheet>("SnowboardAnywhere/Settings"));
             el.pickingMode = PickingMode.Position;
 
@@ -149,7 +148,7 @@ namespace SnowboardAnywhere.Game.UI
             el.EnableInClassList("over-menu", !o.overGame);
             peekB.style.display = o.overGame ? DisplayStyle.Flex : DisplayStyle.None;
             search.SetValueWithoutNotify("");
-            draft = s.Copy();
+            editor.ResetDraft();
             leave.style.display = DisplayStyle.None;
             el.style.display = DisplayStyle.Flex;
             DrawSlots();
@@ -199,10 +198,10 @@ namespace SnowboardAnywhere.Game.UI
             if (o == null) return;
             var was = o;
             if (MenuNav.Open(leaveScreen)) CloseLeave();
-            draft = s.Copy();
+            editor.ResetDraft();
             CancelListen();
             Peek(false);
-            armed = null;
+            resetArm.Clear();
             o = null;
             el.style.display = DisplayStyle.None;
             MenuNav.Pop(screen);
@@ -216,7 +215,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             if (o == null) return;
             if (o.fps != null && (fpsTimer += dt) >= 0.5f) { fpsTimer = 0; fpsEl.text = $"{Math.Round(o.fps())} fps"; }
-            if (armed != null && Time.realtimeSinceStartup - armed.Value.t >= 3) { armed = null; ArmLabels(); Hints(); }
+            if (resetArm.Expire(Time.realtimeSinceStartup)) { ArmLabels(); Hints(); }
             TickListen();
             TickMusic(dt);
             if (rumbling != null && (rumbleLeft -= dt) <= 0) { rumbling.SetMotorSpeeds(0, 0); rumbling = null; }
@@ -235,7 +234,7 @@ namespace SnowboardAnywhere.Game.UI
                 var sect = Add(page, "sect");
                 var sh = Add(sect, "sh");
                 Text(sh, "sh-title", sec.title.ToUpperInvariant());
-                if (first && !NO_RESET.Contains(c))
+                if (first && SettingsEditor.CanReset(c))
                 {
                     var b = Btn(sh, "reset-cat", $"Reset {label.ToLowerInvariant()}", () => AskReset(c));
                     b.AddToClassList("nav");
@@ -293,8 +292,8 @@ namespace SnowboardAnywhere.Game.UI
                     sl.AddToClassList("range");
                     sl.RegisterValueChangedCallback(ev =>
                     {
-                        double q = Math.Round(Math.Round(ev.newValue / r.step) * r.step, 4);
-                        if (SettingsRows.Str(q) != SettingsRows.Str(r.get(Src(r)))) Change(r, q);
+                        double q = RowStep.Snap(r, ev.newValue);
+                        if (SettingsRows.Str(q) != SettingsRows.Str(r.get(editor.Source(r)))) Change(r, q);
                     });
                     ctl.Add(sl);
                     Text(ctl, "val", "");
@@ -313,17 +312,15 @@ namespace SnowboardAnywhere.Game.UI
 
         // ---------------------------------------------------------------- values
 
-        /// <summary>the settings a row reads and writes: the draft for a held graphics row, else the live settings</summary>
-        Settings Src(Row r) => r.held ? draft : s;
         /// <summary>the held fields changed in the draft and not applied yet</summary>
-        public List<string> Pending() => SettingsRows.HELD_FIELDS.Where(f => !Equals(draft[f], s[f])).ToList();
+        public List<string> Pending() => editor.Pending();
 
         void FillAll()
         {
             int pending = Pending().Count;
             foreach (var (r, e) in rowEls)
             {
-                var src = Src(r);
+                var src = editor.Source(r);
                 e.EnableInClassList("gone", r.hidden?.Invoke() == true);
                 e.EnableInClassList("overridden", r.note?.Invoke(src) != null);
                 e.EnableInClassList("waiting", Waiting.ContainsKey(r.id) || NotNeeded.ContainsKey(r.id));
@@ -334,7 +331,7 @@ namespace SnowboardAnywhere.Game.UI
                     if (r.id == MusicRow && musicStatus != null) st = musicStatus();
                     if (r.id == "gfx-apply")
                     {
-                        st = pending > 0 ? $"{pending} {(pending == 1 ? "change" : "changes")} waiting" : "Nothing to apply";
+                        st = SettingsEditor.ApplyStatus(pending);
                         b.SetEnabled(pending > 0);
                         b.EnableInClassList("primary", pending > 0);
                     }
@@ -343,7 +340,7 @@ namespace SnowboardAnywhere.Game.UI
                 }
                 if (!r.valued) continue;
                 object v = r.get(src);
-                e.EnableInClassList("pending", r.held && SettingsRows.Str(v) != SettingsRows.Str(r.get(s)));
+                e.EnableInClassList("pending", editor.IsPending(r));
                 switch (r.kind)
                 {
                     case RowKind.toggle:
@@ -386,25 +383,25 @@ namespace SnowboardAnywhere.Game.UI
 
         void Change(Row r, object v)
         {
-            if (r.set == null) return;
-            if (r.external) { r.set(s, v); FillAll(); return; }
-            if (r.held) { r.set(draft, v); FillAll(); Hints(); return; } // FEAT-285: waits for Apply
-            r.set(s, v);
-            Commit(r.What);
+            switch (editor.Change(r, v))
+            {
+                case EditResult.Outside: FillAll(); break;
+                case EditResult.Held: FillAll(); Hints(); break; // waits for Apply
+                case EditResult.Saved: Commit(r.What); break;
+            }
         }
 
-        /// <summary>FEAT-285: the held graphics options go live; the settings screen stays open</summary>
+        /// <summary>the held graphics options go live; the settings screen stays open</summary>
         void Apply()
         {
-            if (Pending().Count == 0) return;
-            foreach (var f in SettingsRows.HELD_FIELDS) s[f] = draft[f];
+            if (!editor.ApplyDraft()) return;
             o?.onChange?.Invoke("save");
             if (o?.onApply != null) o.onApply(); else o?.onChange?.Invoke("quality");
-            draft = s.Copy();
+            editor.ResetDraft();
             FillAll(); Hints();
         }
 
-        void Discard() { draft = s.Copy(); FillAll(); Hints(); }
+        void Discard() { editor.ResetDraft(); FillAll(); Hints(); }
 
         void Commit(params string[] whats)
         {
@@ -417,25 +414,9 @@ namespace SnowboardAnywhere.Game.UI
         bool Adjust(Row r, int d)
         {
             if (!r.valued) return false;
-            var src = Src(r);
-            object v = r.get(src);
-            if (r.kind == RowKind.toggle) { Change(r, d > 0); return true; }
-            if (r.kind == RowKind.seg || r.kind == RowKind.pick)
-            {
-                var opts = r.opts(src);
-                int i = SettingsRows.IndexOf(opts, v);
-                int j = i < 0 ? (d > 0 ? 0 : opts.Length - 1) : Math.Max(0, Math.Min(opts.Length - 1, i + d));
-                if (j != i) Change(r, opts[j].v);
-                return true;
-            }
-            if (r.kind == RowKind.slider)
-            {
-                double n = Math.Round(Math.Max(r.min, Math.Min(r.max, (v is double x ? x : 0) + d * r.step)) / r.step, MidpointRounding.AwayFromZero) * r.step;
-                double f = double.Parse(Units.F(n, 4), System.Globalization.CultureInfo.InvariantCulture);
-                if (SettingsRows.Str(f) != SettingsRows.Str(v)) Change(r, f);
-                return true;
-            }
-            return false;
+            bool takes = r.kind == RowKind.toggle || r.kind == RowKind.seg || r.kind == RowKind.pick || r.kind == RowKind.slider;
+            if (takes && RowStep.TryStep(r, editor.Source(r), d, StepRule.Adjust, out var next)) Change(r, next);
+            return takes;
         }
 
         /// <summary>
@@ -452,22 +433,16 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>A / Enter / click on a row</summary>
         void Activate(Row r, VisualElement e)
         {
-            var src = Src(r);
-            if (r.kind == RowKind.toggle) Change(r, !(r.get(src) is bool b && b));
-            else if (r.kind == RowKind.seg || r.kind == RowKind.pick)
-            {
-                var opts = r.opts(src);
-                int i = SettingsRows.IndexOf(opts, r.get(src));
-                Change(r, opts[(i + 1) % opts.Length].v);
-            }
+            bool steps = r.kind == RowKind.toggle || r.kind == RowKind.seg || r.kind == RowKind.pick;
+            if (steps) { if (RowStep.TryStep(r, editor.Source(r), 1, StepRule.Cycle, out var next)) Change(r, next); }
             else if (r.kind == RowKind.color) e.Q<TextField>("hex").Focus();
             else if (r.kind == RowKind.action) RunAction(r.action);
         }
 
         void RunAction(string a)
         {
-            if (a == "keys-reset") { s["keys"] = Settings.MigrateKeys(null).keys; s["keysNote"] = false; Commit("keys"); DrawSlots(); }
-            else if (a == "pad-reset") { s["padKeys"] = Settings.MigratePadKeys(null); Commit("padKeys"); DrawSlots(); }
+            if (a == "keys-reset") { Commit(editor.ResetKeys()); DrawSlots(); }
+            else if (a == "pad-reset") { Commit(editor.ResetPadKeys()); DrawSlots(); }
             else if (a == "gfx-apply") Apply();
             else if (a == "rumble-test") status["rumble-test"] = TestRumble();
             else if (a == "built-clear") status["built-clear"] = "Nothing saved";
@@ -497,9 +472,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the first press arms, a second within 3 s resets</summary>
         void AskReset(string what)
         {
-            float now = Time.realtimeSinceStartup;
-            if (armed != null && armed.Value.what == what && now - armed.Value.t < 3) { armed = null; Reset(what); }
-            else armed = (what, now);
+            if (resetArm.Press(what, Time.realtimeSinceStartup)) { Commit(editor.Reset(what)); DrawSlots(); }
             ArmLabels(); Hints();
         }
 
@@ -508,36 +481,13 @@ namespace SnowboardAnywhere.Game.UI
             el.Query<Button>(className: "reset-cat").ForEach(b =>
             {
                 string c = ((string)b.userData).Substring(6);
-                bool on = armed?.what == c;
+                bool on = resetArm.Armed == c;
                 b.EnableInClassList("armed", on);
-                b.text = on ? "Press again to reset" : $"Reset {SettingsRows.CatLabel(c).ToLowerInvariant()}";
+                b.text = SettingsEditor.ResetLabel(c, on);
             });
             var all = el.Q<Button>("reset-all");
-            all.EnableInClassList("armed", armed?.what == "all");
-            all.text = armed?.what == "all" ? "Press again" : "Reset all";
-        }
-
-        void Reset(string what)
-        {
-            var d = Settings.Defaults();
-            if (what == "all")
-            {
-                // the held graphics options reset in the draft and wait for Apply like any other change to them
-                var applied = SettingsRows.HELD_FIELDS.ToDictionary(f => f, f => s[f]);
-                foreach (var kv in d.v) s[kv.Key] = kv.Value;
-                foreach (var f in SettingsRows.HELD_FIELDS) { draft[f] = s[f]; s[f] = applied[f]; }
-                Commit("reset", "clouds");
-            }
-            else
-            {
-                var whats = new List<string>();
-                var lens = s["goggleLens"]; // the outfit preset carries a lens, but the lens is Camera's setting
-                foreach (var r in SettingsRows.RowsOf(what)) if (r.set != null && !r.external) { r.set(Src(r), r.get(d)); if (!r.held) whats.Add(r.What); }
-                if (what == "rider") s["goggleLens"] = lens;
-                if (what == "controls") { s["keys"] = d["keys"]; s["padKeys"] = d["padKeys"]; s["keysNote"] = false; whats.Add("keys"); whats.Add("padKeys"); }
-                Commit(whats.ToArray());
-            }
-            DrawSlots();
+            all.EnableInClassList("armed", resetArm.Armed == "all");
+            all.text = resetArm.Armed == "all" ? "Press again" : "Reset all";
         }
 
         // ---------------------------------------------------------------- categories, search, detail, peek
@@ -549,7 +499,7 @@ namespace SnowboardAnywhere.Game.UI
             catsEl.Query<Button>(className: "cat").ForEach(b => b.EnableInClassList("on", (string)b.userData == c));
             foreach (var kv in pages) kv.Value.style.display = kv.Key == c ? DisplayStyle.Flex : DisplayStyle.None;
             rowsEl.scrollOffset = Vector2.zero;
-            armed = null; ArmLabels();
+            resetArm.Clear(); ArmLabels();
             if (focusFirst) screen.Focus(FirstRow());
             Hints();
         }
@@ -562,23 +512,19 @@ namespace SnowboardAnywhere.Game.UI
 
         void Cycle(int d)
         {
-            var shown = SettingsRows.CATEGORIES.Where(c => !SettingsRows.CatHidden(c.id)).Select(c => c.id).ToList();
-            int i = shown.IndexOf(cat);
-            string next = shown[((i + d) % shown.Count + shown.Count) % shown.Count];
+            string next = SettingsEditor.NextCategory(cat, d);
             bool inCats = screen.focused != null && catsEl.Contains(screen.focused);
             OpenCat(next, !inCats);
             if (inCats) screen.Focus(el.Q("cat-" + next));
         }
 
-        static string SearchText(Row r, Settings s) => $"{r.label} {r.desc(s)}".ToLowerInvariant();
-
         void ApplySearch()
         {
-            var q = search.value.Trim().ToLowerInvariant().Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            var q = SettingsEditor.SearchWords(search.value);
             bool on = q.Length > 0;
             el.EnableInClassList("searching", on);
-            foreach (var (r, e) in rowEls) e.EnableInClassList("miss", on && !q.All(w => SearchText(r, s).Contains(w)));
-            el.Query(className: "keyrow").ForEach(k => k.EnableInClassList("miss", on && !q.All(w => ((string)k.userData).Contains(w))));
+            foreach (var (r, e) in rowEls) e.EnableInClassList("miss", on && !SettingsEditor.Matches(SettingsEditor.SearchText(r, s), q));
+            el.Query(className: "keyrow").ForEach(k => k.EnableInClassList("miss", on && !SettingsEditor.Matches((string)k.userData, q)));
             // a key block shows when one of its keys matched
             foreach (var (r, e) in rowEls) if (on && r.kind == RowKind.custom && e.Query(className: "keyrow").Where(k => !k.ClassListContains("miss")).ToList().Count > 0) e.RemoveFromClassList("miss");
             bool any = false;
@@ -603,7 +549,7 @@ namespace SnowboardAnywhere.Game.UI
             while (rowE != null && !(rowE.userData is Row)) rowE = rowE.parent;
             if (rowE?.userData is Row r)
             {
-                var src = Src(r);
+                var src = editor.Source(r);
                 string keyLabel = f.ClassListContains("key") ? f.parent.parent.Q<Label>(className: "lbl")?.text : null;
                 Text(detail, "eyebrow", SettingsRows.CatLabel(SettingsRows.CatOf(r)).ToUpperInvariant());
                 Text(detail, "h3", (keyLabel ?? r.label).ToUpperInvariant());
@@ -660,7 +606,7 @@ namespace SnowboardAnywhere.Game.UI
                     if (f is TextField) return true;
                     return false;
                 case Intent.prevCat: case Intent.nextCat: Cycle(i == Intent.nextCat ? 1 : -1); return true;
-                case Intent.reset: if (!NO_RESET.Contains(cat) && search.value == "") AskReset(cat); return true;
+                case Intent.reset: if (SettingsEditor.CanReset(cat) && search.value == "") AskReset(cat); return true;
                 default: return false;
             }
         }
@@ -670,7 +616,7 @@ namespace SnowboardAnywhere.Game.UI
             if (hintBar == null) return;
             var h = new List<(string, string)> { ("select", "Select"), ("adjust", "Change"), ("cat", "Category") };
             if (o?.overGame == true) h.Add(("peek", "Hold to peek"));
-            if (search.value == "" && !NO_RESET.Contains(cat)) h.Add(("reset", armed?.what == cat ? "Press again to reset" : $"Reset {SettingsRows.CatLabel(cat).ToLowerInvariant()}"));
+            if (search.value == "" && SettingsEditor.CanReset(cat)) h.Add(("reset", SettingsEditor.ResetLabel(cat, resetArm.Armed == cat)));
             h.Add(("back", search.value != "" ? "Clear search" : "Back"));
             MenuNav.Hints(hintBar, h.ToArray());
             cathint.Clear();

@@ -5,16 +5,6 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Cameras
 {
-    /// <summary>the cameras C cycles through (TS CameraMode, less the eye camera, which is U-40's EyeCamera)</summary>
-    public enum CameraMode { chase, close, far, cine, fp, helmet, free }
-
-    /// <summary>One frame of camera input, in TS units: look deltas in mouse pixels (y down), the free fly keys -1, 0 or 1.</summary>
-    public struct CameraInput
-    {
-        public bool cycle, fly, glance, looking, flyFast;
-        public float lookDx, lookDy;
-        public int flyForward, flySide, flyRise;
-    }
 
     /// <summary>
     /// FEAT-448 (U-59): TS game/src/world/ChaseCamera.ts on a Unity camera, line for line: the four third-person framings

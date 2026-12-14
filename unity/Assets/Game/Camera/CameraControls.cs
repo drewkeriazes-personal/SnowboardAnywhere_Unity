@@ -17,17 +17,15 @@ namespace SnowboardAnywhere.Game.Cameras
     /// </summary>
     public sealed class CameraControls : IDisposable
     {
-        /// <summary>TS padCfg.dead, per axis</summary>
-        const float DEAD = 0.18f;
-
         public readonly InputAction camera, glance, look, fly, click, mouseDelta, stickX, stickY;
         public readonly InputAction flyForward, flyBack, flyLeft, flyRight, flyDown, flyUp, flyFast;
         readonly InputAction[] all;
 
+        readonly CameraMapping _mapping = new CameraMapping();
         /// <summary>Settings > Look speed: the right stick's rate times this (TS padCfg.lookSens)</summary>
-        public float LookSpeed { get; set; } = 1;
+        public float LookSpeed { get => _mapping.LookSpeed; set => _mapping.LookSpeed = value; }
         /// <summary>Settings > Invert look Y: pushing the right stick up looks down</summary>
-        public bool InvertY { get; set; }
+        public bool InvertY { get => _mapping.InvertY; set => _mapping.InvertY = value; }
 
         /// <param name="bindings">the rebindable keys' paths; null: TS's defaults</param>
         public CameraControls(CameraBindings bindings = null)
@@ -63,45 +61,20 @@ namespace SnowboardAnywhere.Game.Cameras
             return a;
         }
 
-        static float Axis(InputAction a)
-        {
-            float v = a.ReadValue<float>();
-            return Math.Abs(v) > DEAD ? (v - Math.Sign(v) * DEAD) / (1 - DEAD) : 0;
-        }
-
-        static int Keys(InputAction plus, InputAction minus) => (plus.IsPressed() ? 1 : 0) - (minus.IsPressed() ? 1 : 0);
-
-        /// <summary>
-        /// This frame's camera input. The mouse counts while the cursor is locked or free look is held (TS onMove); the right
-        /// stick looks at TS's 840 / 600 px a second times the look speed and holds free look while it is off centre (TS
-        /// Controls.looking). <paramref name="pad"/> adds the DualSense's tilt to the look and its swipe to the camera key.
-        /// </summary>
+        /// <summary>This frame's camera input (<see cref="CameraMapping.Map"/>)</summary>
         public CameraInput Read(float dt, bool cursorLocked, in PadLook pad = default)
         {
-            float px = Axis(stickX) * LookSpeed, py = -Axis(stickY) * LookSpeed * (InvertY ? -1 : 1); // TS pad y is down
-            bool looking = look.IsPressed() || px != 0 || py != 0 || pad.Looking;
-            var i = new CameraInput
+            var d = mouseDelta.ReadValue<UnityEngine.Vector2>();
+            var s = new CameraSnapshot
             {
-                cycle = camera.WasPressedThisFrame() || pad.Cycle,
-                fly = fly.WasPressedThisFrame(),
-                glance = glance.IsPressed(),
-                looking = looking,
-                flyForward = Keys(flyForward, flyBack),
-                flySide = Keys(flyRight, flyLeft),
-                flyRise = Keys(flyUp, flyDown),
-                flyFast = flyFast.IsPressed(),
+                CameraPressed = camera.WasPressedThisFrame(), FlyPressed = fly.WasPressedThisFrame(),
+                Glance = glance.IsPressed(), Look = look.IsPressed(),
+                FlyForward = flyForward.IsPressed(), FlyBack = flyBack.IsPressed(), FlyLeft = flyLeft.IsPressed(),
+                FlyRight = flyRight.IsPressed(), FlyDown = flyDown.IsPressed(), FlyUp = flyUp.IsPressed(),
+                FlyFast = flyFast.IsPressed(),
+                StickX = stickX.ReadValue<float>(), StickY = stickY.ReadValue<float>(), MouseDx = d.x, MouseDy = d.y,
             };
-            if (cursorLocked || looking)
-            {
-                var d = mouseDelta.ReadValue<UnityEngine.Vector2>();
-                i.lookDx = d.x;
-                i.lookDy = -d.y; // TS movementY is down
-            }
-            i.lookDx += px * 840 * dt;
-            i.lookDy += py * 600 * dt;
-            i.lookDx += pad.Dx;
-            i.lookDy += pad.Dy;
-            return i;
+            return _mapping.Map(s, dt, cursorLocked, pad);
         }
 
         public void Dispose()
@@ -133,20 +106,5 @@ namespace SnowboardAnywhere.Game.Cameras
         public static readonly CameraBindings Default = new CameraBindings(
             new[] { "<Keyboard>/c", "<Gamepad>/dpad/up" }, new[] { "<Keyboard>/g", "<Gamepad>/rightStickPress" },
             new[] { "<Keyboard>/leftAlt", "<Mouse>/rightButton" }, new[] { "<Keyboard>/backquote" });
-    }
-
-    /// <summary>a frame of the DualSense's extras for the camera: the tilt's look turn (px of mouse), free look held, a swipe</summary>
-    public readonly struct PadLook
-    {
-        public readonly float Dx, Dy;
-        public readonly bool Looking, Cycle;
-
-        public PadLook(float dx, float dy, bool looking, bool cycle)
-        {
-            Dx = dx;
-            Dy = dy;
-            Looking = looking;
-            Cycle = cycle;
-        }
     }
 }
