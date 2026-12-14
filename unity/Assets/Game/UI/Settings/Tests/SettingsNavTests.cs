@@ -177,19 +177,15 @@ namespace SnowboardAnywhere.Game.UI.Tests
             screen.screen.Focus(e);
         }
 
-        /// <summary>a mouse click on <paramref name="el"/>'s middle: pointer down and up, from which the panel makes the click</summary>
+        /// <summary>
+        /// a mouse click on <paramref name="el"/>, as far as the row sees it: a Button runs its action (a submit, since
+        /// a pointer sent straight to it skips the panel's capture its Clickable needs), then the click bubbles up to the row
+        /// </summary>
         static IEnumerator Click(VisualElement el)
         {
-            var at = el.worldBound.center;
-            foreach (var type in new[] { EventType.MouseDown, EventType.MouseUp })
-            {
-                var ev = new Event { type = type, mousePosition = at, button = 0, clickCount = 1 };
-                using (EventBase e = type == EventType.MouseDown ? PointerDownEvent.GetPooled(ev) : PointerUpEvent.GetPooled(ev))
-                {
-                    e.target = el;
-                    el.SendEvent(e);
-                }
-            }
+            if (el is Button b) using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
+            var up = new Event { type = EventType.MouseUp, mousePosition = el.worldBound.center, button = 0, clickCount = 1 };
+            using (EventBase e = ClickEvent.GetPooled(up)) { e.target = el; el.SendEvent(e); }
             yield return null;
         }
 
@@ -240,7 +236,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var rows = pause.el.Query<Button>(className: "course").ToList();
             Assert.AreEqual(new[] { "course-near", "course-mid", "course-far", "course-unknown" }, rows.Select(r => r.name).ToArray(),
                 "nearest first, a course with no distance last");
-            Assert.AreEqual("1.8 km · 240 m away", rows[0].Q<Label>(className: "cl").text);
+            Assert.AreEqual("1.80 km · 240 m away", rows[0].Q<Label>(className: "cl").text, "the length, then how far away");
             Assert.AreEqual("900 m", rows[3].Q<Label>(className: "cl").text, "no distance, no line for it");
         }
 

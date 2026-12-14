@@ -71,17 +71,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             if (!On || _ability != GhostAbility.Freeze) return 0;
             Sync();
-            // the bank stands on the distance out of the whole path (the nearest edge of any segment), not on each segment
-            // alone: a segment's rounded end lies inside its neighbours' path, and its own bank there would be a bump in
-            // the run. The nearest edge moves smoothly, so the height has no step either: a step is a wall the board
-            // climbs in one frame (the normal's finite difference reads a cliff) and then leaves as a kicker
-            double outOf = double.PositiveInfinity, ageAt = 0;
+            // The height must have no step: a step is a wall the board climbs in one frame (the normal's finite difference
+            // reads a cliff) and then leaves as a kicker. Each segment's own bank, as built so far, is continuous, and so is
+            // their highest; but a segment's rounded end lies inside its neighbours' path, where its bank would be a bump
+            // in the run. So that highest is capped by a full bank on the distance out of the whole path, which is 0 inside
+            // it. Taking the age at the nearest edge instead would step where two legs of different ages meet.
+            double outOf = double.PositiveInfinity, built = 0;
             foreach (int i in Near(x, y))
             {
                 Segment(i, x, y, out double d, out double h, out double age);
-                if (d - h < outOf) { outOf = d - h; ageAt = age; }
+                outOf = Math.Min(outOf, d - h);
+                built = Math.Max(built, Profile(d - h, age));
             }
-            return double.IsInfinity(outOf) ? 0 : Profile(outOf, ageAt);
+            return double.IsInfinity(outOf) ? 0 : Math.Min(built, Profile(outOf, BankBuilt));
         }
 
         /// <summary>a bank's height <paramref name="out"/> m outside the path's edge, built for <paramref name="age"/> s</summary>
