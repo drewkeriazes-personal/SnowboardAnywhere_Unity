@@ -48,6 +48,29 @@ namespace SnowboardAnywhere.Game.UI
             ring.Add(inner);
             // first, so an item's own children (a card's labels) draw over the wash
             item.Insert(0, ring);
+            if (item is TextElement te) KeepTextSize(te);
+        }
+
+        /// <summary>
+        /// A TextElement with a child loses its text measure, so a button sized by its own text (a corner link, "reset
+        /// to resort start") would shrink to its padding and wrap at every letter. Its text's size comes back as a
+        /// minimum, kept current as the text changes (a change repaints it).
+        /// </summary>
+        static void KeepTextSize(TextElement te)
+        {
+            te.RegisterCallback<AttachToPanelEvent>(_ => Fit(te));
+            te.generateVisualContent += _ => te.schedule.Execute(() => Fit(te));
+        }
+
+        static void Fit(TextElement te)
+        {
+            if (te.panel == null || string.IsNullOrEmpty(te.text)) return;
+            var size = te.MeasureTextSize(te.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+            var st = te.resolvedStyle;
+            float w = Mathf.Ceil(size.x) + st.paddingLeft + st.paddingRight + st.borderLeftWidth + st.borderRightWidth;
+            float h = Mathf.Ceil(size.y) + st.paddingTop + st.paddingBottom + st.borderTopWidth + st.borderBottomWidth;
+            if (Mathf.Abs(te.style.minWidth.value.value - w) > 0.5f) te.style.minWidth = w;
+            if (Mathf.Abs(te.style.minHeight.value.value - h) > 0.5f) te.style.minHeight = h;
         }
 
         /// <summary>TS `linear-gradient(90deg or 180deg, var(--accent-wash), transparent)` as a 1-pixel ramp</summary>
