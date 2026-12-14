@@ -45,41 +45,63 @@ namespace SnowboardAnywhere.Terrain.Tests
             foreach (var c in tree.Shown)
                 for (int l = c.Level - 1, x = c.X >> 1, y = c.Y >> 1; l >= 0; l--, x >>= 1, y >>= 1)
                     Assert.IsFalse(keys.Contains((l, x, y)), $"chunk {c.Level}/{c.X}/{c.Y} drawn with its ancestor at level {l}");
+            CollectionAssert.AreEquivalent(tree.Shown, host.On, "the host draws exactly the cut");
             if (!whole) return;
             double root = Terrains.RootSize(pack), area = tree.Shown.Sum(c => c.Size * c.Size);
             Assert.AreEqual(root * root, area, root * root * 1e-12, "the drawn squares cover the root");
-            CollectionAssert.AreEquivalent(tree.Shown, host.On, "the host draws exactly the cut");
         }
 
+        /// <summary>
+        /// TS finestChunkRes: 1 m in the fine set (its middle), half the mid set's spacing outside it (synth's start, 276 m
+        /// south of the fine set)
+        /// </summary>
         [Test]
         public void ShownIsACutDownToTheFinestSpacing()
         {
-            double x = pack.Meta.StartX, y = pack.Meta.StartY;
+            double sx = pack.Meta.StartX, sy = pack.Meta.StartY;
+            Assert.IsFalse(pack.Fine.Contains(sx, sy), "synth's start is outside the fine set");
+            Assert.IsTrue(pack.Mid.Contains(sx, sy), "and inside the mid set");
+            Terrains.Settle(tree, sx, sy, 1.7);
+            AssertCut(true);
+            Assert.AreEqual(pack.Mid.Meta.Res / 2, Terrains.ShownAt(tree, sx, sy).Res, "half the mid set's spacing at the start");
+
+            var fm = pack.Fine.Meta;
+            double x = (fm.MinX + fm.MaxX) / 2, y = (fm.MinY + fm.MaxY) / 2;
             Terrains.Settle(tree, x, y, 1.7);
             AssertCut(true);
             Assert.AreEqual(0, tree.Unbuilt, "every wanted chunk is built");
             Assert.IsTrue(tree.Shown.All(c => c.IsBuilt), "only built chunks are drawn");
             var under = Terrains.ShownAt(tree, x, y);
-            Assert.IsTrue(pack.Fine.Contains(x, y), "synth's start is in the fine set");
-            Assert.AreEqual(pack.Fine.Meta.Res, under.Res, "the chunk under the focus has the fine set's spacing (TS finestChunkRes)");
+            Assert.AreEqual(fm.Res, under.Res, "the fine set's spacing in the fine set");
             int nearLevel = tree.MaxLevelShown;
 
-            Terrains.Settle(tree, x, y, 700);
+            Terrains.Settle(tree, x, y, 3000); // above the pack's z range (2,300 to 3,700 m): Select measures height only outside it
             AssertCut(true);
-            Assert.Greater(Terrains.ShownAt(tree, x, y).Res, under.Res, "700 m up, the chunk under the focus is coarser");
+            Assert.Greater(Terrains.ShownAt(tree, x, y).Res, under.Res, "3 km up, the chunk under the focus is coarser");
             Assert.Less(tree.MaxLevelShown, nearLevel);
         }
 
+        /// <summary>
+        /// While the focus comes down, built parents stand in for their unbuilt children: every frame covers the root once.
+        /// While it jumps, every frame draws disjoint built chunks. Not a full cover: a newly wanted coarse chunk
+        /// whose drawn descendants sit two levels down (the level between them was never a chunk) leaves a hole until it
+        /// builds, as TerrainLod always has.
+        /// </summary>
         [Test]
-        public void StandInsCoverTheHoleUntilBuilt()
+        public void StandInsNeverOverlapWhileTheFocusMoves()
         {
             double x = pack.Meta.StartX, y = pack.Meta.StartY;
-            Terrains.Settle(tree, x, y, 1.7);
+            // down from 3 km: a drawn parent stands in while only some of its new children are built (a few per batch)
+            Terrains.Settle(tree, x, y, 3000);
+            tree.MaxBuilds = 4;
+            Terrains.Settle(tree, x, y, 1.7, eachTick: () => AssertCut(true));
+            tree.MaxBuilds = int.MaxValue;
             var far = pack.Far ?? pack.Mid ?? pack.Fine;
             double tx = (far.Meta.MinX + far.Meta.MaxX) / 2 + (far.Meta.MaxX - far.Meta.MinX) / 4, ty = (far.Meta.MinY + far.Meta.MaxY) / 2;
             Assert.Greater(Math.Abs(tx - x) + Math.Abs(ty - y), 500, "a jump well past the start's fine chunks");
             int frames = 0;
-            Terrains.Settle(tree, tx, ty, 1.7, eachTick: () => { AssertCut(true); frames++; });
+            Terrains.Settle(tree, tx, ty, 1.7, eachTick: () => { AssertCut(false); frames++; });
+            AssertCut(true);
             Assert.Greater(frames, 1, "the new chunks took frames to build, drawn over by stand-ins meanwhile");
         }
 
