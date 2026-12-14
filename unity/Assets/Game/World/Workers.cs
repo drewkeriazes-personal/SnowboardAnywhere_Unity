@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Game.World
                 catch (Exception e)
                 {
                     Report(e);
-                    Failed?.Invoke(e);
+                    try { Failed?.Invoke(e); } catch (Exception) { /* a handler's fault must not end the worker */ }
                 }
             }
         }
