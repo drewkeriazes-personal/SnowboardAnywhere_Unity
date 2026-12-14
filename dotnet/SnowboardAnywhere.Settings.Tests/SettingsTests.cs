@@ -25,7 +25,9 @@ namespace SnowboardAnywhere.Settings.Tests
         /// so is Music download (the web game served its music; this one downloads it once)
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
-        static readonly string[] Added = { "saves-import", "music-download" };
+        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities" };
+        /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
+        static readonly string[] OwnSections = { "Time trial" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
         static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource" };
 
@@ -76,6 +78,41 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(0.0, s.rumbleStrength, "Vibration off");
         }
 
+        /// <summary>Gameplay > Ghost style: Ice until picked, saved with the rest, and TS's defaults untouched</summary>
+        [Test]
+        public void GhostStyleSavesAndStartsAtIce()
+        {
+            var row = SettingsRows.SECTIONS.SelectMany(x => x.rows).Single(r => r.id == "ghostStyle");
+            Assert.AreEqual("gameplay", SettingsRows.SECTIONS.Single(x => x.rows.Contains(row)).cat);
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual("ice", row.get(s), "Ice before any pick");
+            Assert.AreEqual(new[] { "ice", "heavenly", "fire", "shadow" }, row.opts(s).Select(o => (string)o.v).ToArray(),
+                "Smoke is folded into Shadow");
+            row.set(s, "fire");
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual("fire", row.get(Game.UI.Settings.Load(store)), "saved and loaded");
+            Assert.False(Game.UI.Settings.Defaults().json.Contains("ghostStyle"), "not in TS's defaults");
+        }
+
+        /// <summary>Gameplay > Time trial > Ghost abilities: off until switched on, beside the trial's other rows</summary>
+        [Test]
+        public void GhostAbilitiesStartOff()
+        {
+            var section = SettingsRows.SECTIONS.Single(x => x.title == "Time trial");
+            Assert.AreEqual("gameplay", section.cat);
+            Assert.AreEqual(new[] { "timeTrials", "ghostStyle", "ghostAbilities" }, section.rows.Select(r => r.id).ToArray());
+            var row = section.rows.Single(r => r.id == "ghostAbilities");
+            Assert.AreEqual(RowKind.toggle, row.kind);
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual(false, row.get(s), "off before any pick: the trails are looks only");
+            row.set(s, true);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual(true, row.get(Game.UI.Settings.Load(store)), "saved and loaded");
+            Assert.False(Game.UI.Settings.Defaults().json.Contains("ghostAbilities"), "not in TS's defaults");
+        }
+
         [Test]
         public void CategoriesAreTs()
         {
@@ -90,43 +127,47 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var s = settings == "defaults" ? Game.UI.Settings.Defaults() : FromJson(fx.GetProperty(settings).GetString());
             var ts = fx.GetProperty(sections).EnumerateArray().ToArray();
-            Assert.AreEqual(ts.Select(x => (x.GetProperty("cat").GetString(), x.GetProperty("title").GetString())).ToArray(), SettingsRows.SECTIONS.Select(x => (x.cat, x.title)).ToArray(), "sections");
+            var own = SettingsRows.SECTIONS.Where(x => OwnSections.Contains(x.title)).SelectMany(x => x.rows).Where(r => !Added.Contains(r.id)).ToArray();
+            var sectionsTs = SettingsRows.SECTIONS.Where(x => !OwnSections.Contains(x.title)).ToArray();
+            Assert.AreEqual(ts.Select(x => (x.GetProperty("cat").GetString(), x.GetProperty("title").GetString())).ToArray(), sectionsTs.Select(x => (x.cat, x.title)).ToArray(), "sections");
             int n = 0;
+            void Check(JsonElement t, Row r)
+            {
+                string at = $"{r.id} ({settings})";
+                Assert.AreEqual(t.GetProperty("kind").GetString(), r.kind.ToString(), at);
+                Assert.AreEqual(t.GetProperty("label").GetString(), r.label, at);
+                Assert.AreEqual(Js(t.GetProperty("what")), r.what, at);
+                Assert.AreEqual(t.GetProperty("held").GetBoolean(), r.held, at);
+                Assert.AreEqual(t.GetProperty("external").GetBoolean(), r.external, at);
+                if (!OwnDesc.Contains(r.id)) Assert.AreEqual(t.GetProperty("desc").GetString(), r.desc(s), at);
+                Assert.AreEqual(Js(t.GetProperty("cost")), r.cost, at);
+                Assert.AreEqual(Js(t.GetProperty("note")), r.note?.Invoke(s), at);
+                Assert.AreEqual(Js(t.GetProperty("presets")), SettingsRows.PresetLine(r, s), at);
+                if (t.TryGetProperty("value", out var value))
+                {
+                    object v = r.get(s);
+                    Assert.AreEqual(value.GetString(), v is Dictionary<string, object> || v is List<object> ? JsonOut.value(v) : SettingsRows.Str(v), at);
+                }
+                if (t.TryGetProperty("opts", out var opts))
+                    Assert.AreEqual(opts.EnumerateArray().Select(o => (JsStr(o[0]), o[1].GetString())).ToArray(), r.opts(s).Select(o => (SettingsRows.Str(o.v), o.label)).ToArray(), at);
+                else Assert.IsNull(r.opts, at);
+                if (r.kind == RowKind.slider)
+                {
+                    Assert.AreEqual((t.GetProperty("min").GetDouble(), t.GetProperty("max").GetDouble(), t.GetProperty("step").GetDouble()), (r.min, r.max, r.step), at);
+                    foreach (var f in t.GetProperty("fmt").EnumerateArray()) Assert.AreEqual(f[1].GetString(), r.fmt(f[0].GetDouble()), at);
+                }
+                if (r.kind == RowKind.action) Assert.AreEqual((t.GetProperty("button").GetString(), t.GetProperty("action").GetString()), (r.button, r.action), at);
+                if (r.kind == RowKind.custom) Assert.AreEqual(t.GetProperty("mount").GetString(), r.mount, at);
+                n++;
+            }
             for (int i = 0; i < ts.Length; i++)
             {
-                var tsRows = ts[i].GetProperty("rows").EnumerateArray().Where(r => !Dropped.Contains(r.GetProperty("id").GetString())).ToArray();
-                var rows = SettingsRows.SECTIONS[i].rows.Where(r => !Added.Contains(r.id)).ToArray();
-                Assert.AreEqual(tsRows.Select(r => r.GetProperty("id").GetString()).ToArray(), rows.Select(r => r.id).ToArray(), SettingsRows.SECTIONS[i].title);
-                for (int j = 0; j < rows.Length; j++, n++)
-                {
-                    var t = tsRows[j];
-                    var r = rows[j];
-                    string at = $"{r.id} ({settings})";
-                    Assert.AreEqual(t.GetProperty("kind").GetString(), r.kind.ToString(), at);
-                    Assert.AreEqual(t.GetProperty("label").GetString(), r.label, at);
-                    Assert.AreEqual(Js(t.GetProperty("what")), r.what, at);
-                    Assert.AreEqual(t.GetProperty("held").GetBoolean(), r.held, at);
-                    Assert.AreEqual(t.GetProperty("external").GetBoolean(), r.external, at);
-                    if (!OwnDesc.Contains(r.id)) Assert.AreEqual(t.GetProperty("desc").GetString(), r.desc(s), at);
-                    Assert.AreEqual(Js(t.GetProperty("cost")), r.cost, at);
-                    Assert.AreEqual(Js(t.GetProperty("note")), r.note?.Invoke(s), at);
-                    Assert.AreEqual(Js(t.GetProperty("presets")), SettingsRows.PresetLine(r, s), at);
-                    if (t.TryGetProperty("value", out var value))
-                    {
-                        object v = r.get(s);
-                        Assert.AreEqual(value.GetString(), v is Dictionary<string, object> || v is List<object> ? JsonOut.value(v) : SettingsRows.Str(v), at);
-                    }
-                    if (t.TryGetProperty("opts", out var opts))
-                        Assert.AreEqual(opts.EnumerateArray().Select(o => (JsStr(o[0]), o[1].GetString())).ToArray(), r.opts(s).Select(o => (SettingsRows.Str(o.v), o.label)).ToArray(), at);
-                    else Assert.IsNull(r.opts, at);
-                    if (r.kind == RowKind.slider)
-                    {
-                        Assert.AreEqual((t.GetProperty("min").GetDouble(), t.GetProperty("max").GetDouble(), t.GetProperty("step").GetDouble()), (r.min, r.max, r.step), at);
-                        foreach (var f in t.GetProperty("fmt").EnumerateArray()) Assert.AreEqual(f[1].GetString(), r.fmt(f[0].GetDouble()), at);
-                    }
-                    if (r.kind == RowKind.action) Assert.AreEqual((t.GetProperty("button").GetString(), t.GetProperty("action").GetString()), (r.button, r.action), at);
-                    if (r.kind == RowKind.custom) Assert.AreEqual(t.GetProperty("mount").GetString(), r.mount, at);
-                }
+                var tsAll = ts[i].GetProperty("rows").EnumerateArray().Where(r => !Dropped.Contains(r.GetProperty("id").GetString())).ToArray();
+                var tsRows = tsAll.Where(r => !own.Any(o => o.id == r.GetProperty("id").GetString())).ToArray();
+                var rows = sectionsTs[i].rows.Where(r => !Added.Contains(r.id)).ToArray();
+                Assert.AreEqual(tsRows.Select(r => r.GetProperty("id").GetString()).ToArray(), rows.Select(r => r.id).ToArray(), sectionsTs[i].title);
+                for (int j = 0; j < rows.Length; j++) Check(tsRows[j], rows[j]);
+                foreach (var t in tsAll.Except(tsRows)) Check(t, own.Single(o => o.id == t.GetProperty("id").GetString()));
             }
             Assert.AreEqual(83 - Dropped.Length, n, "every TS row but the WebHID ones");
         }

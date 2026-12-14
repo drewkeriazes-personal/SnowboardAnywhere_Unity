@@ -177,6 +177,69 @@ namespace SnowboardAnywhere.Game.UI.Tests
             screen.screen.Focus(e);
         }
 
+        /// <summary>
+        /// a mouse click on <paramref name="el"/>, as far as the row sees it: a Button runs its action (a submit, since
+        /// a pointer sent straight to it skips the panel's capture its Clickable needs), then the click bubbles up to the row
+        /// </summary>
+        static IEnumerator Click(VisualElement el)
+        {
+            if (el is Button b) using (var e = NavigationSubmitEvent.GetPooled()) { e.target = b; b.SendEvent(e); }
+            var up = new Event { type = EventType.MouseUp, mousePosition = el.worldBound.center, button = 0, clickCount = 1 };
+            using (EventBase e = ClickEvent.GetPooled(up)) { e.target = el; el.SendEvent(e); }
+            yield return null;
+        }
+
+        /// <summary>BUG-251: the mouse switches a toggle from its pill, and a seg button picks only its own value</summary>
+        [UnityTest]
+        public IEnumerator MouseSwitchesPillsAndSegs()
+        {
+            var s = Settings.Defaults();
+            var screen = new SettingsScreen(s);
+            root.Add(screen.el);
+            screen.Open(new SettingsOpen { overGame = false, onChange = _ => { } });
+            yield return null;
+            yield return null;
+            foreach (var part in new[] { "tgl", "knob" })
+            {
+                foreach (var id in new[] { "timeTrials", "ghostAbilities" })
+                {
+                    screen.OpenCat(SettingsRows.CatOf(SettingsRows.ById(id)), false);
+                    yield return null;
+                    bool was = s.on(id);
+                    yield return Click(screen.el.Q("row-" + id).Q(className: part));
+                    Assert.AreEqual(!was, s.on(id), $"a click on {id}'s .{part} switches it");
+                }
+            }
+            screen.OpenCat(SettingsRows.CatOf(SettingsRows.ById("units")), false);
+            yield return null;
+            var segs = screen.el.Q("row-units").Query<Button>(className: "segb").ToList();
+            var metric = segs.Single(b => (string)b.userData == "metric");
+            yield return Click(metric);
+            Assert.AreEqual("metric", s.str("units"), "the seg picks its own value, and the row does not step on past it");
+            yield return Click(metric);
+            Assert.AreEqual("metric", s.str("units"), "a second click on it keeps it");
+        }
+
+        /// <summary>the pause menu's time trials: nearest start first, each saying how far away its start is</summary>
+        [UnityTest]
+        public IEnumerator PauseListsTheNearestCourseFirst()
+        {
+            var pause = new PauseMenu(Settings.Defaults(), _ => { }, () => Time.realtimeSinceStartup);
+            root.Add(pause.el);
+            var info = new PauseInfo { resort = "Vail", place = "Born Free", metric = true, mode = Mode.free };
+            info.courses.Add(new PauseCourse { id = "far", name = "Far", length = 2000, away = 3200 });
+            info.courses.Add(new PauseCourse { id = "unknown", name = "Unknown", length = 900 });
+            info.courses.Add(new PauseCourse { id = "near", name = "Near", length = 1800, away = 240 });
+            info.courses.Add(new PauseCourse { id = "mid", name = "Mid", length = 1500, away = 800 });
+            pause.Show(info);
+            yield return null;
+            var rows = pause.el.Query<Button>(className: "course").ToList();
+            Assert.AreEqual(new[] { "course-near", "course-mid", "course-far", "course-unknown" }, rows.Select(r => r.name).ToArray(),
+                "nearest first, a course with no distance last");
+            Assert.AreEqual("1.80 km · 240 m away", rows[0].Q<Label>(className: "cl").text, "the length, then how far away");
+            Assert.AreEqual("900 m", rows[3].Q<Label>(className: "cl").text, "no distance, no line for it");
+        }
+
         [UnityTest]
         public IEnumerator PadWalksThePauseMenu()
         {

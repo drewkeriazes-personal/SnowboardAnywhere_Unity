@@ -174,9 +174,9 @@ namespace SnowboardAnywhere.Game.Riding
             Step("snow", () => BuildSnow(assets));
             Step("tree snow", BuildTreeSnow);
             Step("rider", BuildRider);
-            Optional("time trial", BuildTrial);
             Step("camera", BuildCamera);
             Step("sound", BuildSound);
+            Optional("time trial", BuildTrial); // after the sound: the ghost pass whooshes
             TerrainLod.SetMogulDebug(_options.DebugMoguls);
             _options.Changed += OnOption;
         }
@@ -361,7 +361,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the time trial's world on the rider's ground, off until the Time trial mode rides</summary>
         void BuildTrial()
         {
-            Trial = new TrialWorld(transform, Session.RiderGround, _props?.gates, _tracks);
+            Trial = new TrialWorld(transform, Session.RiderGround, _props?.gates, _tracks, _sounds);
             Trial.SetEnabled(false);
         }
 

@@ -241,6 +241,28 @@ namespace SnowboardAnywhere.Game.UI
             : $"{names.Count} courses, left to right: {string.Join(" · ", names.Take(4))}";
 
         public const string Ahead = "#4ade80", Behind = "#f87171";
+
+        /// <summary>the marker over the ghost: the distance gap along the course (+ while it leads) and its speed</summary>
+        public static string GhostMarker(GhostRace race, bool metric)
+        {
+            double g = race.DistanceGap;
+            string gap = (g > 0 ? "+" : g < 0 ? "-" : "") + TrialDist(Math.Abs(g), metric);
+            return $"{gap} · {(race.GhostFinished ? "finished" : Units.Speed(race.GhostSpeed, metric))}";
+        }
+
+        /// <summary>
+        /// the trial panel's live gap: the time gap at your distance along the course (+ behind, as a split), with an arrow
+        /// up while it opens and down while it closes, green while you gain on the ghost and red while you lose
+        /// </summary>
+        public static string GhostGap(GhostRace race)
+        {
+            double g = race.TimeGap;
+            string text = $"Ghost {(g > 0 ? "+" : "")}{Units.F(g)}";
+            if (race.Trend == GapTrend.Steady) return $"<color={(g > 0 ? Behind : Ahead)}>{text}</color>";
+            bool gaining = (race.Trend == GapTrend.Closing) == (g > 0);
+            string arrow = race.Trend == GapTrend.Opening ? "↑" : "↓";
+            return $"<color={(g > 0 ? Behind : Ahead)}>{text}</color> <color={(gaining ? Ahead : Behind)}>{arrow}</color>";
+        }
         /// <summary>the panels' dim text (TS #trial .dim and #outrun .dim: 13px at .7)</summary>
         internal static string PanelDim(string s) => $"<size=13><color=#FFFFFFB3>{s}</color></size>";
     }
@@ -278,7 +300,7 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>the panel this frame (`dt` runs the split line's clock down)</summary>
-        public PanelText Update(double dt, TimeTrial trial, bool metric)
+        public PanelText Update(double dt, TimeTrial trial, bool metric, GhostRace race = null)
         {
             splitTimer -= dt;
             bool running = trial.state == TrialState.running;
@@ -298,6 +320,7 @@ namespace SnowboardAnywhere.Game.UI
             var bottom = new List<string>();
             if (running && trial.outside > 0) bottom.Add($"<size=18>{Col(HudText.Behind, $"Out of bounds: back in {Units.F(trial.graceLeft, 1)} s")}</size>");
             if (c != null && trial.best != null) bottom.Add(Dim($"Best {HudText.TrialTime(trial.best.time)}"));
+            if (running && race != null && race.Live) bottom.Add($"<size=18>{HudText.GhostGap(race)}</size>");
             if (splitTimer > 0) bottom.Add($"<size=18>{splitMsg}</size>");
             return new PanelText { shown = true, top = string.Join("\n", top), bottom = string.Join("\n", bottom), bar = bar };
         }

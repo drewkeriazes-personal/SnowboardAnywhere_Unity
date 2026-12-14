@@ -3,26 +3,36 @@ using System.Linq;
 
 namespace SnowboardAnywhere.Game.UI
 {
+    /// <summary>The controller as the key labels read it: whether it gave the last input, and its button glyphs.</summary>
+    public interface IPadGlyphs
+    {
+        bool InUse { get; }
+        /// <summary>one button (the standard mapping's index) as the connected pad labels it</summary>
+        string Glyph(int button);
+    }
+
     /// <summary>
     /// The settings' keys and buttons as a hint or prompt reads them, with the pad's glyphs after pad input
-    /// (<see cref="MenuNav.lastWasPad"/>). <c>mark</c> styles a key: the prompt's gold keycap, or none for the corner
+    /// (<see cref="IPadGlyphs.InUse"/>). <c>mark</c> styles a key: the prompt's gold keycap, or none for the corner
     /// hints. Port of game/src/ui/KeyLabels.ts.
     /// </summary>
-    public sealed class KeyLabels : IKeyLabels
+    public sealed partial class KeyLabels : IKeyLabels
     {
         readonly Settings _settings;
         readonly Func<string, string> _mark;
+        readonly IPadGlyphs _pad;
 
-        public KeyLabels(Settings settings, Func<string, string> mark)
+        public KeyLabels(Settings settings, Func<string, string> mark, IPadGlyphs pad)
         {
             _settings = settings;
             _mark = mark;
+            _pad = pad ?? throw new ArgumentNullException(nameof(pad));
         }
 
-        static bool UsingPad => MenuNav.lastWasPad;
+        bool UsingPad => _pad.InUse;
 
         public string PadKey(string action) => UsingPad
-            ? string.Join(" / ", _settings.padKeys(action).Select(b => MenuNav.PadGlyph(MenuNav.padKind, b)))
+            ? string.Join(" / ", _settings.padKeys(action).Select(_pad.Glyph))
             : "";
 
         public string Keys(string action) => _settings.KeysOf(action);
@@ -31,7 +41,7 @@ namespace SnowboardAnywhere.Game.UI
 
         public string K1(string action) => Settings.KeyName(_settings.keys(action).FirstOrDefault() ?? "");
 
-        public string Pg(int button) => _mark(MenuNav.PadGlyph(MenuNav.padKind, button));
+        public string Pg(int button) => _mark(_pad.Glyph(button));
 
         public string Stick(char side) => _mark(side == 'L' ? "L stick" : "R stick");
 
