@@ -178,21 +178,21 @@
 
 /* ---------------------------------------------------------------- the pad's focus (FocusRing; TS theme.css .nav-focus)
    TS box-shadows: bar `inset 3px 0 0 accent, 0 0 0 2px accent` with a wash from the left; card `0 0 0 2px accent` with a
-   wash from the top; gap (button.primary) `0 0 0 3px bg-deep, 0 0 0 5px accent`, no wash. The ring sits outside the
-   item by its spread, its radius the item's plus that spread; .focus-in covers the item's box. */
+   wash from the top; gap (button.primary) `0 0 0 3px bg-deep, 0 0 0 5px accent`, no wash. FocusRing places the ring
+   outside the item's border by the spread, its radius the item's plus that spread; .focus-in covers the item's box. */
 .focus-ring {
-    position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px;
+    position: absolute;
     border-width: 2px; border-color: var(--accent); border-radius: 8px;
     opacity: 0;
     transition-property: opacity; transition-duration: 0.15s;
 }
 .nav-focus > .focus-ring { opacity: 1; }
 .focus-in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 6px; -unity-background-scale-mode: stretch-to-fill; }
-.focus-ring.bar > .focus-in { border-left-width: 3px; border-color: var(--accent); }
-.focus-ring.card { border-radius: 18px; }
-.focus-ring.card > .focus-in { border-radius: 16px; }
-.focus-ring.gap { left: -5px; top: -5px; right: -5px; bottom: -5px; border-radius: 15px; }
-.focus-ring.gap > .focus-in { border-width: 3px; border-color: var(--bg-deep); border-radius: 13px; }
+.focus-ring.focus-bar > .focus-in { border-left-width: 3px; border-color: var(--accent); }
+.focus-ring.focus-card { border-radius: 18px; }
+.focus-ring.focus-card > .focus-in { border-radius: 16px; }
+.focus-ring.focus-gap { border-radius: 15px; }
+.focus-ring.focus-gap > .focus-in { border-width: 3px; border-color: var(--bg-deep); border-radius: 13px; }
 
 /* Settings > Reduce motion: the menu stops animating (TS theme.css .reduce-motion); the HUD keeps its fades, as TS */
 .reduce-motion #menu, .reduce-motion #menu .card, .reduce-motion #menu .loadbar, .reduce-motion .focus-ring { transition-duration: 0s; }
