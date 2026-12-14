@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         static Features Load(string pack)
         {
-            string f = Path.Combine(Repo.Packs, pack, "features.json");
+            string f = Path.Combine(Repo.PackDir(pack), "features.json");
             if (!File.Exists(f)) Assert.Ignore($"no {f} (set SBA_PACKS)");
             return Features.Parse(File.ReadAllText(f));
         }
