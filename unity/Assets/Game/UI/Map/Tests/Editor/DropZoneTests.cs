@@ -18,9 +18,14 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
         static System.Collections.Generic.List<DropZone> zones;
         static ZoneFixture ts;
 
+        /// <summary>the TS fixture faces each drop down TS's mogul field</summary>
+        [OneTimeTearDown]
+        public void DefaultField() => Moguls.Shape = MogulShape.Default;
+
         [OneTimeSetUp]
         public void Load()
         {
+            Moguls.Shape = MogulShape.Ported;
             stream = PackStream.Open("vail");
             var lifts = DropZones.Lifts(stream.Reader.Features, ShippedContract.Value.LiftTowers);
             zones = DropZones.Build(stream.Reader, lifts, Courses.buildCourses(stream.Reader.Features, ShippedContract.Value.Course));

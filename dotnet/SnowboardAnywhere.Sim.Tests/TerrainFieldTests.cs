@@ -55,6 +55,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void MogulFieldMatchesTs()
         {
+            Moguls.Shape = MogulShape.Ported; // TS has only its own field
             var g = new double[3];
             double worst = 0; string worstAt = "none";
             int bumps = 0;
@@ -74,6 +75,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void SynthGroundMatchesTs()
         {
+            Moguls.Shape = MogulShape.Ported; // TS has only its own field
             string dir = Environment.GetEnvironmentVariable("SBA_SYNTH_PACK");
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); dir == null && d != null; d = d.Parent)
                 if (Directory.Exists(Path.Combine(d.FullName, "fixtures"))) dir = Path.Combine(d.FullName, "packs", "synth");

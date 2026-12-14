@@ -24,9 +24,14 @@ namespace SnowboardAnywhere.Game.People.Tests
         static PackReader pack;
         static Dictionary<string, object> want;
 
+        /// <summary>the TS fixture settles people on TS's mogul field</summary>
+        [OneTimeTearDown]
+        public void DefaultField() => Moguls.Shape = MogulShape.Default;
+
         [OneTimeSetUp]
         public void Open()
         {
+            Moguls.Shape = MogulShape.Ported;
             string dir = PackStream.DefaultPacksDir();
             if (!File.Exists(Path.Combine(dir, "vail", "meta.json"))) Assert.Ignore($"no vail pack in {dir} (set SBA_PACKS)");
             pack = PackReader.Load(Path.Combine(dir, "vail"));

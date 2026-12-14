@@ -126,7 +126,9 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
 
     /// <summary>
     /// U-43: Moguls.hlsl's field (the TS MOGUL_GLSL port the terrain shader draws) against the sim's
-    /// <see cref="Moguls.mogulHeightGrad"/> at 4,000 random points, in float on the GPU (a compute shader including it).
+    /// <see cref="Moguls.mogulHeightGrad"/> at 4,000 random points, in float on the GPU (a compute shader including it):
+    /// first with the shape globals never set (the default shape, as a scene without TerrainLod draws it), then with
+    /// <see cref="TerrainLod.MogulShapeGlobals"/> for TS's field and for a knob over the default.
     /// </summary>
     public sealed class MogulShaderTests
     {
@@ -135,6 +137,28 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         {
             if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
             var cs = UnityEditor.AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Terrain/Editor/Tests/MogulsCheck.compute");
+            try
+            {
+                Compare(cs, MogulShape.Default, "the default, globals unset");
+                foreach (var shape in new[] { MogulShape.Ported, MogulShape.Parse("height=1.3,drop=0.6,shelf=0.2") })
+                {
+                    var (shape1, shape2) = TerrainLod.MogulShapeGlobals(shape);
+                    cs.SetVector("_MogulShape", shape1);
+                    cs.SetVector("_MogulShape2", shape2);
+                    Compare(cs, shape, shape.ToString());
+                }
+            }
+            finally
+            {
+                Moguls.Shape = MogulShape.Default;
+                cs.SetVector("_MogulShape", Vector4.zero);
+                cs.SetVector("_MogulShape2", Vector4.zero);
+            }
+        }
+
+        static void Compare(ComputeShader cs, MogulShape shape, string what)
+        {
+            Moguls.Shape = shape;
             const int n = 4096;
             var rnd = new System.Random(432);
             double U(double a, double b) => a + (b - a) * rnd.NextDouble();
@@ -169,10 +193,10 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 if (dh > 1e-3) offH++;
                 if (dg > 1e-2) offG++;
             }
-            Debug.Log($"MogulShaderTests: {n} points, GPU float vs C# double: height worst {worstH * 1000:F3} mm ({offH} over 1 mm), slope worst {worstG:G3} ({offG} over 0.01), mogulSize worst {worstS:G3}");
-            Assert.Less(worstS, 1e-4, "mogulSize");
-            Assert.LessOrEqual(offH, n / 1000, "heights over 1 mm (float rounding at a cell or line boundary)");
-            Assert.LessOrEqual(offG, n / 1000, "slopes over 0.01");
+            Debug.Log($"MogulShaderTests {what}: {n} points, GPU float vs C# double: height worst {worstH * 1000:F3} mm ({offH} over 1 mm), slope worst {worstG:G3} ({offG} over 0.01), mogulSize worst {worstS:G3}");
+            Assert.Less(worstS, 1e-4, $"{what}: mogulSize");
+            Assert.LessOrEqual(offH, n / 1000, $"{what}: heights over 1 mm (float rounding at a cell or line boundary)");
+            Assert.LessOrEqual(offG, n / 1000, $"{what}: slopes over 0.01");
         }
     }
 }

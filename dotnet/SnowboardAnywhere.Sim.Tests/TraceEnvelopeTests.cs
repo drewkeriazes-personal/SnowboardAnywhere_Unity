@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Sim.Tests
         static readonly double[] DTS = { 1.0 / 60, 1.0 / 72, 1.0 / 50, 1.0 / 60 };
 
         /// <summary>
-        /// How far (m, 3D) the C# path may stray from the TS path at any 10 Hz sample, by how chaotic the case is: how far
+        /// How far (m, 3D) the C# path may stray from the TS path (for the *-preset traces, from the C# sim's own recording) at any 10 Hz sample, by how chaotic the case is: how far
         /// a 1e-9 m/s error in the start velocity (the one-step tolerance) moves the C# path by 30 s, measured when this
         /// was written, then given room. Settling or smooth rides (braking to a stop, a carve or jump on a plane, the tree
         /// crashes, the straight synth run after the jump) move under 3e-8 m: 1e-6 m. Synth's rough snow amplifies it
@@ -29,6 +29,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             ["carve-plane"] = 1e-6, ["brake-plane"] = 1e-6, ["jump-plane"] = 1e-6, ["crash-plane"] = 1e-6, ["moguls-plane"] = 0.1,
             ["carve-synth"] = 1e-5, ["brake-synth"] = 1e-6, ["jump-synth"] = 1e-6, ["crash-synth"] = 1e-6, ["moguls-synth"] = 1e-5,
+            ["moguls-plane-preset"] = 0.1, ["moguls-synth-preset"] = 1e-5, // as their TS twins
         };
 
         /// <summary>trace_record.mjs's CASES inputs at time t (s), given whether the previous frame held jump</summary>
@@ -47,6 +48,42 @@ namespace SnowboardAnywhere.Sim.Tests
             return i;
         }
 
+        /// <summary>the recorder's start: reset at the trace's start, then its speed along the snow</summary>
+        internal static Rider Start(Trace trace, IGround ground, Collider collider)
+        {
+            var r = new Rider(ground, collider);
+            double heading = (double)trace.start["heading"], v = (double)trace.start["v"];
+            r.Reset((double)trace.start["x"], (double)trace.start["y"], heading, 1);
+            if (!trace.synth && Case(trace.name) != "moguls") r.Surface.Groomed = 1;
+            var n = ground.groundNormal(r.X, r.Y, new double[] { 0, 0, 1 });
+            r.Vx = Math.Sin(heading) * v; r.Vy = Math.Cos(heading) * v;
+            r.Vz = -(n[0] * r.Vx + n[1] * r.Vy) / n[2];
+            return r;
+        }
+
+        /// <summary>the trace's case: "moguls" for moguls-plane and moguls-synth-preset</summary>
+        internal static string Case(string name) => name.Substring(0, name.IndexOf('-'));
+
+        /// <summary>
+        /// the case ridden freely for `secs` with the recorder's inputs and frame lengths; `frame` sees each frame's number,
+        /// length and input before the rider steps through it
+        /// </summary>
+        internal static void Ride(Rider r, string c, double secs, Action<int, double, Input> frame)
+        {
+            double t = 0;
+            bool prevJumpHeld = false;
+            for (int f = 0; t < secs; f++)
+            {
+                double dt = DTS[f % DTS.Length];
+                var inp = CaseInput(c, t, prevJumpHeld);
+                frame?.Invoke(f, dt, inp);
+                prevJumpHeld = inp.JumpHeld;
+                r.LastHit = ""; r.HitSpeed = 0; // as the recorder (RideFrame) does
+                r.Update(dt, inp);
+                t += dt;
+            }
+        }
+
         [TestCaseSource(typeof(TraceStepTests), nameof(TraceStepTests.NAMES))]
         public void StaysInTsEnvelope(string name)
         {
@@ -57,39 +94,22 @@ namespace SnowboardAnywhere.Sim.Tests
             var samples = (List<object>)tsPath["samples"];
             int every = (int)(double)tsPath["every"];
             double secs = (double)tsPath["secs"];
-            string c = name.Substring(0, name.IndexOf('-'));
 
-            var r = new Rider(ground, collider);
-            double heading = (double)trace.start["heading"], v = (double)trace.start["v"];
-            r.Reset((double)trace.start["x"], (double)trace.start["y"], heading, 1);
-            if (!trace.synth && c != "moguls") r.Surface.Groomed = 1;
-            var n = ground.groundNormal(r.X, r.Y, new double[] { 0, 0, 1 });
-            r.Vx = Math.Sin(heading) * v; r.Vy = Math.Cos(heading) * v;
-            r.Vz = -(n[0] * r.Vx + n[1] * r.Vy) / n[2];
+            var r = Start(trace, ground, collider);
             Assert.That(r.X, Is.EqualTo(Trace.Convert(trace.initial[Array.IndexOf(trace.fields, "x")], typeof(double))), "starts where the trace does");
             Assert.That(r.Vz, Is.EqualTo(Trace.Convert(trace.initial[Array.IndexOf(trace.fields, "vz")], typeof(double))), "starts as fast as the trace");
 
             var path = new List<double[]>();
             int k = 0;
             r.OnStep += () => { if (++k % every == 0) path.Add(new[] { k / 120.0, r.X, r.Y, r.Z }); };
-            double t = 0;
-            bool prevJumpHeld = false;
-            for (int f = 0; t < secs; f++)
+            Ride(r, Case(name), secs, (f, dt, inp) =>
             {
-                double dt = DTS[f % DTS.Length];
-                var inp = CaseInput(c, t, prevJumpHeld);
-                if (f < trace.frames.Count) // the recorded frames: same inputs and frame lengths
-                {
-                    Assert.That(dt, Is.EqualTo((double)trace.frames[f]["dt"]), $"frame {f} dt");
-                    var want = Trace.ToInput((Dictionary<string, object>)trace.frames[f]["input"]);
-                    Assert.That(inp.Steer, Is.EqualTo(want.Steer).Within(1e-15), $"frame {f} steer"); // moguls' Math.Sin can differ in the last bit
-                    Assert.That(new[] { inp.Brake, inp.JumpHeld, inp.JumpReleased }, Is.EqualTo(new[] { want.Brake, want.JumpHeld, want.JumpReleased }), $"frame {f} input");
-                }
-                prevJumpHeld = inp.JumpHeld;
-                r.LastHit = ""; r.HitSpeed = 0; // as the recorder (RideFrame) does
-                r.Update(dt, inp);
-                t += dt;
-            }
+                if (f >= trace.frames.Count) return; // the recorded frames: same inputs and frame lengths
+                Assert.That(dt, Is.EqualTo((double)trace.frames[f]["dt"]), $"frame {f} dt");
+                var want = Trace.ToInput((Dictionary<string, object>)trace.frames[f]["input"]);
+                Assert.That(inp.Steer, Is.EqualTo(want.Steer).Within(1e-15), $"frame {f} steer"); // moguls' Math.Sin can differ in the last bit
+                Assert.That(new[] { inp.Brake, inp.JumpHeld, inp.JumpReleased }, Is.EqualTo(new[] { want.Brake, want.JumpHeld, want.JumpReleased }), $"frame {f} input");
+            });
             Assert.That(path.Count, Is.EqualTo(samples.Count), "samples");
 
             int ix = cols.IndexOf("x"), iy = cols.IndexOf("y"), iz = cols.IndexOf("z");

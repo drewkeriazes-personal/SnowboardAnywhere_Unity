@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.Ride.Tests
 {
     /// <summary>
     /// U-29 done-when: the synth ride through the Unity driver matches a recorded input trace. Each FEAT-398 synth trace
-    /// (fixtures/traces/*-synth.json, TS game/tools/trace_record.mjs) is ridden by RideDriver.Tick with the trace's own
+    /// (fixtures/traces/*-synth.json, TS game/tools/trace_record.mjs, and moguls-synth-preset from the C# sim) is ridden by RideDriver.Tick with the trace's own
     /// per-frame dt and Input, from the recorder's start (reset, then the start speed along the snow), with the pack
     /// streamed and the trees fed into the collider by the driver itself. After every frame the step count and the
     /// position are compared with the TS state after that frame's last step. Needs packs/synth (SBA_PACKS).
@@ -45,9 +45,12 @@ namespace SnowboardAnywhere.Game.Ride.Tests
         [TestCase("jump-synth")]
         [TestCase("crash-synth")]
         [TestCase("moguls-synth")]
+        [TestCase("moguls-synth-preset")]
         public void DriverRideMatchesTrace(string name)
         {
             var trace = Trace(name);
+            // a TS trace rides TS's field; a *-preset one the C# shape it was recorded on (dotnet TraceRecordTests)
+            Moguls.Shape = trace.TryGetValue("mogulShape", out var shape) ? MogulShape.Parse((string)shape) : MogulShape.Ported;
             Assert.That(((Dictionary<string, object>)trace["ground"])["build"], Is.EqualTo(stream.Reader.Meta.Build), "the trace was recorded on this synth build");
             var fields = (List<object>)trace["fields"];
             int ix = fields.IndexOf("x"), iy = fields.IndexOf("y"), iz = fields.IndexOf("z"), ig = fields.IndexOf("surface.groomed");
@@ -88,7 +91,11 @@ namespace SnowboardAnywhere.Game.Ride.Tests
                 Assert.That(worst, Is.LessThan(1e-9), $"worst position error at frame {worstAt}");
                 if (name == "crash-synth") Assert.That(hit, Is.True, "the crash trace rides into a tree the driver streamed in");
             }
-            finally { UnityEngine.Object.DestroyImmediate(go); }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                Moguls.Shape = MogulShape.Default;
+            }
         }
 
         sealed class NoPuffs : IPuffSink

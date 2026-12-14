@@ -6,30 +6,46 @@ using NUnit.Framework;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
-    /// The mogul shape knobs (<see cref="MogulShape"/>): parsing, the ported field untouched, the slope still the height's
-    /// derivative with every knob on, and each knob doing what it says on a plane.
+    /// The mogul shape knobs (<see cref="MogulShape"/>): parsing over the default shape, the ported field untouched, the
+    /// slope still the height's derivative with every knob on, and each knob doing what it says on a plane against TS's
+    /// field (each test starts on <see cref="MogulShape.Ported"/>).
     /// </summary>
     public class MogulShapeTests
     {
         const double Deg = 30, Amp = 1;
         static readonly double FallY = -Math.Tan(Deg * Math.PI / 180); // a plane falling to -y
 
-        [TearDown]
-        public void Restore() => Moguls.Shape = MogulShape.Ported;
+        [SetUp]
+        public void StartPorted() => Moguls.Shape = MogulShape.Ported;
 
         [Test]
         public void ParsesAnySubsetAndClamps()
         {
-            var s = MogulShape.Parse("drop=0.5, Height=1.4,shelf=2");
-            Assert.That((s.Height, s.Variety, s.Skew, s.Drop, s.Wander, s.Shelf),
-                Is.EqualTo((1.4, 0.3, 0.0, 0.5, 0.0, MogulShape.MaxShelf)));
-            Assert.That(MogulShape.Parse(null), Is.SameAs(MogulShape.Ported));
+            var s = MogulShape.Parse("ported,drop=0.5, Height=1.4,shelf=2");
+            Assert.That((s.Height, s.Variety, s.Skew, s.Drop, s.Wander, s.Shelf, s.Tight),
+                Is.EqualTo((1.4, 0.3, 0.0, 0.5, 0.0, MogulShape.MaxShelf, 0.0)));
             Assert.That(MogulShape.Parse("skew=2,drop=3").Skew, Is.EqualTo(MogulShape.MaxSkew));
             Assert.That(MogulShape.Parse("skew=2,drop=3").Drop, Is.EqualTo(MogulShape.MaxDrop));
             Assert.Throws<FormatException>(() => MogulShape.Parse("tall=2"));
             Assert.Throws<FormatException>(() => MogulShape.Parse("height=big"));
             Assert.Throws<FormatException>(() => MogulShape.Parse("height=NaN"));
             Assert.Throws<FormatException>(() => MogulShape.Parse("shelf=Infinity"));
+            Assert.Throws<FormatException>(() => MogulShape.Parse("ported=1"));
+        }
+
+        [Test]
+        public void NoOptionIsTheDefaultAndKnobsGoOverIt()
+        {
+            Assert.That(MogulShape.Parse(null), Is.SameAs(MogulShape.Default));
+            Assert.That(MogulShape.Parse(" "), Is.SameAs(MogulShape.Default));
+            Assert.That(MogulShape.Parse("ported,shelf=0.7,tight=0.7,variety=0.4,wander=0.15,skew=0.3").ToString(),
+                Is.EqualTo(MogulShape.Default.ToString()), "the default is the preset Drew rode");
+            var d = MogulShape.Default;
+            var s = MogulShape.Parse("height=1.4");
+            Assert.That((s.Height, s.Variety, s.Skew, s.Drop, s.Wander, s.Shelf, s.Tight),
+                Is.EqualTo((1.4, d.Variety, d.Skew, d.Drop, d.Wander, d.Shelf, d.Tight)), "a knob over the default");
+            Assert.That(MogulShape.Parse("PORTED").ToString(), Is.EqualTo(MogulShape.Ported.ToString()), "TS's field");
+            Assert.That(MogulShape.Parse("height=1.4,ported").ToString(), Is.EqualTo(MogulShape.Ported.ToString()), "a later word wins");
         }
 
         [Test]
@@ -60,7 +76,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void DropMakesTheDownhillFacesTheSteepOnes()
         {
             double ported = FaceRatio();
-            Moguls.Shape = MogulShape.Parse("drop=0.8");
+            Moguls.Shape = MogulShape.Parse("ported,drop=0.8");
             double dropped = FaceRatio();
             Assert.That(ported, Is.InRange(0.85, 1.15), "the ported bumps are about symmetric down the fall line");
             Assert.That(dropped, Is.GreaterThan(1.3 * ported), "downhill faces steeper than uphill ones");
@@ -70,7 +86,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void HeightAndVarietyRaiseTheTallestCrestsAndTheSteepestFaces()
         {
             var (crest, face) = Extremes();
-            Moguls.Shape = MogulShape.Parse("height=1.4,variety=0.6");
+            Moguls.Shape = MogulShape.Parse("ported,height=1.4,variety=0.6");
             var (crest2, face2) = Extremes();
             Assert.That(crest2, Is.GreaterThan(1.4 * crest));
             Assert.That(face2, Is.GreaterThan(1.3 * face));
@@ -80,7 +96,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void ShelfTurnsTheFieldIntoAStaircase()
         {
             var (level, drop) = Stairs(40);
-            Moguls.Shape = MogulShape.Parse("shelf=1");
+            Moguls.Shape = MogulShape.Parse("ported,shelf=1");
             var (level2, drop2) = Stairs(40);
             Assert.That(level2, Is.GreaterThan(1.3 * level), "more of the slope near level: the shelves");
             Assert.That(drop2, Is.GreaterThan(drop + 10), "steeper lips, degrees from horizontal");
@@ -106,7 +122,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void TightPacksMoreBumpsOnTheSteepOnly()
         {
             double steep = Crests(40), gentle = Crests(20);
-            Moguls.Shape = MogulShape.Parse("tight=1");
+            Moguls.Shape = MogulShape.Parse("ported,tight=1");
             Assert.That(Crests(40), Is.GreaterThan(1.8 * steep), "about 1 / 0.6^2 as many bumps at 40 degrees");
             Assert.That(Crests(20), Is.EqualTo(gentle), "none below 25 degrees");
         }

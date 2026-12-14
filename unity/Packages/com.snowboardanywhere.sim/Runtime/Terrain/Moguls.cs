@@ -156,7 +156,7 @@ namespace SnowboardAnywhere.Sim
         /// The shape knobs every evaluation reads, the shader's through TerrainLod. Set it before the terrain builds: chunks
         /// already built keep the shape they were built with.
         /// </summary>
-        public static MogulShape Shape { get; set; } = MogulShape.Ported;
+        public static MogulShape Shape { get; set; } = MogulShape.Default;
 
         [ThreadStatic] static Scratch tls;
 
@@ -289,7 +289,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// Bump height (0..MOGUL_MAX_AMP m with the ported <see cref="Shape"/>) at pack (x, y). `fallX, fallY` the downhill
+        /// Bump height (0..MOGUL_MAX_AMP m with <see cref="MogulShape.Ported"/>, more with taller shapes) at pack (x, y). `fallX, fallY` the downhill
         /// vector with the slope as its length, `amp` the field strength 0..1, `creepM` the uphill shift, `line` 0..1 how much
         /// of a tree line's pattern applies.
         /// </summary>

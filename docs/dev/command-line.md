@@ -46,7 +46,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-csm` | flag | boot | force cascaded shadows on |
 | `-nocsm` | flag | boot | force cascaded shadows off |
 | `-nomoguls` | flag | boot | flatten the mogul fields (FEAT-059) |
-| `-mogulShape` | knobs | boot | the mogul shape knobs to ride-test, knobs `height`, `variety`, `skew`, `drop`, `wander`, `shelf`, `tight`, e.g. `shelf=0.7,tight=0.7,variety=0.4,wander=0.15` (any subset; the rest stay ported; Sim.MogulShape). A knob it does not know leaves the field ported, with a warning |
+| `-mogulShape` | knobs | boot | the mogul shape knobs over the default shape, knobs `height`, `variety`, `skew`, `drop`, `wander`, `shelf`, `tight`, e.g. `height=1.4,drop=0.7` (any subset; the rest keep the default's). With no option the field is the default, `shelf=0.7,tight=0.7,variety=0.4,wander=0.15,skew=0.3` (`Sim.MogulShape.Default`: big bumps with hard shelves on the steep). `ported` is TS's field, and `ported,height=1.4` that field taller; left to right, a later knob wins. A knob it does not know, or a bad number, rides the default with a warning |
 | `-notreelines` | flag | boot | no worn tree lines and no glade trim (FEAT-333, FEAT-303) |
 | `-notrim` | flag | boot | the glade trees keep their low branches (FEAT-303) |
 | `-evenstems` | flag | boot | the generated stems scatter evenly, without clumps (FEAT-337) |

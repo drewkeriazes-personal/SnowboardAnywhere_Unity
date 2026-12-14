@@ -19,6 +19,10 @@ namespace SnowboardAnywhere.Sim.Tests
     public class MogulCheckTests
     {
         const double D2R = Math.PI / 180;
+
+        /// <summary>mogulcheck's limits are TS's targets for TS's field; the default shape is bigger on purpose</summary>
+        [SetUp]
+        public void TsField() => Moguls.Shape = MogulShape.Ported;
         static double mean(IList<double> v) => v.Sum() / v.Count;
         static double corrOf(IList<double> p, IList<double> q)
         {
