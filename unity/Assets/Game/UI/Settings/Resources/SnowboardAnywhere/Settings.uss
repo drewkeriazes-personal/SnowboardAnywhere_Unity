@@ -106,6 +106,12 @@
 #settings-screen Button.key.listening { background-color: var(--accent); color: var(--accent-ink); }
 #settings-screen Button.key.clash { border-width: 2px; border-color: var(--danger); }
 #settings-screen .credit { margin: var(--sp-1) 0 var(--sp-1) var(--sp-3); font-size: var(--fs-sm); }
+#settings-screen .credit-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
+#settings-screen .credit-row .credit { margin-right: 0; }
+#settings-screen .credit-row > .credit-dim, #settings-screen .credit-link { margin: var(--sp-1) 0 var(--sp-1) var(--sp-2); font-size: var(--fs-sm); }
+#settings-screen .credit-dim { color: var(--dim); }
+#settings-screen .credit-link { padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); color: var(--accent); }
+#settings-screen .credit-link:hover { -unity-font-style: bold; }
 
 #settings-screen .detail { width: 320px; flex-shrink: 0; align-self: flex-start; padding: var(--sp-4) var(--sp-5); border-width: 1px; border-color: var(--line); border-radius: var(--r-lg); background-color: var(--panel-strong); }
 #settings-screen .detail .eyebrow { font-size: var(--fs-xs); letter-spacing: 2.2px; color: var(--dim); }

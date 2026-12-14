@@ -20,10 +20,17 @@ left out.
 `;
 
 export function thirdPartyNotices(project) {
-  const sections = [...packageSections(project), ...assetSections(project)];
+  const sections = [...packageSections(project), ...assetSections(project), ...musicSections(project)];
   const rule = '='.repeat(100);
   const text = [HEADER, ...sections.map((s) => `${rule}\n${s.title}\n${rule}\n\n${s.body.trim()}\n`)].join('\n');
   return { text: text.replace(/\r?\n/g, '\r\n'), count: sections.length };
+}
+
+// The music is its own download (music.mjs) and carries its CREDITS.md; the game shows those credits, so they are here too
+function musicSections(project) {
+  const credits = path.join(project, '..', 'music', 'CREDITS.md');
+  if (!fs.existsSync(credits)) return [];
+  return [{ title: 'Music (the music bundle, downloaded separately: music/CREDITS.md)', body: fs.readFileSync(credits, 'utf8') }];
 }
 
 function packageSections(project) {

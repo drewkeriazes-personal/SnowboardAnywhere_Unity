@@ -30,6 +30,8 @@
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Audio",
         "SnowboardAnywhere.Game.Audio.Music",
+        "SnowboardAnywhere.Game.Audio.Tests",
+        "SnowboardAnywhere.Game.Packs",
         "SnowboardAnywhere.Game.Vfx",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",

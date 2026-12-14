@@ -20,11 +20,14 @@ namespace SnowboardAnywhere.Settings.Tests
         static JsonElement fx;
         static string fixtureDir;
 
-        /// <summary>the rows Unity changes on purpose: the WebHID rows are gone (U-79 does the DualSense natively), Import is new</summary>
+        /// <summary>
+        /// the rows Unity changes on purpose: the WebHID rows are gone (U-79 does the DualSense natively), Import is new, and
+        /// so is Music download (the web game served its music; this one downloads it once)
+        /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
-        static readonly string[] Added = { "saves-import" };
-        /// <summary>descriptions that name the browser where Unity has none</summary>
-        static readonly string[] OwnDesc = { "saves-export", "rumble-test" };
+        static readonly string[] Added = { "saves-import", "music-download" };
+        /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
+        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource" };
 
         [OneTimeSetUp]
         public void Load()
