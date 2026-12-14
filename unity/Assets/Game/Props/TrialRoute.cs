@@ -113,7 +113,8 @@ namespace SnowboardAnywhere.Game.Props
             {
                 double sx = -l.DirY, sy = l.DirX;
                 var across = new List<(double, double, float)>();
-                for (double o = -TrialStarts.HalfWidth; o <= TrialStarts.HalfWidth + 1e-9; o += 2) across.Add((l.X + sx * o, l.Y + sy * o, (float)FootAlpha));
+                for (double o = -TrialStarts.HalfWidth; o <= TrialStarts.HalfWidth + 1e-9; o += 2)
+                    across.Add((l.X + sx * o, l.Y + sy * o, (float)FootAlpha));
                 bands.Strip(across, BandHeight, _ground);
             }
             bands.Into(Bands.GetComponent<MeshFilter>().sharedMesh);

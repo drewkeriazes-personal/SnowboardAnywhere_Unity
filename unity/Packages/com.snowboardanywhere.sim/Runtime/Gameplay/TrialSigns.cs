@@ -30,7 +30,8 @@ namespace SnowboardAnywhere.Sim
         public double Gap(TrialSign other)
         {
             var p = Banner(); var q = other.Banner();
-            static double Side(double ox, double oy, double ax, double ay, double bx, double by) => (ax - ox) * (by - oy) - (ay - oy) * (bx - ox);
+            static double Side(double ox, double oy, double ax, double ay, double bx, double by) =>
+                (ax - ox) * (by - oy) - (ay - oy) * (bx - ox);
             if (Math.Sign(Side(p.ax, p.ay, p.bx, p.by, q.ax, q.ay)) != Math.Sign(Side(p.ax, p.ay, p.bx, p.by, q.bx, q.by))
                 && Math.Sign(Side(q.ax, q.ay, q.bx, q.by, p.ax, p.ay)) != Math.Sign(Side(q.ax, q.ay, q.bx, q.by, p.bx, p.by))) return 0;
             return Math.Min(

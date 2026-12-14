@@ -398,7 +398,7 @@ namespace SnowboardAnywhere.Game.App
         internal OutrunMode OutrunFor() => _outrunMode ??= new OutrunMode(EnsureSession(), _scene.Lifts, _resort.Slug, _saves,
             OnOutrunEvent, OutrunOptions, OutrunSeed, _config.EscapedCardAfter);
 
-        /// <summary>the trial's news: the HUD's panel (and a start's GO), a start's sound, then the rumble (TS's order on the event bus)</summary>
+        /// <summary>the trial's news: the HUD's panel (and a start's GO), a start's sound, then the rumble (TS's order)</summary>
         void OnTrialEvent(TrialEvent e, int candidates)
         {
             _hud.OnTrialEvent(e, candidates);

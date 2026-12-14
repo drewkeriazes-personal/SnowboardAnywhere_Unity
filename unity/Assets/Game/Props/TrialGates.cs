@@ -68,7 +68,8 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var (i, _) in near)
             {
                 var k = clusters[i];
-                if (!gates.ContainsKey(i) && k.Signs.All(g => !double.IsNaN(ground.Height(g.X, g.Y)))) gates[i] = BuildPlace(k); // none on ground not yet loaded
+                // none on ground not yet loaded
+                if (!gates.ContainsKey(i) && k.Signs.All(g => !double.IsNaN(ground.Height(g.X, g.Y)))) gates[i] = BuildPlace(k);
             }
         }
 
@@ -102,7 +103,8 @@ namespace SnowboardAnywhere.Game.Props
         {
             var gate = new GameObject($"{kind} sign");
             gate.transform.localPosition = WorldFrame.ToUnity(k.X, k.Y, ground.Height(k.X, k.Y));
-            gate.transform.localRotation = Quaternion.Euler(0, (float)(Math.Atan2(k.DirX, k.DirY) * 180 / Math.PI), 0); // local x across the course, the sign faces up it
+            // local x across the course, the sign faces up it
+            gate.transform.localRotation = Quaternion.Euler(0, (float)(Math.Atan2(k.DirX, k.DirY) * 180 / Math.PI), 0);
             var rows = k.Courses.Take(6).ToList();
             int more = k.Courses.Count - rows.Count;
             bool single = k.Courses.Count == 1;

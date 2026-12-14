@@ -269,7 +269,9 @@ namespace SnowboardAnywhere.Sim
                     if (l.Crossed(lastX, lastY, r.X, r.Y, out double off) && off < nearest) { nearest = off; pick = l; }
             lastX = r.X; lastY = r.Y;
             if (pick != null) { Start(pick.Course, r, tuck); return; }
-            if (candidates.Any(l => Geom2D.Length(l.Course.start[0] - r.X, l.Course.start[1] - r.Y) <= START_R || l.Above(r.X, r.Y)))
+            bool inGate = candidates.Any(l =>
+                Geom2D.Length(l.Course.start[0] - r.X, l.Course.start[1] - r.Y) <= START_R || l.Above(r.X, r.Y));
+            if (inGate)
                 SortLeftToRight(r);
             else { state = TrialState.idle; course = null; candidates.Clear(); }
         }
@@ -283,7 +285,8 @@ namespace SnowboardAnywhere.Sim
         void Start(Course c, Rider r, bool tuck)
         {
             course = c; best = loadBest(c);
-            state = TrialState.running; time = 0; next = 0; splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart(); offFor = 0;
+            state = TrialState.running; time = 0; next = 0; offFor = 0;
+            splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart();
             sample(r, tuck, 0); // the start pose; then one every SAMPLE_STEPS steps
             candidates.Clear();
             onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = c, best = best });
