@@ -15,7 +15,8 @@ namespace SnowboardAnywhere.Game.Audio
     /// tracks as AudioClips streamed from disk and stations with no files as the procedural Jukebox, rendered on the
     /// audio thread. One AudioSource into the GameAudio mixer's Music group; the music bus low-pass (MusicBus) runs over
     /// both in OnAudioFilterRead, and the volume goes to the mixer's MusicVolume. N (or the pad's D-pad down, TS's
-    /// track action) skips to the next track, and each new track shows TS's now-playing toast for 4 s.
+    /// track action) skips to the next track while <see cref="TrackKeyActive"/>, and each new track shows TS's
+    /// now-playing toast for 4 s.
     /// Files: .ogg, .wav, .mp3 and .aif / .aiff (Unity's decoders on Windows and macOS).
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
@@ -114,6 +115,13 @@ namespace SnowboardAnywhere.Game.Audio
             }
         }
 
+        /// <summary>
+        /// whether N and D-pad down skip the track: TS reads its track action only while riding, on the map and in the replay
+        /// viewer, so on the menus D-pad down only moves the focus. The ride scene sets it from its view each frame; a player
+        /// on its own (the spike ride) keeps it on.
+        /// </summary>
+        public bool TrackKeyActive { get; set; } = true;
+
         void ApplyGain() => GameMixer.SetGain("MusicVolume", bus.gain);
 
         void Toast(string text)
@@ -175,7 +183,7 @@ namespace SnowboardAnywhere.Game.Audio
         /// <summary>one frame: N, a file loaded or failed or ended, the jukebox track ended (Update; an edit mode test calls it)</summary>
         public void Tick()
         {
-            if (track.WasPressedThisFrame()) queue.NextTrack();
+            if (TrackKeyActive && track.WasPressedThisFrame()) queue.NextTrack();
             if (loading != null && loading.isDone) Loaded();
             if (failPending) { failPending = false; queue.TrackFailed(); }
             else if (filePlaying && !src.isPlaying && src.clip != null) { filePlaying = false; queue.Advance(); }

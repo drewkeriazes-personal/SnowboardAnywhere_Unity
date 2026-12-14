@@ -2,7 +2,8 @@
  * FEAT-454 (U-71): the TS game/src/ui/theme.css tokens and its main menu section (FEAT-128 layout B) in USS.
  * The tokens keep their TS names. What USS lacks and how it is done here: calc() and --ui-scale (PanelSettings.scale
  * scales the whole panel, U-72's Accessibility setting); grid (flex rows); gap (margins); gradients (MainMenu.Shade
- * makes the two shade ramps as textures); box-shadow and backdrop-filter (a border, or nothing); text-transform
+ * makes the two shade ramps as textures); box-shadow and backdrop-filter (a border, or nothing; the focus ring is
+ * FocusRing's children, below); text-transform
  * (the code upper-cases); font weights (one font file per weight). The fonts are the TS bundled Barlow and Barlow
  * Condensed (SIL OFL, Fonts/OFL.txt), converted from woff2 to TrueType.
  */
@@ -98,11 +99,8 @@
     border-radius: var(--r-md);
     background-color: var(--accent);
     flex-direction: column; justify-content: center; align-items: center;
-    transition-property: border-color;
-    transition-duration: 0.15s;
 }
 #menu .ride:hover { background-color: #ffdc85; }
-#menu .ride:focus, #menu .ride.nav-focus { border-width: 2px; border-color: var(--bg-deep); }
 #menu #ride-label { -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: 34px; letter-spacing: 2px; color: var(--accent-ink); -unity-text-align: middle-center; }
 #menu #ride-mode { margin-top: 3px; -unity-font-definition: url("../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); letter-spacing: 1.5px; color: rgba(20, 20, 20, 0.7); -unity-text-align: middle-center; }
 #menu .link { -unity-font-definition: url("../../Fonts/barlow-600.ttf"); font-size: var(--fs-md); padding: 0 var(--sp-2); min-height: 36px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
@@ -113,8 +111,10 @@
 
 #menu .spacer { flex-grow: 1; }
 
-#menu .cards { flex-shrink: 0; margin-bottom: var(--sp-4); }
-#menu .cards .unity-scroll-view__content-container { flex-direction: row; align-items: stretch; }
+/* the 2 px focus ring outside a card needs room inside the list's viewport, which clips: the padding makes it and the
+   negative margin gives it back, so nothing moves */
+#menu .cards { flex-shrink: 0; margin: -2px -2px 14px -2px; }
+#menu .cards .unity-scroll-view__content-container { flex-direction: row; align-items: stretch; padding: 2px; }
 /* a slim bar under the cards when they scroll, instead of Unity's default scroller with arrow buttons */
 #menu .cards .unity-scroller--horizontal { height: 4px; margin-top: var(--sp-2); border-width: 0; background-color: var(--fill); }
 #menu .cards .unity-scroller__low-button, #menu .cards .unity-scroller__high-button { display: none; }
@@ -127,12 +127,11 @@
     margin-right: var(--sp-3);
     border-width: 1px; border-color: var(--line); border-radius: var(--r-lg);
     background-color: var(--panel-strong);
-    transition-property: border-color, background-color;
+    transition-property: background-color;
     transition-duration: 0.15s;
 }
 #menu .card.resort { width: 300px; }
 #menu Button.card:hover { background-color: rgba(30, 38, 58, 0.9); }
-#menu .card:focus, #menu .card.nav-focus { border-color: var(--accent); background-color: rgba(40, 40, 36, 0.9); }
 #menu .card.mode.on { border-color: var(--accent); border-bottom-width: 3px; }
 #menu .card .cname { -unity-font-definition: url("../../Fonts/barlow-condensed-800.ttf"); font-size: var(--fs-xl); letter-spacing: 0.7px; margin-bottom: var(--sp-1); }
 #menu .card .cmeta { -unity-font-definition: url("../../Fonts/barlow-500.ttf"); font-size: var(--fs-sm); color: var(--dim); -unity-text-align: upper-left; }
@@ -172,10 +171,28 @@
 .short #menu { padding: var(--sp-3) var(--sp-4); }
 .short #menu .h1 { font-size: 52px; margin-top: -6px; }
 .short #menu .go { margin-top: var(--sp-2); }
-.short #menu .cards { margin-bottom: var(--sp-2); }
+.short #menu .cards { margin-bottom: 6px; }
 .short #menu .card { min-height: 92px; padding: var(--sp-2) var(--sp-3); }
 .short #menu .card .cmeta { display: none; }
 .short #menu .card.resort .cmeta { display: flex; }
 
+/* ---------------------------------------------------------------- the pad's focus (FocusRing; TS theme.css .nav-focus)
+   TS box-shadows: bar `inset 3px 0 0 accent, 0 0 0 2px accent` with a wash from the left; card `0 0 0 2px accent` with a
+   wash from the top; gap (button.primary) `0 0 0 3px bg-deep, 0 0 0 5px accent`, no wash. The ring sits outside the
+   item by its spread, its radius the item's plus that spread; .focus-in covers the item's box. */
+.focus-ring {
+    position: absolute; left: -2px; top: -2px; right: -2px; bottom: -2px;
+    border-width: 2px; border-color: var(--accent); border-radius: 8px;
+    opacity: 0;
+    transition-property: opacity; transition-duration: 0.15s;
+}
+.nav-focus > .focus-ring { opacity: 1; }
+.focus-in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 6px; -unity-background-scale-mode: stretch-to-fill; }
+.focus-ring.bar > .focus-in { border-left-width: 3px; border-color: var(--accent); }
+.focus-ring.card { border-radius: 18px; }
+.focus-ring.card > .focus-in { border-radius: 16px; }
+.focus-ring.gap { left: -5px; top: -5px; right: -5px; bottom: -5px; border-radius: 15px; }
+.focus-ring.gap > .focus-in { border-width: 3px; border-color: var(--bg-deep); border-radius: 13px; }
+
 /* Settings > Reduce motion: the menu stops animating (TS theme.css .reduce-motion); the HUD keeps its fades, as TS */
-.reduce-motion #menu, .reduce-motion #menu .ride, .reduce-motion #menu .card, .reduce-motion #menu .loadbar { transition-duration: 0s; }
+.reduce-motion #menu, .reduce-motion #menu .card, .reduce-motion #menu .loadbar, .reduce-motion .focus-ring { transition-duration: 0s; }

@@ -133,7 +133,12 @@ namespace SnowboardAnywhere.Game.UI
             loadLabel = Text(load, "label", "Loading");
 
             // the menu's focus is MenuNav's (TS MenuNav), so UI Toolkit never submits a button a second time
-            el.Query<Button>().ForEach(b => { b.focusable = false; b.AddToClassList("nav"); });
+            el.Query<Button>().ForEach(b =>
+            {
+                b.focusable = false;
+                b.AddToClassList("nav");
+                FocusRing.Add(b, b == ride ? FocusLook.Gap : b.ClassListContains("card") ? FocusLook.Card : FocusLook.Bar);
+            });
             nav = new NavScreen(el)
             {
                 primary = () => ride,

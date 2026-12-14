@@ -471,6 +471,8 @@ namespace SnowboardAnywhere.Game.Riding
             if (view == RideView.Menu) ShowRider(false);
             if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
             _sounds.Paused = _music.Paused = view == RideView.Paused; // TS PausedState's duck: effects off, the music at 0.3
+            // TS reads the track key in RidingState, MapState and ReplayState only; it takes effect from the next frame's Update
+            _music.TrackKeyActive = view == RideView.Riding || view == RideView.Held || view == RideView.Replay;
             var rig = Rig;
             if (rig != null)
             {
