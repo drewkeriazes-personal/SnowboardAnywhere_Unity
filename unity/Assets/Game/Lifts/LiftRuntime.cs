@@ -47,6 +47,18 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>the cable's sag at mid span</summary>
         public static double Sag(double span, LiftKind kind) => kind == LiftKind.surface ? Math.Min(1.2, span * 0.012) : Math.Min(6, span * 0.025);
 
+        /// <summary>the loaded terrain's height (finest set first), NaN where no tile has loaded (TS Lifts.realGround)</summary>
+        public static double RealGround(PackReader r, double x, double y)
+        {
+            foreach (var s in r.Sets)
+            {
+                if (!s.Contains(x, y)) continue;
+                double h = s.Sample(x, y);
+                if (!double.IsNaN(h)) return h;
+            }
+            return double.NaN;
+        }
+
         /// <summary>
         /// Build a lift on the ground loaded now. <paramref name="realGround"/> is the height of the loaded terrain at (x, y),
         /// or NaN where no tile has loaded (never a fallback: that put cables underground, BUG-011). Station heights are the
