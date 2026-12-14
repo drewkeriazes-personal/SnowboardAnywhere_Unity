@@ -199,6 +199,13 @@ namespace SnowboardAnywhere.Hud.Tests
 
         // ---------------------------------------------------------------- time trial, Outrun, toasts
 
+        /// <summary>a 100 m course due south, for a start line</summary>
+        static Course Straight(string name) => new Course
+        {
+            name = name, points = new[] { new[] { 0.0, 0, 0 }, new[] { 0.0, -100, 0 } }, cum = new[] { 0.0, 100 }, length = 100,
+            start = new[] { 0.0, 0, 0 }, finish = new[] { 0.0, -100 }, dir = new[] { 0.0, -1 },
+        };
+
         static Course course(string name, double length) => new Course { name = name, length = length, finish = new[] { 0.0, -100 } };
 
         static void setOff(TimeTrial t, double outside)
@@ -218,9 +225,31 @@ namespace SnowboardAnywhere.Hud.Tests
             var b = st.GetProperty("best");
             t.best = b.ValueKind == JsonValueKind.Null ? null : new Best { time = b.GetProperty("time").GetDouble() };
             t.along = st.GetProperty("along").GetDouble();
-            foreach (var n in st.GetProperty("candidates").EnumerateArray()) t.candidates.Add((course(n.GetString(), 1), 0));
+            foreach (var n in st.GetProperty("candidates").EnumerateArray()) t.candidates.Add(new StartLine(Straight(n.GetString()), TrialStarts.LineAt));
             setOff(t, st.GetProperty("outside").GetDouble());
             return t;
+        }
+
+        /// <summary>
+        /// TS's panel, but armed at a shared start the top line names the choice left to right (BUG-246) where TS lists the
+        /// courses: the row's candidates are in that order
+        /// </summary>
+        static string Forked(JsonElement row, string ts)
+        {
+            if (row.GetProperty("what").GetString() != "state") return ts;
+            var st = row.GetProperty("st");
+            var names = st.GetProperty("candidates").EnumerateArray().Select(n => n.GetString()).ToList();
+            if (st.GetProperty("state").GetString() != "armed" || names.Count < 2) return ts;
+            string listed = string.Join(" · ", names.Take(4));
+            Assert.That(ts, Does.StartWith(listed), "TS's top line lists the candidates");
+            return HudText.ForkHint(names) + ts.Substring(listed.Length);
+        }
+
+        [Test]
+        public void ForkHintNamesTheChoice()
+        {
+            Assert.AreEqual("2 courses: keep left for Born Free, right for Practice Parkway", HudText.ForkHint(new[] { "Born Free", "Practice Parkway" }));
+            Assert.AreEqual("5 courses, left to right: A · B · C · D", HudText.ForkHint(new[] { "A", "B", "C", "D", "E" }));
         }
 
         static string Panel(PanelText p) => p.shown ? Plain(p.top + "\n" + p.bottom) : "";
@@ -256,7 +285,7 @@ namespace SnowboardAnywhere.Hud.Tests
                     hud.OnEvent(ev, row.GetProperty("candidates").GetInt32());
                     got = Panel(hud.Update(0.01, Trial(running), metric));
                 }
-                Assert.That(got, Is.EqualTo(row.GetProperty("text").GetString()), $"row {n}");
+                Assert.That(got, Is.EqualTo(Forked(row, row.GetProperty("text").GetString())), $"row {n}");
                 n++;
             }
             TestContext.WriteLine($"{n} trial panels identical");
@@ -299,7 +328,7 @@ namespace SnowboardAnywhere.Hud.Tests
                     var c = OutrunText.Card(o, row.GetProperty("kind").GetString() == "eaten");
                     got = $"{c.title}\n{c.sub}\n{string.Join("\n", c.rows.Select((r, i) => $"{r.k}: {r.v}{(i == c.rows.Count - 1 && c.isBest ? " new!" : "")}"))}\nRetry\nExit Outrun";
                 }
-                Assert.That(got, Is.EqualTo(row.GetProperty("text").GetString()), $"row {n}");
+                Assert.That(got, Is.EqualTo(Forked(row, row.GetProperty("text").GetString())), $"row {n}");
                 n++;
             }
             TestContext.WriteLine($"{n} Outrun panels and cards identical");

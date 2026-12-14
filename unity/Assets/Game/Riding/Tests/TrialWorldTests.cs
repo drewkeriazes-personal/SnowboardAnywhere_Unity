@@ -214,29 +214,53 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             }
         }
 
-        [Test]
-        public void ArmedOnOneCourseShowsItsRoute()
+        /// <summary>armed at the start place of <paramref name="c"/>, with its lines as the candidates</summary>
+        static TimeTrial Armed(Course c)
         {
-            var c = BornFree;
             var trial = new TimeTrial("vail", courses, null) { state = TrialState.armed, course = c };
-            trial.candidates.Add((c, 3));
-            world.Frame(trial, 1 / 60.0);
+            trial.candidates.AddRange(trial.Starts.First(g => g.Courses.Contains(c)).Lines);
+            return trial;
+        }
+
+        static Course Solo => courses.First(c => !new TimeTrial("vail", courses, null).Starts.First(g => g.Courses.Contains(c)).Shared);
+
+        [Test]
+        public void ArmedOnOneCourseShowsItsRouteAndLine()
+        {
+            var c = Solo;
+            world.Frame(Armed(c), 1 / 60.0);
             Assert.True(world.Route.Walls[0].gameObject.activeSelf, "walls");
             Assert.True(world.Route.FinishBeacon.activeSelf, "finish beacon");
             Assert.AreSame(c, world.Route.WallCourse);
             Assert.False(world.Ghost.Visible, "no ghost before the run");
+            Assert.True(world.Route.Bands.gameObject.activeSelf, "the start line's band");
+            Assert.False(world.Route.Lanes.gameObject.activeSelf, "no fork for one course");
+            var band = world.Route.Bands.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var line = new TimeTrial("vail", courses, null).Starts.First(g => g.Courses.Contains(c)).Lines[0];
+            var at = WorldFrame.ToUnity(line.X, line.Y, 0);
+            Assert.That(Vector2.Distance(new Vector2(band.center.x, band.center.z), new Vector2(at.x, at.z)), Is.LessThan(0.5f),
+                "the band is across the line, 15 m down the course");
         }
 
         [Test]
-        public void ArmedOnSharedGateHidesRoute()
+        public void ArmedOnSharedStartForksIntoLanes()
         {
-            var c = BornFree;
-            var trial = new TimeTrial("vail", courses, null) { state = TrialState.armed, course = c };
-            trial.candidates.Add((c, 3));
-            trial.candidates.Add((courses.First(o => o != c), 0));
+            var c = courses.First(o => o.id == "born-free"); // shares its start with Practice Parkway
+            var trial = Armed(c);
+            Assert.That(trial.candidates.Count, Is.GreaterThan(1), "a shared start");
             world.Frame(trial, 1 / 60.0);
-            Assert.False(world.Route.Walls[0].gameObject.activeSelf, "walls");
-            Assert.False(world.Route.FinishBeacon.activeSelf, "finish beacon");
+            Assert.False(world.Route.Walls[0].gameObject.activeSelf, "no 50 m walls until a course is picked");
+            Assert.False(world.Route.FinishBeacon.activeSelf, "no finish beacon either");
+            Assert.True(world.Route.Lanes.gameObject.activeSelf, "the lanes");
+            Assert.True(world.Route.Bands.gameObject.activeSelf, "a band per sub-gate");
+            var lanes = world.Route.Lanes.GetComponent<MeshFilter>().sharedMesh;
+            var alpha = lanes.colors.Where((_, i) => i % 2 == 0).Select(k => k.a).ToList();
+            Assert.That(alpha.Count(a => a == 0), Is.GreaterThan(0), "where the lanes overlap their walls fade out");
+            Assert.That(alpha.Count(a => a > 0), Is.GreaterThan(0), "and stand where they part");
+
+            trial.cancel("off");
+            world.Frame(trial, 1 / 60.0);
+            Assert.False(world.Route.Lanes.gameObject.activeSelf || world.Route.Bands.gameObject.activeSelf, "gone with the arming");
         }
 
         [Test]

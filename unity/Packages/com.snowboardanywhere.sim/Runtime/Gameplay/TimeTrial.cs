@@ -46,10 +46,10 @@ namespace SnowboardAnywhere.Sim
 
     /// <summary>
     /// Time-trial state machine and ghost recording (sim/TimeTrial.ts).
-    ///   idle -> (inside a start gate) armed -> (ride through it, down the course) running
+    ///   idle -> (within 14 m of a start) armed -> (across a start line, on the ground) running
     ///   running -> (all checkpoints, reach the finish) finished | (outside the boundary 5 s, R, lift) cancelled
-    /// Several courses can share a start gate; the clock starts on the one the rider follows out of it. The best run per
-    /// course and jump mode is saved with its splits and ghost (BUG-055).
+    /// Each course's line stands a little down from its start (<see cref="TrialStarts"/>); courses sharing a start fork,
+    /// and the line crossed picks the course. The best run per course and jump mode is saved with its splits and ghost.
     ///
     /// BUG-187 (SnowboardAnywhere#893), fixed here rather than ported: TS samples the ghost on the first frame at or after
     /// 0.1 s and drops the remainder, so samples land 0.117 s apart at 60 fps and 0.133 s at 30. This port samples on the
@@ -78,8 +78,15 @@ namespace SnowboardAnywhere.Sim
         List<GhostSample> samples = new List<GhostSample>();
         readonly StepSampler sampler = new StepSampler(SAMPLE_STEPS);
         double offFor;
-        /// <summary>courses whose start gate the rider is in, with the rider's progress along each when armed</summary>
-        public List<(Course c, double d0)> candidates = new List<(Course, double)>();
+        /// <summary>the start lines of the place the rider is armed at, left to right as they face; empty otherwise</summary>
+        public List<StartLine> candidates = new List<StartLine>();
+        /// <summary>the rider's last grounded position while armed: a crossing is measured from it</summary>
+        double lastX, lastY;
+        /// <summary>a longer move than this (m) between grounded frames is a teleport, never a crossing</summary>
+        const double MaxCrossing = 60;
+        List<StartGroup> starts;
+        /// <summary>where the courses start, and each one's line</summary>
+        public IReadOnlyList<StartGroup> Starts => starts ??= TrialStarts.Group(courses);
         public double outside => offFor;
         public double graceLeft => Math.Max(0, OFF_TIME - offFor);
         public Action<TrialEvent> onEvent;
@@ -202,42 +209,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>Once a frame, after the rider's steps.</summary>
         public void update(Rider r, double dt, bool tuck)
         {
-            if (state == TrialState.idle)
-            {
-                var cs = startsNear(r.X, r.Y, START_R);
-                if (cs.Count > 0)
-                {
-                    state = TrialState.armed;
-                    candidates = cs.Select(c => (c, Courses.nearestOnCourse(c, r.X, r.Y).along)).ToList();
-                    // until the rider commits, show the nearest one (stable, as Array.prototype.sort)
-                    var first = cs.OrderBy(c => Geom2D.Length(c.start[0] - r.X, c.start[1] - r.Y)).First();
-                    course = first; best = loadBest(first);
-                    next = 0; along = candidates.First(e => e.c == first).d0;
-                    onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.armed, course = first, best = best });
-                }
-                return;
-            }
-            if (state == TrialState.armed)
-            {
-                if (candidates.Any(e => Geom2D.Length(e.c.start[0] - r.X, e.c.start[1] - r.Y) <= START_R)) return;
-                // left the gate: start on the candidate route the rider is following, else disarm
-                Course pick = null; double pd = 25;
-                foreach (var e in candidates)
-                {
-                    var n0 = Courses.nearestOnCourse(e.c, r.X, r.Y);
-                    if (n0.along > e.d0 + 5 && n0.dist < pd) { pd = n0.dist; pick = e.c; }
-                }
-                if (pick != null && r.OnGround)
-                {
-                    course = pick; best = loadBest(pick);
-                    state = TrialState.running; time = 0; next = 0; splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart(); offFor = 0;
-                    sample(r, tuck, 0); // the start pose; then one every SAMPLE_STEPS steps
-                    candidates.Clear();
-                    onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = pick, best = best });
-                }
-                else { state = TrialState.idle; course = null; candidates.Clear(); }
-                return;
-            }
+            if (state == TrialState.idle) { Arm(r); return; }
+            if (state == TrialState.armed) { Armed(r, tuck); return; }
             // running
             var c0 = course;
             time += dt;
@@ -266,6 +239,66 @@ namespace SnowboardAnywhere.Sim
                 state = TrialState.idle; course = null;
                 onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.finish, time = rec.time, best = isBest ? rec : prev, isBest = isBest });
             }
+        }
+
+        void Arm(Rider r)
+        {
+            var first = nearestStart(r.X, r.Y, START_R);
+            if (first == null) return;
+            state = TrialState.armed;
+            candidates = Starts.First(g => g.Courses.Contains(first)).Lines.ToList();
+            SortLeftToRight(r);
+            // until the rider crosses a line, show the nearest start's course
+            course = first; best = loadBest(first);
+            next = 0; along = Courses.nearestOnCourse(first, r.X, r.Y).along;
+            lastX = r.X; lastY = r.Y;
+            onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.armed, course = first, best = best });
+        }
+
+        /// <summary>
+        /// Armed: a grounded move across a candidate's line starts its run. In the air nothing is decided, so a jump over the
+        /// line starts on landing below it. Out of the arming circle and above no line, the trial disarms silently.
+        /// </summary>
+        void Armed(Rider r, bool tuck)
+        {
+            if (!r.OnGround) return;
+            StartLine pick = null;
+            double nearest = double.PositiveInfinity;
+            if (Geom2D.Length(r.X - lastX, r.Y - lastY) <= MaxCrossing)
+                foreach (var l in candidates)
+                    if (l.Crossed(lastX, lastY, r.X, r.Y, out double off) && off < nearest) { nearest = off; pick = l; }
+            lastX = r.X; lastY = r.Y;
+            if (pick != null) { Start(pick.Course, r, tuck); return; }
+            if (candidates.Any(l => Geom2D.Length(l.Course.start[0] - r.X, l.Course.start[1] - r.Y) <= START_R || l.Above(r.X, r.Y)))
+                SortLeftToRight(r);
+            else { state = TrialState.idle; course = null; candidates.Clear(); }
+        }
+
+        /// <summary>A frame the rider moved but the trial did not run (a replay holding them): no crossing is read from it.</summary>
+        public void Hold(Rider r)
+        {
+            if (state == TrialState.armed && r.OnGround) { lastX = r.X; lastY = r.Y; }
+        }
+
+        void Start(Course c, Rider r, bool tuck)
+        {
+            course = c; best = loadBest(c);
+            state = TrialState.running; time = 0; next = 0; splits = new List<double>(); samples = new List<GhostSample>(); sampler.Restart(); offFor = 0;
+            sample(r, tuck, 0); // the start pose; then one every SAMPLE_STEPS steps
+            candidates.Clear();
+            onEvent?.Invoke(new TrialEvent { kind = TrialEventKind.start, course = c, best = best });
+        }
+
+        /// <summary>leftmost first as the rider faces: their travel, or their heading when nearly still (stable)</summary>
+        void SortLeftToRight(Rider r)
+        {
+            if (candidates.Count < 2) return;
+            bool moving = r.Speed > 1;
+            double fx = moving ? r.Vx : Math.Sin(r.Heading), fy = moving ? r.Vy : Math.Cos(r.Heading);
+            double Left(StartLine l) => (l.X - r.X) * -fy + (l.Y - r.Y) * fx;
+            for (int i = 1; i < candidates.Count; i++)
+                for (int j = i; j > 0 && Left(candidates[j]) > Left(candidates[j - 1]); j--)
+                    (candidates[j], candidates[j - 1]) = (candidates[j - 1], candidates[j]);
         }
 
         /// <summary>Ghost pose at the current run time (interpolated), or null.</summary>

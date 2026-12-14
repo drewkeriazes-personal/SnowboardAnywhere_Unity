@@ -29,6 +29,7 @@
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Audio",
+        "SnowboardAnywhere.Game.Audio.Dsp",
         "SnowboardAnywhere.Game.Vfx",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Core.Runtime",

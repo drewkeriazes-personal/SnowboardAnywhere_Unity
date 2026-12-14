@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
@@ -10,7 +11,8 @@ namespace SnowboardAnywhere.Game.Props
     /// <summary>
     /// A time trial course drawn in the world: two see-through walls at the off-course limit either side of the route (the
     /// stretch round the rider only, red and pulsing while the rider is outside) and columns of light over the finish and
-    /// the next checkpoint. Port of the route half of game/src/world/TrialWorld.ts.
+    /// the next checkpoint; while armed, a gold band across each start line and, at a shared start, a lane per course
+    /// forking to its line. Port of the route half of game/src/world/TrialWorld.ts.
     /// </summary>
     public sealed class TrialRoute
     {
@@ -33,6 +35,14 @@ namespace SnowboardAnywhere.Game.Props
         public GameObject FinishBeacon { get; }
         public GameObject CheckBeacon { get; }
         public Material WallMaterial { get; }
+        /// <summary>the fork's lane walls and the start lines' bands (null mesh: nothing armed)</summary>
+        public MeshRenderer Lanes { get; }
+        public MeshRenderer Bands { get; }
+
+        /// <summary>lane wall and start band heights (m)</summary>
+        const double LaneHeight = 2.5, BandHeight = 1.2;
+        static readonly Color Gold = Canvas2D.Hex("#facc15");
+        StartLine[] _startShown = Array.Empty<StartLine>();
 
         readonly IGround _ground;
         readonly Mesh[] _wallMeshes = new Mesh[2];
@@ -53,6 +63,8 @@ namespace SnowboardAnywhere.Game.Props
                 Walls[k].sortingOrder = 3; // after the other see-through things, as TS's renderOrder
                 go.SetActive(false);
             }
+            Lanes = StartPart("trial lanes", shader, Color.white);
+            Bands = StartPart("trial start lines", shader, Gold);
             FinishBeacon = Beacon("finish beacon", 1.2f, 3.5f, 160, 24, "#ffd23f", shader);
             CheckBeacon = Beacon("checkpoint beacon", 0.6f, 1.6f, 40, 16, "#7dd3fc", shader);
         }
@@ -73,9 +85,111 @@ namespace SnowboardAnywhere.Game.Props
             return go;
         }
 
+        MeshRenderer StartPart(string name, Shader shader, Color tint)
+        {
+            var m = new Material(shader) { name = name };
+            m.SetColor("_Color", tint);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            var go = PropMaterial.Part(Root.transform, name, new Mesh { name = name }, false, m);
+            go.SetActive(false);
+            return go.GetComponent<MeshRenderer>();
+        }
+
+        /// <summary>
+        /// The armed start's <paramref name="lines"/> (null or empty: none): a band across each, and with two or more a
+        /// lane per course from its start to its line, its walls faded where they run inside another lane, so the lanes
+        /// read as one way in that splits.
+        /// </summary>
+        public void ShowStart(IReadOnlyList<StartLine> lines)
+        {
+            bool on = lines != null && lines.Count > 0;
+            Bands.gameObject.SetActive(on);
+            Lanes.gameObject.SetActive(on && lines.Count > 1);
+            if (!on || (lines.Count == _startShown.Length && lines.All(_startShown.Contains))) return;
+            _startShown = lines.ToArray();
+            var bands = new StripBuilder();
+            foreach (var l in lines)
+            {
+                double sx = -l.DirY, sy = l.DirX;
+                var across = new List<(double, double, float)>();
+                for (double o = -TrialStarts.HalfWidth; o <= TrialStarts.HalfWidth + 1e-9; o += 2) across.Add((l.X + sx * o, l.Y + sy * o, (float)FootAlpha));
+                bands.Strip(across, BandHeight, _ground);
+            }
+            bands.Into(Bands.GetComponent<MeshFilter>().sharedMesh);
+            var lanes = new StripBuilder();
+            if (lines.Count > 1)
+                foreach (var l in lines)
+                    for (int sign = -1; sign <= 1; sign += 2)
+                    {
+                        var wall = new List<(double, double, float)>();
+                        for (double d = 0; ; d = Math.Min(l.Along, d + Step))
+                        {
+                            var (sx, sy) = Side(l.Course, d);
+                            var p = Courses.pointAt(l.Course, d);
+                            double x = p[0] + sx * TrialStarts.HalfWidth * sign, y = p[1] + sy * TrialStarts.HalfWidth * sign;
+                            wall.Add((x, y, InsideAnother(lines, l, x, y) ? 0 : (float)FootAlpha));
+                            if (d >= l.Along) break;
+                        }
+                        lanes.Strip(wall, LaneHeight, _ground);
+                    }
+            lanes.Into(Lanes.GetComponent<MeshFilter>().sharedMesh);
+        }
+
+        /// <summary>is (x, y) inside another line's lane, above that line</summary>
+        static bool InsideAnother(IReadOnlyList<StartLine> lines, StartLine own, double x, double y) => lines.Any(o =>
+        {
+            if (o == own) return false;
+            var n = Courses.nearestOnCourse(o.Course, x, y);
+            return n.dist < TrialStarts.HalfWidth - 0.01 && n.along <= o.Along;
+        });
+
+        /// <summary>the unit vector to the course's left at <paramref name="d"/>, from <see cref="Smooth"/> m either way</summary>
+        static (double x, double y) Side(Course c, double d)
+        {
+            double[] a = Courses.pointAt(c, Math.Max(0, d - Smooth)), b = Courses.pointAt(c, Math.Min(c.length, d + Smooth));
+            double dx = b[0] - a[0], dy = b[1] - a[1], l = Geom2D.Length(dx, dy);
+            if (l == 0) l = 1;
+            return (dy / l, -dx / l);
+        }
+
+        /// <summary>see-through walls standing on the ground along polylines: foot alpha per point, a clear top</summary>
+        sealed class StripBuilder
+        {
+            readonly List<Vector3> _pos = new List<Vector3>();
+            readonly List<Color> _col = new List<Color>();
+            readonly List<int> _idx = new List<int>();
+
+            public void Strip(List<(double x, double y, float alpha)> pts, double height, IGround ground)
+            {
+                int first = _pos.Count;
+                foreach (var (x, y, alpha) in pts)
+                {
+                    double g = ground.groundHeight(x, y);
+                    _pos.Add(WorldFrame.ToUnity(x, y, g)); _pos.Add(WorldFrame.ToUnity(x, y, g + height));
+                    _col.Add(new Color(1, 1, 1, alpha)); _col.Add(new Color(1, 1, 1, 0));
+                }
+                for (int i = 1; i < pts.Count; i++)
+                {
+                    int a = first + (i - 1) * 2, b = first + i * 2;
+                    _idx.AddRange(new[] { a, a + 1, b, a + 1, b + 1, b });
+                }
+            }
+
+            public void Into(Mesh m)
+            {
+                m.Clear();
+                m.indexFormat = IndexFormat.UInt32;
+                m.SetVertices(_pos);
+                m.SetColors(_col);
+                m.SetTriangles(_idx, 0, true);
+            }
+        }
+
         /// <summary>everything hidden</summary>
         public void Hide()
         {
+            ShowStart(null);
             foreach (var w in Walls) w.gameObject.SetActive(false);
             FinishBeacon.SetActive(false);
             CheckBeacon.SetActive(false);

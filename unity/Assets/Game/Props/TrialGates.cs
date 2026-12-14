@@ -8,25 +8,23 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
-    /// U-55: the time trial start and finish gates (the sign half of TS world/TrialWorld.ts) for the courses of U-27's
-    /// <see cref="Courses"/>. Starts (and finishes) within CLUSTER m of each other share one larger sign listing every
-    /// course on its own row, so gates never stack; the nearest MAX_GATES within GATE_RANGE stand while trials are on.
-    /// A gate is two poles and a banner across the course, facing up it. Not colliders, as in TS.
+    /// The time trial start and finish signs (the sign half of TS world/TrialWorld.ts), where <see cref="TrialSigns"/>
+    /// lays them out: each start at its line, a shared start's listing sign with a sub-gate per course, and nearby finishes
+    /// on one sign. The nearest MAX_GATES places within GATE_RANGE stand while trials are on. A sign is two poles and a
+    /// banner across the course, facing up it. Not colliders, as in TS.
     /// </summary>
     public sealed class TrialGates
     {
-        const double CLUSTER = 30, GATE_RANGE = 900;
+        const double GATE_RANGE = 900;
         const int MAX_GATES = 10;
         static readonly Dictionary<string, string> DIFF_COLOR = new Dictionary<string, string>
         {
             ["novice"] = "#22c55e", ["easy"] = "#22c55e", ["intermediate"] = "#2563eb", ["advanced"] = "#111111", ["expert"] = "#111111", ["extreme"] = "#f97316", ["freeride"] = "#f97316",
         };
 
-        public sealed class Cluster { public string kind; public double x, y; public double[] dir; public List<Course> courses = new List<Course>(); }
-
         public readonly GameObject root = new GameObject("time trial gates");
-        public readonly List<Cluster> clusters = new List<Cluster>();
-        /// <summary>the standing gates by cluster index</summary>
+        public readonly List<SignPlace> clusters;
+        /// <summary>the standing places by index in <see cref="clusters"/>, each sign a child</summary>
         public readonly Dictionary<int, GameObject> gates = new Dictionary<int, GameObject>();
         readonly IPropGround ground;
         readonly Material pole = PropMaterial.Lit("gate pole", "#dddddd", 0.5f, 0.4f);
@@ -39,24 +37,7 @@ namespace SnowboardAnywhere.Game.Props
         public TrialGates(List<Course> courses, IPropGround ground)
         {
             this.ground = ground;
-            foreach (var c in courses)
-            {
-                int n = c.points.Length;
-                double fx = c.points[n - 1][0] - c.points[n - 2][0], fy = c.points[n - 1][1] - c.points[n - 2][1];
-                double fl = Geom2D.Length(fx, fy);
-                if (fl == 0) fl = 1;
-                foreach (var (kind, p, dir) in new[] { ("start", c.start, c.dir), ("finish", c.finish, new[] { fx / fl, fy / fl }) })
-                {
-                    var hit = clusters.FirstOrDefault(k => k.kind == kind && Geom2D.Length(k.x - p[0], k.y - p[1]) < CLUSTER);
-                    if (hit != null)
-                    {
-                        hit.courses.Add(c);
-                        int m = hit.courses.Count;
-                        hit.x = (hit.x * (m - 1) + p[0]) / m; hit.y = (hit.y * (m - 1) + p[1]) / m;
-                    }
-                    else clusters.Add(new Cluster { kind = kind, x = p[0], y = p[1], dir = new[] { dir[0], dir[1] }, courses = { c } });
-                }
-            }
+            clusters = TrialSigns.Layout(courses);
         }
 
         public bool Enabled
@@ -76,7 +57,7 @@ namespace SnowboardAnywhere.Game.Props
             near.Clear();
             for (int i = 0; i < clusters.Count; i++)
             {
-                double d = Geom2D.Length(clusters[i].x - x, clusters[i].y - y);
+                double d = Geom2D.Length(clusters[i].X - x, clusters[i].Y - y);
                 if (d < GATE_RANGE) near.Add((i, d));
             }
             near.Sort(ByDistance);
@@ -87,7 +68,7 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var (i, _) in near)
             {
                 var k = clusters[i];
-                if (!gates.ContainsKey(i) && !double.IsNaN(ground.Height(k.x, k.y))) gates[i] = BuildSign(k); // none on ground not yet loaded
+                if (!gates.ContainsKey(i) && k.Signs.All(g => !double.IsNaN(ground.Height(g.X, g.Y)))) gates[i] = BuildPlace(k); // none on ground not yet loaded
             }
         }
 
@@ -108,17 +89,25 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the sign texture's height for its rows (TS signTexture's canvas height)</summary>
         public static int SignHeight(int rows, bool more, bool single) => single ? 140 : 120 + 84 * rows + (more ? 60 : 0) + 16;
 
-        GameObject BuildSign(Cluster k)
+        GameObject BuildPlace(SignPlace k)
         {
-            var gate = new GameObject($"{k.kind} gate");
-            gate.transform.SetParent(root.transform, false);
-            gate.transform.localPosition = WorldFrame.ToUnity(k.x, k.y, ground.Height(k.x, k.y));
-            gate.transform.localRotation = Quaternion.Euler(0, (float)(Math.Atan2(k.dir[0], k.dir[1]) * 180 / Math.PI), 0); // local x across the course, the sign faces up it
-            var rows = k.courses.Take(6).ToList();
-            int more = k.courses.Count - rows.Count;
-            bool single = k.courses.Count == 1;
-            var tex = SignTexture(k.kind == "start" ? "START" : "FINISH", rows, more, single);
-            float W = single ? 8 : 9, H = (float)tex.height / tex.width * W, bottom = k.kind == "finish" ? 3.2f : 2.4f, half = W / 2;
+            string kind = k.Kind == SignKind.Start ? "start" : "finish";
+            var place = new GameObject($"{kind} gate");
+            place.transform.SetParent(root.transform, false);
+            foreach (var s in k.Signs) BuildSign(s, kind).transform.SetParent(place.transform, false);
+            return place;
+        }
+
+        GameObject BuildSign(TrialSign k, string kind)
+        {
+            var gate = new GameObject($"{kind} sign");
+            gate.transform.localPosition = WorldFrame.ToUnity(k.X, k.Y, ground.Height(k.X, k.Y));
+            gate.transform.localRotation = Quaternion.Euler(0, (float)(Math.Atan2(k.DirX, k.DirY) * 180 / Math.PI), 0); // local x across the course, the sign faces up it
+            var rows = k.Courses.Take(6).ToList();
+            int more = k.Courses.Count - rows.Count;
+            bool single = k.Courses.Count == 1;
+            var tex = SignTexture(k.Kind == SignKind.Start ? "START" : "FINISH", rows, more, single);
+            float W = (float)k.Width, H = (float)tex.height / tex.width * W, bottom = k.Kind == SignKind.Finish ? 3.2f : 2.4f, half = W / 2;
             var poleMesh = Geo.Cylinder(0.08f, 0.1f, bottom + H, 8).ToMesh("gate pole");
             foreach (int sx in new[] { -1, 1 })
                 PropMaterial.Part(gate.transform, "gate pole", poleMesh, true, pole).transform.localPosition = new Vector3(sx * half, (bottom + H) / 2, 0);
