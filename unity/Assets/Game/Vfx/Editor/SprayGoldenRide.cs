@@ -75,6 +75,27 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
         public static (Float3 p, Float3 v, float life, float size, float kind) Emit(int i, int k) =>
             (new Float3(i, k, 0.5f * k), new Float3(0.1f * k, 1, -0.2f), 1.5f, 0.2f, k % 2);
 
+        public static BoardSnow Board(SprayStep s) => new BoardSnow
+        {
+            Emitting = s.Emitting, OnGround = s.OnGround,
+            Surface = s.Surface, Forward = s.Forward, Right = s.Right, Velocity = s.Velocity, Flip = s.Flip,
+            Speed = s.Speed, Edge = s.Edge, LandingShock = s.LandingShock,
+            Skid = s.Skid, Scrape = s.Scrape, HardCarve = s.HardCarve, Lean = s.Lean,
+            Powder = s.Powder, Slush = s.Slush, Chop = s.Chop, Ice = s.Ice, Depth = s.Depth, Rock = s.Rock, Scree = s.Scree,
+        };
+
+        /// <summary>the <paramref name="count"/> records written from slot <paramref name="from"/> on, as the golden's floats</summary>
+        public static float[][] NewRecords(SprayEmitter.Record[] ring, int from, int count)
+        {
+            var records = new float[count][];
+            for (int k = 0; k < count; k++)
+            {
+                var r = ring[(from + k) % SprayEmitter.Max];
+                records[k] = new[] { r.P0.X, r.P0.Y, r.P0.Z, r.V0.X, r.V0.Y, r.V0.Z, r.Born, r.Life, r.Size, r.Kind, r.Seed };
+            }
+            return records;
+        }
+
         public static string Write(IEnumerable<SprayFrame> frames, string source)
         {
             var sb = new StringBuilder();

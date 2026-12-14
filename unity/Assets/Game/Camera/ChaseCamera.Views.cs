@@ -1,0 +1,300 @@
+using System;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Game.Cameras
+{
+    /// <summary>the cameras that follow the rider: first person and the helmet cam, and the third-person framings</summary>
+    public sealed partial class ChaseCamera
+    {
+        /// <summary>how each third-person camera frames the rider (metres)</summary>
+        struct Framing
+        {
+            public float Dist, Height, Clear, LookAhead, LookUp, TuckDrop, Side, Lead;
+            public bool AimGround;
+        }
+
+        static readonly Framing Chase = new Framing
+        {
+            Dist = 4.5f, Height = 4.0f, Clear = 3.6f, LookAhead = 10, LookUp = 1.0f, AimGround = true, TuckDrop = 0.3f, Side = 0, Lead = 1,
+        };
+        static readonly Framing Close = new Framing
+        {
+            Dist = 2.6f, Height = 1.3f, Clear = 1.0f, LookAhead = 4, LookUp = 1.5f, TuckDrop = 0.25f, Side = 0, Lead = 1,
+        };
+        static readonly Framing Far = new Framing
+        {
+            Dist = 11, Height = 6.5f, Clear = 1.2f, LookAhead = 3, LookUp = 0.6f, TuckDrop = 0.4f, Side = 0, Lead = 1,
+        };
+        static readonly Framing Cine = new Framing
+        {
+            Dist = 11, Height = 1.3f, Clear = 1.2f, LookAhead = 0, LookUp = 1.0f, TuckDrop = 0.6f, Side = 5, Lead = 0,
+        };
+
+        /// <summary>
+        /// First person: the eye at the posed head (or a fixed helmet height without one), looking along the velocity with a
+        /// little lag, rolled into carves, the height steadied, the slope pitch eased; the helmet cam sits on top and back.
+        /// <paramref name="onLift"/> (a lift, or free look held) lets the mouse look round. Look behind turns the head round
+        /// and a little up.
+        /// </summary>
+        CameraPose UpdateFirstPerson(Rider r, float dt, bool tuck, bool onLift, float dx, float dy, Float3? eye, float fovNow)
+        {
+            float spd = (float)Geom2D.Length(r.Vx, r.Vy);
+            // velocity when moving, board heading when slow or airborne
+            float hx = (float)Math.Sin(r.Heading), hy = (float)Math.Cos(r.Heading);
+            float fx = hx, fy = hy;
+            if (r.OnGround && spd > 3 && !onLift)
+            {
+                float b = UnityMath.Min(1, (spd - 3) / 6);
+                fx = hx * (1 - b) + (float)r.Vx / spd * b;
+                fy = hy * (1 - b) + (float)r.Vy / spd * b;
+            }
+            float fl = (float)Math.Sqrt(fx * fx + fy * fy);
+            if (fl == 0) fl = 1;
+            var aim = new Float3(fx / fl, 0, fy / fl);
+            if (_fpLook.SqrMagnitude == 0) _fpLook = aim;
+            _fpLook = Float3.LerpUnclamped(_fpLook, aim, 1 - (float)Math.Exp(-dt * (onLift ? 3 : 9))).Normalized;
+            if (onLift)
+            {
+                _lookYaw = UnityMath.Clamp(_lookYaw + dx * 0.003f, -2.1f, 2.1f);
+                _lookPitch = UnityMath.Clamp(_lookPitch - dy * 0.003f, -1.0f, 1.0f);
+            }
+            else if (Glance)
+            {
+                // over the shoulder, a little up so the run above is in frame
+                float k = UnityMath.Min(1, dt * 10);
+                _lookYaw += (UnityMath.PI * 0.95f - _lookYaw) * k;
+                _lookPitch += (FpGlanceUp - _lookPitch) * k;
+            }
+            else
+            {
+                _lookYaw *= (float)Math.Exp(-dt * 6);
+                _lookPitch *= (float)Math.Exp(-dt * 6);
+            }
+            float crouch = (tuck ? 0.45f : 0) + (float)r.LandingShock * 0.5f + (float)r.JumpCharge * 0.3f;
+            _fpDip += (crouch - _fpDip) * UnityMath.Min(1, dt * 8);
+            // no stride bob on the board; a small one walking
+            float bobAmp = r.OnGround && !onLift && r.IsOnFoot ? UnityMath.Min(0.03f, spd * 0.01f) : 0;
+            // an alpha-beta filter on the rider's height follows a steady descent with no lag but not the ripples
+            if (double.IsNaN(_fpZ) || Math.Abs(r.Z - _fpZ) > 3 || onLift) { _fpZ = r.Z; _fpZv = r.Vz; }
+            else
+            {
+                double pz = _fpZ + _fpZv * dt, res = r.Z - pz;
+                double al = 1 - Math.Exp(-dt / FpSteady), be = al * al / (2 - al);
+                _fpZ = pz + al * res;
+                _fpZv += be * res / Math.Max(dt, 1e-4);
+            }
+            float steady = (float)(_fpZ - r.Z);
+            _fpBob += dt * (4 + spd * 0.3f);
+            float bob = (float)Math.Sin(_fpBob) * bobAmp;
+            // the ground normal tilted toward world up, so the head stays upright-ish relative to the slope
+            var n = new Float3((float)r.Normal[0] * 0.35f, 1, (float)r.Normal[1] * 0.35f).Normalized;
+            Float3 p;
+            if (eye.HasValue)
+            {
+                // the posed head already crouches, tucks and compresses; 0.12 m forward keeps the helmet behind the eye
+                p = eye.Value + n * bob + _fpLook * 0.12f;
+                p.Y += steady;
+            }
+            else
+            {
+                float h = 1.6f - _fpDip * 0.5f + bob + (onLift ? 0.2f : 0);
+                p = WorldFrame.Point(r.X, r.Y, _fpZ) + n * h + _fpLook * 0.15f;
+            }
+            // the helmet cam: a GoPro on top of the helmet, a little back, wide and level
+            bool helmet = Mode == CameraMode.helmet;
+            if (helmet) p += n * 0.2f - _fpLook * 0.2f;
+            float sh = FpShake * (helmet ? 2 : 1);
+            var (rx, ry, rr) = Rumble(r, dt, sh * 1.1f, UnityMath.Min(1, FpShake * 3));
+            float jx = rr * 0.5f;
+            p += new Float3(_fpLook.Z, 0, -_fpLook.X) * rx; // along the view's right
+            p.Y += ry;
+            // roll into carves: a body lean that grows with speed, at most FpRollMax
+            float rollT = r.OnGround && !onLift
+                ? UnityMath.Clamp(-(float)r.EdgeAngle * FpRollK * UnityMath.Min(1, spd / FpRollFullSpeed), -FpRollMax, FpRollMax)
+                : 0;
+            _fpRoll += (rollT - _fpRoll) * UnityMath.Min(1, dt * 6);
+            // pitch: a quarter of the slope down it, eased over FpPitchTau
+            float slopePitch = r.OnGround
+                ? (float)Math.Atan2(-(float)(r.Vx * r.Normal[0] + r.Vy * r.Normal[1]), UnityMath.Max(0.3f, spd)) * 0.25f
+                : 0;
+            _fpPitch += (slopePitch - _fpPitch) * (1 - (float)Math.Exp(-dt / FpPitchTau));
+            // turned round, the slope tilt flips, so looking back you look up the run
+            float pch = UnityMath.Clamp((_fpPitch - (tuck ? 0.06f : 0)) * (float)Math.Cos(_lookYaw) + _lookPitch, -1.2f, 1.2f);
+            float yw = (float)Math.Atan2(_fpLook.X, _fpLook.Z) + _lookYaw;
+            var euler = new Float3(-pch * UnityMath.Rad2Deg, yw * UnityMath.Rad2Deg, (_fpRoll + jx) * UnityMath.Rad2Deg);
+            // keep the eye out of the snow
+            float ground = Ground(p);
+            if (p.Y < ground + 0.6f) p = new Float3(p.X, ground + 0.6f, p.Z);
+            // the helmet cam is a fixed wide lens; first person opens with speed
+            float fov = helmet
+                ? BaseFov + 40
+                : BaseFov + 30 + (SpeedFov ? UnityMath.Min(14, (float)r.Speed * 0.4f) + (tuck ? 3 : 0) : 0) - (float)r.LandingShock * 6;
+            fovNow += (fov - fovNow) * UnityMath.Min(1, dt * 5);
+            return new CameraPose { Aim = CameraAim.Euler, Position = p, Euler = euler, Fov = fovNow };
+        }
+
+        /// <summary>the chase cameras' orbit while free look is held (radians), eased back on release; look behind swings it round</summary>
+        void FreeLook(bool held, float dt, float dx, float dy, bool glance)
+        {
+            _glanceW = glance ? _glanceW + (1 - _glanceW) * (1 - (float)Math.Exp(-dt * 10)) : _glanceW * (float)Math.Exp(-dt * 5);
+            if (glance)
+            {
+                float k = 1 - (float)Math.Exp(-dt * 10);
+                float to = _orbitYaw < 0 ? -UnityMath.PI : UnityMath.PI;
+                // low on the downhill side
+                _orbitYaw += (to - _orbitYaw) * k;
+                _orbitPitch += (GlancePitch - _orbitPitch) * k;
+            }
+            else if (held)
+            {
+                _orbitYaw += dx * 0.004f;
+                _orbitPitch = UnityMath.Clamp(_orbitPitch + dy * 0.003f, -0.35f, 1.2f);
+            }
+            else
+            {
+                float k = (float)Math.Exp(-dt * 5);
+                _orbitYaw = (float)Math.Atan2((float)Math.Sin(_orbitYaw), (float)Math.Cos(_orbitYaw)) * k;
+                _orbitPitch *= k;
+            }
+        }
+
+        /// <summary>the third-person cameras (chase, close, far, cine), or behind the seat on an airborne lift</summary>
+        CameraPose UpdateThirdPerson(Rider r, float dt, bool tuck, bool onLift, float fovNow)
+        {
+            bool orbiting = Math.Abs(_orbitYaw) > 0.02f || Math.Abs(_orbitPitch) > 0.02f;
+            float orbitDeg = _orbitYaw * UnityMath.Rad2Deg;
+            float cp = (float)Math.Cos(_orbitPitch), sp = (float)Math.Sin(_orbitPitch);
+            if (onLift) return UpdateLift(r, dt, orbiting, orbitDeg, cp, sp, fovNow);
+            bool cine = Mode == CameraMode.cine;
+            var f = Mode == CameraMode.close ? Close : Mode == CameraMode.far ? Far : cine ? Cine : Chase;
+            float spd = (float)Geom2D.Length(r.Vx, r.Vy);
+            float dist = f.Dist, height = f.Height;
+            if (Mode == CameraMode.chase)
+            {
+                // relaxes back a little when slow or stopped
+                float b = (float)Geom2D.SmoothStep(spd, ChaseBlendLo, ChaseBlendHi);
+                dist = SlowDist + (f.Dist - SlowDist) * b;
+                height = SlowHeight + (f.Height - SlowHeight) * b;
+            }
+            // looking behind, come down near the rider's height
+            float g = _glanceW;
+            height += (UnityMath.Min(height, GlanceHeight) - height) * g;
+            // on a mogul field follow the smoothed ground and ease the heading
+            bool ab = _subject.Absorb(r.X, r.Y, out double abZ, out double abVz, out double abW);
+            float bw = ab ? (float)abW : 0;
+            if (spd > 2.5f && !r.IsOnFoot)
+            {
+                var v = new Float3((float)r.Vx / spd, 0, (float)r.Vy / spd);
+                _fwd = bw > 0.001f
+                    ? Float3.LerpUnclamped(_fwd, v, 1 - (float)Math.Exp(-dt * (BumpYawRate + (1 - bw) * 30))).Normalized
+                    : v;
+            }
+            else _fwd = Float3.LerpUnclamped(_fwd, HeadingDir(r.Heading), UnityMath.Min(1, dt * 2)).Normalized; // on foot: behind where you face
+            var riderPos = WorldFrame.Point(r.X, r.Y, ab ? abZ : r.Z);
+            // free look: swing the camera around the rider (yaw) and up over them (pitch)
+            var back = Float3.TurnAboutUp(orbitDeg, _fwd);
+            _desired = riderPos - back * (dist * cp) + Float3.Up * (height - (tuck ? f.TuckDrop : 0) + dist * sp);
+            if (f.Side != 0) _desired += new Float3(back.Z, 0, -back.X) * f.Side;
+            // keep the camera above the snow
+            float ground = Ground(_desired);
+            if (_desired.Y < ground + f.Clear) _desired.Y = ground + f.Clear;
+            // a trunk, rock or wall between the rider and the camera pulls the camera in front of it, quickly
+            bool blocked = PullIn(r, ref _desired);
+            float k = 1 - (float)Math.Exp(-dt * (blocked ? 20 : orbiting ? 12 : cine ? 1.6f : r.OnGround ? 5 : 3));
+            // lead the target by the steady-state lag so the camera holds its distance at speed
+            float vz = r.OnGround ? (float)(ab ? abVz : r.Vz) : 0;
+            float lead = f.Lead * LagTime(dt, k);
+            var vel = new Float3((float)r.Vx, vz, (float)r.Vy);
+            _pos = Float3.LerpUnclamped(_pos, _desired + vel * lead, k);
+            // a transient (crest, a lead that just changed) must not dip the lens into the snow
+            float under = Ground(_pos) + 0.8f;
+            if (_pos.Y < under) _pos.Y = under;
+            float ahead = orbiting ? 0 : f.LookAhead;
+            var aim = riderPos + back * ahead;
+            if (f.AimGround && !orbiting)
+            {
+                // over the head at the snow ahead, within AimDrop / AimRise of the rider; on bumps, under the bumps
+                var (ax, ay, _) = WorldFrame.ToPack(aim);
+                double ga = _subject.GroundHeight(ax, ay) - (bw > 0.001f ? bw * _subject.BumpAt(ax, ay) : 0);
+                float gy = double.IsNaN(ga) || double.IsInfinity(ga) ? riderPos.Y : (float)(ga - WorldFrame.Origin.z);
+                aim.Y = UnityMath.Clamp(gy, riderPos.Y - ahead * AimDrop, riderPos.Y + ahead * AimRise) + f.LookUp;
+            }
+            else aim.Y += orbiting ? 1.0f : f.LookUp;
+            if (g > 0.001f) aim = Float3.LerpUnclamped(aim, GlanceAim(r, back, fovNow), g);
+            float kl = 1 - (float)Math.Exp(-dt * 8);
+            aim += vel * (f.Lead * LagTime(dt, kl));
+            _look = Float3.LerpUnclamped(_look, aim, kl);
+            var placed = _pos;
+            if (Kick > 0.001f)
+            {
+                float s = Kick * 0.25f;
+                placed += new Float3(_random() - 0.5f, _random() - 0.5f, _random() - 0.5f) * s;
+                Kick *= (float)Math.Exp(-dt * 9);
+            }
+            // the rumble from the snow and landings, in the camera's own frame
+            var (rx, ry, rr) = Rumble(r, dt, cine ? 0.5f : 1, cine ? 0.5f : 1);
+            // the FOV opens with speed (about +15 deg at 25 m/s) and a little more in a tuck
+            float fov = (cine ? BaseFov - 22 : BaseFov) + (SpeedFov ? UnityMath.Min(22, (float)r.Speed * 0.6f) + (tuck ? 4 : 0) : 0);
+            fovNow += (fov - fovNow) * UnityMath.Min(1, dt * 4);
+            return new CameraPose
+            {
+                Aim = CameraAim.LookAtShaken, Position = placed, Target = _look,
+                ShakeX = rx, ShakeY = ry, ShakeRoll = rr * 0.5f * UnityMath.Rad2Deg, Fov = fovNow,
+            };
+        }
+
+        /// <summary>on an airborne lift: behind and a little above the seat, looking up the line</summary>
+        CameraPose UpdateLift(Rider r, float dt, bool orbiting, float orbitDeg, float cp, float sp, float fovNow)
+        {
+            float ls = (float)Geom2D.Length(r.Vx, r.Vy);
+            if (ls == 0) ls = 1;
+            _fwd = new Float3((float)r.Vx / ls, 0, (float)r.Vy / ls);
+            var seat = WorldFrame.Point(r.X, r.Y, r.Z);
+            var lb = Float3.TurnAboutUp(orbitDeg, _fwd);
+            _desired = seat - lb * (6.5f * cp) + Float3.Up * (2.2f + 6.5f * sp);
+            float lg = Ground(_desired);
+            if (_desired.Y < lg + 1.5f) _desired.Y = lg + 1.5f;
+            _pos = Float3.LerpUnclamped(_pos, _desired, 1 - (float)Math.Exp(-dt * (orbiting ? 12 : 4)));
+            _look = Float3.LerpUnclamped(
+                _look, seat + lb * (orbiting ? 0 : 6) + Float3.Up * 0.5f, 1 - (float)Math.Exp(-dt * (orbiting ? 12 : 6)));
+            fovNow += (BaseFov - fovNow) * UnityMath.Min(1, dt * 4);
+            return new CameraPose { Aim = CameraAim.LookAt, Position = _pos, Target = _look, Fov = fovNow };
+        }
+
+        /// <summary>
+        /// Where the chase cameras look while looking behind: GlanceAimBack m back up the travel line, GlanceAimUp over the
+        /// snow there, its pitch held so the rider stays in the lower part of the frame.
+        /// </summary>
+        Float3 GlanceAim(Rider r, Float3 back, float fovNow)
+        {
+            var rider = WorldFrame.Point(r.X, r.Y, r.Z);
+            var a = rider + back * GlanceAimBack;
+            var (px, py, _) = WorldFrame.ToPack(a);
+            double ga = _subject.GroundHeight(px, py);
+            float ay = (float)((double.IsNaN(ga) || double.IsInfinity(ga) ? r.Z : ga) - WorldFrame.Origin.z) + GlanceAimUp;
+            float hd = Flat(a - _pos), rd = Flat(rider - _pos);
+            if (hd == 0) hd = 1;
+            if (rd == 0) rd = 1;
+            float toRider = (float)Math.Atan2(rider.Y + 1 - _pos.Y, rd), half = fovNow * UnityMath.PI / 360;
+            float p = UnityMath.Clamp((float)Math.Atan2(ay - _pos.Y, hd), toRider + GlanceLow * half, toRider + GlanceHigh * half);
+            return new Float3(a.X, _pos.Y + (float)Math.Tan(p) * hd, a.Z);
+        }
+
+        /// <summary>move <paramref name="want"/> toward the rider's head until the line to it clears the trunks, rocks and walls; true when it moved</summary>
+        bool PullIn(Rider r, ref Float3 want)
+        {
+            if (!(r.Collider is Collider c)) return false;
+            var head = WorldFrame.Point(r.X, r.Y, r.Z + 1.2);
+            var (wx, wy, wz) = WorldFrame.ToPack(want);
+            double hit = c.segmentHit(r.X, r.Y, r.Z + 1.2, wx, wy, wz, CamPad);
+            if (hit >= 1) return false;
+            float len = (want - head).Magnitude;
+            if (len == 0) len = 1;
+            // stop where the line enters the padded trunk, never closer than CamMin
+            float f = UnityMath.Max(CamMin / len, (float)hit);
+            want = head + (want - head) * f;
+            return true;
+        }
+    }
+}

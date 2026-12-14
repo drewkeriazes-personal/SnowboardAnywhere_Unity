@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
                     var s = SprayGoldenRide.At(i);
                     if (s.Clear) spray.Clear();
                     int from = spray.Head;
-                    spray.Update(Board(s), SprayGoldenRide.Dt);
+                    spray.Update(SprayGoldenRide.Board(s), SprayGoldenRide.Dt);
                     for (int k = 0; k < s.Emits; k++)
                     {
                         var (p, v, life, size, kind) = SprayGoldenRide.Emit(i, k);
@@ -39,24 +39,10 @@ namespace SnowboardAnywhere.Game.Vfx.EditorTools
             Debug.Log($"SprayGolden: {frames.Count} frames into {Path.GetFullPath(path)}");
         }
 
-        static SprayFrame Frame(int i, Spray spray, int from)
+        static SprayFrame Frame(int i, Spray spray, int from) => new SprayFrame
         {
-            var records = new float[spray.Spawned][];
-            for (int k = 0; k < records.Length; k++)
-            {
-                var r = spray.Records[(from + k) % Spray.Max];
-                records[k] = new[] { r.p0.x, r.p0.y, r.p0.z, r.v0.x, r.v0.y, r.v0.z, r.t.x, r.t.y, r.t.z, r.t.w, r.seed };
-            }
-            return new SprayFrame { Frame = i, Spawned = spray.Spawned, Head = spray.Head, Time = spray.Time, Records = records };
-        }
-
-        static BoardSnow Board(SprayStep s) => new BoardSnow
-        {
-            Emitting = s.Emitting, OnGround = s.OnGround,
-            Surface = s.Surface.ToVector3(), Forward = s.Forward.ToVector3(), Right = s.Right.ToVector3(),
-            Velocity = s.Velocity.ToVector3(), Flip = s.Flip, Speed = s.Speed, Edge = s.Edge, LandingShock = s.LandingShock,
-            Skid = s.Skid, Scrape = s.Scrape, HardCarve = s.HardCarve, Lean = s.Lean,
-            Powder = s.Powder, Slush = s.Slush, Chop = s.Chop, Ice = s.Ice, Depth = s.Depth, Rock = s.Rock, Scree = s.Scree,
+            Frame = i, Spawned = spray.Spawned, Head = spray.Head, Time = spray.Time,
+            Records = SprayGoldenRide.NewRecords(spray.Records, from, spray.Spawned),
         };
     }
 }

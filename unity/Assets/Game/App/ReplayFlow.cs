@@ -20,11 +20,6 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     public sealed class ReplayFlow
     {
-        /// <summary>the trackside camera: ahead along the line, to the side, over the ground, the distance that moves it on (m)</summary>
-        const double TrackAhead = 25, TrackSide = 10, TrackHeight = 1.6, TrackMoveOn = 45, TrackLookUp = 1;
-        /// <summary>the trackside camera's field of view: this much under the setting, never under the floor (deg)</summary>
-        const float TrackFovUnder = 25, TrackFovFloor = 15;
-
         public Replay Recording { get; } = new Replay();
         public ReplayViewer Viewer { get; } = new ReplayViewer();
         public Rewind Rewind { get; } = new Rewind();
@@ -41,8 +36,7 @@ namespace SnowboardAnywhere.Game.App
         readonly Camera _cam;
         readonly string _slug, _shotsDir;
         readonly KeyLabels _keys;
-        Vector3 _trackPos;
-        bool _trackSet;
+        readonly TracksideCamera _trackside = new TracksideCamera();
 
         public ReplayFlow(RideScene scene, Hud hud, Settings settings, Camera cam, string slug, string shotsDir)
         {
@@ -76,7 +70,7 @@ namespace SnowboardAnywhere.Game.App
         {
             Viewer.Open(Recording, _settings["timeOfDay"] is double h ? h : (double?)null);
             ViewerOpen = true;
-            _trackSet = false;
+            _trackside.Reset();
             _scene.CameraOverride = Trackside;
         }
 
@@ -110,7 +104,7 @@ namespace SnowboardAnywhere.Game.App
 
         void CameraPicked()
         {
-            _trackSet = false;
+            _trackside.Reset();
             var rig = _scene.Rig;
             if (rig == null) return;
             if (Viewer.Camera == ReplayCamera.Free) rig.EnterFree();
@@ -127,20 +121,10 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>a fixed camera beside the line, moved on ahead once the rider is past it (TS ReplayState.trackside)</summary>
         void Trackside()
         {
-            var r = Rider;
-            double sp = Geom2D.Length(r.Vx, r.Vy);
-            if (sp == 0) sp = 1;
-            double ux = r.Vx / sp, uy = r.Vy / sp;
-            var (px, py, _) = WorldFrame.ToPack(_trackPos);
-            if (!_trackSet || Geom2D.Length(px - r.X, py - r.Y) > TrackMoveOn)
-            {
-                double tx = r.X + ux * TrackAhead - uy * TrackSide, ty = r.Y + uy * TrackAhead + ux * TrackSide;
-                _trackPos = WorldFrame.ToUnity(tx, ty, _scene.Session.RiderGround.groundHeight(tx, ty) + TrackHeight);
-                _trackSet = true;
-            }
-            _cam.transform.position = _trackPos;
-            _cam.transform.LookAt(WorldFrame.ToUnity(r.X, r.Y, r.Z + TrackLookUp));
-            _cam.fieldOfView = Mathf.Max(TrackFovFloor, (float)_settings.num("fov") - TrackFovUnder + (float)Viewer.PhotoFov);
+            var p = _trackside.Step(Rider, _scene.Session.RiderGround, _settings.num("fov"), Viewer.PhotoFov);
+            _cam.transform.position = p.Position.ToVector3();
+            _cam.transform.LookAt(p.Target.ToVector3());
+            _cam.fieldOfView = p.Fov;
         }
 
         /// <summary>
