@@ -5,8 +5,8 @@ namespace SnowboardAnywhere.Sim
 {
     /// <summary>
     /// Knobs on the mogul field's shape (<see cref="Moguls"/>): taller, less even, leaning and shelved bumps against the
-    /// field ported from TS. <see cref="Default"/> is the shape the game rides (Drew's pick, bigger and harder than TS's);
-    /// <see cref="Ported"/> is TS's field exactly, bit for bit. The shader reads the same values (Moguls.hlsl).
+    /// field ported from TS. <see cref="Default"/> is the shape the game rides, bigger and harder than TS's (why:
+    /// docs/port-decisions.md); <see cref="Ported"/> is TS's field exactly, bit for bit. The shader reads the same values (Moguls.hlsl).
     /// </summary>
     public sealed class MogulShape
     {
@@ -29,8 +29,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>TS's field: every knob at its ported value</summary>
         public static readonly MogulShape Ported = new MogulShape(1, PortedVariety, 0, 0, 0, 0, 0);
         /// <summary>
-        /// The shape the game rides with no -mogulShape: big bumps with hard shelves on the steep, the preset Drew rode and
-        /// picked over the ported field. Moguls.hlsl's MOGUL_DEFAULT holds the same numbers.
+        /// The shape the game rides with no -mogulShape: big bumps with hard shelves on the steep. Moguls.hlsl's
+        /// MOGUL_DEFAULT and MOGUL_DEFAULT2 hold the same numbers.
         /// </summary>
         public static readonly MogulShape Default = new MogulShape(1, 0.4, 0.3, 0, 0.15, 0.7, 0.7);
 
