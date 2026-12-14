@@ -213,7 +213,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
         /// <summary>
         /// The stone scrape (not in TS): the base rasps on any rock it slides over, more when it skids or edges; loose scree
-        /// rasps less and lower. A hard edge on bare rock squeals now and then, up to 2.5 times a second; scree never does.
+        /// rasps less and lower. A hard edge on bare rock bites (a harsher upper band); scree never does.
         /// </summary>
         void Stone(double rock, double scree, double looseness, double v, double edge, double scrub, double load, double dt)
         {
@@ -222,8 +222,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             st[StoneScrape.Gain] = Eased(st[StoneScrape.Gain], Math.Min(0.18, rasp * 0.18), dt);
             st[StoneScrape.Rate] = (float)(20 + 50 * v + 30 * scrub);
             st[StoneScrape.Tone] = (float)((1000 + 900 * v) * (1 - 0.3 * looseness));
-            st[StoneScrape.Squeals] = (float)(rock * Math.Max(0, edge - 0.4) / 0.6 * v * 2.5);
-            st[StoneScrape.SquealGain] = (float)Math.Min(0.25, 0.18 * rock * load);
+            st[StoneScrape.Bite] = (float)(rock * Math.Max(0, edge - 0.4) / 0.6);
         }
 
         /// <summary>one frame of `dt` seconds (TS GameAudio.update)</summary>

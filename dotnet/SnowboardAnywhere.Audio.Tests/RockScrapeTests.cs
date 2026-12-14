@@ -63,19 +63,19 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         [Test]
-        public void SquealsOnlyWhenAsked()
+        public void EdgeBiteIsLouderAndBrighter()
         {
-            var synth = new Synth(SR, new Rng(1).next);
-            var st = synth.stone.Params;
-            st[StoneScrape.SquealGain] = 0.25f;
-            Assert.That(Rms(Render(synth, 2), 0, (int)(2 * SR)), Is.EqualTo(0), "no squeals at a rate of 0");
-            st[StoneScrape.Squeals] = 4;
-            var x = Render(synth, 3);
-            int W = (int)(SR / 20), loud = 0;
-            double top = 0;
-            for (int w = 0; w + W <= x.Length; w += W) { double l = Rms(x, w, W); top = Math.Max(top, l); if (l > 0.01) loud++; }
-            TestContext.WriteLine($"squeal windows: {loud} of {x.Length / W}, loudest {top:F3}");
-            Assert.That(loud, Is.InRange(3, 50), "short squeals, a few a second");
+            double Level(float bite)
+            {
+                var synth = new Synth(SR, new Rng(1).next);
+                var st = synth.stone.Params;
+                st[StoneScrape.Gain] = 0.18f; st[StoneScrape.Rate] = 50; st[StoneScrape.Tone] = 1500; st[StoneScrape.Bite] = bite;
+                var x = Render(synth, 1);
+                return Rms(x, 0, x.Length);
+            }
+            double soft = Level(0), bitten = Level(1);
+            TestContext.WriteLine($"stone scrape rms: no bite {soft:F3}, full bite {bitten:F3}");
+            Assert.That(bitten, Is.GreaterThan(soft * 1.1));
         }
 
         [Test]
@@ -86,16 +86,16 @@ namespace SnowboardAnywhere.Audio.Tests
             for (int f = 0; f < 30; f++) audio.Update(r, 1 / 60.0);
             var st = audio.synth.stone.Params;
             Assert.That(st[StoneScrape.Gain], Is.EqualTo(0), "no stone on snow");
-            Assert.That(st[StoneScrape.Squeals], Is.EqualTo(0));
+            Assert.That(st[StoneScrape.Bite], Is.EqualTo(0));
             r.surface.Rock = 1;
             for (int f = 0; f < 30; f++) audio.Update(r, 1 / 60.0);
             TestContext.WriteLine(
-                $"on rock: gain {st[StoneScrape.Gain]:F3}, rate {st[StoneScrape.Rate]:F1} Hz, squeals {st[StoneScrape.Squeals]:F2}/s");
+                $"on rock: gain {st[StoneScrape.Gain]:F3}, rate {st[StoneScrape.Rate]:F1} Hz, bite {st[StoneScrape.Bite]:F2}");
             Assert.That(st[StoneScrape.Gain], Is.GreaterThan(0.05));
-            Assert.That(st[StoneScrape.Squeals], Is.GreaterThan(0), "a hard edge on bare rock squeals now and then");
+            Assert.That(st[StoneScrape.Bite], Is.GreaterThan(0), "a hard edge on bare rock bites");
             r.surface.Rock = 0; r.surface.Scree = 1;
             for (int f = 0; f < 30; f++) audio.Update(r, 1 / 60.0);
-            Assert.That(st[StoneScrape.Squeals], Is.EqualTo(0), "loose scree rolls, it does not squeal");
+            Assert.That(st[StoneScrape.Bite], Is.EqualTo(0), "loose scree rolls, the edge does not bite");
             Assert.That(st[StoneScrape.Gain], Is.GreaterThan(0));
         }
 

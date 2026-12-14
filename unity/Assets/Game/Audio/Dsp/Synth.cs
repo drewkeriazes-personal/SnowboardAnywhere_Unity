@@ -111,7 +111,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Array.Copy(p, q, PARAMS); // k-rate: the values as they stood at the quantum's start
             for (int i = 0; i < LAYERS; i++) layers[i].Set(q[FREQ + i], LayerDefs[i].q, sampleRate);
             for (int i = 0; i < SCRAPES; i++) scrapes[i].Glide();
-            stone.Quantum(n);
+            stone.Quantum();
             liftLp.Set(180, 1, sampleRate);
             double dRumble = q[RUMBLE_F] / sampleRate, dLift = 55 / sampleRate;
             int len = noise.Length;
