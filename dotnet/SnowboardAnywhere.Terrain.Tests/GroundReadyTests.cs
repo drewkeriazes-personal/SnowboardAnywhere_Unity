@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Concurrent;
-using System.Threading;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Terrain;
 
@@ -29,13 +27,7 @@ namespace SnowboardAnywhere.Terrain.Tests
                 t.Tick(x, y, z);
                 Assert.IsFalse(Here(), "the first frame: nothing built yet");
                 Assert.IsTrue(t.GroundReady(1e7, 1e7, 1e7 + 100, 1e7 + 100), "no chunk is wanted far outside the pack");
-                var t0 = DateTime.UtcNow;
-                do
-                {
-                    t.Tick(x, y, z);
-                    if (t.Busy || t.Tiles.Pending > 0) Thread.Sleep(1);
-                    Assert.Less((DateTime.UtcNow - t0).TotalSeconds, 300, "settle");
-                } while (!t.Settled);
+                Terrains.Settle(t, x, y, 1.7);
                 Assert.IsTrue(Here(), "every wanted chunk round the start is built");
                 Assert.IsTrue(t.GroundReady(x - 5000, y - 5000, x + 5000, y + 5000), "and so is the view round it");
             }

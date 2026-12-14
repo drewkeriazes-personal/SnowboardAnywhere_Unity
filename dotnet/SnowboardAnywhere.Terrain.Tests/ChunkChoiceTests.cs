@@ -78,17 +78,8 @@ namespace SnowboardAnywhere.Terrain.Tests
             var far = pack.Far ?? pack.Mid ?? pack.Fine;
             double tx = (far.Meta.MinX + far.Meta.MaxX) / 2 + (far.Meta.MaxX - far.Meta.MinX) / 4, ty = (far.Meta.MinY + far.Meta.MaxY) / 2;
             Assert.Greater(Math.Abs(tx - x) + Math.Abs(ty - y), 500, "a jump well past the start's fine chunks");
-            double z = tree.Tiles.GroundNow(tx, ty) + 1.7;
             int frames = 0;
-            var t0 = DateTime.UtcNow;
-            do
-            {
-                tree.Tick(tx, ty, z);
-                AssertCut(true);
-                frames++;
-                if (tree.Busy || tree.Tiles.Pending > 0) System.Threading.Thread.Sleep(1);
-                Assert.Less((DateTime.UtcNow - t0).TotalSeconds, 300, "settle");
-            } while (!tree.Settled);
+            Terrains.Settle(tree, tx, ty, 1.7, eachTick: () => { AssertCut(true); frames++; });
             Assert.Greater(frames, 1, "the new chunks took frames to build, drawn over by stand-ins meanwhile");
         }
 

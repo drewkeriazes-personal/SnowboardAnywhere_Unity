@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Game.Terrain
     /// </summary>
     public sealed class TerrainLod : MonoBehaviour, ITerrainHost
     {
-        public const int MaxLevel = TerrainQuadtree.MaxLevel, DefaultMaxBuilds = TerrainQuadtree.DefaultMaxBuilds;
+        public const int DefaultMaxBuilds = TerrainQuadtree.DefaultMaxBuilds;
 
         public Material material;
         [Tooltip("The packs folder; empty: SBA_PACKS, else packs/ beside the checkout")]
