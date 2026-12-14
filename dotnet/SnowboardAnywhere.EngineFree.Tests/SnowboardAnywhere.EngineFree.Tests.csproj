@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles every runtime file under unity/Assets that has no UnityEngine reference and no other dotnet project
+       of its own, so GitHub CI catches a compile break there (CI has no Unity license). tools/test_engine_free.py
+       fails when such a file is missing from this list or another project. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/Buildings/BuildingMesh.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/Earcut.cs" />
+    <Compile Include="../../unity/Assets/Game/Buildings/Shelters.cs" />
+    <Compile Include="../../unity/Assets/Game/Input/DualSense/MacDualSense.cs" />
+    <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
+    <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
+    <Compile Include="../../unity/Assets/Game/Riding/DaySnow.cs" />
+    <Compile Include="../../unity/Assets/Game/Roads/BridgeDecks.cs" />
+    <Compile Include="../../unity/Assets/Game/Snow/FootSteps.cs" />
+    <Compile Include="../../unity/Assets/Game/Snow/Gait.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainLift.cs" />
+    <Compile Include="../../unity/Assets/Game/Terrain/TerrainWells.cs" />
+    <Compile Include="../../unity/Assets/Game/Trees/ForestKnobs.cs" />
+    <Compile Include="../../unity/Assets/Game/Trees/StemColliders.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/DropZones.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/Spawn.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsNotes.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/ParticleLight.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Accounts/SnowboardAnywhere.Accounts.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Audio/SnowboardAnywhere.Audio.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.BuildIt/SnowboardAnywhere.BuildIt.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.DualSense/SnowboardAnywhere.DualSense.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Lens/SnowboardAnywhere.Lens.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Options/SnowboardAnywhere.Options.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Packs/SnowboardAnywhere.Packs.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Sky/SnowboardAnywhere.Sky.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.TreeKit/SnowboardAnywhere.TreeKit.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Trees/SnowboardAnywhere.Trees.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>
