@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.UI;
+using PAD = SnowboardAnywhere.Game.UI.Settings.PAD;
 
 namespace SnowboardAnywhere.InputTests
 {
@@ -87,7 +88,7 @@ namespace SnowboardAnywhere.InputTests
         public void ThePadsDpadAndStickAreDirections()
         {
             var m = Ready();
-            Assert.AreEqual(new[] { (Intent.left, true) }, Read(m, Pad(new[] { PadButton.DpadLeft }, new int[0])));
+            Assert.AreEqual(new[] { (Intent.left, true) }, Read(m, Pad(new[] { PAD.LEFT }, new int[0])));
             Read(m, new DeviceSnapshot { HasPad = true });
             Assert.AreEqual(new[] { (Intent.up, true) }, Read(m, Pad(new int[0], new int[0], stickY: 0.61f)));
             Read(m, new DeviceSnapshot { HasPad = true });
@@ -139,7 +140,7 @@ namespace SnowboardAnywhere.InputTests
             var m = Ready();
             var d = Pad(new int[0], new[]
             {
-                PadButton.South, PadButton.East, PadButton.LeftShoulder, PadButton.RightShoulder, PadButton.West,
+                PAD.A, PAD.B, PAD.LB, PAD.RB, PAD.X,
             });
             Assert.AreEqual(new[]
             {
@@ -152,7 +153,7 @@ namespace SnowboardAnywhere.InputTests
         public void PeekIsSentOnlyWhenItChanges()
         {
             var m = Ready();
-            var north = Pad(new[] { PadButton.North }, new int[0]);
+            var north = Pad(new[] { PAD.Y }, new int[0]);
             Assert.AreEqual(new[] { (Intent.peek, true) }, Read(m, north));
             Assert.IsEmpty(Read(m, north), "held");
             m.Settle();
@@ -167,7 +168,7 @@ namespace SnowboardAnywhere.InputTests
             var m = Ready();
             var d = new DeviceSnapshot();
             d.SetKey(DeviceKey.Enter, true, true);
-            d.SetPad(PadButton.South, true, true);
+            d.SetPad(PAD.A, true, true);
             Assert.IsEmpty(Read(m, d), "neither device is there");
             Assert.IsFalse(m.TrackKind(d));
         }
@@ -177,7 +178,7 @@ namespace SnowboardAnywhere.InputTests
         {
             var m = new MenuIntents();
             Assert.IsFalse(m.LastWasPad);
-            Assert.IsTrue(m.TrackKind(Pad(new int[0], new[] { PadButton.South })), "changed");
+            Assert.IsTrue(m.TrackKind(Pad(new int[0], new[] { PAD.A })), "changed");
             Assert.IsTrue(m.LastWasPad);
             Assert.IsFalse(m.TrackKind(Pad(new int[0], new int[0], stickX: 0.5f, stickY: 0.5f)), "unchanged");
             Assert.IsTrue(m.TrackKind(new DeviceSnapshot { HasKeyboard = true, AnyKeyPressed = true }));

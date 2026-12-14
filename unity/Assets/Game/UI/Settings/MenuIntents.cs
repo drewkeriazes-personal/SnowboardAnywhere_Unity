@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PAD = SnowboardAnywhere.Game.UI.Settings.PAD;
 
 namespace SnowboardAnywhere.Game.UI
 {
@@ -37,9 +38,9 @@ namespace SnowboardAnywhere.Game.UI
         {
             bool was = LastWasPad;
             if (d.HasKeyboard && d.AnyKeyPressed) LastWasPad = false;
-            if (d.HasPad && (d.PadPressed(PadButton.South) || d.PadPressed(PadButton.East) || d.PadPressed(PadButton.West)
-                || d.PadPressed(PadButton.North) || d.DpadMoved || d.StickX * d.StickX + d.StickY * d.StickY > StickUsedSqr
-                || d.PadPressed(PadButton.LeftShoulder) || d.PadPressed(PadButton.RightShoulder))) LastWasPad = true;
+            if (d.HasPad && (d.PadPressed(PAD.A) || d.PadPressed(PAD.B) || d.PadPressed(PAD.X)
+                || d.PadPressed(PAD.Y) || d.DpadMoved || d.StickX * d.StickX + d.StickY * d.StickY > StickUsedSqr
+                || d.PadPressed(PAD.LB) || d.PadPressed(PAD.RB))) LastWasPad = true;
             return was != LastWasPad;
         }
 
@@ -69,18 +70,18 @@ namespace SnowboardAnywhere.Game.UI
             }
             if (d.HasPad)
             {
-                if (d.PadPressed(PadButton.South)) intents.Add((Intent.select, true));
-                if (d.PadPressed(PadButton.East)) intents.Add((Intent.back, true));
-                if (d.PadPressed(PadButton.LeftShoulder)) intents.Add((Intent.prevCat, true));
-                if (d.PadPressed(PadButton.RightShoulder)) intents.Add((Intent.nextCat, true));
-                if (d.PadPressed(PadButton.West))
+                if (d.PadPressed(PAD.A)) intents.Add((Intent.select, true));
+                if (d.PadPressed(PAD.B)) intents.Add((Intent.back, true));
+                if (d.PadPressed(PAD.LB)) intents.Add((Intent.prevCat, true));
+                if (d.PadPressed(PAD.RB)) intents.Add((Intent.nextCat, true));
+                if (d.PadPressed(PAD.X))
                 {
                     intents.Add((Intent.reset, true));
                     intents.Add((Intent.discipline, true));
                 }
             }
             // Peek is held: V or Triangle / Y
-            bool peek = d.HasKeyboard && !typing && d.KeyHeld(DeviceKey.V) || d.HasPad && d.PadHeld(PadButton.North);
+            bool peek = d.HasKeyboard && !typing && d.KeyHeld(DeviceKey.V) || d.HasPad && d.PadHeld(PAD.Y);
             if (peek != _peekDown)
             {
                 _peekDown = peek;
@@ -98,10 +99,10 @@ namespace SnowboardAnywhere.Game.UI
                 if (!typing && d.KeyHeld(DeviceKey.Right)) return Intent.right;
             }
             if (!d.HasPad) return null;
-            if (d.PadHeld(PadButton.DpadUp) || d.StickY > StickDir) return Intent.up;
-            if (d.PadHeld(PadButton.DpadDown) || d.StickY < -StickDir) return Intent.down;
-            if (d.PadHeld(PadButton.DpadLeft) || d.StickX < -StickDir) return Intent.left;
-            if (d.PadHeld(PadButton.DpadRight) || d.StickX > StickDir) return Intent.right;
+            if (d.PadHeld(PAD.UP) || d.StickY > StickDir) return Intent.up;
+            if (d.PadHeld(PAD.DOWN) || d.StickY < -StickDir) return Intent.down;
+            if (d.PadHeld(PAD.LEFT) || d.StickX < -StickDir) return Intent.left;
+            if (d.PadHeld(PAD.RIGHT) || d.StickX > StickDir) return Intent.right;
             return null;
         }
 

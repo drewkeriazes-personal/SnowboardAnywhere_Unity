@@ -1,5 +1,6 @@
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
+using PAD = SnowboardAnywhere.Game.UI.Settings.PAD;
 
 namespace SnowboardAnywhere.Game.App
 {
@@ -8,16 +9,16 @@ namespace SnowboardAnywhere.Game.App
     {
         public static ReplayKeys From(in DeviceSnapshot d)
         {
-            bool right = d.KeyHeld(DeviceKey.Right) || d.PadHeld(PadButton.DpadRight);
-            bool left = d.KeyHeld(DeviceKey.Left) || d.PadHeld(PadButton.DpadLeft);
+            bool right = d.KeyHeld(DeviceKey.Right) || d.PadHeld(PAD.RIGHT);
+            bool left = d.KeyHeld(DeviceKey.Left) || d.PadHeld(PAD.LEFT);
             return new ReplayKeys
             {
-                PlayPause = d.KeyPressed(DeviceKey.Space) || d.PadPressed(PadButton.South),
-                Faster = d.KeyPressed(DeviceKey.Up) || d.PadPressed(PadButton.RightShoulder),
-                Slower = d.KeyPressed(DeviceKey.Down) || d.PadPressed(PadButton.LeftShoulder),
+                PlayPause = d.KeyPressed(DeviceKey.Space) || d.PadPressed(PAD.A),
+                Faster = d.KeyPressed(DeviceKey.Up) || d.PadPressed(PAD.RB),
+                Slower = d.KeyPressed(DeviceKey.Down) || d.PadPressed(PAD.LB),
                 Scrub = (right ? 1 : 0) - (left ? 1 : 0),
-                NextCamera = d.KeyPressed(DeviceKey.C) || d.PadPressed(PadButton.North),
-                Clean = d.KeyPressed(DeviceKey.H) || d.PadPressed(PadButton.West),
+                NextCamera = d.KeyPressed(DeviceKey.C) || d.PadPressed(PAD.Y),
+                Clean = d.KeyPressed(DeviceKey.H) || d.PadPressed(PAD.X),
                 Photo = d.KeyPressed(DeviceKey.P),
                 ZoomOut = d.KeyPressed(DeviceKey.Minus),
                 ZoomIn = d.KeyPressed(DeviceKey.Equals),

@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.UI
 
     /// <summary>
     /// One frame of the keyboard and the current pad, read once from the devices (Bindings.ReadDevices): each
-    /// <see cref="DeviceKey"/> and each pad button by its standard-mapping index (TS sim/Pad.ts PAD), held now or pressed
+    /// <see cref="DeviceKey"/> and each pad button by its standard-mapping index (Settings.PAD), held now or pressed
     /// this frame. A missing device reads as nothing held.
     /// </summary>
     public struct DeviceSnapshot
@@ -41,12 +41,5 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         static uint Bit(int i) => 1u << i;
-    }
-
-    /// <summary>standard-mapping pad button indices (TS sim/Pad.ts PAD), as the settings store them</summary>
-    public static class PadButton
-    {
-        public const int South = 0, East = 1, West = 2, North = 3, LeftShoulder = 4, RightShoulder = 5;
-        public const int DpadUp = 12, DpadDown = 13, DpadLeft = 14, DpadRight = 15;
     }
 }

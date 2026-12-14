@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using SnowboardAnywhere.Game.App;
 using SnowboardAnywhere.Game.UI;
+using PAD = SnowboardAnywhere.Game.UI.Settings.PAD;
 
 namespace SnowboardAnywhere.InputTests
 {
@@ -40,9 +41,9 @@ namespace SnowboardAnywhere.InputTests
         public void ThePadsButtonsAndDpadScrub()
         {
             var d = new DeviceSnapshot { HasPad = true };
-            foreach (var b in new[] { PadButton.South, PadButton.RightShoulder, PadButton.LeftShoulder, PadButton.North, PadButton.West })
+            foreach (var b in new[] { PAD.A, PAD.RB, PAD.LB, PAD.Y, PAD.X })
                 d.SetPad(b, true, true);
-            d.SetPad(PadButton.DpadLeft, true, false);
+            d.SetPad(PAD.LEFT, true, false);
             var k = ReplayKeyMap.From(d);
             Assert.IsTrue(k.PlayPause && k.Faster && k.Slower && k.NextCamera && k.Clean);
             Assert.IsFalse(k.Photo, "the photo has no pad button");
