@@ -13,6 +13,7 @@ EXEMPT = {
     "unity/Assets/Game/App/OutOfBoundsYeti.cs": "uses Monster, which needs UnityEngine",
     "unity/Assets/Game/App/RideFlow.Keys.cs": "part of the RideFlow MonoBehaviour",
     "unity/Assets/Game/Riding/RideScene.Conditions.cs": "part of RideScene, which needs UnityEngine",
+    "unity/Assets/Game/Rider/GhostPatch.cs": "reads GhostTrail's points, which needs UnityEngine",
     "unity/Assets/Game/Trees/TreeRenderer.Stats.cs": "part of the TreeRenderer MonoBehaviour",
     "unity/Assets/Game/UI/Hud/KeyLabels.cs": "implements IKeyLabels, declared beside UnityEngine code",
 }

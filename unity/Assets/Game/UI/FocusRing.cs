@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -48,6 +49,40 @@ namespace SnowboardAnywhere.Game.UI
             ring.Add(inner);
             // first, so an item's own children (a card's labels) draw over the wash
             item.Insert(0, ring);
+            if (item is TextElement te) KeepTextSize(te);
+        }
+
+        /// <summary>
+        /// A TextElement with a child loses its text measure, so a button sized by its own text (a corner link, "reset
+        /// to resort start") would shrink to its padding and wrap at every letter. Its text's size comes back as a
+        /// minimum. A text change repaints the element, so the repaint refits it, once per new text (hover and focus
+        /// repaint too, and cost a string compare).
+        /// </summary>
+        static void KeepTextSize(TextElement te) => te.generateVisualContent += new TextFit(te).Repainted;
+
+        sealed class TextFit
+        {
+            readonly TextElement te;
+            readonly Action fit;
+            string fitted;
+
+            public TextFit(TextElement te) { this.te = te; fit = Fit; }
+
+            public void Repainted(MeshGenerationContext _)
+            {
+                if (te.text != fitted) te.schedule.Execute(fit);
+            }
+
+            void Fit()
+            {
+                if (te.panel == null || te.text == fitted) return;
+                fitted = te.text;
+                if (string.IsNullOrEmpty(fitted)) return;
+                var size = te.MeasureTextSize(fitted, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                var st = te.resolvedStyle;
+                te.style.minWidth = Mathf.Ceil(size.x) + st.paddingLeft + st.paddingRight + st.borderLeftWidth + st.borderRightWidth;
+                te.style.minHeight = Mathf.Ceil(size.y) + st.paddingTop + st.paddingBottom + st.borderTopWidth + st.borderBottomWidth;
+            }
         }
 
         /// <summary>TS `linear-gradient(90deg or 180deg, var(--accent-wash), transparent)` as a 1-pixel ramp</summary>

@@ -111,6 +111,45 @@ namespace SnowboardAnywhere.Game.UI.Tests
             AreColor(Accent, st.borderTopColor, $"{what}: gold");
         }
 
+        /// <summary>
+        /// A ring is a child, and a TextElement with a child loses its text measure: a button sized by its own text (the
+        /// corner links, "reset to resort start") must keep its text on one line, not shrink to its padding and wrap at
+        /// every letter, also after its text changes.
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TextButtonsWithARingKeepTheirTextOnOneLine()
+        {
+            var menu = new MainMenu(new MenuInfo
+            {
+                place = "Mid-Vail", region = "Colorado", facts = "195 runs", resortName = "Vail", resortMeta = "31 lifts",
+                start = "Starts at Born Free", built = 3,
+            });
+            var line = new AccountLine(menu.account, FirebaseAccount.Unavailable(""), () => { });
+            root.Add(menu.el);
+            menu.Show();
+            menu.SetStart("Continues at your map drop-in", true); // shows "reset to resort start"
+            yield return null;
+            yield return null;
+            var texts = menu.el.Query<Button>().Where(b => !string.IsNullOrEmpty(b.text) && !b.parent.ClassListContains("seg"))
+                .Where(b => b.resolvedStyle.display != DisplayStyle.None).ToList();
+            Assert.That(texts.Select(b => b.text), Has.Member("reset to resort start"), "the text buttons include the start links");
+            Assert.That(texts, Has.Member(line.link), "and the account link");
+            foreach (var b in texts) OnOneLine(b);
+
+            line.link.text = "A much longer account label";
+            yield return null;
+            yield return null;
+            yield return null;
+            OnOneLine(line.link);
+        }
+
+        static void OnOneLine(Button b)
+        {
+            var size = b.MeasureTextSize(b.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+            Assert.GreaterOrEqual(b.contentRect.width + 0.5f, size.x, $"'{b.text}': as wide as its text");
+            Assert.Less(b.contentRect.height, size.y * 1.5f, $"'{b.text}': one line high");
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator EveryMainMenuItemShowsTheGoldRing()
         {
@@ -187,13 +226,27 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var s = Settings.Defaults();
             var pause = new PauseMenu(s, _ => { }, () => Time.realtimeSinceStartup);
             root.Add(pause.el);
-            pause.Show(new PauseInfo { resort = "Vail", place = "Riva Ridge", mode = Mode.free });
+            var info = new PauseInfo { resort = "Vail", place = "Riva Ridge", mode = Mode.free };
+            info.courses.Add(new PauseCourse { id = "born-free", name = "Born Free", length = 1834.5, away = 120 });
+            pause.Show(info);
             yield return null;
             yield return null;
             var resume = pause.el.Q<Button>("resume");
             Assert.AreSame(resume, pause.screen.focused, "the pause menu opens on RESUME");
             ShowsGap(resume, "RESUME");
             Assert.AreEqual(1f, resume.resolvedStyle.borderTopWidth, "RESUME's own border is unchanged");
+
+            foreach (var name in new[] { "restart", "map", "mode", "replay", "settings" })
+            {
+                var item = pause.el.Q<Button>(name);
+                pause.screen.Focus(item);
+                yield return null;
+                ShowsRing(item, 2, $"the pause menu's {name.ToUpperInvariant()}");
+            }
+            var quit = pause.el.Q<Button>(className: "quit");
+            pause.screen.Focus(quit);
+            yield return null;
+            ShowsRing(quit, 2, "Quit to main menu");
 
             var row = pause.el.Q("q-camera");
             pause.screen.Focus(row);
@@ -206,6 +259,13 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var free = pause.el.Q<Button>("freeride");
             Assert.AreSame(free, pause.modeScreen.focused, "the Mode page opens on FREE RIDE");
             ShowsGap(free, "FREE RIDE");
+            NavScreen.Press(pause.el.Q("tab-trial"));
+            yield return null;
+            yield return null;
+            var course = pause.el.Q<Button>("course-born-free");
+            pause.modeScreen.Focus(course);
+            yield return null;
+            ShowsRing(course, 2, "a time trial course");
             pause.Hide();
 
             var settings = new SettingsScreen(s);
