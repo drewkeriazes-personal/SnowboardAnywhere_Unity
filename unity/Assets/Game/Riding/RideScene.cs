@@ -71,6 +71,10 @@ namespace SnowboardAnywhere.Game.Riding
         public bool Storm => _cover == Cover.Storm;
         /// <summary>the music and its Next track key</summary>
         public MusicPlayer Music => _music;
+        /// <summary>the ride's sound effects</summary>
+        public RideSounds Sounds => _sounds;
+        /// <summary>a time trial run has started: its sound (the flash and the rumble are the HUD's and the pad's)</summary>
+        public void TrialStartCue() => _sounds?.StartCue();
         /// <summary>the piste lines are drawn (P while riding; the mountain view shows them); false if they failed to build</summary>
         public bool PisteLines
         {

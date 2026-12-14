@@ -126,43 +126,82 @@ namespace SnowboardAnywhere.Sim.Tests
             var store = new MemorySaveStore();
             var tt = new TimeTrial("gameplay", new List<Course> { course }, store);
             var events = new List<object[]>();
-            tt.onEvent = e => events.Add(new object[]
+            int frame = 0, startFrame = -1;
+            tt.onEvent = e =>
             {
-                e.kind.ToString(), e.kind == TrialEventKind.split || e.kind == TrialEventKind.finish ? e.time : (double?)null,
-                e.kind == TrialEventKind.split ? e.index : (int?)null, e.delta, e.kind == TrialEventKind.finish ? e.isBest : (bool?)null, e.reason,
-                e.best != null ? Math.Round(e.best.time, 9) : (double?)null,
-            });
+                if (e.kind == TrialEventKind.start) startFrame = frame;
+                events.Add(new object[]
+                {
+                    e.kind.ToString(), e.kind == TrialEventKind.split || e.kind == TrialEventKind.finish ? e.time : (double?)null,
+                    e.kind == TrialEventKind.split ? e.index : (int?)null, e.delta, e.kind == TrialEventKind.finish ? e.isBest : (bool?)null, e.reason,
+                    e.best != null ? Math.Round(e.best.time, 9) : (double?)null,
+                });
+            };
             double dt = 1.0 / 60;
+            // The clock starts on crossing the line 15 m down the course (TrialStarts.LineAt), not on leaving TS's 14 m
+            // circle: each run is TS's run with its clock started `shift` seconds later, so times and bests are TS's
+            // minus that, and a split's delta is against the best run's own shift.
+            double bestShift = 0, lastShift = 0;
             foreach (var run in list(w["runs"]).Select(obj))
             {
                 events.Clear();
                 tt.cancel("next");
-                var along = list(run["along"]); int row = 0;
+                startFrame = -1;
+                var along = list(run["along"]).Select(list).ToList();
+                var firstRunning = along.First(a => (string)a[1] == "running");
+                int tsStart = (int)Math.Round(num(firstRunning[0]) - num(firstRunning[3]) / dt);
+                var alongAt = new Dictionary<int, double>();
+                var rows = new Dictionary<int, (string state, double along, double time, double outside)>();
                 script(list(run["legs"]), dt, 60 * 60, (i, r, ride) =>
                 {
+                    frame = i;
                     tt.update(r, dt, true);
-                    if (i % 20 != 0) return;
-                    var a = list(along[row++]); string at = $"frame {i}";
-                    Assert.That(tt.state.ToString(), Is.EqualTo((string)a[1]), $"{at}: state");
-                    near(num(a[2]), r6(tt.along), $"{at}: along"); near(num(a[3]), r6(tt.time), $"{at}: time"); near(num(a[4]), r6(tt.outside), $"{at}: outside");
+                    alongAt[i] = Courses.nearestOnCourse(course, r.X, r.Y).along;
+                    if (i % 20 == 0) rows[i] = (tt.state.ToString(), tt.along, tt.time, tt.outside);
                 });
+                Assert.That(startFrame, Is.GreaterThan(tsStart), "the line is below TS's circle");
+                Assert.That(alongAt[startFrame], Is.GreaterThanOrEqualTo(TrialStarts.LineAt), "started at the line");
+                Assert.That(alongAt[startFrame - 1], Is.LessThan(TrialStarts.LineAt), "on the frame that crossed it");
+                double shift = (startFrame - tsStart) * dt;
+                var armedAlong = num(along[0][2]);
+                foreach (var a in along)
+                {
+                    int i = (int)num(a[0]); var got = rows[i]; string at = $"frame {i}";
+                    bool late = i >= tsStart && i < startFrame; // TS running, still armed above the line here
+                    Assert.That(got.state, Is.EqualTo(late ? "armed" : (string)a[1]), $"{at}: state");
+                    near(late ? armedAlong : num(a[2]), r6(got.along), $"{at}: along");
+                    // the clock: still the last run's before this one starts, then this run's
+                    double time = late ? 0 : r6(num(a[3]) - (i < tsStart ? lastShift : shift));
+                    near(time, r6(got.time), $"{at}: time");
+                    near(num(a[4]), r6(got.outside), $"{at}: outside");
+                }
+
                 var we = list(run["events"]).Select(list).ToList();
                 Assert.That(events.Count, Is.EqualTo(we.Count), "events");
+                bool newBest = false;
                 for (int k = 0; k < we.Count; k++)
                 {
-                    Assert.That(events[k][0], Is.EqualTo(we[k][0]), $"event {k}");
+                    string kind = (string)we[k][0];
+                    Assert.That(events[k][0], Is.EqualTo(kind), $"event {k}");
+                    object[] want = we[k].ToArray();
+                    if (want[1] != null) want[1] = num(want[1]) - shift;
+                    if (want[3] != null) want[3] = num(want[3]) - shift + bestShift;
+                    if (want[6] != null) want[6] = num(want[6]) - (kind == "finish" && want[4] is bool b && b ? shift : bestShift);
+                    if (kind == "finish") newBest = (bool)want[4];
                     for (int j = 1; j < 7; j++)
                     {
-                        var want = we[k][j]; var got = events[k][j];
-                        if (want == null) Assert.That(got, Is.Null, $"event {k} ({we[k][0]}) field {j}");
-                        else if (want is string s) Assert.That(got, Is.EqualTo(s), $"event {k} field {j}");
-                        else near(num(want), got is bool b ? (b ? 1 : 0) : Convert.ToDouble(got), $"event {k} ({we[k][0]}) field {j}");
+                        var wv = want[j]; var got = events[k][j];
+                        if (wv == null) Assert.That(got, Is.Null, $"event {k} ({kind}) field {j}");
+                        else if (wv is string s) Assert.That(got, Is.EqualTo(s), $"event {k} field {j}");
+                        else near(num(wv), got is bool gb ? (gb ? 1 : 0) : Convert.ToDouble(got), $"event {k} ({kind}) field {j}");
                     }
                 }
+                if (newBest) bestShift = shift;
+                lastShift = shift;
             }
             var best = tt.loadBest(course); var wb = obj(w["best"]);
-            near(num(wb["time"]), best.time, "best time");
-            Assert.That(best.splits, Is.EqualTo(list(wb["splits"]).Select(num)), "best splits");
+            near(num(wb["time"]) - bestShift, best.time, "best time");
+            Assert.That(best.splits, Is.EqualTo(list(wb["splits"]).Select(v => num(v) - bestShift)).Within(1.5e-6), "best splits");
             Assert.That(WireText.Of(best.jumpMode.Value), Is.EqualTo((string)wb["jumpMode"]));
         }
     }

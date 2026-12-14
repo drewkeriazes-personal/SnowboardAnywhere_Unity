@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>
         /// Once a ride frame, after <paramref name="trial"/>'s update: the ghost at the run's time, then the route, shown
-        /// while running or while armed in a gate that starts only one course.
+        /// while running or while armed in a gate that starts only one course, and while armed the start lines and lanes.
         /// </summary>
         public void Frame(TimeTrial trial, double dt)
         {
@@ -57,6 +57,7 @@ namespace SnowboardAnywhere.Game.Riding
             bool walls = trial.state == TrialState.running || (trial.state == TrialState.armed && trial.candidates.Count == 1);
             if (walls && trial.course != null) Route.Show(trial.course, trial.along, trial.nextTarget, _time, trial.outside > 0);
             else Route.Hide();
+            Route.ShowStart(trial.state == TrialState.armed ? trial.candidates : null);
         }
 
         /// <summary>a ghost run is about to start: the rider's old tracks go, so the ghost and the rider ride clean snow</summary>

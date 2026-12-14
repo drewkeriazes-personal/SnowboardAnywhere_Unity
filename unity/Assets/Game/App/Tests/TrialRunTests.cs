@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Game.DualSense;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
@@ -16,7 +18,8 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// The time trial's world in the production ride: RIDE on Time trial at Vail with a best saved for Born Free turns the
-    /// gates on; riding out of the start gate starts the run, and the app's own ride frame draws Born Free's walls round
+    /// gates on; Born Free's start forks into lanes with Practice Parkway's, and crossing Born Free's sub-gate starts the
+    /// run with a GO and the start cue; then the app's own ride frame draws Born Free's walls round
     /// the rider, the beacons and the ghost where the best was at the run's time; stepping off the board ends the run and
     /// takes them away; back on the menu, the gates go too. The run's start ticks the controller
     /// (PadFeedback.OnTrial). Play mode, with packs/vail.
@@ -69,13 +72,27 @@ namespace SnowboardAnywhere.Game.App.Tests
             var pad = new PadRecorder();
             var was = DualSenseService.Feedback.pad;
             DualSenseService.Feedback.pad = pad;
+            var sounds = new List<Voice>();
+            app.Scene.Sounds.Audio.log = sounds;
+            bool sawFork = false;
             try
             {
-                for (int frame = 0; frame < 1200 && trial.state != TrialState.running; frame++) app.Rides.Step(1 / 60.0, tuck);
+                for (int frame = 0; frame < 1200 && trial.state != TrialState.running; frame++)
+                {
+                    app.Rides.Step(1 / 60.0, tuck);
+                    sawFork |= trial.state == TrialState.armed && view.Route.Lanes.gameObject.activeSelf;
+                    if (trial.state == TrialState.armed) Assert.False(app.Hud.trialFlash.Shown, "no GO before the line");
+                }
                 app.Rides.Step(1 / 60.0, tuck); // the trial's news follows the frame's pad feed: the tick shows next frame, as TS
             }
             finally { DualSenseService.Feedback.pad = was; }
-            Assert.AreEqual(TrialState.running, trial.state, "out of the start gate the run starts");
+            app.Scene.Sounds.Audio.log = null;
+            Assert.AreEqual(TrialState.running, trial.state, "across Born Free's sub-gate the run starts");
+            Assert.True(sawFork, "Born Free shares its start with Practice Parkway: the lanes fork while armed");
+            Assert.True(app.Hud.trialFlash.Shown, "the start flashes GO");
+            StringAssert.Contains("GO", app.Hud.trialFlash.Text);
+            StringAssert.Contains(bornFree.name, app.Hud.trialFlash.Text, "with the course");
+            Assert.That(sounds.Any(v => v.tone && v.arg == 880), "and sounds the start cue (the chime's first tone)");
             double tick = 0.55 * DualSenseService.Feedback.strength;
             Assert.That(pad.Weak, Is.GreaterThanOrEqualTo(tick - 1e-9), "the start ticks the controller");
             Assert.AreEqual(bornFree.id, trial.course.id, "on Born Free");
