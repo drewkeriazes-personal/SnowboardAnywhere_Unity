@@ -102,11 +102,14 @@ namespace SnowboardAnywhere.Ride.Tests
         public bool? PadRiding, YetiLive, YetiFrozen, PowderHeld;
         public double? Ring;
 
-        /// <summary>a straight course from (x, startY) down to (x, startY - 200)</summary>
+        /// <summary>
+        /// a straight course from (x, startY) down to (x, startY - 200), dropping 50 m; points are [x, y, z] as
+        /// <c>Courses.buildCourses</c> makes them (it reads z for the drop, and <c>Courses.pointAt</c> interpolates it)
+        /// </summary>
         public static Course TestCourse(string id, string name, double x, double startY) => new Course
         {
             id = id, name = name, difficulty = "easy",
-            points = new[] { new[] { x, startY }, new[] { x, startY - 200 } },
+            points = new[] { new[] { x, startY, 50.0 }, new[] { x, startY - 200, 0.0 } },
             cum = new[] { 0.0, 200 }, length = 200, drop = 50, checkpoints = new double[0],
             start = new[] { x, startY }, finish = new[] { x, startY - 200 }, dir = new[] { 0.0, -1 },
         };
