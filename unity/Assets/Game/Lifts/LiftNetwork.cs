@@ -84,19 +84,7 @@ namespace SnowboardAnywhere.Game.Lifts
             }
         }
 
-        double Ground(double x, double y) => RealGround(stream.Reader, x, y);
-
-        /// <summary>the loaded terrain's height (finest set first), NaN where no tile has loaded (TS Lifts.realGround)</summary>
-        public static double RealGround(PackReader r, double x, double y)
-        {
-            foreach (var s in r.Sets)
-            {
-                if (!s.Contains(x, y)) continue;
-                double h = s.Sample(x, y);
-                if (!double.IsNaN(h)) return h;
-            }
-            return double.NaN;
-        }
+        double Ground(double x, double y) => LiftRuntime.RealGround(stream.Reader, x, y);
 
         /// <summary>
         /// Once a frame: rebuild lifts as better ground arrives (TS Lifts.maintain), every 0.5 s, at most `cap` a pass.
