@@ -255,7 +255,7 @@ namespace SnowboardAnywhere.Game.UI
             if (r.kind == RowKind.info) { e.AddToClassList("info"); Text(e, "txt", r.desc(s)); return e; }
             if (r.kind == RowKind.custom) { e.AddToClassList("block"); Add(e, "mount").name = "mount-" + r.mount; return e; }
             e.AddToClassList("nav");
-            e.RegisterCallback<ClickEvent>(ev => { screen.Focus(e, false); if (ev.target == e || ev.target is Label) Activate(r, e); });
+            e.RegisterCallback<ClickEvent>(ev => { screen.Focus(e, false); if (!OnControl(ev.target as VisualElement, e)) Activate(r, e); });
             Text(e, "lbl", r.label);
             Text(e, "pend", "PENDING");
             var ctl = Add(e, "ctl");
@@ -435,6 +435,17 @@ namespace SnowboardAnywhere.Game.UI
                 if (SettingsRows.Str(f) != SettingsRows.Str(v)) Change(r, f);
                 return true;
             }
+            return false;
+        }
+
+        /// <summary>
+        /// the click landed on one of the row's own controls (a button, slider or text field), which handle it; anywhere
+        /// else in the row, the on / off pill included, activates the row
+        /// </summary>
+        static bool OnControl(VisualElement t, VisualElement row)
+        {
+            for (; t != null && t != row; t = t.parent)
+                if (t is Button || t is Slider || t is TextField) return true;
             return false;
         }
 

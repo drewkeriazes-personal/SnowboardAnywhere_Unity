@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.UI.Map
     /// screen, zoomed about the cursor (scroll, + / -, 0.5x to 8x), dragged to pan, Home or 0 to reset; a click (no drag, under
     /// 0.4 s) drops in there. With a pad (FEAT-137) a crosshair sits in the middle: the left stick pans under it, R2 / L2
     /// zoom, Cross drops in. Over it: the lift names (and the run names from 2x), the time trial start flags, the drop-in
-    /// start (green), you (red), the point under the cursor and the info line. The minimap is not ported here (U-73's HUD).
+    /// start (green), you (red), the point under the cursor and the info line. The minimap is <see cref="MiniMap"/>.
     /// </summary>
     public sealed class ResortMap
     {
@@ -31,6 +31,9 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// <summary>the rider (red) and the drop-in start (green), pack metres</summary>
         public double riderX, riderY;
         public double[] spawnPos;
+        /// <summary>the time trial ghost while a run is paused under the map (pack x, y), and its style's colour; null: none</summary>
+        public double[] ghost;
+        public Color ghostColor;
         public readonly List<(double x, double y, string name)> courseStarts = new List<(double, double, string)>();
         public bool metric;
         /// <summary>the pack point under the cursor (or the crosshair), or null</summary>
@@ -227,47 +230,13 @@ namespace SnowboardAnywhere.Game.UI.Map
             info.text = line;
         }
 
-        /// <summary>TS drawLabels: lift names (long lifts first) and, zoomed in, run names; each tries right, left, above, below</summary>
+        /// <summary>TS drawLabels: lift names (long lifts first) and, zoomed in, run names (<see cref="LabelLayer.PlaceNames"/>)</summary>
         void DrawLabels(double font, bool runs)
         {
-            var f = pack.Features;
-            var cands = new List<(string name, double x, double y, double prio, bool lift)>();
-            foreach (var l in f.Lifts)
-            {
-                if (string.IsNullOrEmpty(l.Name) || l.Stations == null || l.Stations.Length < 2 || l.Type == "magic_carpet") continue;
-                double[] a = l.Stations[0], b = l.Stations[l.Stations.Length - 1];
-                cands.Add((l.Name, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.Sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1])), true));
-            }
-            if (runs)
-            {
-                var seen = new HashSet<string>();
-                foreach (var r in f.Runs)
-                {
-                    if (string.IsNullOrEmpty(r.Name) || r.Points == null || r.Points.Length < 2 || !seen.Add(r.Name)) continue;
-                    var m = r.Points[r.Points.Length / 2];
-                    cands.Add((r.Name, m[0], m[1], r.Points.Length * 0.01, false));
-                }
-            }
-            cands = cands.OrderByDescending(c => c.prio).ToList(); // stable, as JS sort: equal-priority labels keep pack order
             var S = Size;
             bool Inside(float x, float y) => x >= 0 && y >= 0 && x <= S.x && y <= S.y;
             labels.Begin();
-            float size = (float)font, h = size + 2, pad = 2;
-            foreach (var c in cands)
-            {
-                if (labels.count >= 200) break;
-                var p = ToScreen(c.x, c.y);
-                if (!Inside(p.x, p.y)) continue;
-                float w = LabelLayer.Width(c.name, size) + pad * 2;
-                foreach (var (ax, ay, align) in new[] { (p.x + 6, p.y, 0), (p.x - 6, p.y, 1), (p.x, p.y - h, 2), (p.x, p.y + h, 2) })
-                {
-                    float x0 = align == 0 ? ax : align == 1 ? ax - w : ax - w / 2;
-                    var box = new Rect(x0, ay - h / 2, w, h);
-                    if (!labels.Free(box) || !Inside(box.xMin, box.yMin) || !Inside(box.xMax, box.yMax)) continue;
-                    labels.Put(c.name, box, size, MapRaster.Hex(c.lift ? 0x5a0a14 : 0x1f2937), false, new Color(1, 1, 1, 0.85f));
-                    break;
-                }
-            }
+            labels.PlaceNames(pack.Features, ToScreen, 200, (float)font, runs, Inside);
             // the trial flags' names from 1.5x (TS draws them over the rest, unchecked)
             if (zoom >= 1.5)
                 foreach (var cs in courseStarts) { var q = ToScreen(cs.x, cs.y); labels.Put(cs.name, new Rect(q.x + 12, q.y - 16, LabelLayer.Width(cs.name, 11) + 4, 14), 11, MapRaster.Hex(0x111111), false, Color.clear); }
@@ -280,6 +249,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             foreach (var cs in courseStarts) MapDraw.Flag(p, ToScreen(cs.x, cs.y), 14, 10);
             var white = Color.white;
             if (spawnPos != null) MapDraw.Dot(p, ToScreen(spawnPos[0], spawnPos[1]), 6, MapRaster.Hex(0x22c55e), white);
+            if (ghost != null) MapDraw.Dot(p, ToScreen(ghost[0], ghost[1]), 6, ghostColor, new Color(1, 1, 1, 0.85f));
             MapDraw.Dot(p, ToScreen(riderX, riderY), 7, MapRaster.Hex(0xff3b30), white);
             if (padHelp != null)
             {

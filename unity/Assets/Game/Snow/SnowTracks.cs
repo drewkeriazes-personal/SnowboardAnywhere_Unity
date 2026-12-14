@@ -28,6 +28,9 @@ namespace SnowboardAnywhere.Game.Snow
         const double SoftTilt = 0.3;
         /// <summary>FEAT-107: how many times faster tracks fill in while it snows: clear 1, flurries 2, storm 5</summary>
         public float fillRate = 1;
+        /// <summary>the deformation window the lanes stamp into, and their stamp material (other drawn-only dents use both)</summary>
+        public SnowDeform Deform => deform;
+        public Material StampMaterial => stampMaterial;
 
         readonly DemGround ground;
         readonly DrawnGround drawn;
