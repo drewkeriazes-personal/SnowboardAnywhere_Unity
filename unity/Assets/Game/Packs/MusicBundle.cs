@@ -36,6 +36,8 @@ namespace SnowboardAnywhere.Game.Packs
     public static class MusicBundle
     {
         public const string MARKER = ".bundle.json";
+        /// <summary>the user folder's subfolder the versions install into</summary>
+        public const string Folder = "music-bundle";
         /// <summary>the bundle zip's one top folder</summary>
         const string TOP = "music";
 
@@ -93,12 +95,7 @@ namespace SnowboardAnywhere.Game.Packs
             {
                 try
                 {
-                    await Install(m, root, source, http, (p, r, t) =>
-                    {
-                        Interlocked.Exchange(ref j.received, r);
-                        Interlocked.Exchange(ref j.total, t);
-                        j.phase = p.ToString();
-                    }, j.cancel.Token).ConfigureAwait(false);
+                    await Install(m, root, source, http, j.Report, j.cancel.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (j.cancel.IsCancellationRequested) { j.phase = "cancelled"; }
                 catch (Exception e) { j.error = e.Message; j.phase = "error"; }

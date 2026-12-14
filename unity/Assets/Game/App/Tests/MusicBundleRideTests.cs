@@ -49,7 +49,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             using var sha = SHA256.Create();
             var bytes = File.ReadAllBytes(zip);
-            MusicFlow.TestPin = new MusicManifest
+            Audio.MusicPlayer.Pin = new MusicManifest
             {
                 Version = 1, Url = "https://example.test/never-asked.zip", Bytes = bytes.Length,
                 Sha256 = BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant(),
@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             foreach (var kv in env) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
             env.Clear();
-            MusicFlow.TestPin = null;
+            Audio.MusicPlayer.Pin = null;
             App.TestProfile = false;
             App.NextPack = null;
             GameOptions.Current = null;
@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         [UnityTest, Timeout(600000)]
         public IEnumerator ABadZipShowsTheFailure()
         {
-            MusicFlow.TestPin.Sha256 = new string('0', 64);
+            Audio.MusicPlayer.Pin.Sha256 = new string('0', 64);
             App app = null;
             yield return Boot(a => app = a);
             var toasts = Toasts();

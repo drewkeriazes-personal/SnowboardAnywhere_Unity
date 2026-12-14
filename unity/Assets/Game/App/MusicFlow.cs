@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Net.Http;
 using SnowboardAnywhere.Game.Audio;
 using SnowboardAnywhere.Game.Audio.Music;
@@ -30,16 +29,13 @@ namespace SnowboardAnywhere.Game.App
         string _failed;
         float _toastTimer;
 
-        /// <summary>the manifest the game expects (the play mode tests pin their own zip); null: the shipped pin</summary>
-        public static MusicManifest TestPin { get; set; }
-        public static string Root(string userDir) => Path.Combine(userDir, "music-bundle");
         string Source => Environment.GetEnvironmentVariable("SBA_MUSIC_BUNDLE");
         public bool Installed => MusicBundle.Installed(MusicPlayer.BundleRoot, _pin) != null;
         string Size => $"{Math.Round(_pin.Bytes / 1048576.0)} MB";
 
         public MusicFlow(ISaveStore saves, ToastStack toasts, SettingsScreen settings, MusicPlayer music, HttpClient http)
         {
-            _pin = TestPin ?? MusicPlayer.Pin;
+            _pin = MusicPlayer.Pin;
             _saves = saves;
             _toasts = toasts;
             _music = music;

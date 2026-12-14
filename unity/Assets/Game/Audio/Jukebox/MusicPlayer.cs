@@ -32,13 +32,21 @@ namespace SnowboardAnywhere.Game.Audio
             }
         }
 
-        /// <summary>the music bundle the game expects (tools/release/music.mjs --pin; StreamingAssets is a plain folder on Windows and macOS)</summary>
-        public static MusicManifest Pin => MusicManifest.Read(Path.Combine(Application.streamingAssetsPath, "music-bundle.json"));
+        /// <summary>
+        /// the music bundle the game expects (tools/release/music.mjs --pin; StreamingAssets is a plain folder on Windows and
+        /// macOS); a test sets its own, and null reads the shipped one again
+        /// </summary>
+        public static MusicManifest Pin
+        {
+            get => pin ?? MusicManifest.Read(Path.Combine(Application.streamingAssetsPath, "music-bundle.json"));
+            set => pin = value;
+        }
+        static MusicManifest pin;
 
         /// <summary>where the bundle installs: the App sets the profile's folder's music-bundle/ (SBA_USER_DIR in tests)</summary>
         public static string BundleRoot
         {
-            get => bundleRoot ?? Path.Combine(Application.persistentDataPath, "music-bundle");
+            get => bundleRoot ?? Path.Combine(Application.persistentDataPath, MusicBundle.Folder);
             set => bundleRoot = value;
         }
         static string bundleRoot;

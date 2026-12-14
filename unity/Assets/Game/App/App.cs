@@ -124,7 +124,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 var cam = _assets.NewCamera();
                 building = "ride scene";
-                Audio.MusicPlayer.BundleRoot = MusicFlow.Root(_profile.Dir); // before the scene's music picks its folder
+                Audio.MusicPlayer.BundleRoot = System.IO.Path.Combine(_profile.Dir, MusicBundle.Folder); // before the scene's music picks its folder
                 Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, GameOptions.Current);
                 building = "menu";
                 Settings = _profile.LoadSettings(GameOptions.Current);
