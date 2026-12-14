@@ -1,0 +1,118 @@
+using NUnit.Framework;
+using SnowboardAnywhere.Game.Snow;
+
+namespace SnowboardAnywhere.EngineFree.Tests
+{
+    /// <summary>A lane's ring: strokes, the fill-in over TrackRing.Fade, the overwrite; and the cross-section's knife-cut curve.</summary>
+    public class TrackRingTests
+    {
+        static int Lay(TrackRing ring, float fill = 1)
+        {
+            ring.Lay(fill);
+            return ring.Commit();
+        }
+
+        [Test]
+        public void SectionsJoinUntilAGap()
+        {
+            var ring = new TrackRing();
+            Assert.That(Lay(ring), Is.EqualTo(-1), "the first section starts a stroke");
+            Assert.That(Lay(ring), Is.EqualTo(0));
+            ring.Gap();
+            Assert.That(Lay(ring), Is.EqualTo(-1));
+            Assert.That(ring.Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ATrackFillsInOverFadeTimesTheRate()
+        {
+            var ring = new TrackRing();
+            int s = ring.Lay(1);
+            Assert.That(ring.Fill(s), Is.EqualTo(1), "a fresh section as it is shaped");
+            ring.Commit();
+            Assert.That(ring.Age(TrackRing.Fade / 2), Is.True);
+            Assert.That(ring.Fill(s), Is.EqualTo(0.5).Within(1e-6));
+            ring.Age(TrackRing.Fade);
+            Assert.That(ring.Fill(s), Is.Zero);
+        }
+
+        [Test]
+        public void ASectionAtARockEdgeStartsPartFilled()
+        {
+            var ring = new TrackRing();
+            Assert.That(ring.Fill(ring.Lay(0.5f)), Is.EqualTo(0.5).Within(1e-6));
+        }
+
+        [Test]
+        public void AnEmptyRingDoesNotAge()
+        {
+            Assert.That(new TrackRing().Age(1), Is.False);
+        }
+
+        [Test]
+        public void TheRingOverwritesItsOldestAndFadesTowardIt()
+        {
+            var ring = new TrackRing();
+            for (int i = 0; i < TrackRing.Max; i++) Lay(ring);
+            Assert.That(ring.Count, Is.EqualTo(TrackRing.Max));
+            Assert.That(ring.Fill(TrackRing.Max - 1), Is.GreaterThan(0.999), "the newest");
+            Assert.That(ring.Fill(1), Is.LessThan(0.001), "the next to go");
+            Assert.That(ring.Lay(1), Is.Zero, "slot 0 is reused");
+            Assert.That(ring.Commit(), Is.EqualTo(TrackRing.Max - 1), "still joined to the stroke");
+            Assert.That(ring.Count, Is.EqualTo(TrackRing.Max));
+        }
+
+        [Test]
+        public void EachFrameReshapesASliceAndLaps()
+        {
+            var ring = new TrackRing();
+            for (int i = 0; i < 60; i++) Lay(ring);
+            Assert.That(ring.SliceSize, Is.EqualTo(2));
+            var seen = new bool[60];
+            bool lapped = false;
+            for (int n = 0; n < 60; n++)
+            {
+                seen[ring.NextToShape(out bool l)] = true;
+                lapped |= l;
+            }
+            Assert.That(seen, Is.All.True);
+            Assert.That(lapped, Is.False);
+            Assert.That(ring.NextToShape(out bool again), Is.Zero);
+            Assert.That(again, Is.True);
+        }
+
+        [Test]
+        public void ClearEmptiesTheRing()
+        {
+            var ring = new TrackRing();
+            Lay(ring); Lay(ring);
+            ring.Clear();
+            Assert.That(ring.Count, Is.Zero);
+            Assert.That(Lay(ring), Is.EqualTo(-1));
+            Assert.That(ring.NextToShape(out _), Is.Zero);
+        }
+
+        [TestCase(0.1f, 0f)]
+        [TestCase(0.15f, 0f)]
+        [TestCase(0.475f, 0.5f)]
+        [TestCase(0.8f, 1f)]
+        [TestCase(1f, 1f)]
+        public void TheKnifeCutCollapsesBetweenFifteenAndEightyPercentEdge(float edge, float collapse)
+        {
+            Assert.That(TrackProfile.EdgeCurve(edge), Is.EqualTo(collapse).Within(1e-6));
+        }
+
+        [Test]
+        public void ANaNEdgeStaysNaN()
+        {
+            Assert.That(float.IsNaN(TrackProfile.EdgeCurve(float.NaN)));
+        }
+
+        [Test]
+        public void TheFloorInsetShrinksWithTheWidth()
+        {
+            Assert.That(TrackProfile.Offset(3, 0.13f, 1, 0), Is.EqualTo(-(0.13f - 0.025f)).Within(1e-6));
+            Assert.That(TrackProfile.Offset(4, TrackProfile.MinHalf, 1, 0), Is.EqualTo(0.55f * TrackProfile.MinHalf).Within(1e-7));
+        }
+    }
+}

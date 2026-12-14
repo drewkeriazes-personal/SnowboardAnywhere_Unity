@@ -5,13 +5,13 @@ using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace SnowboardAnywhere.Game.Lifts.Tests
 {
     /// <summary>
-    /// TS Lifts.reveal: each lift stays hidden until the terrain drawn under its whole cable is real, a rebuild
-    /// keeps it as it was, and with no ground query every lift shows at once. Needs packs/synth (SBA_PACKS).
+    /// The lifts' GameObjects follow the network's rules (tested in dotnet, Lifts.Tests LiftNetworkTests): each drawn only
+    /// once <see cref="LiftNetwork.Shown"/>, a rebuild keeping it as it was, and the carriers placed at the network's clock.
+    /// Needs packs/synth (SBA_PACKS).
     /// </summary>
     public sealed class LiftGroundWaitTests
     {
@@ -25,31 +25,27 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             _stream = new PackStream(PackReader.Load(dir));
         }
 
-        static IEnumerable<GameObject> Drawn(LiftNetwork lifts) =>
-            lifts.Root.transform.Cast<Transform>().Select(t => t.gameObject).Where(g => g != lifts.Markers);
+        static List<GameObject> Drawn(LiftNetwork lifts) =>
+            lifts.Root.transform.Cast<Transform>().Select(t => t.gameObject).Where(g => g != lifts.Markers).ToList();
+
+        static LiftRuntime Express(LiftNetwork lifts) => lifts.All.First(x => x.feature.Name == "Synth Express");
 
         [Test]
-        public void ALiftWaitsForTheGroundUnderItsCable()
+        public void TheObjectsFollowShown()
         {
             bool ready = false;
-            var asked = new List<double[]>();
-            var lifts = new LiftNetwork(_stream, null, 28, (x0, y0, x1, y1) => { asked.Add(new[] { x0, y0, x1, y1 }); return ready; });
+            var lifts = new LiftNetwork(_stream, null, 28, (x0, y0, x1, y1) => ready);
             try
             {
-                Assert.Greater(lifts.All.Count, 0, "synth has lifts");
                 lifts.Update(0);
                 Assert.IsTrue(Drawn(lifts).All(g => !g.activeSelf), "hidden while the ground is coming");
-                var l = lifts.All[0];
-                var box = new[] { l.curve.Min(p => p[0]), l.curve.Min(p => p[1]), l.curve.Max(p => p[0]), l.curve.Max(p => p[1]) };
-                Assert.That(asked, Has.Some.EqualTo(box), "asked about the cable's box");
                 ready = true;
                 lifts.Update(1);
-                Assert.IsTrue(Enumerable.Range(0, lifts.All.Count).All(lifts.Shown), "shown once the ground is real");
-                Assert.IsTrue(Drawn(lifts).All(g => g.activeSelf), "every lift drawn");
+                Assert.IsTrue(Drawn(lifts).All(g => g.activeSelf), "every lift drawn once shown");
                 ready = false;
-                var express = lifts.All.First(x => x.feature.Name == "Synth Express");
+                var express = Express(lifts);
                 lifts.Settle(express.bottom[0], express.bottom[1]); // rebuilt on the loaded ground
-                Assert.IsTrue(Drawn(lifts).All(g => g.activeSelf), "a rebuild of a shown lift keeps it shown");
+                Assert.IsTrue(Drawn(lifts).All(g => g.activeSelf), "a rebuild of a shown lift keeps it drawn");
             }
             finally { lifts.Dispose(); }
         }
@@ -60,7 +56,7 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             var lifts = new LiftNetwork(_stream, null, 28, (x0, y0, x1, y1) => false);
             try
             {
-                var express = lifts.All.First(x => x.feature.Name == "Synth Express");
+                var express = Express(lifts);
                 lifts.Settle(express.bottom[0], express.bottom[1]);
                 Assert.IsTrue(Drawn(lifts).All(g => !g.activeSelf));
             }
@@ -72,6 +68,25 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
         {
             var lifts = new LiftNetwork(_stream);
             try { Assert.IsTrue(Drawn(lifts).All(g => g.activeSelf)); }
+            finally { lifts.Dispose(); }
+        }
+
+        /// <summary>a still with no CarrierTime puts the carriers at time 0, whatever ran before</summary>
+        [Test]
+        public void SettlePutsTheCarriersAtTimeZero()
+        {
+            var lifts = new LiftNetwork(_stream);
+            try
+            {
+                var express = Express(lifts);
+                lifts.Update(1234);
+                lifts.Settle(express.bottom[0], express.bottom[1]);
+                var carrier = Drawn(lifts).Single(g => g.name == "lift Synth Express").transform.Find("carriers").GetChild(0);
+                var want = new double[3];
+                express.CarrierAt(0, 0, want);
+                Vector3 at = WorldFrame.ToUnity(want[0], want[1], want[2]);
+                Assert.That(Vector3.Distance(at, carrier.position), Is.LessThan(1e-3f), "carrier 0 at its time 0 place");
+            }
             finally { lifts.Dispose(); }
         }
     }

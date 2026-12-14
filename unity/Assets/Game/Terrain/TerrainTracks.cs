@@ -1,7 +1,6 @@
 using System;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
-using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Terrain
 {
@@ -72,20 +71,20 @@ namespace SnowboardAnywhere.Game.Terrain
         /// mask's groomed weight there; `mogul` the vertex's mogul input (<see cref="TerrainMoguls.Vertex"/>: x the
         /// amplitude, zw the field's downhill vector). Any thread.
         /// </summary>
-        public Vector3 Vertex(double x, double y, double groom, Vector4 mogul)
+        public Float3 Vertex(double x, double y, double groom, Float4 mogul)
         {
             var o = _sample ??= new double[4];
             var traffic = _pack.Traffic;
             if (traffic != null && traffic.Has(x, y))
             {
                 traffic.SampleBilinear(x, y, o);
-                return new Vector3((float)(o[0] * 2 - 1), (float)(o[1] * 2 - 1), (float)o[2]);
+                return new Float3((float)(o[0] * 2 - 1), (float)(o[1] * 2 - 1), (float)o[2]);
             }
             bool groomed = groom > Groomed;
             double fx, fy;
             bool runAxis = false;
             if (groomed && RunAxis(x, y, out fx, out fy)) runAxis = true;
-            else if (!groomed && mogul.x > 0.01) { fx = mogul.z; fy = mogul.w; }
+            else if (!groomed && mogul.X > 0.01) { fx = mogul.Z; fy = mogul.W; }
             else FallLine(x, y, out fx, out fy);
             return Fallback(fx, fy, runAxis, groomed);
         }
@@ -94,12 +93,12 @@ namespace SnowboardAnywhere.Game.Terrain
         /// TS trackVertex with no traffic: the direction (fx, fy, any length, downhill) scaled to the coherence, which is
         /// <see cref="RunCoherence"/> along a run's axis and grows with the fall line's slope elsewhere
         /// </summary>
-        public static Vector3 Fallback(double fx, double fy, bool runAxis, bool groomed)
+        public static Float3 Fallback(double fx, double fy, bool runAxis, bool groomed)
         {
             double l = Math.Sqrt(fx * fx + fy * fy);
             double t = Math.Min(1, Math.Max(0, (l - FallFlat) / (FallFull - FallFlat)));
             double c = l > 1e-6 ? (runAxis ? RunCoherence : FallCoherence * t * t * (3 - 2 * t)) / l : 0;
-            return new Vector3((float)(fx * c), (float)(fy * c), (float)(groomed ? GroomedDensity : OffPisteDensity));
+            return new Float3((float)(fx * c), (float)(fy * c), (float)(groomed ? GroomedDensity : OffPisteDensity));
         }
 
         /// <summary>downhill from the heights 6 m either side (pack east, north; length the slope)</summary>
