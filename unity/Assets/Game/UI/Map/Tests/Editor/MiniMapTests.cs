@@ -77,6 +77,22 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.False(mini.Shown);
         }
 
+        /// <summary>round every lift's middle, Vail's base areas among them, never more than 4 names, and 4 where it is busy</summary>
+        [Test]
+        public void NeverMoreThanFourNames()
+        {
+            int most = 0;
+            foreach (var l in pack.Features.Lifts)
+            {
+                if (l.Stations == null || l.Stations.Length < 2) continue;
+                double[] a = l.Stations[0], b = l.Stations[l.Stations.Length - 1];
+                mini.Draw(At((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), 0);
+                Assert.That(mini.Names, Is.LessThanOrEqualTo(4), l.Name);
+                most = System.Math.Max(most, mini.Names);
+            }
+            Assert.AreEqual(4, most, "the cap is reached somewhere");
+        }
+
         [Test]
         public void AtMostFourLiftNamesInsideTheCircle()
         {

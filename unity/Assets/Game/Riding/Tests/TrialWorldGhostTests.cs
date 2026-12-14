@@ -57,8 +57,11 @@ namespace SnowboardAnywhere.Game.Riding.Tests
         [Test]
         public void TrailFadesOverItsWindow()
         {
+            // the fixture's 6 s run slowed to 18 s, so 12 s in the trail has samples both sides of its 8 s window
             var best = FixtureBest();
-            double t = System.Math.Min(best.time, GhostTrail.Window + 2);
+            best.time *= 3;
+            foreach (var s in best.samples) s.t *= 3;
+            double t = 12;
             RunAt(t, best);
             var trail = world.Ghost.Trail;
             Assert.True(trail.Visible, "a trail behind the ghost");
