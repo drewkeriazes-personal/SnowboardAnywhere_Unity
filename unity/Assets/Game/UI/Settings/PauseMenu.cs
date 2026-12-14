@@ -9,7 +9,14 @@ namespace SnowboardAnywhere.Game.UI
     public enum PauseAction { resume, restart, map, quit, replay, freeride, trial, outrunStart, outrunStop }
 
     /// <summary>a time trial course in the Mode screen</summary>
-    public struct PauseCourse { public string id, name; public double length; public double? best; }
+    public struct PauseCourse
+    {
+        public string id, name;
+        public double length;
+        public double? best;
+        /// <summary>how far the rider is from its start (m), or null if not known</summary>
+        public double? away;
+    }
 
     /// <summary>what the pause menu shows, read from the ride each time it opens (TS PauseInfo)</summary>
     public sealed class PauseInfo
@@ -355,7 +362,8 @@ namespace SnowboardAnywhere.Game.UI
         {
             coursesEl.Clear();
             if (info.courses.Count == 0) { SettingsScreen.Text(coursesEl, "dim", "No courses on this resort."); return; }
-            foreach (var c in info.courses)
+            // nearest start first, so the courses you can reach without a long hike lead the list (TS lists them by drop)
+            foreach (var c in info.courses.OrderBy(c => c.away ?? double.PositiveInfinity))
             {
                 var id = c.id;
                 var b = SettingsScreen.Btn(coursesEl, "course", "", () => Go(PauseAction.trial, id));
@@ -363,7 +371,8 @@ namespace SnowboardAnywhere.Game.UI
                 b.AddToClassList("nav");
                 b.EnableInClassList("on", info.mode == Mode.trial && info.course == c.id);
                 SettingsScreen.Text(b, "cn", c.name);
-                SettingsScreen.Text(b, "cl", Units.Distance(c.length, info.metric));
+                string away = c.away is double a ? $" · {Units.Distance(a, info.metric)} away" : "";
+                SettingsScreen.Text(b, "cl", Units.Distance(c.length, info.metric) + away);
                 SettingsScreen.Text(b, "cb", c.best != null ? Clock(c.best.Value) : "no time yet");
             }
         }

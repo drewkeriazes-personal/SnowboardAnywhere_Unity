@@ -371,7 +371,9 @@ namespace SnowboardAnywhere.Game.App
             };
             var trial = TrialFor().trial;
             trial.setMode(JumpMode);
-            foreach (var c in _courses) info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time });
+            foreach (var c in _courses)
+                info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time,
+                    away = Geom2D.Length(c.start[0] - s.X, c.start[1] - s.Y) });
             _pause.Show(info);
         }
 
