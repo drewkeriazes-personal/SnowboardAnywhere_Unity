@@ -27,7 +27,6 @@ namespace SnowboardAnywhere.Game.App.EditorTools
             if (assets == null) AssetDatabase.CreateAsset(assets = ScriptableObject.CreateInstance<GameAssets>(), Dir + "GameAssets.asset");
             assets.Ride = Assets();
             assets.CameraPrefab = CameraPrefab();
-            assets.FigureMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Spike/Ride/Materials/Rider.mat");
             assets.Actions = Load<InputActionAsset>("Assets/Game/Ride/Ride.inputactions");
             EditorUtility.SetDirty(assets);
             AssetDatabase.SaveAssets();

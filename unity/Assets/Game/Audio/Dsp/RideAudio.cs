@@ -57,6 +57,11 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         void Emit(Voice v) { log?.Add(v); synth.Play(v); }
 
         public void Chime() { Tone(880, 0.25, 0.15); Later(0.12, () => Tone(1320, 0.35, 0.12)); }
+        /// <summary>
+        /// The time trial ghost passing or being passed: TS's Outrun boost whoosh voice (audio/ChaseAudio.ts boostWhoosh),
+        /// a placeholder until a sample replaces it (docs/port-decisions.md register)
+        /// </summary>
+        public void GhostPass() => Burst(FilterType.bandpass, 500, 0.6, 0.6, 0.8, 3000);
         public void UnloadChime() { Tone(1320, 0.2, 0.12); Later(0.11, () => Tone(880, 0.3, 0.1)); }
 
         void Jump(double charge)

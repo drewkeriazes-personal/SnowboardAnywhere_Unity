@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+
+namespace SnowboardAnywhere.Game.UI.Tests
+{
+    /// <summary>
+    /// The menu's ghosts on a flat field with a ridge that can rise between them and the camera: each take rides as a
+    /// full rider body in its outfit and gear, fades where its window starts in frame, draws fewer meshes and poses less
+    /// often far out, and is skipped while the terrain hides it (TS world/AttractGhosts.ts).
+    /// </summary>
+    public sealed class AttractGhostsTests
+    {
+        /// <summary>a flat field at 0 m, with a <see cref="Ridge"/> m high wall across y -50..-45</summary>
+        sealed class Field : IGround
+        {
+            public double Ridge;
+            public double groundHeight(double x, double y, double z = double.NaN) => y > -50 && y < -45 ? Ridge : 0;
+            public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN)
+            {
+                o ??= new double[3];
+                o[0] = 0; o[1] = 0; o[2] = 1;
+                return o;
+            }
+            public double mogulAmp(double x, double y, bool render, double[] line) => 0;
+            public double wornAt(double x, double y) => 0;
+            public double[] maskSample(double x, double y, double[] o) => null;
+            public double[] exposureAt(double x, double y, double[] o) => o;
+            public int coarseFallbacks => 0;
+            public bool physicsSampling { get; set; }
+        }
+
+        readonly Field _field = new Field();
+        readonly List<Object> _made = new List<Object>();
+        AttractGhosts _ghosts;
+
+        [TearDown]
+        public void Clean()
+        {
+            _ghosts?.Destroy();
+            foreach (var o in _made) Object.DestroyImmediate(o);
+            _made.Clear();
+        }
+
+        /// <summary>a 2 s take north up the field at 10 m/s from (x, 0), sampled at 20 Hz</summary>
+        static AttractGhost Take(string discipline, string stance, string outfit, double x = 0)
+        {
+            string N(double v) => JsonOut.num(v);
+            var samples = Enumerable.Range(0, 41).Select(k => JsonOut.obj(("t", N(k / 20.0)), ("x", N(x)), ("y", N(k / 2.0)), ("z", "0"),
+                ("h", "0"), ("hd", "0"), ("vy", "10"), ("f", stance == "goofy" ? "17" : "1")));
+            var json = JsonOut.obj(("version", "1"), ("discipline", JsonOut.str(discipline)), ("stance", JsonOut.str(stance)),
+                ("outfit", outfit == null ? "null" : JsonOut.str(outfit)), ("samples", JsonOut.arr(samples)));
+            return new AttractGhost(AttractTake.parse(json), discipline);
+        }
+
+        /// <summary>a camera at pack (0, <paramref name="y"/>, <paramref name="z"/>) looking at the take's middle</summary>
+        Camera Cam(double y, double z = 5)
+        {
+            var cam = new GameObject("menu camera").AddComponent<Camera>();
+            _made.Add(cam.gameObject);
+            cam.farClipPlane = 2000;
+            cam.transform.position = WorldFrame.ToUnity(0, y, z);
+            cam.transform.LookAt(WorldFrame.ToUnity(0, 10, 0));
+            return cam;
+        }
+
+        AttractGhosts Ghosts(params AttractGhost[] takes) => _ghosts = new AttractGhosts(takes.ToList(), _field);
+
+        static Renderer[] Meshes(RiderView v) => v.Group.GetComponentsInChildren<Renderer>(true);
+        static bool Drawn(RiderView v, string name) => Meshes(v).Any(r => r.name.StartsWith(name) && r.enabled && r.gameObject.activeInHierarchy);
+
+        static bool Wears(RiderView v, string hex)
+        {
+            ColorUtility.TryParseHtmlString(hex, out var want);
+            return Meshes(v).SelectMany(r => r.sharedMaterials).Any(m =>
+            {
+                var c = m.GetColor("_BaseColor");
+                return Near(c, want) || Near(c, want.linear);
+            });
+        }
+
+        static bool Near(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) < 0.03f;
+
+        [Test]
+        public void RidesInTheTakesOutfitAndGear()
+        {
+            var g = Ghosts(Take("ski", "goofy", "Neon 90s"), Take("board", "regular", "no such outfit", 3));
+            g.Restart(Cam(-30));
+            g.Update(0.6);
+            Assert.AreEqual(2, g.shown, "both ride");
+            var ski = g.View(0);
+            Assert.True(Drawn(ski, "ski L") && Drawn(ski, "pole L"), "skis and poles on the ski take");
+            Assert.False(Drawn(ski, "deck"), "no board under a skier");
+            Assert.True(Wears(ski, "#d6ff00"), "Neon 90s' jacket");
+            var board = g.View(1);
+            Assert.True(Drawn(board, "deck") && !Drawn(board, "ski L"), "a board under the board take");
+            Assert.True(Wears(board, "#15171c"), "an unknown outfit picks the preset by its place, as TS: All black for the 2nd");
+        }
+
+        [Test]
+        public void FadesWhereItsWindowStartsInFrame()
+        {
+            var g = Ghosts(Take("board", "regular", "Classic red"));
+            g.Restart(Cam(-30));
+            Assert.AreEqual(0, g.Alpha(0), 1e-6, "starting in frame, it fades in from nothing");
+            g.Update(0.25);
+            Assert.AreEqual(0.5, g.Alpha(0), 1e-6, "half way through the 0.5 s fade");
+            Assert.True(Meshes(g.View(0)).SelectMany(r => r.sharedMaterials).All(m => Math.Abs(m.GetColor("_BaseColor").a - 0.5f) < 1e-6), "on every material");
+            Assert.True(Meshes(g.View(0)).All(r => r.shadowCastingMode == ShadowCastingMode.Off), "no shadow while it fades");
+            g.Update(0.5);
+            Assert.AreEqual(1, g.Alpha(0), 1e-6, "then solid");
+            Assert.True(Meshes(g.View(0)).Any(r => r.shadowCastingMode == ShadowCastingMode.On), "with its shadow");
+        }
+
+        [Test]
+        public void DrawsFewerMeshesFarOut()
+        {
+            var g = Ghosts(Take("board", "regular", "Classic red"));
+            foreach (var (y, head, binding) in new[] { (-20.0, true, true), (-150.0, true, false), (-400.0, false, false) })
+            {
+                g.Restart(Cam(y, 20));
+                g.Update(0.6);
+                var v = g.View(0);
+                Assert.True(Drawn(v, "deck") && Drawn(v, "body core") && Drawn(v, "body limbs"), $"{-y} m: the board and the body");
+                Assert.AreEqual(head, Drawn(v, "body head"), $"{-y} m: the head");
+                Assert.AreEqual(binding, Drawn(v, "binding"), $"{-y} m: the bindings");
+                if (y < -250) Assert.True(Meshes(v).All(r => r.shadowCastingMode == ShadowCastingMode.Off), "no shadow far out");
+            }
+        }
+
+        [Test]
+        public void FarOutItSlidesBetweenPoses()
+        {
+            var g = Ghosts(Take("board", "regular", "Classic red"));
+            g.Restart(Cam(-400, 20));
+            for (int f = 1; f <= 30; f++)
+            {
+                g.Update(1 / 60.0);
+                var at = g.View(0).Group.position;
+                var want = WorldFrame.ToUnity(0, 10 * f / 60.0, 0);
+                if (f == 1) continue;
+                Assert.AreEqual(want.z, at.z, 0.02, $"frame {f}: on the take's line, posed or slid");
+            }
+        }
+
+        [Test]
+        public void HiddenBehindTheRidge()
+        {
+            var g = Ghosts(Take("board", "regular", "Classic red"));
+            _field.Ridge = 40;
+            g.Restart(Cam(-70)); // inside 80 m: checked every frame
+            g.Update(0.6);
+            Assert.AreEqual(0, g.shown, "the ridge hides it, and it is not drawn");
+            _field.Ridge = 0;
+            g.Update(1 / 60.0);
+            Assert.AreEqual(1, g.shown, "out from behind the terrain it rides at once");
+        }
+    }
+}

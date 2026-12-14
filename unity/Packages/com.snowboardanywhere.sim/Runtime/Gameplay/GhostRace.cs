@@ -72,6 +72,14 @@ namespace SnowboardAnywhere.Sim
             UpdatePass();
         }
 
+        /// <summary>no run (the trial's world is off): not live until the next running frame</summary>
+        public void Stop()
+        {
+            Live = false;
+            Pass = GhostPass.None;
+            Reset();
+        }
+
         void Reset()
         {
             _side = 0;

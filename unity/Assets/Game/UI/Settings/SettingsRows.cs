@@ -105,6 +105,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>FEAT-285: the fields the held rows write; they wait for Apply</summary>
         public static readonly string[] HELD_FIELDS = GFX_FIELDS.Concat(new[] { "snowDeform" }).ToArray();
         public static readonly Opt[] GFX_OPTS = O(("low", "Low"), ("medium", "Medium"), ("high", "High"), ("ultra", "Ultra"));
+        /// <summary>the time trial ghost's styles (Game.RiderBody.GhostStyle by name; the setting is new in Unity, not in TS's defaults)</summary>
+        public static readonly Opt[] GHOST_STYLES = O(("ice", "Ice"), ("heavenly", "Heavenly"), ("fire", "Fire"), ("shadow", "Shadow"), ("smoke", "Smoke"));
         public static readonly Opt[] FEEL_OPTS = O(("arcade", "Arcade"), ("realistic", "Realistic"));
         static double FullRes => Math.Min(2, Settings.DevicePixelRatio);
 
@@ -172,6 +174,8 @@ namespace SnowboardAnywhere.Game.UI
             } },
             new Section { cat = "gameplay", title = "Modes", rows = new[] {
                 Toggle("timeTrials", "Time trials", s => $"Start and finish gates on real runs, a timer, and a ghost of your best run. Off by default{KeysLine(s, "trial", "; ", " takes you to the nearest course")}."),
+                Pick("ghostStyle", "Ghost style", GHOST_STYLES, "The look of your best run's ghost in a time trial: its glow, the particles off it and the trail it leaves on the snow, which fades over 8 s so you can follow its line once you are close. Ice is the see-through blue; Shadow shows best against white snow.")
+                    .With(r => r.get = s => s.str("ghostStyle") ?? "ice"),
                 Outrun(RowKind.pick, "difficulty", "Outrun difficulty", O(("chill", "Chill"), ("normal", "Normal"), ("skifree", "SkiFree")), "A snow monster chases you down the mountain. Chill gives a 10 s head start, Normal 7 s, SkiFree 5 s and only the boost saves you."),
                 Outrun(RowKind.seg, "escape", "Outrun escape", O(("base", "Reach the base"), ("endless", "Endless")), "Reach the base to escape, or ride endless: a second monster joins at 3 minutes."),
                 Outrun(RowKind.toggle, "gentle", "Outrun gentle", null, "When it catches you, you are swallowed whole: no rip."),

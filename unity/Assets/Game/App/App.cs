@@ -56,6 +56,9 @@ namespace SnowboardAnywhere.Game.App
         public void SettingChanged(string what) => _settings?.Changed(what);
         internal MenuFlow MenuFlow => _menu;
         public MapScreen Map => _maps?.Screen;
+        public MiniMap Minimap => _maps?.Mini;
+        /// <summary>the minimap for this ride frame (Update, after the ride's frame)</summary>
+        public void DrawMinimap() => _maps?.MiniFrame();
         /// <summary>the first-run screen, when there was no resort to load (else null)</summary>
         public FirstRun FirstRun => _firstRun?.Screen;
 
@@ -128,11 +131,12 @@ namespace SnowboardAnywhere.Game.App
                 Settings = _profile.LoadSettings(GameOptions.Current);
                 _args.Perf?.Preset(Settings);
                 var local = _profile.Packs.Local();
-                _menu = new MenuFlow(_resort, local.Count, local.TryGetValue(slug, out var mine) ? mine.status : null, cam, Scene, _assets.FigureMaterial, _args.MenuStill);
+                _menu = new MenuFlow(_resort, local.Count, local.TryGetValue(slug, out var mine) ? mine.status : null, cam, Scene, _args.MenuStill);
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
                 Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args,
                     System.IO.Path.Combine(_profile.Dir, "shots"));
                 _maps = new MapFlow(_resort, Rides, Scene, cam, Settings);
+                _screens.Hud.SetMinimap(_maps.Mini.el);
                 _builds = NewBuilds();
                 _picker = new ResortPicker(_profile.Packs, _profile.Saves, slug, SwitchResort, builds: _builds);
                 _panel = new UiPanel(gameObject, _args.AnyStill, cam);
@@ -337,7 +341,12 @@ namespace SnowboardAnywhere.Game.App
             if (State == AppState.FirstRun) { _firstRun.Frame(dt); return; }
             SettingsScreen.Tick(Time.unscaledDeltaTime);
             if (_args.UiStill != null && Menu.ready) _args.UiStill.Frame(this, Time.unscaledDeltaTime);
-            if (State == AppState.Ride) { Rides.Frame(dt); return; }
+            if (State == AppState.Ride)
+            {
+                Rides.Frame(dt);
+                DrawMinimap();
+                return;
+            }
             if (State == AppState.Menu)
             {
                 _menu.HoldStill = Settings.on("reduceMotion");

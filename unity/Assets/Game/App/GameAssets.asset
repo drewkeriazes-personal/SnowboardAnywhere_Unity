@@ -28,5 +28,4 @@ MonoBehaviour:
     _bootprints: {fileID: 4800000, guid: 33272a15beaa28548b306159ef97dd4c, type: 3}
     _printStamp: {fileID: 4800000, guid: eaa758fd6466c2f46975abc7c5488acb, type: 3}
   _cameraPrefab: {fileID: 6383849683215733636, guid: e00ee2892eebc0b4e9546e223f97e37e, type: 3}
-  _figureMaterial: {fileID: 2100000, guid: 1cb605adf56913a448d02fa39d1df941, type: 2}
   _actions: {fileID: -944628639613478452, guid: 7313548ca78a55645a7ffb5554690101, type: 3}

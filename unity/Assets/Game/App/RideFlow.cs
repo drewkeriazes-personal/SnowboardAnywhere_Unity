@@ -575,7 +575,8 @@ namespace SnowboardAnywhere.Game.App
             _hud.Prompt(_lifts.Prompt());
             var trial = TrialsOn ? _trialMode.trial : null;
             var f = trial?.course?.finish;
-            _hud.Trial(dt, trial, Metric, _cam, f == null ? default : WorldFrame.ToUnity(f[0], f[1], Session.Ground.groundHeight(f[0], f[1]) + 6));
+            var finish = f == null ? default : WorldFrame.ToUnity(f[0], f[1], Session.Ground.groundHeight(f[0], f[1]) + 6);
+            _hud.Trial(dt, trial, Metric, _cam, finish, trial != null && _scene.Trial != null ? _scene.Trial.HudGhost : default);
             var o = _mode is OutrunMode ? _outrunMode.outrun : null;
             _hud.Outrun(o, Metric, _settings.KeysOf("boost"));
             // the end card: TS shows EATEN once the eat sequence is done, ESCAPED a moment in (OutrunMode.card)

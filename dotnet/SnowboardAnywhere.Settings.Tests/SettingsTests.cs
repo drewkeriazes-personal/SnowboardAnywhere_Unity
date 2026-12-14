@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Settings.Tests
 
         /// <summary>the rows Unity changes on purpose: the WebHID rows are gone (U-79 does the DualSense natively), Import is new</summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
-        static readonly string[] Added = { "saves-import" };
+        static readonly string[] Added = { "saves-import", "ghostStyle" };
         /// <summary>descriptions that name the browser where Unity has none</summary>
         static readonly string[] OwnDesc = { "saves-export", "rumble-test" };
 
@@ -71,6 +71,22 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(0.35, s.rumbleStrength, "the strength slider");
             s["rumble"] = false;
             Assert.AreEqual(0.0, s.rumbleStrength, "Vibration off");
+        }
+
+        /// <summary>Gameplay > Ghost style: Ice until picked, saved with the rest, and TS's defaults untouched</summary>
+        [Test]
+        public void GhostStyleSavesAndStartsAtIce()
+        {
+            var row = SettingsRows.SECTIONS.SelectMany(x => x.rows).Single(r => r.id == "ghostStyle");
+            Assert.AreEqual("gameplay", SettingsRows.SECTIONS.Single(x => x.rows.Contains(row)).cat);
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual("ice", row.get(s), "Ice before any pick");
+            Assert.AreEqual(new[] { "ice", "heavenly", "fire", "shadow", "smoke" }, row.opts(s).Select(o => (string)o.v).ToArray());
+            row.set(s, "fire");
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual("fire", row.get(Game.UI.Settings.Load(store)), "saved and loaded");
+            Assert.False(Game.UI.Settings.Defaults().json.Contains("ghostStyle"), "not in TS's defaults");
         }
 
         [Test]
