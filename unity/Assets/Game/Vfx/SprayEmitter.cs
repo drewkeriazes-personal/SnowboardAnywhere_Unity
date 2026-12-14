@@ -247,7 +247,6 @@ namespace SnowboardAnywhere.Game.Vfx
             }
         }
 
-        /// <summary>g moved horizontally by d, then h above g's height</summary>
         /// <summary>
         /// a + x * k, and (x - 0.5) * k below, as Unity's Mono gives them: in double, rounded once to float (Mono widens a
         /// float formula; .NET would round after each operation and land an ulp away)
@@ -256,6 +255,7 @@ namespace SnowboardAnywhere.Game.Vfx
 
         static float Centred(float x, float k) => (float)(((double)x - 0.5f) * k);
 
+        /// <summary>g moved horizontally by d, then h above g's height</summary>
         static Float3 At(Float3 g, Float3 d, float h) => new Float3(g.X + d.X, g.Y + h, g.Z + d.Z);
     }
 }
