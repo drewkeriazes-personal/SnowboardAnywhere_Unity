@@ -282,8 +282,9 @@ namespace SnowboardAnywhere.Game.UI
                 Toggle("mute", "Mute", "Silences everything."),
             } },
             new Section { cat = "audio", title = "Music", rows = new[] {
-                Pick("musicSource", "Music source", O(("files", "Playlist"), ("builtin", "Built-in jukebox"), ("off", "Off")), "Playlist plays the shipped tracks (the built-in jukebox where a playlist has none). The jukebox makes procedural music in each playlist's style."),
+                Pick("musicSource", "Music source", O(("files", "Playlist"), ("builtin", "Built-in jukebox"), ("off", "Off")), "Playlist plays the stations' tracks once the music is downloaded (the built-in jukebox until then, and where a playlist has none). The jukebox makes procedural music in each playlist's style."),
                 Pick("playlist", "Station", PLAYLISTS.Select(p => new Opt(p, p)).Concat(new[] { new Opt(SHUFFLE_ALL, "Shuffle all") }).ToArray(), s => $"The station.{KeysLine(s, "track", " ", " skips to the next track while riding.")}"),
+                Action("music-download", "Music download", "Download", "music-download", "The stations' tracks are a download of their own (about 166 MB, once), so game updates stay small. Your own music folder, when it has music, plays instead."),
             } },
 
             new Section { cat = "rider", title = "Outfit", rows = new[] {

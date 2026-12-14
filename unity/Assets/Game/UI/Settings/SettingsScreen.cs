@@ -218,6 +218,7 @@ namespace SnowboardAnywhere.Game.UI
             if (o.fps != null && (fpsTimer += dt) >= 0.5f) { fpsTimer = 0; fpsEl.text = $"{Math.Round(o.fps())} fps"; }
             if (armed != null && Time.realtimeSinceStartup - armed.Value.t >= 3) { armed = null; ArmLabels(); Hints(); }
             TickListen();
+            TickMusic(dt);
             if (rumbling != null && (rumbleLeft -= dt) <= 0) { rumbling.SetMotorSpeeds(0, 0); rumbling = null; }
         }
 
@@ -330,6 +331,7 @@ namespace SnowboardAnywhere.Game.UI
                 {
                     var b = e.Q<Button>("act");
                     string st = status.TryGetValue(r.id, out var m) ? m : "";
+                    if (r.id == MusicRow && musicStatus != null) st = musicStatus();
                     if (r.id == "gfx-apply")
                     {
                         st = pending > 0 ? $"{pending} {(pending == 1 ? "change" : "changes")} waiting" : "Nothing to apply";
@@ -459,6 +461,7 @@ namespace SnowboardAnywhere.Game.UI
             else if (a == "rumble-test") status["rumble-test"] = TestRumble();
             else if (a == "built-clear") status["built-clear"] = "Nothing saved";
             else if (a == "saves-export") status["saves-export"] = exportSaves?.Invoke() ?? "";
+            else if (a == MusicRow) status[MusicRow] = musicDownload?.Invoke() ?? "";
             else if (a == "saves-import")
             {
                 var field = el.Q<TextField>("import-path");

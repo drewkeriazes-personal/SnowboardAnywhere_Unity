@@ -73,6 +73,7 @@ namespace SnowboardAnywhere.Game.App
         FirstRunFlow _firstRun;
         ResortPicker _picker;
         ReleaseToasts _releases;
+        MusicFlow _music;
         ResortBuilds _builds;
         AccountPanel _account;
         AccountLine _accountLine;
@@ -123,6 +124,7 @@ namespace SnowboardAnywhere.Game.App
             {
                 var cam = _assets.NewCamera();
                 building = "ride scene";
+                Audio.MusicPlayer.BundleRoot = MusicFlow.Root(_profile.Dir); // before the scene's music picks its folder
                 Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, GameOptions.Current);
                 building = "menu";
                 Settings = _profile.LoadSettings(GameOptions.Current);
@@ -144,6 +146,8 @@ namespace SnowboardAnywhere.Game.App
                 _releases.Installed += _ => _picker.Reload();
                 if (_builds != null) _builds.Watch.Changed += (all, changes) => _releases.Changed(changes);
                 _ = _releases.CheckStale();
+                _music = new MusicFlow(_profile.Saves, _screens.Toasts, _screens.SettingsScreen, Scene.Music, Http);
+                _music.Offer();
                 Wire();
                 _options.Changed += OnOption;
                 _settings.Apply("init");
@@ -211,6 +215,7 @@ namespace SnowboardAnywhere.Game.App
             _menu = null;
             _panel = null;
             _releases = null;
+            _music = null;
             foreach (var root in gameObject.scene.GetRootGameObjects())
                 if (root != gameObject) Destroy(root);
             foreach (var doc in GetComponents<UnityEngine.UIElements.UIDocument>()) Destroy(doc);
@@ -336,6 +341,7 @@ namespace SnowboardAnywhere.Game.App
             MenuNav.Frame(Time.unscaledDeltaTime); // first run too: its picker is the top screen
             if (State == AppState.FirstRun) { _firstRun.Frame(dt); return; }
             SettingsScreen.Tick(Time.unscaledDeltaTime);
+            _music?.Frame(Time.unscaledDeltaTime);
             if (_args.UiStill != null && Menu.ready) _args.UiStill.Frame(this, Time.unscaledDeltaTime);
             if (State == AppState.Ride) { Rides.Frame(dt); return; }
             if (State == AppState.Menu)

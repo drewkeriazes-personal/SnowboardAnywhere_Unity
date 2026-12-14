@@ -101,8 +101,9 @@ namespace SnowboardAnywhere.Game.UI
                 Text(host, "credit", "Playlists without tracks play the built-in jukebox (procedural, no samples).").AddToClassList("credit-dim");
             }
             else
-                Text(host, "credit", "No playlist shipped: the built-in jukebox plays procedural music in each playlist's style. "
-                    + "Put tracks in the music folder (see the README).").AddToClassList("credit-dim");
+                Text(host, "credit", "No music installed: the built-in jukebox plays procedural music in each playlist's style. "
+                    + "Download the stations' tracks in Audio > Music download, or put your own in the music folder (see the README).")
+                    .AddToClassList("credit-dim");
             Text(host, "sub", "TEXTURES");
             Text(host, "credit", "Rock and talus: Rock030, Gravel040 by ambientCG.com (CC0)");
             Text(host, "sub", "FONTS");

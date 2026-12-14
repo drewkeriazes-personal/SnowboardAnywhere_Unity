@@ -105,7 +105,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             screen.Open(new SettingsOpen { overGame = false, onChange = _ => { }, cat = "credits", credits = () => tracks });
             yield return null;
             Assert.AreEqual(0, host.Query(className: "credit-row").ToList().Count);
-            Assert.That(host.Query<Label>().ToList().Select(l => l.text), Has.Some.StartsWith("No playlist shipped"));
+            Assert.That(host.Query<Label>().ToList().Select(l => l.text), Has.Some.StartsWith("No music installed"));
         }
 
         [UnityTest]

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.Audio.Music;
+using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -31,17 +32,25 @@ namespace SnowboardAnywhere.Game.Audio
             }
         }
 
-        /// <summary>the music that ships with the game (StreamingAssets is a plain folder on Windows and macOS)</summary>
-        public static string ShippedFolder => Path.Combine(Application.streamingAssetsPath, "music");
+        /// <summary>the music bundle the game expects (tools/release/music.mjs --pin; StreamingAssets is a plain folder on Windows and macOS)</summary>
+        public static MusicManifest Pin => MusicManifest.Read(Path.Combine(Application.streamingAssetsPath, "music-bundle.json"));
 
-        /// <summary>the folder that plays: <see cref="OwnFolder"/> when it has music, else <see cref="ShippedFolder"/></summary>
+        /// <summary>where the bundle installs: the App sets the profile's folder's music-bundle/ (SBA_USER_DIR in tests)</summary>
+        public static string BundleRoot
+        {
+            get => bundleRoot ?? Path.Combine(Application.persistentDataPath, "music-bundle");
+            set => bundleRoot = value;
+        }
+        static string bundleRoot;
+
+        /// <summary>the folder that plays: <see cref="OwnFolder"/> when it has music, else the installed bundle, else none (the jukebox)</summary>
         public static string Folder
         {
             get
             {
-                string own = OwnFolder, picked = Playlists.Pick(own, ShippedFolder);
+                string own = OwnFolder, picked = Playlists.Pick(own, MusicBundle.Installed(BundleRoot, Pin));
                 if (picked != own && Directory.Exists(own) && Directory.EnumerateFileSystemEntries(own).Any())
-                    Debug.LogWarning($"[music] {own} has no playlists that load; playing the shipped music");
+                    Debug.LogWarning($"[music] {own} has no playlists that load; playing the music bundle");
                 return picked;
             }
         }
@@ -91,6 +100,14 @@ namespace SnowboardAnywhere.Game.Audio
             queue = new MusicQueue(this, rng.next) { onTrack = Toast };
             ApplyGain();
             if (string.IsNullOrEmpty(folder)) folder = Folder; // resolved once, so the files play from the folder the playlists came from
+            queue.Load(Playlists.FromFolder(folder));
+        }
+
+        /// <summary>the music bundle just installed: stop, pick the folder again and play its playlists (the credits follow)</summary>
+        public void Reload()
+        {
+            Stop();
+            folder = Folder;
             queue.Load(Playlists.FromFolder(folder));
         }
 
