@@ -1,6 +1,6 @@
 using System.IO;
 using NUnit.Framework;
-using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 

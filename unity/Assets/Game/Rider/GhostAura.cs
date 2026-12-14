@@ -126,7 +126,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                 q.CopyTo(tri, i * 6);
             }
             var m = new Mesh { name = "ghost halo", vertices = v, uv = uv, triangles = tri };
-            m.colors = System.Linq.Enumerable.Repeat(Color.white, v.Length).ToArray();
+            var white = new Color[v.Length];
+            for (int i = 0; i < white.Length; i++) white[i] = Color.white;
+            m.colors = white;
             m.RecalculateBounds();
             return m;
         }

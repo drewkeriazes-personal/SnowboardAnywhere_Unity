@@ -21,9 +21,12 @@ namespace SnowboardAnywhere.Game.Riding.Tests
         [Test]
         public void GhostShadersShip()
         {
-            Assert.NotNull(GhostMaterials.Body, "Resources/GhostBody");
-            Assert.NotNull(GhostMaterials.Glow, "Resources/GhostGlow");
-            Assert.True(GhostMaterials.Body.isSupported && GhostMaterials.Glow.isSupported, "both compile for this GPU");
+            var body = world.Ghost.Materials[0].shader;
+            var glow = world.Ghost.Aura.ParticleMaterial.shader;
+            Assert.AreEqual("SnowboardAnywhere/GhostBody", body.name, "Resources/GhostBody, not the error shader");
+            Assert.AreEqual("SnowboardAnywhere/GhostGlow", glow.name, "Resources/GhostGlow");
+            Assert.True(body.isSupported && glow.isSupported, "both compile for this GPU");
+            Assert.AreSame(glow, world.Ghost.Trail.Material.shader, "the trail glows with the particles");
         }
 
         [Test]
