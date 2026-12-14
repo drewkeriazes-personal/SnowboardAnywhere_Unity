@@ -102,8 +102,9 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
             var turns = new List<GoldenTurn>();
             foreach (var raw in text.Split('\n'))
             {
-                if (!raw.StartsWith("T ")) continue;
-                var v = Array.ConvertAll(raw.Substring(2).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries), GoldenHex.Float);
+                string line = raw.Trim(); // a Windows checkout ends each line with \r
+                if (!line.StartsWith("T ")) continue;
+                var v = Array.ConvertAll(line.Substring(2).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries), GoldenHex.Float);
                 turns.Add(new GoldenTurn { Degrees = v[0], V = new Float3(v[1], v[2], v[3]), Turned = new Float3(v[4], v[5], v[6]) });
             }
             return turns;
