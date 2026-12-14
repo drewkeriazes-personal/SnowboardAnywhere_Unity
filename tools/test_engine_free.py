@@ -17,6 +17,7 @@ EXEMPT = {
     "unity/Assets/Game/UI/Hud/KeyLabels.cs": "implements IKeyLabels, declared beside UnityEngine code",
 }
 SKIP_DIRS = ("/Tests/", "/Editor/", "/PlayModeTests/", "/EditModeTests/", "/Spike/")
+COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 ENGINE = re.compile(r"\busing\s+Unity(Engine|Editor)\b|\bUnity(Engine|Editor)\.|\bMonoBehaviour\b|\bScriptableObject\b")
 
 
@@ -41,7 +42,7 @@ def engine_free_runtime_files():
         if any(d in "/" + path for d in SKIP_DIRS):
             continue
         with open(f, encoding="utf-8", errors="ignore") as fh:
-            if not ENGINE.search(fh.read()):
+            if not ENGINE.search(COMMENT.sub("", fh.read())):
                 yield path
 
 
