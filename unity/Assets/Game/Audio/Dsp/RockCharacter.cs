@@ -21,10 +21,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// </summary>
         public static readonly RockVoicing[] All =
         {
-            new RockVoicing(1, 1, 2.4, 0.3, 1),
-            new RockVoicing(1.25, 1.6, 2.0, 0.3, 1.1),
-            new RockVoicing(0.75, 0.6, 2.8, 0.2, 0.88),
-            new RockVoicing(1.1, 1.3, 2.6, 0.5, 0.95),
+            new RockVoicing(1, 1, 1.8, 0.3, 1),
+            new RockVoicing(1.25, 1.6, 1.6, 0.3, 1.1),
+            new RockVoicing(0.75, 0.6, 2.1, 0.2, 0.88),
+            new RockVoicing(1.1, 1.3, 2.0, 0.5, 0.95),
         };
     }
 
@@ -45,7 +45,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public int Index { get; private set; }
         public double Tone { get; private set; } = 1;
         public double Rate { get; private set; } = 1;
-        public double UpperRatio { get; private set; } = 2.4;
+        public double UpperRatio { get; private set; } = 1.8;
         public double Floor { get; private set; } = 0.3;
         public double Ring { get; private set; } = 1;
 

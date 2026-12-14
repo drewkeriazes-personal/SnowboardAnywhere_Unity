@@ -21,6 +21,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         readonly double _sampleRate;
         readonly Rng _grit;
         readonly Biquad _lower = new Biquad(FilterType.bandpass), _upper = new Biquad(FilterType.bandpass);
+        /// <summary>after the shaper, which spreads the noise up into a snow-like hiss: stone is a low, gritty sound</summary>
+        readonly Biquad _dull = new Biquad(FilterType.lowpass);
+        const double DullHz = 2800;
         readonly float[] _curve = WebAudio.TanhCurve(1.5);
         double _phase, _cycle = 1, _peak = 1, _wander = 1, _wanderTarget = 1, _rate = 1, _floor = 0.3;
 
@@ -41,6 +44,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             double tone = _q[Tone] * rock.Tone * _wander;
             _lower.Set((float)tone, 1.3f, _sampleRate);
             _upper.Set((float)(tone * rock.UpperRatio), 1.4f, _sampleRate); // wide: a narrower band whistles
+            _dull.Set((float)(DullHz * rock.Tone), 0, _sampleRate);
             _rate = rock.Rate; _floor = rock.Floor;
         }
 
@@ -53,8 +57,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             _phase += _q[Rate] * _rate * _cycle / _sampleRate;
             if (_phase >= 1) { _phase -= 1; _cycle = 0.6 + 0.8 * _grit.next(); _peak = 0.3 + 0.7 * _grit.next(); }
             double slip = 1 - _phase;
-            float amp = (float)(_floor + (1 - _floor) * _peak * slip * slip * slip), upper = 0.9f + 1.4f * _q[Bite];
-            return WebAudio.Shape(_curve, (_lower.Process(w) * 1.6f + _upper.Process(w) * upper) * amp) * _q[Gain];
+            float amp = (float)(_floor + (1 - _floor) * _peak * slip * slip * slip), upper = 0.9f + 0.8f * _q[Bite];
+            return _dull.Process(WebAudio.Shape(_curve, (_lower.Process(w) * 1.6f + _upper.Process(w) * upper) * amp)) * _q[Gain];
         }
     }
 }
