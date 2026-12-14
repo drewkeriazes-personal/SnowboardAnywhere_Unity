@@ -8,6 +8,7 @@ using SnowboardAnywhere.Game.UI.Map;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.App
 {
@@ -19,6 +20,8 @@ namespace SnowboardAnywhere.Game.App
     sealed class MapFlow
     {
         public MapScreen Screen { get; }
+        /// <summary>the minimap over the ride's corner, on the full map's base image</summary>
+        public MiniMap Mini { get; }
         /// <summary>the map has closed (Esc, M, a drop-in): back to riding</summary>
         public event Action Closed;
 
@@ -53,7 +56,10 @@ namespace SnowboardAnywhere.Game.App
                 overview = Overview,
             };
             var b = pack.Meta.Bounds;
-            Screen = new MapScreen(new ResortMap(pack, Ground, s => resort.Stream.Request(s, b.MinX, b.MinY, b.MaxX, b.MaxY)), parts, Downhill);
+            Func<HeightSet, bool> tilesIn = s => resort.Stream.Request(s, b.MinX, b.MinY, b.MaxX, b.MaxY);
+            var map = new ResortMap(pack, Ground, tilesIn);
+            Screen = new MapScreen(map, parts, Downhill);
+            Mini = new MiniMap(map.raster, pack.Features, tilesIn);
             Screen.Dropped += OnDrop;
             Screen.Closed += OnClosed;
             Screen.blocked = () => rides.OutrunRunning ? "during Outrun" : null;
@@ -88,10 +94,42 @@ namespace SnowboardAnywhere.Game.App
             m.metric = _settings.metric;
             var spawn = _rides.SpawnPoint;
             m.spawnPos = spawn != null ? new[] { spawn[0], spawn[1] } : new[] { _resort.Start.X, _resort.Start.Y };
+            var ghost = GhostNow();
+            m.ghost = ghost.pose; m.ghostColor = ghost.color;
             m.courseStarts.Clear();
             if (_rides.TrialCourses is { } courses) foreach (var c in courses) m.courseStarts.Add((c.start[0], c.start[1], c.name));
             Screen.Open();
             _justOpened = true;
+        }
+
+        /// <summary>
+        /// once a ride frame (TS RideFrame.hudAndMap's drawMini): the rider, the active course's line (armed or running), the
+        /// lift to board, Outrun's base and monsters while it runs, and the ghost
+        /// </summary>
+        public void MiniFrame()
+        {
+            var session = _rides.Session;
+            if (session == null) return;
+            var r = session.Rider;
+            var trial = _rides.TrialsOn ? _rides.Trial : null;
+            var outrun = _rides.Outrun;
+            bool chase = outrun != null && outrun.active;
+            var ghost = GhostNow();
+            Mini.Frame(new MiniMarks
+            {
+                X = r.X, Y = r.Y, Heading = r.Heading,
+                Route = trial != null && trial.state != TrialState.idle ? trial.course?.points : null,
+                Lift = session.Lift?.nearby?.bottom, Base = chase ? outrun.@base : null, Monsters = chase ? outrun.monsters : null,
+                Ghost = ghost.pose, GhostColor = ghost.color,
+            }, Time.unscaledTimeAsDouble);
+        }
+
+        /// <summary>the trial ghost where it is drawn now (pack x, y), or null</summary>
+        (double[] pose, Color color) GhostNow()
+        {
+            var world = _rides.TrialsOn ? _scene.Trial : null;
+            var p = world?.Ghost.Pose;
+            return p == null ? (null, default) : (new[] { p.x, p.y }, world.Ghost.Look.Marker);
         }
 
         /// <summary>leaving the ride: the map shut and no Outrun waiting on it</summary>

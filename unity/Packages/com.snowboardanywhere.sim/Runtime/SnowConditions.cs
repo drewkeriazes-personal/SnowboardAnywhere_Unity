@@ -31,6 +31,36 @@ namespace SnowboardAnywhere.Sim
         public double grip = 1, drag0 = 0.07, drag1 = 0, turn = 1, jolt = 0, skidScrub = 1;
     }
 
+    /// <summary>Something laid on the snow that rides differently: called after the snow is worked out at each step.</summary>
+    public interface ISnowPatch
+    {
+        /// <summary>
+        /// change <paramref name="snow"/> (and <paramref name="surface"/>) at pack (<paramref name="x"/>, <paramref name="y"/>)
+        /// </summary>
+        void Apply(double x, double y, SnowState snow, SurfaceInfo surface);
+        /// <summary>snow heaped on the ground at (x, y) that rides as ground (m over it; 0 for none)</summary>
+        double Bank(double x, double y);
+    }
+
+    /// <summary>How a patch of snow rides: grip, drag0 (m/s^2), drag1 (per m/s), turn, skid scrub and loose depth (m).</summary>
+    public readonly struct SnowFeel
+    {
+        public readonly double Grip, Drag0, Drag1, Turn, Scrub, Depth;
+        public SnowFeel(double grip, double drag0, double drag1, double turn, double scrub, double depth)
+        {
+            Grip = grip; Drag0 = drag0; Drag1 = drag1; Turn = turn; Scrub = scrub; Depth = depth;
+        }
+
+        /// <summary><paramref name="snow"/> moved <paramref name="w"/> (0..1) of the way to this feel</summary>
+        public void BlendInto(SnowState snow, double w)
+        {
+            if (w <= 0) return;
+            if (w > 1) w = 1;
+            snow.grip += (Grip - snow.grip) * w; snow.drag0 += (Drag0 - snow.drag0) * w; snow.drag1 += (Drag1 - snow.drag1) * w;
+            snow.turn += (Turn - snow.turn) * w; snow.skidScrub += (Scrub - snow.skidScrub) * w; snow.depth += (Depth - snow.depth) * w;
+        }
+    }
+
     public static class SnowConditions
     {
         /// <summary>per-kind physics, in SnowKind order: grip, drag0 (m/s^2), drag1 (per m/s), turn, skid scrub, loose depth (m)</summary>

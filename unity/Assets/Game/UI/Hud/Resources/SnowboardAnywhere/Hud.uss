@@ -58,6 +58,19 @@
 #finish-arrow .arrow { width: 28px; height: 26px; margin-bottom: 2px; }
 #finish-arrow Label { font-size: 12px; -unity-font-style: bold; text-shadow: 0 1px 3px #000; }
 
+/* the time trial ghost's marker: its bottom (the triangle's tip) on the point over the ghost's head */
+#ghost-marker { position: absolute; translate: -50% -100%; align-items: center; transform-origin: 50% 100%; }
+#ghost-marker .tri { width: 18px; height: 14px; }
+#ghost-marker Label { font-size: 12px; -unity-font-style: bold; text-shadow: 0 1px 3px #000; margin-bottom: 2px; }
+
+/* the minimap (TS #minimap): a north-up circle in the bottom-right corner; under 700 px it shrinks to 140 px (TS's media rule) */
+#minimap {
+    position: absolute; right: 16px; bottom: 16px; width: 224px; height: 224px; border-radius: 112px; overflow: hidden;
+    border-width: 2px; border-color: rgba(255, 255, 255, 0.7); background-color: #cfd9e6; transform-origin: 100% 100%;
+}
+#minimap.narrow { right: 12px; bottom: 150px; scale: 0.636 0.636; }
+#minimap #north { position: absolute; left: 0; right: 0; top: 2px; -unity-text-align: upper-center; font-size: 11px; -unity-font-style: bold; color: #ffffff; }
+
 #outrun-vignette { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition-property: opacity; transition-duration: 0.3s; -unity-background-scale-mode: stretch-to-fill; }
 
 #outrun-card { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(8, 12, 24, 0.72); }
@@ -123,4 +136,5 @@
 
 /* the viewer's clean view (H) hides what TS's body.eye-mode hides (index.html) */
 #hud-root.clean #hud, #hud-root.clean #prompt, #hud-root.clean #trial, #hud-root.clean #finish-arrow, #hud-root.clean #help,
-#hud-root.clean #labels, #hud-root.clean #goggles, #hud-root.clean #outrun, #hud-root.clean #outrun-vignette { visibility: hidden; }
+#hud-root.clean #labels, #hud-root.clean #goggles, #hud-root.clean #outrun, #hud-root.clean #outrun-vignette,
+#hud-root.clean #minimap, #hud-root.clean #ghost-marker { visibility: hidden; }

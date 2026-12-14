@@ -71,6 +71,8 @@ namespace SnowboardAnywhere.Sim
         public double CrashFall;
         public readonly SurfaceInfo Surface = new SurfaceInfo();
         public readonly SnowState Snow = new SnowState();
+        /// <summary>something laid on the snow that rides differently (a time trial ghost's path), or null for none</summary>
+        public ISnowPatch SnowPatch;
         public readonly SnowWorld SnowWorld = new SnowWorld();
         public double Chop, NoseSink;
         public readonly double[] Normal = { 0, 0, 1 };
@@ -402,6 +404,7 @@ namespace SnowboardAnywhere.Sim
             Surface.Shrub = Collider != null ? Collider.brushAt(X, Y, Z, 0.35) : 0; // FEAT-159
             Surface.Worn = Pack.wornAt(X, Y); // FEAT-333
             SnowConditions.snowAt(Surface, n, Z, SnowWorld, Snow); // FEAT-053
+            SnowPatch?.Apply(X, Y, Snow, Surface);
             Chop *= Math.Exp(-dt * 6);
             if (Crashed > 0 || Unstrapped) _turn.Drop();
             if (StrapState != StrapState.None) { OnFoot.StrapStep(this, dt, ground); return; }
