@@ -8,7 +8,7 @@ All tracks are loudness-matched to about -11 LUFS, true peak -1 dB. See CREDITS.
 
 1. **Files**: tracks listed under the playlist's name in `playlist.json` play in order and loop.
 2. **Built-in jukebox**: a playlist with no files (or Music set to "Built-in jukebox") plays
-   procedural music in that style, generated in Web Audio (`src/audio/Jukebox.ts`): ska-punk,
+   procedural music in that style, generated on the audio thread (`unity/Assets/Game/Audio/Jukebox/Core/Jukebox.cs`): ska-punk,
    four-on-the-floor melodic house, palm-muted metal, swung boom-bap with jazzy electric piano.
 
 ## playlist.json
@@ -48,5 +48,6 @@ fit the late-90s snowboard-game vibe:
 - Melodic house candidates (check the licence): Tomality Deep House Music Pack https://tomality.itch.io/deep-house-music-pack, fardifferent ESCAPE https://fardifferent.itch.io/escape
 - No tracks by commercial artists (Nora En Pure, Lupe Fiasco and so on); only the feel.
 
-Audio files are gitignored by default (`*.mp3`, `*.ogg` under this folder); commit `playlist.json`
-and `CREDITS.md` only, unless the set is small and you want it in the repo.
+This folder ships in the game (Unity copies StreamingAssets into the player). The audio is in Git LFS
+(`.gitattributes`); commit `playlist.json`, `CREDITS.md` and the `.meta` files with it. A player's own
+music folder (`SBA_MUSIC`, or `music` in the game's save folder) plays instead when it has music.

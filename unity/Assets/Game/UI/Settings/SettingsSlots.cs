@@ -66,14 +66,37 @@ namespace SnowboardAnywhere.Game.UI
                         SlotBtn(ctl, i < bs.Count ? MenuNav.PadGlyph(kind, bs[i]) : "-", i < bs.Count && powner[bs[i]].Count > 1, new Slot { action = act, i = i, pad = true });
                 }
             }
-            var credits = el.Q("mount-credits");
-            credits.Clear();
-            Text(credits, "sub", "MUSIC");
-            Text(credits, "credit", "No music in the Unity version yet (U-77).");
-            Text(credits, "sub", "FONTS");
-            Text(credits, "credit", "Barlow and Barlow Condensed by The Barlow Project Authors (SIL Open Font License)");
+            DrawCredits();
             if (search.value != "") ApplySearch();
             if (o != null) screen.Refresh();
+        }
+
+        /// <summary>TS drawCredits: the loaded playlists' tracks (title, artist, licence, source, playlist), textures, fonts</summary>
+        void DrawCredits()
+        {
+            var host = el.Q("mount-credits");
+            host.Clear();
+            var tracks = o?.credits?.().ToList() ?? new List<Credit>();
+            if (tracks.Count > 0)
+            {
+                Text(host, "sub", "MUSIC");
+                foreach (var t in tracks)
+                {
+                    var row = Add(host, "credit-row");
+                    Text(row, "credit", t.title + (string.IsNullOrEmpty(t.artist) ? "" : $" by {t.artist}"));
+                    if (!string.IsNullOrEmpty(t.license)) Text(row, "credit-dim", $"({t.license})");
+                    if (!string.IsNullOrEmpty(t.url)) { var url = t.url; Btn(row, "credit-link", "source", () => Application.OpenURL(url)); }
+                    if (!string.IsNullOrEmpty(t.playlist)) Text(row, "credit-dim", t.playlist);
+                }
+                Text(host, "credit", "Playlists without tracks play the built-in jukebox (procedural, no samples).").AddToClassList("credit-dim");
+            }
+            else
+                Text(host, "credit", "No playlist shipped: the built-in jukebox plays procedural music in each playlist's style. "
+                    + "Put tracks in the music folder (see the README).").AddToClassList("credit-dim");
+            Text(host, "sub", "TEXTURES");
+            Text(host, "credit", "Rock and talus: Rock030, Gravel040 by ambientCG.com (CC0)");
+            Text(host, "sub", "FONTS");
+            Text(host, "credit", "Barlow and Barlow Condensed by The Barlow Project Authors (SIL Open Font License)");
         }
 
         VisualElement KeyRow(VisualElement host, string label)

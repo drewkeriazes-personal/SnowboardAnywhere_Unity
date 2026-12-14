@@ -345,7 +345,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | See-through trees | done | `G/Camera/TreeFadeDriver.cs`; `TreeFadeTests`; `docs/compare/unity/seethrough/` | #50 |
 | **Sound, music, menus, loading** | | | |
 | Board sound by surface, carve, wind, one-shots, rock scrapes | done | `G/Audio/Dsp/RideAudio.cs`; `RideSoundsTests.RideIsNotSilent`; `docs/compare/unity/audio/` | #60 |
-| Four playlists, Shuffle all, the jukebox fallback | changed | Tracks come from the user's music folder or `SBA_MUSIC`, none ship: `G/Audio/Jukebox/MusicPlayer.cs`; `JukeboxParityTests`, `MusicPlayerTests` | #61 |
+| Four playlists, Shuffle all, the jukebox fallback | done | TS's tracks ship in `unity/Assets/StreamingAssets/music` (plus 12 Lofi hip-hop tracks); the player's own folder or `SBA_MUSIC` plays instead when it has music: `G/Audio/Jukebox/MusicPlayer.cs`, `Playlists.Pick`; `JukeboxParityTests`, `MusicPlayerTests`, `ShippedMusicTests` | #61, #245 |
 | Spotify | dropped | `docs/unity-port-plan.md:299` | |
 | The menu's still shown first, then a crossfade to the live resort; the shot's weather and time held on the menu | gap | A dark background and a load bar; `G/UI/Attract.cs:15` | #379 |
 | Menu ghosts ride the takes | changed | A capsule on a board, with no fades or LODs (`G/UI/AttractGhosts.cs`, `Figure.cs`); no decision is written down for this | #379 |

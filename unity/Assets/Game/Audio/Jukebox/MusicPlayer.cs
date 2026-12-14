@@ -21,8 +21,8 @@ namespace SnowboardAnywhere.Game.Audio
     [RequireComponent(typeof(AudioSource))]
     public sealed class MusicPlayer : MonoBehaviour, IMusicOut
     {
-        /// <summary>the music folder: SBA_MUSIC, else &lt;persistentDataPath&gt;/music</summary>
-        public static string Folder
+        /// <summary>the player's music folder: SBA_MUSIC, else &lt;persistentDataPath&gt;/music</summary>
+        public static string OwnFolder
         {
             get
             {
@@ -31,7 +31,22 @@ namespace SnowboardAnywhere.Game.Audio
             }
         }
 
-        /// <summary>a folder other than Folder (the tests)</summary>
+        /// <summary>the music that ships with the game (StreamingAssets is a plain folder on Windows and macOS)</summary>
+        public static string ShippedFolder => Path.Combine(Application.streamingAssetsPath, "music");
+
+        /// <summary>the folder that plays: <see cref="OwnFolder"/> when it has music, else <see cref="ShippedFolder"/></summary>
+        public static string Folder
+        {
+            get
+            {
+                string own = OwnFolder, picked = Playlists.Pick(own, ShippedFolder);
+                if (picked != own && Directory.Exists(own) && Directory.EnumerateFileSystemEntries(own).Any())
+                    Debug.LogWarning($"[music] {own} has no playlists that load; playing the shipped music");
+                return picked;
+            }
+        }
+
+        /// <summary>a folder other than Folder (the tests); Init sets it to Folder otherwise</summary>
         public string folder;
         public MusicQueue queue;
         /// <summary>the now-playing text and until when it shows (unscaled time)</summary>
@@ -75,7 +90,8 @@ namespace SnowboardAnywhere.Game.Audio
             BindTrack(new[] { "<Keyboard>/n", "<Gamepad>/dpad/down" });
             queue = new MusicQueue(this, rng.next) { onTrack = Toast };
             ApplyGain();
-            queue.Load(Playlists.FromFolder(folder ?? Folder));
+            if (string.IsNullOrEmpty(folder)) folder = Folder; // resolved once, so the files play from the folder the playlists came from
+            queue.Load(Playlists.FromFolder(folder));
         }
 
         /// <summary>
@@ -127,7 +143,7 @@ namespace SnowboardAnywhere.Game.Audio
         public void PlayFile(TrackInfo t)
         {
             Stop();
-            var path = Path.Combine(folder ?? Folder, t.file);
+            var path = Path.Combine(folder, t.file);
             var type = AudioTypeOf(path);
             if (type == AudioType.UNKNOWN || !File.Exists(path)) { failPending = true; return; }
             loading = UnityWebRequestMultimedia.GetAudioClip(new Uri(Path.GetFullPath(path)).AbsoluteUri, type);

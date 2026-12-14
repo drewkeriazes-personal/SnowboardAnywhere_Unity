@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const LICENCE_FILE = /^(licen[cs]e|copying|notice|ofl|third[ _-]?party[ _-]?notices)s?(\.(md|txt))?$/i;
+const LICENCE_FILE = /^(licen[cs]e|copying|notice|ofl|credits|third[ _-]?party[ _-]?notices)s?(\.(md|txt))?$/i;
 // shipped files that are someone's work: each needs a licence file in its folder or above, or a credit in ASSET_CREDITS
 const MEDIA = /\.(ttf|otf|dll|so|dylib|bundle|jpe?g|png|tga|psd|exr|hdr|wav|ogg|mp3|fbx|obj|blend)$/i;
 const ASSET_CREDITS = JSON.parse(fs.readFileSync(path.join(HERE, 'asset-credits.json'), 'utf8'));

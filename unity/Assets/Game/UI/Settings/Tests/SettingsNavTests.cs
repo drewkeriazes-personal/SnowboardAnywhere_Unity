@@ -78,6 +78,36 @@ namespace SnowboardAnywhere.Game.UI.Tests
 
         static string Id(VisualElement e) => e?.userData is Row r ? r.id : e?.ClassListContains("key") == true ? "slot" : e?.name;
 
+        /// <summary>TS drawCredits: Credits lists the loaded tracks (title, artist, licence, source, playlist), or the no-music note</summary>
+        [UnityTest]
+        public IEnumerator CreditsListTheMusic()
+        {
+            var screen = new SettingsScreen(Settings.Defaults());
+            root.Add(screen.el);
+            var tracks = new List<Credit>
+            {
+                new Credit { title = "Bus Stop", artist = "HoliznaCC0", license = "CC0 1.0", url = "https://example.org/bus-stop", playlist = "Lofi hip-hop" },
+                new Credit { title = "mine", playlist = "Mine" },
+            };
+            screen.Open(new SettingsOpen { overGame = false, onChange = _ => { }, cat = "credits", credits = () => tracks });
+            yield return null;
+            var host = screen.el.Q("mount-credits");
+            var rows = host.Query(className: "credit-row").ToList();
+            Assert.AreEqual(2, rows.Count, "one row per track");
+            string Line(VisualElement r) => string.Join(" ", r.Query<TextElement>().ToList().Select(t => t.text));
+            Assert.AreEqual("Bus Stop by HoliznaCC0 (CC0 1.0) source Lofi hip-hop", Line(rows[0]));
+            Assert.AreEqual("mine Mine", Line(rows[1]), "a plain filename: just the title and its playlist");
+            var texts = host.Query<Label>().ToList().Select(l => l.text).ToList();
+            Assert.That(texts, Has.Some.StartsWith("Playlists without tracks play the built-in jukebox"));
+            Assert.That(texts, Has.Some.Contains("ambientCG"));
+            screen.Close();
+            tracks.Clear();
+            screen.Open(new SettingsOpen { overGame = false, onChange = _ => { }, cat = "credits", credits = () => tracks });
+            yield return null;
+            Assert.AreEqual(0, host.Query(className: "credit-row").ToList().Count);
+            Assert.That(host.Query<Label>().ToList().Select(l => l.text), Has.Some.StartsWith("No playlist shipped"));
+        }
+
         [UnityTest]
         public IEnumerator PadReachesEveryRow()
         {

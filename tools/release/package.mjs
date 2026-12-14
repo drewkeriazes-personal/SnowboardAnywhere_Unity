@@ -63,7 +63,7 @@ for (const f of [path.join(winDir, 'SnowboardAnywhere.exe'), mainBin]) if (!fs.e
 // arm64 only: a thin Mach-O with CPU_TYPE_ARM64, not x64 or universal
 const head = fs.readFileSync(mainBin).subarray(0, 8);
 if (head.readUInt32LE(0) !== 0xfeedfacf || head.readUInt32LE(4) !== 0x0100000c) throw new Error(`${mainBin} is not a thin arm64 binary`);
-// StreamingAssets (U-71's attract takes) ride along when the project has them
+// StreamingAssets (U-71's attract takes, the pack contract, the music) ride along when the project has them
 if (fs.existsSync(path.join(ROOT, 'unity', 'Assets', 'StreamingAssets'))) {
   for (const d of [path.join(winDir, 'SnowboardAnywhere_Data', 'StreamingAssets'), path.join(app, 'Contents', 'Resources', 'Data', 'StreamingAssets')])
     if (!fs.existsSync(d)) throw new Error(`the project has StreamingAssets but ${d} is missing`);

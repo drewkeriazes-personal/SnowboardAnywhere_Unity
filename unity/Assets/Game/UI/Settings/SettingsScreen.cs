@@ -7,6 +7,12 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
+    /// <summary>one music track in Settings > Credits (TS Credit)</summary>
+    public sealed class Credit
+    {
+        public string title, artist, license, url, playlist;
+    }
+
     /// <summary>how the settings screen opens (TS SettingsOpen)</summary>
     public sealed class SettingsOpen
     {
@@ -18,6 +24,8 @@ namespace SnowboardAnywhere.Game.UI
         public string cat;
         /// <summary>the live frame rate, over the game</summary>
         public Func<double> fps;
+        /// <summary>the music tracks of the loaded playlists, read when Credits opens</summary>
+        public Func<IEnumerable<Credit>> credits;
         public Action onClose;
     }
 

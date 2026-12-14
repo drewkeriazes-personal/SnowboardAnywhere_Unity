@@ -82,6 +82,18 @@ Every track below ships with the game. CC0 tracks are public domain (https://cre
 | hiphop/15-walking-away.ogg | Walking Away | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/walking-away-lofi-peaceful-motivating/ |
 | hiphop/16-shimmer.ogg | Shimmer | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/shimmer-lofi-chill/ |
 | hiphop/17-into-the-mist.ogg | Into The Mist | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/into-the-mist-lofi-calm-relaxed/ |
+| hiphop/18-morning-coffee.ogg | Morning Coffee | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/morning-coffee/ |
+| hiphop/19-bus-stop.ogg | Bus Stop | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/city-slacker/bus-stop/ |
+| hiphop/20-unwind.ogg | Unwind | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/kick-it-laid-back-hiphop/unwind/ |
+| hiphop/21-a-little-shade.ogg | A Little Shade | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/a-little-shade/ |
+| hiphop/22-busking-in-the-sunlight.ogg | Busking In the SunLight | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/city-slacker/busking-in-the-sunlight/ |
+| hiphop/23-foggy-headed.ogg | Foggy Headed | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/foggy-headed/ |
+| hiphop/24-sky-scrapers.ogg | Sky Scrapers | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/city-slacker/sky-scrapers/ |
+| hiphop/25-whatever.ogg | Whatever | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/whatever-2/ |
+| hiphop/26-hooptie-with-the-windows-down.ogg | Hooptie With The Windows Down | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/city-slacker/hooptie-with-the-windows-down/ |
+| hiphop/27-static.ogg | Static | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/static-1/ |
+| hiphop/28-cellar-door.ogg | Cellar Door | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/lo-fi-and-chill/cellar-door/ |
+| hiphop/29-busted-ac-unit.ogg | Busted AC Unit | HoliznaCC0 | CC0 1.0 | https://freemusicarchive.org/music/holiznacc0/city-slacker/busted-ac-unit/ |
 
 Suggested credit lines from the artists:
 - Of Far Different Nature: Music: '[Track name]' by Of Far Different Nature (https://fardifferent.bandcamp.com/)
