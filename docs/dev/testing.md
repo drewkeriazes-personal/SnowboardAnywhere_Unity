@@ -19,6 +19,8 @@ It finds every test assembly itself (each `.asmdef` under `unity/Assets` and `un
 
 **Unity partials over an engine-free core:** where a class needs Unity for one or two calls, the engine-free file takes them from its caller (a path, a log sink, an interface such as `IPadGlyphs`) and a `partial` beside it in a `*.Unity.cs` file keeps the Unity callers' old entry points (`PackStream.Unity.cs`: `Open`, `DefaultPacksDir()`, the one-argument constructor logging to `Debug.LogError`); a partial with no UnityEngine reference of its own goes in `EXEMPT`. `EngineFree.Tests` also holds tests of that logic which used to be Unity EditMode tests (buildings, people plan, day snow, lift towers, stems, PackStream, RecordCells, the ride's core); `Repo.cs` there finds the fixtures, the shipped contract and the packs by the game's own rule.
 
+`dotnet/SnowboardAnywhere.Lifts.Tests` does the same for the lift rules (`LiftLines.cs`, `LiftNetwork.cs`; their meshes are the `*.Unity.cs` partials), compiling `Repo.cs` from `EngineFree.Tests`.
+
 Why, from Unity's [Editor Software Terms](https://unity.com/legal/editor-terms-of-service/software) (last updated November 16, 2026, read for this card):
 
 - 2.8: "you (and your Authorized Users) may install the Unity Editor on both a primary and a secondary computer or operating system, solely for your convenience, but only for use by a single person." And: "you (or your Authorized User) may only use the Unity Editor on one computer at any given time per seat". A fresh GitHub runner per job is neither of Drew's two computers.
