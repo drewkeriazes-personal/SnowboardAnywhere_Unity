@@ -16,8 +16,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// the contract spacing); then Pete's Express and the Lone Peak Tram with the tiles under their line loaded (coarse to
     /// far, then fine too), which adds the clearance towers, with their carriers and seats. TS's tower and carrier numbers
     /// are float32 (instance matrices), so they agree to 1 mm; the seats are doubles and agree to 1e-6 m. Needs the packs
-    /// (SBA_PACKS, else packs/ beside the checkout); a missing pack is skipped. The maze ropes, which need the lift
-    /// GameObjects, are Unity's LiftTowerTests.
+    /// (SBA_PACKS, else packs/ beside the checkout); a missing pack is skipped. The maze ropes are Lifts.Tests.
     /// </summary>
     public sealed class LiftTowerTests
     {

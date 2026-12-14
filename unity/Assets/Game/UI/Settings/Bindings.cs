@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.InputSystem.DualShock;
@@ -8,64 +5,47 @@ using UnityEngine.InputSystem.DualShock;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
-    /// FEAT-455 (U-72): the settings' key and button slots on the Input System. The settings keep TS's codes
-    /// (KeyboardEvent.code such as KeyA, Mouse2 for the right button; the standard-mapping button indices), so a TS
-    /// keymap means the same keys here. `Apply` rebuilds the ride map's keyboard and pad bindings from them; the sticks
-    /// stay as they are (TS: the sticks are fixed).
+    /// The Input System side of the settings' key and button slots: `Apply` rebuilds the ride map's keyboard and pad
+    /// bindings from them (the sticks stay as they are; TS: the sticks are fixed), the slots read the key or button
+    /// pressed, and `ReadDevices` reads the raw keys and pad for the menus and the replay viewer.
     /// </summary>
-    public static class Bindings
+    public static partial class Bindings
     {
-        /// <summary>the ride actions (Ride.inputactions) and their TS keymap names</summary>
-        public static readonly (string action, string ts)[] RIDE =
-        {
-            ("Left", "left"), ("Right", "right"), ("Tuck", "tuck"), ("Brake", "brake"), ("Jump", "jump"), ("Grab", "grab"),
-            ("Squat", "squat"), ("PressNose", "pressNose"), ("PressTail", "pressTail"), ("Skate", "skate"), ("Restart", "restart"),
-            ("Trial", "trial"), ("Boost", "boost"), ("Lift", "lift"), ("Replay", "replay"), ("Rewind", "rewind"),
-            ("Board", "board"), ("Piste", "piste"), ("Map", "map"),
-        };
-
-        static readonly Dictionary<Key, string> RENAMED = new Dictionary<Key, string>
-        {
-            [Key.LeftArrow] = "ArrowLeft", [Key.RightArrow] = "ArrowRight", [Key.UpArrow] = "ArrowUp", [Key.DownArrow] = "ArrowDown",
-            [Key.LeftShift] = "ShiftLeft", [Key.RightShift] = "ShiftRight", [Key.LeftAlt] = "AltLeft", [Key.RightAlt] = "AltRight",
-            [Key.LeftCtrl] = "ControlLeft", [Key.RightCtrl] = "ControlRight", [Key.LeftMeta] = "MetaLeft", [Key.RightMeta] = "MetaRight",
-            [Key.LeftBracket] = "BracketLeft", [Key.RightBracket] = "BracketRight", [Key.Equals] = "Equal",
-            [Key.NumpadPlus] = "NumpadAdd", [Key.NumpadMinus] = "NumpadSubtract", [Key.NumpadPeriod] = "NumpadDecimal", [Key.NumpadEquals] = "NumpadEqual",
-        };
-        static readonly Dictionary<string, Key> BY_CODE = Enum.GetValues(typeof(Key)).Cast<Key>().Where(k => k != Key.None && Code(k) != null)
-            .GroupBy(Code).ToDictionary(g => g.Key, g => g.First());
-
         /// <summary>the KeyboardEvent.code of an Input System key</summary>
-        public static string Code(Key k)
-        {
-            if (RENAMED.TryGetValue(k, out var c)) return c;
-            string n = k.ToString();
-            if (n.Length == 1) return "Key" + n;
-            return k >= Key.IMESelected ? null : n;
-        }
+        public static string Code(Key k) => Code((int)k);
 
-        /// <summary>the binding path of a TS code, or null for one this keyboard has no key for</summary>
-        public static string KeyPath(string code)
+        static readonly (DeviceKey key, Key control)[] DeviceKeys =
         {
-            if (code == "Mouse2") return "<Mouse>/rightButton";
-            if (!BY_CODE.TryGetValue(code ?? "", out var k)) return null;
-            string n = k.ToString();
-            if (n.StartsWith("Digit")) n = n.Substring(5);
-            return "<Keyboard>/" + char.ToLowerInvariant(n[0]) + n.Substring(1);
-        }
+            (DeviceKey.Up, Key.UpArrow), (DeviceKey.Down, Key.DownArrow), (DeviceKey.Left, Key.LeftArrow),
+            (DeviceKey.Right, Key.RightArrow), (DeviceKey.Tab, Key.Tab), (DeviceKey.Enter, Key.Enter),
+            (DeviceKey.NumpadEnter, Key.NumpadEnter), (DeviceKey.Space, Key.Space), (DeviceKey.Escape, Key.Escape),
+            (DeviceKey.Q, Key.Q), (DeviceKey.E, Key.E), (DeviceKey.R, Key.R), (DeviceKey.B, Key.B), (DeviceKey.V, Key.V),
+            (DeviceKey.C, Key.C), (DeviceKey.H, Key.H), (DeviceKey.P, Key.P), (DeviceKey.Minus, Key.Minus),
+            (DeviceKey.Equals, Key.Equals), (DeviceKey.Comma, Key.Comma), (DeviceKey.Period, Key.Period),
+        };
 
-        /// <summary>the binding path of a standard-mapping button (TS sim/Pad.ts PAD)</summary>
-        public static string PadPath(int b)
+        /// <summary>this frame's raw keys and pad buttons (either device may be null)</summary>
+        public static DeviceSnapshot ReadDevices(Keyboard kb, Gamepad pad)
         {
-            switch (b)
+            var d = new DeviceSnapshot { HasKeyboard = kb != null, HasPad = pad != null };
+            if (kb != null)
             {
-                case 0: return "<Gamepad>/buttonSouth"; case 1: return "<Gamepad>/buttonEast"; case 2: return "<Gamepad>/buttonWest"; case 3: return "<Gamepad>/buttonNorth";
-                case 4: return "<Gamepad>/leftShoulder"; case 5: return "<Gamepad>/rightShoulder"; case 6: return "<Gamepad>/leftTrigger"; case 7: return "<Gamepad>/rightTrigger";
-                case 8: return "<Gamepad>/select"; case 9: return "<Gamepad>/start"; case 10: return "<Gamepad>/leftStickPress"; case 11: return "<Gamepad>/rightStickPress";
-                case 12: return "<Gamepad>/dpad/up"; case 13: return "<Gamepad>/dpad/down"; case 14: return "<Gamepad>/dpad/left"; case 15: return "<Gamepad>/dpad/right";
-                case 17: return "<DualShockGamepad>/touchpadButton";
-                default: return null; // 16, the PS / Guide button: the Input System has none on a plain gamepad
+                d.AnyKeyPressed = kb.anyKey.wasPressedThisFrame;
+                foreach (var (key, control) in DeviceKeys) d.SetKey(key, kb[control].isPressed, kb[control].wasPressedThisFrame);
+                // either Shift
+                d.SetKey(DeviceKey.Shift, kb.shiftKey.isPressed, kb.shiftKey.wasPressedThisFrame);
             }
+            if (pad != null)
+            {
+                var bs = PadButtons(pad);
+                for (int i = 0; i < bs.Length; i++)
+                    if (bs[i] != null) d.SetPad(i, bs[i].isPressed, bs[i].wasPressedThisFrame);
+                var st = pad.leftStick.ReadValue();
+                d.StickX = st.x;
+                d.StickY = st.y;
+                d.DpadMoved = pad.dpad.ReadValue() != UnityEngine.Vector2.zero;
+            }
+            return d;
         }
 
         /// <summary>a pad's buttons in standard-mapping order (null where it has none)</summary>
@@ -102,13 +82,6 @@ namespace SnowboardAnywhere.Game.UI
             }
             if (was) map.Enable();
         }
-
-        /// <summary>
-        /// the binding paths of a TS action's keys and buttons in the settings; a key this keyboard has none for, or a button
-        /// the Input System can't read, is left out
-        /// </summary>
-        public static string[] Paths(Settings s, string ts) =>
-            s.keys(ts).Select(KeyPath).Concat(s.padKeys(ts).Select(PadPath)).Where(p => p != null).ToArray();
 
         /// <summary>the key pressed this frame, as a TS code (Mouse2 for the right button), else null</summary>
         public static string PressedKey()

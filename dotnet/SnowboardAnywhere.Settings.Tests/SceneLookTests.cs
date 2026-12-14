@@ -1,0 +1,162 @@
+using NUnit.Framework;
+using SnowboardAnywhere.Game.Cameras;
+using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Riding;
+using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Settings.Tests
+{
+    /// <summary>What the settings and the command line make of the ride scene (SceneLook, TS Session applySettings and applySun).</summary>
+    public class SceneLookTests
+    {
+        static Game.UI.Settings S() => Game.UI.Settings.Defaults();
+        static GameOptions None => new GameOptions();
+        static GameOptions Args(params string[] a) => GameOptions.Parse(a);
+
+        [Test]
+        public void DefaultsLook()
+        {
+            var l = SceneLook.Of(S(), None, null);
+            Assert.AreEqual(CameraMode.chase, l.StartCamera);
+            Assert.AreEqual(68f, l.Fov);
+            Assert.AreEqual("rose", l.Lens);
+            Assert.AreEqual(0.6f, l.TreeDensity);
+            Assert.True(l.Deform);
+            Assert.True(l.TreeLod0);
+            Assert.AreEqual(FlakeDetail.Medium, l.Flakes);
+            Assert.AreEqual(SkyClock.Mode.Pack, l.Clock);
+            Assert.IsNull(l.Hour);
+            Assert.AreEqual(2, l.Month);
+            Assert.AreEqual(Cover.Scattered, l.Cover);
+            Assert.AreEqual(SnowDay.mid, l.Day);
+            Assert.AreEqual(0, l.NewSnow);
+        }
+
+        [Test]
+        public void ReduceMotionStopsBothShakes()
+        {
+            var s = S();
+            s["camShake"] = true;
+            s["fpShake"] = 0.5;
+            var l = SceneLook.Of(s, None, null);
+            Assert.True(l.CamShake);
+            Assert.AreEqual(0.5f, l.FpShake);
+            s["reduceMotion"] = true;
+            l = SceneLook.Of(s, None, null);
+            Assert.False(l.CamShake);
+            Assert.AreEqual(0f, l.FpShake);
+        }
+
+        [Test]
+        public void TreeDensitiesClamp()
+        {
+            var s = S();
+            s["treeDensity"] = 0.1;
+            s["forestDensity"] = 1.4;
+            var l = SceneLook.Of(s, None, null);
+            Assert.AreEqual(0.25f, l.TreeDensity);
+            Assert.AreEqual(1f, l.Forest);
+            s["treeDensity"] = 3.0;
+            s["forestDensity"] = -1.0;
+            l = SceneLook.Of(s, None, null);
+            Assert.AreEqual(1f, l.TreeDensity);
+            Assert.AreEqual(0f, l.Forest);
+        }
+
+        [Test]
+        public void QualityDrivesFlakesDeformAndNearTrees()
+        {
+            var s = S();
+            s["quality"] = "high";
+            Assert.AreEqual(FlakeDetail.High, SceneLook.Of(s, None, null).Flakes);
+            s["quality"] = "low";
+            var l = SceneLook.Of(s, None, null);
+            Assert.AreEqual(FlakeDetail.Low, l.Flakes);
+            Assert.False(l.Deform, "no dents on Low");
+            Assert.True(l.TreeLod0, "Low alone keeps the near cards");
+            Assert.False(SceneLook.Of(s, Args("-lowgfx"), null).TreeLod0, "-lowgfx on Low drops them");
+            s["quality"] = "medium";
+            Assert.False(SceneLook.Of(s, Args("-nodeform"), null).Deform);
+            s["snowDeform"] = false;
+            Assert.False(SceneLook.Of(s, None, null).Deform);
+        }
+
+        [Test]
+        public void CommandLineOverTheSettings()
+        {
+            var s = S();
+            s["camera"] = "far";
+            Assert.AreEqual(CameraMode.far, SceneLook.Of(s, None, null).StartCamera);
+            Assert.AreEqual(CameraMode.fp, SceneLook.Of(s, Args("-cam", "fp"), null).StartCamera);
+            var eye = SceneLook.Of(s, Args("-cam", "eye"), null);
+            Assert.AreEqual(CameraMode.far, eye.StartCamera, "eye is the still camera, not a start mode");
+            s["camera"] = "drone";
+            Assert.AreEqual(CameraMode.chase, SceneLook.Of(s, None, null).StartCamera, "an unknown camera");
+            s["goggleLens"] = "blue";
+            Assert.AreEqual("blue", SceneLook.Of(s, None, null).Lens);
+            Assert.AreEqual("yellow", SceneLook.Of(s, Args("-lens", "yellow"), null).Lens);
+            s["goggleLens"] = null;
+            Assert.AreEqual("rose", SceneLook.Of(s, None, null).Lens);
+            Assert.True(SceneLook.Of(s, Args("-roadsOnSnow"), null).RoadsOnSnow);
+            Assert.True(SceneLook.Of(s, Args("-valleyfog"), null).ValleyFog);
+        }
+
+        [Test]
+        public void ClockFromTimeOfDayOrTheReplay()
+        {
+            var s = S();
+            Assert.AreEqual(SkyClock.Mode.Pack, SceneLook.Of(s, None, null).Clock);
+            s["timeOfDay"] = "now";
+            Assert.AreEqual(SkyClock.Mode.Now, SceneLook.Of(s, None, null).Clock);
+            s["timeOfDay"] = 15.0;
+            var l = SceneLook.Of(s, None, null);
+            Assert.AreEqual((SkyClock.Mode.Hour, (double?)15.0), (l.Clock, l.Hour));
+            s["timeOfDay"] = "now";
+            l = SceneLook.Of(s, None, 9.5);
+            Assert.AreEqual((SkyClock.Mode.Hour, (double?)9.5), (l.Clock, l.Hour), "the replay's hour over the setting");
+            s["timeOfDay"] = "dusk";
+            Assert.AreEqual(SkyClock.Mode.Pack, SceneLook.Of(s, None, null).Clock, "an unknown word: the pack's sun");
+        }
+
+        [Test]
+        public void MonthOutsideTheYearIsFebruary()
+        {
+            var s = S();
+            s["month"] = 12.0;
+            Assert.AreEqual(12, SceneLook.Of(s, None, null).Month);
+            s["month"] = 13.0;
+            Assert.AreEqual(2, SceneLook.Of(s, None, null).Month);
+            s["month"] = 0.0;
+            Assert.AreEqual(2, SceneLook.Of(s, None, null).Month);
+        }
+
+        [Test]
+        public void WeatherFromTheCommandLineOrTheSetting()
+        {
+            var s = S();
+            s["clouds"] = "storm";
+            Assert.AreEqual(Cover.Storm, SceneLook.Of(s, None, null).Cover);
+            Assert.AreEqual(Cover.Off, SceneLook.Of(s, Args("-weather", "clear"), null).Cover);
+            s["clouds"] = "hail";
+            Assert.AreEqual(Cover.Scattered, SceneLook.Of(s, None, null).Cover, "an unknown name");
+        }
+
+        [Test]
+        public void SnowConditionsAndNewSnow()
+        {
+            var s = S();
+            s["snowDay"] = "spring";
+            Assert.AreEqual(SnowDay.spring, SceneLook.Of(s, None, null).Day);
+            s["snowDay"] = "Mid";
+            Assert.AreEqual(SnowDay.mid, SceneLook.Of(s, None, null).Day, "the parse is case-sensitive, so this falls back");
+            s["snowDay"] = "0";
+            Assert.AreEqual(SnowDay.fresh, SceneLook.Of(s, None, null).Day, "Enum.TryParse takes a number, as it always has here");
+            foreach (var (name, cover) in new[] { ("none", 0.0), ("dusting", 0.25), ("6in", 0.6), ("powder", 1.0), ("blizzard", 0.0) })
+            {
+                s["newSnow"] = name;
+                Assert.AreEqual(cover, SceneLook.Of(s, None, null).NewSnow, name);
+            }
+        }
+    }
+}

@@ -1,0 +1,179 @@
+using System;
+using SnowboardAnywhere.Game.DualSense;
+using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.UI;
+using SnowboardAnywhere.Game.UI.Map;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.App
+{
+    /// <summary>
+    /// RideFlow as the Unity side of <see cref="RideModes"/>: each host call is one call on the scene, the HUD, the pause
+    /// menu, the replays, the yeti, the pad or the people. The modes are made here, with their Unity views.
+    /// </summary>
+    public sealed partial class RideFlow : IRideHost
+    {
+        /// <summary>the session as the modes see it</summary>
+        sealed class SessionRide : IRide
+        {
+            readonly RideSession _session;
+
+            public SessionRide(RideSession session) => _session = session;
+
+            public Rider Rider => _session.Rider;
+            public bool OnLift => _session.OnLift;
+            public LiftRide Lift => _session.Lift;
+            public void Place(double x, double y, double heading, bool groomed) => _session.Place(x, y, heading, groomed);
+            public void Hold() => _session.Hold();
+        }
+
+        SessionRide _ride;
+
+        IRide IRideHost.Session => Session == null ? null : _ride ??= new SessionRide(Session);
+
+        IRide IRideHost.EnsureSession()
+        {
+            EnsureSession();
+            return ((IRideHost)this).Session;
+        }
+
+        TrialMode IRideHost.MakeTrial() => new TrialMode(_resort.Slug,
+            _courses ??= Courses.buildCourses(_resort.Pack.Features, ShippedContract.Value.Course),
+            _resort.StartRun, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp,
+            _scene.Trial != null ? new TrialView(_scene.Trial) : null, Debug.Log);
+
+        OutrunMode IRideHost.MakeOutrun()
+        {
+            var session = EnsureSession();
+            var lifts = (ILiftNetwork)_scene.Lifts ?? NoLifts.Instance;
+            var sim = new Outrun(session.Ground, session.Pack.Features, _resort.Slug, lifts, _saves)
+            {
+                seed = OutrunSeed,
+            };
+            return new OutrunMode(sim, new OutrunView(session.Ground, _scene, _cam), OnOutrunEvent, OutrunOptions,
+                _config.EscapedCardAfter, Debug.Log);
+        }
+
+        /// <summary>the trial's news: the HUD's panel (and a start's GO), a start's sound, then the rumble (TS's order)</summary>
+        void OnTrialEvent(TrialEvent e, int candidates)
+        {
+            _hud.OnTrialEvent(e, candidates);
+            if (e.kind == TrialEventKind.start) _scene.TrialStartCue();
+            DualSenseService.Feedback.OnTrial(e);
+        }
+
+        void OnOutrunEvent(OutrunEvent e)
+        {
+            if (e.kind == OutrunEventKind.second) _hud.Toast(HudText.Second, HudText.SecondMs);
+            DualSenseService.Feedback.OnOutrun(e);
+        }
+
+        OutrunConfig OutrunOptions()
+        {
+            var o = _settings.obj("outrun");
+            return new OutrunConfig
+            {
+                difficulty = (OutrunDifficulty)Enum.Parse(typeof(OutrunDifficulty), o["difficulty"] as string ?? "normal"),
+                escape = o["escape"] as string == "endless" ? Escape.endless : Escape.@base,
+                gentle = o["gentle"] is bool g && g,
+            };
+        }
+
+
+        bool IRideHost.TimeTrialsSetting => _settings.on("timeTrials");
+
+        StartPoint IRideHost.Start()
+        {
+            var s = _resort.Start;
+            return SpawnPoint != null
+                ? new StartPoint { X = SpawnPoint[0], Y = SpawnPoint[1], Heading = SpawnPoint[2] }
+                : new StartPoint { X = s.X, Y = s.Y, Heading = Spawn.StartHeading(GameOptions.Current.H, s.Heading), Groomed = s.Groomed };
+        }
+
+        void IRideHost.SaveSpawn(double x, double y, double heading)
+        {
+            Spawn.Save(_saves, _resort.Slug, x, y, heading);
+            ClearSpawnOptions(); // TS writes the drop-in over x, y and h in the URL
+            SetSpawn(new[] { x, y, heading });
+        }
+
+        void IRideHost.Placed() => _scene.OnPlaced();
+        void IRideHost.EndRun() => RunStats?.end();
+        void IRideHost.CountRun(double dt) => RunStats.update(dt, Session.Rider, Session.OnLift);
+        void IRideHost.YetiMoved() => _yeti?.egg.moved();
+        void IRideHost.YetiEnd() => _yeti.egg.end();
+
+        void IRideHost.YetiFrame(double dt, bool outrunRunning, bool onLift, bool live, bool frozen) =>
+            _yeti.Frame(Session.Rider, dt, outrunRunning, onLift, live, frozen);
+
+        bool IRideHost.Paused => Paused;
+        bool IRideHost.SettingsOpen => _settingsScreen.isOpen;
+        void IRideHost.OpenPause() => OpenPause();
+        void IRideHost.HidePause() => _pause.Hide();
+        void IRideHost.HideOutrunCard() => _hud.HideOutrunCard();
+        void IRideHost.OutrunToast(string text) => _hud.Toast(text, _config.OutrunToastMs);
+
+        void IRideHost.FrameStart()
+        {
+            _replays.Restore(); // a replayed pose a frame left behind never reaches the sim
+            _hud.restartRing.Update(null);
+            // the HUD steps back behind the menu (TS body.paused), and out of the replay viewer's photo
+            _hud.el.style.visibility = Paused || _replays.TakingPhoto ? Visibility.Hidden : Visibility.Visible;
+        }
+
+        void IRideHost.RestartRing(double? fill) => _hud.restartRing.Update(fill);
+        void IRideHost.PadIdle() => DualSenseService.Feedback.Idle();
+
+        bool IRideHost.LiftPicking => _lifts.Picking;
+        void IRideHost.PickerKey(bool pressed) => _lifts.PickerKey(pressed);
+        bool IRideHost.PickerFrame => _lifts.PickerFrame;
+        bool IRideHost.Interact(bool pressed, bool outrunRunning) => _lifts.Interact(pressed, outrunRunning);
+        bool IRideHost.Strap(bool board, bool interact, bool boost, bool outrunRunning) =>
+            _lifts.Strap(board, interact, boost, outrunRunning);
+
+        bool IRideHost.ViewerOpen => _replays.ViewerOpen;
+        bool IRideHost.Rewinding => _replays.Rewinding;
+        string IRideHost.ReplayBlocked(bool outrunRunning) => _replays.Blocked(outrunRunning);
+        void IRideHost.OpenViewer() => _replays.OpenViewer();
+        void IRideHost.CloseViewer() => CloseReplay();
+        void IRideHost.ViewerFrame(float dt) => ReplayFrame(dt, ReplayFlow.ReadKeys(Keyboard.current, Gamepad.current));
+        bool IRideHost.RewindWanted(bool held, bool outrunRunning) => _replays.RewindWanted(held, outrunRunning);
+        void IRideHost.StartRewind() => _replays.StartRewind();
+        void IRideHost.RewindFrame(float dt) => RewindFrame(dt);
+        bool IRideHost.LandRewind() => _replays.Land();
+
+        void IRideHost.OpenMap() => MapPressed?.Invoke();
+        void IRideHost.TogglePiste() => _scene.PisteLines = !_scene.PisteLines;
+        void IRideHost.FeedPadLook(float dt) => FeedPadLook(dt);
+
+        Sim.Input IRideHost.ReadInput()
+        {
+            var input = _controls.Read(Session.Rider);
+            _hudStill?.Drive(input);
+            _perf?.Drive(input);
+            return input;
+        }
+
+        void IRideHost.HudFrame(float dt) => HudFrame(dt);
+
+        void IRideHost.FrameEnd(float dt)
+        {
+            _hudStill?.Frame(_hud, Metric, dt);
+            WatchCameraCycle();
+        }
+
+        bool IRideHost.Detached => _scene.Detached;
+        bool IRideHost.RopeVisible => _scene.RopeVisible;
+        void IRideHost.FovBoost(float degrees) => _scene.FovBoost = degrees;
+        void IRideHost.Ride(double dt, Sim.Input input, bool interact) => _scene.Ride(dt, input, interact);
+        void IRideHost.FeedPad(double dt, bool riding) => FeedPad(dt, riding);
+        void IRideHost.HoldPowder(bool held) => _scene.HoldPowder(held);
+        void IRideHost.EndFrame(double dt) => _scene.EndFrame(dt);
+        void IRideHost.MaintainPeople() => People.Maintain(Session.Rider.X, Session.Rider.Y);
+    }
+}
