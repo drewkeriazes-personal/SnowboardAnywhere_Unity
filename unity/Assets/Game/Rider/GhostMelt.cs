@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     public sealed class GhostMelt : SnowDeform.ISource
     {
         /// <summary>the melted band's width (m) and its depth where the ghost just passed (m)</summary>
-        public const float Width = 1.1f, Depth = 0.12f;
+        public const float Width = 3.6f, Depth = 0.35f;
 
         readonly IGround _ground;
         readonly SnowDeform _deform;
@@ -26,6 +26,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly List<int> _tris = new List<int>();
         Bounds _bounds;
         bool _on;
+        int _shown;
 
         /// <param name="stamp">the tracks' stamp material (Hidden/SnowboardAnywhere/SnowStamp: TEXCOORD1 = offset m, packed)</param>
         public GhostMelt(IGround ground, SnowDeform deform, Material stamp)
@@ -47,6 +48,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void Show(IReadOnlyList<(double x, double y, double t)> points, double time, double window)
         {
             if (points.Count < 2) { Hide(); return; }
+            if (_on && points.Count == _shown) return; // the path only grows: unchanged until a point is added
+            _shown = points.Count;
             _verts.Clear(); _offset.Clear(); _tris.Clear();
             for (int i = 0; i < points.Count; i++)
             {
@@ -55,7 +58,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 double dx = b.x - a.x, dy = b.y - a.y, len = System.Math.Sqrt(dx * dx + dy * dy);
                 double px = len > 1e-6 ? -dy / len * Width / 2 : Width / 2, py = len > 1e-6 ? dx / len * Width / 2 : 0;
                 var p = points[i];
-                float depth = Depth * (float)System.Math.Max(0, 1 - (time - p.t) / window);
+                float depth = Depth; // melted to the ground for the whole run
                 foreach (int side in new[] { -1, 1 })
                 {
                     double x = p.x + side * px, y = p.y + side * py;

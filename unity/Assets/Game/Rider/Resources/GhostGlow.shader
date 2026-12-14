@@ -14,6 +14,7 @@ Shader "SnowboardAnywhere/GhostGlow"
         _FadeFar ("Fade far (m)", Float) = 2.5
         _Shape ("Shape (0 puff, 1 flame)", Float) = 0
         _OnSnow ("Rides the snow's sag", Float) = 0
+        _Bare ("Bare ground (Fire's burned path)", Float) = 0
     }
     SubShader
     {
@@ -31,6 +32,7 @@ Shader "SnowboardAnywhere/GhostGlow"
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "GhostFade.hlsl"
             #include "../../Snow/SnowDeform.hlsl"
             CBUFFER_START(UnityPerMaterial)
@@ -41,7 +43,38 @@ Shader "SnowboardAnywhere/GhostGlow"
             float _FadeFar;
             float _Shape;
             float _OnSnow;
+            float _Bare;
             CBUFFER_END
+
+            float Hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+            float Noise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p), u = f * f * (3 - 2 * f);
+                return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), u.x), lerp(Hash(i + float2(0, 1)), Hash(i + 1), u.x), u.y);
+            }
+
+            // the snow melted off to the ground: wet dark soil, rocks and flattened grass in the middle, a rim of grey
+            // slush at the edges (uv.x 0 and 1), lit by the main light so it darkens with the day
+            half4 BareGround(float2 uv, float3 ws)
+            {
+                float across = abs(uv.x * 2 - 1);
+                float2 p = ws.xz;
+                float n = Noise(p * 0.9) * 0.6 + Noise(p * 3.1) * 0.4;
+                float g = Noise(p * 0.35 + 17.3) * 0.7 + Noise(p * 6.0) * 0.3;
+                half3 soil = lerp(half3(0.10, 0.075, 0.055), half3(0.17, 0.13, 0.09), Noise(p * 7.0));
+                half3 rock = lerp(half3(0.26, 0.25, 0.24), half3(0.38, 0.37, 0.35), Noise(p * 4.0));
+                half3 grass = lerp(half3(0.24, 0.22, 0.10), half3(0.36, 0.32, 0.15), Noise(p * 9.0));
+                half3 c = soil;
+                c = lerp(c, grass, smoothstep(0.55, 0.7, g));
+                c = lerp(c, rock, smoothstep(0.62, 0.7, n));
+                // slush and the wet dark edge where the snow gives way
+                float rim = smoothstep(0.62, 0.86, across + (Noise(p * 2.3) - 0.5) * 0.25);
+                c = lerp(c, half3(0.52, 0.56, 0.6), rim);
+                Light sun = GetMainLight();
+                half3 lit = c * (sun.color * 0.85 + half3(0.35, 0.38, 0.45));
+                float alpha = 1 - smoothstep(0.88, 1.0, across + (Noise(p * 3.7) - 0.5) * 0.12);
+                return half4(lit, alpha);
+            }
             struct Attributes { float3 positionOS : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; };
             struct Varyings { float4 positionCS : SV_POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; float3 positionWS : TEXCOORD1; float fog : TEXCOORD2; };
 
@@ -59,6 +92,11 @@ Shader "SnowboardAnywhere/GhostGlow"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                if (_Bare > 0)
+                {
+                    half4 b = BareGround(i.uv, i.positionWS);
+                    return half4(MixFog(b.rgb, i.fog), b.a * i.color.a);
+                }
                 float2 q = i.uv * 2 - 1;
                 half3 rgb = i.color.rgb;
                 if (_Shape > 0)
