@@ -5,7 +5,6 @@ using System.Linq;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
 
 namespace SnowboardAnywhere.Game.UI
 {
@@ -34,16 +33,17 @@ namespace SnowboardAnywhere.Game.UI
     /// index.json keyed by slug, Vail's and Breckenridge's hand-made shots and takes) wins, else the pack's `attract/`
     /// (MapPacker gen_content.py, FEAT-175). The shots are read here (TS loadAttractShots), from the entry's shots.json.
     /// </summary>
-    public sealed class AttractContent
+    public sealed partial class AttractContent
     {
         public readonly List<AttractShot> shots = new List<AttractShot>();
         public List<AttractGhost> ghosts = new List<AttractGhost>();
         public string dir;
 
-        public static AttractContent Load(PackReader pack)
+        /// <param name="gameAttractDir">the game's own attract folder (StreamingAssets/attract in Unity)</param>
+        public static AttractContent Load(PackReader pack, string gameAttractDir)
         {
             var a = new AttractContent();
-            var entry = AttractEntry.find(Path.Combine(Application.streamingAssetsPath, "attract"), pack.Meta.Slug ?? Path.GetFileName(pack.Dir), pack.Dir);
+            var entry = AttractEntry.find(gameAttractDir, pack.Meta.Slug ?? Path.GetFileName(pack.Dir), pack.Dir);
             if (entry == null) return a;
             a.dir = entry.dir;
             a.ghosts = entry.load();

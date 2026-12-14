@@ -7,9 +7,19 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/IKeyLabels.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/KeyLabels.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SavesIO.cs" />
+    <Compile Include="../../unity/Assets/Game/App/ResortChoice.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/CameraMode.cs" />
+    <Compile Include="../../unity/Assets/Game/Riding/SceneLook.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/DoublePress.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/PauseText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/RowStep.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsEditor.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
@@ -17,6 +27,9 @@
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../SnowboardAnywhere.Options/SnowboardAnywhere.Options.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Sky/SnowboardAnywhere.Sky.csproj" />
   </ItemGroup>
 </Project>

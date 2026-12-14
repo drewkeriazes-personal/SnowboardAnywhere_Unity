@@ -19,6 +19,7 @@
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/DaySnow.cs" />
@@ -29,6 +30,7 @@
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainWells.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/ForestKnobs.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/StemColliders.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Attract.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/DropZones.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/Spawn.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsNotes.cs" />
@@ -40,6 +42,10 @@
     <Compile Include="../../unity/Assets/Game/Snow/TrackProfile.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/TrackRing.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/TrackSection.cs" />
+    <Compile Include="../../unity/Assets/Game/World/EyePose.cs" />
+    <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
+    <Compile Include="../../unity/Assets/Game/World/RecordCells.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Accounts/SnowboardAnywhere.Accounts.csproj" />
