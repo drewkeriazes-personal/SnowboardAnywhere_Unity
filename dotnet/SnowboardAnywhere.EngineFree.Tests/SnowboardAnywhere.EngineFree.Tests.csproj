@@ -33,6 +33,13 @@
     <Compile Include="../../unity/Assets/Game/UI/Map/Spawn.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsNotes.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/ParticleLight.cs" />
+    <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />
+    <Compile Include="../../unity/Assets/Game/Snow/PrintField.cs" />
+    <Compile Include="../../unity/Assets/Game/Snow/TrackGround.cs" />
+    <Compile Include="../../unity/Assets/Game/Snow/TrackLayer.cs" />
+    <Compile Include="../../unity/Assets/Game/Snow/TrackProfile.cs" />
+    <Compile Include="../../unity/Assets/Game/Snow/TrackRing.cs" />
+    <Compile Include="../../unity/Assets/Game/Snow/TrackSection.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Accounts/SnowboardAnywhere.Accounts.csproj" />

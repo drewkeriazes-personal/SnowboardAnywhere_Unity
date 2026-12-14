@@ -1,0 +1,30 @@
+namespace SnowboardAnywhere.Game.Snow
+{
+    /// <summary>
+    /// One cross-section of track as <see cref="TrackLayer"/> lays it: centre on the snow and the slope normal in pack
+    /// metres (x east, y north, z up), the rest as the view stores it. The view converts through WorldFrame.
+    /// </summary>
+    public struct TrackSection
+    {
+        public double X, Y, Z;
+        /// <summary>unit vector across the travel, to the right, pack axes</summary>
+        public float AcrossX, AcrossY;
+        /// <summary>m</summary>
+        public float HalfWidth, Depth;
+        /// <summary>-1..1, + the right-hand edge engaged</summary>
+        public float Tilt;
+        /// <summary>pushed snow: ridge height (m) and side -1..1 (+ the right lip)</summary>
+        public float Ridge, RidgeSide;
+        /// <summary>0..1: floor polish, how full the dent starts (a rock edge), how soft the snow, how far the lips spread</summary>
+        public float Polish, Fill, Soft, Berm;
+        public double NormalX, NormalY, NormalZ;
+    }
+
+    /// <summary>a lane that takes sections: the board's, a ski's or a boot's</summary>
+    public interface ITrackLane
+    {
+        void Add(in TrackSection section);
+        /// <summary>the next section starts a new stroke</summary>
+        void Gap();
+    }
+}
