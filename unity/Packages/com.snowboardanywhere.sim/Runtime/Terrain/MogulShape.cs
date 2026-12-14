@@ -4,9 +4,9 @@ using System.Globalization;
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>
-    /// Knobs on the mogul field's shape (<see cref="Moguls"/>), for ride-testing bumps that are taller, less even and
-    /// steeper on their downhill faces than the ported field. <see cref="Ported"/> is the ported field exactly; each knob
-    /// at its default leaves the field bit for bit as it was. The shader reads the same values (Moguls.hlsl).
+    /// Knobs on the mogul field's shape (<see cref="Moguls"/>): taller, less even, leaning and shelved bumps against the
+    /// field ported from TS. <see cref="Default"/> is the shape the game rides (Drew's pick, bigger and harder than TS's);
+    /// <see cref="Ported"/> is TS's field exactly, bit for bit. The shader reads the same values (Moguls.hlsl).
     /// </summary>
     public sealed class MogulShape
     {
@@ -26,7 +26,13 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the ported field's per-bump height spread</summary>
         public const double PortedVariety = 0.3;
 
+        /// <summary>TS's field: every knob at its ported value</summary>
         public static readonly MogulShape Ported = new MogulShape(1, PortedVariety, 0, 0, 0, 0, 0);
+        /// <summary>
+        /// The shape the game rides with no -mogulShape: big bumps with hard shelves on the steep, the preset Drew rode and
+        /// picked over the ported field. Moguls.hlsl's MOGUL_DEFAULT holds the same numbers.
+        /// </summary>
+        public static readonly MogulShape Default = new MogulShape(1, 0.4, 0.3, 0, 0.15, 0.7, 0.7);
 
         /// <summary>multiplies every bump's height</summary>
         public readonly double Height;
@@ -59,15 +65,23 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// Reads `height=1.4,variety=0.6,skew=0.3,drop=0.7,wander=0.25,shelf=0.8,tight=0.7` (any subset, any order; the
-        /// rest stay ported). Null or empty is <see cref="Ported"/>. Throws <see cref="FormatException"/> on an unknown name or a bad number.
+        /// Reads `height=1.4,variety=0.6,skew=0.3,drop=0.7,wander=0.25,shelf=0.8,tight=0.7` (any subset; the rest stay
+        /// <see cref="Default"/>'s). The word `ported` sets every knob to <see cref="Ported"/>'s where it stands, so
+        /// `ported` alone is TS's field and `ported,height=1.4` is TS's field taller; left to right, a later knob wins.
+        /// Null or empty is <see cref="Default"/>. Throws <see cref="FormatException"/> on an unknown name or a bad number.
         /// </summary>
         public static MogulShape Parse(string text)
         {
-            if (string.IsNullOrWhiteSpace(text)) return Ported;
-            double height = 1, variety = PortedVariety, skew = 0, drop = 0, wander = 0, shelf = 0, tight = 0;
+            if (string.IsNullOrWhiteSpace(text)) return Default;
+            var d = Default;
+            double height = d.Height, variety = d.Variety, skew = d.Skew, drop = d.Drop, wander = d.Wander, shelf = d.Shelf, tight = d.Tight;
             foreach (var part in text.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
+                if (part.Trim().Equals("ported", StringComparison.OrdinalIgnoreCase))
+                {
+                    height = 1; variety = PortedVariety; skew = drop = wander = shelf = tight = 0;
+                    continue;
+                }
                 var kv = part.Split('=');
                 // NaN and Infinity parse under NumberStyles.Float and pass the clamps, so they are refused here
                 if (kv.Length != 2 || !double.TryParse(kv[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
@@ -84,7 +98,7 @@ namespace SnowboardAnywhere.Sim
                     case "tight": tight = v; break;
                     default:
                         throw new FormatException(
-                            $"mogul shape: unknown knob '{kv[0].Trim()}' (height, variety, skew, drop, wander, shelf, tight)");
+                            $"mogul shape: unknown knob '{kv[0].Trim()}' (ported, height, variety, skew, drop, wander, shelf, tight)");
                 }
             }
             return new MogulShape(height, variety, skew, drop, wander, shelf, tight);

@@ -212,14 +212,14 @@ namespace SnowboardAnywhere.Game.Riding
             Terrain.Init(stream, !_options.NoTreeLines); // TS Pack.treeLines: the worn lines' moguls go with them
         }
 
-        /// <summary>-mogulShape, or the ported field when it is absent or does not parse</summary>
+        /// <summary>-mogulShape, or the default shape when it is absent or does not parse</summary>
         MogulShape MogulShapeOption()
         {
             try { return MogulShape.Parse(_options.MogulShape); }
             catch (FormatException e)
             {
                 Debug.LogWarning($"-mogulShape ignored: {e.Message}");
-                return MogulShape.Ported;
+                return MogulShape.Default;
             }
         }
 

@@ -10,7 +10,8 @@ namespace SnowboardAnywhere.Sim.Tests
     /// <summary>
     /// The FEAT-398 golden traces (fixtures/traces/, recorded by the TS repo's game/tools/trace_record.mjs; the format is in
     /// docs/dev/testing.md > Physics traces) as the C# tests read them: the fields as slots on a Rider, the inputs,
-    /// and the trace's ground and collider built the way the recorder builds them.
+    /// and the trace's ground and collider built the way the recorder builds them. A trace with a `mogulShape` was recorded
+    /// from the C# sim on that shape (TraceRecordTests); a TS trace has none and rides TS's own field.
     /// </summary>
     sealed class Trace
     {
@@ -19,6 +20,8 @@ namespace SnowboardAnywhere.Sim.Tests
         public readonly string[] fields;
         public readonly Slot[] slots;
         public readonly List<object> initial;
+        /// <summary>the mogul field it was recorded on: TS's, or the C# shape the trace names</summary>
+        public readonly MogulShape shape;
         public readonly List<Dictionary<string, object>> frames = new List<Dictionary<string, object>>();
         public bool synth => (string)ground["kind"] == "pack";
 
@@ -33,12 +36,17 @@ namespace SnowboardAnywhere.Sim.Tests
             fields = names.ConvertAll(n => (string)n).ToArray();
             slots = Array.ConvertAll(fields, f => new Slot(f));
             initial = (List<object>)t["initial"];
+            shape = t.TryGetValue("mogulShape", out var k) ? MogulShape.Parse((string)k) : MogulShape.Ported;
             foreach (Dictionary<string, object> f in (List<object>)t["frames"]) frames.Add(f);
         }
 
-        /// <summary>the trace's ground and collider: a plane, the mogul plane, or synth with every tree (Synth.World)</summary>
+        /// <summary>
+        /// the trace's ground and collider: a plane, the mogul plane, or synth with every tree (Synth.World); sets
+        /// <see cref="Moguls.Shape"/> to the trace's shape
+        /// </summary>
         public (IGround, Collider) World()
         {
+            Moguls.Shape = shape;
             switch ((string)ground["kind"])
             {
                 case "plane":

@@ -8,8 +8,8 @@ using SnowboardAnywhere.Pack;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
-    /// One-step error against the FEAT-398 golden traces (fixtures/traces/, all ten: five cases on an exact plane and on
-    /// synth): for every recorded 1/120 s step, load the TS state before it into the C# rider through TraceNames, run one step
+    /// One-step error against the FEAT-398 golden traces (fixtures/traces/: five cases on an exact plane and on synth, and
+    /// the two mogul cases on the default shape recorded from the C# sim, TraceRecordTests): for every recorded 1/120 s step, load the TS state before it into the C# rider through TraceNames, run one step
     /// with that frame's input, and compare every field with the TS state after it. Planes are the exact plane, the mogul
     /// plane (MogulPlane) and crash-plane's one tree; synth is DemGround with every tree in the Collider (Synth.World).
     /// The free-running 30 s rides are TraceEnvelopeTests.
@@ -36,6 +36,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             "carve-plane", "brake-plane", "jump-plane", "crash-plane", "moguls-plane",
             "carve-synth", "brake-synth", "jump-synth", "crash-synth", "moguls-synth",
+            "moguls-plane-preset", "moguls-synth-preset", // the C# sim on the default mogul shape (TraceRecordTests)
         };
 
         [TestCaseSource(nameof(NAMES))]

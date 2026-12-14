@@ -645,13 +645,24 @@ namespace SnowboardAnywhere.Game.Terrain
         {
             Shader.SetGlobalFloat("_MogulScale", (float)Math.Max(0, Math.Min(1, scale)));
             Shader.SetGlobalFloat("_MogulCreep", (float)creepM);
-            var shape = Sim.Moguls.Shape; // the shader takes it as offsets from the ported field (Moguls.hlsl)
-            Shader.SetGlobalVector("_MogulShape", new Vector4((float)(shape.Height - 1), (float)(shape.Variety - MogulShape.PortedVariety),
-                (float)shape.Skew, (float)shape.Drop));
-            Shader.SetGlobalVector("_MogulShape2", new Vector4((float)shape.Wander, (float)shape.Shelf, (float)shape.Tight));
+            var (shape1, shape2) = MogulShapeGlobals(Sim.Moguls.Shape);
+            Shader.SetGlobalVector("_MogulShape", shape1);
+            Shader.SetGlobalVector("_MogulShape2", shape2);
             if (!Moguls.Set(scale, creepM)) return;
             foreach (var c in chunks.Values)
                 if (c.Res <= DemGround.MOGUL_MAX_RES && c.state == TerrainChunk.State.Built) c.stale = true;
+        }
+
+        /// <summary>
+        /// Moguls.hlsl's `_MogulShape` and `_MogulShape2` for a shape: offsets from <see cref="MogulShape.Default"/>, so both
+        /// are zero at the default and a scene that never sets them draws it
+        /// </summary>
+        public static (Vector4, Vector4) MogulShapeGlobals(MogulShape shape)
+        {
+            var d = MogulShape.Default;
+            return (new Vector4((float)(shape.Height - d.Height), (float)(shape.Variety - d.Variety), (float)(shape.Skew - d.Skew),
+                    (float)(shape.Drop - d.Drop)),
+                new Vector4((float)(shape.Wander - d.Wander), (float)(shape.Shelf - d.Shelf), (float)(shape.Tight - d.Tight)));
         }
 
         // --- tree wells (U-48) ---

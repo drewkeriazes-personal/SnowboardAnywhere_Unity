@@ -13,6 +13,10 @@ namespace SnowboardAnywhere.Sim.Tests
     {
         const double Dt = 1 / 60.0;
 
+        /// <summary>mogulcheck's numbers are TS's field</summary>
+        [SetUp]
+        public void TsField() => Moguls.Shape = MogulShape.Ported;
+
         sealed class Run
         {
             public readonly List<double> Board = new List<double>(), Body = new List<double>();
