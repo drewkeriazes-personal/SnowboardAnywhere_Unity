@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         [SetUp] public void Make() => _pack = Repo.TempPack();
 
-        [TearDown] public void Clean() => Directory.Delete(_pack, true);
+        [TearDown] public void Clean() { if (_pack != null) Directory.Delete(_pack, true); }
 
         [Test]
         public void ABrokenFileIsEmptyAndLogged()
