@@ -183,27 +183,6 @@ namespace SnowboardAnywhere.Game.App
         // ---------------------------------------------------------------- keys
 
         /// <summary>the viewer's keys this frame, read from the devices as TS reads raw codes (TS ReplayState.update)</summary>
-        public static ReplayKeys ReadKeys(Keyboard kb, Gamepad pad)
-        {
-            bool K(Key k) => kb != null && kb[k].wasPressedThisFrame;
-            bool Held(Key k) => kb != null && kb[k].isPressed;
-            bool P(Func<Gamepad, UnityEngine.InputSystem.Controls.ButtonControl> b) => pad != null && b(pad).wasPressedThisFrame;
-            bool right = Held(Key.RightArrow) || pad != null && pad.dpad.right.isPressed;
-            bool left = Held(Key.LeftArrow) || pad != null && pad.dpad.left.isPressed;
-            return new ReplayKeys
-            {
-                PlayPause = K(Key.Space) || P(g => g.buttonSouth),
-                Faster = K(Key.UpArrow) || P(g => g.rightShoulder),
-                Slower = K(Key.DownArrow) || P(g => g.leftShoulder),
-                Scrub = (right ? 1 : 0) - (left ? 1 : 0),
-                NextCamera = K(Key.C) || P(g => g.buttonNorth),
-                Clean = K(Key.H) || P(g => g.buttonWest),
-                Photo = K(Key.P),
-                ZoomOut = K(Key.Minus),
-                ZoomIn = K(Key.Equals),
-                Earlier = K(Key.Comma),
-                Later = K(Key.Period),
-            };
-        }
+        public static ReplayKeys ReadKeys(Keyboard kb, Gamepad pad) => ReplayKeyMap.From(Bindings.ReadDevices(kb, pad));
     }
 }

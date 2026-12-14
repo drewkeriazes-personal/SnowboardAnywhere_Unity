@@ -49,6 +49,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
 - Riding a lift (E, the picker, the prompt): `unity/Assets/Game/Ride/RideSession.cs#RideSession`, `unity/Assets/Game/App/LiftFlow.cs#LiftFlow`
 - The replay viewer and the rewind (K, Backspace): `unity/Assets/Game/App/ReplayFlow.cs#ReplayFlow`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/ReplayViewer.cs#ReplayViewer`
+- Input rules on plain snapshots (tested in `dotnet/SnowboardAnywhere.Input.Tests`): the ride `unity/Assets/Game/Ride/RideMapping.cs#RideMapping`, the camera `unity/Assets/Game/Camera/CameraMapping.cs#CameraMapping`, the menus `unity/Assets/Game/UI/Settings/MenuIntents.cs#MenuIntents`, focus `unity/Assets/Game/UI/Settings/MenuIntents.cs#NavFocus`, binding paths `unity/Assets/Game/UI/Settings/BindingPaths.cs#KeyPath`, replay keys `unity/Assets/Game/App/ReplayKeyMap.cs#ReplayKeyMap`; the Input System adapters fill them (`RideControls`, `CameraControls`, `MenuNav`, `Bindings.ReadDevices`)
 - The UI root and its sRGB blending (translucent fills as the browser draws them): `unity/Assets/Game/App/AppScreens.cs#UiPanel`, `unity/Assets/Game/UI/SrgbPanel.cs#SrgbPanelPass`
 
 ## Build it (the maintainer's resort search and builds)
