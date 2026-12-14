@@ -13,8 +13,6 @@ namespace SnowboardAnywhere.Game.Snow
     /// </summary>
     public sealed class SnowTracks : IDisposable
     {
-        /// <summary>m: the groomer's groove, and the deepest trench in bottomless powder</summary>
-        public const double Depth = TrackLayer.Depth, MaxDepth = TrackLayer.MaxDepth;
         /// <summary>how many times faster tracks fill in while it snows: clear 1, flurries 2, storm 5</summary>
         public float fillRate = 1;
         /// <summary>the deformation window the lanes stamp into, and their stamp material (other drawn-only dents use both)</summary>
