@@ -3,11 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
-using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.Buildings;
 using SnowboardAnywhere.Pack;
-using UnityEngine;
 
-namespace SnowboardAnywhere.Game.Buildings.Tests
+namespace SnowboardAnywhere.EngineFree.Tests
 {
     /// <summary>
     /// U-53 numeric check: the buildings match TS world/Buildings.ts on real packs. fixtures/buildings/&lt;pack&gt;-ts.json
@@ -27,12 +26,13 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
             public void Footprint(double[][] pts, double b, double t) => feet.Add((pts, b, t));
         }
 
-        static Dictionary<string, object> Fixture(string pack) =>
-            (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "buildings", pack + "-ts.json"))));
+        static readonly BigLodgeRule ShippedBigLodge = Repo.Contract.BigLodge;
+
+        static Dictionary<string, object> Fixture(string pack) => Repo.Fixture("buildings", pack + "-ts.json");
 
         static Features Load(string pack)
         {
-            string f = Path.Combine(PackStream.DefaultPacksDir(), pack, "features.json");
+            string f = Path.Combine(Repo.Packs, pack, "features.json");
             if (!File.Exists(f)) Assert.Ignore($"no {f} (set SBA_PACKS)");
             return Features.Parse(File.ReadAllText(f));
         }
@@ -63,7 +63,7 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
             CollectionAssert.AreEqual(want, got, "shelters (building index: 1 for a lean-to)");
 
             var all = new Recorder();
-            var cells = BuildingMesh.Cells(f, shelters, all, ShippedContract.Value.BigLodge);
+            var cells = BuildingMesh.Cells(f, shelters, all, ShippedBigLodge);
             Assert.AreEqual(D(ts["posts"]), all.posts.Count, "posts");
             Assert.AreEqual(D(ts["footprints"]), all.feet.Count, "footprints");
             var tsCells = L(ts["cells"]);
@@ -83,7 +83,7 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
                 string what = $"{pack} building {i} {s["name"]}";
                 var rec = new Recorder();
                 var m = new MeshBuf();
-                new BuildingMesh(f.Buildings, shelters, rec, ShippedContract.Value.BigLodge).Extrude(f.Buildings[i], m);
+                new BuildingMesh(f.Buildings, shelters, rec, ShippedBigLodge).Extrude(f.Buildings[i], m);
                 Near(L(s["pos"]), m.pos, what + " position");
                 Near(L(s["nor"]), m.nor, what + " normal");
                 Near(L(s["col"]), m.col.ConvertAll(v => (double)v), what + " colour");
@@ -121,11 +121,11 @@ namespace SnowboardAnywhere.Game.Buildings.Tests
                 new BuildingMesh(new[] { lodge }, new Dictionary<BuildingFeature, Shelter>(), null, rule).Extrude(lodge, m);
                 return m.pos.Max();
             }
-            string copy = Path.Combine(Application.streamingAssetsPath, PackContract.RelativePath);
+            string copy = Path.Combine(Repo.StreamingAssets, PackContract.RelativePath);
             var o = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(copy));
             o["bigLodge"]["minArea"] = 60 * 40 + 1;
             var smaller = PackContract.Parse(o.ToString()).BigLodge;
-            Assert.That(Top(ShippedContract.Value.BigLodge), Is.GreaterThan(Top(smaller)),
+            Assert.That(Top(ShippedBigLodge), Is.GreaterThan(Top(smaller)),
                 "2,400 m2: a big lodge by the shipped rule, not by one over 2,401 m2");
         }
     }

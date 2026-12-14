@@ -22,22 +22,25 @@ namespace SnowboardAnywhere.Game.World
     /// not list is never read. A cell dropped while it is read is simply forgotten, so a later visit reads a new one and
     /// nothing is added twice.
     /// </summary>
-    public sealed class RecordCells
+    public sealed partial class RecordCells
     {
         /// <summary>the pack's instance grid; null when the pack has none (then there are no cells)</summary>
         public readonly InstancesMeta Grid;
 
         readonly PackReader _pack;
         readonly string _kind;
+        readonly Action<string> _logError;
         readonly HashSet<string> _listed;
         readonly Dictionary<(int, int), RecordCell> _cells = new Dictionary<(int, int), RecordCell>();
         readonly List<(int, int)> _gone = new List<(int, int)>();
 
         /// <param name="kind">the layer's folder: "rocks" or "shrubs"</param>
         /// <param name="listed">the cells with a file, as "cx_cy"; null when the pack does not say (every cell is tried)</param>
-        public RecordCells(PackReader pack, string kind, string[] listed)
+        /// <param name="logError">where a cell file that fails to read is reported, on a worker thread</param>
+        public RecordCells(PackReader pack, string kind, string[] listed, Action<string> logError)
         {
             _pack = pack; _kind = kind;
+            _logError = logError ?? throw new ArgumentNullException(nameof(logError));
             Grid = pack.Meta.Instances;
             if (listed != null) _listed = new HashSet<string>(listed);
         }
@@ -73,7 +76,7 @@ namespace SnowboardAnywhere.Game.World
                 Workers.Run(() =>
                 {
                     try { c.Records = _pack.ReadRecords(_kind, key); }
-                    catch (Exception e) { c.Records = Array.Empty<float>(); UnityEngine.Debug.LogError($"{_kind}/{key}.bin: {e.Message}"); }
+                    catch (Exception e) { c.Records = Array.Empty<float>(); _logError($"{_kind}/{key}.bin: {e.Message}"); }
                 });
             return c;
         }
