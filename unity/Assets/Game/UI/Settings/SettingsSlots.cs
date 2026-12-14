@@ -86,7 +86,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             var host = el.Q("mount-credits");
             host.Clear();
-            var tracks = o?.credits?.().ToList() ?? new List<Credit>();
+            var tracks = o?.credits?.Invoke().ToList() ?? new List<Credit>();
             if (tracks.Count > 0)
             {
                 Text(host, "sub", "MUSIC");
