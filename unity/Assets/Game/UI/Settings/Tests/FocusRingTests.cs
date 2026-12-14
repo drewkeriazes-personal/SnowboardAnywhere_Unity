@@ -226,13 +226,27 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var s = Settings.Defaults();
             var pause = new PauseMenu(s, _ => { }, () => Time.realtimeSinceStartup);
             root.Add(pause.el);
-            pause.Show(new PauseInfo { resort = "Vail", place = "Riva Ridge", mode = Mode.free });
+            var info = new PauseInfo { resort = "Vail", place = "Riva Ridge", mode = Mode.free };
+            info.courses.Add(new PauseCourse { id = "born-free", name = "Born Free", length = 1834.5, away = 120 });
+            pause.Show(info);
             yield return null;
             yield return null;
             var resume = pause.el.Q<Button>("resume");
             Assert.AreSame(resume, pause.screen.focused, "the pause menu opens on RESUME");
             ShowsGap(resume, "RESUME");
             Assert.AreEqual(1f, resume.resolvedStyle.borderTopWidth, "RESUME's own border is unchanged");
+
+            foreach (var name in new[] { "restart", "map", "mode", "replay", "settings" })
+            {
+                var item = pause.el.Q<Button>(name);
+                pause.screen.Focus(item);
+                yield return null;
+                ShowsRing(item, 2, $"the pause menu's {name.ToUpperInvariant()}");
+            }
+            var quit = pause.el.Q<Button>(className: "quit");
+            pause.screen.Focus(quit);
+            yield return null;
+            ShowsRing(quit, 2, "Quit to main menu");
 
             var row = pause.el.Q("q-camera");
             pause.screen.Focus(row);
@@ -245,6 +259,13 @@ namespace SnowboardAnywhere.Game.UI.Tests
             var free = pause.el.Q<Button>("freeride");
             Assert.AreSame(free, pause.modeScreen.focused, "the Mode page opens on FREE RIDE");
             ShowsGap(free, "FREE RIDE");
+            NavScreen.Press(pause.el.Q("tab-trial"));
+            yield return null;
+            yield return null;
+            var course = pause.el.Q<Button>("course-born-free");
+            pause.modeScreen.Focus(course);
+            yield return null;
+            ShowsRing(course, 2, "a time trial course");
             pause.Hide();
 
             var settings = new SettingsScreen(s);

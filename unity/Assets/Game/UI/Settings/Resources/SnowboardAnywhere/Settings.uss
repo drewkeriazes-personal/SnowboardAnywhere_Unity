@@ -148,9 +148,8 @@
 #pause Button.primary { justify-content: center; background-color: var(--accent); border-color: var(--accent); }
 #pause Button.primary .lbl, #pause Button.primary.go { color: var(--accent-ink); font-size: var(--fs-xl); -unity-text-align: middle-center; }
 #pause .list Button.blocked .lbl { color: var(--dim); }
-#pause .nav-focus { border-width: 2px; border-color: var(--accent); }
-/* a primary's focus is its FocusRing (the dark gap, then gold), outside its own unchanged border */
-#pause Button.primary.nav-focus { border-width: 1px; }
+/* the menu's buttons show their focus with FocusRing (the bar and gold ring; a primary's dark gap, then gold), outside
+   their own unchanged border; the quick rows show it with their own border below */
 #pause .sh { margin: var(--sp-5) 0 var(--sp-1) 0; padding-bottom: var(--sp-1); border-bottom-width: 1px; border-color: var(--line); -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: var(--fs-sm); letter-spacing: 1.6px; color: var(--dim); }
 #pause .qrow { flex-direction: row; align-items: center; min-height: var(--row-h); padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: rgba(0, 0, 0, 0); }
 #pause .qrow:hover { background-color: var(--fill); }
