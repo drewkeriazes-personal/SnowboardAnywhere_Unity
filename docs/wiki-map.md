@@ -27,7 +27,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Trace loader: `dotnet/SnowboardAnywhere.Sim.Tests/Traces.cs#Trace`
 - TS trace names to C# members: `dotnet/SnowboardAnywhere.Sim.Tests/TraceNames.cs#TraceNames`
 - Step-by-step trace comparison: `dotnet/SnowboardAnywhere.Sim.Tests/TraceStepTests.cs#TraceStepTests`
-- Golden traces, recorded in the TS repo: `fixtures/traces/`
+- Golden traces, recorded in the TS repo: `fixtures/traces/` (the `*-preset` pair from the C# sim on the default mogul shape: `TraceRecordTests`)
 - Format and how to re-record: `docs/dev/testing.md#Physics traces`
 
 ## Performance
