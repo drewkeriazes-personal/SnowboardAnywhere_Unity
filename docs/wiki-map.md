@@ -44,6 +44,9 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
 - Riding a lift (E, the picker, the prompt): `unity/Assets/Game/Ride/RideSession.cs#RideSession`, `unity/Assets/Game/App/LiftFlow.cs#LiftFlow`
 - The replay viewer and the rewind (K, Backspace): `unity/Assets/Game/App/ReplayFlow.cs#ReplayFlow`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/ReplayViewer.cs#ReplayViewer`
+- What the settings make of the ride scene's look (fov, lens, trees, flakes, sky clock, weather, new snow): `unity/Assets/Game/Riding/SceneLook.cs#SceneLook`
+- The settings screen's draft, resets and search, and the step rules it shares with the pause menu: `unity/Assets/Game/UI/Settings/SettingsEditor.cs#SettingsEditor`, `unity/Assets/Game/UI/Settings/RowStep.cs#StepRule`
+- The pause menu's words: `unity/Assets/Game/UI/Settings/PauseText.cs#PauseText`
 - The UI root and its sRGB blending (translucent fills as the browser draws them): `unity/Assets/Game/App/AppScreens.cs#UiPanel`, `unity/Assets/Game/UI/SrgbPanel.cs#SrgbPanelPass`
 
 ## Build it (the maintainer's resort search and builds)

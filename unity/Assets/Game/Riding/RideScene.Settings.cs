@@ -13,6 +13,7 @@ using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Snow;
 using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.Trees;
+using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
@@ -22,7 +23,10 @@ using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.Riding
 {
-    /// <summary>The ride scene's half of the settings (TS Session applySettings); the conditions it draws are in RideScene.Conditions.cs.</summary>
+    /// <summary>
+    /// The ride scene's half of the settings (TS Session applySettings) and the conditions it draws: the sun, weather and
+    /// day's snow. What each setting means for the scene is SceneLook's; this half hands it to the scene's systems.
+    /// </summary>
     public sealed partial class RideScene
     {
         /// <summary>the settings onto the scene: "init" once, then the name of each setting that changed</summary>
@@ -34,31 +38,35 @@ namespace SnowboardAnywhere.Game.Riding
             // TS's boot-time Goggle lens, so a later pick wins); the reset re-applies through OnOption, then below
             if (what == "clouds") _options.Reset("weather");
             if (what == "goggleLens" || what == "outfit" || what == "reset") _options.Reset("lens");
-            if (all) RideCamera.StartMode = StartCamera(s);
-            _fov = (float)s.num("fov");
-            _speedFov = s.on("speedFov");
-            _camShake = s.on("camShake") && !s.on("reduceMotion"); // Reduce motion: no shakes (and no speed lines, RideOverlays)
-            _fpShake = s.on("reduceMotion") ? 0 : (float)s.num("fpShake");
-            (RideCamera.LookSpeed, RideCamera.InvertLookY) = ((float)s.num("lookSens"), s.on("invertLookY"));
-            _seeThroughTrees = s.on("seeThroughTrees");
-            _lens.Setting = LensSetting(s);
-            _lens.Strength = (float)s.num("lensStrength");
-            Trees.density = Mathf.Clamp((float)s.num("treeDensity"), 0.25f, 1);
-            Trees.forest = Mathf.Clamp01((float)s.num("forestDensity"));
-            Trees.castShadows = s.on("shadows");
-            _deform.enabled = DeformOn(s);
-            // the software-GPU runs: LOD1 cones from the camera out on the Low preset, no LOD0 cards
-            Trees.lod0 = !(_options.LowGfx && s.str("quality") == "low");
-            _vfx.Flakes = s.str("quality") == "high" ? FallingSnow.High : s.str("quality") == "medium" ? FallingSnow.Medium : FallingSnow.Low;
-            _roads.SetOnSnow(s.on("roadsOnSnow") || _options.RoadsOnSnow);
-            _liftLines?.SetEnabled(s.on("liftLines"));
-            _lifts?.Markers.SetActive(s.on("showMarkers"));
-            if (all || what == "newSnow") _snowCover = NewSnowCover.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0;
-            ApplyConditions(s);
+            var look = Look();
+            if (all) RideCamera.StartMode = look.StartCamera;
+            _fov = look.Fov;
+            _speedFov = look.SpeedFov;
+            _camShake = look.CamShake; // Reduce motion: no shakes (and no speed lines, RideOverlays)
+            _fpShake = look.FpShake;
+            (RideCamera.LookSpeed, RideCamera.InvertLookY) = (look.LookSpeed, look.InvertLookY);
+            _seeThroughTrees = look.SeeThroughTrees;
+            _lens.Setting = look.Lens;
+            _lens.Strength = look.LensStrength;
+            Trees.density = look.TreeDensity;
+            Trees.forest = look.Forest;
+            Trees.castShadows = look.Shadows;
+            _deform.enabled = look.Deform;
+            Trees.lod0 = look.TreeLod0;
+            _vfx.Flakes = look.Flakes == FlakeDetail.High ? FallingSnow.High
+                : look.Flakes == FlakeDetail.Medium ? FallingSnow.Medium : FallingSnow.Low;
+            _roads.SetOnSnow(look.RoadsOnSnow);
+            _liftLines?.SetEnabled(look.LiftLines);
+            _lifts?.Markers.SetActive(look.ShowMarkers);
+            if (all || what == "newSnow") _snowCover = look.NewSnow;
+            ApplyConditions(look);
             _sounds.SetVolume(s.SfxVolume, s.Muted);
             _music.Apply(s.MusicVolume, s.Muted, s.str("musicSource"), s.str("playlist"));
             if (all || what == "keys" || what == "padKeys") ApplyKeys(s);
         }
+
+        /// <summary>the look of the settings as they stand, with the command line and the replay's hour over them</summary>
+        SceneLook Look() => SceneLook.Of(_settings, _options, _replayHour);
 
         /// <summary>Settings > Controls' keys the scene reads itself: the camera's and Next track (the ride's are RideFlow's)</summary>
         void ApplyKeys(Settings s)
@@ -68,14 +76,6 @@ namespace SnowboardAnywhere.Game.Riding
             _music.BindTrack(P("track"));
         }
 
-        /// <summary>-cam fp over Settings > Camera (TS Session.ts)</summary>
-        CameraMode StartCamera(Settings s) =>
-            _options.Cam == CamOption.FirstPerson ? CameraMode.fp : Enum.TryParse(s.str("camera"), out CameraMode m) ? m : CameraMode.chase;
-
-        string LensSetting(Settings s) => _options.Lens ?? s.str("goggleLens") ?? "rose";
-
-        bool DeformOn(Settings s) => s.on("snowDeform") && s.str("quality") != "low" && !_options.NoDeform;
-
         /// <summary>a live option set or reset from the dev console (or a settings pick): the scene takes it now</summary>
         void OnOption(string name)
         {
@@ -84,16 +84,16 @@ namespace SnowboardAnywhere.Game.Riding
             {
                 case "time":
                     Sky.Clock.SetTime(_options.TimeNow, _options.Hour);
-                    ApplyConditions(_settings);
+                    ApplyConditions(Look());
                     break;
                 case "weather":
                 case "valleyfog":
-                    ApplyConditions(_settings);
+                    ApplyConditions(Look());
                     break;
-                case "lens": _lens.Setting = LensSetting(_settings); break;
-                case "nodeform": _deform.enabled = DeformOn(_settings); break;
+                case "lens": _lens.Setting = Look().Lens; break;
+                case "nodeform": _deform.enabled = Look().Deform; break;
                 case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
-                case "cam": RideCamera.SetMode(StartCamera(_settings)); break;
+                case "cam": RideCamera.SetMode(Look().StartCamera); break;
             }
         }
 
@@ -101,9 +101,87 @@ namespace SnowboardAnywhere.Game.Riding
         public void SetReplayHour(double? hour)
         {
             _replayHour = hour;
-            if (_settings != null) ApplyConditions(_settings);
+            if (_settings != null) ApplyConditions(Look());
         }
 
         double? _replayHour;
+
+        /// <summary>the new snow, 0..1: the New snow setting, grown by a storm or flurries as you ride (never melting)</summary>
+        double _snowCover;
+        /// <summary>the cover the moguls, wells and snowpack were last set for</summary>
+        double _snowpackCover = double.NaN;
+        /// <summary>the top of the resort (m) for the rider's snow, fixed once the lifts are built</summary>
+        double _resortTop;
+        Cover _cover = Cover.Scattered;
+        SnowDay _day = SnowDay.mid;
+
+        /// <summary>the new snow now, 0..1 (the setting, grown in a storm)</summary>
+        public double SnowCover => _snowCover;
+
+        /// <summary>
+        /// The conditions drawn (TS applySun, the weather and RideFrame.snowDay): the sun's hour and month, the weather, the
+        /// snow of the day under the board, on the rock, groomers and trees, in the mogul fields and tree wells, and how
+        /// fast old tracks fill in.
+        /// </summary>
+        void ApplyConditions(SceneLook look)
+        {
+            var clock = Sky.Clock;
+            clock.Setting = look.Clock;
+            if (look.Hour is double h) clock.SettingHour = h;
+            clock.Month = look.Month;
+            _cover = look.Cover;
+            Sky.SetWeather(_cover, look.ValleyFog); // applies the clock too
+            _lens.Weather = Weather.Names[(int)_cover];
+            _tracks.fillRate = DaySnow.TrackFillRate(_cover);
+            _day = look.Day;
+            ApplySnowpack(); // every input of it may have changed
+            ApplyDaySnow(); // the first frame has it too
+        }
+
+        /// <summary>the month the season is in: the live clock's, else Settings > Month (TS snowDay's `d`)</summary>
+        int SeasonMonth => Sky.Clock.Live ? DateTime.UtcNow.Month : Sky.Clock.Month;
+
+        /// <summary>
+        /// What the new snow and the season set (TS RideFrame.snowDay): the mogul fields softened by new snow, their creep
+        /// through the season, and the snowpack the wells, shrubs and the far ground read
+        /// </summary>
+        void ApplySnowpack()
+        {
+            _snowpackCover = _snowCover;
+            int seasonMonth = SeasonMonth;
+            Terrain.SetMoguls(_options.NoMoguls ? 0 : 1 - 0.6 * _snowCover, TerrainMoguls.SeasonCreep(seasonMonth, DateTime.UtcNow.Year));
+            Terrain.Wells.Sim.setSnow(Snowpack.snowpackState(seasonMonth, _day, _snowCover), _day);
+            // the shrubs sink into the season's snowpack (-snowdepth sets one depth everywhere), and far off the plants show
+            // through where it is thin
+            var snowpack = Snowpack.snowpackState(seasonMonth, _day, _snowCover, _options.SnowDepth);
+            Shrubs.SetSnowpack(snowpack);
+            TerrainLook.SetSnowpack(snowpack);
+        }
+
+        /// <summary>
+        /// A frame of the weather (not while paused, as TS's pause runs no frame): a storm or flurries add new snow, and
+        /// what reads it follows
+        /// </summary>
+        void GrowSnow(double dt)
+        {
+            _snowCover = DaySnow.Grow(_snowCover, _cover, dt);
+            if (_snowCover != _snowpackCover) ApplySnowpack();
+        }
+
+        /// <summary>
+        /// The day's snow, each frame (TS RideFrame.snowDay; a live clock moves the hour): under the board, burying the
+        /// rock to the lee of the falling snow's wind, the groomers skied out through the day, and the snow on the trees
+        /// (heavy after a storm and mid-winter, melting back on the sun side late on a clear day, snow ghosts high up
+        /// in deep winter).
+        /// </summary>
+        void ApplyDaySnow()
+        {
+            double hour = Sky.Clock.Hour(DateTime.UtcNow);
+            DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
+            TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
+            TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
+            var (load, melt, ghost) = TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover));
+            (Trees.snowLoad, Trees.snowMelt, Trees.snowGhost) = ((float)load, (float)melt, (float)ghost);
+        }
     }
 }
