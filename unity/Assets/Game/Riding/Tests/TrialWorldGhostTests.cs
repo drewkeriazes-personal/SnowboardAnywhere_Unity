@@ -132,7 +132,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
                 var trial = SlowRunAt(12);
                 var fire = world.Ghost.Fire;
                 Assert.True(fire.Flames.isPlaying && fire.Embers.isPlaying && fire.Wake.isPlaying, "flames, embers and the burning wake");
-                Assert.True(fire.Light.enabled && fire.Light.type == LightType.Point && fire.Light.shadows == LightShadows.None, "one point light, no shadows");
+                var light = fire.Light;
+                Assert.True(light.enabled && light.type == LightType.Point && light.shadows == LightShadows.None, "one point light, no shadows");
                 Assert.True(fire.Glowing, "the glow on the snow");
                 int particles = fire.Flames.main.maxParticles + fire.Embers.main.maxParticles + fire.Wake.main.maxParticles;
                 Assert.That(particles, Is.LessThanOrEqualTo(468), "the particle budget");

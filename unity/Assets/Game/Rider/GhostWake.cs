@@ -32,7 +32,8 @@ namespace SnowboardAnywhere.Game.RiderBody
 
             PillarMaterial = new Material(glow) { name = "ghost pillar" };
             GhostMaterials.Blend(PillarMaterial, true);
-            _pillar = GhostFire.NewSystem(body, "ghost pillar", PillarHeight / 2 - 0.5f, 8, PillarMaterial, ParticleSystemShapeType.Sphere, 0);
+            _pillar = GhostFire.NewSystem(body, "ghost pillar", PillarHeight / 2 - 0.5f, 8, PillarMaterial,
+                ParticleSystemShapeType.Sphere, 0);
             var pm = _pillar.main;
             pm.startLifetime = 0.9f;
             pm.startSpeed = 0;

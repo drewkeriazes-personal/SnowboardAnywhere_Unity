@@ -197,7 +197,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
             var s = new System.Collections.Generic.List<GhostSample>();
             double t = 0;
             for (double y = 0; y > -25; y -= 0.5, t += 0.1) s.Add(new GhostSample { t = t, x = 0, y = y });
-            for (double a = 0; a < Math.PI; a += 0.2, t += 0.1) s.Add(new GhostSample { t = t, x = 2.5 - 2.5 * Math.Cos(a), y = -25 - 2.5 * Math.Sin(a) });
+            for (double a = 0; a < Math.PI; a += 0.2, t += 0.1)
+                s.Add(new GhostSample { t = t, x = 2.5 - 2.5 * Math.Cos(a), y = -25 - 2.5 * Math.Sin(a) });
             for (double y = -25; y < 0; y += 0.5, t += 0.1) s.Add(new GhostSample { t = t, x = 5, y = y });
             return new Best { time = t - 0.1, samples = s.ToArray() };
         }
@@ -255,7 +256,8 @@ namespace SnowboardAnywhere.Game.Riding.Tests
         /// <summary>a 2 minute best down a winding line, 10 samples a second</summary>
         static Best LongBest()
         {
-            var s = Enumerable.Range(0, 1200).Select(i => new GhostSample { t = i * 0.1, x = 30 * Math.Sin(i / 60.0), y = -1.2 * i }).ToArray();
+            var s = Enumerable.Range(0, 1200)
+                .Select(i => new GhostSample { t = i * 0.1, x = 30 * Math.Sin(i / 60.0), y = -1.2 * i }).ToArray();
             return new Best { time = s[s.Length - 1].t, samples = s };
         }
 

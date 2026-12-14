@@ -161,7 +161,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             return ps;
         }
 
-        /// <summary>a stopped world-space particle system on <paramref name="body"/>, <paramref name="over"/> m up, unlit and unshadowed</summary>
+        /// <summary>
+        /// a stopped world-space particle system on <paramref name="body"/>, <paramref name="over"/> m up, unlit and unshadowed
+        /// </summary>
         internal static ParticleSystem NewSystem(Transform body, string name, float over, int max, Material m,
             ParticleSystemShapeType shapeType, float radius)
         {

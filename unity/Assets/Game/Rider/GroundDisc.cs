@@ -18,7 +18,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly int _grid;
         readonly float _radius, _lift;
 
-        /// <summary><paramref name="grid"/> points a side, <paramref name="radius"/> m out and <paramref name="lift"/> m over the snow</summary>
+        /// <summary>
+        /// <paramref name="grid"/> points a side, <paramref name="radius"/> m out and <paramref name="lift"/> m over the snow
+        /// </summary>
         public GroundDisc(string name, Transform parent, IGround ground, Material material, int grid, float radius, float lift)
         {
             _ground = ground;

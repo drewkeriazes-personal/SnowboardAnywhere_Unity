@@ -149,7 +149,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         public static void Blend(Material m, bool additive)
         {
             m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            m.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            var dst = additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha;
+            m.SetFloat("_DstBlend", (float)dst);
         }
     }
 }

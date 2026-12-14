@@ -133,7 +133,8 @@ namespace SnowboardAnywhere.Game.App
                 Settings = _profile.LoadSettings(GameOptions.Current);
                 _args.Perf?.Preset(Settings);
                 var local = _profile.Packs.Local();
-                _menu = new MenuFlow(_resort, local.Count, local.TryGetValue(slug, out var mine) ? mine.status : null, cam, Scene, _args.MenuStill);
+                var status = local.TryGetValue(slug, out var mine) ? mine.status : null;
+                _menu = new MenuFlow(_resort, local.Count, status, cam, Scene, _args.MenuStill);
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
                 Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args,
                     System.IO.Path.Combine(_profile.Dir, "shots"));

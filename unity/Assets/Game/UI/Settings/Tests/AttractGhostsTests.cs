@@ -119,7 +119,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.AreEqual(0, g.Alpha(0), 1e-6, "starting in frame, it fades in from nothing");
             g.Update(0.25);
             Assert.AreEqual(0.5, g.Alpha(0), 1e-6, "half way through the 0.5 s fade");
-            Assert.True(Meshes(g.View(0)).SelectMany(r => r.sharedMaterials).All(m => Math.Abs(m.GetColor("_BaseColor").a - 0.5f) < 1e-6), "on every material");
+            var materials = Meshes(g.View(0)).SelectMany(r => r.sharedMaterials);
+            Assert.True(materials.All(m => Math.Abs(m.GetColor("_BaseColor").a - 0.5f) < 1e-6), "on every material");
             Assert.True(Meshes(g.View(0)).All(r => r.shadowCastingMode == ShadowCastingMode.Off), "no shadow while it fades");
             g.Update(0.5);
             Assert.AreEqual(1, g.Alpha(0), 1e-6, "then solid");

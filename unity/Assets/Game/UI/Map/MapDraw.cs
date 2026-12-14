@@ -119,8 +119,8 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// right, left, above and below its point. Long lifts go first, or with <paramref name="near"/> (the minimap) the
         /// nearest; at most <paramref name="max"/>, each point and box <paramref name="inside"/> the view.
         /// </summary>
-        public void PlaceNames(Features f, Func<double, double, Vector2> toScreen, int max, float size, bool runs, Func<float, float, bool> inside,
-            double[] near = null)
+        public void PlaceNames(Features f, Func<double, double, Vector2> toScreen, int max, float size, bool runs,
+            Func<float, float, bool> inside, double[] near = null)
         {
             var cands = new List<(string name, double x, double y, double prio, bool lift)>();
             foreach (var l in f.Lifts)
