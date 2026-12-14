@@ -38,6 +38,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Aura = new GhostAura(_view.Group, parent, GhostMaterials.Glow);
             Fire = new GhostFire(_view.Group, parent, ground, GhostMaterials.Glow);
             Trail = new GhostTrail(parent, ground, GhostMaterials.Glow);
+            Piles = new GhostPiles(parent, ground, GhostMaterials.Glow);
             Materials = mats;
             Style = GhostStyle.Ice;
         }
@@ -49,6 +50,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         public bool Visible => _view.Group.gameObject.activeSelf;
         public GhostAura Aura { get; }
         public GhostTrail Trail { get; }
+        /// <summary>Ice's snow piles beside its path</summary>
+        public GhostPiles Piles { get; }
+        /// <summary>how the ghost's lasting path rides, for the player's rider (the rider's SnowPatch)</summary>
+        public GhostPatch Patch { get; } = new GhostPatch();
+        bool Freezes => Look.Ability == GhostAbility.Freeze;
         /// <summary>Fire's flames, light and glow on the snow (its ability, with <see cref="Melt"/>)</summary>
         public GhostFire Fire { get; }
         /// <summary>Fire's melt along the trail, once the snow's deformation is handed in (<see cref="MeltInto"/>), else null</summary>
@@ -85,6 +91,8 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Aura.Apply(Look);
                 Trail.Apply(Look);
                 if (!Melts) { Fire.Hide(); Melt?.Hide(); }
+                if (!Freezes) Piles.Hide();
+                Patch.Set(Trail, Piles, Look.Ability);
             }
         }
 
@@ -97,6 +105,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 Aura.Show(null);
                 Trail.Hide();
+                Piles.Hide();
                 Fire.Hide();
                 Melt?.Hide();
                 if (go.activeSelf) go.SetActive(false);
@@ -130,14 +139,17 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void ShowTrail(Best best, double time)
         {
             Trail.Show(best, time, Pose);
-            if (Melts && Trail.Visible) Melt?.Show(Trail.Points, time, GhostTrail.Window);
+            if (Melts && Trail.Visible) Melt?.Show(Trail.Points, Trail.HalfWidths);
             else Melt?.Hide();
+            if (Freezes && Trail.Visible) Piles.Show(Trail, time);
+            else Piles.Hide();
         }
 
         public void Destroy()
         {
             Aura.Destroy();
             Trail.Destroy();
+            Piles.Destroy();
             Fire.Destroy();
             Melt?.Destroy();
             _view.Destroy();

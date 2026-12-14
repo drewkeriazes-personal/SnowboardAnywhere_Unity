@@ -7,10 +7,10 @@ namespace SnowboardAnywhere.Game.RiderBody
     public enum GhostStyle { Ice, Heavenly, Fire, Shadow, Smoke }
 
     /// <summary>
-    /// What a style does to the world beyond its look: Fire's flames light the snow round it and melt its trail into
-    /// slush (a sag and a wet tint, drawn only: the snow the player rides is unchanged)
+    /// What a style does to the world beyond its look: Fire burns a path down to bare ground (slow, scraping), Ice glazes
+    /// an icy path (fast, little grip) and builds small snow piles beside it (bogging, like deep powder)
     /// </summary>
-    public enum GhostAbility { None, Melt }
+    public enum GhostAbility { None, Melt, Freeze }
 
     /// <summary>
     /// One ghost style's palette and particles: the body (the outfit tinted, see-through, with a rim and a glow), the
@@ -107,7 +107,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleStart = Hex("#f2fbff", 0.9f), ParticleEnd = Hex("#9fd8ff", 0),
                         ParticleRate = 22, ParticleLife = 0.9f, ParticleRise = 0.25f,
                         ParticleSize = new Vector2(0.025f, 0.06f), ParticleGrowth = 0.3f, Additive = true,
-                        Trail = Hex("#9fd8ff", 0.5f), Marker = Hex("#9fd8ff"),
+                        Trail = Hex("#9fd8ff", 0.5f), Marker = Hex("#9fd8ff"), Ability = GhostAbility.Freeze,
                     };
             }
         }

@@ -29,6 +29,9 @@ namespace SnowboardAnywhere.Game.Riding
         };
         const float MarkerOver = 0.45f;
 
+        /// <summary>the player's rider, who rides the ghost's lasting path (null: nobody does)</summary>
+        public SnowboardAnywhere.Sim.Rider Player { get; set; }
+
         readonly TrialGates _gates;
         readonly SnowTracks _tracks;
         readonly RideSounds _sounds;
@@ -58,6 +61,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (on) return;
             Route.Hide();
             Ghost.Show(null, 0);
+            if (Player != null) Player.SnowPatch = null;
             Race.Stop();
         }
 
@@ -71,6 +75,7 @@ namespace SnowboardAnywhere.Game.Riding
             _time += dt;
             Ghost.Show(trial.ghostAt(trial.time), (float)dt);
             Ghost.ShowTrail(trial.best, trial.time);
+            if (Player != null) Player.SnowPatch = trial.state == TrialState.running && Ghost.Trail.Lasting ? Ghost.Patch : null;
             Race.Update(trial, dt);
             if (Race.Pass != GhostPass.None) _sounds?.GhostPass();
             bool walls = trial.state == TrialState.running || (trial.state == TrialState.armed && trial.candidates.Count == 1);

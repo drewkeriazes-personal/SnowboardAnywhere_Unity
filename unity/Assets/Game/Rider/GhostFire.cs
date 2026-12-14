@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         const int GlowGrid = 9;
 
         readonly IGround _ground;
-        readonly ParticleSystem _flames, _embers;
+        readonly ParticleSystem _flames, _embers, _wake;
         readonly Light _light;
         readonly Transform _glow;
         readonly Mesh _glowMesh;
@@ -47,6 +47,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             GhostMaterials.Blend(FlameMaterial, true);
             _flames = NewFlames(body, FlameMaterial);
             _embers = NewEmbers(body, FlameMaterial);
+            _wake = NewWake(body, FlameMaterial);
             var lightGo = new GameObject("ghost fire light");
             lightGo.transform.SetParent(body, false);
             lightGo.transform.localPosition = new Vector3(0, LightOver, 0);
@@ -80,6 +81,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 _on = true;
                 _flames.Play(true);
                 _embers.Play(true);
+                _wake.Play(true);
                 _light.enabled = true;
                 _glow.gameObject.SetActive(true);
             }
@@ -98,6 +100,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             _on = false;
             _flames.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             _embers.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            _wake.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             _light.enabled = false;
             _glow.gameObject.SetActive(false);
         }
@@ -124,6 +127,31 @@ namespace SnowboardAnywhere.Game.RiderBody
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 1, 1, 0.25f));
             Noise(ps, 0.7f, 2.2f);
+            return ps;
+        }
+
+        /// <summary>
+        /// the fire left on the ground: low flames dropped off the tail of the board, in the world, so they stand where they
+        /// fell and burn about a second along the path before they die down
+        /// </summary>
+        static ParticleSystem NewWake(Transform body, Material m)
+        {
+            var ps = NewSystem(body, "ghost fire wake", 0.12f, 260, m, ParticleSystemShapeType.Box, 0.3f);
+            ps.transform.localPosition = new Vector3(0, 0.12f, -0.6f);
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.75f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.1f);
+            var emission = ps.emission;
+            emission.rateOverTime = 170;
+            var shape = ps.shape;
+            shape.rotation = new Vector3(-90, 0, 0); // emit upward
+            shape.scale = new Vector3(0.9f, 1.2f, 0.05f);
+            HeatOverLife(ps, new[] { ("#fff0a0", 0f, 0.9f), ("#ffb02e", 0.3f, 0.85f), ("#ff5a10", 0.65f, 0.6f), ("#5a0c03", 1f, 0f) });
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, 0.6f, 1, 0.15f));
+            Noise(ps, 0.5f, 2.6f);
             return ps;
         }
 

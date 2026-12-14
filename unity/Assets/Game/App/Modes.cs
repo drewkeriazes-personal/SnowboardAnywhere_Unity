@@ -151,6 +151,7 @@ namespace SnowboardAnywhere.Game.App
             if (ride.OnLift) trial.cancel("On a lift");
             else if (ride.Rider.Unstrapped) trial.cancel("Unstrapped");
             else if (!frozen) trial.update(ride.Rider, dt, tuck);
+            if (view != null) view.Player = ride.Rider; // the ghost's lasting path rides under this rider
             view?.Frame(trial, dt);
         }
 

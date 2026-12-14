@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     public sealed class GhostMelt : SnowDeform.ISource
     {
         /// <summary>the melted band's width (m) and its depth where the ghost just passed (m)</summary>
-        public const float Width = 3.6f, Depth = 0.35f;
+        public const float Depth = 0.35f;
 
         readonly IGround _ground;
         readonly SnowDeform _deform;
@@ -42,21 +42,24 @@ namespace SnowboardAnywhere.Game.RiderBody
         public Mesh Mesh => _mesh;
 
         /// <summary>
-        /// the band under <paramref name="points"/> (pack x, y and the ghost's time there) at run time <paramref name="time"/>,
-        /// each point as deep as it is fresh over <paramref name="window"/> s; fewer than 2 points takes it out
+        /// the band under <paramref name="points"/> (pack x, y and the ghost's time there), each point
+        /// <paramref name="halfWidths"/> wide either side; fewer than 2 points takes it out
         /// </summary>
-        public void Show(IReadOnlyList<(double x, double y, double t)> points, double time, double window)
+        public void Show(IReadOnlyList<(double x, double y, double t)> points, IReadOnlyList<double> halfWidths)
         {
-            if (points.Count < 2) { Hide(); return; }
-            if (_on && points.Count == _shown) return; // the path only grows: unchanged until a point is added
-            _shown = points.Count;
+            // the last point is the ghost's pose, which moves every frame: the band is rebuilt only as a point is added
+            int count = points.Count - 1;
+            if (count < 2) { Hide(); return; }
+            if (_on && count == _shown) return;
+            _shown = count;
             _verts.Clear(); _offset.Clear(); _tris.Clear();
-            for (int i = 0; i < points.Count; i++)
+            for (int i = 0; i < count; i++)
             {
                 var a = points[i > 0 ? i - 1 : i];
-                var b = points[i < points.Count - 1 ? i + 1 : i];
+                var b = points[i < count - 1 ? i + 1 : i];
                 double dx = b.x - a.x, dy = b.y - a.y, len = System.Math.Sqrt(dx * dx + dy * dy);
-                double px = len > 1e-6 ? -dy / len * Width / 2 : Width / 2, py = len > 1e-6 ? dx / len * Width / 2 : 0;
+                double half = halfWidths[i];
+                double px = len > 1e-6 ? -dy / len * half : half, py = len > 1e-6 ? dx / len * half : 0;
                 var p = points[i];
                 float depth = Depth; // melted to the ground for the whole run
                 foreach (int side in new[] { -1, 1 })
