@@ -12,6 +12,8 @@ EXEMPT = {
     "unity/Assets/Game/App/MusicFlow.cs": "uses the Picker UI, which needs UnityEngine",
     "unity/Assets/Game/App/OutOfBoundsYeti.cs": "uses Monster, which needs UnityEngine",
     "unity/Assets/Game/Trees/TreeRenderer.Stats.cs": "part of the TreeRenderer MonoBehaviour",
+    "unity/Assets/Game/App/RideFlow.Replay.cs": "part of RideFlow, whose other parts use UnityEngine",
+    "unity/Assets/Game/Rider/GhostPatch.cs": "uses GhostTrail and GhostAbility, declared beside UnityEngine code",
     "unity/Assets/Game/UI/Hud/KeyLabels.Unity.cs": "KeyLabels' pad from MenuNav, which reads the Input System",
 }
 SKIP_DIRS = ("/Tests/", "/Editor/", "/PlayModeTests/", "/EditModeTests/", "/Spike/")
