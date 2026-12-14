@@ -29,6 +29,11 @@ unity/**/*.obj filter=lfs diff=lfs merge=lfs -text
 unity/**/*.wav filter=lfs diff=lfs merge=lfs -text
 unity/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
 unity/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+# The music source (FEAT-560), zipped into its own release by tools/release/music.mjs, never into the player
+music/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+# LF on every checkout, so the bundle zip (and its pinned sha256) is the same on every PC
+music/*.md text eol=lf
+music/*.json text eol=lf
 unity/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 unity/**/*.ttf filter=lfs diff=lfs merge=lfs -text
 unity/**/*.otf filter=lfs diff=lfs merge=lfs -text

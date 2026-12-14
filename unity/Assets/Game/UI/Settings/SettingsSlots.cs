@@ -6,6 +6,16 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
+    /// <summary>one music track in Settings > Credits (TS Credit)</summary>
+    public sealed class Credit
+    {
+        public string Title { get; set; }
+        public string Artist { get; set; }
+        public string License { get; set; }
+        public string Url { get; set; }
+        public string Playlist { get; set; }
+    }
+
     /// <summary>
     /// FEAT-455 (U-72): the settings screen's key and controller slots (TS SettingsOverlay drawKeys, listenKey,
     /// listenPad; FEAT-124, FEAT-137), the fixed-buttons line and Credits. Two slots per action; a slot in red shares its
@@ -66,14 +76,38 @@ namespace SnowboardAnywhere.Game.UI
                         SlotBtn(ctl, i < bs.Count ? MenuNav.PadGlyph(kind, bs[i]) : "-", i < bs.Count && powner[bs[i]].Count > 1, new Slot { action = act, i = i, pad = true });
                 }
             }
-            var credits = el.Q("mount-credits");
-            credits.Clear();
-            Text(credits, "sub", "MUSIC");
-            Text(credits, "credit", "No music in the Unity version yet (U-77).");
-            Text(credits, "sub", "FONTS");
-            Text(credits, "credit", "Barlow and Barlow Condensed by The Barlow Project Authors (SIL Open Font License)");
+            DrawCredits();
             if (search.value != "") ApplySearch();
             if (o != null) screen.Refresh();
+        }
+
+        /// <summary>TS drawCredits: the loaded playlists' tracks (title, artist, licence, source, playlist), textures, fonts</summary>
+        void DrawCredits()
+        {
+            var host = el.Q("mount-credits");
+            host.Clear();
+            var tracks = o?.credits?.Invoke().ToList() ?? new List<Credit>();
+            if (tracks.Count > 0)
+            {
+                Text(host, "sub", "MUSIC");
+                foreach (var t in tracks)
+                {
+                    var row = Add(host, "credit-row");
+                    Text(row, "credit", t.Title + (string.IsNullOrEmpty(t.Artist) ? "" : $" by {t.Artist}"));
+                    if (!string.IsNullOrEmpty(t.License)) Text(row, "credit-dim", $"({t.License})");
+                    if (!string.IsNullOrEmpty(t.Url)) { var url = t.Url; Btn(row, "credit-link", "source", () => Application.OpenURL(url)); }
+                    if (!string.IsNullOrEmpty(t.Playlist)) Text(row, "credit-dim", t.Playlist);
+                }
+                Text(host, "credit", "Playlists without tracks play the built-in jukebox (procedural, no samples).").AddToClassList("credit-dim");
+            }
+            else
+                Text(host, "credit", "No music installed: the built-in jukebox plays procedural music in each playlist's style. "
+                    + "Download the stations' tracks in Audio > Music download, or put your own in the music folder (see the README).")
+                    .AddToClassList("credit-dim");
+            Text(host, "sub", "TEXTURES");
+            Text(host, "credit", "Rock and talus: Rock030, Gravel040 by ambientCG.com (CC0)");
+            Text(host, "sub", "FONTS");
+            Text(host, "credit", "Barlow and Barlow Condensed by The Barlow Project Authors (SIL Open Font License)");
         }
 
         VisualElement KeyRow(VisualElement host, string label)
