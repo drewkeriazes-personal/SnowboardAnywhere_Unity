@@ -44,8 +44,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
             {
                 using (var w = new StreamWriter(z.CreateEntry("music/playlist.json").Open()))
-                    w.Write("{ \"playlists\": { \"Lofi hip-hop\": [ { \"file\": \"hiphop/tone.ogg\", \"title\": \"Test Tone\", \"artist\": \"Nobody\" } ] } }");
-                using (var w = z.CreateEntry("music/hiphop/tone.ogg").Open()) w.Write(new byte[] { 0x4f, 0x67, 0x67, 0x53 }, 0, 4);
+                    w.Write("{ \"playlists\": { \"Lofi hip-hop\": [ { \"file\": \"hiphop/tone.wav\", \"title\": \"Test Tone\", \"artist\": \"Nobody\" } ] } }");
+                // real audio: the stations reload onto it and play it
+                string tone = Path.Combine(tmp, "tone.wav");
+                Audio.Tests.MusicPlayerTests.Tone(tone, 440, 2);
+                z.CreateEntryFromFile(tone, "music/hiphop/tone.wav");
             }
             using var sha = SHA256.Create();
             var bytes = File.ReadAllBytes(zip);
