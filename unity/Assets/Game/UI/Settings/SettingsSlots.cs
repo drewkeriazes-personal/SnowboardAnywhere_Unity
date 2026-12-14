@@ -6,6 +6,16 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
+    /// <summary>one music track in Settings > Credits (TS Credit)</summary>
+    public sealed class Credit
+    {
+        public string Title { get; set; }
+        public string Artist { get; set; }
+        public string License { get; set; }
+        public string Url { get; set; }
+        public string Playlist { get; set; }
+    }
+
     /// <summary>
     /// FEAT-455 (U-72): the settings screen's key and controller slots (TS SettingsOverlay drawKeys, listenKey,
     /// listenPad; FEAT-124, FEAT-137), the fixed-buttons line and Credits. Two slots per action; a slot in red shares its
@@ -83,10 +93,10 @@ namespace SnowboardAnywhere.Game.UI
                 foreach (var t in tracks)
                 {
                     var row = Add(host, "credit-row");
-                    Text(row, "credit", t.title + (string.IsNullOrEmpty(t.artist) ? "" : $" by {t.artist}"));
-                    if (!string.IsNullOrEmpty(t.license)) Text(row, "credit-dim", $"({t.license})");
-                    if (!string.IsNullOrEmpty(t.url)) { var url = t.url; Btn(row, "credit-link", "source", () => Application.OpenURL(url)); }
-                    if (!string.IsNullOrEmpty(t.playlist)) Text(row, "credit-dim", t.playlist);
+                    Text(row, "credit", t.Title + (string.IsNullOrEmpty(t.Artist) ? "" : $" by {t.Artist}"));
+                    if (!string.IsNullOrEmpty(t.License)) Text(row, "credit-dim", $"({t.License})");
+                    if (!string.IsNullOrEmpty(t.Url)) { var url = t.Url; Btn(row, "credit-link", "source", () => Application.OpenURL(url)); }
+                    if (!string.IsNullOrEmpty(t.Playlist)) Text(row, "credit-dim", t.Playlist);
                 }
                 Text(host, "credit", "Playlists without tracks play the built-in jukebox (procedural, no samples).").AddToClassList("credit-dim");
             }

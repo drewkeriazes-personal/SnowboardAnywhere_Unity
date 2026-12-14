@@ -70,9 +70,9 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>Settings > Credits: the tracks of the playlists the music loaded (TS Audio.credits)</summary>
-        IEnumerable<Credit> Credits() => (_scene.Music?.queue?.credits ?? Enumerable.Empty<(string, TrackInfo)>()).Select(c => new Credit
+        IEnumerable<Credit> Credits() => (_scene.Music?.queue?.credits ?? Enumerable.Empty<(string list, TrackInfo track)>()).Select(c => new Credit
         {
-            title = c.Item2.title, artist = c.Item2.artist, license = c.Item2.license, url = c.Item2.url, playlist = c.Item1,
+            Title = c.track.title, Artist = c.track.artist, License = c.track.license, Url = c.track.url, Playlist = c.list,
         });
 
         void OpenOverMenu(string cat)

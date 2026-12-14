@@ -86,8 +86,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
             root.Add(screen.el);
             var tracks = new List<Credit>
             {
-                new Credit { title = "Bus Stop", artist = "HoliznaCC0", license = "CC0 1.0", url = "https://example.org/bus-stop", playlist = "Lofi hip-hop" },
-                new Credit { title = "mine", playlist = "Mine" },
+                new Credit { Title = "Bus Stop", Artist = "HoliznaCC0", License = "CC0 1.0", Url = "https://example.org/bus-stop", Playlist = "Lofi hip-hop" },
+                new Credit { Title = "mine", Playlist = "Mine" },
             };
             screen.Open(new SettingsOpen { overGame = false, onChange = _ => { }, cat = "credits", credits = () => tracks });
             yield return null;
