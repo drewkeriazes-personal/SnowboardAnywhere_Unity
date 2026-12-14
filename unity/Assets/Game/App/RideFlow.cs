@@ -224,7 +224,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the lift picker is open over the ride</summary>
         public bool LiftPicking => _lifts.Picking;
 
-        /// <summary>F, or L3: Outrun's boost while a run is on (TS OutrunMode.boostKey; the whoosh waits for the chase sounds, #430)</summary>
+        /// <summary>F, or L3: Outrun's boost while a run is on (TS OutrunMode.boostKey)</summary>
         public void BoostKey() => _modes.BoostKey();
 
         /// <summary>the settings' ride half (TS applySettings): the rider's feel and stance, the trial's jump mode, the controls and their bindings</summary>

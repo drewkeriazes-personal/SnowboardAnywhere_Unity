@@ -161,7 +161,7 @@ namespace SnowboardAnywhere.Game.App
             if (OutrunRunning) Outrun.boost();
         }
 
-        /// <summary>a map drop-in: the rider there, the new start saved; a trial start (<paramref name="course"/>) rides that course</summary>
+        /// <summary>a map drop-in: the rider there, the new start saved; a trial start (<paramref name="course"/>) rides it</summary>
         public void DropIn(double x, double y, double h, Course course)
         {
             _host.SaveSpawn(x, y, h);

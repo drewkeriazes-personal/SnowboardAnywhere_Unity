@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Game.App
         public virtual void Frame(IRide ride, double dt, bool tuck) { }
         /// <summary>leaving the ride (Esc to the menu)</summary>
         public virtual void End(IRide ride) { }
-        /// <summary>read before the rider's steps: true while the mode holds the rider (no steps, no run stats; TS Modes.holdsRider)</summary>
+        /// <summary>read before the rider's steps: the mode holds the rider (no steps, no run stats; TS Modes.holdsRider)</summary>
         public virtual bool HoldsRider => false;
         /// <summary>after Frame: a held rider drawn by the mode, and the camera with it</summary>
         public virtual void DrawHeld(float dt) { }

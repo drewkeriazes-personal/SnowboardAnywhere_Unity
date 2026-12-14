@@ -50,7 +50,8 @@ namespace SnowboardAnywhere.Game.App
         OutrunMode IRideHost.MakeOutrun()
         {
             var session = EnsureSession();
-            var sim = new Outrun(session.Ground, session.Pack.Features, _resort.Slug, (ILiftNetwork)_scene.Lifts ?? NoLifts.Instance, _saves)
+            var lifts = (ILiftNetwork)_scene.Lifts ?? NoLifts.Instance;
+            var sim = new Outrun(session.Ground, session.Pack.Features, _resort.Slug, lifts, _saves)
             {
                 seed = OutrunSeed,
             };
@@ -132,7 +133,8 @@ namespace SnowboardAnywhere.Game.App
         void IRideHost.PickerKey(bool pressed) => _lifts.PickerKey(pressed);
         bool IRideHost.PickerFrame => _lifts.PickerFrame;
         bool IRideHost.Interact(bool pressed, bool outrunRunning) => _lifts.Interact(pressed, outrunRunning);
-        bool IRideHost.Strap(bool board, bool interact, bool boost, bool outrunRunning) => _lifts.Strap(board, interact, boost, outrunRunning);
+        bool IRideHost.Strap(bool board, bool interact, bool boost, bool outrunRunning) =>
+            _lifts.Strap(board, interact, boost, outrunRunning);
 
         bool IRideHost.ViewerOpen => _replays.ViewerOpen;
         bool IRideHost.Rewinding => _replays.Rewinding;
