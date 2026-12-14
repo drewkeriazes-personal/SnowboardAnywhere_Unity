@@ -347,7 +347,18 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return null;
             Assert.AreEqual(AppState.Ride, _app.State, "M closes it");
 
-            yield return Seconds(2); // something recorded to replay
+            yield return Seconds(2); // something recorded to rewind and replay
+            Keys(Key.Backspace);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.True(Rides.Replays.Rewinding, "Backspace held rewinds");
+            playing = music.queue[music.qi];
+            yield return TapPad(GamepadButton.DpadDown);
+            yield return null;
+            Assert.AreSame(playing, music.queue[music.qi], "in the rewind the song plays on (TS RewindState reads only the rewind key)");
+            Keys();
+            yield return null;
+            yield return null;
+            Assert.False(Rides.Replays.Rewinding, "let go, the rewind lands");
             Rides.OpenReplay();
             yield return null;
             yield return null;
