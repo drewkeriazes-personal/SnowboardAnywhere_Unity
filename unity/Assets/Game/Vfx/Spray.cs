@@ -41,7 +41,8 @@ namespace SnowboardAnywhere.Game.Vfx
         /// (m/s), life (s), size (m) and kind (0 a falling clump, 1 a hanging cloud), all Unity world. Call after this
         /// frame's <see cref="Update"/>, then <see cref="Commit"/>.
         /// </summary>
-        public void Emit(Vector3 p, Vector3 v, float life, float size, float kind) => _emitter.Emit(p.ToFloat3(), v.ToFloat3(), life, size, kind);
+        public void Emit(Vector3 p, Vector3 v, float life, float size, float kind) =>
+            _emitter.Emit(p.ToFloat3(), v.ToFloat3(), life, size, kind);
         /// <summary>upload what <see cref="Emit"/> wrote this frame</summary>
         public void Commit() => Flush();
 

@@ -134,7 +134,7 @@ namespace SnowboardAnywhere.Game.Cameras
             return new CameraPose { Aim = CameraAim.Euler, Position = p, Euler = euler, Fov = fovNow };
         }
 
-        /// <summary>the chase cameras' orbit while free look is held (radians), eased back on release; look behind swings it round</summary>
+        /// <summary>the chase cameras' orbit (radians) while free look is held, eased back after; look behind swings it round</summary>
         void FreeLook(bool held, float dt, float dx, float dy, bool glance)
         {
             _glanceW = glance ? _glanceW + (1 - _glanceW) * (1 - (float)Math.Exp(-dt * 10)) : _glanceW * (float)Math.Exp(-dt * 5);
@@ -190,7 +190,8 @@ namespace SnowboardAnywhere.Game.Cameras
                     ? Float3.LerpUnclamped(_fwd, v, 1 - (float)Math.Exp(-dt * (BumpYawRate + (1 - bw) * 30))).Normalized
                     : v;
             }
-            else _fwd = Float3.LerpUnclamped(_fwd, HeadingDir(r.Heading), UnityMath.Min(1, dt * 2)).Normalized; // on foot: behind where you face
+            // on foot: behind where you face
+            else _fwd = Float3.LerpUnclamped(_fwd, HeadingDir(r.Heading), UnityMath.Min(1, dt * 2)).Normalized;
             var riderPos = WorldFrame.Point(r.X, r.Y, ab ? abZ : r.Z);
             // free look: swing the camera around the rider (yaw) and up over them (pitch)
             var back = Float3.TurnAboutUp(orbitDeg, _fwd);
@@ -281,7 +282,10 @@ namespace SnowboardAnywhere.Game.Cameras
             return new Float3(a.X, _pos.Y + (float)Math.Tan(p) * hd, a.Z);
         }
 
-        /// <summary>move <paramref name="want"/> toward the rider's head until the line to it clears the trunks, rocks and walls; true when it moved</summary>
+        /// <summary>
+        /// Move <paramref name="want"/> toward the rider's head until the line to it clears the trunks, rocks and walls;
+        /// true when it moved.
+        /// </summary>
         bool PullIn(Rider r, ref Float3 want)
         {
             if (!(r.Collider is Collider c)) return false;

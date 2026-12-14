@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.Cameras
         const float FpRollK = 0.16f, FpRollMax = 10 * UnityMath.Deg2Rad, FpRollFullSpeed = 8;
         /// <summary>the default camera stopped or slow relaxes back to this</summary>
         const float SlowDist = 5.5f, SlowHeight = 4.2f;
-        /// <summary>aimGround: the aim never drops faster than AimDrop (rise / run) below the rider, nor rises above it more than AimRise</summary>
+        /// <summary>aiming at the ground: never more than AimDrop (rise / run) below the rider, nor AimRise above</summary>
         const float AimDrop = 0.6f, AimRise = 0.15f;
         /// <summary>speeds (m/s) between which the default blends from the slow framing to its at-speed one</summary>
         const float ChaseBlendLo = 3, ChaseBlendHi = 12;
@@ -118,7 +118,7 @@ namespace SnowboardAnywhere.Game.Cameras
             }
         }
 
-        /// <summary>behind the rider at the slow chase framing, looking at the head (a restart, a drop in); the rumble starts over</summary>
+        /// <summary>behind the rider at the slow framing, looking at the head (a restart, a drop in); the rumble starts over</summary>
         public CameraPose Snap(float fov)
         {
             var r = _subject.Rider;
@@ -144,7 +144,7 @@ namespace SnowboardAnywhere.Game.Cameras
             _pitch = (float)Math.Asin(UnityMath.Clamp(cameraForward.Y, -1, 1));
         }
 
-        /// <summary>free fly: the mouse turns, W / S along the view, A / D sideways, Q / E down / up, Shift fast; never under 1.5 m over the snow</summary>
+        /// <summary>free fly: the mouse turns, W / S along the view, A / D sideways, Q / E down / up, Shift fast; 1.5 m over the snow</summary>
         CameraPose UpdateFree(float dt, in CameraInput i)
         {
             _yaw += i.lookDx * 0.003f;

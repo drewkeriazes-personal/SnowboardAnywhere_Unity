@@ -51,7 +51,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 var want = CameraGoldenRide.PoseFloats(f.Pose);
                 var got = CameraGoldenRide.PoseFloats(pose);
                 for (int k = 0; k < want.Length; k++)
-                    Assert.AreEqual(GoldenHex.Of(want[k]), GoldenHex.Of(got[k]), $"frame {i} {PoseNames[k]}: want {want[k]:R}, got {got[k]:R}");
+                {
+                    Assert.AreEqual(GoldenHex.Of(want[k]), GoldenHex.Of(got[k]),
+                        $"frame {i} {PoseNames[k]}: want {want[k]:R}, got {got[k]:R}");
+                }
                 fov = pose.Fov;
                 var t = f.Transform;
                 cam.Keys(s.Input, new Float3(t[0], t[1], t[2]), new Float3(t[7], t[8], t[9]));

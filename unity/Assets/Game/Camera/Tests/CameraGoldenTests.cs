@@ -18,7 +18,8 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         public void TheRigPutsTheGoldenOnTheCamera()
         {
             string path = Path.Combine(Path.GetDirectoryName(Application.dataPath), "..", CameraGoldenRide.Fixture);
-            if (!File.Exists(path)) Assert.Fail($"no {CameraGoldenRide.Fixture}: record it with CameraGolden.Record (its summary has the command)");
+            if (!File.Exists(path))
+                Assert.Fail($"no {CameraGoldenRide.Fixture}: record it with CameraGolden.Record (its summary has the command)");
             var (want, _) = CameraGoldenRide.Read(File.ReadAllText(path));
             var got = CameraGolden.Ride();
             Assert.AreEqual(want.Count, got.Count, "frames");
@@ -27,7 +28,10 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
                 Assert.AreEqual(want[i].Mode, got[i].Mode, $"frame {i} mode");
                 Assert.AreEqual(want[i].Home, got[i].Home, $"frame {i} home");
                 for (int k = 0; k < want[i].Transform.Length; k++)
-                    Assert.AreEqual(Bits(want[i].Transform[k]), Bits(got[i].Transform[k]), $"frame {i} transform[{k}] (pos 0-2, rot 3-6, fwd 7-9, fov 10)");
+                {
+                    Assert.AreEqual(Bits(want[i].Transform[k]), Bits(got[i].Transform[k]),
+                        $"frame {i} transform[{k}] (pos 0-2, rot 3-6, fwd 7-9, fov 10)");
+                }
             }
         }
 
@@ -35,7 +39,10 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         [Test]
         public void TurnAboutUpIsAngleAxis()
         {
-            var vs = new[] { new Vector3(0.6f, 0, 0.8f), new Vector3(-0.28f, 0, 0.96f), new Vector3(1, 0, 0), new Vector3(0.1f, 0.3f, -0.9f) };
+            var vs = new[]
+            {
+                new Vector3(0.6f, 0, 0.8f), new Vector3(-0.28f, 0, 0.96f), new Vector3(1, 0, 0), new Vector3(0.1f, 0.3f, -0.9f),
+            };
             int checks = 0;
             for (float deg = -400; deg <= 400; deg += 0.37f)
             {

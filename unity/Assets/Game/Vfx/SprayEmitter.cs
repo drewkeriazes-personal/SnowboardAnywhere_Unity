@@ -16,9 +16,9 @@ namespace SnowboardAnywhere.Game.Vfx
         public const int Max = 8192;
         /// <summary>most particles spawned in one frame (a burst or a hard stop)</summary>
         const int PerFrameCap = 48;
-        /// <summary>deep powder: the bow wave from BowFrom m/s, full by BowFull, BowRate a second at full; SpillRate over the tail when slow</summary>
+        /// <summary>deep powder: the bow wave from BowFrom m/s, full by BowFull, BowRate a second at full; SpillRate when slow</summary>
         const double BowFrom = 3, BowFull = 10, BowRate = 140, SpillRate = 30;
-        /// <summary>a tail press lifts BowTail of the bow wave and throws a rooster tail; a nose press buries the nose (BowNose more)</summary>
+        /// <summary>a tail press lifts BowTail of the bow wave and throws a rooster tail; a nose press digs BowNose more in</summary>
         const double BowTail = 0.85, BowNose = 0.4, RoosterRate = 110;
         /// <summary>SnowCover.ts buryGate: loose snow sets the board down from 5 cm, fully by 10</summary>
         const double BuryFrom = 0.05, BuryFull = 0.1;
@@ -222,7 +222,8 @@ namespace SnowboardAnywhere.Game.Vfx
                     // off the nose, out to its sides, up over the front foot
                     float at = 0.6f + 0.2f * R, keep = 0.45f + 0.3f * R, up = (1.4f + 2.2f * R) * lift;
                     var (kind, life, size) = Pick(0.75);
-                    Spawn(At(g, dir * at + o, 0.04f), dir * (sp * keep) + o * 6 + Float3.Up * (up * (kind > 0 ? 0.7f : 1)), life, size, kind);
+                    var v = dir * (sp * keep) + o * 6 + Float3.Up * (up * (kind > 0 ? 0.7f : 1));
+                    Spawn(At(g, dir * at + o, 0.04f), v, life, size, kind);
                 }
                 else if (k < spillTo)
                 {
@@ -236,7 +237,8 @@ namespace SnowboardAnywhere.Game.Vfx
                     // a tail press's rooster tail: up off the buried tail and left behind it
                     float at = 0.7f + 0.15f * R, keep = 0.15f + 0.3f * R, up = (1.0f + 1.8f * R) * lift;
                     var (kind, life, size) = Pick(0.6);
-                    Spawn(At(g, -dir * at + o, 0.04f), dir * (sp * keep) + o * 4 + Float3.Up * (up * (kind > 0 ? 0.7f : 1)), life, size, kind);
+                    var v = dir * (sp * keep) + o * 4 + Float3.Up * (up * (kind > 0 ? 0.7f : 1));
+                    Spawn(At(g, -dir * at + o, 0.04f), v, life, size, kind);
                 }
             }
         }

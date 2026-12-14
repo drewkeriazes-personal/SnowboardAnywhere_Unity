@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var cam = new TracksideCamera();
             var still = At(0, 0, 0, 0);
             var p = cam.Step(still, Ground, 30, -10);
-            Assert.AreEqual(WorldFrame.Point(0, 0, Ground.groundHeight(0, 0) + 1.6), p.Position, "no speed: the zero direction, on the rider's spot");
+            Assert.AreEqual(WorldFrame.Point(0, 0, Ground.groundHeight(0, 0) + 1.6), p.Position, "no speed: on the rider's spot");
             Assert.AreEqual(15f, p.Fov, "never under 15");
             var moving = At(0, 0, 10, 0);
             Assert.AreEqual(p.Position, cam.Step(moving, Ground, 68, 0).Position, "kept");
