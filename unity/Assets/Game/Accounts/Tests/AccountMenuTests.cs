@@ -148,12 +148,12 @@ namespace SnowboardAnywhere.Game.Accounts.Tests
             var st = ring.resolvedStyle;
             Assert.AreEqual(1f, st.opacity, "the ring shows");
             Assert.AreEqual(2f, st.borderTopWidth, "2 px");
-            Assert.That(Vector4.Distance(new Color32(0xff, 0xd1, 0x66, 0xff), (Vector4)st.borderTopColor), Is.LessThan(0.01f), "gold");
+            Assert.That(Vector4.Distance((Color)new Color32(0xff, 0xd1, 0x66, 0xff), st.borderTopColor), Is.LessThan(0.01f), "gold");
             Assert.AreEqual(github.worldBound.xMin - 5, ring.worldBound.xMin, 0.5f, "5 px outside the button");
             var gap = ring.Q(className: "focus-in").resolvedStyle;
             Assert.AreEqual(3f, gap.borderTopWidth, "the 3 px dark gap");
-            var bgDeep = new Color32(0x06, 0x0a, 0x14, 0xff);
-            Assert.That(Vector4.Distance(bgDeep, (Vector4)gap.borderTopColor), Is.LessThan(0.01f), "--bg-deep");
+            Color bgDeep = new Color32(0x06, 0x0a, 0x14, 0xff);
+            Assert.That(Vector4.Distance(bgDeep, gap.borderTopColor), Is.LessThan(0.01f), "--bg-deep");
         }
 
         [UnityTest, Timeout(60000)]
