@@ -57,3 +57,9 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The game's watcher: `unity/Assets/Game/Packs/Builds/BuildWatch.cs#BuildWatch`
 - The picker's search and build rows: `unity/Assets/Game/Packs/Builds/ResortBuilds.cs#ResortBuilds`
 - The shared typed HTTP helper: `unity/Assets/Game/Accounts/Model/Rest.cs#Send`
+
+## Forest streaming
+- Instance pages, the upload budget and the wait for the ground: `unity/Assets/Game/Trees/TreePages.cs#Upload`
+- Indirect draw indices (LOD, extra kit, shadow, capacity): `unity/Assets/Game/Trees/TreeDrawMap.cs#DrawCap`
+- LOD band edges for the Trees setting: `unity/Assets/Game/Trees/TreeBands.cs#Edges`
+- The GPU side (cull, draws, buffer growth): `unity/Assets/Game/Trees/TreeRenderer.cs#Draw`

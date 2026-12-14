@@ -264,7 +264,7 @@ namespace SnowboardAnywhere.Game.Trees
             uint drift = TreeGpu.Quantize(ShrubKit.Kinds[look.Kind].Drift, DriftMax);
             uint snowBits = TreeGpu.Quantize(bury.SnowLine, 1) | TreeGpu.Quantize(bury.Mound, 1) << 8 | drift << 16;
             // a kit mesh is flipped to Unity's z, so the three.js yaw flips sign, as for a tree
-            return TreeGpu.Extra(foot, h, look.Crown, -look.Yaw / (2 * Math.PI), 0, TreeRenderer.RockKits + look.Mesh, tint, snowBits);
+            return TreeGpu.Extra(foot, h, look.Crown, -look.Yaw / (2 * Math.PI), 0, TreeDrawMap.RockKits + look.Mesh, tint, snowBits);
         }
     }
 }

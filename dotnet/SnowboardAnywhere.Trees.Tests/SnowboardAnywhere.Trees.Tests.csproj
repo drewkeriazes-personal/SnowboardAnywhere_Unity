@@ -10,6 +10,14 @@
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
   </ItemGroup>
   <ItemGroup>
+    <!-- the forest's engine-free bookkeeping beside TreeRenderer (Game.Trees, a Unity assembly) -->
+    <Compile Include="../../unity/Assets/Game/Trees/TreeBands.cs" />
+    <Compile Include="../../unity/Assets/Game/Trees/TreeDrawMap.cs" />
+    <Compile Include="../../unity/Assets/Game/Trees/TreePages.cs" />
+    <Compile Include="../../unity/Assets/Game/Trees/TreeStream.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Trees/SnowboardAnywhere.Trees.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.TreeKit/SnowboardAnywhere.TreeKit.csproj" />
   </ItemGroup>
 </Project>
