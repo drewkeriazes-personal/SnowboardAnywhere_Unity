@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             Aura = new GhostAura(_view.Group, parent, GhostMaterials.Glow);
             Fire = new GhostFire(_view.Group, parent, ground, GhostMaterials.Glow);
             Trail = new GhostTrail(parent, ground, GhostMaterials.Glow);
-            Piles = new GhostPiles(parent, ground, GhostMaterials.Glow);
+            Banks = new GhostBanks(parent, ground, GhostMaterials.Glow);
+            Wake = new GhostWake(_view.Group, parent, ground, GhostMaterials.Glow);
             Materials = mats;
             Style = GhostStyle.Ice;
         }
@@ -50,8 +51,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         public bool Visible => _view.Group.gameObject.activeSelf;
         public GhostAura Aura { get; }
         public GhostTrail Trail { get; }
-        /// <summary>Ice's snow piles beside its path</summary>
-        public GhostPiles Piles { get; }
+        /// <summary>Ice's banks of snow either side of its path</summary>
+        public GhostBanks Banks { get; }
+        /// <summary>what each style leaves in the air and on the snow round it (sparkles, a light pillar, smoke, a dark pool)</summary>
+        public GhostWake Wake { get; }
         /// <summary>how the ghost's lasting path rides, for the player's rider (the rider's SnowPatch)</summary>
         public GhostPatch Patch { get; } = new GhostPatch();
         bool Freezes => Look.Ability == GhostAbility.Freeze;
@@ -91,8 +94,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Aura.Apply(Look);
                 Trail.Apply(Look);
                 if (!Melts) { Fire.Hide(); Melt?.Hide(); }
-                if (!Freezes) Piles.Hide();
-                Patch.Set(Trail, Piles, Look.Ability);
+                if (!Freezes) Banks.Hide();
+                Wake.Apply(Look);
+                Patch.Set(Trail, Look.Ability);
             }
         }
 
@@ -105,7 +109,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 Aura.Show(null);
                 Trail.Hide();
-                Piles.Hide();
+                Banks.Hide();
+                Wake.Hide();
                 Fire.Hide();
                 Melt?.Hide();
                 if (go.activeSelf) go.SetActive(false);
@@ -127,6 +132,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             _view.Update(r, dt, (s.f & 2) != 0, false);
             Aura.Show(_view.Rig[RiderRig.B.Head]);
             if (Melts) Fire.Show(s.x, s.y, s.t);
+            Wake.Show(s.x, s.y, s.t);
         }
 
         /// <summary>the melt stamps into <paramref name="deform"/> with the tracks' <paramref name="stamp"/> material</summary>
@@ -141,15 +147,16 @@ namespace SnowboardAnywhere.Game.RiderBody
             Trail.Show(best, time, Pose);
             if (Melts && Trail.Visible) Melt?.Show(Trail.Points, Trail.HalfWidths);
             else Melt?.Hide();
-            if (Freezes && Trail.Visible) Piles.Show(Trail, time);
-            else Piles.Hide();
+            if (Freezes && Trail.Visible) Banks.Show(Trail);
+            else Banks.Hide();
         }
 
         public void Destroy()
         {
             Aura.Destroy();
             Trail.Destroy();
-            Piles.Destroy();
+            Banks.Destroy();
+            Wake.Destroy();
             Fire.Destroy();
             Melt?.Destroy();
             _view.Destroy();

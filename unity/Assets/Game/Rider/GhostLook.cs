@@ -44,6 +44,24 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the HUD marker and the map dot</summary>
         public Color Marker { get; private set; }
         public bool Halo { get; private set; }
+        /// <summary>the glowing trail's width (m; 0 the default half metre)</summary>
+        public float TrailWidth { get; private set; }
+        /// <summary>
+        /// the wake: particles left in the world behind the ghost (sparkles, snow spray, smoke), its colours at birth and
+        /// death, per second, life (s), size (m), growth over life, rise (m/s), and whether it adds light; rate 0 for none
+        /// </summary>
+        public Color WakeStart { get; private set; }
+        public Color WakeEnd { get; private set; }
+        public float WakeRate { get; private set; }
+        public float WakeLife { get; private set; }
+        public Vector2 WakeSize { get; private set; }
+        public float WakeGrowth { get; private set; } = 1;
+        public float WakeRise { get; private set; }
+        public bool WakeAdditive { get; private set; }
+        /// <summary>a pillar of light standing on the ghost (alpha 0: none)</summary>
+        public Color Pillar { get; private set; }
+        /// <summary>a pool of darkness on the snow round the ghost (alpha 0: none)</summary>
+        public Color Pool { get; private set; }
         public GhostAbility Ability { get; private set; }
 
         static Color Hex(string hex, float a = 1)
@@ -66,7 +84,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleStart = Hex("#fff1b8", 0.7f), ParticleEnd = Hex("#ffcf4a", 0),
                         ParticleRate = 18, ParticleLife = 1.4f, ParticleRise = 1.1f,
                         ParticleSize = new Vector2(0.05f, 0.12f), ParticleGrowth = 0.6f, Stretched = true, Additive = true,
-                        Trail = Hex("#ffd76a", 0.55f), Marker = Hex("#ffd166"), Halo = true,
+                        Trail = Hex("#ffd76a", 0.8f), TrailWidth = 0.9f, Marker = Hex("#ffd166"), Halo = true,
+                        WakeStart = Hex("#fff3c4", 0.9f), WakeEnd = Hex("#ffc93a", 0), WakeRate = 70, WakeLife = 2.4f,
+                        WakeSize = new Vector2(0.05f, 0.14f), WakeGrowth = 0.4f, WakeRise = 0.35f, WakeAdditive = true,
+                        Pillar = Hex("#ffe08a", 0.35f),
                     };
                 case GhostStyle.Fire:
                     return new GhostLook
@@ -87,7 +108,11 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleStart = Hex("#14141a", 0.45f), ParticleEnd = Hex("#2a2a35", 0),
                         ParticleRate = 26, ParticleLife = 1.2f, ParticleRise = 0.5f,
                         ParticleSize = new Vector2(0.18f, 0.35f), ParticleGrowth = 1.8f,
-                        Trail = Hex("#101016", 0.55f), Marker = Hex("#1f1f2b"),
+                        // flat light: a pale wash over the snow that hides its bumps, rather than a dark line
+                        Trail = Hex("#c6cbd3", 0.72f), TrailWidth = 3.2f, Marker = Hex("#1f1f2b"),
+                        WakeStart = Hex("#0b0b10", 0.55f), WakeEnd = Hex("#1c1c26", 0), WakeRate = 40, WakeLife = 2.6f,
+                        WakeSize = new Vector2(0.4f, 0.9f), WakeGrowth = 2.2f, WakeRise = 0.3f,
+                        Pool = Hex("#050508", 0.7f),
                     };
                 case GhostStyle.Smoke:
                     return new GhostLook
@@ -97,7 +122,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleStart = Hex("#c9cdd4", 0.4f), ParticleEnd = Hex("#9aa0a8", 0),
                         ParticleRate = 45, ParticleLife = 2.2f, ParticleRise = 0.35f,
                         ParticleSize = new Vector2(0.35f, 0.6f), ParticleGrowth = 2.6f,
-                        Trail = Hex("#c2c6cd", 0.45f), Marker = Hex("#c9cdd4"),
+                        Trail = Hex("#c2c6cd", 0.3f), Marker = Hex("#c9cdd4"),
+                        // a bank of smoke hanging behind it: hard to see through from close behind
+                        WakeStart = Hex("#b4b9c1", 0.6f), WakeEnd = Hex("#9aa0a8", 0), WakeRate = 34, WakeLife = 5.5f,
+                        WakeSize = new Vector2(1.4f, 2.6f), WakeGrowth = 2.6f, WakeRise = 0.25f,
                     };
                 default:
                     return new GhostLook
@@ -108,6 +136,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                         ParticleRate = 22, ParticleLife = 0.9f, ParticleRise = 0.25f,
                         ParticleSize = new Vector2(0.025f, 0.06f), ParticleGrowth = 0.3f, Additive = true,
                         Trail = Hex("#9fd8ff", 0.5f), Marker = Hex("#9fd8ff"), Ability = GhostAbility.Freeze,
+                        // the spray it throws to either side, settling into its banks
+                        WakeStart = Hex("#f4f9ff", 0.8f), WakeEnd = Hex("#e2eefa", 0), WakeRate = 60, WakeLife = 1.3f,
+                        WakeSize = new Vector2(0.25f, 0.6f), WakeGrowth = 1.8f, WakeRise = 0.6f,
                     };
             }
         }

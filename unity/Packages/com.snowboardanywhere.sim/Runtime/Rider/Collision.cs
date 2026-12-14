@@ -30,6 +30,7 @@ namespace SnowboardAnywhere.Sim
         public static double GroundAt(Rider r, double x, double y, double z)
         {
             double g = r.Pack.groundHeight(x, y, z);
+            if (r.SnowPatch != null) g += r.SnowPatch.Bank(x, y);
             if (r.Collider == null) return g;
             var rb = RockBumpAt(r, x, y);
             if (rb != null) g += rb.B;
@@ -37,10 +38,22 @@ namespace SnowboardAnywhere.Sim
             return f > g ? f : g;
         }
 
+        /// <summary>the normal <paramref name="n"/> tilted by the slope of a patch's bank at (x, y), if there is one</summary>
+        static void TiltByBank(ISnowPatch p, double x, double y, double[] n)
+        {
+            const double e = 0.1;
+            double bx0 = p.Bank(x - e, y), bx1 = p.Bank(x + e, y), by0 = p.Bank(x, y - e), by1 = p.Bank(x, y + e);
+            if (bx0 == 0 && bx1 == 0 && by0 == 0 && by1 == 0) return;
+            double gx = (bx1 - bx0) / (2 * e), gy = (by1 - by0) / (2 * e);
+            double nz = Math.Max(0.2, n[2]), hx = -n[0] / nz + gx, hy = -n[1] / nz + gy, l = Geom2D.Length(hx, hy, 1);
+            n[0] = -hx / l; n[1] = -hy / l; n[2] = 1 / l;
+        }
+
         /// <summary>BUG-141: the ground's normal with a rock's dome on Realistic, as GroundAt's height</summary>
         public static double[] GroundNormalAt(Rider r, double x, double y, double z, double[] @out = null)
         {
             var n = r.Pack.groundNormal(x, y, @out, z);
+            if (r.SnowPatch != null) TiltByBank(r.SnowPatch, x, y, n);
             var rb = RockBumpAt(r, x, y);
             if (rb != null && rb.B > 0)
             {

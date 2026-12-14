@@ -36,6 +36,8 @@ namespace SnowboardAnywhere.Sim
     {
         /// <summary>change <paramref name="snow"/> (and <paramref name="surface"/>) at pack (<paramref name="x"/>, <paramref name="y"/>)</summary>
         void Apply(double x, double y, SnowState snow, SurfaceInfo surface);
+        /// <summary>snow heaped on the ground at (x, y) that rides as ground (m over it; 0 for none)</summary>
+        double Bank(double x, double y);
     }
 
     /// <summary>How a patch of snow rides: grip, drag0 (m/s^2), drag1 (per m/s), turn, skid scrub and loose depth (m).</summary>

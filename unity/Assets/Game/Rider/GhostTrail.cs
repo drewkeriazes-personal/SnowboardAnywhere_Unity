@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>how far back the glowing trail reaches (s of the ghost's run), its width (m) and its height over the ground (m)</summary>
         public const double Window = 8;
         const float Width = 0.5f, Lift = 0.04f;
-        /// <summary>Fire's cone: from <see cref="ConeTip"/> m wide at the board to <see cref="BurnWidth"/> m over <see cref="ConeAge"/> s</summary>
+        /// <summary>the lasting paths' cone: from <see cref="ConeTip"/> m wide at the board to their full width over <see cref="ConeAge"/> s</summary>
         public const float BurnWidth = 3.6f, ConeTip = 0.3f;
         public const double ConeAge = 0.6, BurnAge = 1.0;
         /// <summary>Ice's glazed strip (m)</summary>
@@ -47,6 +47,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         double _lastTime = double.NaN;
         Color _colour = Color.white;
         Mode _mode;
+        float _glowWidth = Width;
 
         public Material Material { get; }
         /// <summary>the ribbon drawn (its vertex colours carry the fade)</summary>
@@ -58,6 +59,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         public bool Visible => _root.gameObject.activeSelf;
         /// <summary>the path stays for the whole run (a style with an ability)</summary>
         public bool Lasting => _mode != Mode.Glow;
+        /// <summary>the run time the trail was last shown at (s)</summary>
+        public double Time => _lastTime;
+        /// <summary>the widest half width any path has (m)</summary>
+        public const double MaxHalfWidth = BurnWidth / 2;
 
         public GhostTrail(Transform parent, IGround ground, Shader glow)
         {
@@ -78,6 +83,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void Apply(GhostLook look)
         {
             _colour = look.Trail;
+            _glowWidth = look.TrailWidth > 0 ? look.TrailWidth : Width;
             _mode = look.Ability == GhostAbility.Melt ? Mode.Burn : look.Ability == GhostAbility.Freeze ? Mode.Ice : Mode.Glow;
             _rows.Clear();
             GhostMaterials.Blend(Material, look.Additive && _mode == Mode.Glow); // a lasting path covers the snow
@@ -126,15 +132,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the half width (m) of the path at a point <paramref name="age"/> s old</summary>
         double HalfWidth(double age)
         {
-            switch (_mode)
-            {
-                case Mode.Burn:
-                    double k = System.Math.Min(1, System.Math.Max(0, age / ConeAge));
-                    k = k * k * (3 - 2 * k);
-                    return (ConeTip + (BurnWidth - ConeTip) * k) / 2;
-                case Mode.Ice: return IceWidth / 2;
-                default: return Width / 2;
-            }
+            if (_mode == Mode.Glow) return _glowWidth / 2;
+            // both lasting paths fan out as a cone off the tail of the board
+            double k = System.Math.Min(1, System.Math.Max(0, age / ConeAge));
+            k = k * k * (3 - 2 * k);
+            double full = _mode == Mode.Burn ? BurnWidth : IceWidth;
+            return (ConeTip + (full - ConeTip) * k) / 2;
         }
 
         public void Hide()

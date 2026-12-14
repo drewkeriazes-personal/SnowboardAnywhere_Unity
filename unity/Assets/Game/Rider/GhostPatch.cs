@@ -6,8 +6,9 @@ namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
     /// How the ghost's lasting path rides, under the player's board in a time trial: Fire's singed strip is wet bare
-    /// ground (slow, and it scrapes like rock), Ice's strip is glazed (fast, little grip) and its snow piles bog the board
-    /// down like deep powder. Set on the player's rider only while a time trial runs a ghost with an ability.
+    /// ground (slow, and it scrapes like rock); Ice's strip is glazed (fast, little grip) between two banks of snow that
+    /// build up behind it, solid ground the board rides up, so the path becomes a luge run. Set on the player's rider
+    /// only while a time trial runs a ghost with an ability.
     /// </summary>
     public sealed class GhostPatch : ISnowPatch
     {
@@ -15,94 +16,176 @@ namespace SnowboardAnywhere.Game.RiderBody
         public static readonly SnowFeel Scorched = new SnowFeel(0.8, 1.4, 0.04, 0.85, 1.3, 0.05);
         /// <summary>glazed ice: a third of groomed's grip, almost no drag</summary>
         public static readonly SnowFeel Glazed = new SnowFeel(0.3, 0.02, 0, 1.0, 0.3, 0.003);
-        /// <summary>a heaped pile of loose snow</summary>
-        public static readonly SnowFeel Heaped = new SnowFeel(0.85, 1.1, 0.03, 0.7, 1.3, 0.35);
         /// <summary>the share of rock the singed strip reads as (the scrape sound and the rock grip)</summary>
         const double ScorchedRock = 0.6;
+        /// <summary>a bank's crest height (m), its width from the path's edge outward (m), where its crest sits across that
+        /// width, and the ghost's age (s) over which it builds from nothing</summary>
+        public const double BankHeight = 0.8, BankWidth = 1.8, BankCrest = 0.45, BankFrom = 0.2, BankBuilt = 1.5;
+        /// <summary>the segment grid's cell (m): wider than a half path plus a bank</summary>
+        const double Cell = 8;
 
         GhostTrail _trail;
-        GhostPiles _piles;
         GhostAbility _ability;
+        readonly Dictionary<long, List<int>> _grid = new Dictionary<long, List<int>>();
+        /// <summary>segments 1.._indexed are in the grid; the last segment (to the moving pose) is always checked</summary>
+        int _indexed;
+        int _seenCount;
 
-        /// <summary>the path to ride: <paramref name="trail"/>'s and <paramref name="piles"/>' for <paramref name="ability"/></summary>
-        public void Set(GhostTrail trail, GhostPiles piles, GhostAbility ability)
+        /// <summary>the path to ride: <paramref name="trail"/>'s, for <paramref name="ability"/></summary>
+        public void Set(GhostTrail trail, GhostAbility ability)
         {
-            _trail = trail; _piles = piles; _ability = ability;
+            _trail = trail; _ability = ability;
+            Reset();
         }
+
+        bool On => _trail != null && _trail.Visible && _ability != GhostAbility.None && _trail.Points.Count >= 2;
 
         public void Apply(double x, double y, SnowState snow, SurfaceInfo surface)
         {
-            if (_trail == null || !_trail.Visible || _ability == GhostAbility.None) return;
-            double w = OnPath(x, y);
+            if (!On) return;
+            Sync();
+            Nearest(x, y, out double d, out double h, out _);
+            if (double.IsInfinity(d) || h <= 0) return;
+            double k = Math.Clamp((d / h - 0.75) / 0.25, 0, 1);
+            double w = 1 - k * k * (3 - 2 * k);
             if (_ability == GhostAbility.Melt)
             {
                 Scorched.BlendInto(snow, w);
                 surface.Rock = Math.Max(surface.Rock, ScorchedRock * w);
             }
-            else
-            {
-                Glazed.BlendInto(snow, w);
-                if (_piles != null) Heaped.BlendInto(snow, _piles.InPile(x, y));
-            }
+            else Glazed.BlendInto(snow, w);
         }
 
-        /// <summary>0..1 how far inside the path (x, y) is: 1 inside three quarters of its half width, 0 off it</summary>
-        double OnPath(double x, double y)
+        public double Bank(double x, double y)
+        {
+            if (!On || _ability != GhostAbility.Freeze) return 0;
+            Sync();
+            // the highest bank of any nearby segment, but none inside the path itself (a tight bend's far bank never
+            // pokes into the run)
+            double best = 0;
+            bool inside = false;
+            Visit(x, y, (d, h, age) =>
+            {
+                if (d < h) inside = true;
+                else best = Math.Max(best, Profile(d - h, age));
+            });
+            return inside ? 0 : best;
+        }
+
+        /// <summary>a bank's height <paramref name="out"/> m outside the path's edge, built for <paramref name="age"/> s</summary>
+        public static double Profile(double @out, double age)
+        {
+            double s = @out / BankWidth;
+            if (s <= 0 || s >= 1) return 0;
+            double grown = Smooth((age - BankFrom) / (BankBuilt - BankFrom));
+            double shape = s < BankCrest ? Smooth(s / BankCrest) : 1 - Smooth((s - BankCrest) / (1 - BankCrest));
+            return BankHeight * grown * shape;
+        }
+
+        static double Smooth(double k)
+        {
+            k = Math.Clamp(k, 0, 1);
+            return k * k * (3 - 2 * k);
+        }
+
+        /// <summary>the distance to the path's centre line, its half width and its age there, at the nearest segment</summary>
+        void Nearest(double x, double y, out double dist, out double half, out double age)
+        {
+            double bd = double.PositiveInfinity, bh = 0, ba = 0;
+            Visit(x, y, (d, h, a) => { if (d < bd) { bd = d; bh = h; ba = a; } });
+            dist = bd; half = bh; age = ba;
+        }
+
+        void Visit(double x, double y, Action<double, double, double> each)
+        {
+            var pts = _trail.Points;
+            int n = pts.Count;
+            long key = Key(Math.Floor(x / Cell), Math.Floor(y / Cell));
+            if (_grid.TryGetValue(key, out var list)) foreach (int i in list) Segment(i, x, y, each);
+            if (n >= 2 && _indexed < n - 1) for (int i = _indexed + 1; i <= n - 1; i++) Segment(i, x, y, each);
+        }
+
+        void Segment(int i, double x, double y, Action<double, double, double> each)
         {
             var pts = _trail.Points;
             var half = _trail.HalfWidths;
-            double best = double.PositiveInfinity;
-            for (int i = 1; i < pts.Count; i++)
+            var a = pts[i - 1]; var b = pts[i];
+            double dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+            double t = len2 > 1e-9 ? Math.Clamp(((x - a.x) * dx + (y - a.y) * dy) / len2, 0, 1) : 0;
+            double cx = a.x + dx * t - x, cy = a.y + dy * t - y;
+            double h = half[i - 1] + (half[i] - half[i - 1]) * t;
+            double tm = a.t + (b.t - a.t) * t;
+            each(Math.Sqrt(cx * cx + cy * cy), h, _trail.Time - tm);
+        }
+
+        /// <summary>the grid follows the trail: settled segments go in once; a shorter trail (a new run) starts it over</summary>
+        void Sync()
+        {
+            int n = _trail.Points.Count;
+            if (n < _seenCount) Reset();
+            _seenCount = n;
+            var pts = _trail.Points;
+            // every segment but the last, whose end is the moving pose
+            for (int i = _indexed + 1; i <= n - 2; i++)
             {
                 var a = pts[i - 1]; var b = pts[i];
-                double reach = Math.Max(half[i - 1], half[i]) + 4;
-                if (Math.Abs(x - a.x) > reach + Math.Abs(b.x - a.x) || Math.Abs(y - a.y) > reach + Math.Abs(b.y - a.y)) continue;
-                double dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
-                double t = len2 > 1e-9 ? Math.Clamp(((x - a.x) * dx + (y - a.y) * dy) / len2, 0, 1) : 0;
-                double cx = a.x + dx * t - x, cy = a.y + dy * t - y;
-                double h = half[i - 1] + (half[i] - half[i - 1]) * t;
-                if (h <= 0) continue;
-                best = Math.Min(best, Math.Sqrt(cx * cx + cy * cy) / h);
+                double r = GhostTrail.MaxHalfWidth + BankWidth;
+                int x0 = (int)Math.Floor((Math.Min(a.x, b.x) - r) / Cell), x1 = (int)Math.Floor((Math.Max(a.x, b.x) + r) / Cell);
+                int y0 = (int)Math.Floor((Math.Min(a.y, b.y) - r) / Cell), y1 = (int)Math.Floor((Math.Max(a.y, b.y) + r) / Cell);
+                for (int cx = x0; cx <= x1; cx++)
+                    for (int cy = y0; cy <= y1; cy++)
+                    {
+                        long key = Key(cx, cy);
+                        if (!_grid.TryGetValue(key, out var list)) _grid[key] = list = new List<int>();
+                        list.Add(i);
+                    }
+                _indexed = i;
             }
-            double k = Math.Clamp((best - 0.75) / 0.25, 0, 1);
-            return 1 - k * k * (3 - 2 * k);
         }
+
+        void Reset()
+        {
+            _grid.Clear();
+            _indexed = 0;
+            _seenCount = 0;
+        }
+
+        static long Key(double cx, double cy) => ((long)cx << 32) ^ (uint)(int)cy;
     }
 
     /// <summary>
-    /// Ice's snow piles: small heaps beside its glazed path, one every <see cref="Every"/> m on alternate sides, each
-    /// building up over <see cref="Grow"/> s after the ghost passes.
+    /// Ice's banks of snow, drawn: two walls along its glazed path, each <see cref="GhostPatch.Profile"/> high across
+    /// its width, built up behind the ghost (the same heights the board rides).
     /// </summary>
-    public sealed class GhostPiles
+    public sealed class GhostBanks
     {
-        public const double Every = 7, Radius = 0.9, Height = 0.45, Grow = 1.5, Out = 0.5;
-        const int Rings = 4, Segments = 10;
+        /// <summary>vertices across one bank</summary>
+        const int Across = 7;
 
         readonly IGround _ground;
         readonly UnityEngine.Transform _root;
         readonly UnityEngine.Mesh _mesh;
-        readonly List<(double x, double y, double t)> _piles = new List<(double, double, double)>();
-        /// <summary>the ground height under each pile's vertices, read once per pile</summary>
-        readonly List<double[]> _bases = new List<double[]>();
         readonly List<UnityEngine.Vector3> _verts = new List<UnityEngine.Vector3>();
         readonly List<UnityEngine.Vector2> _uv = new List<UnityEngine.Vector2>();
         readonly List<UnityEngine.Color> _colours = new List<UnityEngine.Color>();
         readonly List<int> _tris = new List<int>();
-        double _time;
+        /// <summary>the ground height under each settled point's bank vertices, read once</summary>
+        readonly List<double[]> _bases = new List<double[]>();
+        int _built = -1;
 
         public UnityEngine.Material Material { get; }
         public bool Visible => _root.gameObject.activeSelf;
 
-        public GhostPiles(UnityEngine.Transform parent, IGround ground, UnityEngine.Shader glow)
+        public GhostBanks(UnityEngine.Transform parent, IGround ground, UnityEngine.Shader glow)
         {
             _ground = ground;
-            var go = new UnityEngine.GameObject("ghost snow piles", typeof(UnityEngine.MeshFilter), typeof(UnityEngine.MeshRenderer));
+            var go = new UnityEngine.GameObject("ghost snow banks", typeof(UnityEngine.MeshFilter), typeof(UnityEngine.MeshRenderer));
             _root = go.transform;
             _root.SetParent(parent, false);
-            _mesh = new UnityEngine.Mesh { name = "ghost snow piles", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            _mesh = new UnityEngine.Mesh { name = "ghost snow banks", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             _mesh.MarkDynamic();
             go.GetComponent<UnityEngine.MeshFilter>().sharedMesh = _mesh;
-            Material = new UnityEngine.Material(glow) { name = "ghost snow piles" };
+            Material = new UnityEngine.Material(glow) { name = "ghost snow banks" };
             Material.SetFloat("_Bare", 3);
             GhostMaterials.Blend(Material, false);
             var r = go.GetComponent<UnityEngine.MeshRenderer>();
@@ -111,112 +194,81 @@ namespace SnowboardAnywhere.Game.RiderBody
             go.SetActive(false);
         }
 
-        /// <summary>0..1 how deep into a pile (x, y) is</summary>
-        public double InPile(double x, double y)
+        /// <summary>the banks along <paramref name="trail"/>'s path; rebuilt as a point is added (about 10 times a second)</summary>
+        public void Show(GhostTrail trail)
         {
-            if (!Visible) return 0;
-            double best = 0;
-            foreach (var p in _piles)
-            {
-                double dx = x - p.x, dy = y - p.y;
-                if (Math.Abs(dx) > Radius || Math.Abs(dy) > Radius) continue;
-                double grown = Math.Clamp((_time - p.t) / Grow, 0, 1);
-                best = Math.Max(best, grown * Math.Max(0, 1 - Math.Sqrt(dx * dx + dy * dy) / Radius));
-            }
-            return Math.Min(1, best * 1.6);
-        }
-
-        /// <summary>the piles beside <paramref name="trail"/>'s path at run time <paramref name="time"/></summary>
-        public void Show(GhostTrail trail, double time)
-        {
-            if (time < _time) { _piles.Clear(); _bases.Clear(); }
-            _time = time;
             var pts = trail.Points;
-            var half = trail.HalfWidths;
-            // walk the path, dropping a pile every Every m; a pile once placed keeps its spot
-            double along = 0, next = Every;
-            int placed = 0;
-            for (int i = 1; i < pts.Count - 1; i++)
-            {
-                var a = pts[i - 1]; var b = pts[i];
-                double dx = b.x - a.x, dy = b.y - a.y, len = Math.Sqrt(dx * dx + dy * dy);
-                along += len;
-                if (along < next || len < 1e-6) continue;
-                next += Every;
-                if (placed++ < _piles.Count) continue;
-                double side = (placed % 2 == 0 ? 1 : -1) * (half[i] + Out + Radius * 0.6);
-                double x = b.x - dy / len * side, y = b.y + dx / len * side;
-                _piles.Add((x, y, b.t));
-                _bases.Add(Bases(x, y));
-            }
-            if (_piles.Count == 0) { Hide(); return; }
-            Build();
+            int n = pts.Count;
+            if (n < 2) { Hide(); return; }
+            if (n < _built) _bases.Clear();
+            if (n != _built) Build(trail);
+            _built = n;
             if (!_root.gameObject.activeSelf) _root.gameObject.SetActive(true);
         }
 
-        double[] Bases(double x, double y)
+        void Build(GhostTrail trail)
         {
-            var h = new double[Rings * Segments + 1];
-            h[0] = _ground.groundHeight(x, y);
-            for (int r = 1; r <= Rings; r++)
-                for (int s = 0; s < Segments; s++)
-                {
-                    double a = s * 2 * Math.PI / Segments, d = Radius * r / Rings;
-                    h[(r - 1) * Segments + s + 1] = _ground.groundHeight(x + Math.Cos(a) * d, y + Math.Sin(a) * d);
-                }
-            return h;
-        }
-
-        void Build()
-        {
-            _verts.Clear(); _uv.Clear(); _tris.Clear();
-            for (int p = 0; p < _piles.Count; p++)
+            var pts = trail.Points;
+            var half = trail.HalfWidths;
+            int n = pts.Count;
+            _verts.Clear(); _uv.Clear(); _colours.Clear(); _tris.Clear();
+            int row = 2 * Across;
+            for (int i = 0; i < n; i++)
             {
-                var pile = _piles[p];
-                var h = _bases[p];
-                double grown = Math.Clamp((_time - pile.t) / Grow, 0, 1);
-                double top = Height * grown * (0.8 + 0.4 * Frac(pile.x * 0.37 + pile.y * 0.71));
-                int o = _verts.Count;
-                _verts.Add(Local(pile.x, pile.y, h[0] + top));
-                _uv.Add(new UnityEngine.Vector2(0.5f, 0));
-                for (int r = 1; r <= Rings; r++)
-                    for (int s = 0; s < Segments; s++)
-                    {
-                        double a = s * 2 * Math.PI / Segments, d = Radius * r / Rings, f = (double)r / Rings;
-                        double rise = top * Math.Cos(f * Math.PI / 2) - 0.05 * f; // a dome, its rim tucked under the snow
-                        _verts.Add(Local(pile.x + Math.Cos(a) * d, pile.y + Math.Sin(a) * d, h[(r - 1) * Segments + s + 1] + rise));
-                        _uv.Add(new UnityEngine.Vector2(0.5f, (float)f));
-                    }
-                for (int s = 0; s < Segments; s++)
+                var a = pts[i > 0 ? i - 1 : i];
+                var b = pts[i < n - 1 ? i + 1 : i];
+                double dx = b.x - a.x, dy = b.y - a.y, len = Math.Sqrt(dx * dx + dy * dy);
+                double ux = len > 1e-6 ? -dy / len : 1, uy = len > 1e-6 ? dx / len : 0;
+                var p = pts[i];
+                double age = trail.Time - p.t, h = half[i];
+                bool settled = age > GhostPatch.BankBuilt + GhostTrail.ConeAge;
+                double[] bases = settled && i < _bases.Count ? _bases[i] : null;
+                if (bases == null)
                 {
-                    int s1 = (s + 1) % Segments;
-                    _tris.Add(o); _tris.Add(o + 1 + s1); _tris.Add(o + 1 + s);
-                    for (int r = 1; r < Rings; r++)
-                    {
-                        int a0 = o + 1 + (r - 1) * Segments, b0 = o + 1 + r * Segments;
-                        _tris.Add(a0 + s); _tris.Add(a0 + s1); _tris.Add(b0 + s);
-                        _tris.Add(a0 + s1); _tris.Add(b0 + s1); _tris.Add(b0 + s);
-                    }
+                    bases = new double[row];
+                    for (int side = 0; side < 2; side++)
+                        for (int j = 0; j < Across; j++)
+                        {
+                            double off = (side == 0 ? -1 : 1) * (h + GhostPatch.BankWidth * j / (Across - 1));
+                            bases[side * Across + j] = _ground.groundHeight(p.x + ux * off, p.y + uy * off);
+                        }
+                    if (settled && i == _bases.Count) _bases.Add(bases);
                 }
+                for (int side = 0; side < 2; side++)
+                    for (int j = 0; j < Across; j++)
+                    {
+                        double outw = GhostPatch.BankWidth * j / (Across - 1);
+                        double off = (side == 0 ? -1 : 1) * (h + outw);
+                        double z = bases[side * Across + j] + GhostPatch.Profile(outw, age) - (j == 0 || j == Across - 1 ? 0.05 : 0);
+                        _verts.Add(Local(p.x + ux * off, p.y + uy * off, z));
+                        _uv.Add(new UnityEngine.Vector2((float)j / (Across - 1), 0));
+                        _colours.Add(UnityEngine.Color.white);
+                    }
+                if (i == 0) continue;
+                int k = i * row, prev = k - row;
+                for (int side = 0; side < 2; side++)
+                    for (int j = 0; j < Across - 1; j++)
+                    {
+                        int o = side * Across + j;
+                        _tris.Add(prev + o); _tris.Add(k + o); _tris.Add(prev + o + 1);
+                        _tris.Add(prev + o + 1); _tris.Add(k + o); _tris.Add(k + o + 1);
+                    }
             }
             _mesh.Clear();
             _mesh.SetVertices(_verts);
             _mesh.SetUVs(0, _uv);
-            _colours.Clear();
-            for (int i = 0; i < _verts.Count; i++) _colours.Add(UnityEngine.Color.white);
             _mesh.SetColors(_colours);
             _mesh.SetTriangles(_tris, 0);
             _mesh.RecalculateNormals();
             _mesh.RecalculateBounds();
         }
 
-        static double Frac(double v) => v - Math.Floor(v);
-
         UnityEngine.Vector3 Local(double x, double y, double z) =>
             _root.parent.InverseTransformPoint(World.WorldFrame.ToUnity(x, y, z));
 
         public void Hide()
         {
+            _built = -1;
             if (_root.gameObject.activeSelf) _root.gameObject.SetActive(false);
         }
 
