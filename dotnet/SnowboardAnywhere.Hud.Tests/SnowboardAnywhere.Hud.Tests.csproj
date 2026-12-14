@@ -13,6 +13,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/ReplayBarText.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/ContextPrompt.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RestartHold.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/IKeyLabels.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

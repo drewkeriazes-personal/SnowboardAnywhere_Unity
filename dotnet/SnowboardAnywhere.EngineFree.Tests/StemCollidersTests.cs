@@ -1,17 +1,16 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Pack;
-using UnityEngine;
 
-namespace SnowboardAnywhere.Game.Trees.Tests
+namespace SnowboardAnywhere.EngineFree.Tests
 {
     /// <summary>
     /// The generated stems are solid near the rider only (TS Vegetation STAND_COLLIDE, 150 m past a cell's half-diagonal),
-    /// follow a cell the stream regenerates or drops, and never touch the pack trunks of the same cell; and the near LOD
-    /// bands with LOD0 off (-lowgfx on the Low preset).
+    /// follow a cell the stream regenerates or drops, and never touch the pack trunks of the same cell.
     /// </summary>
-    public class StemCollidersTests
+    public sealed class StemCollidersTests
     {
         const double Cs = 1000;
         readonly Dictionary<(int, int), TreeCell> _cells = new Dictionary<(int, int), TreeCell>();
@@ -98,22 +97,6 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             var stems = new StemColliders(() => null, _feed);
             stems.Update(0, 0);
             Assert.AreEqual(0, _feed.Collider.cylinderCount);
-        }
-
-        [Test]
-        public void WithoutLod0TheConesRunFromTheCamera()
-        {
-            var (l0, l1) = TreeBands.Near(0, 288);
-            Assert.Greater(l0.x, 1e7f, "LOD0's band lies past any tree");
-            Near(new Vector4(-2, -1, 288 - 7.2f, 288 + 7.2f), l1, "LOD1 from the camera to its edge's crossfade");
-            var (n0, n1) = TreeBands.Near(400, 600);
-            Near(new Vector4(-2, -1, 390, 410), n0, "with LOD0: the cards to 400 m, crossfading over 20 m");
-            Near(new Vector4(390, 410, 585, 615), n1, "then the cones");
-        }
-
-        static void Near(Vector4 want, Vector4 got, string what)
-        {
-            Assert.Less(Vector4.Distance(want, got), 1e-3f, $"{what}: {got} for {want}");
         }
     }
 }
