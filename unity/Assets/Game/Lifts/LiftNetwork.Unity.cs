@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Game.Lifts
             if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);
         }
 
-        /// <summary>destroy a lift's GameObject and the meshes made for it alone (its solid and cables; carrier models are shared)</summary>
+        /// <summary>destroy a lift's GameObject and the meshes made for it alone (its solid and cables; carriers share theirs)</summary>
         static void Drop(GameObject go)
         {
             if (go == null) return;
@@ -142,7 +142,8 @@ namespace SnowboardAnywhere.Game.Lifts
             Vector3 o = go.transform.position;
             objects[i] = go;
             var parts = new List<CombineInstance>();
-            void Put(Mesh m, Vector3 p, Quaternion q, Vector3 s) => parts.Add(new CombineInstance { mesh = m, transform = Matrix4x4.TRS(p - o, q, s) });
+            void Put(Mesh m, Vector3 p, Quaternion q, Vector3 s) =>
+                parts.Add(new CombineInstance { mesh = m, transform = Matrix4x4.TRS(p - o, q, s) });
             var yaw = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
 
             if (l.kind == LiftKind.carpet)
@@ -150,7 +151,8 @@ namespace SnowboardAnywhere.Game.Lifts
                 var belt = Model("carpet", LiftModels.Carpet);
                 for (int k = 0; k + 1 < l.curve.Length; k++)
                 {
-                    Vector3 p0 = U(l.curve[k][0], l.curve[k][1], l.curve[k][2]), p1 = U(l.curve[k + 1][0], l.curve[k + 1][1], l.curve[k + 1][2]);
+                    Vector3 p0 = U(l.curve[k][0], l.curve[k][1], l.curve[k][2]);
+                    Vector3 p1 = U(l.curve[k + 1][0], l.curve[k + 1][1], l.curve[k + 1][2]);
                     Put(belt, (p0 + p1) / 2, Quaternion.LookRotation(p1 - p0), new Vector3(1, 1, Vector3.Distance(p0, p1) + 0.05f));
                 }
                 Solid(go, "carpet", parts, false);
@@ -159,7 +161,8 @@ namespace SnowboardAnywhere.Game.Lifts
                 return;
             }
 
-            Mesh mast = Model("tower", LiftModels.Tower), head = Model("head", LiftModels.TowerHead), foot = Model("footing", LiftModels.Footing);
+            Mesh mast = Model("tower", LiftModels.Tower), head = Model("head", LiftModels.TowerHead);
+            Mesh foot = Model("footing", LiftModels.Footing);
             foreach (var t in l.towers)
             {
                 Put(mast, U(t[0], t[1], t[2]), Quaternion.identity, new Vector3(1, (float)t[3], 1));
@@ -193,7 +196,8 @@ namespace SnowboardAnywhere.Game.Lifts
 
             // carriers
             var cm = l.kind == LiftKind.gondola ? Model("gondola", LiftModels.Gondola)
-                : l.kind == LiftKind.surface ? Model(l.feature.Type == "t-bar" ? "tbar" : "platter", () => LiftModels.SurfaceHanger(l.feature.Type == "t-bar"))
+                : l.kind == LiftKind.surface
+                    ? Model(l.feature.Type == "t-bar" ? "tbar" : "platter", () => LiftModels.SurfaceHanger(l.feature.Type == "t-bar"))
                 : Model($"chair{l.seats}", () => LiftModels.Chair(l.seats));
             var holder = new GameObject("carriers").transform;
             holder.SetParent(go.transform, false);

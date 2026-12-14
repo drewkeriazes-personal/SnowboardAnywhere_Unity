@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Lifts.Tests
         [Test]
         public void WithNoGroundQueryEveryLiftShowsAtOnce() => Assert.IsTrue(AllShown(Network(Stream("synth"))));
 
-        /// <summary>with every tile under the line in, a pass every 0.5 s: coarse to far (level 1), then fine (level 2), then done</summary>
+        /// <summary>every tile under the line in: a pass each 0.5 s, coarse to far (level 1), then fine (level 2), then done</summary>
         [Test]
         public void MaintainPassesEveryHalfSecond()
         {
@@ -76,7 +76,8 @@ namespace SnowboardAnywhere.Lifts.Tests
             var express = Express(lifts);
             var st = express.feature.Stations;
             double x0 = st.Min(p => p[0]) - 30, y0 = st.Min(p => p[1]) - 30, x1 = st.Max(p => p[0]) + 30, y1 = st.Max(p => p[1]) + 30;
-            Repo.Until(() => stream.Reader.Sets.All(s => stream.Request(s, x0, y0, x1, y1)), () => stream.Apply(), "the tiles under the line");
+            Repo.Until(() => stream.Reader.Sets.All(s => stream.Request(s, x0, y0, x1, y1)), () => stream.Apply(),
+                "the tiles under the line");
             double bx = express.bottom[0], by = express.bottom[1];
             Assert.AreEqual(0, lifts.Maintain(0.25, bx, by), "a quarter second: no pass");
             Assert.AreEqual(1, lifts.Maintain(0.25, bx, by), "half a second: rebuilt on coarse to far");
@@ -126,7 +127,8 @@ namespace SnowboardAnywhere.Lifts.Tests
             Assert.That(d, Is.Ordered, "nearest first");
             Assert.That(d.All(v => v < 3000));
             Assert.AreSame(near[0], lifts.NearestBoardable(x, y, 3000), "the nearest is the first");
-            Assert.That(near.Count, Is.EqualTo(lifts.All.Count(l => Geom2D.Length(l.bottom[0] - x, l.bottom[1] - y) < 3000)), "all of them");
+            int within = lifts.All.Count(l => Geom2D.Length(l.bottom[0] - x, l.bottom[1] - y) < 3000);
+            Assert.That(near.Count, Is.EqualTo(within), "all of them");
         }
     }
 }
