@@ -125,6 +125,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             menu.Show();
             MenuNav.Push(menu.nav);
             yield return null;
+            MenuNav.Frame(0.016f); // a frame with no direction held, so the next press counts
             yield return null;
             var ride = menu.el.Q<Button>("ride");
             ShowsGap(ride, "RIDE, focused when the menu opens");
