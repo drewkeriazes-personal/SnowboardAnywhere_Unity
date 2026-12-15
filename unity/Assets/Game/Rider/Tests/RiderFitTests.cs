@@ -83,7 +83,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             var rig = Rig(Fit(TopFit.Shell, BottomFit.Baggy, true));
             foreach (var n in new[] { "body core", "body limbs" })
-                Assert.AreEqual(0, Part(rig, n).sharedMesh.GetTriangles((int)M.Pants).Length, $"{n}: no pants submesh");
+            {
+                // RigMesh.Build stops at the last slot used, so the core may end before the pants slot (the renderer's materials with it)
+                var m = Part(rig, n).sharedMesh;
+                Assert.That(m.subMeshCount <= (int)M.Pants || m.GetTriangles((int)M.Pants).Length == 0, $"{n}: no pants submesh");
+            }
             var two = Rig(RiderLook.Default);
             Assert.AreEqual(Part(two, "body limbs").sharedMesh.vertexCount, Part(rig, "body limbs").sharedMesh.vertexCount, "the same legs");
         }

@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Thigh = thigh; Knee = knee; Shin = shin; Cuff = cuff; BootRing = DropCrotch = bootRing;
         }
 
-        /// <summary>the fit table (taste values; the thigh stays inside the deck clearance's 0.115 m, RiderView DECK_CLEAR)</summary>
+        /// <summary>the fit table (taste values; RiderView's deck clearance adds the shin's and thigh's extra radius)</summary>
         public static FitShape Of(TopFit top, BottomFit bottom)
         {
             var (t, a, e, h, f, hood) = top switch
