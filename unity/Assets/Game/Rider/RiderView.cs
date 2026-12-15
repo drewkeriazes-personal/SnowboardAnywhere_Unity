@@ -201,6 +201,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             AirFlip(r);
             bool live = Incline(r, dt);
             float pv = BoardRoll(r, dt, snap, live);
+            Blow(r); // the clothes keep flapping through a crash
             // FEAT-046: a crash is a ragdoll tumble pulled along the sim's slide, so the rider gets up where the sim is;
             // then it blends back to the animated pose (RiderRagdoll.Recover, the end of Settle)
             if (r.Crashed > 0 && Ragdoll)
