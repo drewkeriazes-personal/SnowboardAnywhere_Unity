@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI.Map
@@ -40,18 +39,18 @@ namespace SnowboardAnywhere.Game.UI.Map
         public bool metric;
         /// <summary>the pack point under the cursor (or the crosshair), or null</summary>
         public double[] hover;
-        public string padHelp;
+        /// <summary>the pad drives the crosshair in the middle</summary>
+        public bool padActive => controls.PadActive;
 
         readonly PackReader pack;
         readonly MapViewport view;
+        readonly FlatMapControls controls;
         readonly Func<double, double, double> ground;
         readonly Func<HeightSet, bool> tilesIn;
         readonly VisualElement image, marks;
         readonly LabelLayer labels = new LabelLayer(), landmarkLabels = new LabelLayer();
         readonly Label info;
         bool opened;
-        (Vector2 at, float t, double cx, double cy)? down;
-        bool dragged;
 
         /// <param name="ground">pack height at x, y (the info line)</param>
         /// <param name="tilesIn">asks for every tile of a set over the resort; true once they are in (the hillshade waits for it)</param>
@@ -60,6 +59,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             this.pack = pack; this.ground = ground; this.tilesIn = tilesIn;
             raster = new MapRaster(pack);
             view = new MapViewport(raster.grid);
+            controls = new FlatMapControls(view, pack.Meta.Bounds);
             el = new VisualElement { name = "map-full", focusable = true };
             el.AddToClassList("map-full");
             image = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -83,30 +83,24 @@ namespace SnowboardAnywhere.Game.UI.Map
             el.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.target != el || e.button != 0) return;
-                down = (e.localPosition, Time.realtimeSinceStartup, cx, cy); dragged = false;
+                controls.PointerDown(e.localPosition.x, e.localPosition.y, Time.realtimeSinceStartupAsDouble);
                 el.CapturePointer(e.pointerId);
             });
             el.RegisterCallback<PointerMoveEvent>(e =>
             {
-                Vector2 at = e.localPosition;
-                if (down != null && (dragged || (at - down.Value.at).magnitude > 4))
-                {
-                    var d = down.Value;
-                    dragged = true;
-                    var S = Size;
-                    view.Drag(d.cx, d.cy, at.x - d.at.x, at.y - d.at.y, S.x, S.y);
-                }
-                padHelp = null;
-                hover = ToPack(at); Draw();
+                var S = Size;
+                controls.PointerMove(e.localPosition.x, e.localPosition.y, S.x, S.y);
+                hover = ToPack(e.localPosition); Draw();
             });
             el.RegisterCallback<PointerUpEvent>(e =>
             {
-                if (down == null) return;
-                if (!dragged && Time.realtimeSinceStartup - down.Value.t < 0.4f) { var p = ToPack(e.localPosition); if (p != null) onPick?.Invoke(p[0], p[1]); }
-                down = null; dragged = false;
+                if (!controls.Pressed) return;
+                var S = Size;
+                var p = controls.PointerUp(e.localPosition.x, e.localPosition.y, Time.realtimeSinceStartupAsDouble, S.x, S.y);
+                if (p != null) onPick?.Invoke(p[0], p[1]);
                 el.ReleasePointer(e.pointerId);
             });
-            el.RegisterCallback<PointerLeaveEvent>(e => { if (down == null) { hover = null; Draw(); } });
+            el.RegisterCallback<PointerLeaveEvent>(e => { if (!controls.Pressed) { hover = null; Draw(); } });
             el.RegisterCallback<GeometryChangedEvent>(e => { if (fullOpen) Draw(); });
         }
 
@@ -127,12 +121,10 @@ namespace SnowboardAnywhere.Game.UI.Map
 
         public double[] ToPack(Vector2 at) { var S = Size; return view.ToPack(at.x, at.y, S.x, S.y); }
 
-        void Reset() => view.Reset(pack.Meta.Bounds);
-
         public void Open()
         {
             fullOpen = true; raster.TryShade(tilesIn);
-            if (!opened) { opened = true; Reset(); }
+            if (!opened) { opened = true; controls.Reset(); }
             el.style.display = DisplayStyle.Flex;
             el.Focus();
             Draw();
@@ -148,38 +140,21 @@ namespace SnowboardAnywhere.Game.UI.Map
 
         public void Close()
         {
-            fullOpen = false; in3d = false; padHelp = null; hover = null; down = null;
+            fullOpen = false; in3d = false; hover = null;
+            controls.Close();
             el.style.display = DisplayStyle.None;
         }
 
         /// <summary>once a frame while open in 2D: the zoom keys, the pad, the hillshade once its tiles are in</summary>
-        public void Update(float dt)
+        public void Update(in MapInput input, float dt)
         {
             if (!fullOpen || in3d) return;
             if (!raster.shaded && raster.TryShade(tilesIn)) Draw();
-            var mid = Size / 2;
-            if (MapDraw.Pressed(Key.Equals) || MapDraw.Pressed(Key.NumpadPlus)) { ZoomAt(mid, 1.5); Draw(); }
-            else if (MapDraw.Pressed(Key.Minus) || MapDraw.Pressed(Key.NumpadMinus)) { ZoomAt(mid, 1 / 1.5); Draw(); }
-            else if (MapDraw.Pressed(Key.Home) || MapDraw.Pressed(Key.Digit0) || MapDraw.Pressed(Key.Numpad0)) { Reset(); Draw(); }
-            var pad = MapDraw.pad;
-            if (pad == null) return;
-            var stick = pad.leftStick.ReadValue();
-            float sx = MapDraw.Dz(stick.x), sy = -MapDraw.Dz(stick.y), z = MapDraw.Trig();
-            bool pick = pad.buttonSouth.wasPressedThisFrame;
-            // TS padDrive: the crosshair takes over once the pad is used (a stick, a trigger or Cross)
-            if (padHelp == null && sx == 0 && sy == 0 && z == 0 && !pick) return;
-            bool first = padHelp == null;
-            if (sx != 0 || sy != 0)
-            {
-                // the crosshair stays on the map, so Cross always has a spot under it
-                var S = Size;
-                view.PadMove(sx, sy, dt, S.x, S.y);
-            }
-            if (z != 0) ZoomAt(mid, Math.Exp(z * dt * 1.6));
-            padHelp = $"L stick move · R2 L2 zoom ({zoom:F1}x) · Cross drop in · Triangle 3D mountain view · Circle close";
-            hover = ToPack(mid);
-            if (pick && hover != null) onPick?.Invoke(hover[0], hover[1]);
-            if (fullOpen && (first || sx != 0 || sy != 0 || z != 0)) Draw();
+            var S = Size;
+            var f = controls.Frame(input, dt, S.x, S.y);
+            if (f.Crosshair) hover = ToPack(S / 2);
+            if (f.Pick != null) onPick?.Invoke(f.Pick[0], f.Pick[1]);
+            if (f.Redraw && fullOpen) Draw();
         }
 
         /// <summary>redraw: the image placed, the labels, the marks and the info line</summary>
@@ -192,8 +167,9 @@ namespace SnowboardAnywhere.Game.UI.Map
             image.style.width = (float)(raster.width * s); image.style.height = (float)(raster.height * s);
             DrawLabels(Math.Min(16, 11 + 2 * zoom), zoom >= 2, s);
             marks.MarkDirtyRepaint();
-            string help = padHelp
-                ?? $"click to drop in · scroll to zoom ({zoom:F1}x) · drag to pan · Home resets · V 3D mountain view · M or Esc to close";
+            string help = padActive
+                ? $"L stick move · R2 L2 zoom ({zoom:F1}x) · Cross drop in · Triangle 3D mountain view · Circle close"
+                : $"click to drop in · scroll to zoom ({zoom:F1}x) · drag to pan · Home resets · V 3D mountain view · M or Esc to close";
             string line = $"<b>{pack.Meta.Name}</b> · {help}";
             if (hover != null)
             {
@@ -230,7 +206,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             if (spawnPos != null) MapDraw.Dot(p, ToScreen(spawnPos[0], spawnPos[1]), 6, MapRaster.Hex(0x22c55e), white);
             if (ghost != null) MapDraw.Dot(p, ToScreen(ghost[0], ghost[1]), 6, ghostColor, new Color(1, 1, 1, 0.85f));
             MapDraw.Dot(p, ToScreen(riderX, riderY), 7, MapRaster.Hex(0xff3b30), white);
-            if (padHelp != null)
+            if (padActive)
             {
                 var c = Size / 2; var gold = MapRaster.Hex(0xffd166);
                 MapDraw.Line(p, c + new Vector2(-14, 0), c + new Vector2(-4, 0), gold, 2); MapDraw.Line(p, c + new Vector2(4, 0), c + new Vector2(14, 0), gold, 2);
