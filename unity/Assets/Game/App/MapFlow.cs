@@ -30,7 +30,6 @@ namespace SnowboardAnywhere.Game.App
         readonly Resort _resort;
         readonly Settings _settings;
         LiftRide _dropSpots;
-        bool _outrunAfterMap;
         /// <summary>the key that opened the map is not its close key this frame</summary>
         bool _justOpened;
         /// <summary>the piste lines as they were while riding, given back when the mountain view closes</summary>
@@ -78,13 +77,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>"or drop in from the map" on the menu: the mode the ride starts in (an Outrun waits for the map to close)</summary>
-        public Mode FromMenu(Mode m)
-        {
-            _outrunAfterMap = m == Mode.outrun;
-            if (!_outrunAfterMap) return m;
-            _rides.OutrunFor();
-            return Mode.free;
-        }
+        public Mode FromMenu(Mode m) => _rides.Modes.MapFromMenu(m);
 
         public void Open()
         {
@@ -135,7 +128,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>leaving the ride: the map shut and no Outrun waiting on it</summary>
         public void Close()
         {
-            _outrunAfterMap = false;
+            _rides.Modes.MapLeft();
             Screen.Close();
         }
 
@@ -148,18 +141,10 @@ namespace SnowboardAnywhere.Game.App
         void OnClosed()
         {
             Closed?.Invoke();
-            if (!_outrunAfterMap) return;
-            _outrunAfterMap = false;
-            _rides.StartOutrunHere();
+            _rides.Modes.MapClosed();
         }
 
-        void OnDrop(double x, double y, double h, DropZone z)
-        {
-            // a flag drop wins: the trial for that course, and an Outrun picked from the menu no longer starts once the map
-            // closes (TS Modes.rideCourse ends the Outrun before it starts the trial)
-            if (z?.course != null) _outrunAfterMap = false;
-            _rides.DropIn(x, y, h, z?.course);
-        }
+        void OnDrop(double x, double y, double h, DropZone z) => _rides.Modes.MapDrop(x, y, h, z?.course);
 
         /// <summary>where a zone drops the rider: the ground and the trees there brought in, then TS LiftRide's spot</summary>
         double[] DropSpot(DropZone z)
