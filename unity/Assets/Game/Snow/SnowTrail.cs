@@ -34,6 +34,7 @@ namespace SnowboardAnywhere.Game.Snow
                 if (printsShader != null && printStampShader != null) prints = new BootTrail(s.Ground, printsShader, printStampShader, deform, transform);
             }
             deform.enabled = snowDents;
+            prints?.StepAlone(s.Rider, Time.deltaTime);
             Frame(tracks, deform, s.Rider, Time.deltaTime, prints);
         }
 
@@ -41,7 +42,7 @@ namespace SnowboardAnywhere.Game.Snow
         public static void Frame(SnowTracks tracks, SnowDeform deform, Sim.Rider r, float dt, BootTrail prints = null, bool seated = false)
         {
             r.ApplyRenderPose();
-            try { tracks.Update(r, dt, seated); prints?.Update(r, dt, tracks.fillRate); }
+            try { tracks.Update(r, dt, seated); prints?.Update(dt, tracks.fillRate); }
             finally { r.RestoreSimPose(); }
             deform.Update(r.X, r.Y, r.Vx, r.Vy);
         }

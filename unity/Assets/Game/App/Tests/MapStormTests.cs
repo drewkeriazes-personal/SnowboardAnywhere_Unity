@@ -78,9 +78,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             AssertStorm("the map closed");
 
             app.OpenMap();
-            yield return null;
-            map.Toggle3d();
             yield return Frames();
+            Assert.True(map.mountain.on, "M reopens the mountain view the map was closed in");
             AssertOverview("the mountain view for a drop");
             map.mountain.Pick(map.mountain.zones[0]);
             t0 = Time.realtimeSinceStartup;

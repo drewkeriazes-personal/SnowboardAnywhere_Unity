@@ -285,6 +285,24 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
         }
 
+        /// <summary>
+        /// the feet posed by FK (seated, or the crash tumble) with the gear strapped on: each carrier placed so the ankle
+        /// anchor on it is on its foot, the board from the front (left) foot, each ski from its own boot (TS hangCarriersFromFeet)
+        /// </summary>
+        public void HangCarriersFromFeet()
+        {
+            for (int s = 0; s < 2; s++)
+            {
+                int ci = CarrierOf(s);
+                if (s == 1 && ci == CarrierOf(0)) break; // one board under both feet
+                Transform carrier = carriers[ci], anchor = s == 0 ? ankleL : ankleR, foot = this[s == 0 ? B.LeftFoot : B.RightFoot];
+                var relQ = Quaternion.Inverse(carrier.rotation) * anchor.rotation;
+                var relP = carrier.InverseTransformPoint(anchor.position);
+                carrier.rotation = foot.rotation * Quaternion.Inverse(relQ);
+                carrier.position = foot.position - carrier.rotation * relP;
+            }
+        }
+
         /// <summary>the carrier under a foot (0 left, 1 right): the deck under both, or the foot's own ski</summary>
         public int CarrierOf(int foot) => foot == 0 ? 0 : carriers.Length - 1;
 

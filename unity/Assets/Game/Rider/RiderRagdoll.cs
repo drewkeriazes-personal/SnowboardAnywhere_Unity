@@ -105,25 +105,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 }
                 b.rotation = cur;
             }
-            HangBoard(rig);
-        }
-
-        /// <summary>
-        /// the gear stays strapped on: each carrier placed so the ankle anchor on it is on its foot, the board from the front
-        /// (left) foot, each ski from its own boot (TS hangCarriersFromFeet)
-        /// </summary>
-        static void HangBoard(RiderRig rig)
-        {
-            for (int s = 0; s < 2; s++)
-            {
-                int ci = rig.CarrierOf(s);
-                if (s == 1 && ci == rig.CarrierOf(0)) break; // one board under both feet
-                Transform carrier = rig.carriers[ci], anchor = s == 0 ? rig.ankleL : rig.ankleR, foot = rig[RiderIK.Foot[s]];
-                var relQ = Quaternion.Inverse(carrier.rotation) * anchor.rotation;
-                var relP = carrier.InverseTransformPoint(anchor.position);
-                carrier.rotation = foot.rotation * Quaternion.Inverse(relQ);
-                carrier.position = foot.position - carrier.rotation * relP;
-            }
+            rig.HangCarriersFromFeet(); // the gear stays strapped on
         }
 
         /// <summary>the sim is up: let go, keep the last pose to ease out of, and put the board (or skis) back under the bindings</summary>

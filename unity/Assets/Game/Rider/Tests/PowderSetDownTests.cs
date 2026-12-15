@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
     /// nose up, both coming up with speed), the snow over the gear and the sag held ahead, a press moving the hold, the
     /// air lifting it out, shallow powder setting down less, and the groomers, ice and rock setting nothing down. The sim
     /// rider rides a plane with its own snow conditions (a powder day or a groomer day), held at each speed along its
-    /// heading as powdercheck holds it. The on-foot check (boots down by the boot sink) waits for on foot.
+    /// heading as powdercheck holds it. The on-foot check (boots down by the boot sink) is FootPoseTests in Rider/PlayTests.
     /// </summary>
     public sealed class PowderSetDownTests
     {

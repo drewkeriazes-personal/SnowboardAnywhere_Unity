@@ -233,7 +233,7 @@ namespace SnowboardAnywhere.Game.App
             if (Session != null)
             {
                 var r = Session.Rider;
-                r.PressMode = WireText.Parse<PressMode>(_settings.str("pressBalance") ?? "on");
+                r.PressMode = WireText.ParseOr(_settings.str("pressBalance"), PressMode.On);
                 r.Goofy = _settings.str("stance") == "goofy";
                 r.FallLine = Settings.FALL_LINE(_settings.str("fallLine"));
                 r.JumpMode = JumpMode;

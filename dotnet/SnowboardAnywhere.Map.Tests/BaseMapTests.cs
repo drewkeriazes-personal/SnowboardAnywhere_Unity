@@ -11,6 +11,8 @@ namespace SnowboardAnywhere.Map.Tests
     {
         static readonly Box Bounds = new Box { MinX = 0, MinY = 0, MaxX = 1024, MaxY = 512 };
 
+        static readonly (double, double)[] None = new (double, double)[0];
+
         static Features Resort()
         {
             var f = new Features();
@@ -43,7 +45,7 @@ namespace SnowboardAnywhere.Map.Tests
         [Test]
         public void DrawsTheFeaturesOnPaper()
         {
-            var m = new BaseMap(Bounds, Resort());
+            var m = new BaseMap(Bounds, Resort(), None);
             Assert.AreEqual(Rgba.Hex(0xdfe7f2), At(m, 900, 50), "the paper where nothing is");
             Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 100, 100.5), "the lift's end dot");
             Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 200, 100.5), "the lift line");
@@ -55,7 +57,7 @@ namespace SnowboardAnywhere.Map.Tests
         [Test]
         public void ShadesOnlyOnceTheSetIsIn()
         {
-            var m = new BaseMap(Bounds, Resort());
+            var m = new BaseMap(Bounds, Resort(), None);
             int asked = 0;
             Assert.False(m.TryShade(null, 0, 2000, s => { asked++; return true; }), "no height set");
             Assert.False(m.TryShade(Flat(1000), 0, 2000, s => { asked++; return false; }), "its tiles not in");
@@ -68,7 +70,7 @@ namespace SnowboardAnywhere.Map.Tests
         [Test]
         public void FlatGroundTakesTheLightStraightOn()
         {
-            var m = new BaseMap(Bounds, Resort());
+            var m = new BaseMap(Bounds, Resort(), None);
             m.TryShade(Flat(1000), 0, 2000, s => true);
             // a flat normal against the light (-0.5, 0.6, 0.62): shade 0.62, halfway up the range (t 0.5)
             double v = 0.45 + 0.55 * 0.62;
@@ -79,7 +81,7 @@ namespace SnowboardAnywhere.Map.Tests
         [Test]
         public void NoDataShadesHalfway()
         {
-            var m = new BaseMap(Bounds, Resort());
+            var m = new BaseMap(Bounds, Resort(), None);
             m.TryShade(Flat(float.NaN), 0, 2000, s => true);
             double v = 0.45 + 0.55 * 0.6;
             Assert.AreEqual(new Rgba((byte)(int)(255 * v * 0.91), (byte)(int)(255 * v * 0.93), (byte)(int)(255 * v), 255), At(m, 900, 50));
@@ -88,14 +90,27 @@ namespace SnowboardAnywhere.Map.Tests
         [Test]
         public void ASlopeFacingTheLightIsBrighter()
         {
-            var lit = new BaseMap(Bounds, new Features());
+            var lit = new BaseMap(Bounds, new Features(), None);
             var set = Set();
             // rising to the south: the slope faces north, toward the light
             set.SetTile(0, 0, Enumerable.Range(0, 256).Select(i => (float)(i / 16 * 32)).ToArray());
             lit.TryShade(set, 0, 2000, s => true);
-            var flat = new BaseMap(Bounds, new Features());
+            var flat = new BaseMap(Bounds, new Features(), None);
             flat.TryShade(Flat(500), 0, 2000, s => true);
             Assert.Greater(lit.Canvas[500, 300].B, flat.Canvas[500, 300].B);
+        }
+
+        [Test]
+        public void ALandmarkIsAGoldDiamondOverTheHillshade()
+        {
+            // centred on a pixel, so the 5 px half diagonal ends on pixel centres
+            var at = new[] { (600.5, 200.5) };
+            var m = new BaseMap(Bounds, new Features(), at);
+            Assert.AreEqual(Rgba.Hex(0xe8b931), At(m, 600.5, 200.5), "the gold fill");
+            Assert.AreEqual(Rgba.Hex(0x3a2b20), At(m, 600.5, 205.5), "the dark edge at its top corner");
+            Assert.AreEqual(Rgba.Hex(0xdfe7f2), At(m, 600.5, 208.5), "paper past it");
+            m.TryShade(Flat(1000), 0, 2000, s => true);
+            Assert.AreEqual(Rgba.Hex(0xe8b931), At(m, 600.5, 200.5), "drawn again over the hillshade");
         }
     }
 }
