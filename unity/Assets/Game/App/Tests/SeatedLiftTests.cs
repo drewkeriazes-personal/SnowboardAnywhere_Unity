@@ -17,7 +17,8 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// Seated on a chair in the production ride (TS RiderChair, RiderView `seated`, RideFrame's `hold`): from the boarding
-    /// frame the rider's own chair is under their hips with its hanger up to the cable and the line's carrier there hidden;
+    /// frame the rider's own chair carries them with its hanger up to the cable and the line's carrier there hidden, and
+    /// half a second on they sit on its seat;
     /// up on the cable the seat is still under them and faces up the line; the chair's swing goes on the drawn rider once a
     /// frame; behind the map the ride carries on; at the top the chair goes and the line's carrier is back. Play mode,
     /// needs packs/vail.
@@ -83,11 +84,15 @@ namespace SnowboardAnywhere.Game.App.Tests
             var r = Session.Rider;
 
             // boarding: carried by their own chair, the hanger up to the cable, not floating
-            AssertSeatUnderHips("boarding");
+            Assert.True(Scene.Chair.Shown, "the rider's own chair from the boarding frame");
             Assert.True(Scene.Chair.HangerShown, "in the loading dip the hanger reaches up");
             float cable = WorldFrame.ToUnity(r.X, r.Y, Session.Lift.cableY).y;
             Assert.That(Scene.Chair.HangerTop.y, Is.EqualTo(cable).Within(0.05f), "to the cable");
             Assert.AreEqual(1, Carriers(lift).Count(c => !c.gameObject.activeSelf), "the line's carrier at the rider hidden");
+            // the pose eases into the seat at the pose blend's rate (TS lerpPose at dt * 10), still in the dip
+            for (int i = 0; i < 30; i++) Frame();
+            AssertSeatUnderHips("sat down in the dip");
+            Assert.True(Scene.Chair.HangerShown, "still in the loading dip");
 
             for (int i = 0; i < 240; i++) Frame();
             Assert.True(Session.OnLift, "still riding");
