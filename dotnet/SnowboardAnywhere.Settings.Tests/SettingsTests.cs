@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// so is Music download (the web game served its music; this one downloads it once)
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
-        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "outfit.head", "outfit.hands" };
+        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
@@ -203,6 +203,8 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual("beanie", SettingsRows.ById("outfit.head").get(s), "the preset kept the head");
             Assert.AreEqual("mitts", SettingsRows.ById("outfit.hands").get(s));
             Assert.AreEqual("Neon 90s", SettingsRows.ById("outfit.preset").get(s), "and still reads as the preset");
+            Assert.AreEqual("baggy", SettingsRows.ById("outfit.bottom").get(Game.UI.Settings.Defaults()), "FEAT-596: baggy by default");
+            Assert.AreEqual(false, SettingsRows.ById("outfit.onePiece").get(Game.UI.Settings.Defaults()));
         }
 
         /// <summary>every valued row, changed to a value other than its default, is still that value after a save to disk and a fresh load</summary>

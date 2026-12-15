@@ -144,9 +144,9 @@ namespace SnowboardAnywhere.Game.UI
             kind = RowKind.color, id = "outfit." + k, what = "outfit", label = label, desc = D($"The {label.ToLowerInvariant()} colour. Pick any colour; the preset shows Custom after."),
             get = s => s.obj("outfit")[k], set = (s, v) => s.obj("outfit")[k] = Str(v),
         };
-        static Row Piece(string k, string label, Opt[] opts, string desc) => new Row
+        static Row Piece(string k, string label, Opt[] opts, string desc, RowKind kind = RowKind.pick) => new Row
         {
-            kind = RowKind.pick, id = "outfit." + k, what = "outfit", label = label, desc = D(desc), opts = _ => opts,
+            kind = kind, id = "outfit." + k, what = "outfit", label = label, desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
             get = s => s.obj("outfit").TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k], set = (s, v) => s.obj("outfit")[k] = v,
         };
         static Row Outrun(RowKind kind, string k, string label, Opt[] opts, string desc) => new Row
@@ -316,6 +316,9 @@ namespace SnowboardAnywhere.Game.UI
                 Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"), Colour("board", "Board"),
                 Piece("head", "Head", O(("helmet", "Helmet"), ("beanie", "Beanie"), ("hood", "Hood"), ("bare", "Bare")), "What's on your head. The goggles stay on with each."),
                 Piece("hands", "Hands", O(("gloves", "Gloves"), ("mitts", "Mitts")), "Gloves or mitts."),
+                Piece("top", "Top", O(("shell", "Shell"), ("puffy", "Puffy"), ("hoodie", "Hoodie"), ("tallTee", "Tall tee")), "The jacket's fit: a shell, a puffy, a hoodie (longer, with a hood on the back), or a tall tee past the hips."),
+                Piece("bottom", "Bottom", O(("baggy", "Baggy"), ("shell", "Shell"), ("slim", "Slim")), "The pants' fit: baggy, a shell, or slim."),
+                Piece("onePiece", "One-piece", null, "The pants in the jacket's colour, as one suit.", RowKind.toggle),
             } },
 
             new Section { cat = "access", title = "Display", rows = new[] {

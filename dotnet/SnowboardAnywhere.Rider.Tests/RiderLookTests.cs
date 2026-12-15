@@ -41,6 +41,31 @@ namespace SnowboardAnywhere.Rider.Tests
         }
 
         [Test]
+        public void ReadsTheFit()
+        {
+            var look = Of(("top", "tallTee"), ("bottom", "slim"), ("onePiece", true));
+            Assert.AreEqual((TopFit.TallTee, BottomFit.Slim, true), (look.Top, look.Bottom, look.OnePiece));
+            Assert.AreEqual((TopFit.Shell, BottomFit.Baggy, false), (RiderLook.Default.Top, RiderLook.Default.Bottom, RiderLook.Default.OnePiece),
+                "FEAT-596: the default is a shell over baggy pants");
+            var odd = Of(("top", "cape"), ("bottom", "2"), ("onePiece", "yes"));
+            Assert.AreEqual(RiderLook.Default, odd, "an unknown fit or a non-bool one-piece is the default");
+            Assert.AreEqual("tallTee", RiderLook.Key(TopFit.TallTee));
+        }
+
+        [Test]
+        public void FitTable()
+        {
+            var baggy = FitShape.Of(TopFit.Shell, BottomFit.Baggy);
+            var slim = FitShape.Of(TopFit.Shell, BottomFit.Slim);
+            Assert.Greater(baggy.Shin, 1); Assert.Less(slim.Shin, 1);
+            Assert.IsTrue(baggy.BootRing && baggy.DropCrotch);
+            Assert.Less(0.092 * baggy.Thigh, 0.115, "a baggy thigh stays inside the deck clearance");
+            Assert.AreEqual(0.08f, FitShape.Of(TopFit.Hoodie, BottomFit.Shell).HemDrop, 1e-6);
+            Assert.AreEqual(0.25f, FitShape.Of(TopFit.TallTee, BottomFit.Shell).HemDrop, 1e-6);
+            Assert.IsTrue(FitShape.Of(TopFit.Hoodie, BottomFit.Shell).Hood);
+        }
+
+        [Test]
         public void ComparesByValue()
         {
             Assert.IsTrue(new RiderLook(HeadPiece.Hood, HandPiece.Gloves).Equals(new RiderLook(HeadPiece.Hood, HandPiece.Gloves)));
