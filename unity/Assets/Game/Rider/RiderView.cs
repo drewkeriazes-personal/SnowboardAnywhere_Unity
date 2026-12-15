@@ -18,8 +18,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// The press (board flex and tip, the press pose, balance arms, the hips over the loaded end, the head kept level)
     /// is in RiderPress.cs, skating one-footed in RiderSkate.cs, the skier's skis, poles and hands in RiderSki.cs, the
     /// set-down into loose snow and the snow over the gear in RiderSnow.cs. The legs soak up mogul bumps through
-    /// <see cref="Absorb"/>. In the air the flip turns the whole rider. On foot is RiderView.Foot.cs. Not ported: seated.
-    /// First person is RiderFirstPerson.cs; the crash ragdoll is RiderRagdoll.cs (U-62).
+    /// <see cref="Absorb"/>. In the air the flip turns the whole rider. On foot is RiderView.Foot.cs, seated on a lift
+    /// RiderView.Seated.cs. First person is RiderFirstPerson.cs; the crash ragdoll is RiderRagdoll.cs (U-62).
     /// </summary>
     public sealed partial class RiderView
     {
@@ -148,11 +148,13 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// one frame: the sim's state (its render pose applied), the frame's dt and the tuck and grab inputs;
-        /// <paramref name="seated"/> on a chair or in a gondola, where the legs soak up no bumps (the seated pose is #470)
+        /// <paramref name="seated"/> on a chair or in a gondola (RiderView.Seated.cs)
         /// </summary>
         public void Update(SimRider r, float dt, bool tuck, bool grab, bool seated = false)
         {
             SetGear(r.Goofy, r.Discipline);
+            ShowBoard();
+            this.seated = seated;
             // FEAT-139: a snowboard is drawn turned round riding switch or goofy (not both); skis and the chair never are
             Facing = Board && !seated && r.Switch != r.Goofy ? -1 : 1;
             if (DrawOnFoot(r, dt, seated)) return;
@@ -162,10 +164,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             absorbHips = strapped ? (float)Absorb.Hips : 0;
             Group.position = WorldFrame.ToUnity(r.X, r.Y, r.Z + (strapped ? Absorb.BoardOff : 0));
             // ---- orientation: the board along its yaw, up along the ground normal (toward world up in the air)
-            float yaw = (float)r.BoardYaw + (Facing < 0 ? Mathf.PI : 0);
+            float yaw = seated ? (float)r.Heading : (float)r.BoardYaw + (Facing < 0 ? Mathf.PI : 0);
             // BUG-056: the board as drawn follows the physics yaw BoardLag behind, so the body (posed ahead) turns first.
-            // Landings, crashes and a jump in state snap it.
-            bool snap = !visLive || r.Crashed > 0 || (r.OnGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
+            // Landings, crashes, the chair and a jump in state snap it.
+            bool snap = !visLive || seated || r.Crashed > 0 || (r.OnGround && !prevGround) || Mathf.Abs(Wrap(yaw - yawF.x)) > 1;
             prevGround = r.OnGround; visLive = true;
             if (snap) yawF.Snap(yaw); else yawF.To(yawF.x + Wrap(yaw - yawF.x), BoardLag, dt);
             var n = WorldFrame.Dir(r.Normal);
@@ -182,7 +184,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float pv = BoardRoll(r, dt, snap, live);
             // FEAT-046: a crash is a ragdoll tumble pulled along the sim's slide, so the rider gets up where the sim is;
             // then it blends back to the animated pose (RiderRagdoll.Recover, the end of Settle)
-            if (r.Crashed > 0 && Ragdoll)
+            if (r.Crashed > 0 && Ragdoll && !seated)
             {
                 if (!Tumble.active) Tumble.Start(Rig, r);
                 Tumble.Update(Rig, r, dt);
@@ -190,7 +192,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             if (Tumble.active) Tumble.Stop(Rig);
             float roll = BlendPose(r, dt, tuck, grab);
-            bool free = r.Crashed <= 0;
+            bool free = !seated && r.Crashed <= 0;
             BodyLayer(r, dt, free, yaw, roll);
             Settle(r, dt, tuck, free, pv);
         }
@@ -204,13 +206,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             float brakeG = Facing * (float)(r.BrakeSide * r.BrakeAcc / 9.81);
             float latG = Facing * (float)(r.LateralG * (1 - r.BrakeAmt)) + brakeG;
-            bool live = r.OnGround && r.Crashed <= 0;
+            bool live = r.OnGround && !seated && r.Crashed <= 0;
             float edgeAhead = live ? (float)(r.PredictEdge(LeadHips) - r.Edge) : 0;
             float k = Mathf.Min(1, Mathf.Abs(edgeAhead) / LEAD_BLEND) * (1 - (float)r.BrakeAmt);
             float leanMax = LEAN_MAX + (LEAN_HARD - LEAN_MAX) * (live ? (float)r.HardCarve : 0);
             float measured = Mathf.Clamp(Mathf.Atan(latG), -leanMax, leanMax);
             float ahead = Facing * (float)r.PredictIncline(LeadHips);
-            float phi = r.OnGround ? Mathf.Clamp(measured + (ahead - measured) * k, -leanMax, leanMax) : 0;
+            float phi = r.OnGround && !seated ? Mathf.Clamp(measured + (ahead - measured) * k, -leanMax, leanMax) : 0;
             leanF.To(phi, BODY_RESPONSE, dt);
             return live;
         }
@@ -279,7 +281,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             var t = target.Copy(P.neutral);
             float roll = 0;
-            if (r.Crashed > 0) t.LerpTo(P.crash, 1); // only without the ragdoll (Ragdoll off)
+            if (seated) t.LerpTo(SeatedPose, 1);
+            else if (r.Crashed > 0) t.LerpTo(P.crash, 1); // only without the ragdoll (Ragdoll off)
             else if (!r.OnGround)
             {
                 t.LerpTo(grab ? P.grab : P.air, 1);
@@ -443,9 +446,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             float le = p.lElbow, re = p.rElbow;
             p.hipsY += Mathf.Sin(now * 2.1f) * 0.004f; p.torso.x += Mathf.Sin(now * 1.3f) * 0.015f;
             float hipZ = 0, knees = 0;
-            if (Board)
+            if (Board) BalanceArms(r, dt, free);
+            if (Board && !seated)
             {
-                BalanceArms(r, dt, free);
                 // BUG-047: the hips sit over the loaded end and never below the deck under them
                 hipZ = HipsAlong(r, dt, free);
                 float floor = HipFloor(hipZ);
@@ -463,7 +466,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Vector3 lp = fwd + nose * (toeIn - bow), rp = fwd + nose * (toeIn + bow);
             bool press = Board && free, deckCheck = Board && free && r.OnGround;
             if (press) PressLegs(r);
-            FootGap = RiderIK.PinFeet(Rig, lp, rp);
+            FootGap = FeetOnGear(lp, rp);
             if (nearSnow || deckCheck)
                 for (int it = 0; it < 4; it++)
                 {

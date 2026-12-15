@@ -138,6 +138,7 @@ namespace SnowboardAnywhere.Game.App
 
         public void Frame(float dt)
         {
+            _scene.Held(dt); // TS's `hold` drive: a lift ride carries on behind the map
             if (_justOpened) _justOpened = false;
             else Screen.Update(dt);
         }
