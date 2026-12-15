@@ -74,6 +74,13 @@ namespace SnowboardAnywhere.Game.UI
             }
         }
 
+        /// <summary>the ghosts ride on the body the player picked in Settings > Rider > Outfit > Rider model, in their own outfits</summary>
+        public void Dress(Settings s)
+        {
+            var look = RiderLook.Default.WithModel(RiderLook.FromOutfit(s.obj("outfit")).Model);
+            foreach (var g in _ghosts) g.View.SetLook(look);
+        }
+
         /// <summary>
         /// the outfit on the see-through template, opaque until a fade: it writes depth as an opaque body does (three.js
         /// keeps depth writes on a transparent material), and is see-through from the start so a fade needs no new variant
