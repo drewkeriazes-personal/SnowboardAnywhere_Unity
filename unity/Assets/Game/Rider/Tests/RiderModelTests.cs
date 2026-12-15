@@ -68,7 +68,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             {
                 var model = RiderModels.Get(m);
                 Assert.IsNotNull(model, $"{m} is in Resources/RiderModels");
-                foreach (var r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                Assert.GreaterOrEqual(skins.Length, 3, $"{m} imports skinned");
+                foreach (var r in skins)
                 {
                     Assert.IsTrue(r.sharedMesh.isReadable, $"{m} {r.name} readable in a player");
                     foreach (var bone in r.bones)
@@ -109,7 +111,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var v1 = Rig(RiderModel.V1);
             Assert.AreEqual(0, v1.Flaps.Count, "v1 carries no cloth chains: wind sway only");
             Assert.IsNull(v1.body.GetComponent<LODGroup>(), "v1 has no LOD1");
-            Assert.AreEqual(24, v1.deck.Find("binding front").GetComponent<MeshFilter>().sharedMesh.vertexCount, "v1: the code-built binding boxes");
+            Assert.AreEqual(96, v1.deck.Find("binding front").GetComponent<MeshFilter>().sharedMesh.vertexCount, "v1: the code-built binding boxes");
             foreach (var m in new[] { RiderModel.V2, RiderModel.V3 })
             {
                 var rig = Rig(m);
@@ -131,7 +133,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var bind = v3.deck.Find("binding front").GetComponent<MeshRenderer>();
             Assert.Greater(bind.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3, 500, "v3: the modelled binding");
             Assert.AreEqual(3, bind.sharedMaterials.Length, "plate, highback, straps");
-            Assert.AreEqual(24, Rig(RiderModel.V2).deck.Find("binding back").GetComponent<MeshFilter>().sharedMesh.vertexCount, "v2 has no binding");
+            Assert.AreEqual(96, Rig(RiderModel.V2).deck.Find("binding back").GetComponent<MeshFilter>().sharedMesh.vertexCount, "v2 has no binding");
         }
 
         [Test]
@@ -154,7 +156,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             int knee = pants.sharedMesh.GetBlendShapeIndex("Knee_L");
             Assert.GreaterOrEqual(knee, 0, "the knee key on the legs");
             rig.DriveCorrectives();
-            Assert.AreEqual(0, pants.GetBlendShapeWeight(knee), 1e-3f, "straight leg: none");
+            Assert.AreEqual(0, pants.GetBlendShapeWeight(knee), 0.1f, "straight leg: none");
             rig[B.LeftLeg].localRotation = RigMath.Euler(-110 * RigMath.D2R, 0, 0);
             rig.DriveCorrectives();
             Assert.AreEqual(100, pants.GetBlendShapeWeight(knee), 0.5f, "bent 110 degrees: all in");

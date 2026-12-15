@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Game.People.Tests
             {
                 int v1 = Tris(RiderModel.V1), v3 = Tris(RiderModel.V3);
                 Assert.Greater(v1, 12000, "v1 has no LOD1: the full body");
-                Assert.Less(v3, 4500, "v3: LOD1 (about 2.8k) and the board");
+                Assert.Less(v3, 5500, "v3: LOD1 (about 2.8k), its two bindings (762 each) and the deck");
             }
             finally
             {

@@ -8,7 +8,8 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
     /// <summary>
     /// The import of the modelled riders (Model/Rider_v*.fbx, tools/rider_model/README.md) and the list the game loads
     /// them from. The rig copies each mesh into its own frame at run time, so the meshes are readable; the FBX's
-    /// materials name the rig's slots and are only read for their names; no animation, cameras or lights.
+    /// materials name the rig's slots and are only read for their names; the skin (a Generic rig with no avatar) but no
+    /// clips, cameras or lights.
     /// Batchmode, after a new round is added:
     ///   Unity.exe -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderModelImport.Write
     /// </summary>
@@ -17,7 +18,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         public const string Folder = "Assets/Game/Rider/Model";
         const string Asset = "Assets/Game/Rider/Resources/" + RiderModels.Resource + ".asset";
 
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         void OnPreprocessModel()
         {
@@ -26,7 +27,8 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             m.isReadable = true;
             m.importBlendShapes = true;
             m.importAnimation = false;
-            m.animationType = ModelImporterAnimationType.None;
+            m.animationType = ModelImporterAnimationType.Generic; // None imports no skin at all: plain MeshRenderers
+            m.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
             m.importCameras = false;
             m.importLights = false;
             m.importVisibility = false;
