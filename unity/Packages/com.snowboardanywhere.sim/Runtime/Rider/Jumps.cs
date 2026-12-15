@@ -19,8 +19,9 @@ namespace SnowboardAnywhere.Sim
             if (r.BrakeAmt == 0) r.BrakeSide = 0;
             r.HardCarve = Math.Max(0, r.HardCarve - dt / HardIn); r.HardDrive = 0; r.CarveShort = 0; // FEAT-148
             r.Vz -= G * dt;
-            // air control: spin with steer
-            double spinRate = input.Steer * JumpPopFor(r.JumpMode).Spin;
+            // air control: the steer spins only as far as the wind-up coiled on the snow lets it (no wind-up, no spin),
+            // so a hop off a bump mid-turn holds its heading and lands on the line
+            double spinRate = input.Steer * JumpPopFor(r.JumpMode).Spin * Math.Abs(r.SpinCharge);
             r.Spin += spinRate * dt;
             r.Heading += spinRate * dt;
             // FEAT-110: Up/W pitches forward (front flip), Down/S back (backflip)
@@ -49,6 +50,11 @@ namespace SnowboardAnywhere.Sim
         public static bool Jump(Rider r, double dt, Input input, double[] n, double ground)
         {
             if (input.JumpHeld) r.JumpCharge = Math.Min(1, r.JumpCharge + dt * 1.6);
+            // the spin's wind-up, as the press leans the ollie's: a turn held while the jump charges coils the body that
+            // way (signed as the steer), and the pop unleashes it; otherwise the coil lets go
+            if (input.JumpHeld && input.Steer != 0)
+                r.SpinCharge = Math.Max(-1, Math.Min(1, r.SpinCharge + input.Steer * dt / SpinWindTime));
+            else r.SpinCharge -= Math.Sign(r.SpinCharge) * Math.Min(Math.Abs(r.SpinCharge), dt / SpinWindFade);
             if (input.JumpReleased && r.JumpCharge > 0.1)
             {
                 var P = JumpPopFor(r.JumpMode);

@@ -111,9 +111,9 @@ On the other computer, start the game with that share as its pack folder:
 
 | Key | Action |
 | --- | --- |
-| A / D (or arrows) | steer |
+| A / D (or arrows) | steer; spin in the air, as far as the jump wound one up |
 | W / S (or arrows) | tuck / brake (front flip / backflip in the air: you tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump); walk on foot |
-| Space (hold, release) | jump (hold W / S while charging for a nollie / ollie); climb on foot |
+| Space (hold, release) | jump (hold W / S while charging for a nollie / ollie, A / D to wind up a spin: the shoulders coil the other way, and with no wind-up the steer spins nothing in the air); climb on foot |
 | Shift | squat on the snow (hold while steering: hard carve), grab in the air, sprint on foot |
 | Q / Z | nose / tail press (hold); W / S balance it |
 | X | skate on the flat (hold): the rider unclips the back foot and pushes with it, and clips back in on letting go (or at about 20 km/h, or on a slope over 20 degrees). One-footed the steer is weak and jump, tuck, brake, squat and presses are off |
@@ -211,7 +211,7 @@ effect, and a live gyro, accelerometer, touch and button readout. On macOS these
 | --- | --- |
 | left stick | steer; up / down tuck and brake, and balance a press |
 | R2 / L2 (RT / LT) | tuck / brake (analog, past the trigger dead zone) |
-| ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie) |
+| ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
 | △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |

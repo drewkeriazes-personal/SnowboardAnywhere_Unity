@@ -60,13 +60,16 @@ namespace SnowboardAnywhere.Sim.Tests
             return new Nollie { f = f, fAt = fAt, last = last, crashed = r.Crashed > 0 };
         }
 
-        /// <summary>a full charge (squat ollie if `big`) with full steer through the air: the spin on the landing</summary>
-        static double spin(JumpMode mode, bool big)
+        /// <summary>
+        /// a full charge (squat ollie if `big`), the spin coiled with the steer held through the charge unless `coil` is
+        /// false, and full steer through the air: the spin on the landing
+        /// </summary>
+        static double spin(JumpMode mode, bool big, bool coil = true)
         {
             var r = flatRider(mode);
             double lean = big ? -1 : 0;
             for (int i = 0; i < 60; i++) r.Update(FRAME, inp(squat: big));
-            for (int i = 0; i < 60; i++) r.Update(FRAME, inp(lean: lean, squat: big, jumpHeld: true));
+            for (int i = 0; i < 60; i++) r.Update(FRAME, inp(steer: coil ? 1 : 0, lean: lean, squat: big, jumpHeld: true));
             r.Update(FRAME, inp(lean: lean, squat: big, jumpReleased: true));
             double s = 0;
             for (int k = 0; k < 600 && !r.OnGround; k++) { s = r.Spin; r.Update(FRAME, inp(steer: 1)); }
@@ -124,6 +127,33 @@ namespace SnowboardAnywhere.Sim.Tests
             double s1 = spin(JumpMode.Real, false), s2 = spin(JumpMode.Real, true);
             check("real: a full charge spins a 180", s1 > Math.PI, deg(s1));
             check("real: no 360 off flat snow, even from a squat ollie", s2 < 300 * D, deg(s2));
+            double s0 = spin(JumpMode.Real, false, coil: false);
+            check("real: no wind-up, no spin: the steer in the air alone barely turns the rider", s0 < 10 * D, deg(s0));
+        }
+
+        /// <summary>
+        /// A slight turn held down a mogul field: every hop off a bump lands within a few degrees of the line it left on
+        /// (the steer adds no spin without a wind-up) and none crashes
+        /// </summary>
+        [Test]
+        public void SlightTurnOffBumpsLandsOnTheLine()
+        {
+            var r = new Rider(new MogulPlane(25, 0.7), null);
+            r.Reset(0, 0, Math.PI, 1);
+            const double dt = 1.0 / 120;
+            int hops = 0;
+            double worst = 0, leftAt = 0;
+            for (double t = 0; t < 10 && r.Crashed <= 0 && !r.IsOnFoot; t += dt)
+            {
+                bool was = r.OnGround;
+                r.Update(dt, new Input { Steer = Math.Floor(t / 1.5) % 2 == 0 ? 0.4 : -0.4 });
+                if (was && !r.OnGround) leftAt = r.Heading;
+                if (!was && r.OnGround) { hops++; worst = Math.Max(worst, Math.Abs(RiderMath.Wrap(r.Heading - leftAt))); }
+            }
+            TestContext.WriteLine($"{hops} hops, worst yaw change over a hop {deg(worst)}, crashed {r.Crashed > 0}");
+            check("the ride leaves the snow off the bumps", hops > 3, $"{hops} hops");
+            check("a slight turn off a bump lands within 3 deg of the line it left on", worst < 3 * D, deg(worst));
+            check("no crash from turning along the bumps", r.Crashed <= 0, "crashed");
         }
 
         [Test]

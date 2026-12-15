@@ -8,7 +8,8 @@ namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
     /// Records the *-preset traces: a TS mogul trace's case ridden by the C# sim on <see cref="MogulShape.Default"/>, the
-    /// field the game rides, which TS cannot record because it has no shape knobs. The step trace (fixtures/traces/) and the
+    /// field the game rides, which TS cannot record because it has no shape knobs. It also re-records a TS trace in place
+    /// on TS's field where the Unity sim leaves TS on purpose (the air spin's wind-up): the same start, case and lengths. The step trace (fixtures/traces/) and the
     /// 30 s path (fixtures/envelope/) come from one free ride, as TraceEnvelopeTests rides it, so TraceStepTests and
     /// TraceEnvelopeTests check them unchanged. They lock the default field's ride against regressions; they prove nothing
     /// about TS fidelity, which the TS traces they copy their start and inputs from still do on TS's field. Explicit: run it
@@ -23,16 +24,23 @@ namespace SnowboardAnywhere.Sim.Tests
         const int Every = 12;
         static readonly string[] PathFields = { "t", "x", "y", "z", "speed", "heading", "onGround", "crashed" };
 
-        [TestCase("moguls-plane")]
-        [TestCase("moguls-synth")]
-        public void RecordPresetTrace(string tsName)
+        const string InPlace = "Unity sim (dotnet TraceRecordTests) on TS's field: the TS trace's start, case and frame lengths "
+            + "ridden by the C# sim, where its air spin takes a wind-up and TS's does not; a regression lock, not TS fidelity";
+
+        [TestCase("moguls-plane", true)]
+        [TestCase("moguls-synth", true)]
+        [TestCase("jump-plane", false)]
+        [TestCase("jump-synth", false)]
+        [TestCase("moguls-plane", false)]
+        [TestCase("moguls-synth", false)]
+        public void RecordPresetTrace(string tsName, bool preset)
         {
             var ts = new Trace(tsName);
             var tsJson = (Dictionary<string, object>)Pack.Json.Parse(File.ReadAllText(TraceStepTests.FixturePath(tsName)));
             Assert.That(tsJson.ContainsKey("mogulShape"), Is.False, "record from a TS trace");
-            string name = tsName + "-preset";
+            string name = preset ? tsName + "-preset" : tsName;
             var (ground, collider) = ts.World();
-            Moguls.Shape = MogulShape.Default; // after World(), which puts the TS trace on TS's field
+            if (preset) Moguls.Shape = MogulShape.Default; // after World(), which puts the TS trace on TS's field
             var r = TraceEnvelopeTests.Start(ts, ground, collider);
 
             var initial = State(ts, r);
@@ -48,15 +56,21 @@ namespace SnowboardAnywhere.Sim.Tests
             TraceEnvelopeTests.Ride(r, TraceEnvelopeTests.Case(tsName), Secs, (f, dt, inp) =>
             {
                 steps = f < ts.frames.Count ? new List<object[]>() : null;
-                if (steps != null) frames.Add((dt, inp, steps));
+                // a copy: the ride may reuse one Input across frames
+                var copy = new Input
+                {
+                    Steer = inp.Steer, Tuck = inp.Tuck, Brake = inp.Brake, JumpHeld = inp.JumpHeld, JumpReleased = inp.JumpReleased,
+                    Grab = inp.Grab, Squat = inp.Squat, Skate = inp.Skate, Lean = inp.Lean, Balance = inp.Balance,
+                };
+                if (steps != null) frames.Add((dt, copy, steps));
             });
 
             Write(TraceStepTests.FixturePath(tsName).Replace(tsName + ".json", name + ".json"), w =>
             {
                 w.WriteNumber("format", 1);
                 w.WriteString("name", name);
-                w.WriteString("source", Source);
-                w.WriteString("mogulShape", MogulShape.Default.ToString());
+                w.WriteString("source", preset ? Source : InPlace);
+                if (preset) w.WriteString("mogulShape", MogulShape.Default.ToString());
                 foreach (var key in new[] { "seed", "step", "ground", "start", "fields" })
                 {
                     w.WritePropertyName(key);
@@ -85,7 +99,7 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 w.WriteNumber("format", 1);
                 w.WriteString("name", name);
-                w.WriteString("source", Source);
+                w.WriteString("source", preset ? Source : InPlace);
                 w.WriteNumber("secs", Secs);
                 w.WriteNumber("every", Every);
                 w.WritePropertyName("fields");

@@ -56,6 +56,14 @@ namespace SnowboardAnywhere.Game.RiderBody
         public float LeadHips { get; set; } = 0.12f;
         public float BoardLag { get; set; } = 0.08f;
         const float LEAD_BLEND = 0.2f, YAW_LEAD_CAP = 0.5f, HIP_YAW_SHARE = 0.5f, BODY_RESPONSE = 0.09f;
+        /// <summary>
+        /// the fastest the body's lean and the board's drawn roll may swing (rad/s), so rocking edge to edge fast sways the
+        /// rider rather than snapping it; the body still crosses to the new edge before the drawn board does (the physics
+        /// edge may cross first). The edge the pose is built for needs no cap: the pose blend smooths it. Taste values (Drew, Dec 15: "when you rock left right really fast, the rider almost teleports")
+        /// </summary>
+        const float LEAN_RATE = 8, BOARD_RATE = 5;
+        /// <summary>the shoulders' counter-turn (rad) at a full spin wind-up, coiled against the spin to come. Taste value</summary>
+        const float COIL_TWIST = 0.5f;
         /// <summary>BUG-034: the pelvis's share of a skier's counter-rotation (the rest is the chest)</summary>
         const float SKI_HIP_TWIST = 0.35f;
         const float EDGE_FULL = (float)Sim.Tuning.EdgeFull;
@@ -160,6 +168,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             ResetPress();
             Tumble.Reset();
             Absorb.Reset();
+            ResetArms();
             ResetLanding();
             skatePh = -1;
             visLive = false;
@@ -242,7 +251,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             bool free = !seated && r.Crashed <= 0;
             var branch = r.Crashed > 0 ? PoseBranch.Crash : !r.OnGround ? PoseBranch.Air : PoseBranch.Snow;
             BodyLayer(r, dt, free, yaw, roll, branch);
-            Settle(r, dt, tuck, free, pv);
+            Settle(r, dt, tuck, grab, free, pv);
         }
 
         /// <summary>
@@ -262,7 +271,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float ahead = Facing * (float)r.PredictIncline(LeadHips);
             float phi = r.OnGround && !seated ? Mathf.Clamp(measured + (ahead - measured) * k, -leanMax, leanMax) : 0;
             // a NaN in the sim (the prediction reads the velocity) stands the rider up rather than reaching the transforms
-            leanF.To(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt);
+            leanF.Spring(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE);
             return live;
         }
 
@@ -276,7 +285,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float bk = r.BrakeSide != 0 ? (float)r.BrakeAmt : 0;
             float rollT = live ? Facing * (float)(r.Edge * (1 - bk) + r.BrakeSide * r.BrakePsi * bk) : 0;
             PhysRoll = rollT;
-            if (snap) rollF.Snap(rollT); else rollF.To(rollT, BoardLag, dt);
+            if (snap) rollF.Snap(rollT); else rollF.Spring(rollT, BoardLag, dt, BOARD_RATE);
             if (live && rollF.x * rollT >= 0 && Mathf.Abs(rollF.x) > Mathf.Abs(rollT)) rollF.To(rollT, BoardLag / 4, dt);
             float pv = EDGE_OFF * Mathf.Clamp(rollF.x / EDGE_PIVOT_ROLL, -1, 1);
             float ex = rollF.x - LeanAngle;
@@ -351,7 +360,8 @@ namespace SnowboardAnywhere.Game.RiderBody
                 float b = r.BrakeSide != 0 ? (float)r.BrakeAmt : 0;
                 float EdgeFor(float lead) =>
                     Mathf.Clamp(Facing * (float)(r.PredictEdge(lead) / EDGE_FULL * (1 - b) + r.BrakeSide * b), -1, 1);
-                edgeUpperF.To(EdgeFor(LeadUpper), BODY_RESPONSE, dt); edgeHipsF.To(EdgeFor(LeadHips), BODY_RESPONSE, dt);
+                edgeUpperF.Spring(EdgeFor(LeadUpper), BODY_RESPONSE, dt);
+                edgeHipsF.Spring(EdgeFor(LeadHips), BODY_RESPONSE, dt);
                 roll = RidingPose(t, r, tuck, b, edgeUpperF.x, Facing * (float)r.PredictLean(LeadUpper));
                 var h = hipsTarget.Copy(P.neutral);
                 RidingPose(h, r, tuck, b, edgeHipsF.x, Facing * (float)r.PredictLean(LeadHips));
@@ -400,6 +410,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             float hipShare = Board ? 0 : SKI_HIP_TWIST, hipYaw = Board ? HIP_YAW_SHARE : SKI_HIP_TWIST;
             t.hipsRot.y += twist * hipShare - yawLeadF.x * hipYaw;
             t.torso.y += twist * (1 - hipShare) - yawLeadF.x * (1 - hipYaw);
+            // the spin's wind-up shows as the shoulders coiled the other way, as the charge's crouch shows the pop's
+            if (free && r.OnGround) t.torso.y += COIL_TWIST * (float)r.SpinCharge;
             FirstPersonArms(t);
             Blend.Step(t, branch, Facing, r.Crashed > 0 ? 6 : 10, dt);
             pressRoll += (roll - pressRoll) * Ease(10, dt);
@@ -490,12 +502,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>
-        /// After the pose: idle breathing and the balance arms, the hips over a press and above the deck, FK, the boots
+        /// After the pose: idle breathing, the arms at rest and the balance arms, the hips over a press and above the deck, FK, the boots
         /// pinned to the bindings (raised clear of the snow and the deck), the clothes swung on their chains, the head kept
         /// level, the hands above the snow.
         /// The breathing, knee spring and arm offsets go on before FK and come back off after.
         /// </summary>
-        void Settle(SimRider r, float dt, bool tuck, bool free, float pv)
+        void Settle(SimRider r, float dt, bool tuck, bool grab, bool free, float pv)
         {
             // BUG-147: on the view's own clock, so a still draws the same breath every run
             float now = breathT += dt;
@@ -505,6 +517,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float le = p.lElbow, re = p.rElbow;
             p.hipsY += Mathf.Sin(now * 2.1f) * 0.004f + knee.Step(dt); p.torso.x += Mathf.Sin(now * 1.3f) * 0.015f;
             float hipZ = 0, knees = 0;
+            RestArms(p, r, dt, free, tuck, grab);
             if (Board) BalanceArms(r, dt, free);
             if (Board && !seated)
             {

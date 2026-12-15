@@ -142,7 +142,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             float amp = ground ? Smooth(0.2f, 0.8f, La) * (FLAIL_BASE + FLAIL_HOLD * Mathf.Min(1, holdT / FLAIL_RAMP))
                 * (1 + FLAIL_SPEED * Mathf.Min(FLAIL_VMAX, (float)r.Speed) + FLAIL_BUMP * bump + (r.Pressing ? FLAIL_BAL * Smooth(0.2f, 1, Mathf.Abs((float)r.PressBalance)) : 0)) : 0;
             flailAmp += (amp - flailAmp) * Ease(6, h);
-            float fp = FpDamp, A = flailAmp * fp, wl = Wave(W_LOUT, clock), wr = Wave(W_ROUT, clock), sl = Wave(W_LSWING, clock), sr = Wave(W_RSWING, clock);
+            // the flail and the corrections ride on the arms only as far as they are raised from rest (RiderArms.cs)
+            float fp = FpDamp * Mathf.Clamp01(ArmsUp), A = flailAmp * fp;
+            float wl = Wave(W_LOUT, clock), wr = Wave(W_ROUT, clock), sl = Wave(W_LSWING, clock), sr = Wave(W_RSWING, clock);
             float pop = popT > 0 ? Mathf.Sin(Mathf.PI * Mathf.Sqrt(1 - popT)) * POP_LIFT * fp : 0;
             float lift = Mathf.Abs(corr) * 0.5f * fp + pop;
             // abduction is - for the left arm and + for the right; x swings the arm forward (+) or back

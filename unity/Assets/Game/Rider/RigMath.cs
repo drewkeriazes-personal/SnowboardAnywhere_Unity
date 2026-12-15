@@ -58,6 +58,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             for (int i = 0; i < n; i++) { v += (w * w * (target - x) - 2 * w * v) * h; x += v * h; }
         }
 
+        /// <summary>
+        /// the same follow solved exactly over the frame (the same motion at any frame rate), its speed capped at
+        /// `maxRate` per s, so a target that flips side to side sways across rather than jumping
+        /// </summary>
+        public void Spring(float target, float lag, float dt, float maxRate = float.PositiveInfinity)
+        {
+            if (lag < 0.005f) { x = target; v = 0; return; }
+            float w = 2 / lag, j0 = x - target, j1 = v + j0 * w, e = Mathf.Exp(-w * dt), step = maxRate * dt;
+            x = Mathf.Clamp(target + e * (j0 + j1 * dt), x - step, x + step);
+            v = Mathf.Clamp(e * (v - j1 * w * dt), -maxRate, maxRate);
+        }
+
         public void Snap(float to) { x = to; v = 0; }
     }
 }

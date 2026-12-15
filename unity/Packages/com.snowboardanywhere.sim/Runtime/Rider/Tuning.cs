@@ -88,6 +88,12 @@ namespace SnowboardAnywhere.Sim
         public const double FlipEase = 6, FlipDecay = 4;
         public const double InertiaOpen = 16, InertiaTuck = 4.7, TuckTime = 0.2;
         public const double FlipClean = 35 * Math.PI / 180, FlipCrash = 60 * Math.PI / 180;
+        /// <summary>
+        /// The air's spin needs a wind-up, as the ollie's pop needs the press (Drew, Dec 15: a slight turn off a bump spun
+        /// the rider round): a turn held while the jump charges coils it fully in SpinWindTime s, and off the charge it
+        /// lets go in SpinWindFade s. Taste values
+        /// </summary>
+        public const double SpinWindTime = 0.3, SpinWindFade = 0.4;
 
         // ---- switch (FEAT-139), skating (FEAT-085, BUG-054), the press lean (FEAT-112)
         public const double FakieSpeed = 2.5;

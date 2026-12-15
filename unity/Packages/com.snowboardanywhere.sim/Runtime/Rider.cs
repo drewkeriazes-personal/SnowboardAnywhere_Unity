@@ -40,6 +40,11 @@ namespace SnowboardAnywhere.Sim
         /// <summary>FEAT-133: eased steer while braking, and the brake's snow-cut edge angle</summary>
         public double BrakeMod, BrakePsi;
         public double Spin;
+        /// <summary>
+        /// the spin's wind-up, -1 to 1 signed as the steer that coiled it on the snow: how far the steer may spin the
+        /// rider in the air
+        /// </summary>
+        public double SpinCharge;
         /// <summary>FEAT-110 / FEAT-311: pitch rotation in the air, its rate, and the tuck</summary>
         public double Flip, FlipRate, TuckDir, TuckT, TuckRate;
         /// <summary>FEAT-112: the board's lean, eased: -1 nose up .. +1 tail up</summary>
@@ -175,7 +180,7 @@ namespace SnowboardAnywhere.Sim
             X = x; Y = y; Z = Pack.groundHeight(x, y) + 0.5;
             Vx = Vy = Vz = 0;
             Heading = heading; Switch = false; OnGround = true; AirTime = 0; JumpCharge = 0;
-            Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
+            Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
             HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0;
             _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0;
