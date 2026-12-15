@@ -82,10 +82,9 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         /// <summary>
-        /// While the focus comes down, built parents stand in for their unbuilt children: every frame covers the root once.
-        /// While it jumps, every frame draws disjoint built chunks. Not a full cover: a newly wanted coarse chunk
-        /// whose drawn descendants sit two levels down (the level between them was never a chunk) leaves a hole until it
-        /// builds, as TerrainLod always has.
+        /// While the focus comes down, built parents stand in for their unbuilt children; while it jumps across the far set,
+        /// built descendants stand in for the new coarse chunks over the old focus, even where the levels between them were
+        /// never chunks. Every frame covers the root once.
         /// </summary>
         [Test]
         public void StandInsNeverOverlapWhileTheFocusMoves()
@@ -100,8 +99,7 @@ namespace SnowboardAnywhere.Terrain.Tests
             double tx = (far.Meta.MinX + far.Meta.MaxX) / 2 + (far.Meta.MaxX - far.Meta.MinX) / 4, ty = (far.Meta.MinY + far.Meta.MaxY) / 2;
             Assert.Greater(Math.Abs(tx - x) + Math.Abs(ty - y), 500, "a jump well past the start's fine chunks");
             int frames = 0;
-            Terrains.Settle(tree, tx, ty, 1.7, eachTick: () => { AssertCut(false); frames++; });
-            AssertCut(true);
+            Terrains.Settle(tree, tx, ty, 1.7, eachTick: () => { AssertCut(true); frames++; });
             Assert.Greater(frames, 1, "the new chunks took frames to build, drawn over by stand-ins meanwhile");
         }
 
@@ -118,6 +116,9 @@ namespace SnowboardAnywhere.Terrain.Tests
             for (int i = 0; i < 630; i++) tree.Tick(x, y, z);
             Assert.IsTrue(near.All(host.Released.Contains), "the fine chunks unused for 600 frames are released");
             Assert.IsFalse(tree.Shown.Any(host.Released.Contains), "never a drawn one");
+
+            // back down over squares whose fine chunks were released: built stand-ins still cover every frame
+            Terrains.Settle(tree, x, y, 1.7, eachTick: () => AssertCut(true));
         }
 
         [Test]

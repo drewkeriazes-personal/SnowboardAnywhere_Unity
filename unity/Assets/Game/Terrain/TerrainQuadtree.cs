@@ -82,6 +82,8 @@ namespace SnowboardAnywhere.Game.Terrain
         public IReadOnlyList<TerrainChunk> Shown => _shown;
 
         readonly Dictionary<long, TerrainChunk> _chunks = new Dictionary<long, TerrainChunk>();
+        /// <summary>built chunks under each square (keyed as _chunks, absent when none): stand-ins reach under non-chunk squares</summary>
+        readonly Dictionary<long, int> _builtBelow = new Dictionary<long, int>();
         readonly List<TerrainChunk> _wanted = new List<TerrainChunk>();
         /// <summary>the wanted chunks the last Tick had not built (TS notGround), which <see cref="GroundReady"/> tests</summary>
         readonly List<TerrainChunk> _notGround = new List<TerrainChunk>();
@@ -267,23 +269,41 @@ namespace SnowboardAnywhere.Game.Terrain
             c.dist = dist;
             _wanted.Add(c);
             if (c.state == TerrainChunk.State.Built) { _shown.Add(c); return true; }
-            return ShowChildren(c);
+            return ShowChildren(level, x, y);
         }
 
-        /// <summary>draw a chunk's built descendants in its place, if they cover it</summary>
-        bool ShowChildren(TerrainChunk c)
+        /// <summary>
+        /// Draw a square's built descendants in its place, if they cover it. The levels between may never have been chunks
+        /// (Select makes chunks only where it stops splitting, so after a long jump a new coarse chunk can sit several
+        /// levels over the old fine ones): the walk goes by square, into those with something built under them.
+        /// </summary>
+        bool ShowChildren(int level, int x, int y)
         {
-            if (c.Level == MaxLevel) return false;
+            if (level == MaxLevel) return false;
             int mark = _shown.Count;
             for (int q = 0; q < 4; q++)
             {
-                var k = Get(c.Level + 1, c.X * 2 + (q & 1), c.Y * 2 + (q >> 1));
+                int kx = x * 2 + (q & 1), ky = y * 2 + (q >> 1);
+                var k = Get(level + 1, kx, ky);
                 if (k != null && k.state == TerrainChunk.State.Built) { k.lastUsed = _frame; _shown.Add(k); continue; }
-                if (k != null && ShowChildren(k)) continue;
+                if (_builtBelow.ContainsKey(Key(level + 1, kx, ky)) && ShowChildren(level + 1, kx, ky)) continue;
                 _shown.RemoveRange(mark, _shown.Count - mark);
                 return false;
             }
             return true;
+        }
+
+        /// <summary>the one place a chunk enters or leaves Built: keeps _builtBelow in step, moving it only on a change</summary>
+        void SetBuilt(TerrainChunk c, bool built)
+        {
+            if (c.IsBuilt == built) return;
+            c.state = built ? TerrainChunk.State.Built : TerrainChunk.State.None;
+            for (int l = c.Level - 1, x = c.X >> 1, y = c.Y >> 1; l >= 0; l--, x >>= 1, y >>= 1)
+            {
+                long k = Key(l, x, y);
+                int n = (_builtBelow.TryGetValue(k, out int had) ? had : 0) + (built ? 1 : -1);
+                if (n == 0) _builtBelow.Remove(k); else _builtBelow[k] = n;
+            }
         }
 
         /// <summary>
@@ -357,7 +377,7 @@ namespace SnowboardAnywhere.Game.Terrain
 
         void Upload(TerrainChunk c)
         {
-            if (c.failed) { c.state = TerrainChunk.State.None; c.retryAfter = _frame + RetryFrames; return; }
+            if (c.failed) { SetBuilt(c, false); c.state = TerrainChunk.State.None; c.retryAfter = _frame + RetryFrames; return; }
             var o = c.built;
             _host.Upload(c, o.Verts, o.MinY, o.MaxY);
             c.ring ??= new TerrainVertex[2 * Ring];
@@ -371,7 +391,7 @@ namespace SnowboardAnywhere.Game.Terrain
             // the season changed mid-build, or the cover came in: build again
             c.stale = c.Res <= DemGround.MOGUL_MAX_RES && c.season != Moguls.Season || !c.covered && _host.CoverReady && !UsesMask(c);
             c.rebuilding = false;
-            c.state = TerrainChunk.State.Built;
+            SetBuilt(c, true);
             ChunkBuilt?.Invoke(c);
         }
 
@@ -441,7 +461,9 @@ namespace SnowboardAnywhere.Game.Terrain
             }
             foreach (var k in _evict)
             {
-                _host.Release(_chunks[k]);
+                var c = _chunks[k];
+                SetBuilt(c, false);
+                _host.Release(c);
                 _chunks.Remove(k);
             }
         }
@@ -452,6 +474,7 @@ namespace SnowboardAnywhere.Game.Terrain
             Finish();
             foreach (var c in _chunks.Values) _host.Release(c);
             _chunks.Clear();
+            _builtBelow.Clear();
         }
     }
 }
