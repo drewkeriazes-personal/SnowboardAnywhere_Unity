@@ -67,6 +67,10 @@ namespace SnowboardAnywhere.Game.UI.Map
     /// <summary>the text over a map, a pool of absolute labels reused frame to frame, placed so none overlap</summary>
     sealed class LabelLayer
     {
+        /// <summary>a landmark name's size and its gap from the point, base px (TS draws it into the base image)</summary>
+        const double LandmarkFont = 11, LandmarkGap = 8;
+        static readonly Color LandmarkInk = MapRaster.Hex(0x3a2b20);
+
         public readonly VisualElement el = new VisualElement { pickingMode = PickingMode.Ignore };
         readonly List<Label> pool = new List<Label>();
         readonly LabelBoxes placed = new LabelBoxes();
@@ -179,8 +183,5 @@ namespace SnowboardAnywhere.Game.UI.Map
             }
             End();
         }
-
-        const double LandmarkFont = 11, LandmarkGap = 8;
-        static readonly Color LandmarkInk = MapRaster.Hex(0x3a2b20);
     }
 }
