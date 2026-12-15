@@ -61,6 +61,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         public DropZone hover { get; private set; }
         public int focus => orbit.Focus;
         public bool usingPad { get; private set; }
+        public readonly MapViewToggle to2d;
 
         readonly MountainParts p;
         readonly MountainOrbit orbit;
@@ -87,10 +88,8 @@ namespace SnowboardAnywhere.Game.UI.Map
             canvas.generateVisualContent += Paint;
             info = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
             info.AddToClassList("map-info");
-            info.style.right = 140;
-            var btn = new Button(() => p.onToggle()) { text = "2D MAP", name = "to2d" };
-            btn.AddToClassList("map-view-toggle");
-            el.Add(canvas); el.Add(labels.el); el.Add(info); el.Add(btn);
+            to2d = new MapViewToggle("to2d", "2D MAP", () => p.onToggle());
+            el.Add(canvas); el.Add(labels.el); el.Add(info); el.Add(to2d.El);
             Listen();
         }
 

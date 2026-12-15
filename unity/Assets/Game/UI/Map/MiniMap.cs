@@ -25,9 +25,9 @@ namespace SnowboardAnywhere.Game.UI.Map
 
     /// <summary>
     /// The minimap: a north-up circle of <see cref="Radius"/> m round the rider in the bottom-right corner, on the full
-    /// map's base image, with the nearest lift names, the trial's route and finish flag, the lift to board, Outrun's base
-    /// and monsters, the ghost, the rider's arrow and the N tick. Marks beyond the rim pin to it. Port of drawMini in
-    /// game/src/ui/ResortMap.ts.
+    /// map's base image, with the landmarks' names, the nearest lift names, the trial's route and finish flag, the lift to
+    /// board, Outrun's base and monsters, the ghost, the rider's arrow and the N tick. Marks beyond the rim pin to it.
+    /// Port of drawMini in game/src/ui/ResortMap.ts.
     /// </summary>
     public sealed class MiniMap
     {
@@ -45,7 +45,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         readonly Func<HeightSet, bool> _tilesIn;
         readonly VisualElement _image = new VisualElement { pickingMode = PickingMode.Ignore };
         readonly VisualElement _marks = new VisualElement { pickingMode = PickingMode.Ignore };
-        readonly LabelLayer _labels = new LabelLayer();
+        readonly LabelLayer _labels = new LabelLayer(), _landmarkLabels = new LabelLayer();
         MiniMarks _m;
         double _now, _drawnAt = double.NegativeInfinity;
 
@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             _marks.style.left = 0; _marks.style.top = 0; _marks.style.width = Size; _marks.style.height = Size;
             _marks.generateVisualContent += Paint;
             var north = new Label("N") { name = "north", pickingMode = PickingMode.Ignore };
-            el.Add(_image); el.Add(_labels.el); el.Add(_marks); el.Add(north);
+            el.Add(_image); el.Add(_landmarkLabels.el); el.Add(_labels.el); el.Add(_marks); el.Add(north);
             el.style.display = DisplayStyle.None;
         }
 
@@ -96,8 +96,9 @@ namespace SnowboardAnywhere.Game.UI.Map
             _image.style.top = (float)(-(cy - srcW / 2) * k);
             _image.style.width = (float)(_raster.width * k);
             _image.style.height = (float)(_raster.height * k);
-            _labels.Begin();
             bool inCircle(float x, float y) => Vector2.Distance(new Vector2(x, y), Centre) < Size / 2 - 6;
+            _landmarkLabels.PlaceLandmarks(_raster.landmarks, ToScreen, k, inCircle);
+            _labels.Begin();
             _labels.PlaceNames(_features, ToScreen, 4, 10, false, inCircle, new[] { m.X, m.Y });
             _labels.End();
             _marks.MarkDirtyRepaint();

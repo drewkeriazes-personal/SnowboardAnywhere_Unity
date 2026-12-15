@@ -13,11 +13,20 @@
     -unity-font-definition: url("../../../Fonts/barlow-600.ttf");
     -unity-text-outline-width: 0.4px; /* Unity strokes inside the glyph too: the TS 3 px canvas stroke reads as this */
 }
+/* the 2D / 3D switch, top right over both views, in the RIDE button's accent fill: the map's main action */
 .map-view-toggle {
-    position: absolute; top: 12px; right: 16px; min-height: 36px; margin: 0; padding: 6px 14px;
-    -unity-font-definition: url("../../../Fonts/barlow-condensed-700.ttf"); font-size: 13px; letter-spacing: 0.65px;
-    border-width: 1px; border-color: rgba(255, 255, 255, 0.32);
+    position: absolute; top: 12px; right: 16px; min-height: 44px; margin: 0; padding: 8px 18px;
+    flex-direction: row; align-items: center;
+    -unity-font-definition: url("../../../Fonts/barlow-condensed-800.ttf"); font-size: 18px; letter-spacing: 1.4px;
+    border-width: 0;
     border-top-left-radius: 10px; border-top-right-radius: 10px; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;
-    background-color: #060a14; color: #ffffff;
+    background-color: var(--accent); color: var(--accent-ink);
 }
-.map-view-toggle:hover { background-color: #1a2236; }
+.map-view-toggle:hover { background-color: #ffdc85; }
+.map-view-toggle Label { margin: 0; padding: 0; color: var(--accent-ink); -unity-text-align: middle-center; }
+.map-view-toggle .map-view-key {
+    margin-right: 10px; padding: 0 6px; min-width: 26px;
+    border-width: 1.5px; border-color: var(--accent-ink);
+    border-top-left-radius: 5px; border-top-right-radius: 5px; border-bottom-left-radius: 5px; border-bottom-right-radius: 5px;
+    -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: 16px; letter-spacing: 0;
+}
