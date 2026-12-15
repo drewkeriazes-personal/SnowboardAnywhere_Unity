@@ -3,7 +3,6 @@
     "rootNamespace": "SnowboardAnywhere.Game.People.Tests",
     "references": [
         "SnowboardAnywhere.Game.People",
-        "SnowboardAnywhere.Game.Props",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Sim",

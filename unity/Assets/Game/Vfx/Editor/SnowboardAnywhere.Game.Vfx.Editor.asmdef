@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.Vfx.EditorTools",
     "references": [
         "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.Options.Console",
         "SnowboardAnywhere.Game.Vfx",
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.Sky",

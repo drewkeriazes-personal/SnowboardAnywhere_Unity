@@ -118,6 +118,15 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void TheTrialRidesTheCourseNearestTheResortStart()
+        {
+            _host.ResortStart = new StartPoint { X = 900, Y = 1300 };
+            Ride(Mode.trial);
+            var r = _host.FakeRide.Rider;
+            Assert.AreEqual((1000.0, 1210.0), (r.X, r.Y), "10 m above Other's gate, the one nearest the start");
+        }
+
+        [Test]
         public void ATrialWithNoCoursesRidesFromTheStart()
         {
             _host.Courses.Clear();
@@ -176,6 +185,20 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void TheSettingOffInFreeRideTakesTheGatesAndTheRun()
+        {
+            _host.TimeTrials = true;
+            Ride(Mode.free);
+            Running();
+            _host.TimeTrials = false;
+            _modes.SettingsChanged("timeTrials");
+            Assert.AreEqual(Mode.free, _modes.Current);
+            Assert.False(_modes.TrialsOn || _modes.EnsureTrial().Attached || _host.TrialView.Shown, "the gates go");
+            Assert.AreEqual(TrialState.idle, _modes.Trial.state, "and the run with them");
+            CollectionAssert.AreEqual(new[] { "Time trials off" }, _host.Cancels);
+        }
+
+        [Test]
         public void PauseModeScreenSwitchesMode()
         {
             Ride(Mode.free);
@@ -219,6 +242,7 @@ namespace SnowboardAnywhere.Ride.Tests
             _modes.TrialKey();
             CollectionAssert.AreEqual(new[] { "Place", "Placed" }, _host.Log);
             Assert.AreEqual(210, _host.FakeRide.Rider.Y, 1e-9, "c1 is nearer (500, 500) than c2");
+            Assert.AreEqual(Math.Atan2(0, -1), _host.FakeRide.Rider.Heading, 1e-9, "facing down it");
         }
 
         [Test]

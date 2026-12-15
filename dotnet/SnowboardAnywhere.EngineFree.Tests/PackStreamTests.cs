@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
-using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 
@@ -71,23 +70,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void PacksDirIsTheOptionElseSbaPacksElseBesideTheCheckout()
         {
             string env = Environment.GetEnvironmentVariable("SBA_PACKS");
-            var options = GameOptions.Current;
             try
             {
-                GameOptions.Current = GameOptions.Parse(new string[0]);
                 Environment.SetEnvironmentVariable("SBA_PACKS", null);
-                Assert.AreEqual(Path.GetFullPath(Path.Combine(Repo.Root, "..", "packs")), PackStream.DefaultPacksDir(Repo.Assets),
+                Assert.AreEqual(Path.GetFullPath(Path.Combine(Repo.Root, "..", "packs")), PackStream.DefaultPacksDir(null, Repo.Assets),
                     "packs/ beside the checkout");
                 Environment.SetEnvironmentVariable("SBA_PACKS", Path.GetFullPath("from-env"));
-                Assert.AreEqual(Path.GetFullPath("from-env"), PackStream.DefaultPacksDir(Repo.Assets), "SBA_PACKS");
-                GameOptions.Current = GameOptions.Parse(new[] { "-packs", "relative-packs" });
-                Assert.AreEqual(Path.GetFullPath("relative-packs"), PackStream.DefaultPacksDir(Repo.Assets), "-packs, as a full path");
+                Assert.AreEqual(Path.GetFullPath("from-env"), PackStream.DefaultPacksDir(null, Repo.Assets), "SBA_PACKS");
+                Assert.AreEqual(Path.GetFullPath("relative-packs"), PackStream.DefaultPacksDir("relative-packs", Repo.Assets),
+                    "-packs, as a full path");
             }
-            finally
-            {
-                Environment.SetEnvironmentVariable("SBA_PACKS", env);
-                GameOptions.Current = options;
-            }
+            finally { Environment.SetEnvironmentVariable("SBA_PACKS", env); }
         }
     }
 }

@@ -101,7 +101,7 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
 
         static void StartBench()
         {
-            var o = GameOptions.Current;
+            var o = RunOptions.Current;
             string spot = o.Spot.Length > 0 ? o.Spot : throw new ArgumentException("give -spot <pack>/<spot>");
             var poses = EyePose.FromSpot(Path.Combine(Repo, "docs", "compare", spot, "spot.json"));
             var pose = poses.Find(p => p.id == (o.View ?? poses[0].id));

@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         public void PlayerProfile()
         {
             App.TestProfile = false;
-            GameOptions.Current = null;
+            RunOptions.Current = null;
             Shader.SetGlobalFloat(DebugMogulsId, 0);
         }
 
@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "synth", "meta.json")))
                 Assert.Ignore("no synth pack (set SBA_PACKS)");
-            var o = GameOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-cam", "fp", "-weather", "storm", "-lens", "blue" });
+            var o = RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-cam", "fp", "-weather", "storm", "-lens", "blue" });
             SceneManager.LoadScene("Main");
             yield return null;
             var app = Object.FindAnyObjectByType<App>();

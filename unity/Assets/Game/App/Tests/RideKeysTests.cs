@@ -1,11 +1,6 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using NUnit.Framework;
-using SnowboardAnywhere.Game.Cameras;
-using SnowboardAnywhere.Game.Lifts;
-using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -19,9 +14,10 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// The riding keys of TS RidingState in the production ride, pressed on a virtual keyboard and pad through the app's
-    /// own loop: B and E strap out and in (and what the prompt says), R held restarts, P shows the piste lines (and the
-    /// mountain view shows them), Settings > Controls rebinds the camera, map and track keys, the squat slot. Play mode,
-    /// needs packs/vail.
+    /// own loop: B and E strap out and in (and what the prompt says), R held restarts, L3 boosts a chase, P shows the
+    /// piste lines (and the mountain view shows them), D-pad down skips the song, Settings > Controls rebinds the camera,
+    /// map and track keys, the squat slot. The rules behind the keys are dotnet's (Ride.Tests, Hud.Tests); these check
+    /// the devices reach them. Play mode, needs packs/vail.
     /// </summary>
     public sealed class RideKeysTests
     {
@@ -137,6 +133,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         public IEnumerator BStrapsOutWalksAndStrapsIn()
         {
             yield return Boot();
+            double sx = Rider.X, sy = Rider.Y; // ten frames from the run's start, where a restart puts the rider
             AwayFromLifts();
             yield return null;
             Rider.Speed = 20;
@@ -178,136 +175,47 @@ namespace SnowboardAnywhere.Game.App.Tests
             Still();
             yield return Tap(Key.E);
             Assert.AreEqual(StrapState.Off, Rider.StrapState, "away from lifts E unstraps too");
-        }
 
-        [UnityTest, Timeout(900000)]
-        public IEnumerator ByALiftBStrapsAndEBoards()
-        {
-            yield return Boot();
-            var lifts = _app.Scene.Lifts;
-            var lift = lifts.All.First(l => l.kind == LiftKind.chair
-                && lifts.BoardableNear(l.bottom[0], l.bottom[1], 2 * LiftRide.BOARD_RANGE).Count == 1);
-            double dx = lift.top[0] - lift.bottom[0], dy = lift.top[1] - lift.bottom[1];
-            Rides.Session.Place(lift.bottom[0], lift.bottom[1], Math.Atan2(dx, dy), false);
-            Still();
-            yield return null;
-            Assert.NotNull(Rides.Session.Lift.nearby);
-            Still();
-            yield return Tap(Key.B);
-            Assert.AreEqual(StrapState.Off, Rider.StrapState, "B straps by a lift too");
-            Assert.False(Rides.Session.OnLift, "and never boards");
-            yield return Seconds(1.2f);
-            Assert.True(Rider.IsOnFoot);
-
-            // on foot, E boards (strapping in on the way) and the prompt is the lift's again
-            Rides.Session.Place(lift.bottom[0], lift.bottom[1], Math.Atan2(dx, dy), false);
-            Rider.IsOnFoot = true;
-            Still();
-            yield return null;
-            Still();
-            yield return Tap(Key.E);
-            Assert.True(Rides.Session.OnLift, "E boards from on foot");
-            Assert.False(Rider.Unstrapped, "strapped in on the chair (Rider.StrapInNow)");
-            StringAssert.Contains("skip to the top", _app.Hud.promptText);
-            Still();
-            yield return Tap(Key.B);
-            Assert.False(Rider.Unstrapped, "no strap on a lift");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator NoStrapInFreeFlyOrWithL3BoostingAChase()
-        {
-            yield return Boot(Mode.outrun);
-            AwayFromLifts();
-            _app.Scene.Rig.mode = CameraMode.free;
-            yield return null;
-            Still();
-            yield return Tap(Key.B);
-            Assert.AreEqual(StrapState.None, Rider.StrapState, "no strap in free fly");
-            _app.Scene.Rig.mode = CameraMode.chase;
-            yield return null;
-            Assert.True(Rides.Outrun.active, "the chase runs");
-            Still();
-            yield return TapPad(GamepadButton.LeftStick);
-            Assert.AreEqual(StrapState.None, Rider.StrapState, "L3 boosts while a chase runs, it does not strap");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator AnUnstrapStopsATrialRun()
-        {
-            yield return Boot(Mode.trial);
-            var trial = Rides.Trial;
-            Keys(Key.W);
-            for (int i = 0; i < 1800 && trial.state != TrialState.running; i++) yield return null;
-            Keys();
-            Assert.AreEqual(TrialState.running, trial.state, "out of the start gate the run starts");
-            Still();
-            yield return Tap(Key.B);
-            Assert.AreEqual(StrapState.Off, Rider.StrapState);
-            Assert.AreEqual(TrialState.idle, trial.state, "unstrapping stops the run (TS modes.interrupt)");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator RHeldRestartsATapDoesNot()
-        {
-            yield return Boot();
-            double sx = Rider.X, sy = Rider.Y; // ten frames from the run's start, where a restart puts the rider
-            Keys(Key.W);
-            yield return Seconds(3);
-            Keys();
-            double x = Rider.X, y = Rider.Y;
-            Assert.That(Geom2D.Length(x - sx, y - sy), Is.GreaterThan(5), "away from the start");
-            yield return Tap(Key.R);
-            Assert.That(Geom2D.Length(Rider.X - x, Rider.Y - y), Is.LessThan(5), "a tap does not restart");
-            Assert.IsNull(_app.Hud.restartRing.Shown);
-
+            // R held past the 0.6 s hold restarts the run, the ring filling meanwhile (the hold's rules: dotnet's
+            // RestartHoldTests and RideFrameTests)
+            Assert.That(Geom2D.Length(Rider.X - sx, Rider.Y - sy), Is.GreaterThan(3), "away from the start");
             Keys(Key.R);
             yield return Seconds(0.3f);
             Assert.That(_app.Hud.restartRing.Shown, Is.InRange(0.3f, 0.8f), "the ring fills while R is held");
+            yield return Seconds(0.5f);
             Keys();
-            yield return null;
-            Assert.IsNull(_app.Hud.restartRing.Shown, "let go: the ring goes");
-
-            // 0.4 s, the pause menu, 0.4 s: the hold starts again after the menu (TS RidingState.exit)
-            Keys(Key.R);
-            yield return Seconds(0.4f);
-            Rides.OpenPause();
-            yield return null;
-            Assert.True(Rides.Paused);
-            _app.Pause.Hide();
-            yield return Seconds(0.4f);
-            Assert.That(Geom2D.Length(Rider.X - sx, Rider.Y - sy), Is.GreaterThan(3), "no restart across the menu");
-            yield return Seconds(0.4f);
-            Keys();
-            Assert.That(Geom2D.Length(Rider.X - sx, Rider.Y - sy), Is.LessThan(3), "held 0.6 s: back at the start");
+            Assert.That(Geom2D.Length(Rider.X - sx, Rider.Y - sy), Is.LessThan(3), "R held: back at the start");
             Assert.IsNull(_app.Hud.restartRing.Shown, "the ring hides once it fires");
         }
 
+        /// <summary>
+        /// the pad's L3 is both the strap and the boost (Settings' pad defaults); while a chase runs it boosts, through
+        /// RideControls to the rider and the camera, and does not strap (LiftKeys.Strap)
+        /// </summary>
         [UnityTest, Timeout(900000)]
-        public IEnumerator PShowsThePisteLinesAndTheMountainViewDoesToo()
+        public IEnumerator L3BoostsAChaseNotAStrap()
         {
-            yield return Boot();
-            Assert.False(_app.Scene.PisteLines, "hidden at the start");
-            yield return Tap(Key.P);
-            Assert.True(_app.Scene.PisteLines, "P shows them");
-            yield return TapPad(GamepadButton.DpadLeft);
-            Assert.False(_app.Scene.PisteLines, "D-pad left hides them");
-            _app.OpenMap();
+            yield return Boot(Mode.outrun);
+            AwayFromLifts();
             yield return null;
-            yield return Tap(Key.V);
-            Assert.True(_app.Scene.PisteLines, "the mountain view shows them");
-            yield return Tap(Key.V);
-            Assert.False(_app.Scene.PisteLines, "back to the 2D map: as the ride had them");
-            yield return Tap(Key.M);
-            Assert.AreEqual(AppState.Ride, _app.State, "M closes the map");
+            Assert.True(Rides.Outrun.active, "the chase runs");
+            Rides.Outrun.adrenaline = Outrun.BOOST_COST;
+            Still();
+            yield return TapPad(GamepadButton.LeftStick);
+            Assert.AreEqual(StrapState.None, Rider.StrapState, "L3 does not strap while a chase runs");
+            Assert.True(Rides.Outrun.boosting, "it boosts");
+            Assert.True(Rider.Boost, "the rider feels it");
+            Assert.AreEqual(12, _app.Scene.FovBoost, "and the camera widens");
         }
 
         /// <summary>
         /// D-pad down (TS's track action with N) skips the song only where TS reads it: riding, on the map and in the
         /// replay viewer (RidingState, MapState, ReplayState). On the main menu and the pause menu it only moves the focus.
+        /// On the way, P and D-pad left show and hide the piste lines, and the mountain view shows them until the 2D map
+        /// gives back what the ride had (MapFlow).
         /// </summary>
         [UnityTest, Timeout(900000)]
-        public IEnumerator DpadDownSkipsTheTrackOnlyRidingOnTheMapAndInReplay()
+        public IEnumerator TrackAndPisteKeysRidingOnTheMapAndInReplay()
         {
             yield return BootToMenu();
             var music = _app.Scene.Music.queue;
@@ -326,6 +234,12 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return TapPad(GamepadButton.DpadDown);
             Assert.AreNotSame(playing, music.queue[music.qi], "riding, D-pad down skips");
 
+            Assert.False(_app.Scene.PisteLines, "piste lines hidden at the start");
+            yield return Tap(Key.P);
+            Assert.True(_app.Scene.PisteLines, "P shows them");
+            yield return TapPad(GamepadButton.DpadLeft);
+            Assert.False(_app.Scene.PisteLines, "D-pad left hides them");
+
             yield return Tap(Key.Escape);
             yield return null;
             Assert.True(Rides.Paused, "Esc pauses");
@@ -343,6 +257,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             playing = music.queue[music.qi];
             yield return TapPad(GamepadButton.DpadDown);
             Assert.AreNotSame(playing, music.queue[music.qi], "on the map, D-pad down skips");
+            yield return Tap(Key.V);
+            Assert.True(_app.Scene.PisteLines, "the mountain view shows them");
+            yield return Tap(Key.V);
+            Assert.False(_app.Scene.PisteLines, "back to the 2D map: as the ride had them");
             yield return Tap(Key.M);
             yield return null;
             Assert.AreEqual(AppState.Ride, _app.State, "M closes it");

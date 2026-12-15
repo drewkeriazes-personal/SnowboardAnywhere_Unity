@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// <summary>The main menu's title facts and resort card line, against the strings TS ui/MainMenu.ts builds.</summary>
     public sealed class MenuInfoTests
     {
-        static readonly PackMeta Vail = new PackMeta { Slug = "vail", Name = "Vail" };
+        static readonly PackMeta Vail = new PackMeta { Slug = "vail", Name = "Vail", StartLabel = "Starts at Riva Ridge" };
 
         static AttractShot Shot(double? elev = 3500, string where = "at the top") =>
             new AttractShot { place = "Back Bowls", region = "Colorado", elev = elev, elevWhere = where };
@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             new ResortNumbers { runs = runs, lifts = lifts, top = top, vertical = vertical };
 
         static MenuInfo For(ResortNumbers n, AttractShot shot = null, PackMeta meta = null, bool metric = false) =>
-            MenuInfo.For(meta ?? Vail, n, shot ?? Shot(), "Starts at Riva Ridge", 3, metric);
+            MenuInfo.For(meta ?? Vail, n, shot ?? Shot(), 3, metric);
 
         [Test]
         public void FactsInTsOrder() =>
@@ -75,6 +75,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var info = For(Numbers());
             Assert.AreEqual(("Back Bowls", "Colorado", "Starts at Riva Ridge", 3, false),
                 (info.place, info.region, info.start, info.built, info.preview));
+        }
+
+        [Test]
+        public void TheStartLineIsTsStartLabel()
+        {
+            var bigSky = new PackMeta { StartLabel = "Starts at the top of Powder Seeker 6", StartRun = "Morningstar" };
+            Assert.AreEqual("Starts at the top of Powder Seeker 6", MenuInfo.StartLine(bigSky), "the label first");
+            Assert.AreEqual("Starts on Morningstar", MenuInfo.StartLine(new PackMeta { StartRun = "Morningstar" }), "else the run");
+            Assert.AreEqual("Starts at the resort start", MenuInfo.StartLine(new PackMeta()), "else the resort start (synth)");
         }
     }
 }

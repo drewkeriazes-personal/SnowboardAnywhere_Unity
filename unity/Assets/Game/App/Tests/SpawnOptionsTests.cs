@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             App.TestProfile = false;
             App.NextPack = null;
-            GameOptions.Current = null;
+            RunOptions.Current = null;
         }
 
         void Check(bool ok, string what)
@@ -49,7 +49,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "synth", "meta.json")))
                 Assert.Ignore("no synth pack (set SBA_PACKS)");
-            var o = GameOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-h", "90" });
+            var o = RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth", "-h", "90" });
             SceneManager.LoadScene("Main");
             yield return null;
             var app = Object.FindAnyObjectByType<App>();

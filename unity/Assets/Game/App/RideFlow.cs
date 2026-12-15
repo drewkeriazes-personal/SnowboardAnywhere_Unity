@@ -133,12 +133,11 @@ namespace SnowboardAnywhere.Game.App
         }
 
         bool Metric => _settings.metric;
-        JumpMode JumpMode => _settings.str("jumpMode") == "arcade" ? JumpMode.Arcade : JumpMode.Real;
 
         /// <summary>the drop-in saved for this resort, if any, with -x -y -h over it</summary>
         internal void LoadSpawn()
         {
-            var o = GameOptions.Current;
+            var o = RunOptions.Current;
             var s = _resort.Start;
             SetSpawn(Spawn.Over(Spawn.Load(_saves, _resort.Slug), o.X, o.Y, o.H, s.X, s.Y, s.Heading));
         }
@@ -153,7 +152,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>-x -y -h are a start the next ride takes until a drop-in or Reset to resort start replaces it</summary>
         static void ClearSpawnOptions()
         {
-            foreach (string at in new[] { "x", "y", "h" }) GameOptions.Current.Reset(at);
+            foreach (string at in new[] { "x", "y", "h" }) RunOptions.Current.Reset(at);
         }
 
         void SetSpawn(double[] s)
@@ -167,7 +166,7 @@ namespace SnowboardAnywhere.Game.App
         {
             if (Session != null) return Session;
             Session = _scene.Session;
-            var people = PeoplePlan.ModeOf(GameOptions.Current.People);
+            var people = PeoplePlan.ModeOf(RunOptions.Current.People);
             People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders, mode: people)
             {
                 GroundReady = _scene.Terrain.GroundReady,
@@ -179,7 +178,7 @@ namespace SnowboardAnywhere.Game.App
             r.PressEnded += p => _hud.Toast(
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
-            _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, GameOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves, _hud.Toast);
+            _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, RunOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves, _hud.Toast);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             _replays.Record(Session);
             return Session;
@@ -209,7 +208,7 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         internal static void ReleaseCursor() => UnityEngine.Cursor.lockState = CursorLockMode.None;
 
-        /// <summary>the rider at the ride's start: the map drop-in if there is one, else the top of the start run</summary>
+        /// <summary>the rider at the ride's start: the map drop-in if there is one, else the resort start</summary>
         internal void Place() => _modes.Place();
 
         /// <summary>T: to the nearest course start, while the gates are out and no Outrun runs (TS Modes.trialKey)</summary>
@@ -230,29 +229,30 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the settings' ride half (TS applySettings): the rider's feel and stance, the trial's jump mode, the controls and their bindings</summary>
         public void ApplySettings(string what)
         {
+            var ride = RideSettings.From(_settings);
             if (Session != null)
             {
                 var r = Session.Rider;
-                r.PressMode = WireText.ParseOr(_settings.str("pressBalance"), PressMode.On);
-                r.Goofy = _settings.str("stance") == "goofy";
-                r.FallLine = Settings.FALL_LINE(_settings.str("fallLine"));
-                r.JumpMode = JumpMode;
-                r.Discipline = _settings.str("discipline") == "ski" ? Discipline.Ski : Discipline.Board;
+                r.PressMode = ride.PressMode;
+                r.Goofy = ride.Goofy;
+                r.FallLine = ride.FallLine;
+                r.JumpMode = ride.JumpMode;
+                r.Discipline = ride.Discipline;
             }
             var pad = DualSenseService.Feedback;
-            pad.strength = _settings.rumbleStrength;
-            pad.triggers = _settings.padTriggers;
-            pad.lightbar = _settings.padLightbar;
-            _padExtras.Gyro = _settings.on("padGyro");
-            _padExtras.GyroSpeed = _settings.num("gyroSens");
-            _padExtras.InvertY = _settings.on("invertLookY");
-            _modes.Trial?.setMode(JumpMode);
+            pad.strength = ride.RumbleStrength;
+            pad.triggers = ride.PadTriggers;
+            pad.lightbar = ride.PadLightbar;
+            _padExtras.Gyro = ride.Gyro;
+            _padExtras.GyroSpeed = ride.GyroSpeed;
+            _padExtras.InvertY = ride.InvertLookY;
+            _modes.Trial?.setMode(ride.JumpMode);
             _modes.SettingsChanged(what);
             if (_controls != null)
             {
-                _controls.Dead = (float)_settings.num("padDead");
-                _controls.TrigDead = (float)_settings.num("padTrigDead");
-                _controls.InvertSteer = _settings.on("invertSteer");
+                _controls.Dead = ride.StickDeadZone;
+                _controls.TrigDead = ride.TriggerDeadZone;
+                _controls.InvertSteer = ride.InvertSteer;
             }
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
         }
@@ -272,7 +272,7 @@ namespace SnowboardAnywhere.Game.App
             };
             var trialMode = _modes.EnsureTrial();
             var trial = trialMode.Trial;
-            trial.setMode(JumpMode);
+            trial.setMode(RideSettings.From(_settings).JumpMode);
             foreach (var c in trialMode.All)
                 info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time,
                     away = Geom2D.Length(c.start[0] - s.X, c.start[1] - s.Y) });
@@ -362,7 +362,7 @@ namespace SnowboardAnywhere.Game.App
             var stats = new HudStats
             {
                 fps = Fps, chunks = terrain.Built, triangles = terrain.Triangles, trees = (int)_scene.Trees.LiveTrees,
-                camMode = _scene.Rig?.mode.ToString() ?? "chase", debug = GameOptions.Current.DebugHud,
+                camMode = _scene.Rig?.mode.ToString() ?? "chase", debug = RunOptions.Current.DebugHud,
             };
             _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);
             _hud.Prompt(_lifts.Prompt());

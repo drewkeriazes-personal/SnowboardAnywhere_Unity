@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Lens;
@@ -51,6 +52,11 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             app.Menu.Pick(Mode.free);
             Submit(app.Menu.el.Q<Button>("ride"));
+            // the landmarks passed and the toast each left; Vail's start is just above its gateway, so the ride below may pass
+            // through it before the check at the end (RIDE added the HUD's handler first, so its toast is up when this one runs)
+            var passed = new List<(string name, string toast)>();
+            void Seen(string n) => passed.Add((n, app.Hud.el.Q<Label>("toast").text));
+            scene.LandmarkPassed += Seen;
             yield return null;
             Assert.AreEqual(AppState.Ride, app.State);
             for (float s = Time.time; Time.time - s < 2;) yield return null;
@@ -150,19 +156,20 @@ namespace SnowboardAnywhere.Game.App.Tests
                 else Assert.That(far, Is.InRange(1f, 40f), $"{want}: behind the rider");
             }
 
-            // the landmark the rider rides through is toasted (TS HudEvents)
+            // the landmark the rider rides through is toasted (TS HudEvents), once a ride: put there unless it rode through
             if (scene.Landmarks.Count > 0)
             {
-                string passed = null;
-                void Seen(string n) => passed = n;
-                scene.LandmarkPassed += Seen;
                 var l = scene.Landmarks[0];
-                r.X = l.x; r.Y = l.y; r.Z = scene.Session.RiderGround.groundHeight(l.x, l.y);
-                for (int i = 0; i < 3 && passed == null; i++) yield return null;
-                scene.LandmarkPassed -= Seen;
-                Assert.AreEqual(l.name, passed, "the rider passed through it");
-                Assert.That(app.Hud.el.Q<Label>("toast").text, Does.Contain(l.name), "its name toasted");
+                if (!passed.Exists(p => p.name == l.name))
+                {
+                    r.X = l.x; r.Y = l.y; r.Z = scene.Session.RiderGround.groundHeight(l.x, l.y);
+                    for (int i = 0; i < 3 && !passed.Exists(p => p.name == l.name); i++) yield return null;
+                }
+                var seen = passed.Find(p => p.name == l.name);
+                Assert.AreEqual(l.name, seen.name, "the rider passed through it");
+                Assert.That(seen.toast, Does.Contain(l.name), "its name toasted");
             }
+            scene.LandmarkPassed -= Seen;
 
             app.BackToMenu();
             yield return null;

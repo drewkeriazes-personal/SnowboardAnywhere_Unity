@@ -1,4 +1,5 @@
 using System.IO;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 
@@ -13,7 +14,7 @@ namespace SnowboardAnywhere.Game.World
         public static PackStream Open(string slug, string packsDir = null) =>
             new PackStream(PackReader.Load(Path.Combine(string.IsNullOrEmpty(packsDir) ? DefaultPacksDir() : packsDir, slug)));
 
-        /// <summary><see cref="DefaultPacksDir(string)"/> from this project's Assets folder</summary>
-        public static string DefaultPacksDir() => DefaultPacksDir(Application.dataPath);
+        /// <summary><see cref="DefaultPacksDir(string, string)"/> with this run's -packs and this project's Assets folder</summary>
+        public static string DefaultPacksDir() => DefaultPacksDir(RunOptions.Current.Packs, Application.dataPath);
     }
 }

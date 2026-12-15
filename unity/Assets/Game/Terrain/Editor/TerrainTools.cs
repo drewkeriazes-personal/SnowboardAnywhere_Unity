@@ -62,7 +62,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var crisp = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
             int code = 0;
-            string only = GameOptions.Current.View;
+            string only = RunOptions.Current.View;
             foreach (var pose in Views(Path.Combine(Application.dataPath, "..", ViewsPath)))
             {
                 if (only != null && pose.id != only) continue;
