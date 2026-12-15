@@ -208,7 +208,7 @@ namespace SnowboardAnywhere.Game.App
         /// </summary>
         internal static void ReleaseCursor() => UnityEngine.Cursor.lockState = CursorLockMode.None;
 
-        /// <summary>the rider at the ride's start: the map drop-in if there is one, else the top of the start run</summary>
+        /// <summary>the rider at the ride's start: the map drop-in if there is one, else the resort start</summary>
         internal void Place() => _modes.Place();
 
         /// <summary>T: to the nearest course start, while the gates are out and no Outrun runs (TS Modes.trialKey)</summary>

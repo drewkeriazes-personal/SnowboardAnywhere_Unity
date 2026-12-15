@@ -3,7 +3,6 @@ using System.IO;
 using System.Net.Http;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Packs;
-using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
@@ -66,37 +65,39 @@ namespace SnowboardAnywhere.Game.App
         }
     }
 
-    /// <summary>A resort opened to ride: its pack stream and the run RIDE starts at</summary>
+    /// <summary>A resort opened to ride: its pack stream and where RIDE starts (the pack's meta.start, TS Session.ts)</summary>
     sealed class Resort
     {
         public string Slug { get; }
         public PackStream Stream { get; }
         public SnowboardAnywhere.Pack.PackReader Pack => Stream.Reader;
-        public string StartRun { get; }
-        public RunStart Start { get; }
+        /// <summary>
+        /// the resort start, on snow the first step reads (a fresh TS Rider's surface is not groomed, and Rider.reset
+        /// leaves it)
+        /// </summary>
+        public StartPoint Start { get; }
         public string Name => Pack.Meta.Name ?? Slug;
 
-        Resort(string slug, PackStream stream, string startRun, RunStart start)
+        Resort(string slug, PackStream stream)
         {
             Slug = slug;
             Stream = stream;
-            StartRun = startRun;
-            Start = start;
+            var m = stream.Reader.Meta;
+            Start = new StartPoint { X = m.StartX, Y = m.StartY, Heading = m.StartHeading };
         }
 
         /// <summary>
-        /// The resort at <paramref name="slug"/>, starting at <paramref name="startRun"/> or, where it has none, its highest
-        /// named run. False when there is no slug or it does not load (TS: any load error goes to the first-run screen,
-        /// <paramref name="error"/> saying why).
+        /// The resort at <paramref name="slug"/>. False when there is no slug or it does not load (TS: any load error goes
+        /// to the first-run screen, <paramref name="error"/> saying why).
         /// </summary>
-        public static bool TryOpen(PackLibrary packs, string slug, string startRun, out Resort resort, out string error)
+        public static bool TryOpen(PackLibrary packs, string slug, out Resort resort, out string error)
         {
             resort = null;
             error = null;
             if (slug == null) return false;
             try
             {
-                resort = Open(packs, slug, startRun);
+                resort = Open(packs, slug);
                 return true;
             }
             catch (Exception e)
@@ -107,14 +108,13 @@ namespace SnowboardAnywhere.Game.App
             }
         }
 
-        static Resort Open(PackLibrary packs, string slug, string startRun)
+        static Resort Open(PackLibrary packs, string slug)
         {
             if (packs.Find(slug) is not string dir) throw new DirectoryNotFoundException($"{slug} is not on this PC: download it below");
             var stream = PackStream.Open(slug, dir);
-            var f = stream.Reader.Features;
-            if (RunStart.Find(f, startRun) == null) startRun = ResortChoice.TopRun(f) ?? startRun;
-            var start = RunStart.Find(f, startRun) ?? throw new InvalidDataException($"{slug} has no named run to start at");
-            return new Resort(slug, stream, startRun, start);
+            // the pack format requires a start; TS reads it unguarded (Session.ts), so a pack without one fails to load there too
+            if (!stream.Reader.Meta.HasStart) throw new InvalidDataException($"{slug} has no start (meta.json start)");
+            return new Resort(slug, stream);
         }
     }
 }

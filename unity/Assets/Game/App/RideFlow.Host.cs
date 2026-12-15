@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.App
 
         TrialMode IRideHost.MakeTrial() => new TrialMode(_resort.Slug,
             _courses ??= Courses.buildCourses(_resort.Pack.Features, ShippedContract.Value.Course),
-            _resort.StartRun, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp,
+            _resort.Start, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp,
             _scene.Trial != null ? new TrialView(_scene.Trial) : null, Debug.Log);
 
         OutrunMode IRideHost.MakeOutrun()

@@ -116,7 +116,7 @@ namespace SnowboardAnywhere.Game.App
             _profile = new UserProfile(TestProfile || _args.Perf != null, cfg.PacksDir, Http);
             string asked = RunOptions.Current.Pack; // "" when the command line names none
             string slug = _profile.PickResort(NextPack ?? (asked.Length > 0 ? asked : null), cfg.DefaultPack);
-            if (!Resort.TryOpen(_profile.Packs, slug, cfg.StartRun, out _resort, out string error))
+            if (!Resort.TryOpen(_profile.Packs, slug, out _resort, out string error))
             {
                 ShowFirstRun(error, gameObject);
                 return;
@@ -236,7 +236,7 @@ namespace SnowboardAnywhere.Game.App
             m.Map += RideFromMap;
             m.ResetStart += Rides.ResetSpawn;
             m.ChangeResort += () => { _account.Close(); _picker.Toggle(); };
-            Rides.SpawnChanged += s => m.SetStart($"Starts at {_resort.StartRun}", s != null);
+            Rides.SpawnChanged += s => m.SetStart(MenuInfo.StartLine(_resort.Pack.Meta), s != null);
             Rides.LoadSpawn();
             Rides.MapPressed += () => OpenMap();
             Rides.Quit += BackToMenu;

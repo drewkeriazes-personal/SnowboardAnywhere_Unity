@@ -324,7 +324,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Peak and town labels on the horizon | done | `G/UI/Hud/HorizonLabels.cs`, `HorizonPick.cs`, `Pack/SightLine.cs`; `HorizonPickTests`, `HudRideTests.LabelsFollowTheSetting`. Re-projected every frame between TS's 15 Hz picks | #381 |
 | Landmarks (the Back Bowls arch) | done | `G/Props/Landmarks.cs`; `PropsVectorTests.LandmarksPlaceAndBuildAsTs` | #45; #170 open |
 | Landmark name toast | done | `RideScene.LandmarkPassed`, `RideFlow` (3 s); `PropsVectorTests.ALandmarkIsPassedOnceAndNotByTheMenusCamera`, `RideSceneTests` | #173 |
-| Start at the pack's start landmark | gap | Unity starts at `GameConfig.StartRun` (Born Free) or the top run | #431 |
+| Start at the pack's start landmark | done | `G/App/UserProfile.cs` `Resort` (`meta.start`), `MenuInfo.StartLine` (its label); `MenuRideTests.RideStartsEachMode`, `OutrunRunTests.RunMatchesTs` (TS re-recorded from `meta.start`), `MenuInfoTests.TheStartLineIsTsStartLabel` | #431 |
 | Lift towers, cables, moving chairs, markers, the boarding ring, lift-line mazes | done | `G/Lifts/LiftNetwork.cs`, `LiftLines.cs`; `LiftTowerTests` | #42 |
 | Riding a lift, the lift picker, lift sounds, the monster on the cable | done | `G/App/LiftFlow.cs`, `RideScene.Ride` (`RiderSounds.onLift`, `chairPassed`), `OutrunMode` on `RideScene.Lifts`; `LiftRideSessionTests`, `LiftRideTests` | #172 |
 | **Modes** | | | |

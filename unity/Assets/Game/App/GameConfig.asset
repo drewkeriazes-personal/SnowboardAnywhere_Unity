@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: SnowboardAnywhere.Game.App::SnowboardAnywhere.Game.App.GameConfig
   _packsDir: 
   _defaultPack: vail
-  _startRun: Born Free
   _trialRunUp: 6
   _escapedCardAfter: 2.5
   _outrunToastMs: 3000

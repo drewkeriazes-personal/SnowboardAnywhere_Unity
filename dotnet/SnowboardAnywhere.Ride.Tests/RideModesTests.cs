@@ -118,6 +118,15 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void TheTrialRidesTheCourseNearestTheResortStart()
+        {
+            _host.ResortStart = new StartPoint { X = 900, Y = 1300 };
+            Ride(Mode.trial);
+            var r = _host.FakeRide.Rider;
+            Assert.AreEqual((1000.0, 1210.0), (r.X, r.Y), "10 m above Other's gate, the one nearest the start");
+        }
+
+        [Test]
         public void ATrialWithNoCoursesRidesFromTheStart()
         {
             _host.Courses.Clear();
