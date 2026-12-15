@@ -1,25 +1,24 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using System.Threading;
+using System.Text.Json;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.Trees;
-using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
-using Object = UnityEngine.Object;
 
-namespace SnowboardAnywhere.Game.Terrain.EditorTests
+namespace SnowboardAnywhere.Terrain.Tests
 {
     /// <summary>
     /// FEAT-437 (U-48): tree wells on Vail in TS's February snowpack, from U-44's trees (the cells TreeStream builds).
     /// Near an isolated Engelmann spruce (17 m, off piste): the wells and a board ridden 0.8 m past its trunk against TS's own
     /// TreeWells and Rider in Node (fixtures/wells/vail-spruce.json, from tools/wells/well_vectors.mjs on this test's
     /// inputs), the same ride on the pack's ground, and the drawn snow at the well's vertices against the ridden snow. Down
-    /// Born Free (a groomer): no well under the board, the ride the same with and without wells. Skipped without packs/vail.
+    /// Born Free (a groomer): no well under the board, the ride the same with and without wells. Ignored without packs/vail.
     /// </summary>
     public sealed class TerrainWellTests
     {
@@ -27,32 +26,33 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         const double SX = 523.60, SY = -43.76;
         const double DT = 1.0 / 120, STEP = 0.25;
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        static string Fixture => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "fixtures", "wells", "vail-spruce.json"));
+        static string Fixture => Terrains.Fixture("wells", "vail-spruce.json");
 
-        TerrainLod terrain;
+        TerrainQuadtree terrain;
+        readonly TestHost host = new TestHost();
         TreeGenerator gen;
         readonly Dictionary<(int, int), TreeCell> cells = new Dictionary<(int, int), TreeCell>();
 
         [SetUp]
         public void Open()
         {
-            string dir = Path.Combine(PackStream.DefaultPacksDir(), "vail");
-            if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no vail pack at {dir}");
-            terrain = new GameObject("well test").AddComponent<TerrainLod>();
-            terrain.maxBuilds = int.MaxValue;
-            terrain.maxUploads = int.MaxValue;
-            terrain.Init();
+            terrain = Terrains.Open(Terrains.PackDir("vail"), host, new ConcurrentQueue<string>());
             var p = terrain.Pack;
             foreach (var s in p.Sets) s.LoadAll(); // the rides read anywhere along their lines
             p.Mask?.LoadAll();
             p.Moguls?.LoadAll();
             terrain.SetMoguls(1, TerrainMoguls.SeasonCreep(2, 2026));
-            gen = new TreeGenerator(p, ShippedContract.Value);
+            gen = new TreeGenerator(p, Terrains.Contract);
             terrain.SetTrees(new TreeCellSource(p, () => cells));
         }
 
         [TearDown]
-        public void Close() { if (terrain != null) Object.DestroyImmediate(terrain.gameObject); }
+        public void Close()
+        {
+            terrain?.Close();
+            terrain = null;
+            Assert.IsEmpty(host.Failures, "no build threw");
+        }
 
         /// <summary>the cells under a rect, as TreeStream builds them near the camera (Forest 1, trimmed)</summary>
         void Cells(double x0, double y0, double x1, double y1)
@@ -63,17 +63,11 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     if (!cells.ContainsKey((cx, cy))) cells[(cx, cy)] = gen.Build(cx, cy, 1, trim: true);
         }
 
+        /// <summary>settled round (x, y), the focus 1.7 m over the ridden ground (wells and bumps in)</summary>
         void Settle(double x, double y)
         {
             terrain.Finish();
-            var focus = WorldFrame.ToUnity(x, y, terrain.GroundNow(x, y) + 1.7);
-            var t0 = DateTime.UtcNow;
-            do
-            {
-                terrain.Tick(focus);
-                if (terrain.Busy || terrain.Tiles.Pending > 0) Thread.Sleep(1);
-                Assert.Less((DateTime.UtcNow - t0).TotalSeconds, 300, "settle");
-            } while (!terrain.Settled);
+            Terrains.Settle(terrain, x, y, terrain.GroundNow(x, y) + 1.7 - terrain.Tiles.GroundNow(x, y));
         }
 
         /// <summary>a heights grid, bilinear (the same arithmetic as well_vectors.mjs), plus the wells; normals as wellcheck's</summary>
@@ -178,7 +172,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             var past = Ride(grid, rx, ry, ux, uy, slope, secs, grid.baseAt);
             grid.wells = null;
             var clear = Ride(grid, rx, ry, ux, uy, slope, secs, grid.baseAt);
-            Debug.Log($"TerrainWellTests: spruce at ({tx:F2}, {ty:F2}), {th:F1} m; {wells.count} wells in the window at ({ox}, {oy}) from {nt} trees; " +
+            TestContext.WriteLine($"TerrainWellTests: spruce at ({tx:F2}, {ty:F2}), {th:F1} m; {wells.count} wells in the window at ({ox}, {oy}) from {nt} trees; " +
                       $"{trunk:F3} m by the trunk, {at3:F3} m at 3 m; on the grid the board's lowest {past.low:F4} m at ({past.lx:F2}, {past.ly:F2}) against {clear.low:F4} m with no well");
 
             if (!File.Exists(Fixture) || Environment.GetEnvironmentVariable("SBA_WELLS_WRITE") == "1")
@@ -187,25 +181,25 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 File.WriteAllText(Path.ChangeExtension(Fixture, ".in.json"), inputs + "\n");
                 Assert.Inconclusive($"wrote {Path.ChangeExtension(Fixture, ".in.json")}: run node tools/wells/well_vectors.mjs <TS game dir> on it");
             }
-            var ts = JsonUtility.FromJson<TsVectors>(File.ReadAllText(Fixture));
-            Assert.AreEqual(inputs, ts.inputs, "the fixture's inputs are this test's (rerun with SBA_WELLS_WRITE=1 and the TS script when the pack or trees change)");
-            Assert.AreEqual(ts.count, wells.count, "wells stamped, TS");
+            var ts = JsonSerializer.Deserialize<TsVectors>(File.ReadAllText(Fixture), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            Assert.AreEqual(inputs, ts.Inputs, "the fixture's inputs are this test's (rerun with SBA_WELLS_WRITE=1 and the TS script when the pack or trees change)");
+            Assert.AreEqual(ts.Count, wells.count, "wells stamped, TS");
             double worst = 0;
-            for (int k = 0; k < probe.Count; k++) worst = Math.Max(worst, Math.Abs(probe[k] - ts.probe[k]));
-            Debug.Log($"TerrainWellTests: TS: {ts.count} wells, {ts.trunk:F3} m by the trunk, the board's lowest {ts.past:F4} m against {ts.clear:F4} m; " +
-                      $"C# minus TS: wells worst {worst:E1} m over {probe.Count} points, lowest {past.low - ts.past:E1} m, end ({past.r.X - ts.end[0]:E1}, {past.r.Y - ts.end[1]:E1}, {past.r.Z - ts.end[2]:E1}) m");
+            for (int k = 0; k < probe.Count; k++) worst = Math.Max(worst, Math.Abs(probe[k] - ts.Probe[k]));
+            TestContext.WriteLine($"TerrainWellTests: TS: {ts.Count} wells, {ts.Trunk:F3} m by the trunk, the board's lowest {ts.Past:F4} m against {ts.Clear:F4} m; " +
+                      $"C# minus TS: wells worst {worst:E1} m over {probe.Count} points, lowest {past.low - ts.Past:E1} m, end ({past.r.X - ts.End[0]:E1}, {past.r.Y - ts.End[1]:E1}, {past.r.Z - ts.End[2]:E1}) m");
             Assert.Less(worst, 1e-12, "the wells, TS");
-            Assert.AreEqual(ts.trunk, trunk, 1e-12, "by the trunk, TS");
-            Assert.AreEqual(ts.past, past.low, 1e-9, "the board's drop, TS");
-            Assert.AreEqual(ts.clear, clear.low, 1e-9, "no well, TS");
-            Assert.AreEqual(ts.end[2], past.r.Z, 1e-9, "the ride's end, TS");
+            Assert.AreEqual(ts.Trunk, trunk, 1e-12, "by the trunk, TS");
+            Assert.AreEqual(ts.Past, past.low, 1e-9, "the board's drop, TS");
+            Assert.AreEqual(ts.Clear, clear.low, 1e-9, "no well, TS");
+            Assert.AreEqual(ts.End[2], past.r.Z, 1e-9, "the ride's end, TS");
             Assert.Less(past.low, clear.low - 0.1, "the board drops into the well");
 
             // the same ride on the pack's ground, the wells following the board
             Func<double, double, double> noWell = (x, y) => g.groundHeight(x, y) - wells.at(x, y);
             var real = Ride(g, rx, ry, ux, uy, slope, secs, noWell, r => terrain.Wells.Follow(r.X, r.Y));
             var realClear = Ride(new NoWells(g), rx, ry, ux, uy, slope, secs, noWell);
-            Debug.Log($"TerrainWellTests: on the pack's ground the board's lowest {real.low:F4} m at ({real.lx:F2}, {real.ly:F2}) against {realClear.low:F4} m with no well");
+            TestContext.WriteLine($"TerrainWellTests: on the pack's ground the board's lowest {real.low:F4} m at ({real.lx:F2}, {real.ly:F2}) against {realClear.low:F4} m with no well");
             Assert.Less(real.low, realClear.low - 0.1, "the board drops into the well on the pack's ground");
 
             // the drawn snow: every 1 m vertex within 4 m of the trunk is the ridden snow
@@ -221,7 +215,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     deepest = Math.Min(deepest, terrain.SurfaceHeight(vx, vy) - noWell(vx, vy));
                 }
             var (sw, over, _) = terrain.SeamCheck();
-            Debug.Log($"TerrainWellTests: drawn minus ridden at the vertices within 4 m {atVert * 1000:F3} mm; the drawn well {deepest:F3} m deep at its deepest vertex; seams over 1 mm {over} (worst {sw * 1000:F3} mm)");
+            TestContext.WriteLine($"TerrainWellTests: drawn minus ridden at the vertices within 4 m {atVert * 1000:F3} mm; the drawn well {deepest:F3} m deep at its deepest vertex; seams over 1 mm {over} (worst {sw * 1000:F3} mm)");
             Assert.Less(atVert, 1e-3, "drawn = ridden at the vertices");
             Assert.Less(deepest, -0.3, "the well is drawn");
             Assert.AreEqual(0, over, "no seams with the wells in");
@@ -273,7 +267,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 groomed = Math.Min(groomed, g.maskSample(r.X, r.Y, tmp)[2]);
             });
             var without = Go(new NoWells(g), null);
-            Debug.Log($"TerrainWellTests: Born Free, 12 s from ({run.X:F1}, {run.Y:F1}): {with.Distance:F0} m, groomed share under the board at least {groomed:F2}; " +
+            TestContext.WriteLine($"TerrainWellTests: Born Free, 12 s from ({run.X:F1}, {run.Y:F1}): {with.Distance:F0} m, groomed share under the board at least {groomed:F2}; " +
                       $"up to {maxCount} wells in the window off the piste, the deepest under the board {under:F4} m; end z {with.Z:F4} against {without.Z:F4} m with no wells");
             Assert.Greater(with.Distance, 50, "rode down Born Free");
             Assert.Greater(maxCount, 0, "wells in the trees beside the piste");
@@ -283,13 +277,16 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Assert.AreEqual(without.Z, with.Z, 0, "the same ride");
         }
 
-        [Serializable]
+        /// <summary>the TS script's output (its "ts" commit is not read)</summary>
         sealed class TsVectors
         {
-            public string inputs;
-            public int count;
-            public double trunk, past, clear;
-            public double[] probe, end;
+            public string Inputs { get; set; }
+            public int Count { get; set; }
+            public double Trunk { get; set; }
+            public double Past { get; set; }
+            public double Clear { get; set; }
+            public double[] Probe { get; set; }
+            public double[] End { get; set; }
         }
     }
 }

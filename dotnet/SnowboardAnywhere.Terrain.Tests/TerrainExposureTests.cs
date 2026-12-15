@@ -1,20 +1,17 @@
 using System;
-using System.IO;
+using System.Collections.Concurrent;
 using System.Linq;
-using System.Threading;
 using NUnit.Framework;
-using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
-using Object = UnityEngine.Object;
 
-namespace SnowboardAnywhere.Game.Terrain.EditorTests
+namespace SnowboardAnywhere.Terrain.Tests
 {
     /// <summary>
     /// The scoured ridges and talus aprons the chunks carry (<see cref="TerrainExposure"/>): on Vail's China Bowl rim (above
     /// 3,250 m, rock faces and their aprons) each vertex's terms against exposure.ts's formulas worked from the pack's
-    /// heights, the mogul field's rock factor, the rider's exposure at the same vertices, and the wells left out. Skipped
+    /// heights, the mogul field's rock factor, the rider's exposure at the same vertices, and the wells left out. Ignored
     /// without packs/vail or packs/synth.
     /// </summary>
     public sealed class TerrainExposureTests
@@ -22,33 +19,38 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
         /// <summary>China Bowl, the rock outcrop near the north rim (docs/compare/vail/china-bowl-north-rim)</summary>
         const double RimX = 1422, RimY = 290;
 
-        TerrainLod terrain;
+        TerrainQuadtree terrain;
+        readonly TestHost host = new TestHost();
+        readonly ConcurrentQueue<string> log = new ConcurrentQueue<string>();
 
         [TearDown]
-        public void Close() { if (terrain != null) Object.DestroyImmediate(terrain.gameObject); }
-
-        void Open(string slug)
+        public void Close()
         {
-            string dir = Path.Combine(PackStream.DefaultPacksDir(), slug);
-            if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no {slug} pack at {dir}");
-            terrain = new GameObject("exposure test").AddComponent<TerrainLod>();
-            terrain.slug = slug;
-            terrain.maxBuilds = int.MaxValue;
-            terrain.maxUploads = int.MaxValue;
-            terrain.Init();
+            terrain?.Close();
+            terrain = null;
+            Assert.IsEmpty(host.Failures, "no build threw");
         }
 
-        void Settle(double x, double y)
+        void Open(string slug) => terrain = Terrains.Open(Terrains.PackDir(slug), host, log);
+
+        void Settle(double x, double y) => Terrains.Settle(terrain, x, y, 1.7);
+
+        /// <summary>Unity's Vector4 ==: the squared distance under 1e-5 squared, in float</summary>
+        static bool Near(Float4 a, Float4 b)
         {
-            var focus = WorldFrame.ToUnity(x, y, terrain.Tiles.GroundNow(x, y) + 1.7);
-            var t0 = DateTime.UtcNow;
-            do
-            {
-                terrain.Tick(focus);
-                if (terrain.Busy || terrain.Tiles.Pending > 0) Thread.Sleep(1);
-                Assert.Less((DateTime.UtcNow - t0).TotalSeconds, 300, "settle");
-            } while (!terrain.Settled);
+            float dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z, dw = a.W - b.W;
+            return dx * dx + dy * dy + dz * dz + dw * dw < 1e-5f * 1e-5f;
         }
+
+        /// <summary>Unity's Vector3 ==, as <see cref="Near(Float4, Float4)"/></summary>
+        static bool Near(Float3 a, Float3 b)
+        {
+            float dx = a.X - b.X, dy = a.Y - b.Y, dz = a.Z - b.Z;
+            return dx * dx + dy * dy + dz * dz < 1e-5f * 1e-5f;
+        }
+
+        /// <summary>the components, to compare each as Vector4.Equals does (float.Equals per component)</summary>
+        static float[] Parts(Float4 v) => new[] { v.X, v.Y, v.Z, v.W };
 
         /// <summary>a drawn chunk built again through the production build, with the drawn chunk's inputs (and `wells`)</summary>
         ChunkMesh.Output Rebuild(TerrainChunk c, TreeWells wells = null)
@@ -138,8 +140,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     double fo = masked ? v.Mask.A / 255.0 : p.Cover.Sample(x, y, cover) * cover[0];
                     double rock = Exposure.Rock(v.Mask.R / 255.0, w.steep, w.scour, fo);
                     var mog = terrain.Moguls.Vertex(x, y, c.Res, rock, out _);
-                    Assert.AreEqual((Vector4)mog, (Vector4)v.Mogul, $"the mogul input takes the exposure's rock at {x}, {y} ({c.Res} m)");
-                    if ((Vector4)mog != terrain.Moguls.Vertex(x, y, c.Res, v.Mask.R / 255.0, out _)) mogRock++; // Unity's near-equality
+                    Assert.AreEqual(Parts(mog), Parts(v.Mogul), $"the mogul input takes the exposure's rock at {x}, {y} ({c.Res} m)");
+                    if (!Near(mog, terrain.Moguls.Vertex(x, y, c.Res, v.Mask.R / 255.0, out _))) mogRock++;
                 }
             for (int k = 0; k < ChunkMesh.Ring; k++)
                 Assert.AreEqual(o.Verts[k].Exposure, o.Verts[ChunkMesh.Ring + k].Exposure, "a skirt vertex carries its edge's terms");
@@ -214,7 +216,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             for (int k = 0; k < ChunkMesh.VertexCount; k++)
             {
                 Assert.AreEqual(without.Verts[k].Exposure, with.Verts[k].Exposure, "the exposure reads the heights without the wells");
-                if ((Vector3)with.Verts[k].Pos != without.Verts[k].Pos) moved++; // Unity's near-equality
+                if (!Near(with.Verts[k].Pos, without.Verts[k].Pos)) moved++;
                 if (with.Verts[k].Exposure.G > 0 || with.Verts[k].Exposure.R > 0) rocky++;
             }
             Assert.Greater(moved, 0, "the wells are in the drawn heights");
