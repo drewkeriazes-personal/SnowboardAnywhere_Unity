@@ -80,6 +80,17 @@ namespace SnowboardAnywhere.Game.Ride
         }
 
         /// <summary>
+        /// a frame behind the map (TS RideFrame's `hold` drive): no physics step, but a lift ride carries on (no skip, no
+        /// fast-forward); off a lift the rider stays where they are
+        /// </summary>
+        public void Carry(double dt)
+        {
+            Surround(Rider.X, Rider.Y);
+            OnLift = Lift != null && Lift.update(Rider, dt, false);
+            UpdatePose();
+        }
+
+        /// <summary>
         /// a frame the sim does not run (the free camera is off the rider): not on a lift this frame (TS onLift is !detached
         /// &amp;&amp; ...)
         /// </summary>

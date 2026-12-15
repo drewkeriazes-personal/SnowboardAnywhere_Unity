@@ -13,13 +13,14 @@ namespace SnowboardAnywhere.Game.UI.Map
     /// screen, zoomed about the cursor (scroll, + / -, 0.5x to 8x), dragged to pan, Home or 0 to reset; a click (no drag, under
     /// 0.4 s) drops in there. With a pad (FEAT-137) a crosshair sits in the middle: the left stick pans under it, R2 / L2
     /// zoom, Cross drops in. Over it: the lift names (and the run names from 2x), the time trial start flags, the drop-in
-    /// start (green), you (red), the point under the cursor and the info line. The minimap is <see cref="MiniMap"/>.
+    /// start (green), you (red), the point under the cursor and the info line; the landmarks' names beside their diamonds.
+    /// The minimap is <see cref="MiniMap"/>.
     /// </summary>
     public sealed class ResortMap
     {
         public readonly VisualElement el;
         public readonly MapRaster raster;
-        public readonly Button to3d;
+        public readonly MapViewToggle to3d;
         public bool fullOpen { get; private set; }
         public bool in3d { get; private set; }
         /// <summary>zoom over fit-to-screen, and the pack point at the screen centre</summary>
@@ -46,7 +47,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         readonly Func<double, double, double> ground;
         readonly Func<HeightSet, bool> tilesIn;
         readonly VisualElement image, marks;
-        readonly LabelLayer labels = new LabelLayer();
+        readonly LabelLayer labels = new LabelLayer(), landmarkLabels = new LabelLayer();
         readonly Label info;
         bool opened;
         (Vector2 at, float t, double cx, double cy)? down;
@@ -69,9 +70,8 @@ namespace SnowboardAnywhere.Game.UI.Map
             marks.generateVisualContent += Paint;
             info = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
             info.AddToClassList("map-info");
-            to3d = new Button(() => onToggle3d?.Invoke()) { text = "3D VIEW", name = "to3d" };
-            to3d.AddToClassList("map-view-toggle");
-            el.Add(image); el.Add(labels.el); el.Add(marks); el.Add(info); el.Add(to3d);
+            to3d = new MapViewToggle("to3d", "3D MOUNTAIN VIEW", () => onToggle3d?.Invoke());
+            el.Add(image); el.Add(landmarkLabels.el); el.Add(labels.el); el.Add(marks); el.Add(info); el.Add(to3d.El);
             el.style.display = DisplayStyle.None;
 
             el.RegisterCallback<WheelEvent>(e =>
@@ -176,7 +176,7 @@ namespace SnowboardAnywhere.Game.UI.Map
                 view.PadMove(sx, sy, dt, S.x, S.y);
             }
             if (z != 0) ZoomAt(mid, Math.Exp(z * dt * 1.6));
-            padHelp = $"L stick move · R2 L2 zoom ({zoom:F1}x) · Cross drop in · Triangle 3D view · Circle close";
+            padHelp = $"L stick move · R2 L2 zoom ({zoom:F1}x) · Cross drop in · Triangle 3D mountain view · Circle close";
             hover = ToPack(mid);
             if (pick && hover != null) onPick?.Invoke(hover[0], hover[1]);
             if (fullOpen && (first || sx != 0 || sy != 0 || z != 0)) Draw();
@@ -190,9 +190,10 @@ namespace SnowboardAnywhere.Game.UI.Map
             var (ox, oy, s) = view.View(S.x, S.y);
             image.style.left = (float)ox; image.style.top = (float)oy;
             image.style.width = (float)(raster.width * s); image.style.height = (float)(raster.height * s);
-            DrawLabels(Math.Min(16, 11 + 2 * zoom), zoom >= 2);
+            DrawLabels(Math.Min(16, 11 + 2 * zoom), zoom >= 2, s);
             marks.MarkDirtyRepaint();
-            string help = padHelp ?? $"click to drop in · scroll to zoom ({zoom:F1}x) · drag to pan · Home resets · V 3D view · M or Esc to close";
+            string help = padHelp
+                ?? $"click to drop in · scroll to zoom ({zoom:F1}x) · drag to pan · Home resets · V 3D mountain view · M or Esc to close";
             string line = $"<b>{pack.Meta.Name}</b> · {help}";
             if (hover != null)
             {
@@ -204,11 +205,15 @@ namespace SnowboardAnywhere.Game.UI.Map
             info.text = line;
         }
 
-        /// <summary>TS drawLabels: lift names (long lifts first) and, zoomed in, run names (<see cref="LabelLayer.PlaceNames"/>)</summary>
-        void DrawLabels(double font, bool runs)
+        /// <summary>
+        /// TS drawLabels: lift names (long lifts first) and, zoomed in, run names (<see cref="LabelLayer.PlaceNames"/>); under
+        /// them the landmarks' names at the image's <paramref name="scale"/> (panel px per base px)
+        /// </summary>
+        void DrawLabels(double font, bool runs, double scale)
         {
             var S = Size;
             bool Inside(float x, float y) => x >= 0 && y >= 0 && x <= S.x && y <= S.y;
+            landmarkLabels.PlaceLandmarks(raster.landmarks, ToScreen, scale, Inside);
             labels.Begin();
             labels.PlaceNames(pack.Features, ToScreen, 200, (float)font, runs, Inside);
             // the trial flags' names from 1.5x (TS draws them over the rest, unchecked)

@@ -6,14 +6,18 @@ namespace SnowboardAnywhere.Game.UI.Map
 {
     /// <summary>
     /// The 2D map's base image on the CPU, as TS ResortMap draws its offscreen canvas: a flat #dfe7f2, or the hillshade once
-    /// its height set is in, then water, roads, buildings, runs by difficulty and the lifts (red, a dot at each end).
-    /// Port of game/src/ui/ResortMap.ts (the base canvas); FEAT-132 landmarks and the FEAT-059 debug under-stroke are not ported.
+    /// its height set is in, then water, roads, buildings, runs by difficulty, the lifts (red, a dot at each end) and the
+    /// landmarks' gold diamonds (their names are labels over the image). Port of game/src/ui/ResortMap.ts (the base canvas);
+    /// the debug under-stroke is not ported.
     /// </summary>
     public sealed class BaseMap
     {
         static readonly Rgba LiftRed = Rgba.Hex(0xd7263d), Paper = Rgba.Hex(0xdfe7f2);
         static readonly Rgba Water = Rgba.Hex(0x7fb3e6), Building = Rgba.Hex(0x6b5e4f);
         static readonly Rgba Road = new Rgba(90, 90, 100, 140), Unrated = Rgba.Hex(0x888888);
+        static readonly Rgba LandmarkGold = Rgba.Hex(0xe8b931), LandmarkEdge = Rgba.Hex(0x3a2b20);
+        /// <summary>a landmark diamond's half diagonal and its edge, base px</summary>
+        const double DiamondHalf = 5, DiamondEdge = 1.5;
         static readonly Dictionary<string, Rgba> RunColors = new Dictionary<string, Rgba>
         {
             { "novice", Rgba.Hex(0x22c55e) }, { "easy", Rgba.Hex(0x22c55e) }, { "intermediate", Rgba.Hex(0x3b82f6) },
@@ -26,10 +30,13 @@ namespace SnowboardAnywhere.Game.UI.Map
         public bool Shaded { get; private set; }
 
         readonly Features _features;
+        readonly IReadOnlyList<(double X, double Y)> _landmarks;
 
-        public BaseMap(Box bounds, Features features)
+        /// <param name="landmarks">the landmarks' points, pack metres (each a diamond)</param>
+        public BaseMap(Box bounds, Features features, IReadOnlyList<(double X, double Y)> landmarks)
         {
             _features = features;
+            _landmarks = landmarks;
             Canvas = new MapCanvas(MapGrid.Over(bounds));
             Canvas.Clear(Paper);
             DrawFeatures();
@@ -96,6 +103,15 @@ namespace SnowboardAnywhere.Game.UI.Map
                     Canvas.Disc(x, y, 2.5, LiftRed);
                 }
             }
+            foreach (var (x, y) in _landmarks) Diamond(x, y);
+        }
+
+        void Diamond(double x, double y)
+        {
+            double d = DiamondHalf * Grid.Scale;
+            var pts = new[] { new[] { x, y + d }, new[] { x + d, y }, new[] { x, y - d }, new[] { x - d, y }, new[] { x, y + d } };
+            Canvas.Fill(pts, LandmarkGold);
+            Canvas.Stroke(pts, DiamondEdge, LandmarkEdge);
         }
     }
 }

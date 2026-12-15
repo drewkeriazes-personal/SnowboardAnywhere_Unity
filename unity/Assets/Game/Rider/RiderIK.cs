@@ -53,14 +53,16 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>
         /// Both ankles on world targets with the given boot orientations (the bindings, or a boot out on the snow skating):
         /// first the pelvis is nudged (fewest centimetres) until both are in reach, then each leg is solved and the foot takes
-        /// its orientation. Returns the worst ankle-to-target gap (m).
+        /// its orientation. The pelvis moves at most `maxNudge` m in all (walking: a foot left out of reach is a gap, not a
+        /// collapse). Returns the worst ankle-to-target gap (m).
         /// </summary>
         public static float SolveLegs(RiderRig rig, Vector3 lAnkle, Vector3 rAnkle, Quaternion lQ, Quaternion rQ,
-            Vector3 lPole, Vector3 rPole)
+            Vector3 lPole, Vector3 rPole, float maxNudge = float.PositiveInfinity)
         {
             float reach = rig[B.LeftLeg].localPosition.magnitude + rig[B.LeftFoot].localPosition.magnitude;
             float cMax = reach * 0.985f, cMin = 0.3f;
             var hips = rig[B.Hips];
+            float nudged = 0;
             for (int it = 0; it < 6; it++)
             {
                 float worst = 0;
@@ -72,7 +74,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                     float over = dist > cMax ? dist - cMax : dist < cMin ? dist - cMin : 0; // > 0 move toward, < 0 away
                     if (Mathf.Abs(over) > Mathf.Abs(worst)) { worst = over; best = D.normalized * over; }
                 }
-                if (Mathf.Abs(worst) < 1e-4f) break;
+                if (Mathf.Abs(worst) < 1e-4f || nudged >= maxNudge) break;
+                float len = best.magnitude;
+                if (nudged + len > maxNudge) best *= (maxNudge - nudged) / len;
+                nudged += best.magnitude;
                 hips.position += best;
             }
             float gap = 0;

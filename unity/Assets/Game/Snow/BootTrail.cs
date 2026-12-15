@@ -7,8 +7,8 @@ namespace SnowboardAnywhere.Game.Snow
     /// <summary>
     /// FEAT-067 (U-51): the rider's bootprints on a ride: <see cref="FootSteps"/> finds where the boots come down (walking,
     /// and stepping off the board when unstrapping) and <see cref="Bootprints"/> presses them into the snow and the
-    /// deformation target. TS Session wires riderView.onPlant to bootprints.add; RideFrame.syncView runs both on the render
-    /// pose (SnowTrail.Frame).
+    /// deformation target. TS Session wires riderView.onPlant to bootprints.add: the rider view steps <see cref="steps"/>
+    /// (RiderView.Steps), so the drawn boots stand on the prints; this only presses and fills them (SnowTrail.Frame).
     /// </summary>
     public sealed class BootTrail : IDisposable
     {
@@ -24,10 +24,17 @@ namespace SnowboardAnywhere.Game.Snow
             deform?.sources.Add(prints);
         }
 
-        /// <summary>per frame on the render pose; `fillRate` the tracks' (FEAT-107)</summary>
-        public void Update(Rider r, float dt, float fillRate)
+        /// <summary>the gait stepped on the render pose, where no rider view steps it (the tools)</summary>
+        public void StepAlone(Rider r, float dt)
         {
-            steps.Update(r, dt);
+            r.ApplyRenderPose();
+            try { steps.Update(r, dt); }
+            finally { r.RestoreSimPose(); }
+        }
+
+        /// <summary>per frame; `fillRate` the tracks' (FEAT-107)</summary>
+        public void Update(float dt, float fillRate)
+        {
             prints.fillRate = fillRate;
             prints.Update(dt);
         }
