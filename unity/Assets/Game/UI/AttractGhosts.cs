@@ -63,7 +63,7 @@ namespace SnowboardAnywhere.Game.UI
                     Discipline = take.discipline == "ski" ? Discipline.Ski : Discipline.Board, Goofy = take.stance == "goofy",
                 };
                 var mats = Materials();
-                var view = new RiderView(_root, mats) { Ragdoll = false };
+                var view = new RiderView(_root, mats) { Ragdoll = false, Cloth = false }; // the backdrop is far from the camera
                 view.Group.name = $"Ghost {i} ({takes[i].file})";
                 // an unknown outfit picks a preset by the ghost's place, as TS's build
                 if (!Settings.OUTFIT_PRESETS.TryGetValue(take.outfit ?? "", out var o))

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.RiderBody
@@ -25,11 +26,19 @@ namespace SnowboardAnywhere.Game.RiderBody
             return r;
         }
 
+        /// <summary>a ring with a share of its weight on a cloth chain's bones</summary>
+        static RigMesh.Ring On(RigMesh.Ring r, RigMesh.Flap f)
+        {
+            r.flaps = new[] { f };
+            return r;
+        }
+
         /// <summary>
         /// the pelvis and seat (pants), then the jacket from the hem to the collar. BUG-038: the pants' waist is tucked under
         /// the jacket and follows the pelvis, and the jacket's hem hangs past it a little wider than the seat, so the pants
         /// never show between them when the spine bends forward in a tuck. FEAT-596: a last hem ring stands off the hips
-        /// below it, lower and wider by the fit, its sides swinging with the thighs; baggy drops the crotch
+        /// below it, lower and wider by the fit, its sides swinging with the thighs; baggy drops the crotch. The rings below
+        /// the hips hang on the hem's cloth chains, from the ring at the hips
         /// </summary>
         void Torso(RigMesh coreM, float hip, float sp2)
         {
@@ -40,7 +49,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 R(hip - 0.02f, 0.175f, 0.12f, 0, (B.Hips, 1)),
                 Mark(R(hip - crotch, 0.14f, 0.1f, 0, (B.Hips, 1)), occ: 0.35f),
             }));
-            var rings = new System.Collections.Generic.List<RigMesh.Ring> {
+            var rings = new List<RigMesh.Ring> {
                 Mark(R(sp2 + 0.19f, 0.07f, 0.07f, 0, (B.Neck, 1)), occ: 0.2f),
                 R(sp2 + 0.15f, 0.15f * t, 0.095f * t, 0, (B.Spine2, 0.7f), (B.Neck, 0.3f)),
                 R(sp2 + 0.09f, 0.2f * t, 0.12f * t, 0, (B.Spine2, 1)),
@@ -48,22 +57,43 @@ namespace SnowboardAnywhere.Game.RiderBody
                 R(sp2 - 0.11f, 0.175f * t, 0.12f * t, 0, (B.Spine1, 0.6f), (B.Spine2, 0.4f)),
                 R(hip + 0.15f, 0.17f * t, 0.115f * t, 0, (B.Spine, 0.7f), (B.Spine1, 0.3f)),
                 R(hip + 0.04f, 0.185f * t, 0.13f * t, 0, (B.Hips, 0.6f), (B.Spine, 0.4f)),
-                Mark(R(hip - 0.05f, 0.19f * t, 0.135f * t, 0, (B.Hips, 1)), sway: 0.2f),
             };
             float drop = fit.HemDrop, flare = fit.HemFlare;
-            if (drop > 0) rings.Add(Mark(R(hip - 0.05f - drop / 2, 0.195f * t, 0.14f * t, 0, (B.Hips, 1)), sway: 0.4f, split: 0.25f));
-            rings.Add(Mark(R(hip - 0.1f - drop, 0.205f * t * flare, 0.15f * t * flare, 0, (B.Hips, 1)), sway: 1, split: drop > 0 ? 0.4f : 0.25f));
+            var top = (y: hip - 0.05f, rx: 0.19f * t, rz: 0.135f * t);
+            var mid = drop > 0 ? (y: hip - 0.05f - drop / 2, rx: 0.195f * t, rz: 0.14f * t) : top;
+            var hem = (y: hip - 0.1f - drop, rx: 0.205f * t * flare, rz: 0.15f * t * flare);
+            var (upper, free) = HemChains((hip + 0.04f, 0.185f * t, 0.13f * t), mid, hem);
+            rings.Add(On(Mark(R(top.y, top.rx, top.rz, 0, (B.Hips, 1)), sway: 0.2f), upper));
+            if (drop > 0) rings.Add(On(Mark(R(mid.y, mid.rx, mid.rz, 0, (B.Hips, 1)), sway: 0.4f, split: 0.25f), upper));
+            rings.Add(On(Mark(R(hem.y, hem.rx, hem.rz, 0, (B.Hips, 1)), sway: 1, split: drop > 0 ? 0.4f : 0.25f), free));
             coreM.Add((int)M.Jacket, RigMesh.Tube(rings.ToArray()));
             if (fit.Hood) coreM.Add((int)M.Jacket, HoodBump(sp2));
         }
 
-        /// <summary>the hoodie's hood lying on the back of the neck (three.js +z is the back), its free bottom swaying</summary>
-        static RigMesh.Piece HoodBump(float sp2)
+        /// <summary>
+        /// the hoodie's hood lying on the back of the neck (three.js +z is the back), its free bottom swaying in the colour
+        /// stream and hanging on a cloth chain down its middle: none of the top on it, 0.6 of the bottom
+        /// </summary>
+        RigMesh.Piece HoodBump(float sp2)
         {
-            const float r = 0.085f;
+            const float r = 0.085f, half = 0.8f * r;
+            var at = new Vector3(0, sp2 + 0.17f, 0.1f);
+            var seg = Chain(B.Spine2, true, at + new Vector3(0, half, 0), at, at - new Vector3(0, half, 0));
             var p = RigMesh.Sphere(r, 12, 8).Scale(new Vector3(1.1f, 0.8f, 0.7f));
-            foreach (var v in p.pos) p.col.Add(new Color(0.5f + 0.5f * Mathf.Clamp01((0.8f * r - v.y) / (1.6f * r)), 1, 0, 1));
-            return p.Rigid((int)B.Spine2, new Vector3(0, sp2 + 0.17f, 0.1f));
+            var free = new List<float>();
+            foreach (var v in p.pos)
+            {
+                float f = Mathf.Clamp01((half - v.y) / (2 * half));
+                free.Add(f);
+                p.col.Add(new Color(0.5f + 0.5f * f, 1, 0, 1));
+            }
+            p.Rigid((int)B.Spine2, at);
+            for (int i = 0; i < free.Count; i++)
+            {
+                float f = free[i], up = UpperShare * f, low = UpperShare * f * f;
+                p.w[i] = RigMesh.Weights(new[] { ((int)B.Spine2, 1 - up - low), (seg[0], up), (seg[1], low) });
+            }
+            return p;
         }
 
         /// <summary>
@@ -92,15 +122,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var (U, Kn, Ft) in new[] { (B.LeftUpLeg, B.LeftLeg, B.LeftFoot), (B.RightUpLeg, B.RightLeg, B.RightFoot) })
             {
                 float u = BindY(U), k = BindY(Kn), an = BindY(Ft), x = BindX(U);
-                var rings = new System.Collections.Generic.List<RigMesh.Ring> {
+                // the cuff hangs on a chain down the shin's middle, from below the knee
+                var seg = Chain(Kn, false, new Vector3(x, k - 0.09f, 0), new Vector3(x, an + 0.16f, 0), new Vector3(x, an + 0.08f, 0));
+                var rings = new List<RigMesh.Ring> {
                     Mark(R(u + 0.07f, 0.09f * th, 0.09f * th, x, (B.Hips, 1)), occ: 0.3f),
                     R(u, 0.098f * th, 0.098f * th, x, (B.Hips, 0.45f), (U, 0.55f)),
                     R(u - 0.12f, 0.092f * th, 0.092f * th, x, (U, 1)),
                     R(k + 0.1f, 0.077f * kn, 0.077f * kn, x, (U, 1)),
                     R(k, 0.072f * kn, 0.074f * kn, x, (U, 0.5f), (Kn, 0.5f)),
                     R(k - 0.09f, 0.075f * sh, 0.075f * sh, x, (Kn, 1)),
-                    Mark(R(an + 0.16f, 0.074f * sh, 0.074f * sh, x, (Kn, 1)), sway: 0.5f),
-                    Mark(R(an + 0.08f, 0.078f * cu, 0.078f * cu, x, (Kn, 0.6f), (Ft, 0.4f)), sway: fit.BootRing ? 0.75f : 1),
+                    On(Mark(R(an + 0.16f, 0.074f * sh, 0.074f * sh, x, (Kn, 1)), sway: 0.5f), new RigMesh.Flap(UpperShare, seg[0])),
+                    On(Mark(R(an + 0.08f, 0.078f * cu, 0.078f * cu, x, (Kn, 0.6f), (Ft, 0.4f)), sway: fit.BootRing ? 0.75f : 1),
+                        new RigMesh.Flap(CuffShare, seg[1])),
                 };
                 // the cuff stacked over the boot's top (its cylinder, radius 0.075, below)
                 if (fit.BootRing) rings.Add(Mark(R(an + 0.03f, 0.105f, 0.105f, x, (Kn, 0.4f), (Ft, 0.6f)), sway: 1));
