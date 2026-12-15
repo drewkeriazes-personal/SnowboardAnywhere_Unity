@@ -141,8 +141,8 @@ namespace SnowboardAnywhere.Map.Tests
             Assert.AreEqual(Math.Exp(Dt * 1.6), _view.Zoom, 1e-12, "R2 in");
             Frame(Inputs.Sticks(l2: 1));
             Assert.AreEqual(1, _view.Zoom, 1e-12, "L2 out");
-            Frame(Inputs.Sticks(l2: 0.5f, r2: 0.6f));
-            Assert.AreEqual(1, _view.Zoom, 1e-12, "R2 minus L2 within 0.1");
+            Frame(Inputs.Sticks(l2: 0.5f, r2: 0.55f)); // 0.6f - 0.5f is 0.100000024 in float, just over the dead zone
+            Assert.AreEqual(1, _view.Zoom, 1e-12, "R2 minus L2 inside the 0.1 dead zone");
         }
 
         [Test]
