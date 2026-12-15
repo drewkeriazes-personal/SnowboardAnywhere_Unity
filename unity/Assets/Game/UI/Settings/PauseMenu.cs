@@ -23,8 +23,8 @@ namespace SnowboardAnywhere.Game.UI
         public Action openSettings;
         public readonly NavScreen screen, modeScreen;
 
-        static readonly string[] QUICK = { "camera", "clouds", "newSnow", "timeOfDay", "playlist" };
-        static readonly string[] WEATHER_SUB = { "snowDay", "valleyFog" };
+        static readonly string[] QUICK = { "camera", "clouds", "timeOfDay", "playlist" };
+        static readonly string[] WEATHER_SUB = { "snowDay", "newSnow", "valleyFog" };
         static readonly string[] OUTRUN_ROWS = { "outrun.difficulty", "outrun.escape", "outrun.gentle" };
         static readonly (Mode id, string label)[] MODES = { (Mode.free, "Free ride"), (Mode.trial, "Time trial"), (Mode.outrun, "Outrun") };
         /// <summary>the Weather group's open state, kept for the session, not saved</summary>
@@ -120,7 +120,8 @@ namespace SnowboardAnywhere.Game.UI
                 onBack = () => { if (InWeather()) SetWeather(false, true); else Go(PauseAction.resume); },
                 onIntent = (i, down) => down && RowIntent(screen, i),
                 onInputKind = Hints,
-                onFocus = _ => Hints(),
+                // moving onto Weather drops its rows open, and moving off the group folds them away
+                onFocus = f => { if (InWeatherGroup(f) != weatherOpen) SetWeather(!weatherOpen, false); Hints(); },
             };
             modeScreen = new NavScreen(modeEl)
             {
@@ -181,6 +182,8 @@ namespace SnowboardAnywhere.Game.UI
             });
             return q;
         }
+
+        bool InWeatherGroup(VisualElement f) => f != null && (f == qhead || qsub.Contains(f));
 
         void Focused(VisualElement q) => (modeEl.Contains(q) ? modeScreen : screen).Focus(q, false);
 

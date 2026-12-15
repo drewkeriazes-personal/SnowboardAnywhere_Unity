@@ -100,6 +100,7 @@ namespace SnowboardAnywhere.Game.UI
             var parts = new[]
             {
                 Shown(s, "snowDay"),
+                s.str("newSnow") != null && s.str("newSnow") != "none" ? Shown(s, "newSnow") : "",
                 s.on("valleyFog") ? QuickLabel["valleyFog"] : "",
             };
             return string.Join(" · ", parts.Where(p => p != ""));

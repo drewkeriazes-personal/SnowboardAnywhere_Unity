@@ -79,14 +79,14 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [Test]
-        public void WeatherSummaryNamesTheConditionsUnderIt()
+        public void WeatherSummaryNamesTheSnowUnderIt()
         {
             var s = Game.UI.Settings.Defaults();
-            Assert.AreEqual("Mid-season", PauseText.WeatherSummary(s), "no fog says nothing");
+            Assert.AreEqual("Mid-season", PauseText.WeatherSummary(s), "no new snow and no fog say nothing");
             s["newSnow"] = "6in";
             s["valleyFog"] = true;
             s["snowDay"] = "fresh";
-            Assert.AreEqual("Fresh · Valley fog", PauseText.WeatherSummary(s), "new snow has its own quick row");
+            Assert.AreEqual("Fresh · 6 in · Valley fog", PauseText.WeatherSummary(s));
         }
     }
 }
