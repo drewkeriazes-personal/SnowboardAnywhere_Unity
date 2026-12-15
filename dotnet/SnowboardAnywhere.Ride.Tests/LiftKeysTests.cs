@@ -76,7 +76,8 @@ namespace SnowboardAnywhere.Ride.Tests
             var lift = Lifts();
             lift.nearby = new LiftLine();
             Assert.False(new LiftKeys().Strap(false, true, false, false, false, false, StillRider(), lift));
-            Assert.True(new LiftKeys().Strap(true, false, false, false, false, false, StillRider(), lift), "the strap key straps by a lift too");
+            Assert.True(new LiftKeys().Strap(true, false, false, false, false, false, StillRider(), lift),
+                "the strap key straps by a lift too");
             lift.nearby = null;
             Assert.True(new LiftKeys().Strap(false, true, false, false, false, false, StillRider(), lift));
             Assert.True(new LiftKeys().Strap(false, true, false, false, false, false, StillRider(), null), "no lifts at all");

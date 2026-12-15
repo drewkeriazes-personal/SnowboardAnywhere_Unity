@@ -176,11 +176,16 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return Tap(Key.E);
             Assert.AreEqual(StrapState.Off, Rider.StrapState, "away from lifts E unstraps too");
 
-            // R held past the 0.6 s hold restarts the run (the hold's rules are dotnet's RestartHoldTests and RideFrameTests)
+            // R held past the 0.6 s hold restarts the run, the ring filling meanwhile (the hold's rules: dotnet's
+            // RestartHoldTests and RideFrameTests)
+            Assert.That(Geom2D.Length(Rider.X - sx, Rider.Y - sy), Is.GreaterThan(3), "away from the start");
             Keys(Key.R);
-            yield return Seconds(0.8f);
+            yield return Seconds(0.3f);
+            Assert.That(_app.Hud.restartRing.Shown, Is.InRange(0.3f, 0.8f), "the ring fills while R is held");
+            yield return Seconds(0.5f);
             Keys();
             Assert.That(Geom2D.Length(Rider.X - sx, Rider.Y - sy), Is.LessThan(3), "R held: back at the start");
+            Assert.IsNull(_app.Hud.restartRing.Shown, "the ring hides once it fires");
         }
 
         /// <summary>
