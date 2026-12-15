@@ -16,6 +16,9 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// </summary>
     public sealed partial class RiderRig
     {
+        /// <summary>the rounds already warned about, once each: a crowd builds many rigs</summary>
+        static readonly System.Collections.Generic.HashSet<RiderModel> MissingWarned = new System.Collections.Generic.HashSet<RiderModel>();
+
         public enum B { Hips, Spine, Spine1, Spine2, Neck, Head, LeftArm, LeftForeArm, LeftHand, RightArm, RightForeArm, RightHand,
             LeftUpLeg, LeftLeg, LeftFoot, RightUpLeg, RightLeg, RightFoot }
 
@@ -87,7 +90,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 bones[i].localPosition = V(Offset[i].x, Offset[i].y, Offset[i].z);
             }
             model = RiderModels.Get(Look.Model);
-            if (model == null && Look.Model != RiderModel.Original)
+            if (model == null && Look.Model != RiderModel.Original && MissingWarned.Add(Look.Model))
                 Debug.LogWarning($"RiderRig: no model for {Look.Model} in Resources/{RiderModels.Resource}; the code-built rider instead");
             if (model != null)
             {

@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>FEAT-130: the goggle lens that comes with each outfit preset</summary>
         public static readonly Dictionary<string, string> OUTFIT_LENS = new Dictionary<string, string>
         {
-            ["Classic red"] = "rose", ["All black"] = "purple", ["Neon 90s"] = "yellow", ["Powder blue"] = "blue", ["Forest"] = "green", ["Safety orange"] = "orange", ["Snow day"] = "blue",
+            ["Classic red"] = "rose", ["All black"] = "purple", ["Neon 90s"] = "yellow", ["Powder blue"] = "blue", ["Forest"] = "green", ["Safety orange"] = "orange", ["Snow day"] = "rose",
         };
 
         /// <summary>FEAT-124 default layout: up to two KeyboardEvent.code bindings per action (Mouse2 is the right button)</summary>

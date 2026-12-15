@@ -44,8 +44,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly GameObject model;
         /// <summary>each cloth region's chain: the bone of segment 0 and 1 (null where the model carries none)</summary>
         readonly int[][] regionChain = new int[8][];
-        readonly List<(SkinnedMeshRenderer r, int key, Func<RiderRig, float> value)> correctives =
-            new List<(SkinnedMeshRenderer, int, Func<RiderRig, float>)>();
+        /// <summary>each corrective key on a renderer, as (renderer, its blend shape index, the index into CorrectiveKeys)</summary>
+        readonly List<(SkinnedMeshRenderer r, int shape, int key)> correctives = new List<(SkinnedMeshRenderer, int, int)>();
+        /// <summary>each key's value this frame, worked out once for all the renderers that carry it</summary>
+        readonly float[] correctiveValues = new float[CorrectiveKeys.Length];
 
         /// <summary>the rig's body from the model: the head and torso renderers (the same one far-only)</summary>
         (SkinnedMeshRenderer head, SkinnedMeshRenderer core) ModelBody(bool farOnly)
@@ -319,17 +321,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         void FindCorrectives()
         {
             foreach (var r in body.GetComponentsInChildren<SkinnedMeshRenderer>())
-                foreach (var (key, value) in CorrectiveKeys)
+                for (int k = 0; k < CorrectiveKeys.Length; k++)
                 {
-                    int i = r.sharedMesh.GetBlendShapeIndex(key);
-                    if (i >= 0) correctives.Add((r, i, value));
+                    int i = r.sharedMesh.GetBlendShapeIndex(CorrectiveKeys[k].key);
+                    if (i >= 0) correctives.Add((r, i, k));
                 }
         }
 
         /// <summary>the corrective shape keys for the bones as posed now (after the pose, the IK and the ragdoll)</summary>
         public void DriveCorrectives()
         {
-            foreach (var (r, key, value) in correctives) r.SetBlendShapeWeight(key, 100 * value(this));
+            if (correctives.Count == 0) return;
+            for (int k = 0; k < CorrectiveKeys.Length; k++) correctiveValues[k] = CorrectiveKeys[k].value(this);
+            foreach (var (r, shape, key) in correctives) r.SetBlendShapeWeight(shape, 100 * correctiveValues[key]);
         }
 
         /// <summary>

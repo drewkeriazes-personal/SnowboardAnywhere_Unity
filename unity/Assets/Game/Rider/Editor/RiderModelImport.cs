@@ -38,10 +38,11 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             m.useFileScale = true;
         }
 
-        /// <summary>the FBX models in round order, Rider_v1 first</summary>
+        /// <summary>the FBX models in round order, Rider_v1 first; a file not named Rider_v&lt;number&gt;.fbx is skipped</summary>
         public static string[] Rounds() => Directory.GetFiles(Folder, "Rider_v*.fbx")
             .Select(p => p.Replace('\\', '/'))
-            .OrderBy(p => int.Parse(Path.GetFileNameWithoutExtension(p).Substring("Rider_v".Length)))
+            .Select(p => (p, ok: int.TryParse(Path.GetFileNameWithoutExtension(p).Substring("Rider_v".Length), out int n), n))
+            .Where(x => x.ok).OrderBy(x => x.n).Select(x => x.p)
             .ToArray();
 
         /// <summary>write Resources/RiderModels.asset from the models in Model/</summary>
