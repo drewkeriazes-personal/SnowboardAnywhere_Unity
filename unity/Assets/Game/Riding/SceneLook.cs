@@ -75,7 +75,7 @@ namespace SnowboardAnywhere.Game.Riding
             return new SceneLook
             {
                 StartCamera = o.Cam == CamOption.FirstPerson ? CameraMode.fp
-                    : Enum.TryParse(s.str("camera"), out CameraMode m) ? m : CameraMode.chase,
+                    : WireText.ParseOr(s.str("camera"), CameraMode.chase),
                 Fov = (float)s.num("fov"),
                 SpeedFov = s.on("speedFov"),
                 CamShake = s.on("camShake") && !reduceMotion,
@@ -100,7 +100,7 @@ namespace SnowboardAnywhere.Game.Riding
                 Month = month >= 1 && month <= 12 ? month : 2,
                 Cover = Weather.Parse(o.Cover ?? s.str("clouds") ?? "scattered") ?? Cover.Scattered,
                 ValleyFog = s.on("valleyFog") || o.ValleyFog,
-                Day = Enum.TryParse(s.str("snowDay"), out SnowDay d) ? d : SnowDay.mid,
+                Day = WireText.ParseOr(s.str("snowDay"), SnowDay.mid),
             };
         }
     }

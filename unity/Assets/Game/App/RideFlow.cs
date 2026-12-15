@@ -133,7 +133,6 @@ namespace SnowboardAnywhere.Game.App
         }
 
         bool Metric => _settings.metric;
-        JumpMode JumpMode => _settings.str("jumpMode") == "arcade" ? JumpMode.Arcade : JumpMode.Real;
 
         /// <summary>the drop-in saved for this resort, if any, with -x -y -h over it</summary>
         internal void LoadSpawn()
@@ -230,29 +229,30 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the settings' ride half (TS applySettings): the rider's feel and stance, the trial's jump mode, the controls and their bindings</summary>
         public void ApplySettings(string what)
         {
+            var ride = RideSettings.From(_settings);
             if (Session != null)
             {
                 var r = Session.Rider;
-                r.PressMode = WireText.ParseOr(_settings.str("pressBalance"), PressMode.On);
-                r.Goofy = _settings.str("stance") == "goofy";
-                r.FallLine = Settings.FALL_LINE(_settings.str("fallLine"));
-                r.JumpMode = JumpMode;
-                r.Discipline = _settings.str("discipline") == "ski" ? Discipline.Ski : Discipline.Board;
+                r.PressMode = ride.PressMode;
+                r.Goofy = ride.Goofy;
+                r.FallLine = ride.FallLine;
+                r.JumpMode = ride.JumpMode;
+                r.Discipline = ride.Discipline;
             }
             var pad = DualSenseService.Feedback;
-            pad.strength = _settings.rumbleStrength;
-            pad.triggers = _settings.padTriggers;
-            pad.lightbar = _settings.padLightbar;
-            _padExtras.Gyro = _settings.on("padGyro");
-            _padExtras.GyroSpeed = _settings.num("gyroSens");
-            _padExtras.InvertY = _settings.on("invertLookY");
-            _modes.Trial?.setMode(JumpMode);
+            pad.strength = ride.RumbleStrength;
+            pad.triggers = ride.PadTriggers;
+            pad.lightbar = ride.PadLightbar;
+            _padExtras.Gyro = ride.Gyro;
+            _padExtras.GyroSpeed = ride.GyroSpeed;
+            _padExtras.InvertY = ride.InvertLookY;
+            _modes.Trial?.setMode(ride.JumpMode);
             _modes.SettingsChanged(what);
             if (_controls != null)
             {
-                _controls.Dead = (float)_settings.num("padDead");
-                _controls.TrigDead = (float)_settings.num("padTrigDead");
-                _controls.InvertSteer = _settings.on("invertSteer");
+                _controls.Dead = ride.StickDeadZone;
+                _controls.TrigDead = ride.TriggerDeadZone;
+                _controls.InvertSteer = ride.InvertSteer;
             }
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
         }
@@ -272,7 +272,7 @@ namespace SnowboardAnywhere.Game.App
             };
             var trialMode = _modes.EnsureTrial();
             var trial = trialMode.Trial;
-            trial.setMode(JumpMode);
+            trial.setMode(RideSettings.From(_settings).JumpMode);
             foreach (var c in trialMode.All)
                 info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time,
                     away = Geom2D.Length(c.start[0] - s.X, c.start[1] - s.Y) });
