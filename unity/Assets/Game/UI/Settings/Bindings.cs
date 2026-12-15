@@ -24,6 +24,10 @@ namespace SnowboardAnywhere.Game.UI
             (DeviceKey.Equals, Key.Equals), (DeviceKey.Comma, Key.Comma), (DeviceKey.Period, Key.Period),
         };
 
+        // ReadDevices runs every frame (MenuNav.Frame, the replay viewer): the last pad's buttons, rebuilt only when the pad changes
+        static Gamepad _readPad;
+        static ButtonControl[] _readButtons;
+
         /// <summary>this frame's raw keys and pad buttons (either device may be null)</summary>
         public static DeviceSnapshot ReadDevices(Keyboard kb, Gamepad pad)
         {
@@ -37,7 +41,8 @@ namespace SnowboardAnywhere.Game.UI
             }
             if (pad != null)
             {
-                var bs = PadButtons(pad);
+                if (pad != _readPad) (_readPad, _readButtons) = (pad, PadButtons(pad));
+                var bs = _readButtons;
                 for (int i = 0; i < bs.Length; i++)
                     if (bs[i] != null) d.SetPad(i, bs[i].isPressed, bs[i].wasPressedThisFrame);
                 var st = pad.leftStick.ReadValue();
