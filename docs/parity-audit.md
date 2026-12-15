@@ -219,7 +219,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Menus** | | | |
 | Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs`; the gold focus ring `G/UI/FocusRing.cs`, `FocusRingTests` | #56, #513 |
 | B / Square switches Snowboard and Skis on the main menu | done | `MenuNav`, `MainMenu.cs:128` | #55 |
-| The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done | Menus: `MenuNav.Hints`, `PadGlyph`. Riding: the corner hints (`G/UI/Hud/KeyHints.cs`, `KeyLabels.cs`, `G/App/RideHud.cs`; `KeyHintsTests`, `HudRideTests.HintsFollowTheRider`, `KeysNoteShowsOnce`) and the prompt (`ContextPrompt`), with the strap rows of both | #381, #380 |
+| The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done | Menus: `MenuNav.Hints`, `PadGlyph`. Riding: the corner hints (`G/UI/Hud/KeyHints.cs`, `KeyLabels.cs`, `G/App/RideHud.cs`; `KeyHintsTests`, `RideHintsTests`) and the prompt (`ContextPrompt`), with the strap rows of both | #381, #380 |
 | Main menu: RIDE with the mode cards, "or drop in from the map", Change resort, Settings, Controls, Credits | done | `MainMenu.cs`; `MenuRideTests`, `PickerNavTests` | #55, #58 |
 | Pause: stats, Resume, Restart, Mode, Settings, quick toggles, Quit pressed twice | done | `PauseMenu.cs`; still `vail/settings/unity-pause.jpg`; layout at three window sizes and three UI scales, the course list scroll and close as Esc: `MenuLayoutTests` | #56, #294 |
 | Settings: Q / E (L1 / R1) category, left / right change, R / Square twice resets, V / Triangle peeks, search, Apply or Discard | done | `G/UI/Settings/SettingsScreen.cs`; `SettingsNavTests.PadReachesEveryRow` | #56 |
@@ -242,7 +242,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Input display | done | `G/UI/Hud/InputDisplay.cs`; `-inputView` | #57 |
 | **Riding, as the README describes it** | | | |
 | Press toast with time, distance and best | done | `RideFlow.EnsureSession` to `HudText.PressToast` | #57 |
-| Press balance meter above the rider | done | `G/UI/Hud/PressMeter.cs`, placed by `G/App/RideHud.cs`; `HudRideTests.PressMeterOverTheHead`, `TheNeedleStaysWhereThePressWasLost`. Its look on the GPU is Drew's | #381 |
+| Press balance meter above the rider | done | `G/UI/Hud/PressMeter.cs` over `PressMeterState.cs`, placed by `G/App/RideHud.cs`; `PressMeterStateTests`, `HudRideTests.PressMeterOverTheHead`. Its look on the GPU is Drew's | #381 |
 | Switch riding, SWITCH on the HUD, spin names | done | `G/UI/Hud/HudText.cs`; `FakieCheckTests` | #57 |
 | Snow line on the HUD, units | done | `HudText.Line`; `dotnet/SnowboardAnywhere.Hud.Tests`; still `vail/hud/unity-free.jpg` | #57 |
 | Crash tumble and slide; the fall line setting | done | `Sim/Rider/Crash.cs`; `CrashSlideTests` | #25, #52 |

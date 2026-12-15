@@ -10,6 +10,7 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/ChunkMesh.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainChunk.cs" />
     <Compile Include="../../unity/Assets/Game/Terrain/TerrainExposure.cs" />
