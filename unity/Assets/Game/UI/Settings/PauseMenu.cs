@@ -23,8 +23,8 @@ namespace SnowboardAnywhere.Game.UI
         public Action openSettings;
         public readonly NavScreen screen, modeScreen;
 
-        static readonly string[] QUICK = { "camera", "clouds", "timeOfDay", "playlist" };
-        static readonly string[] WEATHER_SUB = { "snowDay", "newSnow", "valleyFog" };
+        static readonly string[] QUICK = { "camera", "clouds", "newSnow", "timeOfDay", "playlist" };
+        static readonly string[] WEATHER_SUB = { "snowDay", "valleyFog" };
         static readonly string[] OUTRUN_ROWS = { "outrun.difficulty", "outrun.escape", "outrun.gentle" };
         static readonly (Mode id, string label)[] MODES = { (Mode.free, "Free ride"), (Mode.trial, "Time trial"), (Mode.outrun, "Outrun") };
         /// <summary>the Weather group's open state, kept for the session, not saved</summary>
