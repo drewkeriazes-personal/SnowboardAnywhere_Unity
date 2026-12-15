@@ -341,7 +341,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Clouds, cirrus, contrails; flurries and storm with falling snow | done | `G/Sky/Model/Weather.cs`; `G/Vfx/FallingSnow.cs`; stills `vail/china-bowl-north-rim/weather` | #47 |
 | Speed field of view, snow rumble, landing shake | done | `CameraRig.cs` | #49 |
 | First person goggles overlay (frame, frost, drift) | done; look not judged against TS | `G/UI/Hud/GoggleOverlay.cs`, `G/Lens/Model/GoggleArt.cs` and `GoggleFx.cs`; `GoggleTests`, `RideExtrasTests`. Speed lines: `G/UI/Hud/SpeedLines.cs`, `SpeedLinesTests` | #382 |
-| First person legs, board and arms | open | `G/Rider/RiderFirstPerson.cs` | #176, #177 |
+| First person legs, board and arms | open (#176); the view turning over with a flip is done, past TS (#177) | `G/Rider/RiderFirstPerson.cs`; flip: `G/Camera/ChaseCamera.Views.cs` FollowFlip, `ChaseCameraTests` | #176, #177 |
 | Goggle lenses, Auto by weather | done | `G/Lens/GoggleLens.cs`; `LensVectorTests`; stills `vail/china-bowl-north-rim/lens` | #48 |
 | See-through trees | done | `G/Camera/TreeFadeDriver.cs`; `TreeFadeTests`; `docs/compare/unity/seethrough/` | #50 |
 | **Sound, music, menus, loading** | | | |

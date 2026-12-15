@@ -31,8 +31,10 @@
     <Compile Include="../../unity/Assets/Game/Trees/ForestKnobs.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/StemColliders.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Attract.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/DropZones.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/Spawn.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/MenuInfo.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsNotes.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/ParticleLight.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />

@@ -36,7 +36,7 @@ Pack loading validation, `Dispose()` and `Destroy` of runtime meshes and texture
 
 ## 5. Apply
 - Sort findings: structural regressions, missed code judo, spaghetti, type holes, size, names. Keep at most 8; drop nits a reader would not miss.
-- Apply the ones that keep behavior and are local to the diff. Then rerun `dotnet test dotnet/<Project>.Tests` for each touched test project, and `node tools/unity_tests.mjs` if the diff touches `unity/` (Editor closed, packs as in `docs/dev/testing.md`). If the change touches rendering, say what needs Drew's GPU. Revisit: a TS tool name back in this skill, or 0 cuts across 10 cards.
+- Apply the ones that keep behavior and are local to the diff. Then rerun `dotnet test dotnet/<Project>.Tests` for each touched test project, and `node tools/unity_tests.mjs --assembly <the touched areas' test assemblies>` if the diff touches `unity/` (Editor closed, packs as in `docs/dev/testing.md`). If the change touches rendering, say what needs Drew's GPU. Revisit: a TS tool name back in this skill, or 0 cuts across 10 cards.
 - Leave the rest as a list for Drew with the file and line and one line on why.
 
 ## 6. Report (short)

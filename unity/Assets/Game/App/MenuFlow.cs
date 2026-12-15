@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
@@ -29,8 +28,11 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the pose the eye camera is held at instead of the drifting shot, or null</summary>
         EyePose? _held;
 
-        /// <summary>`packStatus`: the resort's pack status on disk ("preview" shows the card's badge; null without a marker)</summary>
-        public MenuFlow(Resort resort, int packsBuilt, string packStatus, Camera cam, RideScene scene, ScreenStill still)
+        /// <summary>
+        /// `packStatus`: the resort's pack status on disk ("preview" shows the card's badge; null without a marker).
+        /// `metric`: Settings > Units for the menu's heights, read once as TS reads it when it builds the menu.
+        /// </summary>
+        public MenuFlow(Resort resort, int packsBuilt, string packStatus, bool metric, Camera cam, RideScene scene, ScreenStill still)
         {
             _cam = cam;
             _scene = scene;
@@ -41,7 +43,8 @@ namespace SnowboardAnywhere.Game.App
             _shot = content.Shot(resort.Name, resort.Start.X, resort.Start.Y, resort.Start.Heading);
             Ghosts = new AttractGhosts(content.ghosts, scene.Session.Ground);
             Debug.Log($"App: {resort.Slug} shot {_shot.id} ({content.dir ?? "no attract folder"}), {Ghosts.count} ghosts");
-            var info = Info(pack, _shot, $"Starts at {resort.StartRun}", packsBuilt);
+            var numbers = ResortNumbers.Count(pack.Features);
+            var info = MenuInfo.For(pack.Meta, numbers, _shot, $"Starts at {resort.StartRun}", packsBuilt, metric);
             info.preview = packStatus == "preview";
             Menu = new MainMenu(info);
         }
@@ -99,27 +102,5 @@ namespace SnowboardAnywhere.Game.App
         public bool HoldStill { get; set; }
 
         void PlaceEye() => EyeCamera.Place(_cam, _held ?? _shot.Pose(HoldStill ? 0 : _t), _stream.GroundNow);
-
-        /// <summary>the title, facts and the resort card's line, as TS MainMenu builds them (imperial, the TS default)</summary>
-        static MenuInfo Info(SnowboardAnywhere.Pack.PackReader pack, AttractShot shot, string startLabel, int built)
-        {
-            var n = ResortNumbers.Count(pack.Features);
-            string H(double m) => Units.Height(m, false);
-            var facts = new List<string>();
-            if (shot.elev != null) facts.Add($"Elev. {H(shot.elev.Value)} {shot.elevWhere}");
-            if (n.runs > 0) facts.Add($"{n.runs} runs");
-            if (n.lifts > 0) facts.Add($"{n.lifts} lifts");
-            if (n.vertical != null) facts.Add($"{H(n.vertical.Value)} vertical");
-            var meta = new List<string>();
-            if (n.top != null) meta.Add($"top {H(n.top.Value)}");
-            if (n.vertical != null) meta.Add($"{H(n.vertical.Value)} vertical");
-            if (n.runs > 0) meta.Add($"{n.runs} runs");
-            if (n.lifts > 0) meta.Add($"{n.lifts} lifts");
-            return new MenuInfo
-            {
-                place = shot.place, region = shot.region, facts = string.Join(" · ", facts),
-                resortName = pack.Meta.Name ?? pack.Meta.Slug, resortMeta = string.Join(" · ", meta), start = startLabel, built = built,
-            };
-        }
     }
 }

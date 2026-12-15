@@ -50,16 +50,28 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
-        public void TheRingOverwritesItsOldestAndFadesTowardIt()
+        public void TheRingOverwritesItsOldestInTheSameStroke()
         {
             var ring = new TrackRing();
             for (int i = 0; i < TrackRing.Max; i++) Lay(ring);
             Assert.That(ring.Count, Is.EqualTo(TrackRing.Max));
-            Assert.That(ring.Fill(TrackRing.Max - 1), Is.GreaterThan(0.999), "the newest");
-            Assert.That(ring.Fill(1), Is.LessThan(0.001), "the next to go");
             Assert.That(ring.Lay(1), Is.Zero, "slot 0 is reused");
             Assert.That(ring.Commit(), Is.EqualTo(TrackRing.Max - 1), "still joined to the stroke");
             Assert.That(ring.Count, Is.EqualTo(TrackRing.Max));
+        }
+
+        [Test]
+        public void TheOldestOfAFullRingFadesAndTheOverwriteStartsFresh()
+        {
+            var ring = new TrackRing();
+            for (int i = 0; i < TrackRing.Max; i++) Lay(ring);
+            Assert.That(ring.Fill(0), Is.LessThan(0.001), "the oldest, the next to be overwritten, fades like its neighbour");
+            Assert.That(ring.Fill(TrackRing.Max - 1), Is.GreaterThan(0.999), "the newest after its commit");
+            int s = ring.Lay(1);
+            Assert.That(ring.Fill(s), Is.EqualTo(1), "the overwrite is shaped at full depth");
+            ring.Commit();
+            Assert.That(ring.Fill(s), Is.EqualTo(1), "and stays the newest");
+            Assert.That(ring.Fill(1), Is.LessThan(0.001), "slot 1 is now the oldest");
         }
 
         [Test]
@@ -88,7 +100,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Lay(ring); Lay(ring);
             ring.Clear();
             Assert.That(ring.Count, Is.Zero);
-            Assert.That(Lay(ring), Is.EqualTo(-1));
+            Assert.That(ring.Fill(ring.Lay(1)), Is.EqualTo(1), "the first section after a clear is fresh");
+            Assert.That(ring.Commit(), Is.EqualTo(-1));
             Assert.That(ring.NextToShape(out _), Is.Zero);
         }
 
