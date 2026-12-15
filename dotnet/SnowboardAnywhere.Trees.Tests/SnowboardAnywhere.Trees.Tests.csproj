@@ -15,9 +15,23 @@
     <Compile Include="../../unity/Assets/Game/Trees/TreeDrawMap.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreePages.cs" />
     <Compile Include="../../unity/Assets/Game/Trees/TreeStream.cs" />
+    <!-- the shrubs' core and the instance packing they and the trees share, with what they read -->
+    <Compile Include="../../unity/Assets/Game/Trees/IInstanceSink.cs" />
+    <Compile Include="../../unity/Assets/Game/Trees/Shrubs.cs" />
+    <Compile Include="../../unity/Assets/Game/Trees/TreeGpu.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Float3.cs" />
+    <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
+    <Compile Include="../../unity/Assets/Game/World/RecordCells.cs" />
+    <Compile Include="../../unity/Assets/Game/World/UnityMath.cs" />
+    <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
+    <!-- the checkout's packs and shipped contract, found as the EngineFree tests find them -->
+    <Compile Include="../SnowboardAnywhere.EngineFree.Tests/Repo.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Trees/SnowboardAnywhere.Trees.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.TreeKit/SnowboardAnywhere.TreeKit.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Options/SnowboardAnywhere.Options.csproj" />
   </ItemGroup>
 </Project>
