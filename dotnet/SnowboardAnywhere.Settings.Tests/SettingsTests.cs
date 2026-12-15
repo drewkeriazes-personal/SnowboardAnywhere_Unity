@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// so is Music download (the web game served its music; this one downloads it once)
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
-        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities" };
+        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
@@ -185,6 +185,26 @@ namespace SnowboardAnywhere.Settings.Tests
                 s.Save(store);
                 Assert.AreEqual(l.GetProperty("saved").GetString(), store.getItem("settings"), l.GetProperty("name").GetString());
             }
+        }
+
+        /// <summary>FEAT-595: a save with no pieces reads the helmet and gloves, and a preset keeps the pieces picked</summary>
+        [Test]
+        public void OutfitPiecesDefaultAndSurviveAPreset()
+        {
+            var s = Game.UI.Settings.Defaults();
+            Assert.IsFalse(s.obj("outfit").ContainsKey("head"), "the defaults save as TS's");
+            Assert.AreEqual("helmet", SettingsRows.ById("outfit.head").get(s));
+            Assert.AreEqual("gloves", SettingsRows.ById("outfit.hands").get(s));
+            var old = FromJson("{\"outfit\":{\"jacket\":\"#ef4444\"}}");
+            Assert.AreEqual("helmet", SettingsRows.ById("outfit.head").get(old), "an old save");
+            SettingsRows.ById("outfit.head").set(s, "beanie");
+            SettingsRows.ById("outfit.hands").set(s, "mitts");
+            SettingsRows.ById("outfit.preset").set(s, "Neon 90s");
+            Assert.AreEqual("beanie", SettingsRows.ById("outfit.head").get(s), "the preset kept the head");
+            Assert.AreEqual("mitts", SettingsRows.ById("outfit.hands").get(s));
+            Assert.AreEqual("Neon 90s", SettingsRows.ById("outfit.preset").get(s), "and still reads as the preset");
+            Assert.AreEqual("baggy", SettingsRows.ById("outfit.bottom").get(Game.UI.Settings.Defaults()), "FEAT-596: baggy by default");
+            Assert.AreEqual(false, SettingsRows.ById("outfit.onePiece").get(Game.UI.Settings.Defaults()));
         }
 
         /// <summary>every valued row, changed to a value other than its default, is still that value after a save to disk and a fresh load</summary>

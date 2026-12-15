@@ -14,7 +14,7 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// Bind pose: standing, arms hanging, every bone rotation identity. All sizes are the TS ones, built in three.js's frame
     /// and mirrored (RigMath).
     /// </summary>
-    public sealed class RiderRig
+    public sealed partial class RiderRig
     {
         public enum B { Hips, Spine, Spine1, Spine2, Neck, Head, LeftArm, LeftForeArm, LeftHand, RightArm, RightForeArm, RightHand,
             LeftUpLeg, LeftLeg, LeftFoot, RightUpLeg, RightLeg, RightFoot }
@@ -65,15 +65,18 @@ namespace SnowboardAnywhere.Game.RiderBody
         public readonly SkinnedMeshRenderer head, core;
 
         public Transform this[B b] => bones[(int)b];
+        /// <summary>the pieces this rig was built with</summary>
+        public readonly RiderLook Look;
 
         /// <summary>
         /// Build under `lean`. FEAT-139 goofy: the same body (left foot toward the nose end of a regular board) on a board
         /// turned round, so drawn turned round it is a true goofy stance. Skis have no stance.
         /// </summary>
-        public RiderRig(Transform lean, Material[] mats, bool goofy, Discipline discipline = Discipline.Board)
+        public RiderRig(Transform lean, Material[] mats, bool goofy, Discipline discipline = Discipline.Board, RiderLook look = null)
         {
             this.mats = mats;
             this.discipline = discipline;
+            Look = look ?? RiderLook.Default;
             body = New("rider body", lean);
             for (int i = 0; i < bones.Length; i++)
             {
@@ -81,75 +84,20 @@ namespace SnowboardAnywhere.Game.RiderBody
                 bones[i] = New(((B)i).ToString(), p.HasValue ? bones[(int)p.Value] : body);
                 bones[i].localPosition = V(Offset[i].x, Offset[i].y, Offset[i].z);
             }
-            float Y(B b) => body.InverseTransformPoint(this[b].position).y;
-            float X(B b) => body.InverseTransformPoint(this[b].position).x;
-            float hip = Y(B.Hips), sp2 = Y(B.Spine2), headY = Y(B.Head);
-            RigMesh.Ring R(float y, float rx, float rz, float x, params (B b, float w)[] w) =>
-                new RigMesh.Ring { y = y, rx = rx, rz = rz, x = x, w = Array.ConvertAll(w, e => ((int)e.b, e.w)) };
+            float hip = BindY(B.Hips), sp2 = BindY(B.Spine2), headY = BindY(B.Head);
 
             var headM = new RigMesh();
             var coreM = new RigMesh();
             var limbsM = new RigMesh();
-            // pelvis and seat (pants), then the jacket from the hem to the collar. BUG-038: the pants' waist is tucked under
-            // the jacket and follows the pelvis, and the jacket's hem hangs past it a little wider than the seat, so the
-            // pants never show between them when the spine bends forward in a tuck
-            coreM.Add((int)M.Pants, RigMesh.Tube(new[] {
-                R(hip + 0.06f, 0.16f, 0.11f, 0, (B.Hips, 0.85f), (B.Spine, 0.15f)),
-                R(hip - 0.02f, 0.175f, 0.12f, 0, (B.Hips, 1)),
-                R(hip - 0.11f, 0.14f, 0.1f, 0, (B.Hips, 1)),
-            }));
-            coreM.Add((int)M.Jacket, RigMesh.Tube(new[] {
-                R(sp2 + 0.19f, 0.07f, 0.07f, 0, (B.Neck, 1)),
-                R(sp2 + 0.15f, 0.15f, 0.095f, 0, (B.Spine2, 0.7f), (B.Neck, 0.3f)),
-                R(sp2 + 0.09f, 0.2f, 0.12f, 0, (B.Spine2, 1)),
-                R(sp2, 0.19f, 0.125f, 0, (B.Spine2, 0.8f), (B.Spine1, 0.2f)),
-                R(sp2 - 0.11f, 0.175f, 0.12f, 0, (B.Spine1, 0.6f), (B.Spine2, 0.4f)),
-                R(hip + 0.15f, 0.17f, 0.115f, 0, (B.Spine, 0.7f), (B.Spine1, 0.3f)),
-                R(hip + 0.04f, 0.185f, 0.13f, 0, (B.Hips, 0.6f), (B.Spine, 0.4f)),
-                R(hip - 0.05f, 0.19f, 0.135f, 0, (B.Hips, 1)),
-            }));
-            // neck and head
-            headM.Add((int)M.Skin, RigMesh.Tube(new[] { R(headY + 0.04f, 0.055f, 0.055f, 0, (B.Head, 1)), R(headY - 0.1f, 0.06f, 0.06f, 0, (B.Neck, 1)) }, 8, 1));
+            Torso(coreM, hip, sp2);
+            // neck (in the helmet's shade at the top) and head
+            headM.Add((int)M.Skin, RigMesh.Tube(new[] {
+                Mark(R(headY + 0.04f, 0.055f, 0.055f, 0, (B.Head, 1)), occ: 0.4f), R(headY - 0.1f, 0.06f, 0.06f, 0, (B.Neck, 1)),
+            }, 8, 1));
             headM.Add((int)M.Skin, RigMesh.Sphere(0.11f, 14, 10).Rigid((int)B.Head, new Vector3(0, headY + 0.1f, -0.01f)));
-            headM.Add((int)M.Helmet, RigMesh.Sphere(0.128f, 14, 10, Mathf.PI * 0.6f).Rigid((int)B.Head, new Vector3(0, headY + 0.115f, 0)));
+            HeadPieces(headM, headY);
             headM.Add((int)M.Goggles, RigMesh.Box(0.2f, 0.065f, 0.06f).Rigid((int)B.Head, new Vector3(0, headY + 0.11f, -0.1f)));
-            // arms: sleeve from inside the shoulder to the cuff, mitten on the hand
-            foreach (var (A, F, H) in new[] { (B.LeftArm, B.LeftForeArm, B.LeftHand), (B.RightArm, B.RightForeArm, B.RightHand) })
-            {
-                float a = Y(A), f = Y(F), h = Y(H), x = X(A);
-                limbsM.Add((int)M.Jacket, RigMesh.Tube(new[] {
-                    R(a + 0.05f, 0.06f, 0.06f, x, (B.Spine2, 1)),
-                    R(a - 0.01f, 0.07f, 0.068f, x, (B.Spine2, 0.45f), (A, 0.55f)),
-                    R(a - 0.1f, 0.062f, 0.06f, x, (A, 1)),
-                    R(f + 0.04f, 0.055f, 0.055f, x, (A, 1)),
-                    R(f, 0.053f, 0.053f, x, (A, 0.5f), (F, 0.5f)),
-                    R(f - 0.05f, 0.052f, 0.052f, x, (F, 1)),
-                    R(h + 0.02f, 0.048f, 0.048f, x, (F, 0.8f), (H, 0.2f)),
-                }));
-                limbsM.Add((int)M.Gloves, RigMesh.Tube(new[] {
-                    R(h + 0.03f, 0.045f, 0.042f, x, (F, 0.3f), (H, 0.7f)),
-                    R(h - 0.03f, 0.05f, 0.035f, x, (H, 1)),
-                    R(h - 0.09f, 0.045f, 0.03f, x, (H, 1)),
-                    R(h - 0.12f, 0.028f, 0.02f, x, (H, 1)),
-                }, 10, 1));
-            }
-            // legs: baggy pants from inside the pelvis to the boot cuff; boots rigid on the feet, toe toward three.js -z
-            foreach (var (U, Kn, Ft) in new[] { (B.LeftUpLeg, B.LeftLeg, B.LeftFoot), (B.RightUpLeg, B.RightLeg, B.RightFoot) })
-            {
-                float u = Y(U), k = Y(Kn), an = Y(Ft), x = X(U);
-                limbsM.Add((int)M.Pants, RigMesh.Tube(new[] {
-                    R(u + 0.07f, 0.09f, 0.09f, x, (B.Hips, 1)),
-                    R(u, 0.098f, 0.098f, x, (B.Hips, 0.45f), (U, 0.55f)),
-                    R(u - 0.12f, 0.092f, 0.092f, x, (U, 1)),
-                    R(k + 0.1f, 0.077f, 0.077f, x, (U, 1)),
-                    R(k, 0.072f, 0.074f, x, (U, 0.5f), (Kn, 0.5f)),
-                    R(k - 0.09f, 0.075f, 0.075f, x, (Kn, 1)),
-                    R(an + 0.16f, 0.074f, 0.074f, x, (Kn, 1)),
-                    R(an + 0.08f, 0.078f, 0.078f, x, (Kn, 0.6f), (Ft, 0.4f)),
-                }));
-                limbsM.Add((int)M.Boots, RigMesh.Box(0.13f, 0.12f, 0.3f).Rigid((int)Ft, new Vector3(x, an - ANKLE_H + 0.06f, -0.06f)));
-                limbsM.Add((int)M.Boots, RigMesh.Cylinder(0.075f, 0.07f, 0.14f, 10).Rigid((int)Ft, new Vector3(x, an + 0.04f, 0.005f)));
-            }
+            ArmsAndLegs(limbsM);
             head = Skin("body head", headM);
             core = Skin("body core", coreM);
             Skin("body limbs", limbsM);

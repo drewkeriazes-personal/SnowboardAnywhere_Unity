@@ -31,6 +31,21 @@ namespace SnowboardAnywhere.Game.RiderBody
             lHip += (b.lHip - lHip) * t; rHip += (b.rHip - rHip) * t;
             lKnee += (b.lKnee - lKnee) * t; rKnee += (b.rKnee - rKnee) * t;
         }
+
+        /// <summary>this times k, every channel (an offset pose decaying)</summary>
+        public void Scale(float k)
+        {
+            hipsY *= k; hipsRot *= k; torso *= k; head *= k; lShoulder *= k; rShoulder *= k; lHip *= k; rHip *= k;
+            lElbow *= k; rElbow *= k; lKnee *= k; rKnee *= k;
+        }
+
+        /// <summary>this plus k times b, every channel</summary>
+        public void Add(Pose b, float k)
+        {
+            hipsY += b.hipsY * k; hipsRot += b.hipsRot * k; torso += b.torso * k; head += b.head * k;
+            lShoulder += b.lShoulder * k; rShoulder += b.rShoulder * k; lHip += b.lHip * k; rHip += b.rHip * k;
+            lElbow += b.lElbow * k; rElbow += b.rElbow * k; lKnee += b.lKnee * k; rKnee += b.rKnee * k;
+        }
     }
 
     /// <summary>

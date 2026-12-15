@@ -27,6 +27,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float PRESS_REACH = 0.975f, HEAD_LEVEL = 0.8f;
         /// <summary>FEAT-125 balance arms: wobble (rad) at first and after FLAIL_RAMP s, the correction spring (rad/s, damping, kick per unit lean)</summary>
         const float FLAIL_BASE = 0.04f, FLAIL_HOLD = 0.13f, FLAIL_RAMP = 2.5f, CORR_W = 11, CORR_ZETA = 0.35f, CORR_KICK = 5;
+        /// <summary>the correction spring's kick per unit of edge change (the rig's frame): the arms swing against the body's move across the board</summary>
+        const float CorrEdgeKick = 1.5f;
         /// <summary>FEAT-125 wobble growth: per m/s of speed (to FLAIL_VMAX), at full bumps, and the vertical acceleration that is full bumps (m/s^2)</summary>
         const float FLAIL_SPEED = 0.04f, FLAIL_VMAX = 15, FLAIL_BUMP = 1.5f, BUMP_ACC = 15;
         const float PRESS_RANGE = (float)Tuning.PressRange;
@@ -54,7 +56,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public float tip => tipF.x;
         readonly Follow tipF = new Follow(), hipZF = new Follow(), balF = new Follow();
         /// <summary>FEAT-125: the press's pelvis roll (smoothed), the hold time, the correction spring, the wobble, bumps, the pop</summary>
-        float pressRoll, holdT, corr, corrV, flailAmp, bump, prevVz, prevLean, popT, load, clock;
+        float pressRoll, holdT, corr, corrV, flailAmp, bump, prevVz, prevLean, prevEdge, popT, load, clock;
         bool wasGround = true;
 
         /// <summary>FEAT-118 / FEAT-140: bend the board under the lean and tip it up on its loaded end (after the roll is set)</summary>
@@ -109,7 +111,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>
         /// FEAT-125 balance on the smoothed pose (Settle puts the arm angles back after FK): a small out-of-phase wave per
         /// arm while pressing, growing with the hold, the speed, bumps and a balance near its end; a swing when the lean
-        /// changes; both arms up on the pop.
+        /// or the edge changes; both arms up on the pop.
         /// </summary>
         void BalanceArms(SimRider r, float dt, bool free)
         {
@@ -125,15 +127,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             holdT = ground && La > 0.3f ? holdT + h : Mathf.Max(0, holdT - 3 * h);
             float az = h > 0 && ground ? Mathf.Abs((float)r.Vz - prevVz) / h : 0;
             prevVz = (float)r.Vz;
-            bump += (Mathf.Min(1, az / BUMP_ACC) - bump) * Mathf.Min(1, h * 4);
+            bump += (Mathf.Min(1, az / BUMP_ACC) - bump) * Ease(4, h);
             float lean = Facing * (float)r.Lean; // FEAT-139: in the rig's frame, so turning round is no kick
             float dL = free ? lean - prevLean : 0;
             prevLean = lean;
-            corrV += CORR_KICK * dL - (CORR_W * CORR_W * corr + 2 * CORR_ZETA * CORR_W * corrV) * h;
+            // the edge the shoulders are posed for, in the rig's frame, so turning round (Edge and Facing flip together) is no kick
+            float dE = free ? EdgeUpper - prevEdge : 0;
+            prevEdge = EdgeUpper;
+            corrV += CORR_KICK * dL + CorrEdgeKick * dE - (CORR_W * CORR_W * corr + 2 * CORR_ZETA * CORR_W * corrV) * h;
             corr += corrV * h;
             float amp = ground ? Smooth(0.2f, 0.8f, La) * (FLAIL_BASE + FLAIL_HOLD * Mathf.Min(1, holdT / FLAIL_RAMP))
                 * (1 + FLAIL_SPEED * Mathf.Min(FLAIL_VMAX, (float)r.Speed) + FLAIL_BUMP * bump + (r.Pressing ? FLAIL_BAL * Smooth(0.2f, 1, Mathf.Abs((float)r.PressBalance)) : 0)) : 0;
-            flailAmp += (amp - flailAmp) * Mathf.Min(1, h * 6);
+            flailAmp += (amp - flailAmp) * Ease(6, h);
             float fp = FpDamp, A = flailAmp * fp, wl = Wave(W_LOUT, clock), wr = Wave(W_ROUT, clock), sl = Wave(W_LSWING, clock), sr = Wave(W_RSWING, clock);
             float pop = popT > 0 ? Mathf.Sin(Mathf.PI * Mathf.Sqrt(1 - popT)) * POP_LIFT * fp : 0;
             float lift = Mathf.Abs(corr) * 0.5f * fp + pop;

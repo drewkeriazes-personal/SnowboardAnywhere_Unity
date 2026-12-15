@@ -36,6 +36,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         public static float Wrap(float a) => Mathf.Atan2(Mathf.Sin(a), Mathf.Cos(a));
+
+        /// <summary>
+        /// the share of the way an exponential ease at `rate` (1/s) moves in `dt`: the same as TS's min(1, dt * rate) at a
+        /// small dt, but the same motion at any frame rate and never past the goal
+        /// </summary>
+        public static float Ease(float rate, float dt) => 1 - Mathf.Exp(-rate * dt);
     }
 
     /// <summary>BUG-056: a critically damped follow of a target: no overshoot, and a steady ramp is tracked `lag` s behind</summary>

@@ -11,12 +11,20 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// </summary>
     public sealed class RigMesh
     {
-        /// <summary>a ring of a tube: height, radii across (x) and through (z), centre offset, bone weights</summary>
+        /// <summary>
+        /// a ring of a tube: height, radii across (x) and through (z), centre offset, bone weights. FEAT-596: `sway` and
+        /// `occ` go into the colour stream (R the sway mask, G = 1 - occ the baked occlusion); `split` gives each vertex
+        /// that share of weight from the leg bone on its side (`legL` at -x, `legR` at +x), so a hem swings with the thighs
+        /// </summary>
         public struct Ring
         {
-            public float y, rx, rz, x, z;
+            public float y, rx, rz, x, z, sway, occ, split;
+            public int legL, legR;
             public (int bone, float w)[] w;
         }
+
+        /// <summary>a vertex's colour where nothing is marked: no sway, no occlusion</summary>
+        public static readonly Color Plain = new Color(0, 1, 0, 1);
 
         /// <summary>one piece in three.js's frame, before it is mirrored in</summary>
         public sealed class Piece
@@ -24,8 +32,19 @@ namespace SnowboardAnywhere.Game.RiderBody
             public readonly List<Vector3> pos = new List<Vector3>(), nrm = new List<Vector3>();
             public readonly List<int> idx = new List<int>();
             public readonly List<BoneWeight> w = new List<BoneWeight>();
+            /// <summary>the colour stream, one per vertex, or empty for <see cref="Plain"/></summary>
+            public readonly List<Color> col = new List<Color>();
 
             public void Translate(Vector3 d) { for (int i = 0; i < pos.Count; i++) pos[i] += d; }
+
+            /// <summary>stretch about the origin by `s` per axis; the normals by its inverse, so they stay normal to the surface</summary>
+            public Piece Scale(Vector3 s)
+            {
+                var inv = new Vector3(1 / s.x, 1 / s.y, 1 / s.z);
+                for (int i = 0; i < pos.Count; i++) pos[i] = Vector3.Scale(pos[i], s);
+                for (int i = 0; i < nrm.Count; i++) nrm[i] = Vector3.Scale(nrm[i], inv).normalized;
+                return this;
+            }
 
             /// <summary>area-weighted vertex normals (three.js computeVertexNormals)</summary>
             public void Normals()
@@ -65,6 +84,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         // ---- the mesh being built: vertices in Unity's frame, one triangle list per submesh
         readonly List<Vector3> pos = new List<Vector3>(), nrm = new List<Vector3>();
         readonly List<BoneWeight> w = new List<BoneWeight>();
+        readonly List<Color> col = new List<Color>();
         readonly List<List<int>> subs = new List<List<int>>();
 
         public void Add(int sub, Piece p)
@@ -74,6 +94,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var v in p.pos) pos.Add(new Vector3(v.x, v.y, -v.z));
             foreach (var v in p.nrm) nrm.Add(new Vector3(v.x, v.y, -v.z));
             if (p.w.Count > 0) w.AddRange(p.w);
+            if (p.col.Count == p.pos.Count) col.AddRange(p.col);
+            else for (int i = 0; i < p.pos.Count; i++) col.Add(Plain);
             var t = subs[sub];
             for (int i = 0; i < p.idx.Count; i += 3) t.AddRange(new[] { p.idx[i] + b, p.idx[i + 2] + b, p.idx[i + 1] + b });
         }
@@ -83,6 +105,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var m = new Mesh { name = name };
             m.SetVertices(pos);
             m.SetNormals(nrm);
+            m.SetColors(col);
             if (w.Count == pos.Count) m.boneWeights = w.ToArray();
             m.subMeshCount = subs.Count;
             for (int i = 0; i < subs.Count; i++) m.SetTriangles(subs[i], i);
@@ -109,6 +132,8 @@ namespace SnowboardAnywhere.Game.RiderBody
                     {
                         y = a.y + (b.y - a.y) * t, rx = a.rx + (b.rx - a.rx) * t, rz = a.rz + (b.rz - a.rz) * t,
                         x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t,
+                        sway = a.sway + (b.sway - a.sway) * t, occ = a.occ + (b.occ - a.occ) * t, split = a.split + (b.split - a.split) * t,
+                        legL = a.split > 0 ? a.legL : b.legL, legR = a.split > 0 ? a.legR : b.legR,
                         w = a.w.Select(e => (e.bone, e.w * (1 - t))).Concat(b.w.Select(e => (e.bone, e.w * t))).ToArray(),
                     });
                 }
@@ -120,7 +145,8 @@ namespace SnowboardAnywhere.Game.RiderBody
                 {
                     float a = (float)k / radial * Mathf.PI * 2;
                     p.pos.Add(new Vector3(r.x + Mathf.Cos(a) * r.rx, r.y, r.z + Mathf.Sin(a) * r.rz));
-                    p.w.Add(Weights(r.w));
+                    p.w.Add(Weights(Split(r, Mathf.Cos(a))));
+                    p.col.Add(new Color(r.sway, 1 - r.occ, 0, 1));
                 }
             for (int i = 0; i < all.Count - 1; i++)
                 for (int k = 0; k < radial; k++)
@@ -132,7 +158,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 var r = all[ri];
                 int ci = p.pos.Count;
-                p.pos.Add(new Vector3(r.x, r.y, r.z)); p.w.Add(Weights(r.w));
+                p.pos.Add(new Vector3(r.x, r.y, r.z)); p.w.Add(Weights(r.w)); p.col.Add(new Color(r.sway, 1 - r.occ, 0, 1));
                 for (int k = 0; k < radial; k++)
                 {
                     int a = ri * radial + k, b = ri * radial + (k + 1) % radial;
@@ -144,6 +170,17 @@ namespace SnowboardAnywhere.Game.RiderBody
                 for (int i = 0; i < p.idx.Count; i += 3) (p.idx[i + 1], p.idx[i + 2]) = (p.idx[i + 2], p.idx[i + 1]);
             p.Normals();
             return p;
+        }
+
+        /// <summary>a ring's weights at a vertex `side` across it (cos of its angle, -1 the left): `split` of it to that side's leg</summary>
+        static (int bone, float w)[] Split(Ring r, float side)
+        {
+            if (r.split <= 0) return r.w;
+            float s = r.split * Mathf.Abs(side);
+            var o = new (int bone, float w)[r.w.Length + 1];
+            for (int i = 0; i < r.w.Length; i++) o[i] = (r.w[i].bone, r.w[i].w * (1 - s));
+            o[r.w.Length] = (side < 0 ? r.legL : r.legR, s);
+            return o;
         }
 
         static BoneWeight Weights((int bone, float w)[] ws)

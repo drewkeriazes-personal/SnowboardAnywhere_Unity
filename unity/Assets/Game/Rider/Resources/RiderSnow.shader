@@ -1,7 +1,9 @@
 // The player rider's materials (TS world/RiderModel.ts defaultMaterials with world/SnowCover.ts's addSnowCover): URP
 // Lit's own forward pass with the snow cover (RiderSnowCover.hlsl) applied to the surface before the lighting, so the
 // covered gear takes the snow's colour, smoothness, metal and normal and is lit as the snow round it. Lit's per-material
-// buffer is kept as it is (the cover is global), so the SRP Batcher still batches it. The other passes are Lit's.
+// buffer is kept as it is (the cover and the wind are global), so the SRP Batcher still batches it. Every pass moves the
+// clothes in the wind first (RiderWind.hlsl); the shadow, depth and depth-normals passes are Lit's own, redeclared only
+// to put that in front of their vertex functions. The lit pass adds the rider's style round the PBR (RiderStyle.hlsl).
 Shader "SnowboardAnywhere/RiderSnow"
 {
     Properties
@@ -31,7 +33,7 @@ Shader "SnowboardAnywhere/RiderSnow"
 
             HLSLPROGRAM
             #pragma target 2.0
-            #pragma vertex LitPassVertex
+            #pragma vertex RiderLitVertex
             #pragma fragment RiderLitFragment
 
             // URP Lit's pipeline and Unity keywords (Lit.shader's ForwardLit), so the rider is lit as before
@@ -72,8 +74,40 @@ Shader "SnowboardAnywhere/RiderSnow"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             #include "RiderSnowCover.hlsl"
+            #include "RiderWind.hlsl"
+            #include "RiderStyle.hlsl"
 
-            // Lit's LitPassFragment with the snow cover applied to the surface and the normal before the lighting
+            struct RiderAttributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float4 tangentOS : TANGENT;
+                float2 texcoord : TEXCOORD0;
+                float2 staticLightmapUV : TEXCOORD1;
+                float2 dynamicLightmapUV : TEXCOORD2;
+                float4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            // Lit's LitPassVertex on the vertex moved by the wind. The rider's meshes have no UVs and its _BaseMap is white
+            // at scale 1, offset 0 (RiderSnow.mat), so the UV carries the colour stream to the fragment (y: 1 - the baked
+            // occlusion) without a Varyings of our own; a textured rider would need an interpolator for it instead.
+            Varyings RiderLitVertex(RiderAttributes v)
+            {
+                Attributes a;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_TRANSFER_INSTANCE_ID(v, a);
+                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r), 1);
+                a.normalOS = v.normalOS;
+                a.tangentOS = v.tangentOS;
+                a.texcoord = v.color.rg;
+                a.staticLightmapUV = v.staticLightmapUV;
+                a.dynamicLightmapUV = v.dynamicLightmapUV;
+                return LitPassVertex(a);
+            }
+
+            // Lit's LitPassFragment with the snow cover applied to the surface and the normal before the lighting, and the
+            // rider's style (RiderStyle.hlsl) round the lighting
             void RiderLitFragment(Varyings input, out half4 outColor : SV_Target0
             #ifdef _WRITE_RENDERING_LAYERS
                 , out uint outRenderingLayers : SV_Target1
@@ -94,6 +128,8 @@ Shader "SnowboardAnywhere/RiderSnow"
                 ApplyDecalToSurfaceData(input.positionCS, surfaceData, inputData);
             #endif
                 float cover = SnowCoverAt(input.positionWS);
+                // snow over the gear is not shaded by the folds under it
+                half ao = lerp(input.uv.y, 1, cover);
                 if (cover > 0)
                 {
                     surfaceData.albedo = lerp(surfaceData.albedo, SNOW_COVER_ALBEDO, cover);
@@ -102,7 +138,9 @@ Shader "SnowboardAnywhere/RiderSnow"
                     inputData.normalWS = normalize(lerp(inputData.normalWS, _RiderSnowN, cover));
                 }
                 InitializeBakedGIData(input, inputData);
+                RiderStyleBefore(inputData, surfaceData, ao);
                 half4 color = UniversalFragmentPBR(inputData, surfaceData);
+                color.rgb = RiderStyleAfter(color.rgb, inputData, surfaceData, ao);
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);
                 color.a = OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface));
                 outColor = color;
@@ -113,8 +151,142 @@ Shader "SnowboardAnywhere/RiderSnow"
             ENDHLSL
         }
 
-        UsePass "Universal Render Pipeline/Lit/SHADOWCASTER"
-        UsePass "Universal Render Pipeline/Lit/DEPTHONLY"
-        UsePass "Universal Render Pipeline/Lit/DEPTHNORMALS"
+        // URP 17 Lit's ShadowCaster with the wind in front of ShadowPassVertex
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull[_Cull]
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex RiderShadowVertex
+            #pragma fragment ShadowPassFragment
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+            #include "RiderWind.hlsl"
+
+            struct RiderAttributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 texcoord : TEXCOORD0;
+                float4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            Varyings RiderShadowVertex(RiderAttributes v)
+            {
+                Attributes a;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_TRANSFER_INSTANCE_ID(v, a);
+                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r), 1);
+                a.normalOS = v.normalOS;
+                a.texcoord = v.texcoord;
+                return ShadowPassVertex(a);
+            }
+            ENDHLSL
+        }
+
+        // URP 17 Lit's DepthOnly with the wind in front of DepthOnlyVertex (its own input takes the normal Lit's lacks)
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull[_Cull]
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex RiderDepthVertex
+            #pragma fragment DepthOnlyFragment
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            #include "RiderWind.hlsl"
+
+            struct RiderAttributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 texcoord : TEXCOORD0;
+                float4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            Varyings RiderDepthVertex(RiderAttributes v)
+            {
+                Attributes a;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_TRANSFER_INSTANCE_ID(v, a);
+                a.position = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r), 1);
+                a.texcoord = v.texcoord;
+                return DepthOnlyVertex(a);
+            }
+            ENDHLSL
+        }
+
+        // URP 17 Lit's DepthNormals with the wind in front of DepthNormalsVertex
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            Cull[_Cull]
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex RiderDepthNormalsVertex
+            #pragma fragment DepthNormalsFragment
+            #pragma shader_feature_local _NORMALMAP
+            #pragma shader_feature_local _PARALLAXMAP
+            #pragma shader_feature_local _ _DETAIL_MULX2 _DETAIL_SCALED
+            #pragma shader_feature_local _ALPHATEST_ON
+            #pragma shader_feature_local_fragment _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #pragma multi_compile_instancing
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
+            #include "RiderWind.hlsl"
+
+            struct RiderAttributes
+            {
+                float4 positionOS : POSITION;
+                float4 tangentOS : TANGENT;
+                float2 texcoord : TEXCOORD0;
+                float3 normal : NORMAL;
+                float4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            Varyings RiderDepthNormalsVertex(RiderAttributes v)
+            {
+                Attributes a;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_TRANSFER_INSTANCE_ID(v, a);
+                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normal, v.color.r), 1);
+                a.tangentOS = v.tangentOS;
+                a.texcoord = v.texcoord;
+                a.normal = v.normal;
+                return DepthNormalsVertex(a);
+            }
+            ENDHLSL
+        }
     }
 }
