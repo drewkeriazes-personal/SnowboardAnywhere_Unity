@@ -142,7 +142,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         /// <summary>
         /// A ghost run starts on clean snow: in the Time trial mode, Pause > Restart and T above a course whose best rides
         /// as a ghost clear the rider's tracks; with no best they stay; Free ride keeps them on Restart, and on T with the
-        /// Time trials setting on.
+        /// Time trials setting on, which puts the gates out and takes them away again.
         /// </summary>
         [UnityTest, Timeout(900000)]
         public IEnumerator GhostRunStartsOnCleanSnow()
@@ -191,13 +191,18 @@ namespace SnowboardAnywhere.Game.App.Tests
             app.BackToMenu();
 
             Rides(app, Mode.free);
+            Assert.False(scene.Trial.Enabled, "no gates in Free ride by default");
             app.Settings["timeTrials"] = true;
             app.Rides.ApplySettings("timeTrials");
+            Assert.True(scene.Trial.Enabled, "the setting puts the gates out in Free ride");
             Ride(120);
             laid = scene.TrackSections;
             Assert.Greater(laid, 0);
-            TrialKey(app);
+            Assert.That(TrialKey(app), Is.EqualTo(6).Within(1e-6), "T: GameConfig's 6 m run-up above the gate");
             Assert.AreEqual(laid, scene.TrackSections, "Free ride with Time trials on keeps its tracks on T");
+            app.Settings["timeTrials"] = false;
+            app.Rides.ApplySettings("timeTrials");
+            Assert.False(scene.Trial.Enabled, "off again: the gates go");
             app.BackToMenu();
         }
 
@@ -243,15 +248,16 @@ namespace SnowboardAnywhere.Game.App.Tests
         /// </summary>
         static void BornFree(App app) => app.Pause.onAction(PauseAction.trial, "born-free");
 
-        /// <summary>T, and the rider above the nearest course start's gate (it ran, not an early return)</summary>
-        static void TrialKey(App app)
+        /// <summary>T, and the rider above the nearest course start's gate (it ran, not an early return): metres from it</summary>
+        static double TrialKey(App app)
         {
             var r = app.Rides.Session.Rider;
             var c = app.Rides.Trial.nearestStart(r.X, r.Y);
             Assert.NotNull(c, "a course start to go to");
             app.Rides.TrialKey();
-            Assert.That(Geom2D.Length(c.start[0] - r.X, c.start[1] - r.Y), Is.LessThan(7),
-                $"T dropped the rider above {c.name}'s start");
+            double back = Geom2D.Length(c.start[0] - r.X, c.start[1] - r.Y);
+            Assert.That(back, Is.LessThan(7), $"T dropped the rider above {c.name}'s start");
+            return back;
         }
 
         /// <summary>Esc's pause menu, then its Restart</summary>

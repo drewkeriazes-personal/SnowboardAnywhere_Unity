@@ -67,6 +67,34 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void TheBoostReachesTheRiderAndTheCamera()
+        {
+            _modes.RideOutrun();
+            var r = _host.FakeRide.Rider;
+            _modes.BoostKey();
+            Assert.False(_modes.Outrun.boosting, "no adrenaline, no boost");
+            _modes.Outrun.adrenaline = Outrun.BOOST_COST;
+            _modes.BoostKey();
+            _modes.Step(Dt, new Input(), false);
+            Assert.True(r.Boost, "the rider feels it (less drag)");
+            Assert.AreEqual(12, _host.Fov, "and the camera widens");
+
+            _modes.End();
+            _modes.Pick(Mode.outrun);
+            _modes.Place();
+            _modes.Step(Dt, new Input(), false);
+            Assert.False(r.Boost, "a new run starts without it");
+            Assert.AreEqual(0, _host.Fov);
+
+            _modes.Pick(Mode.free);
+            _modes.Place();
+            _modes.BoostKey();
+            _modes.Step(Dt, new Input(), false);
+            Assert.False(r.Boost, "no boost outside Outrun");
+            Assert.AreEqual(0, _host.Fov);
+        }
+
+        [Test]
         public void ACaughtRiderIsHeldAndNotCounted()
         {
             _modes.RideOutrun();

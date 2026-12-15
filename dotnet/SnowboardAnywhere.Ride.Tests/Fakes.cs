@@ -103,6 +103,8 @@ namespace SnowboardAnywhere.Ride.Tests
         public bool WantsRewind, Lands = true, StrapStarts, InteractPresses, InteractOpensPicker;
         public bool? PadRiding, YetiLive, YetiFrozen, PowderHeld;
         public double? Ring;
+        /// <summary>the ride camera's last field of view boost, degrees</summary>
+        public float Fov;
 
         /// <summary>
         /// a straight course from (x, startY) down to (x, startY - 200), dropping 50 m; points are [x, y, z] as
@@ -216,7 +218,11 @@ namespace SnowboardAnywhere.Ride.Tests
         public void FrameEnd(float dt) => Log.Add("FrameEnd");
         public bool Detached => IsDetached;
         public bool RopeVisible => IsRopeVisible;
-        public void FovBoost(float degrees) => Log.Add("FovBoost");
+        public void FovBoost(float degrees)
+        {
+            Log.Add("FovBoost");
+            Fov = degrees;
+        }
         public void Ride(double dt, Input input, bool interact) => Log.Add("Ride");
 
         public void FeedPad(double dt, bool riding)
