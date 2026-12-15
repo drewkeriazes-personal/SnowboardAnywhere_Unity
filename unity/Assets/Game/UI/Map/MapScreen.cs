@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI.Map
@@ -87,17 +88,48 @@ namespace SnowboardAnywhere.Game.UI.Map
         public void Update(float dt)
         {
             if (!map.fullOpen) return;
-            // Esc, Circle, or the map key (M, D-pad right, a touchpad click by default: TS MapState's action('map'))
-            bool mapKeyDown = mapKey?.Invoke() ?? (MapDraw.Pressed(Key.M) || Bindings.MapPadPressed(MapDraw.pad));
-            if (MapDraw.Pressed(Key.Escape) || mapKeyDown || MapDraw.PadPressed(g => g.buttonEast))
+            var input = ReadInput();
+            var action = MapControls.Screen(input, mountain.flight != null);
+            if (action == MapScreenAction.Close)
             {
                 Close();
                 return;
             }
-            if (MapDraw.Pressed(Key.V) || MapDraw.PadPressed(g => g.buttonNorth)) Toggle3d();
+            if (action == MapScreenAction.Switch) Toggle3d();
             RefreshToggle();
-            if (mountain.on) mountain.Update(dt);
-            else map.Update(dt);
+            if (mountain.on) mountain.Update(input, dt);
+            else map.Update(input, dt);
+        }
+
+        /// <summary>the devices once a frame, for both views</summary>
+        MapInput ReadInput()
+        {
+            Keyboard kb = Keyboard.current;
+            Gamepad pad = Gamepad.current;
+            Mouse mouse = Mouse.current;
+            var input = new MapInput
+            {
+                Devices = Bindings.ReadDevices(kb, pad),
+                MouseMoved = mouse != null && mouse.delta.ReadValue().sqrMagnitude > 0,
+                // the game's rebound map action (TS MapState's action('map')); else M, D-pad right or a touchpad click
+                MapKeyPressed = mapKey?.Invoke() ?? ((kb != null && kb.mKey.wasPressedThisFrame) || Bindings.MapPadPressed(pad)),
+            };
+            if (pad == null) return input;
+            Vector2 rs = pad.rightStick.ReadValue();
+            input.RightStickX = rs.x;
+            input.RightStickY = rs.y;
+            input.LeftTrigger = pad.leftTrigger.ReadValue();
+            input.RightTrigger = pad.rightTrigger.ReadValue();
+            input.PadUpdated = pad.wasUpdatedThisFrame;
+            input.PadAnyPressed = input.PadUpdated && AnyPressed(pad); // every control: skipped on a quiet frame
+            return input;
+        }
+
+        static bool AnyPressed(Gamepad pad)
+        {
+            foreach (var c in pad.allControls)
+                if (c is ButtonControl b && b.wasPressedThisFrame) return true;
+            return false;
         }
 
         void RefreshToggle() => (mountain.on ? mountain.to2d : map.to3d).Refresh();

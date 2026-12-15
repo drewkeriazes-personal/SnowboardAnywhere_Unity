@@ -1,10 +1,13 @@
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>the raw keyboard keys the menus and the replay viewer read (fixed keys, never the rebindable ride map)</summary>
+    /// <summary>
+    /// the raw keyboard keys the menus, the replay viewer and the map read (fixed keys, never the rebindable ride map)
+    /// </summary>
     public enum DeviceKey
     {
         Up, Down, Left, Right, Shift, Tab, Enter, NumpadEnter, Space, Escape,
         Q, E, R, B, V, C, H, P, Minus, Equals, Comma, Period,
+        W, A, S, D, Home, Digit0, Numpad0, NumpadPlus, NumpadMinus,
     }
 
     /// <summary>
@@ -21,7 +24,8 @@ namespace SnowboardAnywhere.Game.UI
         public bool DpadMoved;
         /// <summary>the left stick, y up</summary>
         public float StickX, StickY;
-        uint _keysHeld, _keysPressed, _padHeld, _padPressed;
+        // 64 bits: a 32-bit shift takes its count mod 32, so a 33rd key would alias the first
+        ulong _keysHeld, _keysPressed, _padHeld, _padPressed;
 
         public readonly bool KeyHeld(DeviceKey k) => (_keysHeld & Bit((int)k)) != 0;
         public readonly bool KeyPressed(DeviceKey k) => (_keysPressed & Bit((int)k)) != 0;
@@ -40,6 +44,6 @@ namespace SnowboardAnywhere.Game.UI
             if (pressed) _padPressed |= Bit(button);
         }
 
-        static uint Bit(int i) => 1u << i;
+        static ulong Bit(int i) => 1ul << i;
     }
 }
