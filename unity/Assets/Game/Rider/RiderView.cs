@@ -18,8 +18,8 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// The press (board flex and tip, the press pose, balance arms, the hips over the loaded end, the head kept level)
     /// is in RiderPress.cs, skating one-footed in RiderSkate.cs, the skier's skis, poles and hands in RiderSki.cs, the
     /// set-down into loose snow and the snow over the gear in RiderSnow.cs. The legs soak up mogul bumps through
-    /// <see cref="Absorb"/>. In the air the flip turns the whole rider. Not ported: on foot and seated. First person is
-    /// RiderFirstPerson.cs; the crash ragdoll is RiderRagdoll.cs (U-62).
+    /// <see cref="Absorb"/>. In the air the flip turns the whole rider. On foot is RiderView.Foot.cs. Not ported: seated.
+    /// First person is RiderFirstPerson.cs; the crash ragdoll is RiderRagdoll.cs (U-62).
     /// </summary>
     public sealed partial class RiderView
     {
@@ -155,8 +155,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             SetGear(r.Goofy, r.Discipline);
             // FEAT-139: a snowboard is drawn turned round riding switch or goofy (not both); skis and the chair never are
             Facing = Board && !seated && r.Switch != r.Goofy ? -1 : 1;
-            // on foot TS's gait draws the rider and leaves the absorb as it was; this view has no gait, so the board sits at
-            // the sim's height then
+            if (DrawOnFoot(r, dt, seated)) return;
+            // on foot with no ground to walk on (no gait) the board sits at the sim's height
             bool strapped = r.FootU <= 0;
             if (strapped || Bumps == null) Absorb.Update(seated ? null : Bumps, r, dt);
             absorbHips = strapped ? (float)Absorb.Hips : 0;

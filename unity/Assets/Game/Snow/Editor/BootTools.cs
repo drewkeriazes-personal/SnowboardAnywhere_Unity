@@ -139,6 +139,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     input.Steer = s.steer; input.Tuck = s.tuck; input.Brake = s.brake;
                     session.Tick(Dt, input);
                     step++;
+                    boots.StepAlone(sim, Dt);
                     SnowTrail.Frame(tracks, deform, sim, Dt, boots);
                     if (!shoot) continue;
                     var sh = log.shots[shot++];
