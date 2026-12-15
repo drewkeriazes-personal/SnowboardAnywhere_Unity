@@ -50,11 +50,8 @@ namespace SnowboardAnywhere.Game.Snow
             return joined;
         }
 
-        /// <summary>
-        /// 0..1 how much of slot s's dent is left: it fills in over Fade, and the oldest fade so the overwrite is no pop.
-        /// Ring age counts from the newest section, not the head: the section being laid is shaped while the head still
-        /// points at it, and once the ring is full the head between lays is the oldest.
-        /// </summary>
+        /// <summary>0..1 how much of slot s's dent is left: it fills in over Fade, and the oldest fade so the overwrite is no pop</summary>
+        // ring age counts from the newest, not the head: a full ring's head is its oldest, yet Lay shapes the head as new
         public float Fill(int s)
         {
             float ringAge = (float)((_newest - s + Max) % Max) / Max;
