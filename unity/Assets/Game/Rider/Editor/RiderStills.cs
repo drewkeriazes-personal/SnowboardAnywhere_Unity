@@ -2,7 +2,8 @@
 // heel side, to judge beside the TS stills of the same states (tools/ts_rider_stills.mjs). From the repo root, on the
 // GPU (batchmode without -quit or -nographics; the project must not be open in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderStills.Run -logFile -
-//     [-size 960x720] [-out docs/compare/unity/rider]
+//     [-size 960x720] [-out docs/compare/unity/rider] [-model v3] [-only squat,tuck]
+// -model draws a modelled round (Settings > Rider model) instead of Original; -only shoots those states.
 // Writes unity-<state>-<toe|heel>.png and .jpg, and logs each state's worst boot-to-binding gap. No pack: the rider
 // stands on a flat plane at the origin, and only the rider is drawn (the crash states step the sim on a plane and draw
 // the slope, FEAT-451).
@@ -27,7 +28,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         [Serializable] class State
         {
             public string name;
-            public float speed, edge, lateralG, turnRate, hardCarve, jumpCharge, lean, pressBalance;
+            public float speed, edge, lateralG, turnRate, hardCarve, jumpCharge, lean, pressBalance, squat;
             public bool tuck, pressing, goofy, @switch;
             /// <summary>the frame `switch` turns over at (the ease after a 180), and the frame the rider leaves the snow at (the pop); 0 for neither</summary>
             public int flipAt, popAt;
@@ -71,11 +72,15 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             RenderSettings.ambientLight = new Color(0.45f, 0.48f, 0.55f);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var rider = new Rider(new PlaneGround(0), null);
+            var look = RiderLook.FromOutfit(new System.Collections.Generic.Dictionary<string, object> { ["model"] = Args.Get("-model") ?? "original" });
+            var only = Args.Get("-only")?.Split(',');
+            if (only != null) states = Array.FindAll(states, st => Array.IndexOf(only, st.name) >= 0);
             int code = 0;
             foreach (var s in states)
             {
                 var root = new GameObject("rider " + s.name).transform;
                 var view = new RiderView(root);
+                view.SetLook(look);
                 Vector3 at = Vector3.zero;
                 float lookY = 0.9f;
                 GameObject slope = null;
@@ -94,7 +99,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                     rider.LateralG = s.lateralG; rider.TurnRate = s.turnRate;
                     rider.Goofy = s.goofy; rider.Switch = s.@switch; rider.OnGround = true;
                     rider.HardCarve = s.hardCarve; rider.JumpCharge = s.jumpCharge; rider.Lean = rider.LeanTarget = s.lean;
-                    rider.Pressing = s.pressing; rider.PressBalance = s.pressBalance; rider.PressDir = s.pressing ? Math.Sign(s.lean) : 0;
+                    rider.Squat = s.squat; rider.Pressing = s.pressing; rider.PressBalance = s.pressBalance; rider.PressDir = s.pressing ? Math.Sign(s.lean) : 0;
                     for (int i = 0; i < 60; i++)
                     {
                         if (s.flipAt > 0 && i == s.flipAt) rider.Switch = !rider.Switch; // the ease after a 180
