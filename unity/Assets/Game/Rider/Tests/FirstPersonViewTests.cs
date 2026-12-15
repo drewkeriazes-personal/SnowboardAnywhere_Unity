@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
 
         static readonly Riding[] AllRiding = (Riding[])Enum.GetValues(typeof(Riding));
 
-        /// <summary>the riding input for a frame: Air and Grab charge on the snow and let go 30 frames in, so they jump again and again</summary>
+        /// <summary>the riding input for a frame: Air and Grab charge on the snow and let go 30 frames in, jumping again and again</summary>
         static void Hold(Ride ride, Riding how, int frame)
         {
             var i = ride.Input;
@@ -104,13 +104,13 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         /// <summary>one game frame: the sim, the body posed at the render pose for this camera, then the camera on its eye</summary>
-        static void Frame(Ride ride, CameraRig rig, bool tuck, bool grab, in CameraInput look)
+        static void Frame(Ride ride, CameraRig rig, in CameraInput look)
         {
             var r = ride.Rider;
             r.Update(Dt, ride.Input);
             ride.View.FirstPerson = rig.FirstPerson;
             r.ApplyRenderPose();
-            try { ride.View.Update(r, Dt, tuck, grab); }
+            try { ride.View.Update(r, Dt, ride.Input.Tuck, ride.Input.Grab); }
             finally { r.RestoreSimPose(); }
             rig.Frame(Dt, look);
         }
@@ -212,7 +212,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             void Step(in CameraInput look, string label)
             {
                 Hold(ride, how, frame++);
-                Frame(ride, rig, ride.Input.Tuck, ride.Input.Grab, look);
+                Frame(ride, rig, look);
                 if (!ride.Rider.OnGround) air++;
                 var (d, what) = Nearest(ride.View, rig.camera);
                 float margin = d - rig.camera.nearClipPlane;
@@ -261,17 +261,17 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 Assert.AreEqual(want, view.Rig.core.shadowCastingMode, $"the torso {when}");
                 Assert.IsTrue(view.Rig.head.enabled && view.Rig.core.enabled, $"both still cast their shadow {when}");
             }
-            for (int i = 0; i < 5; i++) Frame(ride, rig, false, false, default);
+            for (int i = 0; i < 5; i++) Frame(ride, rig, default);
             Expect(ShadowCastingMode.ShadowsOnly, "in first person");
             // a stance and a discipline change rebuild the rig
             ride.Rider.Goofy = true;
-            Frame(ride, rig, false, false, default);
+            Frame(ride, rig, default);
             Expect(ShadowCastingMode.ShadowsOnly, "after goofy rebuilds the rig");
             ride.Rider.Discipline = Discipline.Ski;
-            Frame(ride, rig, false, false, default);
+            Frame(ride, rig, default);
             Expect(ShadowCastingMode.ShadowsOnly, "after skis rebuild the rig");
             rig.mode = CameraMode.chase;
-            Frame(ride, rig, false, false, default);
+            Frame(ride, rig, default);
             Expect(ShadowCastingMode.On, "in the chase camera");
         }
 

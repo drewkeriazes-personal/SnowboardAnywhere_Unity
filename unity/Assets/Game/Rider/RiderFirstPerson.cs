@@ -9,9 +9,9 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// FEAT-449 (U-60): the first person body pass (TS RiderView.setFirstPerson and eye, riderView/BodyPose's `v.fp`). In
     /// first person and the helmet cam the head and the torso are hidden (within a few tens of cm of the eye, they would
     /// fill the view or be seen from inside) but still cast their shadow, so the shadow on the snow keeps its head; the
-    /// arms, legs, boots and the board stay in view, drawn with the camera's close near plane (CameraRig.FirstPersonNear). The arms are held closer
-    /// to the sides (0.35 of the abduction) and the balance arms' wobble, swing and pop are damped to 0.35, so the front
-    /// arm does not hang across the view.
+    /// arms, legs, boots and the board stay in view, drawn with the camera's close near plane (CameraRig.FirstPersonNear).
+    /// The arms are held closer to the sides (0.35 of the abduction) and the balance arms' wobble, swing and pop are damped
+    /// to 0.35, so the front arm does not hang across the view.
     /// </summary>
     public sealed partial class RiderView
     {
