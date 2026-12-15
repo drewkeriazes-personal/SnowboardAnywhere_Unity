@@ -167,16 +167,11 @@ namespace SnowboardAnywhere.Game.UI.Map
             image.style.width = (float)(raster.width * s); image.style.height = (float)(raster.height * s);
             DrawLabels(Math.Min(16, 11 + 2 * zoom), zoom >= 2, s);
             marks.MarkDirtyRepaint();
-            string help = padActive
-                ? $"L stick move · R2 L2 zoom ({zoom:F1}x) · Cross drop in · Triangle 3D mountain view · Circle close"
-                : $"click to drop in · scroll to zoom ({zoom:F1}x) · drag to pan · Home resets · V 3D mountain view · M or Esc to close";
-            string line = $"<b>{pack.Meta.Name}</b> · {help}";
+            string line = MapText.Title(pack.Meta.Name, MapText.Help(padActive, zoom));
             if (hover != null)
             {
-                double h = ground(hover[0], hover[1]);
-                var near = NearestRun(hover[0], hover[1]);
-                line += $"\n{hover[0]:F0}, {hover[1]:F0} m · {(metric ? $"{h:F0} m" : $"{h * 3.28084:F0} ft")}" + (near != null ? $" · {near.Name}" : "")
-                    + (near != null && (near.MogulScore ?? 0) > 0 ? $" · moguls {near.MogulScore:F2}" : "");
+                double x = hover[0], y = hover[1];
+                line += "\n" + MapText.HoverLine(x, y, ground(x, y), metric, MapText.NearestRun(pack.Features.Runs, x, y));
             }
             info.text = line;
         }
@@ -213,21 +208,6 @@ namespace SnowboardAnywhere.Game.UI.Map
                 MapDraw.Line(p, c + new Vector2(0, -14), c + new Vector2(0, -4), gold, 2); MapDraw.Line(p, c + new Vector2(0, 4), c + new Vector2(0, 14), gold, 2);
             }
             if (hover != null) MapDraw.Dot(p, ToScreen(hover[0], hover[1]), 5, new Color(1, 1, 1, 0.5f), white);
-        }
-
-        RunFeature NearestRun(double x, double y)
-        {
-            double best = 60; RunFeature run = null;
-            foreach (var r in pack.Features.Runs)
-            {
-                if (string.IsNullOrEmpty(r.Name) || r.Points == null) continue;
-                for (int i = 0; i < r.Points.Length; i += 2)
-                {
-                    double d = Math.Sqrt((r.Points[i][0] - x) * (r.Points[i][0] - x) + (r.Points[i][1] - y) * (r.Points[i][1] - y));
-                    if (d < best) { best = d; run = r; }
-                }
-            }
-            return run;
         }
     }
 }
