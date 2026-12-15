@@ -73,17 +73,7 @@ namespace SnowboardAnywhere.Game.App
             DualSenseService.Feedback.OnOutrun(e);
         }
 
-        OutrunConfig OutrunOptions()
-        {
-            var o = _settings.obj("outrun");
-            return new OutrunConfig
-            {
-                difficulty = WireText.ParseOr(o["difficulty"] as string, OutrunDifficulty.normal),
-                escape = o["escape"] as string == "endless" ? Escape.endless : Escape.@base,
-                gentle = o["gentle"] is bool g && g,
-            };
-        }
-
+        OutrunConfig OutrunOptions() => RideSettings.From(_settings).Outrun;
 
         bool IRideHost.TimeTrialsSetting => _settings.on("timeTrials");
 

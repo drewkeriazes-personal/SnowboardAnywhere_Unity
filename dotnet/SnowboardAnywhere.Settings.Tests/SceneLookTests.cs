@@ -33,6 +33,24 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(0, l.NewSnow);
         }
 
+        /// <summary>a saved camera or snow day reads by its name in any case; a number or an unknown name is the default</summary>
+        [Test]
+        public void SavedNamesOnly()
+        {
+            SceneLook Look(string key, string value)
+            {
+                var s = S();
+                s[key] = value;
+                return SceneLook.Of(s, None, null);
+            }
+            Assert.AreEqual(CameraMode.chase, Look("camera", "5").StartCamera);
+            Assert.AreEqual(CameraMode.fp, Look("camera", "FP").StartCamera);
+            Assert.AreEqual(CameraMode.helmet, Look("camera", "helmet").StartCamera);
+            Assert.AreEqual(SnowDay.mid, Look("snowDay", "9").Day);
+            Assert.AreEqual(SnowDay.mid, Look("snowDay", "slush").Day);
+            Assert.AreEqual(SnowDay.spring, Look("snowDay", "Spring").Day);
+        }
+
         [Test]
         public void ReduceMotionStopsBothShakes()
         {
