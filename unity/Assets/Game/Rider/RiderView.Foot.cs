@@ -35,6 +35,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         float _footSwayT, _footCover;
         readonly Pose _walk = new Pose(), _cycleKeep = new Pose();
         readonly double[] _footN = new double[3];
+        Follow[] _ridingFollows;
 
         /// <summary>
         /// Before the riding pass: on foot or stepping on or off the board it draws the rider and returns true; strapped
@@ -76,7 +77,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             Group.rotation = Quaternion.Slerp(Group.rotation, Quaternion.LookRotation(f, n), Mathf.Min(1, dt * 12));
             baseQ = Group.rotation; // no swing when strapping back in
             // the riding follows snap when strapping back in
-            foreach (var fl in new[] { leanF, rollF, yawLeadF, edgeUpperF, edgeHipsF, hipZF, balF, tipF }) fl.Snap(0);
+            _ridingFollows ??= new[] { leanF, rollF, yawLeadF, edgeUpperF, edgeHipsF, hipZF, balF, tipF };
+            foreach (var fl in _ridingFollows) fl.Snap(0);
             twist = 0; visLive = false;
             Lean.localPosition = Vector3.zero; Lean.localRotation = Quaternion.identity;
 

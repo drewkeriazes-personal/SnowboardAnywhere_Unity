@@ -33,11 +33,18 @@ namespace SnowboardAnywhere.Game.RiderBody.PlayTests
             _input.Tuck = false;
         }
 
-        void Build(Discipline gear = Discipline.Board)
+        /// <summary>on a flat groomer, or off-piste on powdercheck's powder day (new snow, fresh, 10 am)</summary>
+        void Build(Discipline gear = Discipline.Board, bool powder = false)
         {
             var ground = new PlaneGround(0);
             _rider = new Rider(ground, null) { Discipline = gear };
-            _rider.Surface.Groomed = 1;
+            _rider.Surface.Groomed = powder ? 0 : 1;
+            if (powder)
+            {
+                _rider.SnowWorld.newSnow = 1;
+                _rider.SnowWorld.day = SnowDay.fresh;
+                _rider.SnowWorld.hour = 10;
+            }
             _rider.Reset(0, 0, 0);
             _rider.Z = ground.groundHeight(0, 0);
             _root = new GameObject("foot check");
@@ -112,6 +119,20 @@ namespace SnowboardAnywhere.Game.RiderBody.PlayTests
             }
             Assert.That(_view.Rig[B.Hips].position.y - snow, Is.GreaterThan(0.8f), "standing up");
             Assert.That(_view.Rig.board.position.y - snow, Is.GreaterThan(0.4f), "the board is off the snow, carried");
+        }
+
+        /// <summary>TS powdercheck's on-foot check: in deep powder the soles sit down by the whole boot sink, under the snow</summary>
+        [Test]
+        public void OnFootInPowderTheBootsSitDownByTheBootSink()
+        {
+            Build(powder: true);
+            Strap();
+            for (int i = 0; i < 120; i++) Step();
+            Assume.That(_rider.Snow.depth, Is.GreaterThanOrEqualTo(0.1), "deep enough for the whole sink");
+            float snow = WorldFrame.ToUnity(_rider.X, _rider.Y, 0).y;
+            for (int s = 0; s < 2; s++)
+                Assert.That(snow - Sole(s).y, Is.EqualTo((float)_rider.Sink).Within(0.01f), $"boot {s} is down by the boot sink");
+            Assert.That(_view.SnowCover, Is.GreaterThan(0.9f), "the boots are under the snow");
         }
 
         [Test]
