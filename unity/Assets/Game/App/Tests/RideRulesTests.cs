@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             for (int i = 0; i < n; i++) _app.Rides.Step(Dt, new Sim.Input());
         }
 
-        /// <summary>the rider 150 m across the slope: RIDE starts 6 m above Born Free's start gate, where T would land too</summary>
+        /// <summary>the rider 150 m across the slope, so a T that moves the rider shows (the start can sit by a course's gate)</summary>
         static void AwayFromTheStart()
         {
             var r = _app.Rides.Session.Rider;

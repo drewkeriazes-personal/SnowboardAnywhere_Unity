@@ -118,7 +118,15 @@ namespace SnowboardAnywhere.Pack
         public TreeLinesMeta TreeLines;
         public Box Bounds;
         public int TreeSpecies;
+        /// <summary>
+        /// the default drop-in (pack metres, heading in radians clockwise from north): MapPacker resolves a start landmark,
+        /// a placed start or a generated one into it
+        /// </summary>
         public double StartX, StartY, StartHeading;
+        /// <summary>the start has its x, y and heading (the pack format requires them)</summary>
+        public bool HasStart;
+        /// <summary>the menu's line for the start ("Starts at The Legendary Back Bowls") and the run it is on; either can be null</summary>
+        public string StartLabel, StartRun;
         /// <summary>degrees</summary>
         public double SunAzimuth, SunElevation;
         public Dictionary<string, object> Raw;
@@ -145,6 +153,8 @@ namespace SnowboardAnywhere.Pack
                 TreeLines = TreeLinesMeta.From(o.Obj("treeLines")), Bounds = Box.From(o.Obj("bounds")),
                 TreeSpecies = (int)o.Num("treeSpecies"),
                 StartX = s.Num("x"), StartY = s.Num("y"), StartHeading = s.Num("heading"),
+                HasStart = s.NumOrNull("x") != null && s.NumOrNull("y") != null && s.NumOrNull("heading") != null,
+                StartLabel = s.Text("label"), StartRun = s.Text("run"),
                 SunAzimuth = sun.Num("azimuth"), SunElevation = sun.Num("elevation"),
             };
         }

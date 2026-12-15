@@ -14,13 +14,13 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// U-63 done-when, "Outrun playable end to end": Main.unity boots, RIDE on Outrun with a fixed seed starts the run at
-    /// the top of Born Free, and the app's own ride frame (App.Step, 1/60 s, a scripted rider: tuck, a few turns, then a
-    /// brake to a stop) plays it through the countdown, the head start, the spawn, the chase and the catch, then the eat
-    /// sequence to the EATEN card. fixtures/outrun/vail-outrun.json is the same run in TS (sim/Outrun.ts with the port's
-    /// fixed-step crumb timer patched in, sim/Rider.ts, world/StaticPeople.ts in Node, frame for frame in TS
-    /// RideFrame.update's order, the rider's snow world as RideFrame.snowDay sets it; the scripts are in FEAT-499's,
-    /// BUG-188's and FEAT-658's PRs): the phase, clocks, score, rider and monsters every 30 frames, the events, and the
-    /// end must match. Play mode, needs packs/vail.
+    /// the pack's start (meta.start, the Back Bowls gateway), and the app's own ride frame (App.Step, 1/60 s, a scripted
+    /// rider: tuck, a few turns, then a brake to a stop) plays it through the countdown, the head start, the spawn, the
+    /// chase and the catch, then the eat sequence to the EATEN card. fixtures/outrun/vail-outrun.json is the same run in TS
+    /// (sim/Outrun.ts with the port's fixed-step crumb timer patched in, sim/Rider.ts, world/StaticPeople.ts in Node, frame
+    /// for frame in TS RideFrame.update's order, the rider's snow world as RideFrame.snowDay sets it, dropped in at
+    /// meta.start; the scripts are in the PRs that recorded it): the phase, clocks, score, rider and monsters every 30
+    /// frames, the events, and the end must match. Play mode, needs packs/vail.
     /// </summary>
     public sealed class OutrunRunTests
     {
@@ -61,6 +61,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             var start = (Dictionary<string, object>)want["start"];
             Assert.That(app.Rides.Session.Rider.X, Is.EqualTo(D(start["x"])).Within(1e-9), "starts where TS does");
             Assert.That(app.Rides.Session.Rider.Y, Is.EqualTo(D(start["y"])).Within(1e-9), "starts where TS does");
+            Assert.That(app.Rides.Session.Rider.Heading, Is.EqualTo(D(start["heading"])).Within(1e-9), "facing as TS does");
 
             // the tiles TS had in: the fine heights, mask and moguls within fineR of the start
             Preload(app.Rides.Session.Pack, D(start["x"]), D(start["y"]), D(want["fineR"]));

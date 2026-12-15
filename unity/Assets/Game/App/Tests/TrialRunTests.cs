@@ -65,6 +65,7 @@ namespace SnowboardAnywhere.Game.App.Tests
 
             app.enabled = false; // the test runs the ride frames itself
             Rides(app, Mode.trial);
+            BornFree(app);
             Assert.True(view.Enabled, "the trial's world is on");
             var trial = app.Rides.Trial;
 
@@ -169,6 +170,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             app.BackToMenu();
 
             Rides(app, Mode.trial);
+            BornFree(app);
             Assert.AreEqual(laid, scene.TrackSections, "no best yet: Time trial keeps the tracks");
             Ride(120);
             laid = scene.TrackSections;
@@ -234,6 +236,12 @@ namespace SnowboardAnywhere.Game.App.Tests
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
             Assert.AreEqual(AppState.Ride, app.State, $"RIDE on {m} rides");
         }
+
+        /// <summary>
+        /// the pause menu's Mode picks Born Free: RIDE rides the course nearest the resort start (the Back Bowls on Vail),
+        /// and these tests need Born Free's fork with Practice Parkway
+        /// </summary>
+        static void BornFree(App app) => app.Pause.onAction(PauseAction.trial, "born-free");
 
         /// <summary>T, and the rider above the nearest course start's gate (it ran, not an early return)</summary>
         static void TrialKey(App app)

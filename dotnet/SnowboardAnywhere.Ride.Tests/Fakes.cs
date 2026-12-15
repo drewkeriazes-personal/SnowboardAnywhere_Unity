@@ -94,6 +94,8 @@ namespace SnowboardAnywhere.Ride.Tests
         public readonly FakeOutrunView OutrunView = new FakeOutrunView();
         public List<Course> Courses = new List<Course> { TestCourse("c1", "Run", 0, 200), TestCourse("c2", "Other", 1000, 1200) };
         public StartPoint StartAt = new StartPoint { X = 500, Y = 500, Heading = 0.5 };
+        /// <summary>the resort start the trial picks its course by (nearest "Run"'s gate)</summary>
+        public StartPoint ResortStart = new StartPoint { X = 0, Y = 250 };
 
         public bool TimeTrials, IsPaused, IsSettingsOpen, Picking, IsPickerFrame, IsViewerOpen, IsRewinding, IsDetached;
         public bool IsRopeVisible = true;
@@ -118,7 +120,7 @@ namespace SnowboardAnywhere.Ride.Tests
 
         public IRide EnsureSession() => FakeRide ??= new FakeRide(Log);
 
-        public TrialMode MakeTrial() => new TrialMode("test", Courses, "Run", new MemorySaveStore(), (e, n) =>
+        public TrialMode MakeTrial() => new TrialMode("test", Courses, ResortStart, new MemorySaveStore(), (e, n) =>
         {
             if (e.kind == TrialEventKind.cancel) Cancels.Add(e.reason);
         }, () => false, 10, TrialView, _ => { });
