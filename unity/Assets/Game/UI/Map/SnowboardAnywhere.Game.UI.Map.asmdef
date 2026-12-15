@@ -6,6 +6,7 @@
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Game.UI",
+        "SnowboardAnywhere.Game.Props",
         "Unity.InputSystem"
     ],
     "autoReferenced": true

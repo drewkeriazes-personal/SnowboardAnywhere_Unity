@@ -71,9 +71,10 @@ namespace SnowboardAnywhere.Game.Audio.Tests
                 p.queue.NextTrack(); // what N does
                 Assert.That(p.toast, Is.EqualTo("♫ tones/b · Test tones"));
                 yield return Until(p, () => src.clip != null, "b.wav loads");
-                var data = new float[src.clip.samples];
-                src.clip.GetData(data, 0);
-                Assert.That(Rms(data), Is.EqualTo(0.5 / Math.Sqrt(2)).Within(0.01), "b.wav's samples");
+                Assert.That(src.clip.length, Is.EqualTo(3).Within(0.01), "b.wav, streamed");
+                // a streamed clip has no samples to read back (GetData), so the low-pass gets b.wav's tone as written
+                var data = new float[3 * 22050];
+                for (int i = 0; i < data.Length; i++) data[i] = (float)(Math.Sin(2 * Math.PI * 660 * i / 22050) * 0.5);
                 // the jukebox's last notes ring out (as TS's do under a file track), then the bus low-pass at 20 kHz
                 // passes the tone and Outrun's 300 Hz takes most of 660 Hz away
                 for (int k = 0; k < 100; k++) p.Fill(new float[2048], 2);
@@ -102,7 +103,10 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             }
         }
 
-        /// <summary>by hand: every audio file in SBA_MUSIC (any depth) loads, and its length and channels go to the log</summary>
+        /// <summary>
+        /// by hand: every audio file in SBA_MUSIC (any depth) loads as the player loads it, and starting it stays a
+        /// frame's worth of main thread work; its length, channels and start time go to the log
+        /// </summary>
         [UnityTest, Explicit("needs SBA_MUSIC")]
         public IEnumerator EveryFormatLoads()
         {
@@ -112,12 +116,17 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             {
                 var type = MusicPlayer.AudioTypeOf(f);
                 if (type == AudioType.UNKNOWN) continue;
-                using var req = UnityEngine.Networking.UnityWebRequestMultimedia.GetAudioClip(new Uri(f).AbsoluteUri, type);
+                using var req = MusicPlayer.Request(f, type);
                 req.SendWebRequest();
                 while (!req.isDone) yield return null;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
                 var clip = UnityEngine.Networking.DownloadHandlerAudioClip.GetContent(req);
-                Debug.Log($"[music] {Path.GetFileName(f)}: {type}, {req.result}, {clip?.length:F2} s, {clip?.channels} ch, {clip?.frequency} Hz");
+                double ms = watch.Elapsed.TotalMilliseconds;
+                Debug.Log($"[music] {Path.GetFileName(f)}: {type}, {req.result}, {clip?.length:F2} s, {clip?.channels} ch, " +
+                          $"{clip?.frequency} Hz, started in {ms:F0} ms");
                 Assert.That(clip != null && clip.length > 0, Path.GetFileName(f));
+                Assert.That(ms, Is.LessThan(16), $"{Path.GetFileName(f)} starts within a frame");
+                UnityEngine.Object.DestroyImmediate(clip);
             }
         }
     }

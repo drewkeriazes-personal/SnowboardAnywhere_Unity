@@ -21,7 +21,8 @@ class GuardTests(unittest.TestCase):
             self.assertEqual(run("Bash", command=cmd), 0, cmd)
 
     def test_edits_stay_in_a_worktree_or_temp(self):
-        for path in [WT + "unity/Assets/X.cs", "C:\\Users\\x\\wt323a\\docs\\BOARD.md", "C:/Users/x/AppData/Local/Temp/pr.md"]:
+        for path in [WT + "unity/Assets/X.cs", "C:\\Users\\x\\wt323a\\docs\\BOARD.md", "C:/Users/x/AppData/Local/Temp/pr.md",
+                     "C:/Users/x/wt556-foot/unity/X.cs"]:  # a worker's worktree beside its PR's
             self.assertEqual(run("Write", file_path=path), 0, path)
         self.assertEqual(run("Edit", file_path=MAIN + "unity/Assets/X.cs"), 2)
         self.assertEqual(run("Write", file_path=MAIN + "unity/Temp/X.cs"), 2)

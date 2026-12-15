@@ -16,8 +16,12 @@ namespace SnowboardAnywhere.Game.Lifts
     {
         /// <summary>height of the chair seat below the cable (hanger and chair)</summary>
         public const double SEAT_DROP = 2.1;
+        /// <summary>the gondola cabin's floor top below its grip, and its bench's height over the floor (m, TS CABIN)</summary>
+        public const double CABIN_FLOOR_Y = -3.7, CABIN_BENCH_H = 0.48;
+        /// <summary>how far above the rider origin the seated pose's backside rests (m): the seat top goes there</summary>
+        public const double SEAT_TOP = 0.32;
         /// <summary>the rider origin below the cable in a gondola: grip on the cable, rider on the bench (TS LiftModels)</summary>
-        public static readonly double GONDOLA_RIDER_DROP = -(-3.7 + 0.48) + 0.32;
+        public const double GONDOLA_RIDER_DROP = -(CABIN_FLOOR_Y + CABIN_BENCH_H) + SEAT_TOP;
         static double Speed(LiftKind k) => k == LiftKind.chair ? 2.6 : k == LiftKind.gondola ? 5.0 : k == LiftKind.surface ? 2.2 : 0.9;
         static double Spacing(LiftKind k) => k == LiftKind.chair ? 22 : k == LiftKind.gondola ? 60 : k == LiftKind.surface ? 10 : 0;
 

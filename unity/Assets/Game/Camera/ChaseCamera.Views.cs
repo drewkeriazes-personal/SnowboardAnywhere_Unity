@@ -33,7 +33,8 @@ namespace SnowboardAnywhere.Game.Cameras
 
         /// <summary>
         /// First person: the eye at the posed head (or a fixed helmet height without one), looking along the velocity with a
-        /// little lag, rolled into carves, the height steadied, the slope pitch eased; the helmet cam sits on top and back.
+        /// little lag, rolled into carves, the height steadied, the slope pitch eased, turned over with the rider in a flip;
+        /// the helmet cam sits on top and back.
         /// <paramref name="onLift"/> (a lift, or free look held) lets the mouse look round. Look behind turns the head round
         /// and a little up.
         /// </summary>
@@ -89,11 +90,15 @@ namespace SnowboardAnywhere.Game.Cameras
             float bob = UnityMath.Sin(_fpBob) * bobAmp;
             // the ground normal tilted toward world up, so the head stays upright-ish relative to the slope
             var n = new Float3((float)r.Normal[0] * 0.35f, 1, (float)r.Normal[1] * 0.35f).Normalized;
+            FollowFlip(r, dt);
+            // the offsets from the head turn over with it in a flip
+            Float3 fwd = _fpLook, up = n;
+            if (_fpFlip != 0) (fwd, up) = (TurnOver(_fpLook), TurnOver(n));
             Float3 p;
             if (eye.HasValue)
             {
                 // the posed head already crouches, tucks and compresses; 0.12 m forward keeps the helmet behind the eye
-                p = eye.Value + n * bob + _fpLook * 0.12f;
+                p = eye.Value + n * bob + fwd * 0.12f;
                 p.Y += steady;
             }
             else
@@ -103,7 +108,7 @@ namespace SnowboardAnywhere.Game.Cameras
             }
             // the helmet cam: a GoPro on top of the helmet, a little back, wide and level
             bool helmet = Mode == CameraMode.helmet;
-            if (helmet) p += n * 0.2f - _fpLook * 0.2f;
+            if (helmet) p += up * 0.2f - fwd * 0.2f;
             float sh = FpShake * (helmet ? 2 : 1);
             var (rx, ry, rr) = Rumble(r, dt, sh * 1.1f, UnityMath.Min(1, FpShake * 3));
             float jx = rr * 0.5f;
@@ -123,6 +128,9 @@ namespace SnowboardAnywhere.Game.Cameras
             // turned round, the slope tilt flips, so looking back you look up the run
             float pch = UnityMath.Clamp(
                 (float)(((double)_fpPitch - (tuck ? 0.06f : 0)) * UnityMath.Cos(_lookYaw) + _lookPitch), -1.2f, 1.2f);
+            // a flip turns the view about the heading's side axis, which in the air is the view's right; it is past the
+            // clamp so the view goes all the way over, and reverses looking behind as the slope tilt does
+            if (_fpFlip != 0) pch -= _fpFlip * UnityMath.Cos(_lookYaw);
             float yw = UnityMath.Atan2(_fpLook.X, _fpLook.Z) + _lookYaw;
             var euler = new Float3(-pch * UnityMath.Rad2Deg, yw * UnityMath.Rad2Deg, (float)(((double)_fpRoll + jx) * UnityMath.Rad2Deg));
             // keep the eye out of the snow
@@ -135,6 +143,36 @@ namespace SnowboardAnywhere.Game.Cameras
                     - (double)(float)r.LandingShock * 6);
             fovNow = (float)(fovNow + ((double)fov - fovNow) * UnityMath.Min(1, dt * 5));
             return new CameraPose { Aim = CameraAim.Euler, Position = p, Euler = euler, Fov = fovNow };
+        }
+
+        /// <summary>
+        /// The view's flip: in the air it is the rider's, with no lag, because the eye is on the posed head and the body
+        /// turns over rigidly (RiderSnow.AirFlip). On the snow, on foot or on a lift it eases to upright from the nearest
+        /// whole turn, so a landed flip (whose Flip the landing zeroes) settles without unwinding.
+        /// </summary>
+        void FollowFlip(Rider r, float dt)
+        {
+            if (!r.OnGround && !r.IsOnFoot && !_subject.OnLift)
+            {
+                _fpFlip = (float)r.Flip;
+                return;
+            }
+            if (_fpFlip == 0) return;
+            _fpFlip = (float)RiderMath.Wrap(_fpFlip) * UnityMath.Exp(-dt * FpFlipSettle);
+            if (Math.Abs(_fpFlip) < 1e-4f) _fpFlip = 0;
+        }
+
+        /// <summary>
+        /// <paramref name="v"/> turned with the view's flip about the view's right: a front flip (+) tips forward down and up
+        /// forward. The view's forward is level, so its right is level too.
+        /// </summary>
+        Float3 TurnOver(Float3 v)
+        {
+            float c = UnityMath.Cos(_fpFlip), s = UnityMath.Sin(_fpFlip);
+            var f = _fpLook;
+            float along = v.X * f.X + v.Z * f.Z, rise = v.Y;
+            var side = v - f * along - Float3.Up * rise;
+            return side + (f * c - Float3.Up * s) * along + (Float3.Up * c + f * s) * rise;
         }
 
         /// <summary>the chase cameras' orbit (radians) while free look is held, eased back after; look behind swings it round</summary>

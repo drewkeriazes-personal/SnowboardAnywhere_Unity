@@ -6,10 +6,11 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.UI.Map
 {
     /// <summary>
-    /// FEAT-453 (U-70): the full map over the world (TS states/MapState.ts, FEAT-162): M opens the 2D map; V, Triangle or the
-    /// button in its corner switch it to the 3D mountain view and back (not while the view flies down to a drop); Esc, M or
-    /// Circle close it, also mid flight. A drop (a click on the 2D map, facing downhill there; or a mountain view zone)
-    /// closes it and goes to <see cref="Dropped"/>. The game holds the rider still while it is open.
+    /// FEAT-453 (U-70): the full map over the world (TS states/MapState.ts, FEAT-162): it opens on the 2D map or the 3D
+    /// mountain view (the game asks for one); V, Triangle or the button in its corner switch between them (not while the
+    /// view flies down to a drop); Esc, M or Circle close it, also mid flight. A drop (a click on the 2D map, facing downhill
+    /// there; or a mountain view zone) closes it and goes to <see cref="Dropped"/>. The game holds the rider still while it
+    /// is open.
     /// </summary>
     public sealed class MapScreen
     {
@@ -28,6 +29,8 @@ namespace SnowboardAnywhere.Game.UI.Map
         public Func<bool> mapKey;
 
         public bool open => map.fullOpen;
+        /// <summary>the view the map was in when it last closed or dropped in (false before it first opens): 3D or 2D</summary>
+        public bool LastIn3d { get; private set; }
 
         /// <param name="downhill">the downhill heading at x, y (the 2D map's drop-in faces it)</param>
         public MapScreen(ResortMap map, MountainParts parts, Func<double, double, double> downhill)
@@ -45,11 +48,18 @@ namespace SnowboardAnywhere.Game.UI.Map
             map.onPick = (x, y) => { if (blocked?.Invoke() == null) Drop(x, y, downhill(x, y), null); };
         }
 
-        public void Open() => map.Open();
+        /// <param name="in3d">straight into the mountain view, else the 2D map</param>
+        public void Open(bool in3d)
+        {
+            map.Open();
+            if (in3d) Toggle3d();
+            RefreshToggle();
+        }
 
         public void Close()
         {
             if (!map.fullOpen) return;
+            LastIn3d = mountain.on;
             mountain.Leave();
             map.Close();
             Closed?.Invoke();
@@ -65,6 +75,8 @@ namespace SnowboardAnywhere.Game.UI.Map
 
         void Drop(double x, double y, double h, DropZone z)
         {
+            // a zone comes only from the mountain view, which has already left itself once its flight lands
+            LastIn3d = z != null;
             mountain.Leave();
             map.Close();
             Dropped?.Invoke(x, y, h, z);
@@ -83,8 +95,11 @@ namespace SnowboardAnywhere.Game.UI.Map
                 return;
             }
             if (MapDraw.Pressed(Key.V) || MapDraw.PadPressed(g => g.buttonNorth)) Toggle3d();
+            RefreshToggle();
             if (mountain.on) mountain.Update(dt);
             else map.Update(dt);
         }
+
+        void RefreshToggle() => (mountain.on ? mountain.to2d : map.to3d).Refresh();
     }
 }
