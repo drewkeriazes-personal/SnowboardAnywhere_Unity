@@ -48,6 +48,25 @@
     <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
   </ItemGroup>
   <ItemGroup>
+    <!-- the camera and spray cores, and the scripted rides their golden tests replay -->
+    <Compile Include="../../unity/Assets/Game/App/TracksideCamera.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/CameraMapping.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/CameraMode.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/CameraPose.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Views.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/ICameraSubject.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/Editor/CameraGoldenReplay.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/Editor/CameraGoldenRide.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/BoardSnow.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/SprayEmitter.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/Editor/SprayGoldenRide.cs" />
+    <Compile Include="../../unity/Assets/Game/World/Float3.cs" />
+    <Compile Include="../../unity/Assets/Game/World/GoldenHex.cs" />
+    <Compile Include="../../unity/Assets/Game/World/UnityMath.cs" />
+    <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Accounts/SnowboardAnywhere.Accounts.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.Audio/SnowboardAnywhere.Audio.csproj" />
     <ProjectReference Include="../SnowboardAnywhere.BuildIt/SnowboardAnywhere.BuildIt.csproj" />
