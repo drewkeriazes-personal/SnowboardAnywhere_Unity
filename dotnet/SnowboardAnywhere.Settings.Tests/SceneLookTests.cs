@@ -167,9 +167,9 @@ namespace SnowboardAnywhere.Settings.Tests
             s["snowDay"] = "spring";
             Assert.AreEqual(SnowDay.spring, SceneLook.Of(s, None, null).Day);
             s["snowDay"] = "Mid";
-            Assert.AreEqual(SnowDay.mid, SceneLook.Of(s, None, null).Day, "the parse is case-sensitive, so this falls back");
+            Assert.AreEqual(SnowDay.mid, SceneLook.Of(s, None, null).Day, "a saved name reads in any case");
             s["snowDay"] = "0";
-            Assert.AreEqual(SnowDay.fresh, SceneLook.Of(s, None, null).Day, "Enum.TryParse takes a number, as it always has here");
+            Assert.AreEqual(SnowDay.mid, SceneLook.Of(s, None, null).Day, "a number is not a saved name, so it reads the default (WireText.ParseOr)");
             foreach (var (name, cover) in new[] { ("none", 0.0), ("dusting", 0.25), ("6in", 0.6), ("powder", 1.0), ("blizzard", 0.0) })
             {
                 s["newSnow"] = name;

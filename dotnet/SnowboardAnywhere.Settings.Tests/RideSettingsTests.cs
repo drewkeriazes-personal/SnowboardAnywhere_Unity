@@ -127,7 +127,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(Discipline.Board, With("discipline", saved).Discipline);
             Assert.AreEqual(OutrunDifficulty.normal, Outrun("difficulty", saved).difficulty);
             Assert.AreEqual(Escape.@base, Outrun("escape", saved).escape);
-            Assert.False(Outrun("gentle", saved).gentle);
+            Assert.AreEqual(saved is true, Outrun("gentle", saved).gentle, "gentle is a bool row: true is a real value, anything else reads false");
         }
 
         [Test]
