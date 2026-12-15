@@ -5,7 +5,6 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI.Map
@@ -60,24 +59,25 @@ namespace SnowboardAnywhere.Game.UI.Map
         public MountainFlight flight => orbit.Flight;
         public DropZone hover { get; private set; }
         public int focus => orbit.Focus;
-        public bool usingPad { get; private set; }
+        public bool usingPad => controls.UsingPad;
         public readonly MapViewToggle to2d;
 
         readonly MountainParts p;
         readonly MountainOrbit orbit;
+        readonly MountainControls controls;
         readonly MountainMarks marks;
         readonly VisualElement canvas;
         readonly LabelLayer labels = new LabelLayer();
         readonly Label info;
         string msg = "";
         int frame;
-        (Vector2 at, bool pan, bool moved)? down;
 
         public MountainView(MountainParts parts)
         {
             p = parts;
             var pack = p.pack;
             orbit = new MountainOrbit(this, pack.Meta.Bounds, pack.Meta.StartX, pack.Meta.StartY, p.lifts, p.zones);
+            controls = new MountainControls(orbit);
             marks = new MountainMarks(pack.Meta.Bounds, pack.Features, p.zones, orbit.Lifts);
 
             el = new VisualElement { name = "mountain-view" };
@@ -111,52 +111,24 @@ namespace SnowboardAnywhere.Game.UI.Map
         public void Leave()
         {
             if (!on) return;
-            on = false; orbit.CancelFlight(); down = null;
+            on = false; orbit.CancelFlight(); controls.Release();
             el.style.display = DisplayStyle.None;
             p.overview?.Invoke(false);
         }
 
         /// <summary>one frame: the keys, the pad and the mouse move the orbit (or the flight moves the camera), then the marks</summary>
-        public void Update(float dt)
+        public void Update(in MapInput input, float dt)
         {
             if (!on) return;
-            ReadDevice();
+            bool pick = controls.Frame(input, dt);
             if (flight != null) { Fly(dt); if (on) { HelpLine(); Draw(); } return; }
-            float H(Key k) => MapDraw.Held(k) ? 1 : 0;
-            var pad = MapDraw.pad;
-            Vector2 ls = pad != null ? pad.leftStick.ReadValue() : Vector2.zero, rs = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
-            double dyaw = MapDraw.Dz(rs.x) + H(Key.RightArrow) - H(Key.LeftArrow);
-            double dpitch = MapDraw.Dz(rs.y) + H(Key.UpArrow) - H(Key.DownArrow);
-            double dzoom = MapDraw.Trig() + Math.Max(H(Key.E), Math.Max(H(Key.Equals), H(Key.NumpadPlus))) - Math.Max(H(Key.Q), Math.Max(H(Key.Minus), H(Key.NumpadMinus)));
-            double panX = MapDraw.Dz(ls.x) + H(Key.D) - H(Key.A), panY = MapDraw.Dz(ls.y) + H(Key.W) - H(Key.S);
-            orbit.Steer(dyaw, dpitch, dzoom, panX, panY, dt);
-            int cycle = MapDraw.Pressed(Key.Tab) ? (MapDraw.Shift ? -1 : 1) : MapDraw.PadPressed(g => g.rightShoulder) ? 1 : MapDraw.PadPressed(g => g.leftShoulder) ? -1 : 0;
-            if (cycle != 0) orbit.Cycle(cycle);
-            if (MapDraw.Pressed(Key.Home) || MapDraw.Pressed(Key.Digit0) || MapDraw.Pressed(Key.Numpad0)) Reset();
             // a controller picks the zone nearest the middle of the screen
             if (usingPad) hover = Nearest(Size / 2, PICK_PX * 3);
             var at = focus >= 0 ? p.zones[focus] : hover;
-            bool pick = MapDraw.Pressed(Key.Enter) || MapDraw.Pressed(Key.NumpadEnter) || MapDraw.PadPressed(g => g.buttonSouth);
             if (pick && at != null) Pick(at);
             if (flight == null) Place(orbit.Pose());
             HelpLine();
             Draw();
-        }
-
-        /// <summary>the pad is in use from its last press or push until a key or the mouse (TS Controls.usingPad)</summary>
-        void ReadDevice()
-        {
-            var pad = MapDraw.pad;
-            if (pad != null && (pad.wasUpdatedThisFrame && (pad.leftStick.ReadValue().magnitude > 0.18f || pad.rightStick.ReadValue().magnitude > 0.18f || MapDraw.Trig() != 0
-                || AnyPressed(pad)))) usingPad = true;
-            if ((Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) || (Mouse.current != null && Mouse.current.delta.ReadValue().sqrMagnitude > 0)) usingPad = false;
-        }
-
-        static bool AnyPressed(Gamepad pad)
-        {
-            foreach (var c in pad.allControls)
-                if (c is UnityEngine.InputSystem.Controls.ButtonControl b && b.wasPressedThisFrame) return true;
-            return false;
         }
 
         /// <summary>fly down to a zone (a click on it, Enter or Cross on the picked one)</summary>
@@ -319,34 +291,26 @@ namespace SnowboardAnywhere.Game.UI.Map
             el.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.target != el) return;
-                down = (e.localPosition, e.button == 1 || e.shiftKey, false);
+                controls.PointerDown(e.localPosition.x, e.localPosition.y, e.button == 1 || e.shiftKey);
                 el.CapturePointer(e.pointerId);
             });
             el.RegisterCallback<PointerMoveEvent>(e =>
             {
-                if (!on || flight != null) return;
+                if (!on) return;
                 Vector2 at = e.localPosition;
-                if (down != null)
-                {
-                    var d = down.Value;
-                    var delta = at - d.at;
-                    if (!d.moved && delta.magnitude < 4) return;
-                    down = (at, d.pan, true);
-                    // left drag turns round the point (and tilts), right or Shift drag slides the map under the cursor
-                    orbit.Drag(delta.x, delta.y, Size.y, d.pan);
-                    return;
-                }
+                if (!controls.PointerMove(at.x, at.y, Size.y)) return;
                 hover = Nearest(at);
                 if (hover != null) orbit.Focus = -1;
             });
             el.RegisterCallback<PointerUpEvent>(e =>
             {
-                var was = down; down = null;
+                bool click = controls.PointerUp();
                 if (el.HasPointerCapture(e.pointerId)) el.ReleasePointer(e.pointerId);
-                if (!on || flight != null) return;
-                if (was != null && !was.Value.moved && !was.Value.pan) { var z = Nearest(e.localPosition); if (z != null) Pick(z); }
+                if (!on || !click) return;
+                var z = Nearest(e.localPosition);
+                if (z != null) Pick(z);
             });
-            el.RegisterCallback<WheelEvent>(e => { if (flight == null) orbit.ZoomBy(Math.Exp(Math.Sign(e.delta.y) * 0.12)); e.StopPropagation(); });
+            el.RegisterCallback<WheelEvent>(e => { controls.Wheel(e.delta.y); e.StopPropagation(); });
         }
     }
 }

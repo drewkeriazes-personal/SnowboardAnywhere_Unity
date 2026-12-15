@@ -207,9 +207,9 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | C (D-pad up) changes camera, 7 modes in TS order | done | `CameraControls.cs`; `CameraKeyTests`, `CameraRigTests.CCyclesEveryCameraInTsOrder`; stills `docs/compare/unity/cameras/vail-born-free/` | #49 |
 | G (R3) look behind; Alt, right mouse or right stick look around; ` free fly | done | `CameraKeyTests` (one test each) | #49 |
 | **Map** | | | |
-| M (D-pad right) map; click or Cross to drop in; scroll, + / -, drag, Home / 0; Esc or M closes | done | `G/UI/Map/ResortMap.cs`, `MapScreen.cs`; `MapKeysTests.FlatMapKeys`, `FlatMapPad`; still `vail/map/unity-map2d.jpg` | #54 |
+| M (D-pad right) map; click or Cross to drop in; scroll, + / -, drag, Home / 0; Esc or M closes | done | `G/UI/Map/ResortMap.cs`, `MapScreen.cs`; `MapKeysTests.FlatMapKeys`, `FlatMapControlsTests`; still `vail/map/unity-map2d.jpg` | #54 |
 | V / Triangle / the 3D view button: the mountain view and back | done | `MapScreen.Update`, `Toggle3d` | #54 |
-| Mountain view: drag, right drag or WASD, scroll or Q / E, arrows, Home, Tab through zones; on a pad both sticks, R2 / L2, L1 / R1 | done | `G/UI/Map/MountainView.cs`; `MapKeysTests.MountainViewKeysAndZones`; still `vail/map/unity-mountain.jpg` | #54 |
+| Mountain view: drag, right drag or WASD, scroll or Q / E, arrows, Home, Tab through zones; on a pad both sticks, R2 / L2, L1 / R1 | done | `G/UI/Map/MountainView.cs`, `MapControls.cs`; `MountainControlsTests`, `MapKeysTests.MountainViewKeysAndZones`; still `vail/map/unity-mountain.jpg` | #54 |
 | Mountain view in a storm or flurries: the resort drawn as overcast, the storm back on leaving (TS draws it almost blank: 1200 m far plane, 400 m fog) | done, past TS | `Weather.Drawn`, `SkyRig.Overview`; `WeatherDrawnTests`, `MapStormTests` | #453 |
 | Drop zones (lift tops, peaks, run tops, trial flags); a flag drop rides the course; fly down and land facing downhill | done | `G/UI/Map/DropZones.cs`; `DropZoneTests`; `MapFlow.OnDrop` | #54 |
 | Pause menu > Map | done | `RideFlow.OnPause` opens the map; `MenuRideTests.RideStartsEachMode` | #294 |

@@ -4,27 +4,17 @@ using System.Linq;
 using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI.Map
 {
     /// <summary>
-    /// FEAT-453 (U-70): what the 2D map and the mountain view share: the keyboard and the pad as TS reads them (the pad
-    /// dead zone 0.18, the TS Settings default; the triggers as R2 minus L2 past 0.1), the canvas marks in Painter2D, and the
-    /// text on top as pooled labels placed so none overlap (TS draws text into the canvas; UI Toolkit can't, so each is a Label).
+    /// FEAT-453 (U-70): what the 2D map and the mountain view share: the canvas marks in Painter2D, and the text on top as
+    /// pooled labels placed so none overlap (TS draws text into the canvas; UI Toolkit can't, so each is a Label). Their
+    /// input rules are <see cref="MapControls"/>.
     /// </summary>
     static class MapDraw
     {
-        public static bool Pressed(Key k) => Keyboard.current != null && Keyboard.current[k].wasPressedThisFrame;
-        public static bool Held(Key k) => Keyboard.current != null && Keyboard.current[k].isPressed;
-        public static bool Shift => Held(Key.LeftShift) || Held(Key.RightShift);
-        public static Gamepad pad => Gamepad.current;
-        public static bool PadPressed(Func<Gamepad, ButtonControl> b) => pad != null && b(pad).wasPressedThisFrame;
-        public static float Dz(float v) => Mathf.Abs(v) > 0.18f ? v : 0;
-        public static float Trig() { if (pad == null) return 0; float z = pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue(); return Mathf.Abs(z) > 0.1f ? z : 0; }
-
         public static void Dot(Painter2D p, Vector2 at, float r, Color fill, Color? stroke = null, float width = 2)
         {
             p.BeginPath();
