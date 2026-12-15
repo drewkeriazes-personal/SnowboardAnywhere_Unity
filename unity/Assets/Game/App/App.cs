@@ -145,6 +145,8 @@ namespace SnowboardAnywhere.Game.App
                 _panel = new UiPanel(gameObject, _args.AnyStill, cam);
                 _screens.Stack(_panel, _menu.Menu.el, _maps.Screen.el);
                 _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
+                _settings.OutfitApplied = () => Ghosts?.Dress(Settings);
+                Ghosts?.Dress(Settings);
                 _menu.Menu.el.Add(_picker.el);
                 MountAccount();
                 _releases = new ReleaseToasts(_profile.Packs, _screens.Toasts, _profile.Saves, () => PackSlug, SwitchResort);

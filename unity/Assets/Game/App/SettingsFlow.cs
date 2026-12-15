@@ -17,6 +17,8 @@ namespace SnowboardAnywhere.Game.App
     sealed class SettingsFlow
     {
         readonly Settings _settings;
+        /// <summary>after each apply, so the menu's ghosts follow the rider model</summary>
+        public System.Action OutfitApplied;
         readonly UserProfile _profile;
         readonly UiPanel _panel;
         readonly RideScene _scene;
@@ -58,6 +60,7 @@ namespace SnowboardAnywhere.Game.App
             if (what == "init" || what == "discipline" || what == "reset") _menu.SetDiscipline(_settings.str("discipline"));
             _scene.ApplySettings(_settings, what);
             _scene.ApplyOutfit(_settings);
+            OutfitApplied?.Invoke();
             ApplyGraphics();
         }
 

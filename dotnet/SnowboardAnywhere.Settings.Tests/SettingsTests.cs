@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// so is Music download (the web game served its music; this one downloads it once)
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
-        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece" };
+        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
@@ -193,6 +193,20 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual("Neon 90s", SettingsRows.ById("outfit.preset").get(s), "and still reads as the preset");
             Assert.AreEqual("baggy", SettingsRows.ById("outfit.bottom").get(Game.UI.Settings.Defaults()), "FEAT-596: baggy by default");
             Assert.AreEqual(false, SettingsRows.ById("outfit.onePiece").get(Game.UI.Settings.Defaults()));
+        }
+
+        [Test]
+        public void RiderModelDefaultsToOriginalAndNotesTheFits()
+        {
+            var s = Game.UI.Settings.Defaults();
+            var model = SettingsRows.ById("outfit.model");
+            Assert.AreEqual("original", model.get(s), "the code-built rider until a round is picked");
+            Assert.IsNull(SettingsRows.ById("outfit.top").note(s), "no note on Original");
+            model.set(s, "v3");
+            SettingsRows.ById("outfit.preset").set(s, "Forest");
+            Assert.AreEqual("v3", model.get(s), "a preset keeps the model");
+            Assert.IsNotNull(SettingsRows.ById("outfit.top").note(s), "the fits say they change Original only");
+            Assert.IsNotNull(SettingsRows.ById("outfit.head").note(s));
         }
 
         /// <summary>every valued row, changed to a value other than its default, is still that value after a save to disk and a fresh load</summary>

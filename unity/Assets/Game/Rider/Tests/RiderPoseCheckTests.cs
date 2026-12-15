@@ -286,8 +286,10 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             for (int t = 0; t < o.crossings.Count; t++)
             {
                 var c = o.crossings[t];
-                if (!Array.TrueForAll(c, x => x != null) || !(c[0] <= c[1] && c[1] <= c[2] && c[2] <= c[3] && c[3] <= c[4]))
-                    fails.Add($"switch {t + 1}: every link crosses to the new edge in order (shoulders, hips, body, physics, " +
+                // the drawn body is rate-limited so a fast rock sways (RiderView LEAN_RATE): the physics edge may cross
+                // first, but what is drawn keeps the order shoulders, hips, body, board
+                if (!Array.TrueForAll(c, x => x != null) || !(c[0] <= c[1] && c[1] <= c[2] && c[2] <= c[4]))
+                    fails.Add($"switch {t + 1}: every drawn link crosses to the new edge in order (shoulders, hips, body, " +
                         $"board): {Ms(c)}");
                 else if (!(c[4] - c[0] >= 40 && c[4] - c[1] >= 20))
                     fails.Add($"switch {t + 1}: shoulders at least 40 ms and hips at least 20 ms ahead of the board: {Ms(c)}");

@@ -182,6 +182,7 @@ namespace SnowboardAnywhere.Sim.Tests
             r.Reset(0, 0, Math.PI, 9);
             for (int k = 0; k < 180; k++) r.Update(S, inp());
             r.OnGround = false; r.Vz = 9; r.Z += 0.1; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0;
+            r.SpinCharge = 1; // wound up on the snow before the take-off
             for (int k = 0; k < 108; k++) r.Update(S, inp(1, steer: 1)); // a 360 with the nose press held
             int i = 0;
             while (!r.OnGround && i++ < 600) r.Update(S, inp(1));

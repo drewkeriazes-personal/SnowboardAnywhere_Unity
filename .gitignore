@@ -80,3 +80,6 @@ obj/
 
 # Release zips, checksums and the build log (FEAT-467, tools/release/package.mjs)
 /release/
+
+# rider model renders and reference images stay local (C:/Users/Drew/Projects/SA_Unity/rider-model-renders)
+docs/compare/rider-model/

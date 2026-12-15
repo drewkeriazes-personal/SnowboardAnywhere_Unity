@@ -170,6 +170,7 @@ namespace SnowboardAnywhere.Game.App
             People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders, mode: people)
             {
                 GroundReady = _scene.Terrain.GroundReady,
+                Model = RiderModelSetting,
             };
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
@@ -226,6 +227,9 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>F, or L3: Outrun's boost while a run is on (TS OutrunMode.boostKey)</summary>
         public void BoostKey() => _modes.BoostKey();
 
+        /// <summary>Settings > Rider model, which the crowd wears too</summary>
+        RiderBody.RiderModel RiderModelSetting => RiderBody.RiderLook.FromOutfit(_settings.obj("outfit")).Model;
+
         /// <summary>the settings' ride half (TS applySettings): the rider's feel and stance, the trial's jump mode, the controls and their bindings</summary>
         public void ApplySettings(string what)
         {
@@ -247,6 +251,7 @@ namespace SnowboardAnywhere.Game.App
             _padExtras.GyroSpeed = ride.GyroSpeed;
             _padExtras.InvertY = ride.InvertLookY;
             _modes.Trial?.setMode(ride.JumpMode);
+            if (People != null) People.Model = RiderModelSetting;
             _modes.SettingsChanged(what);
             if (_controls != null)
             {

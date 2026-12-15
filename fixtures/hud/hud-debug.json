@@ -104,11 +104,11 @@
    },
    {
     "i": 389,
-    "line": "29 mph   -45 ft   slope 20°   AIR 0.1s\nUpper Way · top 29 mph · 43 ft vert · 148 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 38\nedge 29° · aLat 0.0 m/s² (0.84 g) · R ∞ · 0°/s · fall 21° of 20° · catch 0.0/s\nsnow groomed 1.00 powder 0.00 chop 0.00 ice 0.00 slush 0.00 rock 0.00 · depth 3 cm · grip x1.00 · turn x1.00 · drag 0.07 + 0.0000v · chop 0.00 · sink 0.00"
+    "line": "29 mph   -45 ft   slope 20°   AIR 0.1s\nUpper Way · top 29 mph · 43 ft vert · 148 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 38\nedge 29° · aLat 0.0 m/s² (0.84 g) · R ∞ · 0°/s · fall 23° of 20° · catch 0.0/s\nsnow groomed 1.00 powder 0.00 chop 0.00 ice 0.00 slush 0.00 rock 0.00 · depth 3 cm · grip x1.00 · turn x1.00 · drag 0.07 + 0.0000v · chop 0.00 · sink 0.00"
    },
    {
     "i": 404,
-    "line": "31 mph   -47 ft   slope 20°   AIR 0.3s\nUpper Way · top 29 mph · 46 ft vert · 158 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 14, 40\nedge 8° · aLat 0.0 m/s² (0.31 g) · R ∞ · 0°/s · fall 44° of 20° · catch 0.0/s\nsnow groomed 1.00 powder 0.00 chop 0.00 ice 0.00 slush 0.00 rock 0.00 · depth 3 cm · grip x1.00 · turn x1.00 · drag 0.07 + 0.0000v · chop 0.00 · sink 0.00"
+    "line": "31 mph   -47 ft   slope 20°   AIR 0.3s\nUpper Way · top 29 mph · 46 ft vert · 158 ft\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 14, 40\nedge 8° · aLat 0.0 m/s² (0.31 g) · R ∞ · 0°/s · fall 36° of 20° · catch 0.0/s\nsnow groomed 1.00 powder 0.00 chop 0.00 ice 0.00 slush 0.00 rock 0.00 · depth 3 cm · grip x1.00 · turn x1.00 · drag 0.07 + 0.0000v · chop 0.00 · sink 0.00"
    },
    {
     "i": 419,
@@ -746,11 +746,11 @@
    },
    {
     "i": 389,
-    "line": "47 km/h   -14 m   slope 20°   AIR 0.1s\nUpper Way · top 47 km/h · 13 m vert · 45 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 38\nedge 29° · aLat 0.0 m/s² (0.84 g) · R ∞ · 0°/s · fall 21° of 20° · catch 0.0/s\nsnow groomed 1.00 powder 0.00 chop 0.00 ice 0.00 slush 0.00 rock 0.00 · depth 3 cm · grip x1.00 · turn x1.00 · drag 0.07 + 0.0000v · chop 0.00 · sink 0.00"
+    "line": "47 km/h   -14 m   slope 20°   AIR 0.1s\nUpper Way · top 47 km/h · 13 m vert · 45 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 12, 38\nedge 29° · aLat 0.0 m/s² (0.84 g) · R ∞ · 0°/s · fall 23° of 20° · catch 0.0/s\nsnow groomed 1.00 powder 0.00 chop 0.00 ice 0.00 slush 0.00 rock 0.00 · depth 3 cm · grip x1.00 · turn x1.00 · drag 0.07 + 0.0000v · chop 0.00 · sink 0.00"
    },
    {
     "i": 404,
-    "line": "49 km/h   -14 m   slope 20°   AIR 0.3s\nUpper Way · top 47 km/h · 14 m vert · 48 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 14, 40\nedge 8° · aLat 0.0 m/s² (0.31 g) · R ∞ · 0°/s · fall 44° of 20° · catch 0.0/s\nsnow groomed 1.00 powder 0.00 chop 0.00 ice 0.00 slush 0.00 rock 0.00 · depth 3 cm · grip x1.00 · turn x1.00 · drag 0.07 + 0.0000v · chop 0.00 · sink 0.00"
+    "line": "49 km/h   -14 m   slope 20°   AIR 0.3s\nUpper Way · top 47 km/h · 14 m vert · 48 m\n60 fps · 12 chunks · 346k tris · trees 0 · cam chase · pos 14, 40\nedge 8° · aLat 0.0 m/s² (0.31 g) · R ∞ · 0°/s · fall 36° of 20° · catch 0.0/s\nsnow groomed 1.00 powder 0.00 chop 0.00 ice 0.00 slush 0.00 rock 0.00 · depth 3 cm · grip x1.00 · turn x1.00 · drag 0.07 + 0.0000v · chop 0.00 · sink 0.00"
    },
    {
     "i": 419,

@@ -63,6 +63,7 @@ namespace SnowboardAnywhere.Game.UI
             ["Powder blue"] = Outfit("#7dd3fc", "#1e3a8a", "#f8fafc", "#0ea5e9", "#1e3a8a"),
             ["Forest"] = Outfit("#2f6b3a", "#3b2f2f", "#d9b08c", "#8b5a2b", "#3b2f2f"),
             ["Safety orange"] = Outfit("#ff7a00", "#111827", "#ffffff", "#111827", "#ff7a00"),
+            ["Snow day"] = Outfit("#eef1f4", "#b8a27a", "#1a1a1a", "#2b2b2b", "#1a1a1a"),
         };
         static Dictionary<string, string> Outfit(string jacket, string pants, string helmet, string board, string gloves) =>
             new Dictionary<string, string> { ["jacket"] = jacket, ["pants"] = pants, ["helmet"] = helmet, ["board"] = board, ["gloves"] = gloves };
@@ -73,12 +74,12 @@ namespace SnowboardAnywhere.Game.UI
         /// </summary>
         public static readonly Dictionary<string, object> OUTFIT_LOOK = new Dictionary<string, object>
         {
-            ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false,
+            ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false, ["model"] = "original",
         };
         /// <summary>FEAT-130: the goggle lens that comes with each outfit preset</summary>
         public static readonly Dictionary<string, string> OUTFIT_LENS = new Dictionary<string, string>
         {
-            ["Classic red"] = "rose", ["All black"] = "purple", ["Neon 90s"] = "yellow", ["Powder blue"] = "blue", ["Forest"] = "green", ["Safety orange"] = "orange",
+            ["Classic red"] = "rose", ["All black"] = "purple", ["Neon 90s"] = "yellow", ["Powder blue"] = "blue", ["Forest"] = "green", ["Safety orange"] = "orange", ["Snow day"] = "rose",
         };
 
         /// <summary>FEAT-124 default layout: up to two KeyboardEvent.code bindings per action (Mouse2 is the right button)</summary>
@@ -137,7 +138,7 @@ namespace SnowboardAnywhere.Game.UI
             ("treeDensity", 0.6), ("forestDensity", 0.6), ("pixelRatio", 1.0),
             ("fov", 68.0), ("targetFps", 60.0), ("cachePacks", true), ("speedFov", false), ("camShake", false), ("speedLines", false), ("invertSteer", false), ("camera", "chase"), ("seeThroughTrees", true), ("keepBuiltData", true),
             ("fpVignette", true), ("goggleStrength", 0.05), ("goggleLens", "rose"), ("lensStrength", 1.0), ("fpShake", 0.0), ("showMarkers", true), ("showLabels", true), ("roadsOnSnow", false), ("liftLines", true), ("timeTrials", false),
-            ("pressBalance", "on"), ("outfit", OUTFIT_PRESETS["Classic red"].ToDictionary(kv => kv.Key, kv => (object)kv.Value)), ("discipline", "board"), ("stance", "regular"), ("fallLine", "real"), ("jumpMode", "real"),
+            ("pressBalance", "on"), ("outfit", OUTFIT_PRESETS["Snow day"].ToDictionary(kv => kv.Key, kv => (object)kv.Value)), ("discipline", "board"), ("stance", "regular"), ("fallLine", "real"), ("jumpMode", "real"),
             ("timeOfDay", "pack"), ("month", 2.0), ("units", "imperial"), ("keys", MigrateKeys(null).keys),
             ("outrun", Obj(("difficulty", "normal"), ("escape", "base"), ("gentle", false))),
             ("padKeys", MigratePadKeys(null)), ("inputView", false), ("rumble", true), ("vibration", 0.8), ("padDead", 0.18), ("padTrigDead", 0.3), ("lookSens", 1.0), ("invertLookY", false),

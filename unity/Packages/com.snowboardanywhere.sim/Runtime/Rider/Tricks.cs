@@ -72,7 +72,7 @@ namespace SnowboardAnywhere.Sim
             // FEAT-139: landed with the board backwards: ride away switch
             if (r.Discipline == Discipline.Board && spd > 0.5 && r.Vx * hx + r.Vy * hy < 0) r.TurnRound();
             if (!clean) r.Heading = Math.Atan2(r.Vx, r.Vy); // the board snaps to the direction of travel
-            r.Spin = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
+            r.Spin = 0; r.SpinCharge = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
             r.AirTime = 0;
         }
     }

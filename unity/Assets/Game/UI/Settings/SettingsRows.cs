@@ -149,6 +149,10 @@ namespace SnowboardAnywhere.Game.UI
             kind = kind, id = "outfit." + k, what = "outfit", label = label, desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
             get = s => s.obj("outfit").TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k], set = (s, v) => s.obj("outfit")[k] = v,
         };
+        /// <summary>a modelled rider is picked: it has one fit and its own pieces</summary>
+        static bool Modelled(Settings s) => s.obj("outfit")?.TryGetValue("model", out var m) == true && m is string v && v != "original";
+        const string FitNote = "The models have one fit, a shell over wide pants; the fits change Original only.";
+
         static Row Outrun(RowKind kind, string k, string label, Opt[] opts, string desc) => new Row
         {
             kind = kind, id = "outrun." + k, label = label, what = "outrun", desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
@@ -314,10 +318,16 @@ namespace SnowboardAnywhere.Game.UI
                     },
                     desc = D("A full outfit. Each preset comes with its own goggle lens.") },
                 Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"), Colour("board", "Board"),
-                Piece("head", "Head", O(("helmet", "Helmet"), ("beanie", "Beanie"), ("hood", "Hood"), ("bare", "Bare")), "What's on your head. The goggles stay on with each."),
-                Piece("hands", "Hands", O(("gloves", "Gloves"), ("mitts", "Mitts")), "Gloves or mitts."),
-                Piece("top", "Top", O(("shell", "Shell"), ("puffy", "Puffy"), ("hoodie", "Hoodie"), ("tallTee", "Tall tee")), "The jacket's fit: a shell, a puffy, a hoodie (longer, with a hood on the back), or a tall tee past the hips."),
-                Piece("bottom", "Bottom", O(("baggy", "Baggy"), ("shell", "Shell"), ("slim", "Slim")), "The pants' fit: baggy, a shell, or slim."),
+                Piece("model", "Rider model", O(("original", "Original"), ("v1", "Model v1"), ("v2", "Model v2"), ("v3", "Model v3")),
+                    "The rider's body. Original is the simple built-in rider and the lightest to draw; the models are the modelled snowboarder, each round with more detail (v2 adds swinging cloth and a far version, v3 the modelled bindings)."),
+                Piece("head", "Head", O(("helmet", "Helmet"), ("beanie", "Beanie"), ("hood", "Hood"), ("bare", "Bare")), "What's on your head. The goggles stay on with each.")
+                    .With(r => r.note = s => Modelled(s) ? "The models have a helmet and, from v2, a beanie; Hood and Bare are Original only." : null),
+                Piece("hands", "Hands", O(("gloves", "Gloves"), ("mitts", "Mitts")), "Gloves or mitts.")
+                    .With(r => r.note = s => Modelled(s) ? "Mitts on the models from v2." : null),
+                Piece("top", "Top", O(("shell", "Shell"), ("puffy", "Puffy"), ("hoodie", "Hoodie"), ("tallTee", "Tall tee")), "The jacket's fit: a shell, a puffy, a hoodie (longer, with a hood on the back), or a tall tee past the hips.")
+                    .With(r => r.note = s => Modelled(s) ? FitNote : null),
+                Piece("bottom", "Bottom", O(("baggy", "Baggy"), ("shell", "Shell"), ("slim", "Slim")), "The pants' fit: baggy, a shell, or slim.")
+                    .With(r => r.note = s => Modelled(s) ? FitNote : null),
                 Piece("onePiece", "One-piece", null, "The pants in the jacket's colour, as one suit.", RowKind.toggle),
             } },
 

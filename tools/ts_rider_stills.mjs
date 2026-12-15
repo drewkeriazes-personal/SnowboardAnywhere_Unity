@@ -74,7 +74,7 @@ for (const s of states) {
       r.normal[0] = 0; r.normal[1] = 0; r.normal[2] = 1;
       r.snow.depth = 0; // no set-down into powder
       r.vx = 0; r.vy = r.speed = s.speed; r.edge = r.edgeTarget = s.edge ?? 0; r.lateralG = s.lateralG ?? 0; r.turnRate = s.turnRate ?? 0;
-      r.hardCarve = s.hardCarve ?? 0; r.jumpCharge = s.jumpCharge ?? 0; r.lean = r.leanTarget = s.lean ?? 0;
+      r.hardCarve = s.hardCarve ?? 0; r.jumpCharge = s.jumpCharge ?? 0; r.lean = r.leanTarget = s.lean ?? 0; r.squat = s.squat ?? 0;
       r.pressing = !!s.pressing; r.pressBalance = s.pressBalance ?? 0; r.pressDir = s.pressing ? Math.sign(s.lean) : 0;
       rv.restart();
       for (let i = 0; i < 60; i++) {

@@ -31,6 +31,7 @@ namespace SnowboardAnywhere.Sim.Tests
         static (double jump, bool landed) spinJump(Rider r, double s, double a)
         {
             r.OnGround = false; r.Vz = 9; r.Z += 0.1; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0;
+            r.SpinCharge = s; // wound up on the snow before the take-off
             double jump = 0;
             for (int k = 0; k < 600 && Math.Abs(r.Spin) < a - 0.03; k++) jump = Math.Max(jump, run(r, 1, steer(s)));
             int kk = 0;
