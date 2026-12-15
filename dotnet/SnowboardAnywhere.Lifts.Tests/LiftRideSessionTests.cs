@@ -1,22 +1,23 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.EngineFree.Tests;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using Object = UnityEngine.Object;
 
-namespace SnowboardAnywhere.Game.Lifts.Tests
+namespace SnowboardAnywhere.Lifts.Tests
 {
     /// <summary>
     /// The lift ride in a ride session (TS RideFrame.simulate) on synth's Synth Express: E in the gold ring boards, the
     /// rider is carried with no steps of their own, the tuck fast-forwards, E skips to the top, and they step off beside the
     /// station pushing off; outside the ring or too fast nothing boards; a teleport leaves the lift; a frame with no tick
-    /// is not on a lift. Then the prompt's lift rows (TS ui/ContextPrompt.ts). Needs packs/synth (SBA_PACKS).
+    /// is not on a lift. Then the prompt's lift rows (TS ui/ContextPrompt.ts). Needs packs/synth; a missing pack is skipped.
     /// </summary>
     public sealed class LiftRideSessionTests
     {
@@ -25,15 +26,17 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
         LiftNetwork _lifts;
         LiftRuntime _express;
         int _steps;
+        ConcurrentQueue<string> _errors;
 
         [SetUp]
         public void Open()
         {
-            string dir = Path.Combine(PackStream.DefaultPacksDir(), "synth");
-            if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no pack at {dir}");
-            var stream = new PackStream(PackReader.Load(dir));
+            _errors = new ConcurrentQueue<string>(); // NUnit keeps one fixture for every test
+            _errors.Enqueue("bite");
+            var stream = new PackStream(PackReader.Load(Repo.PackDir("synth")), _errors.Enqueue);
             _session = new RideSession(stream);
-            _lifts = new LiftNetwork(stream);
+            // the scene's network (LiftNetwork.Unity.cs) with nothing drawn: the shipped tower rule, every lift shown
+            _lifts = new LiftNetwork(stream, Repo.Contract.LiftTowers, LiftRide.BOARD_RANGE, null);
             var buildings = stream.Reader.Features.Buildings;
             _session.Lift = new LiftRide(_session.RiderGround, buildings, _lifts, _session.Colliders.Collider.blocked);
             _express = _lifts.All.Single(l => l.feature.Name == "Synth Express");
@@ -41,11 +44,9 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             _session.Rider.OnStep += () => _steps++;
         }
 
+        /// <summary>a tile that failed to load (a Debug.LogError, which failed the old Unity test) fails the test</summary>
         [TearDown]
-        public void Close()
-        {
-            if (_lifts != null) Object.DestroyImmediate(_lifts.Root);
-        }
+        public void NoTileFailed() => Assert.That(_errors, Is.Empty, "tiles that failed to load");
 
         /// <summary>the rider `back` m down the line from the loading point, facing up it</summary>
         void AtTheRing(double back)
