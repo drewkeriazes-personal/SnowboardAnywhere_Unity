@@ -104,8 +104,21 @@ def two_bone(root, target, l1, l2, hint, rest_bend):
     return _frame(mid - root, hint) @ rest, _frame(end - mid, hint) @ rest
 
 
-def solve(name):
-    """{bone: local rotation (3x3, rest = identity)} and the hips' height for a named pose"""
+# RiderView.Settle's knee poles: where the pelvis faces plus the board's nose times (toeIn -/+ bow), the front knee
+# bowed back toward the back one and the back knee forward; a deep toeside lean drives both toward the nose
+KNEE_BOW, KNEE_TOE_IN, DEEP_FROM, LEAN_MAX = 0.25, 2.5, 0.3, 1.05
+NOSE = Vector((0, -1, 0))  # the board's nose (three.js -z)
+
+
+def knee_poles(chest, lean_deg):
+    lean = math.radians(lean_deg)
+    t = min(max((lean - DEEP_FROM) / (LEAN_MAX - DEEP_FROM), 0.0), 1.0)
+    toe_in = KNEE_TOE_IN * t * t * (3 - 2 * t) if lean > 0 else 0.0
+    return (chest + NOSE * (toe_in - KNEE_BOW)).normalized(), (chest + NOSE * (toe_in + KNEE_BOW)).normalized()
+
+
+def solve(name, lean_deg=0.0):
+    """{bone: local rotation (3x3, rest = identity)} and the hips' height for a named pose at a lean (degrees, + toeside)"""
     if name == "relaxed":
         L = {b: Matrix.Identity(3) for b in R.BONES}
         L["LeftArm"], L["RightArm"] = three_euler(*RELAXED["lShoulder"]), three_euler(*RELAXED["rShoulder"])
@@ -114,10 +127,9 @@ def solve(name):
     hipsY, L = _fk_locals(BOARD[name])
     W, P = _world(hipsY, L)
     chest = W["Hips"] @ Vector((0, -1, 0))
-    for side, up, low, foot, splay in (("Left", "LeftUpLeg", "LeftLeg", "LeftFoot", -0.35),
-                                       ("Right", "RightUpLeg", "RightLeg", "RightFoot", 0.15)):
+    for (up, low, foot), hint in zip((("LeftUpLeg", "LeftLeg", "LeftFoot"), ("RightUpLeg", "RightLeg", "RightFoot")),
+                                     knee_poles(chest, lean_deg)):
         pos, rot = binding_ankle(foot)
-        hint = (chest + Vector((0, splay, 0))).normalized()
         wu, wl = two_bone(P[up], pos, 0.44, 0.42, hint, Vector((0, -1, 0)))
         W[up], W[low], W[foot] = wu, wl, rot
     if name == "tuckGrab":  # the front hand on the toe edge between the bindings
@@ -133,9 +145,9 @@ def solve(name):
     return hipsY, out, True
 
 
-def apply(rig, name):
+def apply(rig, name, lean_deg=0.0):
     """pose the armature object `rig`; returns True when the pose stands on the board (False: standing on the snow)"""
-    hipsY, L, on_board = solve(name)
+    hipsY, L, on_board = solve(name, lean_deg)
     for pb in rig.pose.bones:
         rest = pb.bone.matrix_local.to_3x3()
         pb.rotation_mode = "QUATERNION"

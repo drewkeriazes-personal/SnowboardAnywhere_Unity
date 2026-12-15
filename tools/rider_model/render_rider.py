@@ -16,6 +16,7 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import correctives  # noqa: E402
 import poses  # noqa: E402
 import rider_parts as R  # noqa: E402
 
@@ -158,24 +159,107 @@ SHOTS = {
     "chase_neutral": ("neutral", True, 0, (0, 4.6, 2.1), (0, 0, 0.6), None, 70, (1280, 720), SKY),
     "air_grab": ("tuckGrab", True, 0, (-2.0, -2.9, 0.5), (0, 0, 1.6), 50, None, (1200, 1000), DEEP_SKY),
     "air_grab_far": ("tuckGrab", True, 0, (-4.5, -6.5, 0.8), (0, 0, 1.6), 85, None, (1000, 1000), DEEP_SKY),
+    # the gear screen's close-up (a turntable at head height), the variants, the low detail copy, a ski pole in the fist
+    "head_closeup": ("relaxed", False, 0, (0.55, -0.85, 1.72), (0, 0, 1.66), 85, None, (900, 900), SKY),
+    "goggles_front": ("relaxed", False, 0, (0, -0.95, 1.69), (0, 0, 1.67), 85, None, (900, 900), SKY),
+    "goggles_side": ("relaxed", False, 0, (0.95, -0.12, 1.69), (0, -0.05, 1.67), 85, None, (900, 900), SKY),
+    "riding_back": ("neutral", True, 0, (4.0, 1.6, 1.4), (0, 0, 0.75), 70, None, (1000, 1000), SKY),
+    # the same angles as the turnaround reference (reference/turnaround f04, f01, f09)
+    "turn_front": ("neutral", True, 0, (-4.6, -0.4, 1.9), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    "turn_side": ("neutral", True, 0, (-1.2, -4.6, 1.7), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    "turn_back": ("neutral", True, 0, (4.6, 0.4, 1.9), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    "head_closeup_back": ("relaxed", False, 0, (-0.6, 0.85, 1.72), (0, 0, 1.62), 85, None, (900, 900), SKY),
+    "variants_beanie_mitts": ("relaxed", False, 0, (3.7, -3.7, 1.3), (0, 0, 0.9), 70, None, (900, 1200), SKY),
+    "lod1": ("relaxed", False, 0, (3.7, -3.7, 1.3), (0, 0, 0.9), 70, None, (900, 1200), SKY),
+    "lod1_chase": ("carveToeDeep", True, 25, (0, 4.6, 2.1), (0, 0, 0.6), None, 70, (1280, 720), SKY),
+    "pole_grip": ("relaxed", False, 0, (0.75, -0.55, 0.95), (0.21, 0, 0.84), 85, None, (900, 900), SKY),
 }
+# the meshes a shot shows in place of the default rider
+SHOW = {"variants_beanie_mitts": {"Rider_Beanie": "Rider_Helmet", "Rider_Mitts": "Rider_Gloves"}}
+LOD_SHOTS = {"lod1", "lod1_chase"}
 STRESS = ["squat", "tuck", "carveToeDeep", "carveHeelDeep", "armsUp", "air", "tuckGrab"]
+
+
+def shade_occlusion():
+    """the rider's materials darkened by vertex colour G (1 - occlusion), as the game's rider shader does"""
+    for slot in R.SLOTS:
+        m = bpy.data.materials[slot]
+        nodes, links = m.node_tree.nodes, m.node_tree.links
+        bsdf = _bsdf(slot)
+        colour = tuple(bsdf.inputs["Base Color"].default_value)
+        attr = nodes.new("ShaderNodeVertexColor")
+        attr.layer_name = "Color"
+        split = nodes.new("ShaderNodeSeparateColor")
+        mix = nodes.new("ShaderNodeMix")
+        mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+        mix.inputs["Factor"].default_value = 1.0
+        _socket(mix.inputs, "A_Color").default_value = colour
+        links.new(attr.outputs["Color"], split.inputs["Color"])
+        links.new(split.outputs["Green"], _socket(mix.inputs, "B_Color"))
+        links.new(_socket(mix.outputs, "Result_Color"), bsdf.inputs["Base Color"])
+
+
+def _socket(sockets, identifier):
+    """a Mix node has a float, a vector and a colour socket of each name: pick by identifier"""
+    return next(s for s in sockets if s.identifier == identifier)
 
 
 def _bsdf(material):
     return next(n for n in bpy.data.materials[material].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 
 
-def pose_rig(rig, name):
+def _base(slot):
+    """the colour input the slot's colour is set on (the multiply's A once shade_occlusion has run)"""
+    mix = next(n for n in bpy.data.materials[slot].node_tree.nodes if n.type == "MIX")
+    return _socket(mix.inputs, "A_Color")
+
+
+def pose_rig(rig, name, lean=0.0):
     if name == "bind":
         poses.rest(rig)
-        return False
-    return poses.apply(rig, name)
+        on_board = False
+    else:
+        on_board = poses.apply(rig, name, lean)
+    correctives.drive(rig, rider_meshes(rig))
+    return on_board
+
+
+def rider_meshes(rig):
+    return [o for o in bpy.data.objects if o.type == "MESH" and o.parent == rig and o.name != "Body"]
+
+
+def show_meshes(rig, name):
+    """the default rider, or a shot's variants in place of the pieces they replace, or the low detail copy alone"""
+    swap = SHOW.get(name, {})
+    for o in rider_meshes(rig):
+        if name in LOD_SHOTS:
+            o.hide_render = o.name != "Rider_LOD1"
+        else:
+            o.hide_render = o.name == "Rider_LOD1" or (o.name in R.VARIANTS and o.name not in swap) or o.name in swap.values()
+
+
+def pole(coll, rig):
+    """RiderRig.Pole on the left hand for the grip close-up: a 2.5 cm shaft from 3.5 cm under the wrist along the hand"""
+    me = bpy.data.meshes.new("pole")
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.0125, radius2=0.0125, depth=1.15)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(flat_material("pole", (0.6, 0.1, 0.08), 0.4))
+    ob = bpy.data.objects.new("pole", me)
+    coll.objects.link(ob)
+    bpy.context.view_layer.update()
+    hand = rig.pose.bones["LeftHand"]
+    along = (hand.tail - hand.head).normalized()
+    centre = rig.matrix_world @ (hand.head + along * (0.035 + 0.575))
+    ob.matrix_world = Matrix.Translation(centre) @ along.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    return ob
 
 
 def shoot(scene, rig, board, snow, name, spec, path):
     pose, show_board, lean, pos, target, lens, fov, res, sky = spec
-    on_board = pose_rig(rig, pose)
+    show_meshes(rig, name)
+    on_board = pose_rig(rig, pose, lean)
     air = name.startswith("air")
     extra = Matrix.Rotation(math.radians(35), 4, "X") @ Matrix.Rotation(math.radians(-25), 4, "Z") if air else None
     place(rig, board, lean, lift=1.3 if air else 0.0, extra=extra)
@@ -186,8 +270,11 @@ def shoot(scene, rig, board, snow, name, spec, path):
     snow.hide_render = air
     world(scene, sky)
     camera(scene, pos, target, lens, fov, res)
+    stick = pole(board.users_collection[0], rig) if name == "pole_grip" else None
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
+    if stick:
+        bpy.data.objects.remove(stick)
     print("rendered", path, flush=True)
 
 
@@ -245,6 +332,7 @@ def main():
     sun.rotation_euler = (math.radians(50), 0, math.radians(-35))
     coll.objects.link(sun)
     rig = bpy.data.objects["Rider"]
+    shade_occlusion()
     board = stand_in_board(coll)
     snow = ground(coll)
     os.makedirs(OUT, exist_ok=True)
@@ -257,13 +345,12 @@ def main():
             spec = (pose, True, 0, (-3.3, -2.6, 1.3), (0, 0, 0.7), 60, None, (700, 700), SKY)
             shoot(scene, rig, board, snow, name, spec, os.path.join(OUT, name + ".png"))
     if only is None or "recolour" in only:  # the slots recolour alone: Drew's sage jacket over black pants
-        base = {s: tuple(_bsdf(s).inputs["Base Color"].default_value)
-                for s in ("Jacket", "Pants")}
+        base = {s: tuple(_base(s).default_value) for s in ("Jacket", "Pants")}
         for s, rgb in (("Jacket", (0.32, 0.38, 0.27)), ("Pants", (0.012, 0.012, 0.014))):
-            _bsdf(s).inputs["Base Color"].default_value = (*rgb, 1)
+            _base(s).default_value = (*rgb, 1)
         shoot(scene, rig, board, snow, "recolour", SHOTS["rest_three_quarter"], os.path.join(OUT, "recolour_sage_black.png"))
         for s, c in base.items():
-            _bsdf(s).inputs["Base Color"].default_value = c
+            _base(s).default_value = c
     if only is None or "sheets" in only:
         o = lambda n: os.path.join(OUT, n + ".png")
         ref = lambda n: os.path.join(REF, n + ".png")
@@ -273,6 +360,13 @@ def main():
         sheet([ref("7"), o("chase"), o("chase_neutral")], o("compare_chase"), height=500)
         sheet([ref("8"), ref("video_f05"), ref("6"), o("air_grab"), o("air_grab_far")], o("compare_air"), height=500)
         sheet([o("stress_" + p) for p in STRESS], o("stress_sheet"), height=420)
+        sheet([ref("video_f12"), ref("video_f11"), o("riding_back"), o("rest_back"), o("head_closeup_back")], o("compare_back"))
+        sheet([o("goggles_front"), o("head_closeup"), o("goggles_side")], o("goggles_sheet"))
+        turn = lambda n: os.path.join(REF, "turnaround", n + ".png")
+        sheet([turn("f04"), o("turn_front"), turn("f01"), o("turn_side"), turn("f09"), o("turn_back")], o("compare_turnaround"),
+              height=520)
+        sheet([o("rest_three_quarter"), o("variants_beanie_mitts"), o("lod1"), o("head_closeup"), o("pole_grip")],
+              o("pieces_sheet"), height=600)
 
 
 main()

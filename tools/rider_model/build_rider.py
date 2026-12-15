@@ -1,14 +1,27 @@
 """
-Build the modelled rider from nothing: every part meshed from its signed distance shape (rider_parts.py),
-decimated to its triangle budget, skinned to RiderRig's 18 bones, its vertex colour baked (R sway mask, G 1 - AO), then
-saved as a .blend and exported to FBX for Unity.
+Build the modelled rider from nothing: every part meshed from its signed distance shape (garments.py), decimated to its
+triangle budget, skinned to RiderRig's 18 bones, its vertex colour baked, its cloth chain shares written, the knee and
+hip correctives added, a low detail copy made, then saved as a .blend and exported to FBX for Unity.
 
     blender --background --factory-startup --python tools/rider_model/build_rider.py
 
 Outputs (paths from the repo root):
-    unity/Assets/Game/Rider/Model/Rider.fbx            the rider for Unity (armature `Rider`, meshes Rider_Head, _Torso, _Limbs)
+    unity/Assets/Game/Rider/Model/Rider.fbx            the rider for Unity: armature `Rider` (the 18 bones); one mesh per
+                                                       garment (Rider_Skin, _Helmet, _Goggles, _Jacket, _Gloves, _Pants,
+                                                       _Boots), the variants (Rider_Beanie for the helmet, Rider_Mitts for
+                                                       the gloves) and Rider_LOD1, the whole default rider in one mesh
     unity/Assets/Game/Rider/Model/Source~/Rider.blend  the editable scene; the `~` folder keeps Unity from importing it
                                                        itself (Unity converts a .blend through Blender when it is installed)
+
+Per vertex, for the game:
+    colour R  wind sway mask (0 still, 1 free)          colour G  1 - ambient occlusion
+    colour B  cloth chain region / 8: 0 none, 1 HemFront, 2 HemBack, 3 HemLeft, 4 HemRight (the larger quadrant; split
+              the share between the two nearest quadrant chains by cos^2 and sin^2 of the angle round the hips, as
+              RigMesh.Flap does), 5 CuffLeft, 6 CuffRight, 7 Hood
+    UV "Cloth" (the only UV set, so Unity's uv0): u = the share of weight for the chain (scale the bone weights by
+              1 - u), v = how far along the chain (0 the pivot, 1 the free edge). Chain vertices carry at most two of
+              the 18 bones, leaving two slots for the chain's bones.
+    shape keys Knee_L, Knee_R, Hip_L, Hip_R: correctives, driven as correctives.py says.
 """
 import json
 import math
@@ -19,11 +32,12 @@ import time
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import correctives  # noqa: E402
 import rider_parts as R  # noqa: E402
 import sdf  # noqa: E402
 
@@ -31,7 +45,9 @@ REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 MODEL_DIR = os.path.join(REPO, "unity", "Assets", "Game", "Rider", "Model")
 BLEND = os.path.join(MODEL_DIR, "Source~", "Rider.blend")
 FBX = os.path.join(MODEL_DIR, "Rider.fbx")
-OBJECTS = ["Rider_Head", "Rider_Torso", "Rider_Limbs"]
+OBJECTS = list(dict.fromkeys(spec[5] for spec in R.PARTS.values()))
+DEFAULT = [o for o in OBJECTS if o not in R.VARIANTS]
+LOD1 = ("Rider_LOD1", 2800)
 
 
 def clear_scene():
@@ -95,6 +111,10 @@ def clean(me):
         if bad is None:
             break
         bmesh.ops.delete(bm, geom=[min(bad.link_faces, key=lambda f: f.calc_area())], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # the small holes a dropped fin leaves (a cut-open edge such as the trimmed neck is a much longer loop)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=8)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bm.to_mesh(me)
     bm.free()
@@ -121,15 +141,18 @@ def trim(verts, quads, hidden):
 
 
 def build_part(name):
-    shape, lo, hi, h, tris, obj, slot, weights, sway = R.PARTS[name]
+    shape, lo, hi, h, tris, obj, slot, weights, sway, cloth = R.PARTS[name]
     t = time.time()
     v, q = sdf.surface_nets(shape(), lo, hi, h)
     if name == "head_skin":
         v, q = trim(v, q, R.hidden_by_gear(v))
     v, f = decimate(v, q, tris)
-    w = R.limit(weights(v))
+    groups, along = cloth(v)
+    share = sum(groups.values()) if groups else np.zeros(len(v))
+    w = R.limit(weights(v), np.where(share > 0, 2, 4))
     print(f"  {name}: {len(f)} faces after decimation ({time.time() - t:.1f}s)", flush=True)
-    return dict(name=name, verts=v, faces=f, weights=w, sway=sway(v), obj=obj, slot=slot)
+    return dict(name=name, verts=v, faces=f, weights=w, sway=sway(v), obj=obj, slot=slot, cloth=groups, share=share,
+                along=along, darken=np.full(len(v), R.DARKEN.get(name, 1.0)))
 
 
 def material(slot):
@@ -181,17 +204,18 @@ def bone_tail(i):
 
 
 def build_object(name, parts, rig, coll, mats):
+    """one skinned mesh from `parts`; returns it with its per-vertex data for the colour bake"""
     slots = [s for s in R.SLOTS if any(p["slot"] == s for p in parts)]
-    verts, faces, mat_idx, weights, sway = [], [], [], [], []
-    base = 0
+    faces, mat_idx, base = [], [], 0
     for p in parts:
-        verts.append(p["verts"])
         faces += [tuple(i + base for i in f) for f in p["faces"]]
         mat_idx += [slots.index(p["slot"])] * len(p["faces"])
-        weights.append(p["weights"])
-        sway.append(p["sway"])
         base += len(p["verts"])
-    verts, weights, sway = np.concatenate(verts), np.concatenate(weights), np.concatenate(sway)
+    cat = lambda key: np.concatenate([p[key] for p in parts])
+    verts, weights = cat("verts"), cat("weights")
+    n = len(verts)
+    cloth = {g: np.concatenate([p["cloth"].get(g, np.zeros(len(p["verts"]))) for p in parts]) for g in R.CLOTH_GROUPS}
+    cloth = {g: v for g, v in cloth.items() if v.any()}
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts.tolist(), [], faces)
     me.validate()
@@ -205,30 +229,56 @@ def build_object(name, parts, rig, coll, mats):
     ob.parent = rig
     ob.modifiers.new("Armature", "ARMATURE").object = rig
     for b, bone in enumerate(R.BONES):
-        idx = np.nonzero(weights[:, b] > 0)[0]
-        if len(idx) == 0:
-            continue
-        vg = ob.vertex_groups.new(name=bone)
-        for i in idx:
-            vg.add([int(i)], float(weights[i, b]), "REPLACE")
-    return ob, sway
+        _group(ob, bone, weights[:, b])
+    for g, v in cloth.items():  # not bones: the FBX leaves them out; they are for reading and painting in Blender
+        _group(ob, g, v)
+    share, along = cat("share"), cat("along")
+    uv = me.uv_layers.new(name="Cloth")
+    vi = np.empty(len(me.loops), dtype=np.int64)
+    me.loops.foreach_get("vertex_index", vi)
+    uv.data.foreach_set("uv", np.stack([share[vi], along[vi]], axis=1).ravel())
+    region = np.zeros(n)
+    if cloth:
+        stack = np.stack([cloth.get(g, np.zeros(n)) for g in R.CLOTH_GROUPS], axis=1)
+        region = np.where(stack.max(axis=1) > 0, stack.argmax(axis=1) + 1, 0)
+    return ob, dict(sway=cat("sway"), darken=cat("darken"), region=region)
 
 
-def bake_colours(objs_sway, rays=48, reach=0.25):
-    """R = the sway mask, G = 1 - ambient occlusion from rays against the whole rider in the bind pose"""
+def _group(ob, name, values):
+    idx = np.nonzero(values > 0)[0]
+    if len(idx) == 0:
+        return
+    vg = ob.vertex_groups.new(name=name)
+    for i in idx:
+        vg.add([int(i)], float(values[i]), "REPLACE")
+
+
+def _bvh(objs):
     all_v, all_f, base = [], [], 0
-    for ob, _ in objs_sway:
+    for ob in objs:
         me = ob.data
         all_v += [tuple(v.co) for v in me.vertices]
         all_f += [tuple(i + base for i in p.vertices) for p in me.polygons]
         base += len(me.vertices)
-    bvh = BVHTree.FromPolygons(all_v, all_f)
+    return BVHTree.FromPolygons(all_v, all_f)
+
+
+def bake_colours(built, rays=48, reach=0.25):
+    """
+    R = the sway mask, G = 1 - ambient occlusion from rays against the default rider in the bind pose (a variant
+    against the default rider with it in place of the piece it replaces), times the part's darkening; B = cloth region
+    """
+    default = [ob for ob, _ in built if ob.name not in R.VARIANTS]
+    trees = {None: _bvh(default)}
+    for var, replaced in R.VARIANTS.items():
+        trees[var] = _bvh([o for o in default if o.name != replaced] + [ob for ob, _ in built if ob.name == var])
     k = np.arange(rays) + 0.5
     phi = k * math.pi * (3 - math.sqrt(5))
     cz = np.sqrt(1 - k / rays)  # cosine-weighted hemisphere
     rr = np.sqrt(k / rays)
     local = np.stack([rr * np.cos(phi), rr * np.sin(phi), cz], axis=1)
-    for ob, sway in objs_sway:
+    for ob, data in built:
+        bvh = trees.get(ob.name, trees[None])
         me = ob.data
         nrm = np.empty(len(me.vertices) * 3)
         me.vertices.foreach_get("normal", nrm)
@@ -246,20 +296,91 @@ def bake_colours(objs_sway, rays=48, reach=0.25):
                 if loc is not None:
                     hit += 1 - dist / reach * 0.5
             occ[i] = hit / rays
-        ao = np.clip(1 - 1.1 * occ, 0.15, 1.0)
-        col = np.stack([sway, ao, np.zeros_like(ao), np.ones_like(ao)], axis=1)
+        ao = np.clip(1 - 1.1 * occ, 0.15, 1.0) * data["darken"]
+        col = np.stack([data["sway"], ao, data["region"] / 8.0, np.ones_like(ao)], axis=1)
         attr = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
         attr.data.foreach_set("color", col.ravel())
         me.color_attributes.active_color = attr
         me.color_attributes.render_color_index = 0
 
 
+def build_lod(objs, coll, name, target):
+    """the default rider joined into one mesh and collapsed to about `target` triangles, its weights limited again"""
+    copies = []
+    for ob in objs:
+        c = ob.copy()
+        c.data = ob.data.copy()
+        coll.objects.link(c)
+        copies.append(c)
+    with bpy.context.temp_override(active_object=copies[0], selected_editable_objects=copies, object=copies[0]):
+        bpy.ops.object.join()
+    lod = copies[0]
+    lod.name = lod.data.name = name
+    tris = sum(len(p.vertices) - 2 for p in lod.data.polygons)
+    arm = next(m for m in lod.modifiers if m.type == "ARMATURE")
+    mod = lod.modifiers.new("decimate", "DECIMATE")
+    mod.ratio, mod.use_symmetry, mod.symmetry_axis = target / tris, True, "X"
+    with bpy.context.temp_override(object=lod, active_object=lod):
+        bpy.ops.object.modifier_move_to_index(modifier=mod.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    clean(lod.data)
+    _sink(lod.data, "Goggles", 0.002)  # collapsed this far the lens can meet its rim: set it a little further back
+    bones = {g.index: R.B[g.name] for g in lod.vertex_groups if g.name in R.B}
+    w = np.zeros((len(lod.data.vertices), len(R.BONES)))
+    for v in lod.data.vertices:
+        for g in v.groups:
+            if g.group in bones:
+                w[v.index, bones[g.group]] = g.weight
+    uv = np.empty(len(lod.data.loops) * 2)
+    lod.data.uv_layers["Cloth"].data.foreach_get("uv", uv)
+    vi = np.empty(len(lod.data.loops), dtype=np.int64)
+    lod.data.loops.foreach_get("vertex_index", vi)
+    share = np.zeros(len(w))
+    share[vi] = uv.reshape(-1, 2)[:, 0]
+    w = R.limit(w, np.where(share > 0, 2, 4))
+    for g in [g for g in lod.vertex_groups if g.name in R.B]:
+        lod.vertex_groups.remove(g)
+    for b, bone in enumerate(R.BONES):
+        _group(lod, bone, w[:, b])
+    assert arm.object is not None
+    return lod
+
+
+def _sink(me, slot, depth):
+    """move the vertices of one material slot `depth` (m) in along their normals"""
+    k = [m.name for m in me.materials].index(slot)
+    idx = {i for p in me.polygons if p.material_index == k for i in p.vertices}
+    for i in idx:
+        v = me.vertices[i]
+        v.co = v.co - v.normal * depth
+
+
+def goggle_clearance(rig, skin):
+    """R.goggles_on_face on the skinned face, at rest and with the head turned and tipped (the goggles ride the head)"""
+    out = {}
+    for name, turn in (("rest", None), ("head_turned", ("Z", 55.0, "X", -25.0))):
+        correctives._rest_pose(rig)
+        if turn:
+            correctives._bend(rig, "Neck", turn[0], turn[1] * 0.4)
+            pb = rig.pose.bones["Head"]
+            rest = pb.bone.matrix_local.to_3x3()
+            world = Matrix.Rotation(math.radians(turn[1] * 0.6), 3, turn[0]) @ Matrix.Rotation(math.radians(turn[3]), 3, turn[2])
+            pb.rotation_quaternion = (rest.transposed() @ world @ rest).to_quaternion()
+        co = correctives._evaluated(skin)
+        head = rig.pose.bones["Head"]
+        back = np.array((head.matrix @ head.bone.matrix_local.inverted()).inverted())
+        co = co @ back[:3, :3].T + back[:3, 3]
+        out[name] = R.goggles_on_face(co)
+    correctives._rest_pose(rig)
+    return out
+
+
 def build_body(coll, rig, mats):
-    v, q = sdf.surface_nets(R.body(), (-0.27, -0.24, -0.05), (0.27, 0.16, 1.86), 0.008)
+    v, q = sdf.surface_nets(R.G.body(R.J), (-0.27, -0.24, -0.05), (0.27, 0.16, 1.86), 0.008)
     v, f = decimate(v, q, 5000)
-    w = R.limit(R.w_body(v))
-    ob, _ = build_object("Body", [dict(verts=v, faces=f, weights=w, sway=np.zeros(len(v)), slot="Skin")],
-                         rig, coll, mats)
+    zero = np.zeros(len(v))
+    ob, _ = build_object("Body", [dict(verts=v, faces=f, weights=R.limit(R.w_body(v)), sway=zero, slot="Skin", cloth={},
+                                       share=zero, along=zero, darken=zero + 1)], rig, coll, mats)
     ob.hide_render = True
     ob.hide_set(True)
     return ob
@@ -294,22 +415,29 @@ def main():
     rig = build_armature(rider_coll)
     print("meshing parts", flush=True)
     parts = [build_part(n) for n in R.PARTS]
-    objs = []
-    for name in OBJECTS:
-        objs.append(build_object(name, [p for p in parts if p["obj"] == name], rig, rider_coll, mats))
+    built = [build_object(name, [p for p in parts if p["obj"] == name], rig, rider_coll, mats) for name in OBJECTS]
     print(f"baking colours ({time.time() - t0:.0f}s)", flush=True)
-    bake_colours(objs)
+    bake_colours(built)
+    meshes = [o for o, _ in built]
+    lod = build_lod([o for o in meshes if o.name in DEFAULT], rider_coll, *LOD1)
+    print(f"correctives ({time.time() - t0:.0f}s)", flush=True)
+    keys = correctives.add(rig, meshes)
+    face = goggle_clearance(rig, next(o for o in meshes if o.name == "Rider_Skin"))
     build_body(ref_coll, rig, mats)
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
-    meshes = [o for o, _ in objs]
-    fbx = export_fbx(rig, meshes)
+    fbx = export_fbx(rig, meshes + [lod])
+    for o in meshes + [lod]:  # the .blend opens on the default rider; the variants and the LOD are a click away
+        if o.name in R.VARIANTS or o is lod:
+            o.hide_render = True
+            o.hide_set(True)
     bpy.context.preferences.filepaths.save_version = 0  # no Rider.blend1 backup beside it
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
-    poke = R.poke_through({p["name"]: p["verts"] for p in parts})
-    tri = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes}
+    tri = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes + [lod]}
     per_part = {p["name"]: sum(len(f) - 2 for f in p["faces"]) for p in parts}
-    print("@@JSON@@" + json.dumps(dict(ok=True, fbx=str(fbx), tris=tri, total=sum(tri.values()), parts=per_part, poke_through=poke,
-                                       seconds=round(time.time() - t0))))
+    print("@@JSON@@" + json.dumps(dict(
+        ok=True, fbx=str(fbx), tris=tri, default_total=sum(tri[o] for o in DEFAULT), parts=per_part, keys=keys,
+        poke_through=R.poke_through({p["name"]: p["verts"] for p in parts}), skin_in_goggles=face,
+        pole_grip={n: R.pole_grip(getattr(R.G, n)) for n in ("gloves", "mitts")}, seconds=round(time.time() - t0))))
 
 
 main()
