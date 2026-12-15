@@ -194,7 +194,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Q / Z nose and tail press, W / S balance | done | `RideControls.Read` (balance block) | #29 |
 | X skate | done | `Ride.inputactions` (Skate) | #29 |
 | B (L3) strap in or out anywhere; W / S walk, Space climb, Shift sprint on foot | done | `G/App/LiftFlow.cs` (`Strap`), `RideFlow.Keys.cs`, the prompt's strap rows (`G/UI/Hud/ContextPrompt.cs`); `RideKeysTests.BStrapsOutWalksAndStrapsIn`, `LiftKeysTests`, `LiftBoardTests`, `ContextPromptTests`. The body drawn on foot: #485 | #380, #485 |
-| E (Triangle) ride a lift, the lift list, skip to the top, the gondola bench | done | E, the list, skip and 5x: `G/App/LiftFlow.cs`, `G/UI/Hud/LiftPicker.cs`, `ContextPrompt.cs`; `LiftRideTests`. The gondola bench and rack: `G/Lifts/RiderChair.cs`; `RiderChairTests` | #172, #470 |
+| E (Triangle) ride a lift, the lift list, skip to the top, the gondola bench | done | E, the list, skip and 5x: `G/App/LiftFlow.cs`, `LiftPick.cs`, `G/UI/Hud/LiftPicker.cs`, `ContextPrompt.cs`; `LiftRideTests`, `LiftPickTests` (dotnet). The gondola bench and rack: `G/Lifts/RiderChair.cs`; `RiderChairTests` | #172, #470 |
 | P (D-pad left) piste lines, riding and in the 3D view | done | `G/Roads/RunsOverlay.cs` on the ride scene (`RideScene.PisteLines`), the mountain view's `MapFlow.Overview`; `RideKeysTests.TrackAndPisteKeysRidingOnTheMapAndInReplay` | #380 |
 | T go to the nearest time trial | done | `Ride.inputactions` (Trial), `RideFlow.TrialKey`; `RideModesTests.TrialKeyGoesToTheNearestStart`, `TrialRunTests.GhostRunStartsOnCleanSnow` | #378 |
 | N (D-pad down) next song | done | `G/Audio/Jukebox/MusicPlayer.cs`, only riding, on the map and in replay as TS (`RideScene.LateFrame`); `RideKeysTests.TrackAndPisteKeysRidingOnTheMapAndInReplay` | #61, #514 |
@@ -219,7 +219,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Menus** | | | |
 | Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs`; the gold focus ring `G/UI/FocusRing.cs`, `FocusRingTests` | #56, #513 |
 | B / Square switches Snowboard and Skis on the main menu | done | `MenuNav`, `MainMenu.cs:128` | #55 |
-| The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done | Menus: `MenuNav.Hints`, `PadGlyph`. Riding: the corner hints (`G/UI/Hud/KeyHints.cs`, `KeyLabels.cs`, `G/App/RideHud.cs`; `KeyHintsTests`, `HudRideTests.HintsFollowTheRider`, `KeysNoteShowsOnce`) and the prompt (`ContextPrompt`), with the strap rows of both | #381, #380 |
+| The hint bar shows the keys or buttons you used last, PlayStation shapes on a DualSense | done | Menus: `MenuNav.Hints`, `PadGlyph`. Riding: the corner hints (`G/UI/Hud/KeyHints.cs`, `KeyLabels.cs`, `G/App/RideHud.cs`; `KeyHintsTests`, `RideHintsTests`) and the prompt (`ContextPrompt`), with the strap rows of both | #381, #380 |
 | Main menu: RIDE with the mode cards, "or drop in from the map", Change resort, Settings, Controls, Credits | done | `MainMenu.cs`; `MenuRideTests`, `PickerNavTests` | #55, #58 |
 | Pause: stats, Resume, Restart, Mode, Settings, quick toggles, Quit pressed twice | done | `PauseMenu.cs`; still `vail/settings/unity-pause.jpg`; layout at three window sizes and three UI scales, the course list scroll and close as Esc: `MenuLayoutTests` | #56, #294 |
 | Settings: Q / E (L1 / R1) category, left / right change, R / Square twice resets, V / Triangle peeks, search, Apply or Discard | done | `G/UI/Settings/SettingsScreen.cs`; `SettingsNavTests.PadReachesEveryRow` | #56 |
@@ -242,7 +242,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Input display | done | `G/UI/Hud/InputDisplay.cs`; `-inputView` | #57 |
 | **Riding, as the README describes it** | | | |
 | Press toast with time, distance and best | done | `RideFlow.EnsureSession` to `HudText.PressToast` | #57 |
-| Press balance meter above the rider | done | `G/UI/Hud/PressMeter.cs`, placed by `G/App/RideHud.cs`; `HudRideTests.PressMeterOverTheHead`, `TheNeedleStaysWhereThePressWasLost`. Its look on the GPU is Drew's | #381 |
+| Press balance meter above the rider | done | `G/UI/Hud/PressMeter.cs` over `PressMeterState.cs`, placed by `G/App/RideHud.cs`; `PressMeterStateTests`, `HudRideTests.PressMeterOverTheHead`. Its look on the GPU is Drew's | #381 |
 | Switch riding, SWITCH on the HUD, spin names | done | `G/UI/Hud/HudText.cs`; `FakieCheckTests` | #57 |
 | Snow line on the HUD, units | done | `HudText.Line`; `dotnet/SnowboardAnywhere.Hud.Tests`; still `vail/hud/unity-free.jpg` | #57 |
 | Crash tumble and slide; the fall line setting | done | `Sim/Rider/Crash.cs`; `CrashSlideTests` | #25, #52 |
@@ -326,7 +326,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Landmark name toast | done | `RideScene.LandmarkPassed`, `RideFlow` (3 s); `PropsVectorTests.ALandmarkIsPassedOnceAndNotByTheMenusCamera`, `RideSceneTests` | #173 |
 | Start at the pack's start landmark | done | `G/App/UserProfile.cs` `Resort` (`meta.start`), `MenuInfo.StartLine` (its label); `MenuRideTests.RideStartsEachMode`, `OutrunRunTests.RunMatchesTs` (TS re-recorded from `meta.start`), `MenuInfoTests.TheStartLineIsTsStartLabel` | #431 |
 | Lift towers, cables, moving chairs, markers, the boarding ring, lift-line mazes | done | `G/Lifts/LiftNetwork.cs`, `LiftLines.cs`; `LiftTowerTests` | #42 |
-| Riding a lift, the lift picker, lift sounds, the monster on the cable | done | `G/App/LiftFlow.cs`, `RideScene.Ride` (`RiderSounds.onLift`, `chairPassed`), `OutrunMode` on `RideScene.Lifts`; `LiftRideSessionTests`, `LiftRideTests` | #172 |
+| Riding a lift, the lift picker, lift sounds, the monster on the cable | done | `G/App/LiftFlow.cs`, `RideScene.Ride` (`RiderSounds.onLift`, `chairPassed`), `OutrunMode` on `RideScene.Lifts`; `LiftRideSessionTests`, `LiftPickTests`, `LiftRideTests` | #172 |
 | **Modes** | | | |
 | Time trial: courses, timing, splits, the HUD panel, the finish arrow, off course cancels, bests per jump mode | improved | `Sim/Gameplay/TimeTrial.cs`, `Courses.cs`; `CourseBoundaryTests`, `ModesTraceTests`, `SaveImportTests`. The clock starts on crossing the gate's line, not on leaving TS's invisible 14 m circle; a shared start forks into a lane and sub-gate per course, and the start shows GO (`TrialStarts.cs`, `UI/Hud/TrialFlash.cs`; `TrialStartTests`, `ModesTraceTests` against TS with the start moved, `TrialRunTests`) | #27, #57, #516 |
 | Start and finish gates in the world | improved | On while the Time trial mode rides or Settings > Time trials is on (`G/Riding/TrialWorld.cs`, `RideFlow.SyncTrials`); `TrialWorldTests`, `PropsVectorTests.TrialSignsBuildAsTs`, `TrialRunTests`, `RideModesTests`. Starts stand at their lines and finishes within 120 m share one sign, so no two signs overlap on Vail or Breckenridge (`TrialSigns.cs`; `TrialStartTests.NoTwoSignsOverlap`), where TS stacks them | #105, #378, #516, #517 |
@@ -408,7 +408,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `canopycheck` | canopy light | `dn/Sky/SkyVectorTests.cs` | partly: the light values, not the walk | CI | |
 | `rockgripcheck` | drawn rock rides as rock | `ST/TerrainFieldTests.cs` | partly: the sampler on synth | CI | |
 | `ridecheck` | streaming, same ride twice | `G/Ride/Tests/TraceRideTests.cs`, `G/Ride/Editor/RideCheck.cs` | partly | PC | |
-| `liftunloadcheck`, `liftboardcheck`, `gondolacheck` | lifts | `ST/LiftRideTraceTests.cs`, `LiftTowerTests`, `G/Lifts/Tests/LiftRideSessionTests.cs`, `G/App/Tests/LiftRideTests.cs` | partly: the sim's ride from a fixture, and the production ride's board, carry, skip and unload; the gondola's seated view: `RiderChairTests` | CI; PC | #470 |
+| `liftunloadcheck`, `liftboardcheck`, `gondolacheck` | lifts | `ST/LiftRideTraceTests.cs`, `LiftTowerTests`, `dotnet/SnowboardAnywhere.Lifts.Tests/LiftRideSessionTests.cs`, `G/App/Tests/LiftRideTests.cs` | partly: the sim's ride from a fixture, and the production ride's board, carry, skip and unload; the gondola's seated view: `RiderChairTests` | CI; PC | #470 |
 | `mazecheck` | lift-line mazes | `LiftTowerTests` | not determined | PC | |
 | `mountaincheck` | 3D map, drop zones | `MapKeysTests`, `DropZoneTests` | ported in substance | PC | |
 | `outruncheck` | the chase | `OutrunRunTests`, `StillsTests` | ported, and stronger: frame parity with a TS run | PC | #296 |

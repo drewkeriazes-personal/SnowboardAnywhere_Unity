@@ -144,6 +144,11 @@ namespace SnowboardAnywhere.Game.UI
             kind = RowKind.color, id = "outfit." + k, what = "outfit", label = label, desc = D($"The {label.ToLowerInvariant()} colour. Pick any colour; the preset shows Custom after."),
             get = s => s.obj("outfit")[k], set = (s, v) => s.obj("outfit")[k] = Str(v),
         };
+        static Row Piece(string k, string label, Opt[] opts, string desc, RowKind kind = RowKind.pick) => new Row
+        {
+            kind = kind, id = "outfit." + k, what = "outfit", label = label, desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
+            get = s => s.obj("outfit").TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k], set = (s, v) => s.obj("outfit")[k] = v,
+        };
         static Row Outrun(RowKind kind, string k, string label, Opt[] opts, string desc) => new Row
         {
             kind = kind, id = "outrun." + k, label = label, what = "outrun", desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
@@ -301,11 +306,19 @@ namespace SnowboardAnywhere.Game.UI
                     get = OutfitPreset, set = (s, v) =>
                     {
                         if (!(v is string n) || !Settings.OUTFIT_PRESETS.TryGetValue(n, out var o)) return;
-                        s["outfit"] = o.ToDictionary(kv => kv.Key, kv => (object)kv.Value);
+                        var was = s.obj("outfit");
+                        var next = o.ToDictionary(kv => kv.Key, kv => (object)kv.Value);
+                        foreach (var k in Settings.OUTFIT_LOOK.Keys) if (was != null && was.TryGetValue(k, out var piece)) next[k] = piece;
+                        s["outfit"] = next;
                         if (Settings.OUTFIT_LENS.TryGetValue(n, out var lens)) s["goggleLens"] = lens;
                     },
                     desc = D("A full outfit. Each preset comes with its own goggle lens.") },
                 Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"), Colour("board", "Board"),
+                Piece("head", "Head", O(("helmet", "Helmet"), ("beanie", "Beanie"), ("hood", "Hood"), ("bare", "Bare")), "What's on your head. The goggles stay on with each."),
+                Piece("hands", "Hands", O(("gloves", "Gloves"), ("mitts", "Mitts")), "Gloves or mitts."),
+                Piece("top", "Top", O(("shell", "Shell"), ("puffy", "Puffy"), ("hoodie", "Hoodie"), ("tallTee", "Tall tee")), "The jacket's fit: a shell, a puffy, a hoodie (longer, with a hood on the back), or a tall tee past the hips."),
+                Piece("bottom", "Bottom", O(("baggy", "Baggy"), ("shell", "Shell"), ("slim", "Slim")), "The pants' fit: baggy, a shell, or slim."),
+                Piece("onePiece", "One-piece", null, "The pants in the jacket's colour, as one suit.", RowKind.toggle),
             } },
 
             new Section { cat = "access", title = "Display", rows = new[] {

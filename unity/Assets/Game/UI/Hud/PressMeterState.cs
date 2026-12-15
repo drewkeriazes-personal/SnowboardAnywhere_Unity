@@ -1,0 +1,44 @@
+using System;
+
+namespace SnowboardAnywhere.Game.UI
+{
+    /// <summary>
+    /// What the press balance meter shows, apart from how it is drawn (<see cref="PressMeter"/> paints it): shown while a
+    /// press is held, the needle at the balance clamped a little past the arc so a runaway reads as one, and each end
+    /// growing as the needle nears it. The needle and ends change only while pressing, so after a press ends they stay
+    /// where it was lost while the meter fades. Port of the update in game/src/ui/PressMeter.ts.
+    /// </summary>
+    public sealed class PressMeterState
+    {
+        /// <summary>the needle stops this far out (balance units; the arc ends at 1)</summary>
+        public const double Clamp = 1.1;
+        /// <summary>an end starts to grow once the needle is past this</summary>
+        const double GrowFrom = 0.5;
+
+        double _nearTop, _nearBottom;
+
+        /// <summary>shown (a press is held); false while the meter fades out</summary>
+        public bool Visible { get; private set; }
+        /// <summary>the needle's balance as drawn, -<see cref="Clamp"/> .. <see cref="Clamp"/>, + toward the top</summary>
+        public double Needle { get; private set; }
+        /// <summary>the cross (the end that slams) is at the top: the loaded end is the top</summary>
+        public bool CrossAtTop { get; private set; }
+
+        /// <summary>the top (0) or bottom (1) end's growth: 0 until the needle is past 0.5 toward it, 1 at 1, 1.2 at the clamp</summary>
+        public double Near(int end) => end == 0 ? _nearTop : _nearBottom;
+
+        /// <summary>
+        /// This frame's press: held (<paramref name="pressing"/>), its <paramref name="balance"/> (-1 .. 1, + up) and loaded
+        /// end <paramref name="dir"/> (+1 top, -1 bottom). Balance and end are read only while pressing.
+        /// </summary>
+        public void Update(bool pressing, double balance, double dir)
+        {
+            Visible = pressing;
+            if (!pressing) return;
+            CrossAtTop = dir > 0;
+            Needle = Math.Max(-Clamp, Math.Min(Clamp, balance));
+            _nearTop = Math.Max(0, Needle - GrowFrom) / GrowFrom;
+            _nearBottom = Math.Max(0, -Needle - GrowFrom) / GrowFrom;
+        }
+    }
+}

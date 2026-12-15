@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The lifts' engine-free rules (the maze plans and ropes, the network's rebuilds, reveal and boarding), compiled from
+  <!-- The lifts' engine-free rules (the maze plans and ropes, the network's rebuilds, reveal and boarding, a ride session's
+       lift ride and the prompt's lift rows), compiled from
        unity/Assets so CI's dotnet test covers them; their meshes are the *.Unity.cs partials, which only Unity builds. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -13,6 +14,10 @@
     <Compile Include="../../unity/Assets/Game/Lifts/LiftNetwork.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/ContextPrompt.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
     <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
     <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
     <!-- the checkout's packs, fixtures and shipped contract, found as the EngineFree tests find them -->

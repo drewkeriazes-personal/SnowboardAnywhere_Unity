@@ -18,8 +18,8 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// <summary>
     /// Riding a lift in the production ride (TS RideFrame, RidingState, LiftPickState): E at a Vail chair's loading point
     /// boards it, the day counts the lift, the cameras and the tree brushing see the ride, and E again skips to the top,
-    /// where the rider steps off; a trial run ends on a lift; in the zones of two lifts E opens the picker, whose pick
-    /// boards; Outrun blocks the skip. E is the Lift action's default. Play mode, needs packs/vail.
+    /// where the rider steps off; a trial run ends on a lift; Outrun blocks the skip. E is the Lift action's default. The
+    /// lift picker's rules are dotnet's LiftPickTests. Play mode, needs packs/vail.
     /// </summary>
     public sealed class LiftRideTests
     {
@@ -103,30 +103,6 @@ namespace SnowboardAnywhere.Game.App.Tests
             Step(e: true);
             Assert.True(Session.OnLift, "boarded");
             Assert.AreEqual(TrialState.idle, trial.state, "on a lift the run ends (TS 'On a lift')");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator TwoLiftsOpenThePicker()
-        {
-            yield return Boot(Mode.free);
-            var all = _app.Scene.Lifts.All;
-            var pair = all.SelectMany(a => all.Where(b => b != a).Select(b => (a, b)))
-                .FirstOrDefault(p => Geom2D.Length(p.a.bottom[0] - p.b.bottom[0], p.a.bottom[1] - p.b.bottom[1]) < LiftRide.BOARD_RANGE);
-            if (pair.a == null) Assert.Ignore("no two Vail lifts load within 28 m of each other");
-            Session.Place((pair.a.bottom[0] + pair.b.bottom[0]) / 2, (pair.a.bottom[1] + pair.b.bottom[1]) / 2, 0, false);
-            Step();
-            var lr = Session.Lift;
-            Assert.That(lr.choices.Count, Is.GreaterThanOrEqualTo(2), "in both zones");
-            Assert.False(_app.Rides.Interact(true), "E does not board here");
-            Assert.True(_app.Rides.LiftPicking && _app.Hud.liftPicker.IsOpen, "it opens the picker");
-            var first = lr.choices[0];
-            _app.Hud.liftPicker.PickFocused();
-            Assert.False(_app.Rides.LiftPicking, "the pick closes it");
-            Assert.True(lr.riding, "and boards");
-            Assert.AreSame(first, lr.lift, "the nearest, focused first");
-            Assert.False(_app.Rides.Interact(true), "the pick's own E is not a skip");
-            Step();
-            Assert.True(Session.OnLift, "carried");
         }
 
         [UnityTest, Timeout(900000)]

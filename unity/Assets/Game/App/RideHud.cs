@@ -12,10 +12,6 @@ namespace SnowboardAnywhere.Game.App
     /// </summary>
     sealed class RideHud
     {
-        /// <summary>the hints redraw this often (s)</summary>
-        const double HintsEvery = 0.25;
-        /// <summary>how long the key layout note stays over the hints (s)</summary>
-        const double NoteFor = 25;
         /// <summary>the meter's bottom this far over the head (m)</summary>
         const float OverHead = 0.4f;
         /// <summary>in first person the meter sits low in the middle of the view (share of the HUD down from the top)</summary>
@@ -25,9 +21,7 @@ namespace SnowboardAnywhere.Game.App
         readonly Settings _settings;
         readonly RideScene _scene;
         readonly Camera _cam;
-        readonly KeyLabels _keys;
-        double _hintsIn, _noteLeft;
-        string _note = "";
+        readonly RideHints _hints;
 
         /// <summary>the session's start cleared Settings' key layout note (it shows once): save the settings</summary>
         public event Action KeysNoteShown;
@@ -38,7 +32,7 @@ namespace SnowboardAnywhere.Game.App
             _settings = settings;
             _scene = scene;
             _cam = cam;
-            _keys = new KeyLabels(settings, k => k); // TS #help's keys have no keycap style
+            _hints = new RideHints(new KeyLabels(settings, k => k)); // TS #help's keys have no keycap style
         }
 
         /// <summary>a new session: its pack's horizon labels,
@@ -46,10 +40,7 @@ namespace SnowboardAnywhere.Game.App
         public void Start(SnowboardAnywhere.Pack.PackReader pack, Func<double, double, double> ground)
         {
             _hud.SetHorizon(new HorizonLabels(pack, ground));
-            _hintsIn = 0;
-            if (!_settings.on("keysNote")) return;
-            _note = KeyHints.KeysNote;
-            _noteLeft = NoteFor;
+            if (!_hints.Start(_settings.on("keysNote"))) return;
             _settings["keysNote"] = false;
             KeysNoteShown?.Invoke();
         }
@@ -59,20 +50,16 @@ namespace SnowboardAnywhere.Game.App
         {
             var session = _scene.Session;
             if (session == null) return;
-            Press(session.Rider, eating);
-            if (_note.Length > 0 && (_noteLeft -= dt) <= 0) _note = "";
-            if ((_hintsIn -= dt) <= 0)
+            var r = session.Rider;
+            Press(r, eating);
+            var lift = session.Lift;
+            var state = new HintState
             {
-                _hintsIn = HintsEvery;
-                var r = session.Rider;
-                var lift = session.Lift;
-                var state = new HintState
-                {
-                    OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
-                    LiftNearby = lift?.nearby != null,
-                };
-                _hud.Hints(KeyHints.WithNote(_note, KeyHints.Text(_keys, MenuNav.lastWasPad, state)));
-            }
+                OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
+                LiftNearby = lift?.nearby != null,
+            };
+            string hints = _hints.Tick(dt, MenuNav.lastWasPad, state);
+            if (hints != null) _hud.Hints(hints);
             _hud.Labels(_cam, _settings.on("showLabels") && !_scene.Storm, _settings.metric);
         }
 

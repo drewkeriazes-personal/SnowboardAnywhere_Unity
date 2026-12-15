@@ -66,6 +66,15 @@ namespace SnowboardAnywhere.Game.UI
         };
         static Dictionary<string, string> Outfit(string jacket, string pants, string helmet, string board, string gloves) =>
             new Dictionary<string, string> { ["jacket"] = jacket, ["pants"] = pants, ["helmet"] = helmet, ["board"] = board, ["gloves"] = gloves };
+        /// <summary>
+        /// FEAT-595 / FEAT-596: the pieces and the fit the rider wears and their defaults, kept in the outfit beside the colours once picked
+        /// (RiderLook reads them, the default for a missing one). Not in Defaults(), so a save with none is TS's; a preset
+        /// is colours only and keeps them.
+        /// </summary>
+        public static readonly Dictionary<string, object> OUTFIT_LOOK = new Dictionary<string, object>
+        {
+            ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false,
+        };
         /// <summary>FEAT-130: the goggle lens that comes with each outfit preset</summary>
         public static readonly Dictionary<string, string> OUTFIT_LENS = new Dictionary<string, string>
         {
