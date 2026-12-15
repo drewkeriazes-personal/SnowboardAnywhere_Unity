@@ -133,6 +133,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             ResetPress();
             Tumble.Reset();
             Absorb.Reset();
+            ResetLanding();
             skatePh = -1;
             visLive = false;
         }
@@ -156,6 +157,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public void Update(SimRider r, float dt, bool tuck, bool grab, bool seated = false)
         {
             SetGear(r.Goofy, r.Discipline);
+            LandingKick(r, !visLive);
             // FEAT-139: a snowboard is drawn turned round riding switch or goofy (not both); skis and the chair never are
             Facing = Board && !seated && r.Switch != r.Goofy ? -1 : 1;
             // on foot TS's gait draws the rider and leaves the absorb as it was; this view has no gait, so the board sits at
@@ -196,6 +198,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 // the bones ease back from the ragdoll in Recover; the pose eases on from where it was before the crash
                 Tumble.Stop(Rig);
                 Blend.Clear();
+                ResetLanding();
             }
             float roll = BlendPose(r, dt, tuck, grab);
             bool free = r.Crashed <= 0;
@@ -276,7 +279,13 @@ namespace SnowboardAnywhere.Game.RiderBody
                 t.hipsY -= 0.06f * Mathf.Abs(pressLean) * (1 - Mathf.Min(1, Mathf.Max((float)r.Squat, (float)r.JumpCharge)));
             }
             SkatePose(t, r);
-            if (r.LandingShock > 0) t.LerpTo(P.land, Mathf.Min(1, (float)r.LandingShock * 1.5f));
+            if (r.LandingShock > 0)
+            {
+                // the land pose turns the torso, arms and head; the hips' dip is the knee spring (RiderLanding.cs)
+                float hy = t.hipsY;
+                t.LerpTo(P.land, ShockWeight(r.LandingShock));
+                t.hipsY = hy;
+            }
             // knees bent and hips low in proportion to how hard the brake's edge bites
             float bite = b * Mathf.Min(1, (float)r.BrakeAcc / 8);
             if (bite > 0) { t.LerpTo(P.crouch, 0.45f * bite); t.hipsY -= 0.05f * bite; }
@@ -440,7 +449,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>
         /// After the pose: idle breathing and the balance arms, the hips over a press and above the deck, FK, the boots
         /// pinned to the bindings (raised clear of the snow and the deck), the head kept level, the hands above the snow.
-        /// The breathing and arm offsets go on before FK and come back off after.
+        /// The breathing, knee spring and arm offsets go on before FK and come back off after.
         /// </summary>
         void Settle(SimRider r, float dt, bool tuck, bool free, float pv)
         {
@@ -450,7 +459,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float hy = p.hipsY, tx = p.torso.x;
             Vector3 ls = p.lShoulder, rs = p.rShoulder;
             float le = p.lElbow, re = p.rElbow;
-            p.hipsY += Mathf.Sin(now * 2.1f) * 0.004f; p.torso.x += Mathf.Sin(now * 1.3f) * 0.015f;
+            p.hipsY += Mathf.Sin(now * 2.1f) * 0.004f + knee.Step(dt); p.torso.x += Mathf.Sin(now * 1.3f) * 0.015f;
             float hipZ = 0, knees = 0;
             if (Board)
             {
@@ -489,6 +498,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             p.hipsY = hy; p.torso.x = tx;
             p.lShoulder = ls; p.rShoulder = rs; p.lElbow = le; p.rElbow = re;
             HeadLevel();
+            LevelHead(r, dt, free);
             if (!Board) SkiHands(r, tuck, free);
             if (nearSnow) HandsAboveSnow((float)r.HardCarve);
             Tumble.Recover(Rig, dt);
