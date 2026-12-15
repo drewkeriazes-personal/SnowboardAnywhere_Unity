@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         static int Capture()
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            var o = GameOptions.Current;
+            var o = RunOptions.Current;
             string slug = o.PackOr("vail");
             double cx = o.X ?? -1568, cy = o.Y ?? 1608;
             string outDir = Path.GetFullPath(Path.Combine(repo, Args.Get("-out") ?? Path.Combine("docs", "compare", "unity", slug, "tree-snow")));

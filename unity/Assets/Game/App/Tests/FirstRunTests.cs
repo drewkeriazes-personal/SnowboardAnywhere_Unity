@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             foreach (var kv in env) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
             App.Http = new HttpClient();
             App.NextPack = null;
-            GameOptions.Current = null;
+            RunOptions.Current = null;
             App.TestProfile = false;
             try { Directory.Delete(tmp, true); } catch (IOException) { }
         }
@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator GetPicksTheResortOnceTheListIsIn()
         {
-            GameOptions.Current = GameOptions.Parse(new[] { "-get", "tinyhill" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-get", "tinyhill" });
             App app = null;
             yield return Boot(a => app = a);
             var fr = app.FirstRun;
@@ -116,7 +116,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         [UnityTest, Timeout(120000)]
         public IEnumerator GetOfAResortNotListed()
         {
-            GameOptions.Current = GameOptions.Parse(new[] { "-get", "nowhere" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-get", "nowhere" });
             http.routes[CAT] = Encoding.UTF8.GetBytes(TinyPack.Catalog(TinyPack.Zip()));
             LogAssert.Expect(LogType.Error, "FirstRun: -get nowhere is not a resort in the list");
             App app = null;
@@ -207,7 +207,9 @@ namespace SnowboardAnywhere.Game.App.Tests
                 using (var z = new ZipArchive(ms, ZipArchiveMode.Create, true))
                 {
                     Entry(z, "meta.json", Encoding.UTF8.GetBytes("{\"version\":1,\"formatVersion\":1,\"slug\":\"tinyhill\",\"name\":\"Tiny Hill\",\"build\":\"20261130T000000Z-test\",\"crs\":\"local\",\"lonlat\":[-106.35,39.6]," + // every real pack has lonlat (the sky reads it, FEAT-478)
-                        "\"zRange\":[2400,2800],\"bounds\":{\"minX\":-1024,\"minY\":-1024,\"maxX\":1024,\"maxY\":1024}," +
+                        "\"zRange\":[2400,2800]," +
+                        "\"start\":{\"x\":0,\"y\":594,\"heading\":3.141592653589793}," + // the top of its Born Free, facing down it
+                        "\"bounds\":{\"minX\":-1024,\"minY\":-1024,\"maxX\":1024,\"maxY\":1024}," +
                         "\"terrain\":{\"far\":{\"res\":32,\"tileSize\":64,\"minX\":-1024,\"minY\":-1024,\"maxX\":1024,\"maxY\":1024,\"tilesX\":1,\"tilesY\":1}}}"));
                     Entry(z, "features.json", Encoding.UTF8.GetBytes("{\"runs\":[{\"name\":\"Born Free\",\"difficulty\":\"easy\",\"points\":[[0,600,2800],[0,-600,2560]]}]}"));
                     Entry(z, "far/0_0.png", png);

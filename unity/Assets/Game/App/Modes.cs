@@ -4,7 +4,7 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.App
 {
-    /// <summary>where a ride starts: the start run's top, or the map drop-in (TS spawn.ts); pack metres, radians</summary>
+    /// <summary>where a ride starts: the resort start (meta.start), or the map drop-in (TS spawn.ts); pack metres, radians</summary>
     struct StartPoint
     {
         public double X, Y, Heading;
@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Game.App
         protected static void Place(IRide ride, StartPoint start) => ride.Place(start.X, start.Y, start.Heading, start.Groomed);
     }
 
-    /// <summary>Free ride: the top of the start run, or the map drop-in</summary>
+    /// <summary>Free ride: the resort start, or the map drop-in</summary>
     sealed class FreeRide : RideMode
     {
         public override void Begin(IRide ride, StartPoint start) => Place(ride, start);
@@ -50,8 +50,9 @@ namespace SnowboardAnywhere.Game.App
     }
 
     /// <summary>
-    /// Time trial: the course on the start run (else the first), a few metres above its start gate on its line, facing down
-    /// it (TS TimeTrialMode.place); the trial samples its ghost on the sim's fixed step (Rider.OnStep). The pause menu's
+    /// Time trial: the course whose start gate is nearest the resort start, a few metres above that gate on its line, facing
+    /// down it (TS TimeTrialMode.goTo; TS's RIDE rides the course picked in the menu's list, which Unity lacks, so the
+    /// nearest stands in); the trial samples its ghost on the sim's fixed step (Rider.OnStep). The pause menu's
     /// Mode picks another course (<see cref="Pick"/>). With Settings > Gameplay > Time trials on, the flow attaches it
     /// beside Free ride and Outrun too (<see cref="Attach"/>, TS TimeTrialMode.on). A ghost run starts on clean snow:
     /// placed by this mode above a course whose best rides as a ghost, the ride's tracks are cleared (TS keeps them); Free
@@ -72,16 +73,16 @@ namespace SnowboardAnywhere.Game.App
         /// <paramref name="tuck"/>: this frame's tuck, read on each sim step (the mode's own frame comes after the steps);
         /// <paramref name="runUp"/>: metres back up the course from its start gate; <paramref name="view"/> null: not drawn
         /// </summary>
-        public TrialMode(string slug, List<Course> courses, string run, ISaveStore store, Action<TrialEvent, int> news, Func<bool> tuck,
-            double runUp, ITrialView view, Action<string> log)
+        public TrialMode(string slug, List<Course> courses, StartPoint resortStart, ISaveStore store, Action<TrialEvent, int> news,
+            Func<bool> tuck, double runUp, ITrialView view, Action<string> log)
         {
             if (log == null) throw new ArgumentNullException(nameof(log));
             _view = view;
             _runUp = runUp;
             _courses = courses;
             _tuck = tuck;
-            Course = courses.Find(c => c.name == run) ?? (courses.Count > 0 ? courses[0] : null);
             Trial = new TimeTrial(slug, courses, store);
+            Course = Trial.nearestStart(resortStart.X, resortStart.Y);
             Trial.onEvent = e =>
             {
                 log($"Time trial: {e.kind} {e.course?.name} {e.time:F2} s{(e.isBest ? " (best)" : "")}");
@@ -181,7 +182,7 @@ namespace SnowboardAnywhere.Game.App
     }
 
     /// <summary>
-    /// Outrun: from the top of the start run (or the map drop-in) with the settings' options (Gameplay > Modes, TS defaults
+    /// Outrun: from the resort start (or the map drop-in) with the settings' options (Gameplay > Modes, TS defaults
     /// normal and reach the base); the monsters and, caught, the eat sequence are drawn by <see cref="View"/>.
     /// <see cref="EndCard"/> is set (and logged) when the HUD's end card is due: EATEN once the eat sequence is done,
     /// ESCAPED a moment in.

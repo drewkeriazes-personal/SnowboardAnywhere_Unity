@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         public void PlayerProfile()
         {
             App.TestProfile = false;
-            GameOptions.Current = null;
+            RunOptions.Current = null;
             Directory.Delete(_dir, true);
         }
 
@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             string spotJson = Path.Combine(repo, "docs", "compare", "vail", Spot, "spot.json");
             var poses = EyePose.FromSpot(spotJson);
             string report = Path.Combine(_dir, "perf.json");
-            GameOptions.Current = GameOptions.Parse(new[]
+            RunOptions.Current = GameOptions.Parse(new[]
             {
                 "-perf", report, "-perfSpots", spotJson, "-perfPreset", "low", "-perfHold", "0.5", "-perfRide", "1",
             });

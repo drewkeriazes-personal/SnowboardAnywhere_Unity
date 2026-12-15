@@ -9,12 +9,6 @@ using Pose = SnowboardAnywhere.Game.RiderBody.Pose;
 
 namespace SnowboardAnywhere.Game.People
 {
-    /// <summary>an outfit's five colours (TS ui/Settings.ts Outfit), as hex</summary>
-    public struct Outfit
-    {
-        public string name, jacket, pants, helmet, board, gloves;
-    }
-
     /// <summary>
     /// FEAT-307 (U-63): the static people's meshes, a port of TS world/people/models.ts. Each person is posed once on the
     /// rider's own rig (U-61's RiderRig: the same skinned body, and for a skier its skis and poles) and baked into one
@@ -26,17 +20,6 @@ namespace SnowboardAnywhere.Game.People
     /// </summary>
     public sealed class PeopleBake
     {
-        /// <summary>TS ui/Settings.ts OUTFIT_PRESETS, in their order</summary>
-        public static readonly Outfit[] OUTFITS =
-        {
-            new Outfit { name = "Classic red", jacket = "#ef4444", pants = "#1f2937", helmet = "#111111", board = "#1d4ed8", gloves = "#111111" },
-            new Outfit { name = "All black", jacket = "#15171c", pants = "#0f1114", helmet = "#0a0a0a", board = "#2a2a2a", gloves = "#111111" },
-            new Outfit { name = "Neon 90s", jacket = "#d6ff00", pants = "#ff2d95", helmet = "#00e5ff", board = "#ff6a00", gloves = "#d6ff00" },
-            new Outfit { name = "Powder blue", jacket = "#7dd3fc", pants = "#1e3a8a", helmet = "#f8fafc", board = "#0ea5e9", gloves = "#1e3a8a" },
-            new Outfit { name = "Forest", jacket = "#2f6b3a", pants = "#3b2f2f", helmet = "#d9b08c", board = "#8b5a2b", gloves = "#3b2f2f" },
-            new Outfit { name = "Safety orange", jacket = "#ff7a00", pants = "#111827", helmet = "#ffffff", board = "#111827", gloves = "#ff7a00" },
-        };
-
         static Vector3 E(float x, float y, float z) => new Vector3(x, y, z) * D2R;
 
         /// <summary>standing still on skis, chatting: nearly upright, poles planted beside the boots</summary>

@@ -20,8 +20,9 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// <summary>
     /// The music bundle end to end from a local zip (SBA_MUSIC_BUNDLE): with no music installed and an empty own folder
     /// (SBA_MUSIC), the menu offers the download; pressing it installs the zip into the user folder's music-bundle/1/, the
-    /// stations reload onto its tracks and a toast says so, and the next start makes no offer. A zip that does not match the
-    /// pinned sha256 shows the failed toast and installs nothing. Play mode; needs the synth pack (SBA_PACKS).
+    /// stations reload onto its tracks and a toast says so, and the next start makes no offer. The flow's rules (declined,
+    /// a failed download, the status line, the progress toast) are dotnet's MusicFlowTests. Play mode; needs the synth
+    /// pack (SBA_PACKS).
     /// </summary>
     public sealed class MusicBundleRideTests
     {
@@ -59,7 +60,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             };
             App.TestProfile = true;
             App.NextPack = null;
-            GameOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
         }
 
         [TearDown]
@@ -70,7 +71,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Audio.MusicPlayer.Pin = null;
             App.TestProfile = false;
             App.NextPack = null;
-            GameOptions.Current = null;
+            RunOptions.Current = null;
             if (tmp != null) try { Directory.Delete(tmp, true); } catch (IOException) { }
         }
 
@@ -94,23 +95,6 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return Boot(a => app = a); // the next start: installed, so no offer and the bundle plays at once
             Assert.Null(Toast(Toasts(), Offer));
             Assert.That(app.Scene.Music.queue.credits.Count(), Is.EqualTo(1));
-        }
-
-        [UnityTest, Timeout(600000)]
-        public IEnumerator ABadZipShowsTheFailure()
-        {
-            Audio.MusicPlayer.Pin.Sha256 = new string('0', 64);
-            App app = null;
-            yield return Boot(a => app = a);
-            var toasts = Toasts();
-            Submit(Toast(toasts, Offer).Q<Button>(className: "rt-go"));
-            yield return Until(() => Toast(toasts, "The music download failed") != null, "the failed toast", 60);
-            StringAssert.Contains("sha256", Toast(toasts, "The music download failed").Q<Label>(className: "rt-detail").text);
-            Assert.That(Directory.Exists(Path.Combine(tmp, "user", "music-bundle", "1")), Is.False, "nothing installed");
-            Assert.That(app.Scene.Music.queue.credits, Is.Empty);
-
-            yield return Boot(a => app = a); // no answer yet: the offer comes back
-            Assert.NotNull(Toast(Toasts(), Offer));
         }
 
         static VisualElement Toasts() => Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)

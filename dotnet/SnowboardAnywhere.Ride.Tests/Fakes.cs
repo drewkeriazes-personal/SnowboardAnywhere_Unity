@@ -94,6 +94,8 @@ namespace SnowboardAnywhere.Ride.Tests
         public readonly FakeOutrunView OutrunView = new FakeOutrunView();
         public List<Course> Courses = new List<Course> { TestCourse("c1", "Run", 0, 200), TestCourse("c2", "Other", 1000, 1200) };
         public StartPoint StartAt = new StartPoint { X = 500, Y = 500, Heading = 0.5 };
+        /// <summary>the resort start the trial picks its course by (nearest "Run"'s gate)</summary>
+        public StartPoint ResortStart = new StartPoint { X = 0, Y = 250 };
 
         public bool TimeTrials, IsPaused, IsSettingsOpen, Picking, IsPickerFrame, IsViewerOpen, IsRewinding, IsDetached;
         public bool IsRopeVisible = true;
@@ -101,6 +103,8 @@ namespace SnowboardAnywhere.Ride.Tests
         public bool WantsRewind, Lands = true, StrapStarts, InteractPresses, InteractOpensPicker;
         public bool? PadRiding, YetiLive, YetiFrozen, PowderHeld;
         public double? Ring;
+        /// <summary>the ride camera's last field of view boost, degrees</summary>
+        public float Fov;
 
         /// <summary>
         /// a straight course from (x, startY) down to (x, startY - 200), dropping 50 m; points are [x, y, z] as
@@ -118,7 +122,7 @@ namespace SnowboardAnywhere.Ride.Tests
 
         public IRide EnsureSession() => FakeRide ??= new FakeRide(Log);
 
-        public TrialMode MakeTrial() => new TrialMode("test", Courses, "Run", new MemorySaveStore(), (e, n) =>
+        public TrialMode MakeTrial() => new TrialMode("test", Courses, ResortStart, new MemorySaveStore(), (e, n) =>
         {
             if (e.kind == TrialEventKind.cancel) Cancels.Add(e.reason);
         }, () => false, 10, TrialView, _ => { });
@@ -214,7 +218,11 @@ namespace SnowboardAnywhere.Ride.Tests
         public void FrameEnd(float dt) => Log.Add("FrameEnd");
         public bool Detached => IsDetached;
         public bool RopeVisible => IsRopeVisible;
-        public void FovBoost(float degrees) => Log.Add("FovBoost");
+        public void FovBoost(float degrees)
+        {
+            Log.Add("FovBoost");
+            Fov = degrees;
+        }
         public void Ride(double dt, Input input, bool interact) => Log.Add("Ride");
 
         public void FeedPad(double dt, bool riding)

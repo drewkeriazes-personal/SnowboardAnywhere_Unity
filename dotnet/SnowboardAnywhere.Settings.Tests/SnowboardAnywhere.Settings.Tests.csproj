@@ -13,6 +13,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SavesIO.cs" />
     <Compile Include="../../unity/Assets/Game/App/ResortChoice.cs" />
+    <Compile Include="../../unity/Assets/Game/App/RideSettings.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/CameraMode.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/SceneLook.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />

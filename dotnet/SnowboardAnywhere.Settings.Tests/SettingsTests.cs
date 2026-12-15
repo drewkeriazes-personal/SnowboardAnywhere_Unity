@@ -66,18 +66,6 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual((0.35, 0.1, true), (back.SfxVolume, back.MusicVolume, back.Muted), "loaded again");
         }
 
-        /// <summary>TS Session applySettings: padFx.strength = rumble ? vibration : 0, and the triggers and lightbar as set</summary>
-        [Test]
-        public void PadFeedbackSettings()
-        {
-            var s = Game.UI.Settings.Defaults();
-            Assert.AreEqual((0.8, false, true), (s.rumbleStrength, s.padTriggers, s.padLightbar), "TS defaults");
-            s["vibration"] = 0.35;
-            Assert.AreEqual(0.35, s.rumbleStrength, "the strength slider");
-            s["rumble"] = false;
-            Assert.AreEqual(0.0, s.rumbleStrength, "Vibration off");
-        }
-
         /// <summary>Gameplay > Ghost style: Ice until picked, saved with the rest, and TS's defaults untouched</summary>
         [Test]
         public void GhostStyleSavesAndStartsAtIce()

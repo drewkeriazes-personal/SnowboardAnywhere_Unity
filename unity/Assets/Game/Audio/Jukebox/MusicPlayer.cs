@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.Audio
     /// Files: .ogg, .wav, .mp3 and .aif / .aiff (Unity's decoders on Windows and macOS).
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
-    public sealed class MusicPlayer : MonoBehaviour, IMusicOut
+    public sealed class MusicPlayer : MonoBehaviour, IMusicOut, IMusicHost
     {
         /// <summary>the player's music folder: SBA_MUSIC, else &lt;persistentDataPath&gt;/music</summary>
         public static string OwnFolder
@@ -119,6 +119,10 @@ namespace SnowboardAnywhere.Game.Audio
             folder = Folder;
             queue.Load(Playlists.FromFolder(folder));
         }
+
+        MusicManifest IMusicHost.Pin => Pin;
+        string IMusicHost.BundleRoot => BundleRoot;
+        int IMusicHost.OwnPlaylists => Playlists.FromFolder(OwnFolder).Count;
 
         /// <summary>
         /// The settings (TS Session applySettings): music volume 0..1, mute, the source ("files", "builtin", "off")

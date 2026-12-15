@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>Settings > Graphics with the command line's shadow overrides; again when the console sets one</summary>
         public void ApplyGraphics()
         {
-            var o = GameOptions.Current;
+            var o = RunOptions.Current;
             var shadows = new ShadowOptions { Csm = o.Csm, NoCsm = o.NoCsm, Type = o.ShadowType, Size = o.ShadowSize };
             GraphicsApply.Apply(_settings, _scene.Sky.Sun, shadows);
         }

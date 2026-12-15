@@ -246,7 +246,7 @@ namespace SnowboardAnywhere.Options.Tests
 
         /// <summary>
         /// FEAT-488: no code outside Game/Options looks up a game option by its name on the command line (CommandArgs'
-        /// Get, Has and Number, or an index into Environment.GetCommandLineArgs()); it reads GameOptions.Current.
+        /// Get, Has and Number, or an index into Environment.GetCommandLineArgs()); it reads RunOptions.Current.
         /// Assets/Spike is left to #158.
         /// </summary>
         [Test]
@@ -265,7 +265,7 @@ namespace SnowboardAnywhere.Options.Tests
                 foreach (Match m in lookup.Matches(File.ReadAllText(file)))
                     if (names.Contains(m.Groups[1].Value)) found.Add($"{rel}: -{m.Groups[1].Value}");
             }
-            Assert.That(found, Is.Empty, "read these through GameOptions.Current");
+            Assert.That(found, Is.Empty, "read these through RunOptions.Current");
         }
 
         [Test]

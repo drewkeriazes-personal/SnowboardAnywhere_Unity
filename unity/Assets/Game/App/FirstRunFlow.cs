@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.App
         {
             var cam = assets.NewCamera();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            Screen = new FirstRun(profile.Packs, profile.Saves, switchResort, error, builds, GameOptions.Current.Get);
+            Screen = new FirstRun(profile.Packs, profile.Saves, switchResort, error, builds, RunOptions.Current.Get);
             _panel = new UiPanel(host, args.AnyStill, cam);
             _panel.Root.Add(Screen.el);
             _still = args.MenuStill;

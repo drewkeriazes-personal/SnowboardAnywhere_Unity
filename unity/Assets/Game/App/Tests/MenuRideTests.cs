@@ -52,6 +52,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             app.OpenAccount();
             Assert.AreEqual((DisplayStyle.Flex, DisplayStyle.None), (pop.style.display.value, picker.style.display.value), "and back");
 
+            // RIDE starts at the pack's start (meta.start), and the menu says where with its label (TS Session.ts startLabel)
+            var meta = app.Scene.Session.Pack.Meta;
+            Assert.NotNull(meta.StartLabel, "Vail's start has a label");
+            Assert.AreEqual(meta.StartLabel, app.Menu.el.Q<Label>(className: "where").text, "the menu's start line");
+
             var ride = app.Menu.el.Q<Button>("ride");
             foreach (var m in new[] { Mode.free, Mode.trial, Mode.outrun })
             {
@@ -60,6 +65,9 @@ namespace SnowboardAnywhere.Game.App.Tests
                 yield return null;
                 Assert.AreEqual(AppState.Ride, app.State, $"RIDE on {m} rides");
                 Assert.False(app.Menu.shown, "the menu is away");
+                if (m == Mode.free)
+                    Assert.That(Geom2D.Length(app.Rides.Session.Rider.X - meta.StartX, app.Rides.Session.Rider.Y - meta.StartY),
+                        Is.LessThan(0.5), "Free ride drops in at meta.start");
                 Assert.AreEqual(DisplayStyle.None, pop.style.display.value, "RIDE closes the account panel");
                 double x = app.Rides.Session.Rider.X, y = app.Rides.Session.Rider.Y;
                 // a second of game time, not a frame count: the ride steps on Time.deltaTime, and once the tiles are in a
