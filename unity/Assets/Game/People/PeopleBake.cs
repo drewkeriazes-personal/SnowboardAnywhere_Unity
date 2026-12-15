@@ -76,7 +76,8 @@ namespace SnowboardAnywhere.Game.People
             if (k != null) return k;
             k = new Kit { root = new GameObject(skis ? "people kit (ski)" : "people kit (board)").transform, mats = RiderRig.DefaultMaterials() };
             k.root.SetParent(parent, false);
-            k.rig = new RiderRig(k.root, k.mats, false, skis ? Discipline.Ski : Discipline.Board, RiderLook.Default.WithModel(model), farOnly: true);
+            var gear = skis ? Discipline.Ski : Discipline.Board;
+            k.rig = new RiderRig(k.root, k.mats, false, gear, RiderLook.Default.WithModel(model), farOnly: true);
             foreach (var r in k.root.GetComponentsInChildren<Renderer>()) r.enabled = false; // posed and read, never drawn
             return k;
         }

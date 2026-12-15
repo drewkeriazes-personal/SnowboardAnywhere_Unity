@@ -35,8 +35,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
 
         static readonly RiderModel[] Rounds = { RiderModel.V1, RiderModel.V2, RiderModel.V3 };
 
-        RiderRig Rig(RiderModel model, Discipline d = Discipline.Board, HeadPiece head = HeadPiece.Helmet, HandPiece hands = HandPiece.Gloves,
-            bool farOnly = false)
+        RiderRig Rig(RiderModel model, Discipline d = Discipline.Board, HeadPiece head = HeadPiece.Helmet,
+            HandPiece hands = HandPiece.Gloves, bool farOnly = false)
         {
             var root = new GameObject("model check");
             made.Add(root);
@@ -111,7 +111,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var v1 = Rig(RiderModel.V1);
             Assert.AreEqual(0, v1.Flaps.Count, "v1 carries no cloth chains: wind sway only");
             Assert.IsNull(v1.body.GetComponent<LODGroup>(), "v1 has no LOD1");
-            Assert.AreEqual(96, v1.deck.Find("binding front").GetComponent<MeshFilter>().sharedMesh.vertexCount, "v1: the code-built binding boxes");
+            Assert.AreEqual(96, v1.deck.Find("binding front").GetComponent<MeshFilter>().sharedMesh.vertexCount,
+                "v1: the code-built binding boxes");
             foreach (var m in new[] { RiderModel.V2, RiderModel.V3 })
             {
                 var rig = Rig(m);
@@ -121,19 +122,21 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 Assert.IsTrue(rig.Flaps.All(f => f.Chain.Joints == 2));
                 var core = rig.core;
                 Assert.Greater(core.bones.Length, 18, "the cloth bones after the 18");
-                Assert.IsTrue(core.sharedMesh.boneWeights.Any(w => w.boneIndex0 >= 18 || w.boneIndex1 >= 18 || w.boneIndex2 >= 18 || w.boneIndex3 >= 18),
+                Assert.IsTrue(core.sharedMesh.boneWeights.Any(w => Mathf.Max(w.boneIndex0, w.boneIndex1, w.boneIndex2, w.boneIndex3) >= 18),
                     $"{m}: the hem hangs on its chains");
                 var lod = rig.body.GetComponent<LODGroup>();
                 Assert.IsNotNull(lod, $"{m}: far riders take LOD1");
                 var far = lod.GetLODs()[1].renderers.Single();
                 Assert.Less(far.GetComponent<SkinnedMeshRenderer>().sharedMesh.triangles.Length / 3, 3000);
-                Assert.Greater(rig.core.sharedMesh.blendShapeCount + Part(rig, "body limbs").sharedMesh.blendShapeCount, 0, $"{m}: the correctives");
+                int keys = rig.core.sharedMesh.blendShapeCount + Part(rig, "body limbs").sharedMesh.blendShapeCount;
+                Assert.Greater(keys, 0, $"{m}: the correctives");
             }
             var v3 = Rig(RiderModel.V3);
             var bind = v3.deck.Find("binding front").GetComponent<MeshRenderer>();
             Assert.Greater(bind.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3, 500, "v3: the modelled binding");
             Assert.AreEqual(3, bind.sharedMaterials.Length, "plate, highback, straps");
-            Assert.AreEqual(96, Rig(RiderModel.V2).deck.Find("binding back").GetComponent<MeshFilter>().sharedMesh.vertexCount, "v2 has no binding");
+            Assert.AreEqual(96, Rig(RiderModel.V2).deck.Find("binding back").GetComponent<MeshFilter>().sharedMesh.vertexCount,
+                "v2 has no binding");
         }
 
         [Test]
@@ -200,7 +203,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Rig(RiderModel.V3).Destroy();
             rigs.Clear();
             var model = RiderModels.Get(RiderModel.V3);
-            Assert.IsTrue(model.GetComponentsInChildren<SkinnedMeshRenderer>(true).All(r => r.sharedMesh != null), "the asset's meshes survive a rig");
+            Assert.IsTrue(model.GetComponentsInChildren<SkinnedMeshRenderer>(true).All(r => r.sharedMesh != null),
+                "the asset's meshes survive a rig");
             Assert.IsNotNull(model.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == "Binding").sharedMesh);
         }
 

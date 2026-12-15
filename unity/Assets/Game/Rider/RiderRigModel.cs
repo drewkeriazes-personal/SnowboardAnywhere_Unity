@@ -23,7 +23,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>which renderer a triangle goes to, by the bones that carry it</summary>
         enum Part { Head, Core, Limbs }
 
-        /// <summary>the riders drawn from this far take Rider_LOD1: under this share of the screen's height (about 17 m at 60 degrees, taste call)</summary>
+        /// <summary>
+        /// the riders drawn from this far take Rider_LOD1: under this share of the screen's height (about 17 m at 60 degrees,
+        /// taste call)
+        /// </summary>
         const float FarAt = 0.1f;
 
         /// <summary>a model mesh in the body's frame (Unity), its weights on the 18 bones (the cloth bones added later)</summary>
@@ -51,7 +54,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var all = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             SkinnedMeshRenderer Named(string n) => Array.Find(all, r => r.name == n);
             var lod = Named("Rider_LOD1");
-            var near = all.Where(r => r != lod && !Variant(r.name)).ToList();
+            var near = all.Where(r => r != lod && !NotWorn(r.name)).ToList();
             void Swap(string piece, string variant)
             {
                 var v = Named(variant);
@@ -75,14 +78,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (far != null)
             {
                 var lods = body.gameObject.AddComponent<LODGroup>();
-                lods.SetLODs(new[] { new LOD(FarAt, new Renderer[] { head, core, limbs }), new LOD(0, new Renderer[] { Skin("body far", Assemble(new List<Source> { far }, null)) }) });
+                var farBody = Skin("body far", Assemble(new List<Source> { far }, null));
+                lods.SetLODs(new[] { new LOD(FarAt, new Renderer[] { head, core, limbs }), new LOD(0, new Renderer[] { farBody }) });
                 lods.RecalculateBounds();
             }
             return (head, core);
         }
 
         /// <summary>a variant piece (worn only in place of the default one) or the hidden reference body: never drawn as is</summary>
-        static bool Variant(string name) => name == "Rider_Beanie" || name == "Rider_Mitts" || name == "Body";
+        static bool NotWorn(string name) => name == "Rider_Beanie" || name == "Rider_Mitts" || name == "Body";
 
         /// <summary>one model mesh into the body's frame through its bind matrix, its bones and slots by name</summary>
         Source Import(Transform root, SkinnedMeshRenderer r)
@@ -149,7 +153,11 @@ namespace SnowboardAnywhere.Game.RiderBody
             var hem = new[] { Region.HemRight, Region.HemBack, Region.HemLeft, Region.HemFront };
             if (hem.All(g => ChainPoints(at[(int)g]) != null))
                 foreach (var g in hem) regionChain[(int)g] = Chain(B.Hips, true, ChainPoints(at[(int)g]));
-            foreach (var (g, parent, onCore) in new[] { (Region.CuffLeft, B.LeftLeg, false), (Region.CuffRight, B.RightLeg, false), (Region.Hood, B.Spine2, true) })
+            var single = new[]
+            {
+                (Region.CuffLeft, B.LeftLeg, false), (Region.CuffRight, B.RightLeg, false), (Region.Hood, B.Spine2, true),
+            };
+            foreach (var (g, parent, onCore) in single)
             {
                 var pts = ChainPoints(at[(int)g]);
                 if (pts != null) regionChain[(int)g] = Chain(parent, onCore, pts);
@@ -219,7 +227,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         };
 
         /// <summary>the triangles of `only` (or all) from the parts as one mesh, a submesh per slot, with their shape keys</summary>
-        static Mesh Assemble(List<Source> parts, Part? only, Func<Source, int, BoneWeight> skin)
+        Mesh Assemble(List<Source> parts, Part? only)
         {
             var pos = new List<Vector3>();
             var nrm = new List<Vector3>();
@@ -235,7 +243,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 {
                     if (map.TryGetValue(i, out int o)) return o;
                     map[i] = o = pos.Count;
-                    pos.Add(s.pos[i]); nrm.Add(s.nrm[i]); col.Add(s.col[i]); w.Add(skin(s, i));
+                    pos.Add(s.pos[i]); nrm.Add(s.nrm[i]); col.Add(s.col[i]); w.Add(Clothed(s, i));
                     return o;
                 }
                 foreach (var (slot, tris) in s.subs)
@@ -264,7 +272,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 Pad(kv.Value.d, pos.Count);
                 Pad(kv.Value.n, pos.Count);
-                if (kv.Value.d.Any(v => v.sqrMagnitude > 0)) mesh.AddBlendShapeFrame(kv.Key, 100, kv.Value.d.ToArray(), kv.Value.n.ToArray(), null);
+                if (kv.Value.d.Any(v => v.sqrMagnitude > 0))
+                    mesh.AddBlendShapeFrame(kv.Key, 100, kv.Value.d.ToArray(), kv.Value.n.ToArray(), null);
             }
             mesh.RecalculateBounds();
             return mesh;
@@ -272,8 +281,6 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>zeros up to `n` (the vertices of a part without the key)</summary>
         static void Pad(List<Vector3> l, int n) { while (l.Count < n) l.Add(Vector3.zero); }
-
-        Mesh Assemble(List<Source> parts, Part? only) => Assemble(parts, only, Clothed);
 
         /// <summary>
         /// the corrective shape keys and what drives each (tools/rider_model/correctives.py): the knee's by its bend, all
