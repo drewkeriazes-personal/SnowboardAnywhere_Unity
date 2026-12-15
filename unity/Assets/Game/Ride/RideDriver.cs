@@ -104,6 +104,13 @@ namespace SnowboardAnywhere.Game.Ride
             Posed?.Invoke(Session.Pose);
         }
 
+        /// <summary>a frame behind the map: the lift ride carries on, no physics step (RideSession.Carry)</summary>
+        public void Carry(double dt)
+        {
+            Session.Carry(dt);
+            Posed?.Invoke(Session.Pose);
+        }
+
         /// <summary>a frame with no sim step (a replay on the rider): this input for the body and cameras, the pose as it is</summary>
         public void Show(Sim.Input input)
         {

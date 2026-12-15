@@ -236,7 +236,7 @@ namespace SnowboardAnywhere.Game.App
             m.ChangeResort += () => { _account.Close(); _picker.Toggle(); };
             Rides.SpawnChanged += s => m.SetStart(MenuInfo.StartLine(_resort.Pack.Meta), s != null);
             Rides.LoadSpawn();
-            Rides.MapPressed += OpenMap;
+            Rides.MapPressed += () => OpenMap();
             Rides.Quit += BackToMenu;
             _maps.Closed += () => State = AppState.Ride;
             _menu.Live += () =>
@@ -277,18 +277,18 @@ namespace SnowboardAnywhere.Game.App
         void RideFromMap(Mode m)
         {
             OnRide(_maps.FromMenu(m));
-            OpenMap();
+            OpenMap(fromMenu: true);
         }
 
-        /// <summary>M while riding: the map over the ride</summary>
-        public void OpenMap()
+        /// <summary>M while riding (or the menu's map link, <paramref name="fromMenu"/>): the map over the ride</summary>
+        public void OpenMap(bool fromMenu = false)
         {
             if (State != AppState.Ride) return;
             State = AppState.Map;
             Hud.Prompt(""); // TS ContextPrompt: none over the map
             Hud.Labels(null, false, false); // the map and the mountain view draw their own peaks
             RideFlow.ReleaseCursor();
-            _maps.Open();
+            _maps.Open(fromMenu);
         }
 
         /// <summary>the pause menu's Quit (and the play mode tests): end the mode and go back to the menu</summary>

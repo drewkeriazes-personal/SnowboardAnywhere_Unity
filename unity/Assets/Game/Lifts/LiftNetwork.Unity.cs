@@ -19,6 +19,8 @@ namespace SnowboardAnywhere.Game.Lifts
         readonly List<Transform[]> carriers = new List<Transform[]>();
         readonly List<GameObject> rings = new List<GameObject>();
         readonly Material lit, cable, ring;
+        /// <summary>the lifts' one lit material (vertex-coloured paint), which the rider's own chair shares</summary>
+        public Material Material => lit;
         readonly Dictionary<string, Mesh> models = new Dictionary<string, Mesh>();
         readonly Mesh ringMesh;
 
@@ -77,14 +79,17 @@ namespace SnowboardAnywhere.Game.Lifts
             var l = lifts[i];
             var tr = carriers[i];
             if (tr == null) return;
-            var q = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
+            // each carrier faces its rope's travel, as a detachable chair turns round the bull wheel: the models' front is
+            // three.js +z (Unity -z), so the rope from station a to b turns them by the line's yaw plus a half turn
+            var toA = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
+            var toB = toA * Quaternion.Euler(0, 180, 0);
             int hideI = -1;
             float hideD = 6;
             for (int k = 0; k < tr.Length; k++)
             {
-                l.CarrierAt(k, t, tmp);
+                int side = l.CarrierAt(k, t, tmp);
                 var p = WorldFrame.ToUnity(tmp[0], tmp[1], tmp[2]);
-                tr[k].SetPositionAndRotation(p, q);
+                tr[k].SetPositionAndRotation(p, side > 0 ? toB : toA);
                 if (hide.HasValue)
                 {
                     float d = new Vector2(p.x - hide.Value.x, p.z - hide.Value.z).magnitude;
@@ -96,7 +101,7 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         /// <summary>destroy in play mode and in the Editor (a still runs in edit mode)</summary>
-        static void Gone(Object o)
+        internal static void Gone(Object o)
         {
             if (o == null) return;
             if (Application.isPlaying) Object.Destroy(o); else Object.DestroyImmediate(o);

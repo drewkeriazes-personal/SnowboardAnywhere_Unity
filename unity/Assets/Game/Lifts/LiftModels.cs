@@ -149,6 +149,151 @@ namespace SnowboardAnywhere.Game.Lifts
             return p.Build("gondola");
         }
 
+        /// <summary>
+        /// BUG-058: the rider's own gondola cabin's sizes (m, three.js model space, origin at the grip, the line along z):
+        /// width, depth, the bench seat's depth out from its end wall, the window band's sill and head, and the board rack's
+        /// centre outside the doors on the +x side. The floor and the bench height are LiftRuntime's (the sim's seat drop).
+        /// </summary>
+        public static class Cabin
+        {
+            public const float W = 2.2f, D = 2.6f, BenchD = 0.45f, SillY = -2.485f, HeadY = -1.45f;
+            public const float FloorY = (float)LiftRuntime.CABIN_FLOOR_Y, BenchH = (float)LiftRuntime.CABIN_BENCH_H;
+            public const float RackX = W / 2 + 0.09f, RackY = -2.85f, RackZ = 0.5f;
+        }
+
+        static readonly Color INSIDE = new Color(0.72f, 0.74f, 0.76f), SEAT = new Color(0.2f, 0.24f, 0.32f);
+
+        /// <summary>
+        /// BUG-058: the rider's own gondola cabin, which must read from inside as well as out (the line's cabins are single
+        /// boxes seen from outside). Thin panels, so every wall has faces both sides: red lower body, a window band (its glass
+        /// is <see cref="CabinGlass"/>), a red roof; inside a floor, two benches facing each other across the line, grey
+        /// linings, window frames and mullions, a ceiling with a grab rail, the doors on the +x side and the board rack
+        /// outside them. Origin at the grip.
+        /// </summary>
+        public static Mesh CabinShell()
+        {
+            const float w = Cabin.W, d = Cabin.D, floorY = Cabin.FloorY, benchH = Cabin.BenchH, benchD = Cabin.BenchD;
+            const float sillY = Cabin.SillY, headY = Cabin.HeadY, t = 0.04f, bottom = floorY - 0.05f;
+            const float lowH = sillY - bottom, winH = headY - sillY, lowY = bottom + lowH / 2, winY = sillY + winH / 2;
+            var p = new Parts();
+            p.Box(0.4f, 0.3f, 0.7f, 0, -0.1f, 0, DARK); // grip
+            p.Cyl(0.07f, 0.07f, 0.9f, 0, -0.65f, 0, DARK, 6); // arm
+            p.Box(w + 0.02f, 0.25f, d + 0.02f, 0, headY + 0.125f, 0, RED); // roof
+            p.Box(w - 0.1f, 0.03f, d - 0.1f, 0, headY - 0.03f, 0, INSIDE); // ceiling lining
+            p.Box(w * 0.6f, 0.08f, d * 0.6f, 0, bottom - 0.04f, 0, DARK); // floor skid
+            p.Box(w, 0.05f, d, 0, floorY - 0.025f, 0, GREY); // floor
+            foreach (int s in new[] { -1, 1 })
+            {
+                // lower walls: red outside, light grey lining inside
+                p.Box(t, lowH, d + 0.02f, s * (w / 2 + 0.01f - t / 2), lowY, 0, RED);
+                p.Box(w + 0.02f, lowH, t, 0, lowY, s * (d / 2 + 0.01f - t / 2), RED);
+                p.Box(0.02f, lowH - 0.06f, d - 0.1f, s * (w / 2 - t - 0.01f), lowY + 0.02f, 0, INSIDE);
+                p.Box(w - 0.1f, lowH - 0.06f, 0.02f, 0, lowY + 0.02f, s * (d / 2 - t - 0.01f), INSIDE);
+            }
+            // window frames: sill and head rails all round, corner posts, two mullions a side
+            foreach (float y in new[] { sillY + 0.03f, headY - 0.03f })
+                foreach (int s in new[] { -1, 1 })
+                {
+                    p.Box(0.07f, 0.06f, d + 0.04f, s * (w / 2), y, 0, DARK);
+                    p.Box(w + 0.04f, 0.06f, 0.07f, 0, y, s * (d / 2), DARK);
+                }
+            foreach (int sx in new[] { -1, 1 })
+                foreach (int sz in new[] { -1, 1 }) p.Box(0.08f, winH, 0.08f, sx * (w / 2), winY, sz * (d / 2), DARK);
+            foreach (int s in new[] { -1, 1 })
+                foreach (int k in new[] { -1, 1 })
+                {
+                    p.Box(0.04f, winH, 0.04f, s * (w / 2), winY, k * d / 6, DARK);
+                    p.Box(0.04f, winH, 0.04f, k * w / 6, winY, s * (d / 2), DARK);
+                }
+            // benches against both end walls, facing each other across the cabin
+            foreach (int s in new[] { -1, 1 })
+            {
+                float zc = s * (d / 2 - t - benchD / 2);
+                p.Box(w - 0.2f, 0.07f, benchD, 0, floorY + benchH - 0.035f, zc, SEAT); // seat
+                p.Box(w - 0.2f, benchH - 0.07f, 0.03f, 0, floorY + (benchH - 0.07f) / 2, zc - s * (benchD / 2 - 0.05f), GREY); // skirt
+                p.Box(w - 0.2f, 0.5f, 0.06f, 0, floorY + benchH + 0.3f, s * (d / 2 - t - 0.04f), SEAT); // back cushion
+            }
+            // grab rail along the ceiling, on two drop rods
+            p.Cyl(0.02f, 0.02f, d - 0.6f, 0, headY - 0.2f, 0, STEEL, 6, Mathf.PI / 2);
+            foreach (int s in new[] { -1, 1 }) p.Cyl(0.015f, 0.015f, 0.17f, 0, headY - 0.115f, s * (d / 2 - 0.4f), STEEL, 6);
+            // doors on the +x side: the seams and the handles
+            foreach (float z in new[] { -0.5f, 0, 0.5f }) p.Box(0.012f, lowH - 0.1f, 0.02f, w / 2 + 0.012f, lowY, z, DARK);
+            foreach (float z in new[] { -0.12f, 0.12f }) p.Box(0.04f, 0.03f, 0.2f, w / 2 + 0.03f, sillY - 0.2f, z, STEEL);
+            // the board rack: two hooks the board stands in (the board is the rider's, RiderChair)
+            foreach (float y in new[] { Cabin.RackY - 0.55f, Cabin.RackY + 0.35f })
+            {
+                p.Box(0.12f, 0.04f, 0.34f, w / 2 + 0.06f, y, Cabin.RackZ, DARK);
+                p.Box(0.03f, 0.08f, 0.34f, Cabin.RackX + 0.04f, y + 0.02f, Cabin.RackZ, DARK);
+            }
+            return p.Build("rider cabin");
+        }
+
+        /// <summary>the cabin's glass in the window band, one pane a wall (drawn with its own see-through material)</summary>
+        public static Mesh CabinGlass()
+        {
+            const float w = Cabin.W, d = Cabin.D, winH = Cabin.HeadY - Cabin.SillY, winY = Cabin.SillY + winH / 2;
+            var p = new Parts();
+            foreach (int s in new[] { -1, 1 })
+            {
+                p.Box(0.01f, winH - 0.06f, d - 0.04f, s * (w / 2), winY, 0, GLASS);
+                p.Box(w - 0.04f, winH - 0.06f, 0.01f, 0, winY, s * (d / 2), GLASS);
+            }
+            return p.Build("rider cabin glass");
+        }
+
+        /// <summary>the rider's chair's extra hanger for the loading dip: 1 m tall about its middle, scaled to the gap</summary>
+        public static Mesh Hanger()
+        {
+            var p = new Parts();
+            p.Cyl(0.05f, 0.05f, 1, 0, 0, 0, ((Color)new Color32(0x22, 0x25, 0x2b, 0xff)).linear, 6);
+            return p.Build("rider chair hanger");
+        }
+
+        /// <summary>
+        /// BUG-058: the rider's board standing on its tail in the cabin's rack: three.js CapsuleGeometry(0.135, 1.25, 4, 12)
+        /// (rounded nose and tail) scaled to 0.12 across, its thin side along x, about its centre; smooth shaded
+        /// </summary>
+        public static Mesh RackedBoard()
+        {
+            const float r = 0.135f, half = 0.625f, thin = 0.12f;
+            const int caps = 4, radial = 12;
+            var pos = new List<Vector3>();
+            var nrm = new List<Vector3>();
+            // rings from the top pole down: the top cap, then the bottom cap (the straight side joins them)
+            for (int i = 0; i <= 2 * caps + 1; i++)
+            {
+                bool top = i <= caps;
+                float phi = Mathf.PI / 2 * (top ? i : i - 1) / caps, cy = top ? half : -half;
+                for (int j = 0; j < radial; j++)
+                {
+                    float th = 2 * Mathf.PI * j / radial;
+                    var n = new Vector3(Mathf.Sin(phi) * Mathf.Sin(th), Mathf.Cos(phi), Mathf.Sin(phi) * Mathf.Cos(th));
+                    pos.Add(new Vector3(r * n.x * thin, cy + r * n.y, r * n.z));
+                    nrm.Add(new Vector3(n.x / thin, n.y, n.z).normalized);
+                }
+            }
+            var idx = new List<int>();
+            void Tri(int a, int b, int c)
+            {
+                // Unity's front face: Cross(b - a, c - a) points out
+                var outward = nrm[a] + nrm[b] + nrm[c];
+                if (Vector3.Dot(Vector3.Cross(pos[b] - pos[a], pos[c] - pos[a]), outward) < 0) (b, c) = (c, b);
+                idx.Add(a); idx.Add(b); idx.Add(c);
+            }
+            for (int i = 0; i < 2 * caps + 1; i++)
+                for (int j = 0; j < radial; j++)
+                {
+                    int a = i * radial + j, b = i * radial + (j + 1) % radial, c = a + radial, d = b + radial;
+                    Tri(a, c, b); Tri(b, c, d);
+                }
+            var m = new Mesh { name = "racked board" };
+            m.SetVertices(pos);
+            m.SetNormals(nrm);
+            m.SetTriangles(idx, 0);
+            m.RecalculateBounds();
+            return m;
+        }
+
         /// <summary>platter or T-bar hanger from the low cable; origin at the cable</summary>
         public static Mesh SurfaceHanger(bool tbar)
         {

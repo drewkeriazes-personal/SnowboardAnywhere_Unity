@@ -4,12 +4,13 @@ using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI.Map.Tests
 {
     /// <summary>
     /// The minimap's frame round the rider on Vail's map (TS ResortMap.drawMini): 900 m to the rim, north up, marks past
-    /// the rim pinned 8 px in, at most 4 lift names, and a redraw every 50 ms. Edit mode, with packs/vail.
+    /// the rim pinned 8 px in, at most 4 lift names, the landmark's name, and a redraw every 50 ms. Edit mode, with packs/vail.
     /// </summary>
     public sealed class MiniMapTests
     {
@@ -101,6 +102,25 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             double[] a = lift.Stations[0], b = lift.Stations[lift.Stations.Length - 1];
             mini.Draw(At((a[0] + b[0]) / 2 - 30, (a[1] + b[1]) / 2), 0);
             Assert.That(mini.Names, Is.InRange(1, 4), "the nearest lift names");
+        }
+
+        /// <summary>Vail's Back Bowls gateway: its name beside its diamond at the image's scale, none out of the circle</summary>
+        [Test]
+        public void TheLandmarksNameSitsBesideItsDiamond()
+        {
+            var raster = new MapRaster(pack);
+            mini = new MiniMap(raster, pack.Features, _ => false);
+            var gate = raster.landmarks.Single();
+            Label Shown() => mini.el.Query<Label>().Where(l => l.text == gate.name && l.style.display == DisplayStyle.Flex).First();
+            mini.Draw(At(gate.x + 100, gate.y), 0);
+            var name = Shown();
+            Assert.NotNull(name, "the landmark's name round the rider");
+            var at = mini.ToScreen(gate.x, gate.y);
+            double k = MiniMap.Size / (2 * MiniMap.Radius) * raster.scale;
+            Assert.AreEqual(at.x + 8 * k - 2, name.style.left.value.value, 1e-3, "8 base px right of its point");
+            Assert.AreEqual(11 * k, name.style.fontSize.value.value, 1e-3, "11 base px, scaled with the image");
+            mini.Draw(At(gate.x + 2000, gate.y), 0);
+            Assert.IsNull(Shown(), "out of the circle: no name");
         }
     }
 }

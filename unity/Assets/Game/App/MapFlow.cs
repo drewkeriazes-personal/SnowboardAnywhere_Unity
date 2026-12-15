@@ -79,7 +79,11 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>"or drop in from the map" on the menu: the mode the ride starts in (an Outrun waits for the map to close)</summary>
         public Mode FromMenu(Mode m) => _rides.Modes.MapFromMenu(m);
 
-        public void Open()
+        /// <summary>
+        /// the map over the ride: from the menu's "or drop in from the map" (<paramref name="fromMenu"/>) the 3D mountain view,
+        /// so a new player sees it first; otherwise the view the map was last left in (the 2D map on a first open)
+        /// </summary>
+        public void Open(bool fromMenu)
         {
             var m = Screen.map;
             var r = _rides.Session.Rider;
@@ -91,7 +95,7 @@ namespace SnowboardAnywhere.Game.App
             m.ghost = ghost.pose; m.ghostColor = ghost.color;
             m.courseStarts.Clear();
             if (_rides.TrialCourses is { } courses) foreach (var c in courses) m.courseStarts.Add((c.start[0], c.start[1], c.name));
-            Screen.Open();
+            Screen.Open(fromMenu || Screen.LastIn3d);
             _justOpened = true;
         }
 
@@ -134,6 +138,7 @@ namespace SnowboardAnywhere.Game.App
 
         public void Frame(float dt)
         {
+            _scene.Held(dt); // TS's `hold` drive: a lift ride carries on behind the map
             if (_justOpened) _justOpened = false;
             else Screen.Update(dt);
         }
@@ -168,12 +173,13 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// `-mapStill dir`: the 2D map from the menu's link (<paramref name="openFromMenu"/>), then the mountain view's
-        /// overview once the terrain has settled
+        /// `-mapStill dir`: the map from the menu's link (<paramref name="openFromMenu"/>) switched to the 2D map, then the
+        /// mountain view's overview once the terrain has settled
         /// </summary>
         public IEnumerator Stills(string dir, Action openFromMenu)
         {
             openFromMenu();
+            if (Screen.mountain.on) Screen.Toggle3d();
             yield return new WaitForSeconds(2);
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "unity-map2d.png"));
             for (int i = 0; i < 3; i++) yield return null;

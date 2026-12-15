@@ -66,7 +66,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-49 snow deformation | #39 | closed | #145 |
 | U-50 spray and falling snow | #40 | closed | |
 | U-51 bootprints | #41 | closed | Reachable: B unstraps and you walk (#380) |
-| U-52 lifts | #42 | closed | #470 (the rider's own chair and the seated pose) |
+| U-52 lifts | #42 | closed | #470 done (the rider's own chair and the seated pose) |
 | U-53 buildings | #43 | closed | The wait for real ground came with #173 |
 | U-54 roads, bridges, piste overlay | #44 | closed | P shows the piste overlay, and the mountain view does too (#380) |
 | U-55 signs, rope, landmarks, gates | #45 | closed | Gates on only in the Time trial mode (#378); the landmark toast came with #173; #170 |
@@ -117,7 +117,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | --- | --- | --- | --- |
 | **Intro** | | | |
 | Real mountains from packs: lidar terrain, trees, lifts, runs, buildings | done | `G/Riding/RideScene.cs`; stills under `docs/compare/unity/vail`, `bigsky`, `breckenridge` | #91 |
-| Take the chairs back up (ride a lift) | done | `G/Ride/RideSession.cs` (`Lift`, `Tick`), `G/Riding/RideScene.cs` (`BuildLifts`); `LiftRideSessionTests`, `LiftRideTests`. Seated on your own chair: #470 | #172 |
+| Take the chairs back up (ride a lift) | done | `G/Ride/RideSession.cs` (`Lift`, `Tick`), `G/Riding/RideScene.cs` (`BuildLifts`); `LiftRideSessionTests`, `LiftRideTests`. Seated on your own chair: `G/Lifts/RiderChair.cs`, `G/Rider/RiderView.Seated.cs`; `RiderSeatedTests`, `SeatedLiftTests` | #172, #470 |
 | Race your own ghost | improved | `G/Riding/TrialWorld.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests.GhostWithinOneCentimetreOfTs`, `TrialRunTests`; Unity adds ghost styles with a trail, a marker with the gap, a live time gap and a pass cue (`GhostRaceTests`, `TrialWorldGhostTests`) | #105, #506, #507 |
 | Outrun the snow monster | done | `G/App/Modes.cs`, `G/Monster/Monsters.cs`; `OutrunRunTests.RunMatchesTs`; stills `docs/compare/unity/people/side-monster-chase.jpg` | #53; #296 open (camera when caught) |
 | Skier pairs and a sitting snowboarder on the runs, same people, same places | done | `G/People/PeoplePlan.cs`, `StaticPeople.cs`; `PeoplePlanTests.PlanAndSettleMatchTs`; stills `docs/compare/unity/people/` | #53 |
@@ -194,7 +194,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Q / Z nose and tail press, W / S balance | done | `RideControls.Read` (balance block) | #29 |
 | X skate | done | `Ride.inputactions` (Skate) | #29 |
 | B (L3) strap in or out anywhere; W / S walk, Space climb, Shift sprint on foot | done | `G/App/LiftFlow.cs` (`Strap`), `RideFlow.Keys.cs`, the prompt's strap rows (`G/UI/Hud/ContextPrompt.cs`); `RideKeysTests.BStrapsOutWalksAndStrapsIn`, `LiftKeysTests`, `LiftBoardTests`, `ContextPromptTests`. The body drawn on foot: #485 | #380, #485 |
-| E (Triangle) ride a lift, the lift list, skip to the top, the gondola bench | partly | E, the list, skip and 5x: `G/App/LiftFlow.cs`, `G/UI/Hud/LiftPicker.cs`, `ContextPrompt.cs`; `LiftRideTests`. The gondola bench and rack: #470 | #172, #470 |
+| E (Triangle) ride a lift, the lift list, skip to the top, the gondola bench | done | E, the list, skip and 5x: `G/App/LiftFlow.cs`, `G/UI/Hud/LiftPicker.cs`, `ContextPrompt.cs`; `LiftRideTests`. The gondola bench and rack: `G/Lifts/RiderChair.cs`; `RiderChairTests` | #172, #470 |
 | P (D-pad left) piste lines, riding and in the 3D view | done | `G/Roads/RunsOverlay.cs` on the ride scene (`RideScene.PisteLines`), the mountain view's `MapFlow.Overview`; `RideKeysTests.TrackAndPisteKeysRidingOnTheMapAndInReplay` | #380 |
 | T go to the nearest time trial | done | `Ride.inputactions` (Trial), `RideFlow.TrialKey`; `RideModesTests.TrialKeyGoesToTheNearestStart`, `TrialRunTests.GhostRunStartsOnCleanSnow` | #378 |
 | N (D-pad down) next song | done | `G/Audio/Jukebox/MusicPlayer.cs`, only riding, on the map and in replay as TS (`RideScene.LateFrame`); `RideKeysTests.TrackAndPisteKeysRidingOnTheMapAndInReplay` | #61, #514 |
@@ -214,7 +214,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Drop zones (lift tops, peaks, run tops, trial flags); a flag drop rides the course; fly down and land facing downhill | done | `G/UI/Map/DropZones.cs`; `DropZoneTests`; `MapFlow.OnDrop` | #54 |
 | Pause menu > Map | done | `RideFlow.OnPause` opens the map; `MenuRideTests.RideStartsEachMode` | #294 |
 | The minimap | done | `G/UI/Map/MiniMap.cs`, `G/App/MapFlow.cs` `MiniFrame`; `MiniMapTests`, `TrialRunTests`; the ghost's dot is new (#508) | #412, #508 |
-| The landmarks on the map | gap | `README.md:13` lists them as not in the Unity build | #381 |
+| The landmarks on the map | done | `G/UI/Map/BaseMap.cs` diamond, `MapDraw.cs` `LabelLayer.PlaceLandmarks` on `ResortMap` and `MiniMap`; `BaseMapTests.ALandmarkIsAGoldDiamondOverTheHillshade`, `MiniMapTests.TheLandmarksNameSitsBesideItsDiamond`, `MapKeysTests.FlatMapKeys` | #381 |
 | Touchpad click opens the map; the PS button pauses | done | `Bindings.PausePressed`, `MapPadPressed` (the Input System has `DualSenseGamepadHID.playStationButton`), read by `RideFlow.Frame` and `MapScreen.Update`; `PadButtonsTests` | #382 |
 | **Menus** | | | |
 | Arrows or D-pad move, Enter / Space / Cross select, Esc / Circle back; the mouse works | done | `G/UI/Settings/MenuNav.cs`; the gold focus ring `G/UI/FocusRing.cs`, `FocusRingTests` | #56, #513 |
@@ -341,7 +341,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Clouds, cirrus, contrails; flurries and storm with falling snow | done | `G/Sky/Model/Weather.cs`; `G/Vfx/FallingSnow.cs`; stills `vail/china-bowl-north-rim/weather` | #47 |
 | Speed field of view, snow rumble, landing shake | done | `CameraRig.cs` | #49 |
 | First person goggles overlay (frame, frost, drift) | done; look not judged against TS | `G/UI/Hud/GoggleOverlay.cs`, `G/Lens/Model/GoggleArt.cs` and `GoggleFx.cs`; `GoggleTests`, `RideExtrasTests`. Speed lines: `G/UI/Hud/SpeedLines.cs`, `SpeedLinesTests` | #382 |
-| First person legs, board and arms | open | `G/Rider/RiderFirstPerson.cs` | #176, #177 |
+| First person legs, board and arms | done: the body is never cut by the near plane and the head and torso keep their shadow (#176); the view turning over with a flip is past TS (#177) | `G/Rider/RiderFirstPerson.cs`, `CameraRig.FirstPersonNear`; `FirstPersonViewTests`; flip: `G/Camera/ChaseCamera.Views.cs` FollowFlip, `ChaseCameraTests` | #176, #177 |
 | Goggle lenses, Auto by weather | done | `G/Lens/GoggleLens.cs`; `LensVectorTests`; stills `vail/china-bowl-north-rim/lens` | #48 |
 | See-through trees | done | `G/Camera/TreeFadeDriver.cs`; `TreeFadeTests`; `docs/compare/unity/seethrough/` | #50 |
 | **Sound, music, menus, loading** | | | |
@@ -408,7 +408,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `canopycheck` | canopy light | `dn/Sky/SkyVectorTests.cs` | partly: the light values, not the walk | CI | |
 | `rockgripcheck` | drawn rock rides as rock | `ST/TerrainFieldTests.cs` | partly: the sampler on synth | CI | |
 | `ridecheck` | streaming, same ride twice | `G/Ride/Tests/TraceRideTests.cs`, `G/Ride/Editor/RideCheck.cs` | partly | PC | |
-| `liftunloadcheck`, `liftboardcheck`, `gondolacheck` | lifts | `ST/LiftRideTraceTests.cs`, `LiftTowerTests`, `G/Lifts/Tests/LiftRideSessionTests.cs`, `G/App/Tests/LiftRideTests.cs` | partly: the sim's ride from a fixture, and the production ride's board, carry, skip and unload; the gondola's seated view is #470 | CI; PC | #470 |
+| `liftunloadcheck`, `liftboardcheck`, `gondolacheck` | lifts | `ST/LiftRideTraceTests.cs`, `LiftTowerTests`, `G/Lifts/Tests/LiftRideSessionTests.cs`, `G/App/Tests/LiftRideTests.cs` | partly: the sim's ride from a fixture, and the production ride's board, carry, skip and unload; the gondola's seated view: `RiderChairTests` | CI; PC | #470 |
 | `mazecheck` | lift-line mazes | `LiftTowerTests` | not determined | PC | |
 | `mountaincheck` | 3D map, drop zones | `MapKeysTests`, `DropZoneTests` | ported in substance | PC | |
 | `outruncheck` | the chase | `OutrunRunTests`, `StillsTests` | ported, and stronger: frame parity with a TS run | PC | #296 |
@@ -570,7 +570,7 @@ Each row of the register, in its order: closed by its card, or still open with t
 | The spike scenes and `Assets/Spike/` stay | open | #158 is open |
 | Settings as a JSON object that keeps unknown fields | open | #156 is open |
 | Near-tree tone | changed by #169: the trees take no shadows, as TS's, so a crown's far side is no longer near black; the look is open | Not yet judged on Drew's GPU (section 6) |
-| No lift riding in the production ride | done | #172; the seated rider is #470 |
+| No lift riding in the production ride | done | #172; the seated rider #470 |
 | Buildings show before the ground under them is real | done | #173 |
 | No storm snow growth, a fixed tree snow load, no landmark toast | done | #173 |
 | Terrain, trees, roads and bridges stream in their own updates | open, standing | No card; its trigger (trees popping near the rider in a far camera) has not been reported |

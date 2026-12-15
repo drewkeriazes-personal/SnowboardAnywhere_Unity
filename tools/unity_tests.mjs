@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // FEAT-464 (U-90): run every Unity test assembly in batchmode on this PC and print one summary.
 //
-//   node tools/unity_tests.mjs [--platform EditMode|PlayMode]
+//   node tools/unity_tests.mjs [--platform EditMode|PlayMode] [--assembly <name>[,<name>...]]
+//
+// --assembly runs only those test assemblies (exact asmdef names; while building a card, run your area's and keep the full
+// run for the PR's final commit). A run waits for one of the machine's Unity slots (tools/unity_lock.mjs, SBA_UNITY_SLOTS).
 //
 // Finds the test assemblies itself (every .asmdef under unity/Assets and unity/Packages that references
 // UnityEngine.TestRunner): one whose includePlatforms is just Editor is EditMode, any other is PlayMode. Then, per
@@ -16,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { withUnitySlot } from './unity_lock.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const project = path.join(repo, 'unity');
@@ -24,8 +28,10 @@ const outDir = path.join(project, 'Logs', 'TestResults');
 const args = process.argv.slice(2);
 const i = args.indexOf('--platform');
 const only = i >= 0 ? args[i + 1] : undefined;
-if (args.includes('-h') || args.includes('--help') || (only && !['EditMode', 'PlayMode'].includes(only))) {
-  console.error('usage: node tools/unity_tests.mjs [--platform EditMode|PlayMode]');
+const j = args.indexOf('--assembly');
+const picked = j >= 0 ? (args[j + 1] ?? '').split(',').map(s => s.trim()).filter(Boolean) : null;
+if (args.includes('-h') || args.includes('--help') || (only && !['EditMode', 'PlayMode'].includes(only)) || (picked && !picked.length)) {
+  console.error('usage: node tools/unity_tests.mjs [--platform EditMode|PlayMode] [--assembly <name>[,<name>...]]');
   process.exit(2);
 }
 
@@ -45,6 +51,20 @@ for (const file of [...asmdefs(path.join(project, 'Assets')), ...asmdefs(path.jo
   const editor = a.includePlatforms?.length === 1 && a.includePlatforms[0] === 'Editor';
   platforms[editor ? 'EditMode' : 'PlayMode'].push(a.name);
 }
+if (picked) {
+  const all = [...platforms.EditMode, ...platforms.PlayMode];
+  const unknown = picked.filter(n => !all.includes(n));
+  if (unknown.length) {
+    console.error(`no test assembly named ${unknown.join(', ')}; the test assemblies are:\n  ${all.sort().join('\n  ')}`);
+    process.exit(2);
+  }
+  for (const k of Object.keys(platforms)) platforms[k] = platforms[k].filter(n => picked.includes(n));
+  if (only && !platforms[only].length) {
+    console.error(`none of ${picked.join(', ')} is a ${only} assembly`);
+    process.exit(2);
+  }
+}
+
 
 function editorPath() {
   if (process.env.UNITY_EDITOR) return process.env.UNITY_EDITOR;
@@ -94,11 +114,18 @@ function run(platform, names) {
 
 fs.mkdirSync(outDir, { recursive: true });
 console.log(`Unity tests in ${project}, packs: ${process.env.SBA_PACKS || '(SBA_PACKS unset: packs/ beside the checkout)'}`);
-let pass = true;
-for (const [platform, names] of Object.entries(platforms)) {
-  if (only && platform !== only) continue;
-  if (names.length === 0) { console.log(`\n${platform}: no test assemblies`); continue; }
-  pass = run(platform, names) && pass;
-}
-console.log(pass ? '\nUnity tests passed' : '\nUnity tests FAILED');
-process.exit(pass ? 0 : 1);
+const common = spawnSync('git', ['-C', repo, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' });
+const office = path.join(path.dirname(common.stdout.trim()), 'office');
+const waiting = pids => console.log(`waiting for a Unity slot (SBA_UNITY_SLOTS), held by pids ${pids.join(', ')}`);
+const result = withUnitySlot(office, () => {
+  let pass = true;
+  for (const [platform, names] of Object.entries(platforms)) {
+    if (only && platform !== only) continue;
+    if (names.length === 0) { console.log(`\n${platform}: no test assemblies`); continue; }
+    pass = run(platform, names) && pass;
+  }
+  return { status: pass ? 0 : 1 };
+}, { onWait: waiting });
+if (result.stderr) console.log(result.stderr);
+console.log(result.status === 0 ? '\nUnity tests passed' : '\nUnity tests FAILED');
+process.exit(result.status);
