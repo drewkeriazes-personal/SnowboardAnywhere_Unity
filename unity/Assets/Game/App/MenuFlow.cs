@@ -43,7 +43,8 @@ namespace SnowboardAnywhere.Game.App
             _shot = content.Shot(resort.Name, resort.Start.X, resort.Start.Y, resort.Start.Heading);
             Ghosts = new AttractGhosts(content.ghosts, scene.Session.Ground);
             Debug.Log($"App: {resort.Slug} shot {_shot.id} ({content.dir ?? "no attract folder"}), {Ghosts.count} ghosts");
-            var info = MenuInfo.For(pack.Meta, ResortNumbers.Count(pack.Features), _shot, $"Starts at {resort.StartRun}", packsBuilt, metric);
+            var numbers = ResortNumbers.Count(pack.Features);
+            var info = MenuInfo.For(pack.Meta, numbers, _shot, $"Starts at {resort.StartRun}", packsBuilt, metric);
             info.preview = packStatus == "preview";
             Menu = new MainMenu(info);
         }

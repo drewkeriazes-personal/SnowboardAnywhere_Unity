@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using System.Linq;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.UI
@@ -19,22 +19,18 @@ namespace SnowboardAnywhere.Game.UI
         public static MenuInfo For(PackMeta meta, ResortNumbers numbers, AttractShot shot, string start, int built, bool metric)
         {
             string H(double m) => Units.Height(m, metric);
-            bool top = numbers.top != null && numbers.top.Value != 0, vertical = numbers.vertical != null && numbers.vertical.Value != 0;
-            var facts = new List<string>();
-            if (shot.elev != null) facts.Add($"Elev. {H(shot.elev.Value)} {shot.elevWhere}");
-            if (numbers.runs > 0) facts.Add($"{numbers.runs} runs");
-            if (numbers.lifts > 0) facts.Add($"{numbers.lifts} lifts");
-            if (vertical) facts.Add($"{H(numbers.vertical.Value)} vertical");
-            var line = new List<string>();
-            if (top) line.Add($"top {H(numbers.top.Value)}");
-            if (vertical) line.Add($"{H(numbers.vertical.Value)} vertical");
-            if (numbers.runs > 0) line.Add($"{numbers.runs} runs");
-            if (numbers.lifts > 0) line.Add($"{numbers.lifts} lifts");
+            string elev = shot.elev != null ? $"Elev. {H(shot.elev.Value)} {shot.elevWhere}" : null;
+            string runs = numbers.runs > 0 ? $"{numbers.runs} runs" : null;
+            string lifts = numbers.lifts > 0 ? $"{numbers.lifts} lifts" : null;
+            string top = numbers.top is double t && t != 0 ? $"top {H(t)}" : null;
+            string vertical = numbers.vertical is double v && v != 0 ? $"{H(v)} vertical" : null;
             return new MenuInfo
             {
-                place = shot.place, region = shot.region, facts = string.Join(" · ", facts),
-                resortName = meta.Name ?? meta.Slug, resortMeta = string.Join(" · ", line), start = start, built = built,
+                place = shot.place, region = shot.region, facts = Join(elev, runs, lifts, vertical),
+                resortName = meta.Name ?? meta.Slug, resortMeta = Join(top, vertical, runs, lifts), start = start, built = built,
             };
         }
+
+        static string Join(params string[] parts) => string.Join(" · ", parts.Where(p => p != null));
     }
 }
