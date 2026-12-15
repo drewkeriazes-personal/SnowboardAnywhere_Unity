@@ -224,7 +224,8 @@ namespace SnowboardAnywhere.Game.UI.Map
         void HelpLine()
         {
             string what = MapText.ZoneLine(MapText.Subject(p.zones, focus, hover), p.metric());
-            info.text = MapText.Title(p.pack.Meta.Name, MapText.MountainHelp(usingPad)) + (what != "" ? "\n" + what : "") + (msg != "" ? "\n" + msg : "");
+            info.text = MapText.Title(p.pack.Meta.Name, MapText.MountainHelp(usingPad))
+                + (what != "" ? "\n" + what : "") + (msg != "" ? "\n" + msg : "");
         }
 
         // ---------------------------------------------------------------- the marks

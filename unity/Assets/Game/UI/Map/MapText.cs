@@ -35,12 +35,14 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// <summary>the 2D map's help: the pad's once it is in use, else the mouse's; both show the zoom</summary>
         public static string Help(bool pad, double zoom) => pad
             ? $"L stick move · R2 L2 zoom ({Units.F(zoom, 1)}x) · Cross drop in · Triangle 3D mountain view · Circle close"
-            : $"click to drop in · scroll to zoom ({Units.F(zoom, 1)}x) · drag to pan · Home resets · V 3D mountain view · M or Esc to close";
+            : $"click to drop in · scroll to zoom ({Units.F(zoom, 1)}x) · drag to pan · Home resets · V 3D mountain view"
+                + " · M or Esc to close";
 
         /// <summary>the mountain view's help, for the pad or for the mouse and keys</summary>
         public static string MountainHelp(bool pad) => pad
             ? "L stick move · R stick turn · R2 L2 zoom · L1 R1 drop zones · Cross drop in · Triangle 2D map · Circle close"
-            : "click a drop zone to drop in · drag to turn · right drag or WASD to move · scroll or Q / E to zoom · Tab, Enter: drop zones · Home resets · V 2D map · M or Esc to close";
+            : "click a drop zone to drop in · drag to turn · right drag or WASD to move · scroll or Q / E to zoom"
+                + " · Tab, Enter: drop zones · Home resets · V 2D map · M or Esc to close";
 
         /// <summary>the info line's first row: the resort's name in bold, then the help</summary>
         public static string Title(string resort, string help) => $"<b>{HudText.Raw(resort)}</b>{Dot}{help}";
@@ -75,7 +77,7 @@ namespace SnowboardAnywhere.Game.UI.Map
                 if (string.IsNullOrEmpty(r.Name) || r.Points == null) continue;
                 for (int i = 0; i < r.Points.Length; i += 2)
                 {
-                    double d = Math.Sqrt((r.Points[i][0] - x) * (r.Points[i][0] - x) + (r.Points[i][1] - y) * (r.Points[i][1] - y));
+                    double dx = r.Points[i][0] - x, dy = r.Points[i][1] - y, d = Math.Sqrt(dx * dx + dy * dy);
                     if (d < best) { best = d; run = r; }
                 }
             }

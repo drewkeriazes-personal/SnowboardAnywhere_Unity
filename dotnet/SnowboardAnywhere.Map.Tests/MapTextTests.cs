@@ -31,9 +31,10 @@ namespace SnowboardAnywhere.Map.Tests
         public void HelpShowsTheZoomAsToFixed()
         {
             // 1.25 is exact in binary: toFixed(1) rounds the tie up, .NET's "F1" gives "1.2"
-            Assert.AreEqual("click to drop in · scroll to zoom (1.3x) · drag to pan · Home resets · V 3D mountain view · M or Esc to close",
-                MapText.Help(false, 1.25));
-            Assert.AreEqual("L stick move · R2 L2 zoom (1.0x) · Cross drop in · Triangle 3D mountain view · Circle close", MapText.Help(true, 1));
+            Assert.AreEqual("click to drop in · scroll to zoom (1.3x) · drag to pan · Home resets · V 3D mountain view"
+                + " · M or Esc to close", MapText.Help(false, 1.25));
+            Assert.AreEqual("L stick move · R2 L2 zoom (1.0x) · Cross drop in · Triangle 3D mountain view · Circle close",
+                MapText.Help(true, 1));
             StringAssert.Contains("(8.0x)", MapText.Help(false, 8));
         }
 
@@ -61,16 +62,18 @@ namespace SnowboardAnywhere.Map.Tests
         [Test]
         public void HoverLineWithNoRunNear()
         {
-            Assert.AreEqual("1235, -0 m · 1500 m", MapText.HoverLine(1234.5, -0.4, 1500, true, null), "a small negative keeps toFixed's -0");
+            Assert.AreEqual("1235, -0 m · 1500 m", MapText.HoverLine(1234.5, -0.4, 1500, true, null),
+                "a small negative keeps toFixed's -0");
             Assert.AreEqual("0, 0 m · NaN ft", MapText.HoverLine(0, 0, double.NaN, false, null), "no ground loaded there");
         }
 
         [Test]
         public void HoverLineNamesTheRunAndItsMoguls()
         {
-            Assert.AreEqual("10, 20 m · 100 m · <noparse>Upper <i>Ridge</noparse>", MapText.HoverLine(10, 20, 100, true, Run("Upper <i>Ridge")));
-            Assert.AreEqual("10, 20 m · 100 m · <noparse>Flat</noparse>", MapText.HoverLine(10, 20, 100, true, Run("Flat", 0)), "a zero score is no moguls");
-            Assert.AreEqual("10, 20 m · 100 m · <noparse>Bumps</noparse> · moguls 0.13", MapText.HoverLine(10, 20, 100, true, Run("Bumps", 0.125)));
+            static string At(RunFeature near) => MapText.HoverLine(10, 20, 100, true, near);
+            Assert.AreEqual("10, 20 m · 100 m · <noparse>Upper <i>Ridge</noparse>", At(Run("Upper <i>Ridge")));
+            Assert.AreEqual("10, 20 m · 100 m · <noparse>Flat</noparse>", At(Run("Flat", 0)), "a zero score is no moguls");
+            Assert.AreEqual("10, 20 m · 100 m · <noparse>Bumps</noparse> · moguls 0.13", At(Run("Bumps", 0.125)));
         }
 
         [Test]
@@ -116,7 +119,8 @@ namespace SnowboardAnywhere.Map.Tests
             var zone = FakeMountain.Zone("Summit <3", 0, 0, 2999.5, DropKind.peak);
             Assert.AreEqual("<b><noparse>Summit <3</noparse></b> · peak · 3000 m", MapText.ZoneLine(zone, true));
             zone.also.AddRange(new[] { "a", "b", "c", "d" });
-            Assert.AreEqual("<b><noparse>Summit <3</noparse></b> · peak · 9841 ft · also <noparse>a, b, c, d</noparse>", MapText.ZoneLine(zone, false));
+            Assert.AreEqual("<b><noparse>Summit <3</noparse></b> · peak · 9841 ft · also <noparse>a, b, c, d</noparse>",
+                MapText.ZoneLine(zone, false));
             zone.also.AddRange(new[] { "e", "f" });
             StringAssert.EndsWith(" · also <noparse>a, b, c, d</noparse> +2", MapText.ZoneLine(zone, true));
         }
@@ -126,7 +130,8 @@ namespace SnowboardAnywhere.Map.Tests
         [TestCase(DropKind.run, "top of the run")]
         [TestCase(DropKind.trial, "time trial start")]
         public void ZoneLineNamesEachKind(DropKind kind, string text) =>
-            Assert.AreEqual($"<b><noparse>Z</noparse></b> · {text} · 1000 m", MapText.ZoneLine(FakeMountain.Zone("Z", 0, 0, 1000, kind), true));
+            Assert.AreEqual($"<b><noparse>Z</noparse></b> · {text} · 1000 m",
+                MapText.ZoneLine(FakeMountain.Zone("Z", 0, 0, 1000, kind), true));
 
         [Test]
         public void DropInMessagesEscapeTheZoneName()
