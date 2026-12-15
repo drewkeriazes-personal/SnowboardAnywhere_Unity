@@ -31,6 +31,9 @@ namespace SnowboardAnywhere.Game.People
             bake = new PeopleBake(group);
         }
 
+        /// <summary>the body the people baked from now on wear (Settings > Rider model)</summary>
+        public RiderBody.RiderModel Model { get => bake.Model; set => bake.Model = value; }
+
         /// <summary>bake its mesh (both skiers of a pair, or the sitter) at its spot</summary>
         partial void Build(Spot s)
         {

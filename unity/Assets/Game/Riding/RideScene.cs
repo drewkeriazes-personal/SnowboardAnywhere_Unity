@@ -545,7 +545,9 @@ namespace SnowboardAnywhere.Game.Riding
             var o = s.obj("outfit");
             string C(string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
             _view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
-            _view.SetLook(RiderLook.FromOutfit(o));
+            var look = RiderLook.FromOutfit(o);
+            _view.SetLook(look);
+            Trial?.Ghost?.View.SetLook(RiderLook.Default.WithModel(look.Model)); // the ghost wears its own outfit on the same body
         }
 
         public void ShowRider(bool on)

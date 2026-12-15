@@ -53,13 +53,30 @@ namespace SnowboardAnywhere.Game.People
             lit = Resources.Load<Material>("RiderLit");
         }
 
+        RiderModel model;
+
+        /// <summary>
+        /// the body people are baked with (Settings > Rider model): a modelled round's far mesh (Rider_LOD1) where it has
+        /// one; a change applies to the people baked after it
+        /// </summary>
+        public RiderModel Model
+        {
+            get => model;
+            set
+            {
+                if (value == model) return;
+                model = value;
+                DestroyKits();
+            }
+        }
+
         Kit Get(bool skis)
         {
             ref Kit k = ref skis ? ref ski : ref board;
             if (k != null) return k;
             k = new Kit { root = new GameObject(skis ? "people kit (ski)" : "people kit (board)").transform, mats = RiderRig.DefaultMaterials() };
             k.root.SetParent(parent, false);
-            k.rig = new RiderRig(k.root, k.mats, false, skis ? Discipline.Ski : Discipline.Board);
+            k.rig = new RiderRig(k.root, k.mats, false, skis ? Discipline.Ski : Discipline.Board, RiderLook.Default.WithModel(model), farOnly: true);
             foreach (var r in k.root.GetComponentsInChildren<Renderer>()) r.enabled = false; // posed and read, never drawn
             return k;
         }
@@ -225,6 +242,13 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>the kits, their meshes and the palette (the baked people's meshes belong to StaticPeople)</summary>
         public void Destroy()
         {
+            DestroyKits();
+            foreach (var m in palette.Values) RiderRig.Gone(m);
+            palette.Clear();
+        }
+
+        void DestroyKits()
+        {
             foreach (var k in new[] { board, ski })
             {
                 if (k == null) continue;
@@ -232,9 +256,7 @@ namespace SnowboardAnywhere.Game.People
                 foreach (var m in k.mats) RiderRig.Gone(m);
                 RiderRig.Gone(k.root.gameObject);
             }
-            foreach (var m in palette.Values) RiderRig.Gone(m);
             board = ski = null;
-            palette.Clear();
         }
     }
 }

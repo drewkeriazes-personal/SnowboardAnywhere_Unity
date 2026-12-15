@@ -73,7 +73,7 @@ namespace SnowboardAnywhere.Game.UI
         /// </summary>
         public static readonly Dictionary<string, object> OUTFIT_LOOK = new Dictionary<string, object>
         {
-            ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false,
+            ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false, ["model"] = "original",
         };
         /// <summary>FEAT-130: the goggle lens that comes with each outfit preset</summary>
         public static readonly Dictionary<string, string> OUTFIT_LENS = new Dictionary<string, string>

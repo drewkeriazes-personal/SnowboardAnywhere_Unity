@@ -72,7 +72,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// Build under `lean`. FEAT-139 goofy: the same body (left foot toward the nose end of a regular board) on a board
         /// turned round, so drawn turned round it is a true goofy stance. Skis have no stance.
         /// </summary>
-        public RiderRig(Transform lean, Material[] mats, bool goofy, Discipline discipline = Discipline.Board, RiderLook look = null)
+        /// <param name="farOnly">only the body a far rider is drawn with (Rider_LOD1 where the look's model has one): a crowd bake</param>
+        public RiderRig(Transform lean, Material[] mats, bool goofy, Discipline discipline = Discipline.Board, RiderLook look = null,
+            bool farOnly = false)
         {
             this.mats = mats;
             this.discipline = discipline;
@@ -84,6 +86,30 @@ namespace SnowboardAnywhere.Game.RiderBody
                 bones[i] = New(((B)i).ToString(), p.HasValue ? bones[(int)p.Value] : body);
                 bones[i].localPosition = V(Offset[i].x, Offset[i].y, Offset[i].z);
             }
+            model = RiderModels.Get(Look.Model);
+            if (model == null && Look.Model != RiderModel.Original)
+                Debug.LogWarning($"RiderRig: no model for {Look.Model} in Resources/{RiderModels.Resource}; the code-built rider instead");
+            if (model != null)
+            {
+                (head, core) = ModelBody(farOnly);
+                FindCorrectives();
+            }
+            else (head, core) = CodeBody();
+            board = New(discipline == Discipline.Board ? "snowboard" : "skis", lean);
+            if (discipline == Discipline.Board) (deck, ankleL, ankleR, flex) = Snowboard(goofy);
+            else
+            {
+                (ankleL, ankleR) = (Ski(-SKI_X, "left"), Ski(SKI_X, "right"));
+                poleL = Pole(this[B.LeftHand], "left");
+                poleR = Pole(this[B.RightHand], "right");
+            }
+            carriers = deck != null ? new[] { deck } : new[] { ankleL.parent, ankleR.parent };
+            carrierRest = Array.ConvertAll(carriers, c => c.localPosition);
+        }
+
+        /// <summary>the code-built body (the Original model): the head, torso and limbs tubes; returns the head and torso</summary>
+        (SkinnedMeshRenderer head, SkinnedMeshRenderer core) CodeBody()
+        {
             float hip = BindY(B.Hips), sp2 = BindY(B.Spine2), headY = BindY(B.Head);
 
             var headM = new RigMesh();
@@ -98,20 +124,10 @@ namespace SnowboardAnywhere.Game.RiderBody
             HeadPieces(headM, headY);
             headM.Add((int)M.Goggles, RigMesh.Box(0.2f, 0.065f, 0.06f).Rigid((int)B.Head, new Vector3(0, headY + 0.11f, -0.1f)));
             ArmsAndLegs(limbsM);
-            head = Skin("body head", headM);
-            core = Skin("body core", coreM);
-            Skin("body limbs", limbsM);
-
-            board = New(discipline == Discipline.Board ? "snowboard" : "skis", lean);
-            if (discipline == Discipline.Board) (deck, ankleL, ankleR, flex) = Snowboard(goofy);
-            else
-            {
-                (ankleL, ankleR) = (Ski(-SKI_X, "left"), Ski(SKI_X, "right"));
-                poleL = Pole(this[B.LeftHand], "left");
-                poleR = Pole(this[B.RightHand], "right");
-            }
-            carriers = deck != null ? new[] { deck } : new[] { ankleL.parent, ankleR.parent };
-            carrierRest = Array.ConvertAll(carriers, c => c.localPosition);
+            var head = Skin("body head", headM.Build("body head"));
+            var core = Skin("body core", coreM.Build("body core"));
+            Skin("body limbs", limbsM.Build("body limbs"));
+            return (head, core);
         }
 
         /// <summary>
@@ -136,13 +152,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             Rigid("board", deck, deckMesh, mats[(int)M.Board], mats[(int)M.Jacket]);
             // bindings across the board, highback on the heel edge (-x); duck stance front +15, back -6. The front (nose) is
             // the left foot riding regular; goofy, the right foot's binding is the front one. The left foot's comes first.
-            var bootMat = mats[(int)M.Boots];
-            var parts = new RigMesh();
-            parts.Add(0, RigMesh.Box(0.3f, 0.02f, 0.2f)); // baseplate, top at 0.035
-            parts.Add(0, Moved(RigMesh.Box(0.03f, 0.26f, 0.2f), -0.13f, 0.13f, 0)); // highback
-            parts.Add(0, Moved(RigMesh.Box(0.2f, 0.04f, 0.03f), 0.02f, 0.1f, -0.07f)); // toe strap
-            parts.Add(0, Moved(RigMesh.Box(0.2f, 0.04f, 0.03f), 0.02f, 0.1f, 0.07f)); // ankle strap
-            var bindingMesh = parts.Build("binding");
+            var (bindingMesh, bindingMats) = ModelBinding() ?? (BindingBoxes(), new[] { mats[(int)M.Boots] });
             var stance = goofy ? new[] { (-0.3f, 6f, "back"), (0.28f, -15f, "front") } : new[] { (-0.28f, 15f, "front"), (0.3f, -6f, "back") };
             var anchor = new Transform[2];
             var binds = new Transform[2];
@@ -152,13 +162,24 @@ namespace SnowboardAnywhere.Game.RiderBody
                 var b = binds[i] = New($"binding {which}", deck);
                 b.localPosition = V(0, 0.025f, z);
                 b.localRotation = Euler(0, ang * D2R, 0);
-                Rigid("binding", b, bindingMesh, bootMat);
+                Rigid("binding", b, bindingMesh, bindingMats);
                 // ankle above the baseplate; the boot's toe (three.js -z in the bind pose) turned to the toe edge (+x)
                 anchor[i] = New($"ankle anchor {which}", b);
                 anchor[i].localPosition = V(-0.04f, 0.01f + ANKLE_H, 0);
                 anchor[i].localRotation = Euler(0, -Mathf.PI / 2, 0);
             }
             return (deck, anchor[0], anchor[1], new BoardFlex(deckMesh, binds));
+        }
+
+        /// <summary>the code-built binding: a baseplate, the highback on the heel edge (-x), the toe and ankle straps</summary>
+        static Mesh BindingBoxes()
+        {
+            var parts = new RigMesh();
+            parts.Add(0, RigMesh.Box(0.3f, 0.02f, 0.2f)); // baseplate, top at 0.035
+            parts.Add(0, Moved(RigMesh.Box(0.03f, 0.26f, 0.2f), -0.13f, 0.13f, 0)); // highback
+            parts.Add(0, Moved(RigMesh.Box(0.2f, 0.04f, 0.03f), 0.02f, 0.1f, -0.07f)); // toe strap
+            parts.Add(0, Moved(RigMesh.Box(0.2f, 0.04f, 0.03f), 0.02f, 0.1f, 0.07f)); // ankle strap
+            return parts.Build("binding");
         }
 
         /// <summary>
@@ -291,9 +312,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>one skinned mesh over the whole skeleton and the cloth bones, a submesh per material slot; bound in the bind pose</summary>
-        SkinnedMeshRenderer Skin(string name, RigMesh m)
+        SkinnedMeshRenderer Skin(string name, Mesh mesh)
         {
-            var mesh = m.Build(name);
+            mesh.name = name;
             var t = New(name, body);
             var all = SkinBones();
             var bind = new Matrix4x4[all.Length];

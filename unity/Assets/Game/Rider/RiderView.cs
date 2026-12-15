@@ -30,6 +30,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float EDGE_OFF = 0.13f, EDGE_PIVOT_ROLL = 0.15f;
         /// <summary>BUG-047: the hip joint stays this far above the deck under it</summary>
         const float HIP_CLEAR = 0.2f;
+        /// <summary>
+        /// the knee poles' bow along the board (share of the toe-edge direction): toward each other riding, apart in a squat;
+        /// the squat blends in as the pose's hips drop from SQUAT_FROM to SQUAT_FULL (m), moving them up to SQUAT_BACK (m)
+        /// toward the heel edge. Taste values (Drew, Dec 15: "a hips low knees high squat", not knees bent flat together)
+        /// </summary>
+        const float KNEE_BOW = 0.25f, SQUAT_BOW = -0.6f, SQUAT_FROM = 0.52f, SQUAT_FULL = 0.34f, SQUAT_BACK = 0.06f;
         /// <summary>FEAT-126: lean (rad) where the deep carve pose starts blending in; all in at LEAN_MAX</summary>
         const float DEEP_FROM = 0.3f;
         /// <summary>FEAT-126: least height above the snow on a lean (m): knee joints, hip joint, wrists</summary>
@@ -177,6 +183,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <paramref name="seated"/> on a chair or in a gondola (RiderView.Seated.cs)
         /// </summary>
         public void Update(SimRider r, float dt, bool tuck, bool grab, bool seated = false)
+        {
+            Draw(r, dt, tuck, grab, seated);
+            Rig.DriveCorrectives(); // last: after the pose, the IK, the ragdoll and the cloth
+        }
+
+        void Draw(SimRider r, float dt, bool tuck, bool grab, bool seated)
         {
             SetGear(r.Goofy, r.Discipline);
             LandingKick(r, !visLive);
@@ -503,13 +515,19 @@ namespace SnowboardAnywhere.Game.RiderBody
                 // the knees soak up the mogul bumps, never through the deck (TS gives the skier's knees neither)
                 knees = free ? Mathf.Max(floor - p.hipsY, absorbHips) : 0;
             }
+            // a deep crouch is a squat: the hips sit back toward the heel edge as they drop
+            float squat = Board && free ? Smooth(SQUAT_FROM, SQUAT_FULL, p.hipsY) : 0;
+            var back = Rig[B.Hips].parent.InverseTransformDirection(Lean.rotation * Vector3.left) * (SQUAT_BACK * squat);
             ApplyFK(p, -pv, hipZ, knees);
+            Rig[B.Hips].localPosition += back;
             bool nearSnow = free && r.OnGround && Mathf.Abs(LeanAngle) > DEEP_FROM;
             // knees point where the pelvis faces (the toe edge, or a skier's tips), a snowboarder's bowed a little toward each
-            // other; FEAT-126: on a deep toeside lean both drive toward the nose instead, parallel to the snow
+            // other, opening apart over each foot's end of the board as a crouch deepens into a squat, so the knees stay high
+            // and clear of each other; FEAT-126: on a deep toeside lean both drive toward the nose instead, parallel to the snow
             var fwd = Rig[B.Hips].rotation * Vector3.forward;
             var nose = Lean.rotation * Vector3.forward;
-            float bow = Board ? 0.25f : 0, toeIn = Board && LeanAngle > 0 ? 2.5f * Smooth(DEEP_FROM, LEAN_MAX, LeanAngle) : 0;
+            float bow = Board ? Mathf.Lerp(KNEE_BOW, SQUAT_BOW, squat) : 0;
+            float toeIn = Board && LeanAngle > 0 ? 2.5f * Smooth(DEEP_FROM, LEAN_MAX, LeanAngle) : 0;
             Vector3 lp = fwd + nose * (toeIn - bow), rp = fwd + nose * (toeIn + bow);
             bool press = Board && free, deckCheck = Board && free && r.OnGround;
             if (press) PressLegs(r);
@@ -523,6 +541,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     if (lift < 0.003f) break;
                     p.hipsY += lift;
                     ApplyFK(p, -pv, hipZ);
+                    Rig[B.Hips].localPosition += back;
                     if (press) PressLegs(r);
                     FootGap = RiderIK.PinFeet(Rig, lp, rp);
                 }

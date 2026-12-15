@@ -16,6 +16,13 @@ namespace SnowboardAnywhere.Game.RiderBody
     public enum BottomFit { Shell, Baggy, Slim }
 
     /// <summary>
+    /// The rider's body: Original is the rig built in code (RiderRigClothes.cs); each other is a Blender model round
+    /// (Model/Rider_v1.fbx and on, RiderRigModel.cs), kept as a setting so a round can be compared live and the cheapest
+    /// rider stays one pick away. A new round adds a file and a value here.
+    /// </summary>
+    public enum RiderModel { Original, V1, V2, V3 }
+
+    /// <summary>
     /// A fit as the rig builds it (FEAT-596): a scale per region on the ring radii, and how far the hem hangs. The torso
     /// and arm scales are the top's, the thigh, knee, shin and cuff scales the bottom's; the knee and elbow rings are
     /// scaled less so a bent joint does not poke through.
@@ -66,6 +73,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         public BottomFit Bottom { get; }
         /// <summary>the pants in the jacket's material and colour (a race suit, an 80s one-piece)</summary>
         public bool OnePiece { get; }
+        /// <summary>the body the rig is built from</summary>
+        public RiderModel Model { get; }
 
         /// <summary>
         /// the default rider: helmet and gloves, a shell top with its flared hem over baggy pants (Drew's default, Dec 14,
@@ -73,8 +82,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         public static readonly RiderLook Default = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves);
 
-        public RiderLook(HeadPiece head, HandPiece hands, TopFit top = TopFit.Shell, BottomFit bottom = BottomFit.Baggy, bool onePiece = false)
+        public RiderLook(HeadPiece head, HandPiece hands, TopFit top = TopFit.Shell, BottomFit bottom = BottomFit.Baggy, bool onePiece = false,
+            RiderModel model = RiderModel.Original)
         {
+            Model = model;
             Head = head;
             Hands = hands;
             Top = top;
@@ -82,16 +93,23 @@ namespace SnowboardAnywhere.Game.RiderBody
             OnePiece = onePiece;
         }
 
-        /// <summary>the fit's shape for the rig</summary>
-        public FitShape Fit => FitShape.Of(Top, Bottom);
+        /// <summary>
+        /// the fit's shape for the rig; a modelled body has one fit, a shell jacket over wide pants, which the deck clearance
+        /// reads as the baggy fit
+        /// </summary>
+        public FitShape Fit => Model == RiderModel.Original ? FitShape.Of(Top, Bottom) : FitShape.Of(TopFit.Shell, BottomFit.Baggy);
 
         /// <summary>
-        /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`); null, or a key missing or unknown,
-        /// gives the default's
+        /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`, `model`); null, or a key missing or
+        /// unknown, gives the default's
         /// </summary>
         public static RiderLook FromOutfit(IDictionary<string, object> outfit) =>
             new RiderLook(Parse(outfit, "head", Default.Head), Parse(outfit, "hands", Default.Hands), Parse(outfit, "top", Default.Top),
-                Parse(outfit, "bottom", Default.Bottom), outfit != null && outfit.TryGetValue("onePiece", out var one) && one is bool b ? b : Default.OnePiece);
+                Parse(outfit, "bottom", Default.Bottom), outfit != null && outfit.TryGetValue("onePiece", out var one) && one is bool b ? b : Default.OnePiece,
+                Parse(outfit, "model", Default.Model));
+
+        /// <summary>this look with another body</summary>
+        public RiderLook WithModel(RiderModel model) => new RiderLook(Head, Hands, Top, Bottom, OnePiece, model);
 
         /// <summary>an enum from a setting string by member name only: never a number string ("1"), never an unknown name</summary>
         static T Parse<T>(IDictionary<string, object> o, string key, T fallback) where T : struct, Enum =>
@@ -107,9 +125,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         public bool Equals(RiderLook o) =>
-            o != null && Head == o.Head && Hands == o.Hands && Top == o.Top && Bottom == o.Bottom && OnePiece == o.OnePiece;
+            o != null && Head == o.Head && Hands == o.Hands && Top == o.Top && Bottom == o.Bottom && OnePiece == o.OnePiece && Model == o.Model;
         public override bool Equals(object o) => Equals(o as RiderLook);
-        public override int GetHashCode() => (int)Head | (int)Hands << 4 | (int)Top << 8 | (int)Bottom << 12 | (OnePiece ? 1 << 16 : 0);
-        public override string ToString() => $"{Head} {Hands} {Top} {Bottom}{(OnePiece ? " one-piece" : "")}";
+        public override int GetHashCode() => (int)Head | (int)Hands << 4 | (int)Top << 8 | (int)Bottom << 12 | (OnePiece ? 1 << 16 : 0) | (int)Model << 20;
+        public override string ToString() => $"{Head} {Hands} {Top} {Bottom}{(OnePiece ? " one-piece" : "")}{(Model != RiderModel.Original ? " " + Model : "")}";
     }
 }
