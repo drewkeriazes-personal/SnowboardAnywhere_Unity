@@ -147,6 +147,13 @@ SHOTS = {
     "lod1_chase": ("carveToeDeep", True, 25, (0, 4.6, 2.1), (0, 0, 0.6), None, 70, (1280, 720), SKY),
     "pole_grip": ("relaxed", False, 0, (0.75, -0.55, 0.95), (0.21, 0, 0.84), 85, None, (900, 900), SKY),
 }
+# the shoulder checks, front and three-quarter: (pose, on the board, chest height); on the board the rider faces -x
+SHOULDER_POSES = {"armsOut": (False, 1.3), "armsUpHigh": (False, 1.35), "armsCross": (False, 1.3),
+                  "tuckGrab": (True, 0.75), "neutral": (True, 1.15)}
+for _pose, (_board, _z) in SHOULDER_POSES.items():
+    _f, _q = ((-2.6, 0, _z + 0.1), (-1.8, -1.8, _z + 0.3)) if _board else ((0, -2.6, _z + 0.1), (1.8, -1.8, _z + 0.3))
+    SHOTS[f"shoulder_{_pose}_front"] = (_pose, _board, 0, _f, (0, 0, _z), 55, None, (640, 640), SKY)
+    SHOTS[f"shoulder_{_pose}_tq"] = (_pose, _board, 0, _q, (0, 0, _z), 55, None, (640, 640), SKY)
 # the meshes a shot shows in place of the default rider
 SHOW = {"variants_beanie_mitts": {"Rider_Beanie": "Rider_Helmet", "Rider_Mitts": "Rider_Gloves"}}
 LOD_SHOTS = {"lod1", "lod1_chase"}
@@ -273,14 +280,26 @@ def resized(px, height):
 
 def sheet(paths, out, height=600, gap=12):
     """the images side by side at one height (left to right in `paths` order)"""
-    tiles = [resized(pixels(p), height) for p in paths if os.path.exists(p)]
-    width = sum(t.shape[1] for t in tiles) + gap * (len(tiles) - 1)
-    canvas = np.ones((height, width, 4), dtype=np.float32) * np.array([0.12, 0.12, 0.13, 1.0], dtype=np.float32)
-    x = 0
-    for t in tiles:
-        canvas[:, x:x + t.shape[1]] = t
-        x += t.shape[1] + gap
-    img = bpy.data.images.new("sheet", width, height, alpha=True)
+    grid([paths], out, height, gap)
+
+
+def grid(rows, out, height=600, gap=12):
+    """rows of images, each row side by side at one height, the rows stacked top to bottom"""
+    bg = np.array([0.12, 0.12, 0.13, 1.0], dtype=np.float32)
+    lines = []
+    for paths in rows:
+        tiles = [resized(pixels(p), height) for p in paths if os.path.exists(p)]
+        line = np.ones((height, sum(t.shape[1] for t in tiles) + gap * (len(tiles) - 1), 4), dtype=np.float32) * bg
+        x = 0
+        for t in tiles:
+            line[:, x:x + t.shape[1]] = t
+            x += t.shape[1] + gap
+        lines.append(line)
+    width = max(line.shape[1] for line in lines)
+    canvas = np.ones((len(lines) * (height + gap) - gap, width, 4), dtype=np.float32) * bg
+    for i, line in enumerate(lines[::-1]):  # image rows run bottom to top
+        canvas[i * (height + gap):i * (height + gap) + height, :line.shape[1]] = line
+    img = bpy.data.images.new("sheet", width, canvas.shape[0], alpha=True)
     img.pixels = canvas.ravel()
     img.filepath_raw = out
     img.file_format = "PNG"
@@ -290,11 +309,14 @@ def sheet(paths, out, height=600, gap=12):
 
 
 def main():
-    only = None
+    only, tag = None, ""
     if "--" in sys.argv:
         args = sys.argv[sys.argv.index("--") + 1:]
         if "--only" in args:
             only = set(args[args.index("--only") + 1].split(","))
+        if "--before" in args:  # render the shoulder shots from an earlier build, named before_*
+            global BLEND
+            BLEND, tag = args[args.index("--before") + 1], "before_"
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     scene = bpy.context.scene
     setup_render(scene)
@@ -315,7 +337,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for name, spec in SHOTS.items():
         if only is None or name in only:
-            shoot(scene, rig, board, snow, name, spec, os.path.join(OUT, name + ".png"))
+            shoot(scene, rig, board, snow, name, spec, os.path.join(OUT, tag + name + ".png"))
     for pose in STRESS:
         name = "stress_" + pose
         if only is None or name in only or "stress" in only:
@@ -348,6 +370,8 @@ def main():
         sheet([turn("f04"), o("turn_game_front"), game("f03"), turn("f09"), o("turn_game_back"), game("f08"), o("top_down"),
                game("f23")], o("compare_both_worlds"), height=480)
         sheet([o("binding_side"), o("binding_front"), o("binding_top")], o("bindings_sheet"), height=520)
+        grid([[o(f"before_shoulder_{p}_front"), o(f"shoulder_{p}_front"), o(f"before_shoulder_{p}_tq"), o(f"shoulder_{p}_tq")]
+              for p in SHOULDER_POSES], o("compare_shoulders"), height=300)
         oni = lambda n: os.path.join(REF, "onirix", n + ".png")
         sheet([o("chase_neutral"), oni("onirix_chase_a"), o("top_down"), oni("onirix_top"), o("turn_game_front"),
                oni("onirix_side_a")], o("compare_onirix"), height=420)

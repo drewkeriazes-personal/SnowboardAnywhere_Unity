@@ -117,8 +117,24 @@ def knee_poles(chest, lean_deg):
     return (chest + NOSE * (toe_in - KNEE_BOW)).normalized(), (chest + NOSE * (toe_in + KNEE_BOW)).normalized()
 
 
+# the shoulder checks, standing relaxed: (left arm, right arm, elbow) as Blender rotations of the arms from the bind
+# pose (hanging down); the right side mirrors the left
+_Ry, _Rx, _Rz = (lambda d: Matrix.Rotation(math.radians(d), 3, "Y")), (lambda d: Matrix.Rotation(math.radians(d), 3, "X")), \
+    (lambda d: Matrix.Rotation(math.radians(d), 3, "Z"))
+ARM_CHECKS = {
+    "armsOut": (_Ry(-90), _Ry(90), _Rx(0)),  # level, out to the sides
+    "armsUpHigh": (_Ry(-165), _Ry(165), _Rx(0)),
+    "armsCross": (_Rz(-35) @ _Rx(-80), _Rz(35) @ _Rx(-80), _Rx(-35)),  # reaching forward across the chest
+}
+
+
 def solve(name, lean_deg=0.0):
     """{bone: local rotation (3x3, rest = identity)} and the hips' height for a named pose at a lean (degrees, + toeside)"""
+    if name in ARM_CHECKS:
+        hipsY, L, _ = solve("relaxed")
+        L["LeftArm"], L["RightArm"], elbow = ARM_CHECKS[name]
+        L["LeftForeArm"] = L["RightForeArm"] = elbow
+        return hipsY, L, False
     if name == "relaxed":
         L = {b: Matrix.Identity(3) for b in R.BONES}
         L["LeftArm"], L["RightArm"] = three_euler(*RELAXED["lShoulder"]), three_euler(*RELAXED["rShoulder"])
