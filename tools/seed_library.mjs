@@ -38,7 +38,8 @@ const r = process.platform === 'win32'
   // robocopy exit codes under 8 mean success (1: files copied); lock files stay behind
   ? spawnSync('robocopy', [src, dst, '/E', '/MT:16', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/XF', '*-lock', '*.lock'],
     { stdio: 'inherit' })
-  : spawnSync('cp', ['-R', src, dst], { stdio: 'inherit' });
+  // src/. copies into dst; cp -R src dst would make dst/Library when dst is an empty folder
+  : (fs.mkdirSync(dst, { recursive: true }), spawnSync('cp', ['-R', `${src}/.`, dst], { stdio: 'inherit' }));
 const ok = process.platform === 'win32' ? r.status !== null && r.status < 8 : r.status === 0;
 if (!ok) {
   console.error(`seed_library: the copy failed (exit ${r.status}); removing the partial Library`);

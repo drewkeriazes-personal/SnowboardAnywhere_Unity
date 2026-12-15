@@ -59,6 +59,10 @@ if (picked) {
     process.exit(2);
   }
   for (const k of Object.keys(platforms)) platforms[k] = platforms[k].filter(n => picked.includes(n));
+  if (only && !platforms[only].length) {
+    console.error(`none of ${picked.join(', ')} is a ${only} assembly`);
+    process.exit(2);
+  }
 }
 
 
