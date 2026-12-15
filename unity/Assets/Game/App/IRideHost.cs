@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.App
         OutrunMode MakeOutrun();
         /// <summary>Settings > Gameplay > Time trials: the gates out in every mode</summary>
         bool TimeTrialsSetting { get; }
-        /// <summary>where a ride starts: the map drop-in if there is one, else the top of the start run</summary>
+        /// <summary>where a ride starts: the map drop-in if there is one, else the resort start</summary>
         StartPoint Start();
         /// <summary>a map drop-in is the resort's new start</summary>
         void SaveSpawn(double x, double y, double heading);

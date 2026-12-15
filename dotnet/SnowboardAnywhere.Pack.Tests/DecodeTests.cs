@@ -64,6 +64,21 @@ namespace SnowboardAnywhere.Pack.Tests
         }
 
         [Test]
+        public void MetaReadsTheStart()
+        {
+            var m = PackMeta.Parse("{\"zRange\": [0, 1], \"start\": {\"x\": -722.64, \"y\": 510.17, \"heading\": 2.8, " +
+                "\"run\": \"Morningstar\", \"label\": \"Starts at The Legendary Back Bowls\", \"source\": \"landmark\"}}");
+            Assert.That((m.StartX, m.StartY, m.StartHeading), Is.EqualTo((-722.64, 510.17, 2.8)));
+            Assert.That((m.StartLabel, m.StartRun), Is.EqualTo(("Starts at The Legendary Back Bowls", "Morningstar")));
+            Assert.True(m.HasStart);
+            var bare = PackMeta.Parse("{\"zRange\": [0, 1], \"start\": {\"x\": 650, \"y\": -1300, \"heading\": 0}}");
+            Assert.True(bare.HasStart, "x, y and heading are a start");
+            Assert.That((bare.StartLabel, bare.StartRun), Is.EqualTo(((string)null, (string)null)), "label and run are optional");
+            Assert.False(PackMeta.Parse("{\"zRange\": [0, 1]}").HasStart, "no start");
+            Assert.False(PackMeta.Parse("{\"zRange\": [0, 1], \"start\": {\"x\": 1, \"heading\": 0}}").HasStart, "a start without y");
+        }
+
+        [Test]
         public void MetaReadsTheFarTreeRing()
         {
             var m = PackMeta.Parse("{\"zRange\": [0, 1], \"terrain\": {}, \"instances\": {\"treeRing\": 5, \"farTreeCount\": 7, " +

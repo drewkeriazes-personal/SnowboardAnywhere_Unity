@@ -31,11 +31,6 @@ namespace SnowboardAnywhere.Game.UI
 
         public bool metric => str("units") == "metric";
         public bool inputView => on("inputView");
-        /// <summary>the controller's rumble strength 0..1: Vibration's strength, 0 with Vibration off (TS Session applySettings)</summary>
-        public double rumbleStrength => on("rumble") ? num("vibration") : 0;
-        /// <summary>the DualSense's adaptive triggers and lightbar</summary>
-        public bool padTriggers => on("padTriggers");
-        public bool padLightbar => on("padLightbar");
         /// <summary>Settings > Audio > Effects, 0..1 (the saved field `sfx`)</summary>
         public double SfxVolume { get => num("sfx"); set => this["sfx"] = value; }
         /// <summary>Settings > Audio > Music, 0..1 (the saved field `music`)</summary>
@@ -71,6 +66,15 @@ namespace SnowboardAnywhere.Game.UI
         };
         static Dictionary<string, string> Outfit(string jacket, string pants, string helmet, string board, string gloves) =>
             new Dictionary<string, string> { ["jacket"] = jacket, ["pants"] = pants, ["helmet"] = helmet, ["board"] = board, ["gloves"] = gloves };
+        /// <summary>
+        /// FEAT-595 / FEAT-596: the pieces and the fit the rider wears and their defaults, kept in the outfit beside the colours once picked
+        /// (RiderLook reads them, the default for a missing one). Not in Defaults(), so a save with none is TS's; a preset
+        /// is colours only and keeps them.
+        /// </summary>
+        public static readonly Dictionary<string, object> OUTFIT_LOOK = new Dictionary<string, object>
+        {
+            ["head"] = "helmet", ["hands"] = "gloves", ["top"] = "shell", ["bottom"] = "baggy", ["onePiece"] = false,
+        };
         /// <summary>FEAT-130: the goggle lens that comes with each outfit preset</summary>
         public static readonly Dictionary<string, string> OUTFIT_LENS = new Dictionary<string, string>
         {
@@ -119,9 +123,6 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>FEAT-137: the actions a controller button can be bound to (KEY_GROUPS' actions in DEFAULT_PAD)</summary>
         public static readonly (string group, (string action, string label)[] list)[] PAD_GROUPS = KEY_GROUPS
             .Select(g => (g.group, g.list.Where(a => DEFAULT_PAD.Any(p => p.action == a.action)).ToArray())).Where(g => g.Item2.Length > 0).ToArray();
-
-        /// <summary>FEAT-134: the fall line setting as the rider's factor</summary>
-        public static double FALL_LINE(string s) => s == "assist" ? 0.5 : s == "off" ? 0 : 1;
 
         // ---------------------------------------------------------------- defaults and loading
 

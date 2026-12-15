@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var f = new Vector3(Mathf.Sin((float)r.Heading), 0, Mathf.Cos((float)r.Heading));
             f = (f - n * Vector3.Dot(f, n)).normalized;
             var right = Vector3.Cross(n, f).normalized;
-            Group.rotation = Quaternion.Slerp(Group.rotation, Quaternion.LookRotation(f, n), Mathf.Min(1, dt * 12));
+            Group.rotation = Quaternion.Slerp(Group.rotation, Quaternion.LookRotation(f, n), Ease(12, dt));
             baseQ = Group.rotation; // no swing when strapping back in
             // the riding follows snap when strapping back in
             _ridingFollows ??= new[] { leanF, rollF, yawLeadF, edgeUpperF, edgeHipsF, hipZF, balF, tipF };
@@ -87,7 +87,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             float soleShare = 0.6f + 0.4f * deep;
             float speed = (float)gait.speed, stand = Smooth(0.38f, 0.75f, u), sprint = Smooth(1.6f, 3.4f, speed);
             FootPoseTarget(r, dt, u, soleShare, stand, sprint);
-            pose.LerpTo(target, Mathf.Min(1, dt * 12));
+            pose.LerpTo(target, Ease(12, dt));
+            Blend.Clear(); // on foot eases the pose itself; riding resumes from it, as after a crash
             float a = Smooth(0.85f, 1, u) * Mathf.Min(1, speed / 1.2f), ph = (float)gait.phase * Mathf.PI * 2;
             WalkCycleFK(dt, a, ph, sprint);
 
@@ -109,9 +110,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         void FootPoseTarget(SimRider r, float dt, float u, float soleShare, float stand, float sprint)
         {
             var t = target.Copy(P.neutral);
-            _crawl += ((r.Crawling ? 1 : 0) - _crawl) * Mathf.Min(1, dt * 5);
-            _shoulder += ((r.Sprinting && !r.Crawling && Board ? 1 : 0) - _shoulder) * Mathf.Min(1, dt * 4);
-            _slip += ((r.Slipping ? 1 : 0) - _slip) * Mathf.Min(1, dt * 8);
+            _crawl += ((r.Crawling ? 1 : 0) - _crawl) * Ease(5, dt);
+            _shoulder += ((r.Sprinting && !r.Crawling && Board ? 1 : 0) - _shoulder) * Ease(4, dt);
+            _slip += ((r.Slipping ? 1 : 0) - _slip) * Ease(8, dt);
             _walk.Copy(Poses.Walk).LerpTo(Poses.Sprint, sprint);
             if (_crawl > 0.001f) _walk.LerpTo(Poses.Crawl, _crawl);
             t.LerpTo(_walk, stand);

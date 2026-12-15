@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Hud.Tests
     public class KeyHintsTests
     {
         /// <summary>TS's default layout (Settings.DEFAULT_KEYS) and pad map (DEFAULT_PAD), keys marked [..] to show where K marks</summary>
-        sealed class Defaults : IKeyLabels
+        internal sealed class Defaults : IKeyLabels
         {
             public bool Pad;
             public bool StrapBound = true;

@@ -11,11 +11,11 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
-    /// The rules on top of the modes, in the production ride (TS modes/Modes.ts, YetiEgg.ts): Settings > Gameplay > Time
-    /// trials puts the gates out in Free ride and T goes to the nearest course start; ducking the boundary rope wakes the
-    /// out of bounds yeti (odds set to 1) with its toast, and going back to the menu sends it away; Outrun's boost key
-    /// burns adrenaline for the boost, which the rider and the camera feel and a new run starts without; and C's camera becomes the default camera. Play mode, on the
-    /// GPU, needs packs/vail.
+    /// What only the production ride can show of the rules on top of the modes (TS RidingState, YetiEgg.ts): C's camera
+    /// becomes Settings > Default camera (RideFlow's camera watch and the App's setting), and ducking the boundary rope
+    /// wakes the out of bounds yeti (odds set to 1), drawn and toasted, until the menu sends it away. The rules themselves
+    /// are dotnet's (Ride.Tests, YetiEggCheckTests); this is their wiring, in one boot. Play mode, on the GPU, needs
+    /// packs/vail.
     /// </summary>
     public sealed class RideRulesTests
     {
@@ -55,59 +55,32 @@ namespace SnowboardAnywhere.Game.App.Tests
             for (int i = 0; i < n; i++) _app.Rides.Step(Dt, new Sim.Input());
         }
 
-        /// <summary>the rider 150 m across the slope: RIDE starts 6 m above Born Free's start gate, where T would land too</summary>
-        static void AwayFromTheStart()
-        {
-            var r = _app.Rides.Session.Rider;
-            _app.Rides.Session.Place(r.X + 150, r.Y, r.Heading, false);
-        }
-
-        static void SetTrials(bool on)
-        {
-            _app.Settings["timeTrials"] = on;
-            _app.Rides.ApplySettings("timeTrials");
-        }
-
         [UnityTest, Timeout(900000)]
-        public IEnumerator TimeTrialsSettingAndTheTKey()
+        public IEnumerator TheCycledCameraIsTheDefaultAndTheRopeWakesTheYeti()
         {
             yield return Boot();
+
+            // the app's own frames: C saves the camera it cycles to (TS RidingState); free fly does not
             Ride(Mode.free);
-            var rides = _app.Rides;
-            var r = rides.Session.Rider;
-            Assert.False(rides.TrialsOn, "off by default");
-            Assert.False(_app.Scene.Trial.Enabled, "no gates in Free ride by default");
-            AwayFromTheStart();
-            double x0 = r.X, y0 = r.Y;
-            rides.TrialKey();
-            Assert.AreEqual((x0, y0), (r.X, r.Y), "T does nothing while the gates are in");
+            Assert.AreEqual("chase", _app.Settings.str("camera"), "TS's default camera");
+            while (_app.Scene.Rig == null) yield return null;
+            yield return null; // the ride has seen the rig
+            var rig = _app.Scene.Rig;
+            Assert.AreEqual(CameraMode.chase, rig.mode, "the ride starts in the default camera");
+            rig.Frame((float)Dt, new CameraInput { cycle = true });
+            yield return null;
+            Assert.AreEqual(CameraMode.close, rig.mode);
+            Assert.AreEqual("close", _app.Settings.str("camera"), "C's pick is the default now");
+            rig.Frame((float)Dt, new CameraInput { fly = true });
+            yield return null;
+            Assert.AreEqual(CameraMode.free, rig.mode);
+            Assert.AreEqual("close", _app.Settings.str("camera"), "free fly is never the default");
+            rig.Frame((float)Dt, new CameraInput { fly = true });
+            yield return null;
+            Assert.False(_app.Scene.Detached, "out of free fly, so the yeti tracks the rider");
 
-            SetTrials(true);
-            Assert.True(rides.TrialsOn && _app.Scene.Trial.Enabled, "the setting puts the gates out in Free ride");
-
-            var near = rides.Trial.nearestStart(r.X, r.Y);
-            Assert.NotNull(near, "Vail has courses");
-            rides.TrialKey();
-            double back = System.Math.Sqrt(System.Math.Pow(r.X - near.start[0], 2) + System.Math.Pow(r.Y - near.start[1], 2));
-            Assert.That(back, Is.EqualTo(6).Within(1e-6), "T: 6 m above the nearest start gate on its line");
-            Assert.That(r.Heading, Is.EqualTo(System.Math.Atan2(near.dir[0], near.dir[1])).Within(1e-9), "facing down the course");
-            // the app's own frames from here: the rider settles into the gate and the HUD draws
-            for (float s = Time.time; Time.time - s < 1;) yield return null;
-            Assert.AreNotEqual(TrialState.idle, rides.Trial.state, "the trial arms at the gate in Free ride");
-            Assert.AreEqual(DisplayStyle.Flex, _app.Hud.el.Q("trial").style.display.value, "the trial panel shows");
-
-            SetTrials(false);
-            Assert.False(rides.TrialsOn || _app.Scene.Trial.Enabled, "off again: the gates go");
-            Assert.AreEqual(TrialState.idle, rides.Trial.state, "and the run with them");
-            _app.BackToMenu();
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator DuckingTheRopeWakesTheYeti()
-        {
-            yield return Boot();
+            // the test steps the ride from here, so the rider is only where it is placed
             _app.enabled = false;
-            Ride(Mode.free);
             var rides = _app.Rides;
             var egg = rides.Egg;
             Assert.NotNull(egg.dice, "Vail has a boundary");
@@ -126,68 +99,6 @@ namespace SnowboardAnywhere.Game.App.Tests
             _app.BackToMenu();
             Assert.False(egg.on, "back to the menu: it is gone");
             Assert.AreEqual(0, rides.YetiMonsters.Shown, "and so is its view");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator OutrunBoost()
-        {
-            yield return Boot();
-            _app.enabled = false;
-            SetTrials(true);
-            Ride(Mode.outrun);
-            var rides = _app.Rides;
-            var o = rides.Outrun;
-            var r = rides.Session.Rider;
-            Assert.True(o.running, "the run is on");
-            AwayFromTheStart();
-            double x0 = r.X, y0 = r.Y;
-            rides.TrialKey();
-            Assert.AreEqual((x0, y0), (r.X, r.Y), "T does nothing while Outrun runs");
-
-            rides.BoostKey();
-            Assert.False(o.boosting, "no adrenaline, no boost");
-            o.adrenaline = Outrun.BOOST_COST;
-            rides.BoostKey();
-            Assert.True(o.boosting, "the boost key boosts");
-            Steps(1);
-            Assert.True(r.Boost, "the rider feels it (less drag)");
-            Assert.AreEqual(12, _app.Scene.FovBoost, "and the camera widens");
-
-            _app.BackToMenu();
-            Ride(Mode.outrun);
-            Steps(1);
-            Assert.False(r.Boost, "a new run starts without it");
-            Assert.AreEqual(0, _app.Scene.FovBoost);
-            _app.BackToMenu();
-            Ride(Mode.free);
-            rides.BoostKey();
-            Steps(1);
-            Assert.False(r.Boost, "no boost outside Outrun");
-            _app.BackToMenu();
-        }
-
-        /// <summary>C saves the camera it cycles to as Settings > Default camera (TS RidingState); free fly does not</summary>
-        [UnityTest, Timeout(900000)]
-        public IEnumerator TheCycledCameraIsTheDefault()
-        {
-            yield return Boot();
-            Ride(Mode.free);
-            Assert.AreEqual("chase", _app.Settings.str("camera"), "TS's default camera");
-            while (_app.Scene.Rig == null) yield return null;
-            yield return null; // the ride has seen the rig
-            var rig = _app.Scene.Rig;
-            Assert.AreEqual(CameraMode.chase, rig.mode, "the ride starts in the default camera");
-
-            rig.Frame((float)Dt, new CameraInput { cycle = true });
-            yield return null;
-            Assert.AreEqual(CameraMode.close, rig.mode);
-            Assert.AreEqual("close", _app.Settings.str("camera"), "C's pick is the default now");
-
-            rig.Frame((float)Dt, new CameraInput { fly = true });
-            yield return null;
-            Assert.AreEqual(CameraMode.free, rig.mode);
-            Assert.AreEqual("close", _app.Settings.str("camera"), "free fly is never the default");
-            _app.BackToMenu();
         }
 
         /// <summary>two points 5 m either side of the middle of a roped span: (in, out)</summary>

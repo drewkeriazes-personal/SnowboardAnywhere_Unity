@@ -1,0 +1,115 @@
+using System;
+using System.Collections.Generic;
+
+namespace SnowboardAnywhere.Game.RiderBody
+{
+    /// <summary>What the rider wears on the head; the goggles stay on the face with every one</summary>
+    public enum HeadPiece { Helmet, Beanie, Hood, Bare }
+
+    /// <summary>What the rider wears on the hands</summary>
+    public enum HandPiece { Gloves, Mitts }
+
+    /// <summary>The jacket's fit: a shell, a puffy, a hoodie (hem lower, a hood on the back), a tall tee (long past the hips)</summary>
+    public enum TopFit { Shell, Puffy, Hoodie, TallTee }
+
+    /// <summary>The pants' fit</summary>
+    public enum BottomFit { Shell, Baggy, Slim }
+
+    /// <summary>
+    /// A fit as the rig builds it (FEAT-596): a scale per region on the ring radii, and how far the hem hangs. The torso
+    /// and arm scales are the top's, the thigh, knee, shin and cuff scales the bottom's; the knee and elbow rings are
+    /// scaled less so a bent joint does not poke through.
+    /// </summary>
+    public readonly struct FitShape
+    {
+        public readonly float Torso, Arm, Elbow, HemDrop, HemFlare, Thigh, Knee, Shin, Cuff;
+        /// <summary>a hood bump on the back of the neck; a ring stacked over the boot and a dropped crotch (baggy)</summary>
+        public readonly bool Hood, BootRing, DropCrotch;
+
+        FitShape(float torso, float arm, float elbow, float hemDrop, float hemFlare, bool hood,
+            float thigh, float knee, float shin, float cuff, bool bootRing)
+        {
+            Torso = torso; Arm = arm; Elbow = elbow; HemDrop = hemDrop; HemFlare = hemFlare; Hood = hood;
+            Thigh = thigh; Knee = knee; Shin = shin; Cuff = cuff; BootRing = DropCrotch = bootRing;
+        }
+
+        /// <summary>the fit table (taste values; RiderView's deck clearance adds the shin's and thigh's extra radius)</summary>
+        public static FitShape Of(TopFit top, BottomFit bottom)
+        {
+            var (t, a, e, h, f, hood) = top switch
+            {
+                TopFit.Puffy => (1.25f, 1.25f, 1.15f, 0f, 1f, false),
+                TopFit.Hoodie => (1.08f, 1.05f, 1.05f, 0.08f, 1f, true),
+                TopFit.TallTee => (1.1f, 1f, 1f, 0.25f, 1.15f, false),
+                _ => (1f, 1f, 1f, 0f, 1f, false),
+            };
+            var (th, k, sh, c, boot) = bottom switch
+            {
+                BottomFit.Baggy => (1.2f, 1.12f, 1.3f, 1.35f, true),
+                BottomFit.Slim => (0.85f, 0.85f, 0.85f, 0.85f, false),
+                _ => (1f, 1f, 1f, 1f, false),
+            };
+            return new FitShape(t, a, e, h, f, hood, th, k, sh, c, boot);
+        }
+    }
+
+    /// <summary>
+    /// The rider's look: the pieces the rig builds (the outfit's colours are the materials'). Read from the outfit setting,
+    /// whose strings are the members' lowercase names; a value this build has no piece for gives the default. The rig is
+    /// rebuilt only when the look changes, so it compares by value. Plain C#, so the dotnet tests read it.
+    /// </summary>
+    public sealed class RiderLook : IEquatable<RiderLook>
+    {
+        public HeadPiece Head { get; }
+        public HandPiece Hands { get; }
+        public TopFit Top { get; }
+        public BottomFit Bottom { get; }
+        /// <summary>the pants in the jacket's material and colour (a race suit, an 80s one-piece)</summary>
+        public bool OnePiece { get; }
+
+        /// <summary>
+        /// the default rider: helmet and gloves, a shell top with its flared hem over baggy pants (Drew's default, Dec 14,
+        /// #281; TS's rider is a shell over shell pants)
+        /// </summary>
+        public static readonly RiderLook Default = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves);
+
+        public RiderLook(HeadPiece head, HandPiece hands, TopFit top = TopFit.Shell, BottomFit bottom = BottomFit.Baggy, bool onePiece = false)
+        {
+            Head = head;
+            Hands = hands;
+            Top = top;
+            Bottom = bottom;
+            OnePiece = onePiece;
+        }
+
+        /// <summary>the fit's shape for the rig</summary>
+        public FitShape Fit => FitShape.Of(Top, Bottom);
+
+        /// <summary>
+        /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`); null, or a key missing or unknown,
+        /// gives the default's
+        /// </summary>
+        public static RiderLook FromOutfit(IDictionary<string, object> outfit) =>
+            new RiderLook(Parse(outfit, "head", Default.Head), Parse(outfit, "hands", Default.Hands), Parse(outfit, "top", Default.Top),
+                Parse(outfit, "bottom", Default.Bottom), outfit != null && outfit.TryGetValue("onePiece", out var one) && one is bool b ? b : Default.OnePiece);
+
+        /// <summary>an enum from a setting string by member name only: never a number string ("1"), never an unknown name</summary>
+        static T Parse<T>(IDictionary<string, object> o, string key, T fallback) where T : struct, Enum =>
+            o != null && o.TryGetValue(key, out var v) && v is string s
+            && Array.Exists(Enum.GetNames(typeof(T)), n => string.Equals(n, s, StringComparison.OrdinalIgnoreCase))
+            && Enum.TryParse(s, true, out T e) ? e : fallback;
+
+        /// <summary>the setting string for a piece</summary>
+        public static string Key<T>(T piece) where T : struct, Enum
+        {
+            string n = piece.ToString();
+            return char.ToLowerInvariant(n[0]) + n.Substring(1);
+        }
+
+        public bool Equals(RiderLook o) =>
+            o != null && Head == o.Head && Hands == o.Hands && Top == o.Top && Bottom == o.Bottom && OnePiece == o.OnePiece;
+        public override bool Equals(object o) => Equals(o as RiderLook);
+        public override int GetHashCode() => (int)Head | (int)Hands << 4 | (int)Top << 8 | (int)Bottom << 12 | (OnePiece ? 1 << 16 : 0);
+        public override string ToString() => $"{Head} {Hands} {Top} {Bottom}{(OnePiece ? " one-piece" : "")}";
+    }
+}

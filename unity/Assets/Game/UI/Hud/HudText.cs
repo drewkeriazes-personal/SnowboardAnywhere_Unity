@@ -108,7 +108,8 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>the HUD line's small dim text (TS #hud .dim: 12px at .75)</summary>
         static string Dim(string s) => $"<size=12><color=#FFFFFFBF>{s}</color></size>";
-        static string Raw(string s) => s.Length == 0 ? s : $"<noparse>{s}</noparse>";
+        /// <summary>text shown as is inside rich text (a name with a &lt; in it is not read as a tag); null and "" give ""</summary>
+        public static string Raw(string s) => string.IsNullOrEmpty(s) ? "" : $"<noparse>{s}</noparse>";
 
         /// <summary>
         /// TS hudLine: speed, height, slope and the snow (the conditions readout with its hold, `now` in seconds), the run

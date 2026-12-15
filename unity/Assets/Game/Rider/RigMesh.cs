@@ -11,12 +11,41 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// </summary>
     public sealed class RigMesh
     {
-        /// <summary>a ring of a tube: height, radii across (x) and through (z), centre offset, bone weights</summary>
+        /// <summary>
+        /// a ring of a tube: height, radii across (x) and through (z), centre offset, bone weights. FEAT-596: `sway` and
+        /// `occ` go into the colour stream (R the sway mask, G = 1 - occ the baked occlusion); `split` gives each vertex
+        /// that share of weight from the leg bone on its side (`legL` at -x, `legR` at +x), so a hem swings with the thighs.
+        /// `flaps` hand a share of the ring's own weight (not the leg's) to cloth bones (RiderRigCloth.cs)
+        /// </summary>
         public struct Ring
         {
-            public float y, rx, rz, x, z;
+            public float y, rx, rz, x, z, sway, occ, split;
+            public int legL, legR;
             public (int bone, float w)[] w;
+            public Flap[] flaps;
         }
+
+        /// <summary>
+        /// a share of a ring's weight on four cloth bones by quadrant: right (three.js +x), back (+z), left, front. A vertex
+        /// at angle a gives each cos^2 or sin^2 of a on its side, which sum to 1; a centred piece names one bone four times.
+        /// </summary>
+        public struct Flap
+        {
+            public int right, back, left, front;
+            public float share;
+
+            public Flap(float share, int right, int back, int left, int front)
+            {
+                this.share = share; this.right = right; this.back = back; this.left = left; this.front = front;
+            }
+
+            public Flap(float share, int bone) : this(share, bone, bone, bone, bone) { }
+
+            public Flap Scaled(float k) => new Flap(share * k, right, back, left, front);
+        }
+
+        /// <summary>a vertex's colour where nothing is marked: no sway, no occlusion</summary>
+        public static readonly Color Plain = new Color(0, 1, 0, 1);
 
         /// <summary>one piece in three.js's frame, before it is mirrored in</summary>
         public sealed class Piece
@@ -24,8 +53,19 @@ namespace SnowboardAnywhere.Game.RiderBody
             public readonly List<Vector3> pos = new List<Vector3>(), nrm = new List<Vector3>();
             public readonly List<int> idx = new List<int>();
             public readonly List<BoneWeight> w = new List<BoneWeight>();
+            /// <summary>the colour stream, one per vertex, or empty for <see cref="Plain"/></summary>
+            public readonly List<Color> col = new List<Color>();
 
             public void Translate(Vector3 d) { for (int i = 0; i < pos.Count; i++) pos[i] += d; }
+
+            /// <summary>stretch about the origin by `s` per axis; the normals by its inverse, so they stay normal to the surface</summary>
+            public Piece Scale(Vector3 s)
+            {
+                var inv = new Vector3(1 / s.x, 1 / s.y, 1 / s.z);
+                for (int i = 0; i < pos.Count; i++) pos[i] = Vector3.Scale(pos[i], s);
+                for (int i = 0; i < nrm.Count; i++) nrm[i] = Vector3.Scale(nrm[i], inv).normalized;
+                return this;
+            }
 
             /// <summary>area-weighted vertex normals (three.js computeVertexNormals)</summary>
             public void Normals()
@@ -65,6 +105,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         // ---- the mesh being built: vertices in Unity's frame, one triangle list per submesh
         readonly List<Vector3> pos = new List<Vector3>(), nrm = new List<Vector3>();
         readonly List<BoneWeight> w = new List<BoneWeight>();
+        readonly List<Color> col = new List<Color>();
         readonly List<List<int>> subs = new List<List<int>>();
 
         public void Add(int sub, Piece p)
@@ -74,6 +115,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var v in p.pos) pos.Add(new Vector3(v.x, v.y, -v.z));
             foreach (var v in p.nrm) nrm.Add(new Vector3(v.x, v.y, -v.z));
             if (p.w.Count > 0) w.AddRange(p.w);
+            if (p.col.Count == p.pos.Count) col.AddRange(p.col);
+            else for (int i = 0; i < p.pos.Count; i++) col.Add(Plain);
             var t = subs[sub];
             for (int i = 0; i < p.idx.Count; i += 3) t.AddRange(new[] { p.idx[i] + b, p.idx[i + 2] + b, p.idx[i + 1] + b });
         }
@@ -83,6 +126,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var m = new Mesh { name = name };
             m.SetVertices(pos);
             m.SetNormals(nrm);
+            m.SetColors(col);
             if (w.Count == pos.Count) m.boneWeights = w.ToArray();
             m.subMeshCount = subs.Count;
             for (int i = 0; i < subs.Count; i++) m.SetTriangles(subs[i], i);
@@ -109,7 +153,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                     {
                         y = a.y + (b.y - a.y) * t, rx = a.rx + (b.rx - a.rx) * t, rz = a.rz + (b.rz - a.rz) * t,
                         x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t,
+                        sway = a.sway + (b.sway - a.sway) * t, occ = a.occ + (b.occ - a.occ) * t, split = a.split + (b.split - a.split) * t,
+                        legL = a.split > 0 ? a.legL : b.legL, legR = a.split > 0 ? a.legR : b.legR,
                         w = a.w.Select(e => (e.bone, e.w * (1 - t))).Concat(b.w.Select(e => (e.bone, e.w * t))).ToArray(),
+                        flaps = Blend(a.flaps, 1 - t, b.flaps, t),
                     });
                 }
             }
@@ -120,7 +167,9 @@ namespace SnowboardAnywhere.Game.RiderBody
                 {
                     float a = (float)k / radial * Mathf.PI * 2;
                     p.pos.Add(new Vector3(r.x + Mathf.Cos(a) * r.rx, r.y, r.z + Mathf.Sin(a) * r.rz));
-                    p.w.Add(Weights(r.w));
+                    float c = Mathf.Cos(a), sn = Mathf.Sin(a);
+                    p.w.Add(Weights(Split(r, Flapped(r, Mathf.Max(0, c), Mathf.Max(0, sn), Mathf.Max(0, -c), Mathf.Max(0, -sn)), c)));
+                    p.col.Add(new Color(r.sway, 1 - r.occ, 0, 1));
                 }
             for (int i = 0; i < all.Count - 1; i++)
                 for (int k = 0; k < radial; k++)
@@ -132,7 +181,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 var r = all[ri];
                 int ci = p.pos.Count;
-                p.pos.Add(new Vector3(r.x, r.y, r.z)); p.w.Add(Weights(r.w));
+                p.pos.Add(new Vector3(r.x, r.y, r.z)); p.w.Add(Weights(Flapped(r, 0.5f, 0.5f, 0.5f, 0.5f))); p.col.Add(new Color(r.sway, 1 - r.occ, 0, 1));
                 for (int k = 0; k < radial; k++)
                 {
                     int a = ri * radial + k, b = ri * radial + (k + 1) % radial;
@@ -146,7 +195,46 @@ namespace SnowboardAnywhere.Game.RiderBody
             return p;
         }
 
-        static BoneWeight Weights((int bone, float w)[] ws)
+        /// <summary>
+        /// weights `w` at a vertex `side` across the ring (cos of its angle, -1 the left): `split` of them to that side's leg
+        /// </summary>
+        static (int bone, float w)[] Split(Ring r, (int bone, float w)[] w, float side)
+        {
+            if (r.split <= 0) return w;
+            float s = r.split * Mathf.Abs(side);
+            var o = new (int bone, float w)[w.Length + 1];
+            for (int i = 0; i < w.Length; i++) o[i] = (w[i].bone, w[i].w * (1 - s));
+            o[w.Length] = (side < 0 ? r.legL : r.legR, s);
+            return o;
+        }
+
+        /// <summary>
+        /// a ring's weights with its flaps' shares moved onto their cloth bones, the quadrant roots (cos and sin of the
+        /// vertex's angle, each clamped to its side) squared so the four sum to 1; (0.5, 0.5, 0.5, 0.5) for a centre
+        /// </summary>
+        static (int bone, float w)[] Flapped(Ring r, float right, float back, float left, float front)
+        {
+            if (r.flaps == null || r.flaps.Length == 0) return r.w;
+            float total = r.flaps.Sum(f => f.share);
+            var o = new List<(int bone, float w)>(r.w.Length + 4 * r.flaps.Length);
+            foreach (var e in r.w) o.Add((e.bone, e.w * (1 - total)));
+            foreach (var f in r.flaps)
+            {
+                o.Add((f.right, f.share * right * right)); o.Add((f.back, f.share * back * back));
+                o.Add((f.left, f.share * left * left)); o.Add((f.front, f.share * front * front));
+            }
+            return o.ToArray();
+        }
+
+        /// <summary>two rings' flaps between them, each share scaled by its ring's part</summary>
+        static Flap[] Blend(Flap[] a, float ka, Flap[] b, float kb)
+        {
+            if (a == null && b == null) return null;
+            return (a ?? new Flap[0]).Select(f => f.Scaled(ka)).Concat((b ?? new Flap[0]).Select(f => f.Scaled(kb))).ToArray();
+        }
+
+        /// <summary>a vertex's skin: the four largest weights, normalised</summary>
+        public static BoneWeight Weights((int bone, float w)[] ws)
         {
             var e = ws.GroupBy(x => x.bone).Select(g => (bone: g.Key, w: g.Sum(x => x.w))).OrderByDescending(x => x.w).Take(4).ToArray();
             float s = e.Sum(x => x.w);

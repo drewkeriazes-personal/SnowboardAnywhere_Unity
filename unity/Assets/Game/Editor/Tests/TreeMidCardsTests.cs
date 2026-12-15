@@ -57,7 +57,7 @@ namespace SnowboardAnywhere.Game.EditorTests
                 for (int i = 0; i < a.Length; i++)
                     if (Mathf.Max(Mathf.Abs(a[i].r - b[i].r), Mathf.Abs(a[i].g - b[i].g), Mathf.Abs(a[i].b - b[i].b)) > 16) differ++;
                 TestContext.WriteLine($"drawn without the mid cards {string.Join(" ", drawnFull)}, with {string.Join(" ", drawnMid)}; "
-                    + $"rocks live {trees.LiveIn(TreeRenderer.RockLayer).count} in {rocks.PlacedCells} cells, pending {rocks.Pending}, "
+                    + $"rocks live {trees.LiveIn(InstanceLayer.Rock).count} in {rocks.PlacedCells} cells, pending {rocks.Pending}, "
                     + $"drawn {rocksMain}, casting {rocksShadow}; {differ} of {a.Length} pixels moved more than 16");
                 Assert.AreEqual(0, drawnFull[4], "with the mid edge past LOD0's reach, no tree takes the one-quad cards");
                 Assert.That(drawnMid[4], Is.GreaterThan(drawnMid[0] / 2), "most LOD0 trees in view are past 300 m");

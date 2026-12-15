@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.Options.Console",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Terrain",

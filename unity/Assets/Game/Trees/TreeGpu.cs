@@ -1,7 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
 using SnowboardAnywhere.Game.World;
-using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Trees
 {
@@ -13,7 +12,8 @@ namespace SnowboardAnywhere.Game.Trees
     [StructLayout(LayoutKind.Sequential)]
     public struct TreeGpu
     {
-        public Vector3 Pos;
+        /// <summary>three floats, as Vector3 and the shader's float3</summary>
+        public Float3 Pos;
         public uint Hr, Bits, Tint, Trim;
 
         public const int Stride = 28;
@@ -32,15 +32,14 @@ namespace SnowboardAnywhere.Game.Trees
         /// thinning byte, <paramref name="variant"/> (2 bits), <paramref name="tint"/> and <paramref name="trim"/> are the
         /// kit's own. <paramref name="turns"/> is the yaw as a share of a turn.
         /// </summary>
-        public static TreeGpu Extra(Vector3 pos, double h, double r, double turns, uint variant, int kit, uint tint, uint trim) => new TreeGpu
+        public static TreeGpu Extra(Float3 pos, double h, double r, double turns, uint variant, int kit, uint tint, uint trim) => new TreeGpu
         {
             Pos = pos,
-            Hr = Mathf.FloatToHalf((float)h) | (uint)Mathf.FloatToHalf((float)r) << 16,
+            Hr = UnityMath.FloatToHalf((float)h) | (uint)UnityMath.FloatToHalf((float)r) << 16,
             Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | ExtraSpecies << 10 | (variant & 3u) << 14 | (uint)kit << 16,
             Tint = tint,
             Trim = trim,
         };
-
 
         /// <summary>a cell's trees, staged off the main thread</summary>
         public static TreeGpu[] Stage(TreeCell c)
@@ -57,8 +56,8 @@ namespace SnowboardAnywhere.Game.Trees
                 TrimLean.StageTrim(c.Trim, c.Lean, i, c.Yaw[i], trim, 0);
                 o[i] = new TreeGpu
                 {
-                    Pos = WorldFrame.ToUnity(d[r], d[r + 1], d[r + 2] - 0.3),
-                    Hr = Mathf.FloatToHalf(d[r + 3]) | (uint)Mathf.FloatToHalf(c.Crown[i]) << 16,
+                    Pos = WorldFrame.Point(d[r], d[r + 1], d[r + 2] - 0.3),
+                    Hr = UnityMath.FloatToHalf(d[r + 3]) | (uint)UnityMath.FloatToHalf(c.Crown[i]) << 16,
                     Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)c.Species[i] << 10 | (uint)c.Variant[i] << 14
                         | (uint)Math.Min(255, (int)(c.Thin[i] * 256)) << 16 | Quantize(c.Grow[i], 255 / 16.0) << 24,
                     Tint = Quantize(c.Tint[i * 3] - 0.85, 0.3) | Quantize(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8 | Quantize(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16,

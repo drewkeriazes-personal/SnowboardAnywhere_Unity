@@ -15,16 +15,16 @@ using AppState = SnowboardAnywhere.Game.App.AppState;
 namespace SnowboardAnywhere.Game.UI.Map.Tests
 {
     /// <summary>
-    /// FEAT-453 (U-70): every map key and pad button in the README on Main.unity, with a virtual keyboard and pad (Input
-    /// System state events) and the mouse as UI Toolkit pointer events, and the drop zones landing the rider where TS does
-    /// (fixtures/map/vail-dropzones.json): one of each kind, by click, Enter and Cross. Play mode, on the GPU, with packs/vail.
+    /// FEAT-453 (U-70): the map's keys, pad and mouse reaching the 2D map and the mountain view on Main.unity, with a
+    /// virtual keyboard and pad (Input System state events) and the mouse as UI Toolkit pointer events: a 2D drop-in saved
+    /// as the start, a mountain view pick flying, Outrun waiting for the map. Every key and button rule is MapControls,
+    /// tested in dotnet Map.Tests. Play mode, on the GPU, with packs/vail.
     /// </summary>
     public sealed class MapKeysTests
     {
         Keyboard kb;
         Gamepad pad;
         App.App app;
-        ZoneFixture ts;
         InputSettings.BackgroundBehavior background;
         InputSettings.EditorInputBehaviorInPlayMode editorInput;
 
@@ -43,7 +43,6 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             kb = InputSystem.AddDevice<Keyboard>("MapTestKeyboard");
-            ts = ZoneFixture.Load("vail");
             SceneManager.LoadScene("Main");
             yield return null;
             app = UnityEngine.Object.FindAnyObjectByType<App.App>();
@@ -124,27 +123,6 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Submit(app.Menu.el.Q<Button>("ride"));
             yield return null;
             Assert.AreEqual(AppState.Ride, app.State);
-        }
-
-        /// <summary>wait out a mountain view flight (fly, wait, land, drop): back to riding</summary>
-        IEnumerator Land()
-        {
-            Assert.NotNull(view.flight, "the pick flies down to the zone");
-            float t0 = Time.realtimeSinceStartup;
-            while (view.flight != null) { Assert.Less(Time.realtimeSinceStartup - t0, 120, "the flight lands"); yield return null; }
-            Assert.AreEqual(AppState.Ride, app.State, "the drop hands back to riding");
-            Assert.False(screen.open, "the map is closed");
-        }
-
-        void AssertAt(string zone)
-        {
-            var z = ts.zones.First(k => k.name == zone);
-            Assert.AreEqual(z.dropX, app.Rides.Session.Rider.X, 0.01, $"{zone}: x as TS");
-            Assert.AreEqual(z.dropY, app.Rides.Session.Rider.Y, 0.01, $"{zone}: y as TS");
-            Assert.AreEqual(0, Math.Atan2(Math.Sin(app.Rides.Session.Rider.Heading - z.dropH), Math.Cos(app.Rides.Session.Rider.Heading - z.dropH)), 1e-3, $"{zone}: heading as TS");
-            var s = Spawn.Load(app.Saves, app.PackSlug);
-            Assert.NotNull(s, "the drop is saved as spawn:vail");
-            Assert.AreEqual(z.dropX, s[0], 1e-6); Assert.AreEqual(z.dropY, s[1], 1e-6);
         }
 
         /// <summary>M while riding opens the mountain view the map was last left in</summary>
@@ -248,39 +226,14 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.IsNull(app.Rides.SpawnPoint);
         }
 
-        [UnityTest, Timeout(900000)]
-        public IEnumerator FlatMapPad()
-        {
-            yield return Ride();
-            yield return Pad(Button(GamepadButton.DpadRight));
-            Assert.AreEqual(AppState.Map, app.State, "D-pad right opens the map");
-            double cx = map2d.cx, z = map2d.zoom;
-            yield return Pad(new GamepadState { leftStick = new Vector2(1, 0) }, 20);
-            Assert.Greater(map2d.cx, cx + 1, "the left stick moves the crosshair");
-            Assert.NotNull(map2d.padHelp, "the crosshair and the pad help");
-            Assert.True(map2d.to3d.Glyph.style.display == DisplayStyle.Flex, "the pad's glyph on the 3D button");
-            Assert.AreEqual("Y", map2d.to3d.Glyph.text, "Triangle / Y as the test's generic pad labels it");
-            yield return Pad(new GamepadState { rightTrigger = 1 }, 20);
-            Assert.Greater(map2d.zoom, z, "R2 zooms in");
-            z = map2d.zoom;
-            yield return Pad(new GamepadState { leftTrigger = 1 }, 10);
-            Assert.Less(map2d.zoom, z, "L2 zooms out");
-            yield return Pad(Button(GamepadButton.North));
-            Assert.True(view.on, "Triangle: the 3D view");
-            Assert.AreEqual("Y", view.to2d.Glyph.text, "and on the 2D button");
-            yield return Pad(Button(GamepadButton.North));
-            Assert.False(view.on, "Triangle again: the 2D map");
-            yield return Pad(Button(GamepadButton.East));
-            Assert.AreEqual(AppState.Ride, app.State, "Circle closes");
-            yield return Pad(Button(GamepadButton.DpadRight));
-            var p = map2d.ToPack(new Vector2(map2d.el.layout.width / 2, map2d.el.layout.height / 2));
-            yield return Pad(Button(GamepadButton.South));
-            Assert.AreEqual(AppState.Ride, app.State, "Cross drops in under the crosshair");
-            Assert.AreEqual(p[0], app.Rides.Session.Rider.X, 1); Assert.AreEqual(p[1], app.Rides.Session.Rider.Y, 1);
-        }
-
         // ---------------------------------------------------------------- the mountain view
-        [UnityTest, Timeout(1200000)]
+        /// <summary>
+        /// The real keys, pad, drags, wheel and clicks reach the orbit through MapScreen's one read a frame (the rules
+        /// themselves are MapControls, dotnet Map.Tests), a pick flies, and Esc mid flight closes the map. The landings
+        /// are checked without Unity: the spot against TS (DropZoneTests), the flight (FlightTests), the drop and its
+        /// course (RideModesTests).
+        /// </summary>
+        [UnityTest, Timeout(600000)]
         public IEnumerator MountainViewKeysAndZones()
         {
             // "or drop in from the map" rides first, with the map open over it
@@ -291,108 +244,55 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.True(view.on && map2d.in3d, "in the 3D mountain view");
             for (int i = 0; i < 10; i++) yield return null;
 
-            double yaw = view.yaw, pitch = view.pitch, d = view.dist, tx = view.tx, ty = view.ty;
-            yield return Hold(Key.RightArrow, 30);
-            Assert.Greater(view.yaw, yaw + 0.1, "the arrows turn");
-            yield return Hold(Key.DownArrow, 20);
-            Assert.Less(view.pitch, pitch, "and tilt");
-            yield return Hold(Key.Q, 20);
-            Assert.Greater(view.dist, d, "Q zooms out");
-            d = view.dist;
-            yield return Hold(Key.E, 20);
-            Assert.Less(view.dist, d, "E zooms in");
-            yield return Hold(Key.W, 20);
-            Assert.Greater(Math.Abs(view.tx - tx) + Math.Abs(view.ty - ty), 50, "W moves");
-            tx = view.tx;
-            yield return Hold(Key.D, 20);
-            Assert.AreNotEqual(tx, view.tx, "D moves");
+            double yaw = view.yaw, d = view.dist, tx = view.tx, ty = view.ty;
+            yield return Hold(Key.RightArrow, 10);
+            Assert.Greater(view.yaw, yaw, "a held key turns");
+            yield return Hold(Key.W, 10);
+            Assert.Greater(Math.Abs(view.tx - tx) + Math.Abs(view.ty - ty), 1, "W moves");
             var mid = new Vector2(view.el.layout.width / 2, view.el.layout.height / 2);
             yaw = view.yaw;
             yield return Drag(view.el, mid, mid + new Vector2(200, 0));
             Assert.Less(view.yaw, yaw - 0.5, "a drag turns");
-            tx = view.tx; ty = view.ty;
-            yield return Drag(view.el, mid, mid + new Vector2(150, 0), 1);
-            Assert.Greater(Math.Abs(view.tx - tx) + Math.Abs(view.ty - ty), 10, "a right drag moves");
-            d = view.dist;
             Mouse(view.el, EventType.ScrollWheel, mid, wheel: 1); yield return null;
             Assert.Greater(view.dist, d, "scroll zooms");
+            yaw = view.yaw;
+            yield return Pad(new GamepadState { rightStick = new Vector2(1, 0) }, 10);
+            Assert.Greater(view.yaw, yaw, "the right stick turns");
+            Assert.True(view.usingPad, "the pad is in use");
+            yield return Pad(Button(GamepadButton.RightShoulder));
+            Assert.AreEqual(0, view.focus, "R1 steps through the zones");
+            Assert.True(view.to2d.Glyph.style.display == DisplayStyle.Flex, "the pad's glyph on the 2D map button");
+            Assert.AreEqual("Y", view.to2d.Glyph.text, "Triangle / Y as the test's generic pad labels it");
             yield return Press(Key.Home);
             Assert.AreEqual(-0.7, view.pitch, 1e-9, "Home goes back to the whole resort");
+            Assert.False(view.usingPad, "a key hands back from the pad");
             yield return Press(Key.Tab);
             Assert.AreEqual(0, view.focus, "Tab steps through the zones");
-            yield return Press(Key.Tab);
-            yield return Press(Key.LeftShift, Key.Tab);
-            Assert.AreEqual(0, view.focus, "Shift Tab steps back");
 
-            // Esc mid flight: back to riding where the rider was
-            double x0 = app.Rides.Session.Rider.X, y0 = app.Rides.Session.Rider.Y;
-            yield return Press(Key.Enter);
-            Assert.NotNull(view.flight, "Enter flies to the zone picked out");
-            for (int i = 0; i < 10; i++) yield return null;
-            yield return Press(Key.Escape);
-            Assert.True(app.State == AppState.Ride && !view.on && view.flight == null, "Esc mid flight closes the map");
-            Assert.AreEqual(x0, app.Rides.Session.Rider.X, 0.5); Assert.AreEqual(y0, app.Rides.Session.Rider.Y, 0.5); // riding on for a frame
-
-            // a lift top by a click on its dot (the README's example), a peak by Enter, a run top by Cross, a trial start by a click
-            yield return Reopen3d();
+            // a click on a lift's dot flies there; Esc mid flight: back to riding where the rider was
             yield return LookAt("Skyline Express Lift");
             var sky = view.zones.First(z => z.name == "Skyline Express Lift");
             var at = view.MarkerAt(sky);
             Assert.NotNull(at, "the Skyline Express Lift dot is on screen");
             Mouse(view.el, EventType.MouseMove, at.Value); yield return null;
             Assert.AreSame(sky, view.hover, "hovering the dot picks it out");
+            double x0 = app.Rides.Session.Rider.X, y0 = app.Rides.Session.Rider.Y;
             yield return Click(view.el, at.Value);
-            yield return Land();
-            AssertAt("Skyline Express Lift");
+            Assert.NotNull(view.flight, "a click on the dot flies to it");
+            Assert.AreSame(sky, view.flight.Zone);
+            for (int i = 0; i < 10; i++) yield return null;
+            yield return Press(Key.Escape);
+            Assert.True(app.State == AppState.Ride && !view.on && view.flight == null, "Esc mid flight closes the map");
+            Assert.AreEqual(x0, app.Rides.Session.Rider.X, 0.5); Assert.AreEqual(y0, app.Rides.Session.Rider.Y, 0.5); // riding on for a frame
 
-            var peak = ts.zones.First(z => z.kind == "peak").name;
+            // Enter flies to the zone stepped to
             yield return Reopen3d();
-            int i0 = view.zones.ToList().FindIndex(z => z.name == peak);
-            for (int i = 0; i <= i0; i++) yield return Press(Key.Tab);
-            Assert.AreEqual(peak, view.zones[view.focus].name);
+            yield return Press(Key.Tab);
             yield return Press(Key.Enter);
-            yield return Land();
-            AssertAt(peak);
-
-            var run = ts.zones.First(z => z.kind == "run").name;
-            yield return Reopen3d();
-            i0 = view.zones.ToList().FindIndex(z => z.name == run);
-            yield return Pad(Button(GamepadButton.RightShoulder));
-            Assert.AreEqual(0, view.focus, "R1 steps through the zones");
-            for (int i = 0; i < i0; i++) yield return Pad(Button(GamepadButton.RightShoulder));
-            yield return Pad(Button(GamepadButton.LeftShoulder));
-            yield return Pad(Button(GamepadButton.RightShoulder));
-            Assert.AreEqual(run, view.zones[view.focus].name, "L1 steps back");
-            yaw = view.yaw;
-            yield return Pad(new GamepadState { rightStick = new Vector2(1, 0) }, 20);
-            Assert.Greater(view.yaw, yaw, "the right stick turns");
-            yield return Pad(Button(GamepadButton.South));
-            yield return Land();
-            AssertAt(run);
-
-            var trial = ts.zones.FirstOrDefault(z => z.kind == "trial" && z.name == "Born Free") ?? ts.zones.First(z => z.kind == "trial");
-            yield return Reopen3d();
-            yield return LookAt(trial.name);
-            var tz = view.zones.First(z => z.kind == DropKind.trial && z.name == trial.name);
-            at = view.MarkerAt(tz);
-            Assert.NotNull(at, "the trial flag is on screen");
-            yield return Click(view.el, at.Value);
-            yield return Land();
-            AssertAt(trial.name);
-            Assert.NotNull(app.Rides.Trial, "a drop at a trial start rides that course");
-            for (int i = 0; i < 180; i++) yield return null;
-            Assert.AreNotEqual(SnowboardAnywhere.Sim.TrialState.idle, app.Rides.Trial.state, "the trial arms at its gate");
-
-            // the pad's left stick moves the orbit; Circle closes the 3D view
-            yield return Reopen3d();
-            tx = view.tx; ty = view.ty;
-            yield return Pad(new GamepadState { leftStick = new Vector2(0, 1) }, 20);
-            Assert.Greater(Math.Abs(view.tx - tx) + Math.Abs(view.ty - ty), 10, "the left stick moves");
-            d = view.dist;
-            yield return Pad(new GamepadState { rightTrigger = 1 }, 20);
-            Assert.Less(view.dist, d, "R2 zooms in");
+            Assert.NotNull(view.flight, "Enter flies to the zone picked out");
+            Assert.AreSame(view.zones[0], view.flight.Zone);
             yield return Pad(Button(GamepadButton.East));
-            Assert.AreEqual(AppState.Ride, app.State, "Circle closes the mountain view");
+            Assert.AreEqual(AppState.Ride, app.State, "Circle closes the mountain view, mid flight too");
         }
 
         /// <summary>Outrun picked with "or drop in from the map" starts once the map closes; no drop-ins during the chase</summary>

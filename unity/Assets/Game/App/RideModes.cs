@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Game.App
             _host.EndRun();
         }
 
-        /// <summary>the rider at the ride's start: the map drop-in if there is one, else the top of the start run</summary>
+        /// <summary>the rider at the ride's start: the map drop-in if there is one, else the resort start</summary>
         public void Place()
         {
             _host.EndRun(); // a restart closes the run (it counts if it was a real one)

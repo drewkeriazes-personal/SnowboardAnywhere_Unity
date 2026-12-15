@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>
     /// The Input System side of the settings' key and button slots: `Apply` rebuilds the ride map's keyboard and pad
     /// bindings from them (the sticks stay as they are; TS: the sticks are fixed), the slots read the key or button
-    /// pressed, and `ReadDevices` reads the raw keys and pad for the menus and the replay viewer.
+    /// pressed, and `ReadDevices` reads the raw keys and pad for the menus, the replay viewer and the map.
     /// </summary>
     public static partial class Bindings
     {
@@ -22,9 +22,12 @@ namespace SnowboardAnywhere.Game.UI
             (DeviceKey.Q, Key.Q), (DeviceKey.E, Key.E), (DeviceKey.R, Key.R), (DeviceKey.B, Key.B), (DeviceKey.V, Key.V),
             (DeviceKey.C, Key.C), (DeviceKey.H, Key.H), (DeviceKey.P, Key.P), (DeviceKey.Minus, Key.Minus),
             (DeviceKey.Equals, Key.Equals), (DeviceKey.Comma, Key.Comma), (DeviceKey.Period, Key.Period),
+            (DeviceKey.W, Key.W), (DeviceKey.A, Key.A), (DeviceKey.S, Key.S), (DeviceKey.D, Key.D), (DeviceKey.Home, Key.Home),
+            (DeviceKey.Digit0, Key.Digit0), (DeviceKey.Numpad0, Key.Numpad0), (DeviceKey.NumpadPlus, Key.NumpadPlus),
+            (DeviceKey.NumpadMinus, Key.NumpadMinus),
         };
 
-        // ReadDevices runs every frame (MenuNav.Frame, the replay viewer): the last pad's buttons, rebuilt only when the pad changes
+        // ReadDevices runs every frame (MenuNav.Frame, the replay viewer, the map): the last pad's buttons, rebuilt only when the pad changes
         static Gamepad _readPad;
         static ButtonControl[] _readButtons;
 

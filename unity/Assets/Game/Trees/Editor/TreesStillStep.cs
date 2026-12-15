@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                 System.Threading.Thread.Sleep(1);
             }
             StillCapture.SettleTrees(_trees, scene.Camera);
-            Debug.Log($"StillCapture: {pose.id} rocks: {_trees.LiveIn(TreeRenderer.RockLayer).count} in {_rocks?.PlacedCells ?? 0} cells; "
+            Debug.Log($"StillCapture: {pose.id} rocks: {_trees.LiveIn(InstanceLayer.Rock).count} in {_rocks?.PlacedCells ?? 0} cells; "
                 + $"shrubs: {_shrubs?.Drawn ?? 0} drawn, {_shrubs?.Buried ?? 0} under the snow; not streamed in: {left}");
         }
 

@@ -12,10 +12,10 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
-    /// The ride HUD's pieces that follow the rider (TS RideFrame): the press meter over the head (first person: low in the
-    /// middle; free fly: none), the key hints for what the rider is doing, the one-time key layout note, and the peak and
-    /// town names on the horizon with Settings > Peak names and the storm. Each frame is the shipped one: the ride frame,
-    /// the camera, then the HUD frame. Play mode, needs packs/vail.
+    /// The ride HUD's pieces that follow the rider (TS RideFrame): where the press meter sits (over the head; first person:
+    /// low in the middle; free fly: none), and the peak and town names on the horizon with Settings > Peak names and the
+    /// storm. Each frame is the shipped one: the ride frame, the camera, then the HUD frame. What the meter and the key
+    /// hints show is tested without Unity (Hud.Tests' PressMeterStateTests, RideHintsTests). Play mode, needs packs/vail.
     /// </summary>
     public sealed class HudRideTests
     {
@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         [TearDown] public void PlayerProfile() => App.TestProfile = false;
 
         /// <summary>the menu, then RIDE on Free ride with the app's own loop off (the test runs the frames)</summary>
-        IEnumerator Boot(bool keysNote = false)
+        IEnumerator Boot()
         {
             SceneManager.LoadScene("Main");
             yield return null;
@@ -38,7 +38,6 @@ namespace SnowboardAnywhere.Game.App.Tests
                 yield return null;
             }
             _app.enabled = false;
-            if (keysNote) _app.Settings["keysNote"] = true;
             _app.Menu.Pick(Mode.free);
             var ride = _app.Menu.el.Q<Button>("ride");
             ride.Focus();
@@ -74,8 +73,6 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.False(Meter.Visible, "no press, no meter");
             Press(0.4, 1);
             Assert.True(Meter.Visible, "a press shows it");
-            Assert.AreEqual(20, Meter.NeedleDegrees, 1e-4, "the needle at the balance, 50 degrees at full");
-            Assert.True(Meter.CrossAtTop, "the nose is loaded: the cross at the top");
             Assert.True(_app.Scene.Driver.Eye(out var eye));
             var v = Camera.main.WorldToViewportPoint(eye + Vector3.up * 0.4f);
             var size = _app.Hud.el.layout.size;
@@ -84,8 +81,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.AreEqual((1 - v.y) * size.y, bottom.y, 1);
 
             _app.Scene.Rig.mode = CameraMode.fp;
-            Press(-3, 1);
-            Assert.AreEqual(-55, Meter.NeedleDegrees, 1e-4, "a runaway clamps at 1.1");
+            Press(-0.3, 1);
             bottom = Meter.Position + new Vector2((8 + 0.8f * 38) * 1.7f, 100 * 1.7f);
             Assert.AreEqual(size.x * 0.5f, bottom.x, 1, "first person: low in the middle");
             Assert.AreEqual(size.y * 0.78f, bottom.y, 1);
@@ -93,45 +89,6 @@ namespace SnowboardAnywhere.Game.App.Tests
             _app.Scene.Rig.mode = CameraMode.free;
             Press(0.2, 1);
             Assert.False(Meter.Visible, "not in free fly");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator TheNeedleStaysWhereThePressWasLost()
-        {
-            yield return Boot();
-            Press(0.9, -1);
-            Assert.False(Meter.CrossAtTop, "the tail loaded: the cross at the bottom");
-            Session.Rider.Pressing = false;
-            Session.Rider.PressBalance = 0; // as the sim's end of a press
-            _app.Rides.HudFrame(Dt);
-            Assert.False(Meter.Visible, "fading out");
-            Assert.AreEqual(45, Meter.NeedleDegrees, 1e-4, "the needle where the press was lost, not back at the middle");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator HintsFollowTheRider()
-        {
-            yield return Boot();
-            Frame();
-            StringAssert.Contains("steer", _app.Hud.hintsText, "on the snow: the riding keys");
-            StringAssert.DoesNotContain("unstrap", _app.Hud.hintsText);
-            Session.Rider.OnGround = false;
-            _app.Rides.HudFrame(0.1f);
-            StringAssert.Contains("steer", _app.Hud.hintsText, "redrawn at 4 Hz, not every frame");
-            Session.Rider.OnGround = false;
-            _app.Rides.HudFrame(0.2f);
-            StringAssert.Contains("front flip", _app.Hud.hintsText, "in the air: the trick keys");
-        }
-
-        [UnityTest, Timeout(900000)]
-        public IEnumerator KeysNoteShowsOnce()
-        {
-            yield return Boot(keysNote: true);
-            Frame();
-            StringAssert.StartsWith($"<b>{KeyHints.KeysNote}</b>\n", _app.Hud.hintsText, "the note over the hints");
-            Assert.False(_app.Settings.on("keysNote"), "cleared, so the next session does not show it");
-            for (int i = 0; i < 26; i++) { Session.Rider.OnGround = true; _app.Rides.HudFrame(1); }
-            StringAssert.DoesNotContain(KeyHints.KeysNote, _app.Hud.hintsText, "gone after 25 s");
         }
 
         [UnityTest, Timeout(900000)]

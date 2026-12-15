@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Terrain.Tests
         /// <summary>packs/&lt;slug&gt;, ignoring the test when it is not there</summary>
         public static string PackDir(string slug)
         {
-            string dir = Path.Combine(PackStream.DefaultPacksDir(Assets), slug);
+            string dir = Path.Combine(PackStream.DefaultPacksDir(null, Assets), slug);
             // CI unpacks synth into the checkout's own packs/ (checks.yml), as EngineFree.Tests' Repo.PackDir reads it
             string inCheckout = Path.Combine(Assets, "..", "..", "packs", slug);
             if (!File.Exists(Path.Combine(dir, "meta.json")) && File.Exists(Path.Combine(inCheckout, "meta.json"))) dir = Path.GetFullPath(inCheckout);
@@ -63,8 +63,16 @@ namespace SnowboardAnywhere.Terrain.Tests
             return dir;
         }
 
-        public static TerrainQuadtree Open(string dir, TestHost host, ConcurrentQueue<string> log) =>
-            new TerrainQuadtree(new PackStream(PackReader.Load(dir), log.Enqueue), host)
+        /// <summary>the game's shipped contract, the file ShippedContract reads from StreamingAssets</summary>
+        public static PackContract Contract => PackContract.Load(Path.Combine(Assets, "StreamingAssets"));
+
+        /// <summary>a file under the checkout's fixtures/</summary>
+        public static string Fixture(params string[] parts) =>
+            Path.GetFullPath(Path.Combine(Assets, "..", "..", "fixtures", Path.Combine(parts)));
+
+        /// <summary>a quadtree on the pack at <paramref name="dir"/>; <paramref name="treeLines"/> off: -notreelines</summary>
+        public static TerrainQuadtree Open(string dir, TestHost host, ConcurrentQueue<string> log, bool treeLines = true) =>
+            new TerrainQuadtree(new PackStream(PackReader.Load(dir), log.Enqueue), host, treeLines)
             {
                 MaxBuilds = int.MaxValue,
                 MaxUploads = int.MaxValue,

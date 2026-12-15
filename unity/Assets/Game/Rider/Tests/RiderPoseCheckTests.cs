@@ -98,7 +98,6 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var rig = view.Rig;
             var boneOf = new Dictionary<Transform, B>();
             foreach (B b in Enum.GetValues(typeof(B))) boneOf[rig[b]] = b;
-            Vector3 fl = rig[B.LeftFoot].position, fr = rig[B.RightFoot].position;
             foreach (var m in rig.body.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 if (!m.enabled || !m.gameObject.activeInHierarchy) continue;
@@ -107,6 +106,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 var weights = m.sharedMesh.boneWeights;
                 var bones = m.bones;
                 var toWorld = m.transform.localToWorldMatrix;
+                var rest = m.sharedMesh.vertices;
+                int foot = Array.IndexOf(bones, rig[B.LeftFoot]);
+                float ankleY = foot < 0 ? float.NegativeInfinity : m.sharedMesh.bindposes[foot].inverse.GetColumn(3).y;
                 for (int k = 0; k < verts.Length; k++)
                 {
                     // Unity sorts a vertex's weights, so boneIndex0 is its heaviest bone
@@ -115,8 +117,10 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                     if (p == null || p == "boots") continue;
                     var w = toWorld.MultiplyPoint3x4(verts[k]);
                     if (p == "hands") { o.hand = Mathf.Min(o.hand, view.Group.InverseTransformPoint(w).y); continue; }
-                    // the lower shin sits in the boot
-                    if (p == "shins" && Mathf.Min(Vector3.Distance(w, fl), Vector3.Distance(w, fr)) < 0.18f) continue;
+                    // the lower shin sits in the boot: hardposecheck skips shin vertices within 0.18 m of an ankle, which on TS's
+                    // shell legs is every ring up to 0.16 m above it; by bind height, so a fatter fit's same rings are skipped
+                    // too rather than counted once their radius carries them past 0.18 m
+                    if (p == "shins" && rest[k].y - ankleY < 0.18f) continue;
                     var b = rig.board.InverseTransformPoint(w); // deck top at y = 0.022, half width 0.13
                     if (Mathf.Abs(b.x) > 0.15f || Mathf.Abs(b.z) > 0.75f) continue;
                     float c = b.y - 0.022f;

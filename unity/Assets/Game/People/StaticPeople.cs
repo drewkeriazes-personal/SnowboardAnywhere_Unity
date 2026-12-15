@@ -1,11 +1,8 @@
 using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.Ride;
-using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
-using static SnowboardAnywhere.Game.RiderBody.RigMath;
 
 namespace SnowboardAnywhere.Game.People
 {
@@ -17,11 +14,11 @@ namespace SnowboardAnywhere.Game.People
     /// trees or on rock, not too steep, not just below a rollover, clear of the trunks and roofs in the collider), trying
     /// the other side and then nearer the middle before it is dropped. Settled people are a few cylinders in the
     /// collider (kind 0, a hard obstacle: through <see cref="ColliderFeed"/>, one owner per spot) and a baked mesh within
-    /// SHOW_R (<see cref="PeopleBake"/>), dropped past DROP_R, casting shadows within SHADOW_R; a spot's first mesh waits
+    /// SHOW_R (PeopleBake), dropped past DROP_R, casting shadows within SHADOW_R; a spot's first mesh waits
     /// for the drawn terrain under it (<see cref="GroundReady"/>). Not ported: `visible` (hiding them and their posts, for a
-    /// later Nature mode or People setting).
+    /// later Nature mode or People setting). This file is the rules, engine-free; the meshes are StaticPeople.Unity.cs.
     /// </summary>
-    public sealed class StaticPeople
+    public sealed partial class StaticPeople
     {
         const double PLACE_R = 450, SHOW_R = 450, DROP_R = 650, SHADOW_R = 200;
         const double GROOMED = 0.35, EDGE_SEARCH = 60, DEFAULT_HALF = 10, MIN_HALF = 5, MAX_HALF = 40, MIN_SIDE = 4;
@@ -37,7 +34,7 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>a collider part: offset from the spot (pack metres), radius, top above the snow</summary>
         public struct Part { public double x, y, r, top; }
 
-        public sealed class Spot
+        public sealed partial class Spot
         {
             public PlannedPerson plan;
             public State state;
@@ -50,27 +47,36 @@ namespace SnowboardAnywhere.Game.People
             public readonly Part[] parts = new Part[3];
             /// <summary>each post's top (m)</summary>
             public readonly double[] tops = new double[3];
-            public MeshRenderer mesh;
+            /// <summary>its mesh is drawn (built within SHOW_R once the ground under it is real, dropped past DROP_R)</summary>
+            public bool built;
         }
 
-        public readonly Transform group;
         /// <summary>is the terrain drawn over (minX, minY, maxX, maxY) pack metres real? null builds at once</summary>
         public Func<double, double, double, double, bool> GroundReady;
         public readonly List<Spot> spots = new List<Spot>();
         readonly PackReader pack;
         readonly DemGround ground;
         readonly ColliderFeed feed;
-        readonly PeopleBake bake;
         readonly double[] maskTmp = new double[4];
 
-        /// <summary>the plan for the pack (its start, landmarks and SLOW sign sites kept clear) in -people's mode, none settled yet</summary>
-        public StaticPeople(PackReader pack, DemGround ground, ColliderFeed feed, Transform parent = null,
-            PeopleMode mode = PeopleMode.Planned)
+        /// <summary>TS ui/Settings.ts OUTFIT_PRESETS, in their order</summary>
+        public static readonly Outfit[] OUTFITS =
+        {
+            new Outfit { name = "Classic red", jacket = "#ef4444", pants = "#1f2937", helmet = "#111111", board = "#1d4ed8", gloves = "#111111" },
+            new Outfit { name = "All black", jacket = "#15171c", pants = "#0f1114", helmet = "#0a0a0a", board = "#2a2a2a", gloves = "#111111" },
+            new Outfit { name = "Neon 90s", jacket = "#d6ff00", pants = "#ff2d95", helmet = "#00e5ff", board = "#ff6a00", gloves = "#d6ff00" },
+            new Outfit { name = "Powder blue", jacket = "#7dd3fc", pants = "#1e3a8a", helmet = "#f8fafc", board = "#0ea5e9", gloves = "#1e3a8a" },
+            new Outfit { name = "Forest", jacket = "#2f6b3a", pants = "#3b2f2f", helmet = "#d9b08c", board = "#8b5a2b", gloves = "#3b2f2f" },
+            new Outfit { name = "Safety orange", jacket = "#ff7a00", pants = "#111827", helmet = "#ffffff", board = "#111827", gloves = "#ff7a00" },
+        };
+
+        /// <summary>
+        /// The plan for the pack (its start, landmarks and SLOW sign sites kept clear) in -people's mode, none settled yet,
+        /// with nothing drawn. Internal: Unity code takes the public constructor, which also makes the group and the bake.
+        /// </summary>
+        internal StaticPeople(PackReader pack, DemGround ground, ColliderFeed feed, PeopleMode mode)
         {
             this.pack = pack; this.ground = ground; this.feed = feed;
-            group = new GameObject("static people").transform;
-            group.SetParent(parent, false);
-            bake = new PeopleBake(group);
             var (avoid, signs) = PeoplePlan.Clearances(pack);
             foreach (var p in PeoplePlan.Plan(pack.Features, pack.Meta.Slug, avoid, signs, mode))
                 spots.Add(new Spot { plan = p, x = p.x, y = p.y, z = p.z, fx = p.dx, fy = p.dy, turn = p.seed < 0.5 ? 1 : -1 });
@@ -79,12 +85,12 @@ namespace SnowboardAnywhere.Game.People
         /// <summary>the outfit person `k` (0, or 1 for a pair's second) wears (TS StaticPeople.build)</summary>
         public static Outfit OutfitOf(PlannedPerson p, int k)
         {
-            int n = PeopleBake.OUTFITS.Length;
-            return PeopleBake.OUTFITS[(int)Math.Floor((p.seed * 997 + k * 0.618) % 1 * n) % n];
+            int n = OUTFITS.Length;
+            return OUTFITS[(int)Math.Floor((p.seed * 997 + k * 0.618) % 1 * n) % n];
         }
 
         public int Placed { get { int n = 0; foreach (var s in spots) if (s.state == State.placed) n++; return n; } }
-        public int Shown { get { int n = 0; foreach (var s in spots) if (s.mesh != null) n++; return n; } }
+        public int Shown { get { int n = 0; foreach (var s in spots) if (s.built) n++; return n; } }
 
         /// <summary>Every frame: settle the spots coming into range, build or drop meshes by distance, re-seat on finer terrain.</summary>
         public void Maintain(double rx, double ry)
@@ -101,19 +107,18 @@ namespace SnowboardAnywhere.Game.People
                     budget--;
                     if (s.state != State.placed) continue;
                 }
-                if (d > DROP_R) { DropMesh(s); continue; }
+                if (d > DROP_R) { Hide(s); continue; }
                 if (d > SHOW_R) continue;
                 double res = pack.FinestRes(s.x, s.y);
-                if (s.mesh == null || res < s.res)
+                if (!s.built || res < s.res)
                 {
                     if (budget <= 0) continue;
-                    if (s.mesh == null && GroundReady != null && !GroundReady(s.x - 4, s.y - 4, s.x + 4, s.y + 4)) continue;
+                    if (!s.built && GroundReady != null && !GroundReady(s.x - 4, s.y - 4, s.x + 4, s.y + 4)) continue;
                     budget--;
                     Seat(s);
-                    Build(s);
+                    Show(s);
                 }
-                var mode = d < SHADOW_R ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
-                if (s.mesh.shadowCastingMode != mode) s.mesh.shadowCastingMode = mode;
+                CastShadows(s, d < SHADOW_R);
             }
         }
 
@@ -221,50 +226,41 @@ namespace SnowboardAnywhere.Game.People
             }
         }
 
-        /// <summary>bake its mesh (both skiers of a pair, or the sitter) at its spot</summary>
-        void Build(Spot s)
+        /// <summary>(re)build its mesh; `built` only once the bake returns, so a failed bake is tried again next frame</summary>
+        void Show(Spot s)
         {
+            Hide(s);
+            Build(s);
+            s.built = true;
+        }
+
+        void Hide(Spot s)
+        {
+            if (!s.built) return;
             DropMesh(s);
-            var p = s.plan;
-            if (p.kind == PersonKind.pair)
-            {
-                double cx = -s.fy * s.turn, cy = s.fx * s.turn;
-                for (int k = 0; k < 2; k++)
-                {
-                    int sg = k == 0 ? -1 : 1;
-                    double px = sg * (cx * PAIR_HALF + s.fx * PAIR_STAGGER), py = sg * (cy * PAIR_HALF + s.fy * PAIR_STAGGER);
-                    double pz = ground.terrainHeight(s.x + px, s.y + py) - s.z;
-                    // the first faces along the contour toward the second, the second back at the first
-                    double hx = -sg * cx, hy = -sg * cy;
-                    double rx = hy, ry = -hx; // its right
-                    float downhill = rx * s.fx + ry * s.fy >= 0 ? 1 : -1;
-                    // the skis just on the snow (the drawn terrain is not quite the sampled one)
-                    var frame = Matrix4x4.TRS(V((float)px, (float)pz + 0.02f, (float)-py), Euler(0, (float)Math.Atan2(-hx, hy), 0), Vector3.one);
-                    bake.Skier(frame, OutfitOf(p, k), (float)s.slope, downhill, (k == 0 ? 1 : -1) * 0.12f * (float)(p.seed - 0.5));
-                }
-            }
-            else bake.Sitter(Matrix4x4.TRS(V(0, -0.02f, 0), Euler(0, (float)Math.Atan2(s.fy, s.fx), 0), Vector3.one), OutfitOf(p, 0), (float)s.slope);
-            var go = new GameObject(p.kind == PersonKind.pair ? $"skier pair {p.id}" : $"sitting snowboarder {p.id}");
-            go.transform.SetParent(group, false);
-            go.transform.position = WorldFrame.ToUnity(s.x, s.y, s.z);
-            go.AddComponent<MeshFilter>().sharedMesh = bake.Take(go.name, out var mats);
-            s.mesh = go.AddComponent<MeshRenderer>();
-            s.mesh.sharedMaterials = mats;
+            s.built = false;
         }
 
-        void DropMesh(Spot s)
-        {
-            if (s.mesh == null) return;
-            RiderBody.RiderRig.Gone(s.mesh.GetComponent<MeshFilter>().sharedMesh);
-            RiderBody.RiderRig.Gone(s.mesh.gameObject);
-            s.mesh = null;
-        }
-
+        /// <summary>every person hidden and their posts out of the collider, then the Unity side's group and bake</summary>
         public void Destroy()
         {
-            foreach (var s in spots) { DropMesh(s); feed?.Drop(s); }
-            bake.Destroy();
-            RiderBody.RiderRig.Gone(group.gameObject);
+            foreach (var s in spots) { Hide(s); feed?.Drop(s); }
+            Destroyed();
         }
+
+        /// <summary>bake the spot's mesh at its seat (Unity)</summary>
+        partial void Build(Spot s);
+        /// <summary>destroy the spot's mesh (Unity)</summary>
+        partial void DropMesh(Spot s);
+        /// <summary>a shown spot casts shadows within SHADOW_R, asked every frame (Unity)</summary>
+        partial void CastShadows(Spot s, bool on);
+        /// <summary>the group and the bake are gone (Unity)</summary>
+        partial void Destroyed();
+    }
+
+    /// <summary>an outfit's five colours (TS ui/Settings.ts Outfit), as hex</summary>
+    public struct Outfit
+    {
+        public string name, jacket, pants, helmet, board, gloves;
     }
 }

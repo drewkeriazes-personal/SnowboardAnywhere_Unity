@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public static string StreamingAssets => Path.Combine(Assets, "StreamingAssets");
 
         /// <summary>the packs folder by the game's own rule (-packs, SBA_PACKS, else packs/ beside the checkout)</summary>
-        public static string Packs => PackStream.DefaultPacksDir(Assets);
+        public static string Packs => PackStream.DefaultPacksDir(null, Assets);
 
         /// <summary>the contract the game ships, the file ShippedContract reads</summary>
         public static PackContract Contract => PackContract.Load(StreamingAssets);

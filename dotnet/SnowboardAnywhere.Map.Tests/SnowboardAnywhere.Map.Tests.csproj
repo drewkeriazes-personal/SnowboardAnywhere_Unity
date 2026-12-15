@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The map's engine-free cores under unity/Assets/Game/UI/Map (the base image, the 2D view, the mountain view's
-       orbit, flight and marks, the label boxes), tested on hand-built data with no pack. DropZones.cs and Spawn.cs
-       also compile in EngineFree.Tests, whose pack-backed DropZoneTests need its Repo and RideSession. -->
+       orbit, flight and marks, the label boxes, the map's text, the controls over a MapInput snapshot, with DeviceSnapshot.cs and
+       Settings.cs for the keys and PAD), tested on hand-built data with no pack. DropZones.cs and Spawn.cs also
+       compile in EngineFree.Tests, whose pack-backed DropZoneTests need its Repo and RideSession. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -14,11 +15,18 @@
     <Compile Include="../../unity/Assets/Game/UI/Map/DropZones.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/LabelBoxes.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/MapCanvas.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/MapControls.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/MapGrid.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/MapText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/MapInput.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/MapViewport.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/MountainMarks.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/MountainOrbit.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/Spawn.cs" />
+    <!-- Units (JS toFixed) and HudText.Raw, which MapText formats with -->
+    <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/DeviceSnapshot.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Pack/SnowboardAnywhere.Pack.csproj" />

@@ -33,6 +33,24 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(0, l.NewSnow);
         }
 
+        /// <summary>a saved camera or snow day reads by its name in any case; a number or an unknown name is the default</summary>
+        [Test]
+        public void SavedNamesOnly()
+        {
+            SceneLook Look(string key, string value)
+            {
+                var s = S();
+                s[key] = value;
+                return SceneLook.Of(s, None, null);
+            }
+            Assert.AreEqual(CameraMode.chase, Look("camera", "5").StartCamera);
+            Assert.AreEqual(CameraMode.fp, Look("camera", "FP").StartCamera);
+            Assert.AreEqual(CameraMode.helmet, Look("camera", "helmet").StartCamera);
+            Assert.AreEqual(SnowDay.mid, Look("snowDay", "9").Day);
+            Assert.AreEqual(SnowDay.mid, Look("snowDay", "slush").Day);
+            Assert.AreEqual(SnowDay.spring, Look("snowDay", "Spring").Day);
+        }
+
         [Test]
         public void ReduceMotionStopsBothShakes()
         {
@@ -149,9 +167,9 @@ namespace SnowboardAnywhere.Settings.Tests
             s["snowDay"] = "spring";
             Assert.AreEqual(SnowDay.spring, SceneLook.Of(s, None, null).Day);
             s["snowDay"] = "Mid";
-            Assert.AreEqual(SnowDay.mid, SceneLook.Of(s, None, null).Day, "the parse is case-sensitive, so this falls back");
+            Assert.AreEqual(SnowDay.mid, SceneLook.Of(s, None, null).Day, "a saved name reads in any case");
             s["snowDay"] = "0";
-            Assert.AreEqual(SnowDay.fresh, SceneLook.Of(s, None, null).Day, "Enum.TryParse takes a number, as it always has here");
+            Assert.AreEqual(SnowDay.mid, SceneLook.Of(s, None, null).Day, "a number is not a saved name, so it reads the default (WireText.ParseOr)");
             foreach (var (name, cover) in new[] { ("none", 0.0), ("dusting", 0.25), ("6in", 0.6), ("powder", 1.0), ("blizzard", 0.0) })
             {
                 s["newSnow"] = name;

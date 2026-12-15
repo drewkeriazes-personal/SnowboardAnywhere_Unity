@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.UI.Map",
         "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.Options.Console",
         "SnowboardAnywhere.Game.UI.Picker",
         "SnowboardAnywhere.Game.Packs",
         "SnowboardAnywhere.Game.Accounts",

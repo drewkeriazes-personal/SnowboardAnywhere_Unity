@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.EditorTools
         const double TolM = 1e-3, TolDeg = 1e-3;
 
         static CommandArgs Args => CommandArgs.Current;
-        static GameOptions Options => GameOptions.Current;
+        static GameOptions Options => RunOptions.Current;
 
         public static void Run()
         {

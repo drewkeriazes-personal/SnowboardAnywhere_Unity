@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.UI
         /// A zero count, top or vertical is left out, as JS truthiness drops it there. `metric` is Settings > Units,
         /// read once when the menu is built, as TS does.
         /// </summary>
-        public static MenuInfo For(PackMeta meta, ResortNumbers numbers, AttractShot shot, string start, int built, bool metric)
+        public static MenuInfo For(PackMeta meta, ResortNumbers numbers, AttractShot shot, int built, bool metric)
         {
             string H(double m) => Units.Height(m, metric);
             string elev = shot.elev != null ? $"Elev. {H(shot.elev.Value)} {shot.elevWhere}" : null;
@@ -27,9 +27,13 @@ namespace SnowboardAnywhere.Game.UI
             return new MenuInfo
             {
                 place = shot.place, region = shot.region, facts = Join(elev, runs, lifts, vertical),
-                resortName = meta.Name ?? meta.Slug, resortMeta = Join(top, vertical, runs, lifts), start = start, built = built,
+                resortName = meta.Name ?? meta.Slug, resortMeta = Join(top, vertical, runs, lifts), start = StartLine(meta), built = built,
             };
         }
+
+        /// <summary>where RIDE starts, as TS Session.ts startLabel: the start's label, else its run, else the resort start</summary>
+        public static string StartLine(PackMeta meta) =>
+            meta.StartLabel ?? (meta.StartRun != null ? $"Starts on {meta.StartRun}" : "Starts at the resort start");
 
         static string Join(params string[] parts) => string.Join(" · ", parts.Where(p => p != null));
     }

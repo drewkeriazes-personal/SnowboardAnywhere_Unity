@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.App
 
         TrialMode IRideHost.MakeTrial() => new TrialMode(_resort.Slug,
             _courses ??= Courses.buildCourses(_resort.Pack.Features, ShippedContract.Value.Course),
-            _resort.StartRun, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp,
+            _resort.Start, _saves, OnTrialEvent, () => _scene.Driver.Tuck, _config.TrialRunUp,
             _scene.Trial != null ? new TrialView(_scene.Trial) : null, Debug.Log);
 
         OutrunMode IRideHost.MakeOutrun()
@@ -73,17 +73,7 @@ namespace SnowboardAnywhere.Game.App
             DualSenseService.Feedback.OnOutrun(e);
         }
 
-        OutrunConfig OutrunOptions()
-        {
-            var o = _settings.obj("outrun");
-            return new OutrunConfig
-            {
-                difficulty = WireText.ParseOr(o["difficulty"] as string, OutrunDifficulty.normal),
-                escape = o["escape"] as string == "endless" ? Escape.endless : Escape.@base,
-                gentle = o["gentle"] is bool g && g,
-            };
-        }
-
+        OutrunConfig OutrunOptions() => RideSettings.From(_settings).Outrun;
 
         bool IRideHost.TimeTrialsSetting => _settings.on("timeTrials");
 
@@ -92,7 +82,7 @@ namespace SnowboardAnywhere.Game.App
             var s = _resort.Start;
             return SpawnPoint != null
                 ? new StartPoint { X = SpawnPoint[0], Y = SpawnPoint[1], Heading = SpawnPoint[2] }
-                : new StartPoint { X = s.X, Y = s.Y, Heading = Spawn.StartHeading(GameOptions.Current.H, s.Heading), Groomed = s.Groomed };
+                : new StartPoint { X = s.X, Y = s.Y, Heading = Spawn.StartHeading(RunOptions.Current.H, s.Heading), Groomed = s.Groomed };
         }
 
         void IRideHost.SaveSpawn(double x, double y, double heading)

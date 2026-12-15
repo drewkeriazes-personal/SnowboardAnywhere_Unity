@@ -1,3 +1,4 @@
+using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using SimRider = SnowboardAnywhere.Sim.Rider;
@@ -141,10 +142,21 @@ namespace SnowboardAnywhere.Game.RiderBody
             r.OnGround = (s.f & 1) != 0;
             r.Crashed = (s.f & 4) != 0 ? 1 : 0;
             _ground.groundNormal(s.x, s.y, r.Normal);
+            _view.Cloth = Near(WorldFrame.ToUnity(s.x, s.y, s.z));
             _view.Update(r, dt, (s.f & 2) != 0, false);
             Aura.Show(_view.Rig[RiderRig.B.Head]);
             if (Melts) Fire.Show(s.x, s.y, s.t);
             Wake.Show(s.x, s.y, s.t);
+        }
+
+        /// <summary>the clothes swing on their chains only this close to the camera (m): further, nobody sees a hem (taste call)</summary>
+        public const float ClothRange = 15;
+
+        /// <summary>within <see cref="ClothRange"/> of the main camera; no camera, none</summary>
+        static bool Near(Vector3 at)
+        {
+            var cam = Camera.main;
+            return cam != null && (cam.transform.position - at).sqrMagnitude < ClothRange * ClothRange;
         }
 
         /// <summary>the melt stamps into <paramref name="deform"/> with the tracks' <paramref name="stamp"/> material</summary>
