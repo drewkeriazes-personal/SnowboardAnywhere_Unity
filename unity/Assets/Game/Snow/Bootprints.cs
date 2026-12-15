@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
@@ -9,21 +8,15 @@ using UnityEngine.Rendering;
 namespace SnowboardAnywhere.Game.Snow
 {
     /// <summary>
-    /// FEAT-067 (U-51): bootprints, TS game/src/world/Bootprints.ts. One dent per foot plant (<see cref="FootSteps"/>),
-    /// stamped where the boot came down, over a ring of <see cref="Max"/> prints. The dent is a boot-sole hollow about
-    /// 0.32 x 0.13 m, heel and toe a little deeper, with a low rim that blends into the snow. Per print: depth (the boot
-    /// sink: a couple of cm on a groomer, 10 to 25 cm in powder), a kick of snow thrown up at the toe when sprinting, and a
-    /// smear that drags the downhill side out when slipping or climbing steep snow. BUG-020: a plant within MinStep of that
-    /// foot's last print, or centred within Overlap of a live print, presses that print deeper instead of adding one. Prints
-    /// fill back in over the tracks' <see cref="TrackLane.Fade"/>, times <see cref="fillRate"/>, ticked twice a second.
-    /// Drawing: TS draws an InstancedMesh; here one mesh holds Max copies of the print and the shaders (Bootprints.hlsl) place
-    /// copy i from print i of a structured buffer, so any camera draws it through a plain MeshRenderer and only the first
-    /// `count` copies are drawn. The same mesh is the deformation stamp (an <see cref="SnowDeform.ISource"/>).
+    /// Bootprints drawn: <see cref="PrintField"/> keeps where each print is and how deep and full it is; this draws them.
+    /// The dent is a boot-sole hollow about 0.32 x 0.13 m, heel and toe a little deeper, with a low rim that blends into the
+    /// snow, a kick of snow thrown up at the toe when sprinting and a smear dragging the downhill side out when slipping.
+    /// One mesh holds Max copies of the print and the shaders (Bootprints.hlsl) place copy i from print i of a structured
+    /// buffer, so any camera draws it through a plain MeshRenderer. The same mesh is the deformation stamp.
     /// </summary>
     public sealed class Bootprints : SnowDeform.ISource, IDisposable
     {
-        public const int Max = 4000;
-        const float MinStep = 0.25f, Overlap = 0.14f, Deepen = 1.15f, DeepenCap = 1.6f, Grid = 0.5f;
+        public const int Max = PrintField.Max;
         /// <summary>half length and half width of the sole (m)</summary>
         public const float SoleHL = 0.16f, SoleHW = 0.065f;
         /// <summary>geometry heights are in units of this depth (m); the shaders scale them to each print's depth</summary>
@@ -45,25 +38,16 @@ namespace SnowboardAnywhere.Game.Snow
         [StructLayout(LayoutKind.Sequential)]
         struct Vert { public Vector3 pos, nor; public Color32 col; public float toe; }
 
-        /// <summary>FEAT-107: how many times faster prints fill in while it snows (SnowTracks.fillRate)</summary>
-        public float fillRate = 1;
-        /// <summary>plants that pressed into an existing print instead of adding one (for checks)</summary>
-        public int reused;
-        public int Count => count;
+        /// <summary>how many times faster prints fill in while it snows (SnowTracks.fillRate)</summary>
+        public float fillRate { get => printField.FillRate; set => printField.FillRate = value; }
+        public int Count => printField.Count;
 
-        readonly DemGround ground;
+        readonly IGround ground;
         readonly float scale;
+        readonly PrintField printField;
         readonly Print[] prints = new Print[Max];
-        readonly float[] age = new float[Max], depth0 = new float[Max];
-        /// <summary>pack x, y of each print and the grid cell it is filed under (NoCell: none)</summary>
-        readonly double[] px = new double[Max], py = new double[Max];
-        readonly long[] cellOf = new long[Max];
-        const long NoCell = long.MinValue;
-        readonly Dictionary<long, HashSet<int>> grid = new Dictionary<long, HashSet<int>>();
-        readonly int[] lastOf = { -1, -1 };
         readonly double[] nTmp = new double[3];
-        int head, count, drawn = -1, lo = int.MaxValue, hi = -1;
-        float tickAcc;
+        int drawn = -1, lo = int.MaxValue, hi = -1;
         readonly GraphicsBuffer buffer;
         readonly Mesh mesh;
         readonly GameObject go;
@@ -73,10 +57,10 @@ namespace SnowboardAnywhere.Game.Snow
         /// <param name="shader">SnowboardAnywhere/Bootprints</param>
         /// <param name="stampShader">Hidden/SnowboardAnywhere/PrintStamp</param>
         /// <param name="scale">FEAT-101: bigger soles for the monster's prints (3 is about a metre long)</param>
-        public Bootprints(DemGround ground, Shader shader, Shader stampShader, Transform parent = null, float scale = 1)
+        public Bootprints(IGround ground, Shader shader, Shader stampShader, Transform parent = null, float scale = 1)
         {
             this.ground = ground; this.scale = scale;
-            for (int i = 0; i < Max; i++) { age[i] = 1e9f; cellOf[i] = NoCell; }
+            printField = new PrintField(ground, scale);
             buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Max, Marshal.SizeOf<Print>());
             buffer.SetData(prints);
             mat = new Material(shader); stampMat = new Material(stampShader);
@@ -160,6 +144,7 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>draw the first `count` copies</summary>
         void SetDrawn()
         {
+            int count = printField.Count;
             if (drawn == count) return;
             drawn = count;
             mesh.SetSubMesh(0, new SubMeshDescriptor(0, Math.Max(1, count) * I) { firstVertex = 0, vertexCount = Math.Max(1, count) * V },
@@ -170,74 +155,25 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>stamp one print at a foot plant; `depth` (m) from how far the boot sank</summary>
         public void Add(Plant p, double depth)
         {
-            // BUG-020: a foot that has hardly moved, or lands in an existing print, presses that print instead
-            int last = lastOf[p.side];
-            if (last >= 0 && Live(last) && Geom2D.Length(p.x - px[last], p.y - py[last]) < MinStep * scale) { Press(last); return; }
-            int hit = Overlapping(p.x, p.y);
-            if (hit >= 0) { Press(hit); lastOf[p.side] = hit; return; }
-            int s = head;
-            double z = ground.groundHeight(p.x, p.y);
-            if (double.IsNaN(z)) return;
-            File(s, p.x, p.y);
-            lastOf[p.side] = s;
-            var n = WorldFrame.Dir(ground.groundNormal(p.x, p.y, nTmp)).normalized;
-            // yaw (heading convention) about up, then tilted onto the snow
-            var rot = Quaternion.FromToRotation(Vector3.up, n) * Quaternion.AngleAxis(WorldFrame.Yaw(p.yaw), Vector3.up);
-            // smear (pack x, y) into the print's frame: +z the toe, +x the boot's right
-            double c = Math.Cos(p.yaw), si = Math.Sin(p.yaw);
-            double fwd = p.smearX * si + p.smearY * c, rgt = p.smearX * c - p.smearY * si;
-            prints[s] = new Print { pos = WorldFrame.ToUnity(p.x, p.y, z), depth = (float)depth, rot = rot, fill = 1, kick = (float)p.kick, smear = new Vector2((float)rgt, (float)fwd) };
-            depth0[s] = (float)depth;
-            age[s] = 0;
+            int s = printField.Add(p, depth, out bool fresh);
+            if (s < 0) return;
+            var f = printField[s];
+            if (fresh)
+            {
+                var n = WorldFrame.Dir(ground.groundNormal(p.x, p.y, nTmp)).normalized;
+                // yaw (heading convention) about up, then tilted onto the snow
+                var rot = Quaternion.FromToRotation(Vector3.up, n) * Quaternion.AngleAxis(WorldFrame.Yaw(p.yaw), Vector3.up);
+                // smear (pack x, y) into the print's frame: +z the toe, +x the boot's right
+                double c = Math.Cos(p.yaw), si = Math.Sin(p.yaw);
+                double fwd = p.smearX * si + p.smearY * c, rgt = p.smearX * c - p.smearY * si;
+                var smear = new Vector2((float)rgt, (float)fwd);
+                prints[s] = new Print { pos = WorldFrame.ToUnity(f.X, f.Y, f.Z), rot = rot, kick = (float)p.kick, smear = smear };
+            }
+            prints[s].depth = f.Depth;
+            prints[s].fill = f.Fill;
             Dirty(s, s + 1);
-            head = (s + 1) % Max;
-            count = Math.Min(Max, count + 1);
-            SetDrawn();
+            if (fresh) SetDrawn();
             SnowDeform.MarkDirty();
-        }
-
-        /// <summary>a print that is still a visible dent (not filled back in or overwritten)</summary>
-        bool Live(int s) => cellOf[s] != NoCell && prints[s].fill > 0.3f;
-
-        static long Cell(long cx, long cy) => (cx << 32) ^ (uint)cy;
-        static long Cell(double x, double y) => Cell((long)Math.Floor(x / Grid), (long)Math.Floor(y / Grid));
-
-        /// <summary>the live print whose centre is within Overlap of (x, y), or -1</summary>
-        int Overlapping(double x, double y)
-        {
-            double bd = Overlap * scale;
-            int best = -1;
-            long cx = (long)Math.Floor(x / Grid), cy = (long)Math.Floor(y / Grid);
-            for (long j = -1; j <= 1; j++)
-                for (long i = -1; i <= 1; i++)
-                {
-                    if (!grid.TryGetValue(Cell(cx + i, cy + j), out var set)) continue;
-                    foreach (int s in set)
-                    {
-                        double d = Geom2D.Length(x - px[s], y - py[s]);
-                        if (d < bd && Live(s)) { bd = d; best = s; }
-                    }
-                }
-            return best;
-        }
-
-        /// <summary>press an existing print a little deeper (capped) and freshen it, instead of adding an edge</summary>
-        void Press(int s)
-        {
-            reused++;
-            prints[s].depth = Math.Min(depth0[s] * DeepenCap, prints[s].depth * Deepen);
-            age[s] = 0; prints[s].fill = 1;
-            Dirty(s, s + 1);
-            SnowDeform.MarkDirty();
-        }
-
-        /// <summary>file slot s under its grid cell, taking it out of the cell of the print it overwrites</summary>
-        void File(int s, double x, double y)
-        {
-            if (cellOf[s] != NoCell && grid.TryGetValue(cellOf[s], out var old)) old.Remove(s);
-            long key = Cell(x, y);
-            if (!grid.TryGetValue(key, out var set)) grid[key] = set = new HashSet<int>();
-            set.Add(s); cellOf[s] = key; px[s] = x; py[s] = y;
         }
 
         void Dirty(int a, int b) { lo = Math.Min(lo, a); hi = Math.Max(hi, b); }
@@ -245,18 +181,11 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>per frame: age the prints and let the snow fill them back in (twice a second), then upload what changed</summary>
         public void Update(float dt)
         {
-            tickAcc += dt;
-            if (tickAcc >= 0.5f)
+            if (printField.Update(dt) && printField.Count > 0)
             {
-                for (int s = 0; s < count; s++)
-                {
-                    age[s] += tickAcc * fillRate;
-                    // the oldest prints in the ring also fade so the overwrite is not a pop
-                    float ringAge = (float)((head - 1 - s + Max) % Max) / Max;
-                    prints[s].fill = Math.Max(0, 1 - age[s] / TrackLane.Fade) * (1 - ringAge * ringAge);
-                }
-                if (count > 0) { Dirty(0, count); SnowDeform.MarkDirty(); }
-                tickAcc = 0;
+                for (int s = 0; s < printField.Count; s++) prints[s].fill = printField[s].Fill;
+                Dirty(0, printField.Count);
+                SnowDeform.MarkDirty();
             }
             Flush();
         }
@@ -275,9 +204,9 @@ namespace SnowboardAnywhere.Game.Snow
         {
             Flush();
             float m = SoleHL * scale * 1.6f;
-            for (int s = 0; s < count; s++)
+            for (int s = 0; s < printField.Count; s++)
             {
-                if (cellOf[s] == NoCell) continue;
+                if (!printField.Filed(s)) continue;
                 var p = prints[s].pos;
                 if (p.x > w.xMin - m && p.x < w.xMax + m && p.z > w.yMin - m && p.z < w.yMax + m)
                 {
@@ -289,10 +218,7 @@ namespace SnowboardAnywhere.Game.Snow
 
         public void Clear()
         {
-            count = 0; head = 0;
-            grid.Clear();
-            for (int i = 0; i < Max; i++) cellOf[i] = NoCell;
-            lastOf[0] = lastOf[1] = -1;
+            printField.Clear();
             SetDrawn();
             SnowDeform.MarkDirty();
         }
