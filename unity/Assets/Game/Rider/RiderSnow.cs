@@ -112,7 +112,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (seated || r.Crashed > 0) { Bury = (float)b.sink; BuryPitch = (float)b.pitch; }
             else
             {
-                float e = 1 - Mathf.Exp(-dt / BURY_TAU);
+                float e = Ease(1 / BURY_TAU, dt);
                 Bury += ((float)b.sink - Bury) * e;
                 BuryPitch += ((float)b.pitch - BuryPitch) * e;
             }

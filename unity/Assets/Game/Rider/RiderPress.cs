@@ -125,7 +125,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             holdT = ground && La > 0.3f ? holdT + h : Mathf.Max(0, holdT - 3 * h);
             float az = h > 0 && ground ? Mathf.Abs((float)r.Vz - prevVz) / h : 0;
             prevVz = (float)r.Vz;
-            bump += (Mathf.Min(1, az / BUMP_ACC) - bump) * Mathf.Min(1, h * 4);
+            bump += (Mathf.Min(1, az / BUMP_ACC) - bump) * Ease(4, h);
             float lean = Facing * (float)r.Lean; // FEAT-139: in the rig's frame, so turning round is no kick
             float dL = free ? lean - prevLean : 0;
             prevLean = lean;
@@ -133,7 +133,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             corr += corrV * h;
             float amp = ground ? Smooth(0.2f, 0.8f, La) * (FLAIL_BASE + FLAIL_HOLD * Mathf.Min(1, holdT / FLAIL_RAMP))
                 * (1 + FLAIL_SPEED * Mathf.Min(FLAIL_VMAX, (float)r.Speed) + FLAIL_BUMP * bump + (r.Pressing ? FLAIL_BAL * Smooth(0.2f, 1, Mathf.Abs((float)r.PressBalance)) : 0)) : 0;
-            flailAmp += (amp - flailAmp) * Mathf.Min(1, h * 6);
+            flailAmp += (amp - flailAmp) * Ease(6, h);
             float fp = FpDamp, A = flailAmp * fp, wl = Wave(W_LOUT, clock), wr = Wave(W_ROUT, clock), sl = Wave(W_LSWING, clock), sr = Wave(W_RSWING, clock);
             float pop = popT > 0 ? Mathf.Sin(Mathf.PI * Mathf.Sqrt(1 - popT)) * POP_LIFT * fp : 0;
             float lift = Mathf.Abs(corr) * 0.5f * fp + pop;
