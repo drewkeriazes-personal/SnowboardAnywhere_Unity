@@ -147,6 +147,13 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.AreEqual(z.dropX, s[0], 1e-6); Assert.AreEqual(z.dropY, s[1], 1e-6);
         }
 
+        /// <summary>M while riding opens the mountain view the map was last left in</summary>
+        IEnumerator Reopen3d()
+        {
+            yield return Press(Key.M);
+            Assert.True(view.on && map2d.in3d, "M reopens the mountain view the map was left in");
+        }
+
         /// <summary>the orbit turned to a zone and zoomed in, so its marker is on screen and clear of the others</summary>
         IEnumerator LookAt(string zone)
         {
@@ -163,8 +170,14 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             double x0 = app.Rides.Session.Rider.X, y0 = app.Rides.Session.Rider.Y;
             yield return Press(Key.M);
             Assert.AreEqual(AppState.Map, app.State, "M opens the map");
-            Assert.True(screen.open && !map2d.in3d, "the 2D map");
+            Assert.True(screen.open && !map2d.in3d, "the 2D map on a first open");
             for (int i = 0; i < 30; i++) yield return null;
+            var gate = map2d.raster.landmarks.Single();
+            var name = map2d.el.Query<Label>().Where(l => l.text == gate.name && l.style.display == DisplayStyle.Flex).First();
+            Assert.NotNull(name, "the Back Bowls gateway's name on the map");
+            var g = map2d.ToScreen(gate.x, gate.y);
+            Assert.That(name.style.left.value.value, Is.InRange(g.x, g.x + 40), "beside its diamond");
+            Assert.AreEqual(g.y, name.style.top.value.value + name.style.height.value.value / 2, 0.01, "level with it");
             Assert.AreEqual(x0, app.Rides.Session.Rider.X, 1e-9, "the rider holds still under the map");
 
             yield return Press(Key.Equals);
@@ -191,10 +204,20 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.True(view.on && map2d.in3d, "V: the 3D mountain view");
             yield return Press(Key.V);
             Assert.True(!view.on && !map2d.in3d && screen.open, "V again: the 2D map");
-            Submit(map2d.to3d); yield return null;
+            Assert.True(map2d.to3d.Glyph.style.display == DisplayStyle.None, "no pad glyph on the keyboard");
+            Submit(map2d.to3d.El); yield return null;
             Assert.True(view.on, "the 3D view button");
             Submit(view.el.Q<Button>("to2d")); yield return null;
             Assert.False(view.on, "the 2D map button");
+
+            // M reopens the view the map was closed in
+            yield return Press(Key.V);
+            yield return Press(Key.Escape);
+            yield return Reopen3d();
+            yield return Press(Key.V);
+            yield return Press(Key.Escape);
+            yield return Press(Key.M);
+            Assert.True(screen.open && !view.on, "and the 2D map it was closed in");
 
             yield return Press(Key.Escape);
             Assert.AreEqual(AppState.Ride, app.State, "Esc closes the map");
@@ -235,6 +258,8 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             yield return Pad(new GamepadState { leftStick = new Vector2(1, 0) }, 20);
             Assert.Greater(map2d.cx, cx + 1, "the left stick moves the crosshair");
             Assert.NotNull(map2d.padHelp, "the crosshair and the pad help");
+            Assert.True(map2d.to3d.Glyph.style.display == DisplayStyle.Flex, "the pad's glyph on the 3D button");
+            Assert.AreEqual("Y", map2d.to3d.Glyph.text, "Triangle / Y as the test's generic pad labels it");
             yield return Pad(new GamepadState { rightTrigger = 1 }, 20);
             Assert.Greater(map2d.zoom, z, "R2 zooms in");
             z = map2d.zoom;
@@ -242,6 +267,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.Less(map2d.zoom, z, "L2 zooms out");
             yield return Pad(Button(GamepadButton.North));
             Assert.True(view.on, "Triangle: the 3D view");
+            Assert.AreEqual("Y", view.to2d.Glyph.text, "and on the 2D button");
             yield return Pad(Button(GamepadButton.North));
             Assert.False(view.on, "Triangle again: the 2D map");
             yield return Pad(Button(GamepadButton.East));
@@ -262,8 +288,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             app.Menu.PressMap();
             yield return null;
             Assert.AreEqual(AppState.Map, app.State, "the menu's map link opens the map");
-            yield return Press(Key.V);
-            Assert.True(view.on);
+            Assert.True(view.on && map2d.in3d, "in the 3D mountain view");
             for (int i = 0; i < 10; i++) yield return null;
 
             double yaw = view.yaw, pitch = view.pitch, d = view.dist, tx = view.tx, ty = view.ty;
@@ -309,7 +334,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.AreEqual(x0, app.Rides.Session.Rider.X, 0.5); Assert.AreEqual(y0, app.Rides.Session.Rider.Y, 0.5); // riding on for a frame
 
             // a lift top by a click on its dot (the README's example), a peak by Enter, a run top by Cross, a trial start by a click
-            yield return Press(Key.M); yield return Press(Key.V);
+            yield return Reopen3d();
             yield return LookAt("Skyline Express Lift");
             var sky = view.zones.First(z => z.name == "Skyline Express Lift");
             var at = view.MarkerAt(sky);
@@ -321,7 +346,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             AssertAt("Skyline Express Lift");
 
             var peak = ts.zones.First(z => z.kind == "peak").name;
-            yield return Press(Key.M); yield return Press(Key.V);
+            yield return Reopen3d();
             int i0 = view.zones.ToList().FindIndex(z => z.name == peak);
             for (int i = 0; i <= i0; i++) yield return Press(Key.Tab);
             Assert.AreEqual(peak, view.zones[view.focus].name);
@@ -330,7 +355,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             AssertAt(peak);
 
             var run = ts.zones.First(z => z.kind == "run").name;
-            yield return Press(Key.M); yield return Pad(Button(GamepadButton.North));
+            yield return Reopen3d();
             i0 = view.zones.ToList().FindIndex(z => z.name == run);
             yield return Pad(Button(GamepadButton.RightShoulder));
             Assert.AreEqual(0, view.focus, "R1 steps through the zones");
@@ -346,7 +371,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             AssertAt(run);
 
             var trial = ts.zones.FirstOrDefault(z => z.kind == "trial" && z.name == "Born Free") ?? ts.zones.First(z => z.kind == "trial");
-            yield return Press(Key.M); yield return Press(Key.V);
+            yield return Reopen3d();
             yield return LookAt(trial.name);
             var tz = view.zones.First(z => z.kind == DropKind.trial && z.name == trial.name);
             at = view.MarkerAt(tz);
@@ -359,7 +384,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.AreNotEqual(SnowboardAnywhere.Sim.TrialState.idle, app.Rides.Trial.state, "the trial arms at its gate");
 
             // the pad's left stick moves the orbit; Circle closes the 3D view
-            yield return Press(Key.M); yield return Press(Key.V);
+            yield return Reopen3d();
             tx = view.tx; ty = view.ty;
             yield return Pad(new GamepadState { leftStick = new Vector2(0, 1) }, 20);
             Assert.Greater(Math.Abs(view.tx - tx) + Math.Abs(view.ty - ty), 10, "the left stick moves");
@@ -381,7 +406,7 @@ namespace SnowboardAnywhere.Game.UI.Map.Tests
             Assert.True(app.Rides.Outrun == null || !app.Rides.Outrun.active, "the chase waits for the map");
             yield return Press(Key.Escape);
             Assert.True(app.Rides.Outrun.active, "and starts when it closes");
-            yield return Press(Key.M); yield return Press(Key.V);
+            yield return Reopen3d();
             double x0 = app.Rides.Session.Rider.X;
             view.Pick(view.zones[0]);
             Assert.IsNull(view.flight, "no drop-ins during Outrun");

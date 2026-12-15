@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 
@@ -15,6 +18,8 @@ namespace SnowboardAnywhere.Game.UI.Map
         public readonly double scale, minX, maxY;
         public readonly Texture2D texture;
         public readonly MapGrid grid;
+        /// <summary>the pack's gateway landmarks: a diamond in the image, a name over it</summary>
+        public readonly IReadOnlyList<Landmark> landmarks;
         public bool shaded => map.Shaded;
 
         readonly PackReader pack;
@@ -23,7 +28,8 @@ namespace SnowboardAnywhere.Game.UI.Map
         public MapRaster(PackReader pack)
         {
             this.pack = pack;
-            map = new BaseMap(pack.Meta.Bounds, pack.Features);
+            landmarks = Landmarks.Parse(pack.Meta);
+            map = new BaseMap(pack.Meta.Bounds, pack.Features, landmarks.Select(l => (l.x, l.y)).ToList());
             grid = map.Grid;
             width = grid.Width; height = grid.Height; scale = grid.Scale; minX = grid.MinX; maxY = grid.MaxY;
             texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "resort map" };
