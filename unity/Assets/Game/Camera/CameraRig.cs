@@ -12,6 +12,14 @@ namespace SnowboardAnywhere.Game.Cameras
     /// </summary>
     public sealed class CameraRig
     {
+        /// <summary>
+        /// The near plane in first person and the helmet cam (m). The eye comes within 5 cm of the sleeves' tops in the air
+        /// and 5.5 cm tucked (FirstPersonViewTests), and a mesh the near plane cuts shows its inside; TS's body pass used
+        /// 0.05, which just cut them. The depth buffer is 32-bit float with reversed Z on Windows and Mac, so one pass from
+        /// here to the far plane keeps its precision.
+        /// </summary>
+        public const float FirstPersonNear = 0.03f;
+
         public readonly Camera camera;
         public readonly ICameraTarget target;
         readonly ChaseCamera _core;
@@ -90,6 +98,7 @@ namespace SnowboardAnywhere.Game.Cameras
                 t.Rotate(0, 0, p.ShakeRoll, Space.Self);
             }
             camera.fieldOfView = p.Fov;
+            camera.nearClipPlane = FirstPerson ? FirstPersonNear : EyeCamera.Near;
         }
 
         /// <summary>the target as the engine-free camera reads it: the eye as a Float3</summary>

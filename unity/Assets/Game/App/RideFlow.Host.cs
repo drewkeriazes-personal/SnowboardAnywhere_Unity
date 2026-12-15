@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Game.App
             var o = _settings.obj("outrun");
             return new OutrunConfig
             {
-                difficulty = (OutrunDifficulty)Enum.Parse(typeof(OutrunDifficulty), o["difficulty"] as string ?? "normal"),
+                difficulty = WireText.ParseOr(o["difficulty"] as string, OutrunDifficulty.normal),
                 escape = o["escape"] as string == "endless" ? Escape.endless : Escape.@base,
                 gentle = o["gentle"] is bool g && g,
             };

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SnowboardAnywhere.Game.Props;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -66,6 +67,10 @@ namespace SnowboardAnywhere.Game.UI.Map
     /// <summary>the text over a map, a pool of absolute labels reused frame to frame, placed so none overlap</summary>
     sealed class LabelLayer
     {
+        /// <summary>a landmark name's size and its gap from the point, base px (TS draws it into the base image)</summary>
+        const double LandmarkFont = 11, LandmarkGap = 8;
+        static readonly Color LandmarkInk = MapRaster.Hex(0x3a2b20);
+
         public readonly VisualElement el = new VisualElement { pickingMode = PickingMode.Ignore };
         readonly List<Label> pool = new List<Label>();
         readonly LabelBoxes placed = new LabelBoxes();
@@ -156,6 +161,27 @@ namespace SnowboardAnywhere.Game.UI.Map
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// The landmarks' names beside their diamonds, as TS ResortMap draws them into the base image: 11 base px, 8 base px
+        /// right of the point, so <paramref name="scale"/> (panel px per base px) sizes them with the image. Not checked for
+        /// overlap, as in TS; a point not <paramref name="inside"/> the view gets no label.
+        /// </summary>
+        public void PlaceLandmarks(IReadOnlyList<Landmark> list, Func<double, double, Vector2> toScreen, double scale,
+            Func<float, float, bool> inside)
+        {
+            Begin();
+            float size = (float)(LandmarkFont * scale), h = size + 2, gap = (float)(LandmarkGap * scale);
+            foreach (var l in list)
+            {
+                var p = toScreen(l.x, l.y);
+                if (!inside(p.x, p.y)) continue;
+                // the label's own 2 px padding puts the text where TS's starts
+                Put(l.name, new Rect(p.x + gap - 2, p.y - h / 2, Width(l.name, size) + 4, h), size, LandmarkInk, false,
+                    new Color(1, 1, 1, 0.85f));
+            }
+            End();
         }
     }
 }

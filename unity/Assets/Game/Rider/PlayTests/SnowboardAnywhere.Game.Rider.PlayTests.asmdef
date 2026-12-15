@@ -1,0 +1,20 @@
+{
+    "name": "SnowboardAnywhere.Game.Rider.PlayTests",
+    "rootNamespace": "SnowboardAnywhere.Game.RiderBody.PlayTests",
+    "references": [
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Snow",
+        "SnowboardAnywhere.Sim",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

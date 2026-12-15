@@ -90,7 +90,9 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                 var f = trace.frames[i];
                 cam.transform.SetPositionAndRotation(U(f.cam.p), new Quaternion((float)-f.cam.q[0], (float)-f.cam.q[1], (float)f.cam.q[2], (float)f.cam.q[3]));
                 cam.fieldOfView = f.cam.fov;
-                cam.nearClipPlane = f.cam.near;
+                // TS drew the body again with its close near plane in first person; the game's one camera uses it there
+                bool firstPerson = f.mode == "fp" || f.mode == "helmet";
+                cam.nearClipPlane = firstPerson ? CameraRig.FirstPersonNear : f.cam.near;
                 cam.farClipPlane = f.cam.far;
                 fade.k = f.kBefore;
                 fade.Update(cam, f.sim.x, f.sim.y, f.sim.z, f.sim.vx, f.sim.vy, tsGround ? (x, y) => TsGround(f.gh, x, y, stream, ref misses) : (Func<double, double, double>)stream.GroundNow, f.dt, f.on);
@@ -102,7 +104,7 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
                     if (d > worstU) { worstU = d; worstUAt = i; }
                 }
                 SetPose(sim, f.rp);
-                view.FirstPerson = f.mode == "fp" || f.mode == "helmet";
+                view.FirstPerson = firstPerson;
                 view.Update(sim, f.dt, false, false);
                 if (!at.TryGetValue(i, out var hit)) continue;
                 if (hit.what == "fades") worstFade = Math.Max(worstFade, CompareFades(hit.s, probe, cam, fade, outDir));

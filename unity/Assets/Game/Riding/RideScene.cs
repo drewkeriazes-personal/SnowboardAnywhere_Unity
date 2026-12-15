@@ -1,7 +1,5 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using SnowboardAnywhere.Game.Audio;
 using SnowboardAnywhere.Game.Audio.Dsp;
@@ -22,7 +20,6 @@ using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace SnowboardAnywhere.Game.Riding
@@ -50,8 +47,8 @@ namespace SnowboardAnywhere.Game.Riding
     /// and <see cref="LateFrame"/> from LateUpdate in every state (the camera, then the lens, tree fade and canopy light
     /// that read it, then the world kept round the rider, or the camera when it is detached or on the menu). The terrain,
     /// trees, roads, bridges, sky clouds and falling snow stream round the camera in their own updates.
-    /// The lifts are ridden through the session's LiftRide (E in the gold ring). Not here yet: the rider's own chair and the
-    /// seated pose (#470). The conditions drawn are in RideScene.Conditions.cs.
+    /// The lifts are ridden through the session's LiftRide (E in the gold ring), seated in the rider's own chair
+    /// (RideScene.Lifts.cs). The conditions drawn are in RideScene.Conditions.cs.
     /// </summary>
     public sealed partial class RideScene : MonoBehaviour
     {
@@ -174,6 +171,7 @@ namespace SnowboardAnywhere.Game.Riding
             Step("snow", () => BuildSnow(assets));
             Step("tree snow", BuildTreeSnow);
             Step("rider", BuildRider);
+            Optional("rider chair", BuildChair);
             Step("camera", BuildCamera);
             Step("sound", BuildSound);
             Optional("time trial", BuildTrial); // after the sound: the ghost pass whooshes
@@ -303,22 +301,6 @@ namespace SnowboardAnywhere.Game.Riding
             buildings.Build(pack.Features, Session.Colliders);
         }
 
-        /// <summary>
-        /// U-52: the lifts and the lift lines, whose ropes are walls the setting switches; the session's lift ride on them,
-        /// its boarding zone the gold ring (-boardRange sets both, TS Session.ts) and a maze's corral (TS FEAT-073)
-        /// </summary>
-        void BuildLifts(PackStream stream)
-        {
-            var feed = Session.Colliders;
-            double range = _options.BoardRange ?? LiftRide.BOARD_RANGE;
-            _lifts = new LiftNetwork(stream, transform, range, Terrain.GroundReady); // each shown once the ground under it is real
-            _liftLines = new LiftLines(stream, _lifts.All, new LiftLineColliders { Wall = feed.Wall, SetWall = feed.SetWall, Blocked = feed.Collider.blocked }, transform);
-            var buildings = stream.Reader.Features.Buildings;
-            var ride = new LiftRide(Session.RiderGround, buildings, _lifts, feed.Collider.blocked) { boardRange = range };
-            ride.gate = (l, x, y) => _liftLines.InGate((LiftRuntime)l, x, y);
-            Session.Lift = ride;
-        }
-
         /// <summary>SLOW signs, landmarks, the boundary rope, trial gates; posts are solid</summary>
         void BuildProps(SnowboardAnywhere.Pack.PackReader pack)
         {
@@ -351,7 +333,11 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         void BuildRider()
         {
-            _view = new RiderView(Driver.transform) { Bumps = new PackBumps(Session.Ground), Ground = Session.Ground };
+            // the view steps the one gait the bootprints are pressed from, so the drawn boots land on them
+            _view = new RiderView(Driver.transform)
+            {
+                Bumps = new PackBumps(Session.Ground), Ground = Session.Ground, Steps = _prints.steps,
+            };
             _view.OnPlant = p => _prints.prints.Add(p, Session.Rider.Sink);
             Driver.EyeSource = _view.Eye;
             Driver.BumpAbsorb = _view.Absorb;
@@ -473,6 +459,7 @@ namespace SnowboardAnywhere.Game.Riding
         public void LateFrame(float dt, RideView view)
         {
             if (view == RideView.Menu) ShowRider(false);
+            if (view != RideView.Paused) SeatRider(view);
             if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
             _sounds.Paused = _music.Paused = view == RideView.Paused; // TS PausedState's duck: effects off, the music at 0.3
             var rig = Rig;
@@ -507,12 +494,7 @@ namespace SnowboardAnywhere.Game.Riding
             var (fx, fy) = Focus(detached);
             if (detached) Terrain.Wells.Follow(fx, fy);
             var (rx, ry) = view == RideView.Menu ? (fx, fy) : (r.X, r.Y);
-            // BUG-058: the carried lift's carriers keep step with the rider. shortcut: the network's own carrier stands in
-            // for the rider's chair (nothing hidden) until the rider's own chair and seated pose land, #470
-            var lift = view == RideView.Riding && Driver.LiftAirborne ? (LiftRuntime)Session.Lift.lift : null;
-            _lifts?.Update(_elapsed, null, lift, lift != null ? Session.Lift.up : 0);
-            _lifts?.Maintain(dt, fx, fy);
-            _liftLines?.Maintain(fx, fy);
+            LiftFrame(view, dt, fx, fy);
             var passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
             var (cx, cy, _) = WorldFrame.ToPack(_cam.transform.position);
@@ -539,9 +521,12 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var r = Session.Rider;
             _view.FirstPerson = Rig != null && Rig.FirstPerson;
+            // BUG-058: in a gondola the board rides in the cabin's rack
+            _view.BoardStowed = Driver.OnLift && Session.Lift.lift?.kind == LiftKind.gondola;
             r.ApplyRenderPose();
             try { _view.Update(r, dt, tuck, grab, seated); }
             finally { r.RestoreSimPose(); }
+            _drawnFrame = Time.frameCount;
         }
 
         /// <summary>
@@ -562,41 +547,6 @@ namespace SnowboardAnywhere.Game.Riding
             _view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
         }
 
-        /// <summary>
-        /// the camera's view next frame as a PNG at <paramref name="path"/> (the UI is laid over the camera, so the caller
-        /// hides the HUD first); <paramref name="done"/> gets null, or the error that stopped the save
-        /// </summary>
-        public void SaveShot(string path, Action<Exception> done) => StartCoroutine(Shot(_cam, path, done));
-
-        /// <summary>a render request into a texture, as StillCapture does: it renders in batchmode too, where the screen does not</summary>
-        static IEnumerator Shot(Camera cam, string path, Action<Exception> done)
-        {
-            yield return null; // the HUD's hidden state reaches the UI's texture
-            var rt = RenderTexture.GetTemporary(cam.pixelWidth, cam.pixelHeight, 24);
-            Texture2D tex = null;
-            Exception error = null;
-            var prev = RenderTexture.active;
-            try
-            {
-                var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
-                if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req);
-                else { cam.targetTexture = rt; cam.Render(); cam.targetTexture = null; }
-                RenderTexture.active = rt;
-                tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
-                tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                File.WriteAllBytes(path, tex.EncodeToPNG());
-            }
-            catch (Exception e) { error = e; }
-            finally
-            {
-                RenderTexture.active = prev;
-                RenderTexture.ReleaseTemporary(rt);
-                if (tex != null) Destroy(tex);
-            }
-            done(error);
-        }
-
         public void ShowRider(bool on)
         {
             if (_view.Group.gameObject.activeSelf != on) _view.Group.gameObject.SetActive(on);
@@ -611,6 +561,7 @@ namespace SnowboardAnywhere.Game.Riding
             _prints?.Dispose();
             _deform?.Dispose();
             _lifts?.Dispose();
+            _chair?.Dispose();
             TreeFade.Off();
         }
     }

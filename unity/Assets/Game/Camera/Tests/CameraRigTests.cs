@@ -100,6 +100,32 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             Assert.AreEqual(mode == CameraMode.cine ? 46 : 68, rig.camera.fieldOfView, 0.5f, "no speed FOV by default");
         }
 
+        [Test]
+        public void TheNearPlaneFollowsTheMode()
+        {
+            Ride(10);
+            Assert.AreEqual(EyeCamera.Near, rig.camera.nearClipPlane, "chase");
+            // C through every camera; free fly and back from it go through the same frame
+            for (int i = 0; i < 7; i++)
+            {
+                Ride(1, new CameraInput { cycle = true });
+                Ride(1);
+                Assert.AreEqual(rig.FirstPerson ? CameraRig.FirstPersonNear : EyeCamera.Near, rig.camera.nearClipPlane, $"{rig.mode}");
+            }
+            rig.mode = rig.home = CameraMode.fp;
+            Ride(1);
+            Ride(1, new CameraInput { fly = true });
+            Ride(1);
+            Assert.AreEqual(CameraMode.free, rig.mode);
+            Assert.AreEqual(EyeCamera.Near, rig.camera.nearClipPlane, "free fly from first person");
+            Ride(1, new CameraInput { fly = true });
+            Ride(1);
+            Assert.AreEqual(CameraRig.FirstPersonNear, rig.camera.nearClipPlane, "back in first person");
+            rig.mode = CameraMode.chase;
+            rig.Snap();
+            Assert.AreEqual(EyeCamera.Near, rig.camera.nearClipPlane, "a restart's snap behind the rider");
+        }
+
         [TestCase(CameraMode.fp, 98)]
         [TestCase(CameraMode.helmet, 108)]
         public void FirstPersonRidesOnTheHead(CameraMode mode, float fov)

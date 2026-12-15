@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Game.App",
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.UI.Map",
+        "SnowboardAnywhere.Game.Props",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Sim",

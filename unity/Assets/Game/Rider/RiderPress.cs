@@ -62,11 +62,12 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             float L = Facing * (float)r.Lean; // FEAT-139: the heading's nose is the rig's tail riding turned round
             float jc = Mathf.Min(1, (float)r.JumpCharge);
-            float target = r.OnGround ? Mathf.Abs(L) * (0.6f + 0.4f * jc) : 0;
+            float target = r.OnGround && !seated ? Mathf.Abs(L) * (0.6f + 0.4f * jc) : 0;
             float bal = (float)(r.PressBalance * r.PressDir);
-            if (r.Pressing && r.OnGround) target = Mathf.Min(BEND_MAX, Mathf.Abs(L) * (PRESS_BEND * (1 + BAL_BEND * bal) + 0.4f * jc));
+            if (r.Pressing && r.OnGround && !seated)
+                target = Mathf.Min(BEND_MAX, Mathf.Abs(L) * (PRESS_BEND * (1 + BAL_BEND * bal) + 0.4f * jc));
             // BUG-048: a lean to the other end lets the board come back flat first, then bends it the other way
-            if (Mathf.Abs(L) > 0.01f && (L > 0 ? 1 : -1) != flexDir)
+            if (Mathf.Abs(L) > 0.01f && !seated && (L > 0 ? 1 : -1) != flexDir)
             {
                 if (Mathf.Abs(flex) < 0.05f) flexDir = L > 0 ? 1 : -1;
                 else target = 0;
@@ -77,7 +78,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             Rig.flex.Bend(flex, flexDir);
             // FEAT-140: deep in a press the whole board tips up about its loaded tip; a held press in the air tips it half way
             float deep = Mathf.Clamp01(0.5f + 0.5f * bal);
-            float tipTo = r.Pressing && r.OnGround ? Mathf.Abs(L) * PRESS_TIP * deep : !r.OnGround && r.Crashed <= 0 ? Mathf.Abs(L) * PRESS_TIP * 0.5f : 0;
+            float tipTo = seated ? 0
+                : r.Pressing && r.OnGround ? Mathf.Abs(L) * PRESS_TIP * deep
+                : !r.OnGround && r.Crashed <= 0 ? Mathf.Abs(L) * PRESS_TIP * 0.5f : 0;
             tipF.To(tipTo, TIP_RESPONSE, dt);
             if (tipF.x > 1e-3f)
             {

@@ -4,7 +4,6 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using static SnowboardAnywhere.Game.RiderBody.RigMath;
-using B = SnowboardAnywhere.Game.RiderBody.RiderRig.B;
 using SimRider = SnowboardAnywhere.Sim.Rider;
 
 namespace SnowboardAnywhere.Game.RiderBody
@@ -138,15 +137,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             bool moving = r.Skate == SkateState.Unclip || r.Skate == SkateState.Clip;
             float reach = moving ? Mathf.Sin(Mathf.PI * Mathf.Min(1, u / HAND_UNTIL)) : 0;
             if (reach <= 0.01f) return;
-            Transform up = Rig[ARM[b]], lo = Rig[FORE_ARM[b]], end = Rig[HAND[b]];
-            Quaternion keepUp = up.localRotation, keepLo = lo.localRotation;
-            // the ratchet: on the toe side of the binding, a hand's width up, held a little short of it toward the shoulder
-            var t = Rig.board.TransformPoint(V(back.x + 0.06f, back.y + 0.12f, back.z));
-            t += (up.position - t).normalized * 0.07f;
-            var pole = Rig[B.Spine2].rotation * V(b == 1 ? 0.7f : -0.7f, -1, 0.4f);
-            RiderIK.TwoBone(up, lo, end, t, pole);
-            up.localRotation = Quaternion.Slerp(keepUp, up.localRotation, reach);
-            lo.localRotation = Quaternion.Slerp(keepLo, lo.localRotation, reach);
+            // the ratchet: on the toe side of the binding, a hand's width up
+            HandTo(b, Rig.board.TransformPoint(V(back.x + 0.06f, back.y + 0.12f, back.z)), reach);
         }
     }
 }
