@@ -90,7 +90,7 @@ def w_jacket(p):
     """
     n, x, y, z = len(p), p[:, 0], p[:, 1], p[:, 2]
     w = to_matrix(n, (1.0, chain(z, *SPINE)))
-    s = 0.65 * smoothstep(0.10, 0.22, np.abs(x)) * smoothstep(1.30, 1.44, z)
+    s = shoulder_share(p)
     lat = smoothstep(-0.05, 0.05, x)
     arm = to_matrix(n, (lat, {"LeftArm": np.ones(n)}), (1 - lat, {"RightArm": np.ones(n)}))
     w = (1 - s)[:, None] * w + s[:, None] * arm
@@ -103,9 +103,22 @@ def w_jacket(p):
     return (1 - b)[:, None] * w + b[:, None] * back
 
 
+def shoulder_share(p):
+    """
+    the upper arm's share of the jacket round the shoulder (there is no clavicle bone): the deltoid cap mostly on the
+    arm, the side panel under the armpit partly, fading toward the chest, the back and down the side, so a raised arm
+    takes the shoulder line with it instead of rising out of the corner of a box
+    """
+    return 0.85 * smoothstep(0.09, 0.22, np.abs(p[:, 0])) * smoothstep(1.12, 1.42, p[:, 2])
+
+
 def w_sleeves(p):
-    return side_chain(p, ["Spine2", "LeftArm", "LeftForeArm", "LeftHand"], ["Spine2", "RightArm", "RightForeArm", "RightHand"],
-                      [1.50, 1.21, 0.93], [0.08, 0.12, 0.08])
+    """the arm's chain, the sleeve's top blended onto Spine2 exactly as the jacket's body is where the two meet"""
+    n = len(p)
+    arm = side_chain(p, ["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"],
+                     [1.21, 0.93], [0.12, 0.08])
+    s = np.maximum(shoulder_share(p), smoothstep(1.42, 1.30, p[:, 2]))
+    return (1 - s)[:, None] * to_matrix(n, (1.0, {"Spine2": np.ones(n)})) + s[:, None] * arm
 
 
 def w_gloves(p):

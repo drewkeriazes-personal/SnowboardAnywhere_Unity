@@ -1,11 +1,14 @@
 """
-Corrective shape keys for the knees and hips, and the formula that drives them (bpy).
+Corrective shape keys for the knees, hips and shoulders, and the formula that drives them (bpy).
 
 Linear blend skinning loses volume where a limb bends: the baggy pants pinched into a lumpy bag in the deep carve and
 the tucked grab, and behind a deep knee the cloth folded through itself into shards. Each key is a target shape at
 the joint's full bend minus the linear skinning there, taken back into the bind pose through the vertex's blended skin
 matrix, so adding it before linear skinning gives the target at that bend:
     hips:  dual quaternion skinning, which keeps the volume
+    shoulders (the jacket's, the arm raised SHOULDER_FULL degrees out to the side): dual quaternion skinning, so the
+           cap keeps its volume and the armpit folds instead of tearing, plus a shrug: the top of the shoulder and the
+           collar's side lift up to SHRUG m, so the shoulder line rounds and rises with the arm (there is no clavicle)
     knees: each vertex kept at its bind distance from the leg's axis, along its bind direction from the axis turned by
            its own blended rotation. Linear skinning pulls the cloth behind the knee along a chord, through the axis
            and inside out; this keeps every vertex on its own side, so nothing turns inside out.
@@ -17,22 +20,29 @@ Driving them (the Unity step does this each frame from the bone rotations; drive
     hip:   value = clamp01(flex / HIP_FULL),  flex = atan2(t.forward, -t.up)
            t = the thigh direction in the Hips bone's frame (Unity bind frame: up +y, forward +z), so a thigh straight
            down is 0, forward is positive and back is negative (clamped to 0)
+    shoulder: value = clamp01((elevation - SHOULDER_FROM) / (SHOULDER_FULL - SHOULDER_FROM))
+           elevation = angle(a, down) in degrees, a = the upper arm's direction (shoulder to elbow) in the Spine2 bone's
+           frame, down = its bind direction there (straight down, Unity -y): out to the side, forward or up all count
 """
 import math
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 import rider_parts as R
 
 KNEE_FULL, HIP_FULL = 110.0, 90.0  # degrees: the bend each key is made at
+SHOULDER_FROM, SHOULDER_FULL = 20.0, 130.0  # degrees of arm elevation: the shoulder keys start, and are made at
+SHRUG = 0.022  # m: how far the top of the shoulder rises at full elevation
 MAX_MOVE = 0.06
 CREASE_GAP = 0.004  # m: the thigh's and the shin's cloth either side of the crease behind a bent knee
 KEYS = {  # key: (bone, axis, degrees); in the bind pose's frame a knee bends the shin back (+y), a hip the thigh forward
     "Knee_L": ("LeftLeg", "X", KNEE_FULL), "Knee_R": ("RightLeg", "X", KNEE_FULL),
     "Hip_L": ("LeftUpLeg", "X", -HIP_FULL), "Hip_R": ("RightUpLeg", "X", -HIP_FULL),
+    "Shoulder_L": ("LeftArm", "Y", -SHOULDER_FULL), "Shoulder_R": ("RightArm", "Y", SHOULDER_FULL),  # out to the side
 }
+SHRUG_OBJECTS = {"Rider_Jacket"}
 
 
 def _rest_pose(rig):
@@ -113,6 +123,14 @@ def _radial(ob, m, rig, shin):
     return np.where(zone[:, None], target, lbs)
 
 
+def _shrug(ob, side):
+    """0 to 1 over the top of one shoulder: from the side of the collar out over the cap, fading down the arm"""
+    co = np.empty(len(ob.data.vertices) * 3)
+    ob.data.vertices.foreach_get("co", co)
+    x, z = co[0::3] * side, co[2::3]
+    return R.smoothstep(0.05, 0.14, x) * R.smoothstep(1.30, 1.44, z) * (1 - R.smoothstep(0.24, 0.30, x))
+
+
 def add(rig, objects, min_move=0.001):
     """add the keys to every object a bend moves by more than `min_move` (m); returns {object: [keys]}"""
     made = {}
@@ -137,6 +155,8 @@ def add(rig, objects, min_move=0.001):
             moved = np.linalg.norm(delta, axis=1) > 1e-5
             rest_delta = np.zeros_like(delta)
             rest_delta[moved] = np.linalg.solve(m[moved, :3, :3], delta[moved][:, :, None])[:, :, 0]
+            if key.startswith("Shoulder") and ob.name in SHRUG_OBJECTS:
+                rest_delta[:, 2] += SHRUG * _shrug(ob, 1 if key.endswith("L") else -1)
             size = np.linalg.norm(rest_delta, axis=1, keepdims=True)  # a guard: no corrective moves cloth over 6 cm
             rest_delta *= np.minimum(1.0, MAX_MOVE / np.maximum(size, 1e-9))
             if ob.data.shape_keys is None:
@@ -169,6 +189,10 @@ def values(rig):
         t = hips.inverted() @ thigh  # Blender bind frame: up +z, forward -y
         flex = math.degrees(math.atan2(-t.y, -t.z))
         out["Hip_" + side] = min(max(flex / HIP_FULL, 0.0), 1.0)
+        chest = P["Spine2"].matrix.to_3x3() @ P["Spine2"].bone.matrix_local.to_3x3().inverted()
+        a = chest.inverted() @ direction(s + "Arm")  # in the bind frame, where the arm hangs straight down
+        elevation = math.degrees(a.angle(Vector((0, 0, -1)), 0.0))
+        out["Shoulder_" + side] = min(max((elevation - SHOULDER_FROM) / (SHOULDER_FULL - SHOULDER_FROM), 0.0), 1.0)
     return out
 
 

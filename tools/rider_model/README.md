@@ -21,3 +21,11 @@ References: Drew's photos and two turnaround videos of paid Sketchfab assets (lo
 imported), board and binding pictures (look only), and "Snowboarder Onirix" (https://skfb.ly/oYyrt) by onirix, licensed
 under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/), used for comparison renders only:
 none of its geometry is in this model.
+
+Corrective shape keys (v3; `correctives.py` has the full formulas, the Unity step drives them each frame):
+
+| Key | On | Value |
+| --- | --- | --- |
+| Knee_L, Knee_R | Rider_Pants | clamp01(angle(thigh, shin) / 110°) |
+| Hip_L, Hip_R | Rider_Pants, Rider_Jacket | clamp01(flex / 90°), flex = atan2(t.forward, -t.up), t the thigh in the Hips frame |
+| Shoulder_L, Shoulder_R | Rider_Jacket | clamp01((elevation - 20°) / 110°), elevation = the angle between the upper arm (shoulder to elbow) in the Spine2 frame and straight down |
