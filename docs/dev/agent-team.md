@@ -25,6 +25,7 @@
 | `tools/office/parity.mjs` | The unfinished rows of `docs/parity-audit.md` per card (each table judged by its Outcome or Coverage column), for the claim order |
 | `tools/office/check.mjs` | What CI can't run: `dotnet test` with the packs (`SBA_PACKS`) for changed projects, and the Unity tests for changes under `unity/` (one at a time, `office/unity.lock` in the main checkout). Log: `office/check.log` in the checkout it runs in. A pass is not rerun on the same commit |
 | `tools/office/guard.mjs` | The builder's PreToolUse hook: no edits outside a `../wt<n>` worktree, no secret files |
+| `tools/office/usage.mjs` | Where the tokens go, from the session transcripts: cost per agent type and session, cache rebuilds, the share before the first edit. `--check` holds the last week to `usage_budgets.json` (baseline: `docs/dev/retros/2026-12-15-usage.md`) |
 
 ## Why it is this shape
 
