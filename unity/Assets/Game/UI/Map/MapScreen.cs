@@ -75,7 +75,8 @@ namespace SnowboardAnywhere.Game.UI.Map
 
         void Drop(double x, double y, double h, DropZone z)
         {
-            LastIn3d = mountain.on;
+            // a zone comes only from the mountain view, which has already left itself once its flight lands
+            LastIn3d = z != null;
             mountain.Leave();
             map.Close();
             Dropped?.Invoke(x, y, h, z);
