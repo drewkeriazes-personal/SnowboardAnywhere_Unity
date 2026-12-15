@@ -90,11 +90,16 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var view = View();
             var input = new Sim.Input();
             for (int i = 0; i < 30; i++) Step(r, view, input);
+            // the land pose bends the torso forward (as TS), which a side-on head sees as roll; the head takes back
+            // 0.75 of it, so a quarter is left once the 0.08 s lag has settled
             r.LandingShock = 0.8;
             for (int i = 0; i < 60; i++)
             {
                 view.Update(r, (float)Dt, false, false);
-                Assert.Less(HeadRoll(view), 5, $"frame {i}");
+                if (i < 30) continue;
+                float left = HeadRoll(view), posed = left + Mathf.Abs(view.HeadLevelAngle) * Mathf.Rad2Deg;
+                Assert.Greater(posed, 5, $"frame {i}: the land pose rolls the head, or this checks nothing");
+                Assert.LessOrEqual(left, 0.25f * posed + 1, $"frame {i}: {left:F1} of {posed:F1} deg left");
             }
         }
     }
