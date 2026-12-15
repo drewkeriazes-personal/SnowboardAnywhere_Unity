@@ -117,6 +117,7 @@ namespace SnowboardAnywhere.Terrain.Tests
             return (low, lx, ly, r);
         }
 
+        // "R" is the shortest round-trip form on .NET Core, as JS prints it; Mono printed 17 digits where 15 did not round-trip
         static string F(double v) => v.ToString("R", Inv);
 
         [Test]
