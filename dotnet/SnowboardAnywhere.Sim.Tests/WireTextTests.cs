@@ -19,6 +19,9 @@ namespace SnowboardAnywhere.Sim.Tests
         [TestCase("7")]
         [TestCase("1")] // a member's number is not its wire name
         [TestCase("-1")]
+        [TestCase(" 1")] // Enum.TryParse trims and takes a sign
+        [TestCase("+1")]
+        [TestCase("   ")]
         public void AnUnknownValueFallsBack(string saved)
         {
             Assert.That(WireText.ParseOr(saved, OutrunDifficulty.normal), Is.EqualTo(OutrunDifficulty.normal));

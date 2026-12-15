@@ -119,9 +119,9 @@ namespace SnowboardAnywhere.Sim
 
         public static T Parse<T>(string text) where T : struct, Enum => (T)Enum.Parse(typeof(T), text, true);
 
-        /// <summary>a member's wire name, any case; false for anything else, a number such as "7" included</summary>
+        /// <summary>a member's wire name, any case; false for anything else, a number in any spelling (" 1", "+1") included</summary>
         public static bool TryParse<T>(string text, out T value) where T : struct, Enum =>
-            Enum.TryParse(text, true, out value) && !char.IsDigit(text.TrimStart('-')[0]) && Enum.IsDefined(typeof(T), value);
+            Enum.TryParse(text, true, out value) && char.IsLetter(text.Trim()[0]) && Enum.IsDefined(typeof(T), value);
 
         /// <summary>a saved setting's value, or <paramref name="fallback"/> for one this build doesn't know (a hand edit, another version)</summary>
         public static T ParseOr<T>(string text, T fallback) where T : struct, Enum => TryParse(text, out T value) ? value : fallback;
