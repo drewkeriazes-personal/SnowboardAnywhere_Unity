@@ -27,6 +27,15 @@ namespace SnowboardAnywhere.Game.RiderBody
 
             public void Translate(Vector3 d) { for (int i = 0; i < pos.Count; i++) pos[i] += d; }
 
+            /// <summary>stretch about the origin by `s` per axis; the normals by its inverse, so they stay normal to the surface</summary>
+            public Piece Scale(Vector3 s)
+            {
+                var inv = new Vector3(1 / s.x, 1 / s.y, 1 / s.z);
+                for (int i = 0; i < pos.Count; i++) pos[i] = Vector3.Scale(pos[i], s);
+                for (int i = 0; i < nrm.Count; i++) nrm[i] = Vector3.Scale(nrm[i], inv).normalized;
+                return this;
+            }
+
             /// <summary>area-weighted vertex normals (three.js computeVertexNormals)</summary>
             public void Normals()
             {

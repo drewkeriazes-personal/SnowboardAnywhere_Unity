@@ -125,10 +125,26 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             bool rebuild = d != discipline || (g != goofy && d == Discipline.Board);
             goofy = g; discipline = d;
-            if (!rebuild) return;
+            if (rebuild) Rebuild(Rig.Look);
+        }
+
+        /// <summary>
+        /// FEAT-595: the pieces this rider wears (Settings > Rider > Outfit); the rig is rebuilt only when they change
+        /// </summary>
+        public void SetLook(RiderLook look)
+        {
+            if (!Rig.Look.Equals(look ?? RiderLook.Default)) Rebuild(look);
+        }
+
+        /// <summary>
+        /// a new rig for the gear and `look`, in the same materials, starting afresh (TS rebuild()): the pose from the
+        /// table's neutral, the press flat, no tumble (its bind directions were the old bones'), no absorb
+        /// </summary>
+        void Rebuild(RiderLook look)
+        {
             Rig.Destroy();
-            Rig = new RiderRig(Lean, mats, goofy, discipline);
-            Blend.Reset(P.neutral); // TS rebuild(): the new rig starts from its table's neutral
+            Rig = new RiderRig(Lean, mats, goofy, discipline, look);
+            Blend.Reset(P.neutral);
             ShowFirstPerson();
             ResetPress();
             Tumble.Reset();

@@ -554,12 +554,13 @@ namespace SnowboardAnywhere.Game.Riding
             SnowDeform.SetHold(h.x, h.y, h.fx, h.fy, !held && _view.Group.gameObject.activeSelf ? h.k : 0);
         }
 
-        /// <summary>the outfit's colours on the rider (TS Session's settings outfit, applied as the settings change)</summary>
+        /// <summary>the outfit's colours and pieces on the rider (TS Session's settings outfit, applied as the settings change)</summary>
         public void ApplyOutfit(Settings s)
         {
             var o = s.obj("outfit");
             string C(string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
             _view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
+            _view.SetLook(RiderLook.FromOutfit(o));
         }
 
         /// <summary>

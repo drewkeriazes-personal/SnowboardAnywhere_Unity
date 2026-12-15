@@ -65,15 +65,18 @@ namespace SnowboardAnywhere.Game.RiderBody
         public readonly SkinnedMeshRenderer head, core;
 
         public Transform this[B b] => bones[(int)b];
+        /// <summary>the pieces this rig was built with</summary>
+        public readonly RiderLook Look;
 
         /// <summary>
         /// Build under `lean`. FEAT-139 goofy: the same body (left foot toward the nose end of a regular board) on a board
         /// turned round, so drawn turned round it is a true goofy stance. Skis have no stance.
         /// </summary>
-        public RiderRig(Transform lean, Material[] mats, bool goofy, Discipline discipline = Discipline.Board)
+        public RiderRig(Transform lean, Material[] mats, bool goofy, Discipline discipline = Discipline.Board, RiderLook look = null)
         {
             this.mats = mats;
             this.discipline = discipline;
+            Look = look ?? RiderLook.Default;
             body = New("rider body", lean);
             for (int i = 0; i < bones.Length; i++)
             {
@@ -84,8 +87,6 @@ namespace SnowboardAnywhere.Game.RiderBody
             float Y(B b) => body.InverseTransformPoint(this[b].position).y;
             float X(B b) => body.InverseTransformPoint(this[b].position).x;
             float hip = Y(B.Hips), sp2 = Y(B.Spine2), headY = Y(B.Head);
-            RigMesh.Ring R(float y, float rx, float rz, float x, params (B b, float w)[] w) =>
-                new RigMesh.Ring { y = y, rx = rx, rz = rz, x = x, w = Array.ConvertAll(w, e => ((int)e.b, e.w)) };
 
             var headM = new RigMesh();
             var coreM = new RigMesh();
@@ -111,7 +112,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             // neck and head
             headM.Add((int)M.Skin, RigMesh.Tube(new[] { R(headY + 0.04f, 0.055f, 0.055f, 0, (B.Head, 1)), R(headY - 0.1f, 0.06f, 0.06f, 0, (B.Neck, 1)) }, 8, 1));
             headM.Add((int)M.Skin, RigMesh.Sphere(0.11f, 14, 10).Rigid((int)B.Head, new Vector3(0, headY + 0.1f, -0.01f)));
-            headM.Add((int)M.Helmet, RigMesh.Sphere(0.128f, 14, 10, Mathf.PI * 0.6f).Rigid((int)B.Head, new Vector3(0, headY + 0.115f, 0)));
+            HeadPieces(headM, headY);
             headM.Add((int)M.Goggles, RigMesh.Box(0.2f, 0.065f, 0.06f).Rigid((int)B.Head, new Vector3(0, headY + 0.11f, -0.1f)));
             // arms: sleeve from inside the shoulder to the cuff, mitten on the hand
             foreach (var (A, F, H) in new[] { (B.LeftArm, B.LeftForeArm, B.LeftHand), (B.RightArm, B.RightForeArm, B.RightHand) })
@@ -126,12 +127,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     R(f - 0.05f, 0.052f, 0.052f, x, (F, 1)),
                     R(h + 0.02f, 0.048f, 0.048f, x, (F, 0.8f), (H, 0.2f)),
                 }));
-                limbsM.Add((int)M.Gloves, RigMesh.Tube(new[] {
-                    R(h + 0.03f, 0.045f, 0.042f, x, (F, 0.3f), (H, 0.7f)),
-                    R(h - 0.03f, 0.05f, 0.035f, x, (H, 1)),
-                    R(h - 0.09f, 0.045f, 0.03f, x, (H, 1)),
-                    R(h - 0.12f, 0.028f, 0.02f, x, (H, 1)),
-                }, 10, 1));
+                limbsM.Add((int)M.Gloves, RigMesh.Tube(HandRings(h, x, F, H), 10, 1));
             }
             // legs: baggy pants from inside the pelvis to the boot cuff; boots rigid on the feet, toe toward three.js -z
             foreach (var (U, Kn, Ft) in new[] { (B.LeftUpLeg, B.LeftLeg, B.LeftFoot), (B.RightUpLeg, B.RightLeg, B.RightFoot) })
@@ -165,6 +161,62 @@ namespace SnowboardAnywhere.Game.RiderBody
             carriers = deck != null ? new[] { deck } : new[] { ankleL.parent, ankleR.parent };
             carrierRest = Array.ConvertAll(carriers, c => c.localPosition);
         }
+
+        /// <summary>a tube ring at height y (three.js frame), radii across and through, centre x, bone weights</summary>
+        static RigMesh.Ring R(float y, float rx, float rz, float x, params (B b, float w)[] w) =>
+            new RigMesh.Ring { y = y, rx = rx, rz = rz, x = x, w = Array.ConvertAll(w, e => ((int)e.b, e.w)) };
+
+        /// <summary>
+        /// The head piece over the head sphere (FEAT-595), each in an existing material: today's helmet half sphere; a beanie
+        /// (a taller, smaller cap in the helmet colour with a pompom); a hood (a larger cap in the jacket, set back so the
+        /// face and goggles show, running down onto the collar); bare (a neck gaiter in the gloves colour)
+        /// </summary>
+        void HeadPieces(RigMesh headM, float headY)
+        {
+            switch (Look.Head)
+            {
+                case HeadPiece.Helmet:
+                    headM.Add((int)M.Helmet, RigMesh.Sphere(0.128f, 14, 10, Mathf.PI * 0.6f).Rigid((int)B.Head, new Vector3(0, headY + 0.115f, 0)));
+                    break;
+                case HeadPiece.Beanie:
+                    headM.Add((int)M.Helmet, RigMesh.Sphere(0.118f, 14, 10, Mathf.PI * 0.58f).Scale(new Vector3(1, 1.15f, 1))
+                        .Rigid((int)B.Head, new Vector3(0, headY + 0.11f, 0)));
+                    headM.Add((int)M.Helmet, RigMesh.Sphere(0.035f, 8, 6).Rigid((int)B.Head, new Vector3(0, headY + 0.11f + 0.118f * 1.15f + 0.02f, 0)));
+                    break;
+                case HeadPiece.Hood:
+                    headM.Add((int)M.Jacket, RigMesh.Sphere(0.145f, 14, 10, Mathf.PI * 0.72f).Rigid((int)B.Head, new Vector3(0, headY + 0.1f, 0.03f)));
+                    headM.Add((int)M.Jacket, RigMesh.Tube(new[] {
+                        R(headY + 0.02f, 0.1f, 0.1f, 0, (B.Head, 1)),
+                        R(headY - 0.06f, 0.095f, 0.095f, 0, (B.Neck, 1)),
+                        R(headY - 0.13f, 0.11f, 0.1f, 0, (B.Neck, 0.4f), (B.Spine2, 0.6f)),
+                    }, 12, 1));
+                    break;
+                case HeadPiece.Bare:
+                    headM.Add((int)M.Gloves, RigMesh.Tube(new[] {
+                        R(headY + 0.03f, 0.066f, 0.066f, 0, (B.Head, 1)),
+                        R(headY - 0.08f, 0.072f, 0.072f, 0, (B.Neck, 1)),
+                    }, 10, 1));
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// the glove tube's rings from the wrist to the fingertips (`h` the hand bone's height): gloves have a thumb bulge
+        /// across the palm; mitts drop it and fatten the fingers into one mitten (FEAT-595)
+        /// </summary>
+        RigMesh.Ring[] HandRings(float h, float x, B F, B H) => Look.Hands == HandPiece.Mitts
+            ? new[] {
+                R(h + 0.03f, 0.045f, 0.042f, x, (F, 0.3f), (H, 0.7f)),
+                R(h - 0.03f, 0.046f, 0.04f, x, (H, 1)),
+                R(h - 0.09f, 0.05f, 0.04f, x, (H, 1)),
+                R(h - 0.12f, 0.04f, 0.032f, x, (H, 1)),
+            }
+            : new[] {
+                R(h + 0.03f, 0.045f, 0.042f, x, (F, 0.3f), (H, 0.7f)),
+                R(h - 0.03f, 0.05f, 0.035f, x, (H, 1)),
+                R(h - 0.09f, 0.045f, 0.03f, x, (H, 1)),
+                R(h - 0.12f, 0.028f, 0.02f, x, (H, 1)),
+            };
 
         /// <summary>
         /// The snowboard: a strip with a row of vertices every 4 cm (FEAT-118, bent by BoardFlex); 0.13 m half-width at the

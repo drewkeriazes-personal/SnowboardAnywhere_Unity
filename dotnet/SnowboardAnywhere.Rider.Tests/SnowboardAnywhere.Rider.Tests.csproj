@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- FEAT-451 (U-62): the rider body's plain C# (no UnityEngine) from unity/Assets/Game/Rider/, checked against TS -->
+  <!-- FEAT-451 (U-62): the rider body's plain C# (no UnityEngine) from unity/Assets/Game/Rider/: the ragdoll against TS, the look's parsing -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/Rider/RagdollBody.cs" Link="RagdollBody.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" Link="RiderLook.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
