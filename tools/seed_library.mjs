@@ -31,7 +31,9 @@ const skip = why => { console.log(`seed_library: not seeded, ${why}`); process.e
 if (path.resolve(src) === path.resolve(dst)) skip('the worktree is the source checkout');
 if (fs.existsSync(dst) && fs.readdirSync(dst).length) skip(`${dst} already exists`);
 if (!fs.existsSync(src)) skip(`${src} has no Library; the first Unity run imports the project`);
-if (fs.existsSync(path.join(main, 'unity', 'Temp', 'UnityLockfile'))) skip(`the Editor is open on ${main}; the first Unity run imports the project`);
+if (fs.existsSync(path.join(main, 'unity', 'Temp', 'UnityLockfile'))) {
+  skip(`the Editor is open on ${main}; the first Unity run imports the project`);
+}
 
 const t0 = Date.now();
 const r = process.platform === 'win32'
