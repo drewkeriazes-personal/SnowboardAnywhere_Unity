@@ -72,9 +72,26 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 }
             }
             Assert.AreEqual(4, counts.Count, "four different heads");
-            var gl = Limbs(Rig(RiderLook.Default)).bounds;
-            var mt = Limbs(Rig(new RiderLook(HeadPiece.Helmet, HandPiece.Mitts))).bounds;
-            Assert.AreNotEqual(gl.size, mt.size, "mitts are fatter at the fingers");
+            float gloveTips = Fingertips(Rig(RiderLook.Default));
+            float mittTips = Fingertips(Rig(new RiderLook(HeadPiece.Helmet, HandPiece.Mitts)));
+            Assert.Greater(mittTips, gloveTips + 0.01f, "mitts are fatter at the fingers");
+        }
+
+        /// <summary>
+        /// the width across the right hand's fingertip ring (the gloves submesh's lowest 2 cm on +x); the whole mesh's bounds
+        /// are the baggy pants' and the boots', not the hands'
+        /// </summary>
+        static float Fingertips(RiderRig rig)
+        {
+            var m = Limbs(rig);
+            var v = m.vertices;
+            var hand = new List<Vector3>();
+            foreach (int i in new HashSet<int>(m.GetTriangles((int)M.Gloves))) if (v[i].x > 0) hand.Add(v[i]);
+            float low = float.MaxValue, lo = float.MaxValue, hi = float.MinValue;
+            foreach (var p in hand) low = Mathf.Min(low, p.y);
+            foreach (var p in hand)
+                if (p.y < low + 0.02f) { lo = Mathf.Min(lo, p.x); hi = Mathf.Max(hi, p.x); }
+            return hi - lo;
         }
 
         [Test]
