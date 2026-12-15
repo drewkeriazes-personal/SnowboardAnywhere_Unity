@@ -30,6 +30,9 @@ namespace SnowboardAnywhere.Settings.Tests
             return Ride(s).Outrun;
         }
 
+        static (OutrunDifficulty, Escape, bool) Fields(OutrunConfig c) => (c.difficulty, c.escape, c.gentle);
+        static readonly (OutrunDifficulty, Escape, bool) OutrunDefaults = (OutrunDifficulty.normal, Escape.@base, false);
+
         [Test]
         public void DefaultsReadAsTs()
         {
@@ -42,7 +45,7 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual((0.8, false, true), (r.RumbleStrength, r.PadTriggers, r.PadLightbar));
             Assert.AreEqual((false, 1.0, false), (r.Gyro, r.GyroSpeed, r.InvertLookY));
             Assert.AreEqual((0.18f, 0.3f, false), (r.StickDeadZone, r.TriggerDeadZone, r.InvertSteer));
-            Assert.AreEqual((OutrunDifficulty.normal, Escape.@base, false), (r.Outrun.difficulty, r.Outrun.escape, r.Outrun.gentle));
+            Assert.AreEqual(OutrunDefaults, Fields(r.Outrun));
         }
 
         [TestCase("on", PressMode.On)]
@@ -142,8 +145,7 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void MissingOutrunReadsDefaults()
         {
-            void Defaults(RideSettings r, string why) =>
-                Assert.AreEqual((OutrunDifficulty.normal, Escape.@base, false), (r.Outrun.difficulty, r.Outrun.escape, r.Outrun.gentle), why);
+            void Defaults(RideSettings r, string why) => Assert.AreEqual(OutrunDefaults, Fields(r.Outrun), why);
             Defaults(With("outrun", null), "no outrun object");
             Defaults(With("outrun", 5.0), "not an object");
             Defaults(With("outrun", new Dictionary<string, object>()), "no keys");
