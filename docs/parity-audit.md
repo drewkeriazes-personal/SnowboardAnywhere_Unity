@@ -257,7 +257,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Feature | Outcome | Evidence | Card |
 | --- | --- | --- | --- |
 | **Terrain** | | | |
-| Quadtree LOD out to the far ring, 1 m near the rider | done | `G/Terrain/TerrainLod.cs`; `TerrainSeamTests`; stills `vail/terrain-lod` | #31 |
+| Quadtree LOD out to the far ring, 1 m near the rider | done | `G/Terrain/TerrainQuadtree.cs` (host `TerrainLod.cs`); `Terrain.Tests` `StitchTests`, `ChunkChoiceTests`; stills `vail/terrain-lod` | #31 |
 | Snow, rock, scree and groomed material | done | `G/Terrain/Terrain.shader`, `Shaders/TerrainRock.hlsl`; section 6 | #32 |
 | Far forest darkening from the cover levels | done | `Terrain.shader:273-293` | #36 |
 | Coarse chunks take forest and rock from the cover levels | changed | Per pixel, not per vertex (`docs/dev/world.md:49`) | |
@@ -319,7 +319,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **World** | | | |
 | Rocks with snow caps | done | `G/Trees/Shaders/Rocks.shader`, `Terrain/Shaders/TerrainRock.hlsl`, the cap from New snow (`RideScene.cs:449`); `RocksTests.TheSnowCapClampsAndAStillWindKeepsTheLee`. No still shot yet | #83 |
 | Buildings, station shelters and their colliders | done | `G/Buildings/Buildings.cs`, `Shelters.cs`; `BuildingsParityTests.MatchesTs` | #43 |
-| Buildings, lifts, rocks, people and tree cells wait for real ground | done | `TerrainLod.GroundReady` (TS `groundReady`); `TerrainGroundReadyTests`, `LiftGroundWaitTests`, `TreeGroundWaitTests`, `PeopleCheckTests.APersonWaitsForTheGroundUnderIt` | #173 |
+| Buildings, lifts, rocks, people and tree cells wait for real ground | done | `TerrainQuadtree.GroundReady` (TS `groundReady`); `Terrain.Tests` `GroundReadyTests`, `LiftGroundWaitTests`, `TreeGroundWaitTests`, `PeopleCheckTests.APersonWaitsForTheGroundUnderIt` | #173 |
 | Roads and catwalks; bridges with rideable decks | done | `G/Roads/Roads.cs`, `Bridges.cs`, `BridgeDecks.cs`; stills `vail/roads` | #44; #146 open |
 | Peak and town labels on the horizon | done | `G/UI/Hud/HorizonLabels.cs`, `HorizonPick.cs`, `Pack/SightLine.cs`; `HorizonPickTests`, `HudRideTests.LabelsFollowTheSetting`. Re-projected every frame between TS's 15 Hz picks | #381 |
 | Landmarks (the Back Bowls arch) | done | `G/Props/Landmarks.cs`; `PropsVectorTests.LandmarksPlaceAndBuildAsTs` | #45; #170 open |

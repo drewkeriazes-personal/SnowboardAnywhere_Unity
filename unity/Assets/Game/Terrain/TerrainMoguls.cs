@@ -1,7 +1,6 @@
 using System;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Terrain
 {
@@ -102,7 +101,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <see cref="WornMaxRes"/> m and finer: the shader's wall shade), zw the field's downhill vector (pack east, north;
         /// its length the slope) where there is a field. `rock` the mask's rock weight there.
         /// </summary>
-        public Vector4 Vertex(double x, double y, double res, double rock, out float line)
+        public Float4 Vertex(double x, double y, double res, double rock, out float line)
         {
             line = 0;
             if (!Any || res > ShadeMaxRes) return default;
@@ -111,11 +110,11 @@ namespace SnowboardAnywhere.Game.Terrain
             double mog = g.mogulAmp(x, y, true, lt) * (1 - rock);
             line = (float)lt[0];
             double dug = res <= WornMaxRes ? Math.Max(0, Math.Min(1, -g.trenchAt(x, y) / TreeLines.TRENCH_DEPTH)) : 0;
-            var v = new Vector4((float)mog, (float)((res <= DemGround.MOGUL_MAX_RES ? 2 : 1) + Sim.Moguls.WORN_K * dug * (1 - rock)), 0, 0);
+            var v = new Float4((float)mog, (float)((res <= DemGround.MOGUL_MAX_RES ? 2 : 1) + Sim.Moguls.WORN_K * dug * (1 - rock)), 0, 0);
             if (mog > 0.01)
             {
                 var f = g.fallAt(x, y, fallTmp ??= new double[2]);
-                v.z = (float)f[0]; v.w = (float)f[1];
+                v.Z = (float)f[0]; v.W = (float)f[1];
             }
             return v;
         }

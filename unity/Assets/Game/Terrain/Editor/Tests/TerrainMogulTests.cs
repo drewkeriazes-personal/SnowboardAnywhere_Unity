@@ -105,23 +105,6 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             Debug.Log($"TerrainMogulTests: -nomoguls: drawn minus the DEM and trench at the vertices {flat * 1000:F3} mm");
             Assert.Less(flat, 1e-3, "no bumps drawn");
         }
-
-        /// <summary>
-        /// A rebuild batch longer than a frame's uploads (StillCapture's second view): a chunk waiting to upload is not
-        /// built again. Settle waits for each batch, so a second build always shows as a second upload.
-        /// </summary>
-        [Test]
-        public void RebuildsWaitingToUploadAreNotBuiltAgain()
-        {
-            terrain.maxUploads = 1;
-            Settle();
-            var uploads = new Dictionary<TerrainChunk, int>();
-            terrain.ChunkBuilt += c => uploads[c] = uploads.TryGetValue(c, out int n) ? n + 1 : 1;
-            terrain.SetMoguls(0.5, TerrainMoguls.SeasonCreep(2, 2026));
-            Settle();
-            Assert.Greater(uploads.Count, terrain.maxUploads, "a rebuild batch longer than a frame's uploads");
-            foreach (var kv in uploads) Assert.AreEqual(1, kv.Value, $"uploads of chunk {kv.Key.Level}/{kv.Key.X}/{kv.Key.Y}");
-        }
     }
 
     /// <summary>

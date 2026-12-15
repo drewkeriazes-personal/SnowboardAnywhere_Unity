@@ -128,18 +128,18 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
                     var v = o.Verts[ChunkMesh.Vi(i, j)];
                     var w = Want(x, y, c.Res);
-                    Assert.AreEqual(ChunkMesh.Unorm8(w.scour), v.Exposure.r, 1, $"scour at {x}, {y} ({c.Res} m)");
-                    Assert.AreEqual(ChunkMesh.Unorm8(w.talus), v.Exposure.g, 1, $"talus at {x}, {y} ({c.Res} m)");
-                    if (v.Exposure.r > 0) scoured++;
-                    if (v.Exposure.g > 0) talus++;
-                    if (c.Res > Exposure.TalusMaxRes) Assert.AreEqual(0, v.Exposure.g, "no talus on chunks coarser than 8 m");
+                    Assert.AreEqual(ChunkMesh.Unorm8(w.scour), v.Exposure.R, 1, $"scour at {x}, {y} ({c.Res} m)");
+                    Assert.AreEqual(ChunkMesh.Unorm8(w.talus), v.Exposure.G, 1, $"talus at {x}, {y} ({c.Res} m)");
+                    if (v.Exposure.R > 0) scoured++;
+                    if (v.Exposure.G > 0) talus++;
+                    if (c.Res > Exposure.TalusMaxRes) Assert.AreEqual(0, v.Exposure.G, "no talus on chunks coarser than 8 m");
 
                     bool masked = c.Res <= 8 && p.Mask != null;
-                    double fo = masked ? v.Mask.a / 255.0 : p.Cover.Sample(x, y, cover) * cover[0];
-                    double rock = Exposure.Rock(v.Mask.r / 255.0, w.steep, w.scour, fo);
+                    double fo = masked ? v.Mask.A / 255.0 : p.Cover.Sample(x, y, cover) * cover[0];
+                    double rock = Exposure.Rock(v.Mask.R / 255.0, w.steep, w.scour, fo);
                     var mog = terrain.Moguls.Vertex(x, y, c.Res, rock, out _);
-                    Assert.AreEqual(mog, v.Mogul, $"the mogul input takes the exposure's rock at {x}, {y} ({c.Res} m)");
-                    if (mog != terrain.Moguls.Vertex(x, y, c.Res, v.Mask.r / 255.0, out _)) mogRock++;
+                    Assert.AreEqual((Vector4)mog, (Vector4)v.Mogul, $"the mogul input takes the exposure's rock at {x}, {y} ({c.Res} m)");
+                    if ((Vector4)mog != terrain.Moguls.Vertex(x, y, c.Res, v.Mask.R / 255.0, out _)) mogRock++; // Unity's near-equality
                 }
             for (int k = 0; k < ChunkMesh.Ring; k++)
                 Assert.AreEqual(o.Verts[k].Exposure, o.Verts[ChunkMesh.Ring + k].Exposure, "a skirt vertex carries its edge's terms");
@@ -187,12 +187,12 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     if (Want(x, y, c.Res).steep > 0.01) continue; // the shader takes steep per pixel
                     sampler.at(x, y, ex);
                     // the shader's union at the vertex: Terrain.shader's classes block
-                    double rock = Math.Max(v.Mask.r / 255.0, 0.8 * v.Exposure.r / 255.0 * (1 - v.Mask.a / 255.0));
-                    double scree = Math.Max(v.Mask.g / 255.0, 0.9 * v.Exposure.g / 255.0) * (1 - rock);
+                    double rock = Math.Max(v.Mask.R / 255.0, 0.8 * v.Exposure.R / 255.0 * (1 - v.Mask.A / 255.0));
+                    double scree = Math.Max(v.Mask.G / 255.0, 0.9 * v.Exposure.G / 255.0) * (1 - rock);
                     Assert.AreEqual(ex[0], rock, 3 / 255.0, $"rock at {x}, {y}");
                     Assert.AreEqual(ex[1], scree, 3 / 255.0, $"scree at {x}, {y}");
                     compared++;
-                    if (v.Exposure.r > 0 || v.Exposure.g > 0) rocky++;
+                    if (v.Exposure.R > 0 || v.Exposure.G > 0) rocky++;
                 }
             ChunkMesh.Return(o.Verts);
             TestContext.WriteLine($"{c.Res} m chunk: {compared} vertices compared, {rocky} with scour or talus");
@@ -214,8 +214,8 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             for (int k = 0; k < ChunkMesh.VertexCount; k++)
             {
                 Assert.AreEqual(without.Verts[k].Exposure, with.Verts[k].Exposure, "the exposure reads the heights without the wells");
-                if (with.Verts[k].Pos != without.Verts[k].Pos) moved++;
-                if (with.Verts[k].Exposure.g > 0 || with.Verts[k].Exposure.r > 0) rocky++;
+                if ((Vector3)with.Verts[k].Pos != without.Verts[k].Pos) moved++; // Unity's near-equality
+                if (with.Verts[k].Exposure.G > 0 || with.Verts[k].Exposure.R > 0) rocky++;
             }
             Assert.Greater(moved, 0, "the wells are in the drawn heights");
             Assert.Greater(rocky, 0, "on ground with ridge or talus terms");
@@ -244,7 +244,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     for (int i = 0; i <= ChunkMesh.N; i++)
                     {
                         var v = o.Verts[ChunkMesh.Vi(i, j)];
-                        if (v.Pos.y < 3249) Assert.AreEqual(0, v.Exposure.r, "no scour below 3,250 m");
+                        if (v.Pos.Y < 3249) Assert.AreEqual(0, v.Exposure.R, "no scour below 3,250 m");
                     }
                 ChunkMesh.Return(o.Verts);
             }

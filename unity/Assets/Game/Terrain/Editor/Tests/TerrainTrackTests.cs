@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                     Assert.IsTrue(p.Traffic.Has(x, y), $"the chunk asked for its traffic tile at {x}, {y}");
                     p.Traffic.SampleBilinear(x, y, s);
                     var want = new Vector3((float)(s[0] * 2 - 1), (float)(s[1] * 2 - 1), (float)s[2]);
-                    var got = o.Verts[ChunkMesh.Vi(i, j)].Track.ToVector3();
+                    Vector3 got = o.Verts[ChunkMesh.Vi(i, j)].Track.ToFloat3();
                     Assert.AreEqual(want.x, got.x, 0.5f / 127, "east"); Assert.AreEqual(want.y, got.y, 0.5f / 127, "north");
                     Assert.AreEqual(want.z, got.z, 0.5f / 127, "density");
                     if (want.z > 0.05) moving++;
@@ -112,10 +112,10 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                 {
                     double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
                     var v = o.Verts[ChunkMesh.Vi(i, j)];
-                    var got = v.Track.ToVector3();
-                    Assert.AreEqual(Snorm8x4.From(t.Vertex(x, y, v.Mask.b / 255.0, v.Mogul)), v.Track, "the build's tracks");
+                    Vector3 got = v.Track.ToFloat3();
+                    Assert.AreEqual(Snorm8x4.From(t.Vertex(x, y, v.Mask.B / 255.0, v.Mogul)), v.Track, "the build's tracks");
                     var line = FallLine(x, y);
-                    bool groomed = v.Mask.b / 255.0 > 0.02;
+                    bool groomed = v.Mask.B / 255.0 > 0.02;
                     int b = (int)Math.Round(p.DirSet.Sample(x, y, d)[0] * 255);
                     if (groomed && b > 0)
                     {
@@ -124,10 +124,10 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
                         Assert.GreaterOrEqual(got.x * line.x + got.y * line.y, -1e-6, "and points downhill");
                         Assert.AreEqual(0.55, got.z, 0.01, "groomed density");
                     }
-                    else if (!groomed && v.Mogul.x <= 0.01)
+                    else if (!groomed && v.Mogul.X <= 0.01)
                     {
                         off++;
-                        var want = TerrainTracks.Fallback(line.x, line.y, false, false);
+                        Vector3 want = TerrainTracks.Fallback(line.x, line.y, false, false);
                         Assert.AreEqual(want.x, got.x, 0.01, "the 6 m fall line, east"); Assert.AreEqual(want.y, got.y, 0.01, "north");
                         Assert.AreEqual(0.45, got.z, 0.01, "off-piste density");
                     }
@@ -139,12 +139,12 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             // a mogul field: off the groomers its own fall line, on them (no axis) the 6 m line all the same
             double sx = p.Meta.StartX, sy = p.Meta.StartY;
             var mog = new Vector4(0.5f, 2, 0.3f, -0.4f);
-            var onField = t.Vertex(sx, sy, 0, mog);
+            Vector3 onField = t.Vertex(sx, sy, 0, mog);
             Assert.AreEqual(0.3 / 0.5, onField.x / new Vector2(onField.x, onField.y).magnitude, 1e-5, "the field's downhill");
             Assert.AreEqual(0.45 * 1, new Vector2(onField.x, onField.y).magnitude, 1e-5, "a 0.5 slope is past FallFull");
             var noAxis = FindNoAxis(c);
-            var plain = t.Vertex(noAxis.x, noAxis.y, 0, default);
-            var groomedField = t.Vertex(noAxis.x, noAxis.y, 0.5, mog);
+            Vector3 plain = t.Vertex(noAxis.x, noAxis.y, 0, default);
+            Vector3 groomedField = t.Vertex(noAxis.x, noAxis.y, 0.5, mog);
             Assert.AreEqual(plain.x, groomedField.x, 1e-6, "groomed with no axis: the 6 m line, not the field");
             Assert.AreEqual(plain.y, groomedField.y, 1e-6);
             Assert.AreEqual(0.55, groomedField.z, 1e-6, "groomed density");
@@ -188,20 +188,6 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             double z = terrain.Pack.Meta.ZMin;
             double H(double a, double b) => ChunkMesh.Height(sets, z, a, b);
             return new Vector2((float)(-(H(x + 6, y) - H(x - 6, y)) / 12), (float)(-(H(x, y + 6) - H(x, y - 6)) / 12));
-        }
-
-        [Test]
-        public void FallbackCoherence()
-        {
-            var axis = TerrainTracks.Fallback(0.02, 0, true, true);
-            Assert.AreEqual(0.9f, axis.x, 1e-6f, "a run's axis: 0.9 whatever its slope");
-            Assert.AreEqual(0.55f, axis.z, 1e-6f);
-            var flat = TerrainTracks.Fallback(0, 0, false, false);
-            Assert.AreEqual(Vector3.zero, new Vector3(flat.x, flat.y, 0), "flat: no direction");
-            Assert.AreEqual(0.45f, flat.z, 1e-6f, "but the density stays");
-            var mid = TerrainTracks.Fallback(0, -0.09, false, false); // half way from 0.03 to 0.15: smoothstep 0.5
-            Assert.AreEqual(-0.45 * 0.5, mid.y, 1e-6, "the fall line's coherence grows with its slope");
-            Assert.AreEqual(0, TerrainTracks.Fallback(0.03, 0, false, false).x, 1e-7, "none at 3 %");
         }
 
         [Test]
