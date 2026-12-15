@@ -16,6 +16,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             public readonly PlaneGround Ground = new PlaneGround(15);
             public bool NoGround, Throws;
+            /// <summary>the posed head in Unity space, or none</summary>
+            public Float3? EyeAt;
 
             public Plane()
             {
@@ -25,13 +27,13 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
             public Rider Rider { get; }
             public bool Tuck => false;
-            public bool OnLift => false;
+            public bool OnLift { get; set; }
             public bool LiftAirborne => false;
 
             public bool Eye(out Float3 eye)
             {
-                eye = default;
-                return false;
+                eye = EyeAt ?? default;
+                return EyeAt.HasValue;
             }
 
             public double GroundHeight(double x, double y) =>
@@ -164,6 +166,129 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 cam.Update(Dt, new CameraInput { looking = true, lookDx = 20 }, 68);
             }
             Assert.AreEqual(30, asked, "one turn a frame, from the host");
+        }
+
+        /// <summary>
+        /// Two first person cameras on one rider in the air, one seeing the flip and one with it held at 0, so their poses
+        /// differ only by what the flip does. The sim is not stepped: the frames set the rider's air state as the sim does.
+        /// </summary>
+        sealed class FlipPair
+        {
+            readonly Plane _p;
+            readonly ChaseCamera _flipped, _level;
+            public CameraPose Flipped, Level;
+
+            public FlipPair(Plane p, CameraMode mode = CameraMode.fp, bool glance = false)
+            {
+                _p = p;
+                Riding(p, 120, out _);
+                _flipped = new ChaseCamera(p, () => 0.5f) { Mode = mode, Glance = glance };
+                _level = new ChaseCamera(p, () => 0.5f) { Mode = mode, Glance = glance };
+            }
+
+            /// <summary>one frame with the rider at <paramref name="flip"/>, airborne unless <paramref name="onGround"/></summary>
+            public void Frame(double flip, bool onGround = false)
+            {
+                var r = _p.Rider;
+                r.OnGround = onGround;
+                r.Flip = 0;
+                Level = _level.Update(Dt, default, 70);
+                r.Flip = flip;
+                Flipped = _flipped.Update(Dt, default, 70);
+            }
+
+            /// <summary>how far the flip pitches the flipped view down past the level one (radians)</summary>
+            public double Pitch => (Flipped.Euler.X - Level.Euler.X) * Math.PI / 180;
+        }
+
+        [TestCase(0.5)]
+        [TestCase(Math.PI)]
+        [TestCase(-2.0)]
+        public void InTheAirTheViewTurnsOverWithTheFlip(double flip)
+        {
+            var pair = new FlipPair(new Plane());
+            pair.Frame(flip);
+            Assert.AreEqual(flip, pair.Pitch, 1e-4, "a front flip (+) pitches the view down by the flip, past the look clamp");
+            Assert.AreEqual(pair.Level.Euler.Y, pair.Flipped.Euler.Y, "the yaw is the spin's, as before");
+        }
+
+        [Test]
+        public void LookingBehindAFrontFlipPitchesTheViewUp()
+        {
+            var pair = new FlipPair(new Plane(), glance: true);
+            for (int i = 0; i < 60; i++) pair.Frame(0);
+            pair.Frame(0.5);
+            Assert.AreEqual(0.5 * Math.Cos(Math.PI * 0.95), pair.Pitch, 0.01);
+        }
+
+        [TestCase(Math.PI * 2 + 0.3, 0.3)]
+        [TestCase(-Math.PI * 2 - 0.3, -0.3)]
+        public void ALandedFlipSettlesFromTheNearestWholeTurn(double landedAt, double left)
+        {
+            var pair = new FlipPair(new Plane());
+            for (int i = 1; i <= 60; i++) pair.Frame(landedAt * i / 60);
+            double before = pair.Pitch;
+            for (int i = 0; i < 60; i++)
+            {
+                pair.Frame(0, onGround: true);
+                double now = pair.Pitch;
+                if (i == 0) Assert.AreEqual(left * Math.Exp(-Dt * 6), now, 1e-3, "the landing frame keeps what was left over");
+                else Assert.Less(Math.Abs(now - before), 5 * Math.PI / 180, $"frame {i} after touchdown jolts");
+                before = now;
+            }
+            Assert.Less(Math.Abs(before), 0.5 * Math.PI / 180, "upright within a second");
+        }
+
+        [Test]
+        public void ASlamFromHalfATurnRightsTheViewWithoutOvershooting()
+        {
+            var pair = new FlipPair(new Plane());
+            for (int i = 1; i <= 30; i++) pair.Frame(Math.PI * i / 30);
+            pair.Frame(0, onGround: true);
+            double before = pair.Pitch;
+            Assert.Greater(Math.Abs(before), 2.5, "still most of half a turn on the slam's frame");
+            for (int i = 0; i < 59; i++)
+            {
+                pair.Frame(0, onGround: true);
+                double now = pair.Pitch;
+                Assert.Less(Math.Abs(now), Math.Abs(before), $"frame {i}: easing toward upright");
+                Assert.GreaterOrEqual(now * before, 0, $"frame {i}: never past upright");
+                before = now;
+            }
+            Assert.Less(Math.Abs(before), 0.5 * Math.PI / 180, "upright within a second");
+        }
+
+        [Test]
+        public void OnFootAStaleFlipDoesNotTurnTheViewOver()
+        {
+            var p = new Plane();
+            var pair = new FlipPair(p);
+            p.Rider.IsOnFoot = true;
+            pair.Frame(2);
+            Assert.AreEqual(0, pair.Pitch, 1e-6, "Reset leaves Flip set, and a hop is airborne");
+        }
+
+        [Test]
+        public void OnALiftTheViewDoesNotFlip()
+        {
+            var p = new Plane();
+            var pair = new FlipPair(p);
+            p.OnLift = true;
+            pair.Frame(2);
+            Assert.AreEqual(0, pair.Pitch, 1e-6);
+        }
+
+        [Test]
+        public void UpsideDownTheHelmetCamIsStillOnTopOfTheHelmet()
+        {
+            var p = new Plane();
+            var pair = new FlipPair(p, CameraMode.helmet);
+            var r = p.Rider;
+            var eye = WorldFrame.Point(r.X, r.Y, r.Z + 6);
+            p.EyeAt = eye;
+            pair.Frame(Math.PI);
+            Assert.Greater(pair.Level.Position.Y, eye.Y + 0.15f, "upright: on top of the head");
+            Assert.Less(pair.Flipped.Position.Y, eye.Y - 0.15f, "upside down: the helmet's top is under the eye");
         }
 
         [Test]
