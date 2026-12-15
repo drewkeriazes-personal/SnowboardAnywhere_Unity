@@ -152,6 +152,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             ResetLanding();
             skatePh = -1;
             visLive = false;
+            clothFresh = true;
         }
 
         /// <summary>the outfit's colours on this rider (TS RiderView.setOutfit; RiderRig.SetOutfit)</summary>
@@ -216,6 +217,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 Tumble.Stop(Rig);
                 Blend.Clear();
                 ResetLanding();
+                CalmClothes();
             }
             float roll = BlendPose(r, dt, tuck, grab);
             bool free = r.Crashed <= 0;
@@ -465,7 +467,8 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// After the pose: idle breathing and the balance arms, the hips over a press and above the deck, FK, the boots
-        /// pinned to the bindings (raised clear of the snow and the deck), the head kept level, the hands above the snow.
+        /// pinned to the bindings (raised clear of the snow and the deck), the clothes swung on their chains, the head kept
+        /// level, the hands above the snow.
         /// The breathing, knee spring and arm offsets go on before FK and come back off after.
         /// </summary>
         void Settle(SimRider r, float dt, bool tuck, bool free, float pv)
@@ -514,6 +517,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (press) SkateLegs(r, lp, rp); // BUG-054: the back boot out on the snow
             p.hipsY = hy; p.torso.x = tx;
             p.lShoulder = ls; p.rShoulder = rs; p.lElbow = le; p.rElbow = re;
+            SwingClothes(r, dt);
             HeadLevel();
             LevelHead(r, dt, free);
             if (!Board) SkiHands(r, tuck, free);

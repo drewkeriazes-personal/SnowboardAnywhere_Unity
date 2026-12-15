@@ -272,17 +272,18 @@ namespace SnowboardAnywhere.Game.RiderBody
             t.gameObject.AddComponent<MeshRenderer>().sharedMaterials = m;
         }
 
-        /// <summary>one skinned mesh over the whole skeleton, a submesh per material slot; bound in the bind pose</summary>
+        /// <summary>one skinned mesh over the whole skeleton and the cloth bones, a submesh per material slot; bound in the bind pose</summary>
         SkinnedMeshRenderer Skin(string name, RigMesh m)
         {
             var mesh = m.Build(name);
             var t = New(name, body);
-            var bind = new Matrix4x4[bones.Length];
-            for (int i = 0; i < bones.Length; i++) bind[i] = bones[i].worldToLocalMatrix * t.localToWorldMatrix;
+            var all = SkinBones();
+            var bind = new Matrix4x4[all.Length];
+            for (int i = 0; i < all.Length; i++) bind[i] = all[i].worldToLocalMatrix * t.localToWorldMatrix;
             mesh.bindposes = bind;
             var r = t.gameObject.AddComponent<SkinnedMeshRenderer>();
             r.sharedMesh = mesh;
-            r.bones = bones;
+            r.bones = all;
             r.rootBone = this[B.Hips];
             r.sharedMaterials = mats[..mesh.subMeshCount];
             r.updateWhenOffscreen = true;

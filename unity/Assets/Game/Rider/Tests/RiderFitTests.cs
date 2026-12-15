@@ -219,6 +219,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             foreach (int i in pants)
             {
                 var bone = limbs.bones[weights[i].boneIndex0];
+                if (bone.name.Contains("cloth")) bone = bone.parent; // a cuff's cloth bone hangs from the shin
                 if (bone != view.Rig[B.LeftLeg] && bone != view.Rig[B.RightLeg] && bone != view.Rig[B.LeftFoot] && bone != view.Rig[B.RightFoot]) continue;
                 var b = view.Rig.board.InverseTransformPoint(toWorld.MultiplyPoint3x4(v[i]));
                 if (Mathf.Abs(b.x) > 0.15f || Mathf.Abs(b.z) > 0.75f) continue;

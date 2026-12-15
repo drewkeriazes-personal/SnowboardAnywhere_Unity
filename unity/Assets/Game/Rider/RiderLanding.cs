@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly DampedSpring knee = new DampedSpring(KneeHz, KneeSettle, 0.1f);
         readonly Follow headLevelF = new Follow();
         float prevShockW;
+        /// <summary>this frame's rise of the landing weight that kicked the knees (0 for none); the clothes take it too</summary>
+        float landRise;
 
         /// <summary>the hips' height from the knee spring this frame (m, + up)</summary>
         public float KneeDip => knee.X;
@@ -40,7 +42,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         void LandingKick(SimRider r, bool fresh)
         {
             float w = ShockWeight(r.LandingShock);
-            if (!fresh && r.OnGround && r.Crashed <= 0 && w > prevShockW) knee.Kick(-KneeKick * (w - prevShockW));
+            landRise = !fresh && r.OnGround && r.Crashed <= 0 && w > prevShockW ? w - prevShockW : 0;
+            if (landRise > 0) knee.Kick(-KneeKick * landRise);
             prevShockW = w;
         }
 
