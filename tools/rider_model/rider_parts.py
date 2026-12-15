@@ -189,7 +189,7 @@ def sway_pants(p):
 CLOTH_GROUPS = ["HemFront", "HemBack", "HemLeft", "HemRight", "CuffLeft", "CuffRight", "Hood"]
 HEM_PIVOT_Z = J[0][2] + 0.04
 CUFF_PIVOT_Z = J[B["LeftLeg"]][2] - 0.09
-CUFF_FREE_Z = 0.10
+CUFF_FREE_Z = 0.17
 HOOD_PIVOT_Z, HOOD_FREE_Z = 1.60, 1.38
 HEM_SHARE, CUFF_SHARE, HOOD_SHARE = 0.6, 0.5, 0.6
 
@@ -291,7 +291,7 @@ def poke_through(parts):
         v = v[v[:, 2] > z_min]
         return int((outer(v) > -0.002).sum()), len(v)
     return {"pants_in_jacket": count("pants", G.JACKET_HEM + 0.02, G.jacket_body()),
-            "boots_in_pants": count("boots", 0.09, G.pants_legs()),
+            "boots_in_pants": count("boots", G.LEG_KEYS[0][0] + 0.02, G.pants_legs()),  # above the hem
             "gloves_in_sleeves": count("gloves", 0.92, G.sleeve_outer()),
             "mitts_in_sleeves": count("mitts", 0.92, G.sleeve_outer())}
 

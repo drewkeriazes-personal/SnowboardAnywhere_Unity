@@ -135,6 +135,12 @@ SHOTS = {
     "binding_top": ("neutral", True, 0, (0.55, -0.42, 0.95), (0, -0.28, 0.06), 55, None, (800, 700), SKY),
     "binding_empty": ("neutral", True, 0, (-0.75, -0.95, 0.75), (0, -0.05, 0.08), 55, None, (1000, 700), SKY),
     "binding_empty_back": ("neutral", True, 0, (0.8, -0.75, 0.55), (0, -0.28, 0.12), 60, None, (800, 700), SKY),
+    # the front binding on its own (no deck): as on the gear screen
+    "binding_alone_side": ("neutral", True, 0, (0.05, -1.3, 0.16), (0, -0.28, 0.12), 70, None, (800, 700), SKY),
+    "binding_alone_front": ("neutral", True, 0, (-1.05, -0.4, 0.3), (0, -0.28, 0.11), 70, None, (800, 700), SKY),
+    "binding_alone_back": ("neutral", True, 0, (1.0, -0.1, 0.45), (0, -0.28, 0.12), 70, None, (800, 700), SKY),
+    "binding_alone_top": ("neutral", True, 0, (0.02, -0.3, 1.25), (0, -0.28, 0.05), 50, None, (800, 700), SKY),
+    "binding_alone_three_quarter": ("neutral", True, 0, (-0.6, -0.95, 0.6), (0, -0.28, 0.1), 60, None, (800, 700), SKY),
     "head_closeup_back": ("relaxed", False, 0, (-0.6, 0.85, 1.72), (0, 0, 1.62), 85, None, (900, 900), SKY),
     "variants_beanie_mitts": ("relaxed", False, 0, (3.7, -3.7, 1.3), (0, 0, 0.9), 70, None, (900, 1200), SKY),
     "lod1": ("relaxed", False, 0, (3.7, -3.7, 1.3), (0, 0, 0.9), 70, None, (900, 1200), SKY),
@@ -144,7 +150,8 @@ SHOTS = {
 # the meshes a shot shows in place of the default rider
 SHOW = {"variants_beanie_mitts": {"Rider_Beanie": "Rider_Helmet", "Rider_Mitts": "Rider_Gloves"}}
 LOD_SHOTS = {"lod1", "lod1_chase"}
-EMPTY_SHOTS = {"binding_empty", "binding_empty_back"}  # the board alone
+ALONE_SHOTS = {n for n in SHOTS if n.startswith("binding_alone")}  # the bindings without the deck
+EMPTY_SHOTS = {"binding_empty", "binding_empty_back"} | ALONE_SHOTS  # no rider
 STRESS = ["squat", "tuck", "carveToeDeep", "carveHeelDeep", "armsUp", "air", "tuckGrab"]
 
 
@@ -233,7 +240,7 @@ def shoot(scene, rig, board, snow, name, spec, path):
     air = name.startswith("air")
     extra = Matrix.Rotation(math.radians(35), 4, "X") @ Matrix.Rotation(math.radians(-25), 4, "Z") if air else None
     place(rig, board, lean, lift=1.3 if air else 0.0, extra=extra)
-    board.hide_render = not show_board
+    board.hide_render = not show_board or name in ALONE_SHOTS
     for c in board.children:
         c.hide_render = not show_board
     snow.location.z = 0.0 if on_board else R.SOLE_Z
@@ -345,7 +352,10 @@ def main():
         sheet([o("chase_neutral"), oni("onirix_chase_a"), o("top_down"), oni("onirix_top"), o("turn_game_front"),
                oni("onirix_side_a")], o("compare_onirix"), height=420)
         bind = lambda n: os.path.join(REF, "bindings", n + ".png")
-        sheet([bind("15"), o("binding_empty"), bind("14"), o("binding_empty_back")], o("compare_bindings"), height=480)
+        sheet([bind("13"), o("binding_alone_top"), bind("14"), o("binding_alone_back"), bind("15"),
+               o("binding_alone_three_quarter")], o("compare_bindings"), height=440)
+        sheet([o("binding_alone_side"), o("binding_alone_front"), o("binding_alone_top"), o("binding_alone_three_quarter")],
+              o("bindings_alone_sheet"), height=440)
         sheet([o("rest_three_quarter"), o("variants_beanie_mitts"), o("lod1"), o("head_closeup"), o("pole_grip")],
               o("pieces_sheet"), height=600)
 

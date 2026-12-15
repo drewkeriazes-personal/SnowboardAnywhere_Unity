@@ -66,32 +66,42 @@ def highback():
     """a curved fin round the back of the calf: tapering toward the top, leaned forward, with a window cut through"""
     def f(p):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
-        ax = ANKLE[0] + np.tan(LEAN) * np.maximum(y - 0.04, 0)  # the leaned axis the shell curves round
+        ax = ANKLE[0] + np.tan(LEAN) * np.maximum(y - 0.13, 0)  # the axis it curves round, leaned above the heel
         rho = np.hypot(x - ax, z)
         ang = np.abs(np.arctan2(z, -(x - ax)))  # 0 straight behind the heel
-        half = np.radians(80) - np.radians(38) * smoothstep(0.05, HIGHBACK_TOP, y)
-        shell = np.abs(rho - 0.118) - 0.006
+        half = np.radians(100) - np.radians(55) * smoothstep(0.05, HIGHBACK_TOP, y)  # wraps the heel, tapers up
+        flare = 0.118 + 0.035 * smoothstep(0.12, HIGHBACK_TOP, y)  # opening out above the boot, round the pant leg
+        shell = np.abs(rho - flare) - 0.005  # 1 cm thick
         d = smax(shell, (ang - half) * 0.1, 0.006)
-        top = HIGHBACK_TOP - 0.03 * (ang / np.radians(45)) ** 2  # a rounded crown, higher in the middle
+        top = HIGHBACK_TOP - 0.06 * np.clip(ang / np.radians(50), 0, 1)  # the top cut at an angle toward the sides
         d = smax(d, smax(y - top, 0.03 - y, 0.01), 0.008)
         window = smax(np.abs(y - 0.18) - 0.045, (ang - np.radians(16)) * 0.1, 0.01)
         return smax(d, -window, 0.006)
     return f
 
 
-def straps(boot):
-    """the padded ankle strap over the instep and the toe-cap strap over the toes, both wrapping the boot to the walls"""
-    def band(p, c, n, half):
-        return np.abs((p[:, 0] - c[0]) * n[0] + (p[:, 1] - c[1]) * n[1]) - half
+def _arch(p, base, tilt, span, rise, thick, width):
+    """
+    a padded strap: a band arching over the boot from one side wall to the other, in a plane through `base` (x, y)
+    leaned by `tilt` (radians, + toward the toe); `span` its half-width along the board, `rise` its height over the base
+    """
+    up = np.array([np.sin(tilt), np.cos(tilt)])
+    dx, dy = p[:, 0] - base[0], p[:, 1] - base[1]
+    h = dx * up[0] + dy * up[1]  # up the strap's plane
+    n = dx * up[1] - dy * up[0]  # across it
+    z = p[:, 2]
+    k = np.hypot(z / span, np.maximum(h, 0) / rise)
+    ring = np.abs(k - 1) * min(span, rise) - thick / 2
+    ring = np.maximum(ring, -h)  # the ends stand on the walls (ankle) or the plate (toe)
+    return smax(ring, np.abs(n) - width / 2, 0.006)
 
+
+def straps(boot):
+    """the padded ankle strap over the instep and the narrower toe strap over the toe cap, both clear of the boot"""
     def f(p):
-        y = p[:, 1]
-        pad = np.abs(boot(p) - 0.016) - 0.011
-        ankle = smax(pad, band(p, (-0.01, 0.10), (0.72, -0.69), 0.03), 0.006)
-        toe = smax(np.abs(boot(p) - 0.01) - 0.006, band(p, (0.135, 0.07), (0.86, -0.5), 0.022), 0.005)
-        ankle = smax(ankle, 0.035 - y, 0.006)  # its ends on the side walls
-        toe = smax(toe, 0.006 - y, 0.004)  # down to the plate
-        return smin(ankle, toe, 0.004)
+        ankle = _arch(p, (-0.035, 0.035), np.radians(42), 0.1, 0.175, 0.02, 0.055)
+        toe = _arch(p, (0.112, 0.012), np.radians(10), 0.082, 0.128, 0.014, 0.036)
+        return np.minimum(ankle, toe)
     return f
 
 
@@ -99,8 +109,8 @@ def ratchets(p):
     """the buckles and ladders on both sides of each strap (mirrored in z)"""
     q = p.copy()
     q[:, 2] = np.abs(q[:, 2])
-    buckle = rbox(q, (-0.045, 0.055, 0.096), (0.018, 0.012, 0.007), 0.004)  # on the side wall
-    ladder = capsule(q, (-0.045, 0.06, 0.094), (0.0, 0.125, 0.084), 0.0055)  # rigid, from the buckle up to the pad
+    buckle = rbox(q, (-0.03, 0.05, 0.094), (0.018, 0.012, 0.007), 0.004)  # on the side wall
+    ladder = capsule(q, (-0.03, 0.055, 0.093), (0.005, 0.10, 0.086), 0.0055)  # rigid, from the buckle up the pad
     toe_buckle = rbox(q, (0.112, 0.03, 0.082), (0.013, 0.009, 0.006), 0.003)  # on the toe strap's side
     toe_ladder = capsule(q, (0.112, 0.035, 0.08), (0.13, 0.07, 0.07), 0.0045)
     return np.minimum(np.minimum(buckle, ladder), np.minimum(toe_buckle, toe_ladder))

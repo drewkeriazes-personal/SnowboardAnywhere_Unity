@@ -276,10 +276,10 @@ def mitts():
 LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back); wide from a low-hung seat, a slight taper to mid-shin,
     # then a soft stack over the boot. The legs nearly touch under the crotch but stay 1 cm apart at the least: legs
     # that touched would weld into one at x = 0
-    (0.075, 0.104, 0.000, 0.112, 0.084, 0.118, 0.124),
-    (0.10, 0.104, 0.000, 0.120, 0.086, 0.126, 0.130),
-    (0.15, 0.105, -0.003, 0.124, 0.088, 0.129, 0.133),
-    (0.22, 0.106, -0.004, 0.123, 0.088, 0.128, 0.132),
+    (0.15, 0.104, 0.000, 0.110, 0.084, 0.114, 0.118),  # the hem above the binding's ankle strap
+    (0.18, 0.104, -0.001, 0.118, 0.086, 0.123, 0.127),
+    (0.23, 0.105, -0.003, 0.122, 0.088, 0.127, 0.131),
+    (0.28, 0.106, -0.004, 0.123, 0.088, 0.128, 0.132),
     (0.32, 0.108, -0.004, 0.126, 0.090, 0.130, 0.134),
     (0.45, 0.111, -0.004, 0.131, 0.094, 0.134, 0.138),
     (0.60, 0.114, -0.002, 0.135, 0.100, 0.137, 0.140),
@@ -293,10 +293,10 @@ LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back); wide from a low-hun
 
 def _leg_disp(z, th):
     """a few long vertical drape folds down the leg, fewer behind the knee; two or three soft stack folds over the boot"""
-    leg = smoothstep(0.78, 0.55, z) * smoothstep(0.12, 0.26, z) * (1 - 0.6 * np.exp(-((z - 0.49) / 0.08) ** 2))
+    leg = smoothstep(0.78, 0.55, z) * smoothstep(0.20, 0.32, z) * (1 - 0.6 * np.exp(-((z - 0.49) / 0.08) ** 2))
     drape = 0.012 * np.sin(3 * th + 0.6 * np.sin(5 * z) + 0.4) * (0.6 + 0.4 * np.sin(2 * th + 7 * z)) * leg
-    tilt = 2 * np.pi * (z - 0.07) / 0.055 + 0.9 * np.sin(2 * th + 0.7) + 0.5 * np.sin(3 * th)
-    stack = 0.005 * np.sin(tilt) * smoothstep(0.24, 0.14, z) * smoothstep(0.07, 0.10, z) * (0.6 + 0.4 * np.cos(th - 0.5))
+    tilt = 2 * np.pi * (z - 0.15) / 0.055 + 0.9 * np.sin(2 * th + 0.7) + 0.5 * np.sin(3 * th)
+    stack = 0.005 * np.sin(tilt) * smoothstep(0.30, 0.21, z) * smoothstep(0.15, 0.18, z) * (0.6 + 0.4 * np.cos(th - 0.5))
     return drape + stack
 
 
