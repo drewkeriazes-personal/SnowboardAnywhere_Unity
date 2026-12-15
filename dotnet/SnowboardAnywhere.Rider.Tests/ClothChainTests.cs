@@ -123,6 +123,23 @@ namespace SnowboardAnywhere.Rider.Tests
         }
 
         [Test]
+        public void ShiftMovesAJointWithNoKick()
+        {
+            var c = Hem();
+            c.Shift(1, 0, 0.01, 0);
+            Assert.AreEqual(-0.08, c.Y(1), 1e-12, "moved");
+            c.Shift(0, 1, 1, 1);
+            c.Shift(3, 1, 1, 1);
+            c.Shift(2, double.NaN, 0, 0);
+            Assert.AreEqual(0.185, c.X(0), 1e-12, "the pivot, a joint past the end and a NaN push are none");
+            Assert.AreEqual(0.205, c.X(2), 1e-12);
+            var moved = Hem();
+            moved.Shift(2, 0, 0, 0.02);
+            moved.Advance(Frame, 0, 0, 0);
+            Assert.Less(moved.Z(2), 0.02, "the push carries no velocity: the spring pulls it back from where it was put");
+        }
+
+        [Test]
         public void RejectsAChainWithNoJoint()
         {
             Assert.Throws<ArgumentException>(() => new ClothChain(0, 0, 0));

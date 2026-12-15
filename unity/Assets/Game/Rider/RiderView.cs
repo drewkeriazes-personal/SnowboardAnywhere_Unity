@@ -38,6 +38,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float HAND_DRAG_FROM = 0.95f, HAND_DRAG_FULL = 1.15f, HAND_DRAG_Y = 0.02f, HAND_DRAG_OUT = 0.08f;
         /// <summary>BUG-066: the leg bones' least height over the deck (m) where they pass over the board, and the board's extent</summary>
         const float DECK_CLEAR = 0.115f, DECK_HALF_W = 0.13f + 0.05f, DECK_HALF_L = 0.8f, DECK_TOP = 0.022f;
+        /// <summary>
+        /// the shin's and thigh's ring radii at the shell fit (m, RiderRigClothes): a fatter fit's bones keep its extra radius
+        /// off the deck too, so baggy legs hold the shell's skin clearance
+        /// </summary>
+        const float SHIN_R = 0.075f, THIGH_R = 0.092f;
         static readonly float[] SHIN_TS = { 0.35f, 0.55f, 0.75f, 1 }, THIGH_TS = { 0.25f, 0.5f, 0.75f };
         static readonly B[] ARM = { B.LeftArm, B.RightArm }, FORE_ARM = { B.LeftForeArm, B.RightForeArm }, HAND = { B.LeftHand, B.RightHand };
         /// <summary>BUG-056 lead / lag chain (s): the head and shoulders pose this far ahead, the hips this far, the board drawn this far behind</summary>
@@ -244,7 +249,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             float measured = Mathf.Clamp(Mathf.Atan(latG), -leanMax, leanMax);
             float ahead = Facing * (float)r.PredictIncline(LeadHips);
             float phi = r.OnGround && !seated ? Mathf.Clamp(measured + (ahead - measured) * k, -leanMax, leanMax) : 0;
-            leanF.To(phi, BODY_RESPONSE, dt);
+            // a NaN in the sim (the prediction reads the velocity) stands the rider up rather than reaching the transforms
+            leanF.To(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt);
             return live;
         }
 
@@ -426,26 +432,29 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             float need = 0;
             var bd = Rig.board;
+            float thighPad = THIGH_R * Mathf.Max(0, Rig.Look.Fit.Thigh - 1);
             for (int s = 0; s < 2; s++)
             {
                 Vector3 a = bd.InverseTransformPoint(Rig[RiderIK.Foot[s]].position),
                     k = bd.InverseTransformPoint(Rig[RiderIK.Leg[s]].position),
                     h = bd.InverseTransformPoint(Rig[RiderIK.UpLeg[s]].position);
-                DeckNeed(a, k, SHIN_TS, ref need); DeckNeed(k, h, THIGH_TS, ref need);
+                DeckNeed(a, k, SHIN_TS, ShinPad, ref need); DeckNeed(k, h, THIGH_TS, thighPad, ref need);
             }
             return need;
         }
 
+        /// <summary>the shin's extra clearance (m) for the fit's fatter legs; none for the shell's or a slimmer fit</summary>
+        float ShinPad => SHIN_R * Mathf.Max(0, Rig.Look.Fit.Shin - 1);
+
         /// <summary>raise `need` to what the points at `ts` along p to q need to clear the deck (those over the board only)</summary>
-        void DeckNeed(Vector3 p, Vector3 q, float[] ts, ref float need)
+        void DeckNeed(Vector3 p, Vector3 q, float[] ts, float pad, ref float need)
         {
-            foreach (float t in ts)
-            {
-                var x = Vector3.Lerp(p, q, t);
-                if (Mathf.Abs(x.x) > DECK_HALF_W || Mathf.Abs(x.z) > DECK_HALF_L) continue;
-                need = Mathf.Max(need, Rig.flex.DeckY(-x.z) + DECK_TOP + DECK_CLEAR - x.y); // on the bend (three.js z)
-            }
+            foreach (float t in ts) need = Mathf.Max(need, UnderDeck(Vector3.Lerp(p, q, t), pad));
         }
+
+        /// <summary>how far a point (board frame) sits under the deck clearance plus `pad`, on the bend; 0 or less off the board</summary>
+        float UnderDeck(Vector3 x, float pad) => Mathf.Abs(x.x) > DECK_HALF_W || Mathf.Abs(x.z) > DECK_HALF_L
+            ? 0 : Rig.flex.DeckY(-x.z) + DECK_TOP + DECK_CLEAR + pad - x.y; // the bend is in three.js z
 
         /// <summary>FEAT-126 / FEAT-148: a hand that would dip into the snow rests on it; in a hard carve the inside hand drags</summary>
         void HandsAboveSnow(float hard)
@@ -520,7 +529,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             if (press) SkateLegs(r, lp, rp); // BUG-054: the back boot out on the snow
             p.hipsY = hy; p.torso.x = tx;
             p.lShoulder = ls; p.rShoulder = rs; p.lElbow = le; p.rElbow = re;
-            SwingClothes(r, dt);
+            SwingClothes(r, dt, deckCheck);
             HeadLevel();
             LevelHead(r, dt, free);
             if (!Board) SkiHands(r, tuck, free);

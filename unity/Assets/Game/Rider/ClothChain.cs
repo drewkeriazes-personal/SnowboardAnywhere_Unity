@@ -73,6 +73,20 @@ namespace SnowboardAnywhere.Game.RiderBody
             acc = 0;
         }
 
+        /// <summary>
+        /// move joint <paramref name="j"/> by (dx, dy, dz) (m) with its velocity unchanged: a collision's push. A NaN push,
+        /// the pivot or a joint past the end is none.
+        /// </summary>
+        public void Shift(int j, double dx, double dy, double dz)
+        {
+            if (j < 1 || j > len.Length || !Finite(dx, dy, dz)) return;
+            for (int k = 0, i = 3 * j; k < 3; k++, i++)
+            {
+                double d = k == 0 ? dx : k == 1 ? dy : dz;
+                p[i] += d; prev[i] += d;
+            }
+        }
+
         /// <summary>add a velocity (m/s) to every joint: a landing's jolt. A NaN kick is none.</summary>
         public void Kick(double vx, double vy, double vz)
         {

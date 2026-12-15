@@ -225,6 +225,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         [TestCase(40, false, TestName = "a ghost far from the camera runs no springs")]
         public void FarGhostsRunNoSprings(float distance, bool swings)
         {
+            // the test scene's own Main Camera (0, 1, -10) is within ClothRange of the ghost: untagged while this one is main
+            var others = GameObject.FindGameObjectsWithTag("MainCamera");
+            foreach (var o in others) o.tag = "Untagged";
             var cam = new GameObject("cloth camera") { tag = "MainCamera" };
             made.Add(cam);
             cam.AddComponent<Camera>();
@@ -239,7 +242,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 Assert.AreEqual(swings, ghost.View.Cloth);
                 Assert.AreEqual(swings, ghost.View.Rig.Flaps.Any(f => !AtRest(f)));
             }
-            finally { ghost.Destroy(); }
+            finally
+            {
+                ghost.Destroy();
+                foreach (var o in others) if (o != null) o.tag = "MainCamera";
+            }
         }
 
         [Test]

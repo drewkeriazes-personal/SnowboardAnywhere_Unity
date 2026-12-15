@@ -1,6 +1,7 @@
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
 using SimRider = SnowboardAnywhere.Sim.Rider;
+using B = SnowboardAnywhere.Game.RiderBody.RiderRig.B;
 
 namespace SnowboardAnywhere.Game.RiderBody
 {
@@ -31,9 +32,10 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// one frame of the chains under this frame's sim: the turn's load outward, the air's drag back along the travel,
-        /// gravity, and a landing's jolt down on the same rise of the shock the knees take (<see cref="landRise"/>)
+        /// gravity, and a landing's jolt down on the same rise of the shock the knees take (<see cref="landRise"/>); on the deck
+        /// the cuffs keep the shins' clearance over it
         /// </summary>
-        void SwingClothes(SimRider r, float dt)
+        void SwingClothes(SimRider r, float dt, bool onDeck)
         {
             var at = Group.position;
             bool jump = (at - clothAt).magnitude > ClothTeleport + 2 * (float)r.Speed * dt;
@@ -63,7 +65,26 @@ namespace SnowboardAnywhere.Game.RiderBody
                     f.Chain.Kick(lk.x, lk.y, lk.z);
                 }
                 f.Chain.Advance(dt, la.x, la.y, la.z);
+                if (onDeck && (f.Parent == Rig[B.LeftLeg] || f.Parent == Rig[B.RightLeg])) OffTheDeck(f);
                 f.Apply();
+            }
+        }
+
+        /// <summary>
+        /// a cuff chain's joints, on the shin's line, held as far over the deck as the shin bone (Settle's clearance): the
+        /// turn's load in a hard carve would otherwise swing the pants a few centimetres through the board
+        /// </summary>
+        void OffTheDeck(RiderRig.ClothFlap f)
+        {
+            var bd = Rig.board;
+            float pad = ShinPad;
+            for (int i = 1; i <= f.Chain.Joints; i++)
+            {
+                var at = f.Parent.TransformPoint((float)f.Chain.X(i), (float)f.Chain.Y(i), (float)f.Chain.Z(i));
+                float under = UnderDeck(bd.InverseTransformPoint(at), pad);
+                if (under <= 0) continue;
+                var up = f.Parent.InverseTransformDirection(bd.up) * under;
+                f.Chain.Shift(i, up.x, up.y, up.z);
             }
         }
 
