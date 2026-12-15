@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.Snow
         const int Slices = 30;
 
         readonly float[] _age = new float[Max];
-        int _head, _count, _lastSlot = -1, _cursor;
+        int _head, _count, _lastSlot = -1, _cursor, _newest;
 
         public TrackRing()
         {
@@ -36,6 +36,7 @@ namespace SnowboardAnywhere.Game.Snow
         public int Lay(float fill)
         {
             _age[_head] = Fade * (1 - fill);
+            _newest = _head;
             return _head;
         }
 
@@ -49,10 +50,14 @@ namespace SnowboardAnywhere.Game.Snow
             return joined;
         }
 
-        /// <summary>0..1 how much of slot s's dent is left: it fills in over Fade, and the oldest fade so the overwrite is no pop</summary>
+        /// <summary>
+        /// 0..1 how much of slot s's dent is left: it fills in over Fade, and the oldest fade so the overwrite is no pop.
+        /// Ring age counts from the newest section, not the head: the section being laid is shaped while the head still
+        /// points at it, and once the ring is full the head between lays is the oldest.
+        /// </summary>
         public float Fill(int s)
         {
-            float ringAge = (float)((_head - s + Max) % Max) / Max;
+            float ringAge = (float)((_newest - s + Max) % Max) / Max;
             return Math.Max(0, 1 - _age[s] / Fade) * (1 - ringAge * ringAge);
         }
 
