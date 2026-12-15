@@ -408,7 +408,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `canopycheck` | canopy light | `dn/Sky/SkyVectorTests.cs` | partly: the light values, not the walk | CI | |
 | `rockgripcheck` | drawn rock rides as rock | `ST/TerrainFieldTests.cs` | partly: the sampler on synth | CI | |
 | `ridecheck` | streaming, same ride twice | `G/Ride/Tests/TraceRideTests.cs`, `G/Ride/Editor/RideCheck.cs` | partly | PC | |
-| `liftunloadcheck`, `liftboardcheck`, `gondolacheck` | lifts | `ST/LiftRideTraceTests.cs`, `LiftTowerTests`, `G/Lifts/Tests/LiftRideSessionTests.cs`, `G/App/Tests/LiftRideTests.cs` | partly: the sim's ride from a fixture, and the production ride's board, carry, skip and unload; the gondola's seated view is #470 | CI; PC | #470 |
+| `liftunloadcheck`, `liftboardcheck`, `gondolacheck` | lifts | `ST/LiftRideTraceTests.cs`, `LiftTowerTests`, `dotnet/SnowboardAnywhere.Lifts.Tests/LiftRideSessionTests.cs`, `G/App/Tests/LiftRideTests.cs` | partly: the sim's ride from a fixture, and the production ride's board, carry, skip and unload; the gondola's seated view is #470 | CI; PC | #470 |
 | `mazecheck` | lift-line mazes | `LiftTowerTests` | not determined | PC | |
 | `mountaincheck` | 3D map, drop zones | `MapKeysTests`, `DropZoneTests` | ported in substance | PC | |
 | `outruncheck` | the chase | `OutrunRunTests`, `StillsTests` | ported, and stronger: frame parity with a TS run | PC | #296 |

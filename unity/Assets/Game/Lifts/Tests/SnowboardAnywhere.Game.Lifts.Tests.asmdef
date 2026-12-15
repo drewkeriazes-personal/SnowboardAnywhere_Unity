@@ -3,9 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.Lifts.Tests",
     "references": [
         "SnowboardAnywhere.Game.Lifts",
-        "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.World",
-        "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Pack",
         "UnityEngine.TestRunner",
