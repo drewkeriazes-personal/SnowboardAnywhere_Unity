@@ -5,8 +5,6 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Cameras
 {
-    /// <summary>the cameras C cycles through (TS CameraMode, less the eye camera, which is U-40's EyeCamera)</summary>
-    public enum CameraMode { chase, close, far, cine, fp, helmet, free }
 
     /// <summary>
     /// FEAT-448 (U-59): TS game/src/world/ChaseCamera.ts on a Unity camera, line for line: the four third-person framings

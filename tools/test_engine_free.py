@@ -12,8 +12,6 @@ EXEMPT = {
     "unity/Assets/Game/App/MusicFlow.cs": "uses the Picker UI, which needs UnityEngine",
     "unity/Assets/Game/App/OutOfBoundsYeti.cs": "uses Monster, which needs UnityEngine",
     "unity/Assets/Game/App/RideFlow.Keys.cs": "part of the RideFlow MonoBehaviour",
-    "unity/Assets/Game/Riding/RideScene.Conditions.cs": "part of RideScene, which needs UnityEngine",
-    "unity/Assets/Game/Rider/GhostPatch.cs": "reads GhostTrail's points, which needs UnityEngine",
     "unity/Assets/Game/Trees/TreeRenderer.Stats.cs": "part of the TreeRenderer MonoBehaviour",
     "unity/Assets/Game/Rider/GhostPatch.cs": "uses GhostTrail and GhostAbility, declared beside UnityEngine code",
     "unity/Assets/Game/UI/Hud/KeyLabels.Unity.cs": "KeyLabels' pad from MenuNav, which reads the Input System",

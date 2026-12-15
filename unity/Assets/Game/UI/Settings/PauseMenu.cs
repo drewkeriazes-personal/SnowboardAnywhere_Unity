@@ -6,35 +6,6 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    public enum PauseAction { resume, restart, map, quit, replay, freeride, trial, outrunStart, outrunStop }
-
-    /// <summary>a time trial course in the Mode screen</summary>
-    public struct PauseCourse
-    {
-        public string id, name;
-        public double length;
-        public double? best;
-        /// <summary>how far the rider is from its start (m), or null if not known</summary>
-        public double? away;
-    }
-
-    /// <summary>what the pause menu shows, read from the ride each time it opens (TS PauseInfo)</summary>
-    public sealed class PauseInfo
-    {
-        public string resort, place;
-        /// <summary>this run so far (null: no run going)</summary>
-        public (double time, double distance, double vertical, double topSpeed)? run;
-        public int dayRuns;
-        public double dayVertical;
-        public bool metric;
-        /// <summary>free, trial or outrun; for a trial, the course id</summary>
-        public Mode mode;
-        public string course;
-        /// <summary>null when the replay viewer can open, else why not</summary>
-        public string replayBlocked;
-        public List<PauseCourse> courses = new List<PauseCourse>();
-    }
-
     /// <summary>
     /// FEAT-455 (U-72): the TS FEAT-128 pause menu (ui/PauseMenu.ts, layout B): one column on the left over the live
     /// game. Where you are and this run's stats on top; Resume, Restart, Map, Mode, Replay, Settings; the quick toggles
@@ -54,10 +25,6 @@ namespace SnowboardAnywhere.Game.UI
 
         static readonly string[] QUICK = { "camera", "clouds", "timeOfDay", "playlist" };
         static readonly string[] WEATHER_SUB = { "snowDay", "newSnow", "valleyFog" };
-        static readonly Dictionary<string, string> QUICK_LABEL = new Dictionary<string, string>
-        {
-            ["camera"] = "Camera", ["clouds"] = "Weather", ["timeOfDay"] = "Time of day", ["playlist"] = "Music", ["snowDay"] = "Snow", ["newSnow"] = "New snow", ["valleyFog"] = "Valley fog",
-        };
         static readonly string[] OUTRUN_ROWS = { "outrun.difficulty", "outrun.escape", "outrun.gentle" };
         static readonly (Mode id, string label)[] MODES = { (Mode.free, "Free ride"), (Mode.trial, "Time trial"), (Mode.outrun, "Outrun") };
         /// <summary>the Weather group's open state, kept for the session, not saved</summary>
@@ -110,13 +77,13 @@ namespace SnowboardAnywhere.Game.UI
             SettingsScreen.Text(quick, "sh", "QUICK");
             foreach (var q in QUICK)
             {
-                if (q != "clouds") { QRow(quick, q, QUICK_LABEL[q]); continue; }
+                if (q != "clouds") { QRow(quick, q, PauseText.QuickLabel[q]); continue; }
                 var group = SettingsScreen.Add(quick, "qgroup");
-                qhead = QRow(group, q, QUICK_LABEL[q]);
+                qhead = QRow(group, q, PauseText.QuickLabel[q]);
                 qhead.AddToClassList("qhead");
                 SettingsScreen.Text(qhead.Q(className: "lblbox"), "sum", "").name = "sum";
                 qsub = SettingsScreen.Add(group, "qsub");
-                foreach (var r in WEATHER_SUB) QRow(qsub, r, QUICK_LABEL[r]);
+                foreach (var r in WEATHER_SUB) QRow(qsub, r, PauseText.QuickLabel[r]);
             }
 
             modeEl = SettingsScreen.Add(body, "modep");
@@ -268,41 +235,22 @@ namespace SnowboardAnywhere.Game.UI
         bool Cycle(VisualElement q, int d, bool wrap)
         {
             var r = SettingsRows.ById((string)q.userData);
-            if (r == null || !r.valued) return false;
-            if (r.kind == RowKind.toggle) r.set(settings, !(r.get(settings) is bool b && b));
-            else if (r.opts != null)
-            {
-                var opts = r.opts(settings);
-                int i = SettingsRows.IndexOf(opts, r.get(settings));
-                int j = wrap ? ((i + d) % opts.Length + opts.Length) % opts.Length : Math.Max(0, Math.Min(opts.Length - 1, i + d));
-                if (j == i) return false;
-                r.set(settings, opts[j].v);
-            }
-            else return false;
+            if (r == null || !RowStep.TryStep(r, settings, d, wrap ? StepRule.Cycle : StepRule.Nudge, out var next)) return false;
+            r.set(settings, next);
             onChange("save");
             onChange(r.What);
             FillRows();
             return true;
         }
 
-        /// <summary>a row's value as Settings shows it</summary>
-        string Shown(string id)
-        {
-            var r = SettingsRows.ById(id);
-            var v = r.get(settings);
-            if (r.kind == RowKind.toggle) return v is bool b && b ? "On" : "Off";
-            if (r.opts == null) return "";
-            var opts = r.opts(settings);
-            int i = SettingsRows.IndexOf(opts, v);
-            return i >= 0 ? opts[i].label : SettingsRows.Str(v);
-        }
-
         void FillRows()
         {
-            el.Query(className: "qrow").ForEach(q => { var t = Shown((string)q.userData); if (t != "") q.Q<Label>(className: "pv").text = t; });
-            // closed, Weather names the snow under it: "Fresh · 6 in · Valley fog"
-            var parts = new[] { Shown("snowDay"), settings.str("newSnow") != null && settings.str("newSnow") != "none" ? Shown("newSnow") : "", settings.on("valleyFog") ? QUICK_LABEL["valleyFog"] : "" };
-            qhead.Q<Label>("sum").text = weatherOpen ? "" : string.Join(" · ", parts.Where(p => p != ""));
+            el.Query(className: "qrow").ForEach(q =>
+            {
+                var t = PauseText.Shown(settings, (string)q.userData);
+                if (t != "") q.Q<Label>(className: "pv").text = t;
+            });
+            qhead.Q<Label>("sum").text = weatherOpen ? "" : PauseText.WeatherSummary(settings);
         }
 
         // ---------------------------------------------------------------- the Weather group (FEAT-169)
@@ -354,13 +302,6 @@ namespace SnowboardAnywhere.Game.UI
             Hints();
         }
 
-        static string Clock(double t)
-        {
-            int m = (int)Math.Floor(t / 60);
-            double s = t - m * 60;
-            return m > 0 ? $"{m}:{Units.F(s, 1).PadLeft(4, '0')}" : $"{Units.F(s, 1)} s";
-        }
-
         void DrawCourses()
         {
             coursesEl.Clear();
@@ -377,7 +318,7 @@ namespace SnowboardAnywhere.Game.UI
                 SettingsScreen.Text(b, "cn", c.name);
                 string away = c.away is double a ? $" · {Units.Distance(a, info.metric)} away" : "";
                 SettingsScreen.Text(b, "cl", Units.Distance(c.length, info.metric) + away);
-                SettingsScreen.Text(b, "cb", c.best != null ? Clock(c.best.Value) : "no time yet");
+                SettingsScreen.Text(b, "cb", PauseText.Best(c));
             }
         }
 
@@ -386,15 +327,10 @@ namespace SnowboardAnywhere.Game.UI
         void Fill(PauseInfo i)
         {
             info = i;
-            resortEl.text = $"PAUSED · {i.resort.ToUpperInvariant()}";
-            placeEl.text = (string.IsNullOrEmpty(i.place) ? i.resort : i.place).ToUpperInvariant();
-            bool m = i.metric;
-            string st(string v, string l) => $"<b>{v}</b> {l.ToUpperInvariant()}    ";
-            statsEl.text = i.run != null
-                ? st(Clock(i.run.Value.time), "time") + st(Units.Distance(i.run.Value.distance, m), "distance") + st(Units.Height(i.run.Value.vertical, m), "vertical") + st(Units.Speed(i.run.Value.topSpeed, m), "top speed")
-                : "No run going.    " + (i.dayRuns > 0 ? st(i.dayRuns.ToString(), i.dayRuns == 1 ? "run today" : "runs today") + st(Units.Height(i.dayVertical, m), "vertical today") : "");
-            string course = i.mode == Mode.trial ? i.courses.FirstOrDefault(c => c.id == i.course).name ?? "Time trial" : "";
-            el.Q<Label>("v-mode").text = i.mode == Mode.free ? "Free ride" : i.mode == Mode.outrun ? "Outrun" : course;
+            resortEl.text = PauseText.Eyebrow(i);
+            placeEl.text = PauseText.Place(i);
+            statsEl.text = PauseText.Stats(i);
+            el.Q<Label>("v-mode").text = PauseText.ModeLabel(i);
             var replay = el.Q("replay");
             replay.EnableInClassList("blocked", i.replayBlocked != null);
             replay.tooltip = i.replayBlocked ?? "";

@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Net.Http;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Packs;
@@ -42,25 +41,15 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>the picker's choice, else the last resort ridden, else the default, else any pack on disk (synth last); null with none</summary>
-        public string PickResort(string picked, string fallback)
-        {
-            var local = Packs.Local();
-            return picked ?? new[] { Saves.getItem(LastPack), fallback }
-                .Concat(local.Keys.OrderBy(k => k == "synth").ThenBy(k => k, StringComparer.Ordinal))
-                .FirstOrDefault(k => k != null && local.ContainsKey(k));
-        }
+        public string PickResort(string picked, string fallback) =>
+            ResortChoice.PickResort(picked, Saves.getItem(LastPack), fallback, Packs.Local().Keys);
 
         public void Ridden(string slug) => Saves.setItem(LastPack, slug);
 
         /// <summary>the saved settings (the TS defaults in a test profile) with the command line over them, as TS Game.ts</summary>
         public Settings LoadSettings(GameOptions opt)
         {
-            var s = IsTest ? Settings.Defaults() : Settings.Load(Saves);
-            if (opt.Rider != null) s["discipline"] = opt.Rider;
-            if (opt.Lens != null) s["goggleLens"] = opt.Lens;
-            if (opt.Stance != null) s["stance"] = opt.Stance;
-            if (opt.LowGfx) { s["quality"] = "low"; s["shadows"] = false; s["treeDensity"] = 0.3; s["forestDensity"] = 0.35; s["pixelRatio"] = 1.0; }
-            return s;
+            return ResortChoice.WithCommandLine(IsTest ? Settings.Defaults() : Settings.Load(Saves), opt);
         }
 
         public void SaveSettings(Settings s)
@@ -123,13 +112,9 @@ namespace SnowboardAnywhere.Game.App
             if (packs.Find(slug) is not string dir) throw new DirectoryNotFoundException($"{slug} is not on this PC: download it below");
             var stream = PackStream.Open(slug, dir);
             var f = stream.Reader.Features;
-            if (RunStart.Find(f, startRun) == null) startRun = TopRun(f) ?? startRun;
+            if (RunStart.Find(f, startRun) == null) startRun = ResortChoice.TopRun(f) ?? startRun;
             var start = RunStart.Find(f, startRun) ?? throw new InvalidDataException($"{slug} has no named run to start at");
             return new Resort(slug, stream, startRun, start);
         }
-
-        static string TopRun(SnowboardAnywhere.Pack.Features f) => f.Runs
-            .Where(r => !r.Area && !string.IsNullOrEmpty(r.Name) && r.Points != null && r.Points.Length >= 2)
-            .OrderByDescending(r => r.Points.Max(p => p.Length > 2 ? p[2] : 0)).FirstOrDefault()?.Name;
     }
 }

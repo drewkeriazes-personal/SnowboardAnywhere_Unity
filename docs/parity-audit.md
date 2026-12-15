@@ -248,7 +248,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Crash tumble and slide; the fall line setting | done | `Sim/Rider/Crash.cs`; `CrashSlideTests` | #25, #52 |
 | Goggle lens in first person, helmet cam untinted | done | `G/Lens/`; `RideScene.cs:293` | #48 |
 | Run, top speed, vertical, distance; the run card | done | `Hud.ShowRunCard`; still `vail/hud/unity-card.jpg` | #57 |
-| The storm piles up new snow as you ride | done | `DaySnow.Grow`, `RideScene.Conditions.cs` (`GrowSnow`, the sim's bumps soften each frame); `DaySnowTests.AStormPilesUpNewSnow`, `RideSceneTests` | #173 |
+| The storm piles up new snow as you ride | done | `DaySnow.Grow`, `RideScene.Settings.cs` (`GrowSnow`, the sim's bumps soften each frame); `DaySnowTests.AStormPilesUpNewSnow`, `RideSceneTests` | #173 |
 
 ## 4. Features in detail, and the URL parameters
 
@@ -281,7 +281,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **Tree wells and snow on the trees** | | | |
 | Wells round conifer trunks, ridden and drawn; depth by snowpack; none on groomers | changed | Chunks are rebuilt, not a vertex texture (`docs/dev/snow.md:22`): `G/Terrain/TerrainWells.cs`; `WellCheckTests`, `TerrainWellTests`; stills `vail/tree-well` | #38; #124, #146 open |
 | Snow on the boughs; the snow-ghost band above treeline | done | `TreeNear.shader`, `TreeFar.shader`, `TreeRenderer.cs:317` | #37 |
-| The day's snow load (conditions, month, new snow) and sun-side melt | done | `TreeSnowDay.OfDay` (TS `treeSnowState`), set each frame in `RideScene.Conditions.cs`; `TreeSnowDayTests` (nine TS vectors), `RideSceneTests` | #173 |
+| The day's snow load (conditions, month, new snow) and sun-side melt | done | `TreeSnowDay.OfDay` (TS `treeSnowState`), set each frame in `RideScene.Settings.cs`; `TreeSnowDayTests` (nine TS vectors), `RideSceneTests` | #173 |
 | Each tree's load varies | changed | An integer hash for the TS sin hash (the register, section 8) | #77 |
 | Brushing a crown drops snow; bare on the near side, back in 4 minutes; a trunk slam shakes it all off; thump and hiss | done | `G/Trees/Kit/TreeBrush.cs`, `TreeSnowShed.cs`; `TreeSnowTests`; stills `vail/tree-snow` | #37 |
 | **Tree lines and glade trim** | | | |
