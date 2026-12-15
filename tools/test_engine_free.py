@@ -15,7 +15,8 @@ EXEMPT = {
     "unity/Assets/Game/Riding/RideScene.Conditions.cs": "part of RideScene, which needs UnityEngine",
     "unity/Assets/Game/Rider/GhostPatch.cs": "reads GhostTrail's points, which needs UnityEngine",
     "unity/Assets/Game/Trees/TreeRenderer.Stats.cs": "part of the TreeRenderer MonoBehaviour",
-    "unity/Assets/Game/UI/Hud/KeyLabels.cs": "implements IKeyLabels, declared beside UnityEngine code",
+    "unity/Assets/Game/Rider/GhostPatch.cs": "uses GhostTrail and GhostAbility, declared beside UnityEngine code",
+    "unity/Assets/Game/UI/Hud/KeyLabels.Unity.cs": "KeyLabels' pad from MenuNav, which reads the Input System",
 }
 SKIP_DIRS = ("/Tests/", "/Editor/", "/PlayModeTests/", "/EditModeTests/", "/Spike/")
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)

@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.World
     /// (SetTile is not thread-safe) and raises <see cref="TileLoaded"/>. A tile with no file counts as in, as the TS
     /// loader's "missing" does. Grown from the U-11 spike's TileStreamer.
     /// </summary>
-    public sealed class PackStream
+    public sealed partial class PackStream
     {
         public readonly PackReader Reader;
 
@@ -29,21 +29,25 @@ namespace SnowboardAnywhere.Game.World
         readonly HashSet<(object set, int tx, int ty)> failed = new HashSet<(object, int, int)>();
         long decodeTicks;
 
-        public PackStream(PackReader reader) { Reader = reader; }
+        readonly Action<string> _logError;
 
-        /// <summary>packs/&lt;slug&gt;/ under <paramref name="packsDir"/> (empty: <see cref="DefaultPacksDir"/>); meta and features, no tiles yet</summary>
-        public static PackStream Open(string slug, string packsDir = null) =>
-            new PackStream(PackReader.Load(Path.Combine(string.IsNullOrEmpty(packsDir) ? DefaultPacksDir() : packsDir, slug)));
+        /// <param name="logError">where a tile that fails to read or decode is reported, on a worker thread</param>
+        public PackStream(PackReader reader, Action<string> logError)
+        {
+            Reader = reader;
+            _logError = logError ?? throw new ArgumentNullException(nameof(logError));
+        }
 
         /// <summary>
-        /// -packs, else the SBA_PACKS environment variable, else packs/ beside the checkout's folder (read only; never inside
-        /// a worktree). A player with neither gets SBA_PACKS from the packs folder beside it (PlayerPacks).
+        /// -packs, else the SBA_PACKS environment variable, else packs/ beside the checkout that holds
+        /// <paramref name="assetsDir"/> (its unity/Assets folder; read only, never inside a worktree). A player with
+        /// neither gets SBA_PACKS from the packs folder beside it (PlayerPacks).
         /// </summary>
-        public static string DefaultPacksDir()
+        public static string DefaultPacksDir(string assetsDir)
         {
             if (GameOptions.Current.Packs is string packs) return Path.GetFullPath(packs);
             string env = Environment.GetEnvironmentVariable("SBA_PACKS");
-            return !string.IsNullOrEmpty(env) ? env : Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, "..", "..", "..", "packs"));
+            return !string.IsNullOrEmpty(env) ? env : Path.GetFullPath(Path.Combine(assetsDir, "..", "..", "..", "packs"));
         }
 
         public int Pending => pending.Count;
@@ -106,7 +110,7 @@ namespace SnowboardAnywhere.Game.World
                         object data = null;
                         bool threw = false;
                         try { if (File.Exists(path)) data = decode(File.ReadAllBytes(path), g.TileSize); }
-                        catch (Exception e) { threw = true; UnityEngine.Debug.LogError($"tile {path}: {e.Message}"); }
+                        catch (Exception e) { threw = true; _logError($"tile {path}: {e.Message}"); }
                         System.Threading.Interlocked.Add(ref decodeTicks, Stopwatch.GetTimestamp() - t0);
                         landed.Enqueue(() =>
                         {

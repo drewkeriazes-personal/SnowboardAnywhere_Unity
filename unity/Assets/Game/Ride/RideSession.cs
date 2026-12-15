@@ -2,7 +2,6 @@ using System;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Ride
 {
@@ -15,7 +14,7 @@ namespace SnowboardAnywhere.Game.Ride
     /// runs the lift ride (TS RideFrame.simulate): E boards in a boarding zone, and while the rider is carried the rider's
     /// own steps are skipped.
     /// </summary>
-    public sealed class RideSession
+    public sealed partial class RideSession
     {
         /// <summary>fine tiles are asked for this far round the rider (m); the ones under it are read now if still out</summary>
         const double FineAhead = 1000;
@@ -32,9 +31,6 @@ namespace SnowboardAnywhere.Game.Ride
         public LiftRide Lift { get; set; }
         /// <summary>the last Tick carried the rider on a lift (TS RideFrame onLift); false after a frame with no Tick</summary>
         public bool OnLift { get; private set; }
-        /// <summary>the interpolated pose after the last Tick or Place, in Unity terms</summary>
-        public RidePose Pose { get; private set; }
-
         public PackReader Pack => Stream.Reader;
         /// <summary>the mask sets the sim reads each step (the surface mask and the mogul amplitude, U-22), streamed like the fine heights</summary>
         readonly MaskSet[] _masks;
@@ -120,28 +116,7 @@ namespace SnowboardAnywhere.Game.Ride
             Trees.Stream(x, y);
         }
 
-        void UpdatePose()
-        {
-            Rider.ApplyRenderPose();
-            try
-            {
-                var up = WorldFrame.Dir(Rider.Normal);
-                var fwd = Quaternion.Euler(0, WorldFrame.Yaw(Rider.Heading), 0) * Vector3.forward;
-                Pose = new RidePose
-                {
-                    Position = WorldFrame.ToUnity(Rider.X, Rider.Y, Rider.Z),
-                    Rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(fwd, up), up),
-                    Board = Quaternion.Euler(0, WorldFrame.Yaw(Rider.BoardYaw - Rider.Heading), (float)(-Rider.Edge * 180 / Math.PI)),
-                };
-            }
-            finally { Rider.RestoreSimPose(); }
-        }
-    }
-
-    /// <summary>the rider as drawn: turned to its heading on the ground normal, and the board's local turn and edge roll</summary>
-    public struct RidePose
-    {
-        public Vector3 Position;
-        public Quaternion Rotation, Board;
+        /// <summary>the drawn pose read from the rider (RideSession.Pose.cs); a dotnet build has no pose to keep</summary>
+        partial void UpdatePose();
     }
 }
