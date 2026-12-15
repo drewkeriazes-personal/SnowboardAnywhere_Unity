@@ -133,7 +133,6 @@ namespace SnowboardAnywhere.Game.App
         }
 
         bool Metric => _settings.metric;
-        JumpMode JumpMode => RideSettings.From(_settings).JumpMode;
 
         /// <summary>the drop-in saved for this resort, if any, with -x -y -h over it</summary>
         internal void LoadSpawn()
@@ -273,7 +272,7 @@ namespace SnowboardAnywhere.Game.App
             };
             var trialMode = _modes.EnsureTrial();
             var trial = trialMode.Trial;
-            trial.setMode(JumpMode);
+            trial.setMode(RideSettings.From(_settings).JumpMode);
             foreach (var c in trialMode.All)
                 info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time,
                     away = Geom2D.Length(c.start[0] - s.X, c.start[1] - s.Y) });
