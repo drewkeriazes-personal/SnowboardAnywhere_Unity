@@ -1,27 +1,51 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
+using System.Linq;
 using System.Threading;
 using NUnit.Framework;
+using SnowboardAnywhere.EngineFree.Tests;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Sim;
 
-namespace SnowboardAnywhere.Game.Trees.Tests
+namespace SnowboardAnywhere.Trees.Tests
 {
     /// <summary>
     /// The shrubs' gather and their colliders on packs/synth (SBA_PACKS, else packs/ beside the checkout; skipped without
-    /// it), with no renderer: what is in reach, what the snowpack leaves standing, and what the rider's collider is given.
+    /// it): what is in reach, what the snowpack leaves standing, what the rider's collider is given, and what goes to the
+    /// sink that draws them.
     /// </summary>
     public class ShrubsTests
     {
         /// <summary>synth plants its young conifers in the grid's south row and the other kinds north of it</summary>
         const string ConiferCell = "1_0", BrushCell = "1_1";
 
+        /// <summary>the renderer's side as the shrubs see it: every call, in order</summary>
+        sealed class Sink : IInstanceSink
+        {
+            public bool Ready { get; set; } = true;
+            public readonly List<string> Calls = new List<string>();
+            public (int, int, int) Key;
+            public TreeGpu[] Instances;
+            public InstanceBounds Bounds;
+            public double[] Ground;
+
+            public void Put((int layer, int cx, int cy) key, TreeGpu[] instances, InstanceBounds bounds, double[] ground = null)
+            {
+                Calls.Add("Put"); Key = key; Instances = instances; Bounds = bounds; Ground = ground;
+            }
+
+            public void Remove((int layer, int cx, int cy) key) => Calls.Add("Remove");
+        }
+
         PackReader _pack;
         ColliderFeed _feed;
+        SpeciesRule _species;
+        readonly List<string> _errors = new List<string>();
         Shrubs _shrubs;
         float[] _records;
         /// <summary>a young conifer over 2.5 m tall near the middle of the cell: the camera stands on it</summary>
@@ -36,9 +60,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         [SetUp]
         public void Open()
         {
-            string dir = Path.Combine(PackStream.DefaultPacksDir(), "synth");
-            if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no synth pack in {dir} (set SBA_PACKS)");
-            _pack = PackReader.Load(dir);
+            _pack = PackReader.Load(Repo.PackDir("synth"));
+            _species = Repo.Contract.Species;
             _records = _pack.ReadRecords("shrubs", ConiferCell);
             var grid = _pack.Meta.Instances;
             double midX = grid.MinX + 1.5 * grid.CellSize, midY = grid.MinY + 0.5 * grid.CellSize, best = double.MaxValue;
@@ -51,8 +74,14 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.That(best, Is.LessThan(120), "a tall young conifer near the middle of the cell");
             _feed = new ColliderFeed();
             _ground = new DemGround(_pack, false);
-            _shrubs = new Shrubs(_pack, _ground, null, _feed) { NearRadius = LowNearRadius };
+            _shrubs = Make(null, _feed);
         }
+
+        [TearDown]
+        public void NoReadErrors() => Assert.That(_errors, Is.Empty);
+
+        Shrubs Make(IInstanceSink sink, ColliderFeed feed) =>
+            new Shrubs(_pack, _ground, sink, feed, _species, e => { lock (_errors) _errors.Add(e); }) { NearRadius = LowNearRadius };
 
         void LoadGround() { foreach (var s in _pack.Sets) s.LoadAll(); }
 
@@ -176,7 +205,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Settle(_x, _y);
             // one depth everywhere, so the kit's burial at that depth says what shows: no drift jitter
             int showing = 0, under = 0;
-            var species = ShippedContract.Value.Species;
+            var species = _species;
             for (int o = 0; o < _records.Length; o += PackReader.RecordFloats)
             {
                 double ex = _records[o] - _x, ey = _records[o + 1] - _y;
@@ -282,6 +311,66 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             _shrubs.Update(_x, _y, _x, _y);
             Assert.That(_shrubs.Gathers, Is.EqualTo(0));
             Assert.That(_shrubs.LoadedCells + _shrubs.Pending, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheSinkGetsOnePutPerGatherUnderTheShrubKey()
+        {
+            LoadGround();
+            var sink = new Sink();
+            _shrubs = Make(sink, null);
+            _shrubs.SetSnowpack(Depth(0));
+            Settle(_x, _y);
+            Assert.That(sink.Calls, Is.EqualTo(Enumerable.Repeat("Put", _shrubs.Gathers)), "one Put a gather, never a Remove");
+            Assert.That(sink.Key, Is.EqualTo((InstanceLayer.Shrub, 0, 0)));
+            Assert.That(sink.Ground, Is.Null, "the shrubs never wait for the ground drawn under them");
+            Assert.That(sink.Instances.Length, Is.EqualTo(_shrubs.Drawn).And.GreaterThan(100));
+            var b = sink.Bounds;
+            foreach (var t in sink.Instances)
+            {
+                float h = (float)BitConverter.Int16BitsToHalf((short)(t.Hr & 0xFFFF));
+                Assert.That(t.Pos.X, Is.InRange(b.Min.X, b.Max.X));
+                Assert.That(t.Pos.Z, Is.InRange(b.Min.Z, b.Max.Z));
+                Assert.That(t.Pos.Y, Is.InRange(b.Min.Y, b.Max.Y));
+                Assert.That(t.Pos.Y + h, Is.LessThanOrEqualTo(b.Max.Y + 0.05f), "the box reaches the top of each shrub");
+            }
+
+            // everything under the snow: an empty Put and the zero box, so the drawn shrubs go
+            _shrubs.SetSnowpack(Depth(50));
+            Settle(_x, _y);
+            Assert.That(sink.Instances, Is.Empty);
+            Assert.That((sink.Bounds.Min, sink.Bounds.Max), Is.EqualTo((Float3.Zero, Float3.Zero)));
+        }
+
+        [Test]
+        public void ASinkNotReadyGetsTheShrubsOnceItIs()
+        {
+            LoadGround();
+            var sink = new Sink { Ready = false };
+            _shrubs = Make(sink, _feed);
+            _shrubs.SetSnowpack(Depth(0));
+            Settle(_x, _y);
+            int n = _shrubs.Gathers;
+            Assert.That(sink.Calls, Is.Empty, "nothing put or removed while it is not ready");
+            Assert.That(Trunk(), Is.Not.Null, "the colliders do not wait for it");
+            _shrubs.Update(_x, _y, _x, _y);
+            Assert.That(_shrubs.Gathers, Is.EqualTo(n + 1), "staged again the next update, the camera still");
+            Assert.That(sink.Calls, Is.Empty);
+            sink.Ready = true;
+            _shrubs.Update(_x, _y, _x, _y);
+            Assert.That(sink.Calls, Is.EqualTo(new[] { "Put" }));
+            Assert.That(sink.Instances.Length, Is.EqualTo(_shrubs.Drawn).And.GreaterThan(0));
+            _shrubs.Update(_x, _y, _x, _y);
+            Assert.That(_shrubs.Gathers, Is.EqualTo(n + 2), "then no more until something changes");
+        }
+
+        [Test]
+        public void TheBandFollowsTheReach()
+        {
+            LoadGround();
+            Assert.That(_shrubs.Band, Is.EqualTo((292.5f, 307.5f)), "made at the full 300 m reach, its fade 15 m");
+            Settle(_x, _y);
+            Assert.That(_shrubs.Band, Is.EqualTo((115f, 125f)), "120 m at the lowest Trees setting, the fade never under 10 m");
         }
     }
 }

@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Game.Trees
     /// The kits that are not trees ride the same buffer, cull and draws: the rocks' cells and the gathered shrubs come in
     /// through <see cref="Put"/> and are drawn by a main and a shadow draw per kit after the trees' 202.
     /// </summary>
-    public sealed class TreeRenderer : MonoBehaviour, ITreeInstanceBuffer<TreeGpu>
+    public sealed class TreeRenderer : MonoBehaviour, ITreeInstanceBuffer<TreeGpu>, IInstanceSink
     {
         public ComputeShader cull;
         public Shader nearShader, farShader, clumpShader, clumpBakeShader;
@@ -69,8 +69,6 @@ namespace SnowboardAnywhere.Game.Trees
         public bool nearFirst = true;
 
         const int Page = TreePages<TreeGpu, Bounds>.Page;
-        /// <summary>the layer of a slot's key: a tree cell, a rock cell, the gathered shrubs</summary>
-        public const int TreeLayer = 0, RockLayer = 1, ShrubLayer = 2;
 
         public TreeStream Stream { get; private set; }
         public TreeKitGpu Kit { get; private set; }
@@ -196,7 +194,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         void OnReady(TreeCell c)
         {
-            var key = (TreeLayer, c.Cx, c.Cy);
+            var key = (InstanceLayer.Tree, c.Cx, c.Cy);
             staging[key] = Task.Run(() =>
             {
                 var a = WorldFrame.ToUnity(c.MinX, c.MinY, c.ZMin - 1);
@@ -220,7 +218,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         void OnDropped(TreeCell c)
         {
-            var key = (TreeLayer, c.Cx, c.Cy);
+            var key = (InstanceLayer.Tree, c.Cx, c.Cy);
             staging.Remove(key);
             Remove(key);
         }
@@ -233,8 +231,12 @@ namespace SnowboardAnywhere.Game.Trees
         /// cell's, drawn once uploaded; a later Put under the same key replaces them then. Needs <see cref="Ready"/>.
         /// With <paramref name="ground"/> (a pack rect: min x, min y, max x, max y) they wait for <see cref="GroundReady"/> there.
         /// </summary>
-        public void Put((int layer, int cx, int cy) key, TreeGpu[] instances, Bounds bounds, double[] ground = null) =>
-            Slots.Put(key, instances, bounds, ground);
+        public void Put((int layer, int cx, int cy) key, TreeGpu[] instances, InstanceBounds bounds, double[] ground = null)
+        {
+            var b = new Bounds();
+            b.SetMinMax(bounds.Min.ToVector3(), bounds.Max.ToVector3());
+            Slots.Put(key, instances, b, ground);
+        }
 
         /// <summary>take out what is drawn or waiting under key; the cell left, so its ground is asked about again</summary>
         public void Remove((int layer, int cx, int cy) key) => Slots.Remove(key);
@@ -443,7 +445,7 @@ namespace SnowboardAnywhere.Game.Trees
                 var b = s.Bounds;
                 float dx = Mathf.Max(0, Mathf.Abs(pos.x - b.center.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(pos.z - b.center.z) - b.extents.z);
                 // the far edge is the trees': the rocks' cells are drawn wherever they are loaded
-                if (s.Key.Item1 == TreeLayer && dx * dx + dz * dz > far * far) continue;
+                if (s.Key.Item1 == InstanceLayer.Tree && dx * dx + dz * dz > far * far) continue;
                 // far crowns grow, thin and widen: pad by what the farthest impostor can reach past its cell
                 float d = Mathf.Sqrt(dx * dx + dz * dz), pad = 30 + d * 0.02f;
                 b.Expand(new Vector3(pad * 2, pad * 6, pad * 2));
@@ -505,8 +507,8 @@ namespace SnowboardAnywhere.Game.Trees
             return a;
         }
 
-        public long LiveTrees => LiveIn(TreeLayer).count;
-        public int LiveCells => LiveIn(TreeLayer).slots;
+        public long LiveTrees => LiveIn(InstanceLayer.Tree).count;
+        public int LiveCells => LiveIn(InstanceLayer.Tree).slots;
         /// <summary>the instances drawn from a layer, and the slots (cells) they came in</summary>
         public (long count, int slots) LiveIn(int layer) => Slots.LiveIn(layer);
         /// <summary>bytes of the instance, visible-index, bucket and argument buffers</summary>

@@ -277,7 +277,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Pack trees are trunk colliders | done | `G/Ride/TreeColliders.cs`; `ColliderCheckTests` | #29 |
 | Generated stems are solid within 150 m | done | `G/Trees/StemColliders.cs`; `StemCollidersTests`, `RideSceneTests` | #384 |
 | `lowgfx` trees: LOD1 only | done | `TreeRenderer.lod0`, set off by `RideScene` on `-lowgfx` at Low; `StemCollidersTests.WithoutLod0TheConesRunFromTheCamera`. The Low preset's own tree budget is #427 | #384 |
-| Shrubs: drawn, buried by the snowpack, drag and brush sound | done | `G/Trees/Shrubs.cs` (drawn through `TreeRenderer`, brush and trunks to `ColliderFeed`), `Kit/ShrubKit.cs`, `RideAudio.cs:280`; `ShrubsTests`, `ShrubVectorTests`, `ShrubCheckTests`. No still shot yet | #83 |
+| Shrubs: drawn, buried by the snowpack, drag and brush sound | done | `G/Trees/Shrubs.cs` (drawn through `TreeRenderer` as its `IInstanceSink`, brush and trunks to `ColliderFeed`), `Kit/ShrubKit.cs`, `RideAudio.cs:280`; `ShrubsTests` (dotnet Trees.Tests, CI), `ShrubVectorTests`, `ShrubCheckTests`. No still shot yet | #83 |
 | **Tree wells and snow on the trees** | | | |
 | Wells round conifer trunks, ridden and drawn; depth by snowpack; none on groomers | changed | Chunks are rebuilt, not a vertex texture (`docs/dev/snow.md:22`): `G/Terrain/TerrainWells.cs`; `WellCheckTests`, `TerrainWellTests`; stills `vail/tree-well` | #38; #124, #146 open |
 | Snow on the boughs; the snow-ghost band above treeline | done | `TreeNear.shader`, `TreeFar.shader`, `TreeRenderer.cs:317` | #37 |
@@ -319,7 +319,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | **World** | | | |
 | Rocks with snow caps | done | `G/Trees/Shaders/Rocks.shader`, `Terrain/Shaders/TerrainRock.hlsl`, the cap from New snow (`RideScene.cs:449`); `RocksTests.TheSnowCapClampsAndAStillWindKeepsTheLee`. No still shot yet | #83 |
 | Buildings, station shelters and their colliders | done | `G/Buildings/Buildings.cs`, `Shelters.cs`; `BuildingsParityTests.MatchesTs` | #43 |
-| Buildings, lifts, rocks, people and tree cells wait for real ground | done | `TerrainQuadtree.GroundReady` (TS `groundReady`); `Terrain.Tests` `GroundReadyTests`, `LiftGroundWaitTests`, `TreeGroundWaitTests`, `PeopleCheckTests.APersonWaitsForTheGroundUnderIt` | #173 |
+| Buildings, lifts, rocks, people and tree cells wait for real ground | done | `TerrainQuadtree.GroundReady` (TS `groundReady`); `Terrain.Tests` `GroundReadyTests`, `LiftGroundWaitTests`, `TreePagesTests`, `PeopleCheckTests.APersonWaitsForTheGroundUnderIt` | #173 |
 | Roads and catwalks; bridges with rideable decks | done | `G/Roads/Roads.cs`, `Bridges.cs`, `BridgeDecks.cs`; stills `vail/roads` | #44; #146 open |
 | Peak and town labels on the horizon | done | `G/UI/Hud/HorizonLabels.cs`, `HorizonPick.cs`, `Pack/SightLine.cs`; `HorizonPickTests`, `HudRideTests.LabelsFollowTheSetting`. Re-projected every frame between TS's 15 Hz picks | #381 |
 | Landmarks (the Back Bowls arch) | done | `G/Props/Landmarks.cs`; `PropsVectorTests.LandmarksPlaceAndBuildAsTs` | #45; #170 open |

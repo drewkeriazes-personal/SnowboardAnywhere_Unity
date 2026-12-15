@@ -5,7 +5,6 @@ using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Trees
 {
@@ -14,12 +13,13 @@ namespace SnowboardAnywhere.Game.Trees
     /// oak) within about 300 m of the camera, buried by the snowpack. The terrain is the snow surface, so each shrub is
     /// sunk by the snowpack depth at its spot (the season, its height and aspect, the new snow, +-10 % a shrub for
     /// drifting) and only what stands above it is drawn (<see cref="ShrubKit.Bury"/>). The shrubs in reach are gathered
-    /// again every 25 m of movement or when the snowpack changes, and go to <see cref="TreeRenderer"/> as extra kits; the
-    /// shrub band dithers them out over the last few metres.
+    /// again every 25 m of movement or when the snowpack changes, and go to an <see cref="IInstanceSink"/> (TreeRenderer)
+    /// as extra kits; the shrub band (<see cref="Band"/>) dithers them out over the last few metres.
     /// Physics: a young conifer standing 1.5 m or more above the snow is a trunk like a tree's; the rest is brush, ridden
     /// through and over, a little slower. Both follow the burial.
+    /// Engine-free; Shrubs.Unity.cs gives it the shipped species rule, the Unity log and the band's shader global.
     /// </summary>
-    public sealed class Shrubs
+    public sealed partial class Shrubs
     {
         /// <summary>the reach at full tree density (m), and the trees' near radius it scales with</summary>
         const double FullReach = 300, FullNearRadius = 1500;
@@ -42,8 +42,7 @@ namespace SnowboardAnywhere.Game.Trees
         const float Off = -1e9f;
         /// <summary>the drift height's range in the instance (TreeNear.shader SHRUB_DRIFT_MAX)</summary>
         const double DriftMax = 0.255;
-        static readonly int BandId = Shader.PropertyToID("_ShrubBand");
-        static readonly (int, int, int) Slot = (TreeRenderer.ShrubLayer, 0, 0);
+        static readonly (int, int, int) Slot = (InstanceLayer.Shrub, 0, 0);
 
         /// <summary>what a loaded cell's shrubs draw as, the ground resolved under each, and the colliders made so far</summary>
         sealed class Cell
@@ -56,9 +55,9 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         readonly PackReader _pack;
-        readonly SpeciesRule _species = ShippedContract.Value.Species;
+        readonly SpeciesRule _species;
         readonly DemGround _ground;
-        readonly TreeRenderer _trees;
+        readonly IInstanceSink _sink;
         readonly ColliderFeed _feed;
         readonly RecordCells _cells;
         readonly Dictionary<RecordCell, Cell> _loaded = new Dictionary<RecordCell, Cell>();
@@ -80,13 +79,17 @@ namespace SnowboardAnywhere.Game.Trees
         public int Unresolved { get; private set; }
         public int Gathers { get; private set; }
         public SnowpackState Snowpack { get; private set; } = Sim.Snowpack.snowpackState(2, SnowDay.mid, 0);
+        /// <summary>the shrub band's edges (Unity m from the camera): drawn fully to Near, dithered out by Far</summary>
+        public (float Near, float Far) Band { get; private set; }
 
-        /// <param name="trees">draws the shrubs; null draws none (colliders only)</param>
+        /// <param name="sink">draws the shrubs; null draws none (colliders only)</param>
         /// <param name="feed">takes the colliders; null makes none (a still, the menu)</param>
-        public Shrubs(PackReader pack, DemGround ground, TreeRenderer trees, ColliderFeed feed)
+        /// <param name="species">the shipped contract's species rule, which a record's look is read with</param>
+        /// <param name="logError">where a shrub cell file that fails to read is reported, on a worker thread</param>
+        public Shrubs(PackReader pack, DemGround ground, IInstanceSink sink, ColliderFeed feed, SpeciesRule species, Action<string> logError)
         {
-            _pack = pack; _ground = ground; _trees = trees; _feed = feed;
-            _cells = new RecordCells(pack, "shrubs", pack.Meta.Instances?.ShrubCells);
+            _pack = pack; _ground = ground; _sink = sink; _feed = feed; _species = species;
+            _cells = new RecordCells(pack, "shrubs", pack.Meta.Instances?.ShrubCells, logError);
             SetBand();
         }
 
@@ -111,8 +114,12 @@ namespace SnowboardAnywhere.Game.Trees
         void SetBand()
         {
             float f = (float)(FadeWidth(_reach) / 2);
-            Shader.SetGlobalVector(BandId, new Vector4(-2, -1, (float)_reach - f, (float)_reach + f));
+            Band = ((float)_reach - f, (float)_reach + f);
+            ShowBand();
         }
+
+        /// <summary>hand <see cref="Band"/> to the shaders</summary>
+        partial void ShowBand();
 
         /// <summary>
         /// Per frame: read the cells round the camera and the second point (pack m), drop the ones left behind, and gather
@@ -192,7 +199,7 @@ namespace SnowboardAnywhere.Game.Trees
             Gathers++;
             double r = _reach + FadeWidth(_reach) / 2 + Margin, r2 = r * r;
             _staged.Clear();
-            var bounds = new Bounds();
+            var bounds = new InstanceBounds();
             int buried = 0, unresolved = 0;
             var snow = Snowpack;
             foreach (var kv in _loaded)
@@ -217,10 +224,11 @@ namespace SnowboardAnywhere.Game.Trees
                     var bury = ShrubKit.Bury(look.Kind, h, depth);
                     if (_feed != null && resolved) SetColliders(rc, c, i, sx, sy, gz, h, above);
                     if (bury.Visible < MinShow) { buried++; continue; }
-                    var foot = WorldFrame.ToUnity(sx, sy, gz + bury.Visible - h);
+                    var foot = WorldFrame.Point(sx, sy, gz + bury.Visible - h);
                     _staged.Add(Stage(foot, h, look, bury));
-                    float wide = (float)look.Crown * 3;
-                    var reach = new Bounds(foot + Vector3.up * (float)(h / 2), new Vector3(wide, (float)h, wide));
+                    float half = (float)look.Crown * 1.5f;
+                    var reach = new InstanceBounds(new Float3(foot.X - half, foot.Y, foot.Z - half),
+                        new Float3(foot.X + half, foot.Y + (float)h, foot.Z + half));
                     if (_staged.Count == 1) bounds = reach; else bounds.Encapsulate(reach);
                 }
             }
@@ -228,8 +236,8 @@ namespace SnowboardAnywhere.Game.Trees
             Buried = buried;
             Unresolved = unresolved;
             _retry = unresolved > 0 ? RetryFrames : NoRetry;
-            if (_trees == null) return;
-            if (_trees.Ready) _trees.Put(Slot, _staged.ToArray(), bounds);
+            if (_sink == null) return;
+            if (_sink.Ready) _sink.Put(Slot, _staged.ToArray(), bounds);
             else _dirty = true; // the kit is still building: stage again once it can take them
         }
 
@@ -258,7 +266,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// A shrub as an extra kit's instance (TreeNear.shader's _SHRUB program): its sunk foot, height and crown, a grey
         /// tint, and in the trim bits the snow line and the mound (bytes of 0..1) and the kind's drift height.
         /// </summary>
-        static TreeGpu Stage(Vector3 foot, double h, in ShrubLook look, in ShrubBurial bury)
+        static TreeGpu Stage(Float3 foot, double h, in ShrubLook look, in ShrubBurial bury)
         {
             uint tint = TreeGpu.Quantize(look.Tint - 0.85, 0.3) * 0x010101u;
             uint drift = TreeGpu.Quantize(ShrubKit.Kinds[look.Kind].Drift, DriftMax);

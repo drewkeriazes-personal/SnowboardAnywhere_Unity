@@ -104,22 +104,24 @@ namespace SnowboardAnywhere.Game.Trees
             _placed.Add(c);
             if (_trees == null) return;
             var data = new TreeGpu[rocks.Length];
-            var bounds = new Bounds();
+            var bounds = new InstanceBounds();
             for (int i = 0; i < rocks.Length; i++)
             {
                 data[i] = Stage(rocks[i]);
-                var reach = new Bounds(data[i].Pos, Vector3.one * (float)(rocks[i].Size * 2 * MeshReach));
+                float r = (float)(rocks[i].Size * MeshReach);
+                var p = data[i].Pos;
+                var reach = new InstanceBounds(new Float3(p.X - r, p.Y - r, p.Z - r), new Float3(p.X + r, p.Y + r, p.Z + r));
                 if (i == 0) bounds = reach; else bounds.Encapsulate(reach);
             }
             double cs = _cells.Grid.CellSize;
-            _trees.Put((TreeRenderer.RockLayer, c.Cx, c.Cy), data, bounds, new[] { c.MinX, c.MinY, c.MinX + cs, c.MinY + cs });
+            _trees.Put((InstanceLayer.Rock, c.Cx, c.Cy), data, bounds, new[] { c.MinX, c.MinY, c.MinX + cs, c.MinY + cs });
         }
 
         void Dropped(RecordCell c)
         {
             if (!_placed.Remove(c)) return;
             _feed?.Drop(c);
-            _trees?.Remove((TreeRenderer.RockLayer, c.Cx, c.Cy));
+            _trees?.Remove((InstanceLayer.Rock, c.Cx, c.Cy));
         }
 
         // ---------------------------------------------------------------- the GPU side
@@ -140,7 +142,7 @@ namespace SnowboardAnywhere.Game.Trees
             static uint Tone(double c) => TreeGpu.Quantize(c - TintLow, TintSpan);
             uint tint = Tone(r.TintR) | Tone(r.TintG) << 8 | Tone(r.TintB) << 16;
             uint tilt = Snorm16(r.TiltX) | Snorm16(r.TiltZ) << 16;
-            var centre = WorldFrame.ToUnity(r.X, r.Y, r.Z - r.Size * RockShape.SinkOf(r.Type));
+            var centre = WorldFrame.Point(r.X, r.Y, r.Z - r.Size * RockShape.SinkOf(r.Type));
             return TreeGpu.Extra(centre, r.Size, 0, r.Yaw / (2 * Math.PI), type, r.Variant, tint, tilt);
         }
 
