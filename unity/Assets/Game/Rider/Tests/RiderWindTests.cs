@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.RiderBody.Tests
 {
     /// <summary>
-    /// The clothes' wind (FEAT-730): only the player's view writes the global, a ghost's view its own materials, the wind is
+    /// The clothes' wind (FEAT-730) and the style pass (FEAT-734): only the player's view writes the global, a ghost's view its own materials, the wind is
     /// the apparent wind of the sim's velocity (none at rest, none from a NaN), and every pass that draws the rider is
     /// RiderSnow's own, so the shadow and the depth move with the cloth. The flutter itself is on Drew's GPU.
     /// </summary>
@@ -122,6 +122,22 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 StringAssert.Contains("RiderWindOffset", pass.SourceCode, $"{pass.Name}: a pass borrowed from Lit draws the cloth unmoved");
             }
             CollectionAssert.AreEquivalent(new[] { "ForwardLit", "ShadowCaster", "DepthOnly", "DepthNormals" }, names);
+        }
+
+        /// <summary>FEAT-734: the style is round the PBR in the lit pass, which keeps the additional lights (the Fire ghost's)</summary>
+        [Test]
+        public void LitPassKeepsTheStyleAndTheOtherLights()
+        {
+            var sub = ShaderUtil.GetShaderData(Shader.Find("SnowboardAnywhere/RiderSnow")).GetSubshader(0);
+            for (int i = 0; i < sub.PassCount; i++)
+            {
+                var pass = sub.GetPass(i);
+                if (pass.Name != "ForwardLit") continue;
+                foreach (var needed in new[] { "RiderStyleBefore", "RiderStyleAfter", "_ADDITIONAL_LIGHTS", "_CLUSTER_LIGHT_LOOP" })
+                    StringAssert.Contains(needed, pass.SourceCode, needed);
+                return;
+            }
+            Assert.Fail("no ForwardLit pass");
         }
     }
 }

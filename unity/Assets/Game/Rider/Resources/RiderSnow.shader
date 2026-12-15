@@ -3,7 +3,7 @@
 // covered gear takes the snow's colour, smoothness, metal and normal and is lit as the snow round it. Lit's per-material
 // buffer is kept as it is (the cover and the wind are global), so the SRP Batcher still batches it. Every pass moves the
 // clothes in the wind first (RiderWind.hlsl); the shadow, depth and depth-normals passes are Lit's own, redeclared only
-// to put that in front of their vertex functions.
+// to put that in front of their vertex functions. The lit pass adds the rider's style round the PBR (RiderStyle.hlsl).
 Shader "SnowboardAnywhere/RiderSnow"
 {
     Properties
@@ -75,6 +75,7 @@ Shader "SnowboardAnywhere/RiderSnow"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             #include "RiderSnowCover.hlsl"
             #include "RiderWind.hlsl"
+            #include "RiderStyle.hlsl"
 
             struct RiderAttributes
             {
@@ -88,7 +89,9 @@ Shader "SnowboardAnywhere/RiderSnow"
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            // Lit's LitPassVertex on the vertex moved by the wind
+            // Lit's LitPassVertex on the vertex moved by the wind. The rider's meshes have no UVs and its _BaseMap is white
+            // at scale 1, offset 0 (RiderSnow.mat), so the UV carries the colour stream to the fragment (y: 1 - the baked
+            // occlusion) without a Varyings of our own; a textured rider would need an interpolator for it instead.
             Varyings RiderLitVertex(RiderAttributes v)
             {
                 Attributes a;
@@ -97,13 +100,14 @@ Shader "SnowboardAnywhere/RiderSnow"
                 a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r), 1);
                 a.normalOS = v.normalOS;
                 a.tangentOS = v.tangentOS;
-                a.texcoord = v.texcoord;
+                a.texcoord = v.color.rg;
                 a.staticLightmapUV = v.staticLightmapUV;
                 a.dynamicLightmapUV = v.dynamicLightmapUV;
                 return LitPassVertex(a);
             }
 
-            // Lit's LitPassFragment with the snow cover applied to the surface and the normal before the lighting
+            // Lit's LitPassFragment with the snow cover applied to the surface and the normal before the lighting, and the
+            // rider's style (RiderStyle.hlsl) round the lighting
             void RiderLitFragment(Varyings input, out half4 outColor : SV_Target0
             #ifdef _WRITE_RENDERING_LAYERS
                 , out uint outRenderingLayers : SV_Target1
@@ -124,6 +128,8 @@ Shader "SnowboardAnywhere/RiderSnow"
                 ApplyDecalToSurfaceData(input.positionCS, surfaceData, inputData);
             #endif
                 float cover = SnowCoverAt(input.positionWS);
+                // snow over the gear is not shaded by the folds under it
+                half ao = lerp(input.uv.y, 1, cover);
                 if (cover > 0)
                 {
                     surfaceData.albedo = lerp(surfaceData.albedo, SNOW_COVER_ALBEDO, cover);
@@ -132,7 +138,9 @@ Shader "SnowboardAnywhere/RiderSnow"
                     inputData.normalWS = normalize(lerp(inputData.normalWS, _RiderSnowN, cover));
                 }
                 InitializeBakedGIData(input, inputData);
+                RiderStyleBefore(inputData, surfaceData, ao);
                 half4 color = UniversalFragmentPBR(inputData, surfaceData);
+                color.rgb = RiderStyleAfter(color.rgb, inputData, surfaceData, ao);
                 color.rgb = MixFog(color.rgb, inputData.fogCoord);
                 color.a = OutputAlpha(color.a, IsSurfaceTypeTransparent(_Surface));
                 outColor = color;
