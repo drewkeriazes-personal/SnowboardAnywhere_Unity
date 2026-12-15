@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             };
             App.TestProfile = true;
             App.NextPack = null;
-            GameOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
         }
 
         [TearDown]
@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Audio.MusicPlayer.Pin = null;
             App.TestProfile = false;
             App.NextPack = null;
-            GameOptions.Current = null;
+            RunOptions.Current = null;
             if (tmp != null) try { Directory.Delete(tmp, true); } catch (IOException) { }
         }
 

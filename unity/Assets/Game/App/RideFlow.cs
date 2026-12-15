@@ -138,7 +138,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the drop-in saved for this resort, if any, with -x -y -h over it</summary>
         internal void LoadSpawn()
         {
-            var o = GameOptions.Current;
+            var o = RunOptions.Current;
             var s = _resort.Start;
             SetSpawn(Spawn.Over(Spawn.Load(_saves, _resort.Slug), o.X, o.Y, o.H, s.X, s.Y, s.Heading));
         }
@@ -153,7 +153,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>-x -y -h are a start the next ride takes until a drop-in or Reset to resort start replaces it</summary>
         static void ClearSpawnOptions()
         {
-            foreach (string at in new[] { "x", "y", "h" }) GameOptions.Current.Reset(at);
+            foreach (string at in new[] { "x", "y", "h" }) RunOptions.Current.Reset(at);
         }
 
         void SetSpawn(double[] s)
@@ -167,7 +167,7 @@ namespace SnowboardAnywhere.Game.App
         {
             if (Session != null) return Session;
             Session = _scene.Session;
-            var people = PeoplePlan.ModeOf(GameOptions.Current.People);
+            var people = PeoplePlan.ModeOf(RunOptions.Current.People);
             People = new StaticPeople(_resort.Pack, Session.Ground, Session.Colliders, mode: people)
             {
                 GroundReady = _scene.Terrain.GroundReady,
@@ -179,7 +179,7 @@ namespace SnowboardAnywhere.Game.App
             r.PressEnded += p => _hud.Toast(
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
-            _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, GameOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves, _hud.Toast);
+            _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, RunOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves, _hud.Toast);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             _replays.Record(Session);
             return Session;
@@ -362,7 +362,7 @@ namespace SnowboardAnywhere.Game.App
             var stats = new HudStats
             {
                 fps = Fps, chunks = terrain.Built, triangles = terrain.Triangles, trees = (int)_scene.Trees.LiveTrees,
-                camMode = _scene.Rig?.mode.ToString() ?? "chase", debug = GameOptions.Current.DebugHud,
+                camMode = _scene.Rig?.mode.ToString() ?? "chase", debug = RunOptions.Current.DebugHud,
             };
             _hud.Line(Session.Rider, RunStats, Metric, _rideT, stats);
             _hud.Prompt(_lifts.Prompt());

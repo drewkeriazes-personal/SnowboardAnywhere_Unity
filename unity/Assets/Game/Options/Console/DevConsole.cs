@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.Options
     /// Settings fly); type a line and Enter (<see cref="OptionConsole"/>: `weather storm`, `time 16`, `debug moguls`,
     /// `help`, `show`, `reset weather`), Up and Down walk the lines typed before, Escape closes it. Made at boot in every
     /// scene, except in a release build (scripting define SBA_RELEASE, for U-93's packaging), as TS keeps its dev tools
-    /// off a hosted build. It also sets <see cref="GameOptions.Current"/> from the command line and logs the options and their warnings.
+    /// off a hosted build. It also sets <see cref="RunOptions.Current"/> from the command line and logs the options and their warnings.
     /// Whatever reads a live option either reads it each frame or listens to <see cref="GameOptions.Changed"/>.
     /// </summary>
     public sealed class DevConsole : MonoBehaviour
@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.Options
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
-            var o = GameOptions.Current = GameOptions.FromCommandLine(hosted: Release);
+            var o = RunOptions.Current = GameOptions.FromCommandLine(hosted: Release);
             string given = o.ToString();
             Debug.Log($"GameOptions: {(given == "" ? "(none)" : given)}");
             foreach (var w in o.Warnings) Debug.LogWarning($"GameOptions: {w}");
@@ -83,7 +83,7 @@ namespace SnowboardAnywhere.Game.Options
             if (line == "") return;
             typed.Add(line);
             Say("> " + line);
-            Say(OptionConsole.Run(GameOptions.Current, line));
+            Say(OptionConsole.Run(RunOptions.Current, line));
             scroll.y = float.MaxValue;
         }
 

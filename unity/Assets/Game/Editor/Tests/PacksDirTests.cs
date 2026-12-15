@@ -17,16 +17,16 @@ namespace SnowboardAnywhere.Game.EditorTests
         public void Restore()
         {
             Environment.SetEnvironmentVariable("SBA_PACKS", _env);
-            GameOptions.Current = null;
+            RunOptions.Current = null;
         }
 
         [Test]
         public void PacksOptionWinsOverTheVariable()
         {
             Environment.SetEnvironmentVariable("SBA_PACKS", Path.GetFullPath("from-env"));
-            GameOptions.Current = GameOptions.Parse(new[] { "-packs", "relative-packs" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-packs", "relative-packs" });
             Assert.AreEqual(Path.GetFullPath("relative-packs"), PackStream.DefaultPacksDir(), "-packs, as a full path");
-            GameOptions.Current = GameOptions.Parse(new string[0]);
+            RunOptions.Current = GameOptions.Parse(new string[0]);
             Assert.AreEqual(Path.GetFullPath("from-env"), PackStream.DefaultPacksDir(), "no -packs: SBA_PACKS");
         }
     }

@@ -46,7 +46,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             App.NextPack = null;
             App.TestAccount = null;
             App.TestProfile = false;
-            GameOptions.Current = null;
+            RunOptions.Current = null;
         }
 
         void Env(string key, string value)
@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             NeedPacks();
             Fake();
-            GameOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
             App app = null;
             yield return Boot(a => app = a);
             yield return Until(() => app.Menu != null && app.Menu.ready, "the menu goes live");
@@ -80,7 +80,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             NeedPacks();
             Fake();
-            GameOptions.Current = GameOptions.Parse(new[] { "-pack", "nowhere" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "nowhere" });
             App app = null;
             yield return Boot(a => app = a);
             AssertNotFound(app, "nowhere");
@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             NeedPacks();
             Fake();
-            GameOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
             // the scene reloading into the picker's choice reads -pack again: the choice has to win
             App.NextPack = "nowhere";
             App app = null;
@@ -109,7 +109,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 "\"prUrl\":\"https://github.com/x/pull/7\"}]}");
             Env("SBA_BUILDIT_URL", BuildIt);
             App.TestAccount = new Maintainer();
-            GameOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-pack", "synth" });
             App app = null;
             yield return Boot(a => app = a);
             yield return Until(() => app.Menu != null && app.Menu.ready, "the menu goes live");

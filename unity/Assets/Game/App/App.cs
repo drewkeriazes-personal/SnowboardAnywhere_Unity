@@ -87,7 +87,7 @@ namespace SnowboardAnywhere.Game.App
 
         void Awake()
         {
-            if (GameOptions.Current.QuitAfter != null) StartCoroutine(QuitIfMenuNeverLive());
+            if (RunOptions.Current.QuitAfter != null) StartCoroutine(QuitIfMenuNeverLive());
         }
 
         IEnumerator QuitIfMenuNeverLive()
@@ -110,11 +110,11 @@ namespace SnowboardAnywhere.Game.App
         void Start()
         {
             var cfg = _config != null ? _config : ScriptableObject.CreateInstance<GameConfig>();
-            _options = GameOptions.Current;
+            _options = RunOptions.Current;
             _args = new AppArgs(_options, cfg.MenuStillAt);
             // a measured run rides the default settings and saves nothing, as a test does
             _profile = new UserProfile(TestProfile || _args.Perf != null, cfg.PacksDir, Http);
-            string asked = GameOptions.Current.Pack; // "" when the command line names none
+            string asked = RunOptions.Current.Pack; // "" when the command line names none
             string slug = _profile.PickResort(NextPack ?? (asked.Length > 0 ? asked : null), cfg.DefaultPack);
             if (!Resort.TryOpen(_profile.Packs, slug, cfg.StartRun, out _resort, out string error))
             {
@@ -128,9 +128,9 @@ namespace SnowboardAnywhere.Game.App
                 var cam = _assets.NewCamera();
                 building = "ride scene";
                 Audio.MusicPlayer.BundleRoot = System.IO.Path.Combine(_profile.Dir, MusicBundle.Folder); // before the scene's music picks its folder
-                Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, GameOptions.Current);
+                Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, RunOptions.Current);
                 building = "menu";
-                Settings = _profile.LoadSettings(GameOptions.Current);
+                Settings = _profile.LoadSettings(RunOptions.Current);
                 _args.Perf?.Preset(Settings);
                 var local = _profile.Packs.Local();
                 var status = local.TryGetValue(slug, out var mine) ? mine.status : null;
@@ -241,7 +241,7 @@ namespace SnowboardAnywhere.Game.App
             _maps.Closed += () => State = AppState.Ride;
             _menu.Live += () =>
             {
-                if (GameOptions.Current.QuitAfter is double seconds && !_menuWentLive) StartCoroutine(QuitAfterMenuLive(seconds));
+                if (RunOptions.Current.QuitAfter is double seconds && !_menuWentLive) StartCoroutine(QuitAfterMenuLive(seconds));
                 if (_args.MapStillDir != null) StartCoroutine(_maps.Stills(_args.MapStillDir, () => RideFromMap(Mode.free)));
                 if (_args.MenuPicker) _picker.Open();
                 if (_options.Accounts) OpenAccount();

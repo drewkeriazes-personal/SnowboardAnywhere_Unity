@@ -37,8 +37,8 @@ namespace SnowboardAnywhere.Game.DualSense
             var go = new GameObject("DualSense") { hideFlags = HideFlags.HideInHierarchy };
             UnityEngine.Object.DontDestroyOnLoad(go);
             go.AddComponent<Runner>();
-            if (GameOptions.Current.DualSenseTest) go.AddComponent<DualSenseTestPanel>();
-            if (GameOptions.Current.Debug == "pad") go.AddComponent<PadDebugOverlay>(); // as TS, on a release build too
+            if (RunOptions.Current.DualSenseTest) go.AddComponent<DualSenseTestPanel>();
+            if (RunOptions.Current.Debug == "pad") go.AddComponent<PadDebugOverlay>(); // as TS, on a release build too
         }
 
         /// <summary>Each frame (the player's Runner, or the Editor test window): finds a DualSense, drops one that went away, sends what changed.</summary>

@@ -74,9 +74,9 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             // the terrain and the ride each get their own stream: TerrainLod applies tiles only between its worker batches
             var wd = log.start.world;
             var cam = StillCapture.MakeScene(PackStream.Open("synth"), out var terrain, out var sky, wd.hour);
-            string weather = GameOptions.Current.Cover ?? "scattered";
+            string weather = RunOptions.Current.Cover ?? "scattered";
             var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
-            sky.SetWeather(cover, GameOptions.Current.ValleyFog);
+            sky.SetWeather(cover, RunOptions.Current.ValleyFog);
             double cloudTime = Args.Number("-cloudtime", 0);
             cam.fieldOfView = 70; cam.nearClipPlane = EyeCamera.Near; // the sky sets the far plane, as for the game's eye
             var session = new RideSession(PackStream.Open("synth"));
@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             terrain.SetMoguls(log.start.moguls[0], log.start.moguls[1]);
             session.Ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
             var deform = new SnowDeform();
-            deform.enabled = !GameOptions.Current.NoDeform;
+            deform.enabled = !RunOptions.Current.NoDeform;
             var tracks = new SnowTracks(session.Ground, new Material(Load(TracksShader)), new Material(Load(StampShader)), deform);
             session.Place(log.spawn.x, log.spawn.y, log.spawn.heading, log.mode == "groomer");
             var sw = sim.SnowWorld;
