@@ -4,8 +4,8 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.UI.Map
 {
     /// <summary>
-    /// The button that switches the map between the 2D map and the 3D mountain view, top right over both: the accent fill,
-    /// and once a pad is in use a chip with its Triangle / Y glyph, the button that switches them (<see cref="MapScreen"/>).
+    /// The button that switches the map between the 2D map and the 3D mountain view, top right over both, in the accent
+    /// fill; once a pad is in use, a chip in front shows its Triangle / Y glyph, which does the same (<see cref="MapScreen"/>).
     /// </summary>
     public sealed class MapViewToggle
     {

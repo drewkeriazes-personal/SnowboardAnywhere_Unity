@@ -192,7 +192,8 @@ namespace SnowboardAnywhere.Game.UI.Map
             image.style.width = (float)(raster.width * s); image.style.height = (float)(raster.height * s);
             DrawLabels(Math.Min(16, 11 + 2 * zoom), zoom >= 2, s);
             marks.MarkDirtyRepaint();
-            string help = padHelp ?? $"click to drop in · scroll to zoom ({zoom:F1}x) · drag to pan · Home resets · V 3D mountain view · M or Esc to close";
+            string help = padHelp
+                ?? $"click to drop in · scroll to zoom ({zoom:F1}x) · drag to pan · Home resets · V 3D mountain view · M or Esc to close";
             string line = $"<b>{pack.Meta.Name}</b> · {help}";
             if (hover != null)
             {

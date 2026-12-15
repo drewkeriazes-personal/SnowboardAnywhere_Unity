@@ -7,9 +7,10 @@ namespace SnowboardAnywhere.Game.UI.Map
 {
     /// <summary>
     /// FEAT-453 (U-70): the full map over the world (TS states/MapState.ts, FEAT-162): it opens on the 2D map or the 3D
-    /// mountain view (the game asks for one); V, Triangle or the button in its corner switch between them (not while the view flies down to a drop); Esc, M or
-    /// Circle close it, also mid flight. A drop (a click on the 2D map, facing downhill there; or a mountain view zone)
-    /// closes it and goes to <see cref="Dropped"/>. The game holds the rider still while it is open.
+    /// mountain view (the game asks for one); V, Triangle or the button in its corner switch between them (not while the
+    /// view flies down to a drop); Esc, M or Circle close it, also mid flight. A drop (a click on the 2D map, facing downhill
+    /// there; or a mountain view zone) closes it and goes to <see cref="Dropped"/>. The game holds the rider still while it
+    /// is open.
     /// </summary>
     public sealed class MapScreen
     {
