@@ -5,18 +5,16 @@
 //   node tools/office/check.mjs <issue>        (cwd: the card's checkout, the work committed)
 //
 // Only what CI can't run: `dotnet test` with the packs (packEnv) on each test project compiling a changed file, and
-// tools/unity_tests.mjs for any change under unity/ (one Unity run at a time across sessions). Repo rules and tools tests
-// are CI's (checks.yml). Log: office/check.log in the checkout it runs in (gitignored), so a run never writes outside
-// its own worktree; only the Unity lock is shared (office/unity.lock in the main checkout). A pass is not rerun on the same
-// commit: delete the log to force one. Exit 1 on any failure.
+// tools/unity_tests.mjs for any change under unity/ (which waits for one of the machine's Unity slots, tools/unity_lock.mjs).
+// Repo rules and tools tests are CI's (checks.yml). Log: office/check.log in the checkout it runs in (gitignored), so a run
+// never writes outside its own worktree. A pass is not rerun on the same commit: delete the log to force one. Exit 1 on any
+// failure.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const UNITY_LOCK_WAIT_MS = 90 * 60 * 1000; // a cold worktree's first Unity import can take most of an hour
-const UNITY_LOCK_EMPTY_MS = 60 * 1000;
 
 // Every folder a .csproj compiles from: its own folder plus its Compile includes, then its project references'.
 function sourceRoots(repo, csproj, seen = new Set()) {
@@ -73,84 +71,6 @@ export function passedAt(logText, sha) {
   return lines[0].split(' ').includes(sha) && / PASS$/.test(lines[lines.length - 1]);
 }
 
-function sleep(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
-
-const readOwner = (lockDir) => {
-  try {
-    return Number(fs.readFileSync(path.join(lockDir, 'pid'), 'utf8')) || undefined;
-  } catch {
-    return undefined;
-  }
-};
-const isAlive = (pid) => {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return e.code === 'EPERM';
-  }
-};
-
-// A lock is stale only when its owner process is gone, so a long Unity run is never taken over. A folder with no pid
-// file yet is a lock being made, unless it is older than a minute (its owner died between mkdir and the write).
-function staleOwner(lockDir) {
-  const owner = readOwner(lockDir);
-  if (owner !== undefined) return isAlive(owner) ? undefined : owner;
-  const made = fs.statSync(lockDir, { throwIfNoEntry: false })?.mtimeMs ?? Date.now();
-  return Date.now() - made > UNITY_LOCK_EMPTY_MS ? 0 : undefined;
-}
-
-// Moves a stale lock aside by an atomic rename, so only one session can move a given folder. If what got moved is not
-// the dead owner's (another session took over first and made a fresh lock), it goes back.
-function takeOver(lockDir, dead) {
-  const aside = `${lockDir}.stale-${process.pid}-${Date.now()}`;
-  try {
-    fs.renameSync(lockDir, aside);
-  } catch {
-    return; // another session moved it first
-  }
-  const moved = readOwner(aside);
-  if (moved !== undefined && moved !== dead && isAlive(moved)) {
-    try {
-      fs.renameSync(aside, lockDir);
-      return;
-    } catch {
-      // lockDir was made again meanwhile; the live owner's run goes on, its release finds no lock
-    }
-  }
-  fs.rmSync(aside, { recursive: true, force: true });
-}
-
-/** Runs fn holding the machine-wide Unity lock: mkdir is atomic, so the first session to make lockDir owns it. */
-export function withUnityLock(lockDir, fn, waitMs = UNITY_LOCK_WAIT_MS, pollMs = 30_000) {
-  const start = Date.now();
-  for (;;) {
-    try {
-      fs.mkdirSync(lockDir);
-      fs.writeFileSync(path.join(lockDir, 'pid'), String(process.pid));
-      break;
-    } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      const dead = staleOwner(lockDir);
-      if (dead !== undefined) {
-        takeOver(lockDir, dead);
-        continue;
-      }
-      if (Date.now() - start >= waitMs) {
-        return { status: 1, stdout: '', stderr: `still locked by pid ${readOwner(lockDir)}: ${lockDir}` };
-      }
-      sleep(pollMs);
-    }
-  }
-  try {
-    return fn();
-  } finally {
-    if (readOwner(lockDir) === process.pid) fs.rmSync(lockDir, { recursive: true, force: true });
-  }
-}
-
 function main(issue) {
   const env = { ...process.env };
   const run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, env });
@@ -195,8 +115,7 @@ function main(issue) {
   for (const d of tests.dotnet) step(`dotnet test ${d}`, 'dotnet', ['test', path.join('dotnet', d), '--configuration', 'Release']);
   if (tests.unity.length) {
     const args = ['tools/unity_tests.mjs'];
-    fs.mkdirSync(path.join(mainCheckout, 'office'), { recursive: true });
-    record('Unity tests', 'node', args, withUnityLock(path.join(mainCheckout, 'office', 'unity.lock'), () => run('node', args)));
+    record('Unity tests', 'node', args, run('node', args));
   }
 
   log.push(`\ncheck ${issue}: ${fails ? `FAIL (${fails})` : 'PASS'}`);
