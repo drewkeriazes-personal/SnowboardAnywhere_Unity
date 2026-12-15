@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Game.UI.Map
     {
         public readonly VisualElement el = new VisualElement { pickingMode = PickingMode.Ignore };
         readonly List<Label> pool = new List<Label>();
-        readonly List<Rect> placed = new List<Rect>();
+        readonly LabelBoxes placed = new LabelBoxes();
         int used;
 
         public LabelLayer()
@@ -79,19 +79,16 @@ namespace SnowboardAnywhere.Game.UI.Map
 
         public void Begin() { used = 0; placed.Clear(); }
 
-        /// <summary>the width of a line of text, estimated (Barlow averages a little over half its size)</summary>
-        public static float Width(string text, float size) => text.Length * size * 0.52f;
+        public static float Width(string text, float size) => LabelBoxes.Width(text, size);
 
-        public bool Free(Rect r)
-        {
-            foreach (var q in placed) if (r.Overlaps(q)) return false;
-            return true;
-        }
+        public bool Free(Rect r) => placed.Free(Box(r));
+
+        static LabelBox Box(Rect r) => new LabelBox(r.x, r.y, r.width, r.height);
 
         /// <summary>a label in box `r` (its text from the left edge); `outline` the TS stroke under the fill</summary>
         public void Put(string text, Rect r, float size, Color color, bool bold, Color outline)
         {
-            placed.Add(r);
+            placed.Add(Box(r));
             if (used == pool.Count)
             {
                 var n = new Label { pickingMode = PickingMode.Ignore };

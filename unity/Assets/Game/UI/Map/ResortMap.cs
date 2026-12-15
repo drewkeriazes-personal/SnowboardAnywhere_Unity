@@ -23,8 +23,9 @@ namespace SnowboardAnywhere.Game.UI.Map
         public bool fullOpen { get; private set; }
         public bool in3d { get; private set; }
         /// <summary>zoom over fit-to-screen, and the pack point at the screen centre</summary>
-        public double zoom = 1;
-        public double cx, cy;
+        public double zoom { get => view.Zoom; set => view.Zoom = value; }
+        public double cx { get => view.CenterX; set => view.CenterX = value; }
+        public double cy { get => view.CenterY; set => view.CenterY = value; }
         /// <summary>a click (or Cross) on the map: pack x, y; null while drop-ins are off (Outrun)</summary>
         public Action<double, double> onPick;
         public Action onToggle3d;
@@ -41,6 +42,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         public string padHelp;
 
         readonly PackReader pack;
+        readonly MapViewport view;
         readonly Func<double, double, double> ground;
         readonly Func<HeightSet, bool> tilesIn;
         readonly VisualElement image, marks;
@@ -56,6 +58,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         {
             this.pack = pack; this.ground = ground; this.tilesIn = tilesIn;
             raster = new MapRaster(pack);
+            view = new MapViewport(raster.grid);
             el = new VisualElement { name = "map-full", focusable = true };
             el.AddToClassList("map-full");
             image = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -90,8 +93,8 @@ namespace SnowboardAnywhere.Game.UI.Map
                 {
                     var d = down.Value;
                     dragged = true;
-                    double s = View().s;
-                    cx = d.cx - (at.x - d.at.x) / s * raster.scale; cy = d.cy + (at.y - d.at.y) / s * raster.scale;
+                    var S = Size;
+                    view.Drag(d.cx, d.cy, at.x - d.at.x, at.y - d.at.y, S.x, S.y);
                 }
                 padHelp = null;
                 hover = ToPack(at); Draw();
@@ -111,49 +114,20 @@ namespace SnowboardAnywhere.Game.UI.Map
 
         public (double x, double y) ToPixel(double x, double y) => raster.ToPixel(x, y);
 
-        /// <summary>screen = o + basePx * s</summary>
-        (double ox, double oy, double s) View()
-        {
-            var S = Size;
-            double fit = Math.Min(S.x / raster.width, S.y / raster.height) * 0.96, s = fit * zoom;
-            var (bx, by) = ToPixel(cx, cy);
-            return (S.x / 2 - bx * s, S.y / 2 - by * s, s);
-        }
-
         /// <summary>the screen point of a pack point (panel px)</summary>
         public Vector2 ToScreen(double x, double y)
         {
-            var (ox, oy, s) = View();
-            var (bx, by) = ToPixel(x, y);
-            return new Vector2((float)(ox + bx * s), (float)(oy + by * s));
+            var S = Size;
+            var (sx, sy) = view.ToScreen(x, y, S.x, S.y);
+            return new Vector2((float)sx, (float)sy);
         }
 
         /// <summary>zoom by `factor` keeping the pack point under screen point `at` fixed</summary>
-        public void ZoomAt(Vector2 at, double factor)
-        {
-            var (ox, oy, s0) = View();
-            double bx = (at.x - ox) / s0, by = (at.y - oy) / s0;
-            double fit = s0 / zoom;
-            zoom = Math.Min(8, Math.Max(0.5, zoom * factor));
-            double s = fit * zoom;
-            var S = Size;
-            double cbx = (S.x / 2 - (at.x - bx * s)) / s, cby = (S.y / 2 - (at.y - by * s)) / s;
-            cx = raster.minX + cbx * raster.scale; cy = raster.maxY - cby * raster.scale;
-        }
+        public void ZoomAt(Vector2 at, double factor) { var S = Size; view.ZoomAt(at.x, at.y, factor, S.x, S.y); }
 
-        public double[] ToPack(Vector2 at)
-        {
-            var (ox, oy, s) = View();
-            double px = (at.x - ox) / s, py = (at.y - oy) / s;
-            if (px < 0 || py < 0 || px >= raster.width || py >= raster.height) return null;
-            return new[] { raster.minX + px * raster.scale, raster.maxY - py * raster.scale };
-        }
+        public double[] ToPack(Vector2 at) { var S = Size; return view.ToPack(at.x, at.y, S.x, S.y); }
 
-        void Reset()
-        {
-            var b = pack.Meta.Bounds;
-            zoom = 1; cx = (b.MinX + b.MaxX) / 2; cy = (b.MinY + b.MaxY) / 2;
-        }
+        void Reset() => view.Reset(pack.Meta.Bounds);
 
         public void Open()
         {
@@ -195,12 +169,11 @@ namespace SnowboardAnywhere.Game.UI.Map
             // TS padDrive: the crosshair takes over once the pad is used (a stick, a trigger or Cross)
             if (padHelp == null && sx == 0 && sy == 0 && z == 0 && !pick) return;
             bool first = padHelp == null;
-            double s = View().s, speed = 700 * dt;
             if (sx != 0 || sy != 0)
             {
-                // the crosshair stays on the map, so Cross always has a spot under it (TS lets it run off, where Cross does nothing)
-                cx = Math.Max(raster.minX, Math.Min(raster.minX + (raster.width - 0.5) * raster.scale, cx + sx * speed / s * raster.scale));
-                cy = Math.Max(raster.maxY - (raster.height - 0.5) * raster.scale, Math.Min(raster.maxY, cy - sy * speed / s * raster.scale));
+                // the crosshair stays on the map, so Cross always has a spot under it
+                var S = Size;
+                view.PadMove(sx, sy, dt, S.x, S.y);
             }
             if (z != 0) ZoomAt(mid, Math.Exp(z * dt * 1.6));
             padHelp = $"L stick move · R2 L2 zoom ({zoom:F1}x) · Cross drop in · Triangle 3D view · Circle close";
@@ -213,7 +186,8 @@ namespace SnowboardAnywhere.Game.UI.Map
         public void Draw()
         {
             if (in3d || !fullOpen) return;
-            var (ox, oy, s) = View();
+            var S = Size;
+            var (ox, oy, s) = view.View(S.x, S.y);
             image.style.left = (float)ox; image.style.top = (float)oy;
             image.style.width = (float)(raster.width * s); image.style.height = (float)(raster.height * s);
             DrawLabels(Math.Min(16, 11 + 2 * zoom), zoom >= 2);

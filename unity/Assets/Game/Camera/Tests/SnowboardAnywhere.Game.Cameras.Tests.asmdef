@@ -3,6 +3,7 @@
     "rootNamespace": "SnowboardAnywhere.Game.Cameras.Tests",
     "references": [
         "SnowboardAnywhere.Game.Cameras",
+        "SnowboardAnywhere.Game.Cameras.Editor",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Sim",
         "Unity.InputSystem",

@@ -26,6 +26,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Ghost abilities (the path under the player's board): `unity/Assets/Game/Rider/GhostPatch.cs#GhostPatch`, `unity/Assets/Game/Rider/GhostBanks.cs#GhostBanks`, `unity/Assets/Game/Rider/GhostMelt.cs#GhostMelt`, `unity/Packages/com.snowboardanywhere.sim/Runtime/SnowConditions.cs#ISnowPatch`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Jumps.cs#BermTurn`
 - The race against the ghost (gaps, pass) and its HUD marker: `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/GhostRace.cs#GhostRace`, `unity/Assets/Game/UI/Hud/GhostMarker.cs#GhostMarker`
 - The minimap: `unity/Assets/Game/UI/Map/MiniMap.cs#MiniMap`
+- The map's engine-free cores (2D view, base image, mountain view orbit, flight and marks): `unity/Assets/Game/UI/Map/MapViewport.cs#MapViewport`, `unity/Assets/Game/UI/Map/BaseMap.cs#BaseMap`, `unity/Assets/Game/UI/Map/MountainOrbit.cs#MountainOrbit`, `unity/Assets/Game/UI/Map/MountainMarks.cs#MountainMarks`; tests in `dotnet/SnowboardAnywhere.Map.Tests/`
 - The menu's ghosts: `unity/Assets/Game/UI/AttractGhosts.cs#AttractGhosts`
 
 ## Sim tests and golden traces
@@ -56,6 +57,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The settings screen's draft, resets and search, and the step rules it shares with the pause menu: `unity/Assets/Game/UI/Settings/SettingsEditor.cs#SettingsEditor`, `unity/Assets/Game/UI/Settings/RowStep.cs#StepRule`
 - The pause menu's words: `unity/Assets/Game/UI/Settings/PauseText.cs#PauseText`
 - Input rules on plain snapshots (tested in `dotnet/SnowboardAnywhere.Input.Tests`): the ride `unity/Assets/Game/Ride/RideMapping.cs#RideMapping`, the camera `unity/Assets/Game/Camera/CameraMapping.cs#CameraMapping`, the menus `unity/Assets/Game/UI/Settings/MenuIntents.cs#MenuIntents`, focus `unity/Assets/Game/UI/Settings/MenuIntents.cs#NavFocus`, binding paths `unity/Assets/Game/UI/Settings/BindingPaths.cs#KeyPath`, replay keys `unity/Assets/Game/App/ReplayKeyMap.cs#ReplayKeyMap`; the Input System adapters fill them (`RideControls`, `CameraControls`, `MenuNav`, `unity/Assets/Game/UI/Settings/Bindings.cs#ReadDevices`)
+- The camera and spray math without Unity, and their goldens: `unity/Assets/Game/Camera/ChaseCamera.cs#ChaseCamera`, `unity/Assets/Game/Vfx/SprayEmitter.cs#SprayEmitter`, `unity/Assets/Game/App/TracksideCamera.cs#TracksideCamera`, `unity/Assets/Game/World/Float3.cs#Float3`, `unity/Assets/Game/Camera/Editor/CameraGolden.cs#CameraGolden`, `unity/Assets/Game/Vfx/Editor/SprayGolden.cs#SprayGolden`
 - The UI root and its sRGB blending (translucent fills as the browser draws them): `unity/Assets/Game/App/AppScreens.cs#UiPanel`, `unity/Assets/Game/UI/SrgbPanel.cs#SrgbPanelPass`
 
 ## Build it (the maintainer's resort search and builds)

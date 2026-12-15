@@ -1,0 +1,101 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.UI.Map;
+using SnowboardAnywhere.Pack;
+
+namespace SnowboardAnywhere.Map.Tests
+{
+    /// <summary>The base image over a 1024 x 512 m resort (1 m a pixel; lines sit on pixel centres so they cover whole pixels).</summary>
+    public sealed class BaseMapTests
+    {
+        static readonly Box Bounds = new Box { MinX = 0, MinY = 0, MaxX = 1024, MaxY = 512 };
+
+        static Features Resort()
+        {
+            var f = new Features();
+            f.Lifts.Add(new LiftFeature { Name = "Lift", Type = "chair_lift", Stations = Line(100.5) });
+            f.Runs.Add(new RunFeature { Name = "Easy", Difficulty = "easy", Points = Line(300) });
+            f.Runs.Add(new RunFeature { Name = "Unrated", Difficulty = null, Points = Line(400) });
+            return f;
+        }
+
+        /// <summary>a line from x 100 to 300 m at <paramref name="y"/></summary>
+        static double[][] Line(double y) => new[] { new[] { 100.0, y, 0 }, new[] { 300.0, y, 0 } };
+
+        static HeightSet Set()
+        {
+            var meta = new GridMeta { Res = 64, TileSize = 16, MinX = 0, MinY = 0, MaxX = 1024, MaxY = 1024, TilesX = 1, TilesY = 1 };
+            return new HeightSet("", meta);
+        }
+
+        /// <summary>a height set over the resort: one 16 x 16 tile, 64 m a sample, every sample <paramref name="z"/></summary>
+        static HeightSet Flat(float z)
+        {
+            var set = Set();
+            set.SetTile(0, 0, Enumerable.Repeat(z, 256).ToArray());
+            return set;
+        }
+
+        /// <summary>the pixel at a pack point</summary>
+        static Rgba At(BaseMap m, double x, double y) => m.Canvas[(int)x, (int)(512 - y)];
+
+        [Test]
+        public void DrawsTheFeaturesOnPaper()
+        {
+            var m = new BaseMap(Bounds, Resort());
+            Assert.AreEqual(Rgba.Hex(0xdfe7f2), At(m, 900, 50), "the paper where nothing is");
+            Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 100, 100.5), "the lift's end dot");
+            Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 200, 100.5), "the lift line");
+            Assert.AreEqual(Rgba.Hex(0x22c55e), At(m, 200, 300), "an easy run is green");
+            Assert.AreEqual(Rgba.Hex(0x3b82f6), At(m, 200, 400), "no difficulty draws as intermediate");
+            Assert.False(m.Shaded);
+        }
+
+        [Test]
+        public void ShadesOnlyOnceTheSetIsIn()
+        {
+            var m = new BaseMap(Bounds, Resort());
+            int asked = 0;
+            Assert.False(m.TryShade(null, 0, 2000, s => { asked++; return true; }), "no height set");
+            Assert.False(m.TryShade(Flat(1000), 0, 2000, s => { asked++; return false; }), "its tiles not in");
+            Assert.False(m.Shaded);
+            Assert.True(m.TryShade(Flat(1000), 0, 2000, s => { asked++; return true; }));
+            Assert.True(m.TryShade(Flat(1000), 0, 2000, s => { asked++; return false; }), "shaded once, it stays");
+            Assert.AreEqual(2, asked, "and never asks again");
+        }
+
+        [Test]
+        public void FlatGroundTakesTheLightStraightOn()
+        {
+            var m = new BaseMap(Bounds, Resort());
+            m.TryShade(Flat(1000), 0, 2000, s => true);
+            // a flat normal against the light (-0.5, 0.6, 0.62): shade 0.62, halfway up the range (t 0.5)
+            double v = 0.45 + 0.55 * 0.62;
+            Assert.AreEqual(new Rgba((byte)(int)(255 * v * 0.91), (byte)(int)(255 * v * 0.93), (byte)(int)(255 * v), 255), At(m, 900, 50));
+            Assert.AreEqual(Rgba.Hex(0xd7263d), At(m, 100, 100.5), "the features over the hillshade");
+        }
+
+        [Test]
+        public void NoDataShadesHalfway()
+        {
+            var m = new BaseMap(Bounds, Resort());
+            m.TryShade(Flat(float.NaN), 0, 2000, s => true);
+            double v = 0.45 + 0.55 * 0.6;
+            Assert.AreEqual(new Rgba((byte)(int)(255 * v * 0.91), (byte)(int)(255 * v * 0.93), (byte)(int)(255 * v), 255), At(m, 900, 50));
+        }
+
+        [Test]
+        public void ASlopeFacingTheLightIsBrighter()
+        {
+            var lit = new BaseMap(Bounds, new Features());
+            var set = Set();
+            // rising to the south: the slope faces north, toward the light
+            set.SetTile(0, 0, Enumerable.Range(0, 256).Select(i => (float)(i / 16 * 32)).ToArray());
+            lit.TryShade(set, 0, 2000, s => true);
+            var flat = new BaseMap(Bounds, new Features());
+            flat.TryShade(Flat(500), 0, 2000, s => true);
+            Assert.Greater(lit.Canvas[500, 300].B, flat.Canvas[500, 300].B);
+        }
+    }
+}
