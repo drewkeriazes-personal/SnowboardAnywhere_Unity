@@ -116,8 +116,8 @@ namespace SnowboardAnywhere.Game.UI
             screen = new NavScreen(col)
             {
                 primary = () => el.Q("resume"),
-                // B / Esc inside the open Weather group closes it onto Weather; anywhere else it resumes
-                onBack = () => { if (InWeather()) SetWeather(false, true); else Go(PauseAction.resume); },
+                // B / Esc resumes from anywhere: the Weather group opens and folds with the focus, so it needs no back step
+                onBack = () => Go(PauseAction.resume),
                 onIntent = (i, down) => down && RowIntent(screen, i),
                 onInputKind = Hints,
                 // moving onto Weather drops its rows open, and moving off the group folds them away
@@ -268,7 +268,6 @@ namespace SnowboardAnywhere.Game.UI
             if (open) Hints();
         }
 
-        bool InWeather() => weatherOpen && screen.focused != null && qhead.parent.Contains(screen.focused);
 
         // ---------------------------------------------------------------- Mode
 
@@ -349,7 +348,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             var h = new List<(string, string)> { ("select", "Select"), ("move", "Move"), ("adjust", "Change") };
             if (modeEl.style.display != DisplayStyle.None) { h.Add(("cat", "Mode")); h.Add(("back", "Back")); }
-            else h.Add(("back", InWeather() ? "Close" : "Resume"));
+            else h.Add(("back", "Resume"));
             MenuNav.Hints(hintBar, h.ToArray());
         }
 

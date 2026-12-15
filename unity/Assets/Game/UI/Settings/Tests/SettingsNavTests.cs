@@ -271,10 +271,10 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.AreEqual("storm", s.str("clouds"));
             yield return Tap(pad.dpad.down);
             Assert.AreEqual("q-snowDay", Id(pause.screen.focused));
-            yield return Tap(pad.buttonEast); // closes the group onto Weather
+            yield return Tap(pad.dpad.up); // back onto Weather, still open
             Assert.AreEqual("q-clouds", Id(pause.screen.focused));
             Assert.True(pause.open);
-            yield return Tap(pad.buttonEast); // resumes
+            yield return Tap(pad.buttonEast); // resumes from the group too
             Assert.False(pause.open);
             Assert.AreEqual(PauseAction.resume, got);
         }
