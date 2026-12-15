@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             foreach (var kv in env) Environment.SetEnvironmentVariable(kv.Key, kv.Value);
             App.Http = new HttpClient();
             App.NextPack = null;
-            GameOptions.Current = null;
+            RunOptions.Current = null;
             App.TestProfile = false;
             try { Directory.Delete(tmp, true); } catch (IOException) { }
         }
@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator GetPicksTheResortOnceTheListIsIn()
         {
-            GameOptions.Current = GameOptions.Parse(new[] { "-get", "tinyhill" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-get", "tinyhill" });
             App app = null;
             yield return Boot(a => app = a);
             var fr = app.FirstRun;
@@ -116,7 +116,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         [UnityTest, Timeout(120000)]
         public IEnumerator GetOfAResortNotListed()
         {
-            GameOptions.Current = GameOptions.Parse(new[] { "-get", "nowhere" });
+            RunOptions.Current = GameOptions.Parse(new[] { "-get", "nowhere" });
             http.routes[CAT] = Encoding.UTF8.GetBytes(TinyPack.Catalog(TinyPack.Zip()));
             LogAssert.Expect(LogType.Error, "FirstRun: -get nowhere is not a resort in the list");
             App app = null;

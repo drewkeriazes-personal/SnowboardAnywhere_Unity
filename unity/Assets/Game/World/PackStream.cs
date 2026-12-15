@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.World
@@ -39,13 +38,13 @@ namespace SnowboardAnywhere.Game.World
         }
 
         /// <summary>
-        /// -packs, else the SBA_PACKS environment variable, else packs/ beside the checkout that holds
-        /// <paramref name="assetsDir"/> (its unity/Assets folder; read only, never inside a worktree). A player with
-        /// neither gets SBA_PACKS from the packs folder beside it (PlayerPacks).
+        /// <paramref name="packsOption"/> (-packs; null when not given), else the SBA_PACKS environment variable, else packs/
+        /// beside the checkout that holds <paramref name="assetsDir"/> (its unity/Assets folder; read only, never inside a
+        /// worktree). A player with neither gets SBA_PACKS from the packs folder beside it (PlayerPacks).
         /// </summary>
-        public static string DefaultPacksDir(string assetsDir)
+        public static string DefaultPacksDir(string packsOption, string assetsDir)
         {
-            if (GameOptions.Current.Packs is string packs) return Path.GetFullPath(packs);
+            if (packsOption != null) return Path.GetFullPath(packsOption);
             string env = Environment.GetEnvironmentVariable("SBA_PACKS");
             return !string.IsNullOrEmpty(env) ? env : Path.GetFullPath(Path.Combine(assetsDir, "..", "..", "..", "packs"));
         }

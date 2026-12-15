@@ -176,14 +176,6 @@ namespace SnowboardAnywhere.Game.Options
 
         public GameOptions(bool hosted = false) { Hosted = hosted; }
 
-        static GameOptions current;
-        /// <summary>the options of this run, from the process's command line; the dev console changes the live ones</summary>
-        public static GameOptions Current
-        {
-            get => current ?? (current = FromCommandLine());
-            set => current = value;
-        }
-
         /// <summary>this process's command line (the first word, the program, left out)</summary>
         public static GameOptions FromCommandLine(bool hosted = false) => Parse(Environment.GetCommandLineArgs().Skip(1), hosted);
 

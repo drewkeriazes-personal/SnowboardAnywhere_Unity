@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Game.App",
         "SnowboardAnywhere.Game.Options",
+        "SnowboardAnywhere.Game.Options.Console",
         "SnowboardAnywhere.Game.Accounts.Model",
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.UI.Picker",

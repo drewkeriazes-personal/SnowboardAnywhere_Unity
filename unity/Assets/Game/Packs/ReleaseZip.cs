@@ -15,9 +15,9 @@ namespace SnowboardAnywhere.Game.Packs
     /// </summary>
     public static class ReleaseZip
     {
-        public static int StallMs = 60000;
+        const int StallMs = 60000;
         /// <summary>BUG-095: waits between tries of a rename Windows refuses for a held file (virus scan)</summary>
-        public static int[] RenameWaits = { 500, 1000, 2000, 3000, 3500 };
+        static readonly int[] RenameWaits = { 500, 1000, 2000, 3000, 3500 };
 
         /// <summary>
         /// `url` (http(s), else a file path) into `zip`; progress(download, received, total) about every 250 ms; throws when
