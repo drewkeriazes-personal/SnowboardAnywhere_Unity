@@ -6,11 +6,12 @@ hip correctives added, a low detail copy made, then saved as a .blend and export
     blender --background --factory-startup --python tools/rider_model/build_rider.py
 
 Outputs (paths from the repo root):
-    unity/Assets/Game/Rider/Model/Rider.fbx            the rider for Unity: armature `Rider` (the 18 bones); one mesh per
+    unity/Assets/Game/Rider/Model/Rider_v3.fbx         the rider for Unity: armature `Rider` (the 18 bones); one mesh per
                                                        garment (Rider_Skin, _Helmet, _Goggles, _Jacket, _Gloves, _Pants,
                                                        _Boots), the variants (Rider_Beanie for the helmet, Rider_Mitts for
-                                                       the gloves) and Rider_LOD1, the whole default rider in one mesh
-    unity/Assets/Game/Rider/Model/Source~/Rider.blend  the editable scene; the `~` folder keeps Unity from importing it
+                                                       the gloves) and Rider_LOD1, the whole default rider in one mesh;
+                                                       Binding, the snowboard binding (unskinned, its frame binding.py's)
+    unity/Assets/Game/Rider/Model/Source~/Rider_v3.blend  the editable scene; the `~` folder keeps Unity from importing it
                                                        itself (Unity converts a .blend through Blender when it is installed)
 
 Per vertex, for the game:
@@ -39,12 +40,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import correctives  # noqa: E402
 import rider_parts as R  # noqa: E402
+import binding as B  # noqa: E402
 import sdf  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 MODEL_DIR = os.path.join(REPO, "unity", "Assets", "Game", "Rider", "Model")
-BLEND = os.path.join(MODEL_DIR, "Source~", "Rider.blend")
-FBX = os.path.join(MODEL_DIR, "Rider.fbx")
+VERSION = "v3"  # every model version stays in the game as a setting: README.md says which commit rebuilds the others
+BLEND = os.path.join(MODEL_DIR, "Source~", f"Rider_{VERSION}.blend")
+FBX = os.path.join(MODEL_DIR, f"Rider_{VERSION}.fbx")
 OBJECTS = list(dict.fromkeys(spec[5] for spec in R.PARTS.values()))
 DEFAULT = [o for o in OBJECTS if o not in R.VARIANTS]
 LOD1 = ("Rider_LOD1", 2800)
@@ -151,12 +154,15 @@ def build_part(name):
     share = sum(groups.values()) if groups else np.zeros(len(v))
     w = R.limit(weights(v), np.where(share > 0, 2, 4))
     print(f"  {name}: {len(f)} faces after decimation ({time.time() - t:.1f}s)", flush=True)
-    return dict(name=name, verts=v, faces=f, weights=w, sway=sway(v), obj=obj, slot=slot, cloth=groups, share=share,
+    slots = np.full(len(f), slot, dtype=object)
+    if name in R.ACCENTS:
+        slots[R.ACCENTS[name](np.array([v[list(face)].mean(axis=0) for face in f]))] = R.ACCENT_SLOT
+    return dict(name=name, verts=v, faces=f, weights=w, sway=sway(v), obj=obj, slots=slots, cloth=groups, share=share,
                 along=along, darken=np.full(len(v), R.DARKEN.get(name, 1.0)))
 
 
-def material(slot):
-    hexv, rough, metal = R.COLOURS[slot]
+def material(slot, spec=None):
+    hexv, rough, metal = spec or R.COLOURS[slot]
     m = bpy.data.materials.new(slot)
     srgb = [((hexv >> s) & 255) / 255 for s in (16, 8, 0)]
     lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
@@ -205,11 +211,11 @@ def bone_tail(i):
 
 def build_object(name, parts, rig, coll, mats):
     """one skinned mesh from `parts`; returns it with its per-vertex data for the colour bake"""
-    slots = [s for s in R.SLOTS if any(p["slot"] == s for p in parts)]
+    slots = [s for s in R.SLOTS if any(s in p["slots"] for p in parts)]
     faces, mat_idx, base = [], [], 0
     for p in parts:
         faces += [tuple(i + base for i in f) for f in p["faces"]]
-        mat_idx += [slots.index(p["slot"])] * len(p["faces"])
+        mat_idx += [slots.index(s) for s in p["slots"]]
         base += len(p["verts"])
     cat = lambda key: np.concatenate([p[key] for p in parts])
     verts, weights = cat("verts"), cat("weights")
@@ -379,10 +385,53 @@ def build_body(coll, rig, mats):
     v, q = sdf.surface_nets(R.G.body(R.J), (-0.27, -0.24, -0.05), (0.27, 0.16, 1.86), 0.008)
     v, f = decimate(v, q, 5000)
     zero = np.zeros(len(v))
-    ob, _ = build_object("Body", [dict(verts=v, faces=f, weights=R.limit(R.w_body(v)), sway=zero, slot="Skin", cloth={},
+    ob, _ = build_object("Body", [dict(verts=v, faces=f, weights=R.limit(R.w_body(v)), sway=zero, slots=["Skin"] * len(f), cloth={},
                                        share=zero, along=zero, darken=zero + 1)], rig, coll, mats)
     ob.hide_render = True
     ob.hide_set(True)
+    return ob
+
+
+def build_binding(coll):
+    """the binding: meshed in (z, x, y) so the decimator's x mirror is the binding's symmetry along the board"""
+    f = B.shape()
+    lo, hi = B.BOX
+    v, q = sdf.surface_nets(lambda p: f(p[:, [1, 2, 0]]), (lo[2], lo[0], lo[1]), (hi[2], hi[0], hi[1]), B.CELL)
+    v, faces = decimate(v, q, B.TRIS)
+    u = v[:, [1, 2, 0]]
+    centre = np.array([u[list(f)].mean(axis=0) for f in faces])
+    near = np.stack([B.regions()[s](centre) for s in B.SLOTS], axis=1).argmin(axis=1)
+    blender = np.stack([-u[:, 0], -u[:, 2], u[:, 1]], axis=1).tolist()
+    me = bpy.data.meshes.new("Binding")
+    me.from_pydata(blender, [], [tuple(f) for f in faces])
+    clean(me)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    tree = BVHTree.FromPolygons(blender, [tuple(f) for f in faces])
+    for face in bm.faces:  # clean() may renumber faces: each takes the region of the original face it lies on
+        face.material_index = int(near[tree.find_nearest(face.calc_center_median())[2]])
+    bm.to_mesh(me)
+    bm.free()
+    for s in B.SLOTS:
+        hexv, rough, metal = B.COLOURS[s]
+        me.materials.append(material(s, (hexv, rough, metal)))
+    me.shade_smooth()
+    me.set_sharp_from_angle(angle=math.radians(50))
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    straps = np.zeros(len(co), dtype=bool)  # only the straps' slot darkens: the highback's hinges sit by the buckles
+    for poly in me.polygons:
+        if poly.material_index == B.SLOTS.index("BindingStraps"):
+            straps[list(poly.vertices)] = True
+    near = B.ratchets(np.stack([-co[:, 0], co[:, 2], -co[:, 1]], axis=1)) < 0.003
+    g = np.where(near & straps, B.DARK, 1.0)
+    attr = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+    attr.data.foreach_set("color", np.stack([np.zeros_like(g), g, np.zeros_like(g), np.ones_like(g)], axis=1).ravel())
+    me.color_attributes.active_color = attr
+    ob = bpy.data.objects.new("Binding", me)
+    coll.objects.link(ob)
     return ob
 
 
@@ -424,15 +473,16 @@ def main():
     keys = correctives.add(rig, meshes)
     face = goggle_clearance(rig, next(o for o in meshes if o.name == "Rider_Skin"))
     build_body(ref_coll, rig, mats)
+    binding = build_binding(rider_coll)
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
-    fbx = export_fbx(rig, meshes + [lod])
-    for o in meshes + [lod]:  # the .blend opens on the default rider; the variants and the LOD are a click away
-        if o.name in R.VARIANTS or o is lod:
+    fbx = export_fbx(rig, meshes + [lod, binding])
+    for o in meshes + [lod, binding]:  # the .blend opens on the default rider; the variants, LOD and binding a click away
+        if o.name in R.VARIANTS or o is lod or o is binding:
             o.hide_render = True
             o.hide_set(True)
-    bpy.context.preferences.filepaths.save_version = 0  # no Rider.blend1 backup beside it
+    bpy.context.preferences.filepaths.save_version = 0  # no .blend1 backup beside it
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
-    tri = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes + [lod]}
+    tri = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in meshes + [lod, binding]}
     per_part = {p["name"]: sum(len(f) - 2 for f in p["faces"]) for p in parts}
     print("@@JSON@@" + json.dumps(dict(
         ok=True, fbx=str(fbx), tris=tri, default_total=sum(tri[o] for o in DEFAULT), parts=per_part, keys=keys,

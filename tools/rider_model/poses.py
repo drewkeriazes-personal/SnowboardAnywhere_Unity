@@ -41,7 +41,7 @@ BOARD = {
     "armsUp": (0.92, (0, -90, 0), (0, 45, 0), (0, 40, 0), (0, 0, -165), (0, 0, 165), 10, 10),
     "tuckGrab": (0.30, (30, -90, 0), (70, 50, 0), (-55, 45, 0), (60, 0, -30), (-30, 0, 100), 40, 20),
 }
-RELAXED = dict(lShoulder=(0, 0, -12), rShoulder=(0, 0, 12), elbow=12)
+RELAXED = dict(lShoulder=(0, 0, -10), rShoulder=(0, 0, 10), elbow=12, knee=8)  # a relaxed stand, knees soft
 
 # Bindings (RiderRig.Snowboard, regular stance): (z along the board, yaw) in three.js; the ankle anchor 4 cm toward
 # the heel edge and ANKLE_H + 1 cm above the 2.5 cm-high baseplate, the boot's toe turned to the toe edge
@@ -123,7 +123,12 @@ def solve(name, lean_deg=0.0):
         L = {b: Matrix.Identity(3) for b in R.BONES}
         L["LeftArm"], L["RightArm"] = three_euler(*RELAXED["lShoulder"]), three_euler(*RELAXED["rShoulder"])
         L["LeftForeArm"] = L["RightForeArm"] = three_euler(RELAXED["elbow"], 0, 0)
-        return R.J[0][2], L, False
+        a = math.radians(RELAXED["knee"])  # thigh forward by a, shin back by a, the foot flat: the hips drop to match
+        for up, low, foot in (("LeftUpLeg", "LeftLeg", "LeftFoot"), ("RightUpLeg", "RightLeg", "RightFoot")):
+            L[up], L[low], L[foot] = (Matrix.Rotation(-a, 3, "X"), Matrix.Rotation(2 * a, 3, "X"),
+                                      Matrix.Rotation(-a, 3, "X"))
+        drop = (0.44 + 0.42) * (1 - math.cos(a))
+        return R.J[0][2] - drop, L, False
     hipsY, L = _fk_locals(BOARD[name])
     W, P = _world(hipsY, L)
     chest = W["Hips"] @ Vector((0, -1, 0))

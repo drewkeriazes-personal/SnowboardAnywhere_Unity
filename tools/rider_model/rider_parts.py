@@ -234,7 +234,7 @@ PARTS = {
                   "Rider_Goggles", "Jacket", rigid("Head"), sway_none, no_cloth),
     "goggle_lens": (G.goggle_lens, (-0.14, -0.15, 1.67), (0.14, 0.04, 1.79), 0.0022, 280,
                   "Rider_Goggles", "Goggles", rigid("Head"), sway_none, no_cloth),
-    "jacket": (G.jacket, (-0.27, -0.2, 0.77), (0.27, 0.26, 1.73), 0.0045, 3500,
+    "jacket": (G.jacket, (-0.27, -0.2, 0.85), (0.27, 0.26, 1.73), 0.0045, 3500,
                   "Rider_Jacket", "Jacket", w_jacket, sway_jacket, cloth_jacket),
     "sleeves": (G.sleeves, (-0.3, -0.11, 0.84), (0.3, 0.11, 1.53), 0.0045, 1400,
                   "Rider_Jacket", "Jacket", w_sleeves, sway_sleeves, no_cloth),
@@ -242,7 +242,7 @@ PARTS = {
                   "Rider_Gloves", "Gloves", w_gloves, sway_none, no_cloth),
     "pants": (G.pants, (-0.27, -0.17, 0.05), (0.27, 0.18, 1.13), 0.0045, 4700,
                   "Rider_Pants", "Pants", w_pants, sway_pants, cloth_pants),
-    "waistband": (G.waistband, (-0.25, -0.18, 0.79), (0.25, 0.19, 0.88), 0.003, 260,
+    "waistband": (G.waistband, (-0.25, -0.18, 0.86), (0.25, 0.19, 0.93), 0.003, 260,
                   "Rider_Pants", "Pants", w_pants, sway_none, no_cloth),
     "boots": (G.boots, (-0.18, -0.24, -0.04), (0.18, 0.12, 0.3), 0.004, 900,
                   "Rider_Boots", "Boots", w_boots, sway_none, no_cloth),
@@ -254,6 +254,14 @@ PARTS = {
 }
 VARIANTS = {"Rider_Beanie": "Rider_Helmet", "Rider_Mitts": "Rider_Gloves"}  # variant: the default piece it replaces
 DARKEN = {"waistband": 0.45}  # the occlusion channel darkens the waistband whatever colour an outfit gives the pants
+# Accents (a game-art contrast on the main colours): faces of a piece that take the Gloves slot, so an outfit's gloves
+# colour paints them and every preset still works; tested on each face's centre in the bind pose
+ACCENT_SLOT = "Gloves"
+ACCENTS = {
+    "pants": lambda c: (G.knee_panel(c) < 0.004) & (np.abs(c[:, 0]) > 0.03),
+    "jacket": lambda c: ((np.abs(c[:, 0]) < G.PLACKET_HALF + 0.002) & (c[:, 1] < -0.1) & (c[:, 2] < 1.6)) |
+                        (capsule(c, *G.HOOD_RIM) < 0.008),
+}
 SLOTS = ["Jacket", "Pants", "Helmet", "Gloves", "Boots", "Skin", "Goggles"]
 COLOURS = {  # Drew's default (references 6 to 8 and the video): off-white jacket, khaki pants, matte black helmet
     "Jacket": (0xe4e5e8, 0.85, 0.0), "Pants": (0x8a7454, 0.9, 0.0), "Helmet": (0x141414, 0.65, 0.0),
@@ -268,8 +276,8 @@ COLOURS = {  # Drew's default (references 6 to 8 and the video): off-white jacke
 def hidden_by_gear(p):
     """head skin under every head piece (helmet and beanie), the goggles or the collar: trimmed (never seen, z-fights)"""
     under_cap = np.maximum(G.helmet()(p), G.beanie()(p))
-    collar = Loft([(1.40, 0, 0.008, 0.09, 0.09, 0.08, 0.088), (1.70, 0, 0.008, 0.075, 0.075, 0.069, 0.075)], cap=(False, False))
-    under_collar = np.maximum(collar(p), p[:, 2] - (1.625 + 0.3 * p[:, 1]))
+    collar = Loft([(1.40, 0, 0.008, 0.09, 0.09, 0.08, 0.088), (1.65, 0, 0.008, 0.075, 0.075, 0.069, 0.075)], cap=(False, False))
+    under_collar = np.maximum(collar(p), p[:, 2] - 1.505)  # kept down to where the jacket's collar is solid
     return (under_cap < -0.003) | (G.goggle_frame()(p) < -0.003) | (under_collar < -0.004)
 
 

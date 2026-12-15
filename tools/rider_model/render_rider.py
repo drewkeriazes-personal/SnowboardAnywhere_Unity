@@ -18,10 +18,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import correctives  # noqa: E402
 import poses  # noqa: E402
+import binding as B  # noqa: E402
 import rider_parts as R  # noqa: E402
+import stand_in  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
-BLEND = os.path.join(REPO, "unity", "Assets", "Game", "Rider", "Model", "Source~", "Rider.blend")
+BLEND = os.path.join(REPO, "unity", "Assets", "Game", "Rider", "Model", "Source~", "Rider_v3.blend")
 OUT = os.path.join(REPO, "docs", "compare", "rider-model")
 REF = os.path.join(OUT, "reference")
 SKY = (0.42, 0.56, 0.78)
@@ -64,52 +66,6 @@ def flat_material(name, rgb, rough=0.6, metal=0.0):
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = metal
     return m
-
-
-def box(name, size, loc, coll, mat, rot_z=0.0, parent=None):
-    me = bpy.data.meshes.new(name)
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=size, verts=bm.verts)
-    bm.to_mesh(me)
-    bm.free()
-    me.materials.append(mat)
-    ob = bpy.data.objects.new(name, me)
-    coll.objects.link(ob)
-    ob.parent = parent
-    ob.matrix_parent_inverse = Matrix.Identity(4)
-    ob.location = loc
-    ob.rotation_euler = (0, 0, rot_z)
-    return ob
-
-
-def stand_in_board(coll):
-    """RiderRig's board outline (1.56 m, 0.13 m half-width, rounded tips) and blocky bindings: for the renders only"""
-    L, wd, tip = 0.78, 0.13, 0.12
-    ys = np.linspace(-L, L, 81)
-    t = np.clip((ys + L - tip) / (2 * (L - tip)), 0, 1)
-    w = wd * (1 - 0.08 * t)
-    e = np.abs(ys) - (L - tip)
-    w = np.where(e <= 0, w, w * np.sqrt(np.maximum(0.0, 1 - (e / tip) ** 2)))
-    w = np.maximum(w, 0.004)
-    ring = [(x, y) for x, y in zip(w, ys)] + [(-x, y) for x, y in zip(w[::-1], ys[::-1])]
-    n = len(ring)
-    verts = [(x, y, 0.0) for x, y in ring] + [(x, y, 0.022) for x, y in ring]
-    faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
-    faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-    me = bpy.data.meshes.new("board")
-    me.from_pydata(verts, [], faces)
-    me.materials.append(flat_material("board", (0.75, 0.77, 0.8), 0.35))
-    board = bpy.data.objects.new("board", me)
-    coll.objects.link(board)
-    dark = flat_material("binding", (0.03, 0.03, 0.035), 0.5)
-    for z3, ang in ((-0.28, 15.0), (0.30, -6.0)):
-        a = math.radians(ang)
-        c = poses.three_point(0, 0.03, z3)
-        heel = poses.three_point(-0.13 * math.cos(a), 0.15, z3 + 0.13 * math.sin(a))
-        box("baseplate", (0.3, 0.2, 0.02), c, coll, dark, rot_z=a, parent=board)
-        box("highback", (0.03, 0.2, 0.24), heel, coll, dark, rot_z=a, parent=board)
-    return board
 
 
 def ground(coll):
@@ -164,10 +120,21 @@ SHOTS = {
     "goggles_front": ("relaxed", False, 0, (0, -0.95, 1.69), (0, 0, 1.67), 85, None, (900, 900), SKY),
     "goggles_side": ("relaxed", False, 0, (0.95, -0.12, 1.69), (0, -0.05, 1.67), 85, None, (900, 900), SKY),
     "riding_back": ("neutral", True, 0, (4.0, 1.6, 1.4), (0, 0, 0.75), 70, None, (1000, 1000), SKY),
-    # the same angles as the turnaround reference (reference/turnaround f04, f01, f09)
-    "turn_front": ("neutral", True, 0, (-4.6, -0.4, 1.9), (0, 0, 0.85), 70, None, (640, 640), SKY),
-    "turn_side": ("neutral", True, 0, (-1.2, -4.6, 1.7), (0, 0, 0.85), 70, None, (640, 640), SKY),
-    "turn_back": ("neutral", True, 0, (4.6, 0.4, 1.9), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    # the same angles as the turnaround reference (reference/turnaround f04, f01, f09): standing relaxed, and in the
+    # game's riding pose on the board; then straight down from above (the map and high chase view)
+    "turn_front": ("relaxed", False, 0, (-0.4, -4.6, 1.9), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    "turn_side": ("relaxed", False, 0, (-4.6, 1.2, 1.7), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    "turn_back": ("relaxed", False, 0, (0.4, 4.6, 1.9), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    "turn_game_front": ("neutral", True, 0, (-4.6, -0.4, 1.9), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    "turn_game_side": ("neutral", True, 0, (-1.2, -4.6, 1.7), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    "turn_game_back": ("neutral", True, 0, (4.6, 0.4, 1.9), (0, 0, 0.85), 70, None, (640, 640), SKY),
+    "top_down": ("neutral", True, 0, (0.15, 0.25, 5.2), (0, 0, 0.5), 50, None, (640, 640), SKY),
+    # the bindings with the boots in (the front foot's), and empty on the board
+    "binding_side": ("neutral", True, 0, (0.05, -1.25, 0.22), (0, -0.28, 0.12), 60, None, (800, 700), SKY),
+    "binding_front": ("neutral", True, 0, (-0.85, -0.45, 0.42), (0, -0.28, 0.1), 60, None, (800, 700), SKY),
+    "binding_top": ("neutral", True, 0, (0.55, -0.42, 0.95), (0, -0.28, 0.06), 55, None, (800, 700), SKY),
+    "binding_empty": ("neutral", True, 0, (-0.75, -0.95, 0.75), (0, -0.05, 0.08), 55, None, (1000, 700), SKY),
+    "binding_empty_back": ("neutral", True, 0, (0.8, -0.75, 0.55), (0, -0.28, 0.12), 60, None, (800, 700), SKY),
     "head_closeup_back": ("relaxed", False, 0, (-0.6, 0.85, 1.72), (0, 0, 1.62), 85, None, (900, 900), SKY),
     "variants_beanie_mitts": ("relaxed", False, 0, (3.7, -3.7, 1.3), (0, 0, 0.9), 70, None, (900, 1200), SKY),
     "lod1": ("relaxed", False, 0, (3.7, -3.7, 1.3), (0, 0, 0.9), 70, None, (900, 1200), SKY),
@@ -177,12 +144,13 @@ SHOTS = {
 # the meshes a shot shows in place of the default rider
 SHOW = {"variants_beanie_mitts": {"Rider_Beanie": "Rider_Helmet", "Rider_Mitts": "Rider_Gloves"}}
 LOD_SHOTS = {"lod1", "lod1_chase"}
+EMPTY_SHOTS = {"binding_empty", "binding_empty_back"}  # the board alone
 STRESS = ["squat", "tuck", "carveToeDeep", "carveHeelDeep", "armsUp", "air", "tuckGrab"]
 
 
 def shade_occlusion():
     """the rider's materials darkened by vertex colour G (1 - occlusion), as the game's rider shader does"""
-    for slot in R.SLOTS:
+    for slot in R.SLOTS + B.SLOTS:
         m = bpy.data.materials[slot]
         nodes, links = m.node_tree.nodes, m.node_tree.links
         bsdf = _bsdf(slot)
@@ -232,7 +200,9 @@ def show_meshes(rig, name):
     """the default rider, or a shot's variants in place of the pieces they replace, or the low detail copy alone"""
     swap = SHOW.get(name, {})
     for o in rider_meshes(rig):
-        if name in LOD_SHOTS:
+        if name in EMPTY_SHOTS:
+            o.hide_render = True
+        elif name in LOD_SHOTS:
             o.hide_render = o.name != "Rider_LOD1"
         else:
             o.hide_render = o.name == "Rider_LOD1" or (o.name in R.VARIANTS and o.name not in swap) or o.name in swap.values()
@@ -333,7 +303,7 @@ def main():
     coll.objects.link(sun)
     rig = bpy.data.objects["Rider"]
     shade_occlusion()
-    board = stand_in_board(coll)
+    board = stand_in.board(coll, flat_material)
     snow = ground(coll)
     os.makedirs(OUT, exist_ok=True)
     for name, spec in SHOTS.items():
@@ -365,6 +335,17 @@ def main():
         turn = lambda n: os.path.join(REF, "turnaround", n + ".png")
         sheet([turn("f04"), o("turn_front"), turn("f01"), o("turn_side"), turn("f09"), o("turn_back")], o("compare_turnaround"),
               height=520)
+        sheet([turn("f04"), o("turn_game_front"), turn("f01"), o("turn_game_side"), turn("f09"), o("turn_game_back")],
+              o("compare_turnaround_game"), height=520)
+        game = lambda n: os.path.join(REF, "turnaround2", n + ".png")
+        sheet([turn("f04"), o("turn_game_front"), game("f03"), turn("f09"), o("turn_game_back"), game("f08"), o("top_down"),
+               game("f23")], o("compare_both_worlds"), height=480)
+        sheet([o("binding_side"), o("binding_front"), o("binding_top")], o("bindings_sheet"), height=520)
+        oni = lambda n: os.path.join(REF, "onirix", n + ".png")
+        sheet([o("chase_neutral"), oni("onirix_chase_a"), o("top_down"), oni("onirix_top"), o("turn_game_front"),
+               oni("onirix_side_a")], o("compare_onirix"), height=420)
+        bind = lambda n: os.path.join(REF, "bindings", n + ".png")
+        sheet([bind("15"), o("binding_empty"), bind("14"), o("binding_empty_back")], o("compare_bindings"), height=480)
         sheet([o("rest_three_quarter"), o("variants_beanie_mitts"), o("lod1"), o("head_closeup"), o("pole_grip")],
               o("pieces_sheet"), height=600)
 

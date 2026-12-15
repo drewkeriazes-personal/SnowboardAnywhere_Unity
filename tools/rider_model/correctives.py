@@ -2,9 +2,13 @@
 Corrective shape keys for the knees and hips, and the formula that drives them (bpy).
 
 Linear blend skinning loses volume where a limb bends: the baggy pants pinched into a lumpy bag in the deep carve and
-the tucked grab. Each key here is the difference between dual quaternion skinning (which keeps the volume) and linear
-skinning at the joint's full bend, taken back into the bind pose through the vertex's blended skin matrix, so adding
-it before linear skinning gives the volume-kept shape at that bend.
+the tucked grab, and behind a deep knee the cloth folded through itself into shards. Each key is a target shape at
+the joint's full bend minus the linear skinning there, taken back into the bind pose through the vertex's blended skin
+matrix, so adding it before linear skinning gives the target at that bend:
+    hips:  dual quaternion skinning, which keeps the volume
+    knees: each vertex kept at its bind distance from the leg's axis, along its bind direction from the axis turned by
+           its own blended rotation. Linear skinning pulls the cloth behind the knee along a chord, through the axis
+           and inside out; this keeps every vertex on its own side, so nothing turns inside out.
 
 Driving them (the Unity step does this each frame from the bone rotations; drive() below is the same formula):
 
@@ -20,8 +24,11 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
+import rider_parts as R
+
 KNEE_FULL, HIP_FULL = 110.0, 90.0  # degrees: the bend each key is made at
 MAX_MOVE = 0.06
+CREASE_GAP = 0.004  # m: the thigh's and the shin's cloth either side of the crease behind a bent knee
 KEYS = {  # key: (bone, axis, degrees); in the bind pose's frame a knee bends the shin back (+y), a hip the thigh forward
     "Knee_L": ("LeftLeg", "X", KNEE_FULL), "Knee_R": ("RightLeg", "X", KNEE_FULL),
     "Hip_L": ("LeftUpLeg", "X", -HIP_FULL), "Hip_R": ("RightUpLeg", "X", -HIP_FULL),
@@ -53,16 +60,57 @@ def _evaluated(ob):
 
 
 def _blended_linear(ob, rig):
-    """each vertex's blended skin matrix (3x3 part) in the current pose"""
-    skin = {pb.name: (pb.matrix @ pb.bone.matrix_local.inverted()).to_3x3() for pb in rig.pose.bones}
+    """each vertex's blended skin matrix (4x4) in the current pose"""
+    skin = {pb.name: pb.matrix @ pb.bone.matrix_local.inverted() for pb in rig.pose.bones}
     n = len(ob.data.vertices)
-    m = np.zeros((n, 3, 3))
+    m = np.zeros((n, 4, 4))
     names = {g.index: g.name for g in ob.vertex_groups if g.name in skin}
     for v in ob.data.vertices:
         for g in v.groups:
             if g.group in names:
                 m[v.index] += g.weight * np.array(skin[names[g.group]])
     return m
+
+
+def _radial(ob, m, rig, shin):
+    """
+    the knee target: each vertex of the bent leg (between the thigh's middle and the shin's) at its bind distance from
+    the leg's axis (the vertical line through the hip, knee and ankle), along its bind offset turned by its blended
+    rotation, from its axis point moved by its blended skin; elsewhere linear skinning as is. Then the crease: cloth
+    behind a deep knee would pass through the cloth of the other segment, so a thigh vertex is kept on the thigh's
+    side of the plane that halves the bend, a shin vertex on the shin's, CREASE_GAP apart
+    """
+    co = np.empty(len(ob.data.vertices) * 3)
+    ob.data.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    knee = R.J[R.B[shin]]
+    axis = np.stack([np.full(len(co), knee[0]), np.full(len(co), knee[1]), co[:, 2]], axis=1)
+    off = co - axis
+    side = np.sign(co[:, 0]) == np.sign(knee[0])
+    zone = side & (co[:, 2] > knee[2] - 0.22) & (co[:, 2] < knee[2] + 0.22)
+    rot = m[:, :3, :3]
+    lbs = np.einsum("nij,nj->ni", rot, co) + m[:, :3, 3]
+    a = np.einsum("nij,nj->ni", rot, axis) + m[:, :3, 3]
+    turned = np.einsum("nij,nj->ni", rot, off)
+    scale = np.linalg.norm(off, axis=1) / np.maximum(np.linalg.norm(turned, axis=1), 1e-9)
+    target = a + turned * scale[:, None]
+    pb = rig.pose.bones[shin]
+    down, bent = np.array([0.0, 0.0, -1.0]), np.array((pb.tail - pb.head).normalized())
+    n = -(down + bent) / np.linalg.norm(down + bent)  # + toward the thigh's side
+    index = lambda name: ob.vertex_groups[name].index if name in ob.vertex_groups else -1
+    upper, lower = index(R.BONES[R.PARENT[R.B[shin]]]), index(shin)
+    w_up, w_low = np.zeros(len(co)), np.zeros(len(co))
+    for v in ob.data.vertices:
+        for g in v.groups:
+            if g.group == upper:
+                w_up[v.index] = g.weight
+            elif g.group == lower:
+                w_low[v.index] = g.weight
+    s = (target - np.array(pb.head)) @ n
+    thigh = w_up >= w_low
+    push = np.where(thigh, np.minimum(s - CREASE_GAP, 0), np.maximum(s + CREASE_GAP, 0)) * (off[:, 1] > 0)  # behind
+    target = target - push[:, None] * n
+    return np.where(zone[:, None], target, lbs)
 
 
 def add(rig, objects, min_move=0.001):
@@ -75,17 +123,20 @@ def add(rig, objects, min_move=0.001):
             mod = next(m for m in ob.modifiers if m.type == "ARMATURE")
             mod.use_deform_preserve_volume = False
             lin = _evaluated(ob)
-            mod.use_deform_preserve_volume = True
-            dq = _evaluated(ob)
-            mod.use_deform_preserve_volume = False
-            delta = dq - lin
-            if np.abs(delta).max() < min_move:
-                continue
             bpy.context.view_layer.update()
             m = _blended_linear(ob, rig)
+            if key.startswith("Knee"):
+                target = _radial(ob, m, rig, bone)
+            else:
+                mod.use_deform_preserve_volume = True
+                target = _evaluated(ob)
+                mod.use_deform_preserve_volume = False
+            delta = target - lin
+            if np.abs(delta).max() < min_move:
+                continue
             moved = np.linalg.norm(delta, axis=1) > 1e-5
             rest_delta = np.zeros_like(delta)
-            rest_delta[moved] = np.linalg.solve(m[moved], delta[moved][:, :, None])[:, :, 0]
+            rest_delta[moved] = np.linalg.solve(m[moved, :3, :3], delta[moved][:, :, None])[:, :, 0]
             size = np.linalg.norm(rest_delta, axis=1, keepdims=True)  # a guard: no corrective moves cloth over 6 cm
             rest_delta *= np.minimum(1.0, MAX_MOVE / np.maximum(size, 1e-9))
             if ob.data.shape_keys is None:

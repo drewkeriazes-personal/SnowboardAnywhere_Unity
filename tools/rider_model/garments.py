@@ -139,11 +139,12 @@ def goggle_strap():
 
 # ---------------------------------------------------------------- jacket
 
-JACKET_HEM = 0.80
-# The shell's body: (z, cx, cy, +x, -x, front, back); boxy panels from the hem at the top of the thigh to the yoke
+JACKET_HEM = 0.88
+# The shell's body: (z, cx, cy, +x, -x, front, back); boxy panels from the hem at the hip bone (the top of the seat) to
+# the yoke, a little wider at the hem than at the chest
 JACKET_KEYS = [
-    (JACKET_HEM, 0, 0.005, 0.252, 0.252, 0.172, 0.192),
-    (0.90, 0, 0.005, 0.246, 0.246, 0.168, 0.188),
+    (JACKET_HEM, 0, 0.005, 0.250, 0.250, 0.172, 0.190),
+    (0.94, 0, 0.005, 0.244, 0.244, 0.168, 0.184),
     (1.00, 0, 0.005, 0.236, 0.236, 0.164, 0.178),
     (1.10, 0, 0.005, 0.226, 0.226, 0.160, 0.166),
     (1.20, 0, 0.005, 0.220, 0.220, 0.158, 0.155),
@@ -154,6 +155,13 @@ JACKET_KEYS = [
     (1.55, 0, 0.005, 0.100, 0.100, 0.088, 0.088),
 ]
 JACKET_N = 3.0  # superellipse sections: flat panels, rounded corners (a puffer is rounder)
+HOOD_RIM = ((-0.095, 0.13, 1.585), (0.095, 0.13, 1.585), 0.027)  # the hood's rolled rim: an accent (rider_parts.ACCENTS)
+PLACKET_HALF = 0.016  # the zip's storm flap, half its width: an accent
+
+
+def collar_top(y):
+    """the collar's top: just under the chin at the front, meeting the helmet's edge at the nape"""
+    return 1.595 + 0.25 * y
 
 
 def _jacket_disp(z, th):
@@ -170,23 +178,22 @@ def jacket_body():
 def jacket():
     body = jacket_body()
     hem_hollow = Loft(JACKET_KEYS, n=JACKET_N, cap=(False, False), disp=lambda z, th: _jacket_disp(z, th) - 0.016)
-    collar_keys = [(1.47, 0, 0.008, 0.10, 0.10, 0.095, 0.10), (1.56, 0, 0.008, 0.088, 0.088, 0.082, 0.087),
-                   (1.70, 0, 0.008, 0.084, 0.084, 0.078, 0.084)]
-    collar = Loft(collar_keys, round_r=0.01)
+    collar_keys = [(1.47, 0, 0.008, 0.10, 0.10, 0.095, 0.10), (1.55, 0, 0.008, 0.088, 0.088, 0.082, 0.087),
+                   (1.65, 0, 0.008, 0.092, 0.092, 0.088, 0.09)]  # flaring out a little at the top: a soft roll
+    collar = Loft(collar_keys, round_r=0.018)
     collar_hollow = Loft(collar_keys, cap=(False, False), disp=lambda z, th: -0.013)
-    hood = lambda p: ellipsoid(p, (0, 0.142, 1.47), (0.15, 0.045, 0.12))  # lying flat on the back
-    hood_roll = lambda p: capsule(p, (-0.09, 0.128, 1.575), (0.09, 0.128, 1.575), 0.024)
+    hood = lambda p: ellipsoid(p, (0, 0.142, 1.47), (0.16, 0.05, 0.125))  # lying flat on the back, big enough to read
+    hood_roll = lambda p: capsule(p, HOOD_RIM[0], HOOD_RIM[1], HOOD_RIM[2])  # from above
     hood_dip = lambda p: ellipsoid(p, (0, 0.18, 1.50), (0.09, 0.03, 0.06))  # the hood's opening
 
     def f(p):
         z, y = p[:, 2], p[:, 1]
         core = body(p)
-        top = 1.64 + 0.3 * y  # the collar's top: low under the chin, high at the nape
-        c = smax(collar(p), z - top, 0.006)
+        c = smax(collar(p), z - collar_top(y), 0.012)
         d = smin(core, c, 0.025)
         h = smax(smin(hood(p), hood_roll(p), 0.03), -hood_dip(p), 0.02)
         d = smin(d, h, 0.03)
-        placket = np.maximum(np.maximum(np.abs(p[:, 0]) - 0.016, core - 0.006), y)
+        placket = np.maximum(np.maximum(np.abs(p[:, 0]) - PLACKET_HALF, core - 0.006), y)
         d = smin(d, np.maximum(placket, z - 1.60), 0.004)
         for side in (-1, 1):  # the chest pockets' zips: flat strips, no bulge (a bulge read as a chest)
             zip_ = np.maximum(np.maximum(np.abs(p[:, 0] - side * 0.105) - 0.004, np.abs(z - 1.25) - 0.065), core - 0.0025)
@@ -313,20 +320,31 @@ def pants():
 
     def f(p):
         d = smin(seat(p), legs(p), 0.04)
+        d = smin(d, smax(d - 0.003, knee_panel(p), 0.006), 0.002)  # the knee panels, 3 mm proud: an accent
         d = smax(d, p[:, 2] - (1.12 - 2.0 * (p[:, 0] ** 2 + p[:, 1] ** 2)), 0.03)  # domed top, inside the jacket
         return smax(d, -holes(p), 0.003)
     return f
 
 
+def knee_panel(p):
+    """the knee panels' outline, negative inside: over the front of each knee, a reinforced patch in a contrast colour"""
+    lateral = np.abs(np.abs(p[:, 0]) - 0.111) - 0.075
+    return smax(smax(np.abs(p[:, 2] - 0.50) - 0.065, p[:, 1] + 0.085, 0.02), lateral, 0.02)
+
+
 def waistband():
     """the waistband, in the pants' slot and darkened through the occlusion channel: a band 8 mm proud of the pants"""
     body = pants()
-    return lambda p: smax(body(p) - 0.008, np.abs(p[:, 2] - 0.79) - 0.03, 0.004)  # 4 cm show under the hem
+    return lambda p: smax(body(p) - 0.008, np.abs(p[:, 2] - 0.895) - 0.025, 0.004)  # 1 cm shows under the hem
 
 
 # ---------------------------------------------------------------- boots
 
 def boots():
+    return both_sides(boot_left())
+
+
+def boot_left():
     sole = Loft([(-0.215, 0.10, -0.010, 0.045, 0.045, 0.019, 0.017), (-0.17, 0.10, -0.012, 0.063, 0.063, 0.018, 0.018),
                  (-0.08, 0.10, -0.012, 0.066, 0.066, 0.018, 0.018), (0.06, 0.10, -0.012, 0.062, 0.062, 0.018, 0.018),
                  (0.098, 0.10, -0.012, 0.055, 0.055, 0.018, 0.018)], axis="y", n=4, round_r=0.02)
@@ -337,7 +355,7 @@ def boots():
     shaft = Loft([(0.02, 0.10, 0.015, 0.06, 0.06, 0.075, 0.075), (0.15, 0.10, 0.01, 0.062, 0.062, 0.07, 0.068),
                   (0.25, 0.10, 0.005, 0.066, 0.066, 0.075, 0.07), (0.27, 0.10, 0.005, 0.066, 0.066, 0.075, 0.07)],
                  round_r=0.02)
-    return both_sides(lambda p: smin(smin(sole(p), upper(p), 0.012), shaft(p), 0.03))
+    return lambda p: smin(smin(sole(p), upper(p), 0.012), shaft(p), 0.03)
 
 
 # ---------------------------------------------------------------- reference body (not exported)
