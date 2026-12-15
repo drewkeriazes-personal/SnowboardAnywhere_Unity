@@ -4,7 +4,7 @@
 // through one epic's cards before taking the next epic: the cards covering the most open or gap rows of
 // docs/parity-audit.md first (parity.mjs), then Ready, then the oldest.
 //
-//   node tools/office/claim.mjs next [--epic <ref>] [--max 3] [--dry-run]     (cwd: the main checkout)
+//   node tools/office/claim.mjs next [--epic <ref>] [--max 6] [--dry-run]     (cwd: the main checkout)
 //   node tools/office/claim.mjs <issue>                                       claim that card
 //
 // <ref> is the epic the printed JSON names (`SnowboardAnywhere#906`, or `#191` for one in this repo). Without --epic,
@@ -79,7 +79,7 @@ const args = process.argv.slice(2);
 const opt = (name, dflt) => (args.includes(name) ? args[args.indexOf(name) + 1] : dflt);
 const target = args[0];
 if (!target || !(target === 'next' || /^\d+$/.test(target))) {
-  console.error('usage: node tools/office/claim.mjs next|<issue> [--epic <ref>] [--max 3] [--dry-run]');
+  console.error('usage: node tools/office/claim.mjs next|<issue> [--epic <ref>] [--max 6] [--dry-run]');
   process.exit(2);
 }
 
@@ -96,7 +96,7 @@ if (audit.status === 0) parity = parityRows(audit.stdout);
 let candidates;
 if (target === 'next') {
   const inFlight = cards.filter((c) => c.labels.includes('status: in progress') && teamBranches.has(c.number)).length;
-  const max = Number(opt('--max', 3));
+  const max = Number(opt('--max', 6));
   if (inFlight >= max) {
     console.log(`WIP limit: ${inFlight} of the team's cards in progress (max ${max}). Review or merge some first.`);
     process.exit(3);
