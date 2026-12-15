@@ -32,7 +32,6 @@ namespace SnowboardAnywhere.Lifts.Tests
         public void Open()
         {
             _errors = new ConcurrentQueue<string>(); // NUnit keeps one fixture for every test
-            _errors.Enqueue("bite");
             var stream = new PackStream(PackReader.Load(Repo.PackDir("synth")), _errors.Enqueue);
             _session = new RideSession(stream);
             // the scene's network (LiftNetwork.Unity.cs) with nothing drawn: the shipped tower rule, every lift shown
