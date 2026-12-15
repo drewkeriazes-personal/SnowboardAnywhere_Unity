@@ -26,6 +26,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The race against the ghost (gaps, pass) and its HUD marker: `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/GhostRace.cs#GhostRace`, `unity/Assets/Game/UI/Hud/GhostMarker.cs#GhostMarker`
 - The minimap: `unity/Assets/Game/UI/Map/MiniMap.cs#MiniMap`
 - The menu's ghosts: `unity/Assets/Game/UI/AttractGhosts.cs#AttractGhosts`
+- The main menu's title facts and resort card line: `unity/Assets/Game/UI/MenuInfo.cs#MenuInfo`
 
 ## Sim tests and golden traces
 - Tests: `dotnet/SnowboardAnywhere.Sim.Tests/`, run with `dotnet test dotnet/SnowboardAnywhere.Sim.Tests`

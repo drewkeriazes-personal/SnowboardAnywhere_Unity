@@ -5,15 +5,6 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>what the menu names: counted from the pack and the shot, never typed (TS MainMenuOpts)</summary>
-    public struct MenuInfo
-    {
-        public string place, region, facts, resortName, resortMeta, start;
-        public int built;
-        /// <summary>the pack did not pass the resort quality gate yet: its card says Preview</summary>
-        public bool preview;
-    }
-
     /// <summary>
     /// FEAT-454 (U-71): the TS FEAT-128 main menu (ui/MainMenu.ts, layout B) in UI Toolkit, built from code and styled by
     /// Theme.uss (TS theme.css): the place as the title over the live resort, one big RIDE naming the mode, the card row
