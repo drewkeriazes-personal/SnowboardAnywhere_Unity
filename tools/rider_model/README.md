@@ -15,7 +15,7 @@ blender --background --factory-startup --python tools/rider_model/render_rider.p
 ```
 
 `build_rider.py` says what the FBX carries per vertex; `correctives.py` how the shape keys are driven; `binding.py` the
-binding's frame. Renders and comparison sheets go to `docs/compare/rider-model/`.
+binding's frame. Renders, comparison sheets and the reference images stay local, out of git: `docs/compare/rider-model/` (gitignored) and Drew's copy at `C:\Users\Drew\Projects\SA_Unity\rider-model-renders\` (`reference/` holds the references).
 
 References: Drew's photos and two turnaround videos of paid Sketchfab assets (look only, never copied, traced or
 imported), board and binding pictures (look only), and "Snowboarder Onirix" (https://skfb.ly/oYyrt) by onirix, licensed

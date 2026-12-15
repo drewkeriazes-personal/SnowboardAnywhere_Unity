@@ -105,7 +105,7 @@ namespace SnowboardAnywhere.Settings.Tests
             e.Live.obj("outfit")["jacket"] = "#000000";
             var whats = e.Reset("rider");
             Assert.AreEqual("blue", e.Live.str("goggleLens"), "the outfit preset carries a lens, but the lens is Camera's");
-            Assert.AreEqual("#ef4444", e.Live.obj("outfit")["jacket"]);
+            Assert.AreEqual("#eef1f4", e.Live.obj("outfit")["jacket"]);
             CollectionAssert.Contains(whats, "outfit");
             e.Reset("camera");
             Assert.AreEqual("rose", e.Live.str("goggleLens"), "Camera's own reset does reset it");

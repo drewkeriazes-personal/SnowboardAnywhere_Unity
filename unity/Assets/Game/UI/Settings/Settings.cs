@@ -57,6 +57,7 @@ namespace SnowboardAnywhere.Game.UI
 
         public static readonly Dictionary<string, Dictionary<string, string>> OUTFIT_PRESETS = new Dictionary<string, Dictionary<string, string>>
         {
+            ["Snow day"] = Outfit("#eef1f4", "#b8a27a", "#1a1a1a", "#2b2b2b", "#1a1a1a"),
             ["Classic red"] = Outfit("#ef4444", "#1f2937", "#111111", "#1d4ed8", "#111111"),
             ["All black"] = Outfit("#15171c", "#0f1114", "#0a0a0a", "#2a2a2a", "#111111"),
             ["Neon 90s"] = Outfit("#d6ff00", "#ff2d95", "#00e5ff", "#ff6a00", "#d6ff00"),
@@ -78,7 +79,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>FEAT-130: the goggle lens that comes with each outfit preset</summary>
         public static readonly Dictionary<string, string> OUTFIT_LENS = new Dictionary<string, string>
         {
-            ["Classic red"] = "rose", ["All black"] = "purple", ["Neon 90s"] = "yellow", ["Powder blue"] = "blue", ["Forest"] = "green", ["Safety orange"] = "orange",
+            ["Snow day"] = "blue", ["Classic red"] = "rose", ["All black"] = "purple", ["Neon 90s"] = "yellow", ["Powder blue"] = "blue", ["Forest"] = "green", ["Safety orange"] = "orange",
         };
 
         /// <summary>FEAT-124 default layout: up to two KeyboardEvent.code bindings per action (Mouse2 is the right button)</summary>
@@ -137,7 +138,7 @@ namespace SnowboardAnywhere.Game.UI
             ("treeDensity", 0.6), ("forestDensity", 0.6), ("pixelRatio", 1.0),
             ("fov", 68.0), ("targetFps", 60.0), ("cachePacks", true), ("speedFov", false), ("camShake", false), ("speedLines", false), ("invertSteer", false), ("camera", "chase"), ("seeThroughTrees", true), ("keepBuiltData", true),
             ("fpVignette", true), ("goggleStrength", 0.05), ("goggleLens", "rose"), ("lensStrength", 1.0), ("fpShake", 0.0), ("showMarkers", true), ("showLabels", true), ("roadsOnSnow", false), ("liftLines", true), ("timeTrials", false),
-            ("pressBalance", "on"), ("outfit", OUTFIT_PRESETS["Classic red"].ToDictionary(kv => kv.Key, kv => (object)kv.Value)), ("discipline", "board"), ("stance", "regular"), ("fallLine", "real"), ("jumpMode", "real"),
+            ("pressBalance", "on"), ("outfit", OUTFIT_PRESETS["Snow day"].ToDictionary(kv => kv.Key, kv => (object)kv.Value)), ("discipline", "board"), ("stance", "regular"), ("fallLine", "real"), ("jumpMode", "real"),
             ("timeOfDay", "pack"), ("month", 2.0), ("units", "imperial"), ("keys", MigrateKeys(null).keys),
             ("outrun", Obj(("difficulty", "normal"), ("escape", "base"), ("gentle", false))),
             ("padKeys", MigratePadKeys(null)), ("inputView", false), ("rumble", true), ("vibration", 0.8), ("padDead", 0.18), ("padTrigDead", 0.3), ("lookSens", 1.0), ("invertLookY", false),
