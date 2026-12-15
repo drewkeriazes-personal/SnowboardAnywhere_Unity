@@ -26,6 +26,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Ghost abilities (the path under the player's board): `unity/Assets/Game/Rider/GhostPatch.cs#GhostPatch`, `unity/Assets/Game/Rider/GhostBanks.cs#GhostBanks`, `unity/Assets/Game/Rider/GhostMelt.cs#GhostMelt`, `unity/Packages/com.snowboardanywhere.sim/Runtime/SnowConditions.cs#ISnowPatch`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Jumps.cs#BermTurn`
 - The race against the ghost (gaps, pass) and its HUD marker: `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/GhostRace.cs#GhostRace`, `unity/Assets/Game/UI/Hud/GhostMarker.cs#GhostMarker`
 - The minimap: `unity/Assets/Game/UI/Map/MiniMap.cs#MiniMap`
+- The map's engine-free cores (2D view, base image, mountain view orbit, flight and marks): `unity/Assets/Game/UI/Map/MapViewport.cs#MapViewport`, `unity/Assets/Game/UI/Map/BaseMap.cs#BaseMap`, `unity/Assets/Game/UI/Map/MountainOrbit.cs#MountainOrbit`, `unity/Assets/Game/UI/Map/MountainMarks.cs#MountainMarks`; tests in `dotnet/SnowboardAnywhere.Map.Tests/`
 - The menu's ghosts: `unity/Assets/Game/UI/AttractGhosts.cs#AttractGhosts`
 
 ## Sim tests and golden traces

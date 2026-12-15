@@ -1,18 +1,33 @@
 using System;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.UI.Map;
+using SnowboardAnywhere.Sim;
 
-namespace SnowboardAnywhere.Game.UI.Map.Tests
+namespace SnowboardAnywhere.Map.Tests
 {
     /// <summary>
-    /// -x -y -h over the saved drop-in and the resort start (TS Session.ts:92-95, `at.x ?? saved?.x ?? start.x`, h in
-    /// degrees), and when that is a custom start at all (TS spawn.ts hasCustomStart: -x, -y or a drop-in, not -h alone).
+    /// The map drop-in saved as TS saves it, and -x -y -h over the saved drop-in and the resort start (TS Session.ts:92-95,
+    /// `at.x ?? saved?.x ?? start.x`, h in degrees), and when that is a custom start at all (TS spawn.ts hasCustomStart).
     /// </summary>
-    public sealed class SpawnOverTests
+    public sealed class SpawnTests
     {
         const double SX = 10, SY = 20, SH = 0.5;
         static readonly double[] Saved = { 100, 200, 1.5 };
 
         static double[] Over(double[] saved, double? x, double? y, double? h) => Spawn.Over(saved, x, y, h, SX, SY, SH);
+
+        [Test]
+        public void SpawnSavesAsTs()
+        {
+            var store = new MemorySaveStore();
+            Spawn.Save(store, "vail", 1551.25, -4069.5, -1.75);
+            Assert.AreEqual("{\"x\":1551.25,\"y\":-4069.5,\"h\":-1.75}", store.getItem("spawn:vail"));
+            CollectionAssert.AreEqual(new[] { 1551.25, -4069.5, -1.75 }, Spawn.Load(store, "vail"));
+            store.setItem("spawn:vail", "not json");
+            Assert.IsNull(Spawn.Load(store, "vail"), "a bad save reads as none");
+            Spawn.Reset(store, "vail");
+            Assert.IsNull(store.getItem("spawn:vail"));
+        }
 
         [Test]
         public void EachCoordinateOnItsOwn()
