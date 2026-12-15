@@ -31,6 +31,8 @@ namespace SnowboardAnywhere.Game.Cameras
         const float GlanceLow = 0.2f, GlanceHigh = 0.72f;
         /// <summary>first-person head steadying time (s) and the slope pitch easing (s)</summary>
         const float FpSteady = 0.12f, FpPitchTau = 0.4f;
+        /// <summary>rate (1/s) the first person view rights itself once a flip is back on the snow (the fp roll's rate)</summary>
+        const float FpFlipSettle = 6;
         /// <summary>rate (1/s) the chase cameras turn toward the travel direction on a full mogul field</summary>
         const float BumpYawRate = 3.3f;
         static readonly CameraMode[] Order =
@@ -44,7 +46,7 @@ namespace SnowboardAnywhere.Game.Cameras
         float _yaw, _pitch = -0.2f;
         Float3 _freePos;
         // first person
-        float _lookYaw, _lookPitch, _fpRoll, _fpPitch, _fpBob, _fpDip;
+        float _lookYaw, _lookPitch, _fpRoll, _fpPitch, _fpBob, _fpDip, _fpFlip;
         double _fpZ = double.NaN, _fpZv;
         Float3 _fpLook;
         // chase free look
