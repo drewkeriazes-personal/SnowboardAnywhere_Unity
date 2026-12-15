@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SnowboardAnywhere.Game.RiderBody;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.People.Tests
@@ -28,6 +29,35 @@ namespace SnowboardAnywhere.Game.People.Tests
                     for (int i = 0; i < m.subMeshCount; i++) Assert.Greater(m.GetTriangles(i).Length, 0, $"{m.name} {mats[i].name}");
                     Object.DestroyImmediate(m);
                 }
+            }
+            finally
+            {
+                bake.Destroy();
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        /// <summary>a modelled round bakes from its far mesh (Rider_LOD1) where it has one, the full body where not (v1)</summary>
+        [Test]
+        public void BakesTheModelsFarMesh()
+        {
+            var root = new GameObject("bake check");
+            var bake = new PeopleBake(root.transform);
+            var outfit = new Outfit { jacket = "#ff0000", pants = "#00ff00", helmet = "#0000ff", board = "#ffffff", gloves = "#000000" };
+            int Tris(RiderModel m)
+            {
+                bake.Model = m;
+                bake.Sitter(Matrix4x4.identity, outfit, 0.3f);
+                var mesh = bake.Take("check", out _);
+                int n = mesh.triangles.Length / 3;
+                Object.DestroyImmediate(mesh);
+                return n;
+            }
+            try
+            {
+                int v1 = Tris(RiderModel.V1), v3 = Tris(RiderModel.V3);
+                Assert.Greater(v1, 12000, "v1 has no LOD1: the full body");
+                Assert.Less(v3, 4500, "v3: LOD1 (about 2.8k) and the board");
             }
             finally
             {
