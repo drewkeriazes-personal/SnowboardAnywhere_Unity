@@ -57,13 +57,13 @@ namespace SnowboardAnywhere.Game.UI
 
         public static readonly Dictionary<string, Dictionary<string, string>> OUTFIT_PRESETS = new Dictionary<string, Dictionary<string, string>>
         {
-            ["Snow day"] = Outfit("#eef1f4", "#b8a27a", "#1a1a1a", "#2b2b2b", "#1a1a1a"),
             ["Classic red"] = Outfit("#ef4444", "#1f2937", "#111111", "#1d4ed8", "#111111"),
             ["All black"] = Outfit("#15171c", "#0f1114", "#0a0a0a", "#2a2a2a", "#111111"),
             ["Neon 90s"] = Outfit("#d6ff00", "#ff2d95", "#00e5ff", "#ff6a00", "#d6ff00"),
             ["Powder blue"] = Outfit("#7dd3fc", "#1e3a8a", "#f8fafc", "#0ea5e9", "#1e3a8a"),
             ["Forest"] = Outfit("#2f6b3a", "#3b2f2f", "#d9b08c", "#8b5a2b", "#3b2f2f"),
             ["Safety orange"] = Outfit("#ff7a00", "#111827", "#ffffff", "#111827", "#ff7a00"),
+            ["Snow day"] = Outfit("#eef1f4", "#b8a27a", "#1a1a1a", "#2b2b2b", "#1a1a1a"),
         };
         static Dictionary<string, string> Outfit(string jacket, string pants, string helmet, string board, string gloves) =>
             new Dictionary<string, string> { ["jacket"] = jacket, ["pants"] = pants, ["helmet"] = helmet, ["board"] = board, ["gloves"] = gloves };
@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>FEAT-130: the goggle lens that comes with each outfit preset</summary>
         public static readonly Dictionary<string, string> OUTFIT_LENS = new Dictionary<string, string>
         {
-            ["Snow day"] = "blue", ["Classic red"] = "rose", ["All black"] = "purple", ["Neon 90s"] = "yellow", ["Powder blue"] = "blue", ["Forest"] = "green", ["Safety orange"] = "orange",
+            ["Classic red"] = "rose", ["All black"] = "purple", ["Neon 90s"] = "yellow", ["Powder blue"] = "blue", ["Forest"] = "green", ["Safety orange"] = "orange", ["Snow day"] = "blue",
         };
 
         /// <summary>FEAT-124 default layout: up to two KeyboardEvent.code bindings per action (Mouse2 is the right button)</summary>

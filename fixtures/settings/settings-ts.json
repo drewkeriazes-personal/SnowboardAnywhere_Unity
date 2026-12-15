@@ -1831,10 +1831,6 @@
      "value": "Snow day",
      "opts": [
       [
-       "Snow day",
-       "Snow day"
-      ],
-      [
        "Classic red",
        "Classic red"
       ],
@@ -1857,6 +1853,10 @@
       [
        "Safety orange",
        "Safety orange"
+      ],
+      [
+       "Snow day",
+       "Snow day"
       ]
      ],
      "presets": null
@@ -3817,10 +3817,6 @@
        "Custom"
       ],
       [
-       "Snow day",
-       "Snow day"
-      ],
-      [
        "Classic red",
        "Classic red"
       ],
@@ -3843,6 +3839,10 @@
       [
        "Safety orange",
        "Safety orange"
+      ],
+      [
+       "Snow day",
+       "Snow day"
       ]
      ],
      "presets": null
