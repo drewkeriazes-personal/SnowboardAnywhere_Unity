@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,8 +8,9 @@ namespace SnowboardAnywhere.Game.UI
     /// press is held. Up is the heading's front end (W, the stick up), down the back end (S). Colourblind safe: the sweet
     /// spot is green between two ticks, and the ends carry shapes as well as red: a cross at the loaded end (you slam)
     /// and a flat bar at the other (the board drops flat). It fades in and out with the press (Hud.uss); after a press
-    /// ends the needle stays where it was lost while the meter fades. Port of game/src/ui/PressMeter.ts, drawn with
-    /// Painter2D in the SVG's units times <see cref="Scale"/>.
+    /// ends the needle stays where it was lost while the meter fades. What it shows is <see cref="PressMeterState"/>; this
+    /// places and paints it. Port of game/src/ui/PressMeter.ts, drawn with Painter2D in the SVG's units times
+    /// <see cref="Scale"/>.
     /// </summary>
     public sealed class PressMeter
     {
@@ -28,11 +28,7 @@ namespace SnowboardAnywhere.Game.UI
         };
 
         public readonly VisualElement el = new VisualElement { name = "press-meter", pickingMode = PickingMode.Ignore };
-        /// <summary>the loaded end: +1 the top, -1 the bottom</summary>
-        double _dir;
-        /// <summary>the needle's balance as drawn, and each end's growth toward 1 as the needle nears it (top, bottom)</summary>
-        float _needle;
-        readonly float[] _near = new float[2];
+        readonly PressMeterState _state = new PressMeterState();
 
         public PressMeter()
         {
@@ -42,13 +38,11 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>shown, or still fading out (the HUD keeps placing it over the head until then)</summary>
-        public bool Visible { get; private set; }
-        /// <summary>the needle's angle on screen, degrees anticlockwise from pointing right</summary>
-        public float NeedleDegrees => _needle * Swing;
-        /// <summary>the cross (the end that slams) is at the top</summary>
-        public bool CrossAtTop => _dir > 0;
+        public bool Visible => _state.Visible;
+        /// <summary>an end's growth as the needle nears it, the top (0) or bottom (1)</summary>
+        float Near(int end) => (float)_state.Near(end);
         /// <summary>the glyph at the top (0) or bottom (1): its scale, 0.8 to 1.3 as the needle nears it</summary>
-        float EndScale(int end) => 0.8f + 0.5f * _near[end];
+        float EndScale(int end) => 0.8f + 0.5f * Near(end);
         /// <summary>the meter's top left in the HUD</summary>
         public Vector2 Position => new Vector2(el.style.left.value.value, el.style.top.value.value);
 
@@ -59,25 +53,15 @@ namespace SnowboardAnywhere.Game.UI
         /// </summary>
         public void Update(bool pressing, double balance, double dir, Vector2? at)
         {
-            if (pressing)
-            {
-                _dir = dir;
-                _needle = (float)Math.Max(-1.1, Math.Min(1.1, balance));
-                // the end the needle is heading for grows as it gets close
-                _near[0] = Math.Max(0, _needle - 0.5f) / 0.5f;
-                _near[1] = Math.Max(0, -_needle - 0.5f) / 0.5f;
-                el.MarkDirtyRepaint();
-            }
-            if ((pressing || Visible) && at is Vector2 p)
+            bool wasVisible = _state.Visible;
+            _state.Update(pressing, balance, dir);
+            if (pressing) el.MarkDirtyRepaint();
+            if ((pressing || wasVisible) && at is Vector2 p)
             {
                 el.style.left = Mathf.Round(p.x - (CX + 0.8f * R) * Scale);
                 el.style.top = Mathf.Round(p.y - H * Scale);
             }
-            if (pressing != Visible)
-            {
-                Visible = pressing;
-                el.EnableInClassList("show", pressing);
-            }
+            if (pressing != wasVisible) el.EnableInClassList("show", pressing);
         }
 
         /// <summary>off at once (the ride is over)</summary>
@@ -100,7 +84,8 @@ namespace SnowboardAnywhere.Game.UI
             // the sweet spot's edges
             foreach (var b in new[] { -0.3f, 0.3f }) Line(g, Pt(b, R - 8), Pt(b, R + 8), Color.white, 2.5f, LineCap.Butt);
             for (int i = 0; i < 2; i++) End(g, i);
-            Vector2 n0 = Pt(_needle, R - 20), n1 = Pt(_needle, R + 10);
+            float needle = (float)_state.Needle;
+            Vector2 n0 = Pt(needle, R - 20), n1 = Pt(needle, R + 10);
             Line(g, n0, n1, new Color(0, 0, 0, 0.85f), 7, LineCap.Round);
             Line(g, n0, n1, Color.white, 4, LineCap.Round);
             g.fillColor = Color.white;
@@ -117,10 +102,10 @@ namespace SnowboardAnywhere.Game.UI
         {
             bool top = i == 0;
             var c = Pt(top ? EndAt : -EndAt, R);
-            float s = EndScale(i), alpha = 0.55f + 0.45f * _near[i];
+            float s = EndScale(i), alpha = 0.55f + 0.45f * Near(i);
             Vector2 P(float x, float y) => c + new Vector2(x, y) * (s * Scale);
             float Wd(float w) => w * s;
-            if (CrossAtTop == top)
+            if (_state.CrossAtTop == top)
             {
                 foreach (var (w, col) in new[] { (5f, new Color(0, 0, 0, 0.7f)), (2.6f, Hex(0xef4444)) })
                 {
