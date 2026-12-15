@@ -8,6 +8,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHECK = os.path.join(REPO, "tools", "office", "check.mjs").replace("\\", "/")
+LOCK = os.path.join(REPO, "tools", "unity_lock.mjs").replace("\\", "/")
 
 
 def tests_for(*changed):
@@ -95,9 +96,11 @@ class PassedAtTests(unittest.TestCase):
 
 
 def with_lock(lock_dir):
-    """withUnityLock with no wait: (status, whether fn ran, whether the lock folder is left)"""
-    script = (f"import fs from 'node:fs'; import {{ withUnityLock }} from 'file:///{CHECK.lstrip('/')}';"
-              f"let ran = false; const r = withUnityLock({json.dumps(lock_dir)}, () => {{ ran = true; return {{ status: 0 }}; }}, 0, 0);"
+    """withUnitySlot with one slot and no wait: (status, whether fn ran, whether the slot's lock folder is left)"""
+    office = os.path.dirname(lock_dir)
+    script = (f"import fs from 'node:fs'; import {{ withUnitySlot }} from 'file:///{LOCK.lstrip('/')}';"
+              f"let ran = false; const r = withUnitySlot({json.dumps(office)}, () => {{ ran = true; return {{ status: 0 }}; }},"
+              f" {{ slots: 1, waitMs: 0, pollMs: 0 }});"
               f"console.log(JSON.stringify([r.status, ran, fs.existsSync({json.dumps(lock_dir)})]));")
     out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
     return tuple(json.loads(out.stdout))
@@ -113,7 +116,7 @@ def make_lock(lock_dir, pid):
 class UnityLockTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.lock = os.path.join(self.tmp.name, "unity.lock")
+        self.lock = os.path.join(self.tmp.name, "unity-slot-0.lock")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -133,6 +136,16 @@ class UnityLockTests(unittest.TestCase):
     def test_a_lock_being_made_counts_as_live(self):
         make_lock(self.lock, None)
         self.assertEqual(with_lock(self.lock), (1, False, True))
+
+    def test_a_second_slot_runs_beside_a_held_first(self):
+        make_lock(self.lock, os.getpid())
+        script = (f"import fs from 'node:fs'; import {{ withUnitySlot }} from 'file:///{LOCK.lstrip('/')}';"
+                  f"let inside = false; const r = withUnitySlot({json.dumps(self.tmp.name)},"
+                  f" () => {{ inside = fs.existsSync({json.dumps(self.lock.replace('-0.', '-1.'))}); return {{ status: 0 }}; }},"
+                  f" {{ slots: 2, waitMs: 0, pollMs: 0 }});"
+                  f"console.log(JSON.stringify([r.status, inside]));")
+        out = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [0, True])
 
     def test_an_empty_lock_older_than_a_minute_is_taken_over(self):
         make_lock(self.lock, None)
