@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The ride's mode flow (unity/Assets/Game/App/RideModes.cs and the modes, lift keys and host interface it uses), which
+  <!-- The ride's mode flow (unity/Assets/Game/App/RideModes.cs and the modes, lift keys, lift picker rules and host interface it uses), which
        has no UnityEngine reference, tested without Unity or a pack. RideFlow, LiftFlow and MapFlow are its Unity side. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -12,11 +12,16 @@
     <Compile Include="../../unity/Assets/Game/App/IRide.cs" />
     <Compile Include="../../unity/Assets/Game/App/IRideHost.cs" />
     <Compile Include="../../unity/Assets/Game/App/LiftKeys.cs" />
+    <Compile Include="../../unity/Assets/Game/App/LiftPick.cs" />
     <Compile Include="../../unity/Assets/Game/App/Modes.cs" />
     <Compile Include="../../unity/Assets/Game/App/RideKeys.cs" />
     <Compile Include="../../unity/Assets/Game/App/RideModes.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RestartHold.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/ContextPrompt.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/IKeyLabels.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/ILiftPickerView.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />

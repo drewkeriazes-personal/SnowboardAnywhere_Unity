@@ -50,7 +50,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Values a pack and the game share (MapPacker's contract copy, `node tools/sync_contract.mjs`): `unity/Packages/com.snowboardanywhere.pack/Runtime/PackContract.cs#PackContract`, the game's one instance `unity/Assets/Game/World/ShippedContract.cs#ShippedContract`
 - The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
-- Riding a lift (E, the picker, the prompt): `unity/Assets/Game/Ride/RideSession.cs#RideSession`, `unity/Assets/Game/App/LiftFlow.cs#LiftFlow`
+- Riding a lift (E, the picker, the prompt): `unity/Assets/Game/Ride/RideSession.cs#RideSession`, `unity/Assets/Game/App/LiftFlow.cs#LiftFlow`, `unity/Assets/Game/App/LiftPick.cs#LiftPick`
 - Lift rules without Unity (maze plans and rope walls, rebuilds, reveal, boarding): `unity/Assets/Game/Lifts/LiftLines.cs#LiftLines`, `unity/Assets/Game/Lifts/LiftNetwork.cs#LiftNetwork`; their meshes `unity/Assets/Game/Lifts/LiftLines.Unity.cs`, `unity/Assets/Game/Lifts/LiftNetwork.Unity.cs`
 - The ride's modes, keys and frame order (pick, restart, pause, map, trial, Outrun): `unity/Assets/Game/App/RideModes.cs#RideModes`, its Unity side `unity/Assets/Game/App/RideFlow.Host.cs#RideFlow`, E and the strap `unity/Assets/Game/App/LiftKeys.cs#LiftKeys`
 - The replay viewer and the rewind (K, Backspace): `unity/Assets/Game/App/ReplayFlow.cs#ReplayFlow`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/ReplayViewer.cs#ReplayViewer`

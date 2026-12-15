@@ -78,9 +78,11 @@ namespace SnowboardAnywhere.Game.UI
                 return $"{Title($"{lr.choices.Count} lifts here")}\n{k("lift")} {strapIn}pick a lift{strap}{said}";
             if (lr.canBoard) return $"{name}\n{k("lift")} {strapIn}{Verb(lr.nearby.kind)}{strap}{said}";
             if (lr.blocker == "fast") return $"{name}\nslow down to board {(s.UsingPad ? k("brake") : Key("↓"))} brake{said}";
-            string dist = s.Metric ? $"{Units.F(lr.nearbyDist, 0)} m" : $"{Units.F(lr.nearbyDist * 3.28084, 0)} ft";
-            return $"{name}\nride to the lift{Dim(dist)} then {k("lift")}{strap}{said}";
+            return $"{name}\nride to the lift{Dim(Distance(lr.nearbyDist, s.Metric))} then {k("lift")}{strap}{said}";
         }
+
+        /// <summary>a distance in whole metres, or in feet</summary>
+        public static string Distance(double m, bool metric) => metric ? $"{Units.F(m, 0)} m" : $"{Units.F(m * 3.28084, 0)} ft";
 
         /// <summary>an action's pad glyphs marked as a key while a pad is in use, else null</summary>
         static string Pad(in ContextPromptState s, string action) => s.PadKey(action) is var p && p.Length > 0 ? Key(p) : null;
