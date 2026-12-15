@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Game.EditorTests
                 var own = Shoot(cam, rt);
                 trees.nearFirst = true;
                 var ordered = Shoot(cam, rt);
-                int[] nearToFar = { 0, TreeRenderer.MidDraws, TreeRenderer.NearKits, 2 * TreeRenderer.NearKits, 2 * TreeRenderer.NearKits + 1 };
+                int[] nearToFar = { 0, TreeDrawMap.MidDraws, TreeDrawMap.NearKits, 2 * TreeDrawMap.NearKits, 2 * TreeDrawMap.NearKits + 1 };
                 var queues = System.Array.ConvertAll(nearToFar, d => trees.DrawMaterial(d).renderQueue);
 
                 var a = own.GetPixels32(); var b = ordered.GetPixels32();
