@@ -158,9 +158,7 @@ namespace SnowboardAnywhere.Game.Cameras
                 return;
             }
             if (_fpFlip == 0) return;
-            const float Turn = 2 * UnityMath.PI;
-            _fpFlip -= Turn * (float)Math.Floor(_fpFlip / Turn + 0.5f);
-            _fpFlip *= UnityMath.Exp(-dt * FpFlipSettle);
+            _fpFlip = (float)RiderMath.Wrap(_fpFlip) * UnityMath.Exp(-dt * FpFlipSettle);
             if (Math.Abs(_fpFlip) < 1e-4f) _fpFlip = 0;
         }
 
