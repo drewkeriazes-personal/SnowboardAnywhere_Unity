@@ -93,5 +93,13 @@ namespace SnowboardAnywhere.Game.RiderBody
             land = P(0.52f, E(8, 0, 0), E(40, 0, 0), E(-25, 0, 0), E(30, 0, -30), E(30, 0, 30), 70, 70, E(85, 0, -1.8f), E(85, 0, 1.8f), 125, 125),
             crash = P(0.3f, E(-70, 40, 60), E(30, 0, 20), E(20, 0, 0), E(-80, 0, -120), E(40, 0, 140), 90, 30, E(30, 0, -12), E(-20, 0, 15), 60, 20),
         };
+
+        // ---- seated on a chair or in a gondola (TS POSES.seated and SKI_POSES.seated): facing ahead, the legs by FK
+        /// <summary>The snowboarder seated: no hips yaw, so the chest faces the heading; the chest turned a little to the board</summary>
+        public static readonly Pose BoardSeated =
+            P(0.42f, E(0, 0, 0), E(5, 20, 0), E(0, 0, 0), E(-20, 0, -15), E(-20, 0, 15), 70, 70, E(85, 0, -11), E(85, 0, 11), 60, 60);
+        /// <summary>The skier seated</summary>
+        public static readonly Pose SkiSeated =
+            P(0.42f, E(0, 0, 0), E(5, 0, 0), E(0, 0, 0), E(-20, 0, -15), E(-20, 0, 15), 70, 70, E(85, 0, -3), E(85, 0, 3), 60, 60);
     }
 }
