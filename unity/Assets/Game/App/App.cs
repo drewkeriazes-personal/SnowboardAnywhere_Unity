@@ -151,7 +151,9 @@ namespace SnowboardAnywhere.Game.App
                 _releases.Installed += _ => _picker.Reload();
                 if (_builds != null) _builds.Watch.Changed += (all, changes) => _releases.Changed(changes);
                 _ = _releases.CheckStale();
-                _music = new MusicFlow(_profile.Saves, _screens.Toasts, _screens.SettingsScreen, Scene.Music, Http);
+                _music = new MusicFlow(_profile.Saves, _screens.Toasts, Scene.Music, Http);
+                _screens.SettingsScreen.musicDownload = _music.DownloadAndStatus;
+                _screens.SettingsScreen.musicStatus = _music.Status;
                 _music.Offer();
                 Wire();
                 _options.Changed += OnOption;
