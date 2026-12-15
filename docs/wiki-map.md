@@ -21,6 +21,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Seeded random numbers: `unity/Packages/com.snowboardanywhere.sim/Runtime/Rng.cs#Rng`
 - Shared SmoothStep, segment distance and point in polygon: `unity/Packages/com.snowboardanywhere.sim/Runtime/Geom2D.cs#Geom2D`
 - Modes (time trial, Outrun, replays, saves): `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/`
+- The modelled rider (Settings > Rider model): `unity/Assets/Game/Rider/RiderRigModel.cs#RiderRig`, the import and its list `unity/Assets/Game/Rider/Editor/RiderModelImport.cs#RiderModelImport`, `unity/Assets/Game/Rider/RiderModels.cs#RiderModels`; the Blender build `tools/rider_model/`
 - Time trial walls, beacons and ghost: `unity/Assets/Game/Riding/TrialWorld.cs#TrialWorld`, `unity/Assets/Game/Props/TrialRoute.cs#TrialRoute`, `unity/Assets/Game/Rider/GhostRider.cs#GhostRider`
 - Ghost styles, aura, wake and trail: `unity/Assets/Game/Rider/GhostLook.cs#GhostLook`, `unity/Assets/Game/Rider/GhostAura.cs#GhostAura`, `unity/Assets/Game/Rider/GhostWake.cs#GhostWake`, `unity/Assets/Game/Rider/GhostTrail.cs#GhostTrail`, `unity/Assets/Game/Rider/GhostFire.cs#GhostFire`
 - Ghost abilities (the path under the player's board): `unity/Assets/Game/Rider/GhostPatch.cs#GhostPatch`, `unity/Assets/Game/Rider/GhostBanks.cs#GhostBanks`, `unity/Assets/Game/Rider/GhostMelt.cs#GhostMelt`, `unity/Packages/com.snowboardanywhere.sim/Runtime/SnowConditions.cs#ISnowPatch`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Jumps.cs#BermTurn`
