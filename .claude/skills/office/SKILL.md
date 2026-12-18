@@ -21,7 +21,7 @@ The PR is the gate (Drew, Dec 10): Drew merges every PR by hand, and the PR bot 
    ```
    gh pr comment <pr> --body "Office run: <minutes> min, <total tokens> tokens, <tool uses> tool calls. Parity: <n> rows closed. Cases: <n>, <n> proved to bite. Critic: <n> challenges, <n> taken. Lessons: <each PR bot finding taken, and the rule that should have caught it, or none>."
    ```
-4. **Decision queue:** one open issue titled `Decision queue` (make it if there is none) holds only what waits on Drew, rewritten on each report: the ready PRs in merge order (stacked and conflicting ones last; drafts are still being built), each PR's taste calls and `Needs Drew:` line, and the stop-list items. Tell Drew it changed; he reads it instead of asking for the merge order.
+4. **Decision queue:** one open issue titled `Decision queue` (make it if there is none) holds only what waits on Drew, rewritten on each report by `node tools/office/queue.mjs --write` (it reads the PR bodies, so a taste call or `Needs Drew:` line belongs there): the ready PRs in merge order (stacked and conflicting ones last; drafts are still being built), each PR's taste calls and `Needs Drew:` line, and the stop-list items. Tell Drew it changed; he reads it instead of asking for the merge order.
 
 A builder BLOCKED on a missing fact: if the repo, `gh`, the TS checkout or the web holds it, find it and start a fresh builder with it in the brief. Otherwise it is on the stop list below.
 
