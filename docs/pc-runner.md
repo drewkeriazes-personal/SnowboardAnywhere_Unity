@@ -150,7 +150,7 @@ Builds that ship: player-build and release-build check out into `trusted\`, wher
 out or built, so nothing a PR compiled or imported reaches a player or a release zip through a shared
 `unity/Library` (The workspaces, above). This keeps PR build output apart; it is not a sandbox. unity-verify runs
 the PR's code as Drew, with his files and network, so that code could still write anywhere on the PC. That is why
-Unity verify is dispatched only for a PR Drew has read.
+Unity verify is dispatched only for a PR Drew has read. It is not routine: the office lead's end pass runs the same checks locally, and the runner stays for releases and the GPU round (Revisit: a failure the end pass missed that Unity verify would have caught).
 
 ## Setup (done once, Nov 30)
 

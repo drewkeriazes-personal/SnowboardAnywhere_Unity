@@ -85,12 +85,13 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(len(got), 1)
         self.assertIn("born-free/north: nothing was drawn", got[0])
 
-    def test_the_mac_budget_is_30_fps_on_low(self):
-        mac = BUDGETS["mac-air-low"]
-        self.assertEqual(call("check", report(preset="low", views=[row(frameMs=stat(30))], ride=[row("ride", "tuck", frameMs=stat(33))]), mac), [])
-        got = call("check", report(preset="low", views=[row(frameMs=stat(40))], ride=[]), mac)
+    def test_a_budget_for_a_preset_holds_runs_at_that_preset(self):
+        # no shipped profile names a preset; the check stays for a future Low preset profile
+        low = {"preset": "low", "views": {"frameMs.median": 33.3}, "ride": {"frameMs.median": 33.3}}
+        self.assertEqual(call("check", report(preset="low", views=[row(frameMs=stat(30))], ride=[row("ride", "tuck", frameMs=stat(33))]), low), [])
+        got = call("check", report(preset="low", views=[row(frameMs=stat(40))], ride=[]), low)
         self.assertEqual(got, ["born-free/north: frameMs.median 40 is over 33.3"])
-        self.assertIn("preset is medium", call("check", report(), mac)[0])
+        self.assertIn("preset is medium", call("check", report(), low)[0])
 
 
 class AgainstTests(unittest.TestCase):
