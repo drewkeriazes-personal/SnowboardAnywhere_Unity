@@ -30,6 +30,13 @@ class QueueTests(unittest.TestCase):
         order = run("mergeOrder", [pr(9, base="issue-7"), pr(7), pr(8), pr(10, draft=True), pr(11, base="issue-9")])
         self.assertEqual([p["number"] for p in order], [8, 7, 9, 11])
 
+    def test_a_conflicting_pr_goes_last_with_its_stack(self):
+        late = dict(pr(3), mergeable_state="dirty")
+        order = run("mergeOrder", [late, pr(4, base="issue-3"), pr(5), pr(6, base="issue-5"), pr(7)])
+        self.assertEqual([p["number"] for p in order], [7, 5, 6, 3, 4])
+        body = run("buildQueue", {"prs": [late], "merged": [], "issues": [], "now": NOW})
+        self.assertIn("**#3** PR 3. **Conflicts with its base.**", body)
+
     def test_decision_lines_skip_none_and_nothing(self):
         got = run("decisionLines", "- Taste call: the name `RunOptions`.\nTaste calls: none.\nNeeds Drew: a ride.\n"
                                    "Needs Drew: nothing on the GPU.\n\nNeeds Drew:\n- one\n- two\n\n## Tuning (taste calls, reply to flip)\nNot checked: Mac.")

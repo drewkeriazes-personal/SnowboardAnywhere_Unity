@@ -34,14 +34,18 @@ export function decisionLines(body) {
   };
 }
 
-/** Ready PRs in merge order: standalone PRs first (oldest first), then each stack, bottom PR first. */
+/** Ready PRs in merge order: standalone PRs first (oldest first), then each stack, bottom PR first, and anything
+ * that conflicts with its base (`mergeable_state` "dirty", from the single-PR endpoint) last, its whole stack with it. */
 export function mergeOrder(prs) {
   const ready = [...prs].filter((p) => !p.draft).sort((a, b) => a.number - b.number);
   const onTop = (p) => ready.filter((q) => q.base.ref === p.head.ref);
   const roots = ready.filter((p) => !ready.some((q) => q.head.ref === p.base.ref));
   const stack = (p, seen = new Set([p])) =>
     [p, ...onTop(p).filter((q) => !seen.has(q) && seen.add(q)).flatMap((q) => stack(q, seen))];
-  return [...roots.filter((p) => !onTop(p).length), ...roots.filter((p) => onTop(p).length).flatMap((p) => stack(p))];
+  const stacks = roots.map((p) => stack(p));
+  const dirty = (s) => s.some((p) => p.mergeable_state === 'dirty');
+  const rank = (s) => (dirty(s) ? 2 : s.length > 1 ? 1 : 0);
+  return stacks.map((s, i) => [s, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).flatMap(([s]) => s);
 }
 
 /** The queue body. `data`: { prs (open), merged (closed PRs), issues (open, PRs included), pending (labelled
@@ -55,7 +59,8 @@ export function buildQueue({ prs, merged, issues, pending = [], now, days = 7 })
   order.forEach((p, i) => {
     const stacked = p.base.ref !== 'main' ? ` **stacked on ${p.base.ref}**` : '';
     const pending = hasLabel(p, 'gpu: pending') ? ' Label `gpu: pending`.' : '';
-    out.push(`${i + 1}. **#${p.number}** ${p.title}${stacked}.${pending}`);
+    const conflict = p.mergeable_state === 'dirty' ? ' **Conflicts with its base.**' : '';
+    out.push(`${i + 1}. **#${p.number}** ${p.title}${stacked}.${conflict}${pending}`);
   });
   const drafts = prs.filter((p) => p.draft);
   if (drafts.length) out.push('', `Drafts, still being built: ${drafts.map((p) => `#${p.number}`).join(', ')}.`);
@@ -96,7 +101,8 @@ function main(argv) {
   const days = daysAt >= 0 ? Number(argv[daysAt + 1]) : 7;
   const r = `repos/${REPO}`;
   const body = buildQueue({
-    prs: ghJson(`${r}/pulls?state=open&per_page=100`),
+    // the list endpoint has no mergeable state, so each ready PR is read on its own (GitHub may still be computing it)
+    prs: ghJson(`${r}/pulls?state=open&per_page=100`).map((p) => (p.draft ? p : ghJson(`${r}/pulls/${p.number}`)[0])),
     merged: ghJson(`${r}/pulls?state=closed&sort=updated&direction=desc&per_page=100`).filter((p) => p.merged_at),
     issues: ghJson(`${r}/issues?state=open&per_page=100`),
     pending: ghJson(`${r}/issues?state=all&labels=${encodeURIComponent('gpu: pending')}&per_page=100`),
