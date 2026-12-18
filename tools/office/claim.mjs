@@ -128,7 +128,6 @@ for (const card of candidates) {
   git('fetch', '-q', 'origin', branch);
   git('worktree', 'add', '-q', '-b', branch, worktree, `origin/${branch}`);
   git('-C', worktree, 'branch', '-q', '--set-upstream-to', `origin/${branch}`);
-  spawnSync('node', [path.join(main, 'tools', 'seed_library.mjs'), worktree], { stdio: 'inherit' }); // a miss leaves the import to Unity
   const was = card.labels.filter((l) => STATUS.includes(l));
   gh('issue', 'edit', String(card.number), '-R', REPO, '--add-label', 'status: in progress',
     ...was.flatMap((l) => ['--remove-label', l]));

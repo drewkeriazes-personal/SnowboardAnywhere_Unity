@@ -16,7 +16,7 @@ description: Measure the built Unity player's frame cost at a resort's compare s
 
 ## Budgets (`tools/perf_budgets.json`)
 - `desktop` (1920 x 1080, the default): frame under 16 ms at every view and on the ride, no main-thread frame over 50 ms while riding, under 1,500 draw calls and 2 M triangles, under 1.5 M trees in memory, managed heap under 600 MB after a collection, graphics memory under 300 MB where the player reports it.
-- `mac-air-low` (`--budget mac-air-low`, on a MacBook Air): 30 fps on Low, a frame under 33.3 ms.
+- The target is an aging mid-range gaming PC like Drew's (RTX 2070 SUPER class, 1080p, 60 fps). The MacBook Air budget was dropped on Dec 18; a real Low preset would be its own card.
 - A budgeted metric that was not measured is a break, not a pass. A new budget is a new key in the JSON (a row field, or `stat.median`, `stat.p95`, `stat.max`).
 
 ## Reading a break
