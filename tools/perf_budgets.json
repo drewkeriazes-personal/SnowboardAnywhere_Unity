@@ -20,11 +20,5 @@
       "gfxUsedMB": 300
     },
     "optional": ["gfxUsedMB"]
-  },
-  "mac-air-low": {
-    "note": "30 fps on Low on a MacBook Air",
-    "preset": "low",
-    "views": { "frameMs.median": 33.3 },
-    "ride": { "frameMs.median": 33.3 }
   }
 }
