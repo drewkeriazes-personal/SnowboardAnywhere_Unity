@@ -142,7 +142,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [OneTimeSetUp]
         public void RideTheSpots()
         {
-            var v = VailRide.Get();
+            var v = VailRide.Get(MogulShape.Default);
             var fine = v.Pack.Meta.Fine;
             bool inFine(double x, double y) => x > fine.MinX + 50 && x < fine.MaxX - 50 && y > fine.MinY + 50 && y < fine.MaxY - 50;
             var tagged = new List<Candidate>(); var untagged = new List<Candidate>(); var tracks = new List<Candidate>();

@@ -36,7 +36,6 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
         public static void Run(List<GoldenFrame> frames, float[] tape, Func<float, Float3, Float3> turn,
             Action<GoldenFrame, CameraPose, ChaseCamera> check)
         {
-            WorldFrame.SetOrigin(0, 0, 0);
             var subject = new Subject(new CameraGoldenRide(), turn);
             int drawn = 0;
             var cam = new ChaseCamera(subject, () => drawn < tape.Length

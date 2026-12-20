@@ -15,9 +15,9 @@ namespace SnowboardAnywhere.Game.Sky
     }
 
     /// <summary>
-    /// Single-scattering atmosphere on the CPU (TS world/scattering.ts): Rayleigh + Mie + ozone over a spherical Earth. A
-    /// transmittance table is built once per aerosol density (float32, as TS); the sky-view table (radiance per view
-    /// direction, azimuth from the sun) per sun elevation. Values are radiance per unit sun illuminance.
+    /// Single-scattering atmosphere on the CPU (TS world/scattering.ts): Rayleigh + Mie + ozone over a spherical Earth. The
+    /// caller owns the <see cref="TransmittanceTable"/> for its aerosol density; the sky-view table (radiance per view
+    /// direction, azimuth from the sun) is built per sun elevation. Values are radiance per unit sun illuminance.
     /// </summary>
     public static class Scattering
     {
@@ -46,14 +46,12 @@ namespace SnowboardAnywhere.Game.Sky
         }
 
         // ------------------------------------------------------------ transmittance table
-        const int TH = 48, TM = 192;
-        static float[] trans;
-        static double transMie = -1;
-        static readonly object transLock = new object();
+        internal const int TH = 48, TM = 192;
         static double HOf(int i) { double x = i / (double)(TH - 1); return x * x * (RT - RG); }
         static double MuOf(int j) { double s = -0.5 + 1.5 * j / (TM - 1); return Math.Sign(s) * s * s; }
 
-        static float[] BuildTransmittance(Air air)
+        /// <summary><see cref="TransmittanceTable"/>'s values for Mie density <paramref name="mie"/></summary>
+        internal static float[] BuildTransmittance(double mie)
         {
             var t = new float[TH * TM * 3];
             const int steps = 40;
@@ -73,40 +71,17 @@ namespace SnowboardAnywhere.Game.Sky
                         double h = Math.Sqrt(r * r + s * s + 2 * r * mu * s) - RG;
                         dr += Math.Exp(-h / HR) * ds; dm += Math.Exp(-h / HM) * ds; dz += Ozone(h) * ds;
                     }
-                    for (int c = 0; c < 3; c++) t[o + c] = (float)Math.Exp(-(BR[c] * dr + BM_E * air.mie * dm + BO[c] * dz));
+                    for (int c = 0; c < 3; c++) t[o + c] = (float)Math.Exp(-(BR[c] * dr + BM_E * mie * dm + BO[c] * dz));
                 }
             }
             return t;
         }
 
-        /// <summary>transmittance from altitude <paramref name="h"/> (m above sea level) toward a direction with cosine
-        /// <paramref name="mu"/> to the zenith, to space</summary>
-        public static double[] Transmittance(double h, double mu, double[] o, Air air)
-        {
-            float[] t;
-            lock (transLock)
-            {
-                if (trans == null || transMie != air.mie) { trans = BuildTransmittance(air); transMie = air.mie; }
-                t = trans;
-            }
-            double fi = Math.Sqrt(Math.Min(1, Math.Max(0, h / (RT - RG)))) * (TH - 1);
-            double s = Math.Sign(mu) * Math.Sqrt(Math.Abs(mu));
-            double fj = Math.Min(TM - 1, Math.Max(0, (s + 0.5) / 1.5 * (TM - 1)));
-            int i0 = Math.Min(TH - 2, (int)Math.Floor(fi)), j0 = Math.Min(TM - 2, (int)Math.Floor(fj));
-            double a = fi - i0, b = fj - j0;
-            for (int c = 0; c < 3; c++)
-            {
-                double v00 = t[(i0 * TM + j0) * 3 + c], v01 = t[(i0 * TM + j0 + 1) * 3 + c];
-                double v10 = t[((i0 + 1) * TM + j0) * 3 + c], v11 = t[((i0 + 1) * TM + j0 + 1) * 3 + c];
-                o[c] = (v00 * (1 - b) + v01 * b) * (1 - a) + (v10 * (1 - b) + v11 * b) * a;
-            }
-            return o;
-        }
-
         // ------------------------------------------------------------ sky radiance
         /// <summary>single-scattered radiance (per unit sun illuminance) seen from altitude <paramref name="alt"/> looking at
         /// elevation <paramref name="el"/> and azimuth <paramref name="phi"/> from the sun's (radians), sun at <paramref name="sunEl"/></summary>
-        public static double[] SkyRadiance(double alt, double el, double phi, double sunEl, double[] o, Air air, int steps = 32)
+        public static double[] SkyRadiance(double alt, double el, double phi, double sunEl, double[] o, Air air, TransmittanceTable trans,
+            int steps = 32)
         {
             double r0 = RG + alt;
             double dx = Math.Cos(el) * Math.Cos(phi), dy = Math.Sin(el), dz = Math.Cos(el) * Math.Sin(phi);
@@ -130,7 +105,7 @@ namespace SnowboardAnywhere.Game.Sky
                 double r = Math.Sqrt(px * px + py * py + pz * pz), h = r - RG;
                 double muS = (px * sx + py * sy) / r;
                 double rhoR = Math.Exp(-h / HR), rhoM = Math.Exp(-h / HM) * air.mie, rhoO = Ozone(h);
-                Transmittance(h, muS, tmp, air);
+                trans.Sample(h, muS, tmp);
                 // isotropic multiple-scattering stand-in, fading softly across the Earth's shadow line
                 double msLit = Math.Min(1, Math.Max(0, (muS + 0.25) / 0.3));
                 for (int c = 0; c < 3; c++)
@@ -151,7 +126,7 @@ namespace SnowboardAnywhere.Game.Sky
         static double ElOfV(double v) { double s = (v - 0.5) * 2; return Math.Sign(s) * s * s * Math.PI / 2; }
 
         /// <summary>RGBA float sky-view table for a sun elevation, radiance times <paramref name="scale"/> (float32, as TS)</summary>
-        public static float[] BuildSkyView(double alt, double sunEl, double scale, Air air, float[] o = null)
+        public static float[] BuildSkyView(double alt, double sunEl, double scale, Air air, TransmittanceTable trans, float[] o = null)
         {
             o = o ?? new float[SkyW * SkyH * 4];
             var L = new double[3];
@@ -161,7 +136,7 @@ namespace SnowboardAnywhere.Game.Sky
                 for (int x = 0; x < SkyW; x++)
                 {
                     double phi = (x + 0.5) / SkyW * Math.PI;
-                    SkyRadiance(alt, el, phi, sunEl, L, air);
+                    SkyRadiance(alt, el, phi, sunEl, L, air, trans);
                     int i = (y * SkyW + x) * 4;
                     o[i] = (float)(L[0] * scale); o[i + 1] = (float)(L[1] * scale); o[i + 2] = (float)(L[2] * scale); o[i + 3] = 1;
                 }
@@ -186,6 +161,42 @@ namespace SnowboardAnywhere.Game.Sky
             double o1 = -0.10208 * a0 + 1.10813 * a1 - 0.00605 * a2;
             double o2 = -0.00327 * a0 - 0.07276 * a1 + 1.07602 * a2;
             o[0] = Srgb(Math.Min(1, Math.Max(0, o0))); o[1] = Srgb(Math.Min(1, Math.Max(0, o1))); o[2] = Srgb(Math.Min(1, Math.Max(0, o2)));
+            return o;
+        }
+    }
+
+    /// <summary>
+    /// The sun's transmittance to space by altitude and zenith angle for one Mie (aerosol) density, float32 as TS.
+    /// Immutable: the sky that uses it builds one per density (TS keeps one in a module variable).
+    /// </summary>
+    public sealed class TransmittanceTable
+    {
+        const int TH = Scattering.TH, TM = Scattering.TM;
+        /// <summary>the <see cref="Air.mie"/> it was built for</summary>
+        public readonly double Mie;
+        readonly float[] t;
+
+        public TransmittanceTable(double mie)
+        {
+            Mie = mie;
+            t = Scattering.BuildTransmittance(mie);
+        }
+
+        /// <summary>transmittance from altitude <paramref name="h"/> (m above sea level) toward a direction with cosine
+        /// <paramref name="mu"/> to the zenith, to space</summary>
+        public double[] Sample(double h, double mu, double[] o)
+        {
+            double fi = Math.Sqrt(Math.Min(1, Math.Max(0, h / (Scattering.RT - Scattering.RG)))) * (TH - 1);
+            double s = Math.Sign(mu) * Math.Sqrt(Math.Abs(mu));
+            double fj = Math.Min(TM - 1, Math.Max(0, (s + 0.5) / 1.5 * (TM - 1)));
+            int i0 = Math.Min(TH - 2, (int)Math.Floor(fi)), j0 = Math.Min(TM - 2, (int)Math.Floor(fj));
+            double a = fi - i0, b = fj - j0;
+            for (int c = 0; c < 3; c++)
+            {
+                double v00 = t[(i0 * TM + j0) * 3 + c], v01 = t[(i0 * TM + j0 + 1) * 3 + c];
+                double v10 = t[((i0 + 1) * TM + j0) * 3 + c], v11 = t[((i0 + 1) * TM + j0 + 1) * 3 + c];
+                o[c] = (v00 * (1 - b) + v01 * b) * (1 - a) + (v10 * (1 - b) + v11 * b) * a;
+            }
             return o;
         }
     }

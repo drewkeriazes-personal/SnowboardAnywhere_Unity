@@ -13,7 +13,8 @@ namespace SnowboardAnywhere.Sim.Tests
     /// round it), the pack's detected trunks in the collider, and the day pushed into the rider's SnowWorld as RideScene
     /// does (DaySnow.SetWorld: zLow the pack's floor, zHigh the highest lift's unloading point). Not in the collider: the
     /// generated stand stems, rocks and shrubs, and no tree wells, which are game-side code (Trees, Rocks) this project
-    /// does not reference. Loaded once per run; ignored without the pack (SBA_PACKS, or packs/ beside the checkout).
+    /// does not reference. Loaded once per run, its ground on the mogul shape the last <see cref="Get"/> asked for; ignored
+    /// without the pack (SBA_PACKS, or packs/ beside the checkout).
     /// </summary>
     sealed class VailRide
     {
@@ -25,7 +26,7 @@ namespace SnowboardAnywhere.Sim.Tests
         static VailRide loaded;
 
         public readonly PackReader Pack;
-        public readonly DemGround Ground;
+        public DemGround Ground { get; private set; }
         public readonly Collider Collider = new Collider();
         public readonly double ResortTop;
         readonly HashSet<string> treeCells = new HashSet<string>();
@@ -36,7 +37,6 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             Pack = PackReader.Load(dir);
             foreach (var s in Pack.Sets) if (s != Pack.Fine) s.LoadAll();
-            Ground = new DemGround(Pack);
             double top = double.NegativeInfinity;
             foreach (var l in Pack.Features.Lifts)
             {
@@ -50,9 +50,16 @@ namespace SnowboardAnywhere.Sim.Tests
             ResortTop = double.IsNegativeInfinity(top) ? Pack.Meta.ZMax : top;
         }
 
-        public static VailRide Get()
+        /// <summary>the loaded pack, its ground a field of <paramref name="mogulShape"/></summary>
+        public static VailRide Get(MogulShape mogulShape)
         {
-            if (loaded != null) return loaded;
+            loaded ??= Load();
+            if (loaded.Ground?.mogulShape != mogulShape) loaded.Ground = new DemGround(loaded.Pack, true, mogulShape);
+            return loaded;
+        }
+
+        static VailRide Load()
+        {
             string packs = Environment.GetEnvironmentVariable("SBA_PACKS");
             var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
             for (var d = dir; string.IsNullOrEmpty(packs) && d != null; d = d.Parent)
@@ -60,7 +67,7 @@ namespace SnowboardAnywhere.Sim.Tests
             string vail = packs == null ? null : Path.Combine(packs, "vail");
             if (vail == null || !File.Exists(Path.Combine(vail, "treeLines.json")))
                 Assert.Ignore($"no {vail}/treeLines.json (set SBA_PACKS)");
-            return loaded = new VailRide(vail);
+            return new VailRide(vail);
         }
 
         /// <summary>the 1 m tiles and every mask set within r m of (x, y), and the trunks of the tree cells within r + a cell</summary>
