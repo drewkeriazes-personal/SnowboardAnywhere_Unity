@@ -41,7 +41,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             var view = new ShotView(pose, stream.GroundNow(pose.x, pose.y), session.RiderGround);
             Debug.Log($"AttractRide: {slug} build {pack.Meta.Build}, shot {shot.id}, {pack.Meta.StartRun ?? "no run"} from the start; " +
                 $"{variants} variants of {riders} riders");
-            var (_, _, problems) = AttractRide.Run(session, view, shot.id, riders, variants, line => Debug.Log("AttractRide: " + line));
+            int problems = AttractRide.Run(session, view, shot.id, riders, variants, line => Debug.Log("AttractRide: " + line));
             Debug.Log(problems > 0 ? $"AttractRide: {problems} thing(s) to look at (above)" : "AttractRide: ok");
             return problems > 0 ? 1 : 0;
         }

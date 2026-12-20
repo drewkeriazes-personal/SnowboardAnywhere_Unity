@@ -71,7 +71,8 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>a line whose median distance from the camera is over FarM gets the bright outfits</summary>
         public const double FarM = 250;
 
-        public static readonly IReadOnlyList<string> Outfits = new[] { "Classic red", "Neon 90s", "Safety orange", "Powder blue", "Forest", "All black" };
+        public static readonly IReadOnlyList<string> Outfits =
+            new[] { "Classic red", "Neon 90s", "Safety orange", "Powder blue", "Forest", "All black" };
         public static readonly IReadOnlyList<string> BrightOutfits = new[] { "Neon 90s", "Safety orange", "Classic red", "Powder blue" };
     }
 }

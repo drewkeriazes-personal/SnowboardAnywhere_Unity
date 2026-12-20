@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.Ride
             return Cut(riders, crest, view);
         }
 
-        /// <summary>the lead's take <paramref name="across"/> m to side <paramref name="s"/> (drifting), <paramref name="lag"/> samples behind</summary>
+        /// <summary>the lead's take <paramref name="across"/> m to side <paramref name="s"/>, <paramref name="lag"/> samples on</summary>
         static List<ReplaySample> Beside(List<ReplaySample> a, int s, double across, double phase, int lag, bool goofy, ShotView view)
         {
             var o = new List<ReplaySample>(a.Count);
@@ -124,7 +124,9 @@ namespace SnowboardAnywhere.Game.Ride
                 group.Add(new GroupRider
                 {
                     Samples = s, Nearest = Math.Round(nearest), InView = seen,
-                    Start = !startSeen ? "out of sight" : startDist >= T.NearM ? (crest ? "far crest (fades in)" : "far (fades in)") : $"in view {startDist:0} m (fades in)",
+                    Start = !startSeen ? "out of sight"
+                        : startDist >= T.NearM ? (crest ? "far crest (fades in)" : "far (fades in)")
+                        : $"in view {startDist:0} m (fades in)",
                     End = view.Sees(sl.x, sl.y, sl.z) ? "in view (fades out)" : "out of sight",
                 });
             }

@@ -56,7 +56,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(d, Is.GreaterThan(0).And.LessThanOrEqualTo(2 * GhostStartLine.Step + 1e-9), $"point {i}");
                 total += d;
             }
-            Assert.That(total, Is.InRange(GhostStartLine.MaxLength - 60, GhostStartLine.MaxLength + 60), "Fall Line runs 3 km on: cut near 1.5 km");
+            // Fall Line runs 3 km on from the start: cut near 1.5 km
+            Assert.That(total, Is.InRange(GhostStartLine.MaxLength - 60, GhostStartLine.MaxLength + 60));
             Assert.That(line[line.Count - 1].Y, Is.GreaterThan(_sy), "synth falls north");
         }
 
@@ -77,7 +78,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var f = new Features();
             f.Runs.Add(new RunFeature { Name = Run, Points = far });
             f.Runs.Add(new RunFeature { Name = Run, Points = real });
-            f.Runs.Add(new RunFeature { Name = Run, Area = true, Points = new[] { new[] { _sx, _sy, 9000.0 }, new[] { _sx, _sy + 9, 0.0 } } });
+            var onTheStart = new[] { new[] { _sx, _sy, 9000.0 }, new[] { _sx, _sy + 9, 0.0 } };
+            f.Runs.Add(new RunFeature { Name = Run, Area = true, Points = onTheStart });
             f.Runs.Add(new RunFeature { Name = Run, Points = new[] { new[] { _sx, _sy, 9000.0 } } });
             Assert.AreEqual(GhostStartLine.Of(_reader.Features, _sx, _sy, Run), GhostStartLine.Of(f, _sx, _sy, Run));
 
@@ -95,6 +97,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var w = GhostLineBot.Waypoints(Line());
             Assert.That(w.Count, Is.GreaterThan(10));
             for (int i = 1; i < w.Count; i++) Assert.That(w[i].Z, Is.LessThan(w[i - 1].Z), $"waypoint {i}");
+            // a rise on the line (a roller, a bad height) is no waypoint
+            var bump = Enumerable.Range(0, 8).Select(i => new LinePoint(0, 10 * i, i == 4 ? 100 : 100 - 3 * i, 100)).ToList();
+            Assert.AreEqual(new[] { 0.0, 10, 20, 30, 50, 60, 70 }, GhostLineBot.Waypoints(bump).Select(p => p.Y));
         }
 
         [Test]
@@ -159,10 +164,21 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     {
                         var a = res.Group[p].Samples[j];
                         var b = res.Group[q].Samples[j];
-                        Assert.That(Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2)), Is.GreaterThanOrEqualTo(GhostLineTuning.MinGapM));
+                        double gap = Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2));
+                        Assert.That(gap, Is.GreaterThanOrEqualTo(GhostLineTuning.MinGapM));
                     }
             for (int i = 0; i < 3; i++)
                 Assert.AreEqual(v.Goofy[i], (res.Group[i].Samples[n / 2].f & 16) != 0, $"rider {i + 1}'s stance");
+            // the first partner rides GapM across from where the lead was LagS before (give or take the drift)
+            var lead = res.Lead.Samples;
+            int cut = lead.Count - n;
+            for (int j = lag; j < n; j++)
+            {
+                var a = lead[cut + j - lag];
+                var b = res.Group[1].Samples[j];
+                Assert.That(Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2)),
+                    Is.InRange(GhostLineTuning.GapM - GhostLineTuning.DriftM - 0.5, 2 * GhostLineTuning.GapM), $"sample {j}");
+            }
         }
 
         [Test]
@@ -195,10 +211,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         static VariantRide Fake(int index, int riders, double length)
         {
-            var v = new GhostVariant { Index = index, Outfits = Enumerable.Repeat("Forest", riders).ToArray(), Goofy = new bool[riders], Side = 1 };
+            var v = new GhostVariant
+            {
+                Index = index, Outfits = Enumerable.Repeat("Forest", riders).ToArray(), Goofy = new bool[riders], Side = 1,
+            };
             var group = Enumerable.Range(0, riders).Select(i => new GroupRider
             {
-                Samples = Enumerable.Range(0, (int)(length / 0.05) + 1).Select(k => new ReplaySample { t = 3 + k * 0.05, x = k + 0.123456789, y = i, z = 1, f = 1 }).ToList(),
+                Samples = Enumerable.Range(0, (int)(length / 0.05) + 1)
+                    .Select(k => new ReplaySample { t = 3 + k * 0.05, x = k + 0.123456789, y = i, z = 1, f = 1 }).ToList(),
             }).ToList();
             return new VariantRide { Variant = v, Group = group };
         }
@@ -210,18 +230,22 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 "\"ghosts\": [\"take-1.json\", \"s-start-run-v9-1.json\", \"o-start-run-1.json\"], " +
                 "\"shotGhosts\": {\"s\": [\"s-start-run-v9-1.json\", \"../escape.json\"], \"o\": [\"o-start-run-1.json\"]}}");
             string att = Path.Combine(dir, "attract");
-            foreach (var f in new[] { "take-1.json", "s-start-run-v9-1.json", "o-start-run-1.json" }) File.WriteAllText(Path.Combine(att, f), "{}");
+            foreach (var f in new[] { "take-1.json", "s-start-run-v9-1.json", "o-start-run-1.json" })
+                File.WriteAllText(Path.Combine(att, f), "{}");
             File.WriteAllText(Path.Combine(dir, "escape.json"), "{}");
             try
             {
                 Assert.IsNull(AttractRide.Refusal(dir));
-                var rides = new List<VariantRide> { Fake(0, 2, 10), Fake(1, 2, 20), new VariantRide { Variant = new GhostVariant { Index = 2 }, Skipped = "test" } };
+                var skipped = new VariantRide { Variant = new GhostVariant { Index = 2 }, Skipped = "test" };
+                var rides = new List<VariantRide> { Fake(0, 2, 10), Fake(1, 2, 20), skipped };
                 var written = AttractRide.Write(att, "synth", "b1", "s", rides);
 
-                Assert.AreEqual(new[] { "s-start-run-v1-1.json", "s-start-run-v1-2.json", "s-start-run-v2-1.json", "s-start-run-v2-2.json" }, written);
+                var names = new[] { "s-start-run-v1-1.json", "s-start-run-v1-2.json", "s-start-run-v2-1.json", "s-start-run-v2-2.json" };
+                Assert.AreEqual(names, written, "the skipped variant writes nothing");
                 Assert.False(File.Exists(Path.Combine(att, "s-start-run-v9-1.json")), "the shot's old take goes");
                 Assert.True(File.Exists(Path.Combine(dir, "escape.json")), "nothing outside attract/ is deleted");
-                Assert.True(File.Exists(Path.Combine(att, "take-1.json")) && File.Exists(Path.Combine(att, "o-start-run-1.json")), "other takes stay");
+                Assert.True(File.Exists(Path.Combine(att, "take-1.json")), "a recorded take stays");
+                Assert.True(File.Exists(Path.Combine(att, "o-start-run-1.json")), "another shot's take stays");
                 var index = JObject.Parse(File.ReadAllText(Path.Combine(att, "index.json")));
                 Assert.AreEqual(new[] { "take-1.json", "o-start-run-1.json" }.Concat(written), index["ghosts"].Select(t => (string)t));
                 Assert.AreEqual(written, index["shotGhosts"]["s"].Select(t => (string)t));

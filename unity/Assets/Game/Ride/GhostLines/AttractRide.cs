@@ -59,11 +59,10 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>
         /// Ride the pack's start run (meta.start.run) from the start, <paramref name="variants"/> variants of
         /// <paramref name="riders"/> riders, seen from <paramref name="view"/>, and write the takes for
-        /// <paramref name="shot"/>. Logs a line per rider; the result counts what to look at (no start run, a variant
-        /// skipped, a crash).
+        /// <paramref name="shot"/>. Logs a line per rider; returns the count of what to look at (no start run, a
+        /// variant skipped, a crash).
         /// </summary>
-        public static (List<VariantRide> Rides, List<string> Written, int Problems) Run(RideSession session, ShotView view,
-            string shot, int riders, int variants, Action<string> log)
+        public static int Run(RideSession session, ShotView view, string shot, int riders, int variants, Action<string> log)
         {
             var pack = session.Pack;
             var meta = pack.Meta;
@@ -71,7 +70,7 @@ namespace SnowboardAnywhere.Game.Ride
             if (start == null)
             {
                 log($"ride: no start run (meta.start.run {meta.StartRun ?? "none"}): no ghosts");
-                return (new List<VariantRide>(), new List<string>(), 1);
+                return 1;
             }
             Preload(pack.Fine, start, view);
             var line = OnGround(start, view);
@@ -88,17 +87,18 @@ namespace SnowboardAnywhere.Game.Ride
                     var g = r.Group[i];
                     log(string.Format(CultureInfo.InvariantCulture,
                         "  v{0} rider {1} {2,-14} {3,5:F1} s, {4,5:F1} s in view, starts {5}, ends {6}, nearest {7:F0} m{8}",
-                        r.Variant.Index + 1, i + 1, r.Variant.Outfits[i], g.Samples[g.Samples.Count - 1].t - g.Samples[0].t, g.InView,
+                        r.Variant.Index + 1, i + 1, r.Variant.Outfits[i], Length(g.Samples), g.InView,
                         g.Start, g.End, g.Nearest, i > 0 ? "" : string.Format(CultureInfo.InvariantCulture,
-                            "; {0} crashes{1}, {2}/{3} waypoints, {4} stalls", lead.Crashes, lead.LastHit != "" ? $" (hit {lead.LastHit})" : "",
-                            lead.Reached, lead.Waypoints, lead.Skipped)));
+                            "; {0} crashes{1}, {2}/{3} waypoints, {4} stalls", lead.Crashes,
+                            lead.LastHit != "" ? $" (hit {lead.LastHit})" : "", lead.Reached, lead.Waypoints, lead.Skipped)));
                 }
                 if (lead.Crashes > 0) problems++;
             }
             double inView = rides.Where(r => r.Group != null).SelectMany(r => r.Group).Sum(g => g.InView);
-            log(string.Format(CultureInfo.InvariantCulture, "  wrote {0} takes, listed in attract/index.json; {1:F0} rider-seconds in view{2}",
+            log(string.Format(CultureInfo.InvariantCulture,
+                "  wrote {0} takes, listed in attract/index.json; {1:F0} rider-seconds in view{2}",
                 written.Count, inView, inView < 5 ? ": the shot hardly sees the start run" : ""));
-            return (rides, written, problems);
+            return problems;
         }
 
         /// <summary>the fine heights over the line and <see cref="Around"/> m round it, and under the eye, read now</summary>
@@ -114,10 +114,9 @@ namespace SnowboardAnywhere.Game.Ride
         static void Load(HeightSet f, double minX, double minY, double maxX, double maxY)
         {
             var m = f.Meta;
-            int tx0 = Math.Max(0, (int)Math.Floor((minX - m.MinX) / f.Size)), tx1 = Math.Min(m.TilesX - 1, (int)Math.Floor((maxX - m.MinX) / f.Size));
-            int ty0 = Math.Max(0, (int)Math.Floor((minY - m.MinY) / f.Size)), ty1 = Math.Min(m.TilesY - 1, (int)Math.Floor((maxY - m.MinY) / f.Size));
-            for (int ty = ty0; ty <= ty1; ty++)
-                for (int tx = tx0; tx <= tx1; tx++)
+            int Tile(double v, double min, int n) => Math.Max(0, Math.Min(n - 1, (int)Math.Floor((v - min) / f.Size)));
+            for (int ty = Tile(minY, m.MinY, m.TilesY); ty <= Tile(maxY, m.MinY, m.TilesY); ty++)
+                for (int tx = Tile(minX, m.MinX, m.TilesX); tx <= Tile(maxX, m.MinX, m.TilesX); tx++)
                     if (!f.IsLoaded(tx, ty)) f.LoadTile(tx, ty);
         }
 
@@ -186,7 +185,7 @@ namespace SnowboardAnywhere.Game.Ride
 
             int variants = rides.Count;
             var ok = rides.Where(r => r.Skipped == null).ToList();
-            double longest = ok.SelectMany(r => r.Group).Select(g => g.Samples[g.Samples.Count - 1].t - g.Samples[0].t).DefaultIfEmpty(0).Max();
+            double longest = ok.SelectMany(r => r.Group).Select(g => Length(g.Samples)).DefaultIfEmpty(0).Max();
             double every = Math.Round(longest + T.RestS, 2, MidpointRounding.AwayFromZero), step = every / variants;
             var written = new List<string>();
             foreach (var r in ok)
@@ -215,7 +214,9 @@ namespace SnowboardAnywhere.Game.Ride
             return written;
         }
 
-        static bool Truthy(JToken t) => t != null && t.Type != JTokenType.Null && !(t.Type == JTokenType.Boolean && !(bool)t)
-            && !(t.Type == JTokenType.String && (string)t == "") && !((t.Type == JTokenType.Integer || t.Type == JTokenType.Float) && (double)t == 0);
+        static double Length(List<ReplaySample> s) => s[s.Count - 1].t - s[0].t;
+
+        /// <summary>set and not false (meta.attract is an object, index.json's generated a bool)</summary>
+        static bool Truthy(JToken t) => t != null && t.Type != JTokenType.Null && !(t.Type == JTokenType.Boolean && !(bool)t);
     }
 }
