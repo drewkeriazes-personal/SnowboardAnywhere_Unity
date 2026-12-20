@@ -61,6 +61,13 @@ The ride check is the Unity side of MapPacker's ride stage. It needs no GPU:
 For MapPacker (M-5, M-7), call the game checkout's commands, never its classes:
 - M-7 `--engine unity`: run the ride check above from the Unity checkout's root with `-pack <slug> -packs <dir holding the pack> -out <raw>/shots/ride-unity.json`. Exit 0 and the file mean a pass; its `build` is the pack build ridden (skip a re-run while it matches, as `ride.json` does). No Unity checkout or no `Unity.exe`: skip with that reason.
 - M-5 (stills per engine): `node tools/unity_spots.mjs <slug> --packs <dir> --compare <dir with the spot folders> --size <WxH>`, then read `docs/compare/unity/<slug>/<spot>/eye-<view>.jpg`. For one menu camera, StillCapture's pose form (`-pack <slug> -x -y -h -pitch -fov -eye -size <WxH> -out <dir>`) writes `eye-<x>_<y>_<h>.jpg` into `-out`.
+- Generated menu riders (MapPacker#416, the ride half of TS `auto_attract.mjs`): `Game/Ride/Editor/AttractRideTool.cs`, no GPU, the project closed in the Editor:
+
+  ```
+  "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -nographics -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.AttractRideTool.Run -logFile - -pack <slug> [-packs <dir>] [-variants 3] [-riders 2]
+  ```
+
+  It needs the pack's generated menu (`meta.attract`, `attract/shots.json`, an `attract/index.json` with `generated`; a hand-made one is left alone, exit 2). From the first shot's eye where the menu goes live, the bot (`Game/Ride/GhostLines/`, the TS `ghost_lines` bot and its config's defaults in `GhostLineTuning.cs`) rides `meta.start.run` from the start (1.5 km at most) through `RideSession`, trees on, and writes `<shot>-start-run[-v<n>]-<i>.json` takes into `attract/`, listed under `ghosts` and `shotGhosts` in `index.json`; a rerun replaces that shot's takes and keeps every other file, and one where every variant is skipped leaves the shot's earlier takes in place. One `AttractRide:` line per rider (length, time in view, where it starts and ends, the nearest it comes, and the lead's crashes with what it hit, waypoints reached and stalls). Exit 0 when every variant rode clean, 1 on a crash, a skipped variant or no start run. The menu then plays them (`AttractEntry`); how they look is Drew's GPU.
 
 ## Perf budgets (FEAT-466, U-92)
 

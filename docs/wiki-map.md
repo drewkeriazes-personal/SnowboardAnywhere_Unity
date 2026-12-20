@@ -30,6 +30,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The minimap: `unity/Assets/Game/UI/Map/MiniMap.cs#MiniMap`
 - The map's engine-free cores (2D view, base image, mountain view orbit, flight and marks): `unity/Assets/Game/UI/Map/MapViewport.cs#MapViewport`, `unity/Assets/Game/UI/Map/BaseMap.cs#BaseMap`, `unity/Assets/Game/UI/Map/MountainOrbit.cs#MountainOrbit`, `unity/Assets/Game/UI/Map/MountainMarks.cs#MountainMarks`, the map's text `unity/Assets/Game/UI/Map/MapText.cs#MapText`, their input rules over a `MapInput` snapshot `unity/Assets/Game/UI/Map/MapControls.cs#MapControls` (read in `unity/Assets/Game/UI/Map/MapScreen.cs#ReadInput`); tests in `dotnet/SnowboardAnywhere.Map.Tests/`
 - The menu's ghosts: `unity/Assets/Game/UI/AttractGhosts.cs#AttractGhosts`
+- The menu's generated ghost takes (the start-run bot): `unity/Assets/Game/Ride/GhostLines/AttractRide.cs#AttractRide`, `unity/Assets/Game/Ride/GhostLines/GhostLineBot.cs#GhostLineBot`, `unity/Assets/Game/Ride/Editor/AttractRideTool.cs#AttractRideTool`
 - The main menu's title facts and resort card line: `unity/Assets/Game/UI/MenuInfo.cs#MenuInfo`
 
 ## Sim tests and golden traces

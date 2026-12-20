@@ -15,6 +15,9 @@ namespace SnowboardAnywhere.Sim
             hd = r.Heading, vx = r.Vx, vy = r.Vy, vz = r.Vz, ln = r.Lean, fl = r.Flip, sq = r.Squat, jc = r.JumpCharge,
             on = r.IsOnFoot ? 1 : 0, hc = r.HardCarve, cf = r.CrashFall, cs = r.CrashSide,
         };
+
+        /// <summary>a separate sample with the same fields</summary>
+        public ReplaySample Copy() => (ReplaySample)MemberwiseClone();
     }
 
     /// <summary>

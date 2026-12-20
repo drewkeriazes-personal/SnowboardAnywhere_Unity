@@ -50,7 +50,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | M-2 consumers registry | MapPacker#275 | closed | |
 | M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 (done) |
 | M-4 PackReader conformance | MapPacker#277 | closed | |
-| M-5 attract stills per engine | MapPacker#278 | closed | Generated ghost takes are still TS-only: #628, MapPacker#416 |
+| M-5 attract stills per engine | MapPacker#278 | closed | Generated ghost takes: Unity has `AttractRideTool` (#628); MapPacker calls it in MapPacker#416 |
 | M-6 compare spots in MapPacker | MapPacker#279 | closed | |
 | M-7 pluggable ride | MapPacker#280 | closed | Unity's side is `RideCheck` (`docs/dev/testing.md`) |
 | M-8 interface tests | MapPacker#281 | closed | |
@@ -348,7 +348,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Board sound by surface, carve, wind, one-shots, rock scrapes | done | `G/Audio/Dsp/RideAudio.cs`; `RideSoundsTests.RideIsNotSilent`; `docs/compare/unity/audio/` | #60 |
 | Four playlists, Shuffle all, the jukebox fallback | done | TS's tracks (plus 12 Lofi hip-hop tracks) are the music bundle, repo-root `music/`, downloaded by the game from its own release (`G/Packs/MusicBundle.cs`, `G/App/MusicFlow.cs`); the player's own folder or `SBA_MUSIC` plays instead when it has music, and the jukebox until the bundle is installed: `G/Audio/Jukebox/MusicPlayer.cs`, `Playlists.Pick`; `JukeboxParityTests`, `MusicPlayerTests`, `BundleMusicTests`, `MusicBundleTests`, `MusicFlowTests`, `MusicBundleRideTests` | #61, #245 |
 | Spotify | dropped | `docs/unity-port-plan.md:299` | |
-| The menu's still shown first, then a crossfade to the live resort; the shot's weather and time held on the menu | gap | A dark background and a load bar; `G/UI/Attract.cs:15` | #379 |
+| The menu's still shown first, then a crossfade to the live resort; the shot's weather and time held on the menu | done | `G/App/MenuFlow.cs` (`MenuStillKeep`, `AttractContent.StillFor`, `MainMenu.SetStill`), `G/Riding/ShotHold.cs`; `AttractContentTests`, `ShotHoldTests`, `MenuStillTests`. The game's own Vail and Breckenridge entries carry their Unity stills (`StreamingAssets/attract/<slug>/unity/`, `AttractContentTests.TheGameOwnedShotsShowTheirUnityStill`) | #379, #657 |
 | Menu ghosts ride the takes | done | Full rider bodies in the takes' outfits and gear, with the in-frame fade, the distance LODs and pose cadence, and the behind-the-terrain skip (`G/UI/AttractGhosts.cs`; `AttractGhostsTests`, `MenuRideTests`); the LODs keep the hands and feet far out, which are submeshes of the limbs here | #510 |
 | Course list and Outrun options on the menu cards | changed | Only in the pause menu's Mode (`docs/dev/app.md:19`) | |
 | Loading screen while the world streams; per-frame build budgets | changed | The menu's load bar; worker threads with caps (`TerrainLod.maxBuilds`, `TreeRenderer.uploadBudget`) | |
@@ -442,7 +442,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `brakeshot`, `carveshot` | `G/Vfx/Editor/SnowVfxStill.cs`, `SnowTools.cs`, `tools/vfx/` | partly: both draw under the sky | |
 | `peopleshot` | `StillsTests` (with `SBA_STILLS`) | stills ported | |
 | `rider` | `RiderStills.cs`, `tools/ts_rider_stills.mjs` | partly | |
-| `shoot_attract`, `attract_look` | none | likely not needed while the menu shows no still (section 4, #379) | |
+| `shoot_attract`, `attract_look` | none | Unity stills are shot by MapPacker's `pipeline/unity_attract.py` through `StillCapture`; the game's own shots were shot the same way into `StreamingAssets/attract/<slug>/unity/`, and their looks record the `shot`, so a pose or condition edit fails `TheGameOwnedShotsShowTheirUnityStill` until reshot | #657 |
 | `canopy_compare`, `canopy-views.json`, `canopy_clip` | none | not ported | #260 |
 | `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py`; `--ablate`: `G/App/Perf/PerfAblation.cs` | ported, `--ablate` too (at every view, not one spawn pose) | #67, #388 |
 | `treeperf` | `G/Trees/Measure/TreesMeasure.cs` (with and without trees per spot, trees per LOD), `tools/spike_measure/` | partly: no draw calls or triangles for the trees alone | #102 |
@@ -459,7 +459,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `prep_textures`, `fetch-music` | partial | `tools/fetch-music.ps1` adds tracks to `music/`, and `tools/release/music.mjs` zips it as the music bundle; where the rock textures come from is not scripted here | #245 |
 | `trace_record`, `fixtures` (folder) | stays in TS; read by `ST/TraceStepTests.cs`, `ST/TraceEnvelopeTests.cs`, `TraceRideTests` | ported as the reader | #364 |
 | `pack_export` | stays in TS; read by `dn/Pack/SynthParityTests.cs` | ported as the reader | |
-| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | none; the takes are played (`ST/AttractTests.cs`) | not ported | #628 (generated takes), #248 (Vail's) |
+| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | `Game/Ride/GhostLines/` and `Game/Ride/Editor/AttractRideTool.cs`: the start-run ride (`auto_attract`'s ride, `page.mjs` `ride`, the config's defaults); the takes are played (`ST/AttractTests.cs`) | ported: generated takes (`dn/EngineFree/AttractRideTests.cs`). Not ported: the stills (MapPacker's `unity_attract.py` shoots them), the menu frames, and the drawn-line steps of `ghost_lines` (shot, lines, cast, straight-liners) | #248 (Vail's) |
 | `bodytune` | none | not needed until dual-stick control is built | #230 |
 
 ### FEAT-518's question: do `treelinecheck` and `mogulcheck` need Unity ports?

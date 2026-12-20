@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Sky;
+using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Riding
@@ -14,9 +15,9 @@ namespace SnowboardAnywhere.Game.Riding
     public enum FlakeDetail { Low, Medium, High }
 
     /// <summary>
-    /// What the settings, the command line and the replay hour make of the ride scene's look: the camera, lens, trees,
-    /// snow and sky values RideScene hands to its systems. A pure function of its inputs; it reads no clock. Port of the
-    /// mapping in game/src/states/Session.ts (applySettings, applySun).
+    /// What the settings, the command line, the replay hour and the menu shot's held conditions make of the ride scene's
+    /// look: the camera, lens, trees, snow and sky values RideScene hands to its systems. A pure function of its inputs;
+    /// it reads no clock. Port of the mapping in game/src/states/Session.ts (applySettings, applySun).
     /// </summary>
     public sealed class SceneLook
     {
@@ -66,12 +67,19 @@ namespace SnowboardAnywhere.Game.Riding
         public bool ValleyFog { get; private set; }
         public SnowDay Day { get; private set; }
 
-        public static SceneLook Of(Settings s, GameOptions o, double? replayHour)
+        /// <summary>the New snow setting's value as a cover 0..1 (none for a value this build does not know)</summary>
+        public static double NewSnowCover(string newSnow) => NewSnowCovers.TryGetValue(newSnow ?? "none", out var c) ? c : 0;
+
+        /// <summary>
+        /// `held`: the menu shot's conditions, drawn over the six settings they name (TS `shotCond ?? settings`). The shot's
+        /// weather wins over -weather too (TS currentWeather); -valleyfog still forces the fog on.
+        /// </summary>
+        public static SceneLook Of(Settings s, GameOptions o, double? replayHour, ShotConditions held = null)
         {
             bool reduceMotion = s.on("reduceMotion");
             string quality = s.str("quality");
-            object tod = replayHour ?? s["timeOfDay"];
-            int month = (int)s.num("month");
+            object tod = replayHour ?? (held != null ? held.Hour ?? (object)"pack" : s["timeOfDay"]);
+            int month = held?.Month ?? (int)s.num("month");
             return new SceneLook
             {
                 StartCamera = o.Cam == CamOption.FirstPerson ? CameraMode.fp
@@ -94,13 +102,13 @@ namespace SnowboardAnywhere.Game.Riding
                 RoadsOnSnow = s.on("roadsOnSnow") || o.RoadsOnSnow,
                 LiftLines = s.on("liftLines"),
                 ShowMarkers = s.on("showMarkers"),
-                NewSnow = NewSnowCovers.TryGetValue(s.str("newSnow") ?? "none", out var c) ? c : 0,
+                NewSnow = NewSnowCover(held?.NewSnow ?? s.str("newSnow")),
                 Clock = tod is double ? SkyClock.Mode.Hour : tod as string == "now" ? SkyClock.Mode.Now : SkyClock.Mode.Pack,
                 Hour = tod as double?,
                 Month = month >= 1 && month <= 12 ? month : 2,
-                Cover = Weather.Parse(o.Cover ?? s.str("clouds") ?? "scattered") ?? Cover.Scattered,
-                ValleyFog = s.on("valleyFog") || o.ValleyFog,
-                Day = WireText.ParseOr(s.str("snowDay"), SnowDay.mid),
+                Cover = held?.Clouds ?? Weather.Parse(o.Cover ?? s.str("clouds") ?? "scattered") ?? Cover.Scattered,
+                ValleyFog = (held?.ValleyFog ?? s.on("valleyFog")) || o.ValleyFog,
+                Day = held?.Day ?? WireText.ParseOr(s.str("snowDay"), SnowDay.mid),
             };
         }
     }
