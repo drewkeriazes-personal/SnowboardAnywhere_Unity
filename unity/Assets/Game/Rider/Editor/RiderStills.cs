@@ -4,7 +4,8 @@
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.RiderBody.EditorTools.RiderStills.Run -logFile -
 //     [-size 960x720] [-out docs/compare/unity/rider] [-model v3] [-only squat,tuck]
 // -model draws a modelled round (Settings > Rider model) instead of Original; -only shoots those states.
-// Writes unity-<state>-<toe|heel>.png and .jpg, and logs each state's worst boot-to-binding gap. No pack: the rider
+// Writes unity-<state>-<toe|heel|back>.png and .jpg (back: from behind and above, the shoulders as the chase camera
+// sees them), and logs each state's worst boot-to-binding gap. No pack: the rider
 // stands on a flat plane at the origin, and only the rider is drawn (the crash states step the sim on a plane and draw
 // the slope, FEAT-451).
 using System;
@@ -116,12 +117,15 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                         s.name, view.FootGap, view.LeanAngle, view.flex, view.tip));
                     if (view.FootGap > 0.01f) code = 1;
                 }
-                // TS tools/rider.mjs's side view: 3.2 m off the toe (+1) or heel (-1) side, 0.8 m ahead, at hip height
-                foreach (var (side, label) in new[] { (1, "toe"), (-1, "heel") })
+                // TS tools/rider.mjs's side view: 3.2 m off the toe (+1) or heel (-1) side, 0.8 m ahead, at hip height; then
+                // from 3 m behind and 1 m over the head, where the chase camera sees the back and the shoulders
+                foreach (var (side, label) in new[] { (1, "toe"), (-1, "heel"), (0, "back") })
                 {
                     // the rig's own toe or heel side: drawn turned round (switch or goofy) that is the heading's other side
-                    cam.transform.position = at + new Vector3(side * view.Facing * 3.2f, 1.2f, 0.8f);
-                    cam.transform.LookAt(at + new Vector3(0, lookY, 0));
+                    cam.transform.position = at + (side == 0
+                        ? new Vector3(0, 2.6f, -3f)
+                        : new Vector3(side * view.Facing * 3.2f, 1.2f, 0.8f));
+                    cam.transform.LookAt(at + new Vector3(0, side == 0 ? 1.2f : lookY, 0));
                     var tex = StillCapture.Render(cam, rt);
                     string png = Path.Combine(outDir, $"unity-{s.name}-{label}.png");
                     File.WriteAllBytes(png, tex.EncodeToPNG());
@@ -133,7 +137,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 if (slope) { Object.DestroyImmediate(slope.GetComponent<Renderer>().sharedMaterial); Object.DestroyImmediate(slope); }
             }
             rt.Release();
-            Debug.Log($"RiderStills: wrote {states.Length * 2} stills to {outDir}");
+            Debug.Log($"RiderStills: wrote {states.Length * 3} stills to {outDir}");
             return code;
         }
 

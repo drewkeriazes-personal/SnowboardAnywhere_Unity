@@ -269,6 +269,61 @@ namespace SnowboardAnywhere.Rider.Tests
         }
 
         [Test]
+        public void ToesideTheLeadArmLeadsAndHeelsideTheRearOne()
+        {
+            var toe = new ArmLoad { OnGround = true, Lean = 0.6 };
+            var heel = new ArmLoad { OnGround = true, Lean = -0.6 };
+            Assert.AreEqual(1, ArmCarriage.EdgeOf(toe), 1e-9, "toeside is +");
+            Assert.AreEqual(-1, ArmCarriage.EdgeOf(heel), 1e-9, "heelside is -");
+            Assert.AreEqual(0, ArmCarriage.EdgeOf(new ArmLoad { OnGround = true, Lean = 0.1 }), 1e-9, "running flat, neither");
+            Assert.AreEqual(1, ArmCarriage.EdgeOf(new ArmLoad { OnGround = true, LeanAhead = 0.6 }), 1e-9, "the turn ahead counts");
+            var c = new ArmCarriage();
+            double d = ArmCarriage.Demand(toe);
+            Assert.That(c.Need(ArmCarriage.Left, d, false, 1), Is.GreaterThan(c.Need(ArmCarriage.Right, d, false, 1) + 0.1),
+                "toeside the lead hand is higher");
+            Assert.That(c.Need(ArmCarriage.Right, d, false, -1), Is.GreaterThan(c.Need(ArmCarriage.Left, d, false, -1) + 0.05),
+                "heelside the rear hand is higher");
+            Assert.AreEqual(c.Need(ArmCarriage.Left, d, false), c.Need(ArmCarriage.Right, d, false), 1e-9, "straight, the same");
+            Assert.AreEqual(1, ArmCarriage.EdgeShare(ArmCarriage.Right, double.NaN), "a NaN edge leaves the arms be");
+        }
+
+        [Test]
+        public void TheArmsDriftSlowlyByPlaceEachArmItsOwnWay()
+        {
+            double most = 0, step = 0, apart = 0;
+            var last = ArmCarriage.Drift(ArmCarriage.Left, 3, 0);
+            for (double y = 0; y < 200; y += 10.0 / 60)
+            {
+                var l = ArmCarriage.Drift(ArmCarriage.Left, 3, y);
+                var r = ArmCarriage.Drift(ArmCarriage.Right, 3, y);
+                most = Math.Max(most, Math.Max(Math.Abs(l.swing), Math.Abs(l.spread)));
+                step = Math.Max(step, Math.Abs(l.swing - last.swing));
+                apart = Math.Max(apart, Math.Abs(l.swing - r.swing));
+                last = l;
+            }
+            Assert.That(most, Is.InRange(1.0, 2.0), "a degree or two, never more");
+            Assert.That(step, Is.LessThan(0.1), "slow: under a tenth of a degree a frame at 10 m/s");
+            Assert.That(apart, Is.GreaterThan(1), "the two arms drift apart");
+            Assert.AreEqual(ArmCarriage.Drift(ArmCarriage.Left, 3, 50), ArmCarriage.Drift(ArmCarriage.Left, 3, 50),
+                "the same place, the same drift");
+            var nan = ArmCarriage.Drift(ArmCarriage.Left, double.NaN, 0);
+            Assert.That(double.IsFinite(nan.swing) && double.IsFinite(nan.spread), "a NaN place drifts nowhere strange");
+        }
+
+        [Test]
+        public void ALandingKicksTheArmsUpByItsWeight()
+        {
+            var c = new ArmCarriage();
+            Assert.AreEqual(0, c.LandingKick(ArmCarriage.Left, 0), "no landing, no kick");
+            Assert.AreEqual(0, c.LandingKick(ArmCarriage.Left, double.NaN));
+            Assert.That(c.LandingKick(ArmCarriage.Left, 1), Is.GreaterThan(c.LandingKick(ArmCarriage.Left, 0.3)),
+                "a harder landing kicks more");
+            Assert.AreEqual(c.LandingKick(ArmCarriage.Left, 1), c.LandingKick(ArmCarriage.Left, 3), "capped at full weight");
+            Ride(c, 0.5, 10, demand: 0.9);
+            Assert.AreNotEqual(c.LandingKick(ArmCarriage.Left, 1), c.LandingKick(ArmCarriage.Right, 1), "each arm by its own raise's lag");
+        }
+
+                [Test]
         public void EachTuckHoldsItsArmsAnotherWayThanTheLast()
         {
             var c = new ArmCarriage();

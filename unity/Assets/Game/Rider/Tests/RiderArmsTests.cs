@@ -10,7 +10,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
     /// <summary>
     /// The snowboarder's arm carriages through the shipped RiderView: the T flat out, hands behind the back on a calm
     /// glide and in a straight tuck, hands and elbows clear of the modelled jacket, low cruising, raised on a charge; two
-    /// raises in a row and the two arms differ; the same ride draws the same; the arm's IK keeps the pose's elbow hinge.
+    /// raises in a row and the two arms differ; the same ride draws the same; the arm's IK keeps the pose's elbow hinge;
+    /// toeside and heelside share the raise between the arms the other way; a raise overshoots a little, at any frame rate.
     /// </summary>
     public sealed class RiderArmsTests
     {
@@ -174,6 +175,46 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 Assert.Greater(clear, 0.02f, "the hand outside the jacket, not in it");
                 Assert.Greater(elbow, 1.2f, "the elbow out beside the body, not in the jacket's side");
             }
+        }
+
+        /// <summary>the rear arm's raise over the lead's after `seconds` held on `lean` (rad) at 9 m/s, from a fresh view</summary>
+        float RearOverLead(float lean)
+        {
+            var r = Held(9, 3);
+            r.Lean = r.LeanTarget = lean;
+            r.Edge = r.EdgeTarget = Mathf.Sign(lean);
+            var view = View();
+            Ride(r, view, 1.5f);
+            TestContext.WriteLine($"lean {lean}: lead {view.ArmUpOf(ArmCarriage.Left):F3}, rear {view.ArmUpOf(ArmCarriage.Right):F3}");
+            return view.ArmUpOf(ArmCarriage.Right) / Mathf.Max(1e-3f, view.ArmUpOf(ArmCarriage.Left));
+        }
+
+        [Test]
+        public void ToesideTheLeadHandLeadsAndHeelsideTheRearOne()
+        {
+            // the same place draws the same reach for each arm, so only the edge's share differs between the two rides
+            float toe = RearOverLead(0.5f), heel = RearOverLead(-0.5f);
+            Assert.Greater(heel, toe * 1.3f, "the rear arm rises more heelside than toeside, against the lead");
+        }
+
+        [Test]
+        public void ARaiseOvershootsALittleAndSettlesTheSameAtAnyFrameRate()
+        {
+            // the peak comes about 0.48 s in at lag 0.22 s (pi over the damped frequency)
+            float Run(float dt, float until, out float most)
+            {
+                var f = new Follow();
+                most = 0;
+                for (int i = 0, n = Mathf.RoundToInt(until / dt); i < n; i++) { f.Bouncy(1, 0.22f, 0.7f, dt); most = Mathf.Max(most, f.x); }
+                return f.x;
+            }
+            float at60 = Run(1 / 60f, 0.25f, out _), at144 = Run(1 / 144f, 0.25f, out _), settled = Run(1 / 60f, 3, out float most);
+            Assert.That(most, Is.InRange(1.01f, 1.1f), "a little past the target, not a wobble");
+            Assert.AreEqual(at60, at144, 1e-3f, "the same at 60 and 144 fps");
+            Assert.AreEqual(1, settled, 1e-3f, "settled");
+            var a = new Follow(); var b = new Follow();
+            for (int i = 0; i < 30; i++) { a.Bouncy(1, 0.22f, 1, Dt); b.Spring(1, 0.22f, Dt); }
+            Assert.AreEqual(b.x, a.x, 1e-6f, "damping 1 is the plain spring");
         }
 
         [Test]

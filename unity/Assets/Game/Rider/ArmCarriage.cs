@@ -82,6 +82,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         const double TurnShare = 0.5, LeanFrom = 0.15, LeanFull = 0.6, LoadFrom = 0.2, LoadFull = 0.9;
         const double HardLeanFrom = 0.75, HardLeanFull = 1.05, HardLoadFrom = 1.5, HardLoadFull = 2.5;
+        /// <summary>
+        /// the edge's share between the arms (the rig's left arm leads): toeside the lead hand points into the turn and the
+        /// rear one stays lower by RearToeDrop; heelside the rear hand comes forward over the toes and the lead one by
+        /// LeadHeelDrop less. Taste calls
+        /// </summary>
+        const double RearToeDrop = 0.35, LeadHeelDrop = 0.2;
+        /// <summary>
+        /// the arms' slow drift (deg) off their place, keyed to the place on the hill so a replay drifts the same: two waves
+        /// of NoiseWaveA and NoiseWaveB m, about 0.3 to 0.4 Hz at a cruising 10 m/s, and still when the rider stops
+        /// </summary>
+        const double NoiseDeg = 2, NoiseWaveA = 23, NoiseWaveB = 37;
+        /// <summary>a landing's kick into the raise's velocity (1/s) at full weight, so the hands bounce up as the knees take it</summary>
+        const double LandKick = 2.5;
         /// <summary>the speed change (m/s^2) and bumps that raise the arms from none to full</summary>
         const double AccFrom = 3, AccFull = 8, BumpFrom = 0.3, BumpFull = 0.8;
 
@@ -110,8 +123,39 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// how far this arm is raised toward the pose's arms (0 to 1): a tuck's own arms unless the hand is behind the back,
         /// otherwise the ride's demand times this raise's reach
         /// </summary>
-        public double Need(int arm, double demand, bool tuck) =>
-            tuck && For(arm) != Carriage.Back ? 1 : Math.Min(1, demand * _draws[arm].Reach);
+        public double Need(int arm, double demand, bool tuck, double edge = 0) =>
+            tuck && For(arm) != Carriage.Back ? 1 : Math.Min(1, demand * _draws[arm].Reach * EdgeShare(arm, edge));
+
+        /// <summary>this arm's share of the raise on `edge` (<see cref="EdgeOf"/>): the lead or the rear arm a little lower</summary>
+        public static double EdgeShare(int arm, double edge)
+        {
+            if (!double.IsFinite(edge)) return 1;
+            double e = Math.Min(1, Math.Abs(edge));
+            if (edge > 0) return arm == Left ? 1 : 1 - RearToeDrop * e;
+            return arm == Left ? 1 - LeadHeelDrop * e : 1;
+        }
+
+        /// <summary>which edge the turn is on and how far into it (toeside +, heelside -; 0 running flat, to 1 at a full turn)</summary>
+        public static double EdgeOf(in ArmLoad l)
+        {
+            double ahead = Finite(l.LeanAhead), lean = Math.Abs(ahead) > Math.Abs(l.Lean) ? ahead : Finite(l.Lean);
+            return Math.Sign(lean) * Geom2D.SmoothStep(Math.Abs(lean), LeanFrom, LeanFull);
+        }
+
+        /// <summary>this arm's slow drift at (x, y) on the hill (deg): the shoulder's swing and spread, each within NoiseDeg</summary>
+        public static (double swing, double spread) Drift(int arm, double x, double y)
+        {
+            double s = Finite(x + y), d = Finite(x - y), ph = arm == Left ? 0 : 2.1;
+            double swing = 0.6 * Math.Sin(2 * Math.PI * s / NoiseWaveA + ph)
+                + 0.4 * Math.Sin(2 * Math.PI * d / NoiseWaveB + 1.3 * ph);
+            double spread = 0.6 * Math.Sin(2 * Math.PI * d / NoiseWaveA + 0.7 + ph)
+                + 0.4 * Math.Sin(2 * Math.PI * s / NoiseWaveB + 2.4 + ph);
+            return (NoiseDeg * swing, NoiseDeg * spread);
+        }
+
+        /// <summary>the kick (1/s) a landing of `shock` weight (0 to 1) gives this arm's raise, by this raise's own lag</summary>
+        public double LandingKick(int arm, double shock) =>
+            double.IsFinite(shock) && shock > 0 ? LandKick * Math.Min(1, shock) / _draws[arm].RiseScale : 0;
 
         /// <summary>where this arm is heading: the old carriage until its wait is over; Low for a one-handed glide's free hand</summary>
         public Carriage For(int arm)

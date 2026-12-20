@@ -6,7 +6,7 @@ on the same bones.
 Frame: Blender's, metres, the rider facing -y, x to the rider's left, z up, the body origin between the feet.
 
 Look (Drew's references, Dec 15): baggy park kit. A long boxy shell jacket to the top of the thigh with a hood lying
-behind, long sleeves bunched at the gloves; wide straight pants falling from a full seat to stack over the boots; a
+behind, long sleeves narrowing to the gloves; wide straight pants falling from a full seat to break over the boots; a
 helmet with big goggles (rounded white frame, a curved mirrored lens). An adult of about 1.78 m on RiderRig's joints.
 """
 import numpy as np
@@ -175,10 +175,12 @@ def jacket_body():
     return Loft(JACKET_KEYS, n=JACKET_N, round_r=0.015, disp=_jacket_disp)
 
 
-# the shoulder's cap over each sleeve's top (x, y, z centre and radii, m): the torso tapers in steeply above the chest, so
-# without it the sleeve's flat top stood out beside it like a pad and the shoulder read as a tube stuck to a vest
-DELTOID = ((0.19, 0.0, 1.415), (0.09, 0.085, 0.075))
-deltoids = both_sides(lambda p: ellipsoid(p, *DELTOID))
+# the shoulder line, from the collar's base down over each sleeve's top (ends and radii, m), blended wide: the torso
+# tapers in steeply above the chest, so without it the sleeve's end stood out beside it like a pad, and a ball cap there
+# still read as a separate round piece; a real jacket's shoulder is one slope from the neck into the sleeve, about 28 deg
+SHOULDER_LINE = ((0.09, 0.0, 1.50), (0.205, 0.0, 1.425), 0.06, 0.055)
+SHOULDER_BLEND = 0.06
+shoulder_lines = both_sides(lambda p: capsule(p, *SHOULDER_LINE))
 
 
 def jacket():
@@ -197,7 +199,7 @@ def jacket():
         core = body(p)
         c = smax(collar(p), z - collar_top(y), 0.012)
         d = smin(core, c, 0.025)
-        d = smin(d, deltoids(p), 0.04)
+        d = smin(d, shoulder_lines(p), SHOULDER_BLEND)
         h = smax(smin(hood(p), hood_roll(p), 0.03), -hood_dip(p), 0.02)
         d = smin(d, h, 0.03)
         placket = np.maximum(np.maximum(np.abs(p[:, 0]) - PLACKET_HALF, core - 0.006), y)
@@ -211,9 +213,10 @@ def jacket():
     return f
 
 
-SLEEVE_KEYS = [  # left sleeve: (z, cx, cy, out, in, front, back); long, stacking over the glove, a flat-sided shell
-    (0.875, 0.198, 0, 0.072, 0.068, 0.071, 0.071),
-    (0.92, 0.199, 0, 0.077, 0.072, 0.075, 0.075),
+SLEEVE_KEYS = [  # left sleeve: (z, cx, cy, out, in, front, back); long, a flat-sided shell narrowing to the wrist over
+    # the glove's gauntlet (4.6 cm at most, the hollow 1.8 cm in: 3 mm clear), never belling out past the forearm
+    (0.875, 0.198, 0, 0.066, 0.064, 0.065, 0.065),
+    (0.92, 0.199, 0, 0.068, 0.066, 0.067, 0.067),
     (1.00, 0.199, 0, 0.072, 0.068, 0.070, 0.070),
     (1.08, 0.197, 0, 0.070, 0.066, 0.068, 0.069),
     (1.18, 0.196, 0, 0.071, 0.067, 0.069, 0.070),
@@ -225,9 +228,10 @@ SLEEVE_N = 2.4
 
 
 def _sleeve_disp(z, th):
-    wave = 2 * np.pi * (z - 0.875) / 0.05 + 1.4 * np.sin(th + 0.6) + 0.7 * np.sin(2 * th)  # skewed, not rings
-    bunch = 0.006 * np.sin(wave) * smoothstep(1.06, 0.97, z)
-    elbow = 0.004 * np.sin(2 * np.pi * (z - 1.14) / 0.05 + th) * np.exp(-((z - 1.19) / 0.05) ** 2)
+    """one or two broad skewed folds where the sleeve stacks on the glove, as a shell's cuff does, and a soft elbow fold"""
+    wave = 2 * np.pi * (z - 0.875) / 0.09 + 1.4 * np.sin(th + 0.6) + 0.7 * np.sin(2 * th)  # skewed, not rings
+    bunch = 0.0035 * np.sin(wave) * smoothstep(1.04, 0.96, z)
+    elbow = 0.003 * np.sin(2 * np.pi * (z - 1.14) / 0.07 + th) * np.exp(-((z - 1.19) / 0.05) ** 2)
     return bunch + elbow
 
 
@@ -283,10 +287,10 @@ def mitts():
 LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back); wide from a low-hung seat, a slight taper to mid-shin,
     # then a soft stack over the boot. The legs nearly touch under the crotch but stay 1 cm apart at the least: legs
     # that touched would weld into one at x = 0
-    (0.15, 0.104, 0.000, 0.110, 0.084, 0.114, 0.118),  # the hem above the binding's ankle strap
-    (0.18, 0.104, -0.001, 0.118, 0.086, 0.123, 0.127),
-    (0.23, 0.105, -0.003, 0.122, 0.088, 0.127, 0.131),
-    (0.28, 0.106, -0.004, 0.123, 0.088, 0.128, 0.132),
+    (0.15, 0.104, 0.000, 0.100, 0.082, 0.104, 0.108),  # the hem above the binding's ankle strap, clear of the boot
+    (0.18, 0.104, -0.001, 0.106, 0.084, 0.111, 0.115),
+    (0.23, 0.105, -0.003, 0.112, 0.086, 0.118, 0.122),
+    (0.28, 0.106, -0.004, 0.118, 0.087, 0.124, 0.128),
     (0.32, 0.108, -0.004, 0.126, 0.090, 0.130, 0.134),
     (0.45, 0.111, -0.004, 0.131, 0.094, 0.134, 0.138),
     (0.60, 0.114, -0.002, 0.135, 0.100, 0.137, 0.140),
@@ -299,11 +303,11 @@ LEG_KEYS = [  # left leg: (z, cx, cy, out, in, front, back); wide from a low-hun
 
 
 def _leg_disp(z, th):
-    """a few long vertical drape folds down the leg, fewer behind the knee; two or three soft stack folds over the boot"""
+    """a few long vertical drape folds down the leg, fewer behind the knee; one or two soft breaks over the boot"""
     leg = smoothstep(0.78, 0.55, z) * smoothstep(0.20, 0.32, z) * (1 - 0.6 * np.exp(-((z - 0.49) / 0.08) ** 2))
     drape = 0.012 * np.sin(3 * th + 0.6 * np.sin(5 * z) + 0.4) * (0.6 + 0.4 * np.sin(2 * th + 7 * z)) * leg
-    tilt = 2 * np.pi * (z - 0.15) / 0.055 + 0.9 * np.sin(2 * th + 0.7) + 0.5 * np.sin(3 * th)
-    stack = 0.005 * np.sin(tilt) * smoothstep(0.30, 0.21, z) * smoothstep(0.15, 0.18, z) * (0.6 + 0.4 * np.cos(th - 0.5))
+    tilt = 2 * np.pi * (z - 0.15) / 0.1 + 0.9 * np.sin(2 * th + 0.7) + 0.5 * np.sin(3 * th)
+    stack = 0.004 * np.sin(tilt) * smoothstep(0.30, 0.21, z) * smoothstep(0.15, 0.18, z) * (0.6 + 0.4 * np.cos(th - 0.5))
     return drape + stack
 
 

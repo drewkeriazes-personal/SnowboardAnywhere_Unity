@@ -57,6 +57,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// settles in about 2.4 lags, so the arms come up in about 0.5 s and down in about 1.1 s. Taste values
         /// </summary>
         const float ARMS_RISE = 0.22f, ARMS_FALL = 0.45f, ARMS_GRAB = 0.06f;
+        /// <summary>
+        /// the raise's damping ratio on the way up, a little overshoot (4.6 %) and settle so a raise reads as a reaction, and
+        /// its lag over ARMS_RISE's, so it crosses half way at the same 0.18 s as the critically damped raise did
+        /// </summary>
+        const float ARMS_RISE_ZETA = 0.7f, ARMS_RISE_BOUNCY = 1 / 0.851f;
         /// <summary>how fast (1/s) an arm takes up its drawn few degrees off the plan</summary>
         const float SHAPE_RATE = 4;
 
@@ -69,12 +74,16 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>each arm's eased draw: shoulder swing and spread, elbow (deg)</summary>
         readonly Vector3[] shape = new Vector3[2];
         float armsPrevSpeed = -1;
+        bool armsWasOnGround = true;
 
         /// <summary>how far the arms are raised from their carriage toward the pose's: 0 carried, 1 the pose's (both arms' mean)</summary>
         public float ArmsUp => (armUp[0].x + armUp[1].x) / 2;
 
         /// <summary>the carriage chosen now</summary>
         public Carriage ArmsCarriage => carriage.Rest;
+
+        /// <summary>how far this arm is raised toward the pose's (ArmCarriage.Left or Right)</summary>
+        public float ArmUpOf(int arm) => armUp[arm].x;
 
         /// <summary>the carriage this arm is heading for (ArmCarriage.Left or Right)</summary>
         public Carriage ArmCarriageOf(int arm) => carriage.For(arm);
@@ -87,6 +96,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             tuckArms.Snap(0);
             SettleArms(0);
             armsPrevSpeed = -1;
+            armsWasOnGround = true;
         }
 
         /// <summary>both arms in Low at once, raised to `up`</summary>
@@ -118,7 +128,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             else
             {
-                StepArms(r, dt, speed, (float)ArmCarriage.Demand(Load(r, acc)), tuck, grab);
+                var load = Load(r, acc);
+                StepArms(r, dt, speed, (float)ArmCarriage.Demand(load), (float)ArmCarriage.EdgeOf(load), tuck, grab);
                 TuckArms(t, tuck, dt);
             }
             CarryArm(0, ref t.lShoulder, ref t.lElbow);
@@ -139,18 +150,24 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>the carriage's choice, then each arm's raise, move and shape on its own draw</summary>
-        void StepArms(SimRider r, float dt, float speed, float demand, bool tuck, bool grab)
+        void StepArms(SimRider r, float dt, float speed, float demand, float edge, bool tuck, bool grab)
         {
             carriage.Step(r.X, r.Y, speed, demand, ArmsUp, r.OnGround, tuck, dt);
+            bool landed = r.OnGround && !armsWasOnGround;
+            armsWasOnGround = r.OnGround;
             for (int a = 0; a < 2; a++)
             {
                 var d = carriage.Draw(a);
-                float need = (float)carriage.Need(a, demand, tuck);
-                float lag = grab && !r.OnGround ? ARMS_GRAB : (need > armUp[a].x ? ARMS_RISE : ARMS_FALL) * (float)d.RiseScale;
-                armUp[a].Spring(need, lag, dt);
+                float need = (float)carriage.Need(a, demand, tuck, edge);
+                if (landed) armUp[a].v += (float)carriage.LandingKick(a, ShockWeight(r.LandingShock));
+                if (grab && !r.OnGround) armUp[a].Spring(need, ARMS_GRAB, dt);
+                else if (need > armUp[a].x)
+                    armUp[a].Bouncy(need, ARMS_RISE * ARMS_RISE_BOUNCY * (float)d.RiseScale, ARMS_RISE_ZETA, dt);
+                else armUp[a].Spring(need, ARMS_FALL * (float)d.RiseScale, dt);
                 var heading = carriage.For(a);
                 for (int c = 0; c < 3; c++) carry[a][c].Spring(c == (int)heading ? 1 : 0, (float)d.MoveLag, dt);
-                var drawn = new Vector3((float)d.SwingDeg, (float)d.SpreadDeg, (float)d.ElbowDeg);
+                var (swing, spread) = ArmCarriage.Drift(a, r.X, r.Y);
+                var drawn = new Vector3((float)(d.SwingDeg + swing), (float)(d.SpreadDeg + spread), (float)d.ElbowDeg);
                 shape[a] += (drawn - shape[a]) * Ease(SHAPE_RATE, dt);
             }
         }
