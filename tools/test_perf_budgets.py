@@ -220,6 +220,16 @@ class ToolTests(unittest.TestCase):
         self.assertIn("load: not in this report", got.stdout)
         self.assertNotIn("no tiles", got.stdout, "an old row has no tile list at all, so nothing is printed for it")
 
+    def test_each_row_prints_its_coarse_fallbacks_and_a_ride_row_its_steps(self):
+        views = [row(physicsFallbacks=0, otherFallbacks=12, steps=0, coarseSteps=0)]
+        ride = [row("ride", "stand", physicsFallbacks=3, otherFallbacks=40, steps=1200, coarseSteps=2), row("ride", "tuck")]
+        got = self.run_check(report(views=views, ride=ride))
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertIn("coarse height fallbacks: physics 0, other (cameras, tracks, chunk builds) 12", got.stdout)
+        self.assertIn("coarse height fallbacks: physics 3 (2/1200 steps on a coarser set), other (cameras, tracks, chunk builds) 40",
+                      got.stdout)
+        self.assertEqual(got.stdout.count("coarse height fallbacks"), 2, "the older ride/tuck row has none, so prints none")
+
     def test_the_repeat_median_leaves_out_the_first_launch(self):
         loads = [{"load": {"simReadyMs": s, "menuLiveMs": m}} for s, m in [(9000, 30000), (2000, 8000), (2200, 9000), (1900, 7000)]]
         self.assertEqual(call("repeatMedian", loads), {"n": 3, "simReadyMs": 2000, "menuLiveMs": 8000})
