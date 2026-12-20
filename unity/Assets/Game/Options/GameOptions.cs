@@ -88,6 +88,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("mogulShape", OptionKind.Text, false,
                 "the mogul shape knobs over the default shape, e.g. height=1.4,drop=0.7 (any subset), or ported for TS's field "
                 + "(ported,height=1.4 for it taller; Sim.MogulShape)"),
+            new OptionSpec("closeCam", OptionKind.Text, true,
+                "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
+                + "(any subset, metres; Cameras.Framing)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
@@ -339,6 +342,8 @@ namespace SnowboardAnywhere.Game.Options
         public bool NoMoguls => Has("nomoguls");
         /// <summary>as given; Sim.MogulShape.Parse reads it</summary>
         public string MogulShape => Text("mogulShape");
+        /// <summary>as given; Cameras.Framing.Parse reads it</summary>
+        public string CloseCam => Text("closeCam");
         public bool NoTreeLines => Has("notreelines");
         public bool NoTrim => Has("notrim");
         public bool EvenStems => Has("evenstems");

@@ -60,6 +60,7 @@
     <Compile Include="../../unity/Assets/Game/Camera/CameraPose.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Views.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/Framing.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ICameraSubject.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/Editor/CameraGoldenReplay.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/Editor/CameraGoldenRide.cs" />

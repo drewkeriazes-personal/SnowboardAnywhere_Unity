@@ -83,7 +83,7 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         }
 
         [TestCase(CameraMode.chase, 4.5f, 3.6f)]
-        [TestCase(CameraMode.close, 2.6f, 1.0f)]
+        [TestCase(CameraMode.close, 3.2f, 1.6f)]
         [TestCase(CameraMode.far, 11f, 1.2f)]
         [TestCase(CameraMode.cine, 11f, 1.2f)]
         public void ThirdPersonFollowsBehindAndAboveTheSnow(CameraMode mode, float dist, float clear)
@@ -98,6 +98,17 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             Assert.GreaterOrEqual(cam.y - GroundUnder(cam), clear - 0.05f, "at least its clearance over the snow");
             Assert.Greater(Along(), mode == CameraMode.cine ? 0.5f : 0.8f, "looks ahead");
             Assert.AreEqual(mode == CameraMode.cine ? 46 : 68, rig.camera.fieldOfView, 0.5f, "no speed FOV by default");
+        }
+
+        [Test]
+        public void TheCloseKnobMovesTheCloseCamera()
+        {
+            rig.mode = CameraMode.close;
+            Ride(300);
+            float over = rig.camera.transform.position.y - RiderPos.y;
+            rig.closeView = Framing.Parse("height=5", ChaseCamera.Close);
+            Ride(120);
+            Assert.Greater(rig.camera.transform.position.y - RiderPos.y, over + 1, "the knob's height on the camera");
         }
 
         [Test]
