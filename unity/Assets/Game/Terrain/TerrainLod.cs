@@ -34,6 +34,8 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary>main thread, after a chunk's mesh is uploaded (property blocks, mogul detail, deformation)</summary>
         public event Action<TerrainChunk> ChunkBuilt;
+        /// <summary><see cref="TerrainQuadtree.ChunkRebuilt"/>: a drawn chunk's heights changed in place</summary>
+        public event Action<TerrainChunk> ChunkRebuilt;
 
         /// <summary>the engine-free terrain this draws; null before <see cref="Init"/></summary>
         public TerrainQuadtree Tree { get; private set; }
@@ -83,6 +85,7 @@ namespace SnowboardAnywhere.Game.Terrain
             Tree = new TerrainQuadtree(tiles, this, treeLines);
             Tree.ChunkBuilt += c => ChunkBuilt?.Invoke(c);
             SetMoguls(Moguls.Scale, Moguls.Creep);
+            Tree.ChunkRebuilt += c => ChunkRebuilt?.Invoke(c);
             if (material == null) material = new Material(Shader.Find("SnowboardAnywhere/Terrain"));
         }
 

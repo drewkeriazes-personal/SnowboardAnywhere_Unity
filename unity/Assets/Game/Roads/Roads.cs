@@ -53,6 +53,8 @@ namespace SnowboardAnywhere.Game.Roads
             if (v == OnSnow && !force) return;
             OnSnow = v;
             var net = new RoadNetwork(pack.Features);
+            major?.Dispose();
+            minor?.Dispose();
             major = Make(net, majorGo, false);
             minor = Make(net, minorGo, true);
         }
@@ -60,7 +62,7 @@ namespace SnowboardAnywhere.Game.Roads
         Drape Make(RoadNetwork net, GameObject go, bool minorKinds)
         {
             var r = net.Build(pack.Features.Roads.Where(f => RoadNetwork.IsMinor(f.Kind) == minorKinds), OnSnow);
-            var d = new Drape(r.x, r.y, r.z, r.color, r.index, MeshTopology.Triangles, RoadNetwork.LIFT, false, true);
+            var d = new Drape(terrain, r.x, r.y, r.z, r.color, r.index, MeshTopology.Triangles, RoadNetwork.LIFT, false, true);
             var mf = go.GetComponent<MeshFilter>();
             if (mf.sharedMesh != null) Destroy(mf.sharedMesh);
             mf.sharedMesh = d.mesh;
@@ -77,12 +79,14 @@ namespace SnowboardAnywhere.Game.Roads
         public void Tick(Vector3 focusUnity)
         {
             transform.position = Drape.Anchor;
-            major.Update(terrain, Normal);
-            minor.Update(terrain, Normal);
+            major.Update(Normal);
+            minor.Update(Normal);
             var (x, y, _) = World.WorldFrame.ToPack(focusUnity);
             var b = pack.Meta.Bounds;
             minorGo.SetActive(x > b.MinX - 2000 && x < b.MaxX + 2000 && y > b.MinY - 2000 && y < b.MaxY + 2000);
         }
+
+        void OnDestroy() { major?.Dispose(); minor?.Dispose(); }
 
         double[] Normal(double x, double y, double[] o) => decks != null ? decks.GroundNormal(pack, x, y, o) : pack.GroundNormal(x, y, o);
 
