@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Game.App
     /// them), the menu away, as the TS gpu_ab.mjs does: settle, warm up, then `-perfHold` seconds measured. Then it
     /// rides free ride from the start as the TS playperf.mjs does, `-perfRide` seconds standing and as many tucking,
     /// writes the report and quits. `-perfPreset low|medium|high` is the Graphics detail level over the default
-    /// settings; the frame cap is off, and vsync too unless `-vsync`.
+    /// settings; the frame cap is off, and vsync too unless `-vsync`. `-perfAblate` adds <see cref="PerfAblation"/> at each view.
     /// </summary>
     sealed class PerfRun
     {
@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.App
         readonly string _out, _preset;
         readonly List<(string Spot, EyePose Pose)> _views = new List<(string, EyePose)>();
         readonly double _holdSeconds, _rideSeconds;
-        readonly bool _vsync;
+        readonly bool _vsync, _ablate;
         bool _tuck;
 
         PerfRun(GameOptions o)
@@ -44,6 +44,7 @@ namespace SnowboardAnywhere.Game.App
             _holdSeconds = o.PerfHold ?? 10;
             _rideSeconds = o.PerfRide ?? 10;
             _vsync = CommandArgs.Current.Has("-vsync");
+            _ablate = o.PerfAblate;
             foreach (string file in (o.PerfSpots ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string spot = Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(file)));
@@ -112,6 +113,7 @@ namespace SnowboardAnywhere.Game.App
                 yield return Settle(scene, row);
                 yield return Wait(WarmupSeconds);
                 yield return probe.Measure(row, _holdSeconds);
+                if (_ablate) yield return PerfAblation.Measure(probe, row, scene, Camera.main);
                 Finish(row, scene, report.views);
             }
 
@@ -163,7 +165,7 @@ namespace SnowboardAnywhere.Game.App
             row.settleMs = clock.Elapsed.TotalMilliseconds;
         }
 
-        static IEnumerator Wait(double seconds)
+        internal static IEnumerator Wait(double seconds)
         {
             for (var clock = Stopwatch.StartNew(); clock.Elapsed.TotalSeconds < seconds;) yield return null;
         }

@@ -4,9 +4,11 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -15,7 +17,8 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// <summary>
     /// `-perf` through Main.unity, as tools/perf_budgets.mjs runs the player: the eye camera is held at each view of a
     /// compare spot with the menu away, the ride stands and then tucks whatever the devices read, and the report has a
-    /// row per view and per ride window in the shape the tool reads. The times need a presented frame, so only the
+    /// row per view and per ride window in the shape the tool reads; `-perfAblate` hides each group at each view and
+    /// draws it again after. The times need a presented frame, so only the
     /// player on the GPU fills them. Play mode, with packs/vail (SBA_PACKS or packs/ beside the checkout).
     /// </summary>
     public sealed class PerfRunTests
@@ -52,7 +55,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             string report = Path.Combine(_dir, "perf.json");
             RunOptions.Current = GameOptions.Parse(new[]
             {
-                "-perf", report, "-perfSpots", spotJson, "-perfPreset", "low", "-perfHold", "0.5", "-perfRide", "1",
+                "-perf", report, "-perfSpots", spotJson, "-perfPreset", "low", "-perfHold", "0.5", "-perfRide", "1", "-perfAblate",
             });
             SceneManager.LoadScene("Main");
             yield return null;
@@ -104,6 +107,23 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Assert.AreEqual(4, ((List<object>)row["treesDrawn"]).Count, $"{id}: trees drawn per LOD");
             }
             Assert.Greater((double)ride[1]["speedKmh"], (double)ride[0]["speedKmh"], "the tuck is faster than standing");
+
+            foreach (var view in views)
+            {
+                var groups = Rows(view, "ablation").Select(w => (string)w["group"]).ToList();
+                Assert.AreEqual("(all drawn)", groups[0], "the window with everything drawn comes first");
+                Assert.That(groups, Is.SupersetOf(new[] { "Terrain", "Trees", "Snow VFX" }), $"{view["view"]}: the groups");
+                // Low turns the sun's shadows off (Settings.ApplyQuality): no pass to time
+                Assert.That(groups, Has.None.EqualTo("(shadow pass)"), "no shadow pass at Low");
+                Assert.That(groups, Has.None.EqualTo("Music").And.None.EqualTo("Piste lines"), "a child with nothing drawn is no group");
+            }
+            Assert.That(ride.SelectMany(r => (List<object>)r["ablation"]), Is.Empty, "the ride is not ablated");
+            // everything hidden is drawn again
+            Assert.IsTrue(cam.GetUniversalAdditionalCameraData().renderShadows, "the shadow pass is back");
+            Assert.IsTrue(app.Scene.Trees.drawTrees, "the trees are drawn again");
+            Assert.IsTrue(app.Scene.GetComponentInChildren<SnowVfx>().enabled, "the snow effects are drawn again");
+            Assert.That(app.Scene.GetComponentsInChildren<Renderer>(true).Where(r => r.forceRenderingOff).Select(r => r.name), Is.Empty,
+                "no renderer is left hidden");
         }
 
         static List<Dictionary<string, object>> Rows(Dictionary<string, object> json, string key) =>
