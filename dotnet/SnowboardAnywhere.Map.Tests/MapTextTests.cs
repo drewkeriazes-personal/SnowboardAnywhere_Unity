@@ -159,5 +159,16 @@ namespace SnowboardAnywhere.Map.Tests
         [Test]
         public void MarkHeightInFeet() =>
             Assert.AreEqual("Z 4050 ft", MapText.Style(new MountainMark { Name = "Z", Kind = MarkKind.Peak, Z = 1234.5 }, false).Text);
+
+        [Test]
+        public void CourseFlagAddsTheBestTime()
+        {
+            Assert.AreEqual("Bowl 63.4s", MapText.CourseFlag("Bowl", 63.4));
+            Assert.AreEqual("Bowl 63.3s", MapText.CourseFlag("Bowl", 63.25), "toFixed rounds the tie up, and a German PC keeps the point");
+            Assert.AreEqual("Bowl 60.0s", MapText.CourseFlag("Bowl", 60));
+        }
+
+        [Test]
+        public void CourseFlagWithNoBestIsTheName() => Assert.AreEqual("Bowl", MapText.CourseFlag("Bowl", null));
     }
 }
