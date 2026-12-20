@@ -50,8 +50,5 @@ namespace SnowboardAnywhere.Game.Terrain
             Shader.SetGlobalInteger(OffId, (int)off);
             Shader.SetKeyword(Keyword, off != TerrainTerm.None);
         }
-
-        /// <summary>true while any term is off</summary>
-        public static bool AnyOff => Shader.IsKeywordEnabled(Keyword);
     }
 }

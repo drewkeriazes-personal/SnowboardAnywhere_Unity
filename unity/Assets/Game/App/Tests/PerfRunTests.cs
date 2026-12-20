@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Options;
-using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
@@ -163,10 +162,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             {
                 Assert.Less(Time.realtimeSinceStartup - t0, 840, "the run writes its report");
                 yield return null;
-                switched |= TerrainTerms.AnyOff;
+                switched |= Shader.IsKeywordEnabled("_TERRAIN_TERMS");
             }
             Assert.IsTrue(switched, "the term variants were drawn");
-            Assert.IsFalse(TerrainTerms.AnyOff, "the shipped shader is back");
+            Assert.IsFalse(Shader.IsKeywordEnabled("_TERRAIN_TERMS"), "the shipped shader is back");
             Assert.AreEqual(0, Shader.GetGlobalInteger("_TerrainTermsOff"), "no term is left off");
 
             var json = (Dictionary<string, object>)Json.Parse(File.ReadAllText(report));

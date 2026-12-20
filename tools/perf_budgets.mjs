@@ -11,8 +11,9 @@
 // measured is a break. --against also breaks on a time more than 20% over the old report's. --ablate also times each
 // view with each scene group hidden in turn and without the shadow pass, and prints what each saves (TS playperf.mjs
 // --ablate). --terms also times each view with each term of the terrain shader off in turn, each between two windows of
-// the shipped shader, and prints what each costs (TS playperf.mjs --variants terrain-terms.json). --check reads a saved report and runs no player. Every report also prints its launch's load (steps, sim
-// ready, menu live: TS loadperf.mjs) and under each row the tiles that landed in it (TS tileperf.mjs). --load launches
+// the shipped shader, and prints what each costs (TS playperf.mjs --variants terrain-terms.json). --check reads a saved
+// report and runs no player. Every report also prints its launch's load (steps, sim ready, menu live: TS loadperf.mjs)
+// and under each row the tiles that landed in it (TS tileperf.mjs). --load launches
 // the player 1 + --warm times with no views, each a -perf run in a fresh user folder, prints each load and the repeat
 // launches' median, writes every report to docs/compare/unity/<pack>/load.json and checks no budget. Exit 1 on a
 // break or a failed run, 2 on a usage error. Needs the GPU and a built player.
