@@ -18,14 +18,12 @@ namespace SnowboardAnywhere.Sim
         const double ConeSoft = 15 * D2R;
         /// <summary>no assist below SlowFrom m/s, all of it from SlowFull (the pivot steers there)</summary>
         const double SlowFrom = 2, SlowFull = 3;
-        /// <summary>the stretch a turn's radius is measured over (m), as the side hits measure the line's bends (TreeLines CURV_SPAN)</summary>
+        /// <summary>the stretch a turn's radius is measured over (m), as the side hits measure bends (TreeLines CURV_SPAN)</summary>
         const double Window = 9;
         /// <summary>the check aims for this share of the safe speed, a margin for the rider's own line</summary>
         const double Margin = 0.9;
         /// <summary>the trench's wall beyond the half-width (TreeLines TRENCH_WALL): the corridor ends at its rim</summary>
         const double Wall = 1.1;
-
-        [ThreadStatic] static LineAhead _ahead;
 
         /// <summary>
         /// One on-snow step, before the carve: the assist's heading rate into c.LinePull (rad/s, + clockwise) and its drag
@@ -36,7 +34,7 @@ namespace SnowboardAnywhere.Sim
             c.LinePull = 0; c.LineCheck = 0;
             var t = r.LineAssist;
             if (r.Lines == null || t == null || t.IsOff || c.Spd < SlowFrom) return;
-            var a = _ahead ??= new LineAhead();
+            var a = c.Line;
             if (!r.Lines.ahead(r.X, r.Y, c.Hx, c.Hy, t.Aim, t.Ahead, Window, a)) return;
 
             double inLine = 1 - Geom2D.SmoothStep(a.Offset, a.HalfWidth, a.HalfWidth + Wall);
@@ -115,7 +113,8 @@ namespace SnowboardAnywhere.Sim
 
         public LineAssistTune(double pull, double speed, double rate, double aim, double cone, double free, double ahead, double check)
         {
-            Pull = pull; Speed = speed; Rate = rate; Aim = Math.Max(1, aim); Cone = Math.Min(90, cone); Free = free; Ahead = ahead; Check = check;
+            Pull = pull; Speed = speed; Rate = rate; Aim = Math.Max(1, aim); Cone = Math.Min(90, cone);
+            Free = free; Ahead = ahead; Check = check;
         }
 
         public bool IsOff => !(Pull > 0) && !(Speed > 0);
@@ -132,7 +131,8 @@ namespace SnowboardAnywhere.Sim
         {
             var d = For(mode);
             if (string.IsNullOrWhiteSpace(text)) return d;
-            double pull = d.Pull, speed = d.Speed, rate = d.Rate, aim = d.Aim, cone = d.Cone, free = d.Free, ahead = d.Ahead, check = d.Check;
+            double pull = d.Pull, speed = d.Speed, rate = d.Rate, aim = d.Aim;
+            double cone = d.Cone, free = d.Free, ahead = d.Ahead, check = d.Check;
             foreach (var raw in text.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string part = raw.Trim();

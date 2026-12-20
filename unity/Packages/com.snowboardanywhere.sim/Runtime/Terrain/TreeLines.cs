@@ -379,7 +379,12 @@ namespace SnowboardAnywhere.Sim
             for (int j = 1; j < n; j++)
             {
                 double l = Geom2D.Length(px[j] - px[j - 1], py[j] - py[j - 1]);
-                if (run + l >= aim) { double t = (aim - run) / l; o.AimX = px[j - 1] + (px[j] - px[j - 1]) * t; o.AimY = py[j - 1] + (py[j] - py[j - 1]) * t; break; }
+                if (run + l >= aim)
+                {
+                    double t = (aim - run) / l;
+                    o.AimX = px[j - 1] + (px[j] - px[j - 1]) * t; o.AimY = py[j - 1] + (py[j] - py[j - 1]) * t;
+                    break;
+                }
                 run += l;
             }
             double tl = Math.Max(1e-9, Geom2D.Length(dx, dy)) * (fwd ? 1 : -1);

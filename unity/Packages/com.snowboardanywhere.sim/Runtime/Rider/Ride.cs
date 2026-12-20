@@ -19,6 +19,8 @@ namespace SnowboardAnywhere.Sim
         public bool Skidding;
         /// <summary>FEAT-769: the line assist's heading rate (rad/s) and drag (m/s^2) this step (LineAssist.Step)</summary>
         public double LinePull, LineCheck;
+        /// <summary>the line round the rider this step, filled by TreeLines.ahead</summary>
+        public readonly LineAhead Line = new LineAhead();
     }
 
     /// <summary>Riding on the snow, one physics step (sim/rider/Ride.ts)</summary>

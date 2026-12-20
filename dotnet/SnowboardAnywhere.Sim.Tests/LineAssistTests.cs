@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Sim.Tests
         const double DT = 1.0 / 120, Deg = 8;
         const double HalfWidth = 1.0;
 
-        /// <summary>a baked line through `pts` (x, y pairs), half-width 1 m, full strength; `drop` the points riding at strength 0</summary>
+        /// <summary>a baked line through `pts` (x, y pairs), half-width 1 m, full strength; `drop` the points at strength 0</summary>
         static TreeLines Lines(IList<double[]> pts, params int[] drop)
         {
             var p = new List<double>();
@@ -201,6 +201,20 @@ namespace SnowboardAnywhere.Sim.Tests
             int gap = pts.FindIndex(p => p[1] >= 20);
             Assert.True(Lines(pts, gap).ahead(0, 10, 0, 1, 6, 18, 9, o));
             Assert.That(o.Radius, Is.EqualTo(double.PositiveInfinity), "the walk ends at the gap");
+        }
+
+        [Test]
+        public void WalksAheadAgainstTheListing()
+        {
+            // the bend listed from its far end: heading north, the walk runs back along the listing and still sees it
+            var pts = Bend(7);
+            pts.Reverse();
+            var o = new LineAhead();
+            Assert.True(Lines(pts).ahead(0, 10, 0, 1, 6, 18, 9, o));
+            Assert.That(o.Radius, Is.LessThan(10), "the bend ahead, walking against the listing");
+            Assert.That(o.RadiusAt, Is.GreaterThan(10), "where the bend is, 20 m on");
+            Assert.That(o.Py[o.Points - 1], Is.GreaterThan(25), "the walk heads up the line, toward the bend");
+            Assert.That(o.Ty, Is.EqualTo(1).Within(1e-6), "the tangent points the way the rider heads");
         }
 
         [Test]
