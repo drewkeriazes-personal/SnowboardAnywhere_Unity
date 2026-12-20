@@ -67,6 +67,11 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary>after a chunk is uploaded and its edge is its own again (property blocks, mogul detail, deformation)</summary>
         public event Action<TerrainChunk> ChunkBuilt;
+        /// <summary>
+        /// after <see cref="ChunkBuilt"/>, when the chunk stayed drawn through the build (a mogul season, tree wells, the
+        /// cover levels): its heights changed in place, with no change to <see cref="Shown"/>
+        /// </summary>
+        public event Action<TerrainChunk> ChunkRebuilt;
 
         public PackStream Tiles { get; }
         public PackReader Pack => Tiles.Reader;
@@ -381,6 +386,7 @@ namespace SnowboardAnywhere.Game.Terrain
         void Upload(TerrainChunk c)
         {
             if (c.failed) { SetBuilt(c, false); c.state = TerrainChunk.State.None; c.retryAfter = _frame + RetryFrames; return; }
+            bool inPlace = c.IsBuilt; // not c.rebuilding: a failed rebuild leaves it set on a chunk no longer drawn
             var o = c.built;
             _host.Upload(c, o.Verts, o.MinY, o.MaxY);
             c.ring ??= new TerrainVertex[2 * Ring];
@@ -396,6 +402,7 @@ namespace SnowboardAnywhere.Game.Terrain
             c.rebuilding = false;
             SetBuilt(c, true);
             ChunkBuilt?.Invoke(c);
+            if (inPlace) ChunkRebuilt?.Invoke(c);
         }
 
         // --- moguls and wells ---

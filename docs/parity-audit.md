@@ -50,12 +50,12 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | M-2 consumers registry | MapPacker#275 | closed | |
 | M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 (done) |
 | M-4 PackReader conformance | MapPacker#277 | closed | |
-| M-5 attract stills per engine | MapPacker#278 | open | |
+| M-5 attract stills per engine | MapPacker#278 | closed | Generated ghost takes are still TS-only: #628, MapPacker#416 |
 | M-6 compare spots in MapPacker | MapPacker#279 | closed | |
-| M-7 pluggable ride | MapPacker#280 | open | Unity's side is in (`RideCheck`, `docs/dev/testing.md`) |
+| M-7 pluggable ride | MapPacker#280 | closed | Unity's side is `RideCheck` (`docs/dev/testing.md`) |
 | M-8 interface tests | MapPacker#281 | closed | |
 | U-40 world frame, stills | #30 | closed | |
-| U-41 production terrain | #31 | closed | #124, #146 (chunks rebuilt in place) |
+| U-41 production terrain | #31 | closed | #124 (chunks rebuilt in place) |
 | U-42 terrain shader | #32 | closed | #114, #216 |
 | U-43 moguls | #33 | closed | #107 (legs and camera soak the bumps) |
 | U-44 tree generator | #34 | closed | |
@@ -91,11 +91,11 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-80 command line | #64 | closed | Options parsed but not read: section 4; #129 |
 | U-90 Unity tests | #65 | closed | |
 | U-91 stills tooling | #66 | closed | |
-| U-92 perf budgets | #67 | closed | Vail is over the draw call and triangle budgets (#387); per-system cost (#388); load and tile times (#429) |
+| U-92 perf budgets | #67 | closed | Vail is over the draw call and triangle budgets (#387); per-system cost: `--ablate` (#388); the terrain shader per term (#629); load and tile times (#429) |
 | U-93 packaging | #68 | closed | Not run on a Mac (#261) |
 | U-94 LAN pack source | #69 | closed | A real second PC is untested |
 | U-98 parity audit | #70 | this page | |
-| M-9 Unity blocks a format bump | MapPacker#282 | open | |
+| M-9 Unity blocks a format bump | MapPacker#282 | closed | |
 | U-99 first release | #71 | closed | |
 | T-04 the TS game's future | SnowboardAnywhere#896 | open | |
 | U-100 handoff | #72 | closed | |
@@ -279,7 +279,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | `lowgfx` trees: LOD1 only | done | `TreeRenderer.lod0`, set off by `RideScene` on `-lowgfx` at Low; `StemCollidersTests.WithoutLod0TheConesRunFromTheCamera`. The Low preset's own tree budget is #427 | #384 |
 | Shrubs: drawn, buried by the snowpack, drag and brush sound | done | `G/Trees/Shrubs.cs` (drawn through `TreeRenderer` as its `IInstanceSink`, brush and trunks to `ColliderFeed`), `Kit/ShrubKit.cs`, `RideAudio.cs:280`; `ShrubsTests` (dotnet Trees.Tests, CI), `ShrubVectorTests`, `ShrubCheckTests`. No still shot yet | #83 |
 | **Tree wells and snow on the trees** | | | |
-| Wells round conifer trunks, ridden and drawn; depth by snowpack; none on groomers | changed | Chunks are rebuilt, not a vertex texture (`docs/dev/snow.md:22`): `G/Terrain/TerrainWells.cs`; `WellCheckTests`, `TerrainWellTests`; stills `vail/tree-well` | #38; #124, #146 open |
+| Wells round conifer trunks, ridden and drawn; depth by snowpack; none on groomers | changed | Chunks are rebuilt, not a vertex texture (`docs/dev/snow.md:22`): `G/Terrain/TerrainWells.cs`; `WellCheckTests`, `TerrainWellTests`; stills `vail/tree-well` | #38; #124 open; #146 (roads follow a rebuilt chunk) |
 | Snow on the boughs; the snow-ghost band above treeline | done | `TreeNear.shader`, `TreeFar.shader`, `TreeRenderer.cs:317` | #37 |
 | The day's snow load (conditions, month, new snow) and sun-side melt | done | `TreeSnowDay.OfDay` (TS `treeSnowState`), set each frame in `RideScene.Settings.cs`; `TreeSnowDayTests` (nine TS vectors), `RideSceneTests` | #173 |
 | Each tree's load varies | changed | An integer hash for the TS sin hash (the register, section 8) | #77 |
@@ -320,7 +320,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Rocks with snow caps | done | `G/Trees/Shaders/Rocks.shader`, `Terrain/Shaders/TerrainRock.hlsl`, the cap from New snow (`RideScene.cs:449`); `RocksTests.TheSnowCapClampsAndAStillWindKeepsTheLee`. No still shot yet | #83 |
 | Buildings, station shelters and their colliders | done | `G/Buildings/Buildings.cs`, `Shelters.cs`; `BuildingsParityTests.MatchesTs` | #43 |
 | Buildings, lifts, rocks, people and tree cells wait for real ground | done | `TerrainQuadtree.GroundReady` (TS `groundReady`); `Terrain.Tests` `GroundReadyTests`, `LiftGroundWaitTests`, `TreePagesTests`, `PeopleCheckTests.APersonWaitsForTheGroundUnderIt` | #173 |
-| Roads and catwalks; bridges with rideable decks | done | `G/Roads/Roads.cs`, `Bridges.cs`, `BridgeDecks.cs`; stills `vail/roads` | #44; #146 open |
+| Roads and catwalks; bridges with rideable decks | done | `G/Roads/Roads.cs`, `Bridges.cs`, `BridgeDecks.cs`, `Drape.cs` (`DrapeTests`: on the drawn surface through an in-place rebuild); stills `vail/roads` | #44; #146 |
 | Peak and town labels on the horizon | done | `G/UI/Hud/HorizonLabels.cs`, `HorizonPick.cs`, `Pack/SightLine.cs`; `HorizonPickTests`, `HudRideTests.LabelsFollowTheSetting`. Re-projected every frame between TS's 15 Hz picks | #381 |
 | Landmarks (the Back Bowls arch) | done | `G/Props/Landmarks.cs`; `PropsVectorTests.LandmarksPlaceAndBuildAsTs` | #45; #170 open |
 | Landmark name toast | done | `RideScene.LandmarkPassed`, `RideFlow` (3 s); `PropsVectorTests.ALandmarkIsPassedOnceAndNotByTheMenusCamera`, `RideSceneTests` | #173 |
@@ -444,9 +444,9 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `rider` | `RiderStills.cs`, `tools/ts_rider_stills.mjs` | partly | |
 | `shoot_attract`, `attract_look` | none | likely not needed while the menu shows no still (section 4, #379) | |
 | `canopy_compare`, `canopy-views.json`, `canopy_clip` | none | not ported | #260 |
-| `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py` | ported; `--ablate` is not (#388) | #67, #388 |
+| `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py`; `--ablate`: `G/App/Perf/PerfAblation.cs` | ported, `--ablate` too (at every view, not one spawn pose) | #67, #388 |
 | `treeperf` | `G/Trees/Measure/TreesMeasure.cs` (with and without trees per spot, trees per LOD), `tools/spike_measure/` | partly: no draw calls or triangles for the trees alone | #102 |
-| `terrain-terms.json` | none | not ported | #388 |
+| `terrain-terms.json` | none | not ported: Unity compiles the shader ahead, so each term needs a switch | #629 |
 | `loadperf`, `tileperf` | none | not ported | #429 |
 | `probe` | the batchmode log | not needed | |
 | `host`, `launcher`, `launcher_browser`, `pack_routes`, `same_origin`, `dev_hot`, `source_hashes`, `paths`, `browser` | the Unity player | not needed | |
@@ -459,7 +459,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `prep_textures`, `fetch-music` | partial | `tools/fetch-music.ps1` adds tracks to `music/`, and `tools/release/music.mjs` zips it as the music bundle; where the rock textures come from is not scripted here | #245 |
 | `trace_record`, `fixtures` (folder) | stays in TS; read by `ST/TraceStepTests.cs`, `ST/TraceEnvelopeTests.cs`, `TraceRideTests` | ported as the reader | #364 |
 | `pack_export` | stays in TS; read by `dn/Pack/SynthParityTests.cs` | ported as the reader | |
-| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | none; the takes are played (`ST/AttractTests.cs`) | not ported | #182, #248 |
+| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | none; the takes are played (`ST/AttractTests.cs`) | not ported | #628 (generated takes), #248 (Vail's) |
 | `bodytune` | none | not needed until dual-stick control is built | #230 |
 
 ### FEAT-518's question: do `treelinecheck` and `mogulcheck` need Unity ports?

@@ -44,7 +44,7 @@ namespace SnowboardAnywhere.Game.Roads
                         x.Add(p[0]); y.Add(p[1]); z.Add(p.Length > 2 ? p[2] : double.NaN); col.Add(c);
                     }
             }
-            lines = new Drape(x, y, z, col, idx, MeshTopology.Lines, Lift, true, false);
+            lines = new Drape(terrain, x, y, z, col, idx, MeshTopology.Lines, Lift, true, false);
             var go = new GameObject("runs", typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(transform, false);
             go.GetComponent<MeshFilter>().sharedMesh = lines.mesh;
@@ -65,7 +65,9 @@ namespace SnowboardAnywhere.Game.Roads
         public void Tick()
         {
             transform.position = Drape.Anchor;
-            if (view.enabled) lines.Update(terrain, null);
+            if (view.enabled) lines.Update(null);
         }
+
+        void OnDestroy() => lines?.Dispose();
     }
 }

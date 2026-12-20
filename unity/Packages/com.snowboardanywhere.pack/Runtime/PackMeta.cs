@@ -26,6 +26,7 @@ namespace SnowboardAnywhere.Pack
     }
 
     /// <summary>FEAT-298: instances.crownWidths (TS world/trees/widths.ts CrownWidthsMeta)</summary>
+    // The keys read: MapPacker mirrors these (pipeline/tests/test_unity_twins.py): change them with a MapPacker PR.
     public sealed class CrownWidthsMeta
     {
         public double Open, Jitter;
@@ -72,6 +73,7 @@ namespace SnowboardAnywhere.Pack
     }
 
     /// <summary>FEAT-074: stand density per 4 m cell, stands/cx_cy.png per tree cell (TS pack/types.ts StandsMeta)</summary>
+    // The keys read: MapPacker mirrors these (pipeline/tests/test_unity_twins.py): change them with a MapPacker PR.
     public sealed class StandsMeta
     {
         /// <summary>cell size (m) and cells per tree cell side</summary>
