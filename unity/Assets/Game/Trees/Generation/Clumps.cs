@@ -65,26 +65,26 @@ namespace SnowboardAnywhere.Game.Trees
         /// </summary>
         public static double[][] StandMix(PackMeta meta, SpeciesRule species)
         {
-            var v = meta.Raw != null && meta.Raw.TryGetValue("vegetation", out var vo) ? vo as Dictionary<string, object> : null;
+            var v = meta.Vegetation;
             var w = new double[TreeSpecies.Count];
             int sets = 0;
-            foreach (string key in new[] { "treeSpecies", "farTreeSpecies" })
+            foreach (var src in new[] { v?.TreeSpecies, v?.FarTreeSpecies })
             {
-                if (v == null || !(v.TryGetValue(key, out var so) && so is Dictionary<string, object> src)) continue;
+                if (src == null) continue;
                 bool any = false;
                 foreach (var kv in src)
                 {
                     int id = species.IdOf(kv.Key);
-                    if (id < 0 || id == 2 || !(kv.Value is double share && share > 0)) continue;
-                    w[id] += share; any = true;
+                    if (id < 0 || id == 2 || !(kv.Value > 0)) continue;
+                    w[id] += kv.Value; any = true;
                 }
                 if (any) sets++;
             }
             var kept = new List<double[]>();
             if (sets > 0) for (int s = 0; s < TreeSpecies.Count; s++) if (w[s] / sets >= MIX_MIN) kept.Add(new double[] { s, w[s] });
             if (kept.Count > 0) return MixOf(kept);
-            string region = v != null && v.TryGetValue("region", out var r) ? r as string : null;
-            double lon = meta.Raw != null && meta.Raw.TryGetValue("lonlat", out var ll) && ll is List<object> a && a.Count > 0 ? (double)a[0] : 0;
+            string region = v?.Region;
+            double lon = meta.LonLat != null && meta.LonLat.Length > 0 ? meta.LonLat[0] : 0;
             return MixOf(new List<double[]>(region == "east" || (region == null && lon > -100) ? MixEast : MixWest));
         }
 

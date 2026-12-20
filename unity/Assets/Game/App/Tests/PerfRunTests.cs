@@ -108,6 +108,15 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             Assert.Greater((double)ride[1]["speedKmh"], (double)ride[0]["speedKmh"], "the tuck is faster than standing");
 
+            var load = (Dictionary<string, object>)json["load"];
+            double simReady = (double)load["simReadyMs"], menuLive = (double)load["menuLiveMs"];
+            Assert.That(simReady, Is.GreaterThan(0).And.LessThan(menuLive), "sim ready, then menu live");
+            var steps = ((List<object>)load["steps"]).Cast<Dictionary<string, object>>().Select(s => (string)s["step"]).ToList();
+            Assert.That(steps, Is.SupersetOf(new[] { "open the resort", "sky", "terrain", "rider", "menu and screens", "apply settings" }));
+            Assert.AreEqual("stream until settled", steps.Last(), "the menu's own step ends the load, once");
+            Assert.That(Tiles(load).Select(t => (string)t["set"]), Has.Member("fine"), "the start's fine tiles landed before the menu went live");
+            foreach (var row in views.Concat(ride)) Assert.That(row.ContainsKey("tiles"), $"{row["spot"]}/{row["view"]} has its tile window");
+
             foreach (var view in views)
             {
                 var groups = Rows(view, "ablation").Select(w => (string)w["group"]).ToList();
@@ -125,6 +134,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.That(app.Scene.GetComponentsInChildren<Renderer>(true).Where(r => r.forceRenderingOff).Select(r => r.name), Is.Empty,
                 "no renderer is left hidden");
         }
+
+        static IEnumerable<Dictionary<string, object>> Tiles(Dictionary<string, object> window) =>
+            ((List<object>)window["tiles"]).Cast<Dictionary<string, object>>();
 
         static List<Dictionary<string, object>> Rows(Dictionary<string, object> json, string key) =>
             ((List<object>)json[key]).Cast<Dictionary<string, object>>().ToList();

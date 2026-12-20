@@ -48,6 +48,7 @@
     <Compile Include="../../unity/Assets/Game/Snow/TrackSection.cs" />
     <Compile Include="../../unity/Assets/Game/World/EyePose.cs" />
     <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
+    <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
     <Compile Include="../../unity/Assets/Game/World/RecordCells.cs" />
     <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
   </ItemGroup>
@@ -59,6 +60,7 @@
     <Compile Include="../../unity/Assets/Game/Camera/CameraPose.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ChaseCamera.Views.cs" />
+    <Compile Include="../../unity/Assets/Game/Camera/Framing.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/ICameraSubject.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/Editor/CameraGoldenReplay.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/Editor/CameraGoldenRide.cs" />

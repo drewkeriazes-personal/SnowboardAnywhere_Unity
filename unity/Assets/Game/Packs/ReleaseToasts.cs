@@ -118,7 +118,7 @@ namespace SnowboardAnywhere.Game.Packs
             foreach (var e in cat.resorts.Concat(cat.test).Where(x => x.pack != null))
             {
                 if (!local.TryGetValue(e.slug, out var l)) continue;
-                string key = $"{e.slug}@{e.pack.build}", note = ResortRows.StaleNote(l, e, l.name);
+                string key = $"{e.slug}@{e.pack.build}", note = ResortRows.StaleNote(l, e, lib.formats, l.name);
                 if (note == "" || Announced().Contains(key)) continue;
                 bool here = e.slug == current();
                 Say(key, new ToastModel
@@ -159,7 +159,8 @@ namespace SnowboardAnywhere.Game.Packs
             var entries = cat == null ? new List<CatalogEntry>() : cat.resorts.Concat(cat.test).Where(e => e.slug == slug && e.pack != null).ToList();
             lib.Local().TryGetValue(slug, out var local);
             name = local?.name ?? entries.FirstOrDefault()?.name ?? name;
-            var ok = entries.FirstOrDefault(e => e.pack.formatVersion == Catalog.Format);
+            var formats = lib.formats;
+            var ok = Catalog.Newest(entries, formats);
             if (stopped || j.phase == "cancelled") { view.Drop(id); return; }
             var m = new ToastModel { id = id, linkHref = href, linkText = text };
             if (j.local != null)
@@ -172,11 +173,12 @@ namespace SnowboardAnywhere.Game.Packs
                 Say(id, m);
                 return;
             }
-            int? f = j.phase == "done" && local != null ? local.formatVersion : ok != null ? Catalog.Format : entries.FirstOrDefault()?.pack.formatVersion;
-            if (f != null && f != Catalog.Format)
+            int? f = j.phase == "done" && local != null ? local.formatVersion : (ok ?? entries.FirstOrDefault())?.pack.formatVersion;
+            if (f != null && !formats.Reads(f.Value))
             {
                 m.kind = ToastKind.blocked; m.title = $"{name} was published";
-                m.detail = f > Catalog.Format ? $"It needs a newer game: the pack is format {f}, this game reads {Catalog.Format}." : $"It needs rebuild: the pack is format {f}, this game reads {Catalog.Format}.";
+                string needs = f > formats.Newest ? "It needs a newer game" : "It needs rebuild";
+                m.detail = $"{needs}: the pack is format {f}, this game reads {formats}.";
                 Say(id, m);
                 return;
             }

@@ -99,6 +99,7 @@ namespace SnowboardAnywhere.Game.Riding
                 case "nodeform": _deform.enabled = Look().Deform; break;
                 case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
                 case "cam": RideCamera.SetMode(Look().StartCamera); break;
+                case "closeCam": RideCamera.CloseView = CloseCamOption(); break;
             }
         }
 

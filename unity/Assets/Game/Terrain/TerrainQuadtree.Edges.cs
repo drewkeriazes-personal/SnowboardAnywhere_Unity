@@ -119,7 +119,7 @@ namespace SnowboardAnywhere.Game.Terrain
 
             _side[0] = s; _side[1] = e; _side[2] = n; _side[3] = w;
             _corner[0] = sw; _corner[1] = se; _corner[2] = ne; _corner[3] = nw;
-            var g = c.built.Grid;
+            var g = c.gridH;
             for (int k = 0; k < Ring; k++)
             {
                 var (i, j) = ChunkMesh.Perimeter(k);
@@ -209,7 +209,7 @@ namespace SnowboardAnywhere.Game.Terrain
         static double VertexHeight(TerrainChunk c, int i, int j)
         {
             int vi = ChunkMesh.Vi(i, j);
-            return vi < Ring ? c.ringH[vi] : c.built.Grid[j * ChunkMesh.GridSide + i];
+            return vi < Ring ? c.ringH[vi] : c.gridH[j * ChunkMesh.GridSide + i];
         }
 
         /// <summary>

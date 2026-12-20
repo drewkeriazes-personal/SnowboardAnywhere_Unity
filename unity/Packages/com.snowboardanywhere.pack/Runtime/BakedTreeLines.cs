@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace SnowboardAnywhere.Pack
 {
@@ -6,9 +7,9 @@ namespace SnowboardAnywhere.Pack
     public sealed class BakedTreeLine
     {
         /// <summary>x, y (pack metres), half-width (m), strength (0..1) per point, a point every Step m</summary>
-        public double[] P;
+        [JsonProperty("p")] public double[] P = new double[0];
         /// <summary>the metres from the start the forest gate does not apply (an entrance off a cat track); null: none</summary>
-        public double? Open;
+        [JsonProperty("open")] public double? Open;
     }
 
     /// <summary>
@@ -20,21 +21,19 @@ namespace SnowboardAnywhere.Pack
         /// <summary>the only version the TS game reads</summary>
         public const int Version = 1;
 
-        public double Step;
-        public BakedTreeLine[] Lines;
+        [JsonProperty("step")] public double Step;
+        [JsonProperty("lines")] public BakedTreeLine[] Lines;
 
         /// <summary>null for an unknown version or shape (the TS game then plans its lines from the runs)</summary>
         public static BakedTreeLines Parse(string json)
         {
-            if (!(Json.Parse(json) is Dictionary<string, object> o) || o.Num("version", -1) != Version || o.Arr("lines") == null) return null;
-            var a = o.Arr("lines");
-            var lines = new BakedTreeLine[a.Count];
-            for (int i = 0; i < lines.Length; i++)
-            {
-                var l = (Dictionary<string, object>)a[i];
-                lines[i] = new BakedTreeLine { P = l.NumsOrNull("p") ?? new double[0], Open = l.NumOrNull("open") };
-            }
-            return new BakedTreeLines { Step = o.Num("step"), Lines = lines };
+            // the version is checked before the lines are typed: another version may shape them differently
+            var root = JsonConvert.DeserializeObject<JToken>(json, PackJson.Settings);
+            if (!(root is JObject o) || !(o["lines"] is JArray)) return null;
+            var version = o["version"];
+            bool number = version != null && (version.Type == JTokenType.Integer || version.Type == JTokenType.Float);
+            if (!number || (double)version != Version) return null;
+            return o.ToObject<BakedTreeLines>(JsonSerializer.Create(PackJson.Settings));
         }
     }
 }

@@ -48,7 +48,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | M-1 shared contract | MapPacker#274 | closed | |
 | T-03 TS reads the contract | SnowboardAnywhere#895 | closed | |
 | M-2 consumers registry | MapPacker#275 | closed | |
-| M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 |
+| M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 (done) |
 | M-4 PackReader conformance | MapPacker#277 | closed | |
 | M-5 attract stills per engine | MapPacker#278 | closed | Generated ghost takes are still TS-only: #628, MapPacker#416 |
 | M-6 compare spots in MapPacker | MapPacker#279 | closed | |
@@ -103,7 +103,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | FEAT-495 trace name map | #153 | closed | |
 | FEAT-496 sim rename | #154 | open | section 7 |
 | FEAT-497 DetMath | #155 | closed | |
-| FEAT-498 typed JSON | #156 | open | section 7 |
+| FEAT-498 typed JSON | #156 | pack files and claims typed | section 7; the rest is FEAT-766 (#632) |
 | FEAT-499 App split | #157 | closed | `App.cs` is 266 lines, over the story's 200 |
 | FEAT-500 delete Spike | #158 | open | section 7 |
 | FEAT-501 view rename | #160 | open | section 7 |
@@ -156,7 +156,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | The same list when the named pack is missing | done | `FirstRun.cs` ("Resort not found"); `FirstRunTests.PickedResortMissing` | #123 |
 | Offline: an empty list that says to run `npm run get vail` | changed | "Could not reach the resort list", with Retry (`FirstRun.cs:60`); still `firstrun/firstrun-offline.png` | #123 |
 | "Update (size)" for a newer release or an older format | done | `ResortRows.cs:50`; `PackTests.UpdateFromANewerRelease`, `UpdateFromAnOlderFormat` | #58 |
-| "needs rebuild" | done | `ResortRows.cs:51`; `PackTests.NeedsRebuild` | #58 |
+| "needs rebuild" | done, one change: a pack built here in an unreadable format has no Load (TS still loads it), since the reader refuses it (#142) | `ResortRows.cs:57`; `PackTests.NeedsRebuild` | #58, #142 |
 | A pack you built is replaced only with `--force` | changed | Only from the Replace toast (`PackInstall.Install`); `APackBuiltHereIsReplacedOnlyWhenAsked` | #58 |
 | Favorites: the star, listed first, kept | done | `ResortRows.ToggleFavorite`; `PackTests.StaleNoteAndFavorites`. The star by keyboard or pad is wired (`MenuNav`) but no test presses it | #58 |
 | Find a resort filter | done | `ResortPicker` (`find`), `ResortRows.NameMatches` | #58 |
@@ -175,7 +175,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Starts with no packs; downloads through the host | changed | The first-run screen and the picker download on the playing computer | #123 |
 | Saves kept per browser; Export writes a file | changed | Saves are files in the user folder; Gameplay > Saves > Import reads a browser export (`G/UI/Settings/SavesIO.cs`) | #28 |
 | **How a resort gets built, More** | | | |
-| Built in MapPacker; the game downloads and streams the pack | done | `Catalog.cs`, the pack package; the contract copy `unity/Assets/StreamingAssets/pack/contract.json`, `PackContractTests` | #104; #142 open (format range) |
+| Built in MapPacker; the game downloads and streams the pack | done | `Catalog.cs`, the pack package; the contract copy `unity/Assets/StreamingAssets/pack/contract.json`, `PackContractTests`; the format range `reads.json`, `PackFormatsTests` | #104, #142 |
 | `docs/developer-guide.md` | changed | An index of `docs/dev/*.md` | |
 | `docs/HANDOFF.md` | changed | Rewritten for the port: the read order, picking up a card, where the port stands, the open Phase 8 cards and register rows; the TS handoff stays in the TS repo | #72 |
 | Board and `docs/README.md` links | done | `BOARD.md` still has TS steps | #319 |
@@ -447,13 +447,13 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py`; `--ablate`: `G/App/Perf/PerfAblation.cs` | ported, `--ablate` too (at every view, not one spawn pose) | #67, #388 |
 | `treeperf` | `G/Trees/Measure/TreesMeasure.cs` (with and without trees per spot, trees per LOD), `tools/spike_measure/` | partly: no draw calls or triangles for the trees alone | #102 |
 | `terrain-terms.json` | none | not ported: Unity compiles the shader ahead, so each term needs a switch | #629 |
-| `loadperf`, `tileperf` | none | not ported | #429 |
+| `loadperf`, `tileperf` | the `-perf` report's `load` and per-row `tiles` (`G/World/LoadLog.cs`, `TileCost.cs`, `PackStream.Tiles`, `G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs --load`; `LoadTests`, `PackStreamTests`, `PerfRunTests`, `tools/test_perf_budgets.py` | ported; loadperf's `--profile`, `--held`, `--expiry`, `--stale-build` and tileperf's per-requester split, `--emulate-coarse`, `--look4`, `--shots`, `--track` are not (port-decisions), nor the coarse fallbacks (#631) | #429, #631 |
 | `probe` | the batchmode log | not needed | |
 | `host`, `launcher`, `launcher_browser`, `pack_routes`, `same_origin`, `dev_hot`, `source_hashes`, `paths`, `browser` | the Unity player | not needed | |
 | `png` | the pack package's PNG decoder (`dn/Pack/DecodeTests.cs`) | ported | |
 | `package` | `tools/release/package.mjs` | ported | #68 |
 | `get_pack` | `G/Packs/Catalog.cs`, `PackInstall.cs` | ported in the game, no command line | |
-| `sync_contract` | `tools/sync_contract.mjs`; `dn/Pack/PackContractTests.CopyMatchesMapPackerMain` | ported; the format range is #142 | #104, #142 |
+| `sync_contract` | `tools/sync_contract.mjs`; `dn/Pack/PackContractTests.CopyMatchesMapPackerMain` | ported; the format range is `reads.json`, read by `PackFormats` | #104, #142 |
 | `resort_build_routes`, `build_progress`, `accounts` (folder) | the `dotnet/SnowboardAnywhere.BuildIt` service (`ResortService.cs`, `BuildProgress.cs`, `TokenVerifier.cs`) | ported | #59 |
 | `set_role` | none | not needed: an account admin tool, stays in the TS repo | |
 | `prep_textures`, `fetch-music` | partial | `tools/fetch-music.ps1` adds tracks to `music/`, and `tools/release/music.mjs` zips it as the music bundle; where the rock textures come from is not scripted here | #245 |
@@ -547,7 +547,7 @@ Outcome: **open**. FEAT-502's idiom check is not built (#161 is open), so its fo
 | Idiom | Left | Where | Reason | Card |
 | --- | --- | --- | --- | --- |
 | Lowercase public members | about 1,090 lines | the sim package 338; `Game/UI` 186, `Audio` 60, `Props` 52, `Rider` 43, `Packs` 42, `Snow` 41, `Lifts` 34, `Camera` 34, `Terrain` 31, `Roads` 29, `Trees` 27, `People` 27, `Input` 25, `Vfx` 16, `Monster` 13, `App` 11, `Buildings` 10, under 10 each in `Sky`, `World`, `Options`, `Lens`, `Accounts`, `Ride`, the pack package; `Assets/Spike` 49 | The sim rename is in progress and the view rename waits on it; Spike is to be deleted | #154 (sim), #160 (`Game/`), #158 (Spike) |
-| `Dictionary<string, object>` outside tests | 138 uses in 32 files | the sim and pack packages 6 files each; `Game/UI`, `Accounts` and `Spike/Trees` 3 each; `Trees`, `Packs` 2 each; 1 each in `World`, `Terrain`, `Ride`, `Props`, `People`, `Lens`, `Audio` | The hand-written `Json.cs` is still the parser (`unity/Packages/com.snowboardanywhere.pack/Runtime/Json.cs`) | #156; its step 1 is #142 |
+| `Dictionary<string, object>` outside tests | 138 uses in 32 files | the sim and pack packages 6 files each; `Game/UI`, `Accounts` and `Spike/Trees` 3 each; `Trees`, `Packs` 2 each; 1 each in `World`, `Terrain`, `Ride`, `Props`, `People`, `Lens`, `Audio` | The hand-written `Json.cs` is still the parser (`unity/Packages/com.snowboardanywhere.pack/Runtime/Json.cs`) for the settings, saves, `Game/Packs` and tests; #156 moved the pack package's readers, `PackMeta.Raw`'s readers and `Claims` onto typed Newtonsoft classes | #632 |
 | `DetMath.` outside the sim, `Game/Trees/Generation` and `Game/People` | 10 uses in 2 files | `Game/Props/SlowSignSites.cs` (9), `Game/Lifts/LiftRuntime.cs` (1) | Both are seeded placement that must match TS bit for bit (`PropsVectorTests.SignSitesEqualTs`; the chairs' hashed phase), which is the rule's own exception; #161's allowed list should name the two folders | #161 |
 | `Action<>` with 3 or more type arguments | 7 lines in 5 files | `Game/Packs/PackInstall.cs`, `Game/Trees/TreeSnowShed.cs`, `Game/UI/Map/MapScreen.cs`, `MountainView.cs`, `Game/World/PackStream.cs` | Not yet converted | #160 |
 | `Js.` | none | | Done | #155 |
@@ -564,7 +564,7 @@ Each row of the register, in its order: closed by its card, or still open with t
 | `DetMath` in `TerrainWellTests`' grid ground and ride start | open, standing | #323 is closed and left it on purpose: the test still holds the ride to TS at 1e-9 |
 | `DetMath` in `Collider`, `Courses`, `Boundary.resample` | open, standing | #155 is closed and left it: `ColliderQueryTests` and `CourseBoundaryTests` still compare bit for bit |
 | `DetMath` in `Geom2D.SegDist` | open | #323 is closed but did not give people placement its own copy: `Game/People/PeoplePlan.cs:86` still calls `Geom2D.SegDist`, as do `Boundary` and `LiftLine` |
-| Hand-written JSON parser, `Dictionary<string, object>` | open | #142 and #156 are open |
+| Hand-written JSON parser, `Dictionary<string, object>` | partly | #156 typed the pack files and the token claims; the settings, saves and the rest are #632 |
 | Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | partly | #169: `GreyCanvas` draws the tree atlas once in the Editor's kit bake, and the player loads the baked kit (`TreeKitAssetTests`); #170 and #171 are open |
 | Scenes and objects built from code | open, standing | #157 is closed; its trigger (about 2 parallel agents) has not fired |
 | The spike scenes and `Assets/Spike/` stay | open | #158 is open |

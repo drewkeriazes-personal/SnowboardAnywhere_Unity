@@ -43,6 +43,8 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The measured run in the player (`-perf`): `unity/Assets/Game/App/Perf/PerfRun.cs#PerfRun`
 - The report's rows and statistics: `unity/Assets/Game/App/Perf/PerfReport.cs#FrameStats`
 - What each scene group and the shadow pass cost (`--ablate`): `unity/Assets/Game/App/Perf/PerfAblation.cs#PerfAblation`
+- Load step timing (each load's `App: load:` line, the report's `load`): `unity/Assets/Game/World/LoadLog.cs#LoadLog`
+- Tile timing per set (the report's `tiles`): `unity/Assets/Game/App/Perf/PerfReport.cs#TileRow`
 - Budgets and the tool that checks them: `tools/perf_budgets.json`, `tools/perf_budgets.mjs#check`
 - How to run it: `docs/dev/testing.md#Perf budgets`
 - The GPU round (pending GPU checks of merged PRs, one run, one page): `tools/gpu_round.mjs#planRound`, `.github/workflows/unity-stills.yml`, `.github/workflows/gpu-round.yml`, `docs/pc-runner.md#The GPU round`
@@ -50,6 +52,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 ## Where the sim meets Unity
 - Pack and Unity coordinates: `unity/Assets/Game/World/WorldFrame.cs#WorldFrame`
 - Values a pack and the game share (MapPacker's contract copy, `node tools/sync_contract.mjs`): `unity/Packages/com.snowboardanywhere.pack/Runtime/PackContract.cs#PackContract`, the game's one instance `unity/Assets/Game/World/ShippedContract.cs#ShippedContract`
+- Pack formats the game reads (MapPacker's Readable formats): `unity/Packages/com.snowboardanywhere.pack/Runtime/PackFormats.cs#PackFormats`, shipped as `unity/Assets/StreamingAssets/pack/reads.json`, checked in `unity/Packages/com.snowboardanywhere.pack/Runtime/PackReader.cs#PackFormats`
 - The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
 - Riding a lift (E, the picker, the prompt): `unity/Assets/Game/Ride/RideSession.cs#RideSession`, `unity/Assets/Game/App/LiftFlow.cs#LiftFlow`, `unity/Assets/Game/App/LiftPick.cs#LiftPick`; the rider's own chair and cabin: `unity/Assets/Game/Lifts/RiderChair.cs#RiderChair`, placed by `unity/Assets/Game/Riding/RideScene.Lifts.cs#RideScene`

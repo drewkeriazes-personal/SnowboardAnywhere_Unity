@@ -3,14 +3,18 @@
 //   node tools/perf_budgets.mjs <pack> [spot ...] [--budget desktop] [--preset low|medium|high] [--size 1920x1080]
 //        [--hold 10] [--ride 10] [--vsync] [--compare <dir>] [--packs <dir>] [--exe <player>] [--out <json>]
 //        [--against <old perf.json>] [--ablate] [--timeout 60]
+//   node tools/perf_budgets.mjs <pack> --load [--warm 2] [--ride 10] [--size ...] [--packs <dir>] [--exe <player>]
 //   node tools/perf_budgets.mjs --check <perf.json> [--budget desktop] [--against <old perf.json>]
 // Runs the player with -perf (unity/Assets/Game/App/Perf/PerfRun.cs) over the resort's compare spots, found as
 // tools/unity_spots.mjs finds them, at noon under a clear sky. The report lands in docs/compare/unity/<pack>/perf.json
 // beside the stills. Prints a line per view and ride window, then every budget broken; a budgeted metric that was not
 // measured is a break. --against also breaks on a time more than 20% over the old report's. --ablate also times each
 // view with each scene group hidden in turn and without the shadow pass, and prints what each saves (TS playperf.mjs
-// --ablate). --check reads a saved
-// report and runs no player. Exit 1 on a break or a failed run, 2 on a usage error. Needs the GPU and a built player.
+// --ablate). --check reads a saved report and runs no player. Every report also prints its launch's load (steps, sim
+// ready, menu live: TS loadperf.mjs) and under each row the tiles that landed in it (TS tileperf.mjs). --load launches
+// the player 1 + --warm times with no views, each a -perf run in a fresh user folder, prints each load and the repeat
+// launches' median, writes every report to docs/compare/unity/<pack>/load.json and checks no budget. Exit 1 on a
+// break or a failed run, 2 on a usage error. Needs the GPU and a built player.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,6 +91,32 @@ export function line(row) {
     + ` used ${shown(row, 'totalUsedMB', 0)} MB${passes ? `; passes (GPU ms): ${passes}` : ''}`;
 }
 
+const ms = (v) => `${Math.round(v)} ms`;
+
+/** One set's tiles in a window as tileperf.mjs prints a set's line; worker read and decode, then the main thread's share. */
+export function tileLines(tiles) {
+  if (!tiles?.length) return ['  no tiles'];
+  return tiles.map((t) => `  ${t.set.padEnd(7)} ${String(t.tiles).padStart(4)} tiles ${t.mb.toFixed(1).padStart(6)} MB  read ${(t.readMs / t.tiles).toFixed(1)}`
+    + ` decode ${(t.decodeMs / t.tiles).toFixed(1)} ms/tile (max ${t.decodeMaxMs.toFixed(1)})  |  main thread ${t.applyMs.toFixed(1)} ms`
+    + ` (max ${t.applyMaxMs.toFixed(1)})  |  last at ${ms(t.lastAtMs)}, ${t.resident} resident`);
+}
+
+/** A launch's load as loadperf.mjs prints one: sim ready, menu live, each step's start and length, then its tiles. */
+export function loadLines(load, label = 'load') {
+  if (!load?.steps?.length) return [`${label}: not in this report`];
+  return [`${label}: sim ready ${ms(load.simReadyMs)}, menu live ${ms(load.menuLiveMs)} (from launch)`,
+    ...load.steps.map((s) => `  ${String(Math.round(s.startMs)).padStart(6)} +${String(Math.round(s.ms)).padStart(5)}  ${s.step}`),
+    `${label} tiles, launch to menu live:`, ...tileLines(load.tiles)];
+}
+
+/** The median of the repeat launches (all but the first), as loadperf.mjs's warm median; null with none. */
+export function repeatMedian(reports) {
+  const repeats = reports.slice(1).map((r) => r.load);
+  if (!repeats.length) return null;
+  const med = (k) => { const v = repeats.map((l) => l[k]).sort((a, b) => a - b); return v[v.length >> 1]; };
+  return { n: repeats.length, simReadyMs: med('simReadyMs'), menuLiveMs: med('menuLiveMs') };
+}
+
 /**
  * What hiding each group saved at a view, against the window with everything drawn: GPU and frame median ms, draw calls
  * and triangles (undefined where either side was not measured). Kept when it saves a draw call or more than
@@ -122,7 +152,8 @@ export function ablationLines(row) {
 /** The player's command line for a run. */
 export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, preset, vsync, ablate, log }) {
   const [w, h] = size.split('x');
-  return ['-pack', pack, '-packs', packs, '-perf', out, '-perfSpots', spotFiles.join(';'), '-perfHold', String(hold), '-perfRide', String(ride),
+  return ['-pack', pack, '-packs', packs, '-perf', out, ...(spotFiles.length ? ['-perfSpots', spotFiles.join(';')] : []),
+    '-perfHold', String(hold), '-perfRide', String(ride),
     ...(preset ? ['-perfPreset', preset] : []), ...(vsync ? ['-vsync'] : []), ...(ablate ? ['-perfAblate'] : []),
     '-weather', 'clear', '-time', '12',
     // a borderless window of exactly this size, so the back buffer is the size asked for
@@ -136,12 +167,12 @@ function defaultExe() {
 }
 
 async function run(o) {
-  // the spots, as tools/unity_spots.mjs finds them
+  // the spots, as tools/unity_spots.mjs finds them; a --load run holds no views
   const mapPacker = process.env.SBA_MAPPACKER && path.join(process.env.SBA_MAPPACKER, 'resorts', o.pack, 'compare');
   const compare = path.resolve(o.compare ?? (mapPacker && fs.existsSync(mapPacker) ? mapPacker : path.join(REPO, 'docs', 'compare', o.pack)));
-  const spots = fs.existsSync(compare) ? fs.readdirSync(compare).filter((s) => fs.existsSync(path.join(compare, s, 'spot.json'))
-    && (o.spots.length === 0 || o.spots.includes(s))) : [];
-  if (spots.length === 0) { console.log(`no spots under ${compare}`); return null; }
+  const spots = o.load || !fs.existsSync(compare) ? [] : fs.readdirSync(compare).filter((s) => fs.existsSync(path.join(compare, s, 'spot.json'))
+    && (o.spots.length === 0 || o.spots.includes(s)));
+  if (spots.length === 0 && !o.load) { console.log(`no spots under ${compare}`); return null; }
   if (!fs.existsSync(o.exe)) {
     console.log(`no player at ${o.exe}: build it (CLAUDE.md > Setup, Editor, builds) or give --exe`);
     return null;
@@ -161,7 +192,7 @@ async function run(o) {
 }
 
 async function main(argv) {
-  const valued = ['--budget', '--preset', '--size', '--hold', '--ride', '--compare', '--packs', '--exe', '--out', '--against', '--timeout', '--check'];
+  const valued = ['--budget', '--preset', '--size', '--hold', '--ride', '--compare', '--packs', '--exe', '--out', '--against', '--timeout', '--check', '--warm'];
   const opt = (k) => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : undefined);
   const positional = argv.filter((a, i) => !a.startsWith('--') && !valued.includes(argv[i - 1]));
   const budgets = JSON.parse(fs.readFileSync(path.join(REPO, 'tools', 'perf_budgets.json'), 'utf8'));
@@ -173,20 +204,24 @@ async function main(argv) {
     return 2;
   }
   const size = opt('--size') ?? profile.size ?? '1920x1080';
-  const report = saved ? JSON.parse(fs.readFileSync(saved, 'utf8')) : await run({
+  const o = {
     pack: positional[0], spots: positional.slice(1), size, preset: opt('--preset') ?? profile.preset, vsync: argv.includes('--vsync'),
     ablate: argv.includes('--ablate'),
     hold: Number(opt('--hold') ?? 10), ride: Number(opt('--ride') ?? 10), compare: opt('--compare'), timeout: Number(opt('--timeout') ?? 60),
     packs: path.resolve(opt('--packs') ?? process.env.SBA_PACKS ?? path.join(REPO, '..', 'packs')), exe: path.resolve(opt('--exe') ?? defaultExe()),
-    out: path.resolve(opt('--out') ?? path.join(REPO, 'docs', 'compare', 'unity', positional[0], 'perf.json')),
-  });
+    out: path.resolve(opt('--out') ?? path.join(REPO, 'docs', 'compare', 'unity', positional[0] ?? '', 'perf.json')),
+  };
+  if (argv.includes('--load') && !saved) return loads(o, Number(opt('--warm') ?? 2));
+  const report = saved ? JSON.parse(fs.readFileSync(saved, 'utf8')) : await run(o);
   if (!report) return 1;
 
   console.log(`${report.pack} build ${report.packBuild}, ${report.preset}, ${report.size}, ${report.vsync ? 'vsync on' : 'vsync and frame cap off'}, `
     + `${report.development ? 'development' : 'release'} player ${report.version} (Unity ${report.unityVersion}); ${report.gpu} (${report.api}), ${report.cpu}`);
+  for (const l of loadLines(report.load)) console.log(l);
   for (const row of [...report.views, ...report.ride]) {
     console.log(line(row));
     for (const l of ablationLines(row)) console.log(l);
+    if (row.tiles) for (const l of tileLines(row.tiles)) console.log(l);
   }
   const breaks = check(report, profile);
   if (!saved && report.size !== size) breaks.push(`the player drew ${report.size}, not ${size}: the display is too small for this budget's size`);
@@ -199,6 +234,28 @@ async function main(argv) {
   console.log(`budgets (${name}: ${profile.note}): ${breaks.length ? `${breaks.length} BROKEN` : 'PASS'}`);
   for (const b of breaks) console.log(`  BREAK ${b}`);
   return breaks.length ? 1 : 0;
+}
+
+/** --load: 1 + warm launches, each its load and its ride rows' tiles, then the repeat launches' median. */
+async function loads(o, warm) {
+  const reports = [];
+  for (let i = 0; i <= warm; i++) {
+    const label = i === 0 ? 'first launch' : `repeat ${i}`;
+    const report = await run({ ...o, load: true, out: o.out.replace(/\.json$/, `-load${i}.json`) });
+    if (!report) { console.log(`${label}: the run failed`); return 1; }
+    reports.push(report);
+    for (const l of loadLines(report.load, label)) console.log(l);
+    for (const row of report.ride) {
+      console.log(`${label} ${row.spot}/${row.view} tiles:`);
+      for (const l of tileLines(row.tiles)) console.log(l);
+    }
+  }
+  const med = repeatMedian(reports);
+  if (med) console.log(`median of ${med.n} repeat launches: sim ready ${ms(med.simReadyMs)}, menu live ${ms(med.menuLiveMs)}`);
+  const out = path.join(path.dirname(o.out), 'load.json');
+  fs.writeFileSync(out, JSON.stringify({ tool: 'load', loads: reports }, null, 2));
+  console.log(`wrote ${out}`);
+  return 0;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(await main(process.argv.slice(2)));

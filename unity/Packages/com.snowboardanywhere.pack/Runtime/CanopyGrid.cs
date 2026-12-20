@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
+using Newtonsoft.Json;
 
 namespace SnowboardAnywhere.Pack
 {
@@ -8,15 +8,13 @@ namespace SnowboardAnywhere.Pack
     public sealed class CanopyMeta
     {
         /// <summary>cell size (m)</summary>
-        public double Res, MinX, MinY;
+        [JsonProperty("res")] public double Res;
+        [JsonProperty("minX")] public double MinX;
+        [JsonProperty("minY")] public double MinY;
         /// <summary>image size in pixels</summary>
-        public int W, H;
-        public string File;
-
-        internal static CanopyMeta From(Dictionary<string, object> o) => o == null ? null : new CanopyMeta
-        {
-            Res = o.Num("res"), MinX = o.Num("minX"), MinY = o.Num("minY"), W = (int)o.Num("w"), H = (int)o.Num("h"), File = o.Text("file"),
-        };
+        [JsonProperty("w")] public int W;
+        [JsonProperty("h")] public int H;
+        [JsonProperty("file")] public string File;
     }
 
     /// <summary>

@@ -27,6 +27,7 @@ namespace SnowboardAnywhere.Game.World
         // a tile whose read or decode threw: never ready, never retried, so whatever waits on it waits instead of drawing flat
         readonly HashSet<(object set, int tx, int ty)> failed = new HashSet<(object, int, int)>();
         long decodeTicks;
+        readonly List<TileCost> tiles = new List<TileCost>();
 
         readonly Action<string> _logError;
 
@@ -53,7 +54,9 @@ namespace SnowboardAnywhere.Game.World
         public int Loaded => ready.Count;
         public int Failed => failed.Count;
         /// <summary>summed worker time reading and decoding tiles, ms (the threads overlap, so more than wall time)</summary>
-        public double DecodeMs => decodeTicks * 1000.0 / Stopwatch.Frequency;
+        public double DecodeMs => Ms(decodeTicks);
+        /// <summary>main thread: every tile that landed with data, in order (not a missing or failed one), for the perf report</summary>
+        public IReadOnlyList<TileCost> Tiles => tiles;
 
         /// <summary>
         /// The ground under a point now, on the calling thread: loads the tile under it in every height set that holds it
@@ -101,26 +104,44 @@ namespace SnowboardAnywhere.Game.World
                     if (ready.Contains(key)) continue;
                     all = false;
                     if (failed.Contains(key) || !pending.Add(key)) continue;
-                    string path = Path.Combine(dir, $"{tx}_{ty}.png");
+                    string path = Path.Combine(dir, $"{tx}_{ty}.png"), name = Path.GetFileName(dir);
                     int x = tx, y = ty;
                     Workers.Run(() =>
                     {
-                        long t0 = Stopwatch.GetTimestamp();
+                        long t0 = Stopwatch.GetTimestamp(), read = t0;
                         object data = null;
+                        int bytes = 0;
                         bool threw = false;
-                        try { if (File.Exists(path)) data = decode(File.ReadAllBytes(path), g.TileSize); }
+                        try
+                        {
+                            if (File.Exists(path))
+                            {
+                                byte[] file = File.ReadAllBytes(path);
+                                (bytes, read) = (file.Length, Stopwatch.GetTimestamp());
+                                data = decode(file, g.TileSize);
+                            }
+                        }
                         catch (Exception e) { threw = true; _logError($"tile {path}: {e.Message}"); }
-                        System.Threading.Interlocked.Add(ref decodeTicks, Stopwatch.GetTimestamp() - t0);
+                        long done = Stopwatch.GetTimestamp();
+                        System.Threading.Interlocked.Add(ref decodeTicks, done - t0);
                         landed.Enqueue(() =>
                         {
                             pending.Remove(key);
                             if (threw) { failed.Add(key); return; }
-                            if (data != null) { put(x, y, data); TileLoaded?.Invoke(set, x, y); }
+                            if (data != null)
+                            {
+                                long at = Stopwatch.GetTimestamp();
+                                put(x, y, data);
+                                TileLoaded?.Invoke(set, x, y);
+                                tiles.Add(new TileCost(name, at, bytes, Ms(read - t0), Ms(done - read), Ms(Stopwatch.GetTimestamp() - at)));
+                            }
                             ready.Add(key);
                         });
                     });
                 }
             return all;
         }
+
+        static double Ms(long ticks) => ticks * 1000.0 / Stopwatch.Frequency;
     }
 }

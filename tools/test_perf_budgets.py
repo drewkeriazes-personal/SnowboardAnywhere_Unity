@@ -31,6 +31,11 @@ def row(spot="born-free", view="north", **over):
     return r
 
 
+def tile(name, n):
+    return {"set": name, "tiles": n, "resident": n, "mb": n * 0.1, "readMs": n * 0.2, "decodeMs": n * 3.0, "decodeMaxMs": 6.0,
+            "applyMs": n * 0.1, "applyMaxMs": 0.5, "lastAtMs": 800}
+
+
 def report(views=None, ride=None, **over):
     r = {"tool": "perf", "engine": "unity", "pack": "vail", "packBuild": "20261125", "preset": "medium", "size": "1920x1080",
          "vsync": False, "development": False, "version": "0.2.0", "unityVersion": "6000.3.29f1", "gpu": "GPU", "api": "Direct3D11",
@@ -157,6 +162,32 @@ class ToolTests(unittest.TestCase):
 
     def test_an_unknown_budget_is_a_usage_error(self):
         self.assertEqual(self.run_check(report(), "--budget", "nope").returncode, 2)
+
+    def test_a_report_prints_its_load_and_each_rows_tiles(self):
+        load = {"simReadyMs": 2100.4, "menuLiveMs": 8123, "steps": [{"step": "engine start", "startMs": 0, "ms": 900},
+                {"step": "terrain", "startMs": 950, "ms": 40}], "tiles": [tile("fine", 40)]}
+        got = self.run_check(report(load=load, ride=[row("ride", "stand", tiles=[tile("dir", 3)]), row("ride", "tuck", tiles=[])]))
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        for want in ["load: sim ready 2100 ms, menu live 8123 ms", "     0 +  900  engine start", "   950 +   40  terrain",
+                     "fine      40 tiles", "dir        3 tiles", "no tiles"]:
+            self.assertIn(want, got.stdout)
+
+    def test_an_old_report_with_no_load_or_tiles_still_prints(self):
+        got = self.run_check(report())
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertIn("load: not in this report", got.stdout)
+        self.assertNotIn("no tiles", got.stdout, "an old row has no tile list at all, so nothing is printed for it")
+
+    def test_the_repeat_median_leaves_out_the_first_launch(self):
+        loads = [{"load": {"simReadyMs": s, "menuLiveMs": m}} for s, m in [(9000, 30000), (2000, 8000), (2200, 9000), (1900, 7000)]]
+        self.assertEqual(call("repeatMedian", loads), {"n": 3, "simReadyMs": 2000, "menuLiveMs": 8000})
+        self.assertIsNone(call("repeatMedian", loads[:1]), "one launch: no median")
+
+    def test_a_load_run_holds_no_views(self):
+        args = call("playerArgs", {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": [], "size": "1920x1080",
+                                   "hold": 10, "ride": 10, "preset": None, "vsync": False, "log": "l.log"})
+        self.assertNotIn("-perfSpots", args)
+        self.assertIn("-perf", args)
 
     def test_the_player_gets_the_spots_the_size_and_a_clear_noon(self):
         args = call("playerArgs", {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": ["a/spot.json", "b/spot.json"],

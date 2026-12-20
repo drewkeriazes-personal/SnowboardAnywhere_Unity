@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SnowboardAnywhere.Game.Packs;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Packs.Tests
 {
@@ -69,6 +70,8 @@ namespace SnowboardAnywhere.Packs.Tests
     static class FakePack
     {
         public const string URL = "https://example.test/releases/";
+        /// <summary>the range the game ships (reads.json, copied beside this assembly)</summary>
+        public static PackFormats Formats => PackFormats.Load(AppContext.BaseDirectory);
 
         /// <summary>a pack zip: meta.json and one tile</summary>
         public static byte[] Zip(string slug, int format = 1, string build = "20261121T100000Z-abc", string tile = "v1")

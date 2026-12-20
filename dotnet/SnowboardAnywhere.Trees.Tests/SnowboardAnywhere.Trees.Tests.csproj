@@ -22,6 +22,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
     <Compile Include="../../unity/Assets/Game/World/Float3.cs" />
     <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
+    <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
     <Compile Include="../../unity/Assets/Game/World/RecordCells.cs" />
     <Compile Include="../../unity/Assets/Game/World/UnityMath.cs" />
     <Compile Include="../../unity/Assets/Game/World/WorldFrame.cs" />

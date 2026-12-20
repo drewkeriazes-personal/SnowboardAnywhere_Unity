@@ -19,6 +19,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/ContextPrompt.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />
     <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
+    <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
     <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
     <!-- the checkout's packs, fixtures and shipped contract, found as the EngineFree tests find them -->
     <Compile Include="../SnowboardAnywhere.EngineFree.Tests/Repo.cs" />
