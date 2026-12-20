@@ -5,7 +5,7 @@ description: Cut and tighten the current branch before it is pushed. Finds code 
 
 # Lean pass
 
-One pass over the branch diff, by you, inline. No subagents unless the diff is over about 800 changed lines (then one Explore agent per top-level folder, each given only its slice of the diff). Read the diff and the files it touches, nothing else unless a rule below sends you there.
+One pass over the branch diff, by you, inline. No subagents unless the diff is over about 800 changed lines (then one Explore agent per top-level folder, each given the mountain mindset, `.claude/skills/mountain-mindset/SKILL.md`, and only its slice of the diff). Read the diff and the files it touches, nothing else unless a rule below sends you there.
 
 ## 1. Scope
 - `git diff --stat origin/main...HEAD`, then `git diff origin/main...HEAD -- <files>`. Uncommitted work: add `git diff HEAD`.
