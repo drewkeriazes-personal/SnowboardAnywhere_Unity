@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Sim;
 
@@ -25,7 +26,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// so is Music download (the web game served its music; this one downloads it once)
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
-        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model" };
+        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model", "outfit.v1Look" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
@@ -195,18 +196,73 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(false, SettingsRows.ById("outfit.onePiece").get(Game.UI.Settings.Defaults()));
         }
 
+        static string[] Offered(string row, Game.UI.Settings s) => SettingsRows.ById(row).opts(s).Select(o => (string)o.v).ToArray();
+        static object Model(Game.UI.Settings s) => s.obj("outfit")["model"];
+
+        /// <summary>Drew, Dec 20: Original and v3 only, v1 as Original's tick, and each piece row lists only what the body can wear</summary>
         [Test]
-        public void RiderModelDefaultsToOriginalAndNotesTheFits()
+        public void RiderModelsAreOriginalAndV3()
         {
             var s = Game.UI.Settings.Defaults();
             var model = SettingsRows.ById("outfit.model");
+            var v1 = SettingsRows.ById("outfit.v1Look");
+            Assert.AreEqual(new[] { "original", "v3" }, Offered("outfit.model", s));
             Assert.AreEqual("original", model.get(s), "the code-built rider until a round is picked");
-            Assert.IsNull(SettingsRows.ById("outfit.top").note(s), "no note on Original");
+            Assert.AreEqual(false, v1.get(s));
+            Assert.AreEqual(new[] { "helmet", "beanie", "hood", "bare" }, Offered("outfit.head", s), "Original wears every piece");
+            Assert.AreEqual(new[] { "shell", "puffy", "hoodie", "tallTee" }, Offered("outfit.top", s));
+            Assert.AreEqual(new[] { "baggy", "shell", "slim" }, Offered("outfit.bottom", s));
+
+            v1.set(s, true);
+            Assert.AreEqual(("v1", "original"), (Model(s), model.get(s)), "the tick: Original with the v1 body");
+            model.set(s, "original");
+            Assert.AreEqual("v1", Model(s), "picking Original again keeps its tick");
             model.set(s, "v3");
+            Assert.AreEqual(("v3", false), (Model(s), v1.get(s)));
+            Assert.IsNotNull(v1.note(s), "the tick is Original's");
             SettingsRows.ById("outfit.preset").set(s, "Forest");
             Assert.AreEqual("v3", model.get(s), "a preset keeps the model");
-            Assert.IsNotNull(SettingsRows.ById("outfit.top").note(s), "the fits say they change Original only");
-            Assert.IsNotNull(SettingsRows.ById("outfit.head").note(s));
+            v1.set(s, false);
+            Assert.AreEqual("original", Model(s));
+        }
+
+        [Test]
+        public void APieceTheBodyCannotWearIsNotOffered()
+        {
+            var was = RiderPieces.ModelVariants;
+            try
+            {
+                RiderPieces.ModelVariants = m => m == RiderModel.V3 ? (true, true) : (false, false); // v3's file has both variants, v1's neither
+                var s = Game.UI.Settings.Defaults();
+                foreach (var (k, v) in new[] { ("head", "hood"), ("hands", "mitts"), ("top", "tallTee"), ("bottom", "slim") })
+                    SettingsRows.ById("outfit." + k).set(s, v);
+                SettingsRows.ById("outfit.model").set(s, "v3");
+                Assert.AreEqual(new[] { "helmet", "beanie" }, Offered("outfit.head", s), "no hood or bare on the model");
+                Assert.AreEqual(new[] { "gloves", "mitts" }, Offered("outfit.hands", s));
+                Assert.AreEqual(new[] { "shell" }, Offered("outfit.top", s), "no puffy or tall tee: one fit");
+                Assert.AreEqual(new[] { "baggy" }, Offered("outfit.bottom", s));
+                Assert.AreEqual(("helmet", "mitts", "shell", "baggy"),
+                    (SettingsRows.ById("outfit.head").get(s), SettingsRows.ById("outfit.hands").get(s), SettingsRows.ById("outfit.top").get(s),
+                        SettingsRows.ById("outfit.bottom").get(s)), "a piece it cannot wear shows as the rig's fallback");
+                SettingsRows.ById("outfit.v1Look").set(s, true);
+                Assert.AreEqual(new[] { "gloves" }, Offered("outfit.hands", s), "the v1 body has no mitts");
+                SettingsRows.ById("outfit.v1Look").set(s, false);
+                Assert.AreEqual(("hood", "tallTee", "slim"), (SettingsRows.ById("outfit.head").get(s), SettingsRows.ById("outfit.top").get(s),
+                    SettingsRows.ById("outfit.bottom").get(s)), "Original again: the saved pieces were kept");
+            }
+            finally { RiderPieces.ModelVariants = was; }
+        }
+
+        [Test]
+        public void SavedV1AndV2LoadAsTheOfferedBodies()
+        {
+            var s = Game.UI.Settings.Defaults();
+            s.obj("outfit")["model"] = "v2";
+            Assert.AreEqual(("v3", false), (SettingsRows.ById("outfit.model").get(s), SettingsRows.ById("outfit.v1Look").get(s)), "v2 rides as v3");
+            Assert.AreEqual(RiderModel.V3, RiderLook.FromOutfit(s.obj("outfit")).Model, "and the rig builds v3");
+            s.obj("outfit")["model"] = "v1";
+            Assert.AreEqual(("original", true), (SettingsRows.ById("outfit.model").get(s), SettingsRows.ById("outfit.v1Look").get(s)),
+                "v1 is Original with its tick");
         }
 
         /// <summary>every valued row, changed to a value other than its default, is still that value after a save to disk and a fresh load</summary>
@@ -218,7 +274,8 @@ namespace SnowboardAnywhere.Settings.Tests
             {
                 var s = Game.UI.Settings.Defaults();
                 var want = new Dictionary<string, string>();
-                foreach (var r in SettingsRows.All.Where(r => r.valued && !r.external && r.id != "gfx" && r.id != "feel" && r.id != "outfit.preset" && r.id != "quality"))
+                foreach (var r in SettingsRows.All.Where(r => r.valued && !r.external && r.id != "gfx" && r.id != "feel" && r.id != "outfit.preset" && r.id != "quality"
+                    && r.id != "outfit.v1Look")) // shares the model key with the model row: RiderModelsAreOriginalAndV3
                 {
                     object v = r.get(s), nv;
                     if (r.kind == RowKind.toggle) nv = !(v is bool b && b);

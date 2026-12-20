@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.UI
@@ -76,6 +77,8 @@ namespace SnowboardAnywhere.Game.UI
         // ---------------------------------------------------------------- row makers
         static Func<Settings, string> D(string s) => _ => s;
         static Opt[] O(params (object v, string l)[] o) => o.Select(x => new Opt(x.v, x.l)).ToArray();
+        /// <summary>the bodies the settings offer (Drew, Dec 20: Original and v3; v1 is Original's v1 look)</summary>
+        static readonly Opt[] RIDER_MODELS = O(("original", "Original"), ("v3", "Model v3"));
         static Row K(RowKind kind, string k, string label, Func<Settings, string> desc) => new Row { kind = kind, id = k, label = label, desc = desc, get = s => s[k], set = (s, v) => s[k] = v };
         static Row Toggle(string k, string label, string desc) => K(RowKind.toggle, k, label, D(desc));
         static Row Toggle(string k, string label, Func<Settings, string> desc) => K(RowKind.toggle, k, label, desc);
@@ -149,9 +152,30 @@ namespace SnowboardAnywhere.Game.UI
             kind = kind, id = "outfit." + k, what = "outfit", label = label, desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
             get = s => s.obj("outfit").TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k], set = (s, v) => s.obj("outfit")[k] = v,
         };
-        /// <summary>a modelled rider is picked: it has one fit and its own pieces</summary>
-        static bool Modelled(Settings s) => s.obj("outfit")?.TryGetValue("model", out var m) == true && m is string v && v != "original";
-        const string FitNote = "The models have one fit, a shell over wide pants; the fits change Original only.";
+        /// <summary>the body the outfit rides (a saved v2 rides as v3)</summary>
+        static RiderModel ModelOf(Settings s) => RiderLook.FromOutfit(s.obj("outfit")).Model;
+
+        /// <summary>
+        /// A piece row offering only what the picked body can wear (<see cref="RiderPieces"/>). A saved piece the body
+        /// cannot wear shows as the one the rig falls back to, and stays saved for a body that can.
+        /// </summary>
+        static Row Worn<T>(string k, string label, (T piece, string label)[] all, Func<RiderPieces, IReadOnlyList<T>> offered,
+            Func<RiderLook, T> worn, string desc) where T : struct, Enum
+        {
+            IReadOnlyList<T> Can(Settings s) => offered(RiderPieces.Of(ModelOf(s)));
+            return new Row
+            {
+                kind = RowKind.pick, id = "outfit." + k, what = "outfit", label = label, desc = D(desc),
+                opts = s => { var can = Can(s); return all.Where(p => can.Contains(p.piece)).Select(p => new Opt(RiderLook.Key(p.piece), p.label)).ToArray(); },
+                get = s =>
+                {
+                    var can = Can(s);
+                    var p = worn(RiderLook.FromOutfit(s.obj("outfit")));
+                    return RiderLook.Key(can.Contains(p) ? p : can[0]);
+                },
+                set = (s, v) => s.obj("outfit")[k] = v,
+            };
+        }
 
         static Row Outrun(RowKind kind, string k, string label, Opt[] opts, string desc) => new Row
         {
@@ -318,16 +342,28 @@ namespace SnowboardAnywhere.Game.UI
                     },
                     desc = D("A full outfit. Each preset comes with its own goggle lens.") },
                 Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"), Colour("board", "Board"),
-                Piece("model", "Rider model", O(("original", "Original"), ("v1", "Model v1"), ("v2", "Model v2"), ("v3", "Model v3")),
-                    "The rider's body. Original is the simple built-in rider and the lightest to draw; the models are the modelled snowboarder, each round with more detail (v2 adds swinging cloth and a far version, v3 the modelled bindings)."),
-                Piece("head", "Head", O(("helmet", "Helmet"), ("beanie", "Beanie"), ("hood", "Hood"), ("bare", "Bare")), "What's on your head. The goggles stay on with each.")
-                    .With(r => r.note = s => Modelled(s) ? "The models have a helmet and, from v2, a beanie; Hood and Bare are Original only." : null),
-                Piece("hands", "Hands", O(("gloves", "Gloves"), ("mitts", "Mitts")), "Gloves or mitts.")
-                    .With(r => r.note = s => Modelled(s) ? "Mitts on the models from v2." : null),
-                Piece("top", "Top", O(("shell", "Shell"), ("puffy", "Puffy"), ("hoodie", "Hoodie"), ("tallTee", "Tall tee")), "The jacket's fit: a shell, a puffy, a hoodie (longer, with a hood on the back), or a tall tee past the hips.")
-                    .With(r => r.note = s => Modelled(s) ? FitNote : null),
-                Piece("bottom", "Bottom", O(("baggy", "Baggy"), ("shell", "Shell"), ("slim", "Slim")), "The pants' fit: baggy, a shell, or slim.")
-                    .With(r => r.note = s => Modelled(s) ? FitNote : null),
+                new Row
+                {
+                    kind = RowKind.pick, id = "outfit.model", what = "outfit", label = "Rider model", opts = _ => RIDER_MODELS,
+                    get = s => ModelOf(s) == RiderModel.V3 ? "v3" : "original",
+                    // Original keeps the v1 look ticked under it
+                    set = (s, v) => s.obj("outfit")["model"] = v as string == "v3" ? "v3" : ModelOf(s) == RiderModel.V1 ? "v1" : "original",
+                    desc = D("The rider's body. Original is the simple built-in rider and the lightest to draw; Model v3 is the modelled snowboarder, with swinging cloth and the modelled bindings. Each shows only the pieces and fits it can wear."),
+                },
+                new Row
+                {
+                    kind = RowKind.toggle, id = "outfit.v1Look", what = "outfit", label = "v1 look",
+                    get = s => ModelOf(s) == RiderModel.V1, set = (s, v) => s.obj("outfit")["model"] = v is bool b && b ? "v1" : "original",
+                    note = s => ModelOf(s) == RiderModel.V3 ? "For Original; turning it on picks Original." : null,
+                    desc = D("Original drawn as the first modelled rider (model v1): a helmet, gloves and one fit, a shell over wide pants."),
+                },
+                Worn("head", "Head", new[] { (HeadPiece.Helmet, "Helmet"), (HeadPiece.Beanie, "Beanie"), (HeadPiece.Hood, "Hood"), (HeadPiece.Bare, "Bare") },
+                    p => p.Heads, l => l.Head, "What's on your head. The goggles stay on with each."),
+                Worn("hands", "Hands", new[] { (HandPiece.Gloves, "Gloves"), (HandPiece.Mitts, "Mitts") }, p => p.Hands, l => l.Hands, "Gloves or mitts."),
+                Worn("top", "Top", new[] { (TopFit.Shell, "Shell"), (TopFit.Puffy, "Puffy"), (TopFit.Hoodie, "Hoodie"), (TopFit.TallTee, "Tall tee") },
+                    p => p.Tops, l => l.Top, "The jacket's fit: a shell, a puffy, a hoodie (longer, with a hood on the back), or a tall tee past the hips."),
+                Worn("bottom", "Bottom", new[] { (BottomFit.Baggy, "Baggy"), (BottomFit.Shell, "Shell"), (BottomFit.Slim, "Slim") },
+                    p => p.Bottoms, l => l.Bottom, "The pants' fit: baggy, a shell, or slim."),
                 Piece("onePiece", "One-piece", null, "The pants in the jacket's colour, as one suit.", RowKind.toggle),
             } },
 
