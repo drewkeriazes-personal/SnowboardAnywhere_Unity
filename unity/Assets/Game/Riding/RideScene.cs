@@ -82,6 +82,8 @@ namespace SnowboardAnywhere.Game.Riding
         }
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
         public Transform RiderBody => _view.Group;
+        /// <summary>the rider's view, for the halves the Outrun eat tears it into</summary>
+        public RiderView RiderView => _view;
         /// <summary>the rider's board's material, for the board the monster spits out</summary>
         public Material RiderBoard => _view.Rig.mats[(int)RiderRig.M.Board];
         /// <summary>the Outrun bursts (the monsters' snow, the eat's confetti, the yeti's exit cloud)</summary>

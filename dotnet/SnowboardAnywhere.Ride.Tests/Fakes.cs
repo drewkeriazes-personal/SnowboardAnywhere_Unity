@@ -81,8 +81,14 @@ namespace SnowboardAnywhere.Ride.Tests
         public bool Eating { get; set; }
         public bool Eaten { get; set; }
         public int Clears, Draws;
+        /// <summary>each catch's gentle, in order</summary>
+        public readonly List<bool> Catches = new List<bool>();
 
-        public void Caught(MonsterState m, double x, double y, double z) => Eating = true;
+        public void Caught(MonsterState m, double x, double y, double z, bool gentle)
+        {
+            Eating = true;
+            Catches.Add(gentle);
+        }
         public void Frame(Outrun outrun, float dt) { }
         public void DrawHeld(float dt) => Draws++;
         public bool AfterCamera() => Eating;
@@ -102,6 +108,8 @@ namespace SnowboardAnywhere.Ride.Tests
         public FakeRide FakeRide;
         public readonly FakeTrialView TrialView = new FakeTrialView();
         public readonly FakeOutrunView OutrunView = new FakeOutrunView();
+        /// <summary>the Outrun gentle setting the next chase starts with</summary>
+        public bool Gentle;
         /// <summary>the chase sounds Outrun plays through, with their log, and the music they ask of</summary>
         public readonly FakeMusic Music = new FakeMusic();
         public ChaseAudio Chase;
@@ -145,7 +153,7 @@ namespace SnowboardAnywhere.Ride.Tests
             EnsureSession();
             Chase ??= new ChaseAudio(48000, new Rng(9).next, Music) { Log = new List<object[]>() };
             var sim = new Outrun(Flat.Ground, new Features(), "test", NoLifts.Instance, new MemorySaveStore()) { seed = 1 };
-            return new OutrunMode(sim, OutrunView, _ => { }, () => new OutrunConfig { escape = Escape.endless }, 2.5, _ => { }, Chase);
+            return new OutrunMode(sim, OutrunView, _ => { }, () => new OutrunConfig { escape = Escape.endless, gentle = Gentle }, 2.5, _ => { }, Chase);
         }
 
         public bool TimeTrialsSetting => TimeTrials;

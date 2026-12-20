@@ -5,8 +5,9 @@ namespace SnowboardAnywhere.Game.Monster
 {
     /// <summary>
     /// The eat sequence's clock, steps, pose numbers and cues without UnityEngine (port of the timeline in
-    /// game/src/world/Eat.ts, its gentle form): grab -> lift -> rip (the pop, a puff of snow and confetti) -> unhinge the
-    /// jaw -> bite one (the rider gone) -> bite two -> spit the board out -> burp -> fade, then done and the EATEN card.
+    /// game/src/world/Eat.ts): grab -> lift -> rip (the pop, a puff of snow and confetti, and unless gentle the rider torn in
+    /// half) -> unhinge the jaw -> bite one (the rider, or its top half, gone) -> bite two (the legs gone) -> spit the board
+    /// out -> burp -> fade, then done and the EATEN card.
     /// The first half second of real time runs at 0.3x. <see cref="MonsterEat"/> turns the numbers into the pose.
     /// </summary>
     public sealed class EatTimeline
@@ -29,7 +30,8 @@ namespace SnowboardAnywhere.Game.Monster
         };
         /// <summary>the first half second (real s) runs at 0.3x</summary>
         const float SlowFor = 0.5f, SlowRate = 0.3f;
-        const int BiteOne = 1;
+        /// <summary>the cue points of the rip's pop and of each bite's gulp, in <see cref="Points"/></summary>
+        const int Rip = 0, BiteOne = 1, BiteTwo = 2;
 
         float real;
         int fired;
@@ -38,8 +40,15 @@ namespace SnowboardAnywhere.Game.Monster
         public float Clock { get; private set; }
         /// <summary>the cues fired and not yet taken, oldest first: the owner plays them and clears the list</summary>
         public readonly List<Cue> Cues = new List<Cue>();
-        /// <summary>the first bite has swallowed the rider</summary>
+        /// <summary>
+        /// the rip has torn the rider in half (unless gentle): 0.15 s into the rip step, at the pop (TS `ripped`, its `>=`
+        /// read as the pop's `>`, so the halves and the pop come on the same frame)
+        /// </summary>
+        public bool Torn => fired > Rip;
+        /// <summary>the first bite has swallowed the rider (or, torn, its top half)</summary>
         public bool RiderGone => fired > BiteOne;
+        /// <summary>the second bite has swallowed the legs</summary>
+        public bool LegsGone => fired > BiteTwo;
         public bool Done => Clock >= Start(Step.Done);
 
         /// <summary>a new catch: the clock at 0, in slow motion, with the grab's roar (TS Eat.start)</summary>

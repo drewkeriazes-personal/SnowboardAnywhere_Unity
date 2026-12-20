@@ -163,6 +163,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             StringAssert.StartsWith("Outrun: EATEN", app.Rides.OutrunCard, "the end card");
             Assert.AreEqual(sprayed + 60 + 80 + 70 + 20, app.Scene.Puffs.Emitted, "the rip's snow and confetti, the burp, the board landing");
             Assert.True(eat.BoardStuck, "the spat board stuck in the snow");
+            Assert.NotNull(eat.Top, "Outrun gentle off (the default): the rider torn in half at the rip");
+            Assert.False(eat.Top.gameObject.activeSelf || eat.Legs.gameObject.activeSelf, "both halves eaten by the card");
             bool Heard(string what, object arg, int at = 1) =>
                 heard.Exists(h => (string)h[0] == what && (arg == null || Equals(h[at], arg)));
             Assert.That(heard.FindAll(h => (string)h[0] == "tone" && Equals(h[2], 880.0)).Count, Is.EqualTo(3), "3, 2, 1 beeps");
