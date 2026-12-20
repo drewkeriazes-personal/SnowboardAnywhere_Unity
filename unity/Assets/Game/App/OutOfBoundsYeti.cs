@@ -2,6 +2,7 @@ using System;
 using SnowboardAnywhere.Game.Audio.Chase;
 using SnowboardAnywhere.Game.Monster;
 using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.App
@@ -9,9 +10,9 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// The out of bounds yeti in the ride (port of game/src/modes/YetiEgg.ts; the rules are the sim's <see cref="YetiEgg"/>):
     /// not a mode, a roll on ducking the boundary rope in any of them. On a hit the toast says so and the Outrun yeti chases
-    /// on its own sim, drawn by its own <see cref="Monsters"/> (TS shares Outrun's and clears them; a second hidden set is
-    /// cheap here and keeps the two apart). Its sim samples the rider's steps for the crumbs it follows; it is heard
-    /// through <see cref="YetiSounds"/>.
+    /// on its own sim, drawn by its own <see cref="Monsters"/> and gone in a cloud of snow when it ends (TS shares Outrun's
+    /// and clears them; a second hidden set is cheap here and keeps the two apart). Its sim samples the rider's steps for
+    /// the crumbs it follows; it is heard through <see cref="YetiSounds"/>.
     /// </summary>
     sealed class OutOfBoundsYeti
     {
@@ -19,23 +20,24 @@ namespace SnowboardAnywhere.Game.App
         const int ToastMs = 3500;
 
         public readonly YetiEgg egg;
-        public readonly Monsters monsters = new Monsters();
+        public readonly Monsters monsters;
         readonly IGround ground;
         readonly YetiSounds sounds;
 
         /// <param name="boundary">the pack's rope (null: no boundary, so it never wakes)</param>
         /// <param name="odds">the chance a crossing wakes it (`-yetiodds`, else 1 in 30)</param>
         /// <param name="chase">the chase sounds it is heard through (null: silent)</param>
+        /// <param name="puffs">the bursts its snow and its exit cloud go into (null: none)</param>
         public OutOfBoundsYeti(RideSession ride, Boundary boundary, double odds, string slug, ISaveStore store, Action<string, int> toast,
-            ChaseAudio chase = null)
+            ChaseAudio chase = null, PuffRing puffs = null)
         {
+            monsters = new Monsters(puffs);
             ground = ride.Ground;
             sounds = new YetiSounds(chase, ride.Colliders.Collider);
             var sim = new Outrun(ride.Ground, ride.Pack.Features, slug, NoLifts.Instance, store);
             egg = new YetiEgg(sim, boundary != null ? new OutOfBounds(boundary, odds) : null);
             egg.onWake = text => { toast(text, ToastMs); sounds.Woke(); };
-            // shortcut: no snow puff as it goes, #659
-            egg.onEnd = (s, gaveUp) => { sounds.Ended(s, gaveUp); monsters.Clear(); };
+            egg.onEnd = (s, gaveUp) => { sounds.Ended(s, gaveUp); monsters.PuffAway(s.monsters); monsters.Clear(); };
             ride.Rider.OnStep += () => sim.step(ride.Rider); // the session lives as long as the app, so this is never removed
         }
 
@@ -48,8 +50,9 @@ namespace SnowboardAnywhere.Game.App
         {
             egg.update(rider, dt, outrun, frozen, onLift, live);
             if (!egg.on) return;
-            monsters.Update(egg.sim, ground, (float)dt);
+            monsters.Update(egg.sim.monsters, ground, (float)dt);
             sounds.Frame(egg.sim);
+            monsters.PuffTrees(sounds.Snapped, ground);
         }
     }
 }

@@ -1,4 +1,5 @@
-// U-50: the board's spray (pass 0, TS world/Spray.ts) and falling snow (pass 1, TS world/Snow.ts), drawn by SnowVfxPass
+// U-50: the board's spray (pass 0, TS world/Spray.ts), falling snow (pass 1, TS world/Snow.ts) and the Outrun puffs
+// (pass 2, TS world/Puffs.ts), drawn by SnowVfxPass
 // as camera-facing quads the size of TS's points (gl_PointSize, with its pixel clamps), after the atmosphere pass. Every
 // particle moves analytically from the clock: the CPU only writes spawn records (spray) or nothing at all (snow).
 // TS's particles are unlit and unfogged and tone mapped by three.js (ACES filmic at the exposure, then sRGB), so this does
@@ -124,6 +125,46 @@ Shader "Hidden/SnowboardAnywhere/SnowParticles"
                 float a = smoothstep(0.5, 0.15, length(i.uv)) * i.alpha * 0.9;
                 clip(a - 0.01);
                 return float4(Display(_SA_Color.rgb), a);
+            }
+            ENDHLSL
+        }
+
+        // the Outrun bursts (TS world/Puffs.ts PointsMaterial): coloured, drag per burst against a 3 m/s^2 fall, a fixed
+        // 0.45 size attenuated as three.js does (no projection term, so TS's pixels at any fov), no fade: gone at the end
+        // of its life. The closed form of TS's per-frame step is PuffRing.At.
+        Pass
+        {
+            Name "Puffs"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma target 4.5
+            struct Puff { float3 p0; float3 v0; float3 color; float born; float life; float drag; };
+            StructuredBuffer<Puff> _SA_Puffs;
+
+            struct P2F { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 color : TEXCOORD1; };
+
+            P2F Vert(uint id : SV_VertexID)
+            {
+                P2F o = (P2F)0;
+                Puff r = _SA_Puffs[id / 6];
+                float t = _SA_CamPos.w - r.born;
+                if (t < 0.0 || t >= r.life) { o.pos = float4(2, 2, 2, 1); return o; }
+                float k = max(r.drag, 1e-3), e = (1.0 - exp(-k * t)) / k;
+                float3 p = r.p0 + r.v0 * e - float3(0.0, 3.0 / k * (t - e), 0.0);
+                float d = max(0.1, dot(p - _SA_CamPos.xyz, _SA_CamFwd.xyz));
+                V2F q = Quad(p, clamp(0.45 * _SA_View.y * 0.5 / d, 1.0, 256.0), id % 6);
+                o.pos = q.pos; o.uv = q.uv; o.color = r.color;
+                return o;
+            }
+
+            float4 Frag(P2F i) : SV_Target
+            {
+                // TS's soft canvas texture: opaque at the middle, 0.7 halfway out, clear at the edge; opacity 0.9, alpha test 0.05
+                float r = length(i.uv) * 2.0;
+                float a = (r < 0.5 ? lerp(1.0, 0.7, r * 2.0) : lerp(0.7, 0.0, saturate(r * 2.0 - 1.0))) * 0.9;
+                clip(a - 0.05);
+                return float4(Display(_SA_Color.rgb * i.color), a);
             }
             ENDHLSL
         }

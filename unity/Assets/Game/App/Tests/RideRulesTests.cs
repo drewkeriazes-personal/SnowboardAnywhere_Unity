@@ -96,8 +96,13 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(egg.on, "the yeti chases");
             Assert.Greater(rides.YetiMonsters.Shown, 0, "and is drawn");
             StringAssert.Contains(YetiEgg.OOB_TOAST, _app.Hud.el.Q<Label>("toast").text, "the toast says so");
+            long puffs = _app.Scene.Puffs.Emitted;
+            int yetis = egg.sim.monsters.Count;
             _app.BackToMenu();
             Assert.False(egg.on, "back to the menu: it is gone");
+            Assert.AreEqual(puffs + 60 * yetis, _app.Scene.Puffs.Emitted, "in a cloud of snow (TS YetiEgg.end)");
+            egg.end();
+            Assert.AreEqual(puffs + 60 * yetis, _app.Scene.Puffs.Emitted, "once");
             Assert.AreEqual(0, rides.YetiMonsters.Shown, "and so is its view");
         }
 

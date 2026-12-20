@@ -4,7 +4,8 @@
     "references": [
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.World",
-        "SnowboardAnywhere.Game.Rider"
+        "SnowboardAnywhere.Game.Rider",
+        "SnowboardAnywhere.Game.Vfx"
     ],
     "autoReferenced": true
 }
