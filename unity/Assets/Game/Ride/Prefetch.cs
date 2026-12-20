@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Ride
 {
@@ -43,7 +44,7 @@ namespace SnowboardAnywhere.Game.Ride
             if (dt > 0 && !double.IsNaN(_lastX))
             {
                 double mx = (x - _lastX) / dt, my = (y - _lastY) / dt;
-                if (Math.Sqrt(mx * mx + my * my) > TeleportSpeed) (_vx, _vy) = (0, 0);
+                if (Geom2D.Length(mx, my) > TeleportSpeed) (_vx, _vy) = (0, 0);
                 else
                 {
                     double k = Math.Min(1, dt * Ease);
