@@ -95,7 +95,10 @@ export function line(row) {
 export function ablation(row) {
   const [all, ...hidden] = row.ablation ?? [];
   if (!all) return null;
-  const saved = (w, key) => { const a = metric(all, key), b = metric(w, key); return a === undefined || b === undefined ? undefined : a - b; };
+  const saved = (w, key) => {
+    const a = metric(all, key), b = metric(w, key);
+    return a === undefined || b === undefined ? undefined : a - b;
+  };
   const rows = hidden.map((w) => ({ group: w.group, gpuMs: saved(w, 'gpuMs.median'), frameMs: saved(w, 'frameMs.median'),
     calls: saved(w, 'drawCalls'), tris: saved(w, 'triangles') }))
     .filter((r) => r.group === '(shadow pass)' || r.calls > 0 || (r.gpuMs ?? r.frameMs) > ABLATE_MIN_MS)
@@ -108,9 +111,11 @@ export function ablationLines(row) {
   const a = ablation(row);
   if (!a) return [];
   const num = (v, digits, scale = 1) => (v === undefined ? 'n/a' : (v / scale).toFixed(digits));
-  return [`  ablation (${a.all.frameMs?.n ?? 0} frames each): all drawn GPU ${shown(a.all, 'gpuMs.median')} ms, frame ${shown(a.all, 'frameMs.median')} ms,`
+  return [`  ablation (${a.all.frameMs?.n ?? 0} frames each): all drawn GPU ${shown(a.all, 'gpuMs.median')} ms,`
+    + ` frame ${shown(a.all, 'frameMs.median')} ms,`
     + ` ${shown(a.all, 'drawCalls', 0)} calls, ${num(metric(a.all, 'triangles'), 2, 1e6)} M triangles; hiding each group saves:`,
-  ...a.rows.map((r) => `    GPU ${num(r.gpuMs, 2).padStart(6)} ms  frame ${num(r.frameMs, 2).padStart(6)} ms  ${num(r.calls, 0).padStart(5)} calls`
+  ...a.rows.map((r) => `    GPU ${num(r.gpuMs, 2).padStart(6)} ms  frame ${num(r.frameMs, 2).padStart(6)} ms`
+    + `  ${num(r.calls, 0).padStart(5)} calls`
     + `  ${num(r.tris, 2, 1e6).padStart(5)} M tris  ${r.group}`)];
 }
 
@@ -169,7 +174,8 @@ async function main(argv) {
   }
   const size = opt('--size') ?? profile.size ?? '1920x1080';
   const report = saved ? JSON.parse(fs.readFileSync(saved, 'utf8')) : await run({
-    pack: positional[0], spots: positional.slice(1), size, preset: opt('--preset') ?? profile.preset, vsync: argv.includes('--vsync'), ablate: argv.includes('--ablate'),
+    pack: positional[0], spots: positional.slice(1), size, preset: opt('--preset') ?? profile.preset, vsync: argv.includes('--vsync'),
+    ablate: argv.includes('--ablate'),
     hold: Number(opt('--hold') ?? 10), ride: Number(opt('--ride') ?? 10), compare: opt('--compare'), timeout: Number(opt('--timeout') ?? 60),
     packs: path.resolve(opt('--packs') ?? process.env.SBA_PACKS ?? path.join(REPO, '..', 'packs')), exe: path.resolve(opt('--exe') ?? defaultExe()),
     out: path.resolve(opt('--out') ?? path.join(REPO, 'docs', 'compare', 'unity', positional[0], 'perf.json')),

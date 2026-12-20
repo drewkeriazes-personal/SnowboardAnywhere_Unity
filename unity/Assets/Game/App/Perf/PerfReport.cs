@@ -61,7 +61,8 @@ namespace SnowboardAnywhere.Game.App
 
         public static AblationWindow Of(string group, PerfRow measured) => new AblationWindow
         {
-            group = group, gpuMs = measured.gpuMs, frameMs = measured.frameMs, drawCalls = measured.drawCalls, triangles = measured.triangles,
+            group = group, gpuMs = measured.gpuMs, frameMs = measured.frameMs,
+            drawCalls = measured.drawCalls, triangles = measured.triangles,
         };
     }
 
