@@ -67,6 +67,15 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void AnIdleOutrunCountsRunStats()
+        {
+            _modes.Pick(Mode.outrun);
+            _host.Log.Clear();
+            _modes.Step(Dt, new Input(), false);
+            CollectionAssert.Contains(_host.Log, "CountRun", "TS countsRunStats is !outrun.on: an Outrun not started counts");
+        }
+
+        [Test]
         public void TheBoostReachesTheRiderAndTheCamera()
         {
             _modes.RideOutrun();

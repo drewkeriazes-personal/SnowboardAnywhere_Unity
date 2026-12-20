@@ -1,0 +1,11 @@
+{
+    "name": "SnowboardAnywhere.Game.Audio.Chase",
+    "rootNamespace": "SnowboardAnywhere.Game.Audio.Chase",
+    "references": [
+        "SnowboardAnywhere.Game.Audio.Dsp",
+        "SnowboardAnywhere.Game.Audio.Music",
+        "SnowboardAnywhere.Sim"
+    ],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
