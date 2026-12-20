@@ -208,11 +208,14 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That((o.Debug, o.RoadsOnSnow, o.MenuStill, o.MenuStillAt, o.HudStill, o.HudStillAt), Is.EqualTo(("moguls", true, "m.png", (double?)8, "h.png", (double?)3)));
             Assert.That((o.HudStillMode, o.InputView, o.Accounts, o.View, o.Packs), Is.EqualTo(("trial", true, true, "east", @"C:\packs")));
             Assert.That((o.UiStill, o.OutrunSeed, o.MenuPicker), Is.EqualTo(("ui", (uint?)7, true)));
-            var perf = Args("-perf", "perf.json", "-perfSpots", @"C:\a\spot.json;C:\b\spot.json", "-perfPreset", "low", "-perfHold", "2", "-perfRide", "3", "-vsync");
+            var perf = Args("-perf", "perf.json", "-perfSpots", @"C:\a\spot.json;C:\b\spot.json", "-perfPreset", "low", "-perfHold", "2", "-perfRide", "3", "-vsync",
+                "-perfAblate", "-perfTerms");
             Assert.That(perf.Warnings, Is.Empty, "the perf run's options");
             Assert.That(Args("-perf", "perf.json", "-perfPreset", "ultra").Warnings, Has.Count.EqualTo(1), "a preset the run does not have");
             Assert.That((perf.Perf, perf.PerfSpots, perf.PerfPreset, perf.PerfHold, perf.PerfRide),
                 Is.EqualTo(("perf.json", @"C:\a\spot.json;C:\b\spot.json", "low", (double?)2, (double?)3)));
+            Assert.That((perf.PerfAblate, perf.PerfTerms, Args("-perf", "perf.json").PerfTerms), Is.EqualTo((true, true, false)),
+                "the ablation and the terrain's terms are asked for");
             var app = Args("-mapStill", "maps", "-dualsenseTest");
             Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest), Is.EqualTo((0, "maps", true)),
                 "the App's and the pad's own flags");
