@@ -103,11 +103,17 @@ namespace SnowboardAnywhere.Game.Vfx
             SnowColor = new Vector4(0.95f * k, 0.96f * k, k, (float)Sky.Light.Exposure);
         }
 
+        /// <summary>
+        /// the puffs hold still under the pause menu: TS moves them in RideFrame.syncView, which the map runs and
+        /// PausedState does not
+        /// </summary>
+        public bool PuffsHeld;
+
         void Update()
         {
             if (!Application.isPlaying) return;
             Advance(Time.deltaTime);
-            Puffs.Ring.Advance(Time.deltaTime); // in every state, as the falling snow: a burst finishes its fall under the menus
+            if (!PuffsHeld) Puffs.Ring.Advance(Time.deltaTime);
         }
 
         void OnEnable()

@@ -493,6 +493,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (view != RideView.Paused) SeatRider(view);
             if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
             _sounds.Paused = _music.Paused = view == RideView.Paused; // TS PausedState's duck: effects off, the music at 0.3
+            _vfx.PuffsHeld = view == RideView.Paused;
             var rig = Rig;
             if (rig != null)
             {
