@@ -88,7 +88,8 @@ namespace SnowboardAnywhere.Sim
             double steerFade = Math.Max(0, Math.Min(1, spd / F.PivotFade - 0.5));
             double pivotRate = input.Steer * ((input.Tuck ? F.PivotTuck : F.Pivot) * Math.Max(0, 1 - spd / F.PivotFade) + SteerYaw * steerFade * (1 - H)) * (1 - r.BrakeAmt);
             if (r.FallLine > 0 && spd < 1 && fall > 0.03 && input.Steer * gLat < 0) pivotRate *= spd;
-            double turnRate = carveRate + pivotRate + fallRate;
+            // FEAT-769: the line assist's pull, a heading rate like the fall line's (TurnRate's readers are visual)
+            double turnRate = carveRate + pivotRate + fallRate + c.LinePull;
             // FEAT-053 chop: a small random jolt every ChopGap s or so, from the seeded rng so replays match
             if (snow.jolt > 0.05 && spd > 2 && r.BrakeAmt == 0)
             {

@@ -79,5 +79,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>null when nothing is hit</summary>
         Hit resolve(double x, double y, double z, double r);
         double brushAt(double x, double y, double z, double r);
+        /// <summary>the first trunk, rock or wall on a -> b padded by `pad`, as a share 0..1 of the way; 1 when clear</summary>
+        double segmentHit(double ax, double ay, double az, double bx, double by, double bz, double pad = 0.4);
     }
 }

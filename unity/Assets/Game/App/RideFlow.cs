@@ -234,6 +234,7 @@ namespace SnowboardAnywhere.Game.App
         public void ApplySettings(string what)
         {
             var ride = RideSettings.From(_settings);
+            var assist = LineAssistOption(ride.JumpMode);
             if (Session != null)
             {
                 var r = Session.Rider;
@@ -241,6 +242,7 @@ namespace SnowboardAnywhere.Game.App
                 r.Goofy = ride.Goofy;
                 r.FallLine = ride.FallLine;
                 r.JumpMode = ride.JumpMode;
+                r.LineAssist = assist;
                 r.Discipline = ride.Discipline;
             }
             var pad = DualSenseService.Feedback;
@@ -250,7 +252,7 @@ namespace SnowboardAnywhere.Game.App
             _padExtras.Gyro = ride.Gyro;
             _padExtras.GyroSpeed = ride.GyroSpeed;
             _padExtras.InvertY = ride.InvertLookY;
-            _modes.Trial?.setMode(ride.JumpMode);
+            _modes.Trial?.setMode(ride.JumpMode, assist.Label);
             if (People != null) People.Model = RiderModelSetting;
             _modes.SettingsChanged(what);
             if (_controls != null)
@@ -260,6 +262,17 @@ namespace SnowboardAnywhere.Game.App
                 _controls.InvertSteer = ride.InvertSteer;
             }
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
+        }
+
+        /// <summary>FEAT-769: -lineAssist over the jump mode's assist, or the mode's alone when it does not parse</summary>
+        static LineAssistTune LineAssistOption(JumpMode mode)
+        {
+            try { return LineAssistTune.Parse(RunOptions.Current.LineAssist, mode); }
+            catch (FormatException e)
+            {
+                Debug.LogWarning($"-lineAssist ignored: {e.Message}");
+                return LineAssistTune.For(mode);
+            }
         }
 
         /// <summary>Esc or Options / Start while riding: the pause menu over the ride, which stands still (TS PauseInfo)</summary>
@@ -277,7 +290,8 @@ namespace SnowboardAnywhere.Game.App
             };
             var trialMode = _modes.EnsureTrial();
             var trial = trialMode.Trial;
-            trial.setMode(RideSettings.From(_settings).JumpMode);
+            var jump = RideSettings.From(_settings).JumpMode;
+            trial.setMode(jump, LineAssistOption(jump).Label);
             foreach (var c in trialMode.All)
                 info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time,
                     away = Geom2D.Length(c.start[0] - s.X, c.start[1] - s.Y) });

@@ -117,6 +117,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("inputView", OptionKind.Flag, true, "the input display on (U-73)"),
             new OptionSpec("accounts", OptionKind.Flag, false, "open the menu's account panel once the menu is live"),
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
+            new OptionSpec("lineAssist", OptionKind.Text, true,
+                "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic off): off, on, or knobs "
+                + "pull, speed, rate, aim, cone, free, ahead, check, e.g. pull=0.5,speed=0.3 (Sim.LineAssistTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
@@ -354,6 +357,8 @@ namespace SnowboardAnywhere.Game.Options
         public double? YetiOdds => Num("yetiodds");
         public string People => Text("people");
         public double? BoardRange => Num("boardRange");
+        /// <summary>as given; Sim.LineAssistTune.Parse reads it</summary>
+        public string LineAssist => Text("lineAssist");
         public double? X => Num("x");
         public double? Y => Num("y");
         public double? H => Num("h");

@@ -106,6 +106,10 @@ namespace SnowboardAnywhere.Sim
         /// <summary>FEAT-134: 1 realistic, 0.5 assisted, 0 off</summary>
         public double FallLine = 1;
         public JumpMode JumpMode = JumpMode.Real;
+        /// <summary>FEAT-769: the baked tree lines the line assist follows (the ground's, set by the ride); null: none</summary>
+        public TreeLines Lines;
+        /// <summary>FEAT-769: the line assist's knobs; Off by default, so a rider nobody sets rides unassisted</summary>
+        public LineAssistTune LineAssist = LineAssistTune.Off;
         public double CatchRisk;
         /// <summary>
         /// Raised after every 1/120 s step, for samples evenly spaced at any frame rate (StepSampler). An event, so the
