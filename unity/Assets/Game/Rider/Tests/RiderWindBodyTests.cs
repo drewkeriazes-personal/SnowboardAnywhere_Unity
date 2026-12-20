@@ -32,18 +32,25 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             RiderView.Flutter = WindTune.Default;
         }
 
-        /// <summary>the drawn rider's vertices (world): where the skinning puts them, normal, sway mask, reach, material slot</summary>
+        /// <summary>
+        /// the drawn rider's vertices (world): where the skinning puts them, normal, sway mask, reach, material slot, and
+        /// whether an arm carries most of it
+        /// </summary>
         sealed class Body
         {
             public readonly List<Vector3> pos = new List<Vector3>(), nrm = new List<Vector3>();
             public readonly List<float> mask = new List<float>(), reach = new List<float>();
             public readonly List<int> piece = new List<int>(); // the material slot: the jacket's sleeves and torso are one piece
-            public readonly List<bool> limb = new List<bool>();
+            /// <summary>
+            /// its heaviest bone is on an arm: a sleeve's, and not the jacket's side panel under the armpit, which leans a
+            /// quarter on the arm (tools/rider_model/rider_parts.py shoulder_share) and lies inside the hanging arm
+            /// </summary>
+            public readonly List<bool> onArm = new List<bool>();
             public readonly List<int> tris = new List<int>();
 
-            public void Add(Vector3 p, Vector3 n, float mask, float reach, int piece, bool limb)
+            public void Add(Vector3 p, Vector3 n, float mask, float reach, int piece, bool onArm)
             {
-                pos.Add(p); nrm.Add(n); this.mask.Add(mask); this.reach.Add(reach); this.piece.Add(piece); this.limb.Add(limb);
+                pos.Add(p); nrm.Add(n); this.mask.Add(mask); this.reach.Add(reach); this.piece.Add(piece); this.onArm.Add(onArm);
             }
         }
 
@@ -66,6 +73,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             for (int i = 0; i < 10; i++) view.Update(r, 1 / 60f, false, false);
             if (tuck) for (int i = 0; i < 40; i++) view.Update(r, 1 / 60f, true, false);
             rig = view.Rig;
+            var arms = new[] { B.LeftArm, B.LeftForeArm, B.LeftHand, B.RightArm, B.RightForeArm, B.RightHand }
+                .Select(a => rig[a]).ToList();
             var body = new Body();
             foreach (var sr in rig.body.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -77,13 +86,14 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 var v = baked.vertices;
                 var n = baked.normals;
                 var c = sr.sharedMesh.colors;
+                var w = sr.sharedMesh.boneWeights;
                 int at = body.pos.Count;
                 var slot = new int[v.Length];
                 for (int s = 0; s < sr.sharedMesh.subMeshCount; s++)
                     foreach (int i in sr.sharedMesh.GetTriangles(s)) slot[i] = s;
                 for (int i = 0; i < v.Length; i++)
                     body.Add(to.MultiplyPoint3x4(v[i]), to.MultiplyVector(n[i]).normalized, c[i].r, c[i].a, slot[i],
-                        sr.name == "body limbs");
+                        arms.Contains(MainBone(rig, sr.bones[Heaviest(w[i])])));
                 body.tris.AddRange(sr.sharedMesh.triangles.Select(i => at + i));
             }
             // the board and its bindings, still
@@ -98,6 +108,22 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 body.tris.AddRange(f.sharedMesh.triangles.Select(i => at + i));
             }
             return body;
+        }
+
+        /// <summary>the bone index carrying most of a vertex</summary>
+        static int Heaviest(BoneWeight w)
+        {
+            var (bone, most) = (w.boneIndex0, w.weight0);
+            if (w.weight1 > most) (bone, most) = (w.boneIndex1, w.weight1);
+            if (w.weight2 > most) (bone, most) = (w.boneIndex2, w.weight2);
+            return w.weight3 > most ? w.boneIndex3 : bone;
+        }
+
+        /// <summary>one of the rig's 18 bones: `t`, or the one a cloth bone hangs from</summary>
+        static Transform MainBone(RiderRig rig, Transform t)
+        {
+            while (System.Array.IndexOf(rig.bones, t) < 0) t = t.parent;
+            return t;
         }
 
         /// <summary>the winds the measurement blows: 8 directions round the rider, level, each at 4 phases of the wave</summary>
@@ -235,7 +261,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                     m.cloth = Mathf.Max(m.cloth, cloth);
                     if (still > 0.005f) m.stillAt.Add(i);
                     // a sleeve's outside (the inside of its shell faces the arm and moves out with it)
-                    if (b.piece[i] != (int)M.Jacket || !b.limb[i] || b.reach[i] <= 0) continue;
+                    if (b.piece[i] != (int)M.Jacket || !b.onArm[i] || b.reach[i] <= 0) continue;
                     var rest = arms.Select(a => ToArm(b.pos[i], a.Item1, a.Item2, a.Item3)).ToArray();
                     int arm = rest[0].r < rest[1].r ? 0 : 1;
                     var moved = ToArm(b.pos[i] + off[i], arms[arm].Item1, arms[arm].Item2, arms[arm].Item3);
