@@ -106,8 +106,11 @@ namespace SnowboardAnywhere.Game.DualSense
         bool Schedule()
         {
             if (_scheduled) return true;
-            if (_closed) return false;
-            _readerOut.Reset();
+            lock (_gate)
+            {
+                if (_closed) return false;
+                _readerOut.Reset();
+            }
             var context = GCHandle.ToIntPtr(_self);
             IOHIDDeviceRegisterInputReportCallback(_device, _reportBuffer, _inputLength, OnReportCallback, context);
             IOHIDDeviceRegisterRemovalCallback(_device, OnRemovedCallback, context);
