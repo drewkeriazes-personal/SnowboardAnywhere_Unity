@@ -264,7 +264,7 @@ namespace SnowboardAnywhere.Game.App
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
         }
 
-        /// <summary>FEAT-769: -lineAssist over the jump mode's assist, or the mode's alone when it does not parse</summary>
+        /// <summary>-lineAssist over the jump mode's assist, or the mode's alone when it does not parse</summary>
         static LineAssistTune LineAssistOption(JumpMode mode)
         {
             try { return LineAssistTune.Parse(RunOptions.Current.LineAssist, mode); }

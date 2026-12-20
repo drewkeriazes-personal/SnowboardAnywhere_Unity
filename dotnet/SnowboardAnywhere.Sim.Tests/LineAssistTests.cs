@@ -7,7 +7,7 @@ using SnowboardAnywhere.Pack;
 namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
-    /// FEAT-769: the soft line assist on a plane falling toward +y with baked lines laid on it. A rider off-centre is pulled
+    /// The soft line assist on a plane falling toward +y with baked lines laid on it. A rider off-centre is pulled
     /// in, steering out or crossing is never touched (the path is the unassisted one bit for bit), a trunk on the aim path
     /// stops the pull, an over-speed rider is slowed before a tight bend, Realistic rides unassisted, and a time trial
     /// keeps assisted bests apart.

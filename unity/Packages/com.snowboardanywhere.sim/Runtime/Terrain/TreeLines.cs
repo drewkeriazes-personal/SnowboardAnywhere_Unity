@@ -332,7 +332,7 @@ namespace SnowboardAnywhere.Sim
         const double AHEAD_FAINT = 0.05;
 
         /// <summary>
-        /// FEAT-769: the line whose trench (out to its rim) holds (x, y), the nearest centreline of those, walked from the
+        /// The line whose trench (out to its rim) holds (x, y), the nearest centreline of those, walked from the
         /// closest point in the direction nearer the heading (hx, hy): the offset to it and its half-width, the point `aim`
         /// m along it, and the tightest radius over the next `ahead` m (the turn over a `window` m stretch) with how far
         /// along it starts. The walk follows the line's own segments and stops at its end or a dropped point's gap. False

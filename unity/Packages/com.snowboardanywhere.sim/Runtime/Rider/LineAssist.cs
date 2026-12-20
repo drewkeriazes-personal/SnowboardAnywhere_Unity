@@ -5,7 +5,7 @@ using static SnowboardAnywhere.Sim.Tuning;
 namespace SnowboardAnywhere.Sim
 {
     /// <summary>
-    /// The soft line assist (FEAT-769): through a baked tree line, a gentle heading pull along it and a speed check before
+    /// The soft line assist: through a baked tree line, a gentle heading pull along it and a speed check before
     /// a turn tighter than the board can carve at the speed carried. It is no rail: the pull fades to nothing at the trench's
     /// rim, as the heading turns away from the line and as the rider steers against it, and it never aims through a trunk.
     /// Both act only through the heading and the drag, so the assist never adds speed. It keeps nothing between steps.

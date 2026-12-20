@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Sim
         public GhostSample[] samples = new GhostSample[0];
         public string date;
         public JumpMode? jumpMode;
-        /// <summary>FEAT-769: the line assist it was ridden with (LineAssistTune.Label); null unassisted, as every older save was</summary>
+        /// <summary>The line assist it was ridden with (LineAssistTune.Label); null unassisted, as every older save was</summary>
         public string lineAssist;
         /// <summary>enough samples to ride as a ghost: <see cref="TimeTrial.ghostAt"/> interpolates between two</summary>
         public bool hasGhost => samples != null && samples.Length >= 2;
@@ -97,7 +97,7 @@ namespace SnowboardAnywhere.Sim
         public double nextTarget => course == null ? 0 : next < course.checkpoints.Length ? course.checkpoints[next] : course.length;
         /// <summary>BUG-055: the Jump height setting; bests are loaded and saved for it (setMode)</summary>
         public JumpMode mode = JumpMode.Real;
-        /// <summary>FEAT-769: the line assist's label (LineAssistTune.Label), null off; bests are kept per assist as per jump mode</summary>
+        /// <summary>The line assist's label (LineAssistTune.Label), null off; bests are kept per assist as per jump mode</summary>
         public string assist;
 
         readonly string packSlug;
@@ -172,7 +172,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// BUG-055 / FEAT-769: the Jump height or the line assist (its label, null off) changed: a run in progress is
+        /// BUG-055: the Jump height or the line assist (its label, null off) changed: a run in progress is
         /// cancelled, and the best shown is the new rules'
         /// </summary>
         public void setMode(JumpMode m, string lineAssist = null)

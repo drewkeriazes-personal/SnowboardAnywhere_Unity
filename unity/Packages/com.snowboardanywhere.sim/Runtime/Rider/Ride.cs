@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Sim
         public double Powder, DeepPow, GripBase, H, HardHold, Bite, Fall, GLat, DHeading, Swing, Plough, VAlong, LatAcc;
         /// <summary>the sideways grip let go this step</summary>
         public bool Skidding;
-        /// <summary>FEAT-769: the line assist's heading rate (rad/s) and drag (m/s^2) this step (LineAssist.Step)</summary>
+        /// <summary>The line assist's heading rate (rad/s) and drag (m/s^2) this step (LineAssist.Step)</summary>
         public double LinePull, LineCheck;
         /// <summary>the line round the rider this step, filled by TreeLines.ahead</summary>
         public readonly LineAhead Line = new LineAhead();
