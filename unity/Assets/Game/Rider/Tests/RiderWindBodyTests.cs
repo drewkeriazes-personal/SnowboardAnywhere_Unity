@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             if (tuck) for (int i = 0; i < 40; i++) view.Update(r, 1 / 60f, true, false);
             rig = view.Rig;
             var arms = new[] { B.LeftArm, B.LeftForeArm, B.LeftHand, B.RightArm, B.RightForeArm, B.RightHand }
-                .Select(a => rig[a]).ToList();
+                .Select(a => view.Rig[a]).ToList();
             var body = new Body();
             foreach (var sr in rig.body.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
