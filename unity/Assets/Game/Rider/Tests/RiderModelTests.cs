@@ -149,6 +149,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.AreNotEqual(Gloves(plain), Gloves(dressed), "the mitts in place of the gloves");
             Assert.AreEqual(Helmet(Rig(RiderModel.V1)), Helmet(Rig(RiderModel.V1, head: HeadPiece.Beanie)), "v1 has no beanie: its helmet");
             Assert.AreEqual(Helmet(plain), Helmet(Rig(RiderModel.V3, head: HeadPiece.Hood)), "no modelled hood: the helmet");
+            // the settings offer what the files carry: the same variants the rig swaps in
+            Assert.AreEqual(((true, true), (false, false)), (RiderModels.Variants(RiderModel.V3), RiderModels.Variants(RiderModel.V1)));
+            Assert.AreEqual(new[] { HeadPiece.Helmet, HeadPiece.Beanie }, RiderPieces.Of(RiderModel.V3).Heads, "read from the file in play mode");
         }
 
         [Test]

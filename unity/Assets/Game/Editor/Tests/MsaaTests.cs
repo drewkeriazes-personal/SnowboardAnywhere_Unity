@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.EditorTools;
+using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
 using UnityEngine;
@@ -56,18 +57,23 @@ namespace SnowboardAnywhere.Game.EditorTests
 
         /// <summary>
         /// Mid-Vail Wildwood east (the card's spot) under the sky, at 4x and 1x: the sky and the hazed ground come out
-        /// the same, and the 4x frame has soft edges where tree tops and the ridge meet the sky. On the GPU, needs packs/vail.
+        /// the same, and the 4x frame has soft edges where tree tops and the ridge meet the sky. The pass reads every depth
+        /// sample at 4x: URP binds them on D3D and macOS, and a URP that resolves them in hardware there fails here first.
+        /// On the GPU, needs packs/vail.
         /// </summary>
         [Test]
         public void TheAtmosphereKeepsEdgesSoftUnderMsaa()
         {
-            var cam = Wildwood(out var trees);
+            var cam = Wildwood(out _, out var sky);
             var rt4 = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var rt1 = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
             try
             {
                 var a = StillCapture.Render(cam, rt4);
+                Assert.IsTrue(sky.ReadsDepthSamples, $"the 4x depth samples are bound on {SystemInfo.graphicsDeviceType}"
+                    + " (else edges against the sky go hard: the #404 row in docs/port-decisions.md)");
                 var b = StillCapture.Render(cam, rt1);
+                Assert.IsFalse(sky.ReadsDepthSamples, "1x reads the one depth");
                 string dir = Environment.GetEnvironmentVariable("SBA_STILLS");
                 if (!string.IsNullOrEmpty(dir))
                 {
@@ -102,7 +108,7 @@ namespace SnowboardAnywhere.Game.EditorTests
         [Test]
         public void BothNearLodsFollowTheMsaaRule()
         {
-            var cam = Wildwood(out var trees);
+            var cam = Wildwood(out var trees, out _);
             var rt1 = new RenderTexture(64, 64, 24) { antiAliasing = 1 };
             var rt4 = new RenderTexture(64, 64, 24) { antiAliasing = 4 };
             try
@@ -131,14 +137,14 @@ namespace SnowboardAnywhere.Game.EditorTests
         /// Mid-Vail Wildwood east (the card's spot) in a new scene, its terrain and trees settled; ignored without a pack or
         /// a GPU
         /// </summary>
-        static Camera Wildwood(out TreeRenderer trees)
+        static Camera Wildwood(out TreeRenderer trees, out SkyRig sky)
         {
             string vail = Path.Combine(PackStream.DefaultPacksDir(), "vail");
             if (!File.Exists(Path.Combine(vail, "meta.json"))) Assert.Ignore($"no vail pack at {vail} (set SBA_PACKS)");
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a GPU (no -nographics)");
             UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
             var stream = PackStream.Open("vail");
-            var cam = StillCapture.MakeScene(stream, out var terrain, out _);
+            var cam = StillCapture.MakeScene(stream, out var terrain, out sky);
             trees = StillCapture.MakeTrees(stream.Reader, cam);
             var pose = new EyePose { id = "wildwood", x = -1568.4, y = 1608.0, h = 78.5, pitch = 11.7, fov = 75, eye = 1.7 };
             EyeCamera.Place(cam, pose, terrain.GroundNow);

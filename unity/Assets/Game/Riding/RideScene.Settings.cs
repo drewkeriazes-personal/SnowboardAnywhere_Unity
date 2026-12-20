@@ -34,6 +34,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             bool all = what == "init" || what == "reset";
             _settings = s;
+            if (_shotHold.Picked(what) is double before) _snowCover = before; // the player's conditions from here
             // picking the setting ends the option laid over it (TS Session.ts clears ?weather on a Weather pick; ?lens is
             // TS's boot-time Goggle lens, so a later pick wins); the reset re-applies through OnOption, then below
             if (what == "clouds") _options.Reset("weather");
@@ -71,7 +72,25 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>the look of the settings as they stand, with the command line and the replay's hour over them</summary>
-        SceneLook Look() => SceneLook.Of(_settings, _options, _replayHour);
+        SceneLook Look() => SceneLook.Of(_settings, _options, _replayHour, _shotHold.Held);
+
+        readonly ShotHold _shotHold = new ShotHold();
+
+        /// <summary>the menu's shot conditions drawn over the settings until <see cref="ReleaseConditions"/> or a condition pick</summary>
+        public void HoldConditions(ShotConditions c) => Redraw(_shotHold.Hold(c, _snowCover));
+
+        /// <summary>the player's conditions back (the menu goes)</summary>
+        public void ReleaseConditions() => Redraw(_shotHold.Release());
+
+        /// <summary>the conditions held now, or null</summary>
+        public ShotConditions HeldConditions => _shotHold.Held;
+
+        void Redraw(double? cover)
+        {
+            if (cover is not double c) return;
+            _snowCover = c;
+            if (_settings != null) ApplyConditions(Look());
+        }
 
         /// <summary>Settings > Controls' keys the scene reads itself: the camera's and Next track (the ride's are RideFlow's)</summary>
         void ApplyKeys(Settings s)

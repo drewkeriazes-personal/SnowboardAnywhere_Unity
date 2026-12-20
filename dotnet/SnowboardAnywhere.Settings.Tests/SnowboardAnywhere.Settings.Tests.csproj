@@ -16,6 +16,9 @@
     <Compile Include="../../unity/Assets/Game/App/RideSettings.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/CameraMode.cs" />
     <Compile Include="../../unity/Assets/Game/Riding/SceneLook.cs" />
+    <Compile Include="../../unity/Assets/Game/Riding/ShotHold.cs" />
+    <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/ShotConditions.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/DoublePress.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/PauseText.cs" />
