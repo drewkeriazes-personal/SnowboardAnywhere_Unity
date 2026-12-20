@@ -160,6 +160,25 @@ namespace SnowboardAnywhere.Game.UI
             w?.Invoke(mode);
         }
 
+        /// <summary>
+        /// The still shown until the live view is ready, under the shades (TS #menu .still): it fades out over the 0.6 s the
+        /// menu's background does when the menu goes live. The menu owns the texture from here. It stays on while the
+        /// settings are open over the menu, as TS's does.
+        /// </summary>
+        public void SetStill(Texture2D tex)
+        {
+            if (tex == null) return;
+            textures.Add(tex);
+            var e = new VisualElement { name = "still", pickingMode = PickingMode.Ignore };
+            e.AddToClassList("still");
+            e.style.backgroundImage = tex;
+            e.style.visibility = Visibility.Visible;
+            el.Insert(0, e);
+        }
+
+        /// <summary>the still's element, or null when there is none</summary>
+        public VisualElement still => el.Q("still");
+
         /// <summary>a line under RIDE (what is not ported yet); "" clears it</summary>
         public void Note(string text) => noteEl.text = text;
 
@@ -284,7 +303,7 @@ namespace SnowboardAnywhere.Game.UI
             return e;
         }
 
-        /// <summary>frees the shade textures (the menu's owner calls it when it goes)</summary>
+        /// <summary>frees the shade and still textures (the menu's owner calls it when it goes)</summary>
         public void Dispose()
         {
             foreach (var tex in textures) UnityEngine.Object.Destroy(tex);

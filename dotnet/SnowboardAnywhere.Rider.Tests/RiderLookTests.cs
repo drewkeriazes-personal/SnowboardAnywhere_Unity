@@ -73,6 +73,7 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.AreEqual(RiderModel.Original, Of(("model", "v9")).Model, "a round this build does not have is the default");
             Assert.AreEqual(RiderModel.Original, Of(("model", "2")).Model, "never by number");
             Assert.AreEqual("v2", RiderLook.Key(RiderModel.V2));
+            Assert.AreEqual(RiderModel.V3, Of(("model", "v2")).Model, "v2 is no longer offered: a saved v2 rides as v3");
             Assert.AreEqual(RiderLook.Default.WithModel(RiderModel.V1), Of(("model", "v1")));
         }
 
