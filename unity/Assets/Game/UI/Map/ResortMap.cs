@@ -35,7 +35,8 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// <summary>the time trial ghost while a run is paused under the map (pack x, y), and its style's colour; null: none</summary>
         public double[] ghost;
         public Color ghostColor;
-        public readonly List<(double x, double y, string name)> courseStarts = new List<(double, double, string)>();
+        /// <summary>the time trial starts (pack metres), each with its course's best time in s (null: none yet)</summary>
+        public readonly List<(double x, double y, string name, double? best)> courseStarts = new List<(double, double, string, double?)>();
         public bool metric;
         /// <summary>the pack point under the cursor (or the crosshair), or null</summary>
         public double[] hover;
@@ -187,9 +188,15 @@ namespace SnowboardAnywhere.Game.UI.Map
             landmarkLabels.PlaceLandmarks(raster.landmarks, ToScreen, scale, Inside);
             labels.Begin();
             labels.PlaceNames(pack.Features, ToScreen, 200, (float)font, runs, Inside);
-            // the trial flags' names from 1.5x (TS draws them over the rest, unchecked)
+            // the trial flags' labels from 1.5x (TS draws them over the rest, unchecked)
             if (zoom >= 1.5)
-                foreach (var cs in courseStarts) { var q = ToScreen(cs.x, cs.y); labels.Put(cs.name, new Rect(q.x + 12, q.y - 16, LabelLayer.Width(cs.name, 11) + 4, 14), 11, MapRaster.Hex(0x111111), false, Color.clear); }
+                foreach (var cs in courseStarts)
+                {
+                    var q = ToScreen(cs.x, cs.y);
+                    string text = MapText.CourseFlag(cs.name, cs.best);
+                    var box = new Rect(q.x + 12, q.y - 16, LabelLayer.Width(text, 11) + 4, 14);
+                    labels.Put(text, box, 11, MapRaster.Hex(0x111111), false, Color.clear);
+                }
             labels.End();
         }
 

@@ -158,7 +158,7 @@ namespace SnowboardAnywhere.Game.App.Tests
         }
 
         /// <summary>a signed-in maintainer, so the build watch asks</summary>
-        sealed class Maintainer : IAccount
+        internal sealed class Maintainer : IAccount
         {
             public AccountState State { get; } = AccountState.SignedIn(new Player
             {
