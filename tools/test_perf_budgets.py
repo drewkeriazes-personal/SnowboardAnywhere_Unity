@@ -83,6 +83,48 @@ class AblationTests(unittest.TestCase):
         self.assertIsNone(call("ablation", row(ablation=[])))
 
 
+def term(name, gpu, frame=None, gpu_n=180):
+    return {"group": name, "gpuMs": stat(gpu, n=gpu_n), "frameMs": stat(frame if frame is not None else gpu + 1, n=180),
+            "drawCalls": 900, "triangles": 1200000}
+
+
+class TermTests(unittest.TestCase):
+    def test_each_term_saves_its_difference_from_the_mean_of_the_shipped_windows_around_it_in_run_order(self):
+        got = call("termCosts", row(terms=[term("(shipped)", 10), term("all detail off", 6), term("(shipped)", 10.4),
+                                          term("glints", 10.1), term("(shipped)", 10.2)]))
+        self.assertEqual([r["term"] for r in got], ["all detail off", "glints"])
+        self.assertAlmostEqual(got[0]["gpuMs"], 4.2)
+        self.assertAlmostEqual(got[0]["shippedGpuMs"], 10.2)
+        self.assertAlmostEqual(got[0]["driftMs"], 0.4)
+        self.assertAlmostEqual(got[1]["gpuMs"], 0.2)
+        self.assertAlmostEqual(got[1]["frameMs"], 0.2)
+
+    def test_a_term_with_one_shipped_neighbour_takes_that_one_and_has_no_drift(self):
+        got = call("termCosts", row(terms=[term("(shipped)", 10), term("moguls", 9)]))
+        self.assertAlmostEqual(got[0]["gpuMs"], 1)
+        self.assertNotIn("driftMs", got[0])
+        # a term beside a term (a truncated report) is no base
+        got = call("termCosts", row(terms=[term("(shipped)", 10), term("moguls", 9), term("chop", 8)]))
+        self.assertAlmostEqual(got[0]["gpuMs"], 1)
+        self.assertNotIn("gpuMs", got[1])
+
+    def test_an_unmeasured_gpu_time_is_no_saving_but_the_frame_still_is(self):
+        got = call("termCosts", row(terms=[term("(shipped)", 10, gpu_n=0), term("chop", 9, gpu_n=0), term("(shipped)", 10, gpu_n=0)]))
+        self.assertNotIn("gpuMs", got[0])
+        self.assertAlmostEqual(got[0]["frameMs"], 1)
+
+    def test_a_view_without_terms_has_none(self):
+        self.assertIsNone(call("termCosts", row()))
+        self.assertIsNone(call("termCosts", row(terms=[])))
+        self.assertEqual(call("termLines", row()), [])
+
+    def test_all_detail_off_inside_the_drift_warns(self):
+        lines = call("termLines", row(terms=[term("(shipped)", 10), term("all detail off", 9.9), term("(shipped)", 10.5)]))
+        self.assertTrue(any(line.startswith("  WARN") for line in lines), lines)
+        lines = call("termLines", row(terms=[term("(shipped)", 10), term("all detail off", 6), term("(shipped)", 10.5)]))
+        self.assertFalse(any("WARN" in line for line in lines), lines)
+
+
 class CheckTests(unittest.TestCase):
     def test_a_report_inside_every_budget_passes(self):
         self.assertEqual(call("check", report(), BUDGETS["desktop"]), [])
@@ -178,6 +220,16 @@ class ToolTests(unittest.TestCase):
         self.assertIn("load: not in this report", got.stdout)
         self.assertNotIn("no tiles", got.stdout, "an old row has no tile list at all, so nothing is printed for it")
 
+    def test_each_row_prints_its_coarse_fallbacks_and_a_ride_row_its_steps(self):
+        views = [row(physicsFallbacks=0, otherFallbacks=12, steps=0, coarseSteps=0)]
+        ride = [row("ride", "stand", physicsFallbacks=3, otherFallbacks=40, steps=1200, coarseSteps=2), row("ride", "tuck")]
+        got = self.run_check(report(views=views, ride=ride))
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertIn("coarse height fallbacks: physics 0, other (cameras, tracks, chunk builds) 12", got.stdout)
+        self.assertIn("coarse height fallbacks: physics 3 (2/1200 steps on a coarser set), other (cameras, tracks, chunk builds) 40",
+                      got.stdout)
+        self.assertEqual(got.stdout.count("coarse height fallbacks"), 2, "the older ride/tuck row has none, so prints none")
+
     def test_the_repeat_median_leaves_out_the_first_launch(self):
         loads = [{"load": {"simReadyMs": s, "menuLiveMs": m}} for s, m in [(9000, 30000), (2000, 8000), (2200, 9000), (1900, 7000)]]
         self.assertEqual(call("repeatMedian", loads), {"n": 3, "simReadyMs": 2000, "menuLiveMs": 8000})
@@ -203,6 +255,19 @@ class ToolTests(unittest.TestCase):
         args = call("playerArgs", {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": ["a/spot.json"], "size": "1920x1080",
                                    "hold": 10, "ride": 10, "ablate": True, "log": "l.log"})
         self.assertIn("-perfAblate", args)
+
+    def test_terms_asks_the_player_for_the_terrain_terms(self):
+        base = {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": ["a/spot.json"], "size": "1920x1080", "hold": 10, "ride": 10,
+                "log": "l.log"}
+        self.assertIn("-perfTerms", call("playerArgs", {**base, "terms": True}))
+        self.assertNotIn("-perfTerms", call("playerArgs", base))
+
+    def test_check_prints_each_views_terms(self):
+        timed = row(terms=[term("(shipped)", 8), term("snow bump normal", 7), term("(shipped)", 8)])
+        got = self.run_check(report(views=[timed]))
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertIn("terrain shader terms", got.stdout)
+        self.assertIn("GPU   1.00 ms saved (7.00 against 8.00, drift 0.00)  frame   1.00 ms  snow bump normal", got.stdout)
 
     def test_check_prints_each_views_ablation(self):
         ablated = row(ablation=[window("(all drawn)", 8, 900, 1500000), window("Terrain", 5, 600, 500000)])

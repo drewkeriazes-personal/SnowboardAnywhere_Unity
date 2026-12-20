@@ -30,6 +30,9 @@
 // show far off (Shaders/TerrainSnowpack.hlsl). Left to its card: the drawn trees' shade map.
 // U-49's snow sag (Snow/SnowDeform.hlsl, keyword _SNOW_DEFORM, on while SnowDeform runs): the forward, depth and
 // depth-normals vertices go through SnowSag (adds SnowDeformSagAt) and the forward pass tilts the normal with SnowDeformTilt.
+// Perf (TerrainTerms.cs, `-perfTerms`): with _TERRAIN_TERMS on, each bit of _TerrainTermsOff switches one term off the way
+// the TS perf run patched it out; with it off (every shipped frame) TERM_ON is the literal true and the terms compile as
+// they always have, so the switch costs nothing.
 // Debug: _LevelTint 1 tints LOD levels and draws the quad grid and chunk borders; _HideSkirts 1 drops the skirts (seam check).
 Shader "SnowboardAnywhere/Terrain"
 {
@@ -75,7 +78,33 @@ Shader "SnowboardAnywhere/Terrain"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ _SNOW_DEFORM
+            #pragma multi_compile_fragment _ _TERRAIN_TERMS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            // the terms a perf run can switch off, one bit each: TerrainTerm in TerrainTerms.cs holds the same values
+            #define TERM_SNOW_BUMP (1 << 0)
+            #define TERM_CORDUROY (1 << 1)
+            #define TERM_ROCK_SURFACES (1 << 2)
+            #define TERM_ROCK_NOISE (1 << 3)
+            #define TERM_SNOW_TONE (1 << 4)
+            #define TERM_GLINTS (1 << 5)
+            #define TERM_COVER_LEVELS (1 << 6)
+            #define TERM_MOGULS (1 << 7)
+            #define TERM_TIMBER_CROWNS (1 << 8)
+            #define TERM_SHADOW_LOOKUPS (1 << 9)
+            #define TERM_OLD_TRACKS (1 << 10)
+            #define TERM_CHOP (1 << 11)
+            #define TERM_PLANTS (1 << 12)
+            #define TERM_SKY_VISIBILITY (1 << 13)
+            #define TERM_PLAIN_BASE (1 << 14)
+            #if defined(_TERRAIN_TERMS)
+                int _TerrainTermsOff;
+                #define TERM_ON(bit) ((_TerrainTermsOff & (bit)) == 0)
+                #define TERM_BRANCH [branch]
+            #else
+                #define TERM_ON(bit) true
+                #define TERM_BRANCH // [branch] on a constant condition is fxc warning X3554
+            #endif
 
             // TS TerrainMaterial uniforms' values (three.js linear colours) and rockUniforms tints
             static const float3 _RockTint = float3(0.135, 0.14, 0.15), _ScreeTint = float3(0.17, 0.172, 0.18);
@@ -185,7 +214,8 @@ Shader "SnowboardAnywhere/Terrain"
                 // the cover levels: here both per pixel. The scoured ridges and talus aprons need the heights round a vertex,
                 // so the chunk build carries them (TerrainExposure): the scour before its forest gate, applied here with the
                 // forest this pixel draws, and the talus.
-                float3 cov = coverForest(pxy, dist);
+                float3 cov = 0.0;
+                TERM_BRANCH if (TERM_ON(TERM_COVER_LEVELS)) cov = coverForest(pxy, dist);
                 bool fine = i.lod.y < 8.5;
                 float res = i.lod.y;
                 float steepLo = 0.68 - 0.022 * log2(max(1.0, res));
@@ -194,14 +224,16 @@ Shader "SnowboardAnywhere/Terrain"
                 float wRockV = max(max(fine ? i.mask.r : cov.z * cov.y, steep), 0.8 * i.expo.x * (1.0 - vForest));
                 float wScreeV = max(i.mask.g, 0.9 * i.expo.y) * (1.0 - wRockV), wGroom = i.mask.b * (1.0 - wRockV);
 
-                float3 snow = snowTone(wp, dist, pixM); // ungroomed (TerrainSnow.hlsl)
+                float3 snow = lerp(SNOW_SHADE, SNOW, 0.75) * 0.955; // the perf run's constant mid tone
+                TERM_BRANCH if (TERM_ON(TERM_SNOW_TONE)) snow = snowTone(wp, dist, pixM); // ungroomed (TerrainSnow.hlsl)
                 // groomed: even snow, corduroy down the fall line (the smooth vertex normal's; TS's 6 m line or the pack's run
                 // axis is not on U-41's chunks), groomer passes; skiing wipes it out, spring sun softens it (FEAT-077)
                 float4 cd = 0.0; float3 groomed = GROOMED;
                 [branch] if (wGroom > 0.001)
                 {
-                    float passTone, seam;
-                    cd = corduroy(wp, dWpX, dWpY, ngW.xz / max(ngW.y, 0.1), passTone, seam);
+                    float passTone = 0.5, seam = 0.0;
+                    TERM_BRANCH if (TERM_ON(TERM_CORDUROY)) cd = corduroy(wp, dWpX, dWpY, ngW.xz / max(ngW.y, 0.1), passTone, seam);
+                    else cd = float4(0.0, 0.0, 1.0, 0.0);
                     float cordK = (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
                     groomed *= (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);
                 }
@@ -217,7 +249,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float trkDens = max(min(i.track.z, TRK_BUSY), 0.6 * smoothstep(0.5, 0.9, worn));
                 float scrape = smoothstep(TRK_BUSY, 0.9, i.track.z) * _TerrainSkied * wGroom;
                 float3 trk = 0.0;
-                [branch] if (skiedK > 0.01 && trackFade > 0.0 && trkDens > 0.0)
+                [branch] if (TERM_ON(TERM_OLD_TRACKS) && skiedK > 0.01 && trackFade > 0.0 && trkDens > 0.0)
                     trk = oldTracks(wp.xz, float2(i.track.x, -i.track.y), trkDens, 1.0 + 0.8 * _TerrainSpring)
                         * trackFade * (1.0 - 0.75 * scrape);
                 groomed *= (1.0 + 0.035 * trk.x * _TerrainSkied) * (1.0 - 0.025 * scrape);
@@ -237,33 +269,47 @@ Shader "SnowboardAnywhere/Terrain"
                 float3 rockN = ngW, rockAlb = 0.0; float rockR = 0.0, rockCov0 = 0.0, rockCov = 0.0;
                 [branch] if (wRockV + 0.3 > 0.5 - edge)
                 {
-                    float bn = vnoise(wp * 0.09) * 0.5 + vnoise(wp * 0.31 + 3.1) * 0.3 + lerp(0.5, vnoise(wp * 1.1 + 7.7), fineOct) * 0.2;
-                    rockAlb = rockSurfaceG(wp, ngW, dist, dWpX, dWpY, rockN, rockR);
+                    // with the rock noise off (the perf run), the threshold and the ledges take its mean
+                    float bn = 0.5, ledgeN = 0.0;
+                    TERM_BRANCH if (TERM_ON(TERM_ROCK_NOISE))
+                    {
+                        bn = vnoise(wp * 0.09) * 0.5 + vnoise(wp * 0.31 + 3.1) * 0.3 + lerp(0.5, vnoise(wp * 1.1 + 7.7), fineOct) * 0.2;
+                        ledgeN = (vnoise(wp * 0.6) - 0.5) * 0.12;
+                    }
+                    rockAlb = 0.1;
+                    TERM_BRANCH if (TERM_ON(TERM_ROCK_SURFACES)) rockAlb = rockSurfaceG(wp, ngW, dist, dWpX, dWpY, rockN, rockR);
                     rockCov0 = smoothstep(0.5 - edge, 0.5 + edge, wRockV + (bn - 0.5) * 0.6);
                     rockCov = smoothstep(0.5 - edge, 0.5 + edge, wRockV + (bn - 0.5) * 0.6 - snowShift);
                     // ledges and benches hold snow, decided by the rock's own detail normal
-                    float ledge = smoothstep(lerp(0.8, 0.72, _TerrainSnowCover), lerp(0.93, 0.85, _TerrainSnowCover), rockN.y + (vnoise(wp * 0.6) - 0.5) * 0.12);
+                    float ledge = smoothstep(lerp(0.8, 0.72, _TerrainSnowCover), lerp(0.93, 0.85, _TerrainSnowCover), rockN.y + ledgeN);
                     rockCov *= 1.0 - 0.9 * ledge;
                 }
                 snow = lerp(snow, float3(0.97, 0.98, 1.0), 0.7 * saturate(rockCov0 - rockCov)); // newly buried rock is fresh snow
                 float3 screeN = ngW, screeAlb = 0.0; float screeR = 0.0, screeCov = 0.0;
                 [branch] if (wScreeV * 0.65 + 0.35 > 0.5 - edge)
                 {
-                    screeAlb = screeSurfaceG(wp, ngW, dist, dWpX, dWpY, screeN, screeR);
-                    float bn2 = vnoise(wp * 0.17 + 11.0) * 0.6 + lerp(0.5, vnoise(wp * 0.8 + 5.0), fineOct) * 0.4;
+                    screeAlb = 0.1;
+                    TERM_BRANCH if (TERM_ON(TERM_ROCK_SURFACES)) screeAlb = screeSurfaceG(wp, ngW, dist, dWpX, dWpY, screeN, screeR);
+                    float bn2 = 0.5;
+                    TERM_BRANCH if (TERM_ON(TERM_ROCK_NOISE))
+                        bn2 = vnoise(wp * 0.17 + 11.0) * 0.6 + lerp(0.5, vnoise(wp * 0.8 + 5.0), fineOct) * 0.4;
                     screeCov = smoothstep(0.5 - edge, 0.5 + edge, wScreeV * 0.65 + (bn2 - 0.5) * 0.7 - snowShift) * (1.0 - rockCov);
                 }
                 float wSnow = 1.0 - rockCov - screeCov;
                 // far off, ungroomed snow over a thin snowpack carries the plants poking through it, in patches
-                float vegK = plantCover(wp, ngW, dist, wGroom, pixM);
+                float vegK = 0.0;
+                TERM_BRANCH if (TERM_ON(TERM_PLANTS)) vegK = plantCover(wp, ngW, dist, wGroom, pixM);
                 snow = lerp(snow, VEG_COL, vegK);
                 float3 base = snow * wSnow + rockAlb * rockCov + screeAlb * screeCov;
                 base = lerp(base, groomed, wGroom * wSnow);
+                if (!TERM_ON(TERM_PLAIN_BASE)) base = 0.9; // the perf run's plain standard snow
                 // U-43 (TS BUG-062): the mogul field colours the snow and tilts the geometric normal (Unity frame); the tilt is
                 // added to the detail normal below, and its strength k eases the wrap light and the flat-light pull, as TS
-                Light sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
+                Light sun = GetMainLight(); // the perf run's shadow lookups off: lit everywhere
+                TERM_BRANCH if (TERM_ON(TERM_SHADOW_LOOKUPS)) sun = GetMainLight(TransformWorldToShadowCoord(i.ws));
                 float3 nMog = normalize(i.nor); half3 baseH = (half3)base;
-                float mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sun.direction, nMog, baseH);
+                float mogK = 0.0;
+                TERM_BRANCH if (TERM_ON(TERM_MOGULS)) mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sun.direction, nMog, baseH);
                 base = baseH;
                 float3 mogTilt = float3(nMog.x, nMog.y, -nMog.z) - ngW; // TS frame
 
@@ -271,7 +317,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float3 gc = wp * 25.0;
                 float gpix = length(fwidth(gc));
                 float3 glintN = float3(0.0, 1.0, 0.0); float glintW = 0.0;
-                [branch] if (gpix < 1.0)
+                [branch] if (TERM_ON(TERM_GLINTS) && gpix < 1.0)
                 {
                     float3 gci = floor(gc);
                     float3 gr = float3(hash3(gci + 11.1), hash3(gci + 23.7), hash3(gci + 37.3)) * 2.0 - 1.0;
@@ -300,8 +346,12 @@ Shader "SnowboardAnywhere/Terrain"
                 [branch] if (fd > 0.001) // FEAT-431: none of it where the ground shows no forest
                 {
                     float crownK = 1.0 - smoothstep(1.0, 5.0, pixM);
-                    float crown = crownK > 0.0 ? vnoise(wp * 0.17) * 0.65 + vnoise(wp * 0.47 + 2.3) * 0.35 : 0.5;
-                    float stand = vnoise(wp * 0.007 + 5.1);
+                    float crown = 0.5, stand = 0.5; // the perf run's timber crowns off
+                    TERM_BRANCH if (TERM_ON(TERM_TIMBER_CROWNS))
+                    {
+                        crown = crownK > 0.0 ? vnoise(wp * 0.17) * 0.65 + vnoise(wp * 0.47 + 2.3) * 0.35 : 0.5;
+                        stand = vnoise(wp * 0.007 + 5.1);
+                    }
                     float3 timber = lerp(float3(0.016, 0.034, 0.036), float3(0.04, 0.07, 0.066), lerp(0.4, crown, crownK) * 0.75 + stand * 0.25);
                     timber = lerp(timber, snow * 0.8, smoothstep(0.62, 0.9, crown) * crownK * 0.6);
                     base = lerp(base, timber, fd * TIMBER_MIX);
@@ -314,7 +364,7 @@ Shader "SnowboardAnywhere/Terrain"
                 // normal: drift relief (20, 7 and 3 m; the 20 m octave fades with distance), strong on ungroomed snow
                 float wS = wSnow * (1.0 - 0.85 * wGroom);
                 float3 bump = float3(0.0, 1.0, 0.0);
-                [branch] if (wS > 0.0)
+                [branch] if (TERM_ON(TERM_SNOW_BUMP) && wS > 0.0)
                 {
                     float bigK = 1.0 - 0.75 * smoothstep(150.0, 600.0, dist);
                     float2 g = fbm2G(wp.xz * 0.05, pixM * 0.05) * (0.1 * bigK) + fbm2G(wp.xz * 0.14, pixM * 0.14) * 0.154;
@@ -340,7 +390,7 @@ Shader "SnowboardAnywhere/Terrain"
                         * smoothstep(0.1, 0.35, wGroom) * (1.0 - smoothstep(0.55, 0.9, wGroom));
                     float chop = skiedK * (1.0 - 0.7 * _TerrainSpring) * min(wS + 0.5 * sides * wSnow, 1.0)
                         * (1.0 - smoothstep(40.0, 120.0, dist));
-                    [branch] if (chop > 0.0)
+                    [branch] if (TERM_ON(TERM_CHOP) && chop > 0.0)
                     {
                         // TS's chop height fbm2(q 0.9) 0.35 + fbm2(q 2.2) 0.15, its slope from the analytic gradients
                         float2 cg = fbm2G(wp.xz * 0.9, pixM * 0.9) * 0.315 + fbm2G(wp.xz * 2.2, pixM * 2.2) * 0.33;
@@ -359,7 +409,9 @@ Shader "SnowboardAnywhere/Terrain"
                     + rockR * rockCov + screeR * screeCov, 1.0, fd);
 
                 // baked sky visibility (a contrast curve, faded out by 5 km as TS's per-vertex ao) and shade under the canopy
-                float aoT = skyVisibility(pxy, dist) * (1.0 - 0.28 * forestV * (1.0 - fd));
+                float sky = 1.0;
+                TERM_BRANCH if (TERM_ON(TERM_SKY_VISIBILITY)) sky = skyVisibility(pxy, dist);
+                float aoT = sky * (1.0 - 0.28 * forestV * (1.0 - fd));
 
                 // lighting (Unity frame): sun with wrap and subsurface on snow (FEAT-047), GGX sheen, glints; hemisphere fill
                 float3 n = float3(nn.x, nn.y, -nn.z), v = normalize(_WorldSpaceCameraPos - i.ws);

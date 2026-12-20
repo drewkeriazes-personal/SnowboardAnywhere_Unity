@@ -84,6 +84,9 @@ namespace SnowboardAnywhere.Game.UI.Map
             return run;
         }
 
+        /// <summary>a time trial start flag's label on the 2D map: the course name, then its best in tenths when it has one</summary>
+        public static string CourseFlag(string name, double? best) => best is double b ? $"{name} {Units.F(b, 1)}s" : name;
+
         /// <summary>the zone the mountain view is about: the one stepped to (Tab, L1 / R1) over the one under the cursor</summary>
         public static DropZone Subject(IReadOnlyList<DropZone> zones, int focus, DropZone hover) => focus >= 0 ? zones[focus] : hover;
 

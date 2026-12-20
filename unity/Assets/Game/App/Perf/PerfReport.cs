@@ -46,6 +46,13 @@ namespace SnowboardAnywhere.Game.App
         public List<PassCost> passes = new List<PassCost>();
         /// <summary>ride rows: where the rider ended, pack metres, and how fast</summary>
         public double x, y, speedKmh;
+        /// <summary>ride rows: the rider's physics steps since its last place, and those that read a coarser set than 1 m</summary>
+        public int steps, coarseSteps;
+        /// <summary>
+        /// height reads in the row's window (a ride row's from the rider's last place) that fell back past an unloaded finer
+        /// tile: in the rider's physics step, and every other (cameras, tracks, the terrain's chunk builds)
+        /// </summary>
+        public int physicsFallbacks, otherFallbacks;
         /// <summary>the tiles that landed from the row's start (its settle included) to its end, per set</summary>
         public List<TileRow> tiles = new List<TileRow>();
         /// <summary>
@@ -53,6 +60,11 @@ namespace SnowboardAnywhere.Game.App
         /// group hidden in turn; tools/perf_budgets.mjs prints what hiding each one saves
         /// </summary>
         public List<AblationWindow> ablation = new List<AblationWindow>();
+        /// <summary>
+        /// `-perfTerms` views: the shipped terrain shader (<see cref="AblationWindow.Shipped"/>), then each term off in turn,
+        /// each followed by the shipped shader again; tools/perf_budgets.mjs prints what each term costs
+        /// </summary>
+        public List<AblationWindow> terms = new List<AblationWindow>();
     }
 
     /// <summary>A load as the TS loadperf.mjs prints one: ms from the player's launch.</summary>
@@ -112,11 +124,14 @@ namespace SnowboardAnywhere.Game.App
         }
     }
 
-    /// <summary>One short window of an ablation: the frame with <see cref="group"/> hidden, or with nothing hidden.</summary>
+    /// <summary>
+    /// One short window of an ablation: the frame with <see cref="group"/> hidden, or with nothing hidden; or of the terrain's
+    /// terms, with the term <see cref="group"/> off, or the shader as shipped.
+    /// </summary>
     [Serializable]
     sealed class AblationWindow
     {
-        public const string AllDrawn = "(all drawn)", ShadowPass = "(shadow pass)";
+        public const string AllDrawn = "(all drawn)", ShadowPass = "(shadow pass)", Shipped = "(shipped)";
 
         public string group;
         public FrameStats gpuMs, frameMs;
