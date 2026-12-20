@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// gateway's posts as world/Landmarks.ts adds and seats them, in Node, frame for frame in TS RideFrame.update's order,
     /// the rider's snow world as RideFrame.snowDay sets it, dropped in at meta.start; the scripts are in the PRs that
     /// recorded it): the phase, clocks, score, rider and monsters every 30 frames, the events, and the end must match.
-    /// Play mode, needs packs/vail.
+    /// The run is heard too: the chase sounds' log holds the countdown, the roars and steps, the music stages and the
+    /// eat's cues, and the music is back once the run ends. Play mode, needs packs/vail.
     /// </summary>
     public sealed class OutrunRunTests
     {
@@ -79,6 +80,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 if (m.Success) got.Add((m.Groups[1].Value, double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)));
             }
             Application.logMessageReceived += Log;
+            var heard = app.Scene.Chase.Audio.Log = new List<object[]>();
             double dt = D(want["dt"]), worst = 0;
             for (int frame = 0; frame <= endFrame; frame++)
             {
@@ -157,6 +159,18 @@ namespace SnowboardAnywhere.Game.App.Tests
                 if (i % 10 == 0) yield return null;
             }
             StringAssert.StartsWith("Outrun: EATEN", app.Rides.OutrunCard, "the end card");
+            bool Heard(string what, object arg, int at = 1) =>
+                heard.Exists(h => (string)h[0] == what && (arg == null || Equals(h[at], arg)));
+            Assert.That(heard.FindAll(h => (string)h[0] == "tone" && Equals(h[2], 880.0)).Count, Is.EqualTo(3), "3, 2, 1 beeps");
+            Assert.True(Heard("tone", 1320.0, 2), "the go");
+            Assert.True(Heard("roar", "wake"), "it wakes roaring");
+            Assert.True(Heard("tone", 48.0, 2), "its gallop");
+            Assert.True(Heard("stage", null), "the music stages follow the distance");
+            Assert.True(Heard("roar", "angry"), "the grab's roar");
+            Assert.True(Heard("tone", 330.0, 2), "the gulp");
+            Assert.True(Heard("burp", null), "the burp");
+            Assert.True(Heard("tone", 1100.0, 2), "the caught sting");
+            Assert.True(app.Scene.Music.Held || !app.Scene.Music.builtinPlaying, "caught: the music scratched to a stop");
             TestContext.WriteLine($"{or.phase} at {or.time:F3} s (TS {D(end["time"]):F3}), score {or.score:F3} (TS {D(end["score"]):F3}); worst position or score difference {worst:E2}; people placed {app.Rides.People.Placed}; {app.Rides.OutrunCard}");
             // a second catch starts in slow motion again
             var m2 = app.Rides.Outrun.nearest;
@@ -167,6 +181,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             app.BackToMenu();
             yield return null;
             Assert.AreEqual(AppState.Menu, app.State, "back on the menu");
+            Assert.False(app.Scene.Music.Held, "the music back after the run");
         }
 
         /// <summary>the camera at the eat pose: looking at the monster's head from in front and above, fov 60; the rider whole</summary>

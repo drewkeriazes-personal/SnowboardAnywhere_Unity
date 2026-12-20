@@ -7,7 +7,9 @@
         "SnowboardAnywhere.Sim",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "SnowboardAnywhere.Game.Audio.Music"
+        "SnowboardAnywhere.Game.Audio.Music",
+        "SnowboardAnywhere.Game.Audio.Chase",
+        "SnowboardAnywhere.Game.Packs"
     ],
     "includePlatforms": [
         "Editor"
