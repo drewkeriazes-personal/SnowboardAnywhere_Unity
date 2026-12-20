@@ -90,6 +90,8 @@ namespace SnowboardAnywhere.Game.App
         void FovBoost(float degrees);
         /// <summary>the ride scene's frame: the lift ride or the rider's steps, and what follows the rider</summary>
         void Ride(double dt, Input input, bool interact);
+        /// <summary>a frame behind the map: no step, but a lift ride carries on with the rider drawn on it</summary>
+        void Held(double dt);
         /// <summary>the pad's rumble, lightbar and triggers; <paramref name="riding"/> on the board on the snow</summary>
         void FeedPad(double dt, bool riding);
         void HoldPowder(bool held);
