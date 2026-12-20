@@ -49,6 +49,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 ## Where the sim meets Unity
 - Pack and Unity coordinates: `unity/Assets/Game/World/WorldFrame.cs#WorldFrame`
 - Values a pack and the game share (MapPacker's contract copy, `node tools/sync_contract.mjs`): `unity/Packages/com.snowboardanywhere.pack/Runtime/PackContract.cs#PackContract`, the game's one instance `unity/Assets/Game/World/ShippedContract.cs#ShippedContract`
+- Pack formats the game reads (`reads.json`, MapPacker's Readable formats): `unity/Packages/com.snowboardanywhere.pack/Runtime/PackFormats.cs#PackFormats`, checked in `PackReader.Load`
 - The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
 - Riding a lift (E, the picker, the prompt): `unity/Assets/Game/Ride/RideSession.cs#RideSession`, `unity/Assets/Game/App/LiftFlow.cs#LiftFlow`, `unity/Assets/Game/App/LiftPick.cs#LiftPick`; the rider's own chair and cabin: `unity/Assets/Game/Lifts/RiderChair.cs#RiderChair`, placed by `unity/Assets/Game/Riding/RideScene.Lifts.cs#RideScene`

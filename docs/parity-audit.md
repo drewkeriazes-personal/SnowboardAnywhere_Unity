@@ -48,7 +48,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | M-1 shared contract | MapPacker#274 | closed | |
 | T-03 TS reads the contract | SnowboardAnywhere#895 | closed | |
 | M-2 consumers registry | MapPacker#275 | closed | |
-| M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 |
+| M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 (done) |
 | M-4 PackReader conformance | MapPacker#277 | closed | |
 | M-5 attract stills per engine | MapPacker#278 | open | |
 | M-6 compare spots in MapPacker | MapPacker#279 | closed | |
@@ -156,7 +156,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | The same list when the named pack is missing | done | `FirstRun.cs` ("Resort not found"); `FirstRunTests.PickedResortMissing` | #123 |
 | Offline: an empty list that says to run `npm run get vail` | changed | "Could not reach the resort list", with Retry (`FirstRun.cs:60`); still `firstrun/firstrun-offline.png` | #123 |
 | "Update (size)" for a newer release or an older format | done | `ResortRows.cs:50`; `PackTests.UpdateFromANewerRelease`, `UpdateFromAnOlderFormat` | #58 |
-| "needs rebuild" | done | `ResortRows.cs:51`; `PackTests.NeedsRebuild` | #58 |
+| "needs rebuild" | done, one change: a pack built here in an unreadable format has no Load (TS still loads it), since the reader refuses it (#142) | `ResortRows.cs:57`; `PackTests.NeedsRebuild` | #58, #142 |
 | A pack you built is replaced only with `--force` | changed | Only from the Replace toast (`PackInstall.Install`); `APackBuiltHereIsReplacedOnlyWhenAsked` | #58 |
 | Favorites: the star, listed first, kept | done | `ResortRows.ToggleFavorite`; `PackTests.StaleNoteAndFavorites`. The star by keyboard or pad is wired (`MenuNav`) but no test presses it | #58 |
 | Find a resort filter | done | `ResortPicker` (`find`), `ResortRows.NameMatches` | #58 |
@@ -175,7 +175,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Starts with no packs; downloads through the host | changed | The first-run screen and the picker download on the playing computer | #123 |
 | Saves kept per browser; Export writes a file | changed | Saves are files in the user folder; Gameplay > Saves > Import reads a browser export (`G/UI/Settings/SavesIO.cs`) | #28 |
 | **How a resort gets built, More** | | | |
-| Built in MapPacker; the game downloads and streams the pack | done | `Catalog.cs`, the pack package; the contract copy `unity/Assets/StreamingAssets/pack/contract.json`, `PackContractTests` | #104; #142 open (format range) |
+| Built in MapPacker; the game downloads and streams the pack | done | `Catalog.cs`, the pack package; the contract copy `unity/Assets/StreamingAssets/pack/contract.json`, `PackContractTests`; the format range `reads.json`, `PackFormatsTests` | #104, #142 |
 | `docs/developer-guide.md` | changed | An index of `docs/dev/*.md` | |
 | `docs/HANDOFF.md` | changed | Rewritten for the port: the read order, picking up a card, where the port stands, the open Phase 8 cards and register rows; the TS handoff stays in the TS repo | #72 |
 | Board and `docs/README.md` links | done | `BOARD.md` still has TS steps | #319 |
@@ -453,7 +453,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `png` | the pack package's PNG decoder (`dn/Pack/DecodeTests.cs`) | ported | |
 | `package` | `tools/release/package.mjs` | ported | #68 |
 | `get_pack` | `G/Packs/Catalog.cs`, `PackInstall.cs` | ported in the game, no command line | |
-| `sync_contract` | `tools/sync_contract.mjs`; `dn/Pack/PackContractTests.CopyMatchesMapPackerMain` | ported; the format range is #142 | #104, #142 |
+| `sync_contract` | `tools/sync_contract.mjs`; `dn/Pack/PackContractTests.CopyMatchesMapPackerMain` | ported; the format range is `reads.json`, read by `PackFormats` | #104, #142 |
 | `resort_build_routes`, `build_progress`, `accounts` (folder) | the `dotnet/SnowboardAnywhere.BuildIt` service (`ResortService.cs`, `BuildProgress.cs`, `TokenVerifier.cs`) | ported | #59 |
 | `set_role` | none | not needed: an account admin tool, stays in the TS repo | |
 | `prep_textures`, `fetch-music` | partial | `tools/fetch-music.ps1` adds tracks to `music/`, and `tools/release/music.mjs` zips it as the music bundle; where the rock textures come from is not scripted here | #245 |
