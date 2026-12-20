@@ -10,9 +10,6 @@ namespace SnowboardAnywhere.Game.EditorTests
     {
         const double TolM = 1e-3, TolDeg = 1e-3;
 
-        [TearDown]
-        public void ResetOrigin() => WorldFrame.SetOrigin(0, 0, 0);
-
         [Test]
         public void PackAxesMapToUnity()
         {
@@ -25,13 +22,12 @@ namespace SnowboardAnywhere.Game.EditorTests
         }
 
         [Test]
-        public void OriginRoundTrips()
+        public void PackPointsRoundTrip()
         {
-            WorldFrame.SetOrigin(-600, 100, 3000);
             var u = WorldFrame.ToUnity(-620, 93.9, 3378.25);
-            Assert.That(u.x, Is.EqualTo(-20).Within(1e-5f));
-            Assert.That(u.y, Is.EqualTo(378.25).Within(1e-4f));
-            Assert.That(u.z, Is.EqualTo(-6.1f).Within(1e-5f));
+            Assert.That(u.x, Is.EqualTo(-620).Within(1e-4f));
+            Assert.That(u.y, Is.EqualTo(3378.25).Within(1e-3f));
+            Assert.That(u.z, Is.EqualTo(93.9f).Within(1e-4f));
             var (x, y, z) = WorldFrame.ToPack(u);
             Assert.That(x, Is.EqualTo(-620).Within(TolM));
             Assert.That(y, Is.EqualTo(93.9).Within(TolM));

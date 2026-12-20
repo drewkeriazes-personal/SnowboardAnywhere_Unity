@@ -137,6 +137,7 @@ namespace SnowboardAnywhere.Game.Trees
         public static double CrownRadius(SpeciesRule rule, int species, double h, double crown, bool drawn)
         {
             double nat = rule.CrownRatio[species] * h, k = nat > 0 && crown > 0 ? crown / nat : 1;
+            // The record clamp: MapPacker mirrors this (pipeline/tests/test_unity_twins.py): change it with a MapPacker PR.
             return drawn ? nat * Math.Max(rule.DrawnMin, Math.Min(rule.DrawnMax, k)) : nat * Math.Max(0.85, Math.Min(1.25, k));
         }
 

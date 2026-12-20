@@ -48,6 +48,11 @@ namespace SnowboardAnywhere.Game.App
         public double x, y, speedKmh;
         /// <summary>the tiles that landed from the row's start (its settle included) to its end, per set</summary>
         public List<TileRow> tiles = new List<TileRow>();
+        /// <summary>
+        /// `-perfAblate` views: the view with everything drawn (<see cref="AblationWindow.AllDrawn"/>, first), then with each
+        /// group hidden in turn; tools/perf_budgets.mjs prints what hiding each one saves
+        /// </summary>
+        public List<AblationWindow> ablation = new List<AblationWindow>();
     }
 
     /// <summary>A load as the TS loadperf.mjs prints one: ms from the player's launch.</summary>
@@ -105,6 +110,23 @@ namespace SnowboardAnywhere.Game.App
                 lastAtMs = (g.Max(t => t.At) - from) * 1000.0 / Stopwatch.Frequency,
             }).ToList();
         }
+    }
+
+    /// <summary>One short window of an ablation: the frame with <see cref="group"/> hidden, or with nothing hidden.</summary>
+    [Serializable]
+    sealed class AblationWindow
+    {
+        public const string AllDrawn = "(all drawn)", ShadowPass = "(shadow pass)";
+
+        public string group;
+        public FrameStats gpuMs, frameMs;
+        public long drawCalls = -1, triangles = -1;
+
+        public static AblationWindow Of(string group, PerfRow measured) => new AblationWindow
+        {
+            group = group, gpuMs = measured.gpuMs, frameMs = measured.frameMs,
+            drawCalls = measured.drawCalls, triangles = measured.triangles,
+        };
     }
 
     [Serializable]

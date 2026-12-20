@@ -210,11 +210,10 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>U-41: the terrain round the camera, with the mogul season (U-43); the wells come with the trees</summary>
         void BuildTerrain(PackStream stream, Material material)
         {
-            Sim.Moguls.Shape = MogulShapeOption();
             Terrain = Child<TerrainLod>("Terrain");
             Terrain.material = material;
             Terrain.focus = _cam.transform;
-            Terrain.Init(stream, !_options.NoTreeLines); // TS Pack.treeLines: the worn lines' moguls go with them
+            Terrain.Init(stream, !_options.NoTreeLines, MogulShapeOption()); // TS Pack.treeLines: the worn lines' moguls go with them
         }
 
         /// <summary>-mogulShape, or the default shape when it is absent or does not parse</summary>

@@ -35,19 +35,22 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>the mask sets the sim reads each step (the surface mask and the mogul amplitude, U-22), streamed like the fine heights</summary>
         readonly MaskSet[] _masks;
 
-        /// <summary>a ride on the pack's own ground (the trace tests, the tools)</summary>
-        public RideSession(PackStream stream) : this(stream, null, null) { }
+        /// <summary>a ride on the pack's own ground with a field of <paramref name="mogulShape"/> (null: the default; the trace
+        /// tests, the tools)</summary>
+        public RideSession(PackStream stream, MogulShape mogulShape = null) : this(stream, null, null, mogulShape) { }
 
         /// <summary>
         /// A ride on <paramref name="ground"/> (null: a new <see cref="DemGround"/> on the pack), riding
         /// <paramref name="riderGround"/> (null: the ground itself). The production scene passes the terrain's ground and
         /// the bridge decks over it, so the rider stands on what is drawn.
         /// </summary>
-        public RideSession(PackStream stream, DemGround ground, IGround riderGround)
+        public RideSession(PackStream stream, DemGround ground, IGround riderGround) : this(stream, ground, riderGround, null) { }
+
+        RideSession(PackStream stream, DemGround ground, IGround riderGround, MogulShape mogulShape)
         {
             Stream = stream;
             foreach (var s in Pack.Sets) if (s != Pack.Fine) s.LoadAll();
-            Ground = ground ?? new DemGround(Pack);
+            Ground = ground ?? new DemGround(Pack, true, mogulShape);
             RiderGround = riderGround ?? Ground;
             _masks = Array.FindAll(new[] { Pack.Mask, Pack.Moguls }, k => k != null);
             Trees = new TreeColliders(Pack, Colliders);

@@ -20,16 +20,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         static float OriginZ => (float)Game.World.WorldFrame.Origin.z;
         readonly List<Object> made = new List<Object>();
 
-        /// <summary>mogulcheck's camera numbers are TS's, on TS's field</summary>
-        [SetUp]
-        public void TsField() => Moguls.Shape = MogulShape.Ported;
-
         [TearDown]
         public void TearDown()
         {
             foreach (var o in made) Object.DestroyImmediate(o);
             made.Clear();
-            Moguls.Shape = MogulShape.Default;
         }
 
         /// <summary>a sim rider on a bump plane as the cameras' target, with the absorb or without</summary>

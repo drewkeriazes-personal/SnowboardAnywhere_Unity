@@ -2,18 +2,19 @@
 // Frame cost of the built player against the budgets in tools/perf_budgets.json (docs/dev/testing.md > Perf budgets).
 //   node tools/perf_budgets.mjs <pack> [spot ...] [--budget desktop] [--preset low|medium|high] [--size 1920x1080]
 //        [--hold 10] [--ride 10] [--vsync] [--compare <dir>] [--packs <dir>] [--exe <player>] [--out <json>]
-//        [--against <old perf.json>] [--timeout 60]
+//        [--against <old perf.json>] [--ablate] [--timeout 60]
 //   node tools/perf_budgets.mjs <pack> --load [--warm 2] [--ride 10] [--size ...] [--packs <dir>] [--exe <player>]
 //   node tools/perf_budgets.mjs --check <perf.json> [--budget desktop] [--against <old perf.json>]
 // Runs the player with -perf (unity/Assets/Game/App/Perf/PerfRun.cs) over the resort's compare spots, found as
 // tools/unity_spots.mjs finds them, at noon under a clear sky. The report lands in docs/compare/unity/<pack>/perf.json
 // beside the stills. Prints a line per view and ride window, then every budget broken; a budgeted metric that was not
-// measured is a break. --against also breaks on a time more than 20% over the old report's. --check reads a saved
-// report and runs no player. Every report also prints its launch's load (steps, sim ready, menu live: TS loadperf.mjs)
-// and under each row the tiles that landed in it (TS tileperf.mjs). --load launches the player 1 + --warm times with no
-// views, each a -perf run in a fresh user folder, prints each load and the repeat launches' median, writes every report
-// to docs/compare/unity/<pack>/load.json and checks no budget. Exit 1 on a break or a failed run, 2 on a usage error.
-// Needs the GPU and a built player.
+// measured is a break. --against also breaks on a time more than 20% over the old report's. --ablate also times each
+// view with each scene group hidden in turn and without the shadow pass, and prints what each saves (TS playperf.mjs
+// --ablate). --check reads a saved report and runs no player. Every report also prints its launch's load (steps, sim
+// ready, menu live: TS loadperf.mjs) and under each row the tiles that landed in it (TS tileperf.mjs). --load launches
+// the player 1 + --warm times with no views, each a -perf run in a fresh user folder, prints each load and the repeat
+// launches' median, writes every report to docs/compare/unity/<pack>/load.json and checks no budget. Exit 1 on a
+// break or a failed run, 2 on a usage error. Needs the GPU and a built player.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +25,8 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_RISE = 0.2;
 /** the time --against compares, per kind of row: a view's own GPU cost, a ride window's frame */
 const COMPARED = { views: 'gpuMs.p15', ride: 'frameMs.median' };
+/** an ablated group is printed when it saves a draw call or more than this many ms (playperf.mjs's filter) */
+const ABLATE_MIN_MS = 0.3;
 
 /** A row's metric by dotted path, or undefined when it was not measured: a count of -1, or a time with no samples. */
 export function metric(row, key) {
@@ -114,12 +117,45 @@ export function repeatMedian(reports) {
   return { n: repeats.length, simReadyMs: med('simReadyMs'), menuLiveMs: med('menuLiveMs') };
 }
 
+/**
+ * What hiding each group saved at a view, against the window with everything drawn: GPU and frame median ms, draw calls
+ * and triangles (undefined where either side was not measured). Kept when it saves a draw call or more than
+ * ABLATE_MIN_MS of GPU (else frame) time; the shadow pass always. Most GPU ms saved first. null for a view not ablated.
+ */
+export function ablation(row) {
+  const [all, ...hidden] = row.ablation ?? [];
+  if (!all) return null;
+  const saved = (w, key) => {
+    const a = metric(all, key), b = metric(w, key);
+    return a === undefined || b === undefined ? undefined : a - b;
+  };
+  const rows = hidden.map((w) => ({ group: w.group, gpuMs: saved(w, 'gpuMs.median'), frameMs: saved(w, 'frameMs.median'),
+    calls: saved(w, 'drawCalls'), tris: saved(w, 'triangles') }))
+    .filter((r) => r.group === '(shadow pass)' || r.calls > 0 || (r.gpuMs ?? r.frameMs) > ABLATE_MIN_MS)
+    .sort((a, b) => (b.gpuMs ?? b.frameMs ?? -Infinity) - (a.gpuMs ?? a.frameMs ?? -Infinity));
+  return { all, rows };
+}
+
+/** The ablation of a view as lines, as playperf.mjs printed it, or none. */
+export function ablationLines(row) {
+  const a = ablation(row);
+  if (!a) return [];
+  const num = (v, digits, scale = 1) => (v === undefined ? 'n/a' : (v / scale).toFixed(digits));
+  return [`  ablation (${a.all.frameMs?.n ?? 0} frames each): all drawn GPU ${shown(a.all, 'gpuMs.median')} ms,`
+    + ` frame ${shown(a.all, 'frameMs.median')} ms,`
+    + ` ${shown(a.all, 'drawCalls', 0)} calls, ${num(metric(a.all, 'triangles'), 2, 1e6)} M triangles; hiding each group saves:`,
+  ...a.rows.map((r) => `    GPU ${num(r.gpuMs, 2).padStart(6)} ms  frame ${num(r.frameMs, 2).padStart(6)} ms`
+    + `  ${num(r.calls, 0).padStart(5)} calls`
+    + `  ${num(r.tris, 2, 1e6).padStart(5)} M tris  ${r.group}`)];
+}
+
 /** The player's command line for a run. */
-export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, preset, vsync, log }) {
+export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, preset, vsync, ablate, log }) {
   const [w, h] = size.split('x');
   return ['-pack', pack, '-packs', packs, '-perf', out, ...(spotFiles.length ? ['-perfSpots', spotFiles.join(';')] : []),
     '-perfHold', String(hold), '-perfRide', String(ride),
-    ...(preset ? ['-perfPreset', preset] : []), ...(vsync ? ['-vsync'] : []), '-weather', 'clear', '-time', '12',
+    ...(preset ? ['-perfPreset', preset] : []), ...(vsync ? ['-vsync'] : []), ...(ablate ? ['-perfAblate'] : []),
+    '-weather', 'clear', '-time', '12',
     // a borderless window of exactly this size, so the back buffer is the size asked for
     '-screen-width', w, '-screen-height', h, '-screen-fullscreen', '0', '-popupwindow', '-logFile', log];
 }
@@ -170,6 +206,7 @@ async function main(argv) {
   const size = opt('--size') ?? profile.size ?? '1920x1080';
   const o = {
     pack: positional[0], spots: positional.slice(1), size, preset: opt('--preset') ?? profile.preset, vsync: argv.includes('--vsync'),
+    ablate: argv.includes('--ablate'),
     hold: Number(opt('--hold') ?? 10), ride: Number(opt('--ride') ?? 10), compare: opt('--compare'), timeout: Number(opt('--timeout') ?? 60),
     packs: path.resolve(opt('--packs') ?? process.env.SBA_PACKS ?? path.join(REPO, '..', 'packs')), exe: path.resolve(opt('--exe') ?? defaultExe()),
     out: path.resolve(opt('--out') ?? path.join(REPO, 'docs', 'compare', 'unity', positional[0] ?? '', 'perf.json')),
@@ -183,6 +220,7 @@ async function main(argv) {
   for (const l of loadLines(report.load)) console.log(l);
   for (const row of [...report.views, ...report.ride]) {
     console.log(line(row));
+    for (const l of ablationLines(row)) console.log(l);
     if (row.tiles) for (const l of tileLines(row.tiles)) console.log(l);
   }
   const breaks = check(report, profile);

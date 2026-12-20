@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             double sl = Math.Tan(deg * Math.PI / 180);
             double RunIn(double y) { double t = Math.Min(1, Math.Max(0, (-10 - y) / 5)); return t * t * (3 - 2 * t); }
-            double Bump(double x, double y) => Moguls.mogulHeight(x, y, amp * RunIn(y), 0, -sl, 0);
+            double Bump(double x, double y) => Moguls.mogulHeight(MogulShape.Default, x, y, amp * RunIn(y), 0, -sl, 0);
             double H(double x, double y) => sl * y + Bump(x, y);
             return (new DrawnGround(Bump, H, (x, y) => 1, -5000, -5000), H);
         }
