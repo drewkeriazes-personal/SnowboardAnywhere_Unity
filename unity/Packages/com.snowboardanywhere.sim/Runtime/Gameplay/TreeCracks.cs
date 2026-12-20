@@ -21,13 +21,19 @@ namespace SnowboardAnywhere.Sim
         readonly List<float[]> _near = new List<float[]>();
 
         /// <summary>
+        /// the trunks that snapped in the last <see cref="Frame"/> (pack metres), each with the height of the monster that
+        /// snapped it, for where the ground there has no height (TS's fallback for the snow puff off the tree)
+        /// </summary>
+        public readonly List<(double x, double y, double monsterZ)> Snapped = new List<(double, double, double)>();
+
+        /// <summary>
         /// the trunks that snap this frame (0 or more) at <paramref name="time"/> into the run (Outrun.time);
         /// <paramref name="posing"/> is the monster the eat holds, -1 none
         /// </summary>
         public int Frame(IReadOnlyList<MonsterState> monsters, double time, Collider collider, int posing = -1)
         {
+            Snapped.Clear();
             if (collider == null) return 0;
-            int cracks = 0;
             foreach (var m in monsters)
             {
                 if (m.id == posing || m.mode == MonsterMode.lift || !(m.speed > MinSpeed)) continue;
@@ -37,11 +43,11 @@ namespace SnowboardAnywhere.Sim
                     long key = JsRound(c[0] * 10) * 100003 + JsRound(c[1] * 10);
                     if ((_cracked.TryGetValue(key, out var at) ? at : -99) > time - Cooldown) continue;
                     _cracked[key] = time;
-                    cracks++;
+                    Snapped.Add((c[0], c[1], m.z));
                 }
             }
             if (_cracked.Count > MaxKept) _cracked.Clear();
-            return cracks;
+            return Snapped.Count;
         }
 
         /// <summary>the run is over: the next one hears every trunk again</summary>

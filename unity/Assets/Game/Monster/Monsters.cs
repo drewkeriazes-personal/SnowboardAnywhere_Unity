@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.RiderBody;
+using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -9,8 +10,9 @@ namespace SnowboardAnywhere.Game.Monster
     /// <summary>
     /// U-63: all the Outrun monsters in the scene (TS world/Monster.ts Monsters): one view per sim monster, made on its
     /// first frame and kept hidden for the next run, posed from the sim each frame, and a big footprint per footfall
-    /// (TS's second Bootprints at 3.2 times a boot, here flat dents in a ring buffer, no fill-in or overlap press).
-    /// The trunks they snap are heard through Sim's TreeCracks; their snow spray (Puffs) waits for the particles port.
+    /// (TS's second Bootprints at 3.2 times a boot, here flat dents in a ring buffer, no fill-in or overlap press) with a
+    /// spray of snow off the planted foot. The trunks they snap are found by Sim's TreeCracks; <see cref="PuffTrees"/>
+    /// puffs snow off them.
     /// </summary>
     public sealed class Monsters
     {
@@ -19,9 +21,12 @@ namespace SnowboardAnywhere.Game.Monster
         readonly Dictionary<int, MonsterView> views = new Dictionary<int, MonsterView>();
         readonly List<int> gone = new List<int>();
         readonly Footprints prints;
+        readonly PuffRing puffs;
 
-        public Monsters(Transform parent = null)
+        /// <param name="puffs">the bursts the snow goes into (null: none, TS `puffs?.`)</param>
+        public Monsters(PuffRing puffs = null, Transform parent = null)
         {
+            this.puffs = puffs;
             group = new GameObject("monsters").transform;
             group.SetParent(parent, false);
             mats = MonsterView.Materials();
@@ -33,17 +38,35 @@ namespace SnowboardAnywhere.Game.Monster
         public int Prints => prints.Count;
 
         /// <summary>per frame: each sim monster's view in its chase pose, except `posing` (the one the eat sequence holds, -1 none)</summary>
-        public void Update(Outrun outrun, IGround ground, float dt, int posing = -1)
+        public void Update(IReadOnlyList<MonsterState> monsters, IGround ground, float dt, int posing = -1)
         {
             foreach (var v in views.Values) v.visible = false;
-            foreach (var m in outrun.monsters)
+            foreach (var m in monsters)
             {
                 if (!views.TryGetValue(m.id, out var v)) views[m.id] = v = new MonsterView(group, mats, m.id + 1);
                 v.visible = true;
                 if (m.id == posing) continue;
                 v.Chase(m, ground, dt);
-                if (m.footfall && m.mode != MonsterMode.lift) prints.Add(m.phase < 0.5 ? v.lFoot : v.rFoot, (float)m.heading, ground);
+                if (!m.footfall || m.mode == MonsterMode.lift) continue;
+                var foot = m.phase < 0.5 ? v.lFoot : v.rFoot;
+                int spray = PuffBurst.Gallop.Count + (int)System.Math.Floor(m.speed);
+                puffs?.Emit(new Vector3(foot.x, foot.y + 0.1f, foot.z).ToFloat3(), PuffBurst.Gallop, spray);
+                prints.Add(foot, (float)m.heading, ground);
             }
+        }
+
+        /// <summary>snow off each trunk snapped this frame (TreeCracks.Snapped), 2 to 5 m up it (TS Monsters.update)</summary>
+        public void PuffTrees(IReadOnlyList<(double x, double y, double monsterZ)> snapped, IGround ground)
+        {
+            if (puffs == null) return;
+            foreach (var (x, y, z) in snapped) puffs.Tree(x, y, ground.groundHeight(x, y), z);
+        }
+
+        /// <summary>each monster gone in a cloud of snow (TS YetiEgg.end), before the run stops</summary>
+        public void PuffAway(IReadOnlyList<MonsterState> monsters)
+        {
+            if (puffs == null) return;
+            foreach (var m in monsters) puffs.YetiGone(m.x, m.y, m.z);
         }
 
         /// <summary>the run is over: the monsters and their prints go</summary>

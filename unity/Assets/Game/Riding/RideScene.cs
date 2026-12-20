@@ -82,6 +82,10 @@ namespace SnowboardAnywhere.Game.Riding
         }
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
         public Transform RiderBody => _view.Group;
+        /// <summary>the rider's board's material, for the board the monster spits out</summary>
+        public Material RiderBoard => _view.Rig.mats[(int)RiderRig.M.Board];
+        /// <summary>the Outrun bursts (the monsters' snow, the eat's confetti, the yeti's exit cloud)</summary>
+        public PuffRing Puffs => _vfx.Puffs.Ring;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
         public TrialWorld Trial { get; private set; }
         /// <summary>the boundary rope the out of bounds dice read (null: the pack has none, or the props failed to build)</summary>
@@ -470,11 +474,12 @@ namespace SnowboardAnywhere.Game.Riding
             r.LastHit = ""; r.HitSpeed = 0;
         }
 
-        /// <summary>the rider placed (a start, a restart, a drop-in): the body there, the camera behind it, the old spray gone (TS BUG-147)</summary>
+        /// <summary>the rider placed (a start, a restart, a drop-in): the body there, the camera behind it, the old spray and puffs gone (TS BUG-147; TS makes new puffs per world)</summary>
         public void OnPlaced()
         {
             DrawRider(0, false, false, false);
             _vfx.Spray.Clear();
+            _vfx.Puffs.Ring.Clear();
             Rig?.Snap();
         }
 

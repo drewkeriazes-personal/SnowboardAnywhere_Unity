@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SnowboardAnywhere.Game.Audio.Chase;
 using SnowboardAnywhere.Sim;
 
@@ -23,6 +24,9 @@ namespace SnowboardAnywhere.Game.App
         }
 
         public void Woke() => _chase?.Roar(Roar.Wake);
+
+        /// <summary>the trunks it snapped in the last <see cref="Frame"/>, for their snow puffs</summary>
+        public IReadOnlyList<(double x, double y, double monsterZ)> Snapped => _cracks.Snapped;
 
         /// <summary>
         /// after the egg's frame: this frame's footfalls, the trunks it snapped and where it is. The sim's events are

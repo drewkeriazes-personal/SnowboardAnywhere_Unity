@@ -39,7 +39,9 @@
     <Compile Include="../../unity/Assets/Game/UI/MenuInfo.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsNotes.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/ParticleLight.cs" />
+    <Compile Include="../../unity/Assets/Game/Vfx/PuffRing.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />
+    <Compile Include="../../unity/Assets/Game/Monster/EatTimeline.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/PrintField.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/TrackGround.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/TrackLayer.cs" />

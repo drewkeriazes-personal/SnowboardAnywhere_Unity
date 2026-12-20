@@ -26,13 +26,14 @@ namespace SnowboardAnywhere.Game.App
     }
 
     /// <summary>
-    /// Outrun drawn: the monsters (chase pose, big prints) and, caught, the eat sequence with the rider in its grip; the
-    /// trunks they snap and the eat's cues heard through the chase sounds (TS Monsters.onCrack and Eat.onSound).
+    /// Outrun drawn: the monsters (chase pose, big prints, the snow off their feet and the trees they snap) and, caught,
+    /// the eat sequence with the rider in its grip; the trunks they snap and the eat's cues heard through the chase sounds
+    /// (TS Monsters.onCrack and Eat.onSound).
     /// </summary>
     sealed class OutrunView : IOutrunView
     {
-        public Monsters Monsters { get; } = new Monsters();
-        public MonsterEat Eat { get; } = new MonsterEat();
+        public Monsters Monsters { get; }
+        public MonsterEat Eat { get; }
         readonly TreeCracks _cracks = new TreeCracks();
         readonly IGround _ground;
         readonly Collider _trees;
@@ -49,18 +50,25 @@ namespace SnowboardAnywhere.Game.App
             _scene = scene;
             _cam = cam;
             _chase = chase;
+            Monsters = new Monsters(scene.Puffs);
+            Eat = new MonsterEat(scene.Puffs, Monsters.group);
         }
 
         public bool Eating => Eat.active;
         public bool Eaten => Eat.done;
 
-        public void Caught(MonsterState m, double x, double y, double z) => Eat.Start(m, x, y, z);
+        public void Caught(MonsterState m, double x, double y, double z)
+        {
+            Eat.BoardMaterial = _scene.RiderBoard; // the board it spits out is the rider's
+            Eat.Start(m, x, y, z);
+        }
 
         public void Frame(Outrun outrun, float dt)
         {
             int posing = Eat.active ? Eat.monster : -1;
-            Monsters.Update(outrun, _ground, dt, posing);
+            Monsters.Update(outrun.monsters, _ground, dt, posing);
             for (int n = _cracks.Frame(outrun.monsters, outrun.time, _trees, posing); n > 0; n--) _chase?.Crack();
+            Monsters.PuffTrees(_cracks.Snapped, _ground);
         }
 
         public void DrawHeld(float dt)
@@ -81,9 +89,11 @@ namespace SnowboardAnywhere.Game.App
         {
             foreach (var cue in Eat.Cues)
             {
-                if (cue == MonsterEat.Cue.Roar) _chase?.Roar(Roar.Angry);
-                else if (cue == MonsterEat.Cue.Gulp) _chase?.Gulp();
-                else if (cue == MonsterEat.Cue.Burp) _chase?.Burp();
+                if (cue == EatTimeline.Cue.Roar) _chase?.Roar(Roar.Angry);
+                else if (cue == EatTimeline.Cue.Pop) _chase?.Pop();
+                else if (cue == EatTimeline.Cue.Gulp) _chase?.Gulp();
+                else if (cue == EatTimeline.Cue.Spit) _chase?.Spit();
+                else if (cue == EatTimeline.Cue.Burp) _chase?.Burp();
                 else _chase?.Sting();
             }
             Eat.Cues.Clear();
