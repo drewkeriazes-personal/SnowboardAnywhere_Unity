@@ -58,8 +58,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the draw's cell (m): a replay or ghost passes the same spot within a frame's travel</summary>
         const double Cell = 1;
         const uint MoveKind = 1, RiseKind = 2;
-        /// <summary>the lean (rad), turn load (g), speed change (m/s^2) and bumps over which each raises the arms from none to full</summary>
-        const double LeanFrom = 0.12, LeanFull = 0.6, LoadFrom = 0.2, LoadFull = 0.9, AccFrom = 3, AccFull = 8, BumpFrom = 0.3, BumpFull = 0.8;
+        /// <summary>the lean (rad), turn load (g), speed change (m/s^2) and bumps that raise the arms from none to full</summary>
+        const double LeanFrom = 0.12, LeanFull = 0.6, LoadFrom = 0.2, LoadFull = 0.9;
+        const double AccFrom = 3, AccFull = 8, BumpFrom = 0.3, BumpFull = 0.8;
 
         readonly Rng _rng = new Rng();
         readonly ArmDraw[] _draws = new ArmDraw[2];
@@ -78,7 +79,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>this arm's current draw</summary>
         public ArmDraw Draw(int arm) => _draws[arm];
 
-        /// <summary>where this arm is heading: the old carriage until its wait is over, and Low for the free hand of a one-handed glide</summary>
+        /// <summary>where this arm is heading: the old carriage until its wait is over; Low for a one-handed glide's free hand</summary>
         public Carriage For(int arm)
         {
             var c = _since >= _draws[arm].MoveDelay ? Rest : _previous;

@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         readonly Vector3[] shape = new Vector3[2];
         float armsPrevSpeed = -1;
 
-        /// <summary>how far the arms are raised from their carriage toward the pose's own: 0 carried, 1 the pose's (the two arms' mean)</summary>
+        /// <summary>how far the arms are raised from their carriage toward the pose's: 0 carried, 1 the pose's (both arms' mean)</summary>
         public float ArmsUp => (armUp[0].x + armUp[1].x) / 2;
 
         /// <summary>the carriage chosen now</summary>
