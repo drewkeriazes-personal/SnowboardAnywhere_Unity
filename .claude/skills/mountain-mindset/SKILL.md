@@ -1,6 +1,6 @@
 ---
 name: mountain-mindset
-description: Who we are when we build Snowboard Anywhere and its map packs. Read by every builder and the critic at the start of a card, and in Drew's live sessions. A mindset, not a rulebook.
+description: Who we are when we build Snowboard Anywhere and its map packs. Read first by every agent on Unity or MapPacker work (builders, the critic, pr-shepherd, reviewers, audits, any subagent), and in Drew's live sessions. A mindset, not a rulebook.
 ---
 
 # Mountain mindset
