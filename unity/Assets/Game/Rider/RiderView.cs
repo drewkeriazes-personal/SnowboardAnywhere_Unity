@@ -501,7 +501,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 local.y = y0 + (HAND_DRAG_Y - y0) * w;
                 local.x += Mathf.Sign(LeanAngle) * HAND_DRAG_OUT * w;
                 // elbows out and back, as when holding the gear
-                RiderIK.TwoBone(Rig[up], Rig[lo], Rig[end], Group.TransformPoint(local), chestQ * V(s * 0.7f, -1, 0.4f));
+                RiderIK.TwoBoneArm(Rig[up], Rig[lo], Rig[end], Group.TransformPoint(local), chestQ * V(s * 0.7f, -1, 0.4f));
             }
         }
 
@@ -563,6 +563,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     FootGap = RiderIK.PinFeet(Rig, lp, rp);
                 }
             if (press) SkateLegs(r, lp, rp); // BUG-054: the back boot out on the snow
+            BackHands();
             p.hipsY = hy; p.torso.x = tx;
             p.lShoulder = ls; p.rShoulder = rs; p.lElbow = le; p.rElbow = re;
             SwingClothes(r, dt, deckCheck);

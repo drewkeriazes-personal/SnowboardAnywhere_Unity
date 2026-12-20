@@ -15,6 +15,9 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// </summary>
     public sealed partial class RiderView
     {
+        /// <summary>BodyPose: the share of the arms' spread kept in first person</summary>
+        const float FP_SPREAD = 0.35f;
+
         bool firstPerson;
 
         /// <summary>drawn for the first person or helmet camera (TS cam.firstPerson, set before each update)</summary>
@@ -35,8 +38,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         void FirstPersonArms(Pose t)
         {
             if (!firstPerson) return;
-            t.lShoulder.z *= 0.35f;
-            t.rShoulder.z *= 0.35f;
+            t.lShoulder.z *= FP_SPREAD;
+            t.rShoulder.z *= FP_SPREAD;
         }
 
         /// <summary>the eyes in Unity world, from the posed head (TS RiderView.eye), for <c>ICameraTarget.Eye</c></summary>

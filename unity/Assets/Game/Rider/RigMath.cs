@@ -70,6 +70,20 @@ namespace SnowboardAnywhere.Game.RiderBody
             v = Mathf.Clamp(e * (v - j1 * w * dt), -maxRate, maxRate);
         }
 
+        /// <summary>
+        /// as <see cref="Spring(float, float, float, float)"/> with damping ratio `zeta` below 1: the same natural frequency,
+        /// a little overshoot and settle (Holden's damped spring, exact over dt, so it is the same at any frame rate)
+        /// </summary>
+        public void Bouncy(float target, float lag, float zeta, float dt)
+        {
+            if (!(zeta < 1)) { Spring(target, lag, dt); return; }
+            if (lag < 0.005f) { x = target; v = 0; return; }
+            float w = 2 / lag, a = zeta * w, wd = w * Mathf.Sqrt(1 - zeta * zeta), j0 = x - target;
+            float c = (v + a * j0) / wd, e = Mathf.Exp(-a * dt), cos = Mathf.Cos(wd * dt), sin = Mathf.Sin(wd * dt);
+            x = target + e * (j0 * cos + c * sin);
+            v = e * (v * cos - (a * v + w * w * j0) / wd * sin);
+        }
+
         public void Snap(float to) { x = to; v = 0; }
     }
 }

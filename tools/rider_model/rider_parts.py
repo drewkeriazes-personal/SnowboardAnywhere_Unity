@@ -220,7 +220,9 @@ def cloth_jacket(p):
     r2 = np.maximum(x * x + y * y, 1e-9)
     groups = {"HemLeft": share * (x > 0) * x * x / r2, "HemRight": share * (x < 0) * x * x / r2,
               "HemFront": share * (y < 0) * y * y / r2, "HemBack": share * (y > 0) * y * y / r2}
-    hood = (ellipsoid(p, (0, 0.142, 1.47), (0.18, 0.08, 0.15)) < 0) & (p[:, 1] > 0.09)
+    # the hood lies between the shoulder blades: 14 cm either side, so the shoulder line's back, which runs out under the
+    # hood's sides, sways with the sleeve beside it and not on the hood's chain
+    hood = (ellipsoid(p, (0, 0.142, 1.47), (0.14, 0.08, 0.15)) < 0) & (p[:, 1] > 0.09)
     hood_along = np.clip((HOOD_PIVOT_Z - z) / (HOOD_PIVOT_Z - HOOD_FREE_Z), 0, 1) * hood
     groups["Hood"] = HOOD_SHARE * hood_along
     return groups, np.maximum(along, hood_along)
@@ -247,7 +249,7 @@ PARTS = {
                   "Rider_Goggles", "Jacket", rigid("Head"), sway_none, no_cloth),
     "goggle_lens": (G.goggle_lens, (-0.14, -0.15, 1.67), (0.14, 0.04, 1.79), 0.0022, 280,
                   "Rider_Goggles", "Goggles", rigid("Head"), sway_none, no_cloth),
-    "jacket": (G.jacket, (-0.27, -0.2, 0.85), (0.27, 0.26, 1.73), 0.0045, 3500,
+    "jacket": (G.jacket, (-0.3, -0.2, 0.85), (0.3, 0.26, 1.73), 0.0045, 3500,
                   "Rider_Jacket", "Jacket", w_jacket, sway_jacket, cloth_jacket),
     "sleeves": (G.sleeves, (-0.3, -0.11, 0.84), (0.3, 0.11, 1.53), 0.0045, 1400,
                   "Rider_Jacket", "Jacket", w_sleeves, sway_sleeves, no_cloth),

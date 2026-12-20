@@ -18,7 +18,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// children's offsets); the middle joint (knee, elbow) is placed toward `pole`. Returns the distance left between
         /// the end joint and the target (0 when reachable).
         /// </summary>
-        public static float TwoBone(Transform upper, Transform lower, Transform end, Vector3 target, Vector3 pole)
+        public static float TwoBone(Transform upper, Transform lower, Transform end, Vector3 target, Vector3 pole) =>
+            Solve(upper, lower, end, target, pole, 1);
+
+        /// <summary>
+        /// <see cref="TwoBone"/> for an arm: the elbow's point toward `pole`, the forearm folding toward the upper arm's front
+        /// (local +z) as the pose's elbow does. A knee's front faces the joint and an elbow's faces away from it, so solving
+        /// an arm as a leg turned both bones half round, the sleeve and glove twisted inside the joint
+        /// </summary>
+        public static float TwoBoneArm(Transform upper, Transform lower, Transform end, Vector3 target, Vector3 pole) =>
+            Solve(upper, lower, end, target, pole, -1);
+
+        /// <summary>the solve; `facing` is +1 where the bone's front faces the middle joint (a knee), -1 away (an elbow)</summary>
+        static float Solve(Transform upper, Transform lower, Transform end, Vector3 target, Vector3 pole, float facing)
         {
             float a = lower.localPosition.magnitude, b = end.localPosition.magnitude;
             var H = upper.position;
@@ -34,7 +46,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var E = H + dn * c;
             // upper: +y from the knee up to the hip, its front (three.js -z, Unity +z) toward the pole
             var y = (H - K).normalized;
-            var front = (p - y * Vector3.Dot(p, y)).normalized;
+            var front = facing * (p - y * Vector3.Dot(p, y)).normalized;
             upper.rotation = Quaternion.LookRotation(front, y);
             // lower: the same hinge, +y from the end up to the knee (TS's cross products change sign mirrored)
             var hinge = Vector3.Cross(y, front);
