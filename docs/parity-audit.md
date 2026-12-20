@@ -91,7 +91,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-80 command line | #64 | closed | Options parsed but not read: section 4; #129 |
 | U-90 Unity tests | #65 | closed | |
 | U-91 stills tooling | #66 | closed | |
-| U-92 perf budgets | #67 | closed | Vail is over the draw call and triangle budgets (#387); per-system cost (#388); load and tile times (#429) |
+| U-92 perf budgets | #67 | closed | Vail is over the draw call and triangle budgets (#387); per-system cost: `--ablate` (#388); the terrain shader per term (#629); load and tile times (#429) |
 | U-93 packaging | #68 | closed | Not run on a Mac (#261) |
 | U-94 LAN pack source | #69 | closed | A real second PC is untested |
 | U-98 parity audit | #70 | this page | |
@@ -444,9 +444,9 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `rider` | `RiderStills.cs`, `tools/ts_rider_stills.mjs` | partly | |
 | `shoot_attract`, `attract_look` | none | likely not needed while the menu shows no still (section 4, #379) | |
 | `canopy_compare`, `canopy-views.json`, `canopy_clip` | none | not ported | #260 |
-| `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py` | ported; `--ablate` is not (#388) | #67, #388 |
+| `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py`; `--ablate`: `G/App/Perf/PerfAblation.cs` | ported, `--ablate` too (at every view, not one spawn pose) | #67, #388 |
 | `treeperf` | `G/Trees/Measure/TreesMeasure.cs` (with and without trees per spot, trees per LOD), `tools/spike_measure/` | partly: no draw calls or triangles for the trees alone | #102 |
-| `terrain-terms.json` | none | not ported | #388 |
+| `terrain-terms.json` | none | not ported: Unity compiles the shader ahead, so each term needs a switch | #629 |
 | `loadperf`, `tileperf` | none | not ported | #429 |
 | `probe` | the batchmode log | not needed | |
 | `host`, `launcher`, `launcher_browser`, `pack_routes`, `same_origin`, `dev_hot`, `source_hashes`, `paths`, `browser` | the Unity player | not needed | |
