@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.App
     /// writes the report and quits. The report also holds the launch's load (its steps, sim ready and menu live, as
     /// the TS loadperf.mjs prints them) and per row the tiles that landed in it (as tileperf.mjs). `-perfPreset
     /// low|medium|high` is the Graphics detail level over the default settings; the frame cap is off, and vsync too
-    /// unless `-vsync`. `-perfAblate` adds <see cref="PerfAblation"/> at each view.
+    /// unless `-vsync`. `-perfAblate` adds <see cref="PerfAblation"/> at each view, and `-perfTerms`
+    /// <see cref="PerfTerms"/>.
     /// </summary>
     sealed class PerfRun
     {
@@ -33,7 +34,7 @@ namespace SnowboardAnywhere.Game.App
         readonly string _out, _preset;
         readonly List<(string Spot, EyePose Pose)> _views = new List<(string, EyePose)>();
         readonly double _holdSeconds, _rideSeconds;
-        readonly bool _vsync, _ablate;
+        readonly bool _vsync, _ablate, _terms;
         bool _tuck;
 
         PerfRun(GameOptions o)
@@ -47,6 +48,7 @@ namespace SnowboardAnywhere.Game.App
             _rideSeconds = o.PerfRide ?? 10;
             _vsync = CommandArgs.Current.Has("-vsync");
             _ablate = o.PerfAblate;
+            _terms = o.PerfTerms;
             foreach (string file in (o.PerfSpots ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string spot = Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(file)));
@@ -117,6 +119,7 @@ namespace SnowboardAnywhere.Game.App
                 yield return Wait(WarmupSeconds);
                 yield return probe.Measure(row, _holdSeconds);
                 if (_ablate) yield return PerfAblation.Measure(probe, row, scene, Camera.main);
+                if (_terms) yield return PerfTerms.Measure(probe, row, scene);
                 Finish(row, from, scene, report.views);
             }
 
