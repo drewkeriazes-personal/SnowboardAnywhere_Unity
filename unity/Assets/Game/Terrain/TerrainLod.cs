@@ -74,13 +74,13 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary>
         /// stream the given pack, else open packsDir / slug; <paramref name="treeLines"/> off (-notreelines): no worn lines
-        /// in the ground
+        /// in the ground; <paramref name="mogulShape"/> the mogul field's knobs (-mogulShape; null: the default)
         /// </summary>
-        public void Init(PackStream stream = null, bool treeLines = true)
+        public void Init(PackStream stream = null, bool treeLines = true, MogulShape mogulShape = null)
         {
             var tiles = stream ?? PackStream.Open(slug, packsDir);
             Look = TerrainLook.Begin(tiles.Reader);
-            Tree = new TerrainQuadtree(tiles, this, treeLines);
+            Tree = new TerrainQuadtree(tiles, this, treeLines, mogulShape);
             Tree.ChunkBuilt += c => ChunkBuilt?.Invoke(c);
             SetMoguls(Moguls.Scale, Moguls.Creep);
             if (material == null) material = new Material(Shader.Find("SnowboardAnywhere/Terrain"));
@@ -111,7 +111,6 @@ namespace SnowboardAnywhere.Game.Terrain
         public bool GroundReady(double minX, double minY, double maxX, double maxY) =>
             Tree != null && Tree.GroundReady(minX, minY, maxX, maxY);
 
-        // per frame, not in Init: WorldFrame.SetOrigin may move the origin at runtime
         static readonly int PackOriginId = Shader.PropertyToID("_TerrainPackOrigin");
 
         // --- ITerrainHost ---
@@ -188,7 +187,7 @@ namespace SnowboardAnywhere.Game.Terrain
         {
             Shader.SetGlobalFloat("_MogulScale", (float)Math.Max(0, Math.Min(1, scale)));
             Shader.SetGlobalFloat("_MogulCreep", (float)creepM);
-            var (shape1, shape2) = MogulShapeGlobals(Sim.Moguls.Shape);
+            var (shape1, shape2) = MogulShapeGlobals(Moguls.Shape);
             Shader.SetGlobalVector("_MogulShape", shape1);
             Shader.SetGlobalVector("_MogulShape2", shape2);
             Tree.SetMoguls(scale, creepM);

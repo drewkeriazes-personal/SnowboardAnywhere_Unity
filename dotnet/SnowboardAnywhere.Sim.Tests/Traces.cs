@@ -41,12 +41,12 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>
-        /// the trace's ground and collider: a plane, the mogul plane, or synth with every tree (Synth.World); sets
-        /// <see cref="Moguls.Shape"/> to the trace's shape
+        /// the trace's ground and collider: a plane, the mogul plane, or synth with every tree (Synth.World), its mogul field
+        /// of the trace's shape, or of <paramref name="mogulShape"/> when given
         /// </summary>
-        public (IGround, Collider) World()
+        public (IGround, Collider) World(MogulShape mogulShape = null)
         {
-            Moguls.Shape = shape;
+            var field = mogulShape ?? shape;
             switch ((string)ground["kind"])
             {
                 case "plane":
@@ -58,15 +58,16 @@ namespace SnowboardAnywhere.Sim.Tests
                     }
                     return (new PlaneGround((double)ground["deg"]), collider);
                 case "mogulPlane":
-                    return (new MogulPlane((double)ground["deg"], (double)ground["amp"]), null);
+                    return (new MogulPlane((double)ground["deg"], (double)ground["amp"], field), null);
                 case "pack":
                     Assert.That(ground["pack"], Is.EqualTo("synth"));
                     var w = Synth.World;
-                    Assert.That(w.ground.pack.Meta.Build, Is.EqualTo(ground["build"]), "the trace's synth build (packs/synth or SBA_SYNTH_PACK)");
-                    Assert.That(w.ground.mogulScale, Is.EqualTo(ground["mogulScale"]));
-                    Assert.That(w.ground.mogulCreep, Is.EqualTo(ground["mogulCreep"]));
+                    var g = new DemGround(w.ground.pack, true, field); // its own, so no trace's shape reaches another test
+                    Assert.That(g.pack.Meta.Build, Is.EqualTo(ground["build"]), "the trace's synth build (packs/synth or SBA_SYNTH_PACK)");
+                    Assert.That(g.mogulScale, Is.EqualTo(ground["mogulScale"]));
+                    Assert.That(g.mogulCreep, Is.EqualTo(ground["mogulCreep"]));
                     Assert.That(w.collider.cylinderCount, Is.EqualTo((int)(double)ground["cylinders"]), "trees in the collider");
-                    return (w.ground, w.collider);
+                    return (g, w.collider);
                 default:
                     throw new NotSupportedException($"{name}: ground {ground["kind"]}");
             }

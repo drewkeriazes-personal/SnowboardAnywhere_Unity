@@ -20,9 +20,15 @@ namespace SnowboardAnywhere.Sim.Tests
     {
         const double D2R = Math.PI / 180;
 
-        /// <summary>mogulcheck's limits are TS's targets for TS's field; the default shape is bigger on purpose</summary>
-        [SetUp]
-        public void TsField() => Moguls.Shape = MogulShape.Ported;
+        // mogulcheck's limits are TS's targets for TS's field (the default shape is bigger on purpose), so every evaluation
+        // here is on MogulShape.Ported
+        static double mogulHeight(double x, double y, double amp, double fallX, double fallY, double creepM, double line = 0) =>
+            Moguls.mogulHeight(MogulShape.Ported, x, y, amp, fallX, fallY, creepM, line);
+
+        static double mogulHeightGrad(double x, double y, double amp, double fallX, double fallY, double creepM, double[] o,
+            double line = 0) =>
+            Moguls.mogulHeightGrad(MogulShape.Ported, x, y, amp, fallX, fallY, creepM, o, line);
+
         static double mean(IList<double> v) => v.Sum() / v.Count;
         static double corrOf(IList<double> p, IList<double> q)
         {
@@ -282,7 +288,7 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>ride straight down mogulcheck's plane for `secs`; `onStep(t, ground)` may change the world</summary>
         static RideOut ride(double deg, double amp, double secs, Action<double, MogulPlane> onStep = null)
         {
-            var p = new MogulPlane(deg, amp);
+            var p = new MogulPlane(deg, amp, MogulShape.Ported);
             var r = new Rider(p, null);
             r.Reset(0, 0, Math.PI, 1);
             const double dt = 1.0 / 120;

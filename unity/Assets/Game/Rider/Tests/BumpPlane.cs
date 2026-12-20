@@ -6,6 +6,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
     /// <summary>
     /// mogulcheck's bumpPack (TS game/tools/mogulcheck.mjs): a plane falling to -y at `deg` with a mogul field of `amp` that
     /// runs in from 10 to 15 m below the start, drawn on a 1 m grid from -5000; the ground the rider rides and the absorb reads.
+    /// On TS's field (<see cref="MogulShape.Ported"/>), since mogulcheck's numbers are TS's.
     /// UnityEngine-free: the sim tests (dotnet) compile it too.
     /// </summary>
     public sealed class BumpPlane : IGround, IBumpGround
@@ -30,7 +31,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         public double MogulAmp(double x, double y) => _amp * RunIn(y);
-        public double BumpAt(double x, double y) => Moguls.mogulHeight(x, y, MogulAmp(x, y), 0, -_sl, 0);
+        public double BumpAt(double x, double y) => Moguls.mogulHeight(MogulShape.Ported, x, y, MogulAmp(x, y), 0, -_sl, 0);
         public double TerrainHeight(double x, double y) => _sl * y + BumpAt(x, y);
         public double BumpError(double x, double y) => _drawn.bumpError(x, y);
 
