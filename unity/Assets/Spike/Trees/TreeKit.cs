@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
 
@@ -33,12 +32,5 @@ namespace SnowboardAnywhere.Spike.Trees
         });
 
         public static int Count => All.Length;
-    }
-
-    /// <summary>reads of meta.json fields PackMeta keeps only in Raw</summary>
-    public static class PackJson
-    {
-        public static object Get(Dictionary<string, object> o, string k) => o != null && o.TryGetValue(k, out var v) ? v : null;
-        public static double Num(Dictionary<string, object> o, string k, double fallback = 0) => Get(o, k) is double d ? d : fallback;
     }
 }

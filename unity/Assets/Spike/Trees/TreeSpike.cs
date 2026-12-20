@@ -139,8 +139,8 @@ namespace SnowboardAnywhere.Spike.Trees
         /// <summary>the sun from meta.sun, dimmed for the overcast the compare spot asks for</summary>
         void SetGlobals()
         {
-            var sun = PackJson.Get(Pack.Meta.Raw, "sun") as System.Collections.Generic.Dictionary<string, object>;
-            float az = (float)PackJson.Num(sun, "azimuth", 160) * Mathf.Deg2Rad, el = (float)PackJson.Num(sun, "elevation", 30) * Mathf.Deg2Rad;
+            var sun = Pack.Meta.Sun;
+            float az = (float)(sun?.Azimuth ?? 160) * Mathf.Deg2Rad, el = (float)(sun?.Elevation ?? 30) * Mathf.Deg2Rad;
             Shader.SetGlobalVector(Id("_TreeLightDir"), new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)));
             Shader.SetGlobalVector(Id("_TreeSun"), new Vector3(0.22f, 0.22f, 0.22f));
             Shader.SetGlobalVector(Id("_TreeAmbient"), new Vector3(0.6f, 0.62f, 0.66f));

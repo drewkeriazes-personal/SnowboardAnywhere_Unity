@@ -62,27 +62,11 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>FEAT-243: the pack's well-formed gateways (meta.landmarks), [] when it has none</summary>
-        public static List<Landmark> Parse(PackMeta meta)
+        public static List<Landmark> Parse(PackMeta meta) => meta.Gateways.Select(g => new Landmark
         {
-            var o = new List<Landmark>();
-            if (meta.Raw == null || !meta.Raw.TryGetValue("landmarks", out var v) || !(v is List<object> arr)) return o;
-            foreach (var e in arr)
-            {
-                if (!(e is Dictionary<string, object> d)) continue;
-                string S(string k) => d.TryGetValue(k, out var x) ? x as string : null;
-                double N(string k) => d.TryGetValue(k, out var x) && x is double n && !double.IsNaN(n) && !double.IsInfinity(n) ? n : double.NaN;
-                var l = new Landmark
-                {
-                    id = S("id"), kind = S("kind"), name = S("name"), text = S("text"), source = S("source"),
-                    x = N("x"), y = N("y"), heading = N("heading"), span = N("span"), clearance = N("clearance"),
-                    sub = d.TryGetValue("sub", out var sb) && sb is List<object> sl ? sl.Select(q => q as string).ToArray() : null,
-                    start = d.TryGetValue("start", out var st) && st is bool b && b,
-                };
-                if (l.kind != "gateway" || l.name == null || l.text == null || new[] { l.x, l.y, l.heading, l.span, l.clearance }.Any(double.IsNaN)) continue;
-                o.Add(l);
-            }
-            return o;
-        }
+            id = g.Id, kind = "gateway", name = g.Name, text = g.Text, source = g.Source, x = g.X, y = g.Y, heading = g.Heading,
+            span = g.Span, clearance = g.Clearance, sub = g.Sub, start = g.Start,
+        }).ToList();
 
         void Build(Landmark l, ColliderFeed feed)
         {

@@ -41,11 +41,7 @@ namespace SnowboardAnywhere.Pack
         /// (older packs). Null when the pack measured none (`treeline: null`: forest from the bottom of the box to the
         /// top), which means no snow-ghost band.
         /// </summary>
-        public double? TreelineOf(PackMeta meta)
-        {
-            if (meta.Raw == null || !meta.Raw.TryGetValue("treeline", out var v)) return DefaultTreeline;
-            return v is double t ? t : (double?)null;
-        }
+        public double? TreelineOf(PackMeta meta) => meta.HasTreeline ? meta.Treeline : DefaultTreeline;
     }
 
     /// <summary>The ten kit species as the pipeline writes their ids (id = index)</summary>

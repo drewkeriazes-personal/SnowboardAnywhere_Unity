@@ -219,7 +219,8 @@ The goal, from Drew (Nov 30): the Unity game plays as close as possible to the l
 | FEAT-495 (#153) | The trace harness maps TS names to C# members explicitly | S | Traces pass unchanged; a rename needs only a map entry |
 | FEAT-496 (#154) | Sim rename pass: PascalCase, properties, events with args structs, enums (split per folder) | M | Traces, `dotnet test` and Unity tests pass with no tolerance change; a ride feels the same |
 | FEAT-497 (#155) | `Js` becomes `DetMath`, used only by RNG, hashes and seeded placement | S | `DetMath` appears only at the allowed call sites |
-| FEAT-498 (#156) | Typed JSON on Newtonsoft; `Json.cs` and `Dictionary<string, object>` deleted | M | None left outside tests; sign-in still works |
+| FEAT-498 (#156) | Typed JSON on Newtonsoft for the pack files (`meta.json` with no `Raw`, `features.json`, `treeLines.json`) and the token claims | M | Unknown meta keys still ignored; sign-in still works |
+| FEAT-766 (#632) | Typed JSON for the settings, saves, `Game/Packs` and tests; `Json.cs` and `Dictionary<string, object>` deleted | M | None left outside tests; TS saves still round-trip |
 | FEAT-499 (#157) | `App.cs` split into a composition root; tuning moved into ScriptableObjects; prefabs where scenes are no longer contested | M | `App.cs` under 200 lines; a ride plays the same |
 | FEAT-500 (#158) | Delete `Assets/Spike/` once Phase 4 replaces it | S | No Spike assembly or reference left |
 | FEAT-501 (#160) | View-layer rename pass over `Assets/Game/`, per folder; mostly ticked by fold-ins | M | Checklist done; the idiom check is clean under `Game/` |

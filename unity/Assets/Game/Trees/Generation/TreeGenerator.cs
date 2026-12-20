@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.Trees
             Pack = pack;
             Species = contract.Species;
             Widths = CrownWidths.Of(pack.Meta, contract.WidthStep);
-            Legacy = !pack.Meta.Raw.ContainsKey("treeSpecies");
+            Legacy = !pack.Meta.HasTreeSpecies;
             Lines = treeLines ? TreeLineIndex.Of(pack) : null;
             Clumps = clumps;
             standCells = new HashSet<(int, int)>(ParseCells(pack.Meta.Stands?.Cells));

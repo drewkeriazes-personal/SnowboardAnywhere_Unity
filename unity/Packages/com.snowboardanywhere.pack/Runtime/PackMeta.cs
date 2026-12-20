@@ -1,123 +1,153 @@
 using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace SnowboardAnywhere.Pack
 {
     /// <summary>A tile grid's frame (a height set's or a mask's): lower-left corner in pack metres, row 0 of a tile is its north edge.</summary>
     public sealed class GridMeta
     {
-        public double Res, MinX, MinY, MaxX, MaxY;
-        public int TileSize, TilesX, TilesY;
-
-        internal static GridMeta From(Dictionary<string, object> o) => o == null ? null : new GridMeta
-        {
-            Res = o.Num("res"), TileSize = (int)o.Num("tileSize"), MinX = o.Num("minX"), MinY = o.Num("minY"),
-            MaxX = o.Num("maxX"), MaxY = o.Num("maxY"), TilesX = (int)o.Num("tilesX"), TilesY = (int)o.Num("tilesY"),
-        };
+        [JsonProperty("res")] public double Res;
+        [JsonProperty("minX")] public double MinX;
+        [JsonProperty("minY")] public double MinY;
+        [JsonProperty("maxX")] public double MaxX;
+        [JsonProperty("maxY")] public double MaxY;
+        [JsonProperty("tileSize")] public int TileSize;
+        [JsonProperty("tilesX")] public int TilesX;
+        [JsonProperty("tilesY")] public int TilesY;
     }
 
     /// <summary>A rectangle in pack metres</summary>
     public sealed class Box
     {
-        public double MinX, MinY, MaxX, MaxY;
+        [JsonProperty("minX")] public double MinX;
+        [JsonProperty("minY")] public double MinY;
+        [JsonProperty("maxX")] public double MaxX;
+        [JsonProperty("maxY")] public double MaxY;
 
-        internal static Box From(Dictionary<string, object> o) => o == null ? null : new Box { MinX = o.Num("minX"), MinY = o.Num("minY"), MaxX = o.Num("maxX"), MaxY = o.Num("maxY") };
         /// <summary>from [minX, minY, maxX, maxY]</summary>
-        internal static Box From(List<object> a) => a == null ? null : new Box { MinX = (double)a[0], MinY = (double)a[1], MaxX = (double)a[2], MaxY = (double)a[3] };
+        internal static Box FromCorners(double[] a) => new Box { MinX = a[0], MinY = a[1], MaxX = a[2], MaxY = a[3] };
     }
 
     /// <summary>FEAT-298: instances.crownWidths (TS world/trees/widths.ts CrownWidthsMeta)</summary>
+    // The keys read: MapPacker mirrors these (pipeline/tests/test_unity_twins.py): change them with a MapPacker PR.
     public sealed class CrownWidthsMeta
     {
-        public double Open, Jitter;
+        [JsonProperty("open")] public double Open;
+        [JsonProperty("jitter")] public double Jitter;
         /// <summary>the neighbours' crown cover at which a tree is fully open, and fully closed</summary>
-        public double[] Cover;
+        [JsonProperty("cover")] public double[] Cover;
         /// <summary>the species ids that widen, and the hand multipliers per species id</summary>
-        public double[] Widen, K;
+        [JsonProperty("widen")] public double[] Widen;
+        [JsonProperty("k")] public double[] K;
         /// <summary>null in packs that predate it (the TS reads 1)</summary>
-        public double? CrownArea;
-
-        internal static CrownWidthsMeta From(Dictionary<string, object> o) => o == null ? null : new CrownWidthsMeta
-        {
-            Open = o.Num("open"), Jitter = o.Num("jitter"), Cover = o.NumsOrNull("cover"), Widen = o.NumsOrNull("widen"),
-            K = o.NumsOrNull("k"), CrownArea = o.NumOrNull("crownArea"),
-        };
+        [JsonProperty("crownArea")] public double? CrownArea;
     }
 
     /// <summary>meta.json's instance grid: trees/, shrubs/, rocks/ as cx_cy.bin per listed cell, and farTrees/ on the same grid</summary>
     public sealed class InstancesMeta
     {
-        public double CellSize, MinX, MinY;
-        public int CellsX, CellsY;
-        public double? TreeCount, RockCount, ShrubCount, FarTreeCount;
+        [JsonProperty("cellSize")] public double CellSize;
+        [JsonProperty("minX")] public double MinX;
+        [JsonProperty("minY")] public double MinY;
+        [JsonProperty("cellsX")] public int CellsX;
+        [JsonProperty("cellsY")] public int CellsY;
+        [JsonProperty("treeCount")] public double? TreeCount;
+        [JsonProperty("rockCount")] public double? RockCount;
+        [JsonProperty("shrubCount")] public double? ShrubCount;
+        [JsonProperty("farTreeCount")] public double? FarTreeCount;
         /// <summary>cells with a file, as "cx_cy"; null in packs built before BUG-036 (every cell is requested)</summary>
-        public string[] TreeCells, RockCells, ShrubCells;
+        [JsonProperty("treeCells")] public string[] TreeCells;
+        [JsonProperty("rockCells")] public string[] RockCells;
+        [JsonProperty("shrubCells")] public string[] ShrubCells;
         /// <summary>BUG-081: farTrees/ cells (cx, cy may be negative, up to TreeRing cells past the grid); null without a far ring</summary>
-        public string[] FarTreeCells;
-        public int TreeRing;
+        [JsonProperty("farTreeCells")] public string[] FarTreeCells;
+        [JsonProperty("treeRing")] public int TreeRing;
         /// <summary>the far ring's extent; null without one</summary>
         public Box FarTreeBox;
         /// <summary>null in older packs (record field 4 is then not the crown radius)</summary>
-        public CrownWidthsMeta CrownWidths;
+        [JsonProperty("crownWidths")] public CrownWidthsMeta CrownWidths;
 
-        internal static InstancesMeta From(Dictionary<string, object> o) => o == null ? null : new InstancesMeta
-        {
-            CellSize = o.Num("cellSize"), MinX = o.Num("minX"), MinY = o.Num("minY"),
-            CellsX = (int)o.Num("cellsX"), CellsY = (int)o.Num("cellsY"),
-            TreeCount = o.NumOrNull("treeCount"), RockCount = o.NumOrNull("rockCount"), ShrubCount = o.NumOrNull("shrubCount"),
-            FarTreeCount = o.NumOrNull("farTreeCount"),
-            TreeCells = o.Texts("treeCells"), RockCells = o.Texts("rockCells"), ShrubCells = o.Texts("shrubCells"),
-            FarTreeCells = o.Texts("farTreeCells"), TreeRing = (int)o.Num("treeRing"), FarTreeBox = Box.From(o.Arr("farTreeBox")),
-            CrownWidths = CrownWidthsMeta.From(o.Obj("crownWidths")),
-        };
+        [JsonProperty("farTreeBox")] double[] FarTreeCorners { set => FarTreeBox = Box.FromCorners(value); }
     }
 
     /// <summary>FEAT-074: stand density per 4 m cell, stands/cx_cy.png per tree cell (TS pack/types.ts StandsMeta)</summary>
+    // The keys read: MapPacker mirrors these (pipeline/tests/test_unity_twins.py): change them with a MapPacker PR.
     public sealed class StandsMeta
     {
         /// <summary>cell size (m) and cells per tree cell side</summary>
-        public double Res;
-        public int Size;
+        [JsonProperty("res")] public double Res;
+        [JsonProperty("size")] public int Size;
         /// <summary>ground height = byte pair / ZScale + ZBase (m); stand height = G * HStep (m)</summary>
-        public double ZBase, ZScale, HStep, Stems;
-        public string[] Cells;
-
-        internal static StandsMeta From(Dictionary<string, object> o) => o == null ? null : new StandsMeta
-        {
-            Res = o.Num("res"), Size = (int)o.Num("size"), ZBase = o.Num("zBase"), ZScale = o.Num("zScale"), HStep = o.Num("hStep"),
-            Stems = o.Num("stems"), Cells = o.Texts("cells"),
-        };
+        [JsonProperty("zBase")] public double ZBase;
+        [JsonProperty("zScale")] public double ZScale;
+        [JsonProperty("hStep")] public double HStep;
+        [JsonProperty("stems")] public double Stems;
+        [JsonProperty("cells")] public string[] Cells;
     }
 
     /// <summary>FEAT-334: meta.treeLines, the baked lines file (<see cref="BakedTreeLines"/>)</summary>
     public sealed class TreeLinesMeta
     {
-        public string File;
-        public int Lines;
-        public double Km;
+        [JsonProperty("file")] public string File;
+        [JsonProperty("lines")] public int Lines;
+        [JsonProperty("km")] public double Km;
+    }
 
-        internal static TreeLinesMeta From(Dictionary<string, object> o) => o == null ? null : new TreeLinesMeta { File = o.Text("file"), Lines = (int)o.Num("lines"), Km = o.Num("km") };
+    /// <summary>meta.sun, degrees</summary>
+    public sealed class SunMeta
+    {
+        [JsonProperty("azimuth")] public double? Azimuth;
+        [JsonProperty("elevation")] public double? Elevation;
+    }
+
+    /// <summary>meta.vegetation: the pipeline's species counts the far stands are mixed from (TS world/trees/clumps.ts standMix)</summary>
+    public sealed class VegetationMeta
+    {
+        /// <summary>"east" or "west", or null</summary>
+        [JsonProperty("region")] public string Region;
+        /// <summary>the share per pipeline species name, of the drawn trees and of the far ring; null when absent</summary>
+        [JsonProperty("treeSpecies")] public Dictionary<string, double> TreeSpecies;
+        [JsonProperty("farTreeSpecies")] public Dictionary<string, double> FarTreeSpecies;
     }
 
     /// <summary>
-    /// meta.json (TS game/src/pack/types.ts PackMeta; the spec is MapPacker's docs/pack-format.md). The fields the game
-    /// reads are typed; the rest (landmarks, vegetation, attract, the pipeline's logs) is in <see cref="Raw"/>.
+    /// meta.json (TS game/src/pack/types.ts PackMeta; the spec is MapPacker's docs/pack-format.md): the keys the game
+    /// reads. Keys it does not name (the pipeline's logs, attract, buildStages) are ignored.
     /// </summary>
     public sealed class PackMeta
     {
         /// <summary>the pack format this reader reads (TS PACK_FORMAT, MapPacker FORMAT_VERSION)</summary>
         public const int PackFormat = 1;
 
-        public int Version, FormatVersion;
-        public string Build, Slug, Name, Crs;
+        [JsonProperty("version")] public int Version;
+        [JsonProperty("formatVersion")] public int FormatVersion;
+        [JsonProperty("build")] public string Build;
+        [JsonProperty("slug")] public string Slug;
+        [JsonProperty("name")] public string Name;
+        [JsonProperty("crs")] public string Crs;
         public double ZMin, ZMax;
-        public GridMeta Fine, Coarse, Mid, Far, Mask, Ao, Dir, Moguls, Traffic;
-        public InstancesMeta Instances;
-        public StandsMeta Stands;
-        public CoverMeta Cover;
-        public CanopyMeta Canopy;
-        public TreeLinesMeta TreeLines;
-        public Box Bounds;
+        /// <summary>meta.terrain's height sets, fine to far</summary>
+        public GridMeta Fine, Coarse, Mid, Far;
+        [JsonProperty("mask")] public GridMeta Mask;
+        [JsonProperty("ao")] public GridMeta Ao;
+        [JsonProperty("dir")] public GridMeta Dir;
+        [JsonProperty("moguls")] public GridMeta Moguls;
+        [JsonProperty("traffic")] public GridMeta Traffic;
+        [JsonProperty("instances")] public InstancesMeta Instances;
+        [JsonProperty("stands")] public StandsMeta Stands;
+        [JsonProperty("cover")] public CoverMeta Cover;
+        [JsonProperty("canopy")] public CanopyMeta Canopy;
+        [JsonProperty("treeLines")] public TreeLinesMeta TreeLines;
+        [JsonProperty("bounds")] public Box Bounds;
+        /// <summary>the kit species version of the records' ids; <see cref="HasTreeSpecies"/> is false in older packs (TS: undefined)</summary>
         public int TreeSpecies;
+        public bool HasTreeSpecies;
+        /// <summary>
+        /// the resort's treeline (m), null when the pack measured none (`treeline: null`). Read it through
+        /// <see cref="PackContract.TreelineOf"/>, which supplies the default when <see cref="HasTreeline"/> is false (older packs).
+        /// </summary>
+        public double? Treeline;
+        public bool HasTreeline;
         /// <summary>
         /// the default drop-in (pack metres, heading in radians clockwise from north): MapPacker resolves a start landmark,
         /// a placed start or a generated one into it
@@ -127,36 +157,61 @@ namespace SnowboardAnywhere.Pack
         public bool HasStart;
         /// <summary>the menu's line for the start ("Starts at The Legendary Back Bowls") and the run it is on; either can be null</summary>
         public string StartLabel, StartRun;
+        /// <summary>meta.sun, null when absent; <see cref="SunAzimuth"/> and <see cref="SunElevation"/> read 0 for a missing value</summary>
+        public SunMeta Sun;
         /// <summary>degrees</summary>
         public double SunAzimuth, SunElevation;
-        public Dictionary<string, object> Raw;
+        /// <summary>the pack origin's longitude and latitude (degrees); null when absent</summary>
+        [JsonProperty("lonlat")] public double[] LonLat;
+        [JsonProperty("vegetation")] public VegetationMeta Vegetation;
+        /// <summary>FEAT-243: the well-formed gateways of meta.landmarks, empty when it has none</summary>
+        [JsonProperty("landmarks"), JsonConverter(typeof(Gateway.ListConverter))]
+        public IReadOnlyList<Gateway> Gateways = new Gateway[0];
 
-        public static PackMeta Parse(string json)
+        [JsonProperty("zRange", Required = Required.Always)]
+        double[] ZRange { set { ZMin = value[0]; ZMax = value[1]; } }
+
+        [JsonProperty("terrain")]
+        TerrainSets Terrain { set { Fine = value.Fine; Coarse = value.Coarse; Mid = value.Mid; Far = value.Far; } }
+
+        // set for the key even when its value is null: absent and null mean different things for these two
+        [JsonProperty("treeSpecies", NullValueHandling = NullValueHandling.Include)]
+        int? TreeSpeciesKey { set { TreeSpecies = value ?? 0; HasTreeSpecies = true; } }
+
+        [JsonProperty("treeline", NullValueHandling = NullValueHandling.Include)]
+        double? TreelineKey { set { Treeline = value; HasTreeline = true; } }
+
+        [JsonProperty("start")]
+        StartKey Start
         {
-            var o = (Dictionary<string, object>)Json.Parse(json);
-            var t = o.Obj("terrain") ?? new Dictionary<string, object>();
-            var z = o.Arr("zRange");
-            var s = o.Obj("start") ?? new Dictionary<string, object>();
-            var sun = o.Obj("sun") ?? new Dictionary<string, object>();
-            return new PackMeta
+            set
             {
-                Raw = o,
-                Version = (int)o.Num("version"), FormatVersion = (int)o.Num("formatVersion"),
-                Build = o.Text("build"), Slug = o.Text("slug"), Name = o.Text("name"), Crs = o.Text("crs"),
-                ZMin = (double)z[0], ZMax = (double)z[1],
-                Fine = GridMeta.From(t.Obj("fine")), Coarse = GridMeta.From(t.Obj("coarse")),
-                Mid = GridMeta.From(t.Obj("mid")), Far = GridMeta.From(t.Obj("far")),
-                Mask = GridMeta.From(o.Obj("mask")), Ao = GridMeta.From(o.Obj("ao")), Dir = GridMeta.From(o.Obj("dir")),
-                Moguls = GridMeta.From(o.Obj("moguls")), Traffic = GridMeta.From(o.Obj("traffic")),
-                Instances = InstancesMeta.From(o.Obj("instances")), Stands = StandsMeta.From(o.Obj("stands")),
-                Cover = CoverMeta.From(o.Obj("cover")), Canopy = CanopyMeta.From(o.Obj("canopy")),
-                TreeLines = TreeLinesMeta.From(o.Obj("treeLines")), Bounds = Box.From(o.Obj("bounds")),
-                TreeSpecies = (int)o.Num("treeSpecies"),
-                StartX = s.Num("x"), StartY = s.Num("y"), StartHeading = s.Num("heading"),
-                HasStart = s.NumOrNull("x") != null && s.NumOrNull("y") != null && s.NumOrNull("heading") != null,
-                StartLabel = s.Text("label"), StartRun = s.Text("run"),
-                SunAzimuth = sun.Num("azimuth"), SunElevation = sun.Num("elevation"),
-            };
+                StartX = value.X ?? 0; StartY = value.Y ?? 0; StartHeading = value.Heading ?? 0;
+                HasStart = value.X.HasValue && value.Y.HasValue && value.Heading.HasValue;
+                StartLabel = value.Label; StartRun = value.Run;
+            }
+        }
+
+        [JsonProperty("sun")]
+        SunMeta SunKey { set { Sun = value; SunAzimuth = value.Azimuth ?? 0; SunElevation = value.Elevation ?? 0; } }
+
+        public static PackMeta Parse(string json) => PackJson.Read<PackMeta>(json);
+
+        sealed class TerrainSets
+        {
+            [JsonProperty("fine")] public GridMeta Fine;
+            [JsonProperty("coarse")] public GridMeta Coarse;
+            [JsonProperty("mid")] public GridMeta Mid;
+            [JsonProperty("far")] public GridMeta Far;
+        }
+
+        sealed class StartKey
+        {
+            [JsonProperty("x")] public double? X;
+            [JsonProperty("y")] public double? Y;
+            [JsonProperty("heading")] public double? Heading;
+            [JsonProperty("label")] public string Label;
+            [JsonProperty("run")] public string Run;
         }
     }
 }

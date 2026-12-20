@@ -58,16 +58,7 @@ namespace SnowboardAnywhere.Game.People
         public static (List<double[]> avoid, List<double[]> signs) Clearances(PackReader pack)
         {
             var avoid = new List<double[]> { new[] { pack.Meta.StartX, pack.Meta.StartY } };
-            if (pack.Meta.Raw != null && pack.Meta.Raw.TryGetValue("landmarks", out var lv) && lv is List<object> list)
-                foreach (var o in list)
-                {
-                    if (!(o is Dictionary<string, object> l) || !(l.TryGetValue("kind", out var k) && (k as string) == "gateway")
-                        || !(l.TryGetValue("name", out var n) && n is string) || !(l.TryGetValue("text", out var t) && t is string)) continue;
-                    bool fin = true;
-                    foreach (var f in new[] { "x", "y", "heading", "span", "clearance" })
-                        fin &= l.TryGetValue(f, out var v) && v is double d && !double.IsNaN(d) && !double.IsInfinity(d);
-                    if (fin) avoid.Add(new[] { (double)l["x"], (double)l["y"] });
-                }
+            foreach (var g in pack.Meta.Gateways) avoid.Add(new[] { g.X, g.Y });
             var signs = new List<double[]>();
             foreach (var s in SlowSignSites.Sites(pack.Features, pack.Meta.Slug)) signs.Add(new[] { s.cx, s.cy });
             return (avoid, signs);
