@@ -24,6 +24,8 @@ namespace SnowboardAnywhere.Sim
         public GhostSample[] samples = new GhostSample[0];
         public string date;
         public JumpMode? jumpMode;
+        /// <summary>The line assist it was ridden with (LineAssistTune.Label); null unassisted, as every older save was</summary>
+        public string lineAssist;
         /// <summary>enough samples to ride as a ghost: <see cref="TimeTrial.ghostAt"/> interpolates between two</summary>
         public bool hasGhost => samples != null && samples.Length >= 2;
     }
@@ -95,6 +97,8 @@ namespace SnowboardAnywhere.Sim
         public double nextTarget => course == null ? 0 : next < course.checkpoints.Length ? course.checkpoints[next] : course.length;
         /// <summary>BUG-055: the Jump height setting; bests are loaded and saved for it (setMode)</summary>
         public JumpMode mode = JumpMode.Real;
+        /// <summary>The line assist's label (LineAssistTune.Label), null off; bests are kept per assist as per jump mode</summary>
+        public string assist;
 
         readonly string packSlug;
         readonly List<Course> courses;
@@ -105,16 +109,18 @@ namespace SnowboardAnywhere.Sim
             this.packSlug = packSlug; this.courses = courses; this.store = store;
         }
 
-        string key(Course c, JumpMode m) => $"ghost:{packSlug}:{c.id}:{WireText.Of(m)}";
+        /// <summary>unassisted bests keep the key they always had; an assisted one adds `:assist` (Arcade's) or its knobs</summary>
+        string key(Course c, JumpMode m, string lineAssist = null) =>
+            $"ghost:{packSlug}:{c.id}:{WireText.Of(m)}" + (lineAssist == null ? "" : lineAssist == "on" ? ":assist" : $":assist:{lineAssist}");
 
-        /// <summary>the best on course `c` for jump mode `m` (default the current one)</summary>
+        /// <summary>the best on course `c` for jump mode `m` (default the current one), with the current line assist</summary>
         public Best loadBest(Course c, JumpMode? m = null)
         {
             migrate(c);
-            return parse(JsonOut.read(store, key(c, m ?? mode)));
+            return parse(JsonOut.read(store, key(c, m ?? mode, assist)));
         }
 
-        void saveBest(Course c, Best b) => store?.setItem(key(c, b.jumpMode ?? mode), write(b));
+        void saveBest(Course c, Best b) => store?.setItem(key(c, b.jumpMode ?? mode, b.lineAssist), write(b));
 
         /// <summary>BUG-055: move a best saved before bests were per mode (`ghost:&lt;pack&gt;:&lt;course&gt;`) to its mode's key</summary>
         void migrate(Course c)
@@ -147,6 +153,7 @@ namespace SnowboardAnywhere.Sim
                 date = o.TryGetValue("date", out var d) ? d as string : null,
             };
             if (o.TryGetValue("jumpMode", out var jm) && jm is string js && WireText.TryParse(js, out JumpMode saved)) b.jumpMode = saved;
+            if (o.TryGetValue("lineAssist", out var la) && la is string las) b.lineAssist = las;
             return b;
         }
 
@@ -160,15 +167,20 @@ namespace SnowboardAnywhere.Sim
                 ("date", JsonOut.str(b.date)),
             };
             if (b.jumpMode != null) fields.Add(("jumpMode", JsonOut.str(WireText.Of(b.jumpMode.Value))));
+            if (b.lineAssist != null) fields.Add(("lineAssist", JsonOut.str(b.lineAssist)));
             return JsonOut.obj(fields.ToArray());
         }
 
-        /// <summary>BUG-055: the Jump height changed: a run in progress is cancelled, and the best shown is the new mode's</summary>
-        public void setMode(JumpMode m)
+        /// <summary>
+        /// BUG-055: the Jump height or the line assist (its label, null off) changed: a run in progress is
+        /// cancelled, and the best shown is the new rules'
+        /// </summary>
+        public void setMode(JumpMode m, string lineAssist = null)
         {
-            if (m == mode) return;
-            mode = m;
-            if (state == TrialState.running) cancel("Jump height changed");
+            if (m == mode && lineAssist == assist) return;
+            string why = m != mode ? "Jump height changed" : "Line assist changed";
+            mode = m; assist = lineAssist;
+            if (state == TrialState.running) cancel(why);
             else if (course != null) best = loadBest(course);
         }
 
@@ -233,7 +245,7 @@ namespace SnowboardAnywhere.Sim
             if (next >= c0.checkpoints.Length && Geom2D.Length(c0.finish[0] - r.X, c0.finish[1] - r.Y) < FINISH_R)
             {
                 bool isBest = best == null || time < best.time;
-                var rec = new Best { time = time, splits = splits.ToArray(), samples = samples.ToArray(), date = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), jumpMode = mode };
+                var rec = new Best { time = time, splits = splits.ToArray(), samples = samples.ToArray(), date = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), jumpMode = mode, lineAssist = assist };
                 if (isBest) saveBest(c0, rec);
                 var prev = best;
                 state = TrialState.idle; course = null;

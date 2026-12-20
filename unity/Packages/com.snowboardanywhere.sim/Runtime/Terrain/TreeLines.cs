@@ -98,6 +98,8 @@ namespace SnowboardAnywhere.Sim
         byte[] open = new byte[0];
         /// <summary>FEAT-381: per segment the side hit at its two ends, m (+ left of the line's direction); and its berm's reach</summary>
         float[] pile = new float[0], reach = new float[0];
+        /// <summary>per segment: the next segment along its line, -1 at the line's end or a dropped point's gap</summary>
+        int[] nextSeg = new int[0], prevSeg = new int[0];
         public int count { get; private set; }
         /// <summary>total length of the lines, m</summary>
         public double length { get; private set; }
@@ -176,7 +178,7 @@ namespace SnowboardAnywhere.Sim
 
         void finish(List<Plan> plans)
         {
-            var o = new List<float>(); var op = new List<byte>(); var pl = new List<float>();
+            var o = new List<float>(); var op = new List<byte>(); var pl = new List<float>(); var nx = new List<int>();
             for (int li = 0; li < plans.Count; li++)
             {
                 var p = plans[li];
@@ -184,11 +186,15 @@ namespace SnowboardAnywhere.Sim
                 for (int i = 0; i + 1 < p.x.Count; i++)
                     if (p.str[i] > 0.02)
                     {
+                        nx.Add(i + 2 < p.x.Count && p.str[i + 1] > 0.02 ? nx.Count + 1 : -1);
                         o.Add((float)p.x[i]); o.Add((float)p.y[i]); o.Add((float)p.x[i + 1]); o.Add((float)p.y[i + 1]); o.Add((float)p.w[i]); o.Add((float)p.str[i]);
                         op.Add(p.open[i]); pl.Add(h[i]); pl.Add(h[i + 1]);
                     }
             }
-            seg = o.ToArray(); open = op.ToArray(); pile = pl.ToArray();
+            seg = o.ToArray(); open = op.ToArray(); pile = pl.ToArray(); nextSeg = nx.ToArray();
+            prevSeg = new int[nextSeg.Length];
+            for (int i = 0; i < prevSeg.Length; i++) prevSeg[i] = -1;
+            for (int i = 0; i < nextSeg.Length; i++) if (nextSeg[i] >= 0) prevSeg[nextSeg[i]] = i;
             count = seg.Length / LINE_SEG;
             reach = new float[count];
             double len = 0;
@@ -321,6 +327,87 @@ namespace SnowboardAnywhere.Sim
         }
 
         double gate(double x, double y) => canopy != null ? Geom2D.SmoothStep(canopy(x, y), CANOPY_LO, CANOPY_HI) : 1;
+
+        /// <summary>a line under this share of its strength (faint, or gated off outside the forest) carries no assist</summary>
+        const double AHEAD_FAINT = 0.05;
+
+        /// <summary>
+        /// The line whose trench (out to its rim) holds (x, y), the nearest centreline of those, walked from the
+        /// closest point in the direction nearer the heading (hx, hy): the offset to it and its half-width, the point `aim`
+        /// m along it, and the tightest radius over the next `ahead` m (the turn over a `window` m stretch) with how far
+        /// along it starts. The walk follows the line's own segments and stops at its end or a dropped point's gap. False
+        /// when no line holds the point.
+        /// </summary>
+        public bool ahead(double x, double y, double hx, double hy, double aim, double ahead, double window, LineAhead o)
+        {
+            var s = seg;
+            int best = -1;
+            double bestD2 = double.PositiveInfinity, bestF = 0;
+            foreach (int i in near(x, y))
+            {
+                int k = i * LINE_SEG;
+                double rim = s[k + 4] + TRENCH_WALL, d2 = segClosest(x, y, s[k], s[k + 1], s[k + 2], s[k + 3]);
+                if (d2 >= rim * rim || d2 >= bestD2) continue;
+                if (s[k + 5] * (open[i] != 0 ? 1 : gate(x, y)) < AHEAD_FAINT) continue;
+                best = i; bestD2 = d2; bestF = segF;
+            }
+            if (best < 0) return false;
+            int q = best * LINE_SEG;
+            double dx = s[q + 2] - (double)s[q], dy = s[q + 3] - (double)s[q + 1];
+            bool fwd = dx * hx + dy * hy >= 0;
+            double cx = s[q] + dx * bestF, cy = s[q + 1] + dy * bestF;
+            o.Offset = Math.Sqrt(bestD2); o.HalfWidth = s[q + 4];
+            // the walk's points: the closest point, then each segment end in the walking direction
+            var px = o.Px; var py = o.Py;
+            int n = 0, at = best;
+            px[n] = cx; py[n] = cy; n++;
+            double walked = 0, reach = Math.Max(aim, ahead + window);
+            while (n < px.Length)
+            {
+                int k = at * LINE_SEG;
+                double ex = fwd ? s[k + 2] : s[k], ey = fwd ? s[k + 3] : s[k + 1];
+                double l = Geom2D.Length(ex - px[n - 1], ey - py[n - 1]);
+                if (l > 1e-6) { px[n] = ex; py[n] = ey; n++; walked += l; }
+                if (walked >= reach) break;
+                at = fwd ? nextSeg[at] : prevSeg[at];
+                if (at < 0) break;
+            }
+            o.Points = n;
+            // the aim point, and the tangent of the first stretch
+            double run = 0;
+            o.AimX = px[n - 1]; o.AimY = py[n - 1];
+            for (int j = 1; j < n; j++)
+            {
+                double l = Geom2D.Length(px[j] - px[j - 1], py[j] - py[j - 1]);
+                if (run + l >= aim)
+                {
+                    double t = (aim - run) / l;
+                    o.AimX = px[j - 1] + (px[j] - px[j - 1]) * t; o.AimY = py[j - 1] + (py[j] - py[j - 1]) * t;
+                    break;
+                }
+                run += l;
+            }
+            double tl = Math.Max(1e-9, Geom2D.Length(dx, dy)) * (fwd ? 1 : -1);
+            o.Tx = dx / tl; o.Ty = dy / tl;
+            // the tightest turn: the heading change from each stretch to the first one at least `window` m on
+            o.Radius = double.PositiveInfinity; o.RadiusAt = 0;
+            double sj = 0;
+            for (int j = 0; j + 1 < n && sj <= ahead; j++)
+            {
+                double sk = sj, hj = Math.Atan2(px[j + 1] - px[j], py[j + 1] - py[j]);
+                for (int k = j + 1; k + 1 < n; k++)
+                {
+                    sk += Geom2D.Length(px[k] - px[k - 1], py[k] - py[k - 1]);
+                    if (sk - sj < window) continue;
+                    double turn = Math.Abs(RiderMath.Wrap(Math.Atan2(px[k + 1] - px[k], py[k + 1] - py[k]) - hj));
+                    double r = turn > 1e-6 ? (sk - sj) / turn : double.PositiveInfinity;
+                    if (r < o.Radius) { o.Radius = r; o.RadiusAt = sj; }
+                    break;
+                }
+                sj += Geom2D.Length(px[j + 1] - px[j], py[j + 1] - py[j]);
+            }
+            return true;
+        }
 
         /// <summary>0..1 how worn the snow is here by a tree line (0 off them and outside the forest)</summary>
         public double wornAt(double x, double y)

@@ -258,6 +258,7 @@ namespace SnowboardAnywhere.Sim.Tests
             public RockDome rockDome(double x, double y, double span, RockDome @out) { @out.h = 0; @out.gx = 0; @out.gy = 0; return @out; }
             public double floorAt(double x, double y, double z, double reach) => double.NegativeInfinity;
             public double brushAt(double x, double y, double z, double r) => 0;
+            public double segmentHit(double ax, double ay, double az, double bx, double by, double bz, double pad = 0.4) => 1;
             public Hit resolve(double x, double y, double z, double rad)
             {
                 double dx = x, dy = y - Y, d = DetMath.hypot(dx, dy), R = 0.3 + rad;

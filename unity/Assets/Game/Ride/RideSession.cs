@@ -54,7 +54,7 @@ namespace SnowboardAnywhere.Game.Ride
             RiderGround = riderGround ?? Ground;
             _masks = Array.FindAll(new[] { Pack.Mask, Pack.Moguls }, k => k != null);
             Trees = new TreeColliders(Pack, Colliders);
-            Rider = new Rider(RiderGround, Colliders.Collider);
+            Rider = new Rider(RiderGround, Colliders.Collider) { Lines = Ground.treeLines };
         }
 
         /// <summary>the rider at (x, y) facing `heading`, at rest; `groomed` the snow under it until the first step reads the mask</summary>

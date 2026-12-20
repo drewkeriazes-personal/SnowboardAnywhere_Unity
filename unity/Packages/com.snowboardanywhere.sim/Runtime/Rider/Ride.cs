@@ -17,6 +17,10 @@ namespace SnowboardAnywhere.Sim
         public double Powder, DeepPow, GripBase, H, HardHold, Bite, Fall, GLat, DHeading, Swing, Plough, VAlong, LatAcc;
         /// <summary>the sideways grip let go this step</summary>
         public bool Skidding;
+        /// <summary>The line assist's heading rate (rad/s) and drag (m/s^2) this step (LineAssist.Step)</summary>
+        public double LinePull, LineCheck;
+        /// <summary>the line round the rider this step, filled by TreeLines.ahead</summary>
+        public readonly LineAhead Line = new LineAhead();
     }
 
     /// <summary>Riding on the snow, one physics step (sim/rider/Ride.ts)</summary>
@@ -46,6 +50,7 @@ namespace SnowboardAnywhere.Sim
             var c = RS;
             c.N = n; c.Ax = ax; c.Ay = ay; c.Hx = hx; c.Hy = hy; c.Lx = lx; c.Ly = ly; c.Spd = spd; c.F = F;
             c.Rock = rock; c.Snow = snow; c.Powder = powder; c.DeepPow = deepPow; c.GripBase = gripBase;
+            LineAssist.Step(r, c, input);
             if (EdgeModel.Carve(r, c, dt, input)) return;
             Brake.BrakeStep(r, c, dt, input);
             EdgeModel.Grip(r, c, dt);
@@ -81,7 +86,7 @@ namespace SnowboardAnywhere.Sim
                 + 0.35 * r.Skid * G * snow.skidScrub * (1 + H)
                 + HardDrag * H * Math.Abs(latAcc)
                 + r.Surface.Shrub * (ShrubDrag + ShrubDragV * spd);
-            double dragAcc = aero + snowDrag + plough;
+            double dragAcc = aero + snowDrag + plough + c.LineCheck;
             if (spd > 0.01)
             {
                 double d = Math.Min(dragAcc * dt, spd);
