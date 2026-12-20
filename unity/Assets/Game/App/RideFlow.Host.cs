@@ -55,8 +55,9 @@ namespace SnowboardAnywhere.Game.App
             {
                 seed = OutrunSeed,
             };
-            return new OutrunMode(sim, new OutrunView(session.Ground, _scene, _cam), OnOutrunEvent, OutrunOptions,
-                _config.EscapedCardAfter, Debug.Log);
+            var chase = _scene.Chase != null ? _scene.Chase.Audio : null;
+            return new OutrunMode(sim, new OutrunView(session.Ground, session.Colliders.Collider, _scene, _cam, chase), OnOutrunEvent,
+                OutrunOptions, _config.EscapedCardAfter, Debug.Log, chase);
         }
 
         /// <summary>the trial's news: the HUD's panel (and a start's GO), a start's sound, then the rumble (TS's order)</summary>

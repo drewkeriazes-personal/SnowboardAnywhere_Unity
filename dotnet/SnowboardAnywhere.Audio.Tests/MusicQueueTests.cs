@@ -60,7 +60,8 @@ namespace SnowboardAnywhere.Audio.Tests
                 // two songs and no repeat at the seam leave one order; more draw new ones
                 Assert.That(laps.Count, tracks > 2 ? Is.GreaterThan(1) : Is.EqualTo(1), $"{tracks} tracks: the laps draw new orders");
                 for (int lap = 0; lap < 200; lap++)
-                    Assert.That(o.played.Skip(lap * tracks).Take(tracks).Distinct().Count(), Is.EqualTo(tracks), $"{tracks} tracks: lap {lap} plays every song once");
+                    Assert.That(o.played.Skip(lap * tracks).Take(tracks).Distinct().Count(), Is.EqualTo(tracks),
+                        $"{tracks} tracks: lap {lap} plays every song once");
             }
         }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SnowboardAnywhere.Game.App;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Game.Audio.Chase;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Ride.Tests
@@ -67,6 +68,14 @@ namespace SnowboardAnywhere.Ride.Tests
         public void Frame(TimeTrial trial, double dt) => Frames++;
     }
 
+    sealed class FakeMusic : IChaseMusic
+    {
+        public readonly List<string> Calls = new List<string>();
+        public void Stage(double gain, double lowpass) => Calls.Add($"stage {gain} {lowpass}");
+        public void ScratchStop() => Calls.Add("scratch");
+        public void Resume() => Calls.Add("resume");
+    }
+
     sealed class FakeOutrunView : IOutrunView
     {
         public bool Eating { get; set; }
@@ -92,6 +101,9 @@ namespace SnowboardAnywhere.Ride.Tests
         public FakeRide FakeRide;
         public readonly FakeTrialView TrialView = new FakeTrialView();
         public readonly FakeOutrunView OutrunView = new FakeOutrunView();
+        /// <summary>the chase sounds Outrun plays through, with their log, and the music they ask of</summary>
+        public readonly FakeMusic Music = new FakeMusic();
+        public ChaseAudio Chase;
         public List<Course> Courses = new List<Course> { TestCourse("c1", "Run", 0, 200), TestCourse("c2", "Other", 1000, 1200) };
         public StartPoint StartAt = new StartPoint { X = 500, Y = 500, Heading = 0.5 };
         /// <summary>the resort start the trial picks its course by (nearest "Run"'s gate)</summary>
@@ -130,8 +142,9 @@ namespace SnowboardAnywhere.Ride.Tests
         public OutrunMode MakeOutrun()
         {
             EnsureSession();
+            Chase ??= new ChaseAudio(48000, new Rng(9).next, Music) { Log = new List<object[]>() };
             var sim = new Outrun(Flat.Ground, new Features(), "test", NoLifts.Instance, new MemorySaveStore()) { seed = 1 };
-            return new OutrunMode(sim, OutrunView, _ => { }, () => new OutrunConfig { escape = Escape.endless }, 2.5, _ => { });
+            return new OutrunMode(sim, OutrunView, _ => { }, () => new OutrunConfig { escape = Escape.endless }, 2.5, _ => { }, Chase);
         }
 
         public bool TimeTrialsSetting => TimeTrials;

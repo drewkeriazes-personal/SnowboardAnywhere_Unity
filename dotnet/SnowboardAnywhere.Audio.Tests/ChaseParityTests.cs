@@ -74,7 +74,9 @@ namespace SnowboardAnywhere.Audio.Tests
             switch (name)
             {
                 case "countBeep": c.CountBeep(call[1].GetBoolean()); break;
-                case "roar": c.Roar(Enum.GetValues(typeof(Roar)).Cast<Roar>().Single(r => r.ToString().ToLowerInvariant() == call[1].GetString())); break;
+                case "roar":
+                    c.Roar(Enum.GetValues(typeof(Roar)).Cast<Roar>().Single(r => r.ToString().ToLowerInvariant() == call[1].GetString()));
+                    break;
                 case "boostWhoosh": c.BoostWhoosh(); break;
                 case "closeCall": c.CloseCall(); break;
                 case "crack": c.Crack(); break;
@@ -118,8 +120,14 @@ namespace SnowboardAnywhere.Audio.Tests
             {
                 // the audio clock at this frame's time, as TS's currentTime
                 long due = (long)Math.Round(k * dt * SR);
-                while (rendered < due) { int n = (int)Math.Min(buf.Length / 2, due - rendered); c.Mix.Render(new float[n * 2], 2); rendered += n; }
-                double dist = f.GetProperty("dist").ValueKind == JsonValueKind.Null ? double.PositiveInfinity : f.GetProperty("dist").GetDouble();
+                while (rendered < due)
+                {
+                    int n = (int)Math.Min(buf.Length / 2, due - rendered);
+                    c.Mix.Render(new float[n * 2], 2);
+                    rendered += n;
+                }
+                var d = f.GetProperty("dist");
+                double dist = d.ValueKind == JsonValueKind.Null ? double.PositiveInfinity : d.GetDouble();
                 c.Log.Clear();
                 foreach (var call in f.GetProperty("calls").EnumerateArray()) Call(c, call);
                 c.Update(dt, dist, f.GetProperty("chasing").GetBoolean(), f.GetProperty("boosting").GetBoolean());
@@ -204,8 +212,10 @@ namespace SnowboardAnywhere.Audio.Tests
                     {
                         var (osc, vib, vibGain, filter, gain) = (nodes[n], nodes[n + 1], nodes[n + 2], nodes[n + 3], nodes[n + 4]); n += 5;
                         Osc(src, osc, at);
-                        Assert.That(src.vibHz, Is.EqualTo(vib.GetProperty("frequency").GetProperty("value").GetDouble()), at + " vibrato rate");
-                        Assert.That(src.vibCents, Is.EqualTo(vibGain.GetProperty("gain").GetProperty("value").GetDouble()), at + " vibrato depth");
+                        Assert.That(src.vibHz, Is.EqualTo(vib.GetProperty("frequency").GetProperty("value").GetDouble()),
+                            at + " vibrato rate");
+                        Assert.That(src.vibCents, Is.EqualTo(vibGain.GetProperty("gain").GetProperty("value").GetDouble()),
+                            at + " vibrato depth");
                         Filter(v, filter, at);
                         Automation(v.gain, gain.GetProperty("gain").GetProperty("calls"), at + " gain");
                     }
@@ -231,7 +241,8 @@ namespace SnowboardAnywhere.Audio.Tests
         static void Osc(Src s, JsonElement o, string at)
         {
             Assert.That(o.GetProperty("kind").GetString(), Is.EqualTo("osc"), at);
-            Assert.That(s.type.ToString(), Is.EqualTo(o.GetProperty("type").ValueKind == JsonValueKind.Null ? "sine" : o.GetProperty("type").GetString()), at + " wave");
+            var type = o.GetProperty("type");
+            Assert.That(s.type.ToString(), Is.EqualTo(type.ValueKind == JsonValueKind.Null ? "sine" : type.GetString()), at + " wave");
             Assert.That(s.start - shift, Is.EqualTo(o.GetProperty("start")[0].GetDouble()).Within(1e-9), at + " start");
             Assert.That(s.stop - shift, Is.EqualTo(o.GetProperty("stop")[0].GetDouble()).Within(1e-9), at + " stop");
             Automation(s.freq, o.GetProperty("frequency").GetProperty("calls"), at + " frequency");

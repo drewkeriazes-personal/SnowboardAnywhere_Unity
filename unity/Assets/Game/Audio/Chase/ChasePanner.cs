@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Game.Audio.Chase
         public static double DistanceGain(double distance) =>
             RefDistance / (RefDistance + Rolloff * (Math.Max(distance, RefDistance) - RefDistance));
 
-        /// <summary>degrees from straight ahead, positive to the right, -180..180 (the spec's azimuth and elevation, azimuth part)</summary>
+        /// <summary>degrees from straight ahead, positive to the right, -180..180 (the spec's azimuth)</summary>
         public static double Azimuth(V3 rel, V3 forward, V3 up)
         {
             if (rel.Length == 0) return 0;

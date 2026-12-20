@@ -28,7 +28,8 @@ namespace SnowboardAnywhere.Game.Audio.Chase
         readonly JukeSynth _bus, _sfx, _drumSynth;
         readonly Jukebox _drums;
         readonly float[] _noise;
-        readonly Biquad _breath = new Biquad(FilterType.bandpass), _wind = new Biquad(FilterType.lowpass), _drone = new Biquad(FilterType.lowpass);
+        readonly Biquad _breath = new Biquad(FilterType.bandpass);
+        readonly Biquad _wind = new Biquad(FilterType.lowpass), _drone = new Biquad(FilterType.lowpass);
         double _breathGain, _breathFreq = BreathFreq, _droneGain, _droneFreq = DroneFreq, _windGain, _windFreq = WindFreq;
         double _dronePh;
         int _noisePos;
@@ -134,7 +135,8 @@ namespace SnowboardAnywhere.Game.Audio.Chase
                 _dronePh += dPh; if (_dronePh >= 1) _dronePh -= 1;
                 double u = (s + 1.0) / n; // the pan glides across the quantum, so a moving monster never zips
                 float left = fx + (float)(bus * (l0 + (_left - l0) * u)), right = fx + (float)(bus * (r0 + (_right - r0) * u));
-                for (int c = 0; c < channels; c++) data[i * channels + c] = channels == 1 ? (left + right) / 2 : (c & 1) == 0 ? left : right;
+                for (int c = 0; c < channels; c++)
+                    data[i * channels + c] = channels == 1 ? (left + right) / 2 : (c & 1) == 0 ? left : right;
             }
         }
 

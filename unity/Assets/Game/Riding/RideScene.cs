@@ -70,6 +70,8 @@ namespace SnowboardAnywhere.Game.Riding
         public MusicPlayer Music => _music;
         /// <summary>the ride's sound effects</summary>
         public RideSounds Sounds => _sounds;
+        /// <summary>the Outrun chase sounds (the monster, the stages and the war drums)</summary>
+        public ChaseSounds Chase => _chase;
         /// <summary>a time trial run has started: its sound (the flash and the rumble are the HUD's and the pad's)</summary>
         public void TrialStartCue() => _sounds?.StartCue();
         /// <summary>the piste lines are drawn (P while riding; the mountain view shows them); false if they failed to build</summary>
@@ -133,6 +135,7 @@ namespace SnowboardAnywhere.Game.Riding
         RideSounds _sounds;
         RiderSounds _riderSounds;
         MusicPlayer _music;
+        ChaseSounds _chase;
         GoggleLens _lens;
         readonly TreeFade _fade = new TreeFade();
         bool _seeThroughTrees = true, _speedFov, _camShake;
@@ -377,7 +380,7 @@ namespace SnowboardAnywhere.Game.Riding
             _lens.ThroughGoggles = false;
         }
 
-        /// <summary>U-76: the ride sounds on the rider; U-77: the music</summary>
+        /// <summary>U-76: the ride sounds on the rider; U-77: the music; the chase sounds over it</summary>
         void BuildSound()
         {
             _riderSounds = new RiderSounds(Session.Rider);
@@ -387,6 +390,8 @@ namespace SnowboardAnywhere.Game.Riding
             var music = new GameObject("Music", typeof(AudioSource));
             music.transform.SetParent(transform, false);
             _music = music.AddComponent<MusicPlayer>();
+            _chase = Child<ChaseSounds>("Chase sounds");
+            _chase.Init(_music);
         }
 
         T Child<T>(string name) where T : Component
@@ -513,7 +518,10 @@ namespace SnowboardAnywhere.Game.Riding
             LiftFrame(view, dt, fx, fy);
             var passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
-            var (cx, cy, _) = WorldFrame.ToPack(_cam.transform.position);
+            var cam = _cam.transform;
+            // the listener after the camera moves
+            _chase.Listen(WorldFrame.ToPack(cam.position), WorldFrame.DirToPack(cam.forward), WorldFrame.DirToPack(cam.up));
+            var (cx, cy, _) = WorldFrame.ToPack(cam.position);
             // shortcut: no prefetch point ahead of the rider, the cells stream round the focus and the camera, #399
             Rocks.Update(fx, fy, cx, cy);
             GrowSnow(dt);

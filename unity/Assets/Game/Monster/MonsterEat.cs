@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -7,14 +8,17 @@ namespace SnowboardAnywhere.Game.Monster
     /// <summary>
     /// The eat sequence (FEAT-100, TS world/Eat.ts), cut down to its gentle form: grab (the camera cut to high in front,
     /// looking down at the monster) -> lift the rider to the face -> unhinge the jaw -> one bite (the rider is gone) ->
-    /// burp -> fade, then <see cref="done"/> and the EATEN card. Same step lengths as TS. Not ported: the rip in half
-    /// (two extra rider views), the second bite, the board spat out, the puffs, confetti and sounds.
+    /// burp -> fade, then <see cref="done"/> and the EATEN card. Same step lengths as TS, and TS's sound cues for the
+    /// steps it has (<see cref="Cues"/>). Not ported: the rip in half (two extra rider views) and its pop, the second
+    /// bite and its gulp, the board spat out, the puffs and confetti.
     /// </summary>
     public sealed class MonsterEat
     {
+        /// <summary>a sound cue (TS EatSound): the grab's roar, the bite's gulp, the burp, the fade's sting</summary>
+        public enum Cue { Roar, Gulp, Burp, Sting }
         /// <summary>the steps' lengths (s): grab, lift, jaw, bite, burp, fade</summary>
         static readonly float[] STEPS = { 0.5f, 1.0f, 0.8f, 0.7f, 1.1f, 0.7f };
-        const int GRAB = 0, LIFT = 1, JAW = 2, BITE = 3, BURP = 4;
+        const int GRAB = 0, LIFT = 1, JAW = 2, BITE = 3, BURP = 4, FADE = 5;
 
         public bool active { get; private set; }
         /// <summary>the card can show</summary>
@@ -25,20 +29,26 @@ namespace SnowboardAnywhere.Game.Monster
         public Vector3 riderAt { get; private set; }
         public bool riderShown { get; private set; }
 
+        /// <summary>the cues fired and not yet heard, oldest first: the listener plays them and clears the list</summary>
+        public readonly List<Cue> Cues = new List<Cue>();
+
         float t;
+        bool gulped, burped, stung;
         double mx, my, mz, heading;
         Vector3 grabbed;
 
         public void Start(MonsterState m, double riderX, double riderY, double riderZ)
         {
             active = true; done = false; t = 0; monster = m.id; riderShown = true;
+            gulped = burped = stung = false;
+            Cues.Add(Cue.Roar); // TS Eat.start
             // the monster stands where it caught the rider, facing it
             mx = m.x; my = m.y; mz = m.z;
             heading = System.Math.Atan2(riderX - m.x, riderY - m.y);
             grabbed = riderAt = WorldFrame.ToUnity(riderX, riderY, riderZ);
         }
 
-        public void End() { active = false; done = false; monster = -1; }
+        public void End() { active = false; done = false; monster = -1; Cues.Clear(); }
 
         /// <summary>0..1 through step `k`</summary>
         float Phase(int k)
@@ -76,6 +86,10 @@ namespace SnowboardAnywhere.Game.Monster
                 cam.transform.LookAt(at);
                 cam.fieldOfView = 60;
             }
+            // TS's cue points: three quarters into the bite, 0.15 into the burp, the fade's start
+            if (!gulped && Phase(BITE) > 0.75f) { gulped = true; Cues.Add(Cue.Gulp); }
+            if (!burped && Phase(BURP) > 0.15f) { burped = true; Cues.Add(Cue.Burp); }
+            if (!stung && Phase(FADE) > 0) { stung = true; Cues.Add(Cue.Sting); }
             if (Phase(STEPS.Length - 1) >= 1) done = true;
         }
     }

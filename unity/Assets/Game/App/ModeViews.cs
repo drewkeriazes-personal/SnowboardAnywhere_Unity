@@ -1,7 +1,9 @@
+using SnowboardAnywhere.Game.Audio.Chase;
 using SnowboardAnywhere.Game.Monster;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
+using Collider = SnowboardAnywhere.Sim.Collider;
 
 namespace SnowboardAnywhere.Game.App
 {
@@ -23,20 +25,30 @@ namespace SnowboardAnywhere.Game.App
         public void Frame(TimeTrial trial, double dt) => _world.Frame(trial, dt);
     }
 
-    /// <summary>Outrun drawn: the monsters (chase pose, big prints) and, caught, the eat sequence with the rider in its grip.</summary>
+    /// <summary>
+    /// Outrun drawn: the monsters (chase pose, big prints) and, caught, the eat sequence with the rider in its grip; the
+    /// trunks they snap and the eat's cues heard through the chase sounds (TS Monsters.onCrack and Eat.onSound).
+    /// </summary>
     sealed class OutrunView : IOutrunView
     {
         public Monsters Monsters { get; } = new Monsters();
         public MonsterEat Eat { get; } = new MonsterEat();
+        readonly TreeCracks _cracks = new TreeCracks();
         readonly IGround _ground;
+        readonly Collider _trees;
         readonly RideScene _scene;
         readonly Camera _cam;
+        readonly ChaseAudio _chase;
 
-        public OutrunView(IGround ground, RideScene scene, Camera cam)
+        /// <param name="trees">the trunks the monsters can snap (null: none)</param>
+        /// <param name="chase">the chase sounds (null: silent)</param>
+        public OutrunView(IGround ground, Collider trees, RideScene scene, Camera cam, ChaseAudio chase)
         {
             _ground = ground;
+            _trees = trees;
             _scene = scene;
             _cam = cam;
+            _chase = chase;
         }
 
         public bool Eating => Eat.active;
@@ -44,23 +56,44 @@ namespace SnowboardAnywhere.Game.App
 
         public void Caught(MonsterState m, double x, double y, double z) => Eat.Start(m, x, y, z);
 
-        public void Frame(Outrun outrun, float dt) => Monsters.Update(outrun, _ground, dt, Eat.active ? Eat.monster : -1);
+        public void Frame(Outrun outrun, float dt)
+        {
+            int posing = Eat.active ? Eat.monster : -1;
+            Monsters.Update(outrun, _ground, dt, posing);
+            for (int n = _cracks.Frame(outrun.monsters, outrun.time, _trees, posing); n > 0; n--) _chase?.Crack();
+        }
 
         public void DrawHeld(float dt)
         {
+            Hear(); // the grab's roar, cued as it starts
             if (!Eat.active) return;
             var v = Monsters.View(Eat.monster);
             if (v == null) return;
             Eat.Update(v, _ground, _cam, dt);
+            Hear();
             var rider = _scene.RiderBody;
             if (rider.gameObject.activeSelf != Eat.riderShown) rider.gameObject.SetActive(Eat.riderShown);
             rider.SetPositionAndRotation(Eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0));
+        }
+
+        /// <summary>the eat's cues to their sounds (TS GameAudio's eatSound: the roar is the angry one)</summary>
+        void Hear()
+        {
+            foreach (var cue in Eat.Cues)
+            {
+                if (cue == MonsterEat.Cue.Roar) _chase?.Roar(Roar.Angry);
+                else if (cue == MonsterEat.Cue.Gulp) _chase?.Gulp();
+                else if (cue == MonsterEat.Cue.Burp) _chase?.Burp();
+                else _chase?.Sting();
+            }
+            Eat.Cues.Clear();
         }
 
         public void Clear()
         {
             Eat.End();
             Monsters.Clear();
+            _cracks.Clear();
         }
     }
 }

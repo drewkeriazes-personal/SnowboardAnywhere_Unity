@@ -64,7 +64,8 @@ namespace SnowboardAnywhere.Game.Audio.Chase
         public double[] Layers => new[] { _breathGain, _breathFreq, _droneGain, _droneFreq, _windGain, _windFreq };
 
         /// <summary>the listener (the camera) in pack metres, its forward and up directions</summary>
-        public void SetListener((double x, double y, double z) at, (double x, double y, double z) forward, (double x, double y, double z) up) =>
+        public void SetListener((double x, double y, double z) at, (double x, double y, double z) forward,
+            (double x, double y, double z) up) =>
             Mix.Listen(at, forward, up);
 
         /// <summary>the nearest monster: the bus pans to it</summary>
@@ -171,7 +172,9 @@ namespace SnowboardAnywhere.Game.Audio.Chase
             switch (e.kind)
             {
                 case OutrunEventKind.wake: Roar(Chase.Roar.Wake); break;
-                case OutrunEventKind.spawn: if (e.m != null && e.m.id > 1) Roar(Chase.Roar.Spawn); break; // the first wakes with its own roar
+                case OutrunEventKind.spawn: // the first wakes with its own roar
+                    if (e.m != null && e.m.id > 1) Roar(Chase.Roar.Spawn);
+                    break;
                 case OutrunEventKind.roar: Roar(Chase.Roar.Spawn); break;
                 case OutrunEventKind.sight: Roar(Chase.Roar.Sight); break;
                 case OutrunEventKind.closecall: Roar(Chase.Roar.Angry); CloseCall(); break;
@@ -195,15 +198,21 @@ namespace SnowboardAnywhere.Game.Audio.Chase
         {
             double now = Mix.Time, t = now + at;
             double jitter = _random(), loopStart = _random(), offset = _random();
-            Log?.Add(new object[] { "burst", bus ? "bus" : "sfx", type.ToString(), freq, dur, gain, q, sweep, at, now, new[] { jitter, loopStart, offset } });
+            Log?.Add(new object[]
+            {
+                "burst", bus ? "bus" : "sfx", type.ToString(), freq, dur, gain, q, sweep, at, now, new[] { jitter, loopStart, offset },
+            });
             var ffreq = new Param(freq).Set(freq * (0.92 + jitter * 0.16), t);
             if (sweep > 0) ffreq.Exp(Math.Max(30, sweep), t + dur);
             var v = new Voice { filter = type, q = q, ffreq = ffreq, gain = new Param(gain).Set(gain, t).Exp(0.001, t + dur) };
-            v.srcs.Add(new Src { noise = true, loop = true, loopStart = loopStart * 1.5, offset = offset * 1.5, start = t, stop = t + dur });
+            v.srcs.Add(new Src
+            {
+                noise = true, loop = true, loopStart = loopStart * 1.5, offset = offset * 1.5, start = t, stop = t + dur,
+            });
             Queue(v, bus);
         }
 
-        /// <summary>an oscillator at `freq` gliding to `glide`, the gain ramped from `gain` to 0.001 over `dur`; `at` seconds from now</summary>
+        /// <summary>an oscillator at `freq` gliding to `glide`, its gain from `gain` to 0.001 over `dur`; `at` seconds on</summary>
         void Tone(bool bus, double freq, double dur, double gain, OscType type = OscType.sine, double glide = 0, double at = 0)
         {
             double now = Mix.Time, t = now + at;
@@ -298,7 +307,11 @@ namespace SnowboardAnywhere.Game.Audio.Chase
                 ffreq = new Param(380).Set(380, t).Lin(180, t + 0.7),
                 gain = new Param(0.0001).Set(0.0001, t).Exp(0.7, t + 0.05).Set(0.7, t + 0.45).Exp(0.001, t + 0.75),
             };
-            v.srcs.Add(new Src { type = OscType.sawtooth, freq = new Param(75).Set(75, t).Lin(48, t + 0.7), vibHz = 22, vibCents = 60, start = t, stop = t + 0.8 });
+            v.srcs.Add(new Src
+            {
+                type = OscType.sawtooth, freq = new Param(75).Set(75, t).Lin(48, t + 0.7), vibHz = 22, vibCents = 60,
+                start = t, stop = t + 0.8,
+            });
             Queue(v, false);
             Burst(false, FilterType.lowpass, 300, 0.7, 0.4, 0.7, 120);
         }

@@ -41,7 +41,8 @@ namespace SnowboardAnywhere.Audio.Tests
         {
             var (c, music) = Make();
             Assert.That(Heard(c, OutrunEventKind.wake), Is.EqualTo(new[] { "roar wake", "burst", "burst" }));
-            Assert.That(Heard(c, OutrunEventKind.spawn, new MonsterState { id = 1 }), Is.Empty, "the first monster wakes with its own roar");
+            Assert.That(Heard(c, OutrunEventKind.spawn, new MonsterState { id = 1 }), Is.Empty,
+                "the first monster wakes with its own roar");
             Assert.That(Heard(c, OutrunEventKind.spawn, new MonsterState { id = 2 }), Is.EqualTo(new[] { "roar spawn", "burst", "burst" }));
             Assert.That(Heard(c, OutrunEventKind.roar), Is.EqualTo(new[] { "roar spawn", "burst", "burst" }));
             Assert.That(Heard(c, OutrunEventKind.sight), Is.EqualTo(new[] { "roar sight", "burst", "burst" }));
@@ -63,7 +64,10 @@ namespace SnowboardAnywhere.Audio.Tests
 
             c.Update(1 / 30.0, 40, true, false);
             music.calls.Clear();
-            Assert.That(Heard(c, OutrunEventKind.escaped), Is.EqualTo(new[] { "roar giveup", "burst", "burst", "drumsStop", "tone 660", "tone 880", "tone 1100", "tone 1320" }));
+            Assert.That(Heard(c, OutrunEventKind.escaped), Is.EqualTo(new[]
+            {
+                "roar giveup", "burst", "burst", "drumsStop", "tone 660", "tone 880", "tone 1100", "tone 1320",
+            }));
             Assert.That(music.calls.Last(), Is.EqualTo("resume"));
         }
 
