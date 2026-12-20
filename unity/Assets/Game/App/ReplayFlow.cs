@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using SnowboardAnywhere.Game.Cameras;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
@@ -16,7 +17,8 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>
     /// The session's recording, the replay viewer over it and the practice rewind (TS Session.ts's replay half,
     /// ReplayState and RewindState): what each frame puts on the rider and the scene, the bar, the trackside camera and
-    /// the photo. RideFlow decides when they open and close; the clock and keys are the sim's ReplayViewer and Rewind.
+    /// the photo, and with -debug the menu take (TS devSaves.saveTake). RideFlow decides when they open and close; the clock
+    /// and keys are the sim's ReplayViewer and Rewind.
     /// </summary>
     public sealed class ReplayFlow
     {
@@ -29,6 +31,13 @@ namespace SnowboardAnywhere.Game.App
         public bool TakingPhoto { get; private set; }
         /// <summary>the last photo written (null before one)</summary>
         public string LastPhoto { get; private set; }
+        /// <summary>
+        /// where L writes a take: the game's attract folder, which the menu reads (in the Editor the repo's
+        /// StreamingAssets, as TS's dev server wrote game/public/attract; a test points it elsewhere)
+        /// </summary>
+        public string AttractDir { get; set; } = Path.Combine(Application.streamingAssetsPath, "attract");
+        /// <summary>a take was written: it rides behind the menu now (TS ghosts.add)</summary>
+        public event Action<AttractGhost> TakeSaved;
 
         readonly RideScene _scene;
         readonly Hud _hud;
@@ -95,11 +104,13 @@ namespace SnowboardAnywhere.Game.App
             if ((change & ReplayChange.Camera) != 0) CameraPicked();
             if ((change & ReplayChange.Hour) != 0) _scene.SetReplayHour(Viewer.Hour);
             if ((change & ReplayChange.Photo) != 0) TakePhoto();
+            if ((change & ReplayChange.SaveTake) != 0) SaveTake();
             _scene.PhotoFov = (float)Viewer.PhotoFov;
             _hud.Clean(Viewer.Clean);
             Show(Recording.at(Viewer.Time), dt);
             double start = Recording.start;
-            _hud.replayBar.Draw(Viewer, Viewer.Time - start, Math.Max(0.01, Recording.end - start), _keys, MenuNav.lastWasPad);
+            _hud.replayBar.Draw(Viewer, Viewer.Time - start, Math.Max(0.01, Recording.end - start), start, _keys, MenuNav.lastWasPad,
+                RunOptions.Current.DebugHud);
         }
 
         void CameraPicked()
@@ -150,6 +161,33 @@ namespace SnowboardAnywhere.Game.App
             });
         }
 
+        /// <summary>
+        /// L: the marked span as a menu take in the player's discipline, stance and outfit, written into
+        /// <see cref="AttractDir"/> and ridden behind the menu. TS adds the ghost first and downloads the file when its dev
+        /// server fails; here the write is the save, so a failed one leaves no ghost
+        /// </summary>
+        void SaveTake()
+        {
+            var span = Viewer.TakeSpan;
+            if (span == null)
+            {
+                _hud.Toast("Mark a span first: I at the start, O at the end");
+                return;
+            }
+            var (from, to) = span.Value;
+            var take = AttractTake.Of(Recording, from, to, _slug, _settings.str("discipline"), _settings.str("stance"),
+                Settings.PresetName(_settings.obj("outfit")));
+            string file;
+            try { file = TakeFiles.Save(AttractDir, _slug, take.ToJson()); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Newtonsoft.Json.JsonException)
+            {
+                _hud.Toast($"The take was not saved: {e.Message}");
+                return;
+            }
+            _hud.Toast($"Saved {file}");
+            TakeSaved?.Invoke(new AttractGhost(take, Path.GetFileName(file)));
+        }
+
         // ---------------------------------------------------------------- the rewind
 
         public void StartRewind() => Rewinding = true;
@@ -167,6 +205,7 @@ namespace SnowboardAnywhere.Game.App
         // ---------------------------------------------------------------- keys
 
         /// <summary>the viewer's keys this frame, read from the devices as TS reads raw codes (TS ReplayState.update)</summary>
-        public static ReplayKeys ReadKeys(Keyboard kb, Gamepad pad) => ReplayKeyMap.From(Bindings.ReadDevices(kb, pad));
+        public static ReplayKeys ReadKeys(Keyboard kb, Gamepad pad) =>
+            ReplayKeyMap.From(Bindings.ReadDevices(kb, pad), RunOptions.Current.DebugHud);
     }
 }

@@ -51,6 +51,24 @@ namespace SnowboardAnywhere.Sim
             return take;
         }
 
+        /// <summary>
+        /// The recording's samples from <paramref name="from"/> to <paramref name="to"/> (recording time, both kept) as a
+        /// take, its times from 0 to the millisecond. Port of TS world/AttractGhosts.ts takeFrom.
+        /// </summary>
+        public static AttractTake Of(Replay recording, double from, double to, string pack, string discipline, string stance,
+            string outfit)
+        {
+            var take = new AttractTake { pack = pack, discipline = discipline, stance = stance, outfit = outfit };
+            foreach (var s in recording.samples)
+            {
+                if (s.t < from || s.t > to) continue;
+                var c = s.Copy();
+                c.t = Math.Round(s.t - from, 3, MidpointRounding.AwayFromZero);
+                take.replay.samples.Add(c);
+            }
+            return take;
+        }
+
         /// <summary>the take as a version 1 file, the numbers to 4 places (what <see cref="parse"/> reads back)</summary>
         public string ToJson()
         {

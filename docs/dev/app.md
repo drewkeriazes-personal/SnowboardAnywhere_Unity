@@ -120,7 +120,7 @@ Checks: `dotnet test dotnet/SnowboardAnywhere.Settings.Tests` (CI) compiles the 
 - `Spawn`: `spawn:<slug>` in U-28's `ISaveStore` holding `{"x","y","h"}` as TS localStorage did. Free ride and Outrun start there when it is set (`App.Place`); the menu's start line says "Continues at your map drop-in" with a "reset to resort start" link (`MainMenu.SetStart`, `ResetStart`).
 - Keys and pad are read from the Input System devices (`MapDraw.Pressed`, `Held`, `pad`; the pad dead zone is the TS default 0.18 until U-72's setting); the mouse is UI Toolkit pointer and wheel events on the map's own element. A wheel notch counts as TS's 100 px of wheel.
 
-Not ported: the FEAT-059 debug under-stroke on the 2D map, the trial flags' best times, the piste lines in the 3D view (P is not ported), and touch. Heights follow Settings > Units.
+With `-debug` the 2D map under-strokes the mogul runs in orange (`BaseMap`, TS FEAT-059). Not ported: the trial flags' best times, the piste lines in the 3D view (P is not ported), and touch. Heights follow Settings > Units.
 
 Stills, on the GPU: the player with `-mapStill <dir>` opens the map from the menu once it is live (the mountain view), switches to 2D and saves `unity-map2d.png` and the mountain view `unity-mountain.png` (`docs/compare/unity/vail/map/`, beside the TS ones: M and V on the built TS game at 1280x720 with `--gpu`, the `mountaincheck.mjs` server and keys).
 

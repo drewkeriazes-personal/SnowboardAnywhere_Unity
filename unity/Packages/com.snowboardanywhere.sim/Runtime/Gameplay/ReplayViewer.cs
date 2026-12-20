@@ -9,13 +9,15 @@ namespace SnowboardAnywhere.Sim
     public struct ReplayKeys
     {
         public bool PlayPause, Faster, Slower, NextCamera, Clean, Photo, ZoomOut, ZoomIn, Earlier, Later;
+        /// <summary>-debug only: I and O mark the take's in and out, L saves it</summary>
+        public bool MarkIn, MarkOut, SaveTake;
         /// <summary>-1, 0 or 1 while a scrub key is held</summary>
         public int Scrub;
     }
 
     /// <summary>What a viewer frame changed that the app acts on.</summary>
     [Flags]
-    public enum ReplayChange { None = 0, Camera = 1, Hour = 2, Photo = 4 }
+    public enum ReplayChange { None = 0, Camera = 1, Hour = 2, Photo = 4, SaveTake = 8 }
 
     /// <summary>
     /// The replay viewer's clock and keys over a <see cref="Replay"/>: play and pause, the speed, the scrub, the camera,
@@ -37,6 +39,8 @@ namespace SnowboardAnywhere.Sim
         public const double DefaultHour = 12;
         /// <summary>samples (20 Hz) recorded before the viewer opens: about a second of riding</summary>
         public const int MinSamples = 20;
+        /// <summary>the shortest take L saves (s)</summary>
+        public const double MinTake = 1;
 
         /// <summary>recording time shown (s)</summary>
         public double Time { get; private set; }
@@ -48,6 +52,19 @@ namespace SnowboardAnywhere.Sim
         /// <summary>- / =: degrees added to the field of view</summary>
         public double PhotoFov { get; private set; }
         public double Hour { get; private set; } = DefaultHour;
+        /// <summary>
+        /// the take's marks, recording time (null: not set). Kept while the viewer is closed and opened again in the
+        /// session, as TS keeps them on its one ReplayState
+        /// </summary>
+        public double? TakeIn { get; private set; }
+        public double? TakeOut { get; private set; }
+
+        /// <summary>
+        /// the marked span, or null when a mark is missing or the out is less than <see cref="MinTake"/> after the in (an out
+        /// before the in included: it is refused, not swapped, as TS's check refuses it before its swap)
+        /// </summary>
+        public (double From, double To)? TakeSpan =>
+            TakeIn is double a && TakeOut is double b && b - a >= MinTake ? (a, b) : ((double, double)?)null;
 
         /// <summary>
         /// Why the viewer can't open now, or null when it can (K and the pause menu's Replay both ask), in TS's order.
@@ -98,6 +115,10 @@ namespace SnowboardAnywhere.Sim
             }
             if (k.Clean) Clean = !Clean;
             if (k.Photo) change |= ReplayChange.Photo;
+            // after the clock moves, as TS reads the keys after its time step
+            if (k.MarkIn) TakeIn = Time;
+            if (k.MarkOut) TakeOut = Time;
+            if (k.SaveTake) change |= ReplayChange.SaveTake;
             if (k.ZoomOut) PhotoFov = Math.Max(-ZoomLimit, PhotoFov - ZoomStep);
             if (k.ZoomIn) PhotoFov = Math.Min(ZoomLimit, PhotoFov + ZoomStep);
             if (k.Earlier || k.Later)

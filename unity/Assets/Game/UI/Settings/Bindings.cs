@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Game.UI
             (DeviceKey.Equals, Key.Equals), (DeviceKey.Comma, Key.Comma), (DeviceKey.Period, Key.Period),
             (DeviceKey.W, Key.W), (DeviceKey.A, Key.A), (DeviceKey.S, Key.S), (DeviceKey.D, Key.D), (DeviceKey.Home, Key.Home),
             (DeviceKey.Digit0, Key.Digit0), (DeviceKey.Numpad0, Key.Numpad0), (DeviceKey.NumpadPlus, Key.NumpadPlus),
-            (DeviceKey.NumpadMinus, Key.NumpadMinus),
+            (DeviceKey.NumpadMinus, Key.NumpadMinus), (DeviceKey.I, Key.I), (DeviceKey.O, Key.O), (DeviceKey.L, Key.L),
         };
 
         // ReadDevices runs every frame (MenuNav.Frame, the replay viewer, the map): the last pad's buttons, rebuilt only when the pad changes
