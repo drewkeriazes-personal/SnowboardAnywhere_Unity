@@ -76,7 +76,11 @@ namespace SnowboardAnywhere.Game.Ride
             var line = OnGround(start, view);
             var bot = new GhostLineBot(session, view);
             var rides = Plan(line, riders, variants).Select(v => Ride(bot, line, v, view)).ToList();
-            var written = Write(Path.Combine(pack.Dir, "attract"), meta.Slug ?? Path.GetFileName(pack.Dir), meta.Build, shot, rides);
+            // every variant skipped: keep the shot's last good takes rather than leave the menu empty
+            bool ridden = rides.Any(r => r.Skipped == null);
+            var written = ridden
+                ? Write(Path.Combine(pack.Dir, "attract"), meta.Slug ?? Path.GetFileName(pack.Dir), meta.Build, shot, rides)
+                : new List<string>();
             int problems = 0;
             foreach (var r in rides)
             {
@@ -94,6 +98,7 @@ namespace SnowboardAnywhere.Game.Ride
                 }
                 if (lead.Crashes > 0) problems++;
             }
+            if (!ridden) { log("  nothing ridden: the shot's earlier takes are left as they were"); return problems; }
             double inView = rides.Where(r => r.Group != null).SelectMany(r => r.Group).Sum(g => g.InView);
             log(string.Format(CultureInfo.InvariantCulture,
                 "  wrote {0} takes, listed in attract/index.json; {1:F0} rider-seconds in view{2}",
