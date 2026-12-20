@@ -35,7 +35,10 @@ namespace SnowboardAnywhere.Accounts.Tests
             Assert.That(From("").Role, Is.EqualTo(Role.Player));
             Assert.That(From(",\"role\":\"maintainer\"", aud: "other-project").Role, Is.EqualTo(Role.Player), "a token for another project");
             Assert.That(Claims.PlayerFrom(User, Claims.Decode("not.a.jwt!"), "test-project").Role, Is.EqualTo(Role.Player));
-            Assert.That(Claims.Decode("garbage"), Is.Empty);
+            Assert.That(Claims.Decode("garbage").Role, Is.Null);
+            string notAnObject = "e30." + Convert.ToBase64String(Encoding.UTF8.GetBytes("[\"maintainer\"]")).TrimEnd('=') + ".sig";
+            Assert.That(Claims.PlayerFrom(User, Claims.Decode(notAnObject), "test-project").Role, Is.EqualTo(Role.Player), "a payload not an object");
+            Assert.That(From(",\"role\":[\"maintainer\"]").Role, Is.EqualTo(Role.Player), "a role of another type");
             Assert.That(AccountState.Guest.IsMaintainer, Is.False);
             Assert.That(AccountState.Pending.IsMaintainer, Is.False);
         }

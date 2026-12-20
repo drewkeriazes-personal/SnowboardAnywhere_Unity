@@ -1,42 +1,34 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json;
 
 namespace SnowboardAnywhere.Pack
 {
     /// <summary>FEAT-153: one cover level's entry in meta.cover.levels</summary>
     public sealed class CoverLevelMeta
     {
-        public string Name, File;
+        [JsonProperty("name")] public string Name;
+        [JsonProperty("file")] public string File;
         /// <summary>BUG-069: the greyscale stands image on the same grid (the near view's forest), or null</summary>
-        public string Stands;
+        [JsonProperty("stands")] public string Stands;
         /// <summary>FEAT-168: G of the stands image is the share under the drawn trees' crowns</summary>
-        public bool Crowns;
-        public double Res, MinX, MinY;
-        public int W, H;
-
-        internal static CoverLevelMeta From(Dictionary<string, object> o) => new CoverLevelMeta
-        {
-            Name = o.Text("name"), File = o.Text("file"), Stands = o.Text("stands"), Crowns = o.Flag("crowns"),
-            Res = o.Num("res"), MinX = o.Num("minX"), MinY = o.Num("minY"), W = (int)o.Num("w"), H = (int)o.Num("h"),
-        };
+        [JsonProperty("crowns")] public bool Crowns;
+        [JsonProperty("res")] public double Res;
+        [JsonProperty("minX")] public double MinX;
+        [JsonProperty("minY")] public double MinY;
+        [JsonProperty("w")] public int W;
+        [JsonProperty("h")] public int H;
     }
 
     /// <summary>FEAT-153: meta.cover</summary>
     public sealed class CoverMeta
     {
         /// <summary>canopy height at G = 255 (m)</summary>
-        public double HeightMax;
+        [JsonProperty("heightMax")] public double HeightMax;
         /// <summary>a finer level fades in over this many metres inside its edges</summary>
-        public double Blend;
-        public CoverLevelMeta[] Levels;
-
-        internal static CoverMeta From(Dictionary<string, object> o) => o == null ? null : new CoverMeta
-        {
-            HeightMax = o.Num("heightMax"), Blend = o.Num("blend"),
-            Levels = (o.Arr("levels") ?? new List<object>()).Select(l => CoverLevelMeta.From((Dictionary<string, object>)l)).ToArray(),
-        };
+        [JsonProperty("blend")] public double Blend;
+        [JsonProperty("levels")] public CoverLevelMeta[] Levels = new CoverLevelMeta[0];
     }
 
     /// <summary>

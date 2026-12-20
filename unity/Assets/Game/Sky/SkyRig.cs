@@ -66,9 +66,8 @@ namespace SnowboardAnywhere.Game.Sky
         /// </summary>
         public static SkyRig Create(PackMeta meta, bool timeNow = false, double? hour = null, int month = 2)
         {
-            var lonlat = (List<object>)meta.Raw["lonlat"];
             var rig = new GameObject("Sky").AddComponent<SkyRig>();
-            rig.Clock = new SkyClock((double)lonlat[0], (double)lonlat[1], meta.SunAzimuth, meta.SunElevation) { Month = month };
+            rig.Clock = new SkyClock(meta.LonLat[0], meta.LonLat[1], meta.SunAzimuth, meta.SunElevation) { Month = month };
             rig.Clock.SetTime(timeNow, hour);
             rig.Light = new SkyLight(meta.ZMin, (meta.ZMin + meta.ZMax) / 2);
             Weather.Set(rig.Light, rig.Cover, false);

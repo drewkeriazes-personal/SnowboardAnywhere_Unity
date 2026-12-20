@@ -24,7 +24,7 @@ Every new or converted file:
   - Properties over public mutable fields on types other code holds; `[SerializeField] private` over public fields on MonoBehaviours.
   - An event or a small args struct over an `Action<>` with more than two parameters.
   - An enum over a string for any closed set (modes, trick names, end reasons).
-  - Typed classes for JSON, not `Dictionary<string, object>`; `Pack.Json` serves existing callers until FEAT-498.
+  - Typed classes for JSON, not `Dictionary<string, object>`: Newtonsoft with `[JsonProperty]`, as the pack package reads its files (`PackJson.Settings`: an explicit null keeps the default, ISO dates stay strings, an int reads from any number). Where TS checks a value's type itself, check the token type (`Gateway.cs`). `Pack.Json` serves the settings, saves and tests until FEAT-766 (#632).
   - `System.Math` in package `Runtime/` code (UnityEngine-free, double, D6); `Mathf` only in `Assets/` code that already uses UnityEngine. `Sim.DetMath` only where a result must match TS bit for bit (RNG, hashes, seeded placement).
   - A serialized MonoBehaviour field that gets renamed carries `[FormerlySerializedAs("old")]`.
   - Numbers formatted for a player, a file name or a log a test reads use `CultureInfo.InvariantCulture` (or `Units.F`, `UI/Hud/HudText.cs`), and the test of such a string runs under `de-DE`, setting `CurrentCulture` and restoring it in `finally` as `dotnet/SnowboardAnywhere.Options.Tests/CommandArgsTests.cs` does. Nothing in the game sets the culture, so `{x:F1}` prints a decimal comma on a German or French Windows.
