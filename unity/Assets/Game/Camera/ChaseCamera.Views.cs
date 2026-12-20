@@ -13,11 +13,13 @@ namespace SnowboardAnywhere.Game.Cameras
         };
         /// <summary>
         /// Near the rider, above and looking down and forward a little steeper than far (about 25 degrees down on the flat),
-        /// so the rider is big in frame with the snow round them and downhill in view; the clearance keeps it above on the steep
+        /// so the rider is big in frame with the snow round them and downhill in view. Sight 2.4 keeps the lens that far over
+        /// the slope however steep, about 0.7 m over a standing rider's head, so the run ahead never hides behind them.
         /// </summary>
         public static readonly Framing Close = new Framing
         {
             Dist = 3.2f, Height = 2.8f, Clear = 1.6f, LookAhead = 2.5f, LookUp = 0.15f, TuckDrop = 0.25f, Side = 0, Lead = 1,
+            Sight = 2.4f,
         };
         static readonly Framing Far = new Framing
         {
@@ -217,9 +219,7 @@ namespace SnowboardAnywhere.Game.Cameras
                 dist = (float)(SlowDist + ((double)f.Dist - SlowDist) * b);
                 height = (float)(SlowHeight + ((double)f.Height - SlowHeight) * b);
             }
-            // looking behind, come down near the rider's height
             float g = _glanceW;
-            height = (float)(height + ((double)UnityMath.Min(height, GlanceHeight) - height) * g);
             // on a mogul field follow the smoothed ground and ease the heading
             bool ab = _subject.Absorb(r.X, r.Y, out double abZ, out double abVz, out double abW);
             float bw = ab ? (float)abW : 0;
@@ -234,6 +234,17 @@ namespace SnowboardAnywhere.Game.Cameras
             // on foot: behind where you face
             else _fwd = Float3.LerpUnclamped(_fwd, HeadingDir(r.Heading), UnityMath.Min(1, dt * 2)).Normalized;
             var riderPos = WorldFrame.Point(r.X, r.Y, ab ? abZ : r.Z);
+            float fall = FallAhead(r, bw);
+            _fall = float.IsNaN(_fall) ? fall : (float)(_fall + ((double)fall - _fall) * (1 - (double)UnityMath.Exp(-dt / SightTau)));
+            if (f.Sight > 0)
+            {
+                // swung up over the rider on a slope so the run ahead stays over their head; looking behind lets it go
+                var (sb, sh) = Framing.SeeOver(dist, height, _fall, f.Sight);
+                dist = (float)(dist + ((double)sb - dist) * (1 - (double)g));
+                height = (float)(height + ((double)sh - height) * (1 - (double)g));
+            }
+            // looking behind, come down near the rider's height
+            height = (float)(height + ((double)UnityMath.Min(height, GlanceHeight) - height) * g);
             // free look: swing the camera around the rider (yaw) and up over them (pitch)
             var back = _subject.TurnAboutUp(orbitDeg, _fwd);
             _desired = riderPos - back * (dist * cp) + Float3.Up * (float)((double)height - (tuck ? f.TuckDrop : 0) + (double)dist * sp);
@@ -242,7 +253,7 @@ namespace SnowboardAnywhere.Game.Cameras
             float ground = Ground(_desired);
             if (_desired.Y < (double)ground + f.Clear) _desired.Y = ground + f.Clear;
             // a trunk, rock or wall between the rider and the camera pulls the camera in front of it, quickly
-            bool blocked = PullIn(r, ref _desired);
+            bool blocked = PullIn(r, dt, ref _desired);
             float k = 1 - UnityMath.Exp(-dt * (blocked ? 20 : orbiting ? 12 : cine ? 1.6f : r.OnGround ? 5 : 3));
             // lead the target by the steady-state lag so the camera holds its distance at speed
             float vz = r.OnGround ? (float)(ab ? abVz : r.Vz) : 0;
@@ -258,7 +269,7 @@ namespace SnowboardAnywhere.Game.Cameras
             {
                 // over the head at the snow ahead, within AimDrop / AimRise of the rider; on bumps, under the bumps
                 var (ax, ay, _) = WorldFrame.ToPack(aim);
-                double ga = _subject.GroundHeight(ax, ay) - (bw > 0.001f ? bw * _subject.BumpAt(ax, ay) : 0);
+                double ga = SnowUnderBumps(ax, ay, bw);
                 float gy = double.IsNaN(ga) || double.IsInfinity(ga) ? riderPos.Y : (float)(ga - WorldFrame.Origin.z);
                 aim.Y = UnityMath.Clamp(
                     gy, (float)(riderPos.Y - (double)ahead * AimDrop), (float)(riderPos.Y + (double)ahead * AimRise)) + f.LookUp;
@@ -326,22 +337,39 @@ namespace SnowboardAnywhere.Game.Cameras
             return new Float3(a.X, (float)(_pos.Y + (double)UnityMath.Tan(p) * hd), a.Z);
         }
 
+        /// <summary>the snow at pack (x, y), under the mogul bumps by <paramref name="bw"/> (their weight there)</summary>
+        double SnowUnderBumps(double x, double y, float bw) =>
+            _subject.GroundHeight(x, y) - (bw > 0.001f ? bw * _subject.BumpAt(x, y) : 0);
+
+        /// <summary>how far the snow falls per metre over the SightAhead m ahead of the rider, 0..SightFall (0 uphill or unknown)</summary>
+        float FallAhead(Rider r, float bw)
+        {
+            double ax = r.X + (double)_fwd.X * SightAhead, ay = r.Y + (double)_fwd.Z * SightAhead;
+            double fall = (SnowUnderBumps(r.X, r.Y, bw) - SnowUnderBumps(ax, ay, bw)) / SightAhead;
+            return double.IsNaN(fall) ? 0 : (float)Math.Max(0, Math.Min(SightFall, fall));
+        }
+
         /// <summary>
-        /// Move <paramref name="want"/> toward the rider's head until the line to it clears the trunks, rocks and walls;
-        /// true when it moved.
+        /// Move <paramref name="want"/> toward the rider's head until the line to it clears the trunks, rocks and walls, at
+        /// once, and let it back out only once the line has stayed clear PullHold s, at PullRelease; true while pulled in.
         /// </summary>
-        bool PullIn(Rider r, ref Float3 want)
+        bool PullIn(Rider r, float dt, ref Float3 want)
         {
             if (!(r.Collider is Collider c)) return false;
             var head = WorldFrame.Point(r.X, r.Y, r.Z + 1.2);
             var (wx, wy, wz) = WorldFrame.ToPack(want);
             double hit = c.segmentHit(r.X, r.Y, r.Z + 1.2, wx, wy, wz, CamPad);
-            if (hit >= 1) return false;
             float len = (want - head).Magnitude;
             if (len == 0) len = 1;
-            // stop where the line enters the padded trunk, never closer than CamMin
-            float f = UnityMath.Max(CamMin / len, (float)hit);
-            want = head + (want - head) * f;
+            // where the line enters the padded trunk, never closer than CamMin
+            float f = hit >= 1 ? 1 : UnityMath.Max(CamMin / len, (float)hit);
+            _pullClear = f < 1 ? 0 : _pullClear + dt;
+            if (f < _pull) _pull = f;
+            else if (_pullClear >= PullHold)
+                _pull = (float)(_pull + (1 - (double)_pull) * (1 - (double)UnityMath.Exp(-dt * PullRelease)));
+            if (_pull > 0.999f) _pull = 1;
+            if (_pull >= 1) return false;
+            want = head + (want - head) * _pull;
             return true;
         }
     }

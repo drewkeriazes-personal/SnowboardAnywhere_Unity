@@ -35,6 +35,16 @@ namespace SnowboardAnywhere.Game.Cameras
         const float FpFlipSettle = 6;
         /// <summary>rate (1/s) the chase cameras turn toward the travel direction on a full mogul field</summary>
         const float BumpYawRate = 3.3f;
+        /// <summary>
+        /// the slope a framing's Sight reads: the fall over SightAhead m ahead, at most SightFall m per m (45 degrees), eased
+        /// over SightTau s so a bump or a crest does not bob the camera
+        /// </summary>
+        const float SightAhead = 8, SightFall = 1, SightTau = 0.4f;
+        /// <summary>
+        /// the trunk pull-in lets the camera back out only once the line to it has been clear PullHold s, then at
+        /// PullRelease (1/s), so a glade's trunks one after another hold it in rather than pump it in and out
+        /// </summary>
+        const float PullHold = 0.5f, PullRelease = 1.5f;
         static readonly CameraMode[] Order =
             { CameraMode.chase, CameraMode.close, CameraMode.far, CameraMode.cine, CameraMode.fp, CameraMode.helmet, CameraMode.free };
 
@@ -53,6 +63,8 @@ namespace SnowboardAnywhere.Game.Cameras
         float _orbitYaw, _orbitPitch, _glanceW;
         // shake
         float _shake, _lastShock, _rumbleT;
+        // the slope Sight reads (NaN until measured); the share of the offset the trunk pull-in leaves, and how long clear
+        float _fall = float.NaN, _pull = 1, _pullClear;
 
         /// <param name="random">a value in [0, 1] for the footfall kick's jitter (UnityEngine.Random.value in the game)</param>
         public ChaseCamera(ICameraSubject subject, Func<float> random)
@@ -123,7 +135,10 @@ namespace SnowboardAnywhere.Game.Cameras
             }
         }
 
-        /// <summary>behind the rider at the slow framing, looking at the head (a restart, a drop in); the rumble starts over</summary>
+        /// <summary>
+        /// behind the rider at the slow framing, looking at the head (a restart, a drop in); the rumble, the trunk pull-in and
+        /// the slope Sight reads start over
+        /// </summary>
         public CameraPose Snap(float fov)
         {
             var r = _subject.Rider;
@@ -131,6 +146,8 @@ namespace SnowboardAnywhere.Game.Cameras
             _pos = WorldFrame.Point(r.X, r.Y, r.Z) - _fwd * SlowDist + Float3.Up * SlowHeight;
             _look = WorldFrame.Point(r.X, r.Y, r.Z + 1.2);
             _rumbleT = 0;
+            _fall = float.NaN;
+            _pull = 1;
             return new CameraPose { Aim = CameraAim.LookAt, Position = _pos, Target = _look, Fov = fov };
         }
 

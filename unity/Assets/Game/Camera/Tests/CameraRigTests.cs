@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             rig.mode = CameraMode.close;
             Ride(300);
             float over = rig.camera.transform.position.y - RiderPos.y;
-            rig.closeView = Framing.Parse("height=4", ChaseCamera.Close);
+            rig.closeView = Framing.Parse("height=5", ChaseCamera.Close);
             Ride(120);
             Assert.Greater(rig.camera.transform.position.y - RiderPos.y, over + 1, "the knob's height on the camera");
         }
