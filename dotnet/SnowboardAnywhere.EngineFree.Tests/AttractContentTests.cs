@@ -35,8 +35,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         const string Build = "20261125T165832Z-503a2e";
-        const string Conditions = "{\"clouds\": \"off\", \"timeOfDay\": 11, \"month\": 2, \"newSnow\": \"none\", \"snowDay\": \"mid\", \"valleyFog\": false, \"cloudTime\": 0}";
-        const string Shot = "{\"id\": \"bowl\", \"x\": 10, \"y\": 20, \"h\": 150, \"pitch\": -12, \"fov\": 50, \"eye\": 9, \"conditions\": " + Conditions + "}";
+        const string Conditions =
+            "{\"clouds\": \"off\", \"timeOfDay\": 11, \"month\": 2, \"newSnow\": \"none\", \"snowDay\": \"mid\", \"valleyFog\": false, \"cloudTime\": 0}";
+
+        /// <summary>a pose and conditions in shots.json's form, at `x` (the shot itself is at 10)</summary>
+        static string Pose(double x, string conditions = Conditions) =>
+            "{\"x\": " + x.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + ", \"y\": 20, \"h\": 150, \"pitch\": -12, \"fov\": 50, \"eye\": 9, \"conditions\": " + conditions + "}";
+
+        static readonly string Shot = "{\"id\": \"bowl\", " + Pose(10).Substring(1);
 
         /// <summary>a game attract folder holding `entry` for slug "r" and a shots.json with the one shot above</summary>
         static AttractContent Content(string entry)
@@ -49,7 +56,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         static string Layer(string look) =>
-            "{\"shots\": true, \"stills\": [\"bowl\"], \"engines\": {\"unity\": {\"stills\": [\"bowl\"], \"looks\": {\"bowl\": " + look + "}}}}";
+            "{\"shots\": true, \"stills\": [\"bowl\"], \"engines\": {\"unity\": {\"stills\": [\"bowl\"], \"looks\": {\"bowl\": "
+            + look + "}}}}";
 
         static string StillOf(AttractContent a) => a.StillFor(a.Shot("R", 0, 0, 0), Build);
 
@@ -65,7 +73,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void OnlyTheUnityLayerGivesAStill()
         {
-            Assert.IsNull(StillOf(Content("{\"shots\": true, \"stills\": [\"bowl\"], \"looks\": {\"bowl\": {\"pack\": \"" + Build + "\"}}}")),
+            Assert.IsNull(StillOf(Content("{\"shots\": true, \"stills\": [\"bowl\"], \"looks\": {\"bowl\": {\"pack\": \"" + Build
+                + "\"}}}")),
                 "the TS still is another engine's picture");
             Assert.IsNull(StillOf(Content("{\"shots\": true, \"engines\": 3}")), "engines not an object");
             Assert.IsNull(StillOf(Content("{\"shots\": true, \"engines\": {\"unity\": {\"looks\": {}}}}")), "no stills");
@@ -77,14 +86,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void ALookWithItsShotShowsOnAnyBuildWhileThePoseAndConditionsMatch()
         {
             string Look(string shot) => Layer("{\"code\": \"c\", \"pack\": \"old\", \"shot\": " + shot + "}");
-            Assert.NotNull(StillOf(Content(Look("{\"x\": 10.004, \"y\": 20, \"h\": 150, \"pitch\": -12, \"fov\": 50, \"eye\": 9, \"conditions\": " + Conditions + "}"))),
-                "under a centimetre off, another build");
-            Assert.IsNull(StillOf(Content(Look("{\"x\": 10.02, \"y\": 20, \"h\": 150, \"pitch\": -12, \"fov\": 50, \"eye\": 9, \"conditions\": " + Conditions + "}"))),
-                "two centimetres off");
-            Assert.IsNull(StillOf(Content(Look("{\"x\": 10, \"y\": 20, \"h\": 150, \"pitch\": -12, \"fov\": 50, \"eye\": 9, \"conditions\": "
-                + Conditions.Replace("\"off\"", "\"storm\"") + "}"))), "other weather");
-            Assert.IsNull(StillOf(Content(Look("{\"x\": 10, \"y\": 20, \"h\": 150, \"pitch\": -12, \"fov\": 50, \"eye\": 9, \"conditions\": "
-                + Conditions.Replace(", \"cloudTime\": 0", "") + "}"))), "a condition the still does not record");
+            Assert.NotNull(StillOf(Content(Look(Pose(10.004)))), "under a centimetre off, another build");
+            Assert.IsNull(StillOf(Content(Look(Pose(10.02)))), "two centimetres off");
+            Assert.IsNull(StillOf(Content(Look(Pose(10, Conditions.Replace("\"off\"", "\"storm\""))))), "other weather");
+            Assert.IsNull(StillOf(Content(Look(Pose(10, Conditions.Replace(", \"cloudTime\": 0", ""))))), "a condition the still does not record");
         }
 
         [Test]
@@ -93,7 +98,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var c = Content("{\"shots\": true}").Shot("R", 0, 0, 0).conditions;
             Assert.AreEqual((Cover.Off, (double?)11, 2, "none", SnowDay.mid, false, 0.0),
                 (c.Clouds, c.Hour, c.Month, c.NewSnow, c.Day, c.ValleyFog, c.CloudTime));
-            Assert.AreSame(ShotConditions.Default, new AttractContent().Shot("R", 0, 0, 0).conditions, "the start shot: TS DEFAULT_CONDITIONS");
+            Assert.AreSame(ShotConditions.Default, new AttractContent().Shot("R", 0, 0, 0).conditions,
+                "the start shot: TS DEFAULT_CONDITIONS");
         }
 
         [Test]
