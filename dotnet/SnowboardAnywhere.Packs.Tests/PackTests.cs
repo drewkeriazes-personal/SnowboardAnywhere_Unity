@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Packs;
+using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Packs.Tests
@@ -29,7 +30,7 @@ namespace SnowboardAnywhere.Packs.Tests
             install = Path.Combine(root, "install");
             dev = Path.Combine(root, "dev");
             http = new FakeHttp();
-            lib = new PackLibrary(install, new[] { dev }, new HttpClient(http), CAT);
+            lib = new PackLibrary(install, new[] { dev }, new HttpClient(http), FakePack.Formats, CAT);
         }
 
         [TearDown]
@@ -49,7 +50,7 @@ namespace SnowboardAnywhere.Packs.Tests
         }
 
         async Task<Row> RowOf(string slug, string current = "") =>
-            ResortRows.Rows(current, lib.Local(), await lib.ReadCatalog()).Single(r => r.slug == slug);
+            ResortRows.Rows(current, lib.Local(), await lib.ReadCatalog(), lib.formats).Single(r => r.slug == slug);
 
         [Test]
         public async Task DownloadThenRide()
@@ -105,20 +106,45 @@ namespace SnowboardAnywhere.Packs.Tests
         [Test]
         public async Task NeedsRebuild()
         {
-            // a pack built here in an older format: rideable, needs rebuild
+            // a pack built here in a format the game does not read: the reader refuses it, so the row says why and has no Load
             FakePack.Built(dev, "breck", 0);
+            FakePack.Built(dev, "keystone", 2);
             Publish(("vail", 1, FakePack.Zip("vail")));
             var row = await RowOf("breck");
-            Assert.That((row.note, row.act), Is.EqualTo(("needs rebuild", RowAct.load)));
+            Assert.That((row.note, row.act), Is.EqualTo(("needs rebuild", RowAct.none)));
+            row = await RowOf("keystone");
+            Assert.That((row.note, row.act), Is.EqualTo(("needs a newer game", RowAct.none)));
             // catalog packs in another format: not downloadable
             http.Text(CAT, FakePack.Catalog(FakePack.Entry("vail", 1, null, format: 0), FakePack.Entry("bigsky", 1, null, format: 2)));
-            var rows = ResortRows.Rows("", lib.Local(), await lib.ReadCatalog());
+            var rows = ResortRows.Rows("", lib.Local(), await lib.ReadCatalog(), lib.formats);
             Assert.That(rows.Select(r => (r.slug, r.note, r.act)), Is.EqualTo(new[]
             {
-                ("breck", "needs rebuild", RowAct.load), ("vail", "needs rebuild", RowAct.none), ("bigsky", "needs a newer game", RowAct.none),
+                ("breck", "needs rebuild", RowAct.none), ("keystone", "needs a newer game", RowAct.none),
+                ("vail", "needs rebuild", RowAct.none), ("bigsky", "needs a newer game", RowAct.none),
             }));
             var j = await Get("vail");
             Assert.That((j.phase, j.error), Is.EqualTo(("error", "the published vail pack is format 0, this game reads 1: it needs a rebuild and a new release")));
+        }
+
+        [Test]
+        public void ARangeReadsEachFormatInIt()
+        {
+            var cat = Catalog.Parse(FakePack.Catalog(FakePack.Entry("vail", 3, null, format: 1), FakePack.Entry("vail", 4, null, format: 2),
+                FakePack.Entry("vail", 5, null, format: 3)));
+            var two = new PackFormats(1, 2);
+            Assert.That(cat.Find("vail", two).pack.version, Is.EqualTo(4), "the newest format the game reads");
+            Assert.That(cat.Find("vail", new PackFormats(1, 1)).pack.version, Is.EqualTo(3));
+            Assert.That(cat.Find("vail", new PackFormats(4, 4)).pack.version, Is.EqualTo(3), "none readable: the first, which FormatProblem explains");
+            Assert.That(cat.resorts.Select(e => Catalog.FormatProblem(e, two)), Is.EqualTo(new[]
+            {
+                null, null, "the published vail pack is format 3, newer than this game's 1 to 2: update the game",
+            }));
+            var local = new System.Collections.Generic.Dictionary<string, LocalPack>
+            {
+                ["breck"] = new LocalPack { slug = "breck", name = "Breckenridge", formatVersion = 2 },
+            };
+            Assert.That(ResortRows.Rows("", local, null, two).Single().act, Is.EqualTo(RowAct.load));
+            Assert.That(ResortRows.Rows("", local, null, new PackFormats(1, 1)).Single().note, Is.EqualTo("needs a newer game"));
         }
 
         [Test]
@@ -225,7 +251,7 @@ namespace SnowboardAnywhere.Packs.Tests
         [Test]
         public async Task CatalogFallsBackToTheRawFile()
         {
-            var direct = new PackLibrary(install, new string[0], new HttpClient(http));
+            var direct = new PackLibrary(install, new string[0], new HttpClient(http), FakePack.Formats);
             http.Status(Catalog.API_URL, HttpStatusCode.Forbidden);
             http.Text(Catalog.RAW_URL, FakePack.Catalog(FakePack.Entry("vail", 4, null)));
             var c = await direct.ReadCatalog();
@@ -240,9 +266,9 @@ namespace SnowboardAnywhere.Packs.Tests
         {
             var built = new LocalPack { slug = "vail", build = "20261117T212451Z" };
             var pub = Catalog.Parse(FakePack.Catalog(FakePack.Entry("vail", 9, null, build: "20261121T080000Z-abc"))).resorts[0];
-            Assert.That(ResortRows.StaleNote(built, pub, "Vail"), Is.EqualTo("Local Vail build from Nov 17; v9 from Nov 21 is published"));
+            Assert.That(ResortRows.StaleNote(built, pub, FakePack.Formats, "Vail"), Is.EqualTo("Local Vail build from Nov 17; v9 from Nov 21 is published"));
             built.version = 3;
-            Assert.That(ResortRows.StaleNote(built, pub), Is.EqualTo(""), "a catalog download updates instead");
+            Assert.That(ResortRows.StaleNote(built, pub, FakePack.Formats), Is.EqualTo(""), "a catalog download updates instead");
 
             var store = new MemorySaveStore();
             var rows = new[] { "a", "b", "c" }.Select(s => new Row { slug = s, name = s }).ToList();

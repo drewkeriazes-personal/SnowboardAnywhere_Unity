@@ -38,12 +38,17 @@ namespace SnowboardAnywhere.Pack
             Canopy = meta.Canopy != null ? new CanopyGrid(dir, meta.Canopy) : null;
         }
 
-        /// <summary>meta.json and features.json (none: no features, as the TS game warns and goes on); no tiles yet</summary>
-        public static PackReader Load(string dir)
+        /// <summary>
+        /// meta.json and features.json (none: no features, as the TS game warns and goes on); no tiles yet. A pack whose
+        /// format <paramref name="formats"/> does not read throws <see cref="InvalidDataException"/> before anything else
+        /// loads; the game always passes its range (PackStream.Open), and only tests reading fixture packs pass none.
+        /// </summary>
+        public static PackReader Load(string dir, PackFormats formats = null)
         {
             string metaPath = Path.Combine(dir, "meta.json");
             if (!File.Exists(metaPath)) throw new FileNotFoundException($"no pack at {dir} (meta.json missing)", metaPath);
             var meta = PackMeta.Parse(File.ReadAllText(metaPath));
+            if (formats?.Problem(meta.Slug ?? Path.GetFileName(dir), meta.FormatVersion) is string problem) throw new InvalidDataException(problem);
             string fp = Path.Combine(dir, "features.json");
             var features = File.Exists(fp) ? Features.Parse(File.ReadAllText(fp)) : new Features();
             return new PackReader(dir, meta, features);

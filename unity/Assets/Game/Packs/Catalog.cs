@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -40,9 +41,6 @@ namespace SnowboardAnywhere.Game.Packs
         /// <summary>BUG-096: the same file through the contents API, which reads main as it is now</summary>
         public const string API_URL = "https://api.github.com/repos/" + RESORTS_REPO + "/contents/" + CATALOG_PATH;
         public static readonly Regex SLUG = new Regex("^[a-z0-9][a-z0-9_-]*$");
-        /// <summary>the pack format this game reads (TS PACK_FORMAT)</summary>
-        public static int Format => PackMeta.PackFormat;
-
         public int formatVersion;
         public readonly List<CatalogEntry> resorts = new List<CatalogEntry>(), test = new List<CatalogEntry>();
 
@@ -76,28 +74,28 @@ namespace SnowboardAnywhere.Game.Packs
         }
 
         /// <summary>
-        /// The entry for `slug`: a resort, else a test pack. Of several, the one at this game's format, else the first
+        /// The entry for `slug`: a resort, else a test pack. Of several, the newest format this game reads, else the first
         /// (which <see cref="FormatProblem"/> then explains). Throws when the catalog has none.
         /// </summary>
-        public CatalogEntry Find(string slug)
+        public CatalogEntry Find(string slug, PackFormats formats)
         {
-            CatalogEntry first = null;
-            foreach (var list in new[] { resorts, test })
-                foreach (var e in list)
-                {
-                    if (e.slug != slug || e.pack == null) continue;
-                    if (e.pack.formatVersion == Format) return e;
-                    first ??= e;
-                }
-            return first ?? throw new KeyNotFoundException($"{slug} is not in the catalog (published: {string.Join(", ", resorts.ConvertAll(r => r.slug))})");
+            var all = resorts.Concat(test).Where(e => e.slug == slug && e.pack != null).ToList();
+            return Newest(all, formats) ?? all.FirstOrDefault()
+                ?? throw new KeyNotFoundException($"{slug} is not in the catalog (published: {string.Join(", ", resorts.ConvertAll(r => r.slug))})");
         }
 
+        /// <summary>of <paramref name="entries"/>, the one in the newest format this game reads (the first of equals), or null</summary>
+        public static CatalogEntry Newest(IEnumerable<CatalogEntry> entries, PackFormats formats) => entries
+            .Where(e => e.pack != null && formats.Reads(e.pack.formatVersion))
+            .OrderByDescending(e => e.pack.formatVersion) // stable: the first of equals stays first
+            .FirstOrDefault();
+
         /// <summary>why this game can't install the entry, or null</summary>
-        public static string FormatProblem(CatalogEntry e)
+        public static string FormatProblem(CatalogEntry e, PackFormats formats)
         {
             int f = e.pack?.formatVersion ?? 0;
-            if (f < Format) return $"the published {e.slug} pack is format {f}, this game reads {Format}: it needs a rebuild and a new release";
-            if (f > Format) return $"the published {e.slug} pack is format {f}, newer than this game's {Format}: update the game";
+            if (f < formats.Lowest) return $"the published {e.slug} pack is format {f}, this game reads {formats}: it needs a rebuild and a new release";
+            if (f > formats.Newest) return $"the published {e.slug} pack is format {f}, newer than this game's {formats}: update the game";
             return null;
         }
 

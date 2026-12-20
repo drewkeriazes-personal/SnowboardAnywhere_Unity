@@ -104,10 +104,9 @@ namespace SnowboardAnywhere.Pack
     /// </summary>
     public sealed class PackMeta
     {
-        /// <summary>the pack format this reader reads (TS PACK_FORMAT, MapPacker FORMAT_VERSION)</summary>
-        public const int PackFormat = 1;
-
-        public int Version, FormatVersion;
+        public int Version;
+        /// <summary>the pack format it was built in (0 when absent); <see cref="PackFormats"/> says which the game reads</summary>
+        public int FormatVersion;
         public string Build, Slug, Name, Crs;
         public double ZMin, ZMax;
         public GridMeta Fine, Coarse, Mid, Far, Mask, Ao, Dir, Moguls, Traffic;
