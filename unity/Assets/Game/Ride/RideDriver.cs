@@ -85,8 +85,9 @@ namespace SnowboardAnywhere.Game.Ride
             Tick(Time.deltaTime, _controls.Read(Session.Rider));
         }
 
-        /// <summary>ride this pack (Start calls it; a test calls it with its own pack)</summary>
-        public void Open(PackStream stream) => Session = new RideSession(stream);
+        /// <summary>ride this pack, on a field of <paramref name="mogulShape"/> (null: the default; Start calls it; a test calls
+        /// it with its own pack)</summary>
+        public void Open(PackStream stream, MogulShape mogulShape = null) => Session = new RideSession(stream, mogulShape);
 
         public void Restart() => Place(RunStart.X, RunStart.Y, RunStart.Heading, RunStart.Groomed);
 

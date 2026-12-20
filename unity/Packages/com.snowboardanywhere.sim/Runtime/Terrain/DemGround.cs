@@ -21,6 +21,8 @@ namespace SnowboardAnywhere.Sim
         public readonly TreeLines treeLines;
         /// <summary>amplitude multiplier (new snow softens the bumps) and uphill creep in metres (season date)</summary>
         public double mogulScale = 1, mogulCreep = 0;
+        /// <summary>the mogul field's shape knobs (-mogulShape), fixed for the ground's life as its chunks are built with it</summary>
+        public readonly MogulShape mogulShape;
         /// <summary>FEAT-216: the tree wells near the rider (m, &lt;= 0, added to terrainHeight); null: none</summary>
         public TreeWells wells;
 
@@ -32,11 +34,12 @@ namespace SnowboardAnywhere.Sim
         /// `treeLines` false: none (TS `?notreelines`). The lines are gated by the forest share of the pack's cover levels,
         /// fixed from load (BUG-158), so this loads the cover levels when none is loaded yet, as TS Pack.load waits for them;
         /// without a cover level the lines stay off (BUG-159). A pack with no baked lines gets none here (shortcut: TS plans
-        /// them from the runs; every current pack bakes them, FEAT-476).
+        /// them from the runs; every current pack bakes them, FEAT-476). `mogulShape` null: <see cref="MogulShape.Default"/>.
         /// </summary>
-        public DemGround(PackReader pack, bool treeLines = true)
+        public DemGround(PackReader pack, bool treeLines = true, MogulShape mogulShape = null)
         {
             this.pack = pack;
+            this.mogulShape = mogulShape ?? MogulShape.Default;
             baseFn = pack.DemHeight;
             var baked = treeLines ? pack.LoadTreeLines() : null;
             var cover = pack.Cover;
@@ -87,7 +90,7 @@ namespace SnowboardAnywhere.Sim
             double amp = a * mogulScale;
             if (amp < 0.005) return 0;
             var f = fallAt(x, y, fallTmp);
-            return Moguls.mogulHeight(x, y, amp, f[0], f[1], mogulCreep, lineTmp[0]);
+            return Moguls.mogulHeight(mogulShape, x, y, amp, f[0], f[1], mogulCreep, lineTmp[0]);
         }
 
         /// <summary>

@@ -28,7 +28,9 @@ namespace SnowboardAnywhere.Game.Terrain
         readonly PackReader pack;
         readonly bool treeLines;
         [ThreadStatic] static DemGround local;
-        [ThreadStatic] static PackReader localPack;
+        /// <summary>whose ground <see cref="local"/> is: a thread keeps the last terrain it built for until it builds for
+        /// another (it held that terrain's pack before), so a new terrain never gets an old one's lines or shape</summary>
+        [ThreadStatic] static TerrainMoguls localOwner;
         [ThreadStatic] static double[] lineTmp, fallTmp;
 
         /// <summary>the amplitude multiplier (0: TS `?nomoguls`) and uphill creep (m) the bump chunks are built with</summary>
@@ -38,23 +40,27 @@ namespace SnowboardAnywhere.Game.Terrain
         public int Season { get; private set; }
         /// <summary>the pack has a moguls set or worn tree lines (TS Pack.hasMoguls)</summary>
         public readonly bool Any;
-        /// <summary>the main thread's ground: what a sim riding this terrain should read (same lines, scale and creep)</summary>
+        /// <summary>the main thread's ground: what a sim riding this terrain should read (same lines, shape, scale and creep)</summary>
         public readonly DemGround Ground;
+        /// <summary>the field's knobs (-mogulShape) every thread's ground and the shader use</summary>
+        public readonly MogulShape Shape;
 
-        public TerrainMoguls(PackReader pack, bool treeLines = true)
+        /// <summary><paramref name="mogulShape"/> null: <see cref="MogulShape.Default"/></summary>
+        public TerrainMoguls(PackReader pack, bool treeLines = true, MogulShape mogulShape = null)
         {
             this.pack = pack;
             this.treeLines = treeLines;
+            Shape = mogulShape ?? MogulShape.Default;
             Ground = Local; // the first one loads the cover levels the lines are gated by, before any worker asks
             Any = pack.Moguls != null || Ground.treeLines != null;
         }
 
-        /// <summary>this thread's ground, with the current scale and creep</summary>
+        /// <summary>this thread's ground, with the shape and the current scale and creep</summary>
         public DemGround Local
         {
             get
             {
-                if (localPack != pack) { local = new DemGround(pack, treeLines); localPack = pack; }
+                if (localOwner != this) { local = new DemGround(pack, treeLines, Shape); localOwner = this; }
                 if (local != Ground) local.setMoguls(Scale, Creep); // the main thread's is the sim's, set live by Set
                 return local;
             }

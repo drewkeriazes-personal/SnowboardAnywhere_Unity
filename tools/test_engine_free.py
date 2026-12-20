@@ -16,11 +16,7 @@ EXEMPT = {
     "unity/Assets/Game/UI/Hud/KeyLabels.Unity.cs": "KeyLabels' pad from MenuNav, which reads the Input System",
 }
 # Engine-free files that still hold a mutable static, each with the card that removes it.
-KNOWN_STATICS = {
-    "unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/Moguls.cs": "Moguls.Shape, FEAT-750 (#593)",
-    "unity/Assets/Game/World/WorldFrame.cs": "WorldFrame.Origin, FEAT-750 (#593)",
-    "unity/Assets/Game/Sky/Model/Scattering.cs": "the transmittance cache, FEAT-750 (#593)",
-}
+KNOWN_STATICS = {}
 SKIP_DIRS = ("/Tests/", "/Editor/", "/PlayModeTests/", "/EditModeTests/", "/Spike/")
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 # a static field that is not readonly or const, a static event, or a static property with a setter;
