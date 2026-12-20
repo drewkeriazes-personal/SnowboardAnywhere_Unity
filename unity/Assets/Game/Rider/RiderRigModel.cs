@@ -111,6 +111,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     boneIndex2 = bones[w.boneIndex2], weight2 = w.weight2, boneIndex3 = bones[w.boneIndex3], weight3 = w.weight3,
                 }),
             };
+            if (r.name == "Rider_Jacket") JacketSway(s, mesh.triangles);
             var mats = r.sharedMaterials;
             s.subs = new (int, int[])[mesh.subMeshCount];
             for (int i = 0; i < s.subs.Length; i++) s.subs[i] = (Slot(mats[i].name, $"{model.name}/{r.name}"), mesh.GetTriangles(i));
@@ -123,6 +124,72 @@ namespace SnowboardAnywhere.Game.RiderBody
                 s.shapes[k] = (mesh.GetBlendShapeName(k), d, n);
             }
             return s;
+        }
+
+        /// <summary>the model's own sway mask is kept up to this far over the hips (m): above its hem's and sleeves' ramps</summary>
+        const float OwnSwayTo = 0.2f;
+        /// <summary>
+        /// the jacket's mask is averaged with its neighbours this many times, so the hood's edge on the back (one surface,
+        /// where its region ends) stretches over a few cells instead of tearing (taste call)
+        /// </summary>
+        const int SwayBlur = 3;
+
+        /// <summary>
+        /// a modelled jacket's sway mask as the code-built jacket's: the whole top's share below the collar (<see cref="TopSway"/>),
+        /// the hood's free end by its own chain (0 at the pivot by the collar to 1 at the bottom), and below the chest the
+        /// model's own mask (the hem, the sleeves' cuffs). The model's mask above the chest is a slab over the whole upper back
+        /// for the hood (tools/rider_model/rider_parts.py sway_jacket): it moved the back with the hood, so the hood never read
+        /// on its own and the back tore from the sleeves at the shoulders, so it is dropped
+        /// </summary>
+        void JacketSway(Source s, int[] tris)
+        {
+            float chest = BindY(B.Hips) + OwnSwayTo;
+            for (int i = 0; i < s.col.Length; i++)
+            {
+                var c = s.col[i];
+                float y = s.pos[i].y;
+                float own = RegionOf(c) == Region.Hood && s.cloth[i].x > 0 ? s.cloth[i].y : y > chest ? 0 : c.r;
+                c.r = Mathf.Max(own, TopSway(y));
+                s.col[i] = c;
+            }
+            Blur(s.col, s.pos, tris, SwayBlur);
+        }
+
+        /// <summary>
+        /// the colours' R averaged with the vertices they share a triangle with, `passes` times; vertices at one place (split
+        /// at a normal or UV seam) count as one, so a seam never opens
+        /// </summary>
+        static void Blur(Color[] col, Vector3[] pos, int[] tris, int passes)
+        {
+            var at = new Dictionary<Vector3Int, int>();
+            var of = new int[pos.Length];
+            for (int i = 0; i < pos.Length; i++)
+            {
+                var key = Vector3Int.RoundToInt(pos[i] * 1e4f); // 0.1 mm
+                if (!at.TryGetValue(key, out of[i])) at[key] = of[i] = at.Count;
+            }
+            var near = new HashSet<int>[at.Count];
+            for (int i = 0; i < near.Length; i++) near[i] = new HashSet<int>();
+            for (int t = 0; t < tris.Length; t += 3)
+                for (int k = 0; k < 3; k++)
+                {
+                    near[of[tris[t + k]]].Add(of[tris[t + (k + 1) % 3]]);
+                    near[of[tris[t + (k + 1) % 3]]].Add(of[tris[t + k]]);
+                }
+            var r = new float[near.Length];
+            for (int i = 0; i < pos.Length; i++) r[of[i]] = col[i].r;
+            for (int p = 0; p < passes; p++)
+            {
+                var next = new float[r.Length];
+                for (int i = 0; i < r.Length; i++)
+                {
+                    float sum = r[i];
+                    foreach (int j in near[i]) sum += r[j];
+                    next[i] = sum / (near[i].Count + 1);
+                }
+                r = next;
+            }
+            for (int i = 0; i < pos.Length; i++) col[i].r = r[of[i]];
         }
 
         /// <summary>a model material's rig slot by its name (the pants in the jacket's on a one-piece)</summary>

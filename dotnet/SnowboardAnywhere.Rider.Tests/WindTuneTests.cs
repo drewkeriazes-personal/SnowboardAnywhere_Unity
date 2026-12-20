@@ -4,7 +4,9 @@ using SnowboardAnywhere.Game.RiderBody;
 
 namespace SnowboardAnywhere.Rider.Tests
 {
-    /// <summary>The clothes' flutter knobs: the speed ramp, the loose fits' multiplier and the -wind option</summary>
+    /// <summary>
+    /// The clothes' flutter knobs: the speed ramp, the loose fits' multiplier, the whole top's share and the -wind option
+    /// </summary>
     public sealed class WindTuneTests
     {
         static readonly FitShape Tight = FitShape.Of(TopFit.Shell, BottomFit.Shell);
@@ -62,7 +64,27 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.AreEqual(D.Rate, t.Rate);
             Assert.AreEqual(D.From, t.From);
             Assert.AreEqual(D.Full, t.Full);
-            Assert.AreEqual("amp=0.03,rate=1,from=2,full=20,baggy=1", WindTune.Parse("amp=0.03,rate=1,full=20,baggy=1").ToString());
+            Assert.AreEqual(D.Top, t.Top);
+            Assert.AreEqual(0.5, WindTune.Parse("top=0.5").Top);
+            Assert.AreEqual("amp=0.03,rate=1,from=2,full=20,baggy=1,top=0.3", WindTune.Parse("amp=0.03,rate=1,full=20,baggy=1").ToString());
+        }
+
+        [Test]
+        public void TheTopSwaysFromBelowTheCollar()
+        {
+            Assert.Greater(D.Top, 0, "the whole top moves by default");
+            Assert.AreEqual(0, D.TopSway(0), "none at the neck, so the collar stays on it");
+            Assert.AreEqual(0, D.TopSway(-0.1), "nor above it");
+            Assert.AreEqual(0, D.TopSway(double.NaN));
+            Assert.AreEqual(D.Top, D.TopSway(WindTune.CollarRamp), 1e-12, "all of it a collar's height down");
+            Assert.AreEqual(D.Top, D.TopSway(0.6), 1e-12, "and the same to the hem");
+            double last = 0;
+            for (double b = 0.01; b < WindTune.CollarRamp; b += 0.01)
+            {
+                Assert.Greater(D.TopSway(b), last, $"{b} m under the neck");
+                last = D.TopSway(b);
+            }
+            Assert.AreEqual(0, WindTune.Parse("top=0").TopSway(0.3), "top=0 keeps the jacket still");
         }
 
         [TestCase("speed=3", TestName = "an unknown knob throws")]
@@ -73,6 +95,8 @@ namespace SnowboardAnywhere.Rider.Tests
         [TestCase("baggy=-1", TestName = "a negative value throws")]
         [TestCase("from=12", TestName = "from past full throws")]
         [TestCase("full=2", TestName = "full at from throws")]
+        [TestCase("top=1.2", TestName = "top over 1 throws")]
+        [TestCase("top=-0.1", TestName = "a negative top throws")]
         public void RefusesBadKnobs(string text) => Assert.Throws<FormatException>(() => WindTune.Parse(text));
     }
 }

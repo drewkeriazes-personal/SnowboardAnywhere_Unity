@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Sim;
 using UnityEditor;
@@ -10,8 +11,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
     /// <summary>
     /// The clothes' wind and the style pass: only the player's view writes the global, a ghost's view its own materials, the
     /// wind is the flap downwind of the sim's velocity for the rider's fit (none at rest, none from a NaN), and every pass
-    /// that draws the rider is RiderSnow's own, so the shadow and the depth move with the cloth. The flutter itself is on
-    /// Drew's GPU.
+    /// that draws the rider is RiderSnow's own, so the shadow and the depth move with the cloth. RiderWindOffset itself runs
+    /// on the GPU (RiderWindCheck.compute) at the high end Drew rode (20 cm of flap): never into the surface, never down
+    /// toward the board, and one motion for pieces that meet. How it looks is on Drew's GPU.
     /// </summary>
     public sealed class RiderWindTests
     {
@@ -132,6 +134,111 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var w = view.Wind;
             Assert.IsTrue(float.IsFinite(w.x) && float.IsFinite(w.y) && float.IsFinite(w.z), w.ToString());
             Assert.AreEqual(Vector3.zero, (Vector3)w, "no flap from a NaN");
+        }
+
+        /// <summary>the high end Drew rode: amp 0.08 times baggy 2.5</summary>
+        const float HighEnd = 0.2f;
+
+        /// <summary>RiderWindOffset on the GPU for each (position, mask) and normal under `wind`</summary>
+        static Vector3[] Offsets(Vector4 wind, Vector4[] at, Vector3[] normals)
+        {
+            var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Rider/Tests/RiderWindCheck.compute");
+            Assert.IsNotNull(cs, "RiderWindCheck.compute");
+            int n = at.Length;
+            var b0 = new ComputeBuffer(n, 16); var b1 = new ComputeBuffer(n, 16); var bo = new ComputeBuffer(n, 16);
+            var got = new Vector4[n];
+            try
+            {
+                b0.SetData(at); b1.SetData(System.Array.ConvertAll(normals, v => (Vector4)v));
+                int k = cs.FindKernel("Offset");
+                cs.SetVector("_RiderWind", wind);
+                cs.SetBuffer(k, "In0", b0); cs.SetBuffer(k, "In1", b1); cs.SetBuffer(k, "Out", bo);
+                cs.Dispatch(k, (n + 63) / 64, 1, 1);
+                bo.GetData(got);
+            }
+            finally { b0.Release(); b1.Release(); bo.Release(); }
+            return System.Array.ConvertAll(got, v => (Vector3)v);
+        }
+
+        static Vector3 OnSphere(System.Random rnd)
+        {
+            while (true)
+            {
+                var v = new Vector3((float)rnd.NextDouble() * 2 - 1, (float)rnd.NextDouble() * 2 - 1, (float)rnd.NextDouble() * 2 - 1);
+                if (v.sqrMagnitude > 0.01f && v.sqrMagnitude <= 1) return v.normalized;
+            }
+        }
+
+        [Test]
+        public void TheClothNeverGoesIntoTheBodyOrTheBoard()
+        {
+            if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
+            var rnd = new System.Random(756);
+            const int n = 4096;
+            int moved = 0;
+            for (int round = 0; round < 8; round++)
+            {
+                var wind = (Vector4)(OnSphere(rnd) * HighEnd);
+                wind.w = (float)rnd.NextDouble() * 100;
+                var at = new Vector4[n];
+                var normals = new Vector3[n];
+                for (int i = 0; i < n; i++)
+                {
+                    var p = OnSphere(rnd) * 0.9f;
+                    at[i] = new Vector4(p.x, p.y + 1, p.z, (float)rnd.NextDouble());
+                    normals[i] = OnSphere(rnd);
+                }
+                var off = Offsets(wind, at, normals);
+                for (int i = 0; i < n; i++)
+                {
+                    float reach = 1.5f * HighEnd * at[i].w;
+                    Assert.GreaterOrEqual(Vector3.Dot(off[i], normals[i]), -1e-4f,
+                        $"into the surface: {off[i]} on {normals[i]}, wind {wind}");
+                    Assert.GreaterOrEqual(off[i].y, -1e-4f, $"down toward the board: {off[i]}, wind {wind}");
+                    Assert.LessOrEqual(off[i].magnitude, reach + 1e-4f, $"past the mask's reach {reach}");
+                    if (off[i].magnitude > 0.25f * reach) moved++;
+                }
+            }
+            Assert.Greater(moved, n * 8 / 5, "and still moves: a fifth of the points by a quarter of their reach");
+        }
+
+        [Test]
+        public void PiecesThatMeetMoveAsOne()
+        {
+            if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
+            var rnd = new System.Random(611);
+            var wind = new Vector4(-HighEnd, 0, 0, 3.7f);
+            const int n = 1024;
+            var at = new Vector4[n];
+            var a = new Vector3[n];
+            var b = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                var p = OnSphere(rnd) * 0.5f;
+                at[i] = new Vector4(p.x, p.y + 1.4f, p.z, 0.3f + 0.7f * (float)rnd.NextDouble());
+                // a torso's and a sleeve's normal at one point of the shoulder, both off the wind's side and not facing down
+                Vector3 N() { var v = OnSphere(rnd); v.x = -Mathf.Abs(v.x) - 0.05f; v.y = Mathf.Abs(v.y); return v.normalized; }
+                a[i] = N(); b[i] = N();
+            }
+            var oa = Offsets(wind, at, a);
+            var ob = Offsets(wind, at, b);
+            for (int i = 0; i < n; i++)
+                Assert.Less((oa[i] - ob[i]).magnitude, 1e-4f, $"two pieces at {at[i]} part: {oa[i]} on {a[i]}, {ob[i]} on {b[i]}");
+        }
+
+        [Test]
+        public void TheLeeSideBillowsAndTheWindwardLiesFlat()
+        {
+            if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
+            var down = new Vector3(0, 0, -1); // downwind
+            const int n = 256;
+            var at = new Vector4[n];
+            for (int i = 0; i < n; i++) at[i] = new Vector4(0.01f * i, 1.2f, 0.003f * i, 1);
+            var wind = new Vector4(0, 0, -HighEnd, 1.3f);
+            var lee = Offsets(wind, at, Enumerable.Repeat(down, n).ToArray());
+            var windward = Offsets(wind, at, Enumerable.Repeat(-down, n).ToArray());
+            Assert.AreEqual(0.75f * HighEnd, lee.Average(o => Vector3.Dot(o, down)), 0.25f * HighEnd, "the back streams downwind");
+            Assert.Less(windward.Max(o => o.magnitude), 1e-4f, "the front lies on the body");
         }
 
         [TestCase("SnowboardAnywhere/RiderSnow", TestName = "RiderSnow compiles")]

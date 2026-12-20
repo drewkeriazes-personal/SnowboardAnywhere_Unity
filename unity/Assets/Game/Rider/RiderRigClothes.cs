@@ -7,8 +7,9 @@ namespace SnowboardAnywhere.Game.RiderBody
     /// <summary>
     /// The rider's clothes and pieces on the rig, as the look says (FEAT-595, FEAT-596): the jacket and pants tubes with the
     /// fit's ring radii and hem, the sleeves, the head piece and the hands. Every ring carries the colour stream's sway and
-    /// occlusion (RigMesh.Ring): sway 1 at the free ends (the hem, the cuffs, the hood), occlusion where the body closes in
-    /// (the crotch, the armpits, the neck). One-piece builds the pants in the jacket's material.
+    /// occlusion (RigMesh.Ring): sway 1 at the free ends (the hem, the cuffs, the hood) and the whole top's share over the
+    /// jacket (<see cref="TopSway"/>), occlusion where the body closes in (the crotch, the armpits, the neck). One-piece
+    /// builds the pants in the jacket's material.
     /// </summary>
     public sealed partial class RiderRig
     {
@@ -23,6 +24,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             r.sway = sway; r.occ = occ; r.split = split;
             r.legL = (int)B.LeftUpLeg; r.legR = (int)B.RightUpLeg;
+            return r;
+        }
+
+        /// <summary>
+        /// a jacket point's sway from the whole top at height `y` (the rig's frame): WindTune.TopSway below the neck bone. By
+        /// height alone, so the sleeves, the torso and the hood take the same where they meet and the wind moves them as one
+        /// </summary>
+        float TopSway(float y) => (float)RiderView.Flutter.TopSway(BindY(B.Neck) - y);
+
+        /// <summary>a jacket ring swaying with the whole top where that is more than its own mask</summary>
+        RigMesh.Ring Top(RigMesh.Ring r)
+        {
+            r.sway = Mathf.Max(r.sway, TopSway(r.y));
             return r;
         }
 
@@ -66,13 +80,14 @@ namespace SnowboardAnywhere.Game.RiderBody
             rings.Add(On(Mark(R(top.y, top.rx, top.rz, 0, (B.Hips, 1)), sway: 0.2f), upper));
             if (drop > 0) rings.Add(On(Mark(R(mid.y, mid.rx, mid.rz, 0, (B.Hips, 1)), sway: 0.4f, split: 0.25f), upper));
             rings.Add(On(Mark(R(hem.y, hem.rx, hem.rz, 0, (B.Hips, 1)), sway: 1, split: drop > 0 ? 0.4f : 0.25f), free));
-            coreM.Add((int)M.Jacket, RigMesh.Tube(rings.ToArray()));
+            coreM.Add((int)M.Jacket, RigMesh.Tube(rings.ConvertAll(Top).ToArray()));
             if (fit.Hood) coreM.Add((int)M.Jacket, HoodBump(sp2));
         }
 
         /// <summary>
         /// the hoodie's hood lying on the back of the neck (three.js +z is the back), its free bottom swaying in the colour
-        /// stream and hanging on a cloth chain down its middle: none of the top on it, 0.6 of the bottom
+        /// stream (from the back's own share at the top, so it stays on the collar, to 1) and hanging on a cloth chain down
+        /// its middle: none of the top on it, 0.6 of the bottom
         /// </summary>
         RigMesh.Piece HoodBump(float sp2)
         {
@@ -85,7 +100,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 float f = Mathf.Clamp01((half - v.y) / (2 * half));
                 free.Add(f);
-                p.col.Add(new Color(0.5f + 0.5f * f, 1, 0, 1));
+                p.col.Add(new Color(Mathf.Max(f, TopSway(at.y + v.y)), 1, 0, 1));
             }
             p.Rigid((int)B.Spine2, at);
             for (int i = 0; i < free.Count; i++)
@@ -107,7 +122,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             foreach (var (A, F, H) in new[] { (B.LeftArm, B.LeftForeArm, B.LeftHand), (B.RightArm, B.RightForeArm, B.RightHand) })
             {
                 float a = BindY(A), f = BindY(F), h = BindY(H), x = BindX(A);
-                limbsM.Add((int)M.Jacket, RigMesh.Tube(new[] {
+                limbsM.Add((int)M.Jacket, RigMesh.Tube(Array.ConvertAll(new[] {
                     R(a + 0.05f, 0.06f * am, 0.06f * am, x, (B.Spine2, 1)),
                     Mark(R(a - 0.01f, 0.07f * am, 0.068f * am, x, (B.Spine2, 0.45f), (A, 0.55f)), occ: 0.3f),
                     R(a - 0.1f, 0.062f * am, 0.06f * am, x, (A, 1)),
@@ -115,7 +130,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     R(f, 0.053f * el, 0.053f * el, x, (A, 0.5f), (F, 0.5f)),
                     Mark(R(f - 0.05f, 0.052f * am, 0.052f * am, x, (F, 1)), sway: 0.5f),
                     Mark(R(h + 0.02f, 0.048f * am, 0.048f * am, x, (F, 0.8f), (H, 0.2f)), sway: 1),
-                }));
+                }, Top)));
                 limbsM.Add((int)M.Gloves, RigMesh.Tube(HandRings(h, x, F, H), 10, 1));
             }
             float th = fit.Thigh, kn = fit.Knee, sh = fit.Shin, cu = fit.Cuff;
