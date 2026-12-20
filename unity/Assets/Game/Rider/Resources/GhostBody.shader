@@ -13,6 +13,8 @@ Shader "SnowboardAnywhere/GhostBody"
         _FadeNear ("Fade near (m)", Float) = 0.6
         _FadeFar ("Fade far (m)", Float) = 2.5
         [HideInInspector] _RiderWind ("Wind", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RiderHandL ("Left hand", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RiderHandR ("Right hand", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -39,6 +41,8 @@ Shader "SnowboardAnywhere/GhostBody"
             float _FadeNear;
             float _FadeFar;
             float4 _RiderWind;
+            float4 _RiderHandL;
+            float4 _RiderHandR;
             CBUFFER_END
             #define RIDER_WIND_PER_MATERIAL
             #include "RiderWind.hlsl"
@@ -49,7 +53,7 @@ Shader "SnowboardAnywhere/GhostBody"
             {
                 Varyings o;
                 // the clothes in the wind of the ghost's own speed (RiderView sets this material's _RiderWind)
-                o.positionWS = TransformObjectToWorld(RiderWindOffset(v.positionOS, v.normalOS, v.color.r));
+                o.positionWS = TransformObjectToWorld(RiderWindOffset(v.positionOS, v.normalOS, v.color.r, v.color.a));
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.fog = ComputeFogFactor(o.positionCS.z);

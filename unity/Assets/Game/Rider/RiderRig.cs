@@ -108,6 +108,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             carriers = deck != null ? new[] { deck } : new[] { ankleL.parent, ankleR.parent };
             carrierRest = Array.ConvertAll(carriers, c => c.localPosition);
+            Billow();
         }
 
         /// <summary>the code-built body (the Original model): the head, torso and limbs tubes; returns the head and torso</summary>
@@ -323,7 +324,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var bind = new Matrix4x4[all.Length];
             for (int i = 0; i < all.Length; i++) bind[i] = all[i].worldToLocalMatrix * t.localToWorldMatrix;
             mesh.bindposes = bind;
-            var r = t.gameObject.AddComponent<SkinnedMeshRenderer>();
+            var r =t.gameObject.AddComponent<SkinnedMeshRenderer>();
             r.sharedMesh = mesh;
             r.bones = all;
             r.rootBone = this[B.Hips];

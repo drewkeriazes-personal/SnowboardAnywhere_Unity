@@ -195,6 +195,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             Draw(r, dt, tuck, grab, seated);
             Rig.DriveCorrectives(); // last: after the pose, the IK, the ragdoll and the cloth
+            if (!fitWind) return;
+            Rig.FitBillow(); // on the mesh as drawn, its shape keys and all
+            fitWind = false;
         }
 
         void Draw(SimRider r, float dt, bool tuck, bool grab, bool seated)
@@ -205,7 +208,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             this.seated = seated;
             // FEAT-139: a snowboard is drawn turned round riding switch or goofy (not both); skis and the chair never are
             Facing = Board && !seated && r.Switch != r.Goofy ? -1 : 1;
-            if (DrawOnFoot(r, dt, seated)) return;
+            if (DrawOnFoot(r, dt, seated)) { PinCloth(); return; }
             // on foot with no ground to walk on (no gait) the board sits at the sim's height
             bool strapped = r.FootU <= 0;
             if (strapped || Bumps == null) Absorb.Update(seated ? null : Bumps, r, dt);
@@ -252,6 +255,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var branch = r.Crashed > 0 ? PoseBranch.Crash : !r.OnGround ? PoseBranch.Air : PoseBranch.Snow;
             BodyLayer(r, dt, free, yaw, roll, branch);
             Settle(r, dt, tuck, grab, free, pv);
+            PinCloth();
         }
 
         /// <summary>

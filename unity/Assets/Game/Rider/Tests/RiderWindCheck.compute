@@ -1,0 +1,22 @@
+// Runs RiderWind.hlsl's RiderWindOffset on the GPU for RiderWindTests, in an identity object space (these four stand in
+// for URP's transforms, which the shipped passes take from the draw)
+#pragma kernel Offset
+
+float3 TransformObjectToWorld(float3 p) { return p; }
+float3 TransformObjectToWorldNormal(float3 n) { return normalize(n); }
+float3 TransformWorldToObjectDir(float3 d, bool doNormalize) { return d; }
+float3 SafeNormalize(float3 v) { return v * rsqrt(max(1e-12, dot(v, v))); }
+
+#include "../Resources/RiderWind.hlsl"
+
+StructuredBuffer<float4> In0;   // position, mask
+StructuredBuffer<float4> In1;   // normal, reach
+RWStructuredBuffer<float4> Out; // the offset, 0
+
+[numthreads(64, 1, 1)]
+void Offset(uint3 id : SV_DispatchThreadID)
+{
+    float4 a = In0[id.x];
+    float4 b = In1[id.x];
+    Out[id.x] = float4(RiderWindOffset(a.xyz, b.xyz, a.w, b.w) - a.xyz, 0);
+}

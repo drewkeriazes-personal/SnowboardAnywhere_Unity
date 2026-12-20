@@ -97,7 +97,7 @@ Shader "SnowboardAnywhere/RiderSnow"
                 Attributes a;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, a);
-                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r), 1);
+                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r, v.color.a), 1);
                 a.normalOS = v.normalOS;
                 a.tangentOS = v.tangentOS;
                 a.texcoord = v.color.rg;
@@ -189,7 +189,7 @@ Shader "SnowboardAnywhere/RiderSnow"
                 Attributes a;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, a);
-                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r), 1);
+                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r, v.color.a), 1);
                 a.normalOS = v.normalOS;
                 a.texcoord = v.texcoord;
                 return ShadowPassVertex(a);
@@ -233,7 +233,7 @@ Shader "SnowboardAnywhere/RiderSnow"
                 Attributes a;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, a);
-                a.position = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r), 1);
+                a.position = float4(RiderWindOffset(v.positionOS.xyz, v.normalOS, v.color.r, v.color.a), 1);
                 a.texcoord = v.texcoord;
                 return DepthOnlyVertex(a);
             }
@@ -280,7 +280,7 @@ Shader "SnowboardAnywhere/RiderSnow"
                 Attributes a;
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_TRANSFER_INSTANCE_ID(v, a);
-                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normal, v.color.r), 1);
+                a.positionOS = float4(RiderWindOffset(v.positionOS.xyz, v.normal, v.color.r, v.color.a), 1);
                 a.tangentOS = v.tangentOS;
                 a.texcoord = v.texcoord;
                 a.normal = v.normal;

@@ -26,8 +26,14 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>the clothes swing on their chains; false leaves them at rest (a ghost far from the camera, the menu's)</summary>
         public bool Cloth { get; set; } = true;
-        /// <summary>a view's first frame since a new rig: the chains start at rest</summary>
+        /// <summary>a view's first riding frame since a new rig: the chains start at rest and the wind fits the pose</summary>
         bool clothFresh = true;
+        /// <summary>
+        /// the wind's room is fitted at the end of this frame, once the corrective shape keys are driven (RiderView.Update),
+        /// so it is measured on the mesh as drawn: on a new rig's first frame the keys are still at 0, and the knees' and
+        /// hips' keys move the pants cuffs a centimetre toward the bindings
+        /// </summary>
+        bool fitWind;
         Vector3 clothAt;
 
         /// <summary>
@@ -40,6 +46,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             var at = Group.position;
             bool jump = (at - clothAt).magnitude > ClothTeleport + 2 * (float)r.Speed * dt;
             bool reset = clothFresh || jump || !Cloth;
+            if (clothFresh && Windy) fitWind = true; // the wind's room in the riding pose, once per rig
             clothAt = at;
             clothFresh = false;
             if (reset)

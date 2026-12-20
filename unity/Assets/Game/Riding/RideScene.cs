@@ -210,20 +210,22 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>U-41: the terrain round the camera, with the mogul season (U-43); the wells come with the trees</summary>
         void BuildTerrain(PackStream stream, Material material)
         {
+            RiderView.Flutter = Knobs("wind", _options.Wind, WindTune.Parse, WindTune.Default); // the clothes', with the other boot knobs
             Terrain = Child<TerrainLod>("Terrain");
             Terrain.material = material;
             Terrain.focus = _cam.transform;
-            Terrain.Init(stream, !_options.NoTreeLines, MogulShapeOption()); // TS Pack.treeLines: the worn lines' moguls go with them
+            var moguls = Knobs("mogulShape", _options.MogulShape, MogulShape.Parse, MogulShape.Default);
+            Terrain.Init(stream, !_options.NoTreeLines, moguls); // TS Pack.treeLines: the worn lines' moguls go with them
         }
 
-        /// <summary>-mogulShape, or the default shape when it is absent or does not parse</summary>
-        MogulShape MogulShapeOption()
+        /// <summary>a boot option's knobs, or <paramref name="fallback"/> when it is absent or does not parse</summary>
+        static T Knobs<T>(string name, string text, Func<string, T> parse, T fallback)
         {
-            try { return MogulShape.Parse(_options.MogulShape); }
+            try { return parse(text); }
             catch (FormatException e)
             {
-                Debug.LogWarning($"-mogulShape ignored: {e.Message}");
-                return MogulShape.Default;
+                Debug.LogWarning($"-{name} ignored: {e.Message}");
+                return fallback;
             }
         }
 
