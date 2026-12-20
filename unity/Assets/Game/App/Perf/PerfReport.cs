@@ -46,6 +46,13 @@ namespace SnowboardAnywhere.Game.App
         public List<PassCost> passes = new List<PassCost>();
         /// <summary>ride rows: where the rider ended, pack metres, and how fast</summary>
         public double x, y, speedKmh;
+        /// <summary>ride rows: the rider's physics steps since its last place, and those that read a coarser set than 1 m</summary>
+        public int steps, coarseSteps;
+        /// <summary>
+        /// height reads in the row's window (a ride row's from the rider's last place) that fell back past an unloaded finer
+        /// tile: in the rider's physics step, and every other (cameras, tracks, the terrain's chunk builds)
+        /// </summary>
+        public int physicsFallbacks, otherFallbacks;
         /// <summary>the tiles that landed from the row's start (its settle included) to its end, per set</summary>
         public List<TileRow> tiles = new List<TileRow>();
         /// <summary>
