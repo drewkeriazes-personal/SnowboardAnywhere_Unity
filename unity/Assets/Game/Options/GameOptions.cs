@@ -88,6 +88,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("mogulShape", OptionKind.Text, false,
                 "the mogul shape knobs over the default shape, e.g. height=1.4,drop=0.7 (any subset), or ported for TS's field "
                 + "(ported,height=1.4 for it taller; Sim.MogulShape)"),
+            new OptionSpec("wind", OptionKind.Text, false,
+                "the clothes' flutter knobs over the defaults, e.g. amp=0.08,rate=0.4 (any subset of amp, rate, from, full, baggy; "
+                + "RiderBody.WindTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
@@ -337,6 +340,8 @@ namespace SnowboardAnywhere.Game.Options
         public bool NoMoguls => Has("nomoguls");
         /// <summary>as given; Sim.MogulShape.Parse reads it</summary>
         public string MogulShape => Text("mogulShape");
+        /// <summary>as given; RiderBody.WindTune.Parse reads it</summary>
+        public string Wind => Text("wind");
         public bool NoTreeLines => Has("notreelines");
         public bool NoTrim => Has("notrim");
         public bool EvenStems => Has("evenstems");

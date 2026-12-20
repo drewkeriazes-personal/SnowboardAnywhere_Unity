@@ -8,9 +8,10 @@ using Object = UnityEngine.Object;
 namespace SnowboardAnywhere.Game.RiderBody.Tests
 {
     /// <summary>
-    /// The clothes' wind (FEAT-730) and the style pass (FEAT-734): only the player's view writes the global, a ghost's view its own materials, the wind is
-    /// the apparent wind of the sim's velocity (none at rest, none from a NaN), and every pass that draws the rider is
-    /// RiderSnow's own, so the shadow and the depth move with the cloth. The flutter itself is on Drew's GPU.
+    /// The clothes' wind and the style pass: only the player's view writes the global, a ghost's view its own materials, the
+    /// wind is the flap downwind of the sim's velocity for the rider's fit (none at rest, none from a NaN), and every pass
+    /// that draws the rider is RiderSnow's own, so the shadow and the depth move with the cloth. The flutter itself is on
+    /// Drew's GPU.
     /// </summary>
     public sealed class RiderWindTests
     {
@@ -29,6 +30,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             foreach (var o in made) Object.DestroyImmediate(o);
             views.Clear(); made.Clear();
             Shader.SetGlobalVector(WindId, Vector4.zero);
+            RiderView.Flutter = WindTune.Default;
         }
 
         RiderView View(Material[] mats = null)
@@ -50,16 +52,46 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             for (int i = 0; i < 5; i++) view.Update(r, 1 / 60f, false, false);
         }
 
+        /// <summary>the full flap (m) for a rider of this look at this speed</summary>
+        static float Flap(RiderLook look, double speed) => (float)RiderView.Flutter.Flap(speed, look.Fit);
+
         [Test]
-        public void PlayerWritesTheApparentWind()
+        public void PlayerWritesTheFlapDownwind()
         {
             var view = View();
             Ride(view, 12, 5);
             var w = Shader.GetGlobalVector(WindId);
-            Assert.AreEqual(-12, w.x, 1e-4f, "pack x is Unity x");
-            Assert.AreEqual(0, w.y, 1e-4f);
-            Assert.AreEqual(-5, w.z, 1e-4f, "pack y (north) is Unity z");
-            Assert.Greater(w.w, 0, "the view's clock");
+            float flap = Flap(view.Rig.Look, 13);
+            Assert.Greater(flap, 0);
+            Assert.AreEqual(-12 / 13f * flap, w.x, 1e-5f, "pack x is Unity x, against the travel");
+            Assert.AreEqual(0, w.y, 1e-5f);
+            Assert.AreEqual(-5 / 13f * flap, w.z, 1e-5f, "pack y (north) is Unity z");
+            Assert.Greater(w.w, 0, "the wave's phase");
+        }
+
+        [Test]
+        public void TheKnobsReachTheShader()
+        {
+            var calm = View();
+            Ride(calm, 10, 0);
+            RiderView.Flutter = WindTune.Parse("amp=0.1,rate=2,baggy=1");
+            var view = View();
+            Ride(view, 10, 0);
+            Assert.AreEqual(-0.1f, view.Wind.x, 1e-5f, "full at 10 m/s, x1 on any fit");
+            Assert.AreEqual(calm.Wind.w * 2 / (float)WindTune.Default.Rate, view.Wind.w, 1e-5f, "the phase runs at the rate");
+        }
+
+        [Test]
+        public void ALookChangeFlapsFromTheNextFrame()
+        {
+            var view = View();
+            var tight = new RiderLook(HeadPiece.Helmet, HandPiece.Gloves, TopFit.Shell, BottomFit.Slim);
+            Ride(view, 9, 0);
+            Assert.AreEqual(Flap(RiderLook.Default, 9), -view.Wind.x, 1e-6f, "the default rider is baggy");
+            view.SetLook(tight);
+            Ride(view, 9, 0);
+            Assert.AreEqual(Flap(tight, 9), -view.Wind.x, 1e-6f, "a tight shell");
+            Assert.Less(Flap(tight, 9), Flap(RiderLook.Default, 9), "a tight shell flaps less than baggy");
         }
 
         [Test]
@@ -80,7 +112,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var view = View(mats);
             Ride(view, 0, 9);
             Assert.AreEqual(Sentinel, Shader.GetGlobalVector(WindId), "the player's global untouched");
-            foreach (var m in mats) Assert.AreEqual(-9, m.GetVector(WindId).z, 1e-4f, m.name);
+            Assert.AreEqual(-Flap(view.Rig.Look, 9), view.Wind.z, 1e-6f, "the same flap as a player of its fit and speed");
+            foreach (var m in mats) Assert.AreEqual(view.Wind, m.GetVector(WindId), m.name);
         }
 
         [Test]
@@ -98,6 +131,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Ride(view, double.NaN, 3);
             var w = view.Wind;
             Assert.IsTrue(float.IsFinite(w.x) && float.IsFinite(w.y) && float.IsFinite(w.z), w.ToString());
+            Assert.AreEqual(Vector3.zero, (Vector3)w, "no flap from a NaN");
         }
 
         [TestCase("SnowboardAnywhere/RiderSnow", TestName = "RiderSnow compiles")]
