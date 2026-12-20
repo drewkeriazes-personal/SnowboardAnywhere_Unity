@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Game.Monster
     /// U-63: all the Outrun monsters in the scene (TS world/Monster.ts Monsters): one view per sim monster, made on its
     /// first frame and kept hidden for the next run, posed from the sim each frame, and a big footprint per footfall
     /// (TS's second Bootprints at 3.2 times a boot, here flat dents in a ring buffer, no fill-in or overlap press).
-    /// Not ported: the snow spray (Puffs) and the tree cracks (FEAT-101), which wait for the particles port.
+    /// The trunks they snap are heard through Sim's TreeCracks; their snow spray (Puffs) waits for the particles port.
     /// </summary>
     public sealed class Monsters
     {

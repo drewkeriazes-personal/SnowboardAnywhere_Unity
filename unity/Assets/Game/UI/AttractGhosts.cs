@@ -121,6 +121,17 @@ namespace SnowboardAnywhere.Game.UI
         public RiderView View(int i) => _ghosts[i].View;
         public float Alpha(int i) => _ghosts[i].Alpha;
 
+        /// <summary>a ghost drawn and showing in `cam`'s frame (TS anyInView): the menu keeps its still only without one</summary>
+        public bool AnyInView(Camera cam)
+        {
+            GeometryUtility.CalculateFrustumPlanes(cam, _planes);
+            foreach (var g in _ghosts)
+                if (g.View.Group.gameObject.activeSelf && g.Alpha > 0.05f
+                    && GeometryUtility.TestPlanesAABB(_planes, new Bounds(g.View.Group.position + Vector3.up, Vector3.one * (2 * GhostR))))
+                    return true;
+            return false;
+        }
+
         /// <summary>every take from its start, its window fitted to the camera on the shot's start pose</summary>
         public void Restart(Camera cam)
         {

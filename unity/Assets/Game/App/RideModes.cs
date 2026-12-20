@@ -160,7 +160,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>F, or L3: Outrun's boost while a run is on (TS OutrunMode.boostKey)</summary>
         public void BoostKey()
         {
-            if (OutrunRunning) Outrun.boost();
+            if (OutrunRunning) _outrunMode.Boost();
         }
 
         /// <summary>a map drop-in: the rider there, the new start saved; a trial start (<paramref name="course"/>) rides it</summary>
@@ -303,13 +303,40 @@ namespace SnowboardAnywhere.Game.App
             if (!held)
             {
                 _host.Ride(dt, input, interact);
-                if (!(_mode is OutrunMode)) _host.CountRun(dt); // TS Modes.countsRunStats
+                if (!OutrunRunning) _host.CountRun(dt); // TS Modes.countsRunStats: not while an Outrun is on
             }
             else ride.Hold(); // TS's eaten drive runs no lift
             bool onLift = ride.OnLift;
             _host.FeedPad(dt, !held && !_host.Detached && !onLift && !rider.Unstrapped);
-            _mode.Frame(ride, dt, input.Tuck);
-            if (_mode != _trialMode && TrialsOn) _trialMode.Frame(ride, dt, input.Tuck); // TS Modes.order: free, outrun, trials
+            ModesFrame(ride, dt, input.Tuck, onLift, held);
+        }
+
+        /// <summary>
+        /// One frame behind the map (TS MapState's `hold` drive): the rider does not step, but a lift ride carries on and
+        /// the run stats count as in a ride frame, or, caught, the eat holds the rider (TS's `eaten` drive runs no lift and
+        /// counts nothing); then the modes run on as in a ride frame, so the chase, the eat and its card, the trial beside
+        /// the mode and the yeti go on under the map (TS RideFrame.update runs modes.update whatever the drive). The map
+        /// has the keys, so nothing tucks.
+        /// </summary>
+        public void MapFrame(double dt)
+        {
+            var ride = Ride;
+            bool held = _mode != null && _mode.HoldsRider;
+            if (held) ride.Hold();
+            else _host.Held(dt);
+            if (_mode == null) return;
+            if (!OutrunRunning) _host.CountRun(dt); // TS RUNS.hold counts the run stats (a caught rider is in an Outrun)
+            ModesFrame(ride, dt, false, ride.OnLift, held);
+        }
+
+        /// <summary>
+        /// the mode's frame and the trial beside it, the yeti, the rider the mode holds, then the end of the frame (the
+        /// sounds hear the hits, which are then cleared) and the people round the rider (TS people.maintain)
+        /// </summary>
+        void ModesFrame(IRide ride, double dt, bool tuck, bool onLift, bool held)
+        {
+            _mode.Frame(ride, dt, tuck);
+            if (_mode != _trialMode && TrialsOn) _trialMode.Frame(ride, dt, tuck); // TS Modes.order: free, outrun, trials
             _host.YetiFrame(dt, OutrunRunning, onLift, !_host.Detached && _host.RopeVisible, false);
             _mode.DrawHeld((float)dt);
             _host.HoldPowder(held || Eating);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using SnowboardAnywhere.Game.Audio.Chase;
 using SnowboardAnywhere.Game.Audio.Music;
 using SnowboardAnywhere.Game.Packs;
 using SnowboardAnywhere.Sim;
@@ -18,10 +19,11 @@ namespace SnowboardAnywhere.Game.Audio
     /// both in OnAudioFilterRead, and the volume goes to the mixer's MusicVolume. N (or the pad's D-pad down, TS's
     /// track action) skips to the next track while <see cref="TrackKeyActive"/>, and each new track shows TS's
     /// now-playing toast for 4 s.
-    /// Files: .ogg, .wav, .mp3 and .aif / .aiff (Unity's decoders on Windows and macOS).
+    /// Files: .ogg, .wav, .mp3 and .aif / .aiff (Unity's decoders on Windows and macOS). Outrun stages it, scratches it to
+    /// a stop when caught and resumes it after the run (<see cref="IChaseMusic"/>).
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
-    public sealed class MusicPlayer : MonoBehaviour, IMusicOut, IMusicHost
+    public sealed class MusicPlayer : MonoBehaviour, IMusicOut, IMusicHost, IChaseMusic
     {
         /// <summary>the player's music folder: SBA_MUSIC, else &lt;persistentDataPath&gt;/music</summary>
         public static string OwnFolder
@@ -84,6 +86,10 @@ namespace SnowboardAnywhere.Game.Audio
         float[] mono = new float[0];
         volatile bool builtin;
         bool filePlaying, failPending;
+        /// <summary>caught in Outrun: the file track is held paused (or held unstarted while it loads) until Resume</summary>
+        bool held, startOnResume;
+        /// <summary>when the record scratch began (realtime s), -1 when none is winding down</summary>
+        float scratchFrom = -1;
 
         public bool builtinPlaying { get { lock (gate) return jukebox.playing; } }
 
@@ -142,6 +148,63 @@ namespace SnowboardAnywhere.Game.Audio
         {
             lock (gate) bus.Stage(gain, lowpass);
             ApplyGain();
+        }
+
+        /// <summary>TS scratchStop's wind-down (s) and the slowest rate before the pause (TS performance.now, playbackRate)</summary>
+        const float ScratchSeconds = 0.4f, ScratchSlowest = 0.1f;
+
+        /// <summary>a file track is held by the record scratch until the run ends</summary>
+        public bool Held => held;
+
+        void IChaseMusic.Stage(double gain, double lowpass) => SetMusicStage(gain, lowpass);
+
+        /// <summary>
+        /// Caught (TS scratchStop): a file track winds down to a tenth of its speed over 0.4 s and pauses (one still loading
+        /// waits unstarted), and the jukebox stops dead; the queue stays where it is until <see cref="Resume"/>.
+        /// </summary>
+        public void ScratchStop()
+        {
+            if (filePlaying || loading != null)
+            {
+                held = true;
+                if (src.isPlaying) scratchFrom = Time.realtimeSinceStartup;
+            }
+            lock (gate) jukebox.Stop();
+        }
+
+        /// <summary>
+        /// After an Outrun run (TS resumeMusic): the stage back to full and open, a held file track playing on, else, with
+        /// the jukebox silent, the music started again.
+        /// </summary>
+        public void Resume()
+        {
+            SetMusicStage(1, MusicBus.OPEN);
+            scratchFrom = -1;
+            src.pitch = 1;
+            bool wasHeld = held;
+            held = false;
+            if (queue.source == "off") return;
+            var it = queue.qi < queue.queue.Count ? queue.queue[queue.qi] : null;
+            if (it?.track != null)
+            {
+                if (!wasHeld || src.clip == null) return; // still loading: it starts when it arrives
+                if (startOnResume) src.Play();
+                else src.UnPause();
+                startOnResume = false;
+            }
+            else if (!builtinPlaying) queue.StartMusic();
+        }
+
+        /// <summary>the record scratch's wind-down, a frame of it</summary>
+        void Scratch()
+        {
+            if (scratchFrom < 0) return;
+            float u = Mathf.Min(1, (Time.realtimeSinceStartup - scratchFrom) / ScratchSeconds);
+            src.pitch = Mathf.Max(ScratchSlowest, 1 - u);
+            if (u < 1) return;
+            src.Pause();
+            src.pitch = 1;
+            scratchFrom = -1;
         }
 
         /// <summary>the music's gain behind the pause menu, a share of its volume (TS PausedState setDuck)</summary>
@@ -227,6 +290,9 @@ namespace SnowboardAnywhere.Game.Audio
             failPending = false;
             filePlaying = false;
             builtin = false;
+            held = startOnResume = false; // a new track (N, a settings change) plays at its own speed
+            scratchFrom = -1;
+            src.pitch = 1;
             src.Stop();
             var old = src.clip;
             src.clip = null;
@@ -240,9 +306,14 @@ namespace SnowboardAnywhere.Game.Audio
         public void Tick()
         {
             if (TrackKeyActive && track.WasPressedThisFrame()) queue.NextTrack();
+            Scratch();
             if (loading != null && loading.isDone) Loaded();
             if (failPending) { failPending = false; queue.TrackFailed(); }
-            else if (filePlaying && !src.isPlaying && src.clip != null) { filePlaying = false; queue.Advance(); }
+            else if (filePlaying && !held && !src.isPlaying && src.clip != null) // a held track is paused, not over
+            {
+                filePlaying = false;
+                queue.Advance();
+            }
             bool ended;
             lock (gate) ended = jukebox.TakeEnded();
             if (ended) queue.Advance();
@@ -257,8 +328,9 @@ namespace SnowboardAnywhere.Game.Audio
             if (clip == null || clip.loadState == AudioDataLoadState.Failed || clip.length <= 0) { failPending = true; return; }
             src.clip = clip;
             src.loop = false;
-            src.Play();
             filePlaying = true;
+            if (held) startOnResume = true; // caught while it loaded: it waits for the run to end
+            else src.Play();
             queue.TrackPlaying();
         }
 

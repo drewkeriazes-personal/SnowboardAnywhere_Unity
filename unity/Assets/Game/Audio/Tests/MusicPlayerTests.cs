@@ -60,18 +60,22 @@ namespace SnowboardAnywhere.Game.Audio.Tests
                 Debug.Log($"[music] jukebox rms {sum / 120:F3} over {120 * 1024 / 48000.0:F1} s");
                 Assert.That(sum / 120, Is.GreaterThan(0.005), "the jukebox renders");
 
+                // the playlist plays shuffled: it starts on either tone, N plays the other, and the next lap never
+                // opens on the one that closed the last
+                const string a = "♫ A 440 by a sine · Test tones", b = "♫ tones/b · Test tones";
                 p.Apply(0.5, false, "files", "Test tones");
-                Assert.That(p.toast, Is.EqualTo("♫ A 440 by a sine · Test tones"));
-                yield return Until(p, () => src.clip != null && src.clip.name != "Jukebox", "a.wav loads");
+                string first = p.toast;
+                Assert.That(first, Is.EqualTo(a).Or.EqualTo(b));
+                yield return Until(p, () => src.clip != null && src.clip.name != "Jukebox", "the first tone loads");
                 Debug.Log($"[music] loaded {src.clip.length:F2} s at {src.clip.frequency} Hz, playing {src.isPlaying}");
                 Assert.That(src.clip.length, Is.EqualTo(3).Within(0.01));
                 Assert.That(src.clip.frequency, Is.EqualTo(22050));
                 Assert.That(p.builtinPlaying, Is.False);
 
                 p.queue.NextTrack(); // what N does
-                Assert.That(p.toast, Is.EqualTo("♫ tones/b · Test tones"));
-                yield return Until(p, () => src.clip != null, "b.wav loads");
-                Assert.That(src.clip.length, Is.EqualTo(3).Within(0.01), "b.wav, streamed");
+                Assert.That(p.toast, Is.EqualTo(first == a ? b : a));
+                yield return Until(p, () => src.clip != null, "the second tone loads");
+                Assert.That(src.clip.length, Is.EqualTo(3).Within(0.01), "the second tone, streamed");
                 // a streamed clip has no samples to read back (GetData), so the low-pass gets b.wav's tone as written
                 var data = new float[3 * 22050];
                 for (int i = 0; i < data.Length; i++) data[i] = (float)(Math.Sin(2 * Math.PI * 660 * i / 22050) * 0.5);
@@ -87,8 +91,8 @@ namespace SnowboardAnywhere.Game.Audio.Tests
                 Assert.That(Rms(tone), Is.LessThan(Rms(data) * 0.5));
                 p.SetMusicStage(1, MusicBus.OPEN);
 
-                p.queue.NextTrack(); // the playlist loops
-                Assert.That(p.toast, Is.EqualTo("♫ A 440 by a sine · Test tones"));
+                p.queue.NextTrack(); // the playlist loops, reshuffled
+                Assert.That(p.toast, Is.EqualTo(first));
 
                 p.Apply(0.5, false, "files", "Metal");
                 Assert.That(p.toast, Does.EndWith("(built-in) · Metal"));

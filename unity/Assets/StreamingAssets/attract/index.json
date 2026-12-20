@@ -120,6 +120,36 @@
         "line2-r-yellow-lead.json",
         "line2-r-yellow-mate.json"
       ]
+    },
+    "engines": {
+      "unity": {
+        "stills": [
+          "back-bowls"
+        ],
+        "looks": {
+          "back-bowls": {
+            "code": "e66faa84a877c8ee",
+            "pack": "20261220T192835Z-467195",
+            "shot": {
+              "x": -727,
+              "y": 524,
+              "h": 150,
+              "pitch": -12,
+              "fov": 50,
+              "eye": 9,
+              "conditions": {
+                "clouds": "off",
+                "timeOfDay": 11,
+                "month": 2,
+                "newSnow": "none",
+                "snowDay": "mid",
+                "valleyFog": false,
+                "cloudTime": 0
+              }
+            }
+          }
+        }
+      }
     }
   },
   "breckenridge": {
@@ -219,6 +249,36 @@
         "top-of-imperial-bowl-green-1.json",
         "top-of-imperial-bowl-green-2.json"
       ]
+    },
+    "engines": {
+      "unity": {
+        "stills": [
+          "top-of-imperial-bowl"
+        ],
+        "looks": {
+          "top-of-imperial-bowl": {
+            "code": "e66faa84a877c8ee",
+            "pack": "20261220T185156Z-e81e55",
+            "shot": {
+              "x": -1710.9,
+              "y": -222,
+              "h": 145.4,
+              "pitch": -27.5,
+              "fov": 75,
+              "eye": 13.71,
+              "conditions": {
+                "clouds": "scattered",
+                "timeOfDay": "pack",
+                "month": 2,
+                "newSnow": "none",
+                "snowDay": "mid",
+                "valleyFog": false,
+                "cloudTime": 0
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

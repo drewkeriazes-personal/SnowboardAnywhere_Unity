@@ -23,6 +23,42 @@ namespace SnowboardAnywhere.Game.RiderBody
     public enum RiderModel { Original, V1, V2, V3 }
 
     /// <summary>
+    /// What a body can wear, each list in the order the settings show it, its first entry the one the rig falls back to.
+    /// Original builds every piece and fit in code; a modelled body has one fit (a shell jacket over wide pants) and only
+    /// the head and hand variants its file carries (RiderRigModel swaps them in), which <see cref="ModelVariants"/> reads.
+    /// </summary>
+    public sealed class RiderPieces
+    {
+        public const TopFit ModelTop = TopFit.Shell;
+        public const BottomFit ModelBottom = BottomFit.Baggy;
+
+        /// <summary>whether a modelled round's file has its beanie and its mitts; none until the Unity side reads the files</summary>
+        public static Func<RiderModel, (bool beanie, bool mitts)> ModelVariants = _ => (false, false);
+
+        public IReadOnlyList<HeadPiece> Heads { get; }
+        public IReadOnlyList<HandPiece> Hands { get; }
+        public IReadOnlyList<TopFit> Tops { get; }
+        public IReadOnlyList<BottomFit> Bottoms { get; }
+
+        RiderPieces(HeadPiece[] heads, HandPiece[] hands, TopFit[] tops, BottomFit[] bottoms)
+        {
+            Heads = heads; Hands = hands; Tops = tops; Bottoms = bottoms;
+        }
+
+        public static RiderPieces Of(RiderModel model)
+        {
+            if (model == RiderModel.Original)
+                return new RiderPieces(new[] { HeadPiece.Helmet, HeadPiece.Beanie, HeadPiece.Hood, HeadPiece.Bare },
+                    new[] { HandPiece.Gloves, HandPiece.Mitts }, new[] { TopFit.Shell, TopFit.Puffy, TopFit.Hoodie, TopFit.TallTee },
+                    new[] { BottomFit.Baggy, BottomFit.Shell, BottomFit.Slim });
+            var (beanie, mitts) = ModelVariants(model);
+            return new RiderPieces(beanie ? new[] { HeadPiece.Helmet, HeadPiece.Beanie } : new[] { HeadPiece.Helmet },
+                mitts ? new[] { HandPiece.Gloves, HandPiece.Mitts } : new[] { HandPiece.Gloves },
+                new[] { ModelTop }, new[] { ModelBottom });
+        }
+    }
+
+    /// <summary>
     /// A fit as the rig builds it (FEAT-596): a scale per region on the ring radii, and how far the hem hangs. The torso
     /// and arm scales are the top's, the thigh, knee, shin and cuff scales the bottom's; the knee and elbow rings are
     /// scaled less so a bent joint does not poke through.
@@ -97,16 +133,20 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// the fit's shape for the rig; a modelled body has one fit, a shell jacket over wide pants, which the deck clearance
         /// reads as the baggy fit
         /// </summary>
-        public FitShape Fit => Model == RiderModel.Original ? FitShape.Of(Top, Bottom) : FitShape.Of(TopFit.Shell, BottomFit.Baggy);
+        public FitShape Fit => Model == RiderModel.Original ? FitShape.Of(Top, Bottom) : FitShape.Of(RiderPieces.ModelTop, RiderPieces.ModelBottom);
 
         /// <summary>
         /// the look in the outfit setting (`head`, `hands`, `top`, `bottom`, `onePiece`, `model`); null, or a key missing or
-        /// unknown, gives the default's
+        /// unknown, gives the default's. The settings offer Original (with or without the v1 body) and v3, so a saved v2
+        /// rides as v3.
         /// </summary>
         public static RiderLook FromOutfit(IDictionary<string, object> outfit) =>
             new RiderLook(Parse(outfit, "head", Default.Head), Parse(outfit, "hands", Default.Hands), Parse(outfit, "top", Default.Top),
                 Parse(outfit, "bottom", Default.Bottom), outfit != null && outfit.TryGetValue("onePiece", out var one) && one is bool b ? b : Default.OnePiece,
-                Parse(outfit, "model", Default.Model));
+                Offered(Parse(outfit, "model", Default.Model)));
+
+        /// <summary>the body a saved model rides as: v2 is no longer offered, and v3 is its next round</summary>
+        public static RiderModel Offered(RiderModel saved) => saved == RiderModel.V2 ? RiderModel.V3 : saved;
 
         /// <summary>this look with another body</summary>
         public RiderLook WithModel(RiderModel model) => new RiderLook(Head, Hands, Top, Bottom, OnePiece, model);

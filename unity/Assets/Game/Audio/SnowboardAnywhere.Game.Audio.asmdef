@@ -7,6 +7,7 @@
         "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.Audio.Music",
+        "SnowboardAnywhere.Game.Audio.Chase",
         "SnowboardAnywhere.Game.Packs",
         "Unity.InputSystem"
     ],

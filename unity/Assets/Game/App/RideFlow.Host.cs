@@ -55,8 +55,9 @@ namespace SnowboardAnywhere.Game.App
             {
                 seed = OutrunSeed,
             };
-            return new OutrunMode(sim, new OutrunView(session.Ground, _scene, _cam), OnOutrunEvent, OutrunOptions,
-                _config.EscapedCardAfter, Debug.Log);
+            var chase = _scene.Chase != null ? _scene.Chase.Audio : null;
+            return new OutrunMode(sim, new OutrunView(session.Ground, session.Colliders.Collider, _scene, _cam, chase), OnOutrunEvent,
+                OutrunOptions, _config.EscapedCardAfter, Debug.Log, chase);
         }
 
         /// <summary>the trial's news: the HUD's panel (and a start's GO), a start's sound, then the rumble (TS's order)</summary>
@@ -161,6 +162,7 @@ namespace SnowboardAnywhere.Game.App
         bool IRideHost.RopeVisible => _scene.RopeVisible;
         void IRideHost.FovBoost(float degrees) => _scene.FovBoost = degrees;
         void IRideHost.Ride(double dt, Sim.Input input, bool interact) => _scene.Ride(dt, input, interact);
+        void IRideHost.Held(double dt) => _scene.Held(dt);
         void IRideHost.FeedPad(double dt, bool riding) => FeedPad(dt, riding);
         void IRideHost.HoldPowder(bool held) => _scene.HoldPowder(held);
         void IRideHost.EndFrame(double dt) => _scene.EndFrame(dt);
