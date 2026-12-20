@@ -6,6 +6,7 @@ using System.Threading;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -14,7 +15,7 @@ namespace SnowboardAnywhere.Game.Roads.EditorTests
 {
     /// <summary>
     /// <see cref="Drape"/> on synth's terrain (skipped without packs/synth): a grid of points over the bump chunks round
-    /// the start stays on the drawn surface while a new mogul season rebuilds those chunks in place, both for a drape
+    /// the moguls set's strongest cell stays on the drawn surface while a new mogul season rebuilds those chunks in place, both for a drape
     /// updated every frame (the roads) and for one updated only afterwards (the piste overlay while hidden).
     /// </summary>
     public sealed class DrapeTests
@@ -34,12 +35,12 @@ namespace SnowboardAnywhere.Game.Roads.EditorTests
             terrain.slug = "synth";
             terrain.maxBuilds = int.MaxValue;
             terrain.maxUploads = int.MaxValue;
-            terrain.Init();
-            Assert.IsTrue(terrain.Moguls.Any, "synth has moguls");
+            var stream = PackStream.Open("synth");
+            Assert.IsNotNull(stream.Reader.Moguls, "synth has a moguls set");
+            var (sx, sy) = StrongestMoguls(stream.Reader.Moguls);
+            terrain.Init(stream);
             double creep = TerrainMoguls.SeasonCreep(2, 2026);
             terrain.SetMoguls(1, creep);
-            var p = terrain.Pack;
-            double sx = p.Meta.StartX, sy = p.Meta.StartY;
             var focus = WorldFrame.ToUnity(sx, sy, terrain.Tiles.GroundNow(sx, sy) + 1.7);
             Settle(focus, null);
 
@@ -72,6 +73,29 @@ namespace SnowboardAnywhere.Game.Roads.EditorTests
             var after = every.mesh.vertices;
             Assert.Greater(Enumerable.Range(0, after.Length).Count(i => Math.Abs(after[i].y - before[i]) > 0.01f), 0,
                 "the rebuild moved the surface under the drape");
+        }
+
+        /// <summary>
+        /// The centre-most of the set's strongest cells, every tile loaded: synth's start lies south of the set, where the
+        /// bump chunks have no amplitude and a new season leaves their heights as they were.
+        /// </summary>
+        static (double x, double y) StrongestMoguls(MaskSet m)
+        {
+            m.LoadAll();
+            const double Step = 8;
+            var o = new double[4];
+            double x1 = m.Meta.MinX + m.Meta.TilesX * m.Size, y1 = m.Meta.MinY + m.Meta.TilesY * m.Size;
+            double cx = (m.Meta.MinX + x1) / 2, cy = (m.Meta.MinY + y1) / 2;
+            double best = 0, bestD = double.MaxValue, bx = cx, by = cy;
+            for (double y = m.Meta.MinY + Step / 2; y < y1; y += Step)
+                for (double x = m.Meta.MinX + Step / 2; x < x1; x += Step)
+                {
+                    double a = m.Sample(x, y, o)[0], d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                    if (a < best || a == best && d >= bestD) continue;
+                    best = a; bestD = d; bx = x; by = y;
+                }
+            Assert.Greater(best, 0.5, "synth's moguls set has a strong field");
+            return (bx, by);
         }
 
         void Settle(Vector3 focus, Action eachTick)
