@@ -333,7 +333,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Route walls, beacons, the ghost of your best | done | `G/Props/TrialRoute.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests` against TS vectors; the minimap's route line and flag: `MiniMap.cs`, `TrialRunTests` | #105, #412 |
 | Outrun: the chase, difficulties, base or Endless, its HUD and end card | done | `G/App/Modes.cs`; `OutrunRunTests.RunMatchesTs`, `OutrunTraceTests` | #53 |
 | Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #430 |
-| Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:89`) | #296 open |
+| Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:103`); its camera is TS's pose after the rig, and the 0.3x first half second is in (#296, `OutrunRunTests.RunMatchesTs`) | #296 |
 | Replay or rewind shakes trees without taking their snow | done | `RideScene.Replayed` brushes with `live` false; `ReplayRideTests.ReplayShakesTreesWithoutTakingSnow` | #381 |
 | Run stats: live run, run card, day totals, bests | done | `Sim/Gameplay/RunStats.cs`; `HudTests` | #57 |
 | **Sky, weather, cameras** | | | |

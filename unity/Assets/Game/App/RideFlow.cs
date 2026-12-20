@@ -123,6 +123,7 @@ namespace SnowboardAnywhere.Game.App
             _args = args;
             OutrunSeed = args.OutrunSeed;
             _modes = new RideModes(this);
+            scene.ModeCamera = _modes.AfterCamera;
             _lifts = new LiftFlow(_hud, settings, scene);
             _rideHud = new RideHud(_hud, settings, scene, cam);
             _overlays = new RideOverlays(_hud, settings, scene, cam);
