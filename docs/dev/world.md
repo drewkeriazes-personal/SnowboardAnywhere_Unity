@@ -30,7 +30,7 @@ MapPacker builds the packs and still calls the TS game's tools in places. Each d
 | --- | --- | --- | --- | --- |
 | Ride (`resort.py add --ride`, `pipeline/ride.py`) | `npx vite build`, `game/tools/shoot.mjs` | `--engine unity` runs `Game/Ride/Editor/RideCheck.cs` (`docs/dev/testing.md`); the TS engine is still the default | MapPacker#280 (closed) | T-04 |
 | Attract stage, the menu still | `game/tools/auto_attract.mjs` | `pipeline/unity_attract.py` runs `StillCapture` on the menu's shot into `attract/unity/` | MapPacker#282 (closed) | T-04 |
-| Attract stage, generated ghost takes | `auto_attract.mjs` with the `ghost_lines` bot | none yet: #628 | MapPacker#416 | when both land |
+| Attract stage, generated ghost takes | `auto_attract.mjs` with the `ghost_lines` bot | `Game/Ride/Editor/AttractRideTool.cs` rides the start run into `attract/` (`docs/dev/testing.md`) | MapPacker#416 | when MapPacker#416 lands |
 | Hand-made menus (`game/public/attract/`, `pack_report.py` line 17) | the takes and shots live in the TS repo | the takes move to MapPacker's `resorts/<slug>/`, Vail's re-recorded there: #248 | MapPacker#119 | when the files move |
 | Compare spots (`propose_spots.py`) | none since they moved to `resorts/<slug>/compare/` | `tools/unity_spots.mjs` shoots the same `spot.json` | MapPacker#279 (closed) | gone |
 | Render budgets (`checks.yml` `render-budgets`) | `game/tools/cishot.mjs` on SwiftShader | none: Unity can't run on a hosted runner without a paid seat (D7, `docs/dev/testing.md`); stills and budgets are Drew's GPU (`unity_spots.mjs`, `/perf-check`). A shortcut in `docs/port-decisions.md` | none | stays until T-04 or a paid seat |
