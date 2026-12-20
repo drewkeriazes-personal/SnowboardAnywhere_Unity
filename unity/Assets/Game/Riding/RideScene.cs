@@ -351,12 +351,24 @@ namespace SnowboardAnywhere.Game.Riding
             Trial.SetEnabled(false);
         }
 
+        /// <summary>-closeCam over the close camera's framing, or the framing alone when it is absent or does not parse</summary>
+        Framing CloseCamOption()
+        {
+            try { return Framing.Parse(_options.CloseCam, ChaseCamera.Close); }
+            catch (FormatException e)
+            {
+                Debug.LogWarning($"-closeCam ignored: {e.Message}");
+                return ChaseCamera.Close;
+            }
+        }
+
         /// <summary>U-59: the ride camera on the driver, run by <see cref="LateFrame"/>; U-58: the goggle lens on it</summary>
         void BuildCamera()
         {
             RideCamera = _cam.gameObject.AddComponent<RideCamera>();
             RideCamera.Target = Driver;
             RideCamera.HostDriven = true;
+            RideCamera.CloseView = CloseCamOption();
             _lens = _cam.gameObject.AddComponent<GoggleLens>();
             _lens.ThroughGoggles = false;
         }

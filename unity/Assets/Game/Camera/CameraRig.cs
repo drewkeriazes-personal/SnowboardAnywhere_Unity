@@ -36,6 +36,8 @@ namespace SnowboardAnywhere.Game.Cameras
         }
 
         public CameraMode mode { get => _core.Mode; set => _core.Mode = value; }
+        /// <summary>the close camera's framing (-closeCam's knobs over ChaseCamera.Close)</summary>
+        public Framing closeView { get => _core.CloseView; set => _core.CloseView = value; }
         /// <summary>the camera C last picked (TS settings.camera): free fly toggles back to it</summary>
         public CameraMode home { get => _core.Home; set => _core.Home = value; }
         /// <summary>base FOV for the chase cameras (TS settings.fov, default 68)</summary>

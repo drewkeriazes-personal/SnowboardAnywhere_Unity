@@ -91,6 +91,75 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.AreEqual((x, y, z, h), (p.Rider.X, p.Rider.Y, p.Rider.Z, p.Rider.Heading), "back at the sim pose");
         }
 
+        /// <summary>
+        /// a camera in <paramref name="mode"/> after 5 s riding the plane: metres to the rider's middle, degrees the view
+        /// looks down, and degrees off the view's axis to the rider's middle
+        /// </summary>
+        static (float dist, float down, float offAxis) Framed(CameraMode mode, Framing? close = null)
+        {
+            const float fov = 68;
+            var p = new Plane();
+            var cam = new ChaseCamera(p, () => 0.5f) { Mode = mode };
+            if (close.HasValue) cam.CloseView = close.Value;
+            cam.Snap(fov);
+            CameraPose pose = default;
+            var input = new Sim.Input();
+            for (int i = 0; i < 300; i++)
+            {
+                p.Rider.Update(Dt, input);
+                pose = cam.Update(Dt, default, fov);
+            }
+            Assert.Greater(p.Rider.Speed, 8, "up to speed");
+            var view = (pose.Target - pose.Position).Normalized;
+            var toRider = WorldFrame.Point(p.Rider.X, p.Rider.Y, p.Rider.Z + 0.9) - pose.Position;
+            var dir = toRider.Normalized;
+            double off = Math.Acos(Math.Min(1, (double)view.X * dir.X + (double)view.Y * dir.Y + (double)view.Z * dir.Z));
+            return (toRider.Magnitude, (float)(Math.Asin(-view.Y) * 180 / Math.PI), (float)(off * 180 / Math.PI));
+        }
+
+        [Test]
+        public void TheCloseCameraSitsNearAndLooksDownAndForwardAsFarDoes()
+        {
+            var close = Framed(CameraMode.close);
+            var chase = Framed(CameraMode.chase);
+            var far = Framed(CameraMode.far);
+            Assert.Less(close.dist, chase.dist * 0.8f, "nearer the rider than chase, so the rider is bigger in frame");
+            Assert.Greater(close.down, 12, "looks down over the rider");
+            Assert.AreEqual(far.down, close.down, 6, "about far's angle");
+            Assert.Less(close.offAxis, 34 * 0.6f, "the rider well inside the frame");
+        }
+
+        [Test]
+        public void TheCloseKnobsMoveTheCloseCamera()
+        {
+            var lifted = Framed(CameraMode.close, Framing.Parse("height=4,ahead=1", ChaseCamera.Close));
+            Assert.Greater(lifted.down, Framed(CameraMode.close).down + 5, "higher and aimed nearer looks further down");
+        }
+
+        [Test]
+        public void FramingParseLaysTheKnobsOverTheFraming()
+        {
+            var c = ChaseCamera.Close;
+            var f = Framing.Parse(" dist=4 , Up=0.2,ahead=1e0", c);
+            Assert.AreEqual((4f, 0.2f, 1f), (f.Dist, f.LookUp, f.LookAhead));
+            Assert.AreEqual((c.Height, c.Clear, c.TuckDrop, c.Lead), (f.Height, f.Clear, f.TuckDrop, f.Lead), "the rest kept");
+            Assert.AreEqual(c, Framing.Parse(null, c));
+            Assert.AreEqual(c, Framing.Parse("  ", c));
+            var clamped = Framing.Parse("dist=0,height=-2,clear=99", c);
+            Assert.AreEqual((Framing.MinDist, 0f, Framing.MaxKnob), (clamped.Dist, clamped.Height, clamped.Clear), "clamped");
+        }
+
+        [TestCase("tilt=3")]
+        [TestCase("dist")]
+        [TestCase("dist=far")]
+        [TestCase("dist=1=2")]
+        [TestCase("height=NaN")]
+        [TestCase("height=Infinity")]
+        public void FramingParseRefusesWhatIsNotAKnob(string text)
+        {
+            Assert.Throws<FormatException>(() => Framing.Parse(text, ChaseCamera.Close));
+        }
+
         [TestCase(CameraMode.chase)]
         [TestCase(CameraMode.cine)]
         [TestCase(CameraMode.fp)]
