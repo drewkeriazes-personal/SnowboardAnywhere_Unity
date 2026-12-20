@@ -16,15 +16,16 @@ namespace SnowboardAnywhere.Packs.Tests
             string dir = FakePack.TempDir();
             try
             {
-                var lib = new PackLibrary(dir, new string[0], new HttpClient());
+                var lib = new PackLibrary(dir, new string[0], new HttpClient(), FakePack.Formats);
                 var cat = await lib.ReadCatalog();
                 if (cat == null) Assert.Ignore("no network: the catalog could not be read");
-                var e = cat.Find("synth");
+                var e = cat.Find("synth", lib.formats);
                 var j = lib.Download("synth");
                 await j.task;
                 Assert.That(j.phase, Is.EqualTo("done"), j.error);
                 var p = lib.Local()["synth"];
-                Assert.That((p.version, p.formatVersion), Is.EqualTo(((int?)e.pack.version, Catalog.Format)));
+                Assert.That(p.version, Is.EqualTo(e.pack.version));
+                Assert.That(lib.formats.Reads(p.formatVersion), p.formatVersion.ToString());
                 Assert.That(File.Exists(Path.Combine(dir, "synth", "meta.json")));
                 TestContext.Progress.WriteLine($"synth v{p.version} ({ResortRows.Mb(e.pack.bytes)}) into {dir}");
             }

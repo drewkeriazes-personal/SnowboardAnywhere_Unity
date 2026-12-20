@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Packs
 {
@@ -75,12 +76,16 @@ namespace SnowboardAnywhere.Game.Packs
             };
         }
 
-        /// <summary>install `e` into packsDir/&lt;slug&gt;; progress(phase, received, total); true when that release was there already</summary>
-        public static async Task<bool> Install(CatalogEntry e, string packsDir, HttpClient http, bool force, Action<Phase, long, long> progress, CancellationToken cancel)
+        /// <summary>
+        /// install `e` into packsDir/&lt;slug&gt; if this game reads its format; progress(phase, received, total); true when
+        /// that release was there already
+        /// </summary>
+        public static async Task<bool> Install(CatalogEntry e, string packsDir, HttpClient http, PackFormats formats, bool force,
+            Action<Phase, long, long> progress, CancellationToken cancel)
         {
             string slug = e.slug;
             if (slug == null || !Catalog.SLUG.IsMatch(slug)) throw new ArgumentException($"not a resort slug: {slug}");
-            string problem = Catalog.FormatProblem(e);
+            string problem = Catalog.FormatProblem(e, formats);
             if (problem != null) throw new InvalidOperationException(problem);
             string dest = Path.Combine(packsDir, slug), old = Path.Combine(packsDir, $".{slug}.old");
             // a run killed between the swap's two renames left the pack only as .<slug>.old
@@ -111,7 +116,7 @@ namespace SnowboardAnywhere.Game.Packs
                 string metaSlug = JsonText.Str(meta, "slug");
                 if (metaSlug != slug) throw new InvalidDataException($"the zip is the {metaSlug} pack, not {slug}");
                 int f = (int)JsonText.Num(meta, "formatVersion");
-                if (f != Catalog.Format) throw new InvalidDataException($"the zip's meta.json is format {f}, this game reads {Catalog.Format}");
+                if (!formats.Reads(f)) throw new InvalidDataException($"the zip's meta.json is format {f}, this game reads {formats}");
                 File.WriteAllText(Path.Combine(incoming, MARKER), JsonText.Obj(
                     ("version", JsonText.Int(e.pack.version)), ("sha256", JsonText.Quote(e.pack.sha256)), ("build", JsonText.Quote(JsonText.Str(meta, "build"))),
                     ("url", JsonText.Quote(e.pack.url)), ("installed", JsonText.Quote(DateTime.UtcNow.ToString("o"))), ("status", JsonText.Quote(e.status))));
