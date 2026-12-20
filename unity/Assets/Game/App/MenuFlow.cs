@@ -28,12 +28,22 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the pose the eye camera is held at instead of the drifting shot, or null</summary>
         EyePose? _held;
 
+        /// <summary>this load's steps, which the menu ends with `stream until settled`</summary>
+        public LoadLog Load { get; }
+        /// <summary>ms from launch to the menu's first frame (TS loadperf's sim ready: the frame loop starting); -1 before it</summary>
+        public double SimReadyMs { get; private set; } = -1;
+        /// <summary>ms from launch to the menu going live (TS: `menu settle`, RIDE goes from here); -1 before it</summary>
+        public double LiveMs { get; private set; } = -1;
+
         /// <summary>
         /// `packStatus`: the resort's pack status on disk ("preview" shows the card's badge; null without a marker).
         /// `metric`: Settings > Units for the menu's heights, read once as TS reads it when it builds the menu.
+        /// `load`: the load's steps so far, timed from launch.
         /// </summary>
-        public MenuFlow(Resort resort, int packsBuilt, string packStatus, bool metric, Camera cam, RideScene scene, ScreenStill still)
+        public MenuFlow(Resort resort, int packsBuilt, string packStatus, bool metric, Camera cam, RideScene scene, ScreenStill still,
+            LoadLog load)
         {
+            Load = load;
             _cam = cam;
             _scene = scene;
             _stream = resort.Stream;
@@ -71,6 +81,7 @@ namespace SnowboardAnywhere.Game.App
         {
             if (!Menu.ready)
             {
+                if (SimReadyMs < 0) SimReadyMs = Load.NowMs;
                 var terrain = _scene.Terrain;
                 int wanted = terrain.Built + terrain.Unbuilt;
                 Menu.SetProgress(wanted == 0 ? 0 : 1 - (float)terrain.Unbuilt / wanted, "Loading the resort");
@@ -80,7 +91,10 @@ namespace SnowboardAnywhere.Game.App
                 PlaceEye();
                 Ghosts.Restart(_cam);
                 Menu.SetReady();
-                Debug.Log("App: menu live, the terrain settled");
+                Load.Add("stream until settled", SimReadyMs);
+                LiveMs = Load.NowMs;
+                Debug.Log(FormattableString.Invariant(
+                    $"App: menu live, the terrain settled; load: sim ready {SimReadyMs:F0} ms, menu live {LiveMs:F0} ms: {Load}"));
                 Live?.Invoke();
                 return;
             }

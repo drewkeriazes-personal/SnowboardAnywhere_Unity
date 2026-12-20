@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.App
 {
@@ -16,6 +18,8 @@ namespace SnowboardAnywhere.Game.App
         public bool vsync, development;
         public int systemMemoryMB, graphicsMemoryMB;
         public double holdS, rideS;
+        /// <summary>this launch's load, to the menu going live</summary>
+        public LoadReport load = new LoadReport();
         /// <summary>one row per held view of a compare spot, the eye camera still</summary>
         public List<PerfRow> views = new List<PerfRow>();
         /// <summary>the ride from the start: `ride/stand` with no input, then `ride/tuck`</summary>
@@ -42,6 +46,65 @@ namespace SnowboardAnywhere.Game.App
         public List<PassCost> passes = new List<PassCost>();
         /// <summary>ride rows: where the rider ended, pack metres, and how fast</summary>
         public double x, y, speedKmh;
+        /// <summary>the tiles that landed from the row's start (its settle included) to its end, per set</summary>
+        public List<TileRow> tiles = new List<TileRow>();
+    }
+
+    /// <summary>A load as the TS loadperf.mjs prints one: ms from the player's launch.</summary>
+    [Serializable]
+    sealed class LoadReport
+    {
+        /// <summary>the first menu frame (TS: the frame loop starting), and the menu going live (TS: `menu settle`)</summary>
+        public double simReadyMs, menuLiveMs;
+        public List<LoadStepRow> steps = new List<LoadStepRow>();
+        /// <summary>the tiles that landed from launch to the menu going live</summary>
+        public List<TileRow> tiles = new List<TileRow>();
+
+        public static LoadReport Of(LoadLog log, double simReadyMs, double menuLiveMs, List<TileRow> tiles) => new LoadReport
+        {
+            simReadyMs = simReadyMs, menuLiveMs = menuLiveMs, tiles = tiles,
+            steps = log.Steps.Select(s => new LoadStepRow { step = s.Name, startMs = s.StartMs, ms = s.Ms }).ToList(),
+        };
+    }
+
+    [Serializable]
+    sealed class LoadStepRow
+    {
+        public string step;
+        public double startMs, ms;
+    }
+
+    /// <summary>
+    /// One set's tiles that landed in a window, as the TS tileperf.mjs prints a set's line: the count, the bytes, the
+    /// worker's read and decode, the main thread's share, when the last one landed, and how many of the set were in by
+    /// the window's end (Unity never drops a tile, so every one landed before it).
+    /// </summary>
+    [Serializable]
+    sealed class TileRow
+    {
+        public string set;
+        public int tiles, resident;
+        public double mb, readMs, decodeMs, decodeMaxMs, applyMs, applyMaxMs;
+        /// <summary>ms from the window's start to the last tile's landing</summary>
+        public double lastAtMs;
+
+        /// <summary>
+        /// Per set, the tiles of <paramref name="log"/> that landed from <paramref name="from"/> up to but not at
+        /// <paramref name="to"/> (Stopwatch timestamps, as tileperf's `l.t &gt;= from &amp;&amp; l.t &lt; to`); a set
+        /// with none in the window has no row.
+        /// </summary>
+        public static List<TileRow> Of(IEnumerable<TileCost> log, long from, long to)
+        {
+            var landed = log.Where(t => t.At < to).ToList();
+            return landed.Where(t => t.At >= from).GroupBy(t => t.Set).Select(g => new TileRow
+            {
+                set = g.Key, tiles = g.Count(), resident = landed.Count(t => t.Set == g.Key),
+                mb = g.Sum(t => (double)t.Bytes) / (1 << 20), readMs = g.Sum(t => t.ReadMs),
+                decodeMs = g.Sum(t => t.DecodeMs), decodeMaxMs = g.Max(t => t.DecodeMs),
+                applyMs = g.Sum(t => t.ApplyMs), applyMaxMs = g.Max(t => t.ApplyMs),
+                lastAtMs = (g.Max(t => t.At) - from) * 1000.0 / Stopwatch.Frequency,
+            }).ToList();
+        }
     }
 
     [Serializable]
