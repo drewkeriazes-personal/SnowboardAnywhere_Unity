@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 
 namespace SnowboardAnywhere.Pack
 {
@@ -76,19 +77,59 @@ namespace SnowboardAnywhere.Pack
         /// <summary>FEAT-330: canopy score 0..1 at (x, y); 0 without a grid, outside it, or before it loads</summary>
         public double CanopyAt(double x, double y) => Canopy == null ? 0 : Canopy.Sample(x, y);
 
+        int _coarseFallbacks, _otherFallbacks, _physicsThread;
+
+        /// <summary>
+        /// <see cref="DemHeight"/> reads on the rider's physics thread, while <see cref="PhysicsSampling"/> is on, that wanted
+        /// a finer set (the point is inside it) but read a coarser one because the tile there was not loaded. The rider
+        /// diffs it per step to warn that it rode a coarser set than 1 m.
+        /// </summary>
+        public int CoarseFallbacks => Volatile.Read(ref _coarseFallbacks);
+
+        /// <summary>the same count for every other read: cameras, tracks, the terrain's chunk builds on the workers</summary>
+        public int OtherFallbacks => Volatile.Read(ref _otherFallbacks);
+
+        /// <summary>
+        /// On while the rider runs its physics steps. It holds for the thread that turned it on only: the terrain builds
+        /// chunks on worker threads at the same time, and their reads must not count as the rider's.
+        /// </summary>
+        public bool PhysicsSampling
+        {
+            get => Volatile.Read(ref _physicsThread) != 0;
+            set => Volatile.Write(ref _physicsThread, value ? Environment.CurrentManagedThreadId : 0);
+        }
+
         /// <summary>
         /// DEM height from the finest loaded set (TS Pack.baseHeight / demHeight): the first set that contains the point and
-        /// has data there, fine to far, else the floor of the pack's z range.
+        /// has data there, fine to far, else the floor of the pack's z range. A read that passed a set with no data there
+        /// counts in <see cref="CoarseFallbacks"/> or <see cref="OtherFallbacks"/>.
         /// </summary>
-        public double DemHeight(double x, double y)
+        public double DemHeight(double x, double y) => FirstHeight(x, y, true);
+
+        /// <summary>
+        /// <see cref="DemHeight"/> without the count: the chunk path's last resort when no set it reads has data (TS
+        /// height()'s any-set loop, which TS does not count either)
+        /// </summary>
+        public double AnyHeight(double x, double y) => FirstHeight(x, y, false);
+
+        double FirstHeight(double x, double y, bool count)
         {
+            bool skipped = false;
             foreach (var s in Sets)
             {
                 if (!s.Contains(x, y)) continue;
                 double h = s.Sample(x, y);
-                if (!double.IsNaN(h)) return h;
+                if (double.IsNaN(h)) { skipped = true; continue; }
+                if (skipped && count) CountFallback();
+                return h;
             }
             return Meta.ZMin;
+        }
+
+        void CountFallback()
+        {
+            if (Volatile.Read(ref _physicsThread) == Environment.CurrentManagedThreadId) Interlocked.Increment(ref _coarseFallbacks);
+            else Interlocked.Increment(ref _otherFallbacks);
         }
 
         /// <summary>
@@ -104,7 +145,7 @@ namespace SnowboardAnywhere.Pack
         /// outward, then to any set with data, then the floor of the range. Without the tree lines' trench and the mogul bumps
         /// TS adds at 2 m and finer (U-22).
         /// </summary>
-        public double Height(double x, double y, double res) => TryHeight(x, y, res, out double h) ? h : DemHeight(x, y);
+        public double Height(double x, double y, double res) => TryHeight(x, y, res, out double h) ? h : AnyHeight(x, y);
 
         /// <summary><see cref="Height"/> without its fallback: false when no set it reads at this spacing has data here
         /// (TS height() adds the trench and bumps only on the true path)</summary>

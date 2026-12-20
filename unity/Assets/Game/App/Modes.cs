@@ -29,6 +29,8 @@ namespace SnowboardAnywhere.Game.App
         public virtual bool HoldsRider => false;
         /// <summary>after Frame: a held rider drawn by the mode, and the camera with it</summary>
         public virtual void DrawHeld(float dt) { }
+        /// <summary>after the ride camera: true when the mode placed the camera itself (TS Modes.afterCamera)</summary>
+        public virtual bool AfterCamera() => false;
 
         protected static void Place(IRide ride, StartPoint start) => ride.Place(start.X, start.Y, start.Heading, start.Groomed);
     }
@@ -178,6 +180,8 @@ namespace SnowboardAnywhere.Game.App
         bool Eaten { get; }
         /// <summary>the held rider drawn in the eating monster's grip</summary>
         void DrawHeld(float dt);
+        /// <summary>after the ride camera: the eat sequence's camera while it runs; true when it placed it</summary>
+        bool AfterCamera();
         /// <summary>the monsters gone and the eat sequence ended</summary>
         void Clear();
     }
@@ -296,6 +300,9 @@ namespace SnowboardAnywhere.Game.App
         public override bool HoldsRider => Outrun.phase == OutrunPhase.caught;
 
         public override void DrawHeld(float dt) => View.DrawHeld(dt);
+
+        /// <summary>caught, the eat sequence owns the camera (TS OutrunMode.afterCamera)</summary>
+        public override bool AfterCamera() => View.AfterCamera();
 
         /// <summary>the run over: the chase quiet and the music back (TS OutrunMode.end and the retry)</summary>
         public override void End(IRide ride)

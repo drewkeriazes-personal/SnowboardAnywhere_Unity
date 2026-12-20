@@ -101,6 +101,11 @@ namespace SnowboardAnywhere.Game.Riding
         /// first person and free fly win over it
         /// </summary>
         public Action CameraOverride { get; set; }
+        /// <summary>
+        /// after the rig in <see cref="RideView.Riding"/>, the ride mode's own camera (Outrun's eat sequence, TS
+        /// Modes.afterCamera), or null; true when it placed the camera
+        /// </summary>
+        public Func<bool> ModeCamera { get; set; }
         /// <summary>the lifts (null if they failed to build): the lift ride and Outrun ride them</summary>
         public LiftNetwork Lifts => _lifts;
         /// <summary>the stand's generated stems that are solid round the rider</summary>
@@ -492,7 +497,14 @@ namespace SnowboardAnywhere.Game.Riding
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
             }
-            if (view == RideView.Riding) RideCamera.Frame(dt);
+            bool modeCamera = false;
+            if (view == RideView.Riding)
+            {
+                RideCamera.Frame(dt);
+                modeCamera = ModeCamera?.Invoke() == true;
+                // the held rider is seen whole from the mode's camera (TS draws the eat's own copy of the rider)
+                if (modeCamera) _view.FirstPerson = false;
+            }
             else if (view == RideView.Replay)
             {
                 if (CameraOverride != null && rig != null && !rig.FirstPerson && !rig.Detached) CameraOverride();
@@ -501,7 +513,7 @@ namespace SnowboardAnywhere.Game.Riding
             rig = Rig;
             bool onRider = view != RideView.Menu && rig != null;
             // U-58: through the goggles in first person only; the helmet cam is a GoPro, untinted (TS cam.mode === 'fp')
-            _lens.ThroughGoggles = onRider && rig.mode == CameraMode.fp;
+            _lens.ThroughGoggles = onRider && rig.mode == CameraMode.fp && !modeCamera;
             var r = Session.Rider;
             // FEAT-155: third person only
             if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
@@ -518,10 +530,7 @@ namespace SnowboardAnywhere.Game.Riding
             LiftFrame(view, dt, fx, fy);
             var passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
-            var cam = _cam.transform;
-            // the listener after the camera moves
-            _chase.Listen(WorldFrame.ToPack(cam.position), WorldFrame.DirToPack(cam.forward), WorldFrame.DirToPack(cam.up));
-            var (cx, cy, _) = WorldFrame.ToPack(cam.position);
+            var (cx, cy, _) = WorldFrame.ToPack(_cam.transform.position);
             // shortcut: no prefetch point ahead of the rider, the cells stream round the focus and the camera, #399
             Rocks.Update(fx, fy, cx, cy);
             GrowSnow(dt);
@@ -530,6 +539,14 @@ namespace SnowboardAnywhere.Game.Riding
             Rocks.SetSnow(Math.Min(1, _snowCover * 3), _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             Shrubs.NearRadius = Trees.NearRadius;
             Shrubs.Update(cx, cy, fx, fy);
+        }
+
+        /// <summary>the chase sounds' listener at the camera, once every camera (the ride's, the eat's) has moved</summary>
+        public void ListenFromCamera()
+        {
+            if (_chase == null) return; // before the sounds are built
+            var cam = _cam.transform;
+            _chase.Listen(WorldFrame.ToPack(cam.position), WorldFrame.DirToPack(cam.forward), WorldFrame.DirToPack(cam.up));
         }
 
         /// <summary>the streaming focus (TS RideFrame fx, fy): the rider, or the camera when it is off the rider</summary>

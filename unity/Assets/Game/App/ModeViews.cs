@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.App
             if (!Eat.active) return;
             var v = Monsters.View(Eat.monster);
             if (v == null) return;
-            Eat.Update(v, _ground, _cam, dt);
+            Eat.Update(v, _ground, dt);
             Hear();
             var rider = _scene.RiderBody;
             if (rider.gameObject.activeSelf != Eat.riderShown) rider.gameObject.SetActive(Eat.riderShown);
@@ -87,6 +87,13 @@ namespace SnowboardAnywhere.Game.App
                 else _chase?.Sting();
             }
             Eat.Cues.Clear();
+        }
+
+        public bool AfterCamera()
+        {
+            if (!Eat.active) return false;
+            Eat.PlaceCamera(_cam, _ground);
+            return true;
         }
 
         public void Clear()

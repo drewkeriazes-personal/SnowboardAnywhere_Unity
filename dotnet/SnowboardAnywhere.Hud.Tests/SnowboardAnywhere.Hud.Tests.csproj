@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- U-73: the HUD's plain C# (unity/Assets/Game/UI/Hud/HudText.cs, KeyHints.cs, RideHints.cs, PressMeterState.cs, HorizonPick.cs, SpeedLines.cs, ReplayBarText.cs, ContextPrompt.cs and Game/Ride/RestartHold.cs, no UnityEngine) against the TS HUD -->
+  <!-- U-73: the HUD's plain C# (unity/Assets/Game/UI/Hud/HudText.cs, KeyHints.cs, RideHints.cs, PressMeterState.cs, HorizonPick.cs, SpeedLines.cs, ReplayBarText.cs, ContextPrompt.cs, LiftSignLook.cs and Game/Ride/RestartHold.cs, no UnityEngine) against the TS HUD -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -14,6 +14,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Hud/SpeedLines.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/ReplayBarText.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/ContextPrompt.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Hud/LiftSignLook.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RestartHold.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/IKeyLabels.cs" />
   </ItemGroup>

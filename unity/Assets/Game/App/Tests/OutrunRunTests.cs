@@ -95,6 +95,12 @@ namespace SnowboardAnywhere.Game.App.Tests
                     World.EyeCamera.Place(cam, new World.EyePose { x = rx, y = ry, h = Math.Atan2(m.x - rx, m.y - ry) * 180 / Math.PI, pitch = -5, fov = 60, eye = 2.5 }, app.Rides.Session.Stream.GroundNow);
                     StillsTests.Shot(cam, "unity-monster-chase");
                 }
+                if (frame == endFrame - 30)
+                {
+                    // the player in first person when caught: the rig made as LateUpdate makes it, the rider drawn for fp
+                    app.Scene.LateFrame((float)dt, Riding.RideView.Riding);
+                    app.Scene.Rig.mode = Cameras.CameraMode.fp;
+                }
                 var o = app.Rides.Outrun;
                 if (frame % 30 == 0)
                 {
@@ -138,10 +144,17 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             Assert.Greater(seenMonster, 0, "the monster is drawn in the chase");
             Assert.Greater(app.Rides.Monsters.Prints, 0, "its big prints are on the snow");
-            // caught: the eat sequence, then the EATEN card
-            Assert.True(app.Rides.Eat.active, "caught starts the eat sequence");
+            // caught: the eat sequence, then the EATEN card; after each frame's LateUpdate the camera is the eat's, high in
+            // front of the monster looking down at it, whatever the rig (TS OutrunMode.afterCamera), and the rider is drawn whole
+            var eat = app.Rides.Eat;
+            Assert.True(eat.active, "caught starts the eat sequence");
+            float clock0 = 0;
             for (int i = 0; i < 60 * 8 && app.Rides.OutrunCard == null; i++) {
                 app.Rides.Step(dt, Script(99));
+                if (i == 0) clock0 = eat.Clock;
+                app.Scene.LateFrame((float)dt, Riding.RideView.Riding);
+                if (i < 20 || i % 30 == 0) EatCamera(app, eat, $"eat frame {i}");
+                if (i == 20) Assert.That(eat.Clock - clock0, Is.EqualTo(0.1f).Within(1e-4f), "the first half second at 0.3x");
                 if (i == 90 && !string.IsNullOrEmpty(StillsTests.Dir)) StillsTests.Shot(Camera.main, "unity-monster-eat");
                 if (i % 10 == 0) yield return null;
             }
@@ -159,10 +172,35 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(Heard("tone", 1100.0, 2), "the caught sting");
             Assert.True(app.Scene.Music.Held || !app.Scene.Music.builtinPlaying, "caught: the music scratched to a stop");
             TestContext.WriteLine($"{or.phase} at {or.time:F3} s (TS {D(end["time"]):F3}), score {or.score:F3} (TS {D(end["score"]):F3}); worst position or score difference {worst:E2}; people placed {app.Rides.People.Placed}; {app.Rides.OutrunCard}");
+            // a second catch starts in slow motion again
+            var m2 = app.Rides.Outrun.nearest;
+            eat.End();
+            eat.Start(m2, app.Rides.Session.Rider.X, app.Rides.Session.Rider.Y, app.Rides.Session.Rider.Z);
+            for (int i = 0; i < 24; i++) app.Rides.Step(dt, Script(99));
+            Assert.That(eat.Clock, Is.EqualTo(0.12f).Within(1e-4f), "a second catch: the first half second at 0.3x");
             app.BackToMenu();
             yield return null;
             Assert.AreEqual(AppState.Menu, app.State, "back on the menu");
             Assert.False(app.Scene.Music.Held, "the music back after the run");
+        }
+
+        /// <summary>the camera at the eat pose: looking at the monster's head from in front and above, fov 60; the rider whole</summary>
+        static void EatCamera(App app, Monster.MonsterEat eat, string at)
+        {
+            var cam = Camera.main;
+            var v = app.Rides.Monsters.View(eat.monster);
+            Assert.NotNull(v, $"{at}: the eating monster is drawn");
+            var head = v.root.position + Vector3.up * 2.4f + v.root.forward * 0.6f;
+            var to = head - cam.transform.position;
+            Assert.Less(Vector3.Angle(cam.transform.forward, to), 1f, $"{at}: the camera looks at the monster");
+            Assert.That(Vector3.Dot(to, v.root.forward), Is.LessThan(0), $"{at}: from in front of it");
+            Assert.That(cam.transform.position.y - v.root.position.y, Is.GreaterThan(5f), $"{at}: from above");
+            Assert.That(Vector3.ProjectOnPlane(to, Vector3.up).magnitude, Is.InRange(3.6f, 4.7f),
+                $"{at}: 4.3 to 5.2 m out, less the look's 0.6");
+            Assert.AreEqual(60f, cam.fieldOfView, 1e-3f, $"{at}: fov");
+            foreach (var r in app.Scene.RiderBody.GetComponentsInChildren<SkinnedMeshRenderer>())
+                Assert.AreNotEqual(UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly, r.shadowCastingMode,
+                    $"{at}: {r.name} seen, not first person");
         }
 
         internal static void Preload(PackReader pack, double x, double y, double r)
