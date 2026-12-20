@@ -34,7 +34,8 @@ namespace SnowboardAnywhere.Packs.Tests
         {
             root = FakePack.TempDir();
             http = new FakeHttp();
-            lib = new PackLibrary(Path.Combine(root, "install"), new[] { Path.Combine(root, "dev") }, new HttpClient(http), FakePack.Formats, CAT);
+            lib = new PackLibrary(Path.Combine(root, "install"), new[] { Path.Combine(root, "dev") }, new HttpClient(http),
+                FakePack.Formats, CAT);
             view = new View();
             store = new MemorySaveStore();
             current = "vail";

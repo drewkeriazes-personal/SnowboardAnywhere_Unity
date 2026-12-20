@@ -177,7 +177,8 @@ namespace SnowboardAnywhere.Game.Packs
             if (f != null && !formats.Reads(f.Value))
             {
                 m.kind = ToastKind.blocked; m.title = $"{name} was published";
-                m.detail = f > formats.Newest ? $"It needs a newer game: the pack is format {f}, this game reads {formats}." : $"It needs rebuild: the pack is format {f}, this game reads {formats}.";
+                string needs = f > formats.Newest ? "It needs a newer game" : "It needs rebuild";
+                m.detail = $"{needs}: the pack is format {f}, this game reads {formats}.";
                 Say(id, m);
                 return;
             }

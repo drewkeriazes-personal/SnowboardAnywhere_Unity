@@ -80,8 +80,9 @@ namespace SnowboardAnywhere.Game.Packs
         public CatalogEntry Find(string slug, PackFormats formats)
         {
             var all = resorts.Concat(test).Where(e => e.slug == slug && e.pack != null).ToList();
+            string published = string.Join(", ", resorts.ConvertAll(r => r.slug));
             return Newest(all, formats) ?? all.FirstOrDefault()
-                ?? throw new KeyNotFoundException($"{slug} is not in the catalog (published: {string.Join(", ", resorts.ConvertAll(r => r.slug))})");
+                ?? throw new KeyNotFoundException($"{slug} is not in the catalog (published: {published})");
         }
 
         /// <summary>of <paramref name="entries"/>, the one in the newest format this game reads (the first of equals), or null</summary>
@@ -94,7 +95,8 @@ namespace SnowboardAnywhere.Game.Packs
         public static string FormatProblem(CatalogEntry e, PackFormats formats)
         {
             int f = e.pack?.formatVersion ?? 0;
-            if (f < formats.Lowest) return $"the published {e.slug} pack is format {f}, this game reads {formats}: it needs a rebuild and a new release";
+            if (f < formats.Lowest)
+                return $"the published {e.slug} pack is format {f}, this game reads {formats}: it needs a rebuild and a new release";
             if (f > formats.Newest) return $"the published {e.slug} pack is format {f}, newer than this game's {formats}: update the game";
             return null;
         }

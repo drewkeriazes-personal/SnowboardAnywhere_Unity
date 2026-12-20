@@ -48,7 +48,8 @@ namespace SnowboardAnywhere.Pack
             string metaPath = Path.Combine(dir, "meta.json");
             if (!File.Exists(metaPath)) throw new FileNotFoundException($"no pack at {dir} (meta.json missing)", metaPath);
             var meta = PackMeta.Parse(File.ReadAllText(metaPath));
-            if (formats?.Problem(meta.Slug ?? Path.GetFileName(dir), meta.FormatVersion) is string problem) throw new InvalidDataException(problem);
+            if (formats?.Problem(meta.Slug ?? Path.GetFileName(dir), meta.FormatVersion) is string problem)
+                throw new InvalidDataException(problem);
             string fp = Path.Combine(dir, "features.json");
             var features = File.Exists(fp) ? Features.Parse(File.ReadAllText(fp)) : new Features();
             return new PackReader(dir, meta, features);

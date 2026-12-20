@@ -45,7 +45,10 @@ namespace SnowboardAnywhere.Pack
             catch (JsonException e) { throw new InvalidDataException($"want {{\"reads\": [lo, hi]}}: {e.Message}", e); }
             bool whole(double v) => v == Math.Floor(v) && v >= 1 && v <= int.MaxValue;
             if (r == null || r.Count != 2 || !whole(r[0]) || !whole(r[1]) || r[1] < r[0])
-                throw new InvalidDataException($"want {{\"reads\": [lo, hi]}}, whole numbers, 1 <= lo <= hi; got {(r == null ? "null" : JsonConvert.SerializeObject(r))}");
+            {
+                string got = r == null ? "null" : JsonConvert.SerializeObject(r);
+                throw new InvalidDataException($"want {{\"reads\": [lo, hi]}}, whole numbers, 1 <= lo <= hi; got {got}");
+            }
             return new PackFormats((int)r[0], (int)r[1]);
         }
 

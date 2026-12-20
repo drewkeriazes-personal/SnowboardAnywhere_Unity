@@ -35,7 +35,8 @@ namespace SnowboardAnywhere.Game.App
             if (string.IsNullOrEmpty(user)) user = Application.persistentDataPath;
             Dir = user;
             string dev = string.IsNullOrEmpty(packsDir) ? PackStream.DefaultPacksDir() : packsDir;
-            Packs = new PackLibrary(Path.Combine(user, "packs"), new[] { dev }, http, ShippedContract.Formats, Environment.GetEnvironmentVariable("SBA_CATALOG"));
+            Packs = new PackLibrary(Path.Combine(user, "packs"), new[] { dev }, http, ShippedContract.Formats,
+                Environment.GetEnvironmentVariable("SBA_CATALOG"));
             Saves = FileSaveStore.inFolder(user);
         }
 

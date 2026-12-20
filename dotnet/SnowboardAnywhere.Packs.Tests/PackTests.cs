@@ -134,7 +134,8 @@ namespace SnowboardAnywhere.Packs.Tests
             var two = new PackFormats(1, 2);
             Assert.That(cat.Find("vail", two).pack.version, Is.EqualTo(4), "the newest format the game reads");
             Assert.That(cat.Find("vail", new PackFormats(1, 1)).pack.version, Is.EqualTo(3));
-            Assert.That(cat.Find("vail", new PackFormats(4, 4)).pack.version, Is.EqualTo(3), "none readable: the first, which FormatProblem explains");
+            Assert.That(cat.Find("vail", new PackFormats(4, 4)).pack.version, Is.EqualTo(3),
+                "none readable: the first, which FormatProblem explains");
             Assert.That(cat.resorts.Select(e => Catalog.FormatProblem(e, two)), Is.EqualTo(new[]
             {
                 null, null, "the published vail pack is format 3, newer than this game's 1 to 2: update the game",
@@ -266,7 +267,8 @@ namespace SnowboardAnywhere.Packs.Tests
         {
             var built = new LocalPack { slug = "vail", build = "20261117T212451Z" };
             var pub = Catalog.Parse(FakePack.Catalog(FakePack.Entry("vail", 9, null, build: "20261121T080000Z-abc"))).resorts[0];
-            Assert.That(ResortRows.StaleNote(built, pub, FakePack.Formats, "Vail"), Is.EqualTo("Local Vail build from Nov 17; v9 from Nov 21 is published"));
+            Assert.That(ResortRows.StaleNote(built, pub, FakePack.Formats, "Vail"),
+                Is.EqualTo("Local Vail build from Nov 17; v9 from Nov 21 is published"));
             built.version = 3;
             Assert.That(ResortRows.StaleNote(built, pub, FakePack.Formats), Is.EqualTo(""), "a catalog download updates instead");
 

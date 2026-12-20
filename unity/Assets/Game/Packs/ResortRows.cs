@@ -54,8 +54,16 @@ namespace SnowboardAnywhere.Game.Packs
                 if (r.on) r.note = stale != "" ? $"here now. {stale}" : "here now";
                 // BUG-106: a catalog download (it has a version) is replaced on its own, also from an older format;
                 // a pack built here is not, so an old one says needs rebuild
-                else if (l.version != null && c != null && (!formats.Reads(l.formatVersion) || c.pack.version > l.version)) { r.note = $"Update ({Mb(c.pack.bytes)})"; r.act = RowAct.get; }
-                else if (!formats.Reads(l.formatVersion)) { r.note = l.formatVersion < formats.Lowest ? "needs rebuild" : "needs a newer game"; r.act = RowAct.none; }
+                else if (l.version != null && c != null && (!formats.Reads(l.formatVersion) || c.pack.version > l.version))
+                {
+                    r.note = $"Update ({Mb(c.pack.bytes)})";
+                    r.act = RowAct.get;
+                }
+                else if (!formats.Reads(l.formatVersion))
+                {
+                    r.note = OtherFormat(l.formatVersion, formats);
+                    r.act = RowAct.none;
+                }
                 rows.Add(r);
             }
             foreach (var c in cat)
@@ -65,11 +73,13 @@ namespace SnowboardAnywhere.Game.Packs
                 rows.Add(new Row
                 {
                     slug = c.slug, name = c.name, preview = c.status == "preview", act = formats.Reads(f) ? RowAct.get : RowAct.none,
-                    note = f < formats.Lowest ? "needs rebuild" : f > formats.Newest ? "needs a newer game" : $"Download ({Mb(c.pack.bytes)})",
+                    note = formats.Reads(f) ? $"Download ({Mb(c.pack.bytes)})" : OtherFormat(f, formats),
                 });
             }
             return rows;
         }
+
+        static string OtherFormat(int format, PackFormats formats) => format < formats.Lowest ? "needs rebuild" : "needs a newer game";
 
         static readonly string[] MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
         static readonly Regex STAMP = new Regex(@"^\d{8}T\d{6}Z");

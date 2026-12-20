@@ -97,7 +97,8 @@ namespace SnowboardAnywhere.Game.UI.Picker.Tests
             menu.Ride += _ => rides++;
             string went = null;
             // no catalog: a closed local port answers at once, and the picker lists the packs on disk
-            var lib = new PackLibrary(dir, new string[0], new HttpClient(), PackFormats.Load(Application.streamingAssetsPath), "http://127.0.0.1:9/catalog.json");
+            var formats = PackFormats.Load(Application.streamingAssetsPath);
+            var lib = new PackLibrary(dir, new string[0], new HttpClient(), formats, "http://127.0.0.1:9/catalog.json");
             var picker = new ResortPicker(lib, new MemorySaveStore(), "aaa", s => went = s);
             menu.el.Add(picker.el);
             menu.ChangeResort += picker.Toggle;
@@ -168,7 +169,8 @@ namespace SnowboardAnywhere.Game.UI.Picker.Tests
         [UnityTest, Timeout(120000)]
         public IEnumerator AMaintainerFindsAResortAndBuildsIt()
         {
-            var lib = new PackLibrary(dir, new string[0], new HttpClient(), PackFormats.Load(Application.streamingAssetsPath), "http://127.0.0.1:9/catalog.json");
+            var formats = PackFormats.Load(Application.streamingAssetsPath);
+            var lib = new PackLibrary(dir, new string[0], new HttpClient(), formats, "http://127.0.0.1:9/catalog.json");
             var account = new Maintainer();
             var service = new FakeService();
             var client = new BuildItClient(new HttpClient(service));
