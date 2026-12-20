@@ -7,8 +7,8 @@ using UnityEngine.InputSystem;
 namespace SnowboardAnywhere.Game.DualSense
 {
     /// <summary>
-    /// U-79: the DualSense extras in the game. On Windows it looks for a DualSense every 2 s (USB or Bluetooth, WindowsHid)
-    /// and keeps it open; on macOS it is MacDualSense (a stub for now). `Feedback` is the ride's PadFeedback: the ride session
+    /// U-79: the DualSense extras in the game. On Windows and macOS it looks for a DualSense every 2 s (USB or Bluetooth,
+    /// WindowsHid or MacHid) and keeps it open. `Feedback` is the ride's PadFeedback: the ride session
     /// calls Feedback.Update each frame with a PadFxFrame (Idle in menus, Stop at the end), and its rumble falls back to the
     /// Input System's motors for any other pad. Buttons and sticks stay with the Input System; this adds what it can't do.
     /// Starts with the player (not in batchmode); `-dualsenseTest` on the player's command line opens the hardware test panel,
@@ -18,13 +18,11 @@ namespace SnowboardAnywhere.Game.DualSense
     {
         const float SEARCH_S = 2;
 
-        /// <summary>the open DualSense on Windows, or null</summary>
+        /// <summary>the open DualSense, or null</summary>
         public static DualSenseDevice Device { get; private set; }
         public static readonly PadFeedback Feedback = new PadFeedback { fallbackRumble = (s, w) => Gamepad.current?.SetMotorSpeeds((float)s, (float)w) };
-        /// <summary>what feedback goes to: the Windows device, the macOS stub, or null</summary>
-        public static IPadOutput Output => (IPadOutput)Device ?? Mac;
-        static readonly MacDualSense Mac = Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor ? new MacDualSense() : null;
         static bool Windows => Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor;
+        static bool Mac => Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor;
 
         static Task<DualSenseDevice> search;
         static float nextSearch;
@@ -44,8 +42,8 @@ namespace SnowboardAnywhere.Game.DualSense
         /// <summary>Each frame (the player's Runner, or the Editor test window): finds a DualSense, drops one that went away, sends what changed.</summary>
         public static void Poll()
         {
-            Feedback.pad = Output;
-            if (!Windows) { Status = Mac != null ? MacDualSense.NOTE : "DualSense extras are Windows and macOS only"; return; }
+            Feedback.pad = Device;
+            if (!Windows && !Mac) { Status = "DualSense extras are Windows and macOS only"; return; }
             if (Device != null && !Device.Connected) { Device.Dispose(); Device = null; Status = "Disconnected"; }
             if (Device == null)
             {
@@ -62,7 +60,7 @@ namespace SnowboardAnywhere.Game.DualSense
                     if (Status == "not started") Status = "Looking for a DualSense (USB or Bluetooth)";
                     search = Task.Run(() =>
                     {
-                        var hid = WindowsHid.Find();
+                        IHidDevice hid = Windows ? WindowsHid.Find() : MacHid.Find();
                         if (hid == null) return null;
                         var d = new DualSenseDevice(hid);
                         try { d.Open(); }
