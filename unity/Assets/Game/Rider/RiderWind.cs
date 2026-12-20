@@ -21,6 +21,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>xyz downwind (world) times the full flap (m), w the wave's phase (the view's clock times the rate)</summary>
         public Vector4 Wind { get; private set; }
 
+        /// <summary>the wind moves this view's clothes: the player's, or a ghost's on materials that take it</summary>
+        bool Windy => snowCovered || System.Array.Exists(mats, m => m.HasProperty(WindId));
+
         void Blow(SimRider r)
         {
             var v = WorldFrame.Dir(r.Vx, r.Vy, r.Vz);

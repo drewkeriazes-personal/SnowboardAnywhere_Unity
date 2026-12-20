@@ -1,9 +1,14 @@
-// The rider's clothes in the wind of its own speed: every vertex moves by the sway mask (the colour stream's R, RigMesh:
-// 1 at the hem, cuffs and hood, the whole top's share on the jacket, 0 at the attachments and on anything unmarked) times
-// the flap RiderView works out from the speed and the fit (WindTune, so the shader holds no tuning). The same function
-// runs in every pass that draws the rider (lit, shadow, depth, depth normals), so the shadow and the screen-space
-// occlusion move with the cloth. The wave's phase is in object space, so the flapping pattern stays on the body as it
-// turns and keeps its precision far from the pack origin.
+// The rider's clothes in the wind of its own speed: the cloth's lee side billows off what it covers and ripples, and the
+// side facing the wind lies flat. Each vertex moves along its own outward normal by the sway mask (the colour stream's
+// R: 1 at the hem, cuffs and hood, the whole top's share on the jacket, 0 at the attachments and on anything unmarked)
+// times the flap RiderView works out from the speed and the fit, at most the cloth's reach (the stream's A, m: how far
+// that cloth may stand off the body, RiderRig.Reach; negative on the inside of a garment's shell, whose normal faces the
+// body, so it moves out with the face over it). Both come from WindTune, so the shader holds no tuning. Moving
+// out along the normal never takes cloth into what it covers, and a tube (a sleeve, a leg) only fattens on its lee side
+// by up to its reach, so it never flares toward its end or slides off the arm. The same function runs in every pass that
+// draws the rider (lit, shadow, depth, depth normals), so the shadow and the screen-space occlusion move with the cloth.
+// The wave's phase is in object space, so the ripples stay on the body as it turns and keep their precision far from
+// the pack origin.
 #ifndef SNOWBOARDANYWHERE_RIDER_WIND
 #define SNOWBOARDANYWHERE_RIDER_WIND
 
@@ -15,37 +20,22 @@
 float4 _RiderWind;
 #endif
 
-// `v` kept out of the surface (never against its normal `n`, so cloth never goes into what it covers) and off the board
-// (never down in the world: the deck and the snow are below the rider): the nearest such offset, the projection onto the
-// two half-spaces' intersection (v itself, onto one plane, or along their shared line)
-float3 RiderWindKeepOut(float3 v, float3 n)
-{
-    float vn = dot(v, n);
-    if (vn >= 0.0 && v.y >= 0.0) return v;
-    float3 edge = cross(n, float3(0, 1, 0));
-    float ll = dot(edge, edge);
-    float3 best = ll > 1e-8 ? dot(v, edge) / ll * edge : float3(0, 0, 0);
-    float3 surface = v - vn * n;
-    if (surface.y >= 0.0 && dot(v - surface, v - surface) < dot(v - best, v - best)) best = surface;
-    float3 level = float3(v.x, 0, v.z);
-    if (dot(level, n) >= 0.0 && dot(v - level, v - level) < dot(v - best, v - best)) best = level;
-    return best;
-}
-
-// `positionOS` moved by the wind, `mask` (0..1) of the full flap: two sines at unrelated rates read as gusts, from none to
-// 1.5 times the flap downwind. One direction for every vertex, so pieces that meet (a sleeve in the shoulder, the hood on
-// the back, the collar on the neck) move as one where their masks agree; only the keep-out reads the normal.
-float3 RiderWindOffset(float3 positionOS, float3 normalOS, float mask)
+// `positionOS` moved by the wind: `mask` (0..1) of the full flap, at most |`reach`| (m), out along the normal (against
+// it when `reach` is negative). The billow is the lee share of
+// the normal (0 facing the wind, 1 facing downwind) times two sines at unrelated rates, from none to all of it, which
+// read as gusts rippling along the cloth. Never down in the world, as the deck and the snow are below the rider.
+float3 RiderWindOffset(float3 positionOS, float3 normalOS, float mask, float reach)
 {
     float full = length(_RiderWind.xyz);
-    float amp = full * saturate(mask);
+    float amp = min(full * saturate(mask), abs(reach));
     if (amp <= 0.0) return positionOS;
     float3 dir = _RiderWind.xyz / full;
-    float3 n = TransformObjectToWorldNormal(normalOS);
+    float3 n = TransformObjectToWorldNormal(normalOS) * (reach < 0.0 ? -1.0 : 1.0);
     float t = _RiderWind.w;
     float flap = 0.7 * sin(dot(positionOS, float3(9.1, 5.3, 7.7)) + t * 13.0)
                + 0.3 * sin(dot(positionOS, float3(-6.1, 11.9, 3.7)) + t * 21.7);
-    float3 off = RiderWindKeepOut(amp * 0.75 * (1.0 + flap) * dir, n);
+    float3 off = amp * (0.5 + 0.5 * dot(n, dir)) * (0.5 + 0.5 * flap) * n;
+    off.y = max(off.y, 0.0);
     return positionOS + TransformWorldToObjectDir(off, false);
 }
 

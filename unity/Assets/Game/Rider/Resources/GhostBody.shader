@@ -49,7 +49,7 @@ Shader "SnowboardAnywhere/GhostBody"
             {
                 Varyings o;
                 // the clothes in the wind of the ghost's own speed (RiderView sets this material's _RiderWind)
-                o.positionWS = TransformObjectToWorld(RiderWindOffset(v.positionOS, v.normalOS, v.color.r));
+                o.positionWS = TransformObjectToWorld(RiderWindOffset(v.positionOS, v.normalOS, v.color.r, v.color.a));
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.fog = ComputeFogFactor(o.positionCS.z);

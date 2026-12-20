@@ -5,7 +5,8 @@ using SnowboardAnywhere.Game.RiderBody;
 namespace SnowboardAnywhere.Rider.Tests
 {
     /// <summary>
-    /// The clothes' flutter knobs: the speed ramp, the loose fits' multiplier, the whole top's share and the -wind option
+    /// The clothes' flutter knobs: the speed ramp, the loose fits' multiplier, the whole top's share, each part's reach and
+    /// the -wind option
     /// </summary>
     public sealed class WindTuneTests
     {
@@ -66,7 +67,20 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.AreEqual(D.Full, t.Full);
             Assert.AreEqual(D.Top, t.Top);
             Assert.AreEqual(0.5, WindTune.Parse("top=0.5").Top);
-            Assert.AreEqual("amp=0.03,rate=1,from=2,full=20,baggy=1,top=0.3", WindTune.Parse("amp=0.03,rate=1,full=20,baggy=1").ToString());
+            var reach = WindTune.Parse("sleeve=0.01,torso=0.02,legs=0");
+            Assert.AreEqual((0.01, 0.02, 0.0), (reach.Sleeve, reach.Torso, reach.Legs));
+            Assert.AreEqual((D.Sleeve, D.Torso, D.Legs), (t.Sleeve, t.Torso, t.Legs));
+            Assert.AreEqual("amp=0.03,rate=1,from=2,full=20,baggy=1,top=0.3,sleeve=0.03,torso=0.04,legs=0.04",
+                WindTune.Parse("amp=0.03,rate=1,full=20,baggy=1").ToString());
+        }
+
+        [Test]
+        public void EveryPartBillowsLessThanASleeveIsWide()
+        {
+            // the reach is how far cloth stands off what it covers: a few cm, under a sleeve's 7 cm radius on V3
+            foreach (double r in new[] { D.Sleeve, D.Torso, D.Legs })
+                Assert.That(r, Is.GreaterThan(0).And.LessThanOrEqualTo(0.05), "a reach between none and 5 cm");
+            Assert.LessOrEqual(D.Sleeve, D.Torso, "a sleeve has less room than the jacket's body");
         }
 
         [Test]
@@ -97,6 +111,7 @@ namespace SnowboardAnywhere.Rider.Tests
         [TestCase("full=2", TestName = "full at from throws")]
         [TestCase("top=1.2", TestName = "top over 1 throws")]
         [TestCase("top=-0.1", TestName = "a negative top throws")]
+        [TestCase("sleeve=-0.01", TestName = "a negative reach throws")]
         public void RefusesBadKnobs(string text) => Assert.Throws<FormatException>(() => WindTune.Parse(text));
     }
 }

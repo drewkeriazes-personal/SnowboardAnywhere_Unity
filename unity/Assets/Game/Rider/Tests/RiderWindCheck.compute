@@ -9,12 +9,13 @@ float3 SafeNormalize(float3 v) { return v * rsqrt(max(1e-12, dot(v, v))); }
 #include "../Resources/RiderWind.hlsl"
 
 StructuredBuffer<float4> In0;   // position, mask
-StructuredBuffer<float4> In1;   // normal, 0
+StructuredBuffer<float4> In1;   // normal, reach
 RWStructuredBuffer<float4> Out; // the offset, 0
 
 [numthreads(64, 1, 1)]
 void Offset(uint3 id : SV_DispatchThreadID)
 {
     float4 a = In0[id.x];
-    Out[id.x] = float4(RiderWindOffset(a.xyz, In1[id.x].xyz, a.w) - a.xyz, 0);
+    float4 b = In1[id.x];
+    Out[id.x] = float4(RiderWindOffset(a.xyz, b.xyz, a.w, b.w) - a.xyz, 0);
 }

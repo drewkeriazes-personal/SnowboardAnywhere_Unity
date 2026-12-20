@@ -12,8 +12,9 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
     /// The clothes' wind and the style pass: only the player's view writes the global, a ghost's view its own materials, the
     /// wind is the flap downwind of the sim's velocity for the rider's fit (none at rest, none from a NaN), and every pass
     /// that draws the rider is RiderSnow's own, so the shadow and the depth move with the cloth. RiderWindOffset itself runs
-    /// on the GPU (RiderWindCheck.compute) at the high end Drew rode (20 cm of flap): never into the surface, never down
-    /// toward the board, and one motion for pieces that meet. How it looks is on Drew's GPU.
+    /// on the GPU (RiderWindCheck.compute) at the high end Drew rode (20 cm of flap): out along the cloth's outward side
+    /// only, never down toward the board, never past the cloth's reach (RiderWindBodyTests runs it on the drawn rider). How
+    /// it looks is on Drew's GPU.
     /// </summary>
     public sealed class RiderWindTests
     {
@@ -139,8 +140,11 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         /// <summary>the high end Drew rode: amp 0.08 times baggy 2.5</summary>
         const float HighEnd = 0.2f;
 
-        /// <summary>RiderWindOffset on the GPU for each (position, mask) and normal under `wind`</summary>
-        static Vector3[] Offsets(Vector4 wind, Vector4[] at, Vector3[] normals)
+        /// <summary>
+        /// RiderWindOffset on the GPU for each (position, mask) and normal under `wind`, each at `reach` (m; null: 1 m, which
+        /// no flap here reaches)
+        /// </summary>
+        internal static Vector3[] Offsets(Vector4 wind, Vector4[] at, Vector3[] normals, float[] reach = null)
         {
             var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Rider/Tests/RiderWindCheck.compute");
             Assert.IsNotNull(cs, "RiderWindCheck.compute");
@@ -149,7 +153,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var got = new Vector4[n];
             try
             {
-                b0.SetData(at); b1.SetData(System.Array.ConvertAll(normals, v => (Vector4)v));
+                b0.SetData(at); b1.SetData(normals.Select((v, i) => new Vector4(v.x, v.y, v.z, reach?[i] ?? 1)).ToArray());
                 int k = cs.FindKernel("Offset");
                 cs.SetVector("_RiderWind", wind);
                 cs.SetBuffer(k, "In0", b0); cs.SetBuffer(k, "In1", b1); cs.SetBuffer(k, "Out", bo);
@@ -182,48 +186,27 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 wind.w = (float)rnd.NextDouble() * 100;
                 var at = new Vector4[n];
                 var normals = new Vector3[n];
+                var reach = new float[n];
                 for (int i = 0; i < n; i++)
                 {
                     var p = OnSphere(rnd) * 0.9f;
                     at[i] = new Vector4(p.x, p.y + 1, p.z, (float)rnd.NextDouble());
                     normals[i] = OnSphere(rnd);
+                    reach[i] = ((float)rnd.NextDouble() * 2 - 1) * 0.05f; // negative: the inside of a shell
                 }
-                var off = Offsets(wind, at, normals);
+                var off = Offsets(wind, at, normals, reach);
                 for (int i = 0; i < n; i++)
                 {
-                    float reach = 1.5f * HighEnd * at[i].w;
-                    Assert.GreaterOrEqual(Vector3.Dot(off[i], normals[i]), -1e-4f,
-                        $"into the surface: {off[i]} on {normals[i]}, wind {wind}");
+                    var outward = reach[i] < 0 ? -normals[i] : normals[i];
+                    float most = Mathf.Min(HighEnd * at[i].w, Mathf.Abs(reach[i]));
+                    Assert.GreaterOrEqual(Vector3.Dot(off[i], outward), -1e-4f,
+                        $"into what it covers: {off[i]} out {outward}, wind {wind}");
                     Assert.GreaterOrEqual(off[i].y, -1e-4f, $"down toward the board: {off[i]}, wind {wind}");
-                    Assert.LessOrEqual(off[i].magnitude, reach + 1e-4f, $"past the mask's reach {reach}");
-                    if (off[i].magnitude > 0.25f * reach) moved++;
+                    Assert.LessOrEqual(off[i].magnitude, most + 1e-4f, $"past the mask's flap and the reach, {most}");
+                    if (off[i].magnitude > 0.25f * most) moved++;
                 }
             }
             Assert.Greater(moved, n * 8 / 5, "and still moves: a fifth of the points by a quarter of their reach");
-        }
-
-        [Test]
-        public void PiecesThatMeetMoveAsOne()
-        {
-            if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
-            var rnd = new System.Random(611);
-            var wind = new Vector4(-HighEnd, 0, 0, 3.7f);
-            const int n = 1024;
-            var at = new Vector4[n];
-            var a = new Vector3[n];
-            var b = new Vector3[n];
-            for (int i = 0; i < n; i++)
-            {
-                var p = OnSphere(rnd) * 0.5f;
-                at[i] = new Vector4(p.x, p.y + 1.4f, p.z, 0.3f + 0.7f * (float)rnd.NextDouble());
-                // a torso's and a sleeve's normal at one point of the shoulder, both off the wind's side and not facing down
-                Vector3 N() { var v = OnSphere(rnd); v.x = -Mathf.Abs(v.x) - 0.05f; v.y = Mathf.Abs(v.y); return v.normalized; }
-                a[i] = N(); b[i] = N();
-            }
-            var oa = Offsets(wind, at, a);
-            var ob = Offsets(wind, at, b);
-            for (int i = 0; i < n; i++)
-                Assert.Less((oa[i] - ob[i]).magnitude, 1e-4f, $"two pieces at {at[i]} part: {oa[i]} on {a[i]}, {ob[i]} on {b[i]}");
         }
 
         [Test]
@@ -235,10 +218,14 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var at = new Vector4[n];
             for (int i = 0; i < n; i++) at[i] = new Vector4(0.01f * i, 1.2f, 0.003f * i, 1);
             var wind = new Vector4(0, 0, -HighEnd, 1.3f);
-            var lee = Offsets(wind, at, Enumerable.Repeat(down, n).ToArray());
-            var windward = Offsets(wind, at, Enumerable.Repeat(-down, n).ToArray());
-            Assert.AreEqual(0.75f * HighEnd, lee.Average(o => Vector3.Dot(o, down)), 0.25f * HighEnd, "the back streams downwind");
+            var reach = Enumerable.Repeat(1f, n).ToArray();
+            var lee = Offsets(wind, at, Enumerable.Repeat(down, n).ToArray(), reach);
+            var windward = Offsets(wind, at, Enumerable.Repeat(-down, n).ToArray(), reach);
+            Assert.AreEqual(0.5f * HighEnd, lee.Average(o => Vector3.Dot(o, down)), 0.2f * HighEnd, "the back billows downwind");
             Assert.Less(windward.Max(o => o.magnitude), 1e-4f, "the front lies on the body");
+            var capped = Offsets(wind, at, Enumerable.Repeat(down, n).ToArray(), Enumerable.Repeat(0.02f, n).ToArray());
+            Assert.LessOrEqual(capped.Max(o => o.magnitude), 0.02f + 1e-5f, "never past the cloth's reach");
+            Assert.Greater(capped.Max(o => o.magnitude), 0.015f, "and up to it on a gust");
         }
 
         [TestCase("SnowboardAnywhere/RiderSnow", TestName = "RiderSnow compiles")]

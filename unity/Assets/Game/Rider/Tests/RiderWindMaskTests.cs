@@ -97,6 +97,39 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [Test]
+        public void EachPartTakesItsReach()
+        {
+            RiderView.Flutter = WindTune.Parse("sleeve=0.021,torso=0.032,legs=0.043");
+            var rig = Rig(RiderModel.Original);
+            float neck = NeckY(rig), hips = rig.body.InverseTransformPoint(rig[B.Hips].position).y;
+            float elbow = rig.body.InverseTransformPoint(rig[B.LeftForeArm].position).y;
+            float wrist = rig.body.InverseTransformPoint(rig[B.LeftHand].position).y;
+            var limbs = rig.body.Find("body limbs").GetComponent<SkinnedMeshRenderer>().sharedMesh;
+            var core = Jacket(rig, "body core");
+            var forearm = Jacket(rig, "body limbs").Where(e => e.p.y > wrist + 0.01f && e.p.y < elbow - 0.03f).ToList();
+            var chest = core.Where(e => e.p.y < neck - 0.15f && e.p.y > neck - 0.3f).ToList();
+            var v = limbs.vertices;
+            var c = limbs.colors;
+            var shins = new HashSet<int>(limbs.GetTriangles((int)M.Pants)).Where(i => v[i].y < hips - 0.6f && c[i].r > 0).ToList();
+            Assert.Greater(forearm.Count, 4, "forearm");
+            Assert.Greater(chest.Count, 4, "chest");
+            Assert.Greater(shins.Count, 4, "shins");
+            foreach (var e in forearm) Assert.AreEqual(0.021f, e.c.a, 1e-4f, $"the forearm at {e.p}");
+            foreach (var e in chest) Assert.AreEqual(0.032f, e.c.a, 1e-4f, $"the chest at {e.p}");
+            foreach (int i in shins) Assert.AreEqual(0.043f, c[i].a, 1e-4f, $"the shin at {v[i]}");
+        }
+
+        [Test]
+        public void TheInsideOfAModelledShellMovesOut()
+        {
+            var rig = Rig(RiderModel.V3);
+            var sleeve = Jacket(rig, "body limbs").Where(e => e.c.r > 0).ToList();
+            var inside = sleeve.Where(e => e.c.a < 0).ToList();
+            Assert.Greater(inside.Count, 10, "V3's sleeves are a shell: the faces inside it carry a negative reach");
+            Assert.Greater(sleeve.Count(e => e.c.a > 0), inside.Count, "and the outside, the most of it, a positive one");
+        }
+
+        [Test]
         public void TopZeroKeepsTheTorsoStill()
         {
             RiderView.Flutter = WindTune.Parse("top=0");
