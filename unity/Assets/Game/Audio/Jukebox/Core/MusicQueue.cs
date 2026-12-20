@@ -16,10 +16,11 @@ namespace SnowboardAnywhere.Game.Audio.Music
     }
 
     /// <summary>
-    /// U-77: the play queue, line for line TS GameAudio's music half (game/src/audio/Audio.ts): the source (files,
-    /// built-in jukebox, off), the playlist or Shuffle all, next (N), a finished queue rebuilt (reshuffled, fresh
-    /// jukebox seeds), the now-playing text, and BUG-143's fall back to the jukebox after three file tracks fail in a
-    /// row. `random` is TS's Math.random: the jukebox seed at construction and the Shuffle all order.
+    /// U-77: the play queue, TS GameAudio's music half (game/src/audio/Audio.ts): the source (files, built-in jukebox,
+    /// off), the playlist or Shuffle all, every queue shuffled (TS shuffles Shuffle all only), next (N), a finished
+    /// queue rebuilt (reshuffled, never opening on the song just played, fresh jukebox seeds), the now-playing text,
+    /// and BUG-143's fall back to the jukebox after three file tracks fail in a row. `random` is TS's Math.random: the
+    /// jukebox seed at construction and the shuffle.
     /// </summary>
     public sealed class MusicQueue
     {
@@ -87,8 +88,12 @@ namespace SnowboardAnywhere.Game.Audio.Music
                 else if (Playlists.STATIONS.Any(s => s.name == list))
                     for (int k = 0; k < (names.Count > 1 ? 3 : 6); k++) q.Add(new Item { list = list, style = StyleOf(list), seed = seed++ });
             }
-            if (playlist == Playlists.SHUFFLE_ALL)
-                for (int i = q.Count - 1; i > 0; i--) { int j = (int)Math.Floor(random() * (i + 1)); (q[i], q[j]) = (q[j], q[i]); }
+            // every playlist plays shuffled, so a start never opens on the same song; a
+            // finished queue is rebuilt here, so each lap draws a new order
+            for (int i = q.Count - 1; i > 0; i--) { int j = (int)Math.Floor(random() * (i + 1)); (q[i], q[j]) = (q[j], q[i]); }
+            // a lap (qi past the end, from Advance) never opens on the song that closed the last one
+            var last = qi >= queue.Count && queue.Count > 0 ? queue[queue.Count - 1].track : null;
+            if (last != null && q.Count > 1 && q[0].track?.file == last.file) (q[0], q[q.Count - 1]) = (q[q.Count - 1], q[0]);
             queue = q;
             qi = 0;
         }

@@ -20,6 +20,7 @@
         "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Audio",
         "SnowboardAnywhere.Game.Audio.Music",
+        "SnowboardAnywhere.Game.Audio.Chase",
         "SnowboardAnywhere.Game.Lifts",
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Terrain",

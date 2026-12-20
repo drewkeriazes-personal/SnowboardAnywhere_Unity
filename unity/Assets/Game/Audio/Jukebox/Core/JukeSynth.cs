@@ -74,6 +74,8 @@ namespace SnowboardAnywhere.Game.Audio.Music
         public const int BLOCK = 16;
         public readonly double sampleRate;
         public const double OUT_GAIN = 0.6;
+        /// <summary>the out gain (TS Jukebox.volume, OUT_GAIN until set; the chase's war drums play at 0.5)</summary>
+        public double volume = OUT_GAIN;
         readonly float[] curve = new float[512];
         readonly float[] noise;
         readonly List<Voice> voices = new List<Voice>();
@@ -83,13 +85,15 @@ namespace SnowboardAnywhere.Game.Audio.Music
         /// <summary>seconds since the synth started: the score's clock</summary>
         public double time;
 
-        public JukeSynth(double sampleRate, Func<double> random)
+        /// <param name="compress">the jukebox's DynamicsCompressor on the out; the chase's effects have none</param>
+        /// <param name="noiseSeconds">the noise buffer's length: the jukebox's is 1 s, GameAudio's (the chase's) 2 s</param>
+        public JukeSynth(double sampleRate, Func<double> random, bool compress = true, double noiseSeconds = 1)
         {
             this.sampleRate = sampleRate;
             this.random = random;
-            comp = new Compressor(sampleRate);
+            comp = compress ? new Compressor(sampleRate) : null;
             for (int i = 0; i < 512; i++) { double x = i / 255.5 - 1; curve[i] = (float)(Math.Tanh(x * 3) * 0.8); }
-            noise = new float[(int)sampleRate];
+            noise = new float[(int)(sampleRate * noiseSeconds)];
             for (int i = 0; i < noise.Length; i++) noise[i] = (float)(random() * 2 - 1);
         }
 
@@ -134,7 +138,10 @@ namespace SnowboardAnywhere.Game.Audio.Music
                     Voice(v, t0, len, dt, v.toShaper ? shaped : direct);
                 }
                 for (int i = 0; i < len; i++)
-                    o[off + b + i] = comp.Process((float)(OUT_GAIN * (direct[i] + WebAudio.Shape(curve, shaped[i]))));
+                {
+                    var x = (float)(volume * (direct[i] + WebAudio.Shape(curve, shaped[i])));
+                    o[off + b + i] = comp != null ? comp.Process(x) : x;
+                }
                 time = t1;
             }
         }

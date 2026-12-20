@@ -111,9 +111,11 @@ function main(argv) {
   });
   if (!argv.includes('--write')) { process.stdout.write(body); return; }
   const queue = ghJson(`${r}/issues?state=open&per_page=100`).find((i) => !i.pull_request && i.title === TITLE);
-  const args = ['api', '-X', queue ? 'PATCH' : 'POST', queue ? `${r}/issues/${queue.number}` : `${r}/issues`,
-    '-f', `body=${body}`, ...(queue ? [] : ['-f', `title=${TITLE}`]), '-q', '.html_url'];
-  process.stdout.write(execFileSync('gh', args, { encoding: 'utf8' }));
+  // the body goes on stdin: as an argument it passes Windows' 32,767 character command line once the queue is long
+  const args = ['api', '-X', queue ? 'PATCH' : 'POST', queue ? `${r}/issues/${queue.number}` : `${r}/issues`, '--input', '-',
+    '-q', '.html_url'];
+  const input = JSON.stringify(queue ? { body } : { body, title: TITLE });
+  process.stdout.write(execFileSync('gh', args, { encoding: 'utf8', input }));
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main(process.argv.slice(2));

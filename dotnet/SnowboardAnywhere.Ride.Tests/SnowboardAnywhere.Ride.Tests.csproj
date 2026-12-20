@@ -16,6 +16,7 @@
     <Compile Include="../../unity/Assets/Game/App/Modes.cs" />
     <Compile Include="../../unity/Assets/Game/App/RideKeys.cs" />
     <Compile Include="../../unity/Assets/Game/App/RideModes.cs" />
+    <Compile Include="../../unity/Assets/Game/App/YetiSounds.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RestartHold.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Mode.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/ContextPrompt.cs" />
@@ -25,6 +26,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj" />
+    <ProjectReference Include="../SnowboardAnywhere.Audio/SnowboardAnywhere.Audio.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

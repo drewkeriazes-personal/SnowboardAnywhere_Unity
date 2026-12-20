@@ -92,6 +92,20 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.IsNull(StillOf(Content(Look(Pose(10, Conditions.Replace(", \"cloudTime\": 0", ""))))), "a condition the still does not record");
         }
 
+        /// <summary>the game's own shots open on their Unity still on a first launch, whatever the pack's build: the look's
+        /// `shot` must stay the shot in shots.json, so editing the pose or conditions there fails here until it is reshot</summary>
+        [TestCase("vail", "back-bowls")]
+        [TestCase("breckenridge", "top-of-imperial-bowl")]
+        public void TheGameOwnedShotsShowTheirUnityStill(string slug, string shotId)
+        {
+            var a = AttractContent.From(AttractEntry.find(GameAttract, slug, null));
+            var shot = a.Shot(slug, 0, 0, 0);
+            Assert.AreEqual(shotId, shot.id);
+            string still = a.StillFor(shot, "20990101T000000Z-000000");
+            Assert.AreEqual(Path.Combine(GameAttract, slug, "unity", shotId + ".jpg"), still);
+            Assert.That(still, Does.Exist);
+        }
+
         [Test]
         public void ShotsCarryTheirConditions()
         {
