@@ -23,7 +23,7 @@ The TS game's own handoff (its state on 2026-11-16 and the dated notes behind it
 | The TS game (the port's reference) | drewkeriazes-personal/SnowboardAnywhere, checkout `C:\Users\Drew\git\SnowboardAnywhere`. The history is shared, so `git show <commit>:game/src/...` works here up to 01077ed |
 | The pipeline (packs) | drewkeriazes-personal/MapPacker-SnowboardAnywhere, checkout `C:\Users\Drew\git\MapPacker-SnowboardAnywhere`; pipeline work is a MapPacker card |
 | Packs on Drew's PC | `C:\Users\Drew\Projects\SA_Unity\packs` (synth, vail, breckenridge, bigsky), named by `SBA_PACKS`; a missing one is a release download (`CLAUDE.md` > Stack and layout). Never link a folder into a worktree's `packs/` |
-| The board | https://github.com/users/drewkeriazes/projects/2; new Unity cards are sub-issues of SnowboardAnywhere#906 (EPIC-19's continuation) |
+| The board | https://github.com/users/drewkeriazes/projects/2; a new port card is a sub-issue of SnowboardAnywhere#906 (EPIC-19's continuation, port work only); any other card goes under its area epic (#187 to #201, `CLAUDE.md`) |
 | Golden traces and fixtures | `fixtures/` (recorded in the TS repo; `docs/dev/testing.md` > Physics traces) |
 | The agent team | `docs/dev/agent-team.md`, `.claude/skills/office/`, `tools/office/` |
 
