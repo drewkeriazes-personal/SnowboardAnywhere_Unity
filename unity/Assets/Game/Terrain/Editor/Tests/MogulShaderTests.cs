@@ -31,7 +31,6 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             }
             finally
             {
-                Moguls.Shape = MogulShape.Default;
                 cs.SetVector("_MogulShape", Vector4.zero);
                 cs.SetVector("_MogulShape2", Vector4.zero);
             }
@@ -39,7 +38,6 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
 
         static void Compare(ComputeShader cs, MogulShape shape, string what)
         {
-            Moguls.Shape = shape;
             const int n = 4096;
             var rnd = new System.Random(432);
             double U(double a, double b) => a + (b - a) * rnd.NextDouble();
@@ -67,7 +65,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTests
             for (int i = 0; i < n; i++)
             {
                 Vector4 a = in0[i], b = in1[i];
-                Moguls.mogulHeightGrad(a.x, a.y, a.z, b.x, b.y, a.w, o, b.z);
+                Moguls.mogulHeightGrad(shape, a.x, a.y, a.z, b.x, b.y, a.w, o, b.z);
                 double dh = Math.Abs(got[i].x - o[0]), dg = Math.Max(Math.Abs(got[i].y - o[1]), Math.Abs(got[i].z - o[2]));
                 worstH = Math.Max(worstH, dh); worstG = Math.Max(worstG, dg);
                 worstS = Math.Max(worstS, Math.Abs(got[i].w - Moguls.mogulSize(Math.Sqrt(b.x * b.x + b.y * b.y))));

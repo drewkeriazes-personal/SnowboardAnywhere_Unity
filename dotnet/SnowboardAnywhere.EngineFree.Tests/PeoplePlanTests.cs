@@ -23,15 +23,10 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [OneTimeSetUp]
         public void Open()
         {
-            // the TS fixture settles people on TS's mogul field
-            Moguls.Shape = MogulShape.Ported;
             pack = PackReader.Load(Repo.PackDir("vail"));
             want = Repo.Fixture("people", "vail-people.json");
             Assert.That(want["build"], Is.EqualTo(pack.Meta.Build), "the fixture was made on this vail build");
         }
-
-        [OneTimeTearDown]
-        public void DefaultField() => Moguls.Shape = MogulShape.Default;
 
         static List<object> L(object o) => (List<object>)o;
         static double D(object o) => (double)o;
@@ -82,7 +77,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void PlanAndSettleMatchTs()
         {
-            var ground = new DemGround(pack);
+            var ground = new DemGround(pack, true, MogulShape.Ported); // the TS fixture settles people on TS's mogul field
             var feed = new ColliderFeed();
             new TreeColliders(pack, feed) { Reach = 1e6 }.Stream(0, 0);
             Assert.That(feed.Collider.cylinderCount, Is.EqualTo((int)D(want["trees"])), "every trunk in the collider");

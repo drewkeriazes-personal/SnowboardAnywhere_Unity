@@ -152,12 +152,6 @@ namespace SnowboardAnywhere.Sim
             public readonly double[] LD = new double[2], LE = new double[2];
         }
 
-        /// <summary>
-        /// The shape knobs every evaluation reads, the shader's through TerrainLod. Set it before the terrain builds: chunks
-        /// already built keep the shape they were built with.
-        /// </summary>
-        public static MogulShape Shape { get; set; } = MogulShape.Default;
-
         [ThreadStatic] static Scratch tls;
 
         /// <summary>
@@ -289,23 +283,25 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// Bump height (0..MOGUL_MAX_AMP m with <see cref="MogulShape.Ported"/>, more with taller shapes) at pack (x, y). `fallX, fallY` the downhill
-        /// vector with the slope as its length, `amp` the field strength 0..1, `creepM` the uphill shift, `line` 0..1 how much
-        /// of a tree line's pattern applies.
+        /// Bump height of a field of `shape` (0..MOGUL_MAX_AMP m with <see cref="MogulShape.Ported"/>, more with taller shapes)
+        /// at pack (x, y). `fallX, fallY` the downhill vector with the slope as its length, `amp` the field strength 0..1,
+        /// `creepM` the uphill shift, `line` 0..1 how much of a tree line's pattern applies.
         /// </summary>
-        public static double mogulHeight(double x, double y, double amp, double fallX, double fallY, double creepM, double line = 0) =>
-            mogulEval(x, y, amp, fallX, fallY, creepM, line, null);
+        public static double mogulHeight(MogulShape shape, double x, double y, double amp, double fallX, double fallY, double creepM,
+            double line = 0) =>
+            mogulEval(shape, x, y, amp, fallX, fallY, creepM, line, null);
 
         /// <summary>height and its slope in one evaluation: [h, dh/dx, dh/dy] into `o`, returns h</summary>
-        public static double mogulHeightGrad(double x, double y, double amp, double fallX, double fallY, double creepM, double[] o, double line = 0) =>
-            mogulEval(x, y, amp, fallX, fallY, creepM, line, o);
+        public static double mogulHeightGrad(MogulShape shape, double x, double y, double amp, double fallX, double fallY, double creepM,
+            double[] o, double line = 0) =>
+            mogulEval(shape, x, y, amp, fallX, fallY, creepM, line, o);
 
-        static double mogulEval(double x, double y, double amp, double fallX, double fallY, double creepM, double line, double[] o)
+        static double mogulEval(MogulShape shape, double x, double y, double amp, double fallX, double fallY, double creepM, double line,
+            double[] o)
         {
             if (o != null) { o[0] = 0; o[1] = 0; o[2] = 0; }
             if (amp <= 0) return 0;
             var z = tls ??= new Scratch();
-            var shape = Shape;
             double[] JG1 = z.JG1, JG2 = z.JG2, CELL = z.CELL;
             double l = Geom2D.Length(fallX, fallY);
             double size = mogulSize(l) * lineEase(l, line) * shape.Height, a = Math.Min(1, amp) * size;

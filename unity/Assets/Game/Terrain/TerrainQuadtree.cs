@@ -118,8 +118,11 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>every wanted chunk built, uploaded and stitched, no tile on its way (the host may wait for more)</summary>
         public bool Settled => !Busy && _ready.Count == 0 && Unbuilt == 0 && Tiles.Pending == 0;
 
-        /// <summary>stream <paramref name="tiles"/>; <paramref name="treeLines"/> off (-notreelines): no worn lines in the ground</summary>
-        public TerrainQuadtree(PackStream tiles, ITerrainHost host, bool treeLines = true)
+        /// <summary>
+        /// stream <paramref name="tiles"/>; <paramref name="treeLines"/> off (-notreelines): no worn lines in the ground;
+        /// <paramref name="mogulShape"/> the field's knobs (-mogulShape; null: the default)
+        /// </summary>
+        public TerrainQuadtree(PackStream tiles, ITerrainHost host, bool treeLines = true, MogulShape mogulShape = null)
         {
             Tiles = tiles ?? throw new ArgumentNullException(nameof(tiles));
             _host = host ?? throw new ArgumentNullException(nameof(host));
@@ -132,7 +135,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 _setsAt[l] = ChunkMesh.SetsFor(Pack, _sizeAt[l] / N);
             }
             _eps = Pack.Sets[0].Meta.Res / 4;
-            Moguls = new TerrainMoguls(Pack, treeLines);
+            Moguls = new TerrainMoguls(Pack, treeLines, mogulShape);
             Tracks = new TerrainTracks(Pack);
             Exposure = new TerrainExposure(Pack);
         }

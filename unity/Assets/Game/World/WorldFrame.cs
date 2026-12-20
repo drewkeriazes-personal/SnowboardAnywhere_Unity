@@ -7,15 +7,12 @@ namespace SnowboardAnywhere.Game.World
     /// pack centre (the point MapPacker projects from). Unity: x east, y up, z north, float, relative to <see cref="Origin"/>.
     /// Every axis swap and every heading or pitch conversion goes through here; nothing else writes (x, z, y).
     /// With the origin at the pack centre a float holds about 1 to 2 mm out to 8 to 16 km (plan, "Terrain and trees"),
-    /// so the origin stays at the pack centre for now; a floating origin later moves it with <see cref="SetOrigin"/>.
+    /// so the origin stays at the pack centre; a floating origin would make it state the shell owns and moves.
     /// </summary>
     public static partial class WorldFrame
     {
         /// <summary>the pack point (metres) at Unity (0, 0, 0)</summary>
-        public static (double x, double y, double z) Origin { get; private set; }
-
-        /// <summary>move the origin; Unity positions made before it are stale (a floating origin re-places them)</summary>
-        public static void SetOrigin(double x, double y, double z) => Origin = (x, y, z);
+        public static readonly (double x, double y, double z) Origin = (0, 0, 0);
 
         /// <summary>a pack point (metres) to Unity, as <see cref="Float3"/>; the same casts as ToUnity</summary>
         public static Float3 Point(double x, double y, double z) =>
