@@ -53,6 +53,7 @@ namespace SnowboardAnywhere.Game.Trees
             Widens(species) ? 1 - Meta.Jitter + 2 * Meta.Jitter * TreeSpecies.Hash01(x, y, S_WIDTH) : 1;
 
         /// <summary>E[draw^2], what the draw does to a widened species' mean crown area</summary>
+        // MapPacker mirrors this (pipeline/tests/test_unity_twins.py): change it with a MapPacker PR.
         public double DrawArea => 1 + Meta.Jitter * Meta.Jitter / 3;
 
         /// <summary>the detected crowns' drawn area over their area at the species radii (1 in packs that predate it)</summary>
@@ -218,6 +219,7 @@ namespace SnowboardAnywhere.Game.Trees
                 double x = at[k * 2], y = at[k * 2 + 1];
                 double cx = g.MinX + (i % n + 0.5) * res, cy = top - (i / n + 0.5) * res;
                 double z = GroundAt(g, x, y);
+                // The height draw: MapPacker mirrors this (pipeline/tests/test_unity_twins.py): change it with a MapPacker PR.
                 double h = px[o + 1] * g.HStep * (0.75 + 0.25 * TreeSpecies.Hash01(cx, cy, S_H));
                 int s = px[o + 2];
                 outp[b] = (float)x; outp[b + 1] = (float)y; outp[b + 2] = (float)(double.IsNaN(z) ? g.ZBase : z);

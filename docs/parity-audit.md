@@ -50,9 +50,9 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | M-2 consumers registry | MapPacker#275 | closed | |
 | M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 |
 | M-4 PackReader conformance | MapPacker#277 | closed | |
-| M-5 attract stills per engine | MapPacker#278 | open | |
+| M-5 attract stills per engine | MapPacker#278 | closed | Generated ghost takes are still TS-only: #628, MapPacker#416 |
 | M-6 compare spots in MapPacker | MapPacker#279 | closed | |
-| M-7 pluggable ride | MapPacker#280 | open | Unity's side is in (`RideCheck`, `docs/dev/testing.md`) |
+| M-7 pluggable ride | MapPacker#280 | closed | Unity's side is `RideCheck` (`docs/dev/testing.md`) |
 | M-8 interface tests | MapPacker#281 | closed | |
 | U-40 world frame, stills | #30 | closed | |
 | U-41 production terrain | #31 | closed | #124, #146 (chunks rebuilt in place) |
@@ -95,7 +95,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-93 packaging | #68 | closed | Not run on a Mac (#261) |
 | U-94 LAN pack source | #69 | closed | A real second PC is untested |
 | U-98 parity audit | #70 | this page | |
-| M-9 Unity blocks a format bump | MapPacker#282 | open | |
+| M-9 Unity blocks a format bump | MapPacker#282 | closed | |
 | U-99 first release | #71 | closed | |
 | T-04 the TS game's future | SnowboardAnywhere#896 | open | |
 | U-100 handoff | #72 | closed | |
@@ -459,7 +459,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `prep_textures`, `fetch-music` | partial | `tools/fetch-music.ps1` adds tracks to `music/`, and `tools/release/music.mjs` zips it as the music bundle; where the rock textures come from is not scripted here | #245 |
 | `trace_record`, `fixtures` (folder) | stays in TS; read by `ST/TraceStepTests.cs`, `ST/TraceEnvelopeTests.cs`, `TraceRideTests` | ported as the reader | #364 |
 | `pack_export` | stays in TS; read by `dn/Pack/SynthParityTests.cs` | ported as the reader | |
-| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | none; the takes are played (`ST/AttractTests.cs`) | not ported | #182, #248 |
+| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | none; the takes are played (`ST/AttractTests.cs`) | not ported | #628 (generated takes), #248 (Vail's) |
 | `bodytune` | none | not needed until dual-stick control is built | #230 |
 
 ### FEAT-518's question: do `treelinecheck` and `mogulcheck` need Unity ports?
