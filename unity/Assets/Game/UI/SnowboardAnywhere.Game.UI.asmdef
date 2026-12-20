@@ -7,6 +7,7 @@
         "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Lens.Model",
+        "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Rider",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime",
