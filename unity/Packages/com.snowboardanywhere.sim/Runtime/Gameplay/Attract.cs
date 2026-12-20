@@ -50,6 +50,27 @@ namespace SnowboardAnywhere.Sim
             }
             return take;
         }
+
+        /// <summary>the take as a version 1 file, the numbers to 4 places (what <see cref="parse"/> reads back)</summary>
+        public string ToJson()
+        {
+            var fields = new List<(string k, string v)>
+            {
+                ("version", "1"), ("pack", JsonOut.str(pack)), ("discipline", JsonOut.str(discipline)), ("stance", JsonOut.str(stance)),
+                ("outfit", JsonOut.str(outfit)), ("backdrop", backdrop ? "true" : "false"), ("shot", JsonOut.str(shot)),
+                ("build", JsonOut.str(build)),
+            };
+            if (delay.HasValue) fields.Add(("delay", Num(delay.Value)));
+            if (every.HasValue) fields.Add(("every", Num(every.Value)));
+            fields.Add(("samples", JsonOut.arr(replay.samples.Select(s => JsonOut.obj(
+                ("t", Num(s.t)), ("x", Num(s.x)), ("y", Num(s.y)), ("z", Num(s.z)), ("h", Num(s.h)), ("lg", Num(s.lg)),
+                ("e", Num(s.e)), ("f", Num(s.f)), ("hd", Num(s.hd)), ("vx", Num(s.vx)), ("vy", Num(s.vy)), ("vz", Num(s.vz)),
+                ("ln", Num(s.ln)), ("fl", Num(s.fl)), ("sq", Num(s.sq)), ("jc", Num(s.jc)), ("on", Num(s.on)), ("hc", Num(s.hc)),
+                ("cf", Num(s.cf)), ("cs", Num(s.cs)))))));
+            return JsonOut.obj(fields.ToArray());
+        }
+
+        static string Num(double v) => JsonOut.num(Math.Round(v, 4, MidpointRounding.AwayFromZero));
     }
 
     /// <summary>
