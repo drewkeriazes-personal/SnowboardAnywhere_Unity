@@ -62,6 +62,8 @@ namespace SnowboardAnywhere.Sim
         public string dir;
         public string[] ghosts = new string[0], stills = new string[0];
         public bool shots;
+        /// <summary>the Unity still layer, `engines.unity` (MapPacker pack-format: Stills per engine), or null</summary>
+        public Dictionary<string, object> unity;
 
         /// <summary>the entry for `slug` (null when neither has one): `gameDir` the game's attract folder (or null), `packDir` the pack's folder</summary>
         public static AttractEntry find(string gameDir, string slug, string packDir)
@@ -82,7 +84,12 @@ namespace SnowboardAnywhere.Sim
         static AttractEntry from(Dictionary<string, object> o, string dir)
         {
             string[] texts(string k) => o.TryGetValue(k, out var v) && v is List<object> a ? a.OfType<string>().ToArray() : new string[0];
-            return new AttractEntry { dir = dir, ghosts = texts("ghosts"), stills = texts("stills"), shots = o.TryGetValue("shots", out var s) && s is bool b && b };
+            var engines = o.TryGetValue("engines", out var en) ? en as Dictionary<string, object> : null;
+            return new AttractEntry
+            {
+                dir = dir, ghosts = texts("ghosts"), stills = texts("stills"), shots = o.TryGetValue("shots", out var s) && s is bool b && b,
+                unity = engines != null && engines.TryGetValue("unity", out var u) ? u as Dictionary<string, object> : null,
+            };
         }
 
         /// <summary>every take that loads, in the entry's order (a missing or broken file is left out, as TS does)</summary>

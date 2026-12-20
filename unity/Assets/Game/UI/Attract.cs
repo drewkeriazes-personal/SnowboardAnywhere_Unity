@@ -10,14 +10,15 @@ namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
     /// FEAT-454 (U-71): a main menu backdrop shot, as TS world/AttractShots.ts AttractShot: the eye pose (pack metres,
-    /// heading clockwise from north, pitch up, vertical FOV, eye metres above the snow), the title, and the slow drift.
-    /// The shot's conditions (weather, sun) wait for the sky port (U-56).
+    /// heading clockwise from north, pitch up, vertical FOV, eye metres above the snow), the title, the slow drift, and
+    /// the conditions the menu draws it in.
     /// </summary>
     public sealed class AttractShot
     {
         public string id, place, region, elevWhere;
         public double x, y, h, pitch, fov, eye, dolly, pan, period;
         public double? elev;
+        public ShotConditions conditions = ShotConditions.Default;
 
         /// <summary>the pose at time t: a slow dolly along the view and a pan, eased in and out (TS shotPose)</summary>
         public EyePose Pose(double t)
@@ -38,14 +39,20 @@ namespace SnowboardAnywhere.Game.UI
         public readonly List<AttractShot> shots = new List<AttractShot>();
         public List<AttractGhost> ghosts = new List<AttractGhost>();
         public string dir;
+        /// <summary>the entry's Unity still layer (`engines.unity`), or null</summary>
+        Dictionary<string, object> unityStills;
 
         /// <param name="gameAttractDir">the game's own attract folder (StreamingAssets/attract in Unity)</param>
-        public static AttractContent Load(PackReader pack, string gameAttractDir)
+        public static AttractContent Load(PackReader pack, string gameAttractDir) =>
+            From(AttractEntry.find(gameAttractDir, pack.Meta.Slug ?? Path.GetFileName(pack.Dir), pack.Dir));
+
+        /// <summary>the content of `entry` (null: none, the start shot and no takes)</summary>
+        public static AttractContent From(AttractEntry entry)
         {
             var a = new AttractContent();
-            var entry = AttractEntry.find(gameAttractDir, pack.Meta.Slug ?? Path.GetFileName(pack.Dir), pack.Dir);
             if (entry == null) return a;
             a.dir = entry.dir;
+            a.unityStills = entry.unity;
             a.ghosts = entry.load();
             string shots = Path.Combine(entry.dir, "shots.json");
             if (entry.shots && File.Exists(shots))
@@ -61,6 +68,37 @@ namespace SnowboardAnywhere.Game.UI
             place = name, region = "", dolly = 4, pan = 1.5, period = 26,
         };
 
+        /// <summary>
+        /// The Unity still for `shot` (`attract/unity/&lt;id&gt;.jpg`), or null when the entry has none for it or it shows
+        /// something else (TS shippedStill, on MapPacker's Unity layer): a look that records its `shot` is shown on any
+        /// pack build while that pose and those conditions are the shot's; one without needs `packBuild`.
+        /// </summary>
+        public string StillFor(AttractShot shot, string packBuild)
+        {
+            if (unityStills == null
+                || !(unityStills.TryGetValue("stills", out var st) && st is List<object> stills && stills.Contains(shot.id)))
+                return null;
+            if (!(unityStills.TryGetValue("looks", out var lk) && lk is Dictionary<string, object> looks
+                && looks.TryGetValue(shot.id, out var lo) && lo is Dictionary<string, object> look))
+                return null;
+            bool shows = look.TryGetValue("shot", out var so) && so is Dictionary<string, object> made
+                ? SameShot(made, shot)
+                : look.TryGetValue("pack", out var pb) && pb is string built && built == (packBuild ?? "");
+            return shows ? Path.Combine(dir, "unity", shot.id + ".jpg") : null;
+        }
+
+        /// <summary>the still's pose and conditions are the shot's: positions to the cm, angles to a hundredth (TS sameShot)</summary>
+        static bool SameShot(Dictionary<string, object> made, AttractShot shot)
+        {
+            bool Near(string k, double v) => made.TryGetValue(k, out var m) && m is double d && Math.Abs(d - v) < 0.01;
+            if (!(Near("x", shot.x) && Near("y", shot.y) && Near("h", shot.h) && Near("pitch", shot.pitch) && Near("fov", shot.fov)
+                && Near("eye", shot.eye)))
+                return false;
+            var conditions = made.TryGetValue("conditions", out var co) ? co as Dictionary<string, object> : null;
+            var c = ShotConditions.Parse(conditions, out bool complete);
+            return complete && c.SameAs(shot.conditions);
+        }
+
         static AttractShot Shot(Dictionary<string, object> s)
         {
             var e = s.TryGetValue("elev", out var eo) ? eo as Dictionary<string, object> : null;
@@ -71,6 +109,7 @@ namespace SnowboardAnywhere.Game.UI
                 dolly = Num(s, "dolly", 0), pan = Num(s, "pan", 0), period = Num(s, "period", 26),
                 elev = e != null && e.TryGetValue("m", out var m) && m is double md ? md : (double?)null,
                 elevWhere = e != null ? Str(e, "where") : "",
+                conditions = ShotConditions.Parse(s.TryGetValue("conditions", out var c) ? c as Dictionary<string, object> : null, out _),
             };
         }
 

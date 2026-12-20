@@ -37,6 +37,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Map/DropZones.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/Spawn.cs" />
     <Compile Include="../../unity/Assets/Game/UI/MenuInfo.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/ShotConditions.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsNotes.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/ParticleLight.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />
