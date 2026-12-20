@@ -8,6 +8,7 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../unity/Assets/Game/Rider/ArmCarriage.cs" Link="ArmCarriage.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RagdollBody.cs" Link="RagdollBody.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/RiderLook.cs" Link="RiderLook.cs" />
     <Compile Include="../../unity/Assets/Game/Rider/ClothChain.cs" Link="ClothChain.cs" />
