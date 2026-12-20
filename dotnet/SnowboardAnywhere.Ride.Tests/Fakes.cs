@@ -153,7 +153,8 @@ namespace SnowboardAnywhere.Ride.Tests
             EnsureSession();
             Chase ??= new ChaseAudio(48000, new Rng(9).next, Music) { Log = new List<object[]>() };
             var sim = new Outrun(Flat.Ground, new Features(), "test", NoLifts.Instance, new MemorySaveStore()) { seed = 1 };
-            return new OutrunMode(sim, OutrunView, _ => { }, () => new OutrunConfig { escape = Escape.endless, gentle = Gentle }, 2.5, _ => { }, Chase);
+            return new OutrunMode(sim, OutrunView, _ => { }, () => new OutrunConfig { escape = Escape.endless, gentle = Gentle }, 2.5,
+                _ => { }, Chase);
         }
 
         public bool TimeTrialsSetting => TimeTrials;

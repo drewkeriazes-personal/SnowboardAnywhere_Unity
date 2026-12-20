@@ -147,8 +147,8 @@ namespace SnowboardAnywhere.Game.Monster
             riderShown = !torn && !timeline.RiderGone;
             if (Top != null)
             {
-                Hold(Top, topGrip, v.rHand, torn && !timeline.RiderGone);
-                Hold(Legs, legsGrip, v.lHand, torn && !timeline.LegsGone);
+                HoldHalf(Top, topGrip, v.rHand, torn && !timeline.RiderGone);
+                HoldHalf(Legs, legsGrip, v.lHand, torn && !timeline.LegsGone);
             }
             for (int i = heard; i < timeline.Cues.Count; i++) Act(timeline.Cues[i], seam, mouth, front, v.root.rotation, ground);
             if (boardFlying) Fly(ground, sdt);
@@ -156,7 +156,7 @@ namespace SnowboardAnywhere.Game.Monster
         }
 
         /// <summary>a half shown or not; shown, turned to face the monster and then moved so its grip is in the hand</summary>
-        void Hold(Transform half, Transform grip, Vector3 hand, bool shown)
+        void HoldHalf(Transform half, Transform grip, Vector3 hand, bool shown)
         {
             if (half.gameObject.activeSelf != shown) half.gameObject.SetActive(shown);
             if (!shown) return;

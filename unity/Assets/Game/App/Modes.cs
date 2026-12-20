@@ -170,7 +170,10 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>what Outrun draws: the monsters and, once caught, the eat sequence that holds the rider</summary>
     interface IOutrunView
     {
-        /// <summary><paramref name="m"/> caught the rider at (x, y, z): the eat sequence starts, the rider swallowed whole if <paramref name="gentle"/>, else torn in half</summary>
+        /// <summary>
+        /// <paramref name="m"/> caught the rider at (x, y, z): the eat sequence starts, the rider swallowed whole if
+        /// <paramref name="gentle"/>, else torn in half
+        /// </summary>
         void Caught(MonsterState m, double x, double y, double z, bool gentle);
         /// <summary>the monsters after the chase's frame (the eating one posed by the eat sequence)</summary>
         void Frame(Outrun outrun, float dt);
@@ -251,7 +254,9 @@ namespace SnowboardAnywhere.Game.App
                 _news(e);
                 if (e.kind == OutrunEventKind.footfall) continue;
                 _log($"Outrun: {e.kind} at {Outrun.time:F2} s");
-                if (e.kind == OutrunEventKind.caught && e.m != null) View.Caught(e.m, ride.Rider.X, ride.Rider.Y, ride.Rider.Z, Outrun.cfg.gentle); // the chase's own copy, as TS's sim.cfg
+                // gentle as the chase started (its own copy of the settings, as TS's sim.cfg), not as the menu says now
+                if (e.kind == OutrunEventKind.caught && e.m != null)
+                    View.Caught(e.m, ride.Rider.X, ride.Rider.Y, ride.Rider.Z, Outrun.cfg.gentle);
             }
             Outrun.events.Clear();
             CountdownBeeps();

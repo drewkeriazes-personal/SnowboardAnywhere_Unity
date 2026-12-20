@@ -44,7 +44,8 @@ namespace SnowboardAnywhere.Game.Monster.Tests
             return eat;
         }
 
-        static Transform Bone(Transform half, RiderRig.B b) => half.GetComponentsInChildren<Transform>(true).First(t => t.name == b.ToString());
+        static Transform Bone(Transform half, RiderRig.B b) =>
+            half.GetComponentsInChildren<Transform>(true).First(t => t.name == b.ToString());
 
         int Halves() => monsters.group.Cast<Transform>().Count(t => t.name == "rider top half" || t.name == "rider legs");
 
@@ -79,13 +80,15 @@ namespace SnowboardAnywhere.Game.Monster.Tests
                 if (top)
                 {
                     topFrames++;
-                    Assert.Less(Vector3.Distance(Bone(eat.Top, RiderRig.B.Spine1).position, v.rHand), 1e-3f, $"frame {i}: held by the chest in the right hand");
+                    Assert.Less(Vector3.Distance(Bone(eat.Top, RiderRig.B.Spine1).position, v.rHand), 1e-3f,
+                        $"frame {i}: held by the chest in the right hand");
                     Assert.Less(Quaternion.Angle(eat.Top.rotation, eat.RiderFacing), 0.01f, $"frame {i}: facing the monster");
                 }
                 if (legs)
                 {
                     legsFrames++;
-                    Assert.Less(Vector3.Distance(Bone(eat.Legs, RiderRig.B.Hips).position, v.lHand), 1e-3f, $"frame {i}: held by the hips in the left hand");
+                    Assert.Less(Vector3.Distance(Bone(eat.Legs, RiderRig.B.Hips).position, v.lHand), 1e-3f,
+                        $"frame {i}: held by the hips in the left hand");
                 }
             }
             Assert.True(eat.done);
