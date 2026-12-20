@@ -225,6 +225,7 @@ namespace SnowboardAnywhere.Ride.Tests
             Fov = degrees;
         }
         public void Ride(double dt, Input input, bool interact) => Log.Add("Ride");
+        public void Held(double dt) => Log.Add("Held");
 
         public void FeedPad(double dt, bool riding)
         {

@@ -161,6 +161,7 @@ namespace SnowboardAnywhere.Game.App
         bool IRideHost.RopeVisible => _scene.RopeVisible;
         void IRideHost.FovBoost(float degrees) => _scene.FovBoost = degrees;
         void IRideHost.Ride(double dt, Sim.Input input, bool interact) => _scene.Ride(dt, input, interact);
+        void IRideHost.Held(double dt) => _scene.Held(dt);
         void IRideHost.FeedPad(double dt, bool riding) => FeedPad(dt, riding);
         void IRideHost.HoldPowder(bool held) => _scene.HoldPowder(held);
         void IRideHost.EndFrame(double dt) => _scene.EndFrame(dt);
