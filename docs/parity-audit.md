@@ -333,7 +333,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Route walls, beacons, the ghost of your best | done | `G/Props/TrialRoute.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests` against TS vectors; the minimap's route line and flag: `MiniMap.cs`, `TrialRunTests` | #105, #412 |
 | Outrun: the chase, difficulties, base or Endless, its HUD and end card | done | `G/App/Modes.cs`; `OutrunRunTests.RunMatchesTs`, `OutrunTraceTests` | #53 |
 | Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #430 |
-| Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:89`) | #296 open |
+| Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:103`); its camera is TS's pose after the rig, and the 0.3x first half second is in (#296, `OutrunRunTests.RunMatchesTs`) | #296 |
 | Replay or rewind shakes trees without taking their snow | done | `RideScene.Replayed` brushes with `live` false; `ReplayRideTests.ReplayShakesTreesWithoutTakingSnow` | #381 |
 | Run stats: live run, run card, day totals, bests | done | `Sim/Gameplay/RunStats.cs`; `HudTests` | #57 |
 | **Sky, weather, cameras** | | | |
@@ -446,7 +446,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `canopy_compare`, `canopy-views.json`, `canopy_clip` | none | not ported | #260 |
 | `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py`; `--ablate`: `G/App/Perf/PerfAblation.cs` | ported, `--ablate` too (at every view, not one spawn pose) | #67, #388 |
 | `treeperf` | `G/Trees/Measure/TreesMeasure.cs` (with and without trees per spot, trees per LOD), `tools/spike_measure/` | partly: no draw calls or triangles for the trees alone | #102 |
-| `terrain-terms.json` | none | not ported: Unity compiles the shader ahead, so each term needs a switch | #629 |
+| `terrain-terms.json` | `perf_budgets.mjs --terms` (the player's `-perfTerms`, `G/App/Perf/PerfTerms.cs`); the switches are `Terrain.shader`'s `_TERRAIN_TERMS` keyword and `TERM_` bits (`G/Terrain/Shaders/TerrainTerms.cs`); `TerrainTermsTests`, `PerfRunTests`, `tools/test_perf_budgets.py` | ported, at every view, with four Unity terms beyond TS's list and no tree shade map row (not ported, row above); numbers: the GPU round | #629 |
 | `loadperf`, `tileperf` | the `-perf` report's `load` and per-row `tiles` (`G/World/LoadLog.cs`, `TileCost.cs`, `PackStream.Tiles`, `G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs --load`; `LoadTests`, `PackStreamTests`, `PerfRunTests`, `tools/test_perf_budgets.py` | ported; loadperf's `--profile`, `--held`, `--expiry`, `--stale-build` and tileperf's per-requester split, `--emulate-coarse`, `--look4`, `--shots`, `--track` are not (port-decisions), nor the coarse fallbacks (#631) | #429, #631 |
 | `probe` | the batchmode log | not needed | |
 | `host`, `launcher`, `launcher_browser`, `pack_routes`, `same_origin`, `dev_hot`, `source_hashes`, `paths`, `browser` | the Unity player | not needed | |

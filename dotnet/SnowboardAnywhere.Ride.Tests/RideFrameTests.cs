@@ -119,6 +119,18 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void TheEatSequenceOwnsTheCameraAfterTheRig()
+        {
+            Assert.False(_modes.AfterCamera(), "free ride leaves the camera to the rig");
+            _modes.RideOutrun();
+            Assert.False(_modes.AfterCamera(), "the chase leaves the camera to the rig");
+            _host.OutrunView.Eating = true;
+            Assert.True(_modes.AfterCamera(), "caught, the eat sequence places the camera (TS OutrunMode.afterCamera)");
+            _host.OutrunView.Eating = false;
+            Assert.False(_modes.AfterCamera(), "the eat over, the rig has it again");
+        }
+
+        [Test]
         public void DetachedFeedsThePadNotRidingAndTheYetiNotLive()
         {
             _host.IsDetached = true;

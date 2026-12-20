@@ -41,6 +41,8 @@ namespace SnowboardAnywhere.Game.App
         public Outrun ModeOutrun => _mode is OutrunMode ? _outrunMode.Outrun : null;
         /// <summary>the eat sequence holds the rider</summary>
         public bool Eating => _outrunMode?.View.Eating == true;
+        /// <summary>after the ride camera, the mode's own (RideScene.ModeCamera): true when it placed the camera</summary>
+        public bool AfterCamera() => _mode != null && _mode.AfterCamera();
         /// <summary>
         /// the time trial gates are out: the Time trial mode rides, or Settings > Gameplay > Time trials is on in any mode
         /// (TS TimeTrialMode.on); then the trial runs alongside the mode
