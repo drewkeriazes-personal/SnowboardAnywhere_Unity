@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
@@ -56,6 +57,24 @@ namespace SnowboardAnywhere.EngineFree.Tests
             session.Place(meta.StartX, meta.StartY, meta.StartHeading, true);
             for (int i = tx - 1; i <= tx + 1; i++) Assert.True(f.IsLoaded(i, 0), $"fine tile {i}_0, in the 3 x 3 and in the grid");
             Assert.False(f.IsLoaded(tx, 1), "the row past the 3 x 3 waits for the stream");
+            Assert.IsEmpty(_log);
+        }
+
+        /// <summary>a box far from the rider (a lift top) brings in its fine heights and its masks, through the stream</summary>
+        [Test]
+        public void ARequestedBoxStreamsInItsFineAndMaskTiles()
+        {
+            var session = Open(out var reader);
+            var f = reader.Fine;
+            var masks = new[] { reader.Mask, reader.Moguls }.Where(k => k != null).ToArray();
+            Assume.That(masks, Is.Not.Empty, "synth has a mask set");
+            double x = f.Meta.MinX + f.Size * 0.5, y = f.Meta.MinY + f.Size * 0.5;
+            var (tx, ty) = TileUnder(f, x, y);
+            Assume.That(f.IsLoaded(tx, ty), Is.False);
+
+            session.Request(x - 1, y - 1, x + 1, y + 1);
+            Assert.False(f.IsLoaded(tx, ty), "asked for, not read on the calling thread");
+            Repo.Until(() => f.IsLoaded(tx, ty) && masks.All(k => k.Has(x, y)), () => session.Stream.Apply(), "the requested tiles");
             Assert.IsEmpty(_log);
         }
     }

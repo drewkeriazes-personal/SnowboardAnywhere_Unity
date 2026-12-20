@@ -13,7 +13,8 @@ using static SnowboardAnywhere.Game.Trees.TreeDrawMap;
 namespace SnowboardAnywhere.Game.Trees
 {
     /// <summary>
-    /// U-45 (D5): the production forest. Streams cells round the camera with <see cref="TreeStream"/> (built on the thread
+    /// U-45 (D5): the production forest. Streams cells round the ride's stream points, or the camera without a ride, with
+    /// <see cref="TreeStream"/> (built on the thread
     /// pool, staged to <see cref="TreeGpu"/> there too), uploads them into one GPU buffer in 1024-tree pages a budget per frame,
     /// and each camera's frame culls every page in view in one TreeCull dispatch into buckets drawn by
     /// Graphics.RenderMeshIndirect: LOD0 cards (one quad a card past the mid edge) and LOD1 cones per species x variant,
@@ -106,6 +107,8 @@ namespace SnowboardAnywhere.Game.Trees
         readonly float[] edges = new float[4];
         bool subscribed;
         int ticks;
+        /// <summary>the ride's streaming focus and look-ahead point (pack m); NaN streams round the camera alone</summary>
+        double streamX = double.NaN, streamY, aheadX, aheadY;
 
         /// <summary>a tree cell staged on the pool, and the pack rect whose ground it waits for</summary>
         readonly struct Staged
@@ -141,6 +144,10 @@ namespace SnowboardAnywhere.Game.Trees
             if (!subscribed) { RenderPipelineManager.beginCameraRendering += OnCamera; subscribed = true; }
         }
 
+        /// <summary>where the cells stream round from the next tick: the ride's focus and its look-ahead point (pack m)</summary>
+        public void SetStreamPoints(double x, double y, double aheadX, double aheadY) =>
+            (streamX, streamY, this.aheadX, this.aheadY) = (x, y, aheadX, aheadY);
+
         /// <summary>kit baked, stream started, every cell in reach built, staged and uploaded</summary>
         public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && Slots.Queued == 0
             && Slots.Held == 0
@@ -171,7 +178,8 @@ namespace SnowboardAnywhere.Game.Trees
             Stream.Forest = forest;
             Stream.StemReach = nearRadius + 1000;
             Stream.Reach = edges[3] + 250;
-            Stream.Update(px, py);
+            if (double.IsNaN(streamX)) Stream.Update(px, py, px, py);
+            else Stream.Update(streamX, streamY, aheadX, aheadY);
             if (clumpsOn)
             {
                 Clumps ??= new ClumpCanopy(Pack, Kit, clumpBakeShader, clumpShader);

@@ -59,8 +59,14 @@ namespace SnowboardAnywhere.Game.World
         /// <summary>distance from a point to cell (cx, cy) (m), 0 inside</summary>
         public double Distance(int cx, int cy, double x, double y)
         {
-            double cs = Grid.CellSize, minX = Grid.MinX + cx * cs, minY = Grid.MinY + cy * cs;
-            double dx = Math.Max(0, Math.Max(minX - x, x - minX - cs)), dy = Math.Max(0, Math.Max(minY - y, y - minY - cs));
+            double cs = Grid.CellSize;
+            return SquareDistance(Grid.MinX + cx * cs, Grid.MinY + cy * cs, cs, x, y);
+        }
+
+        /// <summary>distance from a point to the square of side <paramref name="size"/> at (minX, minY) (m), 0 inside</summary>
+        public static double SquareDistance(double minX, double minY, double size, double x, double y)
+        {
+            double dx = Math.Max(0, Math.Max(minX - x, x - minX - size)), dy = Math.Max(0, Math.Max(minY - y, y - minY - size));
             return Math.Sqrt(dx * dx + dy * dy);
         }
 

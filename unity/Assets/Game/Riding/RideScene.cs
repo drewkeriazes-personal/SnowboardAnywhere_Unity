@@ -135,6 +135,7 @@ namespace SnowboardAnywhere.Game.Riding
         MusicPlayer _music;
         GoggleLens _lens;
         readonly TreeFade _fade = new TreeFade();
+        readonly Prefetch _prefetch = new Prefetch();
         bool _seeThroughTrees = true, _speedFov, _camShake;
         float _fov = 68, _fpShake;
         double _elapsed;
@@ -514,14 +515,19 @@ namespace SnowboardAnywhere.Game.Riding
             var passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
             var (cx, cy, _) = WorldFrame.ToPack(_cam.transform.position);
-            // shortcut: no prefetch point ahead of the rider, the cells stream round the focus and the camera, #399
-            Rocks.Update(fx, fy, cx, cy);
+            var lift = Session.OnLift ? Session.Lift?.lift : null;
+            _prefetch.Update(fx, fy, dt, lift?.top);
+            foreach (var box in _prefetch.Boxes) Session.Request(box.MinX, box.MinY, box.MaxX, box.MaxY);
+            double ax = _prefetch.AheadX, ay = _prefetch.AheadY;
+            // the forest ticks in Update, so it takes these from the next frame on
+            Trees.SetStreamPoints(fx, fy, ax, ay);
+            Rocks.Update(fx, fy, ax, ay);
             GrowSnow(dt);
             ApplyDaySnow();
             // boulder tops fill three times faster than the slopes; the caps lean to the lee of the snowfall's wind
             Rocks.SetSnow(Math.Min(1, _snowCover * 3), _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             Shrubs.NearRadius = Trees.NearRadius;
-            Shrubs.Update(cx, cy, fx, fy);
+            Shrubs.Update(cx, cy, ax, ay);
         }
 
         /// <summary>the streaming focus (TS RideFrame fx, fy): the rider, or the camera when it is off the rider</summary>
