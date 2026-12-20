@@ -48,11 +48,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         public static RiderPieces Of(RiderModel model)
         {
             if (model == RiderModel.Original)
-                return new RiderPieces(new[] { HeadPiece.Helmet, HeadPiece.Beanie, HeadPiece.Hood, HeadPiece.Bare }, new[] { HandPiece.Gloves, HandPiece.Mitts },
-                    new[] { TopFit.Shell, TopFit.Puffy, TopFit.Hoodie, TopFit.TallTee }, new[] { BottomFit.Baggy, BottomFit.Shell, BottomFit.Slim });
+                return new RiderPieces(new[] { HeadPiece.Helmet, HeadPiece.Beanie, HeadPiece.Hood, HeadPiece.Bare },
+                    new[] { HandPiece.Gloves, HandPiece.Mitts }, new[] { TopFit.Shell, TopFit.Puffy, TopFit.Hoodie, TopFit.TallTee },
+                    new[] { BottomFit.Baggy, BottomFit.Shell, BottomFit.Slim });
             var (beanie, mitts) = ModelVariants(model);
             return new RiderPieces(beanie ? new[] { HeadPiece.Helmet, HeadPiece.Beanie } : new[] { HeadPiece.Helmet },
-                mitts ? new[] { HandPiece.Gloves, HandPiece.Mitts } : new[] { HandPiece.Gloves }, new[] { ModelTop }, new[] { ModelBottom });
+                mitts ? new[] { HandPiece.Gloves, HandPiece.Mitts } : new[] { HandPiece.Gloves },
+                new[] { ModelTop }, new[] { ModelBottom });
         }
     }
 

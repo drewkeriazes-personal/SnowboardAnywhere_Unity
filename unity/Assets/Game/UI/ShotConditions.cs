@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the conditions of a shot that names none, and of the start shot (TS DEFAULT_CONDITIONS)</summary>
         public static readonly ShotConditions Default = new ShotConditions(Cover.Few, null, 2, "none", SnowDay.mid, false, 0);
 
-        /// <summary>the Settings fields a shot overrides; picking any of them in the menu's Settings shows the player's (TS CONDITION_FIELDS)</summary>
+        /// <summary>the Settings fields a shot overrides; picking one in the menu's Settings shows the player's (TS CONDITION_FIELDS)</summary>
         public static readonly string[] Fields = { "clouds", "timeOfDay", "month", "newSnow", "snowDay", "valleyFog" };
 
         public Cover Clouds { get; }

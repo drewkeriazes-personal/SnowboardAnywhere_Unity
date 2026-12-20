@@ -75,7 +75,8 @@ namespace SnowboardAnywhere.Game.UI
         /// </summary>
         public string StillFor(AttractShot shot, string packBuild)
         {
-            if (unityStills == null || !(unityStills.TryGetValue("stills", out var st) && st is List<object> stills && stills.Contains(shot.id)))
+            if (unityStills == null
+                || !(unityStills.TryGetValue("stills", out var st) && st is List<object> stills && stills.Contains(shot.id)))
                 return null;
             if (!(unityStills.TryGetValue("looks", out var lk) && lk is Dictionary<string, object> looks
                 && looks.TryGetValue(shot.id, out var lo) && lo is Dictionary<string, object> look))
@@ -86,14 +87,15 @@ namespace SnowboardAnywhere.Game.UI
             return shows ? Path.Combine(dir, "unity", shot.id + ".jpg") : null;
         }
 
-        /// <summary>the still's pose and conditions are the shot's: positions to the centimetre, angles to a hundredth (TS sameShot)</summary>
+        /// <summary>the still's pose and conditions are the shot's: positions to the cm, angles to a hundredth (TS sameShot)</summary>
         static bool SameShot(Dictionary<string, object> made, AttractShot shot)
         {
             bool Near(string k, double v) => made.TryGetValue(k, out var m) && m is double d && Math.Abs(d - v) < 0.01;
             if (!(Near("x", shot.x) && Near("y", shot.y) && Near("h", shot.h) && Near("pitch", shot.pitch) && Near("fov", shot.fov)
                 && Near("eye", shot.eye)))
                 return false;
-            var c = ShotConditions.Parse(made.TryGetValue("conditions", out var co) ? co as Dictionary<string, object> : null, out bool complete);
+            var conditions = made.TryGetValue("conditions", out var co) ? co as Dictionary<string, object> : null;
+            var c = ShotConditions.Parse(conditions, out bool complete);
             return complete && c.SameAs(shot.conditions);
         }
 

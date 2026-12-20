@@ -166,7 +166,11 @@ namespace SnowboardAnywhere.Game.UI
             return new Row
             {
                 kind = RowKind.pick, id = "outfit." + k, what = "outfit", label = label, desc = D(desc),
-                opts = s => { var can = Can(s); return all.Where(p => can.Contains(p.piece)).Select(p => new Opt(RiderLook.Key(p.piece), p.label)).ToArray(); },
+                opts = s =>
+                {
+                    var can = Can(s);
+                    return all.Where(p => can.Contains(p.piece)).Select(p => new Opt(RiderLook.Key(p.piece), p.label)).ToArray();
+                },
                 get = s =>
                 {
                     var can = Can(s);
@@ -357,11 +361,15 @@ namespace SnowboardAnywhere.Game.UI
                     note = s => ModelOf(s) == RiderModel.V3 ? "For Original; turning it on picks Original." : null,
                     desc = D("Original drawn as the first modelled rider (model v1): a helmet, gloves and one fit, a shell over wide pants."),
                 },
-                Worn("head", "Head", new[] { (HeadPiece.Helmet, "Helmet"), (HeadPiece.Beanie, "Beanie"), (HeadPiece.Hood, "Hood"), (HeadPiece.Bare, "Bare") },
+                Worn("head", "Head",
+                    new[] { (HeadPiece.Helmet, "Helmet"), (HeadPiece.Beanie, "Beanie"), (HeadPiece.Hood, "Hood"), (HeadPiece.Bare, "Bare") },
                     p => p.Heads, l => l.Head, "What's on your head. The goggles stay on with each."),
-                Worn("hands", "Hands", new[] { (HandPiece.Gloves, "Gloves"), (HandPiece.Mitts, "Mitts") }, p => p.Hands, l => l.Hands, "Gloves or mitts."),
-                Worn("top", "Top", new[] { (TopFit.Shell, "Shell"), (TopFit.Puffy, "Puffy"), (TopFit.Hoodie, "Hoodie"), (TopFit.TallTee, "Tall tee") },
-                    p => p.Tops, l => l.Top, "The jacket's fit: a shell, a puffy, a hoodie (longer, with a hood on the back), or a tall tee past the hips."),
+                Worn("hands", "Hands", new[] { (HandPiece.Gloves, "Gloves"), (HandPiece.Mitts, "Mitts") },
+                    p => p.Hands, l => l.Hands, "Gloves or mitts."),
+                Worn("top", "Top",
+                    new[] { (TopFit.Shell, "Shell"), (TopFit.Puffy, "Puffy"), (TopFit.Hoodie, "Hoodie"), (TopFit.TallTee, "Tall tee") },
+                    p => p.Tops, l => l.Top,
+                    "The jacket's fit: a shell, a puffy, a hoodie (longer, with a hood on the back), or a tall tee past the hips."),
                 Worn("bottom", "Bottom", new[] { (BottomFit.Baggy, "Baggy"), (BottomFit.Shell, "Shell"), (BottomFit.Slim, "Slim") },
                     p => p.Bottoms, l => l.Bottom, "The pants' fit: baggy, a shell, or slim."),
                 Piece("onePiece", "One-piece", null, "The pants in the jacket's colour, as one suit.", RowKind.toggle),
