@@ -108,9 +108,9 @@ namespace SnowboardAnywhere.Game.App
             bool same = old != null && JToken.DeepEquals(Camera(Clean(old)), Camera(shot));
             var removed = old != null && !same ? RemoveShotFiles(dir, entry, Clean(old)["id"].ToString()) : new List<string>();
             Directory.CreateDirectory(dir);
-            File.WriteAllText(shotsFile, Pretty(new JArray(shot)));
+            File.WriteAllText(shotsFile, TakeFiles.Pretty(new JArray(shot)));
             entry["shots"] = true;
-            File.WriteAllText(indexFile, Pretty(index));
+            File.WriteAllText(indexFile, TakeFiles.Pretty(index));
             return (shotsFile, removed);
         }
 
@@ -144,9 +144,6 @@ namespace SnowboardAnywhere.Game.App
             (entry["looks"] as JObject)?.Remove(id);
             return removed;
         }
-
-        /// <summary>two-space JSON with LF endings on every OS, as the files are in git (TS JSON.stringify(v, null, 2) + "\n")</summary>
-        internal static string Pretty(JToken t) => t.ToString(Formatting.Indented).Replace("\r\n", "\n") + "\n";
 
         static double? Num(JToken t)
         {

@@ -53,7 +53,7 @@ namespace SnowboardAnywhere.Game.App
             eye["date"] = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             v["eye"] = eye;
             string temp = spotJson + ".tmp";
-            File.WriteAllText(temp, MenuShotFiles.Pretty(spec));
+            File.WriteAllText(temp, TakeFiles.Pretty(spec));
             File.Replace(temp, spotJson, null);
             string want = (string)v["weather"] ?? (string)spec["weather"];
             return want != null && weather != null && want != weather
