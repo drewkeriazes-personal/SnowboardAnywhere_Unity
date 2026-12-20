@@ -76,6 +76,7 @@ namespace SnowboardAnywhere.Ride.Tests
         public void Caught(MonsterState m, double x, double y, double z) => Eating = true;
         public void Frame(Outrun outrun, float dt) { }
         public void DrawHeld(float dt) => Draws++;
+        public bool AfterCamera() => Eating;
         public void Clear() => Clears++;
     }
 

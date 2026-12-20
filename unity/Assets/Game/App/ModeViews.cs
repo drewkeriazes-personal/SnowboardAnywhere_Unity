@@ -51,10 +51,17 @@ namespace SnowboardAnywhere.Game.App
             if (!Eat.active) return;
             var v = Monsters.View(Eat.monster);
             if (v == null) return;
-            Eat.Update(v, _ground, _cam, dt);
+            Eat.Update(v, _ground, dt);
             var rider = _scene.RiderBody;
             if (rider.gameObject.activeSelf != Eat.riderShown) rider.gameObject.SetActive(Eat.riderShown);
             rider.SetPositionAndRotation(Eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0));
+        }
+
+        public bool AfterCamera()
+        {
+            if (!Eat.active) return false;
+            Eat.PlaceCamera(_cam, _ground);
+            return true;
         }
 
         public void Clear()

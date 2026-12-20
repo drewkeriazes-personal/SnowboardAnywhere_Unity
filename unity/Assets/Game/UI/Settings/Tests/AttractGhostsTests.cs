@@ -159,6 +159,19 @@ namespace SnowboardAnywhere.Game.UI.Tests
         }
 
         [Test]
+        public void AModelledGhostKeepsItsFarBodyFarOut()
+        {
+            var g = Ghosts(Take("board", "regular", "Classic red"));
+            g.View(0).SetLook(RiderLook.Default.WithModel(RiderModel.V3));
+            foreach (var y in new[] { -150.0, -400.0 })
+            {
+                g.Restart(Cam(y, 20));
+                g.Update(0.6);
+                Assert.True(Drawn(g.View(0), "body far"), $"{-y} m: the LOD1 body the LODGroup draws out here");
+            }
+        }
+
+        [Test]
         public void FarOutItSlidesBetweenPoses()
         {
             var g = Ghosts(Take("board", "regular", "Classic red"));

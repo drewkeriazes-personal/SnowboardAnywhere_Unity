@@ -101,6 +101,11 @@ namespace SnowboardAnywhere.Game.Riding
         /// first person and free fly win over it
         /// </summary>
         public Action CameraOverride { get; set; }
+        /// <summary>
+        /// after the rig in <see cref="RideView.Riding"/>, the ride mode's own camera (Outrun's eat sequence, TS
+        /// Modes.afterCamera), or null; true when it placed the camera
+        /// </summary>
+        public Func<bool> ModeCamera { get; set; }
         /// <summary>the lifts (null if they failed to build): the lift ride and Outrun ride them</summary>
         public LiftNetwork Lifts => _lifts;
         /// <summary>the stand's generated stems that are solid round the rider</summary>
@@ -493,7 +498,14 @@ namespace SnowboardAnywhere.Game.Riding
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
             }
-            if (view == RideView.Riding) RideCamera.Frame(dt);
+            bool modeCamera = false;
+            if (view == RideView.Riding)
+            {
+                RideCamera.Frame(dt);
+                modeCamera = ModeCamera?.Invoke() == true;
+                // the held rider is seen whole from the mode's camera (TS draws the eat's own copy of the rider)
+                if (modeCamera) _view.FirstPerson = false;
+            }
             else if (view == RideView.Replay)
             {
                 if (CameraOverride != null && rig != null && !rig.FirstPerson && !rig.Detached) CameraOverride();
@@ -502,7 +514,7 @@ namespace SnowboardAnywhere.Game.Riding
             rig = Rig;
             bool onRider = view != RideView.Menu && rig != null;
             // U-58: through the goggles in first person only; the helmet cam is a GoPro, untinted (TS cam.mode === 'fp')
-            _lens.ThroughGoggles = onRider && rig.mode == CameraMode.fp;
+            _lens.ThroughGoggles = onRider && rig.mode == CameraMode.fp && !modeCamera;
             var r = Session.Rider;
             // FEAT-155: third person only
             if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);

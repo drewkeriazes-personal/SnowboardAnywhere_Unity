@@ -24,10 +24,12 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>
         /// the renderers kept far out, by object name (RiderRig): the board or skis and the body's jacket and pants meshes; at
         /// mid distance also the head and the poles. The bindings go first: under a few px they can't be seen. TS drops
-        /// the head, hands and feet far out too; here the hands and feet are submeshes of the limbs, so they stay
+        /// the head, hands and feet far out too; here the hands and feet are submeshes of the limbs, so they stay. A
+        /// modelled rider's "body far" (Rider_LOD1) stays at both: its LODGroup draws only that body once the rider is
+        /// small on screen, so hiding it here left a far ghost as a bare board
         /// </summary>
-        static readonly string[] FarKeep = { "deck", "ski ", "body core", "body limbs" };
-        static readonly string[] MidKeep = { "deck", "ski ", "body core", "body limbs", "body head", "pole " };
+        static readonly string[] FarKeep = { "deck", "ski ", "body core", "body limbs", "body far" };
+        static readonly string[] MidKeep = { "deck", "ski ", "body core", "body limbs", "body far", "body head", "pole " };
 
         sealed class Ghost
         {
@@ -88,7 +90,13 @@ namespace SnowboardAnywhere.Game.UI
         public void Dress(Settings s)
         {
             _look = RiderLook.Default.WithModel(RiderLook.FromOutfit(s.obj("outfit")).Model);
-            foreach (var g in _ghosts) g.View.SetLook(_look);
+            foreach (var g in _ghosts)
+            {
+                g.View.SetLook(_look);
+                // a new look is a new rig with every renderer on and casting: set the LOD and shadows again on the next pose
+                g.Lod = -1;
+                g.Shadow = true;
+            }
         }
 
         /// <summary>

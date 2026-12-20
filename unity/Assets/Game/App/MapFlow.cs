@@ -94,7 +94,9 @@ namespace SnowboardAnywhere.Game.App
             var ghost = GhostNow();
             m.ghost = ghost.pose; m.ghostColor = ghost.color;
             m.courseStarts.Clear();
-            if (_rides.TrialCourses is { } courses) foreach (var c in courses) m.courseStarts.Add((c.start[0], c.start[1], c.name));
+            // the bests are the current jump mode's and line assist's, read on each open so a new one shows on the next
+            if (_rides.TrialCourses is { } courses)
+                foreach (var c in courses) m.courseStarts.Add((c.start[0], c.start[1], c.name, _rides.Trial.loadBest(c)?.time));
             Screen.Open(fromMenu || Screen.LastIn3d);
             _justOpened = true;
         }

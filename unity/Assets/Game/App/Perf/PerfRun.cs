@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.App
     /// writes the report and quits. The report also holds the launch's load (its steps, sim ready and menu live, as
     /// the TS loadperf.mjs prints them) and per row the tiles that landed in it (as tileperf.mjs). `-perfPreset
     /// low|medium|high` is the Graphics detail level over the default settings; the frame cap is off, and vsync too
-    /// unless `-vsync`. `-perfAblate` adds <see cref="PerfAblation"/> at each view.
+    /// unless `-vsync`. `-perfAblate` adds <see cref="PerfAblation"/> at each view, and `-perfTerms`
+    /// <see cref="PerfTerms"/>.
     /// </summary>
     sealed class PerfRun
     {
@@ -33,7 +34,7 @@ namespace SnowboardAnywhere.Game.App
         readonly string _out, _preset;
         readonly List<(string Spot, EyePose Pose)> _views = new List<(string, EyePose)>();
         readonly double _holdSeconds, _rideSeconds;
-        readonly bool _vsync, _ablate;
+        readonly bool _vsync, _ablate, _terms;
         bool _tuck;
 
         PerfRun(GameOptions o)
@@ -47,6 +48,7 @@ namespace SnowboardAnywhere.Game.App
             _rideSeconds = o.PerfRide ?? 10;
             _vsync = CommandArgs.Current.Has("-vsync");
             _ablate = o.PerfAblate;
+            _terms = o.PerfTerms;
             foreach (string file in (o.PerfSpots ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 string spot = Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(file)));
@@ -113,11 +115,13 @@ namespace SnowboardAnywhere.Game.App
                 app.MenuFlow.HoldEye(pose);
                 var row = new PerfRow { spot = spot, view = pose.id };
                 long from = Stopwatch.GetTimestamp();
+                var fallbacks = FallbacksNow(scene);
                 yield return Settle(scene, row);
                 yield return Wait(WarmupSeconds);
                 yield return probe.Measure(row, _holdSeconds);
                 if (_ablate) yield return PerfAblation.Measure(probe, row, scene, Camera.main);
-                Finish(row, from, scene, report.views);
+                if (_terms) yield return PerfTerms.Measure(probe, row, scene);
+                Finish(row, from, fallbacks, scene, report.views);
             }
 
             app.OnRide(Mode.free);
@@ -129,13 +133,16 @@ namespace SnowboardAnywhere.Game.App
                 app.Rides.Place();
                 yield return Settle(scene, row);
                 app.Rides.Place();
+                // the place zeroes the rider's step counts, so the pack's are taken from here too
+                var fallbacks = FallbacksNow(scene);
                 yield return Wait(RestartSeconds);
                 _tuck = tuck;
                 yield return probe.Measure(row, _rideSeconds);
                 _tuck = false;
                 var rider = scene.Session.Rider;
                 (row.x, row.y, row.speedKmh) = (rider.X, rider.Y, rider.Speed * KmhPerMs);
-                Finish(row, from, scene, report.ride);
+                (row.steps, row.coarseSteps) = (rider.Steps, rider.CoarseSteps);
+                Finish(row, from, fallbacks, scene, report.ride);
             }
 
             report.size = $"{Screen.width}x{Screen.height}";
@@ -183,10 +190,17 @@ namespace SnowboardAnywhere.Game.App
             for (var clock = Stopwatch.StartNew(); clock.Elapsed.TotalSeconds < seconds;) yield return null;
         }
 
+        /// <summary>The pack's coarse height fallbacks so far: in the rider's physics step, and every other read.</summary>
+        static (int physics, int other) FallbacksNow(RideScene scene) =>
+            (scene.Session.Pack.CoarseFallbacks, scene.Session.Pack.OtherFallbacks);
+
         /// <param name="from">the row's start (Stopwatch timestamp): the tiles that landed since are the row's</param>
-        static void Finish(PerfRow row, long from, RideScene scene, List<PerfRow> rows)
+        /// <param name="fallbacks">the pack's fallback counts at the row's start (<see cref="FallbacksNow"/>)</param>
+        static void Finish(PerfRow row, long from, (int physics, int other) fallbacks, RideScene scene, List<PerfRow> rows)
         {
             row.tiles = TileRow.Of(scene.Session.Stream.Tiles, from, Stopwatch.GetTimestamp());
+            var now = FallbacksNow(scene);
+            (row.physicsFallbacks, row.otherFallbacks) = (now.physics - fallbacks.physics, now.other - fallbacks.other);
             row.chunks = scene.Terrain.Built;
             row.terrainTriangles = scene.Terrain.Triangles;
             row.treesLive = scene.Trees.LiveTrees;

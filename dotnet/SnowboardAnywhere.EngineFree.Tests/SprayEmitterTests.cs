@@ -93,6 +93,22 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void ALandingOnAnExactHalfRoundsTheBurstUp()
+        {
+            // 0.0625 * 100 * 0.4 on hard-pack with no ice or rock: the burst formula's product is exactly 2.5
+            const double shock = 0.0625;
+            Assert.AreEqual(2.5, shock * 100 * (0.4 + 1.2 * 0) * (1 - 0.6 * 0) * 1, "the product sits on the half");
+            var spray = new SprayEmitter(7);
+            var air = Carving(speed: 0);
+            air.OnGround = false;
+            spray.Update(air, 1 / 60f);
+            var landing = Carving(speed: 0);
+            (landing.Edge, landing.Skid, landing.Scrape, landing.Depth, landing.LandingShock) = (0, 0, 0, 0, shock);
+            spray.Update(landing, 1 / 60f);
+            Assert.AreEqual(3, spray.Spawned, "the burst alone (no edge or powder snow at a standstill), 2.5 rounded up as TS does");
+        }
+
+        [Test]
         public void EmitsAfterTheUpdateJoinTheFramesDirtyRange()
         {
             var spray = new SprayEmitter(7);

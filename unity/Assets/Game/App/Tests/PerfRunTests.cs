@@ -135,6 +135,53 @@ namespace SnowboardAnywhere.Game.App.Tests
                 "no renderer is left hidden");
         }
 
+        /// <summary>
+        /// `-perfTerms` at one view (the first of born-free, so the run stays short): the shipped shader's window, then each
+        /// term off between two shipped windows, the shadow lookups left out at Low (no sun shadows), and the shipped shader
+        /// back after. Batchmode presents no frame, so the costs are not checked here; tools/test_perf_budgets.py has those.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TimesEachTerrainTermBetweenTheShippedShader()
+        {
+            if (!File.Exists(Path.Combine(PackStream.DefaultPacksDir(), "vail", "meta.json")))
+                Assert.Ignore("no vail pack (set SBA_PACKS)");
+            string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            var pose = EyePose.FromSpot(Path.Combine(repo, "docs", "compare", "vail", Spot, "spot.json"))[0];
+            string spotJson = Path.Combine(Directory.CreateDirectory(Path.Combine(_dir, Spot)).FullName, "spot.json");
+            File.WriteAllText(spotJson, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "{{\"views\": [{{\"id\": \"{0}\", \"x\": {1}, \"y\": {2}, \"h\": {3}, \"pitch\": {4}, \"fov\": {5}}}]}}",
+                pose.id, pose.x, pose.y, pose.h, pose.pitch, pose.fov));
+            string report = Path.Combine(_dir, "perf.json");
+            RunOptions.Current = GameOptions.Parse(new[]
+            {
+                "-perf", report, "-perfSpots", spotJson, "-perfPreset", "low", "-perfHold", "0.5", "-perfRide", "0.5", "-perfTerms",
+            });
+            SceneManager.LoadScene("Main");
+            bool switched = false;
+            for (float t0 = Time.realtimeSinceStartup; !File.Exists(report);)
+            {
+                Assert.Less(Time.realtimeSinceStartup - t0, 840, "the run writes its report");
+                yield return null;
+                switched |= Shader.IsKeywordEnabled("_TERRAIN_TERMS");
+            }
+            Assert.IsTrue(switched, "the term variants were drawn");
+            Assert.IsFalse(Shader.IsKeywordEnabled("_TERRAIN_TERMS"), "the shipped shader is back");
+            Assert.AreEqual(0, Shader.GetGlobalInteger("_TerrainTermsOff"), "no term is left off");
+
+            var json = (Dictionary<string, object>)Json.Parse(File.ReadAllText(report));
+            var view = Rows(json, "views").Single();
+            var windows = Rows(view, "terms").Select(w => (string)w["group"]).ToList();
+            TestContext.WriteLine(string.Join(", ", windows));
+            Assert.That(windows.Where((_, i) => i % 2 == 0), Is.All.EqualTo("(shipped)"), "the shipped shader before and after each term");
+            var terms = windows.Where((_, i) => i % 2 == 1).ToList();
+            Assert.AreEqual("all detail off (plain standard snow)", terms[0], "TS's first row first");
+            Assert.That(terms, Has.Count.EqualTo(14).And.Member("snow bump normal (3 fbm2G)").And.Member("sky visibility (baked AO)"));
+            Assert.That(terms, Has.None.StartsWith("shadow lookups"), "Low has no sun shadows: no lookup to time");
+            Assert.AreEqual("(shipped)", windows.Last(), "the last term has its after window");
+            Assert.That(Rows(json, "ride").SelectMany(r => (List<object>)r["terms"]), Is.Empty, "the ride is not timed by term");
+            Assert.That(Rows(view, "ablation"), Is.Empty, "no ablation was asked for");
+        }
+
         static IEnumerable<Dictionary<string, object>> Tiles(Dictionary<string, object> window) =>
             ((List<object>)window["tiles"]).Cast<Dictionary<string, object>>();
 
