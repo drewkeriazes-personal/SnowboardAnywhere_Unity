@@ -10,9 +10,27 @@ import { execSync } from 'node:child_process';
 
 const [GAME, OUT] = process.argv.slice(2);
 const { build } = createRequire(path.join(GAME, 'package.json'))('esbuild');
+// Every playlist plays shuffled (Drew, Dec 20), which TS doesn't: the same change goes into the bundle here, never into
+// the TS checkout, so the queue scenarios are TS with it applied (MusicQueue.BuildQueue).
+const TS_SHUFFLE = `    if (this.playlist === SHUFFLE_ALL) {
+      for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
+    }`;
+const SHUFFLE_EVERY = `    for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
+    const last = this.qi >= this.queue.length && this.queue.length > 0 ? this.queue[this.queue.length - 1] : null;
+    if (last && 'track' in last && q.length > 1 && 'track' in q[0] && q[0].track.file === last.track.file) [q[0], q[q.length - 1]] = [q[q.length - 1], q[0]];`;
+const shuffleEvery = {
+  name: 'shuffle-every-playlist',
+  setup(b) {
+    b.onLoad({ filter: /[\\/]audio[\\/]Audio\.ts$/ }, (a) => {
+      const src = fs.readFileSync(a.path, 'utf8').replace(/\r\n/g, '\n');
+      if (!src.includes(TS_SHUFFLE)) throw new Error('Audio.ts buildQueue changed: update the shuffle patch');
+      return { contents: src.replace(TS_SHUFFLE, SHUFFLE_EVERY), loader: 'ts' };
+    });
+  },
+};
 const js = (await build({
   stdin: { contents: "export { GameAudio, parsePlaylists, PLAYLISTS, SHUFFLE_ALL } from './src/audio/Audio.ts'; export { Jukebox } from './src/audio/Jukebox.ts';", resolveDir: GAME, loader: 'ts' },
-  bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'error',
+  bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'error', plugins: [shuffleEvery],
   define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.hot': 'undefined' },
 })).outputFiles[0].text;
 const m = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
@@ -150,7 +168,7 @@ log = null;
 
 const commit = execSync('git rev-parse --short HEAD', { cwd: GAME }).toString().trim();
 fs.writeFileSync(OUT, JSON.stringify({
-  about: `U-77: the TS music (game/src/audio/Audio.ts and Jukebox.ts at ${commit}) recorded in Node by tools/audio_parity/jukebox_record.mjs: playlist.json parsing, the play queue through next / ended / error / setPlaylist / setSource (Math.random mulberry32), the music bus low-pass and gains, the jukebox chain constants, and every instrument call of the jukebox score (t in seconds from the first beat).`,
+  about: `U-77: the TS music (game/src/audio/Audio.ts and Jukebox.ts at ${commit}) recorded in Node by tools/audio_parity/jukebox_record.mjs: playlist.json parsing, the play queue through next / ended / error / setPlaylist / setSource (Math.random mulberry32; every playlist shuffled, patched into the bundle), the music bus low-pass and gains, the jukebox chain constants, and every instrument call of the jukebox score (t in seconds from the first beat).`,
   stations: m.PLAYLISTS, shuffleAll: m.SHUFFLE_ALL, playlist: PLAYLIST, parse, queue, lowpass, comp, scores,
 }));
 console.log(`${OUT}: ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB, ${scores.reduce((s, x) => s + x.events.length, 0)} score events`);
