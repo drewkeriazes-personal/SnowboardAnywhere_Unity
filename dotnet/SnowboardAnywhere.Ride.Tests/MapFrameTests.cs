@@ -6,8 +6,8 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Ride.Tests
 {
     /// <summary>
-    /// A frame behind the map (TS MapState's `hold` drive): the rider does not step, but the modes run on, so an Outrun's
-    /// chase, eat and end card do not wait for the map to close.
+    /// A frame behind the map (TS MapState's `hold` drive): the rider does not step, but the run stats count and the modes
+    /// run on, so a lift boarded counts in the day and an Outrun's chase, eat and end card do not wait for the map.
     /// </summary>
     public class MapFrameTests
     {
@@ -36,7 +36,7 @@ namespace SnowboardAnywhere.Ride.Tests
         public void BehindTheMapTheLiftCarriesOnThenTheModesRun()
         {
             MapFrame();
-            CollectionAssert.AreEqual(new[] { "Held", "YetiFrame", "HoldPowder", "EndFrame", "MaintainPeople" }, _host.Log);
+            CollectionAssert.AreEqual(new[] { "Held", "CountRun", "YetiFrame", "HoldPowder", "EndFrame", "MaintainPeople" }, _host.Log);
             Assert.False(_host.PowderHeld);
             Assert.True(_host.YetiLive, "the yeti chases on behind the map (TS Modes.update runs the egg)");
             Assert.False(_host.YetiFrozen);
@@ -55,6 +55,16 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         [Test]
+        public void BehindTheMapAnIdleOutrunCounts()
+        {
+            _modes.Pick(Mode.outrun);
+            Assert.False(_modes.Outrun.active);
+            MapFrame();
+            CollectionAssert.AreEqual(new[] { "Held", "CountRun" }, _host.Log.GetRange(0, 2),
+                "an Outrun not yet on counts the run stats (TS countsRunStats is !outrun.on, its phase off)");
+        }
+
+        [Test]
         public void BehindTheMapACaughtRiderIsHeld()
         {
             _modes.RideOutrun();
@@ -62,6 +72,7 @@ namespace SnowboardAnywhere.Ride.Tests
             MapFrame();
             Assert.AreEqual(0, _host.Log.IndexOf("Hold"), "the eat holds the rider: no lift carries it (TS RUNS.eaten)");
             CollectionAssert.DoesNotContain(_host.Log, "Held");
+            CollectionAssert.DoesNotContain(_host.Log, "CountRun", "TS RUNS.eaten counts nothing");
             Assert.True(_host.PowderHeld);
         }
 

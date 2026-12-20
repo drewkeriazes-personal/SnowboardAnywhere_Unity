@@ -303,7 +303,7 @@ namespace SnowboardAnywhere.Game.App
             if (!held)
             {
                 _host.Ride(dt, input, interact);
-                if (!(_mode is OutrunMode)) _host.CountRun(dt); // TS Modes.countsRunStats
+                if (!OutrunRunning) _host.CountRun(dt); // TS Modes.countsRunStats: not while an Outrun is on
             }
             else ride.Hold(); // TS's eaten drive runs no lift
             bool onLift = ride.OnLift;
@@ -312,10 +312,11 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// One frame behind the map (TS MapState's `hold` drive): the rider does not step, but a lift ride carries on, or,
-        /// caught, the eat holds the rider (TS's `eaten` drive runs no lift); then the modes run on as in a ride frame, so
-        /// the chase, the eat and its card, the trial beside the mode and the yeti go on under the map (TS RideFrame.update
-        /// runs modes.update whatever the drive). The map has the keys, so nothing tucks.
+        /// One frame behind the map (TS MapState's `hold` drive): the rider does not step, but a lift ride carries on and
+        /// the run stats count as in a ride frame, or, caught, the eat holds the rider (TS's `eaten` drive runs no lift and
+        /// counts nothing); then the modes run on as in a ride frame, so the chase, the eat and its card, the trial beside
+        /// the mode and the yeti go on under the map (TS RideFrame.update runs modes.update whatever the drive). The map
+        /// has the keys, so nothing tucks.
         /// </summary>
         public void MapFrame(double dt)
         {
@@ -324,6 +325,7 @@ namespace SnowboardAnywhere.Game.App
             if (held) ride.Hold();
             else _host.Held(dt);
             if (_mode == null) return;
+            if (!OutrunRunning) _host.CountRun(dt); // TS RUNS.hold counts the run stats (a caught rider is in an Outrun)
             ModesFrame(ride, dt, false, ride.OnLift, held);
         }
 
