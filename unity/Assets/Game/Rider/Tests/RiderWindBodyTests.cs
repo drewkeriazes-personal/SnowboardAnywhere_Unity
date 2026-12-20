@@ -199,6 +199,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         {
             /// <summary>the sleeve in 5 bands from shoulder to cuff: the most its outside moves away from the arm and toward it</summary>
             public readonly float[] grow = new float[5], shrink = new float[5];
+            /// <summary>the most reach any vertex of each band carries (the shoulder's blends toward the torso's)</summary>
+            public readonly float[] reach = new float[5];
             /// <summary>the deepest any cloth goes into a still part, and into other cloth (a crease or a seam)</summary>
             public float still, cloth;
             /// <summary>the vertices that go into a still part more than 5 mm</summary>
@@ -222,7 +224,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             var m = new Measured();
             foreach (var wind in Winds(flap))
             {
-                var off = RiderWindTests.Offsets(wind, input, b.nrm.ToArray(), b.reach.ToArray());
+                var hands = views[views.Count - 1];
+                var off = RiderWindTests.Offsets(wind, input, b.nrm.ToArray(), b.reach.ToArray(), hands.HandL, hands.HandR);
                 for (int i = 0; i < n; i++)
                 {
                     if (b.mask[i] <= 0) continue;
@@ -238,6 +241,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                     var moved = ToArm(b.pos[i] + off[i], arms[arm].Item1, arms[arm].Item2, arms[arm].Item3);
                     int band = Mathf.Min(4, (int)(rest[arm].s * 5));
                     m.grow[band] = Mathf.Max(m.grow[band], moved.r - rest[arm].r);
+                    m.reach[band] = Mathf.Max(m.reach[band], b.reach[i]);
                     m.shrink[band] = Mathf.Max(m.shrink[band], rest[arm].r - moved.r);
                 }
             }
@@ -257,11 +261,12 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             float reach = (float)RiderView.Flutter.Sleeve;
             for (int band = 0; band < 5; band++)
             {
-                Assert.LessOrEqual(m.grow[band], reach + 0.003f, $"band {band} stands off the arm by at most the sleeve's reach. {m.log}");
+                Assert.LessOrEqual(m.grow[band], m.reach[band] + 0.003f, $"band {band} stands off the arm by at most its reach. {m.log}");
                 // the cuff's rim, whose normals tilt along the arm, turns in a little where the shader keeps it from going down
                 Assert.LessOrEqual(m.shrink[band], band < 4 ? 0.003f : 0.02f, $"band {band} never closes on the arm. {m.log}");
             }
             Assert.LessOrEqual(m.grow[4], m.grow.Take(4).Max() + 0.003f, $"the cuff no wider than the forearm: no bell. {m.log}");
+            Assert.LessOrEqual(m.reach[4], reach + 1e-4f, $"the cuff takes the sleeve's reach alone, so it never bells. {m.log}");
             Assert.GreaterOrEqual(m.grow.Min(), 0.5f * reach, $"and every band billows. {m.log}");
         }
 

@@ -18,7 +18,17 @@
 // Batcher keeps batching it.
 #ifndef RIDER_WIND_PER_MATERIAL
 float4 _RiderWind;
+// each hand's fist (world xyz, w its pin radius, m; 0 for none): a hand resting on the cloth (on the back, a knee, a grab)
+// holds it still under it, fading back to the full flap at twice the radius
+float4 _RiderHandL;
+float4 _RiderHandR;
 #endif
+
+// 1 away from both hands, 0 under one
+float RiderHandPin(float3 positionWS, float4 hand)
+{
+    return hand.w > 0.0 ? smoothstep(hand.w, 2.0 * hand.w, distance(positionWS, hand.xyz)) : 1.0;
+}
 
 // `positionOS` moved by the wind: `mask` (0..1) of the full flap, at most |`reach`| (m), out along the normal (against
 // it when `reach` is negative). The billow is the lee share of
@@ -27,7 +37,8 @@ float4 _RiderWind;
 float3 RiderWindOffset(float3 positionOS, float3 normalOS, float mask, float reach)
 {
     float full = length(_RiderWind.xyz);
-    float amp = min(full * saturate(mask), abs(reach));
+    float3 ws = TransformObjectToWorld(positionOS);
+    float amp = min(full * saturate(mask), abs(reach)) * RiderHandPin(ws, _RiderHandL) * RiderHandPin(ws, _RiderHandR);
     if (amp <= 0.0) return positionOS;
     float3 dir = _RiderWind.xyz / full;
     float3 n = TransformObjectToWorldNormal(normalOS) * (reach < 0.0 ? -1.0 : 1.0);

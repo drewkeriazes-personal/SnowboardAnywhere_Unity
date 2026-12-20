@@ -5,6 +5,7 @@ using SnowboardAnywhere.Sim;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using B = SnowboardAnywhere.Game.RiderBody.RiderRig.B;
 
 namespace SnowboardAnywhere.Game.RiderBody.Tests
 {
@@ -144,7 +145,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         /// RiderWindOffset on the GPU for each (position, mask) and normal under `wind`, each at `reach` (m; null: 1 m, which
         /// no flap here reaches)
         /// </summary>
-        internal static Vector3[] Offsets(Vector4 wind, Vector4[] at, Vector3[] normals, float[] reach = null)
+        internal static Vector3[] Offsets(Vector4 wind, Vector4[] at, Vector3[] normals, float[] reach = null,
+            Vector4 handL = default, Vector4 handR = default)
         {
             var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Game/Rider/Tests/RiderWindCheck.compute");
             Assert.IsNotNull(cs, "RiderWindCheck.compute");
@@ -156,6 +158,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
                 b0.SetData(at); b1.SetData(normals.Select((v, i) => new Vector4(v.x, v.y, v.z, reach?[i] ?? 1)).ToArray());
                 int k = cs.FindKernel("Offset");
                 cs.SetVector("_RiderWind", wind);
+                cs.SetVector("_RiderHandL", handL);
+                cs.SetVector("_RiderHandR", handR);
                 cs.SetBuffer(k, "In0", b0); cs.SetBuffer(k, "In1", b1); cs.SetBuffer(k, "Out", bo);
                 cs.Dispatch(k, (n + 63) / 64, 1, 1);
                 bo.GetData(got);
@@ -164,7 +168,39 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             return System.Array.ConvertAll(got, v => (Vector3)v);
         }
 
-        static Vector3 OnSphere(System.Random rnd)
+        [Test]
+        public void ClothUnderAHandStaysUnderIt()
+        {
+            if (!SystemInfo.supportsComputeShaders) Assert.Ignore("no compute shaders (batchmode -nographics?)");
+            var wind = new Vector4(0, 0, -0.1f, 1.3f);
+            var hand = new Vector4(0.2f, 1.1f, -0.2f, 0.045f);
+            var at = new[] { 0.03f, 0.07f, 0.3f }.Select(d => new Vector4(hand.x, hand.y + d, hand.z, 1)).ToArray();
+            var normals = Enumerable.Repeat(new Vector3(0, 0, -1), at.Length).ToArray();
+            var reach = Enumerable.Repeat(0.04f, at.Length).ToArray();
+            var free = Offsets(wind, at, normals, reach);
+            var left = Offsets(wind, at, normals, reach, handL: hand);
+            var right = Offsets(wind, at, normals, reach, handR: hand);
+            Assert.Greater(free[0].magnitude, 0.01f, "with no hand the cloth billows");
+            Assert.AreEqual(0, left[0].magnitude, 1e-6f, "under the left fist it stays still");
+            Assert.AreEqual(0, right[0].magnitude, 1e-6f, "and under the right");
+            Assert.That(left[1].magnitude, Is.GreaterThan(0).And.LessThan(free[1].magnitude), "fading back past the fist");
+            Assert.AreEqual(free[2].magnitude, left[2].magnitude, 1e-6f, "and free past twice the radius");
+        }
+
+        [Test]
+        public void TheHandsFollowThePoseDrawn()
+        {
+            var view = View();
+            Ride(view, 10, 0);
+            foreach (var (h, hand) in new[] { (view.HandL, B.LeftHand), (view.HandR, B.RightHand) })
+            {
+                Assert.Greater(h.w, 0, "a pin radius");
+                float d = Vector3.Distance(h, view.Rig[hand].position);
+                Assert.That(d, Is.InRange(0.05f, 0.09f), "the fist just past the wrist");
+            }
+        }
+
+                static Vector3 OnSphere(System.Random rnd)
         {
             while (true)
             {
