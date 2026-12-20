@@ -124,6 +124,17 @@
 #labels .label .tick { position: absolute; left: 50%; bottom: 0; width: 1px; height: 8px; background-color: rgba(255, 255, 255, 0.7); display: none; }
 #labels .label.peak .tick { display: flex; }
 
+/* the lift name signs over the loading points (TS Lifts.ts makeMarkerTexture), in its 512 x 214 canvas pixels: LiftSigns
+ * scales each sign about its pointer's foot. The box is the name plus 140 px, at most 500, a longer name running past it */
+#lift-signs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
+#lift-signs .sign { position: absolute; width: 512px; height: 214px; translate: -50% -100%; transform-origin: 50% 100%; }
+#lift-signs .box {
+    position: absolute; top: 60px; height: 90px; left: 50%; translate: -50% 0; max-width: 500px; flex-direction: row; align-items: center;
+    padding-left: 90px; padding-right: 35px; border-width: 5px; border-color: #ffd166; border-radius: 24px;
+    background-color: rgba(20, 24, 34, 0.85);
+}
+#lift-signs .box Label { font-size: 44px; -unity-font-style: bold; color: #fff; white-space: nowrap; flex-shrink: 0; }
+
 /* the replay viewer's bar (TS #replay, hud.css) */
 #replay {
     position: absolute; left: 50%; bottom: 18px; translate: -50% 0; width: 92%; max-width: 720px;

@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
 using UnityEngine;
@@ -35,11 +36,13 @@ namespace SnowboardAnywhere.Game.App
             _hints = new RideHints(new KeyLabels(settings, k => k)); // TS #help's keys have no keycap style
         }
 
-        /// <summary>a new session: its pack's horizon labels,
-        /// and the key layout note if the saved keys predate the defaults (TS Session start)</summary>
+        /// <summary>a new session: its pack's horizon labels and lift signs (over the labels, as TS's 3D signs sit under its
+        /// HTML labels), and the key layout note if the saved keys predate the defaults (TS Session start)</summary>
         public void Start(SnowboardAnywhere.Pack.PackReader pack, Func<double, double, double> ground)
         {
             _hud.SetHorizon(new HorizonLabels(pack, ground));
+            var lifts = _scene.Lifts;
+            _hud.SetLiftSigns(lifts == null ? null : new LiftSigns(lifts.All, l => ((LiftRuntime)l).feature.Name));
             if (!_hints.Start(_settings.on("keysNote"))) return;
             _settings["keysNote"] = false;
             KeysNoteShown?.Invoke();
@@ -60,6 +63,7 @@ namespace SnowboardAnywhere.Game.App
             };
             string hints = _hints.Tick(dt, MenuNav.lastWasPad, state);
             if (hints != null) _hud.Hints(hints);
+            _hud.Signs(dt, _cam, _settings.on("showMarkers"), r.X, r.Y, lift != null && lift.canBoard ? lift.nearby : null);
             _hud.Labels(_cam, _settings.on("showLabels") && !_scene.Storm, _settings.metric);
         }
 
