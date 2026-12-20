@@ -22,6 +22,7 @@
         "SnowboardAnywhere.Game.Audio.Music",
         "SnowboardAnywhere.Game.Lifts",
         "SnowboardAnywhere.Game.Sky",
+        "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Vfx",
