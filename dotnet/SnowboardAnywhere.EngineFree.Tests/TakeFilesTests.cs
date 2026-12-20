@@ -39,13 +39,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var before = new JObject
             {
-                ["vail"] = new JObject { ["shots"] = true, ["stills"] = new JArray("back-bowls"), ["ghosts"] = new JArray("take-2.json", "line-red-lead.json") },
+                ["vail"] = new JObject
+                {
+                    ["shots"] = true, ["stills"] = new JArray("back-bowls"), ["ghosts"] = new JArray("take-2.json", "line-red-lead.json"),
+                },
                 ["breckenridge"] = new JObject { ["ghosts"] = new JArray("take-9.json") },
             };
             File.WriteAllText(Path.Combine(_dir, "index.json"), before.ToString(Formatting.Indented));
             TakeFiles.Save(_dir, "vail", "{}");
             var after = JObject.Parse(Index);
-            Assert.That(after["vail"]["ghosts"].ToObject<string[]>(), Is.EqualTo(new[] { "take-2.json", "line-red-lead.json", "take-3.json" }),
+            Assert.That(after["vail"]["ghosts"].ToObject<string[]>(),
+                Is.EqualTo(new[] { "take-2.json", "line-red-lead.json", "take-3.json" }),
                 "listed after the others, one past the resort's highest");
             Assert.That((bool)after["vail"]["shots"] && (string)after["vail"]["stills"][0] == "back-bowls");
             Assert.That(after["breckenridge"]["ghosts"].ToObject<string[]>(), Is.EqualTo(new[] { "take-9.json" }));
@@ -54,7 +58,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void ANumberOnDiskIsNotReused()
         {
-            Assert.AreEqual("take-8.json", TakeFiles.NextName(new[] { "take-2.json" }, new[] { Path.Combine("x", "take-7.json"), "line-a.json" }),
+            var onDisk = new[] { Path.Combine("x", "take-7.json"), "line-a.json" };
+            Assert.AreEqual("take-8.json", TakeFiles.NextName(new[] { "take-2.json" }, onDisk),
                 "a file moved out of the index still holds its number");
             Assert.AreEqual("take-1.json", TakeFiles.NextName(new string[0], new[] { "take-x.json", "my-take-4.json" }));
         }

@@ -369,7 +369,7 @@ namespace SnowboardAnywhere.Game.Riding
             }
         }
 
-        /// <summary>-lead's knobs on the player's body (TS's ?debug lead sliders tune only the session's view); the ghosts keep the defaults</summary>
+        /// <summary>-lead's knobs on the player's body (TS tunes only the session's view); the ghosts keep the defaults</summary>
         void ApplyLead() => _view.SetLead(Knobs("lead", _options.Lead, LeadTune.Parse, LeadTune.Default));
 
         /// <summary>U-59: the ride camera on the driver, run by <see cref="LateFrame"/>; U-58: the goggle lens on it</summary>

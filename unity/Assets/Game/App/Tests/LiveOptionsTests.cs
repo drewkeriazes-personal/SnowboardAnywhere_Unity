@@ -20,10 +20,10 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// FEAT-488: the options the dev console changes mid-game (GameOptions.Apply and Reset, as OptionConsole runs them)
-    /// change the scene at once: -weather, -time, -valleyfog, -lens, -debug moguls, -lead on the player's body, -cam fp on the ride camera and -cam eye
-    /// on the menu; boot options are drawn from the first frame, an unrelated setting leaves them set, and picking the
-    /// setting under -weather or -lens ends it. Each check adds to one list, so a run shows every case that failed. Play
-    /// mode, with packs/synth (SBA_PACKS or packs/ beside the checkout).
+    /// change the scene at once: -weather, -time, -valleyfog, -lens, -debug moguls, -lead on the player's body, -cam fp
+    /// on the ride camera and -cam eye on the menu; boot options are drawn from the first frame, an unrelated setting
+    /// leaves them set, and picking the setting under -weather or -lens ends it. Each check adds to one list, so a run
+    /// shows every case that failed. Play mode, with packs/synth (SBA_PACKS or packs/ beside the checkout).
     /// </summary>
     public sealed class LiveOptionsTests
     {
