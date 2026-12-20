@@ -1,0 +1,28 @@
+/*
+ * The eye camera's menu shot form (TS ui/MenuShotForm.ts's inline styles), in USS over Theme.uss's tokens: centred over
+ * the view, the panel opaque since nothing blurs behind it.
+ */
+#menu-shot-form {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 420px;
+    translate: -50% -50%;
+    padding: 18px 20px;
+    border-width: 1px; border-color: var(--line-strong); border-radius: 10px;
+    background-color: rgba(12, 16, 28, 0.94);
+    font-size: 14px; color: var(--text);
+}
+#menu-shot-form #title { -unity-font-style: bold; margin-bottom: 8px; }
+#menu-shot-form .row { flex-direction: row; align-items: center; margin-bottom: 8px; }
+#menu-shot-form .row > Label { width: 70px; }
+#menu-shot-form TextField { flex-grow: 1; margin: 0; }
+#menu-shot-form TextField > .unity-base-text-field__input {
+    padding: 5px 7px; border-width: 1px; border-color: #556; border-radius: 5px; background-color: #0b0e18; color: #fff;
+}
+#menu-shot-form TextField.nav-focus > .unity-base-text-field__input { border-color: var(--accent); }
+#menu-shot-form TextField .unity-text-element--placeholder { color: var(--dim); }
+#menu-shot-form #note { white-space: normal; opacity: 0.7; font-size: 12px; margin: 4px 0 10px 0; }
+#menu-shot-form #buttons { flex-direction: row; justify-content: flex-end; }
+#menu-shot-form Button { margin: 0 0 0 8px; padding: 4px 10px; border-radius: 5px; }
+#menu-shot-form Button.nav-focus { border-color: var(--accent); }
+#menu-shot-form Button.primary { background-color: var(--accent); color: var(--accent-ink); }

@@ -148,9 +148,12 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>two-space JSON with LF endings on every OS, as the files are in git (TS JSON.stringify(v, null, 2) + "\n")</summary>
         internal static string Pretty(JToken t) => t.ToString(Formatting.Indented).Replace("\r\n", "\n") + "\n";
 
-        static double? Num(JToken t) =>
-            t != null && (t.Type == JTokenType.Float || t.Type == JTokenType.Integer) && !double.IsNaN((double)t) && !double.IsInfinity((double)t)
-                ? (double)t : (double?)null;
+        static double? Num(JToken t)
+        {
+            if (t == null || (t.Type != JTokenType.Float && t.Type != JTokenType.Integer)) return null;
+            double v = (double)t;
+            return double.IsNaN(v) || double.IsInfinity(v) ? (double?)null : v;
+        }
 
         static double Round(JToken t, int places) => Math.Round((double)t, places, MidpointRounding.AwayFromZero);
 

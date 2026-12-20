@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.App
         /// <paramref name="view"/>'s `eye` in <paramref name="spotJson"/> set to this pose, the weather it was shot in, the
         /// shot's file name and the date (a missing view is added; every other view and key stays). The file is replaced
         /// whole, through a temp file, so a hand-made spot is never left half written. Returns the warning when the spot
-        /// (or the view) is tagged with other weather, else null (TS FEAT-093).
+        /// (or the view) is tagged with other weather, else null.
         /// </summary>
         public static string RecordView(string spotJson, string view, EyePose rounded, string weather, string shot, DateTime date)
         {
@@ -45,7 +45,8 @@ namespace SnowboardAnywhere.Game.App
             if (v == null) views.Add(v = new JObject { ["id"] = view });
             var eye = new JObject
             {
-                ["x"] = rounded.x, ["y"] = rounded.y, ["h"] = rounded.h, ["pitch"] = rounded.pitch, ["fov"] = rounded.fov, ["eye"] = rounded.eye,
+                ["x"] = rounded.x, ["y"] = rounded.y, ["h"] = rounded.h,
+                ["pitch"] = rounded.pitch, ["fov"] = rounded.fov, ["eye"] = rounded.eye,
             };
             if (!string.IsNullOrEmpty(weather)) eye["weather"] = weather;
             eye["shot"] = shot;

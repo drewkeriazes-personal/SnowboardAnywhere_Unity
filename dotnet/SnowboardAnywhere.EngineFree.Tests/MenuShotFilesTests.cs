@@ -25,7 +25,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         static readonly ShotWeather Clear = new ShotWeather { Clouds = "off", Hour = 15.5, Month = 2, NewSnow = "none", SnowDay = "mid" };
 
         static JObject ShotAt(string id, double x) =>
-            MenuShotFiles.Shot(new EyePose { x = x, y = -20.04, h = 10.26, pitch = -8.04, fov = 60.06, eye = 12.345 }, id, "", "Vail", Clear);
+            MenuShotFiles.Shot(new EyePose { x = x, y = -20.04, h = 10.26, pitch = -8.04, fov = 60.06, eye = 12.345 }, id, "", "Vail",
+                Clear);
 
         string Write(string rel, string text)
         {

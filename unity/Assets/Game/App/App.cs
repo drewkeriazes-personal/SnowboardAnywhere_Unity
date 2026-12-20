@@ -66,6 +66,7 @@ namespace SnowboardAnywhere.Game.App
         GameOptions _options;
         /// <summary>-cam eye holds the menu's eye camera (the menu away)</summary>
         bool _eyeHeld;
+        EyeFlow _eye;
         UserProfile _profile;
         Resort _resort;
         UiPanel _panel;
@@ -153,6 +154,8 @@ namespace SnowboardAnywhere.Game.App
                 _picker = new ResortPicker(_profile.Packs, _profile.Saves, slug, SwitchResort, builds: _builds);
                 _panel = new UiPanel(gameObject, _args.AnyStill, cam);
                 _screens.Stack(_panel, _menu.Menu.el, _maps.Screen.el);
+                _eye = new EyeFlow(Scene, _screens.Hud, Settings, _menu, _panel.Root, slug, _resort.Name, _resort.Pack.Dir,
+                    System.IO.Path.Combine(_profile.Dir, "shots"));
                 _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
                 _settings.OutfitApplied = () => Ghosts?.Dress(Settings);
                 Ghosts?.Dress(Settings);
@@ -319,24 +322,35 @@ namespace SnowboardAnywhere.Game.App
             State = AppState.Menu;
             Rides.Leave();
             _menu.Enter();
+            _eye.Form.Close();
             _eyeHeld = false;
             if (Menu.ready) HoldEyeOption();
         }
 
         /// <summary>
-        /// -cam eye (TS ?cam=eye): the menu's eye camera held at -x -y -h -pitch -fov -eye, by default the resort's start
-        /// and TS's pitch 0, fov 75, 1.7 m (Session.ts). TS opens straight at it with keys to move; here it holds the view
-        /// on the menu (the perf run's way), and a ride in progress keeps riding until the next menu.
+        /// -cam eye (TS ?cam=eye): the menu's eye camera held at -x -y -h -pitch -fov -eye, by default -spot's view (in the
+        /// Editor, with no -x or -y) else the resort's start and TS's pitch 0, fov 75, 1.7 m (Session.ts). TS opens straight
+        /// at it; here it holds the view on the menu (the perf run's way), and a ride in progress keeps riding until the next
+        /// menu. Its keys move it from there (<see cref="EyeFlow"/>); a changed option puts it back where the options say.
         /// </summary>
         void HoldEyeOption()
         {
             if (_options.Cam != CamOption.Eye) return;
             var start = _resort.Start;
-            _menu.HoldEye(new EyePose
+            var pose = EyeFlow.SpotPose() ?? new EyePose
             {
-                id = "cam", x = _options.X ?? start.X, y = _options.Y ?? start.Y, h = _options.H ?? start.Heading * 180 / Math.PI,
-                pitch = _options.Pitch ?? 0, fov = _options.Fov ?? 75, eye = _options.Eye ?? 1.7,
-            });
+                x = start.X, y = start.Y, h = start.Heading * 180 / Math.PI, pitch = 0, fov = 75, eye = 1.7,
+            };
+            pose.id = "cam";
+            pose.x = _options.X ?? pose.x;
+            pose.y = _options.Y ?? pose.y;
+            pose.h = _options.H ?? pose.h;
+            pose.pitch = _options.Pitch ?? pose.pitch;
+            pose.fov = _options.Fov ?? pose.fov;
+            pose.eye = _options.Eye ?? pose.eye;
+            _eye.Pose = pose;
+            _menu.HoldEye(pose);
+            if (!_eyeHeld) _eye.Began();
             _eyeHeld = true;
         }
 
@@ -373,6 +387,11 @@ namespace SnowboardAnywhere.Game.App
             if (State == AppState.Menu)
             {
                 _menu.HoldStill = Settings.on("reduceMotion");
+                if (_eyeHeld)
+                {
+                    _eye.Frame(dt, Rides.ReadPadLook(dt));
+                    _menu.HoldEye(_eye.Pose);
+                }
                 _menu.Frame(dt);
             }
             else _maps.Frame(dt);
@@ -405,6 +424,7 @@ namespace SnowboardAnywhere.Game.App
         void DisposeSystems()
         {
             Rides?.Dispose();
+            _eye?.Dispose();
             Menu?.Dispose();
             _panel?.Dispose();
             _accountLine?.Dispose();

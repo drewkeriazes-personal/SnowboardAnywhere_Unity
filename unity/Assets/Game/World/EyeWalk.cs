@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.World
         const double PitchMax = 1.5;
         /// <summary>walk speed, m/s, slow and with Shift</summary>
         const double Walk = 2, WalkFast = 15;
-        /// <summary>Q / E speed (m/s), and the highest they raise the eye: a scripted height above it stays (BUG-126)</summary>
+        /// <summary>Q / E speed (m/s), and the highest they raise the eye: a scripted height above it stays</summary>
         const double RiseRate = 2, KeyEyeMax = 200;
         /// <summary>the lowest the keys put the eye, as EyeCamera.MinEye (that file is Unity-side)</summary>
         const double MinEye = 0.3;
@@ -46,7 +46,8 @@ namespace SnowboardAnywhere.Game.World
             if (!Finite(dt) || !Finite(lookDx) || !Finite(lookDy)) return p;
             double turn = dt * (k.Fast ? TurnFast : Turn);
             double yaw = p.h * Math.PI / 180 + lookDx * LookPerPx + Axis(k.TurnRight, k.TurnLeft) * turn;
-            double pitch = Math.Clamp(p.pitch * Math.PI / 180 - lookDy * LookPerPx + Axis(k.LookUp, k.LookDown) * turn, -PitchMax, PitchMax);
+            double pitch = p.pitch * Math.PI / 180 - lookDy * LookPerPx + Axis(k.LookUp, k.LookDown) * turn;
+            pitch = Math.Clamp(pitch, -PitchMax, PitchMax);
             double step = dt * (k.Fast ? WalkFast : Walk);
             double fx = Math.Sin(yaw), fy = Math.Cos(yaw);
             int fwd = Axis(k.Forward, k.Back), side = Axis(k.Right, k.Left);

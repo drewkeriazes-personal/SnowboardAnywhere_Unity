@@ -342,17 +342,19 @@ namespace SnowboardAnywhere.Game.App
             });
         }
 
+        void FeedPadLook(float dt) => _scene.RideCamera.Pad = ReadPadLook(dt);
+
         /// <summary>
         /// The DualSense's tilt and touchpad swipe for this frame's camera (TS Controls.readPad's extras, read only while
-        /// the native HID reports: TS's `gp.source === 'hid'`)
+        /// the native HID reports: TS's `gp.source === 'hid'`); the ride's camera and the menu's eye camera read it
         /// </summary>
-        void FeedPadLook(float dt)
+        internal PadLook ReadPadLook(float dt)
         {
             var device = DualSenseService.Device;
             bool live = device != null && device.Live;
             if (live) device.ReadInput(_padReport);
             _padExtras.Frame(dt, live ? _padReport : null);
-            _scene.RideCamera.Pad = new PadLook((float)_padExtras.Dx, (float)_padExtras.Dy, _padExtras.Looking, _padExtras.Cycle);
+            return new PadLook((float)_padExtras.Dx, (float)_padExtras.Dy, _padExtras.Looking, _padExtras.Cycle);
         }
 
         /// <summary>

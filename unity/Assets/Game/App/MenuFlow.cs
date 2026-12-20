@@ -51,6 +51,7 @@ namespace SnowboardAnywhere.Game.App
             var pack = resort.Pack;
             var content = AttractContent.Load(pack);
             _shot = content.Shot(resort.Name, resort.Start.X, resort.Start.Y, resort.Start.Heading);
+            AttractDir = content.dir;
             Ghosts = new AttractGhosts(content.ghosts, scene.Session.Ground);
             Debug.Log($"App: {resort.Slug} shot {_shot.id} ({content.dir ?? "no attract folder"}), {Ghosts.count} ghosts");
             var numbers = ResortNumbers.Count(pack.Features);
@@ -103,6 +104,11 @@ namespace SnowboardAnywhere.Game.App
             Ghosts.Update(dt);
             _still?.Frame(_t, "Menu", $", {Ghosts.shown} of {Ghosts.count} ghosts out");
         }
+
+        /// <summary>the backdrop shot the menu drifts on</summary>
+        public AttractShot Shot => _shot;
+        /// <summary>the attract folder the shot and the ghosts came from (the game's or the pack's), null for none</summary>
+        public string AttractDir { get; }
 
         /// <summary>The menu and its ghosts away, the eye camera held at this pose (a measured view).</summary>
         public void HoldEye(EyePose pose)

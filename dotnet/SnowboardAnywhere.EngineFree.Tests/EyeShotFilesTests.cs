@@ -23,7 +23,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [TearDown]
         public void Clean() => File.Delete(_spot);
 
-        static readonly EyePose Pose = EyeShotFiles.Rounded(new EyePose { x = -620.04, y = 93.95, h = 99.66, pitch = -9.64, fov = 75, eye = 1.705 });
+        static readonly EyePose Pose =
+            EyeShotFiles.Rounded(new EyePose { x = -620.04, y = 93.95, h = 99.66, pitch = -9.64, fov = 75, eye = 1.705 });
 
         [Test]
         public void TheNameIsTheTsDownloadName()
