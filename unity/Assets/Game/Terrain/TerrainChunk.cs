@@ -17,8 +17,10 @@ namespace SnowboardAnywhere.Game.Terrain
         internal bool covered; // the cover levels were in when its last build started (chunks without the mask read them)
         internal double dist;
         internal readonly ChunkMesh.Output built = new ChunkMesh.Output();
-        // the perimeter and skirt vertices as uploaded (stitched); the grid heights in built.Grid are the chunk's own
+        // the perimeter and skirt vertices as uploaded (stitched); the grid heights in gridH are the chunk's own
         internal TerrainVertex[] ring;
+        // built.Grid as uploaded: a rebuild's worker writes built.Grid while the old grid is still drawn
+        internal float[] gridH;
         // the perimeter heights at their grid places on the drawn surface (SurfaceHeight; stitched vertices snap on the GPU)
         internal float[] ringH;
         internal uint stitch;

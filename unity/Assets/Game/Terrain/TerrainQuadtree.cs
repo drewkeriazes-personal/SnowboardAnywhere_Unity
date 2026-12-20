@@ -391,6 +391,8 @@ namespace SnowboardAnywhere.Game.Terrain
             _host.Upload(c, o.Verts, o.MinY, o.MaxY);
             c.ring ??= new TerrainVertex[2 * Ring];
             Array.Copy(o.Verts, c.ring, 2 * Ring);
+            c.gridH ??= new float[o.Grid.Length];
+            Array.Copy(o.Grid, c.gridH, o.Grid.Length);
             c.ringH ??= new float[Ring];
             for (int k = 0; k < Ring; k++) c.ringH[k] = c.ring[k].Pos.Y;
             ChunkMesh.Return(o.Verts);
