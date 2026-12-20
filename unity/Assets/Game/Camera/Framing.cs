@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.Cameras
         public const float MinDist = 0.5f;
 
         /// <summary>
-        /// <paramref name="over"/> with <c>dist=3.2,height=2.5,clear=1.6,ahead=2.5,up=0.4</c> laid on it (any subset), each
+        /// <paramref name="over"/> with <c>dist=3.2,height=2.8,clear=1.6,ahead=2.5,up=0.15</c> laid on it (any subset), each
         /// clamped to 0..<see cref="MaxKnob"/> (dist from <see cref="MinDist"/>). Null or empty is <paramref name="over"/>.
         /// Throws <see cref="FormatException"/> on an unknown name or a bad number.
         /// </summary>

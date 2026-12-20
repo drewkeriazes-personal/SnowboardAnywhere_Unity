@@ -12,12 +12,12 @@ namespace SnowboardAnywhere.Game.Cameras
             Dist = 4.5f, Height = 4.0f, Clear = 3.6f, LookAhead = 10, LookUp = 1.0f, AimGround = true, TuckDrop = 0.3f, Side = 0, Lead = 1,
         };
         /// <summary>
-        /// Near the rider, above and looking down and forward as far does (about 20 degrees down on the flat), so the rider
-        /// is big in frame with the snow round them and downhill in view; the clearance keeps it above on the steep
+        /// Near the rider, above and looking down and forward a little steeper than far (about 25 degrees down on the flat),
+        /// so the rider is big in frame with the snow round them and downhill in view; the clearance keeps it above on the steep
         /// </summary>
         public static readonly Framing Close = new Framing
         {
-            Dist = 3.2f, Height = 2.5f, Clear = 1.6f, LookAhead = 2.5f, LookUp = 0.4f, TuckDrop = 0.25f, Side = 0, Lead = 1,
+            Dist = 3.2f, Height = 2.8f, Clear = 1.6f, LookAhead = 2.5f, LookUp = 0.15f, TuckDrop = 0.25f, Side = 0, Lead = 1,
         };
         static readonly Framing Far = new Framing
         {

@@ -89,7 +89,7 @@ namespace SnowboardAnywhere.Game.Options
                 "the mogul shape knobs over the default shape, e.g. height=1.4,drop=0.7 (any subset), or ported for TS's field "
                 + "(ported,height=1.4 for it taller; Sim.MogulShape)"),
             new OptionSpec("closeCam", OptionKind.Text, true,
-                "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.5,clear=1.6,ahead=2.5,up=0.4 "
+                "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,clear=1.6,ahead=2.5,up=0.15 "
                 + "(any subset, metres; Cameras.Framing)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),

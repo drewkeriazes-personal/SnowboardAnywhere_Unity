@@ -118,14 +118,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
-        public void TheCloseCameraSitsNearAndLooksDownAndForwardAsFarDoes()
+        public void TheCloseCameraSitsNearAndLooksDownAndForwardALittleSteeperThanFar()
         {
             var close = Framed(CameraMode.close);
             var chase = Framed(CameraMode.chase);
             var far = Framed(CameraMode.far);
             Assert.Less(close.dist, chase.dist * 0.8f, "nearer the rider than chase, so the rider is bigger in frame");
             Assert.Greater(close.down, 12, "looks down over the rider");
-            Assert.AreEqual(far.down, close.down, 6, "about far's angle");
+            Assert.Greater(close.down, far.down, "a little steeper than far");
+            Assert.AreEqual(25, close.down, 2, "about 25 degrees down");
             Assert.Less(close.offAxis, 34 * 0.6f, "the rider well inside the frame");
         }
 
