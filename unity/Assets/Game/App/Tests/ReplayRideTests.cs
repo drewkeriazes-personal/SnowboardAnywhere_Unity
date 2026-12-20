@@ -188,6 +188,43 @@ namespace SnowboardAnywhere.Game.App.Tests
         }
 
         [UnityTest, Timeout(900000)]
+        public IEnumerator TheMarkedSpanIsSavedAsAMenuTake()
+        {
+            yield return Boot();
+            Ride(240, new Sim.Input { Tuck = true });
+            string dir = Path.Combine(Path.GetTempPath(), "sba-takes-" + System.Guid.NewGuid().ToString("N"));
+            Replays.AttractDir = dir;
+            AttractGhost saved = null;
+            Replays.TakeSaved += g => saved = g;
+            int ghosts = _app.Ghosts.count;
+            Rides.OpenReplay();
+            View(new ReplayKeys { SaveTake = true });
+            Assert.False(Directory.Exists(dir), "no marks: nothing written");
+            Assert.Null(saved);
+            View(new ReplayKeys { MarkIn = true });
+            for (int i = 0; i < 90; i++) View();
+            View(new ReplayKeys { MarkOut = true });
+            View(new ReplayKeys { SaveTake = true });
+            try
+            {
+                var files = Directory.GetFiles(dir, "take-1.json", SearchOption.AllDirectories);
+                Assert.AreEqual(1, files.Length, "take-1.json in the resort's folder");
+                string file = files[0];
+                Assert.True(File.ReadAllText(Path.Combine(dir, "index.json")).Contains("take-1.json"), "listed in index.json");
+                Assert.NotNull(saved, "handed to the menu's ghosts");
+                Assert.AreEqual("take-1.json", saved.file);
+                var take = AttractTake.parse(File.ReadAllText(file));
+                Assert.AreEqual(_app.Settings.str("discipline"), take.discipline);
+                Assert.AreEqual(0, take.replay.samples[0].t, 1e-9, "times from the in");
+                Assert.That(take.replay.end, Is.InRange(1.4, 1.6), "the 1.5 s marked");
+                Assert.AreEqual(ghosts + 1, _app.Ghosts.count, "riding behind the menu now");
+            }
+            finally { Directory.Delete(dir, true); }
+            Assert.Null(_app.Hud.replayBar.TakeText, "no take line without -debug");
+            Rides.CloseReplay();
+        }
+
+        [UnityTest, Timeout(900000)]
         public IEnumerator RewindLandsOnTheSnowEarlier()
         {
             yield return Boot();

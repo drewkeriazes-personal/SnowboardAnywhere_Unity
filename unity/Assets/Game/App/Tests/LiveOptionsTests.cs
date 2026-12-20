@@ -6,6 +6,7 @@ using NUnit.Framework;
 using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.World;
@@ -19,10 +20,10 @@ namespace SnowboardAnywhere.Game.App.Tests
 {
     /// <summary>
     /// FEAT-488: the options the dev console changes mid-game (GameOptions.Apply and Reset, as OptionConsole runs them)
-    /// change the scene at once: -weather, -time, -valleyfog, -lens, -debug moguls, -cam fp on the ride camera and -cam eye
-    /// on the menu; boot options are drawn from the first frame, an unrelated setting leaves them set, and picking the
-    /// setting under -weather or -lens ends it. Each check adds to one list, so a run shows every case that failed. Play
-    /// mode, with packs/synth (SBA_PACKS or packs/ beside the checkout).
+    /// change the scene at once: -weather, -time, -valleyfog, -lens, -debug moguls, -lead on the player's body, -cam fp
+    /// on the ride camera and -cam eye on the menu; boot options are drawn from the first frame, an unrelated setting
+    /// leaves them set, and picking the setting under -weather or -lens ends it. Each check adds to one list, so a run
+    /// shows every case that failed. Play mode, with packs/synth (SBA_PACKS or packs/ beside the checkout).
     /// </summary>
     public sealed class LiveOptionsTests
     {
@@ -110,6 +111,14 @@ namespace SnowboardAnywhere.Game.App.Tests
             Set(o, "-cam", "fp");
             Check(scene.Rig.mode == CameraMode.fp, $"-cam fp mid-ride (got {scene.Rig.mode})");
             o.Reset("cam");
+
+            // -lead: the knobs on the player's body, clamped to the slider's end; reset: the defaults
+            var view = scene.PlayerView;
+            Set(o, "-lead", "upper=0.3,lag=0.5");
+            Check(view.LeadUpper == 0.3f && view.LeadHips == LeadTune.Default.Hips && view.BoardLag == LeadTune.MaxLag,
+                $"-lead upper=0.3,lag=0.5 (got {view.LeadUpper}, {view.LeadHips}, {view.BoardLag})");
+            o.Reset("lead");
+            Check(view.LeadUpper == LeadTune.Default.Upper && view.BoardLag == LeadTune.Default.Lag, "reset lead: the defaults");
             var r = scene.Session.Rider;
             double x = r.X, y = r.Y;
 

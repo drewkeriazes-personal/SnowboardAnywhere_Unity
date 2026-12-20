@@ -25,11 +25,12 @@ namespace SnowboardAnywhere.Game.UI.Map
         readonly PackReader pack;
         readonly BaseMap map;
 
-        public MapRaster(PackReader pack)
+        /// <param name="mogulStrokes">the mogul runs under-stroked (<see cref="BaseMap"/>; -debug)</param>
+        public MapRaster(PackReader pack, bool mogulStrokes = false)
         {
             this.pack = pack;
             landmarks = Landmarks.Parse(pack.Meta);
-            map = new BaseMap(pack.Meta.Bounds, pack.Features, landmarks.Select(l => (l.x, l.y)).ToList());
+            map = new BaseMap(pack.Meta.Bounds, pack.Features, landmarks.Select(l => (l.x, l.y)).ToList(), mogulStrokes);
             grid = map.Grid;
             width = grid.Width; height = grid.Height; scale = grid.Scale; minX = grid.MinX; maxY = grid.MaxY;
             texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "resort map" };

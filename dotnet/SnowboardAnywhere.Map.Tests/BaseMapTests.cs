@@ -112,5 +112,51 @@ namespace SnowboardAnywhere.Map.Tests
             m.TryShade(Flat(1000), 0, 2000, s => true);
             Assert.AreEqual(Rgba.Hex(0xe8b931), At(m, 600.5, 200.5), "drawn again over the hillshade");
         }
+
+        static readonly Rgba Orange = Rgba.Hex(0xf97316), Paper = Rgba.Hex(0xdfe7f2);
+
+        /// <summary>one run along y 200.5 (on pixel centres) with this difficulty and mogul score</summary>
+        static Features MogulRun(string difficulty, double? score)
+        {
+            var f = new Features();
+            f.Runs.Add(new RunFeature { Name = "Bumps", Difficulty = difficulty, MogulScore = score, Points = Line(200.5) });
+            return f;
+        }
+
+        [Test]
+        public void AMogulRunGetsTheOrangeUnderStrokeWithTheFlag()
+        {
+            var m = new BaseMap(Bounds, MogulRun("intermediate", 0.5), None, mogulStrokes: true);
+            // width 2.2 + 2 + 3 x 0.5 = 5.7 px: 2 px off the line is all orange, the plain run (2.2 px) does not reach it
+            Assert.AreEqual(Orange, At(m, 200, 202.5), "the under-stroke");
+            Assert.AreEqual(Rgba.Hex(0x3b82f6), At(m, 200, 200.5), "the run's own colour over it");
+            Assert.AreEqual(Paper, At(m, 200, 204.5), "paper past it");
+        }
+
+        [Test]
+        public void TheUnderStrokeStartsAtAScoreOf0Point3()
+        {
+            Assert.AreEqual(Orange, At(new BaseMap(Bounds, MogulRun("intermediate", 0.3), None, true), 200, 202.5), "0.3 strokes");
+            Assert.AreEqual(Paper, At(new BaseMap(Bounds, MogulRun("intermediate", 0.29), None, true), 200, 202.5), "0.29 does not");
+            Assert.AreEqual(Paper, At(new BaseMap(Bounds, MogulRun("intermediate", null), None, true), 200, 202.5), "no score does not");
+        }
+
+        [Test]
+        public void NoUnderStrokeWithoutTheFlag()
+        {
+            Assert.AreEqual(Paper, At(new BaseMap(Bounds, MogulRun("intermediate", 0.9), None), 200, 202.5));
+        }
+
+        [Test]
+        public void TheUnderStrokeWidensWithTheScoreAndIsNarrowerOnAnAdvancedRun()
+        {
+            // 3 px off the line: all orange at score 1 on an intermediate (half width 3.6), only partly at 0.5 (2.85) or on
+            // an advanced run at score 1 (1.6 + 2 + 3 = 6.6, half 3.3)
+            Assert.AreEqual(Orange, At(new BaseMap(Bounds, MogulRun("intermediate", 1), None, true), 200, 203.5));
+            Assert.AreNotEqual(Orange, At(new BaseMap(Bounds, MogulRun("intermediate", 0.5), None, true), 200, 203.5));
+            var advanced = At(new BaseMap(Bounds, MogulRun("advanced", 1), None, true), 200, 203.5);
+            Assert.AreNotEqual(Orange, advanced);
+            Assert.AreNotEqual(Paper, advanced, "but it reaches there");
+        }
     }
 }

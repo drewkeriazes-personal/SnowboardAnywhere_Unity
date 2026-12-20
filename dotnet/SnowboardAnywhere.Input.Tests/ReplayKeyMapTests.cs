@@ -51,5 +51,15 @@ namespace SnowboardAnywhere.InputTests
             d.SetKey(DeviceKey.Right, true, false);
             Assert.AreEqual(0, ReplayKeyMap.From(d).Scrub, "both ways cancel");
         }
+
+        [Test]
+        public void TheTakeKeysOnlyWithDebug()
+        {
+            var d = Pressed(DeviceKey.I, DeviceKey.O, DeviceKey.L);
+            var k = ReplayKeyMap.From(d, takeKeys: true);
+            Assert.IsTrue(k.MarkIn && k.MarkOut && k.SaveTake);
+            var off = ReplayKeyMap.From(d);
+            Assert.IsFalse(off.MarkIn || off.MarkOut || off.SaveTake, "without -debug they do nothing");
+        }
     }
 }

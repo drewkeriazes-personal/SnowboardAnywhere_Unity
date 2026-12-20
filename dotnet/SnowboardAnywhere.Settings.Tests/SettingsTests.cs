@@ -326,5 +326,16 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(fx.GetProperty("keyGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.KEY_GROUPS).Replace(" ", ""));
             Assert.AreEqual(fx.GetProperty("padGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.PAD_GROUPS).Replace(" ", ""));
         }
+
+        [Test]
+        public void ATakeWearsItsOutfitsPresetName()
+        {
+            var neon = Game.UI.Settings.OUTFIT_PRESETS["Neon 90s"].ToDictionary(kv => kv.Key, kv => (object)kv.Value);
+            neon["model"] = "v3";
+            Assert.AreEqual("Neon 90s", Game.UI.Settings.PresetName(neon), "matched on the preset's colours, the model aside");
+            neon["jacket"] = "#123456";
+            Assert.AreEqual("Classic red", Game.UI.Settings.PresetName(neon), "a custom outfit");
+            Assert.AreEqual("Classic red", Game.UI.Settings.PresetName(null));
+        }
     }
 }

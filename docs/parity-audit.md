@@ -50,7 +50,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | M-2 consumers registry | MapPacker#275 | closed | |
 | M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 (done) |
 | M-4 PackReader conformance | MapPacker#277 | closed | |
-| M-5 attract stills per engine | MapPacker#278 | closed | Generated ghost takes are still TS-only: #628, MapPacker#416 |
+| M-5 attract stills per engine | MapPacker#278 | closed | Generated ghost takes: Unity has `AttractRideTool` (#628); MapPacker calls it in MapPacker#416 |
 | M-6 compare spots in MapPacker | MapPacker#279 | closed | |
 | M-7 pluggable ride | MapPacker#280 | closed | Unity's side is `RideCheck` (`docs/dev/testing.md`) |
 | M-8 interface tests | MapPacker#281 | closed | |
@@ -199,7 +199,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | T go to the nearest time trial | done | `Ride.inputactions` (Trial), `RideFlow.TrialKey`; `RideModesTests.TrialKeyGoesToTheNearestStart`, `TrialRunTests.GhostRunStartsOnCleanSnow` | #378 |
 | N (D-pad down) next song | done | `G/Audio/Jukebox/MusicPlayer.cs`, only riding, on the map and in replay as TS (`RideScene.LateFrame`); `RideKeysTests.TrackAndPisteKeysRidingOnTheMapAndInReplay` | #61, #514 |
 | R hold 0.6 s to restart, with a fill ring | done | `G/Ride/RestartHold.cs`, `G/UI/Hud/RestartRing.cs`, `RideFlow.Keys.cs`; `RestartHoldTests`, `RideFrameTests.RestartFiresOnceAfterTheHold`, `RideKeysTests.BStrapsOutWalksAndStrapsIn` (R held). The ring's look is Drew's GPU | #380 |
-| K / Backspace / Create: replay viewer and rewind; pause > Replay | done | `G/App/ReplayFlow.cs`, `RideFlow.Replay.cs`, sim `ReplayViewer`, `Rewind`; `ReplayViewerTests`, `RewindTests`, `ReplayRideTests`. The ?debug take tool is a register row; the bar's look and the photo on the GPU are Drew's | #381 |
+| K / Backspace / Create: replay viewer and rewind; pause > Replay | done | `G/App/ReplayFlow.cs`, `RideFlow.Replay.cs`, sim `ReplayViewer`, `Rewind`; `ReplayViewerTests`, `RewindTests`, `ReplayRideTests`. With `-debug`, I / O / L save a menu take (`TakeFiles`, `TakeFilesTests`, `ReplayRideTests.TheMarkedSpanIsSavedAsAMenuTake`); the bar's look and the photo on the GPU are Drew's | #381 |
 | F (L3) boost in Outrun | done | `Ride.inputactions` (Boost), `RideFlow.BoostKey`; the rider's drag and +12 degrees of FOV; the HUD names the bound key; `RideFrameTests.TheBoostReachesTheRiderAndTheCamera`, `RideKeysTests.L3BoostsAChaseNotAStrap` | #378 |
 | Esc (Options) pause and settings | done | `RideFlow.Frame`; `SettingsNavTests.PadWalksThePauseMenu` | #56 |
 | Two slots per action in Settings > Controls | done | `G/UI/Settings/SettingsSlots.cs`, `Bindings.Apply` (the ride actions), `RideScene.ApplyKeys` (camera, look behind, free look, free fly, next track); `CameraKeyTests.TheCameraKeysRebind`, `RideKeysTests.SettingsRebindTheCameraMapTrackAndSquat`. Pause and the free fly movement keys are fixed, as in TS (`sim/Pad.ts` PAUSE_BUTTONS) | #380 |
@@ -370,7 +370,7 @@ Every TS parameter is parsed under the same name (`G/Options/GameOptions.cs`, `d
 | `boardRange` | done | `RideScene.BuildLifts` (the zone and the ring), read at the scene's build as TS reads its params once | #172 |
 | `snowdepth` | done | `RideScene.cs:360` (`Shrubs.SetSnowpack`); `ShrubsTests.TheSnowpackSwitchesTheCollidersInPlace` | #83 |
 | `debug` (the HUD's tuning lines), `debug=pad`, `notreelines`, `notrim`, `evenstems`, `csm` / `nocsm`, `noimpostors`, `noclumps`, `clumpfar`, `lod0`, `shadowtype`, `shadowsize`, `people` | done | `HudText.Line` (`HudTests.HudLineWithDebug`, against TS `fixtures/hud/hud-debug.json`); `DualSenseService.cs:41`; `ForestKnobs` on `TreeRenderer` and `TerrainLod.Init` (`TreeBandsTests`, `ClumpVectorTests.ClumpBand`, `TerrainTreeLinesOffTests`); `GraphicsApply` (`GraphicsApplyTests`); `PeoplePlan` modes (`PeoplePlanTests.PeopleModesKeepTheSpots`) | #385 |
-| `debug`: the tuning sliders, the replay's take keys, the map's mogul strokes, the menu shot form | open | Not in the Unity game | #491 |
+| `debug`: the tuning sliders, the replay's take keys, the map's mogul strokes, the menu shot form | done | The map strokes: `BaseMap` (`BaseMapTests`); the take keys: `ReplayViewer.TakeSpan`, `ReplayFlow.SaveTake` (`ReplayViewerTests`, `TakeFilesTests`, `ReplayRideTests`); the sliders are `-lead` (`LeadTune`, `LeadTuneTests`, `LiveOptionsTests`); the menu shot form is a register row | #491 |
 | `account`, `shadowahead`, and `headless`, `menuframe`, `touch`, `treelines` out of the parser | dropped | `GameOptions.NotPorted` gives each reason; `account` is in the register | #385 |
 
 ## 5. Every TS check and tool
@@ -459,7 +459,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `prep_textures`, `fetch-music` | partial | `tools/fetch-music.ps1` adds tracks to `music/`, and `tools/release/music.mjs` zips it as the music bundle; where the rock textures come from is not scripted here | #245 |
 | `trace_record`, `fixtures` (folder) | stays in TS; read by `ST/TraceStepTests.cs`, `ST/TraceEnvelopeTests.cs`, `TraceRideTests` | ported as the reader | #364 |
 | `pack_export` | stays in TS; read by `dn/Pack/SynthParityTests.cs` | ported as the reader | |
-| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | none; the takes are played (`ST/AttractTests.cs`) | not ported | #628 (generated takes), #248 (Vail's) |
+| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | `Game/Ride/GhostLines/` and `Game/Ride/Editor/AttractRideTool.cs`: the start-run ride (`auto_attract`'s ride, `page.mjs` `ride`, the config's defaults); the takes are played (`ST/AttractTests.cs`) | ported: generated takes (`dn/EngineFree/AttractRideTests.cs`). Not ported: the stills (MapPacker's `unity_attract.py` shoots them), the menu frames, and the drawn-line steps of `ghost_lines` (shot, lines, cast, straight-liners) | #248 (Vail's) |
 | `bodytune` | none | not needed until dual-stick control is built | #230 |
 
 ### FEAT-518's question: do `treelinecheck` and `mogulcheck` need Unity ports?
