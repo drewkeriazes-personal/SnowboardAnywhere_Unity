@@ -41,7 +41,6 @@ namespace SnowboardAnywhere.Game.Monster
         /// <summary>the first bite has swallowed the rider</summary>
         public bool RiderGone => fired > BiteOne;
         public bool Done => Clock >= Start(Step.Done);
-        public Step Now => At(Clock).step;
 
         /// <summary>a new catch: the clock at 0, in slow motion, with the grab's roar (TS Eat.start)</summary>
         public void Begin()

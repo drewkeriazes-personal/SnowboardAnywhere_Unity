@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.AreEqual(new List<Cue> { Cue.Roar }, e.Cues, "the grab's roar");
             for (int i = 0; i < 29; i++) e.Advance(1 / 60f);
             Assert.AreEqual(0.145f, e.Clock, 1e-5, "the first half second at 0.3x");
-            Assert.AreEqual(Step.Grab, e.Now);
+            Assert.AreEqual(Step.Grab, At(e.Clock).step);
             var steps = new[] { Step.Grab, Step.Lift, Step.Rip, Step.Jaw, Step.Bite1, Step.Bite2, Step.Spit, Step.Burp, Step.Fade };
             float[] ends = { 0.5f, 1.5f, 2.0f, 2.8f, 3.5f, 4.3f, 4.9f, 6.0f, 6.7f };
             for (int i = 0; i < steps.Length; i++)
