@@ -5,6 +5,7 @@
         "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.Options.Console",
         "SnowboardAnywhere.Pack",
+        "SnowboardAnywhere.Sim",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Terrain"
