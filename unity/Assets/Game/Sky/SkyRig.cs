@@ -43,6 +43,9 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>the sun direction in Unity world (toward the sun)</summary>
         public Vector3 SunDir => WorldFrame.Dir(Light.SunDirPack);
 
+        /// <summary>whether the atmosphere pass read every depth sample on its last frame (see AtmospherePass)</summary>
+        public bool ReadsDepthSamples => pass.ReadsDepthSamples;
+
         bool overview;
         float clockTimer;
         Texture2D skyView;
