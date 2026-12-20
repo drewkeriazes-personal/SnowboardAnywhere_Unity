@@ -52,9 +52,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         static readonly float[] SHIN_TS = { 0.35f, 0.55f, 0.75f, 1 }, THIGH_TS = { 0.25f, 0.5f, 0.75f };
         static readonly B[] ARM = { B.LeftArm, B.RightArm }, FORE_ARM = { B.LeftForeArm, B.RightForeArm }, HAND = { B.LeftHand, B.RightHand };
         /// <summary>BUG-056 lead / lag chain (s): the head and shoulders pose this far ahead, the hips this far, the board drawn this far behind</summary>
-        public float LeadUpper { get; set; } = 0.2f;
-        public float LeadHips { get; set; } = 0.12f;
-        public float BoardLag { get; set; } = 0.08f;
+        public float LeadUpper { get; set; } = LeadTune.Default.Upper;
+        public float LeadHips { get; set; } = LeadTune.Default.Hips;
+        public float BoardLag { get; set; } = LeadTune.Default.Lag;
+
+        /// <summary>the lead / lag chain from the -lead knobs</summary>
+        public void SetLead(LeadTune t)
+        {
+            LeadUpper = t.Upper; LeadHips = t.Hips; BoardLag = t.Lag;
+        }
         const float LEAD_BLEND = 0.2f, YAW_LEAD_CAP = 0.5f, HIP_YAW_SHARE = 0.5f, BODY_RESPONSE = 0.09f;
         /// <summary>
         /// the fastest the body's lean and the board's drawn roll may swing (rad/s), so rocking edge to edge fast sways the

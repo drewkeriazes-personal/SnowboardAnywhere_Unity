@@ -80,6 +80,8 @@ namespace SnowboardAnywhere.Game.Riding
         }
         /// <summary>the rider's body, for a mode that draws the rider itself (Outrun's eat sequence)</summary>
         public Transform RiderBody => _view.Group;
+        /// <summary>the player's drawn body (the ghosts have their own)</summary>
+        public RiderView PlayerView => _view;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
         public TrialWorld Trial { get; private set; }
         /// <summary>the boundary rope the out of bounds dice read (null: the pack has none, or the props failed to build)</summary>
@@ -343,6 +345,7 @@ namespace SnowboardAnywhere.Game.Riding
                 Bumps = new PackBumps(Session.Ground), Ground = Session.Ground, Steps = _prints.steps,
             };
             _view.OnPlant = p => _prints.prints.Add(p, Session.Rider.Sink);
+            ApplyLead();
             Driver.EyeSource = _view.Eye;
             Driver.BumpAbsorb = _view.Absorb;
             ShowRider(false);
@@ -365,6 +368,9 @@ namespace SnowboardAnywhere.Game.Riding
                 return ChaseCamera.Close;
             }
         }
+
+        /// <summary>-lead's knobs on the player's body (TS's ?debug lead sliders tune only the session's view); the ghosts keep the defaults</summary>
+        void ApplyLead() => _view.SetLead(Knobs("lead", _options.Lead, LeadTune.Parse, LeadTune.Default));
 
         /// <summary>U-59: the ride camera on the driver, run by <see cref="LateFrame"/>; U-58: the goggle lens on it</summary>
         void BuildCamera()

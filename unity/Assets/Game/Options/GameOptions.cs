@@ -94,6 +94,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("closeCam", OptionKind.Text, true,
                 "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
                 + "(any subset, metres; Cameras.Framing)"),
+            new OptionSpec("lead", OptionKind.Text, true,
+                "the body's lead and the board's lag over the defaults, seconds, e.g. upper=0.2,hips=0.12,lag=0.08 "
+                + "(any subset; upper to 0.4, hips and lag to 0.3; RiderBody.LeadTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
@@ -352,6 +355,8 @@ namespace SnowboardAnywhere.Game.Options
         public string Wind => Text("wind");
         /// <summary>as given; Cameras.Framing.Parse reads it</summary>
         public string CloseCam => Text("closeCam");
+        /// <summary>as given; RiderBody.LeadTune.Parse reads it</summary>
+        public string Lead => Text("lead");
         public bool NoTreeLines => Has("notreelines");
         public bool NoTrim => Has("notrim");
         public bool EvenStems => Has("evenstems");
