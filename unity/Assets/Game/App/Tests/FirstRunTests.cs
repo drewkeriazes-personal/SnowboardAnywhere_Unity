@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -24,11 +25,13 @@ namespace SnowboardAnywhere.Game.App.Tests
     /// beside the checkout are not read), Main.unity opens the first-run screen, no exceptions. Offline it says so with
     /// Retry; Retry over a fake catalog lists Vail (focused) and a tiny generated pack; picking that downloads it and the
     /// scene reloads into the live menu over it, and the next start opens it again (the lastPack save). A picked resort that
-    /// is not on disk opens the screen as "Resort not found". Play mode, no packs or network needed.
+    /// is not on disk opens the screen as "Resort not found". A maintainer's build published while the screen is up
+    /// downloads, and its toast rides it. Play mode, no packs or network needed.
     /// </summary>
     public sealed class FirstRunTests
     {
         const string CAT = "https://example.test/catalog.json", ZIP = "https://example.test/tinyhill/v1.zip";
+        const string BUILDIT = "http://buildit.test", BUILDS = BUILDIT + "/api/resorts/builds";
         string tmp;
         readonly Dictionary<string, string> env = new Dictionary<string, string>();
         Fake http;
@@ -39,13 +42,10 @@ namespace SnowboardAnywhere.Game.App.Tests
             tmp = Path.Combine(Path.GetTempPath(), "sba-firstrun-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             Directory.CreateDirectory(Path.Combine(tmp, "dev"));
             foreach (var (k, v) in new[] { ("SBA_USER_DIR", Path.Combine(tmp, "user")), ("SBA_PACKS", Path.Combine(tmp, "dev")), ("SBA_CATALOG", CAT) })
-            {
-                env[k] = Environment.GetEnvironmentVariable(k);
-                Environment.SetEnvironmentVariable(k, v);
-            }
+                Env(k, v);
             App.Http = new HttpClient(http = new Fake());
             App.NextPack = null;
-            // no account and no Build it service: the picker lists what any player sees
+            // no account and no Build it service unless a test gives them: the picker lists what any player sees
             App.TestProfile = true;
         }
 
@@ -56,8 +56,15 @@ namespace SnowboardAnywhere.Game.App.Tests
             App.Http = new HttpClient();
             App.NextPack = null;
             RunOptions.Current = null;
+            App.TestAccount = null;
             App.TestProfile = false;
             try { Directory.Delete(tmp, true); } catch (IOException) { }
+        }
+
+        void Env(string key, string value)
+        {
+            if (!env.ContainsKey(key)) env[key] = Environment.GetEnvironmentVariable(key);
+            Environment.SetEnvironmentVariable(key, value);
         }
 
         [UnityTest, Timeout(300000)]
@@ -141,6 +148,39 @@ namespace SnowboardAnywhere.Game.App.Tests
             StringAssert.Contains("nowhere is not on this PC", app.FirstRun.el.Q<Label>(className: "facts").text);
         }
 
+        [UnityTest, Timeout(300000)]
+        public IEnumerator APublishedBuildDownloadsWithARideToast()
+        {
+            // a maintainer's build of tinyhill, first seen already published within the hour: the toasts act at once
+            var zip = TinyPack.Zip();
+            http.routes[CAT] = Encoding.UTF8.GetBytes(TinyPack.Catalog(zip));
+            http.routes[ZIP] = zip;
+            http.routes[BUILDS] = Encoding.UTF8.GetBytes(
+                "{\"builds\":[{\"slug\":\"tinyhill\",\"runId\":7,\"url\":\"https://github.com/x/runs/7\"," +
+                $"\"state\":\"published\",\"at\":\"{DateTime.UtcNow.AddMinutes(-20):o}\",\"doneAt\":\"{DateTime.UtcNow:o}\"}}]}}");
+            Env("SBA_BUILDIT_URL", BUILDIT);
+            App.TestAccount = new AppHookupTests.Maintainer();
+            App app = null;
+            yield return Boot(a => app = a);
+            Assert.AreEqual(AppState.FirstRun, app.State);
+            var fr = app.FirstRun;
+            var toasts = Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)
+                .Select(d => d.rootVisualElement?.Q("release-toasts")).First(t => t != null);
+            VisualElement Ready() =>
+                toasts.Query(className: "rt").Where(t => t.Q<Label>(className: "rt-title").text == "Tiny Hill is ready").First();
+            yield return Until(() => Ready() != null, "the published build downloads and says it is ready");
+            Assert.True(File.Exists(Path.Combine(tmp, "user", "packs", "tinyhill", "meta.json")), "installed in the user folder");
+            // the picker lists it again once installed: no longer a Download row
+            Button Row() => fr.el.Query<Button>(className: "course").Where(b => (string)b.userData == "tinyhill").First();
+            yield return Until(() => Row() != null && !Row().ClassListContains("get"), "the picker lists the installed pack");
+
+            var ride = Ready().Q<Button>(className: "rt-go");
+            Assert.AreEqual("RIDE", ride.text);
+            Submit(ride);
+            yield return Until(() => ReloadedIntoMenu(app), "Ride reloads into the live menu");
+            Assert.AreEqual("tinyhill", Object.FindAnyObjectByType<App>().PackSlug);
+        }
+
         /// <summary>the scene has reloaded: another App than <paramref name="before"/>, its menu live</summary>
         static bool ReloadedIntoMenu(App before) =>
             Object.FindAnyObjectByType<App>() is App a && a != before && a.Menu != null && a.Menu.ready;
@@ -175,12 +215,14 @@ namespace SnowboardAnywhere.Game.App.Tests
         sealed class Fake : HttpMessageHandler
         {
             public readonly Dictionary<string, byte[]> routes = new Dictionary<string, byte[]>();
-            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+            protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
             {
+                // a real answer comes back on a later frame, after App has joined the build watch to the toasts
+                await Task.Yield();
                 byte[] b;
                 lock (routes) routes.TryGetValue(req.RequestUri.ToString(), out b);
-                return Task.FromResult(b == null ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("") }
-                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(b) });
+                return b == null ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("") }
+                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(b) };
             }
         }
 
