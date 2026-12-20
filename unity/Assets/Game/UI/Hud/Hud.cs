@@ -39,6 +39,8 @@ namespace SnowboardAnywhere.Game.UI
         string promptShown = "";
         /// <summary>the peak and town names of this session's pack, or null before a ride</summary>
         HorizonLabels horizon;
+        /// <summary>the lift name signs of this session's pack, or null before a ride</summary>
+        LiftSigns liftSigns;
         VisualElement minimap;
         readonly VisualElement trial = Box("trial"), arrow = Box("finish-arrow"), arrowHead = Part("arrow");
         readonly Label trialTop = Text(), trialBottom = Text(), arrowDist = Text();
@@ -110,6 +112,7 @@ namespace SnowboardAnywhere.Game.UI
             goggles.Hide();
             speedLines.Hide();
             horizon?.Frame(null, false, false, default);
+            liftSigns?.Hide();
             liftPicker.Hide();
             ghostMarker.Update(0, default, false, null, default);
             if (minimap != null) Show(minimap, false);
@@ -165,6 +168,16 @@ namespace SnowboardAnywhere.Game.UI
 
         public HorizonLabels Horizon => horizon;
 
+        /// <summary>a new session's lift name signs, under the rest of the HUD (TS draws them in the 3D view)</summary>
+        public void SetLiftSigns(LiftSigns signs)
+        {
+            liftSigns?.el.RemoveFromHierarchy();
+            liftSigns = signs;
+            if (signs != null) el.Insert(0, signs.el);
+        }
+
+        public LiftSigns LiftSigns => liftSigns;
+
         /// <summary>the minimap (the map's, which draws it), over the bottom-left line; off until it draws</summary>
         public void SetMinimap(VisualElement e)
         {
@@ -176,6 +189,10 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>the horizon labels for this frame (see <see cref="HorizonLabels.Frame"/>), on the HUD's size</summary>
         public void Labels(Camera cam, bool visible, bool metric) => horizon?.Frame(cam, visible, metric, el.layout.size);
+
+        /// <summary>the lift signs for this frame (see <see cref="LiftSigns.Frame"/>), on the HUD's size</summary>
+        public void Signs(double dt, Camera cam, bool visible, double riderX, double riderY, LiftLine boardable) =>
+            liftSigns?.Frame(dt, cam, visible, riderX, riderY, boardable, el.layout.size);
 
         /// <summary>the clocks: the toast, the run card (10 s) and the trial's GO</summary>
         public void Tick(double dt)
