@@ -142,6 +142,13 @@ export function line(row) {
 
 const ms = (v) => `${Math.round(v)} ms`;
 
+/** The row's coarse height fallbacks as tileperf.mjs printed them (TS BUG-100), the steps on a ride row; null in an older report. */
+export function fallbackLine(row) {
+  if (row.physicsFallbacks === undefined) return null;
+  const steps = row.spot === 'ride' ? ` (${row.coarseSteps}/${row.steps} steps on a coarser set)` : '';
+  return `  coarse height fallbacks: physics ${row.physicsFallbacks}${steps}, other (cameras, tracks, chunk builds) ${row.otherFallbacks}`;
+}
+
 /** One set's tiles in a window as tileperf.mjs prints a set's line; worker read and decode, then the main thread's share. */
 export function tileLines(tiles) {
   if (!tiles?.length) return ['  no tiles'];
@@ -273,6 +280,7 @@ async function main(argv) {
     for (const l of ablationLines(row)) console.log(l);
     for (const l of termLines(row)) console.log(l);
     if (row.tiles) for (const l of tileLines(row.tiles)) console.log(l);
+    if (fallbackLine(row)) console.log(fallbackLine(row));
   }
   const breaks = check(report, profile);
   if (!saved && report.size !== size) breaks.push(`the player drew ${report.size}, not ${size}: the display is too small for this budget's size`);
@@ -299,6 +307,7 @@ async function loads(o, warm) {
     for (const row of report.ride) {
       console.log(`${label} ${row.spot}/${row.view} tiles:`);
       for (const l of tileLines(row.tiles)) console.log(l);
+      if (fallbackLine(row)) console.log(fallbackLine(row));
     }
   }
   const med = repeatMedian(reports);
