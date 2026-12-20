@@ -27,7 +27,8 @@ namespace SnowboardAnywhere.Sim.Tests
             return t * t * (3 - 2 * t);
         }
 
-        public double groundHeight(double x, double y, double z = double.NaN) => sl * y + Moguls.mogulHeight(shape, x, y, amp * runIn(y), 0, -sl, 0);
+        public double groundHeight(double x, double y, double z = double.NaN) =>
+            sl * y + Moguls.mogulHeight(shape, x, y, amp * runIn(y), 0, -sl, 0);
 
         public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN)
         {
