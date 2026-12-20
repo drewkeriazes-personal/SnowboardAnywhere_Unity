@@ -32,6 +32,7 @@
         "SnowboardAnywhere.Game.Audio",
         "SnowboardAnywhere.Game.Audio.Dsp",
         "SnowboardAnywhere.Game.Audio.Music",
+        "SnowboardAnywhere.Game.Audio.Chase",
         "SnowboardAnywhere.Game.Audio.Tests",
         "SnowboardAnywhere.Game.Packs",
         "SnowboardAnywhere.Game.Vfx",

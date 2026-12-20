@@ -332,8 +332,8 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Start and finish gates in the world | improved | On while the Time trial mode rides or Settings > Time trials is on (`G/Riding/TrialWorld.cs`, `RideFlow.SyncTrials`); `TrialWorldTests`, `PropsVectorTests.TrialSignsBuildAsTs`, `TrialRunTests`, `RideModesTests`. Starts stand at their lines and finishes within 120 m share one sign, so no two signs overlap on Vail or Breckenridge (`TrialSigns.cs`; `TrialStartTests.NoTwoSignsOverlap`), where TS stacks them | #105, #378, #516, #517 |
 | Route walls, beacons, the ghost of your best | done | `G/Props/TrialRoute.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests` against TS vectors; the minimap's route line and flag: `MiniMap.cs`, `TrialRunTests` | #105, #412 |
 | Outrun: the chase, difficulties, base or Endless, its HUD and end card | done | `G/App/Modes.cs`; `OutrunRunTests.RunMatchesTs`, `OutrunTraceTests` | #53 |
-| Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #430 |
-| Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:103`); its camera is TS's pose after the rig, and the 0.3x first half second is in (#296, `OutrunRunTests.RunMatchesTs`) | #296 |
+| Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | done | `G/Audio/Chase/ChaseAudio.cs` against TS's recording (`ChaseParityTests`, `fixtures/audio/chase.json`); driven by `OutrunMode` (`OutrunSoundsTests`, `OutrunRunTests`); the yeti by `G/App/YetiSounds.cs`; the record scratch and resume in `MusicPlayer` (`ChaseMusicTests`) | #430 |
+| Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:103`); its camera is TS's pose after the rig, and the 0.3x first half second is in (#296, `OutrunRunTests.RunMatchesTs`), with TS's roar, gulp, burp and sting; the rip's pop, the second gulp and the spit come with the missing steps | #296 |
 | Replay or rewind shakes trees without taking their snow | done | `RideScene.Replayed` brushes with `live` false; `ReplayRideTests.ReplayShakesTreesWithoutTakingSnow` | #381 |
 | Run stats: live run, run card, day totals, bests | done | `Sim/Gameplay/RunStats.cs`; `HudTests` | #57 |
 | **Sky, weather, cameras** | | | |
@@ -600,7 +600,7 @@ The gaps, grouped onto nine cards under SnowboardAnywhere#906. The board and `do
 
 The refresh at f3d2fba7 filed two more: #428 (FEAT-675), tests for `App`'s `-pack` and build-watch-to-toast lines, whose rows stay open until a test drives them; and #429 (FEAT-676), load and tile timing (TS `loadperf`, `tileperf`), which #67 did not cover.
 
-The three a player meets first: the Snow conditions, New snow and Time of day settings do not change the snow under the board (#384); B now straps out (#380), but the rider is not drawn on foot yet (#485); and the Outrun chase is silent (#430).
+The three a player meets first: the Snow conditions, New snow and Time of day settings do not change the snow under the board (#384); B now straps out (#380), but the rider is not drawn on foot yet (#485); and the Outrun chase was silent (#430, now heard).
 
 Not determined by this audit: whether `mazecheck`'s cases are covered by `LiftTowerTests`; whether sign-in works in a release zip (it needs `firebase.json` on the build machine); a real second PC over the LAN (untested) and the Mac build (untested, #261); where the rock textures and music tracks come from (`prep_textures.py`, `fetch-music.ps1`). No test was run for this page: each done row rests on the code path and the test existing, and on `main`'s checks being green.
 

@@ -8,6 +8,7 @@
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.Audio",
+        "SnowboardAnywhere.Game.Audio.Chase",
         "SnowboardAnywhere.Game.Audio.Dsp"
     ],
     "includePlatforms": [],

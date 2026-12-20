@@ -393,6 +393,7 @@ namespace SnowboardAnywhere.Game.App
             Scene.Music.TrackKeyActive = view == RideView.Riding || view == RideView.Held
                 || view == RideView.Replay && !Rides.Replays.Rewinding;
             Rides.AfterCamera();
+            Scene.ListenFromCamera();
         }
 
         void OnDestroy()

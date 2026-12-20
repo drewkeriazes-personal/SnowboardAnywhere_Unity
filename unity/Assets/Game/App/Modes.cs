@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.Audio.Chase;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.App
@@ -189,7 +190,8 @@ namespace SnowboardAnywhere.Game.App
     /// Outrun: from the resort start (or the map drop-in) with the settings' options (Gameplay > Modes, TS defaults
     /// normal and reach the base); the monsters and, caught, the eat sequence are drawn by <see cref="View"/>.
     /// <see cref="EndCard"/> is set (and logged) when the HUD's end card is due: EATEN once the eat sequence is done,
-    /// ESCAPED a moment in.
+    /// ESCAPED a moment in. The chase is heard through <see cref="ChaseAudio"/> (TS OutrunMode's chase calls and GameAudio's
+    /// outrunEvent): the sim's news, the countdown beeps, the boost's whoosh, and the nearest monster each frame.
     /// </summary>
     sealed class OutrunMode : RideMode
     {
@@ -202,15 +204,19 @@ namespace SnowboardAnywhere.Game.App
         readonly Func<OutrunConfig> _config;
         readonly double _escapedCardAfter;
         readonly Action<string> _log;
+        readonly ChaseAudio _chase;
         Action _stepHook;  // this mode's Rider.OnStep handler, so End removes only its own
+        /// <summary>the countdown's last whole second beeped, 0 once the go has (TS countLast)</summary>
+        int _countLast = -1;
 
         /// <summary>
         /// <paramref name="outrun"/>: the chase's sim on the ride's ground and lifts; <paramref name="escapedCardAfter"/>:
-        /// seconds after the escape before the end card
+        /// seconds after the escape before the end card; <paramref name="chase"/>: its sounds (null plays none)
         /// </summary>
         public OutrunMode(Outrun outrun, IOutrunView view, Action<OutrunEvent> news, Func<OutrunConfig> config, double escapedCardAfter,
-            Action<string> log)
+            Action<string> log, ChaseAudio chase = null)
         {
+            _chase = chase;
             Outrun = outrun;
             View = view ?? throw new ArgumentNullException(nameof(view));
             _news = news;
@@ -228,8 +234,9 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the chase from where the rider is (Outrun picked with the map starts once the map has closed)</summary>
         public void StartHere(IRide ride)
         {
-            End(ride);
+            Clear(ride);
             Outrun.start(_config(), ride.Rider);
+            _countLast = -1;
             _stepHook = () => Outrun.step(ride.Rider);
             ride.Rider.OnStep += _stepHook;
         }
@@ -240,16 +247,46 @@ namespace SnowboardAnywhere.Game.App
             Outrun.update(dt, ride.Rider, ride.OnLift ? ride.Lift : null); // TS OutrunMode: the ride only while on a lift
             foreach (var e in Outrun.events)
             {
+                _chase?.Hear(e); // the sounds first, as TS's audio listens before the mode (the record scratch, then the eat)
                 _news(e);
                 if (e.kind == OutrunEventKind.footfall) continue;
                 _log($"Outrun: {e.kind} at {Outrun.time:F2} s");
                 if (e.kind == OutrunEventKind.caught && e.m != null) View.Caught(e.m, ride.Rider.X, ride.Rider.Y, ride.Rider.Z);
             }
             Outrun.events.Clear();
+            CountdownBeeps();
             View.Frame(Outrun, (float)dt);
+            if (_chase != null)
+            {
+                if (Outrun.nearest != null) _chase.SetMonster(Outrun.nearest);
+                _chase.Update(dt, Outrun.dist, Outrun.phase == OutrunPhase.chase, Outrun.boosting);
+            }
             if (EndCard != null) return;
             if (View.Eaten) ShowCard("EATEN");
             else if (Outrun.phase == OutrunPhase.escaped && Outrun.t > _escapedCardAfter) ShowCard("ESCAPED");
+        }
+
+        /// <summary>a beep on each whole second of the countdown, then the go as the head start begins</summary>
+        void CountdownBeeps()
+        {
+            if (Outrun.phase == OutrunPhase.countdown)
+            {
+                int n = (int)Math.Ceiling(3 - Outrun.t);
+                if (n == _countLast) return;
+                _countLast = n;
+                _chase?.CountBeep(false);
+            }
+            else if (Outrun.phase == OutrunPhase.headstart && _countLast != 0)
+            {
+                _countLast = 0;
+                _chase?.CountBeep(true);
+            }
+        }
+
+        /// <summary>the boost key: adrenaline burnt for a few seconds of speed, with its whoosh (TS OutrunMode.boostKey)</summary>
+        public void Boost()
+        {
+            if (Outrun.boost()) _chase?.BoostWhoosh();
         }
 
         void ShowCard(string what)
@@ -267,7 +304,14 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>caught, the eat sequence owns the camera (TS OutrunMode.afterCamera)</summary>
         public override bool AfterCamera() => View.AfterCamera();
 
+        /// <summary>the run over: the chase quiet and the music back (TS OutrunMode.end and the retry)</summary>
         public override void End(IRide ride)
+        {
+            Clear(ride);
+            _chase?.End();
+        }
+
+        void Clear(IRide ride)
         {
             Outrun.stop();
             ride.Rider.OnStep -= _stepHook;

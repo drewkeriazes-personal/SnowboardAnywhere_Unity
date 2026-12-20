@@ -160,7 +160,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>F, or L3: Outrun's boost while a run is on (TS OutrunMode.boostKey)</summary>
         public void BoostKey()
         {
-            if (OutrunRunning) Outrun.boost();
+            if (OutrunRunning) _outrunMode.Boost();
         }
 
         /// <summary>a map drop-in: the rider there, the new start saved; a trial start (<paramref name="course"/>) rides it</summary>
