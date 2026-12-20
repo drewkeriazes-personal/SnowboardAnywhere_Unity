@@ -14,7 +14,6 @@
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingMesh.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Earcut.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Shelters.cs" />
-    <Compile Include="../../unity/Assets/Game/Input/DualSense/MacDualSense.cs" />
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
