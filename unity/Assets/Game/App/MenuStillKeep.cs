@@ -83,7 +83,9 @@ namespace SnowboardAnywhere.Game.App
                     return;
                 }
                 var px = r.GetData<byte>().ToArray();
-                _ = Task.Run(() => Write(px, format, w, h, key));
+                _ = Task.Run(() => Write(px, format, w, h, key)).ContinueWith(
+                    t => Debug.LogWarning($"Menu still: not kept ({t.Exception?.GetBaseException().Message})"),
+                    TaskContinuationOptions.OnlyOnFaulted);
             });
         }
 
