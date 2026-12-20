@@ -76,6 +76,7 @@ namespace SnowboardAnywhere.Ride.Tests
         public void Caught(MonsterState m, double x, double y, double z) => Eating = true;
         public void Frame(Outrun outrun, float dt) { }
         public void DrawHeld(float dt) => Draws++;
+        public bool AfterCamera() => Eating;
         public void Clear() => Clears++;
     }
 
@@ -224,6 +225,7 @@ namespace SnowboardAnywhere.Ride.Tests
             Fov = degrees;
         }
         public void Ride(double dt, Input input, bool interact) => Log.Add("Ride");
+        public void Held(double dt) => Log.Add("Held");
 
         public void FeedPad(double dt, bool riding)
         {

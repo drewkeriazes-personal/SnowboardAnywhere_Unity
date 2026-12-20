@@ -64,8 +64,8 @@ namespace SnowboardAnywhere.Game.RiderBody
                 near.RemoveAll(r => r.name == piece);
                 near.Add(v);
             }
-            if (Look.Head == HeadPiece.Beanie) Swap("Rider_Helmet", "Rider_Beanie");
-            if (Look.Hands == HandPiece.Mitts) Swap("Rider_Gloves", "Rider_Mitts");
+            if (Look.Head == HeadPiece.Beanie) Swap("Rider_Helmet", RiderModels.Beanie);
+            if (Look.Hands == HandPiece.Mitts) Swap("Rider_Gloves", RiderModels.Mitts);
             var parts = near.Select(r => Import(root, r)).ToList();
             var far = lod != null ? Import(root, lod) : null;
             BuildChains(farOnly && far != null ? new List<Source> { far } : parts);
@@ -88,7 +88,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>a variant piece (worn only in place of the default one) or the hidden reference body: never drawn as is</summary>
-        static bool NotWorn(string name) => name == "Rider_Beanie" || name == "Rider_Mitts" || name == "Body";
+        static bool NotWorn(string name) => name == RiderModels.Beanie || name == RiderModels.Mitts || name == "Body";
 
         /// <summary>one model mesh into the body's frame through its bind matrix, its bones and slots by name</summary>
         Source Import(Transform root, SkinnedMeshRenderer r)

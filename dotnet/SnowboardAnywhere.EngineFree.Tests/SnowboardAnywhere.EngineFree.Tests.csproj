@@ -20,6 +20,12 @@
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/GhostLines/AttractRide.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostGroup.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostLineBot.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostLineTuning.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/GhostLines/ShotView.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostStartLine.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />
@@ -36,6 +42,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Map/DropZones.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/Spawn.cs" />
     <Compile Include="../../unity/Assets/Game/UI/MenuInfo.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/ShotConditions.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsNotes.cs" />
     <Compile Include="../../unity/Assets/Game/Vfx/ParticleLight.cs" />
     <Compile Include="../../unity/Assets/Game/Monster/FootprintRing.cs" />

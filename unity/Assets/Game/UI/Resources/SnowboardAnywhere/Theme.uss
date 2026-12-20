@@ -67,6 +67,13 @@
     transition-duration: 0.6s;
 }
 #menu.live { background-color: rgba(0, 0, 0, 0); }
+/* the still until the live view is ready, cropped to fill (TS object-fit: cover), fading out as the menu goes live */
+#menu .still {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    -unity-background-scale-mode: scale-and-crop;
+    transition-property: opacity; transition-duration: 0.6s; transition-timing-function: ease;
+}
+#menu.live .still { opacity: 0; }
 #menu .shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: stretch-to-fill; }
 #menu .top, #menu .go, #menu .foot { flex-shrink: 0; }
 #menu .top { flex-direction: row; justify-content: space-between; align-items: flex-start; }
@@ -195,4 +202,4 @@
 .focus-ring.focus-gap > .focus-in { border-width: 3px; border-color: var(--bg-deep); border-radius: 13px; }
 
 /* Settings > Reduce motion: the menu stops animating (TS theme.css .reduce-motion); the HUD keeps its fades, as TS */
-.reduce-motion #menu, .reduce-motion #menu .card, .reduce-motion #menu .loadbar, .reduce-motion .focus-ring { transition-duration: 0s; }
+.reduce-motion #menu, .reduce-motion #menu .still, .reduce-motion #menu .card, .reduce-motion #menu .loadbar, .reduce-motion .focus-ring { transition-duration: 0s; }

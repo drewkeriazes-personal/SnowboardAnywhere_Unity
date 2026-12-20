@@ -99,7 +99,7 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public double height(double x, double y, double res, bool bumps = true)
         {
-            if (!pack.TryHeight(x, y, res, out double h)) return pack.DemHeight(x, y);
+            if (!pack.TryHeight(x, y, res, out double h)) return pack.AnyHeight(x, y);
             if (res > MOGUL_MAX_RES) return h;
             double g = h + trenchAt(x, y);
             return bumps ? g + bumpAt(x, y) : g;
@@ -129,7 +129,7 @@ namespace SnowboardAnywhere.Sim
 
         public double[] exposureAt(double x, double y, double[] o) => (exposure ??= new ExposureSampler(this)).at(x, y, o);
 
-        public int coarseFallbacks => 0;
-        public bool physicsSampling { get; set; }
+        public int coarseFallbacks => pack.CoarseFallbacks;
+        public bool physicsSampling { get => pack.PhysicsSampling; set => pack.PhysicsSampling = value; }
     }
 }

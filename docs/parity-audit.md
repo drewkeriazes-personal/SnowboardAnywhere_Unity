@@ -50,7 +50,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | M-2 consumers registry | MapPacker#275 | closed | |
 | M-3 format range | MapPacker#276 | closed | Unity's `reads.json`: #142 (done) |
 | M-4 PackReader conformance | MapPacker#277 | closed | |
-| M-5 attract stills per engine | MapPacker#278 | closed | Generated ghost takes are still TS-only: #628, MapPacker#416 |
+| M-5 attract stills per engine | MapPacker#278 | closed | Generated ghost takes: Unity has `AttractRideTool` (#628); MapPacker calls it in MapPacker#416 |
 | M-6 compare spots in MapPacker | MapPacker#279 | closed | |
 | M-7 pluggable ride | MapPacker#280 | closed | Unity's side is `RideCheck` (`docs/dev/testing.md`) |
 | M-8 interface tests | MapPacker#281 | closed | |
@@ -161,7 +161,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Favorites: the star, listed first, kept | done | `ResortRows.ToggleFavorite`; `PackTests.StaleNoteAndFavorites`. The star by keyboard or pad is wired (`MenuNav`) but no test presses it | #58 |
 | Find a resort filter | done | `ResortPicker` (`find`), `ResortRows.NameMatches` | #58 |
 | Maintainer search of OpenSkiData, Build it, the "can't build yet" line, build progress on the row | done | `G/Packs/Builds/ResortBuilds.cs` (`SkippedLine`), `G/UI/Picker/ResortPicker.cs`, the `dotnet/SnowboardAnywhere.BuildIt` service a maintainer runs (`docs/dev/app.md`); `ResortBuildsTests`, `PickerNavTests.AMaintainerFindsAResortAndBuildsIt`, `EndToEndTests`. The real `gh`, Firebase key and the rows' look are not checked | #59 |
-| A published build downloads itself; the "is ready" toast; "Download and ride"; other format, no change and failed toasts | done | The toasts (`G/Packs/ReleaseToasts.cs`, `ToastTests`) and the build watch (`G/Packs/Builds/BuildWatch.cs`, `BuildWatchTests`), joined in `App.Start` (`App.cs:144`); `AppHookupTests.APublishedBuildReachesTheToasts` drives App's own watch (a fake maintainer and Build it service) to the toast | #428 |
+| A published build downloads itself; the "is ready" toast; "Download and ride"; other format, no change and failed toasts | done | The toasts (`G/Packs/ReleaseToasts.cs`, `ToastTests`) and the build watch (`G/Packs/Builds/BuildWatch.cs`, `BuildWatchTests`), joined in `App.Start` (`App.cs:144`); `AppHookupTests.APublishedBuildReachesTheToasts` drives App's own watch (a fake maintainer and Build it service) to the toast; the first-run screen has them too (`FirstRunFlow`, `FirstRunTests.APublishedBuildDownloadsWithARideToast`) | #428, #394 |
 | The toast never pauses the ride or takes the keys | done | `G/UI/Picker/ToastStack.cs` (buttons take no focus) | #58 |
 | Ride on a toast reloads into that resort | done | `App.SwitchResort` | #58 |
 | Replace / Keep mine for a pack built here | changed | Checked once at start, not on a build event: `ReleaseToasts.CheckStale`; `ToastTests.APackBuiltHereGetsReplaceOrKeepMine` | #58 |
@@ -325,7 +325,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Landmarks (the Back Bowls arch) | done | `G/Props/Landmarks.cs`; `PropsVectorTests.LandmarksPlaceAndBuildAsTs` | #45; #170 open |
 | Landmark name toast | done | `RideScene.LandmarkPassed`, `RideFlow` (3 s); `PropsVectorTests.ALandmarkIsPassedOnceAndNotByTheMenusCamera`, `RideSceneTests` | #173 |
 | Start at the pack's start landmark | done | `G/App/UserProfile.cs` `Resort` (`meta.start`), `MenuInfo.StartLine` (its label); `MenuRideTests.RideStartsEachMode`, `OutrunRunTests.RunMatchesTs` (TS re-recorded from `meta.start`), `MenuInfoTests.TheStartLineIsTsStartLabel` | #431 |
-| Lift towers, cables, moving chairs, markers, the boarding ring, lift-line mazes | done | `G/Lifts/LiftNetwork.cs`, `LiftLines.cs`; `LiftTowerTests` | #42 |
+| Lift towers, cables, moving chairs, markers, the boarding ring, lift-line mazes | done | `G/Lifts/LiftNetwork.cs`, `LiftLines.cs`; `LiftTowerTests`; the name signs over the loading points: `G/UI/Hud/LiftSigns.cs`, `LiftSignLookTests`, `LiftRideTests.TheBoardableLiftsSignPulses` (#472) | #42 |
 | Riding a lift, the lift picker, lift sounds, the monster on the cable | done | `G/App/LiftFlow.cs`, `RideScene.Ride` (`RiderSounds.onLift`, `chairPassed`), `OutrunMode` on `RideScene.Lifts`; `LiftRideSessionTests`, `LiftPickTests`, `LiftRideTests` | #172 |
 | **Modes** | | | |
 | Time trial: courses, timing, splits, the HUD panel, the finish arrow, off course cancels, bests per jump mode | improved | `Sim/Gameplay/TimeTrial.cs`, `Courses.cs`; `CourseBoundaryTests`, `ModesTraceTests`, `SaveImportTests`. The clock starts on crossing the gate's line, not on leaving TS's invisible 14 m circle; a shared start forks into a lane and sub-gate per course, and the start shows GO (`TrialStarts.cs`, `UI/Hud/TrialFlash.cs`; `TrialStartTests`, `ModesTraceTests` against TS with the start moved, `TrialRunTests`) | #27, #57, #516 |
@@ -333,7 +333,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Route walls, beacons, the ghost of your best | done | `G/Props/TrialRoute.cs`, `G/Rider/GhostRider.cs`; `TrialWorldTests` against TS vectors; the minimap's route line and flag: `MiniMap.cs`, `TrialRunTests` | #105, #412 |
 | Outrun: the chase, difficulties, base or Endless, its HUD and end card | done | `G/App/Modes.cs`; `OutrunRunTests.RunMatchesTs`, `OutrunTraceTests` | #53 |
 | Outrun chase sounds (gallop, roars, heartbeat); the music ducks and the war drums come in | gap | No monster inputs in `G/Audio/Dsp/IRideSounds.cs`; `MusicPlayer.SetMusicStage` has no caller | #430 |
-| Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:89`) | #296 open |
+| Outrun eat sequence | changed | The gentle form only (`G/Monster/MonsterEat.cs`, `docs/dev/ride.md:103`); its camera is TS's pose after the rig, and the 0.3x first half second is in (#296, `OutrunRunTests.RunMatchesTs`) | #296 |
 | Replay or rewind shakes trees without taking their snow | done | `RideScene.Replayed` brushes with `live` false; `ReplayRideTests.ReplayShakesTreesWithoutTakingSnow` | #381 |
 | Run stats: live run, run card, day totals, bests | done | `Sim/Gameplay/RunStats.cs`; `HudTests` | #57 |
 | **Sky, weather, cameras** | | | |
@@ -348,7 +348,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Board sound by surface, carve, wind, one-shots, rock scrapes | done | `G/Audio/Dsp/RideAudio.cs`; `RideSoundsTests.RideIsNotSilent`; `docs/compare/unity/audio/` | #60 |
 | Four playlists, Shuffle all, the jukebox fallback | done | TS's tracks (plus 12 Lofi hip-hop tracks) are the music bundle, repo-root `music/`, downloaded by the game from its own release (`G/Packs/MusicBundle.cs`, `G/App/MusicFlow.cs`); the player's own folder or `SBA_MUSIC` plays instead when it has music, and the jukebox until the bundle is installed: `G/Audio/Jukebox/MusicPlayer.cs`, `Playlists.Pick`; `JukeboxParityTests`, `MusicPlayerTests`, `BundleMusicTests`, `MusicBundleTests`, `MusicFlowTests`, `MusicBundleRideTests` | #61, #245 |
 | Spotify | dropped | `docs/unity-port-plan.md:299` | |
-| The menu's still shown first, then a crossfade to the live resort; the shot's weather and time held on the menu | gap | A dark background and a load bar; `G/UI/Attract.cs:15` | #379 |
+| The menu's still shown first, then a crossfade to the live resort; the shot's weather and time held on the menu | done | `G/App/MenuFlow.cs` (`MenuStillKeep`, `AttractContent.StillFor`, `MainMenu.SetStill`), `G/Riding/ShotHold.cs`; `AttractContentTests`, `ShotHoldTests`, `MenuStillTests`. The game's own Vail and Breckenridge entries have no Unity still yet, so their first launch opens dark: #657 | #379 |
 | Menu ghosts ride the takes | done | Full rider bodies in the takes' outfits and gear, with the in-frame fade, the distance LODs and pose cadence, and the behind-the-terrain skip (`G/UI/AttractGhosts.cs`; `AttractGhostsTests`, `MenuRideTests`); the LODs keep the hands and feet far out, which are submeshes of the limbs here | #510 |
 | Course list and Outrun options on the menu cards | changed | Only in the pause menu's Mode (`docs/dev/app.md:19`) | |
 | Loading screen while the world streams; per-frame build budgets | changed | The menu's load bar; worker threads with caps (`TerrainLod.maxBuilds`, `TreeRenderer.uploadBudget`) | |
@@ -442,12 +442,12 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `brakeshot`, `carveshot` | `G/Vfx/Editor/SnowVfxStill.cs`, `SnowTools.cs`, `tools/vfx/` | partly: both draw under the sky | |
 | `peopleshot` | `StillsTests` (with `SBA_STILLS`) | stills ported | |
 | `rider` | `RiderStills.cs`, `tools/ts_rider_stills.mjs` | partly | |
-| `shoot_attract`, `attract_look` | none | likely not needed while the menu shows no still (section 4, #379) | |
+| `shoot_attract`, `attract_look` | none | Unity stills are shot by MapPacker's `pipeline/unity_attract.py` through `StillCapture`; the game's own shots: #657 | |
 | `canopy_compare`, `canopy-views.json`, `canopy_clip` | none | not ported | #260 |
 | `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py`; `--ablate`: `G/App/Perf/PerfAblation.cs` | ported, `--ablate` too (at every view, not one spawn pose) | #67, #388 |
 | `treeperf` | `G/Trees/Measure/TreesMeasure.cs` (with and without trees per spot, trees per LOD), `tools/spike_measure/` | partly: no draw calls or triangles for the trees alone | #102 |
-| `terrain-terms.json` | none | not ported: Unity compiles the shader ahead, so each term needs a switch | #629 |
-| `loadperf`, `tileperf` | the `-perf` report's `load` and per-row `tiles` (`G/World/LoadLog.cs`, `TileCost.cs`, `PackStream.Tiles`, `G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs --load`; `LoadTests`, `PackStreamTests`, `PerfRunTests`, `tools/test_perf_budgets.py` | ported; loadperf's `--profile`, `--held`, `--expiry`, `--stale-build` and tileperf's per-requester split, `--emulate-coarse`, `--look4`, `--shots`, `--track` are not (port-decisions), nor the coarse fallbacks (#631) | #429, #631 |
+| `terrain-terms.json` | `perf_budgets.mjs --terms` (the player's `-perfTerms`, `G/App/Perf/PerfTerms.cs`); the switches are `Terrain.shader`'s `_TERRAIN_TERMS` keyword and `TERM_` bits (`G/Terrain/Shaders/TerrainTerms.cs`); `TerrainTermsTests`, `PerfRunTests`, `tools/test_perf_budgets.py` | ported, at every view, with four Unity terms beyond TS's list and no tree shade map row (not ported, row above); numbers: the GPU round | #629 |
+| `loadperf`, `tileperf` | the `-perf` report's `load` and per-row `tiles` (`G/World/LoadLog.cs`, `TileCost.cs`, `PackStream.Tiles`, `G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs --load`, the coarse height fallbacks and the ride's coarse steps per row (`PackReader.CoarseFallbacks`, `OtherFallbacks`); `LoadTests`, `PackStreamTests`, `PerfRunTests`, `CoarseFallbackTests`, `tools/test_perf_budgets.py` | ported; loadperf's `--profile`, `--held`, `--expiry`, `--stale-build` and tileperf's per-requester split, `--emulate-coarse`, `--look4`, `--shots`, `--track` are not (port-decisions) | #429, #631 |
 | `probe` | the batchmode log | not needed | |
 | `host`, `launcher`, `launcher_browser`, `pack_routes`, `same_origin`, `dev_hot`, `source_hashes`, `paths`, `browser` | the Unity player | not needed | |
 | `png` | the pack package's PNG decoder (`dn/Pack/DecodeTests.cs`) | ported | |
@@ -459,7 +459,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `prep_textures`, `fetch-music` | partial | `tools/fetch-music.ps1` adds tracks to `music/`, and `tools/release/music.mjs` zips it as the music bundle; where the rock textures come from is not scripted here | #245 |
 | `trace_record`, `fixtures` (folder) | stays in TS; read by `ST/TraceStepTests.cs`, `ST/TraceEnvelopeTests.cs`, `TraceRideTests` | ported as the reader | #364 |
 | `pack_export` | stays in TS; read by `dn/Pack/SynthParityTests.cs` | ported as the reader | |
-| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | none; the takes are played (`ST/AttractTests.cs`) | not ported | #628 (generated takes), #248 (Vail's) |
+| `auto_attract`, `ghost_lines` (tool and folder), `ghost_lines.config.json`, `attract_files`, `trim_take` | `Game/Ride/GhostLines/` and `Game/Ride/Editor/AttractRideTool.cs`: the start-run ride (`auto_attract`'s ride, `page.mjs` `ride`, the config's defaults); the takes are played (`ST/AttractTests.cs`) | ported: generated takes (`dn/EngineFree/AttractRideTests.cs`). Not ported: the stills (MapPacker's `unity_attract.py` shoots them), the menu frames, and the drawn-line steps of `ghost_lines` (shot, lines, cast, straight-liners) | #248 (Vail's) |
 | `bodytune` | none | not needed until dual-stick control is built | #230 |
 
 ### FEAT-518's question: do `treelinecheck` and `mogulcheck` need Unity ports?

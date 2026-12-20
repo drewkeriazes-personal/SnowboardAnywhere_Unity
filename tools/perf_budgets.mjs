@@ -2,7 +2,7 @@
 // Frame cost of the built player against the budgets in tools/perf_budgets.json (docs/dev/testing.md > Perf budgets).
 //   node tools/perf_budgets.mjs <pack> [spot ...] [--budget desktop] [--preset low|medium|high] [--size 1920x1080]
 //        [--hold 10] [--ride 10] [--vsync] [--compare <dir>] [--packs <dir>] [--exe <player>] [--out <json>]
-//        [--against <old perf.json>] [--ablate] [--timeout 60]
+//        [--against <old perf.json>] [--ablate] [--terms] [--timeout 60]
 //   node tools/perf_budgets.mjs <pack> --load [--warm 2] [--ride 10] [--size ...] [--packs <dir>] [--exe <player>]
 //   node tools/perf_budgets.mjs --check <perf.json> [--budget desktop] [--against <old perf.json>]
 // Runs the player with -perf (unity/Assets/Game/App/Perf/PerfRun.cs) over the resort's compare spots, found as
@@ -10,8 +10,10 @@
 // beside the stills. Prints a line per view and ride window, then every budget broken; a budgeted metric that was not
 // measured is a break. --against also breaks on a time more than 20% over the old report's. --ablate also times each
 // view with each scene group hidden in turn and without the shadow pass, and prints what each saves (TS playperf.mjs
-// --ablate). --check reads a saved report and runs no player. Every report also prints its launch's load (steps, sim
-// ready, menu live: TS loadperf.mjs) and under each row the tiles that landed in it (TS tileperf.mjs). --load launches
+// --ablate). --terms also times each view with each term of the terrain shader off in turn, each between two windows of
+// the shipped shader, and prints what each costs (TS playperf.mjs --variants terrain-terms.json). --check reads a saved
+// report and runs no player. Every report also prints its launch's load (steps, sim ready, menu live: TS loadperf.mjs)
+// and under each row the tiles that landed in it (TS tileperf.mjs). --load launches
 // the player 1 + --warm times with no views, each a -perf run in a fresh user folder, prints each load and the repeat
 // launches' median, writes every report to docs/compare/unity/<pack>/load.json and checks no budget. Exit 1 on a
 // break or a failed run, 2 on a usage error. Needs the GPU and a built player.
@@ -27,6 +29,8 @@ const MAX_RISE = 0.2;
 const COMPARED = { views: 'gpuMs.p15', ride: 'frameMs.median' };
 /** an ablated group is printed when it saves a draw call or more than this many ms (playperf.mjs's filter) */
 const ABLATE_MIN_MS = 0.3;
+/** the window of the terrain shader as shipped, between the terms' windows (PerfReport.cs AblationWindow.Shipped) */
+const SHIPPED = '(shipped)';
 
 /** A row's metric by dotted path, or undefined when it was not measured: a count of -1, or a time with no samples. */
 export function metric(row, key) {
@@ -81,6 +85,51 @@ export function against(report, old) {
 const round = (v) => +v.toFixed(2);
 const shown = (row, key, digits = 2) => { const v = metric(row, key); return v === undefined ? 'n/a' : v.toFixed(digits); };
 
+/**
+ * What switching each terrain term off saved at a view: the term's window against the mean of the shipped windows just
+ * before and after it (playperf.mjs --variants; one neighbour when the other is missing), GPU and frame median ms, and
+ * the GPU drift between those two shipped windows, the noise beside the saving. In run order. null for a view without.
+ */
+export function termCosts(row) {
+  const windows = row.terms ?? [];
+  if (!windows.length) return null;
+  const shipped = (w) => w?.group === SHIPPED;
+  const base = (before, after, key) => {
+    const v = [before, after].filter(shipped).map((w) => metric(w, key)).filter((x) => x !== undefined);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined;
+  };
+  const rows = [];
+  windows.forEach((w, i) => {
+    if (shipped(w)) return;
+    const [before, after] = [windows[i - 1], windows[i + 1]];
+    const saved = (key) => {
+      const b = base(before, after, key), t = metric(w, key);
+      return b === undefined || t === undefined ? undefined : b - t;
+    };
+    const ends = [before, after].filter(shipped).map((s) => metric(s, 'gpuMs.median'));
+    rows.push({ term: w.group, gpuMs: saved('gpuMs.median'), frameMs: saved('frameMs.median'), offGpuMs: metric(w, 'gpuMs.median'),
+      shippedGpuMs: base(before, after, 'gpuMs.median'),
+      driftMs: ends.length === 2 && !ends.includes(undefined) ? Math.abs(ends[0] - ends[1]) : undefined });
+  });
+  return rows;
+}
+
+/** A view's term costs as lines, as playperf.mjs printed --variants, with a WARN when "all detail off" saves under the noise. */
+export function termLines(row) {
+  const rows = termCosts(row);
+  if (!rows) return [];
+  const num = (v) => (v === undefined ? 'n/a' : v.toFixed(2));
+  const lines = ['  terrain shader terms (3 s each, against the shipped shader just before and after; GPU and frame median ms):',
+    ...rows.map((r) => `    GPU ${num(r.gpuMs).padStart(6)} ms saved (${num(r.offGpuMs)} against ${num(r.shippedGpuMs)}, drift`
+      + ` ${num(r.driftMs)})  frame ${num(r.frameMs).padStart(6)} ms  ${r.term}`)];
+  const all = rows[0];
+  if (all && all.gpuMs !== undefined && all.driftMs !== undefined && all.gpuMs <= all.driftMs) {
+    lines.push(`  WARN "${all.term}" saves ${num(all.gpuMs)} ms, no more than the drift (${num(all.driftMs)}): the term variants`
+      + ' may be missing from this build, or the GPU is not the limit at this view');
+  }
+  return lines;
+}
+
 /** One row as a line: the times, then the counts. */
 export function line(row) {
   const passes = (row.passes ?? []).map((p) => `${p.name} ${p.gpuMs.toFixed(2)}`).join(', ');
@@ -92,6 +141,13 @@ export function line(row) {
 }
 
 const ms = (v) => `${Math.round(v)} ms`;
+
+/** The row's coarse height fallbacks as tileperf.mjs printed them (TS BUG-100), the steps on a ride row; null in an older report. */
+export function fallbackLine(row) {
+  if (row.physicsFallbacks === undefined) return null;
+  const steps = row.spot === 'ride' ? ` (${row.coarseSteps}/${row.steps} steps on a coarser set)` : '';
+  return `  coarse height fallbacks: physics ${row.physicsFallbacks}${steps}, other (cameras, tracks, chunk builds) ${row.otherFallbacks}`;
+}
 
 /** One set's tiles in a window as tileperf.mjs prints a set's line; worker read and decode, then the main thread's share. */
 export function tileLines(tiles) {
@@ -150,11 +206,12 @@ export function ablationLines(row) {
 }
 
 /** The player's command line for a run. */
-export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, preset, vsync, ablate, log }) {
+export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, preset, vsync, ablate, terms, log }) {
   const [w, h] = size.split('x');
   return ['-pack', pack, '-packs', packs, '-perf', out, ...(spotFiles.length ? ['-perfSpots', spotFiles.join(';')] : []),
     '-perfHold', String(hold), '-perfRide', String(ride),
     ...(preset ? ['-perfPreset', preset] : []), ...(vsync ? ['-vsync'] : []), ...(ablate ? ['-perfAblate'] : []),
+    ...(terms ? ['-perfTerms'] : []),
     '-weather', 'clear', '-time', '12',
     // a borderless window of exactly this size, so the back buffer is the size asked for
     '-screen-width', w, '-screen-height', h, '-screen-fullscreen', '0', '-popupwindow', '-logFile', log];
@@ -206,7 +263,7 @@ async function main(argv) {
   const size = opt('--size') ?? profile.size ?? '1920x1080';
   const o = {
     pack: positional[0], spots: positional.slice(1), size, preset: opt('--preset') ?? profile.preset, vsync: argv.includes('--vsync'),
-    ablate: argv.includes('--ablate'),
+    ablate: argv.includes('--ablate'), terms: argv.includes('--terms'),
     hold: Number(opt('--hold') ?? 10), ride: Number(opt('--ride') ?? 10), compare: opt('--compare'), timeout: Number(opt('--timeout') ?? 60),
     packs: path.resolve(opt('--packs') ?? process.env.SBA_PACKS ?? path.join(REPO, '..', 'packs')), exe: path.resolve(opt('--exe') ?? defaultExe()),
     out: path.resolve(opt('--out') ?? path.join(REPO, 'docs', 'compare', 'unity', positional[0] ?? '', 'perf.json')),
@@ -221,7 +278,9 @@ async function main(argv) {
   for (const row of [...report.views, ...report.ride]) {
     console.log(line(row));
     for (const l of ablationLines(row)) console.log(l);
+    for (const l of termLines(row)) console.log(l);
     if (row.tiles) for (const l of tileLines(row.tiles)) console.log(l);
+    if (fallbackLine(row)) console.log(fallbackLine(row));
   }
   const breaks = check(report, profile);
   if (!saved && report.size !== size) breaks.push(`the player drew ${report.size}, not ${size}: the display is too small for this budget's size`);
@@ -248,6 +307,7 @@ async function loads(o, warm) {
     for (const row of report.ride) {
       console.log(`${label} ${row.spot}/${row.view} tiles:`);
       for (const l of tileLines(row.tiles)) console.log(l);
+      if (fallbackLine(row)) console.log(fallbackLine(row));
     }
   }
   const med = repeatMedian(reports);

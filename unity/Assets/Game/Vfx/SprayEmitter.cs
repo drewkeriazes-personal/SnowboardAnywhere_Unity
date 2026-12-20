@@ -128,7 +128,8 @@ namespace SnowboardAnywhere.Game.Vfx
         {
             int budget = PerFrameCap;
             if (!landed || b.LandingShock <= 0) return budget;
-            int k = Math.Min(budget, (int)Math.Round(b.LandingShock * 100 * (0.4 + 1.2 * soft) * (1 - 0.6 * hard) * snowLeft));
+            // rounds half up, as JS Math.round does (Math.Round would round 2.5 to 2)
+            int k = Math.Min(budget, (int)Math.Floor(b.LandingShock * 100 * (0.4 + 1.2 * soft) * (1 - 0.6 * hard) * snowLeft + 0.5));
             for (int i = 0; i < k; i++)
             {
                 float along = Centred(R, 1.6f), side = Centred(R, 0.5f);

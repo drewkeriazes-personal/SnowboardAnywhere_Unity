@@ -25,10 +25,12 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Time trial walls, beacons and ghost: `unity/Assets/Game/Riding/TrialWorld.cs#TrialWorld`, `unity/Assets/Game/Props/TrialRoute.cs#TrialRoute`, `unity/Assets/Game/Rider/GhostRider.cs#GhostRider`
 - Ghost styles, aura, wake and trail: `unity/Assets/Game/Rider/GhostLook.cs#GhostLook`, `unity/Assets/Game/Rider/GhostAura.cs#GhostAura`, `unity/Assets/Game/Rider/GhostWake.cs#GhostWake`, `unity/Assets/Game/Rider/GhostTrail.cs#GhostTrail`, `unity/Assets/Game/Rider/GhostFire.cs#GhostFire`
 - Ghost abilities (the path under the player's board): `unity/Assets/Game/Rider/GhostPatch.cs#GhostPatch`, `unity/Assets/Game/Rider/GhostBanks.cs#GhostBanks`, `unity/Assets/Game/Rider/GhostMelt.cs#GhostMelt`, `unity/Packages/com.snowboardanywhere.sim/Runtime/SnowConditions.cs#ISnowPatch`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/Jumps.cs#BermTurn`
+- The lift name signs over the loading points: `unity/Assets/Game/UI/Hud/LiftSigns.cs#LiftSigns`, `unity/Assets/Game/UI/Hud/LiftSignLook.cs#LiftSignLook`
 - The race against the ghost (gaps, pass) and its HUD marker: `unity/Packages/com.snowboardanywhere.sim/Runtime/Gameplay/GhostRace.cs#GhostRace`, `unity/Assets/Game/UI/Hud/GhostMarker.cs#GhostMarker`
 - The minimap: `unity/Assets/Game/UI/Map/MiniMap.cs#MiniMap`
 - The map's engine-free cores (2D view, base image, mountain view orbit, flight and marks): `unity/Assets/Game/UI/Map/MapViewport.cs#MapViewport`, `unity/Assets/Game/UI/Map/BaseMap.cs#BaseMap`, `unity/Assets/Game/UI/Map/MountainOrbit.cs#MountainOrbit`, `unity/Assets/Game/UI/Map/MountainMarks.cs#MountainMarks`, the map's text `unity/Assets/Game/UI/Map/MapText.cs#MapText`, their input rules over a `MapInput` snapshot `unity/Assets/Game/UI/Map/MapControls.cs#MapControls` (read in `unity/Assets/Game/UI/Map/MapScreen.cs#ReadInput`); tests in `dotnet/SnowboardAnywhere.Map.Tests/`
 - The menu's ghosts: `unity/Assets/Game/UI/AttractGhosts.cs#AttractGhosts`
+- The menu's generated ghost takes (the start-run bot): `unity/Assets/Game/Ride/GhostLines/AttractRide.cs#AttractRide`, `unity/Assets/Game/Ride/GhostLines/GhostLineBot.cs#GhostLineBot`, `unity/Assets/Game/Ride/Editor/AttractRideTool.cs#AttractRideTool`
 - The main menu's title facts and resort card line: `unity/Assets/Game/UI/MenuInfo.cs#MenuInfo`
 
 ## Sim tests and golden traces
@@ -43,6 +45,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The measured run in the player (`-perf`): `unity/Assets/Game/App/Perf/PerfRun.cs#PerfRun`
 - The report's rows and statistics: `unity/Assets/Game/App/Perf/PerfReport.cs#FrameStats`
 - What each scene group and the shadow pass cost (`--ablate`): `unity/Assets/Game/App/Perf/PerfAblation.cs#PerfAblation`
+- What each term of the terrain shader costs (`--terms`): `unity/Assets/Game/App/Perf/PerfTerms.cs#PerfTerms`, switches `unity/Assets/Game/Terrain/Shaders/TerrainTerms.cs#TerrainTerms`
 - Load step timing (each load's `App: load:` line, the report's `load`): `unity/Assets/Game/World/LoadLog.cs#LoadLog`
 - Tile timing per set (the report's `tiles`): `unity/Assets/Game/App/Perf/PerfReport.cs#TileRow`
 - Budgets and the tool that checks them: `tools/perf_budgets.json`, `tools/perf_budgets.mjs#check`

@@ -8,8 +8,10 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// The main menu over the live resort (TS AttractState): the eye camera on the backdrop shot, drifting
-    /// (<see cref="AttractShot.Pose"/>), and the attract ghosts. While the terrain streams the menu shows its load bar;
-    /// once the terrain has settled it goes live (<see cref="Live"/>: the shot and the ghosts from their start).
+    /// (<see cref="AttractShot.Pose"/>), and the attract ghosts. While the terrain streams the menu shows its load bar over
+    /// the shot's still (the kept one, else the pack's Unity still, else none); once the terrain has settled it goes live
+    /// (<see cref="Live"/>: the shot, its clouds and the ghosts from their start, and the still fades out). While it is up
+    /// the scene draws the shot's own conditions (<see cref="RideScene.HoldConditions"/>).
     /// </summary>
     sealed class MenuFlow
     {
@@ -23,6 +25,8 @@ namespace SnowboardAnywhere.Game.App
         readonly RideScene _scene;
         readonly PackStream _stream;
         readonly ScreenStill _still;
+        readonly MenuStillKeep _keep;
+        readonly Func<string> _quality;
         /// <summary>seconds on the shot (from the menu going live)</summary>
         double _t;
         /// <summary>the pose the eye camera is held at instead of the drifting shot, or null</summary>
@@ -39,9 +43,11 @@ namespace SnowboardAnywhere.Game.App
         /// `packStatus`: the resort's pack status on disk ("preview" shows the card's badge; null without a marker).
         /// `metric`: Settings > Units for the menu's heights, read once as TS reads it when it builds the menu.
         /// `load`: the load's steps so far, timed from launch.
+        /// `keepDir`: the player's folder for the kept still, or null to keep none (a test, a still, a perf run).
+        /// `quality`: the Quality preset now, part of the kept still's key.
         /// </summary>
         public MenuFlow(Resort resort, int packsBuilt, string packStatus, bool metric, Camera cam, RideScene scene, ScreenStill still,
-            LoadLog load)
+            LoadLog load, string keepDir = null, Func<string> quality = null)
         {
             Load = load;
             _cam = cam;
@@ -57,11 +63,18 @@ namespace SnowboardAnywhere.Game.App
             var info = MenuInfo.For(pack.Meta, numbers, _shot, packsBuilt, metric);
             info.preview = packStatus == "preview";
             Menu = new MainMenu(info);
+            _quality = quality ?? (() => "");
+            string build = pack.Meta.Build;
+            _keep = keepDir == null ? null : MenuStillKeep.ForThisBuild(keepDir, resort.Slug, build, _shot);
+            string shown = _keep?.Kept(_quality()) ?? content.StillFor(_shot, build);
+            Menu.SetStill(MenuStillKeep.Load(shown));
         }
 
         public void Enter()
         {
             Ghosts.visible = true;
+            _scene.HoldConditions(_shot.conditions);
+            ShotFromStart();
             Menu.Show();
             MenuNav.Push(Menu.nav);
             _held = null;
@@ -75,6 +88,7 @@ namespace SnowboardAnywhere.Game.App
             Menu.Hide();
             MenuNav.Pop(Menu.nav);
             Ghosts.visible = false;
+            _scene.ReleaseConditions();
         }
 
         public void Frame(float dt)
@@ -88,8 +102,13 @@ namespace SnowboardAnywhere.Game.App
                 if (!terrain.Settled) return;
                 // live: the shot and the ghosts from their start (TS AttractState.restart)
                 _t = 0;
+                ShotFromStart();
                 PlaceEye();
                 Ghosts.Restart(_cam);
+                // this frame is what the still shows: keep it for the next load (the shot's own conditions, no ghost in frame),
+                // once per key, since the save costs one more render
+                if (_keep != null && _scene.HeldConditions != null && _keep.Kept(_quality()) == null && !Ghosts.AnyInView(_cam))
+                    _keep.Save(_cam, _quality());
                 Menu.SetReady();
                 Load.Add("stream until settled", SimReadyMs);
                 LiveMs = Load.NowMs;
@@ -114,6 +133,9 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>Settings > Reduce motion: the backdrop holds still at the shot's start (TS AttractState)</summary>
         public bool HoldStill { get; set; }
+
+        /// <summary>the clouds where the shot's still has them</summary>
+        void ShotFromStart() => _scene.Sky.CloudTime = _shot.conditions.CloudTime;
 
         void PlaceEye() => EyeCamera.Place(_cam, _held ?? _shot.Pose(HoldStill ? 0 : _t), _stream.GroundNow);
     }

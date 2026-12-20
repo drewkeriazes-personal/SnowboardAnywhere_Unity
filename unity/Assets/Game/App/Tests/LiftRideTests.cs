@@ -116,6 +116,47 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.False(_app.Rides.Interact(true), "but no skip to the top while it runs (TS Modes.liftSkipBlocked)");
         }
 
+        /// <summary>
+        /// The lift name signs (TS Lifts.updateMarkers): at a lone chair's loading point, at rest, its sign is the one
+        /// pulsing and opaque, every other shown sign steady at 0.85; boarded, none pulses; Settings > Lift markers off
+        /// hides them all.
+        /// </summary>
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheBoardableLiftsSignPulses()
+        {
+            yield return Boot(Mode.free);
+            yield return null; // the HUD lays out
+            var lift = LoneChair();
+            AtLoading(lift);
+            void Frame()
+            {
+                _app.Scene.LateFrame((float)Dt, Riding.RideView.Riding);
+                _app.Rides.HudFrame((float)Dt);
+            }
+            Frame();
+            var signs = _app.Hud.LiftSigns;
+            Assert.True(Session.Lift.canBoard, "boardable");
+            Assert.AreSame(lift, signs.Pulsing, $"{lift.feature.Name}'s sign pulses");
+            var all = _app.Scene.Lifts.All;
+            int i = all.ToList().IndexOf(lift);
+            Assert.AreEqual(DisplayStyle.Flex, signs[i].style.display.value, "it shows over the loading point");
+            Assert.AreEqual(1f, signs[i].style.opacity.value, "opaque");
+            float scale = signs[i].style.scale.value.value.x;
+            for (int j = 0; j < all.Count; j++)
+                if (j != i && signs[j].style.display.value == DisplayStyle.Flex)
+                    Assert.AreEqual(0.85f, signs[j].style.opacity.value, 1e-6, $"{all[j].feature.Name}'s sign is steady");
+            for (int f = 0; f < 8; f++) Frame();
+            Assert.AreNotEqual(scale, signs[i].style.scale.value.value.x, "it pulses from frame to frame");
+            Step(e: true);
+            Assert.True(Session.OnLift, "boarded");
+            Frame();
+            Assert.IsNull(signs.Pulsing, "on the lift no sign pulses");
+            Assert.Greater(signs.ShownCount, 0, "the signs show while riding the lift");
+            _app.Settings["showMarkers"] = false;
+            Frame();
+            Assert.AreEqual(0, signs.ShownCount, "Settings > Lift markers off");
+        }
+
         [Test]
         public void ELiftsByDefault()
         {
