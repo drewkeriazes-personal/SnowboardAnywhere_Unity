@@ -269,6 +269,24 @@ namespace SnowboardAnywhere.Rider.Tests
         }
 
         [Test]
+        public void EachTuckHoldsItsArmsAnotherWayThanTheLast()
+        {
+            var c = new ArmCarriage();
+            Assert.AreEqual(0, c.TuckStyle, "the table's fists before any tuck");
+            var seen = new bool[ArmCarriage.TuckStyles];
+            int last = -1;
+            double y = 0;
+            for (int tuck = 0; tuck < 30; tuck++)
+            {
+                y = Ride(c, 0.5, 15, y0: y, tuck: true);
+                Assert.AreNotEqual(last, c.TuckStyle, "never the same way twice running");
+                seen[last = c.TuckStyle] = true;
+                y = Ride(c, 0.5, 15, y0: y);
+            }
+            Assert.That(seen, Has.All.True, "every way turns up");
+        }
+
+                [Test]
         public void TwoTucksHoldTheirFistsDifferently()
         {
             ArmCarriage a = Tuck(0, seconds: 0.1), b = Tuck(53.1, seconds: 0.1);

@@ -31,6 +31,21 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         static readonly Vector3 BACK_HAND = new Vector3(0.02f, 0.12f, -0.23f), BACK_POLE = new Vector3(1, -0.2f, -0.2f);
         const float BACK_ONE_X = 0.07f;
+        /// <summary>
+        /// the ways a tuck holds its arms (ArmCarriage.TuckStyle): left and right shoulder (deg, three.js frame as Poses) and
+        /// elbows. 0 is the pose table's fists forward; then hands low by the knees; a racer's arms along the sides to the
+        /// hips (near hanging in the forward-pitched chest's frame); and one fist forward with the other hand low. Taste calls
+        /// </summary>
+        static readonly (Vector3 l, Vector3 r, float le, float re)[] TUCK_ARMS =
+        {
+            (Vector3.zero, Vector3.zero, 0, 0),
+            (new Vector3(30, 0, -15), new Vector3(30, 0, 15), 30, 30),
+            (new Vector3(-5, 0, -22), new Vector3(-5, 0, 22), 10, 10),
+            (new Vector3(60, 0, -20), new Vector3(25, 0, 15), 90, 35),
+        };
+        /// <summary>the lag (s) the tuck's own arms come in and go on</summary>
+        const float TUCK_ARMS_LAG = 0.15f;
+
         /// <summary>a hand on its way behind the back keeps this far round the spine (m): the jacket's half size plus a fist</summary>
         const float BODY_HALF_W = 0.25f + 0.05f, BODY_HALF_D = 0.17f + 0.05f;
         /// <summary>an elbow keeps at least this far out on that section (the sleeve round the joint is about 7 cm)</summary>
@@ -46,6 +61,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float SHAPE_RATE = 4;
 
         readonly ArmCarriage carriage = new ArmCarriage();
+        /// <summary>how far the drawn pose's arms are this tuck's own (0 to 1)</summary>
+        readonly Follow tuckArms = new Follow();
         readonly Follow[] armUp = { new Follow(), new Follow() };
         /// <summary>each arm's weight on each carriage; an arm's three follow one lag from a sum of 1, so they keep summing to 1</summary>
         readonly Follow[][] carry = { CarryLow(), CarryLow() };
@@ -67,6 +84,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         void ResetArms()
         {
             carriage.Reset();
+            tuckArms.Snap(0);
             SettleArms(0);
             armsPrevSpeed = -1;
         }
@@ -98,9 +116,26 @@ namespace SnowboardAnywhere.Game.RiderBody
                 carriage.Settle();
                 SettleArms(1);
             }
-            else StepArms(r, dt, speed, (float)ArmCarriage.Demand(Load(r, acc)), tuck, grab);
+            else
+            {
+                StepArms(r, dt, speed, (float)ArmCarriage.Demand(Load(r, acc)), tuck, grab);
+                TuckArms(t, tuck, dt);
+            }
             CarryArm(0, ref t.lShoulder, ref t.lElbow);
             CarryArm(1, ref t.rShoulder, ref t.rElbow);
+        }
+
+        /// <summary>the drawn pose's arms toward this tuck's own way (style 0 keeps the table's)</summary>
+        void TuckArms(Pose t, bool tuck, float dt)
+        {
+            tuckArms.Spring(tuck ? 1 : 0, TUCK_ARMS_LAG, dt);
+            var s = TUCK_ARMS[carriage.TuckStyle];
+            float k = carriage.TuckStyle == 0 ? 0 : Mathf.Clamp01(tuckArms.x);
+            if (k <= 0) return;
+            t.lShoulder = Vector3.Lerp(t.lShoulder, s.l * D2R, k);
+            t.rShoulder = Vector3.Lerp(t.rShoulder, s.r * D2R, k);
+            t.lElbow += (s.le - t.lElbow) * k;
+            t.rElbow += (s.re - t.rElbow) * k;
         }
 
         /// <summary>the carriage's choice, then each arm's raise, move and shape on its own draw</summary>

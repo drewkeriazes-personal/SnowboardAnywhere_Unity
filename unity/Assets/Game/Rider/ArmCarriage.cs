@@ -96,6 +96,10 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the carriage chosen now</summary>
         public Carriage Rest { get; private set; }
 
+        /// <summary>how many ways a tuck holds its arms (RiderArms' table), and the way this tuck does</summary>
+        public const int TuckStyles = 4;
+        public int TuckStyle { get; private set; }
+
         /// <summary>the arm alone behind the back on a one-handed glide, or -1 for both</summary>
         public int BackArm { get; private set; }
 
@@ -137,6 +141,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             for (int a = 0; a < 2; a++) _draws[a] = new ArmDraw { MoveLag = 0.5, RiseScale = 1, Reach = 1 };
             BackArm = -1;
+            TuckStyle = 0;
             _tuck = _tuckBack = false;
             Settle();
         }
@@ -181,6 +186,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         {
             Seed(x, y, TuckKind);
             _tuckBack = _rng.next() < TuckBackShare;
+            // never the last tuck's way again: jitter round one pose still read as the same tuck
+            TuckStyle = (TuckStyle + 1 + (int)(_rng.next() * (TuckStyles - 1))) % TuckStyles;
             for (int a = 0; a < 2; a++) DrawShape(a, TuckJitter);
         }
 
