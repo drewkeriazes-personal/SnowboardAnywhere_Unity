@@ -82,6 +82,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-perfPreset` | low, medium, high | boot | the Graphics detail level `-perf` measures, over the default settings |
 | `-perfHold` | number >= 0 | boot | seconds `-perf` measures each view; default 10 |
 | `-perfRide` | number >= 0 | boot | seconds `-perf` rides standing, then tucking; default 10 |
+| `-perfAblate` | flag | boot | at each `-perf` view, also time the frame with each scene group hidden in turn and without the shadow pass (`--ablate`, [Perf budgets](testing.md#perf-budgets-feat-466-u-92)) |
 | `-mapStill` | a path | boot | save the map and the mountain view stills into this folder |
 | `-dualsenseTest` | flag | boot | the DualSense test panel |
 | `-quitAfter` | number >= 0 | boot | quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test, `tools/pc-runner/player_smoke.ps1`) |

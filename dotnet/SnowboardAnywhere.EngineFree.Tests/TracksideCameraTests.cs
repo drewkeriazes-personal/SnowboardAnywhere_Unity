@@ -22,7 +22,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void StandsAheadAndToTheSideOverTheGround()
         {
-            WorldFrame.SetOrigin(0, 0, 0);
             var cam = new TracksideCamera();
             var r = At(0, 0, 0, 10);
             var p = cam.Step(r, Ground, 68, 0);
@@ -35,7 +34,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void StaysPutUntilTheRiderIsFarPastThenMovesOn()
         {
-            WorldFrame.SetOrigin(0, 0, 0);
             var cam = new TracksideCamera();
             var first = cam.Step(At(0, 0, 0, 10), Ground, 68, 0).Position;
             Assert.AreEqual(first, cam.Step(At(0, 60, 0, 10), Ground, 68, 0).Position, "45 m or less from the spot: stays");
@@ -48,22 +46,20 @@ namespace SnowboardAnywhere.EngineFree.Tests
         public void TheMoveOnDistanceIsFromTheSpotAsUnityHoldsIt()
         {
             // far from the origin a float spot rounds: the 45 m check reads the rounded spot, not the double it came from
-            WorldFrame.SetOrigin(-1e5, 0, 0);
+            const double far = 1e5 + 0.3;
             var cam = new TracksideCamera();
-            var r = At(0.3, 0, 0, 10);
+            var r = At(far, 0, 0, 10);
             var spot = cam.Step(r, Ground, 68, 0).Position;
             var (sx, sy, _) = WorldFrame.ToPack(spot);
-            Assert.AreNotEqual(0.3 - 10, sx, "the spot rounded in float");
+            Assert.AreNotEqual(far - 10, sx, "the spot rounded in float");
             double edge = sy + 45; // the rider exactly 45 m on, measured from the rounded spot
             var still = cam.Step(At(sx, edge, 0, 10), Ground, 68, 0).Position;
             Assert.AreEqual(spot, still, "45 m from the rounded spot: not past it");
-            WorldFrame.SetOrigin(0, 0, 0);
         }
 
         [Test]
         public void AStandingRiderAndAResetAndTheFovFloor()
         {
-            WorldFrame.SetOrigin(0, 0, 0);
             var cam = new TracksideCamera();
             var still = At(0, 0, 0, 0);
             var p = cam.Step(still, Ground, 30, -10);

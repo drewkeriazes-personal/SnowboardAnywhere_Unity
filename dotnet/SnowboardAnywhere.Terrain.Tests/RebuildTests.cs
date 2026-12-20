@@ -46,6 +46,36 @@ namespace SnowboardAnywhere.Terrain.Tests
             Assert.IsEmpty(host.Failures);
         }
 
+        /// <summary>
+        /// ChunkRebuilt names the chunks that stayed drawn through a build (what a drape follows): none on the first
+        /// builds, and after a new season each rebuilt bump chunk once, on the frame it uploads
+        /// </summary>
+        [Test]
+        public void ChunkRebuiltFiresOnlyForChunksRebuiltInPlace()
+        {
+            var host = new TestHost();
+            var log = new ConcurrentQueue<string>();
+            var t = Terrains.Open(Terrains.PackDir("synth"), host, log);
+            var rebuilt = new System.Collections.Generic.List<TerrainChunk>();
+            t.ChunkRebuilt += c => { Assert.IsTrue(host.On.Contains(c), "a rebuilt chunk is drawn"); rebuilt.Add(c); };
+            try
+            {
+                t.SetMoguls(1, TerrainMoguls.SeasonCreep(2, 2026));
+                double x = t.Pack.Meta.StartX, y = t.Pack.Meta.StartY;
+                Terrains.Settle(t, x, y, 1.7, finishEachTick: true);
+                Assert.IsEmpty(rebuilt, "first builds are not rebuilt in place");
+                var shown = t.Shown.ToHashSet();
+                host.Uploads.Clear();
+                t.SetMoguls(0.5, TerrainMoguls.SeasonCreep(2, 2026));
+                Terrains.Settle(t, x, y, 1.7, finishEachTick: true);
+                Assert.IsNotEmpty(rebuilt, "the season rebuilt chunks");
+                CollectionAssert.AreEquivalent(host.Uploads.Keys, rebuilt, "each uploaded chunk once");
+                CollectionAssert.AreEquivalent(shown, t.Shown, "the drawn cut did not change");
+            }
+            finally { t.Close(); }
+            Assert.IsEmpty(host.Failures);
+        }
+
         [Test]
         public void TheCoverArrivingRebuildsTheChunksWithoutTheMask()
         {

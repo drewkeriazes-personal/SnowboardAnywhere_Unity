@@ -30,8 +30,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [OneTimeSetUp]
         public void Load()
         {
-            // the TS fixture faces each drop down TS's mogul field
-            Moguls.Shape = MogulShape.Ported;
             stream = new PackStream(PackReader.Load(Repo.PackDir("vail")), e => TestContext.WriteLine(e));
             var lifts = DropZones.Lifts(stream.Reader.Features, Repo.Contract.LiftTowers);
             zones = DropZones.Build(stream.Reader, lifts, Courses.buildCourses(stream.Reader.Features, Repo.Contract.Course));
@@ -47,9 +45,6 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 };
             }).ToList();
         }
-
-        [OneTimeTearDown]
-        public void DefaultField() => Moguls.Shape = MogulShape.Default;
 
         [Test]
         public void ZonesMatchTs()
@@ -75,7 +70,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test, Timeout(1200000)]
         public void EachZoneDropsWhereTsDoes()
         {
-            var ride = new RideSession(stream);
+            var ride = new RideSession(stream, MogulShape.Ported); // the TS fixture faces each drop down TS's mogul field
             var lr = new LiftRide(ride.Ground, stream.Reader.Features.Buildings, null, ride.Colliders.Collider.blocked);
             int far = 0;
             string worst = "";

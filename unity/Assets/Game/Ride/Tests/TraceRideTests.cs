@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Game.Ride.Tests
         {
             var trace = Trace(name);
             // a TS trace rides TS's field; a *-preset one the C# shape it was recorded on (dotnet TraceRecordTests)
-            Moguls.Shape = trace.TryGetValue("mogulShape", out var shape) ? MogulShape.Parse((string)shape) : MogulShape.Ported;
+            var mogulShape = trace.TryGetValue("mogulShape", out var shape) ? MogulShape.Parse((string)shape) : MogulShape.Ported;
             Assert.That(((Dictionary<string, object>)trace["ground"])["build"], Is.EqualTo(stream.Reader.Meta.Build), "the trace was recorded on this synth build");
             var fields = (List<object>)trace["fields"];
             int ix = fields.IndexOf("x"), iy = fields.IndexOf("y"), iz = fields.IndexOf("z"), ig = fields.IndexOf("surface.groomed");
@@ -65,7 +65,7 @@ namespace SnowboardAnywhere.Game.Ride.Tests
             try
             {
                 var driver = go.AddComponent<RideDriver>();
-                driver.Open(stream);
+                driver.Open(stream, mogulShape);
                 driver.Place((double)st["x"], (double)st["y"], h, groomed);
                 var r = driver.Session.Rider;
                 var n = driver.Session.Ground.groundNormal(r.X, r.Y, new double[] { 0, 0, 1 });
@@ -94,7 +94,6 @@ namespace SnowboardAnywhere.Game.Ride.Tests
             finally
             {
                 UnityEngine.Object.DestroyImmediate(go);
-                Moguls.Shape = MogulShape.Default;
             }
         }
 

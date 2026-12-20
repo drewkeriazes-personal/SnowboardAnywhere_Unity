@@ -138,7 +138,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void SlightTurnOffBumpsLandsOnTheLine()
         {
-            var r = new Rider(new MogulPlane(25, 0.7), null);
+            var r = new Rider(new MogulPlane(25, 0.7, MogulShape.Default), null);
             r.Reset(0, 0, Math.PI, 1);
             const double dt = 1.0 / 120;
             int hops = 0;

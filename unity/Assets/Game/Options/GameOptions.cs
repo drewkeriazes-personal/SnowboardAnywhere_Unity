@@ -130,6 +130,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("perfPreset", OptionKind.Text, false, "the Graphics detail level -perf measures, over the default settings", new[] { "low", "medium", "high" }),
             new OptionSpec("perfHold", OptionKind.Number, false, "seconds -perf measures each view; default 10", min: 0),
             new OptionSpec("perfRide", OptionKind.Number, false, "seconds -perf rides standing, then tucking; default 10", min: 0),
+            new OptionSpec("perfAblate", OptionKind.Flag, false,
+                "at each -perf view, also time the frame with each scene group hidden in turn and without the shadow pass"),
             new OptionSpec("mapStill", OptionKind.Text, false, "save the map and the mountain view stills into this folder"),
             new OptionSpec("dualsenseTest", OptionKind.Flag, false, "the DualSense test panel"),
         };
@@ -379,6 +381,7 @@ namespace SnowboardAnywhere.Game.Options
         public string PerfPreset => Text("perfPreset");
         public double? PerfHold => Num("perfHold");
         public double? PerfRide => Num("perfRide");
+        public bool PerfAblate => Has("perfAblate");
         public string MapStill => Text("mapStill");
         public bool DualSenseTest => Has("dualsenseTest");
 

@@ -24,11 +24,13 @@
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Trees",
+        "SnowboardAnywhere.Game.Vfx",
         "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Game.DualSense",
         "SnowboardAnywhere.Game.Lens",
         "SnowboardAnywhere.Game.Lens.Model",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "autoReferenced": true
 }

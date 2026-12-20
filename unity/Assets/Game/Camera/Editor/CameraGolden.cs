@@ -64,7 +64,6 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
         /// <summary>the scripted ride on a fresh rig, Unity's random seeded as the tape is</summary>
         public static List<GoldenFrame> Ride()
         {
-            WorldFrame.SetOrigin(0, 0, 0);
             var ride = new CameraGoldenRide();
             var target = new GoldenTarget(ride);
             var go = new GameObject("camera golden", typeof(Camera));
