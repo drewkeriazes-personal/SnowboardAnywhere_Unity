@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
@@ -35,6 +36,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.False(stream.Request(fine, x, y, x + 1, y + 1));
             Repo.Until(() => stream.Pending == 0, () => stream.Apply(), "the broken tile");
             Assert.AreEqual((1, 0), (stream.Failed, stream.Loaded), "failed, not in");
+            Assert.IsEmpty(stream.Tiles, "a broken tile has no cost to report");
             Assert.That(log, Has.Count.EqualTo(1).And.Some.StartsWith($"tile {tile}: "));
 
             Assert.False(stream.Request(fine, x, y, x + 1, y + 1), "still not in");
@@ -57,6 +59,31 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.AreEqual((0, 1, 0), (stream.Failed, stream.Loaded, raised), "in, with nothing loaded");
             Assert.False(fine.IsLoaded(0, 0));
             Assert.IsEmpty(log, "nothing to report");
+            Assert.IsEmpty(stream.Tiles, "a missing tile lands no data, so it is not in the tile log");
+        }
+
+        [Test]
+        public void ALandedTileIsLoggedOnceWithItsCost()
+        {
+            _pack = Repo.TempPack();
+            string real = Path.Combine(Repo.PackDir("synth"), "fine", "0_0.png");
+            var reader = PackReader.Load(_pack);
+            var fine = reader.Fine;
+            Directory.CreateDirectory(Path.GetDirectoryName(fine.TilePath(0, 0)));
+            File.Copy(real, fine.TilePath(0, 0));
+            var stream = new PackStream(reader, m => Assert.Fail(m));
+            double x = fine.Meta.MinX + 1, y = fine.Meta.MinY + 1;
+            long before = System.Diagnostics.Stopwatch.GetTimestamp();
+
+            Repo.Until(() => stream.Request(fine, x, y, x + 1, y + 1), () => stream.Apply(), "the fine tile");
+            Assert.True(stream.Request(fine, x, y, x + 1, y + 1), "in: asked again, it is not read again");
+            stream.Apply();
+
+            var tile = stream.Tiles.Single();
+            Assert.AreEqual(("fine", (int)new FileInfo(real).Length), (tile.Set, tile.Bytes));
+            Assert.That(tile.At, Is.GreaterThan(before));
+            Assert.That(new[] { tile.ReadMs, tile.DecodeMs, tile.ApplyMs }, Is.All.GreaterThanOrEqualTo(0));
+            Assert.That(tile.DecodeMs, Is.GreaterThan(0), "a PNG decode takes time");
         }
 
         [Test]

@@ -18,8 +18,10 @@ namespace SnowboardAnywhere.Game.App
     /// Once the menu is live it holds the eye camera at each view of the `-perfSpots` spot.json files (`;` between
     /// them), the menu away, as the TS gpu_ab.mjs does: settle, warm up, then `-perfHold` seconds measured. Then it
     /// rides free ride from the start as the TS playperf.mjs does, `-perfRide` seconds standing and as many tucking,
-    /// writes the report and quits. `-perfPreset low|medium|high` is the Graphics detail level over the default
-    /// settings; the frame cap is off, and vsync too unless `-vsync`. `-perfAblate` adds <see cref="PerfAblation"/> at each view.
+    /// writes the report and quits. The report also holds the launch's load (its steps, sim ready and menu live, as
+    /// the TS loadperf.mjs prints them) and per row the tiles that landed in it (as tileperf.mjs). `-perfPreset
+    /// low|medium|high` is the Graphics detail level over the default settings; the frame cap is off, and vsync too
+    /// unless `-vsync`. `-perfAblate` adds <see cref="PerfAblation"/> at each view.
     /// </summary>
     sealed class PerfRun
     {
@@ -110,17 +112,19 @@ namespace SnowboardAnywhere.Game.App
             {
                 app.MenuFlow.HoldEye(pose);
                 var row = new PerfRow { spot = spot, view = pose.id };
+                long from = Stopwatch.GetTimestamp();
                 yield return Settle(scene, row);
                 yield return Wait(WarmupSeconds);
                 yield return probe.Measure(row, _holdSeconds);
                 if (_ablate) yield return PerfAblation.Measure(probe, row, scene, Camera.main);
-                Finish(row, scene, report.views);
+                Finish(row, from, scene, report.views);
             }
 
             app.OnRide(Mode.free);
             foreach (bool tuck in new[] { false, true })
             {
                 var row = new PerfRow { spot = "ride", view = tuck ? "tuck" : "stand" };
+                long from = Stopwatch.GetTimestamp();
                 // settled is read at the start, where the window is measured; the rider slides while it waits, so place again
                 app.Rides.Place();
                 yield return Settle(scene, row);
@@ -131,7 +135,7 @@ namespace SnowboardAnywhere.Game.App
                 _tuck = false;
                 var rider = scene.Session.Rider;
                 (row.x, row.y, row.speedKmh) = (rider.X, rider.Y, rider.Speed * KmhPerMs);
-                Finish(row, scene, report.ride);
+                Finish(row, from, scene, report.ride);
             }
 
             report.size = $"{Screen.width}x{Screen.height}";
@@ -143,6 +147,7 @@ namespace SnowboardAnywhere.Game.App
 
         PerfReport NewReport(App app) => new PerfReport
         {
+            load = LoadOf(app.MenuFlow, app.Scene.Session.Stream),
             unityVersion = Application.unityVersion, version = Application.version, pack = app.PackSlug,
             packBuild = app.Scene.Session.Pack.Meta.Build, preset = app.Settings.str("quality"), vsync = _vsync,
             development = Debug.isDebugBuild, gpu = SystemInfo.graphicsDeviceName, api = SystemInfo.graphicsDeviceType.ToString(),
@@ -151,6 +156,14 @@ namespace SnowboardAnywhere.Game.App
             systemMemoryMB = SystemInfo.systemMemorySize, graphicsMemoryMB = SystemInfo.graphicsMemorySize,
             holdS = _holdSeconds, rideS = _rideSeconds,
         };
+
+        /// <summary>The load to the menu going live: its steps and the tiles that landed by then.</summary>
+        static LoadReport LoadOf(MenuFlow menu, PackStream stream)
+        {
+            var log = menu.Load;
+            var tiles = TileRow.Of(stream.Tiles, log.TimestampAt(0), log.TimestampAt(menu.LiveMs));
+            return LoadReport.Of(log, menu.SimReadyMs, menu.LiveMs, tiles);
+        }
 
         /// <summary>Waits until neither the terrain nor the trees are streaming, or the timeout, which the row records.</summary>
         static IEnumerator Settle(RideScene scene, PerfRow row)
@@ -170,8 +183,10 @@ namespace SnowboardAnywhere.Game.App
             for (var clock = Stopwatch.StartNew(); clock.Elapsed.TotalSeconds < seconds;) yield return null;
         }
 
-        static void Finish(PerfRow row, RideScene scene, List<PerfRow> rows)
+        /// <param name="from">the row's start (Stopwatch timestamp): the tiles that landed since are the row's</param>
+        static void Finish(PerfRow row, long from, RideScene scene, List<PerfRow> rows)
         {
+            row.tiles = TileRow.Of(scene.Session.Stream.Tiles, from, Stopwatch.GetTimestamp());
             row.chunks = scene.Terrain.Built;
             row.terrainTriangles = scene.Terrain.Triangles;
             row.treesLive = scene.Trees.LiveTrees;

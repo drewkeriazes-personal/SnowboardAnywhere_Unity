@@ -43,6 +43,8 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The measured run in the player (`-perf`): `unity/Assets/Game/App/Perf/PerfRun.cs#PerfRun`
 - The report's rows and statistics: `unity/Assets/Game/App/Perf/PerfReport.cs#FrameStats`
 - What each scene group and the shadow pass cost (`--ablate`): `unity/Assets/Game/App/Perf/PerfAblation.cs#PerfAblation`
+- Load step timing (each load's `App: load:` line, the report's `load`): `unity/Assets/Game/World/LoadLog.cs#LoadLog`
+- Tile timing per set (the report's `tiles`): `unity/Assets/Game/App/Perf/PerfReport.cs#TileRow`
 - Budgets and the tool that checks them: `tools/perf_budgets.json`, `tools/perf_budgets.mjs#check`
 - How to run it: `docs/dev/testing.md#Perf budgets`
 - The GPU round (pending GPU checks of merged PRs, one run, one page): `tools/gpu_round.mjs#planRound`, `.github/workflows/unity-stills.yml`, `.github/workflows/gpu-round.yml`, `docs/pc-runner.md#The GPU round`

@@ -113,6 +113,7 @@ namespace SnowboardAnywhere.Game.Riding
             AtmospherePass.Markers.Concat(LensPass.Samplers.Select(s => s.name)).Append(SnowVfxPass.Sampler.name);
 
         GameOptions _options;
+        LoadLog _load;
         /// <summary>the settings last applied, which the live options sit over</summary>
         Settings _settings;
         Camera _cam;
@@ -143,11 +144,13 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>
         /// The scene for this pack round <paramref name="cam"/> (the main camera, which the menu's eye camera also moves),
         /// drawn with <paramref name="assets"/>, under the command-line <paramref name="options"/>. Call
-        /// <see cref="ApplySettings"/> with "init" before the first frame.
+        /// <see cref="ApplySettings"/> with "init" before the first frame. Each part is timed into <paramref name="load"/>
+        /// (none: a log of its own that nothing reads).
         /// </summary>
-        public static RideScene Build(PackStream stream, Camera cam, RideAssets assets, GameOptions options)
+        public static RideScene Build(PackStream stream, Camera cam, RideAssets assets, GameOptions options, LoadLog load = null)
         {
             var scene = new GameObject("Ride scene").AddComponent<RideScene>();
+            scene._load = load ?? new LoadLog(0);
             scene.Init(stream, cam, assets, options);
             return scene;
         }
@@ -180,16 +183,16 @@ namespace SnowboardAnywhere.Game.Riding
         }
 
         /// <summary>a part the ride needs: its failure names it and stops the build</summary>
-        static void Step(string part, Action build)
+        void Step(string part, Action build)
         {
-            try { build(); }
+            try { _load.Timed(part, build); }
             catch (Exception e) { throw new InvalidOperationException($"the ride scene's {part} failed to build", e); }
         }
 
         /// <summary>scenery the ride works without: a failure is logged and the resort comes up without it</summary>
-        static void Optional(string part, Action build)
+        void Optional(string part, Action build)
         {
-            try { build(); }
+            try { _load.Timed(part, build); }
             catch (Exception e) { Debug.LogError($"RideScene: the {part} failed to build; the resort comes up without them.\n{e}"); }
         }
 

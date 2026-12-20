@@ -85,8 +85,14 @@ namespace SnowboardAnywhere.Game.App
         public const float MenuLiveCapSeconds = 180;
         bool _menuWentLive;
 
+        /// <summary>this load's steps; a resort switch reloads the scene and counts from the reload</summary>
+        LoadLog _load;
+
         void Awake()
         {
+            bool launch = NextPack == null;
+            _load = new LoadLog(launch ? Time.realtimeSinceStartupAsDouble * 1000 : 0);
+            if (launch) _load.Add("engine start", 0); // Unity's boot and splash, up to the first script
             if (RunOptions.Current.QuitAfter != null) StartCoroutine(QuitIfMenuNeverLive());
         }
 
@@ -110,6 +116,7 @@ namespace SnowboardAnywhere.Game.App
         void Start()
         {
             var cfg = _config != null ? _config : ScriptableObject.CreateInstance<GameConfig>();
+            double opening = _load.NowMs;
             _options = RunOptions.Current;
             _args = new AppArgs(_options, cfg.MenuStillAt);
             // a measured run rides the default settings and saves nothing, as a test does
@@ -122,19 +129,21 @@ namespace SnowboardAnywhere.Game.App
                 return;
             }
             _profile.Ridden(slug);
+            _load.Add("open the resort", opening);
             string building = "camera";
             try
             {
                 var cam = _assets.NewCamera();
                 building = "ride scene";
                 Audio.MusicPlayer.BundleRoot = System.IO.Path.Combine(_profile.Dir, MusicBundle.Folder); // before the scene's music picks its folder
-                Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, RunOptions.Current);
+                Scene = RideScene.Build(_resort.Stream, cam, _assets.Ride, RunOptions.Current, _load);
+                double menu = _load.NowMs;
                 building = "menu";
                 Settings = _profile.LoadSettings(RunOptions.Current);
                 _args.Perf?.Preset(Settings);
                 var local = _profile.Packs.Local();
                 var status = local.TryGetValue(slug, out var mine) ? mine.status : null;
-                _menu = new MenuFlow(_resort, local.Count, status, Settings.metric, cam, Scene, _args.MenuStill);
+                _menu = new MenuFlow(_resort, local.Count, status, Settings.metric, cam, Scene, _args.MenuStill, _load);
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
                 Rides = new RideFlow(_resort, Scene, cam, _profile.Saves, Settings, _screens, _assets.Actions, cfg, _args,
                     System.IO.Path.Combine(_profile.Dir, "shots"));
@@ -159,7 +168,8 @@ namespace SnowboardAnywhere.Game.App
                 _music.Offer();
                 Wire();
                 _options.Changed += OnOption;
-                _settings.Apply("init");
+                _load.Add("menu and screens", menu);
+                _load.Timed("apply settings", () => _settings.Apply("init"));
                 EnterMenu();
             }
             catch (Exception e)
