@@ -92,6 +92,32 @@ namespace SnowboardAnywhere.Pack.Tests
             Assert.That(m.Cover, Is.Null);
         }
 
+        /// <summary>
+        /// MapPacker adds meta.json keys without a formatVersion bump (its build-order research adds buildStages, one entry
+        /// per pipeline stage), so the reader must take a newer pack's meta as it takes the older one, whatever it parses with.
+        /// </summary>
+        [Test]
+        public void MetaIgnoresKeysItDoesNotRead()
+        {
+            const string known = "\"version\": 13, \"formatVersion\": 1, \"build\": \"20261214T141220Z-7ca1f4\", " +
+                "\"zRange\": [2400, 3600], \"terrain\": {\"fine\": {\"res\": 1, \"tileSize\": 256, \"minX\": -100, \"minY\": -200, \"maxX\": 156, \"maxY\": 56, " +
+                "\"tilesX\": 1, \"tilesY\": 1%EXTRA%}}, " +
+                "\"traffic\": {\"res\": 4, \"tileSize\": 256, \"minX\": -5800, \"minY\": -5850, \"tilesX\": 12, \"tilesY\": 12}, " +
+                "\"treeLines\": {\"file\": \"treeLines.json\", \"lines\": 2383, \"km\": 319.3%EXTRA%}, " +
+                "\"start\": {\"x\": -722.64, \"y\": 510.17, \"heading\": 2.8}, \"sun\": {\"azimuth\": 160, \"elevation\": 35}";
+            const string stages = "\"buildStages\": [{\"name\": \"masks\", \"seconds\": 41.2, \"bytes\": 18350112}, " +
+                "{\"name\": \"traffic\", \"seconds\": 6.1, \"bytes\": 0}], ";
+            const string extra = ", \"buildStages\": {\"seconds\": 1.5}, \"later\": null, \"grid\": [[1, 2], []]";
+            var plain = PackMeta.Parse("{" + known.Replace("%EXTRA%", "") + "}");
+            var newer = PackMeta.Parse("{" + stages + known.Replace("%EXTRA%", extra) + ", \"later\": null, \"rows\": [[1], [\"a\", {}]]}");
+            object Typed(PackMeta m) => (m.Version, m.FormatVersion, m.Build, m.ZMin, m.ZMax, m.Fine.Res, m.Fine.MinX, m.Fine.MaxY,
+                m.Fine.TilesX, m.Traffic.Res, m.Traffic.TilesY, m.TreeLines.File, m.TreeLines.Lines, m.TreeLines.Km,
+                m.StartX, m.StartY, m.StartHeading, m.HasStart, m.SunAzimuth, m.SunElevation);
+            Assert.That(Typed(newer), Is.EqualTo(Typed(plain)));
+            Assert.That(Typed(plain), Is.EqualTo((13, 1, "20261214T141220Z-7ca1f4", 2400.0, 3600.0, 1.0, -100.0, 56.0, 1, 4.0, 12,
+                "treeLines.json", 2383, 319.3, -722.64, 510.17, 2.8, true, 160.0, 35.0)));
+        }
+
         [Test]
         public void TreeLinesOfAnUnknownVersionReadNull()
         {

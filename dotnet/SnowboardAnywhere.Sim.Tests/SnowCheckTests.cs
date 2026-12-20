@@ -67,8 +67,7 @@ namespace SnowboardAnywhere.Sim.Tests
         [OneTimeSetUp]
         public void RideTheSpots()
         {
-            Moguls.Shape = MogulShape.Ported; // snowcheck's limits are TS's, on TS's mogul field
-            var v = VailRide.Get();
+            var v = VailRide.Get(MogulShape.Ported); // snowcheck's limits are TS's, on TS's mogul field
             results = new Dictionary<string, Result>();
             foreach (var sp in Spots) results[sp.Id] = RideSpot(v, sp);
             foreach (var kv in results)

@@ -51,6 +51,33 @@ class MetricTests(unittest.TestCase):
         self.assertIsNone(call("metric", row(), "noSuch.median"))
 
 
+def window(group, ms, calls, tris, gpu_n=180):
+    return {"group": group, "gpuMs": stat(ms, n=gpu_n), "frameMs": stat(ms, n=180), "drawCalls": calls, "triangles": tris}
+
+
+class AblationTests(unittest.TestCase):
+    def test_each_group_saves_its_difference_from_all_drawn_most_gpu_first(self):
+        got = call("ablation", row(ablation=[window("(all drawn)", 10, 1000, 2000000), window("Buildings", 9.5, 880, 1900000),
+                                             window("Terrain", 6, 700, 1000000)]))
+        self.assertEqual([(r["group"], r["gpuMs"], r["calls"], r["tris"]) for r in got["rows"]],
+                         [("Terrain", 4, 300, 1000000), ("Buildings", 0.5, 120, 100000)])
+
+    def test_a_group_saving_no_call_and_under_0_3_ms_is_dropped_but_the_shadow_pass_never(self):
+        got = call("ablation", row(ablation=[window("(all drawn)", 10, 1000, 2000000), window("props", 9.8, 1000, 2000000),
+                                             window("(shadow pass)", 9.9, 1000, 2000000), window("lifts", 9.6, 1000, 2000000)]))
+        self.assertEqual([r["group"] for r in got["rows"]], ["lifts", "(shadow pass)"])
+
+    def test_an_unmeasured_gpu_time_is_no_saving_and_the_frame_decides(self):
+        got = call("ablation", row(ablation=[window("(all drawn)", 10, 1000, 2000000, gpu_n=0), window("Terrain", 6, 1000, 2000000)]))
+        self.assertEqual(len(got["rows"]), 1)
+        self.assertNotIn("gpuMs", got["rows"][0])  # undefined: not in the JSON
+        self.assertEqual(got["rows"][0]["frameMs"], 4)
+
+    def test_a_view_not_ablated_has_none(self):
+        self.assertIsNone(call("ablation", row()))
+        self.assertIsNone(call("ablation", row(ablation=[])))
+
+
 class CheckTests(unittest.TestCase):
     def test_a_report_inside_every_budget_passes(self):
         self.assertEqual(call("check", report(), BUDGETS["desktop"]), [])
@@ -139,6 +166,19 @@ class ToolTests(unittest.TestCase):
                      "-screen-width 1920 -screen-height 1080 -screen-fullscreen 0"]:
             self.assertIn(want, text)
         self.assertNotIn("-vsync", args)
+        self.assertNotIn("-perfAblate", args)
+
+    def test_ablate_asks_the_player_for_the_ablation(self):
+        args = call("playerArgs", {"pack": "vail", "packs": "P", "out": "o.json", "spotFiles": ["a/spot.json"], "size": "1920x1080",
+                                   "hold": 10, "ride": 10, "ablate": True, "log": "l.log"})
+        self.assertIn("-perfAblate", args)
+
+    def test_check_prints_each_views_ablation(self):
+        ablated = row(ablation=[window("(all drawn)", 8, 900, 1500000), window("Terrain", 5, 600, 500000)])
+        got = self.run_check(report(views=[ablated]))
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+        self.assertIn("all drawn GPU 8.00 ms", got.stdout)
+        self.assertIn("GPU   3.00 ms  frame   3.00 ms    300 calls   1.00 M tris  Terrain", got.stdout)
 
 
 if __name__ == "__main__":

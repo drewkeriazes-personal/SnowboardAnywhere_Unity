@@ -55,7 +55,6 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void MogulFieldMatchesTs()
         {
-            Moguls.Shape = MogulShape.Ported; // TS has only its own field
             var g = new double[3];
             double worst = 0; string worstAt = "none";
             int bumps = 0;
@@ -63,8 +62,9 @@ namespace SnowboardAnywhere.Sim.Tests
             {
                 double x = D(r[0]), y = D(r[1]), amp = D(r[2]), fx = D(r[3]), fy = D(r[4]), creep = D(r[5]), line = D(r[6]);
                 string at = $"({x:R}, {y:R})";
-                Near(Moguls.mogulHeight(x, y, amp, fx, fy, creep, line), D(r[7]), "h at " + at, ref worst, ref worstAt);
-                Moguls.mogulHeightGrad(x, y, amp, fx, fy, creep, g, line);
+                // TS has only its own field
+                Near(Moguls.mogulHeight(MogulShape.Ported, x, y, amp, fx, fy, creep, line), D(r[7]), "h at " + at, ref worst, ref worstAt);
+                Moguls.mogulHeightGrad(MogulShape.Ported, x, y, amp, fx, fy, creep, g, line);
                 for (int k = 0; k < 3; k++) Near(g[k], D(r[8 + k]), $"grad[{k}] at {at}", ref worst, ref worstAt);
                 if (D(r[7]) > 0) bumps++;
             }
@@ -75,7 +75,6 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void SynthGroundMatchesTs()
         {
-            Moguls.Shape = MogulShape.Ported; // TS has only its own field
             string dir = Environment.GetEnvironmentVariable("SBA_SYNTH_PACK");
             for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); dir == null && d != null; d = d.Parent)
                 if (Directory.Exists(Path.Combine(d.FullName, "fixtures"))) dir = Path.Combine(d.FullName, "packs", "synth");
@@ -84,7 +83,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var want = (Dictionary<string, object>)fixture["pack"];
             Assert.That(pack.Meta.Build, Is.EqualTo(want["build"]), "the vectors were printed from another synth build");
             pack.LoadAllTiles();
-            var ground = new DemGround(pack);
+            var ground = new DemGround(pack, true, MogulShape.Ported); // TS has only its own field
             Assert.That(ground.treeLines, Is.Not.Null, "baked tree lines");
             Assert.That(ground.treeLines.count, Is.EqualTo((int)D(want["segments"])), "tree line segments");
             Assert.That(ground.treeLines.length, Is.EqualTo(D(want["length"])).Within(1e-9), "tree line length");

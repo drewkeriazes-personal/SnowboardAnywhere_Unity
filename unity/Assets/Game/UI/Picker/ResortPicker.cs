@@ -141,7 +141,7 @@ namespace SnowboardAnywhere.Game.UI.Picker
         }
 
         /// <summary>the slugs listed without the search</summary>
-        IEnumerable<string> Listed() => ResortRows.Rows(current, lib.Local(), lib.catalog).Select(r => r.slug);
+        IEnumerable<string> Listed() => ResortRows.Rows(current, lib.Local(), lib.catalog, lib.formats).Select(r => r.slug);
 
         /// <summary>focus the row of `slug` if it is listed (the first-run screen's suggestion)</summary>
         public void Focus(string slug)
@@ -169,7 +169,8 @@ namespace SnowboardAnywhere.Game.UI.Picker
             list.Clear();
             shown.Clear();
             string q = find.value?.Trim() ?? "";
-            var all = ResortRows.FavoritesFirst(ResortRows.Rows(current, lib.Local(), lib.catalog), ResortRows.Favorites(store));
+            var listed = ResortRows.Rows(current, lib.Local(), lib.catalog, lib.formats);
+            var all = ResortRows.FavoritesFirst(listed, ResortRows.Favorites(store));
             var rows = builds != null ? builds.Shown(all, q)
                 : all.Where(r => q == "" || ResortRows.NameMatches(q, r.name, r.slug)).ToList();
             bool tiers = rows.Any(r => r.fav);

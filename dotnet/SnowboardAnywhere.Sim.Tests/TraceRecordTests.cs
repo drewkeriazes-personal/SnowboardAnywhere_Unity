@@ -39,8 +39,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var tsJson = (Dictionary<string, object>)Pack.Json.Parse(File.ReadAllText(TraceStepTests.FixturePath(tsName)));
             Assert.That(tsJson.ContainsKey("mogulShape"), Is.False, "record from a TS trace");
             string name = preset ? tsName + "-preset" : tsName;
-            var (ground, collider) = ts.World();
-            if (preset) Moguls.Shape = MogulShape.Default; // after World(), which puts the TS trace on TS's field
+            var (ground, collider) = ts.World(preset ? MogulShape.Default : null); // else the TS trace's own, TS's field
             var r = TraceEnvelopeTests.Start(ts, ground, collider);
 
             var initial = State(ts, r);

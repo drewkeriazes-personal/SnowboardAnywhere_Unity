@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Game.Packs
 {
@@ -48,6 +49,8 @@ namespace SnowboardAnywhere.Game.Packs
     {
         public readonly string installDir;
         public readonly string[] dirs;
+        /// <summary>the pack formats this game reads (the game's ShippedContract.Formats)</summary>
+        public readonly PackFormats formats;
         readonly HttpClient http;
         readonly string catalogSrc;
         readonly ConcurrentDictionary<string, PackJob> jobs = new ConcurrentDictionary<string, PackJob>();
@@ -58,8 +61,9 @@ namespace SnowboardAnywhere.Game.Packs
         public Catalog catalog { get; private set; }
 
         /// <summary>`catalogSrc`: a catalog URL instead of the releases repo's (SBA_CATALOG, tests)</summary>
-        public PackLibrary(string installDir, IEnumerable<string> devDirs, HttpClient http, string catalogSrc = null)
+        public PackLibrary(string installDir, IEnumerable<string> devDirs, HttpClient http, PackFormats formats, string catalogSrc = null)
         {
+            this.formats = formats;
             this.installDir = installDir;
             dirs = new[] { installDir }.Concat(devDirs.Where(d => !string.IsNullOrEmpty(d))).Distinct().ToArray();
             this.http = http;
@@ -118,9 +122,9 @@ namespace SnowboardAnywhere.Game.Packs
                 try { catalog = cat = await Catalog.Read(http, catalogSrc, j.cancel.Token).ConfigureAwait(false); }
                 catch (Exception e) when (!j.cancel.IsCancellationRequested) { j.waitCatalog = true; throw new IOException($"catalog: {e.Message}", e); }
                 CatalogEntry entry;
-                try { entry = cat.Find(j.slug); }
+                try { entry = cat.Find(j.slug, formats); }
                 catch (KeyNotFoundException) { j.waitCatalog = true; throw; }
-                await PackInstall.Install(entry, installDir, http, replace, j.Report, j.cancel.Token).ConfigureAwait(false);
+                await PackInstall.Install(entry, installDir, http, formats, replace, j.Report, j.cancel.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (j.cancel.IsCancellationRequested) { j.phase = "cancelled"; }
             catch (Exception e)

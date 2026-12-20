@@ -14,8 +14,11 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
   </ItemGroup>
   <ItemGroup>
-    <!-- the shipped contract copy, beside every assembly that references this one, as PackContract.Load(folder) reads it -->
+    <!-- the shipped contract copy and format range, beside every assembly that references this one,
+         as PackContract.Load and PackFormats.Load read them -->
     <None Include="../../unity/Assets/StreamingAssets/pack/contract.json" Link="pack/contract.json"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../unity/Assets/StreamingAssets/pack/reads.json" Link="pack/reads.json"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

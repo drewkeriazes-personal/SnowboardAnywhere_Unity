@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using SnowboardAnywhere.Game.World;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Cameras.Tests
@@ -16,7 +15,6 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
         {
             go = new GameObject("camera", typeof(Camera));
             cam = go.GetComponent<Camera>();
-            WorldFrame.SetOrigin(0, 0, 0);
         }
 
         [TearDown]

@@ -67,6 +67,11 @@ namespace SnowboardAnywhere.Game.Terrain
 
         /// <summary>after a chunk is uploaded and its edge is its own again (property blocks, mogul detail, deformation)</summary>
         public event Action<TerrainChunk> ChunkBuilt;
+        /// <summary>
+        /// after <see cref="ChunkBuilt"/>, when the chunk stayed drawn through the build (a mogul season, tree wells, the
+        /// cover levels): its heights changed in place, with no change to <see cref="Shown"/>
+        /// </summary>
+        public event Action<TerrainChunk> ChunkRebuilt;
 
         public PackStream Tiles { get; }
         public PackReader Pack => Tiles.Reader;
@@ -118,8 +123,11 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>every wanted chunk built, uploaded and stitched, no tile on its way (the host may wait for more)</summary>
         public bool Settled => !Busy && _ready.Count == 0 && Unbuilt == 0 && Tiles.Pending == 0;
 
-        /// <summary>stream <paramref name="tiles"/>; <paramref name="treeLines"/> off (-notreelines): no worn lines in the ground</summary>
-        public TerrainQuadtree(PackStream tiles, ITerrainHost host, bool treeLines = true)
+        /// <summary>
+        /// stream <paramref name="tiles"/>; <paramref name="treeLines"/> off (-notreelines): no worn lines in the ground;
+        /// <paramref name="mogulShape"/> the field's knobs (-mogulShape; null: the default)
+        /// </summary>
+        public TerrainQuadtree(PackStream tiles, ITerrainHost host, bool treeLines = true, MogulShape mogulShape = null)
         {
             Tiles = tiles ?? throw new ArgumentNullException(nameof(tiles));
             _host = host ?? throw new ArgumentNullException(nameof(host));
@@ -132,7 +140,7 @@ namespace SnowboardAnywhere.Game.Terrain
                 _setsAt[l] = ChunkMesh.SetsFor(Pack, _sizeAt[l] / N);
             }
             _eps = Pack.Sets[0].Meta.Res / 4;
-            Moguls = new TerrainMoguls(Pack, treeLines);
+            Moguls = new TerrainMoguls(Pack, treeLines, mogulShape);
             Tracks = new TerrainTracks(Pack);
             Exposure = new TerrainExposure(Pack);
         }
@@ -378,6 +386,7 @@ namespace SnowboardAnywhere.Game.Terrain
         void Upload(TerrainChunk c)
         {
             if (c.failed) { SetBuilt(c, false); c.state = TerrainChunk.State.None; c.retryAfter = _frame + RetryFrames; return; }
+            bool inPlace = c.IsBuilt; // not c.rebuilding: a failed rebuild leaves it set on a chunk no longer drawn
             var o = c.built;
             _host.Upload(c, o.Verts, o.MinY, o.MaxY);
             c.ring ??= new TerrainVertex[2 * Ring];
@@ -393,6 +402,7 @@ namespace SnowboardAnywhere.Game.Terrain
             c.rebuilding = false;
             SetBuilt(c, true);
             ChunkBuilt?.Invoke(c);
+            if (inPlace) ChunkRebuilt?.Invoke(c);
         }
 
         // --- moguls and wells ---

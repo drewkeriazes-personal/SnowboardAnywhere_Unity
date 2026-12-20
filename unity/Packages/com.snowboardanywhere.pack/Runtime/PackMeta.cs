@@ -116,10 +116,8 @@ namespace SnowboardAnywhere.Pack
     /// </summary>
     public sealed class PackMeta
     {
-        /// <summary>the pack format this reader reads (TS PACK_FORMAT, MapPacker FORMAT_VERSION)</summary>
-        public const int PackFormat = 1;
-
         [JsonProperty("version")] public int Version;
+        /// <summary>the pack format it was built in (0 when absent); <see cref="PackFormats"/> says which the game reads</summary>
         [JsonProperty("formatVersion")] public int FormatVersion;
         [JsonProperty("build")] public string Build;
         [JsonProperty("slug")] public string Slug;

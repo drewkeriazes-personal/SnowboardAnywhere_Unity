@@ -70,6 +70,8 @@ namespace SnowboardAnywhere.Game.Sky
         public readonly double[] Deck = new double[4];
         public double CirrusOn;
         string lastKey = "";
+        /// <summary>the sun's transmittance for the current aerosol density, rebuilt when the weather changes it</summary>
+        TransmittanceTable transmittance;
         /// <summary>bumped whenever the sky-view table is rebuilt (the renderer re-uploads it)</summary>
         public int SkyViewVersion { get; private set; }
 
@@ -137,6 +139,7 @@ namespace SnowboardAnywhere.Game.Sky
         {
             double w = Clamp01(elDeg / 40);
             var air = new Air(Bluebird ? 0.6 : 1.2, 0.8, 0.1);
+            if (transmittance == null || transmittance.Mie != air.mie) transmittance = new TransmittanceTable(air.mie);
             double sunEl = elDeg * Math.PI / 180;
             Atmo[4] = (float)SunDirThree[0]; Atmo[5] = (float)SunDirThree[1]; Atmo[6] = (float)SunDirThree[2];
             // colour grade before tone mapping: a high sun gets more saturation and a slight cobalt tint
@@ -154,7 +157,7 @@ namespace SnowboardAnywhere.Game.Sky
             if (key != lastKey)
             {
                 lastKey = key;
-                Scattering.BuildSkyView(ViewerAlt, sunEl, 1, air, lutData);
+                Scattering.BuildSkyView(ViewerAlt, sunEl, 1, air, transmittance, lutData);
                 for (int i = 0; i < Scattering.SkyW * Scattering.SkyH; i++)
                 {
                     L3[0] = lutData[i * 4]; L3[1] = lutData[i * 4 + 1]; L3[2] = lutData[i * 4 + 2];
@@ -162,7 +165,7 @@ namespace SnowboardAnywhere.Game.Sky
                     SkyView[i * 4] = (float)L3[0]; SkyView[i * 4 + 1] = (float)L3[1]; SkyView[i * 4 + 2] = (float)L3[2]; SkyView[i * 4 + 3] = 1;
                 }
                 SkyViewVersion++;
-                var T = Scattering.Transmittance(ViewerAlt, Math.Sin(sunEl), new double[3], air);
+                var T = transmittance.Sample(ViewerAlt, Math.Sin(sunEl), new double[3]);
                 double m = Math.Max(Math.Max(T[0], T[1]), Math.Max(T[2], 1e-6));
                 Rgb(AtmoSunColor, T[0] / m, T[1] / m, T[2] / m);
                 // the disc: bright enough to clip to white at noon, reddened through the air near the horizon
@@ -173,7 +176,7 @@ namespace SnowboardAnywhere.Game.Sky
             var D = new double[3];
             for (int i = 0; i < 5; i++)
             {
-                Scattering.SkyRadiance(ViewerAlt, 0, Az[i], sunEl, L3, air);
+                Scattering.SkyRadiance(ViewerAlt, 0, Az[i], sunEl, L3, air, transmittance);
                 Grade(L3);
                 if (i == 2) Array.Copy(L3, HazeLinear, 3);
                 Scattering.ToDisplay(L3, Exposure, D);
