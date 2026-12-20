@@ -32,10 +32,15 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             public bool tuck, pressing, goofy, @switch;
             /// <summary>the frame `switch` turns over at (the ease after a 180), and the frame the rider leaves the snow at (the pop); 0 for neither</summary>
             public int flipAt, popAt;
-            /// <summary>FEAT-451: a crash on a `deg` plane, shot `frames` frames in, with the tumble's random pinned to `tumble`</summary>
+            /// <summary>
+            /// a crash on a `deg` plane, shot `frames` frames in, with the tumble's random pinned to `tumble`; a held state runs
+            /// the view `frames` frames (60 when left out), long enough for the arms to settle into their carriage
+            /// </summary>
             public bool crash;
             public float deg, tumble;
             public int frames;
+            /// <summary>where on the hill (m east) a held state stands, which seeds the arms' draws (ArmCarriage)</summary>
+            public float x;
         }
         [Serializable] class States { public State[] states; }
 
@@ -94,13 +99,14 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
                 }
                 else
                 {
-                    rider.Reset(0, 0, 0);
+                    rider.Reset(s.x, 0, 0);
+                    at = WorldFrame.ToUnity(s.x, 0, 0);
                     rider.Z = 0; rider.Vy = rider.Speed = s.speed; rider.Edge = rider.EdgeTarget = s.edge;
                     rider.LateralG = s.lateralG; rider.TurnRate = s.turnRate;
                     rider.Goofy = s.goofy; rider.Switch = s.@switch; rider.OnGround = true;
                     rider.HardCarve = s.hardCarve; rider.JumpCharge = s.jumpCharge; rider.Lean = rider.LeanTarget = s.lean;
                     rider.Squat = s.squat; rider.Pressing = s.pressing; rider.PressBalance = s.pressBalance; rider.PressDir = s.pressing ? Math.Sign(s.lean) : 0;
-                    for (int i = 0; i < 60; i++)
+                    for (int i = 0, n = s.frames > 0 ? s.frames : 60; i < n; i++)
                     {
                         if (s.flipAt > 0 && i == s.flipAt) rider.Switch = !rider.Switch; // the ease after a 180
                         if (s.popAt > 0 && i == s.popAt) rider.OnGround = false; // the pop

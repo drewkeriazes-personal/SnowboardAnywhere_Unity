@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public double SpeedChange;
         /// <summary>a landing's weight, the bumps under the board and the most of charge, squat and brake (each 0 to 1)</summary>
         public double Shock, Bump, Held;
-        public bool OnGround, Tuck, Pressing;
+        public bool OnGround, Pressing;
     }
 
     /// <summary>One arm's draw: how it moves to a carriage and how it rises, and the few degrees it is held off the plan</summary>
@@ -27,13 +27,19 @@ namespace SnowboardAnywhere.Game.RiderBody
         public double RiseScale;
         /// <summary>offsets (deg): the shoulder's swing forward and spread out, the elbow's bend</summary>
         public double SwingDeg, SpreadDeg, ElbowDeg;
+        /// <summary>how far this raise goes toward the pose's arms (0 to 1), so no two turns lift the arms the same</summary>
+        public double Reach;
+        /// <summary>behind the back: the hand's offsets up the back and across it toward the other side (m)</summary>
+        public double BackUp, BackAcross;
     }
 
     /// <summary>
     /// Chooses the snowboarder's arm carriage from the ride (the T flat out, low at the sides cruising, hands behind the
-    /// back on a calm glide) and draws each arm's timing and shape on every move and raise, so the arms never mirror and
-    /// no raise repeats the last. A draw is seeded by where on the hill it happens, so a replay, a ghost and a still draw
-    /// the same arms at the same place.
+    /// back on a calm glide or now and then in a straight tuck) and draws each arm's timing and shape on every move, raise
+    /// and tuck, so the arms never mirror and no raise repeats the last. A draw is seeded by where on the hill it happens,
+    /// so a replay, a ghost and a still draw the same arms at the same place. A good rider keeps a quiet upper body: an
+    /// ordinary turn lifts the arms only part way, and only a hard carve, the bumps, a landing, a jolt of speed or the air
+    /// call them all the way out.
     /// </summary>
     public sealed class ArmCarriage
     {
@@ -53,20 +59,37 @@ namespace SnowboardAnywhere.Game.RiderBody
         const double RiseStart = 0.1, RiseEnd = 0.02;
         /// <summary>the share of glides with only one hand behind the back</summary>
         const double OneHandShare = 0.35;
+        /// <summary>
+        /// a straight tuck (m/s): the hands go behind the back from TuckBackIn after CalmHold of calm, in TuckBackShare of
+        /// tucks (drawn as the tuck starts), and come out under TuckBackOut or when the ride stirs. A long straight run-out
+        /// is where riders do it; most tucks keep the fists forward
+        /// </summary>
+        const double TuckBackIn = 12, TuckBackOut = 10, TuckBackShare = 0.4;
+        /// <summary>a tuck's shape draw over a move's: one tuck holds the fists high and close, the next low and wide</summary>
+        const double TuckJitter = 2.5;
+        /// <summary>a raise's reach toward the pose's arms</summary>
+        const double ReachMin = 0.6;
+        /// <summary>behind the back: how far (m) the hand's place is drawn up or down the back, and across it</summary>
+        const double BackUpJitter = 0.04, BackAcrossJitter = 0.03;
         const double MoveLagMin = 0.35, MoveLagMax = 0.7, DelayMin = 0.05, DelayMax = 0.3;
         const double RiseScaleMin = 0.8, RiseScaleMax = 1.3, ShoulderJitter = 6, ElbowJitter = 10;
         /// <summary>the draw's cell (m): a replay or ghost passes the same spot within a frame's travel</summary>
         const double Cell = 1;
-        const uint MoveKind = 1, RiseKind = 2;
-        /// <summary>the lean (rad), turn load (g), speed change (m/s^2) and bumps that raise the arms from none to full</summary>
-        const double LeanFrom = 0.12, LeanFull = 0.6, LoadFrom = 0.2, LoadFull = 0.9;
+        const uint MoveKind = 1, RiseKind = 2, TuckKind = 3;
+        /// <summary>
+        /// an ordinary turn's share of the raise: its lean (rad) and load (g) take the arms TurnShare of the way; a hard
+        /// carve's (from the deep pose's lean to RiderView's LEAN_MAX, and the stills' deep and hard carve loads) the rest
+        /// </summary>
+        const double TurnShare = 0.5, LeanFrom = 0.15, LeanFull = 0.6, LoadFrom = 0.2, LoadFull = 0.9;
+        const double HardLeanFrom = 0.75, HardLeanFull = 1.05, HardLoadFrom = 1.5, HardLoadFull = 2.5;
+        /// <summary>the speed change (m/s^2) and bumps that raise the arms from none to full</summary>
         const double AccFrom = 3, AccFull = 8, BumpFrom = 0.3, BumpFull = 0.8;
 
         readonly Rng _rng = new Rng();
         readonly ArmDraw[] _draws = new ArmDraw[2];
         Carriage _previous;
         double _since, _calm;
-        bool _rising;
+        bool _rising, _tuck, _tuckBack;
 
         public ArmCarriage() => Reset();
 
@@ -79,6 +102,13 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>this arm's current draw</summary>
         public ArmDraw Draw(int arm) => _draws[arm];
 
+        /// <summary>
+        /// how far this arm is raised toward the pose's arms (0 to 1): a tuck's own arms unless the hand is behind the back,
+        /// otherwise the ride's demand times this raise's reach
+        /// </summary>
+        public double Need(int arm, double demand, bool tuck) =>
+            tuck && For(arm) != Carriage.Back ? 1 : Math.Min(1, demand * _draws[arm].Reach);
+
         /// <summary>where this arm is heading: the old carriage until its wait is over; Low for a one-handed glide's free hand</summary>
         public Carriage For(int arm)
         {
@@ -88,13 +118,15 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// how much the ride calls for the arms (0 to 1): the most of what is going on, the turn read a moment ahead so the
-        /// arms come out before the carve
+        /// arms come out before the carve. A tuck is not a demand: <see cref="Need"/> holds its own arms
         /// </summary>
         public static double Demand(in ArmLoad l)
         {
-            if (!l.OnGround || l.Tuck || l.Pressing) return 1;
-            double lean = Math.Max(Math.Abs(l.Lean), Finite(Math.Abs(l.LeanAhead)));
-            double d = Math.Max(Geom2D.SmoothStep(lean, LeanFrom, LeanFull), Geom2D.SmoothStep(Math.Abs(l.LateralG), LoadFrom, LoadFull));
+            if (!l.OnGround || l.Pressing) return 1;
+            double lean = Math.Max(Math.Abs(l.Lean), Finite(Math.Abs(l.LeanAhead))), g = Math.Abs(l.LateralG);
+            double turn = Math.Max(Geom2D.SmoothStep(lean, LeanFrom, LeanFull), Geom2D.SmoothStep(g, LoadFrom, LoadFull));
+            double hard = Math.Max(Geom2D.SmoothStep(lean, HardLeanFrom, HardLeanFull), Geom2D.SmoothStep(g, HardLoadFrom, HardLoadFull));
+            double d = TurnShare * turn + (1 - TurnShare) * hard;
             d = Math.Max(d, Math.Max(Geom2D.SmoothStep(l.SpeedChange, AccFrom, AccFull), l.Shock));
             d = Math.Max(d, Geom2D.SmoothStep(l.Bump, BumpFrom, BumpFull));
             return Math.Max(d, Math.Min(1, l.Held));
@@ -103,8 +135,9 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>back to the start: low at the sides, both arms on the plain draw</summary>
         public void Reset()
         {
-            for (int a = 0; a < 2; a++) _draws[a] = new ArmDraw { MoveLag = 0.5, RiseScale = 1 };
+            for (int a = 0; a < 2; a++) _draws[a] = new ArmDraw { MoveLag = 0.5, RiseScale = 1, Reach = 1 };
             BackArm = -1;
+            _tuck = _tuckBack = false;
             Settle();
         }
 
@@ -119,12 +152,14 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         /// <summary>
         /// one frame at (x, y) on the hill (m): the speed (m/s), the ride's demand on the arms and how far they are raised now
-        /// (each 0 to 1)
+        /// (each 0 to 1), and whether the rider tucks
         /// </summary>
-        public void Step(double x, double y, double speed, double demand, double raised, bool onGround, double dt)
+        public void Step(double x, double y, double speed, double demand, double raised, bool onGround, bool tuck, double dt)
         {
             _since += dt;
             _calm = onGround && demand < Calm ? _calm + dt : 0;
+            if (tuck && !_tuck) StartTuck(x, y);
+            _tuck = tuck;
             var want = Choose(speed, demand, onGround);
             if (want != Rest && _since >= Hold) Move(want, x, y);
             if (!_rising && demand > raised + RiseStart)
@@ -134,16 +169,32 @@ namespace SnowboardAnywhere.Game.RiderBody
                 for (int a = 0; a < 2; a++)
                 {
                     _draws[a].RiseScale = Range(RiseScaleMin, RiseScaleMax);
-                    DrawShape(a);
+                    _draws[a].Reach = Range(ReachMin, 1);
+                    DrawShape(a, 1);
                 }
             }
             else if (_rising && !(demand > raised + RiseEnd)) _rising = false;
+        }
+
+        /// <summary>a tuck draws whether this one takes the hands behind the back, and each arm's own fists</summary>
+        void StartTuck(double x, double y)
+        {
+            Seed(x, y, TuckKind);
+            _tuckBack = _rng.next() < TuckBackShare;
+            for (int a = 0; a < 2; a++) DrawShape(a, TuckJitter);
         }
 
         /// <summary>in the air the carriage waits for the snow; a NaN speed or demand fails every band and gives Low</summary>
         Carriage Choose(double speed, double demand, bool onGround)
         {
             if (!onGround) return Rest;
+            if (_tuck)
+            {
+                bool back = Rest == Carriage.Back
+                    ? speed >= TuckBackOut && demand < Stir
+                    : _tuckBack && speed >= TuckBackIn && _calm >= CalmHold;
+                return back ? Carriage.Back : Carriage.Low;
+            }
             bool wide = Rest == Carriage.Wide ? speed >= WideOut : speed >= WideIn && demand < Stir;
             if (wide) return Carriage.Wide;
             bool glide = speed >= BackMin && speed <= (Rest == Carriage.Back ? BackOut : BackIn);
@@ -163,15 +214,17 @@ namespace SnowboardAnywhere.Game.RiderBody
             {
                 _draws[a].MoveLag = Range(MoveLagMin, MoveLagMax);
                 _draws[a].MoveDelay = a == lead ? 0 : Range(DelayMin, DelayMax);
-                DrawShape(a);
+                _draws[a].BackUp = Range(-BackUpJitter, BackUpJitter);
+                _draws[a].BackAcross = Range(-BackAcrossJitter, BackAcrossJitter);
+                DrawShape(a, _tuck ? TuckJitter : 1);
             }
         }
 
-        void DrawShape(int arm)
+        void DrawShape(int arm, double scale)
         {
-            _draws[arm].SwingDeg = Range(-ShoulderJitter, ShoulderJitter);
-            _draws[arm].SpreadDeg = Range(-ShoulderJitter, ShoulderJitter);
-            _draws[arm].ElbowDeg = Range(-ElbowJitter, ElbowJitter);
+            _draws[arm].SwingDeg = scale * Range(-ShoulderJitter, ShoulderJitter);
+            _draws[arm].SpreadDeg = scale * Range(-ShoulderJitter, ShoulderJitter);
+            _draws[arm].ElbowDeg = scale * Range(-ElbowJitter, ElbowJitter);
         }
 
         /// <summary>the draws from the cell at (x, y) and the kind of event (Teschner et al. 2003's spatial hash primes)</summary>

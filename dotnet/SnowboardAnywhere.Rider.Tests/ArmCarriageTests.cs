@@ -1,11 +1,13 @@
+using System;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.RiderBody;
 
 namespace SnowboardAnywhere.Rider.Tests
 {
     /// <summary>
-    /// The arms' carriage chooser on its own: each carriage in its situation, what raises the arms for balance, the draws
-    /// that keep two raises and the two arms from matching, the same draws at the same place, and safe under a NaN.
+    /// The arms' carriage chooser on its own: each carriage in its situation, what raises the arms for balance and how far
+    /// an ordinary turn does, a tuck's own arms and the hands behind the back now and then in a straight one, the draws
+    /// that keep two raises, two tucks and the two arms from matching, the same draws at the same place, and safe under a NaN.
     /// </summary>
     public sealed class ArmCarriageTests
     {
@@ -13,10 +15,10 @@ namespace SnowboardAnywhere.Rider.Tests
 
         /// <summary>ride `seconds` straight down the y axis at `speed` from y0, the arms at `raised`; returns where it ended</summary>
         static double Ride(ArmCarriage c, double seconds, double speed, double demand = 0, double raised = 0,
-            bool onGround = true, double y0 = 0, double x = 0)
+            bool onGround = true, double y0 = 0, double x = 0, bool tuck = false)
         {
             double y = y0;
-            for (double t = 0; t < seconds; t += Frame, y += speed * Frame) c.Step(x, y, speed, demand, raised, onGround, Frame);
+            for (double t = 0; t < seconds; t += Frame, y += speed * Frame) c.Step(x, y, speed, demand, raised, onGround, tuck, Frame);
             return y;
         }
 
@@ -92,7 +94,7 @@ namespace SnowboardAnywhere.Rider.Tests
         public void ArmsSetOffOneAfterTheOther()
         {
             var c = new ArmCarriage();
-            c.Step(0, 0, 19, 0, 0, true, Frame);
+            c.Step(0, 0, 19, 0, 0, true, false, Frame);
             Assert.AreEqual(Carriage.Wide, c.Rest);
             Assert.AreNotEqual(c.For(ArmCarriage.Left), c.For(ArmCarriage.Right), "one arm leads, the other waits");
             Assert.AreNotEqual(c.Draw(ArmCarriage.Left).MoveLag, c.Draw(ArmCarriage.Right).MoveLag);
@@ -132,6 +134,7 @@ namespace SnowboardAnywhere.Rider.Tests
             Ride(c, 0.05, 10, demand: 1, raised: 0, y0: y);
             ArmDraw l2 = c.Draw(ArmCarriage.Left);
             Assert.AreNotEqual(l1.RiseScale, l2.RiseScale, "the second raise is timed differently");
+            Assert.AreNotEqual(l1.Reach, l2.Reach, "and goes a different way up");
             Assert.AreNotEqual(l1.SpreadDeg, l2.SpreadDeg, "and shaped differently");
             Assert.AreNotEqual(l1.RiseScale, r1.RiseScale, "the two arms are not mirrored");
             Assert.AreNotEqual(l1.ElbowDeg, r1.ElbowDeg);
@@ -169,7 +172,7 @@ namespace SnowboardAnywhere.Rider.Tests
         public void NaNStaysLow()
         {
             var c = new ArmCarriage();
-            for (int i = 0; i < 200; i++) c.Step(double.NaN, double.NaN, double.NaN, double.NaN, 0, true, Frame);
+            for (int i = 0; i < 200; i++) c.Step(double.NaN, double.NaN, double.NaN, double.NaN, 0, true, false, Frame);
             Assert.AreEqual(Carriage.Low, c.Rest);
             Assert.AreEqual(1, c.Draw(ArmCarriage.Left).RiseScale, "nothing drawn");
             var l = Calm();
@@ -183,7 +186,7 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.AreEqual(0, ArmCarriage.Demand(Calm()), "riding straight and calm");
             var l = Calm();
             l.LeanAhead = 0.6;
-            Assert.AreEqual(1, ArmCarriage.Demand(l), 1e-9, "the carve ahead, before the body leans");
+            Assert.AreEqual(0.5, ArmCarriage.Demand(l), 1e-9, "the carve ahead, before the body leans");
             l = Calm();
             l.Bump = 0.8;
             Assert.AreEqual(1, ArmCarriage.Demand(l), 1e-9, "over bumps");
@@ -193,7 +196,87 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.AreEqual(1, ArmCarriage.Demand(new ArmLoad()), "in the air");
             l = Calm();
             l.Lean = -0.6;
-            Assert.AreEqual(1, ArmCarriage.Demand(l), 1e-9, "a lean either way");
+            Assert.AreEqual(0.5, ArmCarriage.Demand(l), 1e-9, "a lean either way");
+        }
+
+        [Test]
+        public void AnOrdinaryTurnLiftsTheArmsHalfWayAndAHardCarveAllTheWay()
+        {
+            var l = Calm();
+            l.Lean = 0.6;
+            l.LateralG = 0.9;
+            Assert.AreEqual(0.5, ArmCarriage.Demand(l), 1e-9, "a quiet upper body through an ordinary turn");
+            l.Lean = 1.05;
+            Assert.AreEqual(1, ArmCarriage.Demand(l), 1e-9, "all the way out at the deep pose's full lean");
+            l = Calm();
+            l.LateralG = -2.5;
+            Assert.AreEqual(1, ArmCarriage.Demand(l), 1e-9, "or a hard carve's load");
+            l.LateralG = 1.8;
+            Assert.That(ArmCarriage.Demand(l), Is.GreaterThan(0.5).And.LessThan(1), "a deep carve between");
+        }
+
+        [Test]
+        public void EachRaiseReachesItsOwnWayUp()
+        {
+            var c = new ArmCarriage();
+            double y = Ride(c, 1, 10);
+            Ride(c, 0.05, 10, demand: 1, y0: y);
+            double reach = c.Draw(ArmCarriage.Left).Reach;
+            Assert.That(reach, Is.InRange(0.6, 1));
+            Assert.AreEqual(0.5 * reach, c.Need(ArmCarriage.Left, 0.5, false), 1e-12, "the demand times the reach");
+            Assert.AreEqual(1, new ArmCarriage().Need(ArmCarriage.Left, 1, false), "the plain draw reaches all the way");
+        }
+
+        /// <summary>a fresh tuck at `speed` straight along y from x for `seconds`</summary>
+        static ArmCarriage Tuck(double x, double speed = 18, double seconds = 3)
+        {
+            var c = new ArmCarriage();
+            Ride(c, seconds, speed, x: x, tuck: true);
+            return c;
+        }
+
+        [Test]
+        public void ATuckHoldsItsOwnArmsAndNowAndThenTheHandsGoBehind()
+        {
+            int behind = 0, runs = 60;
+            for (int run = 0; run < runs; run++)
+            {
+                var c = Tuck(run * 7.3);
+                if (c.Rest != Carriage.Back)
+                {
+                    Assert.AreEqual(Carriage.Low, c.Rest);
+                    Assert.AreEqual(1, c.Need(ArmCarriage.Left, 0, true), "the tuck's own arms");
+                    continue;
+                }
+                behind++;
+                for (int a = 0; a < 2; a++)
+                    Assert.AreEqual(c.For(a) == Carriage.Back ? 0 : 1, c.Need(a, 0, true), "a hand behind the back is not raised");
+            }
+            TestContext.WriteLine($"{behind} of {runs} straight tucks with the hands behind the back");
+            Assert.That(behind, Is.InRange(runs / 6, runs * 2 / 3), "now and then, not always");
+        }
+
+        [Test]
+        public void TheHandsComeOutOfATuckForATurnAndStayForwardWhenSlow()
+        {
+            ArmCarriage c = null;
+            double x = 0;
+            for (int run = 0; c == null || c.Rest != Carriage.Back; run++) c = Tuck(x = run * 7.3);
+            Ride(c, 1.2, 18, demand: 0.5, y0: 100, x: x, tuck: true);
+            Assert.AreEqual(Carriage.Low, c.Rest, "out for the turn");
+            for (int run = 0; run < 30; run++)
+                Assert.AreEqual(Carriage.Low, Tuck(run * 7.3, speed: 11).Rest, "not behind the back under 12 m/s");
+        }
+
+        [Test]
+        public void TwoTucksHoldTheirFistsDifferently()
+        {
+            ArmCarriage a = Tuck(0, seconds: 0.1), b = Tuck(53.1, seconds: 0.1);
+            Assert.AreNotEqual(a.Draw(ArmCarriage.Left).SwingDeg, b.Draw(ArmCarriage.Left).SwingDeg);
+            double most = 0;
+            for (int run = 0; run < 30; run++)
+                most = Math.Max(most, Math.Abs(Tuck(run * 7.3, seconds: 0.1).Draw(ArmCarriage.Right).ElbowDeg));
+            Assert.Greater(most, 10, "a tuck's draw is wider than a move's 10 degrees");
         }
     }
 }

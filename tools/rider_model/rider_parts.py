@@ -247,7 +247,7 @@ PARTS = {
                   "Rider_Goggles", "Jacket", rigid("Head"), sway_none, no_cloth),
     "goggle_lens": (G.goggle_lens, (-0.14, -0.15, 1.67), (0.14, 0.04, 1.79), 0.0022, 280,
                   "Rider_Goggles", "Goggles", rigid("Head"), sway_none, no_cloth),
-    "jacket": (G.jacket, (-0.27, -0.2, 0.85), (0.27, 0.26, 1.73), 0.0045, 3500,
+    "jacket": (G.jacket, (-0.3, -0.2, 0.85), (0.3, 0.26, 1.73), 0.0045, 3500,
                   "Rider_Jacket", "Jacket", w_jacket, sway_jacket, cloth_jacket),
     "sleeves": (G.sleeves, (-0.3, -0.11, 0.84), (0.3, 0.11, 1.53), 0.0045, 1400,
                   "Rider_Jacket", "Jacket", w_sleeves, sway_sleeves, no_cloth),

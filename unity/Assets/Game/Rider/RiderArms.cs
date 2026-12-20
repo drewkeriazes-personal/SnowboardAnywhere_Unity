@@ -1,24 +1,42 @@
 using UnityEngine;
 using static SnowboardAnywhere.Game.RiderBody.RigMath;
+using B = SnowboardAnywhere.Game.RiderBody.RiderRig.B;
 using SimRider = SnowboardAnywhere.Sim.Rider;
 
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
     /// The snowboarder's arms: carried by the situation (ArmCarriage: the T flat out, low at the sides cruising, hands
-    /// behind the back on a calm glide), each arm eased there on its own timing, and raised toward the pose table's arms by
-    /// what calls for balance, again each arm on its own lag. Unity's own (Drew, Dec 15: "always arms out balance looks
-    /// kind of silly"; Dec 19: arms "like a flapping bird"); TS holds the table's arms out. The skier keeps the table's.
+    /// behind the back on a calm glide or a straight tuck), each arm eased there on its own timing, and raised toward the
+    /// pose table's arms by what calls for balance, again each arm on its own lag and reach. Unity's own (Drew, Dec 15:
+    /// "always arms out balance looks kind of silly"; Dec 19: arms "like a flapping bird"); TS holds the table's arms out.
+    /// The skier keeps the table's.
     /// </summary>
     public sealed partial class RiderView
     {
         /// <summary>
         /// each carriage's left shoulder (rad, three.js frame as Poses; the right mirrors y and z) and elbow (deg), in
-        /// Carriage order. Back turns the upper arm in so the bent elbow brings the hand to the small of the back, about
-        /// 0.23 m behind the chest bone, clear of the puffy jacket
+        /// Carriage order. Back starts from Low's: the hand's way behind the back is solved after FK (BackHands), since
+        /// joint angles alone turned the upper arm in 88 degrees on its one bone, tearing the shoulder, and put the forearm
+        /// through the jacket's side
         /// </summary>
-        static readonly Vector3[] CARRY_L = { new Vector3(5, 0, -12) * D2R, new Vector3(-36, -88, 0) * D2R, new Vector3(8, 0, -80) * D2R };
-        static readonly float[] CARRY_ELBOW = { 20, 60, 15 };
+        static readonly Vector3[] CARRY_L = { new Vector3(5, 0, -12) * D2R, new Vector3(5, 0, -12) * D2R, new Vector3(8, 0, -80) * D2R };
+        static readonly float[] CARRY_ELBOW = { 20, 20, 15 };
+        /// <summary>
+        /// behind the back, in the lower back bone's frame (m, Unity's: +z the front, x toward the arm's own side): the
+        /// wrist on the small of the back, BACK_HAND.x off the middle so the two hands meet there, the fist clear of the
+        /// jacket (0.166 m behind the spine at the bone, tools/rider_model/garments.py JACKET_KEYS, plus a fist); a one-handed
+        /// glide's hand on its own side. The elbow points out its own side more than back: a hand crossing the middle, or
+        /// an elbow aimed back, drew the arm nearly straight and the elbow into the jacket's side
+        /// </summary>
+        static readonly Vector3 BACK_HAND = new Vector3(0.02f, 0.12f, -0.23f), BACK_POLE = new Vector3(1, -0.2f, -0.2f);
+        const float BACK_ONE_X = 0.07f;
+        /// <summary>a hand on its way behind the back keeps this far round the spine (m): the jacket's half size plus a fist</summary>
+        const float BODY_HALF_W = 0.25f + 0.05f, BODY_HALF_D = 0.17f + 0.05f;
+        /// <summary>an elbow keeps at least this far out on that section (the sleeve round the joint is about 7 cm)</summary>
+        const float ELBOW_OUT = 1;
+        /// <summary>the least elbow bend (deg) with the hands behind the back: taste call, the relaxed clasp in the references</summary>
+        const float ELBOW_BENT = 70;
         /// <summary>
         /// the raise's critically damped lag (s) up, back down, and up for a grab, before each arm's draw scales it; a step
         /// settles in about 2.4 lags, so the arms come up in about 0.5 s and down in about 1.1 s. Taste values
@@ -80,18 +98,19 @@ namespace SnowboardAnywhere.Game.RiderBody
                 carriage.Settle();
                 SettleArms(1);
             }
-            else StepArms(r, dt, speed, (float)ArmCarriage.Demand(Load(r, acc, tuck)), grab);
+            else StepArms(r, dt, speed, (float)ArmCarriage.Demand(Load(r, acc)), tuck, grab);
             CarryArm(0, ref t.lShoulder, ref t.lElbow);
             CarryArm(1, ref t.rShoulder, ref t.rElbow);
         }
 
         /// <summary>the carriage's choice, then each arm's raise, move and shape on its own draw</summary>
-        void StepArms(SimRider r, float dt, float speed, float need, bool grab)
+        void StepArms(SimRider r, float dt, float speed, float demand, bool tuck, bool grab)
         {
-            carriage.Step(r.X, r.Y, speed, need, ArmsUp, r.OnGround, dt);
+            carriage.Step(r.X, r.Y, speed, demand, ArmsUp, r.OnGround, tuck, dt);
             for (int a = 0; a < 2; a++)
             {
                 var d = carriage.Draw(a);
+                float need = (float)carriage.Need(a, demand, tuck);
                 float lag = grab && !r.OnGround ? ARMS_GRAB : (need > armUp[a].x ? ARMS_RISE : ARMS_FALL) * (float)d.RiseScale;
                 armUp[a].Spring(need, lag, dt);
                 var heading = carriage.For(a);
@@ -127,7 +146,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         }
 
         /// <summary>what the ride asks of the arms: the turn now and LeadUpper ahead (where the shoulders are built for), bumps</summary>
-        ArmLoad Load(SimRider r, float acc, bool tuck) => new ArmLoad
+        ArmLoad Load(SimRider r, float acc) => new ArmLoad
         {
             Lean = LeanAngle,
             LeanAhead = r.PredictIncline(LeadUpper),
@@ -137,8 +156,72 @@ namespace SnowboardAnywhere.Game.RiderBody
             Bump = bump,
             Held = System.Math.Max(r.JumpCharge, System.Math.Max(r.Squat, r.BrakeAmt)),
             OnGround = r.OnGround,
-            Tuck = tuck,
             Pressing = r.Pressing,
         };
+
+        /// <summary>
+        /// after FK: each arm as far behind the back as its Back weight not raised, by two-bone IK from where FK put the
+        /// hand, round the body (never nearer the spine than the jacket and a fist) so the hand passes round the hip, the
+        /// elbow out and back. Its drawn place moves the hand a few cm up or down the back and across it
+        /// </summary>
+        void BackHands()
+        {
+            if (!Board) return;
+            var spine = Rig[B.Spine];
+            for (int a = 0; a < 2; a++)
+            {
+                float w = Mathf.Clamp01(carry[a][(int)Carriage.Back].x) * (1 - Mathf.Clamp01(armUp[a].x));
+                if (w < 1e-3f) continue;
+                float side = a == ArmCarriage.Left ? -1 : 1; // the left arm hangs at -x
+                var d = carriage.Draw(a);
+                float x = carriage.BackArm == a ? side * BACK_ONE_X : side * (BACK_HAND.x - (float)d.BackAcross);
+                Transform up = Rig[ARM[a]], lo = Rig[FORE_ARM[a]], hand = Rig[HAND[a]];
+                var goal = Bent(new Vector3(x, BACK_HAND.y + (float)d.BackUp, BACK_HAND.z), spine.InverseTransformPoint(up.position),
+                    lo.localPosition.magnitude, hand.localPosition.magnitude);
+                var from = spine.InverseTransformPoint(hand.position);
+                var bent = (lo.position - (up.position + hand.position) / 2).normalized; // FK's elbow
+                var back = spine.TransformDirection(new Vector3(side * BACK_POLE.x, BACK_POLE.y, BACK_POLE.z)).normalized;
+                var target = spine.TransformPoint(RoundTheBody(from, goal, w));
+                RiderIK.TwoBoneArm(up, lo, hand, target, Vector3.Slerp(bent, back, w));
+                // an elbow the solve put in the body's side (a twisted chest brings a shoulder forward) goes again, aimed
+                // straight out of the body where it was
+                var e = spine.InverseTransformPoint(lo.position);
+                if (Section(e) < ELBOW_OUT)
+                    RiderIK.TwoBoneArm(up, lo, hand, target, spine.TransformDirection(new Vector3(e.x + side * 0.05f, 0, e.z)).normalized);
+            }
+        }
+
+        /// <summary>
+        /// the hand's place moved up the back until the shoulder reaches it with the elbow bent ELBOW_BENT: a nearly straight
+        /// arm cannot swing its elbow out of the body's side (a tuck's twisted chest brings a shoulder forward and far from it).
+        /// `a` and `b` are the upper arm's and forearm's lengths (m)
+        /// </summary>
+        static Vector3 Bent(Vector3 goal, Vector3 shoulder, float a, float b)
+        {
+            float reach2 = a * a + b * b + 2 * a * b * Mathf.Cos(ELBOW_BENT * D2R);
+            float dx = goal.x - shoulder.x, dz = goal.z - shoulder.z, flat = dx * dx + dz * dz;
+            if (flat >= reach2 || (goal - shoulder).sqrMagnitude <= reach2) return goal;
+            goal.y = Mathf.Max(goal.y, shoulder.y - Mathf.Sqrt(reach2 - flat));
+            return goal;
+        }
+
+        /// <summary>a point's place against the jacket's section round the spine (the bone's frame): 1 on it, over 1 outside</summary>
+        static float Section(Vector3 p) =>
+            Mathf.Sqrt(p.x * p.x / (BODY_HALF_W * BODY_HALF_W) + p.z * p.z / (BODY_HALF_D * BODY_HALF_D));
+
+        /// <summary>
+        /// `w` of the way from `a` to `b` (the spine bone's frame) round its y axis, kept outside the jacket's ellipse plus a
+        /// fist, so a hand on its way behind the back goes round the hip rather than through it
+        /// </summary>
+        static Vector3 RoundTheBody(Vector3 a, Vector3 b, float w)
+        {
+            float ta = Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg;
+            float t = (ta + Mathf.DeltaAngle(ta, Mathf.Atan2(b.x, b.z) * Mathf.Rad2Deg) * w) * D2R;
+            float sin = Mathf.Sin(t), cos = Mathf.Cos(t), clear = 1 / Section(new Vector3(sin, 0, cos));
+            float r = Mathf.Lerp(new Vector2(a.x, a.z).magnitude, new Vector2(b.x, b.z).magnitude, w);
+            // only the way round is held out: the goal itself sits on the back, already clear
+            r = Mathf.Max(r, clear * Mathf.Sin(Mathf.PI * w));
+            return new Vector3(sin * r, Mathf.Lerp(a.y, b.y, w), cos * r);
+        }
     }
 }

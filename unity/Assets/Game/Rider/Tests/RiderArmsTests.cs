@@ -9,7 +9,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
 {
     /// <summary>
     /// The snowboarder's arm carriages through the shipped RiderView: the T flat out, hands behind the back on a calm
-    /// glide, low cruising, raised on a charge; two raises in a row and the two arms differ; the same ride draws the same.
+    /// glide and in a straight tuck, hands and elbows clear of the modelled jacket, low cruising, raised on a charge; two
+    /// raises in a row and the two arms differ; the same ride draws the same; the arm's IK keeps the pose's elbow hinge.
     /// </summary>
     public sealed class RiderArmsTests
     {
@@ -23,29 +24,31 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             made.Clear();
         }
 
-        RiderView View()
+        RiderView View(string model = null)
         {
             var root = new GameObject("arms check");
             made.Add(root);
-            return new RiderView(root.transform);
+            var view = new RiderView(root.transform);
+            if (model != null) view.SetLook(RiderLook.FromOutfit(new Dictionary<string, object> { ["model"] = model }));
+            return view;
         }
 
-        /// <summary>a rider on a flat plane at `speed` straight along +y, the sim not stepped: only the view and the place move</summary>
-        static Rider Held(double speed)
+        /// <summary>a rider on a flat plane at `speed` along +y from x, the sim not stepped: only the view and the place move</summary>
+        static Rider Held(double speed, double x = 0)
         {
             var r = new Rider(new PlaneGround(0), null);
             r.Surface.Groomed = 1;
-            r.Reset(0, 0, 0);
+            r.Reset(x, 0, 0);
             r.Vy = speed; r.Speed = speed;
             return r;
         }
 
-        static void Ride(Rider r, RiderView view, float seconds)
+        static void Ride(Rider r, RiderView view, float seconds, bool tuck = false)
         {
             for (float t = 0; t < seconds; t += Dt)
             {
                 r.Y += r.Vy * Dt;
-                view.Update(r, Dt, false, false);
+                view.Update(r, Dt, tuck, false);
             }
         }
 
@@ -72,25 +75,6 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         [Test]
-        public void HandsBehindTheBackOnACalmGlide()
-        {
-            var r = Held(4);
-            var view = View();
-            Ride(r, view, 3);
-            Assert.AreEqual(Carriage.Back, view.ArmsCarriage);
-            int back = 0;
-            for (int a = 0; a < 2; a++)
-            {
-                float behind = Behind(view, a);
-                TestContext.WriteLine($"arm {a}: heading {view.ArmCarriageOf(a)}, hand {behind:F2} m behind the chest bone");
-                if (view.ArmCarriageOf(a) != Carriage.Back) continue;
-                back++;
-                Assert.Greater(behind, 0.17f, "the hand behind the back, clear of the jacket");
-            }
-            Assert.Greater(back, 0, "at least one hand behind the back");
-        }
-
-        [Test]
         public void LowWhileCruisingAndRaisedOnACharge()
         {
             var r = Held(9);
@@ -100,7 +84,7 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.Less(Mathf.Max(Out(view, 0), Out(view, 1)), 30, "low at the sides");
             r.JumpCharge = 1;
             Ride(r, view, 1);
-            Assert.Greater(view.ArmsUp, 0.9f, "out for balance before a takeoff");
+            Assert.Greater(view.ArmsUp, 0.55f, "out for balance before a takeoff, as far as this raise reaches");
         }
 
         /// <summary>both upper arms' angles 0.3 s into a raise by a charge, after a calm second</summary>
@@ -136,6 +120,78 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             }
             Vector2 a = Run(), b = Run();
             Assert.Less((a - b).magnitude, 1e-3f);
+        }
+        /// <summary>
+        /// the gap (m) from a bone's joint to the nearest of the modelled jacket's posed vertices, negative when the joint is
+        /// on the inside of that vertex's surface
+        /// </summary>
+        static float ClearOfTheJacket(RiderView view, B bone)
+        {
+            var core = view.Rig.body.Find("body core").GetComponent<SkinnedMeshRenderer>();
+            var baked = new Mesh();
+            core.BakeMesh(baked, true);
+            var pos = baked.vertices;
+            var nrm = baked.normals;
+            var toWorld = core.transform.localToWorldMatrix;
+            var hand = view.Rig[bone].position;
+            float best = float.MaxValue, side = 1;
+            foreach (int i in new HashSet<int>(baked.GetTriangles((int)RiderRig.M.Jacket)))
+            {
+                var v = toWorld.MultiplyPoint3x4(pos[i]);
+                float d = Vector3.Distance(v, hand);
+                if (d >= best) continue;
+                best = d;
+                side = Mathf.Sign(Vector3.Dot(toWorld.MultiplyVector(nrm[i]), hand - v));
+            }
+            Object.DestroyImmediate(baked);
+            return side * best;
+        }
+
+        [TestCase(4, 1, false, TestName = "hands behind the back on a glide, clear of the jacket")]
+        [TestCase(20, 2, true, TestName = "hands behind the back in a straight tuck, clear of the jacket")]
+        public void HandsBehindTheBackClearOfTheJacket(double speed, double x, bool tuck)
+        {
+            var r = Held(speed, x);
+            var view = View("v3");
+            Ride(r, view, 4, tuck);
+            Assert.AreEqual(Carriage.Back, view.ArmsCarriage, "this place draws the hands behind the back");
+            var spine = view.Rig[B.Spine];
+            for (int a = 0; a < 2; a++)
+            {
+                B up = a == ArmCarriage.Left ? B.LeftArm : B.RightArm, lo = a == ArmCarriage.Left ? B.LeftForeArm : B.RightForeArm;
+                B hand = a == ArmCarriage.Left ? B.LeftHand : B.RightHand;
+                float clear = ClearOfTheJacket(view, hand);
+                // the elbow against the torso's section in the lower back's frame (tools/rider_model/garments.py JACKET_KEYS
+                // at the chest: 0.226 m half width, 0.166 m behind); over 1 is outside it
+                var e = spine.InverseTransformPoint(view.Rig[lo].position);
+                float elbow = Mathf.Sqrt(e.x * e.x / (0.226f * 0.226f) + e.z * e.z / (0.166f * 0.166f));
+                TestContext.WriteLine($"arm {a}: {view.ArmCarriageOf(a)}, raised {view.ArmsUp:F2}, in the lower back's frame shoulder " +
+                    $"{spine.InverseTransformPoint(view.Rig[up].position)}, elbow {spine.InverseTransformPoint(view.Rig[lo].position)}, " +
+                    $"hand {spine.InverseTransformPoint(view.Rig[hand].position)}, hand {clear:F3} m off the jacket, " +
+                    $"elbow {elbow:F2} of the torso's section out");
+                Assert.AreEqual(Carriage.Back, view.ArmCarriageOf(a), "both hands");
+                Assert.Greater(Behind(view, a), 0.1f, "behind the back");
+                Assert.Greater(clear, 0.02f, "the hand outside the jacket, not in it");
+                Assert.Greater(elbow, 1.2f, "the elbow out beside the body, not in the jacket's side");
+            }
+        }
+
+        [Test]
+        public void ArmIKKeepsThePosesElbowHinge()
+        {
+            var view = View();
+            Ride(Held(9), view, 1);
+            Transform up = view.Rig[B.LeftArm], lo = view.Rig[B.LeftForeArm], hand = view.Rig[B.LeftHand];
+            Quaternion upQ = up.rotation, loQ = lo.rotation;
+            var target = hand.position;
+            var pole = lo.position - (up.position + hand.position) / 2;
+            RiderIK.TwoBoneArm(up, lo, hand, target, pole);
+            TestContext.WriteLine($"arm solve: upper {Quaternion.Angle(upQ, up.rotation):F2} deg, " +
+                $"forearm {Quaternion.Angle(loQ, lo.rotation):F2} deg off FK");
+            Assert.Less(Quaternion.Angle(upQ, up.rotation), 1, "the arm's solve to FK's own hand is FK");
+            Assert.Less(Quaternion.Angle(loQ, lo.rotation), 1);
+            RiderIK.TwoBone(up, lo, hand, target, pole);
+            Assert.Greater(Quaternion.Angle(upQ, up.rotation), 90, "the leg's solve turns an arm half round");
         }
     }
 }

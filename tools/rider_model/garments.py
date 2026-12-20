@@ -175,6 +175,12 @@ def jacket_body():
     return Loft(JACKET_KEYS, n=JACKET_N, round_r=0.015, disp=_jacket_disp)
 
 
+# the shoulder's cap over each sleeve's top (x, y, z centre and radii, m): the torso tapers in steeply above the chest, so
+# without it the sleeve's flat top stood out beside it like a pad and the shoulder read as a tube stuck to a vest
+DELTOID = ((0.19, 0.0, 1.415), (0.09, 0.085, 0.075))
+deltoids = both_sides(lambda p: ellipsoid(p, *DELTOID))
+
+
 def jacket():
     body = jacket_body()
     hem_hollow = Loft(JACKET_KEYS, n=JACKET_N, cap=(False, False), disp=lambda z, th: _jacket_disp(z, th) - 0.016)
@@ -191,6 +197,7 @@ def jacket():
         core = body(p)
         c = smax(collar(p), z - collar_top(y), 0.012)
         d = smin(core, c, 0.025)
+        d = smin(d, deltoids(p), 0.04)
         h = smax(smin(hood(p), hood_roll(p), 0.03), -hood_dip(p), 0.02)
         d = smin(d, h, 0.03)
         placket = np.maximum(np.maximum(np.abs(p[:, 0]) - PLACKET_HALF, core - 0.006), y)
