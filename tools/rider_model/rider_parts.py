@@ -220,7 +220,9 @@ def cloth_jacket(p):
     r2 = np.maximum(x * x + y * y, 1e-9)
     groups = {"HemLeft": share * (x > 0) * x * x / r2, "HemRight": share * (x < 0) * x * x / r2,
               "HemFront": share * (y < 0) * y * y / r2, "HemBack": share * (y > 0) * y * y / r2}
-    hood = (ellipsoid(p, (0, 0.142, 1.47), (0.18, 0.08, 0.15)) < 0) & (p[:, 1] > 0.09)
+    # the hood lies between the shoulder blades: 14 cm either side, so the shoulder line's back, which runs out under the
+    # hood's sides, sways with the sleeve beside it and not on the hood's chain
+    hood = (ellipsoid(p, (0, 0.142, 1.47), (0.14, 0.08, 0.15)) < 0) & (p[:, 1] > 0.09)
     hood_along = np.clip((HOOD_PIVOT_Z - z) / (HOOD_PIVOT_Z - HOOD_FREE_Z), 0, 1) * hood
     groups["Hood"] = HOOD_SHARE * hood_along
     return groups, np.maximum(along, hood_along)
