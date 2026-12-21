@@ -13,6 +13,7 @@ namespace SnowboardAnywhere.Game.EditorTests
     /// LOD0's one-quad cards past the mid edge (TreeRenderer.midCards): at Mid-Vail Wildwood looking east, the LOD0 trees
     /// past 300 m move to the mid draws, the picture barely changes, and the rocks after the trees' draws still draw. On
     /// the GPU, needs packs/vail.
+    /// The scene keeps StillCapture's flat light: the test compares renders of one scene, so the light is not under test.
     /// </summary>
     public sealed class TreeMidCardsTests
     {

@@ -10,7 +10,7 @@ Fails (exit 1) on:
     (the whole map is checked, since a PR that deletes or renames code is what breaks a pointer).
 Warns only (exit 0), as a GitHub annotation, when the PR adds a URL parameter (game/src/core/params.ts),
 changes a key binding (the key tables in game/src/ui/Settings.ts) or adds a game/tools script, and
-touches neither README.md nor the developer guide (docs/developer-guide.md and its docs/dev/ pages; "Docs travel
+touches neither README.md, docs/game-guide.md nor the developer guide (docs/developer-guide.md and its docs/dev/ pages; "Docs travel
 with the change").
 Only the PR's diff and commits are read, so older text on main never fails a PR. Standard library only.
 """
@@ -28,7 +28,7 @@ TRAILERS = [
 ]
 PARAM_READ = re.compile(r"""\bp\.(get|has)\(\s*['"]([a-z0-9_]+)['"]""")
 KEY_CODE = re.compile(r"""['"](Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Space|Backspace|Enter|Escape|Shift(Left|Right)|Alt(Left|Right)|Control(Left|Right)|Tab)['"]""")
-DOCS = {"README.md", "docs/developer-guide.md"}
+DOCS = {"README.md", "docs/game-guide.md", "docs/developer-guide.md"}
 WIKI_MAP = "docs/wiki-map.md"
 POINTER = re.compile(r"`([^`\s#]+(?:/[^`\s#]*|\.[A-Za-z]+))(?:#([^`]+))?`")
 

@@ -51,6 +51,12 @@ namespace SnowboardAnywhere.Game.EditorTools
         /// <summary>the game options (-nomoguls, -debug moguls, -roadsOnSnow, -snowdepth, ...)</summary>
         public GameOptions Options => RunOptions.Current;
 
+        /// <summary>the view being shot as the spot names it: for a chase view the rider's x, y and heading, not the camera's</summary>
+        public EyePose View { get; set; }
+
+        /// <summary>the -quality and -newsnow pairing being shot (the game's look at that Detail and New snow), or null</summary>
+        public StillConditions Conditions { get; set; }
+
         /// <summary>The ground height under the eye for this view, in metres; a step that moves the eye sets it.</summary>
         public double Ground { get; set; }
     }

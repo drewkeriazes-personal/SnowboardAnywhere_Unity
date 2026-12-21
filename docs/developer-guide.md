@@ -1,6 +1,6 @@
 # Developer guide
 
-The detail behind the top-level README, one page per area under [dev/](dev/): setup, the C# conventions,
+The detail behind the top-level README, one page per area under [dev/](dev/). What the game does for a player, every key and setting, is the [game guide](game-guide.md). Here: setup, the C# conventions,
 each system's code and tools, tests, CI, releases, and the TS game's reference. The pipeline that builds resort packs is in
 [MapPacker-SnowboardAnywhere](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere) (EPIC-16). Process docs: [HANDOFF.md](HANDOFF.md)
 (start here: the read order, picking up a card, where the port stands), [BOARD.md](BOARD.md) (kanban), [workspace-and-sessions.md](workspace-and-sessions.md)
@@ -14,7 +14,7 @@ Each area has its own page under `dev/`, so changes to one area don't collide in
 | --- | --- |
 | [Setup](dev/setup.md) | Machine setup, opening the project, editors and the command-line builds. |
 | [C# conventions](dev/csharp-conventions.md) | [C# conventions](dev/csharp-conventions.md#c-conventions-feat-494) |
-| [Tests and checks](dev/testing.md) | [Unity tests and the CI license](dev/testing.md#unity-tests-and-the-ci-license-feat-464-u-90-decision-d7); [Spot stills, side stacks and the ride check](dev/testing.md#spot-stills-side-stacks-and-the-ride-check-feat-465-u-91); [Perf budgets](dev/testing.md#perf-budgets-feat-466-u-92); [Physics traces](dev/testing.md#physics-traces-feat-398) |
+| [Tests and checks](dev/testing.md) | [Unity tests and the CI license](dev/testing.md#unity-tests-and-the-ci-license-feat-464-u-90-decision-d7); [Spot stills, side stacks and the ride check](dev/testing.md#spot-stills-side-stacks-and-the-ride-check-feat-465-u-91); [Forest check](dev/testing.md#forest-check-feat-575); [Perf budgets](dev/testing.md#perf-budgets-feat-466-u-92); [Physics traces](dev/testing.md#physics-traces-feat-398) |
 | [CI](dev/ci.md) | [Checks in CI](dev/ci.md#checks-in-ci); [TS CI](dev/ts-game.md#ci-in-the-ts-repo) |
 | [Releases](dev/releases.md) | [Releases](dev/releases.md#releases) |
 | [Unity jobs on Drew's PC](pc-runner.md) | Unity verify, Player build, Unity stills and the release's build job from the Actions tab, on the self-hosted runner `sba-pc-unity` (FEAT-512): setup, the tray, the safety model, dispatching, taking it offline; the GPU round (pending GPU checks of merged PRs, one run, one page of sliders, Drew's marks) |

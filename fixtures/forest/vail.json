@@ -1,0 +1,11 @@
+{
+ "pack": "vail",
+ "source": "The lidar canopy share (3 m or taller) round the Back Bowls sign, measured on the raw lidar for BUG-131 (drewkeriazes-personal/MapPacker-SnowboardAnywhere#114), and Drew's band for the crown cover drawn on High, about 5% either side of it, in his words there: 0.169 to 0.187 at 250 m, 0.245 to 0.271 at 600 m.",
+ "points": [
+  {
+   "name": "back-bowls-sign", "x": -726, "y": 490.3,
+   "lidar": { "250": 0.178, "600": 0.258 },
+   "band": { "250": [0.169, 0.187], "600": [0.245, 0.271] }
+  }
+ ]
+}

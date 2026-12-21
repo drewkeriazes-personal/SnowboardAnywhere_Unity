@@ -12,6 +12,7 @@ namespace SnowboardAnywhere.Game.EditorTests
     /// The far trees kept out of the SSAO prepass (TreeRenderer.ssaoReach): at Mid-Vail Wildwood looking east, on a 4x MSAA
     /// target as the game's frame is, the picture is the same to the pixel, and the occlusion, which reads the frame's own
     /// samples, hides as many trees as with every tree in the prepass. On the GPU, needs packs/vail.
+    /// The scene keeps StillCapture's flat light: the test compares renders of one scene, so the light is not under test.
     /// </summary>
     public sealed class TreeSsaoPrepassGpuTests
     {
@@ -61,7 +62,7 @@ namespace SnowboardAnywhere.Game.EditorTests
         }
 
         /// <summary>three frames, so the occlusion runs on a depth drawn under the setting being shot</summary>
-        static Texture2D Shoot(Camera cam, RenderTexture rt, TreeRenderer trees, out long[] drawn)
+        internal static Texture2D Shoot(Camera cam, RenderTexture rt, TreeRenderer trees, out long[] drawn)
         {
             trees.Tick(cam.transform.position);
             Object.DestroyImmediate(StillCapture.Render(cam, rt));

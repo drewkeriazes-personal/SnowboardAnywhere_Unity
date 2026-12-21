@@ -12,6 +12,7 @@ namespace SnowboardAnywhere.Game.EditorTests
     /// The tree draws go near first (TreeRenderer.nearFirst): the near cards, the one-quad cards, LOD1, LOD2, then the
     /// impostors, and at Mid-Vail Wildwood looking east, on a 4x MSAA target as the game's frame is, the picture is the same
     /// to the pixel as in the shader's own order. On the GPU, needs packs/vail.
+    /// The scene keeps StillCapture's flat light: the test compares renders of one scene, so the light is not under test.
     /// </summary>
     public sealed class TreeDrawOrderTests
     {

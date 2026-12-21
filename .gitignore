@@ -83,3 +83,6 @@ obj/
 
 # rider model renders and reference images stay local (C:/Users/Drew/Projects/SA_Unity/rider-model-renders)
 docs/compare/rider-model/
+
+# the forest check's two sides and its slider page (tools/forest_check.mjs)
+docs/compare/unity/forest-check/

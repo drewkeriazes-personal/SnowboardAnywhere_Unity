@@ -8,11 +8,13 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using SnowboardAnywhere.Game.Cameras;
 using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
+using SnowboardAnywhere.Game.Vfx;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Game.Terrain;
 using UnityEditor;
@@ -37,8 +39,12 @@ namespace SnowboardAnywhere.Game.EditorTools
         {
             Debug.Log($"StillCapture: options {Options}; {string.Join("; ", Options.Warnings)}");
             int code = 0;
+            List<StillConditions> conditions;
+            try { conditions = StillConditions.Parse(Args.Get("-quality"), Args.Get("-newsnow"), Options); }
+            catch (ArgumentException e) { Debug.LogException(e); conditions = new List<StillConditions>(); code = 1; }
             foreach (string spot in Options.Spot.Split(','))
-                try { code |= Capture(spot.Length > 0 ? spot : null); } catch (Exception e) { Debug.LogException(e); code = 1; }
+                foreach (var c in conditions)
+                    try { code |= Capture(spot.Length > 0 ? spot : null, c); } catch (Exception e) { Debug.LogException(e); code = 1; }
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
 
@@ -49,7 +55,8 @@ namespace SnowboardAnywhere.Game.EditorTools
             .OrderBy(s => s.Order).ThenBy(s => s.GetType().FullName, StringComparer.Ordinal)
             .ToList();
 
-        static int Capture(string spot)
+        /// <summary>one spot (or the -x -y -h pose) under one -quality and -newsnow pairing (null: the usual still)</summary>
+        static int Capture(string spot, StillConditions conditions)
         {
             string repo = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
             string compare = Args.Get("-compare"); // <compare>/<spot>/spot.json instead of docs/compare/<pack>/<spot>/
@@ -93,15 +100,26 @@ namespace SnowboardAnywhere.Game.EditorTools
             var stream = PackStream.Open(slug);
             Debug.Log($"StillCapture: pack {stream.Reader.Dir} build {stream.Reader.Meta.Build}, frame origin {WorldFrame.Origin}");
             var cam = MakeScene(stream, out var terrain, out var sky);
-            var scene = new StillScene(stream, cam, terrain, sky);
+            var scene = new StillScene(stream, cam, terrain, sky) { Conditions = conditions };
+            if (conditions != null)
+            {
+                Debug.Log($"StillCapture: {conditions}: trees {conditions.Trees}, forest {conditions.Forest}, "
+                    + $"shadows {conditions.Shadows}, new snow {conditions.SnowCover}");
+                sky.Sun.shadows = UI.GraphicsApply.SunShadows(conditions.Shadows, null).Item1; // Settings > Shadows
+                DrawDay(sky, Sim.SnowDay.mid, conditions.SnowCover);
+            }
             var steps = Steps();
             Debug.Log($"StillCapture: steps {string.Join(", ", steps.Select(s => s.GetType().Name))}");
             foreach (var step in steps) step.Setup(scene);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             sky.CloudTime = Args.Number("-cloudtime", 0);
-            foreach (var pose in poses)
+            foreach (var asked in poses)
             {
+                scene.View = asked;
+                var pose = asked.chase != null ? ChaseStill.Eye(new GroundNow(terrain), asked) : asked;
+                if (asked.chase != null)
+                    Debug.Log($"StillCapture: {asked.id} chase camera behind a rider at {asked} at {asked.chase} m/s: {pose}");
                 string weather = Options.Cover ?? pose.weather ?? "scattered";
                 var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
                 sky.SetWeather(cover, Options.ValleyFog);
@@ -115,7 +133,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 foreach (var step in steps) step.BeforeRender(scene, pose);
                 var tex = Render(cam, rt);
                 foreach (var step in steps) step.AfterRender(scene, pose);
-                string png = Path.Combine(outDir, $"eye-{pose.id}.png");
+                string png = Path.Combine(outDir, $"eye-{pose.id}{conditions?.Suffix}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());
                 File.WriteAllBytes(Path.ChangeExtension(png, ".jpg"), tex.EncodeToJPG(90));
                 Object.DestroyImmediate(tex);
@@ -123,6 +141,37 @@ namespace SnowboardAnywhere.Game.EditorTools
             }
             rt.Release();
             return code;
+        }
+
+        /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow, sky's hour, calm wind)</summary>
+        public static void DrawDay(SkyRig sky, Sim.SnowDay day, double newSnow)
+        {
+            double hour = sky.Clock.Hour(DateTime.UtcNow);
+            TerrainLook.SetSnowCover(newSnow, FallingSnow.CalmWind.x, FallingSnow.CalmWind.y);
+            TerrainLook.SetSkied(DaySnow.Skied(hour, day, newSnow), DaySnow.Spring(day));
+            TerrainLook.SetSnowpack(Sim.Snowpack.snowpackState(sky.Clock.Month, day, newSnow));
+        }
+
+        /// <summary>the ridden ground with its tiles loaded as it is read (TerrainLod.GroundNow), for a chase view's run-in</summary>
+        sealed class GroundNow : Sim.IGround
+        {
+            readonly TerrainLod terrain;
+            readonly Sim.IGround sim;
+
+            public GroundNow(TerrainLod t)
+            {
+                terrain = t;
+                sim = t.Moguls.Ground;
+            }
+
+            public double groundHeight(double x, double y, double z = double.NaN) => terrain.GroundNow(x, y);
+            public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN) => sim.groundNormal(x, y, o, z);
+            public double mogulAmp(double x, double y, bool render, double[] line) => sim.mogulAmp(x, y, render, line);
+            public double wornAt(double x, double y) => sim.wornAt(x, y);
+            public double[] maskSample(double x, double y, double[] o) => sim.maskSample(x, y, o);
+            public double[] exposureAt(double x, double y, double[] o) => sim.exposureAt(x, y, o);
+            public int coarseFallbacks => sim.coarseFallbacks;
+            public bool physicsSampling { get => sim.physicsSampling; set => sim.physicsSampling = value; }
         }
 
         static ArgumentException Required(string option) =>
@@ -144,7 +193,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             return ok;
         }
 
-        /// <summary>the eye camera, terrain and buildings under U-11's flat sun and fill (the snow, boot and terrain tools' stills)</summary>
+        /// <summary>the eye camera, terrain and buildings under U-11's flat sun and fill, with no sky pass and so no tone mapping:
+        /// for renders that measure rather than show (the seam check's clear-colour holes, tests comparing two renders) and
+        /// for saved bench scenes, which can't carry a SkyRig. A still meant to look as the game does takes the sky overload.</summary>
         public static Camera MakeScene(PackStream stream, out TerrainLod terrain)
         {
             var cam = Eye();

@@ -1,0 +1,335 @@
+# Game guide
+
+Everything the game does, for players and for the agents and developers who change it. The short version is the [README](../README.md); installing is [PLAY.md](../PLAY.md). How each system is built is on its page under [dev/](developer-guide.md). Things only the browser game had (its dev server, browser cache settings, Chrome's DualSense extras, `npm run get` and `npm run host`) are in the [TS repo's README](https://github.com/drewkeriazes-personal/SnowboardAnywhere/blob/main/README.md).
+
+## The mountain
+
+Real mountains rebuilt at 1:1 from public data: lidar terrain, real trees, and the actual lifts, runs and buildings from OpenStreetMap. The published resorts are Vail, Breckenridge and Big Sky.
+
+RIDE plays in the full resort: the production terrain with its moguls and tree wells, the forest (snow shakes off the trees you brush), the sky and its weather, the lifts and their lift lines, the buildings, roads and bridges (you can ride the bridge decks), SLOW signs, landmarks and the boundary rope, the board's spray and tracks, the rider's body, the ride sounds and the music.
+
+1. **People.** Skier pairs stand chatting on the runs (sometimes right in the middle) and snowboarders sit taking in the view, the same people in the same places as in the browser game. Ride into one and you crash, as into a tree.
+2. **Other riders.** With Settings > Map and world > Other riders on (off by default), skiers and snowboarders ride the runs around you, few on the blacks and crowds on the greens at the base. They turn and brake like real riders (no sharper than a 40 degree lean, at cruising speeds), leave ski lines or a board's trench near you, and ease aside to give way to you; touching one brushes you past without a crash. Settings > Map and world > Rider density picks Few, Normal or Busy (twice Normal, up to 80 around you). With the crowd on, the HUD adds a row under the stats: `riders <live>/<target> drawn <n>`.
+3. **SLOW signs** stand at the side of green and blue runs where they merge into another run or come into the base area (never on blacks, never up high).
+4. **The boundary rope.** An orange rope on posts marks the resort's outer edge. You can duck it, but about one time in 30 the yeti wakes behind you.
+5. **Lift signs.** Each lift's name sign floats over its loading point, seen through the mountain from up to 1.5 km; the one you can board pulses (Settings > Lift markers).
+6. **Peak names.** The names of peaks and towns stand on the horizon where nothing hides them (Settings > Peak names; hidden in a storm).
+7. **Landmarks** (Vail's Back Bowls gateway) show as gold diamonds with their names on the full map and the minimap.
+
+Not yet in the Unity build: the storm piling up new snow as you ride, and touch controls.
+
+## Modes
+
+Picked on the main menu's cards or in Esc > Mode.
+
+### Free ride
+
+Drops you at the resort's start, which the menu names (Vail's is just above the Legendary Back Bowls arch), or at your map drop-in.
+
+### Time trial
+
+1. You start just above the start gate of the course nearest the resort's start. The clock starts as you cross the start gate's line, with a big GO.
+2. Where courses share a start, see-through lanes fork to a gate per course and the panel says which way is which.
+3. The start and finish gates stand; courses finishing near each other share one finish sign. Walls mark the course's 50 m off-course limit, and light columns mark the finish and the next checkpoint.
+4. With Settings > Gameplay > Time trials on, the gates stand in every mode, and T takes you to the nearest course start.
+5. Best times and ghosts are kept for each Jump height, so Realistic and Arcade runs never race each other; changing it mid-run cancels the run. Arcade's glade-assisted bests are kept apart from unassisted ones.
+
+**The ghost.** Your best run rides alongside as a ghost, in the style picked in Settings > Gameplay > Time trial > Ghost style. Each leaves a trail that fans out as a cone off its board:
+
+| Style | Look |
+| --- | --- |
+| Ice (default) | glazes an icy path and throws snow spray |
+| Heavenly | stands in a pillar of light with sparkles; a gold trail that fades over 8 s |
+| Fire | flames, embers and a flickering light on the snow; its path burns for a second behind it |
+| Shadow | a pool of darkness, a bank of dark smoke and a dark trail that fades over 8 s (a saved Smoke loads as Shadow) |
+
+Settings > Gameplay > Time trial > Ghost abilities (off by default) makes the paths change your ride for the run:
+
+1. Ice's path is fast with little grip, between 0.5 m snow banks that build behind the ghost. They are solid snow you ride like a luge run: they turn your board along the run and never launch it. Come in hard and you ride over and drop off the far side.
+2. Heavenly's gold line pushes you along.
+3. Fire burns its path down to bare soil, rock and grass that lasts the run, slows you and scrapes like rock.
+
+Off, the trails are looks only (Fire's path lies on unmelted snow) and your bests race the plain mountain.
+
+The ghost carries a marker over its head (pinned to the screen's edge when it is out of view) with its gap along the course and its speed. The time trial panel shows the live gap (green ahead, red behind, the arrow showing whether it is closing or opening), and a whoosh and a flash mark each pass. Starting or restarting a course that has a ghost clears your old tracks, so you both start on clean snow; Free ride keeps them.
+
+### Outrun
+
+You start at the resort's start with the Abominable on your tail (normal: reach the base). Caught, it eats you. F (L3 on a pad) boosts once the adrenaline bar has filled. The pause menu's Mode page holds Outrun's options.
+
+## Riding
+
+### Jumps and tricks
+
+1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way; with no wind-up, steering spins nothing in the air).
+2. In the air, W / S flip front / back. You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
+3. Shift grabs in the air.
+4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way.
+5. Rocks: on Realistic a rock never launches you. With enough speed and a line that is not too steep you ride up and over it, scraping; otherwise it stops you like a tree. On Arcade a rock is a kicker that sends you from your speed.
+6. Glades: on Arcade a baked glade line helps you ride it, with a gentle pull along the line while you head down it and a speed check before a turn too tight for your speed. Steering out of the line is never fought. Realistic rides the line as it is.
+
+### Hard carve
+
+Hold Shift while you steer. The rider drops low, drives the edge in to 80 degrees and lays over with the inside hand dragging, for the tightest turn the board allows (about 3 to 4 m at 22 mph on a groomer, against about 5 m steering normally). Commit first: roll onto the edge, then press.
+
+1. Pressed from flat at speed, or on ice, the edge lags behind the turn, so the tail skids out wide and scrubs speed.
+2. Badly overdone (pressed from straight at about 45 mph on a groomer or in tracked-out chop, less on ice) it washes out and you go down on your hip (toeside) or your butt (heelside).
+3. Only in deep powder does the board plane instead, a deep surfy turn.
+4. Every hard carve slows you, a skidded one more. Steering without Shift is unchanged.
+
+### Presses
+
+Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows above the rider (low in the middle of the view in first person) with a needle that drifts toward the nose or the tail, faster the longer you hold, the faster you go and the bumpier the snow.
+
+1. Keep it in the green with W / S (or the left stick up / down, which is analog).
+2. Off the loaded end (the cross) the board catches and you fall over that end, or stall when slow. Off the other end (the bar) the board drops flat.
+3. There is no time limit: a long press only needs quicker, finer corrections. Let go any time to end it cleanly.
+4. Hold the press key through a trick to land straight into the press ("Backside 360 to nose press").
+5. A toast gives the press time and distance, with your best for the resort.
+6. Settings > Gameplay > Press balance: Easy, Normal, Hard or Off (the Feel presets set it too).
+
+### Skating
+
+Hold X on the flat. The rider unclips the back foot and pushes with it, and clips back in on letting go (or at about 20 km/h, or on a slope over 20 degrees). One-footed the steer is weak, and jump, tuck, brake, squat and presses are off.
+
+### Switch
+
+Land a 180, or slide back down the hill tail first, and you ride switch until you turn round again with another 180 or by stopping and sliding off the other way. The HUD shows SWITCH, and spins are named on landing ("Backside 180", "Switch frontside 360"). Settings > Gameplay > Stance: Regular (left foot forward) or Goofy (right foot forward).
+
+### On foot
+
+B (L3 on a pad) straps out when you are nearly stopped and back in standing still, anywhere (by a lift too: it never boards). E does too, away from the lifts. On foot, W / A / S / D walk, Shift sprints and Space climbs, leaving bootprints. The rider carries the board at the side (up on the shoulder sprinting, low with a hand on the snow scrambling), or the skis on the shoulder with the poles. The HUD shows the snow and how deep the boots sink.
+
+### Snowboard or skis
+
+B on the menu, or the resort card, switches Snowboard / Skis (skis and poles on the rider).
+
+### Crashes
+
+Crash at speed and the body tumbles and slides on down the hill: a long way on a steep pitch, sooner to a stop on a gentle one or on the flat, further on ice and less in powder or slush. A trunk or a rock still stops you, and off a cliff band you fall. You get up once the slide has slowed to a walk (or after about 6 s at most). The Assisted and Off fall line settings shorten the slide.
+
+## The snow
+
+The snow changes how the board rides.
+
+1. Groomers are fast and grippy.
+2. Off the groomers, north-facing bowls, high ground, the trees and anything under a storm hold powder: the board slows and floats, turns come round wider, and the nose sinks and digs in when you are slow. The board sits down in the snow, tail low and nose up, deeper the deeper the snow and the slower you go; the nose floats up as you pick up speed.
+3. A tail press (Z) lifts the nose out and keeps your speed, and is easier to hold. A nose press (Q) buries the nose, slows you and pulls you over it.
+4. Open off-piste gets tracked out into chop as the day goes on and rattles the board.
+5. In the trees beside the black and gladed runs, riders have worn narrow lines like bobsled runs, with the scraped snow piled on the outside of the bends: side hits to bank into or pop off.
+6. High exposed ridges are wind-scoured ice, and spring mornings leave the groomers icy: the edge holds less and skids sooner.
+7. Low sunny faces turn to slush in the afternoon, heavy and slow.
+8. Settings > Conditions (Snow conditions: Fresh, Mid-season or Spring; New snow; Weather; Time of day) changes all of it.
+
+The HUD says what the snow under you is and what it is doing, in plain words: `Powder 14 in · floating`, `Powder 16 in · bogging down, nose sinking`, `Moguls 4 ft · Ice · edges skittering`, `Chop · bumpy`, `Slush · heavy and slow`, `Groomed · in the trees`. Depth and mogul size are in inches and feet, or cm and metres with Settings > Map and world > Units on metric.
+
+**The snow moves.** Carving in powder cuts a deep, board-wide trench (a groomer keeps its shallow groove), the snow around your tracks and footprints sags, and a hockey stop piles a ridge of pushed snow. Hard turns throw spray: light wisps on a groomer, clouds that hang and drift in powder, a burst when you land. Settings > Graphics > Snow dents turns the sag off (so does the Low preset).
+
+**Trees.** Brush a snow-loaded spruce or fir and the snow drops off its boughs in a puff (more after a storm, most on a snow ghost, none in spring). The boughs you hit stay green until the snow builds back over a few minutes, and a tree you just shook has less to drop. Slam into the trunk and the whole tree shakes off all its snow. In deep snow the spruce and fir sit in tree wells: the snow dips round the trunk, up to a metre deep in midwinter, where the low boughs kept it off. Ride close and the board drops in. There are none on the groomers, and they are shallow in spring.
+
+## Lifts
+
+E (Triangle / Y) rides a lift from inside its gold ring (about 28 m round the base) or its lift line.
+
+1. The prompt names the lift. Two or more lifts in reach open a list: up / down, then E or Enter.
+2. E again skips to the top; holding W runs the lift at 5x.
+3. On a chair you sit in your own chair, facing up the line with your board hanging from your front foot. In a gondola you sit on the back bench with your board in the rack outside the door, and strap back in when you step out at the top.
+4. Opening the map does not stop a lift: the ride carries on behind it.
+
+## Cameras
+
+C (D-pad up) cycles chase, close, far, cinematic, first person, helmet cam and free fly.
+
+1. ` toggles free fly. The rider waits while the camera flies: W / S / A / D or the arrows, Q / E down / up, Shift fast.
+2. G (R3) looks behind, in every camera. Alt, the right mouse button or the right stick look around. A click in first person or free fly locks the mouse to look.
+3. Settings > Camera holds the start camera, Field of view and See-through trees (on by default: in the third-person cameras a tree that hides you or your line ahead turns see-through; trees off to the side stay solid, and a tree you are about to hit stays solid).
+4. Camera shake, speed lines, Widen view with speed and first person shake start off, and the goggle frame barely shows (the lens tint stays); turn them on under Camera.
+
+**Goggle lens.** First person looks through the lens set in Settings > Camera > Goggle lens; the helmet cam is untinted. In flat light (a storm, overcast, deep shade) the snow's bumps, rollers and dips are hard to see. A warm lens (Rose, Orange, Yellow) cuts the blue and brings their shape back, Yellow most of all in a storm. The mirrored lenses (Green, Blue, Purple) darken the view for sunny days, Clear is for night, and Auto picks one for the weather and the time of day. Lens strength scales the effect. Your rider wears the same lens, and the outfit presets each come with one.
+
+## The map
+
+M (D-pad right or a touchpad click) opens the map while riding; "or drop in from the map" opens it from the menu.
+
+1. From the menu it opens in the 3D mountain view. M while riding reopens the view you last left (the 2D map the first time).
+2. **2D map:** click, or Cross under the crosshair, to drop in. Scroll, + / - or R2 / L2 zoom; drag or the left stick pans; Home or 0 resets.
+3. V, △ (Y) or the gold 3D MOUNTAIN VIEW button in the top corner switches to the mountain view (2D MAP to go back; the button shows the pad's △ / Y once you use a pad).
+4. **Mountain view:** a 3D view of the whole resort over the real terrain, with the lifts, runs, piste lines, peaks, mountain lodges and you (the red dot). Drag to turn round it, right drag or WASD to move, scroll or Q / E to zoom, arrows to turn and tilt, Home for the whole resort, Tab / Shift Tab through the drop zones, Enter to drop. On a pad: left stick moves, right stick turns and tilts, R2 / L2 zoom, L1 / R1 step through the drop zones, Cross drops in, △ back to the 2D map.
+5. **Drop zones** come from the resort's own data: every lift top (blue), the named peaks (gold), the top of every named run (purple) and the time trial starts (yellow flags; a drop there rides that course). Zoom in to see ones packed close; hover one (or Tab to it) to see what it holds. Click one and the camera flies down, waits until the snow and the trees are in, then you land facing downhill and ride on. Example: the top of Blue Sky Basin on Vail is M, then the Skyline Express Lift dot (it holds Earl's Express top and Battle Mountain too).
+6. A drop-in is where the next Free ride or Outrun starts (the menu says "Continues at your map drop-in", with "reset to resort start" beside it).
+7. Esc, M or ○ closes the map, also mid flight. Paused mid time trial, the full map shows the ghost's dot.
+
+**The minimap** in the bottom right shows 900 m round you, north up: the nearest lift names, the lift you can board (a gold ring), a time trial's route and finish flag with the ghost's dot, and in Outrun the monsters and the base, those past the rim pinned to it. P (D-pad left) shows the piste lines.
+
+## The HUD and the run card
+
+1. The HUD shows speed, height, slope and what the snow is doing, the run you're on, top speed, vertical and distance, toasts for tricks and presses, the time trial panel with its splits and an arrow to the finish, and Outrun's distance and score with its end card.
+2. The top right corner lists the keys for what you are doing (riding, in the air, by a lift, on a lift, in an Outrun chase; the controller's buttons after you use one).
+3. After a real descent (60 m or more of vertical, ended by boarding a lift, stopping for 4 s or restarting) a run card shows time, top speed, distance, vertical, longest air, biggest drop, max g, the named runs ridden, your line on a little map and today's totals. Personal bests are kept per named run. Click the card to dismiss it; it hides itself after 10 s.
+4. R held restarts: a ring fills for 0.6 s, so a brushed key does not end the run.
+
+## Replay and rewind
+
+K (Create on a pad, or the pause menu's Replay) opens the replay viewer on the last 30 s you rode.
+
+| Key | Action |
+| --- | --- |
+| Space | play / pause |
+| arrows | scrub, change the speed (0.25x to 2x) |
+| C | follow, trackside or free camera |
+| H | hide the HUD |
+| - / = | zoom |
+| , / . | move the sun |
+| P | save a shot of the view without the HUD to `shots` in your user folder |
+| K or Esc | close |
+
+Holding Backspace rewinds along the ride; let go and you carry on from the last moment you were on the snow (not mid-air or crashed). Either one stops a time trial run, and a replayed pass shakes the trees without taking their snow.
+
+## Menus
+
+Menus work with the keyboard, a gamepad or the mouse: arrows or the D-pad move, Enter / Space or Cross / A select, Esc or Circle / B go back (and resume from pause). The hint bar at the bottom shows the keys or buttons for whichever you used last. The main menu's Controls button opens your current bindings.
+
+**Main menu.** It sits over the live resort (on Vail, the ridge behind the Legendary Back Bowls gateway, with the attract ghosts riding through in their takes' outfits, on boards or skis), with the title naming the place and the resort's numbers. RIDE (or Enter / Space) starts the mode picked on the cards along the bottom; "or drop in from the map" picks a spot first. The resort card switches Snowboard / Skis (B on the keyboard, Square / X on a pad); Change resort is the last card. Settings, Controls and Credits sit in the top corner. The menu shows at once over a still of the view while the resort loads behind it (a slim bar in the corner), then fades into the live view; RIDE pressed early waits for the load. The menu's view uses its own weather and time of day (on Vail, a bluebird February morning, like the photo the gateway was built from); yours apply when you ride, or straight away if you change one in the menu's Settings. Quit to main menu comes back here without reloading.
+
+**Pause (Esc, Options / Start or PS).** The left column names where you are and shows this run's time, distance, vertical and top speed. Then Resume, Restart, Map, Mode, Replay and Settings, and quick toggles for the camera, weather, time of day and music (left / right change them at once). Weather opens (Enter, A, a click, or right past its last sky) to Snow, New snow and Valley fog, the same settings as Settings > Conditions; B / Esc closes the group. Mode picks Free ride, a time trial course (nearest start first, with how far away each is; the gates stay on for the session) or Outrun with its options. Quit to main menu sits in the hint bar and takes two presses.
+
+## Settings
+
+Settings opens full screen: categories on the left (Gameplay, Controls, Camera, Graphics, Conditions, Map and world, Audio, Rider, Accessibility, Credits), the settings in the middle, and what the focused one does on the right. Every setting the browser game has is there and saved (in the save folder, under the same `settings` JSON). The ones whose part of the game is not ported yet are kept, and the detail panel says so.
+
+| Settings key (pad) | Action |
+| --- | --- |
+| Q / E (L1 / R1) | previous / next category |
+| left / right | change the focused setting |
+| Enter / Space (Cross / A) | toggle it, or step to the next choice |
+| R (Square / X), twice | reset the category (Reset all is under the categories) |
+| V (Triangle / Y), hold | peek at the game (from the pause menu) |
+| Esc (Circle / B) | clear the search, then close (with graphics changes waiting, it asks Apply or Discard first) |
+
+1. The search box finds a setting in any category.
+2. **Graphics** has presets (Low, Medium (the default), High, and Ultra: High plus cascaded shadows at full resolution; the detailed trees reach 800 m on High, 400 m on Medium and 200 m on Low, simple cones beyond) over its advanced options, and a Frame cap (30, 60 or Uncapped). The game draws the settings you pick and never lowers them on its own. The preset and the advanced options (Detail, Shadows, Cascaded shadows, Trees, Forest, Resolution, Snow dents) wait, marked Pending, until you press **Apply** at the bottom of Graphics; a short loading screen covers the rebuild. Leaving Settings with changes waiting asks Apply or Discard. Everything else, the Frame cap included, applies at once.
+3. **Gameplay** has Feel presets (Arcade, Realistic), Jump height, Press balance, Stance, Ride, invert steer, Time trials and Outrun options, and Saves > Import, which reads a browser save export (the Windows file dialog, or a path typed in the row).
+4. **Rider:** the model (Original, the built-in rider and the default, with a v1 look tick that draws it as the first modelled snowboarder; or Model v3, the modelled snowboarder; they switch live, and the ghost and the people take it too), outfit colours, pieces (Head: helmet, beanie, hood or bare; Hands: gloves or mitts) and fit (Top: shell, puffy, hoodie or tall tee; Bottom: baggy by default, shell or slim; One-piece puts the pants in the jacket's colour). Each row lists only what the picked model can wear (the modelled riders: a helmet, and a beanie and mitts on v3, in one fit).
+5. **Controls:** two slots per action (click a slot, press a key, a button or the right mouse button; Delete clears it). Pause and the free fly movement keys are fixed. The squat-only slot squats without grabbing. The controller part has vibration on / off and its strength, the stick and trigger dead zones, the look speed and invert look Y.
+6. **Accessibility** has UI scale and Reduce motion (camera shake, first person shake and speed lines off together).
+7. Opened from the pause menu, changes show at once behind the screen, with the frame rate in the corner.
+
+## Controllers
+
+A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, menus included. The hints, prompts and settings show the buttons of the controller in use (PlayStation shapes on a DualSense or DualShock); press a key and they switch back to the keyboard.
+
+| DualSense (Xbox) | Action |
+| --- | --- |
+| left stick | steer; up / down tuck and brake, and balance a press |
+| R2 / L2 (RT / LT) | tuck / brake (analog: past the trigger dead zone, the further you pull the deeper the tuck and the harder the brake; a light L2 checks your speed, a full one stops you) |
+| ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin) |
+| □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
+| ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
+| △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |
+| R1 / L1 (RB / LB) | nose / tail press |
+| right stick, R3 | look around, look behind |
+| L3 | strap in or out, anywhere; boost while Outrun runs |
+| D-pad up / left / down | camera / piste lines / next song |
+| D-pad right or touchpad click | map (pad keys under The map) |
+| Create (Select) | replay viewer |
+| Options (Start) or PS | pause |
+
+In menus the D-pad or left stick moves, ✕ picks, ○ goes back (resumes from the pause menu), L1 / R1 switch the settings categories, and left / right change a setting.
+
+**DualSense on Windows.** The game talks to a DualSense directly, over USB or Bluetooth: rumble on its own motors, the lightbar, the adaptive triggers, the gyro and the touchpad (Unity alone gives only rumble and the lightbar, and only over USB). Pair it in Windows Settings > Bluetooth or plug it in; the game finds it within a couple of seconds. Programs that also drive the controller (Steam Input, DSX, DS4Windows) can fight over the lightbar and rumble, so close them if it misbehaves. `SnowboardAnywhere.exe -dualsenseTest` opens a test panel: each motor, lightbar colours, each trigger effect, and a live gyro, accelerometer, touch and button readout. On macOS these extras are not built yet (FEAT-486). Code: [The ride > DualSense extras](dev/ride.md#dualsense-extras-feat-462-u-79).
+
+**Rumble:** crashes, landings (harder the harder you land), time trial checkpoints, and the Outrun monster's footsteps as it closes in. Under that, a light background rumble while riding over bumps, chop and rock at speed off the groomers (none on groomed snow, softer at a crawl). Holding a press hums, then beats faster and harder as the needle nears either end: a heavy rumble when it is about to catch the loaded end (ease off), a light buzz when the board is about to drop flat (lean in more).
+
+**Input display:** Settings > Controls > Input display (off by default) shows your input low in the middle of the view while riding: both sticks (the dashed ring is the stick dead zone), how far each trigger is pressed (the tick is the trigger dead zone), the buttons, and the steer the rider gets with the actions held. The steer is analog on the stick and all or nothing on A / D, and the display shows the difference. With no controller it shows the keys, steer and W / S as the left stick.
+
+## Music
+
+The four stations' tracks (Ska-punk, Melodic house, Metal and Lofi hip-hop, about 166 MB) are a download of their own, so game updates stay small.
+
+1. The main menu offers it once (**Download music**); Settings > Audio > Music download does the same any time. Until then each station plays the built-in jukebox. Once installed the tracks are credited in Settings > Credits and in the download's `CREDITS.md`.
+2. To install a downloaded music zip instead, set `SBA_MUSIC_BUNDLE` to its path before starting the game, then press Download music.
+3. **Your own music:** put tracks in your music folder (`%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\music` on Windows, `~/Library/Application Support/SnowboardAnywhere/SnowboardAnywhere/music` on a Mac, or any folder named by `SBA_MUSIC`). When it has music it plays instead of the stations' download; empty or missing, the download plays (or the jukebox, before it is installed). Use a `playlist.json` in the shipped layout, or one subfolder per playlist (`ska`, `house`, `metal`, `hiphop` or a station's name fill that station; any other name is a playlist of its own). Formats: `.ogg`, `.wav`, `.mp3`, `.aif` / `.aiff`. A station with no files plays the jukebox.
+4. **N** (D-pad down) skips to the next song while riding, on the map or in a replay (on the menus D-pad down only moves). Each song shows its name for 4 s.
+5. The playlist, Music source, Music volume, Mute and Effects volume come from Settings > Audio (Lofi hip-hop at half volume by default). Behind the pause menu the effects stop and the music plays quieter. No Spotify.
+
+## Resorts
+
+Resort packs are not in the game's zip or this repo; [MapPacker-SnowboardAnywhere](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere) builds and publishes them.
+
+**First run.** With no resort on this PC the game opens on "No resorts yet", the resort list over a plain background (Vail's row picked first). Pick one to download it; when it is in, the menu opens over it. With no internet it says it could not reach the resort list, with Retry. A resort picked earlier that is no longer on disk opens the same screen as "Resort not found". Later starts open the last resort you rode.
+
+**Change resort** (the last card on the main menu) opens the resort list:
+
+1. The resorts on this PC first, with Ride. "Needs rebuild" marks a pack built here in an older format, or one you built or copied in yourself in a format with no current release. "Needs a newer game" marks a pack newer than the game reads. "Update (size)" shows when a newer release of one you downloaded is out, also when yours is in an older format.
+2. Then every published resort you don't have, with "Download (size)". A download shows its progress on its row (pick the row again to cancel); when it is unpacked, the game reloads into that resort.
+3. **Find a resort** filters the list by name.
+4. The star at the end of a row makes that resort a favorite: favorites list first, under Favorites, and stay starred. They are saved with your other saves, so a browser save export brings its favorites. With the keyboard or a controller, press right on a row to reach its star, then Enter or A.
+5. A preview pack (it did not pass the resort quality gate) carries a Preview badge on its row, its toast and the menu's resort card.
+
+**Where packs live.** Downloaded packs go in your user folder (`%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\packs` on Windows, `~/Library/Application Support/SnowboardAnywhere/SnowboardAnywhere/packs` on a Mac), never in the game's folder, so an update keeps them. Offline, put a pack in a `packs` folder beside the game (`packs/vail/meta.json`), or start it with `-packs <folder>`. `SBA_PACKS` adds a folder of packs for development.
+
+**From the command line:**
+
+```
+gh release download synth/v5 -R drewkeriazes-personal/MapPacker-SnowboardAnywhere -p synth.zip   # then unzip into packs/synth
+gh release list -R drewkeriazes-personal/MapPacker-SnowboardAnywhere                              # what is published
+```
+
+To ride a pack you built in MapPacker before it is published, point `SBA_PACKS` or `-packs` at MapPacker's `packs` folder, or copy the pack folder in.
+
+**Release toasts.** A new release of the resort you are riding is not swapped in under you: its toast offers **Download and ride**. A pack you built yourself that is older than the published one gets a toast on the right at start: **Replace** deletes yours and installs the published pack, **Keep mine** leaves it.
+
+### Build it (maintainers)
+
+Signed in as a maintainer, with the Build it service running on this PC (`dotnet run --project dotnet/SnowboardAnywhere.BuildIt`; setup in [App > Build it](dev/app.md#build-it-the-companion-service-and-the-build-watch-feat-458-u-75)), typing three or more letters in Find a resort also lists ski areas from OpenSkiData that are not packed yet, each with its region, runs and lifts and a **Build it** button that starts the build in MapPacker's GitHub Actions.
+
+1. Ski areas the search found but can't build yet (no runs or lifts mapped, or no OpenStreetMap or Skimap.org id) are counted on a line under the matches.
+2. The row then follows the build, also with the panel closed or the game reopened: Queued, Checking data hosts, Building (resolve, fetch, build, report, publish), Publishing, then Published, No change or Failed, with a link to its run or publish PR. A rebuilt resort shows the same on its Ride or Download row.
+3. When it is published the game downloads the pack and a toast on the right says "<Resort> is ready" with **Ride** and a close button, over the menu or while you ride. It never pauses the ride or takes the keys or the controller; click it with the mouse. Ride loads that resort at its start, as Change resort does.
+4. A build with no change, or a failed one, gets a toast too (the failed one links its run). Each build is announced once, also across restarts.
+5. Everyone else gets the name filter only.
+6. Environment variables: `SBA_BUILDIT_URL` (the game: where the service is, default `http://127.0.0.1:5246`), and for the service `SBA_BUILDIT_PORT`, `SBA_MAPPACKER`, `SBA_PYTHON` and `SBA_FIREBASE_ADMIN_KEY`.
+
+### How a resort gets built
+
+A Python pipeline in MapPacker downloads public data for a resort (USGS 1 m lidar, NAIP imagery, LANDFIRE vegetation, OpenStreetMap), turns it into a pack of height tiles, masks, trees and features, and publishes it; the game downloads the pack and streams it. One command there takes a resort's name to a published pack (`add_resort.cmd "<name>"`); its README has the rest. The pack layout both repos follow is MapPacker's [`docs/pack-format.md`](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere/blob/main/docs/pack-format.md).
+
+## Play on another computer
+
+There is no host server: the other computer runs its own copy of the game and reads the packs from a shared folder on the PC that has them.
+
+1. On the PC with the packs, share the `packs` folder read-only once (an admin PowerShell; `packs` is the share name):
+   ```
+   New-SmbShare -Name packs -Path C:\Users\Drew\Projects\SA_Unity\packs -ReadAccess Everyone
+   ```
+2. On the other computer, start the game with that share as its pack folder:
+   - **Windows:** `SnowboardAnywhere.exe -packs \\<PC name>\packs` (a shortcut with that target works too).
+   - **Mac:** Finder > Go > Connect to Server, `smb://<PC name>/packs`, then `SnowboardAnywhere.app/Contents/MacOS/SnowboardAnywhere -packs /Volumes/packs`.
+
+Notes:
+
+1. The packs stream over the network as you ride, so wired or good wifi helps the first ride of an area. Everything else (rendering, settings, saves, best times) is on the other computer.
+2. The PC's network must be set to **Private** (Windows does not share files on a Public network), and both computers on the main network, not a guest one.
+3. `-packs` takes any folder, so a pack folder on a NAS or a USB drive works the same way.
+4. Tested on Nov 30 through `\\localhost\C$` on the PC itself (every Unity test, including the play mode rides on Vail, passed with the packs read over the share); a real second PC is not tested yet.
+
+## Accounts
+
+Signing in is optional and changes nothing about riding: the game starts as a guest and plays everything. Sign in (Account once signed in) in the main menu's corner opens the account panel over the cards; `-accounts` opens it once the menu is up.
+
+1. GitHub signs in by a code you type at github.com/login/device (the panel opens it and copies the code). Or use an email and password.
+2. Signed in, the panel adds the other method to your account (Add GitHub, or Add email and password, which sends a link to verify the address) and signs out.
+3. The game stays signed in between runs until Sign out.
+
+Setup: [App > Accounts over the Firebase Auth REST API](dev/app.md#accounts-over-the-firebase-auth-rest-api-feat-461-u-78).
+
+## Command-line options and the dev console
+
+The browser game's URL parameters are command-line options with the same names: `SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather cirrus -time 16 -debug moguls`. Every option: [Command-line options](dev/command-line.md#command-line-options-and-the-dev-console-feat-463-u-80).
+
+1. F1 opens the dev console, which sets the live ones mid-game (`weather storm`, `time 16`, `help`).
+2. `-cam eye` holds the menu's camera at `-x -y -h -pitch -fov -eye` with TS's eye camera keys (click then mouse to look, W A S D walk, Q / E height, [ ] zoom, Shift faster, the right stick looks). P saves the shot, and with `-debug` Shift+P saves the view as the resort's menu shot.
+
+## Releases
+
+A release is one run of Actions > Release > Run workflow with the new version: it builds on Drew's PC, checks the zips, publishes them and copies them to [drewkeriazes/releases](https://github.com/drewkeriazes/releases) ([Releases](dev/releases.md#releases)).
