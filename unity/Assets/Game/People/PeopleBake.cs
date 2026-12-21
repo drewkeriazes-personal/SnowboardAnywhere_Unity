@@ -243,6 +243,9 @@ namespace SnowboardAnywhere.Game.People
                 var mats = r.sharedMaterials;
                 for (int sub = 0; sub < mesh.subMeshCount; sub++)
                 {
+                    // a rig mesh keeps a submesh per material slot below its last used one, empty where unused (the body's
+                    // Board slot): no colour of its own, or a cabin rider would bake an empty board submesh
+                    if (mesh.GetSubMesh(sub).indexCount == 0) continue;
                     Color32 c = mats[Mathf.Min(sub, mats.Length - 1)].GetColor("_BaseColor");
                     if (!bake.TryGetValue(c, out var into)) bake[c] = into = (new List<Vector3>(), new List<int>());
                     mesh.GetTriangles(tris, sub);
