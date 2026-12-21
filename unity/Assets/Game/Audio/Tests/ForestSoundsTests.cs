@@ -16,6 +16,7 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             try
             {
                 var fs = go.AddComponent<ForestSounds>();
+                fs.enabled = false; // else the Editor's audio thread calls Fill on the playing source too, racing the test's calls
                 fs.Init(1, default, default); // the creak alone, no wind under it
                 Assert.That(go.GetComponent<AudioSource>().outputAudioMixerGroup, Is.SameAs(GameMixer.Group("SFX")));
                 fs.Step(1 / 60.0, 1, 8, 0.1, 0);
@@ -49,6 +50,7 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             try
             {
                 var fs = go.AddComponent<ForestSounds>(); // Awake does not run in edit mode
+                fs.enabled = false; // else the Editor's audio thread calls Fill on the playing source too, racing the test's calls
                 var data = new float[512];
                 for (int i = 0; i < data.Length; i++) data[i] = 1;
                 fs.Fill(data, 2);
@@ -81,6 +83,7 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             try
             {
                 var fs = go.AddComponent<ForestSounds>();
+                fs.enabled = false; // else the Editor's audio thread calls Fill on the playing source too, racing the test's calls
                 fs.Init(1);
                 var data = new float[1024 * channels];
                 double[] energy = new double[channels];
@@ -105,6 +108,7 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             try
             {
                 var fs = go.AddComponent<ForestSounds>();
+                fs.enabled = false; // else the Editor's audio thread calls Fill on the playing source too, racing the test's calls
                 fs.Init(1, default, default);
                 Assert.That((fs.Wind.HasEar, fs.Wind.HasSough), Is.EqualTo((false, false)));
                 var data = new float[1024];
