@@ -51,7 +51,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void ALoadRidesThePressBalanceHoldsItsLeanAndIsNoPressTrick()
+        public void ALoadRidesThePressBalanceHoldsItsLeanAndCountsAsAPress()
         {
             var r = Loaded();
             var reports = new List<PressEnded>(); r.PressEnded += reports.Add;
@@ -63,7 +63,36 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Math.Abs(r.PressBalance), Is.GreaterThan(0.02), "the needle drifts");
             Release(r);
             Assert.That(!r.OnGround && !r.Pressing && !r.Loading, "the release pops and ends the load");
-            Assert.That(reports, Is.Empty, "a load is not reported as a press");
+            Assert.That(reports.Count == 1 && reports[0].How == PressEnd.Clean && reports[0].Dir == -1 && reports[0].Time > 1.0,
+                "the load counts as the tail press it is, ended clean by the pop");
+        }
+
+        [Test]
+        public void AShortLoadIsTooShortToCount()
+        {
+            var r = Riding();
+            var reports = new List<PressEnded>(); r.PressEnded += reports.Add;
+            Run(r, 0.3, In(lean: -1, jump: true));
+            Release(r, lean: -1);
+            Assert.That(!r.OnGround && reports.Count == 0, "a quick ollie is under the press floor (PressMinReport)");
+        }
+
+        [Test]
+        public void ACaughtLoadAndASwitchLoadReportAsTheirPress()
+        {
+            var r = Loaded();
+            var reports = new List<PressEnded>(); r.PressEnded += reports.Add;
+            Run(r, 4, In(lean: -1, balance: -1, jump: true), x => !x.Pressing);
+            Assert.That(reports.Count == 1 && reports[0].How == PressEnd.Slam && reports[0].Dir == -1, "caught: a tail press slam");
+
+            var s = Riding(deg: 0);
+            s.Vy = 8;
+            Run(s, 0.3, In(lean: -1, jump: true));
+            s.TurnRound(); s.Vx = -s.Vx; s.Vy = -s.Vy;
+            var sw = new List<PressEnded>(); s.PressEnded += sw.Add;
+            for (int k = 0; k < 40; k++) s.Update(S, In(balance: Math.Max(-1, Math.Min(1, -6 * s.PressBalance)), jump: true));
+            Release(s);
+            Assert.That(sw.Count == 1 && sw[0].Switch && sw[0].Dir == 1, "ridden switch: the heading's nose, marked switch");
         }
 
         [Test]
@@ -214,6 +243,10 @@ namespace SnowboardAnywhere.Sim.Tests
             r.Update(S, In(lean: -1, press: -1, jump: true));
             Assert.That(r.Pressing && !r.Loading && r.PressDir == -1, "a tail press now");
             Assert.That(r.PressBalance, Is.EqualTo(0.3).Within(0.05), "with the balance it had");
+            var reports = new List<PressEnded>(); r.PressEnded += reports.Add;
+            Run(r, 0.3, In(lean: -1, press: -1));
+            Run(r, 0.4, In());
+            Assert.That(reports.Count == 1 && reports[0].Dir == -1 && reports[0].Time > 0.9, "one tail press, the load's time with it");
         }
 
         [Test]

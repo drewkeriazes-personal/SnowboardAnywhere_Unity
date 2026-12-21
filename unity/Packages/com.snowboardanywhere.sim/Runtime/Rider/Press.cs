@@ -80,15 +80,14 @@ namespace SnowboardAnywhere.Sim
 
         static double PbGap(Rider r) => PbGapMin + r.Rng.next() * (PbGapMax - PbGapMin);
 
-        /// <summary>End the press (null: silently), keep the lean flat if it was lost, report it (not a load)</summary>
+        /// <summary>End the press or load (null: silently), keep the lean flat if it was lost, report it</summary>
         public static void EndPress(Rider r, PressEnd? how)
         {
             double dir = r.PressDir, t = r.PressT, d = r.PressDist;
-            bool load = r.Loading;
             r.Pressing = false; r.PressBalance = 0; r.Loading = false;
             if (how != null && how != PressEnd.Clean) { r.PressLock = dir; r.LeanTarget = 0; }
-            // a load is a jump's, not a press trick
-            if (how != null && !load && t >= PressMinReport) r.RaisePressEnded(new PressEnded(how.Value, dir, t, d, r.Switch, r.PressFrom));
+            // a load counts as the nose or tail press it is, popped, caught or dropped
+            if (how != null && t >= PressMinReport) r.RaisePressEnded(new PressEnded(how.Value, dir, t, d, r.Switch, r.PressFrom));
         }
     }
 }
