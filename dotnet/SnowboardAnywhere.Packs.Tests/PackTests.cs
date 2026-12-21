@@ -196,6 +196,34 @@ namespace SnowboardAnywhere.Packs.Tests
             Assert.That(lib.Local()["vail"].version, Is.EqualTo(1));
         }
 
+        /// <summary>TS getpackcheck: a `--from` copy of a MapPacker build (.from.json) is the player's own; only Replace takes it</summary>
+        [Test]
+        public async Task ACopyIsReplacedOnlyWhenAsked()
+        {
+            FakePack.Built(install, "vail", 1);
+            File.WriteAllText(Path.Combine(install, "vail", PackInstall.FROM_MARKER), "{\"from\":\"C:/MapPacker/packs/vail\"}");
+            Publish(("vail", 1, FakePack.Zip("vail")));
+            Assert.That(lib.Local()["vail"].copy, Is.True);
+            var j = await Get("vail");
+            Assert.That((j.phase, j.local), Is.EqualTo(("error", "copy")));
+            Assert.That(File.Exists(Path.Combine(install, "vail", PackInstall.FROM_MARKER)), "the copy is left");
+            j = await Get("vail", replace: true);
+            Assert.That(j.phase, Is.EqualTo("done"), j.error);
+            var now = lib.Local()["vail"];
+            Assert.That((now.copy, now.version), Is.EqualTo((false, (int?)1)), "Replace swaps in the release");
+        }
+
+        /// <summary>BUG-106: an older-format pack built here is still the player's own (an older catalog pack updates instead)</summary>
+        [Test]
+        public async Task AnOlderLocalBuildIsRefused()
+        {
+            FakePack.Built(install, "vail", 0);
+            Publish(("vail", 1, FakePack.Zip("vail")));
+            var j = await Get("vail");
+            Assert.That((j.phase, j.local), Is.EqualTo(("error", "built")));
+            Assert.That(lib.Local()["vail"].formatVersion, Is.EqualTo(0), "the old build is left");
+        }
+
         [Test]
         public async Task ADevPackIsShadowedNotTouched()
         {
