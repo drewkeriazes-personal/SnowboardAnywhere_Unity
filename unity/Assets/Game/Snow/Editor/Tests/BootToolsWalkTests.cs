@@ -10,7 +10,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
 {
     /// <summary>
     /// The bootprints check draws its stills as the game does, under the sky and its tone mapping, with no clipped white
-    /// patch on the snow (the flat sun burned one into the same slope's tracks stills). No TS walk log is kept, so this
+    /// patch on the snow (the flat sun burned one into the same slope's tracks stills), and with the rider, spray and trees
+    /// TS's walkcheck shoots on the game's page (SnowToolsRideTests.AssertDressed). No TS walk log is kept, so this
     /// replays TS's powder ride through the walk check: its keys and shots fit the walk log, with one on-board trace frame
     /// and no plants. On the GPU; ignored without packs/synth.
     /// </summary>
@@ -37,7 +38,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             File.WriteAllText(walk, "{" + OnBoard + text.Substring(text.IndexOf('{') + 1));
             try
             {
-                Assert.AreEqual(0, BootTools.Run(walk, outDir, SnowToolsRideTests.W, SnowToolsRideTests.H), "the walk check passes");
+                var dressed = SnowToolsRideTests.Dressed("BootTools",
+                    () => BootTools.Run(walk, outDir, SnowToolsRideTests.W, SnowToolsRideTests.H), out int code);
+                Assert.AreEqual(0, code, "the walk check passes");
+                SnowToolsRideTests.AssertDressed(dressed);
                 var stills = Directory.GetFiles(outDir, "powder_*.png");
                 Assert.That(stills.Length, Is.EqualTo(6), "a still at each of the log's six shots");
                 foreach (string png in stills)

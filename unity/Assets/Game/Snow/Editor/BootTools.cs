@@ -5,7 +5,8 @@
 //     -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.BootTools.Walk -logFile - -walk <log.json> -out <dir>
 //     [-packs <dir>] [-size 960x720] [-time <hour>] [-month <1..12>] [-weather <cover>] [-cloudtime <s>]
 // Stills render under the sky and its tone mapping, as the game and SnowTools.Ride: the log's hour and snow day, February,
-// scattered cloud (TS's defaults), cumulus at -cloudtime plus the walk's time.
+// scattered cloud (TS's defaults), cumulus at -cloudtime plus the walk's time; with the rider, its spray and the trees, as
+// TS's stills of the game's page (ReplayDressing), the rider view stepping the gait the prints come from.
 // 1. Trace: TS's own rider, frame by frame, into FootSteps: every plant against TS's (cm and frame).
 // 2. Replay: the same keys and strap press on the Unity sim with the tracks, the deformation and the prints; a still at
 //    each shot moment (<mode>_<shot>.png), the deformation window after the walk (deform_<mode>.png), the plants against
@@ -135,6 +136,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             SnowTools.DrawDay(sky, sw.day, wd.newSnow);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var input = new Sim.Input();
+            using var dress = new ReplayDressing(cam, sky, terrain, session, boots);
             foreach (var s in log.schedule)
             {
                 if (s.strap)
@@ -149,13 +151,15 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     input.Steer = s.steer; input.Tuck = s.tuck; input.Brake = s.brake;
                     session.Tick(Dt, input);
                     step++;
-                    boots.StepAlone(sim, Dt);
+                    dress.Frame(Dt, input); // steps the gait after step++, so a plant counts on this frame
                     SnowTrail.Frame(tracks, deform, sim, Dt, boots);
                     if (!shoot) continue;
                     var sh = log.shots[shot++];
                     StillCapture.Settle(terrain, cam);
+                    dress.Settle();
                     sky.CloudTime = cloudTime + step * Dt;
                     var tex = StillCapture.Render(cam, rt);
+                    Debug.Log($"BootTools: {log.mode} {sh.label} {dress.Report()}");
                     File.WriteAllBytes(Path.Combine(outDir, $"{log.mode}_{sh.label}.png"), tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
                     Debug.Log(F("BootTools: {0} {1} frame {2}: Unity rider x {3:F2} y {4:F2} z {5:F2} speed {6:F2}, on foot {7}, {8} prints; TS x {9:F2} y {10:F2} z {11:F2} speed {12:F2}; apart {13:F2} m",

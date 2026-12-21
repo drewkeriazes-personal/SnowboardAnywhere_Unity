@@ -7,11 +7,13 @@
         "SnowboardAnywhere.Game.Snow",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.Riding",
+        "SnowboardAnywhere.Game.Rider",
         "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Sky.Model",
         "SnowboardAnywhere.Game.Vfx",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Terrain",
+        "SnowboardAnywhere.Game.Trees",
         "SnowboardAnywhere.Game.Editor",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim"

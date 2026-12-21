@@ -5,11 +5,12 @@
 //     -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SnowTools.Ride -logFile - -ride <log.json> -out <dir>
 //     [-packs <dir>] [-size 960x720] [-nodeform] [-time <hour>] [-month <1..12>] [-weather <cover>] [-cloudtime <s>]
 // Stills render under the sky and its tone mapping, as the game: the log's hour and snow day, February, scattered cloud
-// (TS's defaults), cumulus at -cloudtime plus the ride's time. TS's powder log: fixtures/snow/powder-ride.json.
+// (TS's defaults), cumulus at -cloudtime plus the ride's time; with the rider, its spray and the trees, as TS's stills of
+// the game's page (ReplayDressing). TS's powder log: fixtures/snow/powder-ride.json.
 // Writes <mode>_<shot>.png and deform_<mode>_<shot>.png (the 64 m window, r depression, g lip) and logs "SnowTools:"
-// lines: the rider beside TS's at each shot, the trench across the track 3 m behind the rider from the 64 m target (12.5 cm
-// texels, as TS's probe) and from a 2 m capture of the same stamps at 2 mm texels (while moving), and the deformation
-// pass's GPU time.
+// lines: the rider beside TS's at each shot, what the still dressed (the rider's viewport point, live spray, the powder
+// hold, the trees), the trench across the track 3 m behind the rider from the 64 m target (12.5 cm texels, as TS's
+// probe) and from a 2 m capture of the same stamps at 2 mm texels (while moving), and the deformation pass's GPU time.
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -90,6 +91,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
 
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var input = new Sim.Input();
+            using var dress = new ReplayDressing(cam, sky, terrain, session);
             int step = 0, shot = 0;
             foreach (var s in log.schedule)
                 for (int k = 0; k < s.steps; k++)
@@ -99,13 +101,16 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     if (shoot) Aim(cam, session.Ground, sim, log.shots[shot], s);
                     input.Steer = s.steer; input.Tuck = s.tuck; input.Brake = s.brake;
                     session.Tick(Dt, input);
+                    dress.Frame(Dt, input);
                     SnowTrail.Frame(tracks, deform, sim, Dt);
                     step++;
                     if (!shoot) continue;
                     var sh = log.shots[shot++];
                     StillCapture.Settle(terrain, cam);
+                    dress.Settle();
                     sky.CloudTime = cloudTime + step * Dt;
                     var tex = StillCapture.Render(cam, rt);
+                    Debug.Log($"SnowTools: {log.mode} {sh.label} {dress.Report()}");
                     File.WriteAllBytes(Path.Combine(outDir, $"{log.mode}_{sh.label}.png"), tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
                     Debug.Log(F("SnowTools: {0} {1} step {2}: Unity rider x {3:F2} y {4:F2} z {5:F2} speed {6:F2} m/s edge {7:F0} deg snow {8} {9:F2} m; TS x {10:F2} y {11:F2} z {12:F2} speed {13:F2}; apart {14:F2} m",
