@@ -3,7 +3,10 @@
 // frame and every foot plant) and checks the port two ways. From the repo root, on the GPU (no -quit, no -nographics):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity
 //     -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.BootTools.Walk -logFile - -walk <log.json> -out <dir>
-//     [-packs <dir>] [-size 960x720]
+//     [-packs <dir>] [-size 960x720] [-time <hour>] [-month <1..12>] [-weather <cover>] [-cloudtime <s>]
+// Stills render under the sky and its tone mapping, as the game and SnowTools.Ride: the log's hour and snow day, February,
+// scattered cloud (TS's defaults), cumulus at -cloudtime plus the walk's time; with the rider, its spray and the trees, as
+// TS's stills of the game's page (ReplayDressing), the rider view stepping the gait the prints come from.
 // 1. Trace: TS's own rider, frame by frame, into FootSteps: every plant against TS's (cm and frame).
 // 2. Replay: the same keys and strap press on the Unity sim with the tracks, the deformation and the prints; a still at
 //    each shot moment (<mode>_<shot>.png), the deformation window after the walk (deform_<mode>.png), the plants against
@@ -16,6 +19,7 @@ using System.IO;
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
 using UnityEditor;
@@ -46,26 +50,31 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         public static void Walk()
         {
             int code = 1;
-            try { code = Run(); } catch (Exception e) { Debug.LogException(e); }
+            try
+            {
+                var (w, h) = Args.Size(960, 720);
+                code = Run(Args.Get("-walk"), Args.Get("-out") ?? ".", w, h);
+            }
+            catch (Exception e) { Debug.LogException(e); }
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
 
-        static int Run()
+        /// <summary>check the walk log at <paramref name="walkPath"/> on synth and write its stills (w x h) into <paramref name="outDir"/>;
+        /// 0 when every traced plant matches TS's</summary>
+        public static int Run(string walkPath, string outDir, int w, int h)
         {
-            var log = JsonUtility.FromJson<Log>(File.ReadAllText(Args.Get("-walk")));
-            string outDir = Path.GetFullPath(Args.Get("-out") ?? ".");
+            var log = JsonUtility.FromJson<Log>(File.ReadAllText(walkPath));
+            outDir = Path.GetFullPath(outDir);
             Directory.CreateDirectory(outDir);
-            var (w, h) = Args.Size(960, 720);
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var cam = StillCapture.MakeScene(PackStream.Open("synth"), out var terrain);
-            cam.fieldOfView = 70; cam.nearClipPlane = 0.05f; cam.farClipPlane = 20000;
+            var cam = SnowTools.SkyScene(log.start.world.hour, out var terrain, out var sky);
             var session = new RideSession(PackStream.Open("synth"));
             terrain.SetMoguls(log.start.moguls[0], log.start.moguls[1]);
             session.Ground.setMoguls(log.start.moguls[0], log.start.moguls[1]);
 
             bool traced = Trace(log, session);
-            Replay(log, session, cam, terrain, w, h, outDir);
+            Replay(log, session, cam, terrain, sky, w, h, outDir);
             return traced ? 0 : 1;
         }
 
@@ -107,8 +116,9 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         }
 
         /// <summary>the TS keys and strap press on the Unity sim, with stills, the plants and the deformation at each print</summary>
-        static void Replay(Log log, RideSession session, Camera cam, Terrain.TerrainLod terrain, int w, int h, string outDir)
+        static void Replay(Log log, RideSession session, Camera cam, Terrain.TerrainLod terrain, SkyRig sky, int w, int h, string outDir)
         {
+            double cloudTime = Args.Number("-cloudtime", 0);
             var sim = session.Rider;
             var deform = new SnowDeform();
             var tracks = new SnowTracks(session.Ground, new Material(Load("Tracks.shader")), new Material(Load("Stamp.shader")), deform);
@@ -123,8 +133,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             var sw = sim.SnowWorld;
             sw.hour = wd.hour; sw.storm = wd.storm; sw.newSnow = wd.newSnow; sw.zLow = wd.zLow; sw.zHigh = wd.zHigh;
             sw.day = (SnowDay)Enum.Parse(typeof(SnowDay), wd.day);
+            StillCapture.DrawDay(sky, sw.day, wd.newSnow);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var input = new Sim.Input();
+            using var dress = new ReplayDressing(cam, sky, terrain, session, boots);
             foreach (var s in log.schedule)
             {
                 if (s.strap)
@@ -139,12 +151,15 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     input.Steer = s.steer; input.Tuck = s.tuck; input.Brake = s.brake;
                     session.Tick(Dt, input);
                     step++;
-                    boots.StepAlone(sim, Dt);
+                    dress.Frame(Dt, input); // steps the gait after step++, so a plant counts on this frame
                     SnowTrail.Frame(tracks, deform, sim, Dt, boots);
                     if (!shoot) continue;
                     var sh = log.shots[shot++];
                     StillCapture.Settle(terrain, cam);
+                    dress.Settle();
+                    sky.CloudTime = cloudTime + step * Dt;
                     var tex = StillCapture.Render(cam, rt);
+                    Debug.Log($"BootTools: {log.mode} {sh.label} {dress.Report()}");
                     File.WriteAllBytes(Path.Combine(outDir, $"{log.mode}_{sh.label}.png"), tex.EncodeToPNG());
                     Object.DestroyImmediate(tex);
                     Debug.Log(F("BootTools: {0} {1} frame {2}: Unity rider x {3:F2} y {4:F2} z {5:F2} speed {6:F2}, on foot {7}, {8} prints; TS x {9:F2} y {10:F2} z {11:F2} speed {12:F2}; apart {13:F2} m",

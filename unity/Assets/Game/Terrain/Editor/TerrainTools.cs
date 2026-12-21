@@ -10,6 +10,10 @@
 //   ...TerrainTools.BuildScene (with -quit) writes Assets/Scenes/Terrain.unity: eye camera, sun, TerrainLod, TerrainRide.
 //   ...TerrainTools.BuildPlayer (with -quit) builds that scene to unity/Builds/TerrainBench/TerrainBench.exe (gitignored);
 //   run it with -packs <dir> [-speed 15] [-out log.json] for the hitch log (see TerrainRide).
+// All three keep StillCapture's flat light, not the sky: the seam check counts holes as clear-colour pixels and reads the
+// depth probe's pure green and red, and the sky's pass paints the sky into every far pixel and hazes the rest; its eye
+// still is context for the seam numbers, not a look compare (StillCapture's spots are). The bench saves its scene, and
+// SkyRig builds its clock, light and pass at run time (SkyRig.Create), so a saved rig would draw nothing.
 using System;
 using System.Collections.Generic;
 using System.IO;
