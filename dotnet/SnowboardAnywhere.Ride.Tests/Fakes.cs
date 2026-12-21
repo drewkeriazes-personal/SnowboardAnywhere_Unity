@@ -193,6 +193,7 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         public void PadIdle() => Log.Add("PadIdle");
+        public void MutePad() => Log.Add("MutePad");
         public void CountFps(float dt) => Log.Add("CountFps");
         public bool LiftPicking => Picking;
         public void PickerKey(bool pressed) => Log.Add("PickerKey");

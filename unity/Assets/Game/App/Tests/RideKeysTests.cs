@@ -250,6 +250,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             yield return Tap(Key.Escape);
             yield return null;
             Assert.False(Rides.Paused, "Esc resumes");
+            yield return CrossOnResumeIsNoJump();
 
             yield return Tap(Key.M);
             yield return null;
@@ -284,6 +285,51 @@ namespace SnowboardAnywhere.Game.App.Tests
             playing = music.queue[music.qi];
             yield return TapPad(GamepadButton.DpadDown);
             Assert.AreNotSame(playing, music.queue[music.qi], "in the replay viewer, D-pad down skips");
+        }
+
+        /// <summary>
+        /// Cross on the pause menu's Resume, still held, is no jump until let go and pressed again (TS padMute), while
+        /// Space held through the pause and Esc still charges one (keys are never muted). The rules are dotnet's
+        /// (PadMuteTests, RideMappingTests); this is the pad and keyboard through RideControls.
+        /// </summary>
+        IEnumerator CrossOnResumeIsNoJump()
+        {
+            yield return Tap(Key.Escape);
+            yield return null;
+            Assert.True(Rides.Paused, "Esc pauses");
+            _pad.MakeCurrent();
+            InputSystem.QueueStateEvent(_pad, new GamepadState(GamepadButton.South));
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.False(Rides.Paused, "Cross on the focused RESUME resumes");
+            Assert.False(Rides.Controls.Input.JumpHeld, "the Cross still held is no jump");
+            Assert.AreEqual(0.0, Rider.JumpCharge, "and charges none");
+            InputSystem.QueueStateEvent(_pad, new GamepadState());
+            yield return null;
+            Assert.False(Rides.Controls.Input.JumpHeld, "let go");
+            InputSystem.QueueStateEvent(_pad, new GamepadState(GamepadButton.South));
+            yield return null;
+            yield return null;
+            Assert.True(Rides.Controls.Input.JumpHeld, "pressed again, it is a jump");
+            InputSystem.QueueStateEvent(_pad, new GamepadState());
+            yield return null;
+
+            Keys(Key.Space);
+            yield return null;
+            Keys(Key.Space, Key.Escape);
+            yield return null;
+            Keys(Key.Space);
+            yield return null;
+            Assert.True(Rides.Paused, "Esc pauses with Space held");
+            Keys(Key.Space, Key.Escape);
+            yield return null;
+            Keys(Key.Space);
+            yield return null;
+            yield return null;
+            Assert.False(Rides.Paused, "Esc resumes");
+            Assert.True(Rides.Controls.Input.JumpHeld, "Space held through the pause still charges: keys are never muted");
+            Keys();
+            yield return null;
+            yield return null;
         }
 
         [UnityTest, Timeout(900000)]

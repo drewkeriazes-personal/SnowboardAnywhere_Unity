@@ -46,6 +46,8 @@ namespace SnowboardAnywhere.Game.App
         void RestartRing(double? fill);
         /// <summary>behind the pause menu: no rumble, triggers off</summary>
         void PadIdle();
+        /// <summary>the controller buttons held now read as up until let go (a menu press handing back to the ride, TS padMute)</summary>
+        void MutePad();
         /// <summary>a drawn frame for the frame rate readout (the HUD line, Settings over the pause)</summary>
         void CountFps(float dt);
 

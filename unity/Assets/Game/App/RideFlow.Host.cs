@@ -121,6 +121,7 @@ namespace SnowboardAnywhere.Game.App
 
         void IRideHost.RestartRing(double? fill) => _hud.restartRing.Update(fill);
         void IRideHost.PadIdle() => DualSenseService.Feedback.Idle();
+        void IRideHost.MutePad() => _controls?.MutePad();
         void IRideHost.CountFps(float dt) => CountFps(dt);
 
         bool IRideHost.LiftPicking => _lifts.Picking;
