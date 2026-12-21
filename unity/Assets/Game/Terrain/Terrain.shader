@@ -127,10 +127,10 @@ Shader "SnowboardAnywhere/Terrain"
             #define TREE_ASPECT 2.5
             #define CORD_FREQ 3.3
             #define PASS_W 4.2
-            // a park lane's corduroy: the finisher's fine ribs, 10 cm apart and shallow, so they read up close and in low sun
+            // a park lane's corduroy: the finisher's fine ribs, about 7 cm apart and shallow, so they read up close and in low sun
             // and fade out within a few metres (Commons: Wintersports terrain park P1391); the runs keep TS's 30 cm
-            #define CORD_FREQ_PARK 10.0
-            #define CORD_N_PARK 0.06
+            #define CORD_FREQ_PARK 15.0
+            #define CORD_N_PARK 0.04
             #define WORN_K 0.45
             #define TRK_BUSY 0.55
             #define SPRING_TINT float3(0.975, 0.955, 0.925)
