@@ -1,3 +1,4 @@
+using System.IO;
 using SnowboardAnywhere.Game.Options;
 using UnityEngine;
 
@@ -8,7 +9,8 @@ namespace SnowboardAnywhere.Game.App
     /// menu (or the first-run screen) has been up that long, then quits; `-menuPicker` opens Change resort once the menu is
     /// live; `-mapStill &lt;dir&gt;` saves the map and the mountain view; `-hudStill` and `-uiStill` are
     /// <see cref="HudStill"/> and <see cref="UiStill"/>; `-outrunSeed n` fixes every Outrun run's seed; `-inputView` turns
-    /// the input display on whatever the setting says; `-perf` is <see cref="PerfRun"/>.
+    /// the input display on whatever the setting says; `-perf` is <see cref="PerfRun"/>; `-loadFrames` is
+    /// <see cref="LoadFrames"/>.
     /// </summary>
     sealed class AppArgs
     {
@@ -20,6 +22,7 @@ namespace SnowboardAnywhere.Game.App
         public HudStill HudStill { get; }
         public UiStill UiStill { get; }
         public PerfRun Perf { get; }
+        public LoadFrames LoadFrames { get; }
         public uint? OutrunSeed { get; }
         /// <summary>live: the dev console may turn it on or off mid-ride</summary>
         public bool InputView => _options.InputView;
@@ -36,6 +39,7 @@ namespace SnowboardAnywhere.Game.App
             HudStill = HudStill.FromOptions(options);
             UiStill = options.UiStill is string dir ? new UiStill(dir) : null;
             Perf = PerfRun.FromOptions(options);
+            LoadFrames = options.LoadFrames is string frames ? new LoadFrames(frames) : null;
         }
     }
 
@@ -65,3 +69,35 @@ namespace SnowboardAnywhere.Game.App
         }
     }
 }
+
+    /// <summary>
+    /// -loadFrames &lt;dir&gt;: what a load shows, as it shows it (the menu's still, its crossfade to the live view), where the
+    /// stills above wait for the menu to settle. The screen every <see cref="Every"/>th frame from boot, until
+    /// <see cref="After"/> s after the menu goes live, then quit. It keeps the player's own profile and kept still.
+    /// </summary>
+    sealed class LoadFrames
+    {
+        const int Every = 10;
+        const float After = 3;
+
+        readonly string _dir;
+        int _frame;
+        float _liveAt = -1;
+
+        public LoadFrames(string dir)
+        {
+            _dir = dir;
+            Directory.CreateDirectory(dir);
+        }
+
+        public void Live() => _liveAt = Time.realtimeSinceStartup;
+
+        /// <summary>once a frame from boot; the file name carries the frame and the seconds since launch</summary>
+        public void Frame()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (_frame % Every == 0) ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"frame-{_frame:D5}-{now:F1}s{(_liveAt >= 0 ? "-live" : "")}.png"));
+            _frame++;
+            if (_liveAt >= 0 && now - _liveAt > After) Application.Quit();
+        }
+    }

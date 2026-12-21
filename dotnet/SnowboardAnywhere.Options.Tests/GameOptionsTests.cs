@@ -217,8 +217,8 @@ namespace SnowboardAnywhere.Options.Tests
             var terms = Args("-perf", "perf.json", "-perfTerms");
             Assert.That((perf.PerfAblate, perf.PerfTerms, terms.PerfAblate, terms.PerfTerms), Is.EqualTo((true, true, false, true)),
                 "the ablation and the terrain's terms are asked for apart");
-            var app = Args("-mapStill", "maps", "-dualsenseTest");
-            Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest), Is.EqualTo((0, "maps", true)),
+            var app = Args("-mapStill", "maps", "-dualsenseTest", "-loadFrames", "frames");
+            Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest, app.LoadFrames), Is.EqualTo((0, "maps", true, "frames")),
                 "the App's and the pad's own flags");
             Assert.That(Args("-noocclusion", "-midcards", "2000", "-ssaoreach", "1e8").Warnings, Is.Empty, "the tree tools' flags pass through");
         }
