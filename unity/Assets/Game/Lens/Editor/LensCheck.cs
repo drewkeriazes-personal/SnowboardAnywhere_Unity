@@ -105,6 +105,15 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
             return bad == 0 ? 0 : 1;
         }
 
+        // EyePose is a struct, so Find would hand an unknown -view a zeroed pose and shoot the wrong place
+        static EyePose SpotView(string spot, string view)
+        {
+            var poses = EyePose.FromSpot(Path.Combine(Repo, "docs", "compare", spot, "spot.json"));
+            int i = view == null ? 0 : poses.FindIndex(p => p.id == view);
+            return i >= 0 ? poses[i]
+                : throw new ArgumentException($"no view '{view}' in {spot}; have {string.Join(", ", poses.Select(p => p.id))}");
+        }
+
         public static void Bench()
         {
             try { StartBench(); }
@@ -115,8 +124,7 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
         {
             var o = RunOptions.Current;
             string spot = o.Spot.Length > 0 ? o.Spot : throw new ArgumentException("give -spot <pack>/<spot>");
-            var poses = EyePose.FromSpot(Path.Combine(Repo, "docs", "compare", spot, "spot.json"));
-            var pose = poses.Find(p => p.id == (o.View ?? poses[0].id));
+            var pose = SpotView(spot, o.View);
             var (w, h) = Args.Size(1280, 720);
             int n = (int)Args.Number("-bench", 300);
 
@@ -168,8 +176,7 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
         {
             var o = RunOptions.Current;
             string spot = o.Spot.Length > 0 ? o.Spot : "vail/china-bowl-north-rim";
-            var poses = EyePose.FromSpot(Path.Combine(Repo, "docs", "compare", spot, "spot.json"));
-            var pose = poses.Find(p => p.id == (o.View ?? poses[0].id));
+            var pose = SpotView(spot, o.View);
             var (w, h) = Args.Size(1280, 720);
             string outDir = Path.GetFullPath(Path.Combine(Repo, Args.Get("-out") ?? Path.Combine("shots", "lens")));
             Directory.CreateDirectory(outDir);
