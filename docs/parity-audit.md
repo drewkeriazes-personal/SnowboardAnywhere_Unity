@@ -2,7 +2,7 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at 47af70c8 (Dec 21, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10), refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422, and refreshed again at 47af70c8 in #677: every row of sections 2 to 5 was re-checked against `main` (each path, `file:line`, member and test it names is on `main`), drifted line numbers became member names, and the rows of closed cards were re-judged. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. In sections 2 to 4 one row is still open, the tree shade map (#716). What is left is mostly in section 5: 7 TS checks and tools are only partly ported, on two open cards (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. In sections 2 to 4 one row is still open, the tree shade map (#716). What is left in section 5 is one TS tool only partly ported, `treeperf` (#102, section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
@@ -606,11 +606,10 @@ Not determined by this audit: whether `mazecheck`'s cases are covered by `LiftTo
 
 The refresh at 47af70c8 (#677) found every row of the nine cards above done, and filed five cards for the TS checks and tools that are still partly ported, four of whose rows named a closed card (#470, #294, #169, #260) and thirteen none, so the compass (`tools/office/parity.mjs`) can count them.
 
-**What stands between this page and sign-off**, at 47af70c8 (8 rows, all on open cards; #734's five, #733's four, #736's two and #732's one are done):
+**What stands between this page and sign-off**, at 47af70c8 (2 rows, both on open cards; #734's five, #735's six, #733's four, #736's two and #732's one are done):
 
 | Card | Rows | What |
 | --- | --- | --- |
-| #735 FEAT-813 | 6 | Camera, lens and rider checks past stills: `glancecheck`, `lenscheck`, `switchcheck`, `aerial` and `views`, `brakeshot` and `carveshot`, `rider` |
 | #716 FEAT-796 | 1 | The tree shade map (section 4) |
 | #102 FEAT-479 | 1 | `treeperf`: the trees' own draw calls and triangles |
 
