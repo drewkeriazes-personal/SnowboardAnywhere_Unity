@@ -51,6 +51,9 @@ namespace SnowboardAnywhere.Game.Trees
         public IReadOnlyList<Layer> Layers { get; }
         public int Size { get; }
         public int CellCount => _cells.Count;
+        /// <summary>the last <see cref="Update"/> had nothing to redraw, and no cell has come or gone since: the map is settled
+        /// (with the sun down too, as it then draws nothing)</summary>
+        public bool Idle { get; private set; }
 
         /// <param name="size">px per side of each layer</param>
         public TreeShadeLayers(int size)
@@ -90,11 +93,16 @@ namespace SnowboardAnywhere.Game.Trees
         {
             _cells.Clear();
             _sunX = double.NaN;
+            Idle = false;
             foreach (var l in Layers) { l.Cx = l.Cy = double.NaN; l.Drawn = false; l.Dirty = true; }
         }
 
         /// <summary>the target's contents are gone (a lost render texture): every layer redraws</summary>
-        public void Invalidate() { foreach (var l in Layers) l.Dirty = true; }
+        public void Invalidate()
+        {
+            Idle = false;
+            foreach (var l in Layers) l.Dirty = true;
+        }
 
         /// <summary>
         /// Per tick, with the camera (x, y) and the unit vector toward the sun: the layer to redraw now, finest first and at most
@@ -102,6 +110,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// </summary>
         public int Update(double x, double y, double sunX, double sunY, double sunZ)
         {
+            Idle = true;
             if (sunZ < SunMin) return -1;
             if (double.IsNaN(_sunX) || _sunX * sunX + _sunY * sunY + _sunZ * sunZ < Math.Cos(SunTurn))
             {
@@ -116,6 +125,7 @@ namespace SnowboardAnywhere.Game.Trees
                 if (l.Dirty && pick < 0) pick = i;
             }
             if (pick < 0) return -1;
+            Idle = false;
             var p = Layers[pick];
             // on the texel grid, so a redraw lands on the same texels and nothing swims; a tie rounds up, as JS Math.round
             p.Cx = Math.Floor(x / p.Texel + 0.5) * p.Texel;
@@ -137,6 +147,7 @@ namespace SnowboardAnywhere.Game.Trees
 
         void Touch((double minX, double minY, double maxX, double maxY) c)
         {
+            Idle = false;
             foreach (var l in Layers) if (l.Drawn && !l.Dirty && Reaches(l, c)) l.Dirty = true;
         }
 

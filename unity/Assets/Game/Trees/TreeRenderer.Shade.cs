@@ -17,6 +17,9 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>the drawn trees' shadows past the shadow map; null when <see cref="shadeSize"/> is 0 or its shader is missing</summary>
         public TreeShade Shade { get; private set; }
 
+        /// <summary>no shade map, no sun to draw it from (<see cref="TickShade"/> skips it), or every layer drawn</summary>
+        bool ShadeSettled => Shade == null || RenderSettings.sun == null || Shade.Layers.Idle;
+
         void InitShade()
         {
             TreeShade.Off();

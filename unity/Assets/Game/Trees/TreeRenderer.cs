@@ -155,10 +155,11 @@ namespace SnowboardAnywhere.Game.Trees
         public void SetStreamPoints(double x, double y, double aheadX, double aheadY) =>
             (streamX, streamY, this.aheadX, this.aheadY) = (x, y, aheadX, aheadY);
 
-        /// <summary>kit baked, stream started, every cell in reach built, staged and uploaded</summary>
+        /// <summary>kit baked, stream started, every cell in reach built, staged and uploaded, and the shade map drawn round the
+        /// camera (it redraws one layer a tick, so a still taken before then shows it half drawn)</summary>
         public bool Settled => Kit != null && Stream != null && ticks > 1 && Stream.Building == 0 && staging.Count == 0 && Slots.Queued == 0
             && Slots.Held == 0
-            && Cover.Ready && (!clumpsOn || Clumps.Busy == 0);
+            && Cover.Ready && (!clumpsOn || Clumps.Busy == 0) && ShadeSettled;
 
         void Update()
         {

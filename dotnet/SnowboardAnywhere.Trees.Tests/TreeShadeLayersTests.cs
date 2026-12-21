@@ -34,6 +34,28 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         }
 
         [Test]
+        public void IdleOnceATickHasNothingToRedraw()
+        {
+            var s = new TreeShadeLayers(2048);
+            Assert.IsFalse(s.Idle, "a new map has every layer to draw");
+            for (int i = 0; i < 3; i++) { Tick(s); Assert.IsFalse(s.Idle, $"tick {i}: a layer drawn, maybe more to come"); }
+            Tick(s);
+            Assert.IsTrue(s.Idle, "the fourth tick draws nothing");
+            s.Add((0, 0), -500, -500, 1000, 5);
+            Assert.IsFalse(s.Idle, "a cell came: its shadows wait for a tick");
+            for (int i = 0; i < 4; i++) Tick(s);
+            Assert.IsTrue(s.Idle);
+            s.Remove((0, 0));
+            Assert.IsFalse(s.Idle, "a cell went");
+            Tick(s);
+            s.Invalidate();
+            Assert.IsFalse(s.Idle, "a lost target");
+            s = new TreeShadeLayers(2048);
+            s.Update(0, 0, 1, 0, 0.0);
+            Assert.IsTrue(s.Idle, "with the sun down it draws nothing, so nothing is left to wait for");
+        }
+
+        [Test]
         public void ALayerRecentresPastAFifthOfItsWidth()
         {
             var s = Drawn();
