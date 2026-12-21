@@ -133,7 +133,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             var sw = sim.SnowWorld;
             sw.hour = wd.hour; sw.storm = wd.storm; sw.newSnow = wd.newSnow; sw.zLow = wd.zLow; sw.zHigh = wd.zHigh;
             sw.day = (SnowDay)Enum.Parse(typeof(SnowDay), wd.day);
-            SnowTools.DrawDay(sky, sw.day, wd.newSnow);
+            StillCapture.DrawDay(sky, sw.day, wd.newSnow);
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var input = new Sim.Input();
             using var dress = new ReplayDressing(cam, sky, terrain, session, boots);
