@@ -81,6 +81,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("bridgeguess", OptionKind.Flag, false, "add the segment-chord bridge detector"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
+            new OptionSpec("noforestsound", OptionKind.Flag, true,
+                "no forest in the sound, for the A/B: no shelf or tail on the rider's sounds, no ear wind, sough or creaks"),
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
@@ -105,8 +107,6 @@ namespace SnowboardAnywhere.Game.Options
                 "the wind over the trees held at this many m/s in any weather (default: by the weather, gusting)", min: 0),
             new OptionSpec("unload", OptionKind.Number, false,
                 "how often trees near the rider let go of their snow in a gust, times the default; 0 off, 10 to see it (FEAT-523)", min: 0),
-            new OptionSpec("noforestsound", OptionKind.Flag, false,
-                "no forest sounds: the open ear wind, the bough sough and the bough creaks (the wind still blows the flakes)"),
             new OptionSpec("noclumps", OptionKind.Flag, false, "no clump impostors in the far forest (FEAT-292)"),
             new OptionSpec("clumpfar", OptionKind.Number, false, "metres the clump impostors reach at least; default 9000 (FEAT-292)", min: 0),
             new OptionSpec("lod0", OptionKind.Number, false, "metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low)", min: 0),
@@ -355,6 +355,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool BridgeGuess => Has("bridgeguess");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
+        public bool NoForestSound => Has("noforestsound");
         public bool ValleyFog => Has("valleyfog");
         public bool Csm => Has("csm");
         public bool NoCsm => Has("nocsm");
@@ -375,8 +376,6 @@ namespace SnowboardAnywhere.Game.Options
         public double? WindSpeed => Num("windSpeed");
         /// <summary>the tree unload rate multiplier, null for 1</summary>
         public double? Unload => Num("unload");
-        /// <summary>the ride builds no forest sounds (ear wind, sough, creaks): an A/B of their cost and their part in the mix</summary>
-        public bool NoForestSound => Has("noforestsound");
         public bool NoClumps => Has("noclumps");
         public double? ClumpFar => Num("clumpfar");
         public double? Lod0 => Num("lod0");

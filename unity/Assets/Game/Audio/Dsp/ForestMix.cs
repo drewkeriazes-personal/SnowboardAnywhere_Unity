@@ -31,12 +31,50 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
     }
 
     /// <summary>
-    /// The mix of the wind you hear, as a pure function of the stand at the listener, the wind over the canopy and the
-    /// snow on the boughs (docs/research/forest-sound.md 3.1 and 3.2). The open wind falls away with the square of the
-    /// stand, as the wind speed falls about tenfold into a forest; the sough rises with the stand and the wind.
+    /// The forest's part of the mix, as pure functions of the stand where you hear from, the wind and the snow
+    /// (docs/research/forest-sound.md section 3).
+    /// The rider's own sounds (3.4 and 3.5): a high shelf on the self bus and a short tail under the trees. Trunks
+    /// scatter sound into a tail even over thick snow (Li, Meng and Kang 2022) while an open snow slope reflects almost
+    /// nothing, so the open stays dry. Fresh snow takes the tail's top and level, ice gives them back. The shelf is a game
+    /// cue, not physics: powder in the trees reads hushed, ice reads bright anywhere.
+    /// The wind you hear (3.1 and 3.2, <see cref="Of"/>): the open wind falls away with the square of the stand, as the
+    /// wind speed falls about tenfold into a forest; the sough rises with the stand and the wind.
+    /// Every 0..1 input is clamped, NaN read as 0.
     /// </summary>
     public static class ForestMix
     {
+        /// <summary>the shelf's corner (Hz)</summary>
+        public const double ShelfHz = 3500;
+        /// <summary>how much of the rider's 1 m canopy counts toward the stand, for packs without the 10 m grid</summary>
+        public const double RiderShare = 0.8;
+        /// <summary>how fast the rider's canopy is eased (per s), as the light eases the 10 m one (Trees.CanopyFollow.Rate)</summary>
+        public const double CanopyRate = 1.5;
+
+        /// <summary>
+        /// how closed the stand is where you hear from, 0 open .. 1 dense: the 10 m canopy at the camera (the light's,
+        /// TreeRenderer.Canopy) or, where higher, the rider's eased 1 m canopy
+        /// </summary>
+        public static double Stand(double listenerCanopy, double riderCanopy) =>
+            Math.Max(Unit(listenerCanopy), RiderShare * Unit(riderCanopy));
+
+        /// <summary>fresh, open-celled snow under the rider (the powder share; new snow already raises it)</summary>
+        public static double Soft(SnowState s) => Unit(s.powder);
+
+        /// <summary>ice and crust under the rider</summary>
+        public static double Hard(SnowState s) => Unit(s.ice + 0.5 * s.chop);
+
+        /// <summary>the self bus's high shelf (dB)</summary>
+        public static double ShelfDb(double stand, double soft, double hard) => -4 * Unit(stand) * Unit(soft) + 2 * Unit(hard);
+
+        /// <summary>the tail's lowpass (Hz), 1.5 to 6 kHz</summary>
+        public static double WetHz(double soft, double hard) =>
+            Math.Max(1500, Math.Min(6000, 2500 + 3500 * Unit(hard) - 1000 * Unit(soft)));
+
+        /// <summary>the tail's level against the dry; 0 in the open</summary>
+        public static double WetGain(double stand, double soft, double hard) =>
+            0.12 * Unit(stand) * (1 - 0.5 * Unit(soft)) * (1 + 0.3 * Unit(hard));
+
+
         /// <summary>the ear wind's ceiling, reached at about 8 m/s</summary>
         public const double EarCap = 0.2;
         /// <summary>the sough in a closed stand at full wind on bare boughs: under the board at speed, the main sound at rest</summary>
@@ -57,7 +95,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
         /// <summary>
         /// The levels for <paramref name="stand"/> (0 open .. 1 closed), <paramref name="windSpeed"/> (m/s over the canopy) and
-        /// <paramref name="load"/> (0 bare .. 1 laden boughs). A NaN or infinite input reads as 0; stand and load clamp to 0..1.
+        /// <paramref name="load"/> (0 bare .. 1 laden boughs). A NaN reads as 0 and stand and load clamp to 0..1; a NaN, infinite or negative wind is still air.
         /// </summary>
         public static ForestLevels Of(double stand, double windSpeed, double load)
         {
@@ -79,6 +117,6 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// <summary>Hz: the needle band's centre at <paramref name="u"/> m/s</summary>
         public static double SoughCentre(double u) => Math.Min(SoughHigh, Math.Max(SoughLow, NeedleHzPerMs * u));
 
-        static double Unit(double v) => double.IsFinite(v) ? Math.Min(1, Math.Max(0, v)) : 0;
+        static double Unit(double v) => v > 0 ? (v < 1 ? v : 1) : 0;
     }
 }
