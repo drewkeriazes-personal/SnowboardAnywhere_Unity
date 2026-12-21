@@ -70,7 +70,7 @@ jobs:
           rm -rf "docs/compare/unity/$PACK"
           # shellcheck disable=SC2086 # SPOTS is checked above and split on purpose
           node tools/unity_spots.mjs "$PACK" $SPOTS --unity "$UNITY_EDITOR"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: unity-stills-${{ inputs.pack }}
@@ -139,7 +139,7 @@ jobs:
           PLAN: ${{ needs.plan.outputs.plan }}
           SBA_TS_REPO: C:\Users\Drew\git\SnowboardAnywhere
         run: SHOT_DIST="$RUNNER_TEMP/ts-dist" node tools/gpu_round.mjs shoot --unity "$UNITY_EDITOR"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: gpu-round-${{ github.run_id }}
