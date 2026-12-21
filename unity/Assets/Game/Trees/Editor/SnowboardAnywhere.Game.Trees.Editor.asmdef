@@ -10,6 +10,7 @@
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.Terrain",
         "SnowboardAnywhere.Game.Editor",
+        "SnowboardAnywhere.Game.Sky",
         "SnowboardAnywhere.Game.Options",
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Pack"
