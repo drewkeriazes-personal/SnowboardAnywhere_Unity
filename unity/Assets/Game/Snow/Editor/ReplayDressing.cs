@@ -30,6 +30,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         readonly SnowVfx _vfx;
         readonly TreeRenderer _trees;
         readonly RideSession _session;
+        /// <summary>the powder hold set for the shader on the last frame (0..1)</summary>
+        double _hold;
 
         /// <param name="prints">the walk's bootprints: the view steps their gait and skates into them, as RideScene.BuildRider</param>
         public ReplayDressing(Camera cam, SkyRig sky, TerrainLod terrain, RideSession session, BootTrail prints = null)
@@ -58,7 +60,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             _vfx.Ride(r, _session.Pose.Position, dt);
             _vfx.Advance(dt);
             var h = _view.PowderHold;
-            SnowDeform.SetHold(h.x, h.y, h.fx, h.fy, _view.Group.gameObject.activeSelf ? h.k : 0);
+            _hold = _view.Group.gameObject.activeSelf ? h.k : 0;
+            SnowDeform.SetHold(h.x, h.y, h.fx, h.fy, _hold);
         }
 
         /// <summary>every tree cell in reach of the camera streamed and uploaded, before the still</summary>
@@ -72,7 +75,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             foreach (long n in _trees.DrawnPerLod()) drawn += n;
             return string.Format(CultureInfo.InvariantCulture,
                 "dressed: rider at viewport ({0:F3}, {1:F3}, {2:F2} m), spray {3} live, hold {4:F2}, trees {5} live {6} drawn",
-                v.x, v.y, v.z, LiveSpray(), _view.PowderHold.k, _trees.LiveTrees, drawn);
+                v.x, v.y, v.z, LiveSpray(), _hold, _trees.LiveTrees, drawn);
         }
 
         /// <summary>the spray's particles still alive on its clock</summary>
