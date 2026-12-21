@@ -68,6 +68,8 @@ namespace SnowboardAnywhere.Game.Trees
         public bool drawTrees = true;
         [Tooltip("skip the trees the camera's last frame drew something in front of (a ridge, nearer trees)")]
         public bool occlusion = true;
+        [Tooltip("cast only where the shadow can reach the view (off: every LOD0 and LOD1 tree in the shadow distance casts)")]
+        public bool shadowReach = true;
         [Tooltip("levels finer of the occlusion pyramid a tree in LOD0's band is tested at (0: the level every other tree gets)")]
         [Range(0, 3)] public int occlusionDetail = 2;
         [Tooltip("draw the near cards, the one-quad cards, LOD1, LOD2 and the impostors in that order (off: the shader's queue)")]
@@ -467,8 +469,10 @@ namespace SnowboardAnywhere.Game.Trees
             for (int p = 0; p < 6; p++) planeVecs[p] = new Vector4(planes[p].normal.x, planes[p].normal.y, planes[p].normal.z, planes[p].distance);
             pageList.Clear();
             float far = edges[3];
-            // the near trees cast within the main light's shadow distance (and a crown's reach past it), in view or not
+            // the near trees cast within the main light's shadow distance (and a crown's reach past it) where their shadow can
+            // reach the view, in view or not
             float shadowDist = CasterReach(urp);
+            var reach = shadowReach ? ShadowReach.Of(RenderSettings.sun, cam, urp) : ShadowReach.KeepAll;
             foreach (var s in Slots.Live)
             {
                 var b = s.Bounds;
@@ -478,7 +482,7 @@ namespace SnowboardAnywhere.Game.Trees
                 // far crowns grow, thin and widen: pad by what the farthest impostor can reach past its cell
                 float d = Mathf.Sqrt(dx * dx + dz * dz), pad = 30 + d * 0.02f;
                 b.Expand(new Vector3(pad * 2, pad * 6, pad * 2));
-                if (d > shadowDist && !GeometryUtility.TestPlanesAABB(planes, b)) continue;
+                if (!GeometryUtility.TestPlanesAABB(planes, b) && (d > shadowDist || !ShadowReach.Reaches(planes, b, reach))) continue;
                 for (int i = 0; i < s.Pages.Length; i++)
                 {
                     var (start, count) = s.Span(i);
@@ -495,6 +499,7 @@ namespace SnowboardAnywhere.Game.Trees
             cull.SetVectorArray(Id("_Planes"), planeVecs);
             cull.SetFloat(Id("_HalfWMax"), Kit.HalfWMax);
             cull.SetFloat(Id("_TreeShadowDist"), shadowDist);
+            cull.SetVector(Id("_ShadowReach"), reach);
             cull.SetInt(Id("_HizFineLod0"), occlusionDetail);
             occluder ??= new TreeOcclusion(cull);
             occluder.Begin(cam, k, occlusion);
@@ -525,6 +530,9 @@ namespace SnowboardAnywhere.Game.Trees
 
         /// <summary>LOD0 trees drawn as one-quad cards past the mid edge after the last Draw (a GPU readback; stats only)</summary>
         public long DrawnMid() => TreeDrawMap.DrawnMid(ReadArgs());
+
+        /// <summary>LOD0 and LOD1 trees queued as shadow casters after the last Draw (a GPU readback; stats only)</summary>
+        public long DrawnCasters() => TreeDrawMap.DrawnCasters(ReadArgs());
 
         /// <summary>rocks and shrubs drawn after the last Draw, main and shadow caster draws (a GPU readback; stats only)</summary>
         public (long main, long shadow) DrawnExtras() => TreeDrawMap.DrawnExtras(ReadArgs());

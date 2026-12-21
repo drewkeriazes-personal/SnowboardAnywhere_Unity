@@ -59,6 +59,14 @@ namespace SnowboardAnywhere.Game.Trees
             return n;
         }
 
+        /// <summary>trees queued as shadow casters (LOD0 and LOD1)</summary>
+        public static long DrawnCasters(uint[] args)
+        {
+            long n = 0;
+            for (int d = ShadowDraws; d < MidDraws; d++) n += Instances(args, d);
+            return n;
+        }
+
         /// <summary>rocks and shrubs drawn, by the main and the shadow caster draws</summary>
         public static (long main, long shadow) DrawnExtras(uint[] args)
         {
