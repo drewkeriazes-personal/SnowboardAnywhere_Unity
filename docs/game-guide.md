@@ -9,11 +9,12 @@ Real mountains rebuilt at 1:1 from public data: lidar terrain, real trees, and t
 RIDE plays in the full resort: the production terrain with its moguls and tree wells, the forest (snow shakes off the trees you brush), the sky and its weather, the lifts and their lift lines, the buildings, roads and bridges (you can ride the bridge decks), SLOW signs, landmarks and the boundary rope, the board's spray and tracks, the rider's body, the ride sounds and the music.
 
 1. **People.** Skier pairs stand chatting on the runs (sometimes right in the middle) and snowboarders sit taking in the view, the same people in the same places as in the browser game. Ride into one and you crash, as into a tree.
-2. **SLOW signs** stand at the side of green and blue runs where they merge into another run or come into the base area (never on blacks, never up high).
-3. **The boundary rope.** An orange rope on posts marks the resort's outer edge. You can duck it, but about one time in 30 the yeti wakes behind you.
-4. **Lift signs.** Each lift's name sign floats over its loading point, seen through the mountain from up to 1.5 km; the one you can board pulses (Settings > Lift markers).
-5. **Peak names.** The names of peaks and towns stand on the horizon where nothing hides them (Settings > Peak names; hidden in a storm).
-6. **Landmarks** (Vail's Back Bowls gateway) show as gold diamonds with their names on the full map and the minimap.
+2. **Other riders.** With Settings > Map and world > Other riders on (off by default), skiers and snowboarders ride the runs around you, few on the blacks and crowds on the greens at the base. They give way to you, and touching one brushes you past without a crash.
+3. **SLOW signs** stand at the side of green and blue runs where they merge into another run or come into the base area (never on blacks, never up high).
+4. **The boundary rope.** An orange rope on posts marks the resort's outer edge. You can duck it, but about one time in 30 the yeti wakes behind you.
+5. **Lift signs.** Each lift's name sign floats over its loading point, seen through the mountain from up to 1.5 km; the one you can board pulses (Settings > Lift markers).
+6. **Peak names.** The names of peaks and towns stand on the horizon where nothing hides them (Settings > Peak names; hidden in a storm).
+7. **Landmarks** (Vail's Back Bowls gateway) show as gold diamonds with their names on the full map and the minimap.
 
 Not yet in the Unity build: the storm piling up new snow as you ride, and touch controls.
 
