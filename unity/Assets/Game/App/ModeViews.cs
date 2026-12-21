@@ -57,10 +57,10 @@ namespace SnowboardAnywhere.Game.App
         public bool Eating => Eat.active;
         public bool Eaten => Eat.done;
 
-        public void Caught(MonsterState m, double x, double y, double z)
+        public void Caught(MonsterState m, double x, double y, double z, bool gentle)
         {
             Eat.BoardMaterial = _scene.RiderBoard; // the board it spits out is the rider's
-            Eat.Start(m, x, y, z);
+            Eat.Start(m, x, y, z, _scene.PlayerView, gentle);
         }
 
         public void Frame(Outrun outrun, float dt)
@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.App
             Hear();
             var rider = _scene.RiderBody;
             if (rider.gameObject.activeSelf != Eat.riderShown) rider.gameObject.SetActive(Eat.riderShown);
-            rider.SetPositionAndRotation(Eat.riderAt, v.root.rotation * Quaternion.Euler(0, 180, 0));
+            rider.SetPositionAndRotation(Eat.riderAt, Eat.RiderFacing);
         }
 
         /// <summary>the eat's cues to their sounds (TS GameAudio's eatSound: the roar is the angry one)</summary>

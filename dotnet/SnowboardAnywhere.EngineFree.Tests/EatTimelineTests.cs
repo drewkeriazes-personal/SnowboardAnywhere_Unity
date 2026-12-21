@@ -5,7 +5,7 @@ using static SnowboardAnywhere.Game.Monster.EatTimeline;
 
 namespace SnowboardAnywhere.EngineFree.Tests
 {
-    /// <summary><see cref="EatTimeline"/> against TS world/Eat.ts's gentle form: the steps, the slow start, the cues, the pose</summary>
+    /// <summary><see cref="EatTimeline"/> against TS world/Eat.ts: the steps, the slow start, the cues, the pose</summary>
     public sealed class EatTimelineTests
     {
         /// <summary>where TS fires each cue (s): the rip 0.3 in, each bite 0.75, the spit 0.3, the burp 0.15, the fade at once</summary>
@@ -64,6 +64,29 @@ namespace SnowboardAnywhere.EngineFree.Tests
             while (e.Clock < 3.3f) { Assert.False(e.RiderGone, $"whole at {e.Clock:F2}"); e.Advance(1 / 60f); }
             while (e.Clock < 3.35f) e.Advance(1 / 60f);
             Assert.True(e.RiderGone, "swallowed three quarters into the first bite");
+        }
+
+        [Test]
+        public void TheRipTearsTheRiderWithThePopAndTheLegsGoAtTheSecondBite()
+        {
+            var e = new EatTimeline();
+            e.Begin();
+            e.Cues.Clear();
+            while (!e.Done)
+            {
+                e.Advance(1 / 60f);
+                bool popped = e.Cues.Contains(Cue.Pop);
+                Assert.AreEqual(e.Clock > 1.65f, e.Torn, $"torn 0.15 s into the rip (TS), at {e.Clock:F3}");
+                if (popped) Assert.True(e.Torn, "the halves come on the pop's frame");
+                Assert.AreEqual(e.Clock > 4.1f, e.LegsGone, $"the legs go three quarters into the second bite, at {e.Clock:F3}");
+                e.Cues.Clear();
+            }
+            var hitch = new EatTimeline();
+            hitch.Begin();
+            hitch.Advance(0.6f);
+            Assert.False(hitch.Torn, "not yet");
+            hitch.Advance(5);
+            Assert.True(hitch.Torn && hitch.RiderGone && hitch.LegsGone, "a hitch past both bites: both halves gone");
         }
 
         [Test]

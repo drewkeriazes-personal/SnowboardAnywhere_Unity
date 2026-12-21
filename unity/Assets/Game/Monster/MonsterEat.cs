@@ -9,12 +9,13 @@ using static SnowboardAnywhere.Game.Monster.EatTimeline;
 namespace SnowboardAnywhere.Game.Monster
 {
     /// <summary>
-    /// The eat sequence (FEAT-100, port of game/src/world/Eat.ts, its gentle form) drawn: <see cref="EatTimeline"/>'s
-    /// steps and cues on the monster's pose, its hands on TS's targets, the rider carried whole between them until the
-    /// first bite, the rip's snow and confetti, the board spat out to stick nose down in the snow, the burp's cloud.
-    /// <see cref="PlaceCamera"/> is the camera high in front of the monster, looking down at it, placed after the ride
-    /// camera each frame (TS OutrunMode.afterCamera). Not ported: the rip in half of the non-gentle form (two extra rider
-    /// views, each half eaten by a bite); both forms play this one.
+    /// The eat sequence (FEAT-100, port of game/src/world/Eat.ts) drawn: <see cref="EatTimeline"/>'s steps and cues on the
+    /// monster's pose, its hands on TS's targets, the rider carried whole between them, the rip's snow and confetti, the
+    /// board spat out to stick nose down in the snow, the burp's cloud. Gentle, the whole rider goes at the first bite.
+    /// Otherwise the rip tears it in half: two copies of the rider as drawn at the catch
+    /// (<see cref="RiderView.SplitCopy"/>), the top half in the right hand eaten at the first bite, the legs in the left at
+    /// the second. <see cref="PlaceCamera"/> is the camera high in front of the monster, looking down at it, placed after
+    /// the ride camera each frame (TS OutrunMode.afterCamera).
     /// </summary>
     public sealed class MonsterEat
     {
@@ -39,6 +40,11 @@ namespace SnowboardAnywhere.Game.Monster
         /// <summary>where the rider is drawn (world) and whether it still is</summary>
         public Vector3 riderAt { get; private set; }
         public bool riderShown { get; private set; }
+        /// <summary>which way the held rider (whole or a half) faces: toward the monster</summary>
+        public Quaternion RiderFacing { get; private set; } = Quaternion.identity;
+        /// <summary>the torn halves (null gentle, or with no rider view to tear)</summary>
+        public Transform Top { get; private set; }
+        public Transform Legs { get; private set; }
         /// <summary>the material the spat board is drawn in (the rider's board's)</summary>
         public Material BoardMaterial { get; set; }
         /// <summary>the spat board, once one was spat</summary>
@@ -54,6 +60,7 @@ namespace SnowboardAnywhere.Game.Monster
 
         double mx, my, mz, heading;
         Vector3 grabbed, lCatch, rCatch, boardV;
+        Transform topGrip, legsGrip;
         bool posed, boardFlying;
 
         /// <param name="puffs">the bursts the snow and confetti go into (null: none)</param>
@@ -64,7 +71,8 @@ namespace SnowboardAnywhere.Game.Monster
             this.parent = parent;
         }
 
-        public void Start(MonsterState m, double riderX, double riderY, double riderZ)
+        /// <param name="rider">the rider as drawn, torn in half at the rip unless <paramref name="gentle"/> (null: carried whole)</param>
+        public void Start(MonsterState m, double riderX, double riderY, double riderZ, RiderView rider = null, bool gentle = false)
         {
             active = true; done = false; monster = m.id; riderShown = true; posed = false;
             timeline.Begin();
@@ -73,6 +81,13 @@ namespace SnowboardAnywhere.Game.Monster
             heading = System.Math.Atan2(riderX - m.x, riderY - m.y);
             grabbed = riderAt = WorldFrame.ToUnity(riderX, riderY, riderZ);
             HideBoard();
+            DropHalves();
+            if (rider == null || gentle) return;
+            // the halves are posed and dressed now, as the rider is at the catch, and shown from the rip
+            Top = rider.SplitCopy(RiderHalf.Top, parent, out topGrip);
+            Legs = rider.SplitCopy(RiderHalf.Legs, parent, out legsGrip);
+            Top.gameObject.SetActive(false);
+            Legs.gameObject.SetActive(false);
         }
 
         public void End()
@@ -80,6 +95,14 @@ namespace SnowboardAnywhere.Game.Monster
             active = false; done = false; monster = -1;
             timeline.Cues.Clear();
             HideBoard();
+            DropHalves();
+        }
+
+        void DropHalves()
+        {
+            if (Top != null) RiderRig.Gone(Top.gameObject);
+            if (Legs != null) RiderRig.Gone(Legs.gameObject);
+            Top = Legs = topGrip = legsGrip = null;
         }
 
         void HideBoard()
@@ -115,13 +138,30 @@ namespace SnowboardAnywhere.Game.Monster
             float grab = step == Step.Grab ? Smooth(u) : 1;
             v.Eat(mx, my, mz, heading, p.Lean, Vector3.Lerp(lCatch, lh, grab), Vector3.Lerp(rCatch, rh, grab), p.HeadPitch, p.Jaw,
                 ground, sdt);
-            // the rider: whole between the hands (by the torso), eased in from where it was grabbed, gone at the first bite
+            // the rider: whole between the hands (by the torso), eased in from where it was grabbed, gone at the first bite;
+            // or torn at the rip, each half in its hand until its bite
             var seam = Vector3.Lerp(v.lHand, v.rHand, 0.5f);
             riderAt = Vector3.Lerp(grabbed, seam - Vector3.up * CarryOff, grab);
-            riderShown = !timeline.RiderGone;
+            RiderFacing = v.root.rotation * Quaternion.Euler(0, 180, 0);
+            bool torn = Top != null && timeline.Torn;
+            riderShown = !torn && !timeline.RiderGone;
+            if (Top != null)
+            {
+                HoldHalf(Top, topGrip, v.rHand, torn && !timeline.RiderGone);
+                HoldHalf(Legs, legsGrip, v.lHand, torn && !timeline.LegsGone);
+            }
             for (int i = heard; i < timeline.Cues.Count; i++) Act(timeline.Cues[i], seam, mouth, front, v.root.rotation, ground);
             if (boardFlying) Fly(ground, sdt);
             done = timeline.Done;
+        }
+
+        /// <summary>a half shown or not; shown, turned to face the monster and then moved so its grip is in the hand</summary>
+        void HoldHalf(Transform half, Transform grip, Vector3 hand, bool shown)
+        {
+            if (half.gameObject.activeSelf != shown) half.gameObject.SetActive(shown);
+            if (!shown) return;
+            half.rotation = RiderFacing;
+            half.position += hand - grip.position;
         }
 
         /// <summary>what a cue shows: the rip's snow and confetti at the seam, the board spat, the burp's cloud</summary>

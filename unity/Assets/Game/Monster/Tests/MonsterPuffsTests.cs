@@ -15,7 +15,7 @@ namespace SnowboardAnywhere.Game.Monster.Tests
     public sealed class MonsterPuffsTests
     {
         /// <summary>flat snow at `z`, or no ground at all (NaN)</summary>
-        sealed class Flat : IGround
+        internal sealed class Flat : IGround
         {
             readonly double z;
             public Flat(double z) => this.z = z;
