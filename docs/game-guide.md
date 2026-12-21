@@ -127,7 +127,7 @@ The HUD says what the snow under you is and what it is doing, in plain words: `P
 
 **Trees.** Brush a snow-loaded spruce or fir and the snow drops off its boughs in a puff (more after a storm, most on a snow ghost, none in spring). The boughs you hit stay green until the snow builds back over a few minutes, and a tree you just shook has less to drop. Slam into the trunk and the whole tree shakes off all its snow. In deep snow the spruce and fir sit in tree wells: the snow dips round the trunk, up to a metre deep in midwinter, where the low boughs kept it off; a lone spruce in a glade has a deeper well than one in closed timber, where the snow is thinner all round. Ride close and the board drops in. There are none on the groomers, and they are shallow in spring.
 
-**Trees in the snow.** The trees stand in the season's snowpack with their low boughs buried, so the glades are tight in November and open up as the base deepens, about a metre and a half deeper by March (less under closed timber). A storm's new snow doesn't sink them further.
+**Trees in the snow.** The trees stand in the season's snowpack, about half a metre deep in November and a metre and a half by March (less under closed timber). As it deepens, a young fir's low skirt goes under the snow and the glades round it open up, while in tall timber the lowest branches hang closer over your head. A storm's new snow doesn't sink them further.
 
 ## Lifts
 

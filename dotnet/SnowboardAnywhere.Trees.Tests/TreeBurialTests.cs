@@ -218,7 +218,7 @@ namespace SnowboardAnywhere.Trees.Tests
         /// thin early-season base, and none of them is deleted
         /// </summary>
         [Test]
-        public void VailSteepAndDeepOpensUpByMarch()
+        public void VailSteepAndDeepSinksDeeperByMarch()
         {
             string dir = System.IO.Path.Combine(Repo.Packs, "vail");
             if (!System.IO.File.Exists(System.IO.Path.Combine(dir, "meta.json"))) Assert.Ignore($"no vail pack at {dir} (set SBA_PACKS)");

@@ -6,7 +6,7 @@ namespace SnowboardAnywhere.Sim
     /// <summary>
     /// The trees standing in the settled snowpack. A pack tree's height is measured from the bare ground (lidar, snow off),
     /// and the terrain is the snow surface, so each tree sinks by the snowpack at its base and its low skirt goes under the
-    /// snow: the glades open up as the season deepens. Nothing is deleted; a tree shorter than the pack ends under the
+    /// snow as the season deepens. Nothing is deleted; a tree shorter than the pack ends under the
     /// surface. Only the settled part sinks the trees (the new snow is left out): a storm grows the new snow every frame,
     /// and following it would restage every tree cell in reach. One instance per settled snowpack: a reader holding a
     /// cell buried in another one rebuilds it.
