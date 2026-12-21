@@ -13,10 +13,6 @@ namespace SnowboardAnywhere.Sim.Tests
     /// </summary>
     public class JumpTests
     {
-        
-        
-        
-        
         static readonly JumpSize[] Sizes = { JumpSize.Small, JumpSize.Medium, JumpSize.Large };
         const double Hill = 15;
 

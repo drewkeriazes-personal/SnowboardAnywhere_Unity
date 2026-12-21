@@ -114,6 +114,7 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Shaders/TerrainRock.hlsl"
             #include "Shaders/TerrainSnowpack.hlsl"
             #include "Shaders/TerrainSnow.hlsl"
+            #include "Shaders/TerrainPark.hlsl"
             #define GROOMED float3(0.97, 0.98, 1.0)
             #define FOREST_LO 0.08
             #define FOREST_HI 0.45
@@ -208,6 +209,17 @@ Shader "SnowboardAnywhere/Terrain"
                 float flatL = _TerrainFlat;
                 float3 dWpX = ddx(wp), dWpY = ddy(wp);
                 float pixM = length(fwidth(wp));
+                // the park's jumps: the chunks' normals leave them out, so tilt by their exact slope here (the sim's
+                // TerrainEdits.Tilt); the rock and snow-holding tests keep the natural ground's, so a kicker is never a cliff
+                float3 ngN = ngW;
+                float2 parkG; float parkBuilt, dye;
+                ParkAt(pxy, pixM, parkG, parkBuilt, dye);
+                if (parkBuilt > 0.0)
+                {
+                    float3 np = float3(ngW.x, -ngW.z, ngW.y); // pack frame
+                    float3 tp = normalize(float3(np.x / np.z - parkG.x, np.y / np.z - parkG.y, 1.0));
+                    ngW = float3(tp.x, tp.z, -tp.y);
+                }
 
                 // classes. U-41's chunks carry the mask on 8 m and finer; TS's chunk build unions it with steep faces
                 // (exposure.ts, the threshold easing with the vertex spacing), and coarser chunks take rock and forest from
@@ -219,7 +231,7 @@ Shader "SnowboardAnywhere/Terrain"
                 bool fine = i.lod.y < 8.5;
                 float res = i.lod.y;
                 float steepLo = 0.68 - 0.022 * log2(max(1.0, res));
-                float steep = smoothstep(steepLo, steepLo + 0.2, acos(saturate(ngW.y)));
+                float steep = smoothstep(steepLo, steepLo + 0.2, acos(saturate(ngN.y)));
                 float vForest = fine ? i.mask.a : cov.x * cov.y;
                 float wRockV = max(max(fine ? i.mask.r : cov.z * cov.y, steep), 0.8 * i.expo.x * (1.0 - vForest));
                 float wScreeV = max(i.mask.g, 0.9 * i.expo.y) * (1.0 - wRockV), wGroom = i.mask.b * (1.0 - wRockV);
@@ -264,7 +276,7 @@ Shader "SnowboardAnywhere/Terrain"
                 // only worked out where the threshold can pass (the noise moves rock by at most +0.3, talus +0.35)
                 float fineOct = 1.0 - smoothstep(60.0, 300.0, dist);
                 float edge = 0.025 + 0.1 * smoothstep(150.0, 3000.0, dist);
-                float holds = smoothstep(0.5, 0.64, ngW.y);
+                float holds = smoothstep(0.5, 0.64, ngN.y);
                 float snowShift = _TerrainSnowCover * 0.3 * holds * (1.0 + 0.5 * dot(ngW.xz, _TerrainSnowLee));
                 float3 rockN = ngW, rockAlb = 0.0; float rockR = 0.0, rockCov0 = 0.0, rockCov = 0.0;
                 [branch] if (wRockV + 0.3 > 0.5 - edge)
@@ -311,7 +323,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float mogK = 0.0;
                 TERM_BRANCH if (TERM_ON(TERM_MOGULS)) mogK = MogulShade(i.ws, i.mogul, i.mogLine, wSnow, dist, sun.direction, nMog, baseH);
                 base = baseH;
-                float3 mogTilt = float3(nMog.x, nMog.y, -nMog.z) - ngW; // TS frame
+                float3 mogTilt = float3(nMog.x, nMog.y, -nMog.z) - ngN; // TS frame; nMog starts from the vertex's natural normal
 
                 // crystal glints: one 4 cm cell in twelve holds a facet tilted at random; FEAT-236: none past a pixel per cell
                 float3 gc = wp * 25.0;
@@ -356,13 +368,15 @@ Shader "SnowboardAnywhere/Terrain"
                     timber = lerp(timber, snow * 0.8, smoothstep(0.62, 0.9, crown) * crownK * 0.6);
                     base = lerp(base, timber, fd * TIMBER_MIX);
                 }
+                // the park's dye lines, sprayed on the snow: under the tracks (their own meshes) and the canopy
+                base = lerp(base, PARK_DYE, dye * wSnow * (1.0 - fd));
                 baseH = (half3)base; MogulDebug(i.mogul, baseH); base = baseH; // over everything, as TS ?debug=moguls
                 float snowW = wSnow * (1.0 - fd);
                 // plants do not sparkle, nor does wet spring snow much
                 glintW *= wSnow * (1.0 - wGroom * 0.6) * (1.0 - fd) * (1.0 - vegK) * (1.0 - 0.6 * _TerrainSpring);
 
                 // normal: drift relief (20, 7 and 3 m; the 20 m octave fades with distance), strong on ungroomed snow
-                float wS = wSnow * (1.0 - 0.85 * wGroom);
+                float wS = wSnow * (1.0 - 0.85 * wGroom) * (1.0 - parkBuilt); // built snow is shaped smooth
                 float3 bump = float3(0.0, 1.0, 0.0);
                 [branch] if (TERM_ON(TERM_SNOW_BUMP) && wS > 0.0)
                 {

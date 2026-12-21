@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SnowboardAnywhere.Sim
 {
@@ -38,9 +39,13 @@ namespace SnowboardAnywhere.Sim
     /// its length. Each piece's grade runs linearly along the line, so heights and slopes are exact (the lip check's
     /// profile). Across the line: a flat top of the jump's width and packed-snow sides at <see cref="SideDeg"/>.
     /// </summary>
-    public sealed class JumpShape : ITerrainEdit
+    public sealed class JumpShape : IShadedEdit
     {
         public const double SideDeg = 35;
+        /// <summary>the dye lines' width (m): sprayed bands a hand's width or two across, wide enough to read from the run-in</summary>
+        public const double DyeWidth = 0.3;
+        /// <summary>doubles <see cref="Pack"/> writes: nine rows of four, the terrain shader's layout (TerrainPark.hlsl)</summary>
+        public const int PackedLength = 36;
         /// <summary>the shortest landing a jump may have, as a share of its spec's: below it the hill is too flat to build on</summary>
         public const double MinLandingShare = 0.75;
         const double G = 9.81, D2R = Math.PI / 180;
@@ -57,6 +62,7 @@ namespace SnowboardAnywhere.Sim
         public readonly double TableDeg, LipHeight, LandingLength;
 
         readonly double _ux, _uy, _tanHill, _tanSide, _halfWidth;
+        double _reach;
         readonly double[] _start, _length, _z, _from, _to;
         public double MinX { get; private set; }
         public double MinY { get; private set; }
@@ -112,6 +118,37 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public double ClearSpeed => LipSpeedTo(LandingS + LandingLength / 3);
 
+        /// <summary>
+        /// where the sweet spot ends, along the line: the landing's middle (the sweet spot runs from the knuckle to the
+        /// landing's centre, REI terrain park etiquette), the third dye line across
+        /// </summary>
+        public double SweetEndS => LandingS + LandingLength / 2;
+
+        /// <summary>
+        /// The jump as the terrain shader draws it, into `dst` from `at` (<see cref="PackedLength"/> doubles): the line's
+        /// start and direction; the hill's grade, the half width, the length and the reach across; each piece's start,
+        /// height, grade and grade change per metre; and the dye lines (lip, knuckle, sweet spot's end, half the band).
+        /// The shader evaluates <see cref="Offset"/>'s slope from it per pixel, so a lip's edge is sharp at any distance
+        /// where the 1 m vertex normals would round it over two metres.
+        /// </summary>
+        public void Pack(double[] dst, int at)
+        {
+            double[] v =
+            {
+                X, Y, _ux, _uy,
+                _tanHill, _halfWidth, EndS, _reach,
+            };
+            Array.Copy(v, 0, dst, at, v.Length);
+            for (int i = 0; i < _length.Length; i++)
+            {
+                int k = at + 8 + 4 * i;
+                dst[k] = _start[i]; dst[k + 1] = _z[i]; dst[k + 2] = _from[i];
+                dst[k + 3] = _length[i] > 0 ? (_to[i] - _from[i]) / _length[i] : 0;
+            }
+            int d = at + 32;
+            dst[d] = LipS; dst[d + 1] = KnuckleS; dst[d + 2] = SweetEndS; dst[d + 3] = DyeWidth / 2;
+        }
+
         /// <summary>the point `s` metres along the line from the run-in's start</summary>
         public void PointAt(double s, out double x, out double y) { x = X + _ux * s; y = Y + _uy * s; }
 
@@ -137,6 +174,22 @@ namespace SnowboardAnywhere.Sim
             gx = slope * _ux; gy = slope * _uy;
             if (side > 0) { double k = _tanSide * Math.Sign(t); gx -= k * _uy; gy += k * _ux; }
             return h;
+        }
+
+        /// <summary>
+        /// The jumps among `edits` nearest (x, y), at most `max`, packed one after another into `dst` (<see cref="Pack"/>);
+        /// the count packed. Nearest first, so a park bigger than the shader's table still draws its jumps round the rider.
+        /// </summary>
+        public static int PackNearest(IReadOnlyList<ITerrainEdit> edits, double x, double y, double[] dst, int max)
+        {
+            var jumps = new List<JumpShape>();
+            foreach (var e in edits)
+                if (e is JumpShape j) jumps.Add(j);
+            double Dist(JumpShape j) => Geom2D.Length((j.MinX + j.MaxX) / 2 - x, (j.MinY + j.MaxY) / 2 - y);
+            jumps.Sort((a, b) => Dist(a).CompareTo(Dist(b)));
+            int n = Math.Min(max, jumps.Count);
+            for (int i = 0; i < n; i++) jumps[i].Pack(dst, i * PackedLength);
+            return n;
         }
 
         double Grade(int i, double u) => _length[i] > 0 ? _from[i] + (_to[i] - _from[i]) * u / _length[i] : _from[i];
@@ -187,7 +240,7 @@ namespace SnowboardAnywhere.Sim
         {
             double top = 0;
             for (double s = 0; s <= EndS; s += 0.25) top = Math.Max(top, Profile(s, out _));
-            double reach = _halfWidth + top / _tanSide;
+            double reach = _reach = _halfWidth + top / _tanSide;
             MinX = MinY = double.PositiveInfinity; MaxX = MaxY = double.NegativeInfinity;
             foreach (double s in new[] { 0, EndS })
                 foreach (double t in new[] { -reach, reach })

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Terrain;
@@ -55,6 +56,49 @@ namespace SnowboardAnywhere.Terrain.Tests
             }
             finally { t.Close(); }
             Assert.IsEmpty(host.Failures);
+        }
+
+        /// <summary>
+        /// A jump rises in the chunk's heights but stays out of its vertex normals (the shader tilts by its exact slope), and an
+        /// edit the shader does not shape (a block) tilts them as before.
+        /// </summary>
+        [Test]
+        public void ChunkNormalsLeaveOutOnlyTheEditsTheShaderShapes()
+        {
+            var host = new TestHost();
+            var t = Terrains.Open(Terrains.PackDir("synth"), host, new ConcurrentQueue<string>());
+            try
+            {
+                var p = t.Pack;
+                double x0 = p.Meta.StartX, y0 = p.Meta.StartY, res = 1;
+                var sets = ChunkMesh.SetsFor(p, res);
+                ChunkMesh.Output Build(TerrainEdits e)
+                {
+                    var o = new ChunkMesh.Output();
+                    ChunkMesh.Build(o, sets, null, p.Meta.ZMin, x0, y0, res, 0, edits: e);
+                    return o;
+                }
+                var jump = JumpShape.Build(JumpSize.Small, x0 + 14, y0 + 2, 0, 15);
+                var jumps = new TerrainEdits(); jumps.Add(jump);
+                var block = new TerrainEdits(); block.Add(new Block(x0 + 10, y0 + 10, x0 + 20, y0 + 20, 2));
+                var natural = Build(null); var withJump = Build(jumps); var withBlock = Build(block);
+                int raised = 0, rim = 0;
+                for (int j = 0; j <= ChunkMesh.N; j++)
+                    for (int i = 0; i <= ChunkMesh.N; i++)
+                    {
+                        int v = ChunkMesh.Vi(i, j);
+                        double x = x0 + i * res, y = y0 + j * res;
+                        Assert.AreEqual(natural.Verts[v].Pos.Y + jump.Offset(x, y, out _, out _), withJump.Verts[v].Pos.Y, 1e-3, "the jump's height");
+                        if (jump.Offset(x, y, out _, out _) > 0.1) raised++;
+                        Assert.AreEqual(natural.Verts[v].Normal.Y, withJump.Verts[v].Normal.Y, 1e-6, "the natural ground's normal");
+                        bool edge = (i == 9 || i == 10 || i == 20 || i == 21) && j >= 9 && j <= 21
+                            || (j == 9 || j == 10 || j == 20 || j == 21) && i >= 9 && i <= 21;
+                        if (edge && Math.Abs(withBlock.Verts[v].Normal.Y - natural.Verts[v].Normal.Y) > 0.05) rim++;
+                    }
+                Assert.That(raised, Is.GreaterThan(50), "the jump is in the chunk");
+                Assert.That(rim, Is.GreaterThan(20), "the block's walls tilt the normals at its rim");
+            }
+            finally { t.Close(); }
         }
 
         [Test]

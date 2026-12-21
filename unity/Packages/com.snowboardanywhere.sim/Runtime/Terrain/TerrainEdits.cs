@@ -16,6 +16,14 @@ namespace SnowboardAnywhere.Sim
     }
 
     /// <summary>
+    /// An edit the terrain shader shapes per pixel from its packed numbers (a park jump): the chunks keep it in their
+    /// heights but leave it out of their vertex normals, which the shader tilts by its exact slope.
+    /// </summary>
+    public interface IShadedEdit : ITerrainEdit
+    {
+    }
+
+    /// <summary>
     /// The shapes built into the snow, added on top of the natural ground by <see cref="DemGround"/> (what the rider,
     /// tracks and prints read) and by the terrain chunks (what is drawn). Normals take the edits' analytic slope, so a lip
     /// or a pipe wall rides at its built angle instead of a 1 m difference across it. Add every edit before handing the set
@@ -55,6 +63,16 @@ namespace SnowboardAnywhere.Sim
         }
 
         public double At(double x, double y) => At(x, y, out _, out _);
+
+        /// <summary>the summed offset here (m) of the edits the shader does not shape (<see cref="IShadedEdit"/>)</summary>
+        public double Unshaded(double x, double y)
+        {
+            if (!(x >= MinX && x <= MaxX && y >= MinY && y <= MaxY)) return 0;
+            double h = 0;
+            foreach (var e in _edits)
+                if (!(e is IShadedEdit) && x >= e.MinX && x <= e.MaxX && y >= e.MinY && y <= e.MaxY) h += e.Offset(x, y, out _, out _);
+            return h;
+        }
 
         /// <summary>tilt the natural ground's unit normal `n` (x east, y north, z up) by the edits' slope here, in place</summary>
         public double[] Tilt(double x, double y, double[] n)

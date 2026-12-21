@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public static TerrainVertex[] Rent() => pool.TryTake(out var a) ? a : new TerrainVertex[VertexCount];
         public static void Return(TerrainVertex[] a) { if (a != null) pool.Add(a); }
 
-        [ThreadStatic] static double[] border, bareBorder;
+        [ThreadStatic] static double[] border, bareBorder, normalBorder;
         [ThreadStatic] static double[] maskTmp;
 
         /// <summary>
@@ -117,7 +117,8 @@ namespace SnowboardAnywhere.Game.Terrain
         /// Terrain.build): the tree lines' trench in every height on chunks of 2 m and finer, the bumps in the vertex
         /// heights only (normals from the surface without them), and the shader's mogul inputs on chunks up to 16 m. With
         /// `wells` (U-48, TerrainWells.Drawn): the tree wells in every height, normals included (TS tilts them in the shader).
-        /// With `edits`: the park's built shapes the same way, so the exposure terms never read a kicker as a ridge.
+        /// With `edits`: the park's built shapes in every height, so the exposure terms never read a kicker as a ridge, and in
+        /// the normals unless the shader shapes them (<see cref="IShadedEdit"/>: it tilts the normal by their exact slope).
         /// With `tracks`, on chunks of <see cref="TerrainTracks.MaxRes"/> m and finer: the old tracks' inputs. With `exposure`:
         /// the ridge and talus terms, from the heights without the wells (TS tilts the wells in the shader, so its exposure
         /// never sees them), and the mogul field's rock factor from the exposure's rock, as TS. With `cover` and no mask: the
@@ -130,6 +131,7 @@ namespace SnowboardAnywhere.Game.Terrain
             const int b = N + 3;
             var bare = bareBorder ??= new double[b * b];
             var hb = wells != null || edits != null ? border ??= new double[b * b] : bare;
+            var nb = edits != null ? normalBorder ??= new double[b * b] : hb; // the heights the normals are taken from
             bool geo = moguls != null && moguls.Any && res <= DemGround.MOGUL_MAX_RES;
             DemGround g = geo ? moguls.Local : null;
             for (int j = -1; j <= N + 1; j++)
@@ -138,9 +140,13 @@ namespace SnowboardAnywhere.Game.Terrain
                     double x = minX + i * res, y = minY + j * res;
                     int k = (j + 1) * b + i + 1;
                     bare[k] = Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0);
-                    if (hb != bare) hb[k] = bare[k] + (wells != null ? wells.at(x, y) : 0) + (edits != null ? edits.At(x, y) : 0);
+                    if (hb == bare) continue;
+                    double natural = bare[k] + (wells != null ? wells.at(x, y) : 0);
+                    hb[k] = natural + (edits != null ? edits.At(x, y) : 0);
+                    if (nb != hb) nb[k] = natural + edits.Unshaded(x, y);
                 }
             double H(int i, int j) => hb[(j + 1) * b + i + 1];
+            double Hn(int i, int j) => nb[(j + 1) * b + i + 1];
 
             var v = o.Verts ??= Rent();
             var grid = o.Grid ??= new float[GridSide * GridSide];
@@ -150,7 +156,7 @@ namespace SnowboardAnywhere.Game.Terrain
             for (int j = 0; j <= N; j++)
                 for (int i = 0; i <= N; i++)
                 {
-                    double nx = -(H(i + 1, j) - H(i - 1, j)) / (2 * res), ny = -(H(i, j + 1) - H(i, j - 1)) / (2 * res);
+                    double nx = -(Hn(i + 1, j) - Hn(i - 1, j)) / (2 * res), ny = -(Hn(i, j + 1) - Hn(i, j - 1)) / (2 * res);
                     double len = Math.Sqrt(nx * nx + ny * ny + 1);
                     double x = minX + i * res, y = minY + j * res;
                     float h = (float)(H(i, j) + (geo ? g.bumpAt(x, y) : 0));
