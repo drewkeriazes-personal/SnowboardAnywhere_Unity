@@ -299,6 +299,7 @@ namespace SnowboardAnywhere.Game.UI
                     Text(ctl, "val", "");
                     break;
                 case RowKind.color:
+                    e.AddToClassList(NavScreen.PadSkip); // its hex field needs a keyboard; the pad picks the outfit preset
                     var sw = Add(ctl, "swatch");
                     sw.name = "swatch";
                     var hex = new TextField { name = "hex", maxLength = 7 };

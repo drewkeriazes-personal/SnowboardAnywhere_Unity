@@ -57,10 +57,13 @@ namespace SnowboardAnywhere.Game.UI.Map
         public bool Crosshair;
         /// <summary>Cross went down: the pack point under the crosshair, or null off the map</summary>
         public double[] Pick;
+        /// <summary>P or R1 (1), Shift P or L1 (-1): frame the next or the last terrain park; 0 none</summary>
+        public int ParkStep;
     }
 
     /// <summary>
-    /// The 2D map's input over its <see cref="MapViewport"/>: + / - zoom 1.5x about the middle, Home or 0 resets; a drag
+    /// The 2D map's input over its <see cref="MapViewport"/>: + / - zoom 1.5x about the middle, Home or 0 resets, P or R1
+    /// (Shift P or L1 back) asks for the next terrain park (<see cref="FlatMapFrame.ParkStep"/>); a drag
     /// past 4 px from where the button went down pans, and a button up with no drag under 0.4 s is a click that picks the
     /// point. Once the pad is used (a stick, a trigger or Cross) a crosshair in the middle takes over until the mouse
     /// moves: the left stick moves it, R2 / L2 zoom (e^(1.6 z) a second), Cross picks under it.
@@ -109,7 +112,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             if (zoomIn) ZoomAtMiddle(KeyZoom, width, height);
             else if (zoomOut) ZoomAtMiddle(1 / KeyZoom, width, height);
             else if (reset) Reset();
-            var f = new FlatMapFrame { Redraw = zoomIn || zoomOut || reset };
+            var f = new FlatMapFrame { Redraw = zoomIn || zoomOut || reset, ParkStep = ParkStep(i) };
             float midX = width / 2, midY = height / 2;
             if (!i.Devices.HasPad) return f;
             float sx = MapControls.DeadZone(i.Devices.StickX), sy = -MapControls.DeadZone(i.Devices.StickY), z = MapControls.Triggers(i);
@@ -123,6 +126,12 @@ namespace SnowboardAnywhere.Game.UI.Map
             if (pick) f.Pick = _view.ToPack(midX, midY, width, height);
             if (first || sx != 0 || sy != 0 || z != 0) f.Redraw = true;
             return f;
+        }
+
+        static int ParkStep(in MapInput i)
+        {
+            if (i.Devices.KeyPressed(DeviceKey.P)) return i.Devices.KeyHeld(DeviceKey.Shift) ? -1 : 1;
+            return i.Devices.PadPressed(PAD.RB) ? 1 : i.Devices.PadPressed(PAD.LB) ? -1 : 0;
         }
 
         void ZoomAtMiddle(double factor, float width, float height) => _view.ZoomAt(width / 2, height / 2, factor, width, height);

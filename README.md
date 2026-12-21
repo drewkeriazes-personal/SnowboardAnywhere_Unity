@@ -28,7 +28,7 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 | G (hold) | R3 | look behind |
 | Alt or right mouse button | right stick | look around |
 | ` | | free fly camera |
-| M | D-pad right | map; drop in anywhere (V: 3D mountain view) |
+| M | D-pad right | map; drop in anywhere (V: 3D mountain view; P or R1 / L1: go to a terrain park) |
 | P | D-pad left | piste lines |
 | N | D-pad down | next song |
 | T | | nearest time trial (when on in Settings) |

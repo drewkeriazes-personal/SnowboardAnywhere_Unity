@@ -65,6 +65,12 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the smoothed frame rate (Settings over the game shows it)</summary>
         public double Fps { get; private set; } = 60;
 
+        /// <summary>one drawn frame into <see cref="Fps"/>, riding or paused (TS fps.tick in RideFrame and PausedState)</summary>
+        public void CountFps(float dt)
+        {
+            if (dt > 0) Fps += (1 / dt - Fps) * Math.Min(1, dt * 2);
+        }
+
         /// <summary>M, D-pad right on a pad, or the pause menu's Map: open the map</summary>
         internal event Action MapPressed;
         /// <summary>C cycled the camera to this one: Settings > Default camera takes it, so the next ride starts there (TS RidingState)</summary>
@@ -84,7 +90,6 @@ namespace SnowboardAnywhere.Game.App
         readonly Settings _settings;
         readonly Hud _hud;
         readonly PauseMenu _pause;
-        readonly SettingsScreen _settingsScreen;
         readonly GameConfig _config;
         readonly HudStill _hudStill;
         readonly PerfRun _perf;
@@ -118,7 +123,6 @@ namespace SnowboardAnywhere.Game.App
             _settings = settings;
             _hud = screens.Hud;
             _pause = screens.Pause;
-            _settingsScreen = screens.SettingsScreen;
             _actions = UnityEngine.Object.Instantiate(actions);
             _config = config;
             _hudStill = args.HudStill;
@@ -127,7 +131,7 @@ namespace SnowboardAnywhere.Game.App
             OutrunSeed = args.OutrunSeed;
             _modes = new RideModes(this);
             scene.ModeCamera = _modes.AfterCamera;
-            _lifts = new LiftFlow(_hud, settings, scene);
+            _lifts = new LiftFlow(_hud, settings, scene, () => _controls?.MutePad());
             _rideHud = new RideHud(_hud, settings, scene, cam);
             _overlays = new RideOverlays(_hud, settings, scene, cam);
             _replays = new ReplayFlow(scene, _hud, settings, cam, resort.Slug, shotsDir);
@@ -408,7 +412,7 @@ namespace SnowboardAnywhere.Game.App
         public void HudFrame(float dt)
         {
             _rideT += dt;
-            if (dt > 0) Fps += (1 / dt - Fps) * Math.Min(1, dt * 2);
+            CountFps(dt);
             _hud.Tick(dt);
             _lifts.Tick(dt);
             var terrain = _scene.Terrain;
