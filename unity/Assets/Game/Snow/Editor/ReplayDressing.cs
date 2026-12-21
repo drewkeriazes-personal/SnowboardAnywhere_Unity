@@ -91,7 +91,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
             foreach (var rend in _view.Group.GetComponentsInChildren<Renderer>())
             {
-                if (!rend.enabled) continue;
+                if (!rend.enabled || !rend.gameObject.activeInHierarchy) continue; // drawn only
                 var b = rend.bounds;
                 for (int i = 0; i < 8; i++)
                 {
