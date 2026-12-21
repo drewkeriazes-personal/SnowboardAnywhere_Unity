@@ -204,5 +204,29 @@ namespace SnowboardAnywhere.InputTests
             Assert.AreEqual(0, i.Balance);
             Assert.IsTrue(i.Tuck, "the key tucks as usual");
         }
+
+        /// <summary>
+        /// The Cross that pressed Resume, still held, read as RideControls reads it (a muted button's travel left out): no
+        /// charge while held, no release edge (so no pop) when let go, and a fresh press charges (TS padMute)
+        /// </summary>
+        [Test]
+        public void AButtonHeldThroughAHandBackIsNoJumpUntilPressedAgain()
+        {
+            var m = new RideMapping();
+            var r = OnSnow();
+            var mute = new PadMute<string>();
+            float cross = 1;
+            RideSnapshot Frame()
+            {
+                mute.Release(_ => cross);
+                return new RideSnapshot { Jump = mute.Muted("Cross") ? 0 : cross };
+            }
+            mute.Mute("Cross", cross);
+            for (int i = 0; i < 3; i++) Assert.IsFalse(m.Map(Frame(), r).JumpHeld, "held through the hand-back: no charge");
+            cross = 0;
+            Assert.IsFalse(m.Map(Frame(), r).JumpReleased, "let go: no pop");
+            cross = 1;
+            Assert.IsTrue(m.Map(Frame(), r).JumpHeld, "pressed again: a jump");
+        }
     }
 }

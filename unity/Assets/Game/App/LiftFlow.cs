@@ -1,3 +1,4 @@
+using System;
 using SnowboardAnywhere.Game.Lifts;
 using SnowboardAnywhere.Game.Riding;
 using SnowboardAnywhere.Game.UI;
@@ -20,12 +21,13 @@ namespace SnowboardAnywhere.Game.App
         readonly LiftPick _pick;
         readonly LiftKeys _rules = new LiftKeys();
 
-        public LiftFlow(Hud hud, Settings settings, RideScene scene)
+        /// <param name="mutePad">the ride's controller buttons held now read as up until let go</param>
+        public LiftFlow(Hud hud, Settings settings, RideScene scene, Action mutePad)
         {
             _settings = settings;
             _scene = scene;
             _keys = new KeyLabels(settings, ContextPrompt.Key);
-            _pick = new LiftPick(hud.liftPicker, NameOf, _keys);
+            _pick = new LiftPick(hud.liftPicker, NameOf, _keys, mutePad);
             // only a pick or a close mutes the frame: Hud hiding the picker as the ride leaves fires neither
             hud.liftPicker.OnPick = i => _pick.Picked(i, Time.frameCount, Ride, _scene.Session?.Rider);
             hud.liftPicker.OnClose = () => _pick.Closed(Time.frameCount);
