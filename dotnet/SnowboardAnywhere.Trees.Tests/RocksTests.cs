@@ -204,19 +204,18 @@ namespace SnowboardAnywhere.Trees.Tests
         }
 
         [Test]
-        public void ACellThePackDoesNotListIsNeverRead()
+        public void AListedCellIsReadOnce()
         {
+            // an unlisted one is never read: RecordCellsTests.AnUnlistedCellIsEmptyWithNoRead
             OpenVail();
             var grid = _stream.Reader.Meta.Instances;
             var parts = grid.RockCells[0].Split('_');
             int cx = int.Parse(parts[0]), cy = int.Parse(parts[1]);
-            var none = new RecordCells(_stream.Reader, "rocks", Array.Empty<string>(), LogError);
-            Assert.That(none.Want(cx, cy).Records, Is.Empty, "empty at once: no read was started");
             var all = new RecordCells(_stream.Reader, "rocks", grid.RockCells, LogError);
             var cell = all.Want(cx, cy);
             var clock = Stopwatch.StartNew();
             while (cell.Records == null && clock.Elapsed.TotalSeconds < 60) Thread.Sleep(1);
-            Assert.That(cell.Records, Is.Not.Empty, "the same cell, listed, has rocks");
+            Assert.That(cell.Records, Is.Not.Empty, "a listed cell has rocks");
             Assert.That(all.Want(cx, cy), Is.SameAs(cell), "asked for once");
         }
 

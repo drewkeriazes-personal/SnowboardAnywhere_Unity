@@ -5,7 +5,9 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Trees
 {
-    /// <summary>The Unity half of <see cref="Rocks"/>: the Unity log, the snow cap's shader global, and the rocks' meshes and material.</summary>
+    /// <summary>
+    /// The Unity half of <see cref="Rocks"/>: the Unity log, the snow cap's shader global, and the rocks' meshes and material.
+    /// </summary>
     public sealed partial class Rocks
     {
         static readonly int SnowId = Shader.PropertyToID("_RockSnow");
