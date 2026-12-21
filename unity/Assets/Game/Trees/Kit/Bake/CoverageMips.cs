@@ -24,8 +24,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// The plain rescale (the card atlas's, as TS) scales alpha so the new cut lands on the cut. With <paramref name="exact"/>,
         /// for alpha to coverage: a box of a hard cutout leaves many texels on one value, which a scale can only take or
         /// leave together, so just enough of them, spread in scan order, drop under the cut that the share lands on level
-        /// 0's to half a texel; and the kept texels map from one over the cut to 255, so an opaque crown stays opaque and no
-        /// kept texel sits on the cut, where alpha to coverage gives nothing.
+        /// 0's to half a texel; and the kept texels map to halfway from the cut to 255 and up, the rest to half the cut and
+        /// down, so an opaque crown stays opaque and no texel sits near the cut, where alpha to coverage gives a share of a
+        /// pixel the alpha test gave whole or not at all.
         /// </summary>
         public static List<byte[]> Build(
             byte[] level0, int width, int height, IReadOnlyList<TexelRect> tiles, byte cut, int minTile, bool exact = false)
@@ -70,13 +71,15 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         /// <summary>
-        /// one tile's alpha, order kept: <paramref name="at"/> and over to cut + 1 .. 255, under it to 0 .. cut - 1, and of the
-        /// <paramref name="tied"/> texels on <paramref name="at"/>, the <paramref name="excess"/> over the target share to cut - 1
+        /// one tile's alpha, order kept: <paramref name="at"/> and over to (cut + 255) / 2 .. 255, under it to 0 .. cut / 2,
+        /// and of the <paramref name="tied"/> texels on <paramref name="at"/>, the <paramref name="excess"/> over the target
+        /// share under
         /// </summary>
         static void Remap(byte[] o, int w, int x0, int y0, int cw, int ch, int at, int tied, double excess, byte cut)
         {
             int drop = Math.Max(0, Math.Min(tied, (int)Math.Round(excess)));
-            double over = (254.0 - cut) / Math.Max(1, 255 - at), under = (cut - 1.0) / Math.Max(1, at - 1);
+            int keptLo = (cut + 256) / 2, underHi = cut / 2;
+            double over = (255.0 - keptLo) / Math.Max(1, 255 - at), under = (double)underHi / Math.Max(1, at - 1);
             int seen = 0;
             for (int y = y0; y < y0 + ch; y++)
                 for (int x = x0; x < x0 + cw; x++)
@@ -85,7 +88,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     bool kept = a > at;
                     if (a == at) { kept = (seen + 1) * drop / tied == seen * drop / tied; seen++; }
                     if (!kept) o[p] = (byte)Math.Round(Math.Min(a, at - 1) * under);
-                    else o[p] = at == 255 ? (byte)255 : (byte)Math.Round(cut + 1 + (a - at) * over);
+                    else o[p] = at == 255 ? (byte)255 : (byte)Math.Round(keptLo + (a - at) * over);
                 }
         }
 

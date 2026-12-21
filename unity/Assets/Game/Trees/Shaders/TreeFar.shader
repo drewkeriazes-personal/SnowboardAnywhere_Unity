@@ -80,14 +80,16 @@ Shader "Game/Trees/Far"
         }
 
         // the atlas texel, or discard: cut out, a ghost's filled crown dithered in, the LOD crossfade. cover is the share of
-        // the pixel alpha to coverage gives it: from the cut over one pixel's change in alpha (LOD0's edge), so the samples
-        // covered stay inside what the depth passes' alpha test wrote; a ghost's fill is drawn whole
+        // the pixel alpha to coverage gives it: centred on the cut over one pixel's change in alpha (Golus), so a card a few
+        // pixels wide covers what the alpha test did (LOD0's edge, which starts at the cut, thinned the far forest a half
+        // pixel a side). Every pass cuts where cover does; a ghost's fill is drawn whole.
         float4 Clip(Varyings i, out float4 m, out float cover)
         {
             float4 a = SAMPLE_TEXTURE2D(_TreeImpAlbedo, sampler_TreeImpAlbedo, i.uv);
             m = SAMPLE_TEXTURE2D(_TreeImpSnow, sampler_TreeImpAlbedo, i.uv);
-            bool solid = a.a >= FAR_CUT;
-            cover = solid ? smoothstep(FAR_CUT, FAR_CUT + fwidth(a.a), a.a) : 1.0;
+            cover = saturate((a.a - FAR_CUT) / max(fwidth(a.a), 1e-4) + 0.5);
+            bool solid = _A2C > 0.5 ? cover > 0.0 : a.a >= FAR_CUT;
+            if (!solid) cover = 1.0;
             if (!solid && (m.a < FAR_CUT || TreeBayer8(i.positionCS.xy) >= smoothstep(0.3, 0.8, i.snow.y * i.snow.x))) discard;
             if (TreeDitherOut(i.positionCS.xy, i.lod.x, i.lod.y)) discard;
             return float4(a.rgb, solid ? 1 : 0);
