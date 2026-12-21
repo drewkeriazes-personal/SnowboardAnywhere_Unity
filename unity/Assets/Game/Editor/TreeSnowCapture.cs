@@ -1,18 +1,20 @@
 // U-47: a scripted ride past two trees with the snow off their boughs, as stills and a frame strip, on the GPU. From the repo
 // root (batchmode without -quit or -nographics; the project must not be open in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.EditorTools.TreeSnowCapture.Run -logFile -
-//     [-pack vail] [-x -1568 -y 1608] [-size 960x540] [-out <dir>] [-packs <dir>]
+//     [-pack vail] [-x -1568 -y 1608] [-size 960x540] [-out <dir>] [-packs <dir>] [-time <hour>] [-month <1..12>] [-weather <cover>]
 // It finds two snow-holding conifers near (x, y) that an eye camera sees clear of other trunks, then at 60 fps drives
 // TreeSnowShed with a stand-in rider (Script): a brush along the first tree's near crown at 10 m/s, a slam into the second's
 // trunk at 8 m/s (lastHit "wall"), then four minutes in 1 s steps away from both. Stills at set moments (shot-<n>-<what>.jpg),
 // strip.jpg and the frames with the eye pose (sequence.json, which tools/trees/snow_stills_ts.mjs replays in the TS game) go
 // to -out (default docs/compare/unity/<pack>/tree-snow/). The particles are drawn by PuffPreview, a stand-in for U-50's
-// spray: white balls on a drag-and-settle path, not the spray's look. The day is after a storm (load 1, no melt).
+// spray: white balls on a drag-and-settle path, not the spray's look. The day is after a storm (load 1, no melt). Stills
+// render under the sky and its tone mapping, as TS's replay draws them: the pack's own sun and a clear sky (setWeather('clear')).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Trees.Kit;
 using SnowboardAnywhere.Game.World;
@@ -53,7 +55,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var stream = PackStream.Open(slug);
-            var cam = StillCapture.MakeScene(stream, out var terrain);
+            var cam = StillCapture.MakeScene(stream, out var terrain, out var sky);
+            string weather = o.Cover ?? "clear";
+            sky.SetWeather(Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}"), o.ValleyFog);
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
             trees.snowLoad = 1; trees.snowMelt = 0; // after a storm (TS treeSnowState(1, 'fresh', Feb))
             cam.transform.position = WorldFrame.ToUnity(cx, cy, stream.GroundNow(cx, cy) + 2);
