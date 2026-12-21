@@ -15,7 +15,7 @@ Snow is Drew's first area, and it already looks good, so each idea here says wha
 | S3 | **Sky ambient as full SH** (overall idea 5) | Two colours only (`SkyRig.cs:186-198`) | Shaded snow is bluer facing away from the sun and warmer facing it, as on a clear day | Moves away from TS's hemisphere: needs compare stills | 0 GPU | card worth filing |
 | S4 | **Shadow-edge tint.** Tint the soft edge of a cast shadow toward the subsurface colour | Cyan only at the N.L terminator (`Terrain.shader:420-421`) | Tree and rider shadows on snow get the cyan rim real snow shows | Too strong reads as a halo; the edge width comes from the shadow filter, not physics, so keep it faint | free | card worth filing, small, with Drew's eye on stills |
 | S5 | **Far-field glints.** Count-based sparkle that keeps its density at any distance (Deliot and Belcour 2023, Unity) past where today's per-cell glints end | Glints only while a 4 cm cell covers a pixel (`Terrain.shader:316-326`), so a few tens of metres | A sunlit bowl across the valley glitters, as it does on a bluebird day | Shimmer in motion if it aliases; cost (TS cut glints to 0.3 ms in FEAT-236, and the paper says glinty shaders cost more than smooth PBR) | unknown: measure | card worth filing as a measured experiment, behind S1 to S4 |
-| S6 | **Spindrift** off exposed ridges in wind, from the exposure map and the wind, drawn with the existing analytic particles | None | Wind you can see on the summits (patrol lens: the mountain's mood) | Particle fill cost on ridgelines; must stay off in calm weather | small, one draw | maybe |
+| S6 | **Spindrift** off exposed ridges in wind, from the exposure map and the wind, drawn with the existing analytic particles | None | Wind you can see on the summits (patrol lens: the mountain's mood) | Particle fill cost on ridgelines; must stay off in calm weather | small, one draw | card worth filing |
 
 Keep as is (a known technique that would be worse here):
 - **Tessellated displacement snow:** the deformation texture's 12.5 cm texel (512 px over 64 m, `SnowDeform.cs`) cannot hold the 1 cm knife cut and steep walls the ribbons draw; it would soften every track.
@@ -120,29 +120,52 @@ Each: what it is, what the game has now, gain, cost, effort, risk, and the lean.
 - **Detail normal textures instead of analytic snow noise. Skip until measured.** TS's snow bump cost 1.2 ms (`perf-log.md` line 101), but Unity already takes analytic gradients (`Terrain.shader:3`); the Unity per-term numbers are on the GPU round (#629, FEAT-765). File only if the snow relief term shows up there.
 - **Screen-space contact shadows. Skip.** URP has none built in; idea 7 gets the same near sharpness through the shadow map the game already pays for.
 
-## Shortlist across every toolbox term
+## Every "use" term, ranked
 
-The toolbox (`.claude/skills/gamedev-toolbox/SKILL.md`) judges 124 named techniques: 59 use, 27 maybe, 38 skip. Most "use" rows are already built (physically based sky, volumetric clouds, impostors, Hi-Z culling, analytic particles, deformable snow, speed FOV, surface types). The rest, the new work that applies to this game, ranked by gain per cost on the target machine. Nothing here is a high-end feature: no ray tracing, no froxel fog, no temporal AA; each is the precomputed or cached version of the effect.
+The toolbox (`.claude/skills/gamedev-toolbox/SKILL.md`) judges 124 named techniques: 79 use, 45 skip. Every technique that is good for this game is a use; a skip says why not and when to revisit. Below are all the uses that are new work, ranked by gain per cost on the target machine, each with its card one-liner. Nothing here is high-end: no ray tracing, froxel fog or temporal AA; each is the precomputed or cached version of the effect.
 
 | Rank | Technique | Card one-liner | Gain | Cost |
 | --- | --- | --- | --- | --- |
-| 1 | SSAO off | #441: drop URP SSAO and its DepthNormals prepass; keep the tree occlusion's depth | budget back for everything below | negative (saves a geometry pass) |
-| 2 | Shared snow lighting (S1) | Light tracks and bootprints with the terrain's snow terms from `TerrainSnow.hlsl` | tracks match the snow in shade and under trees | a few ALU |
-| 3 | Ambient SH from the sky (S3) | Project the sky-view table into L2 SH for the ambient probe, once a minute | every shaded pixel gets sun-side warmth and anti-sun blue | 0 GPU, small CPU |
-| 4 | Analytic trench shadow (S2) | Shade track and print floors from their cross-section: the sunward wall's shadow and the walls' sky cut | deep-looking powder trenches at low sun | a few ALU |
-| 5 | Texture compression | Tree kit atlases as BC7 albedo, BC5 normals, BC4 snow masks instead of RGBA32 | about 4x less VRAM and fetch bandwidth in the forest, no visible change | an import change and a stills check |
-| 6 | Horizon mapping | #217: mountain shadows past the shadow map from a baked horizon map, terrain and far trees | the biggest depth gain at low sun | 1 to 2 texture reads per far pixel, a bake |
-| 7 | Cloud shadows (light cookie) | The cumulus layer as a scrolling main-light cookie or shadow map, read by terrain and trees | moving shadows, scale, sky tied to ground | under 0.1 ms |
-| 8 | Per-tree shadow sampling | Trees take the sun's shadow once per tree at a point outside the crown | no more sunlit trees inside a ridge's shade; the hook for 6 and 7 in the forest | one lookup per vertex, small |
+| 1 | SSAO off (the SSAO term is a skip; this card removes it) | #441: drop URP SSAO and its DepthNormals prepass; keep the tree occlusion's depth | budget back for everything below | negative |
+| 2 | Shared snow lighting (S1) | Light track ribbons and bootprints with the terrain's snow terms from `TerrainSnow.hlsl` | tracks match the snow in shade and under trees | a few ALU |
+| 3 | Ambient SH from the sky, sky-blue shadows (S3) | Project the sky-view table into L2 SH for the ambient probe, once a minute | shade warm toward the sun, blue away from it | 0 GPU |
+| 4 | Analytic trench shadow and sky occlusion (S2) | Shade track and print floors from their cross-section: the sun-side wall's shadow and the walls' sky cut | deep powder trenches at low sun | a few ALU |
+| 5 | Texture compression | Tree kit atlases as BC7 albedo, BC5 normals, BC4 snow masks instead of RGBA32 | about 4x less VRAM and fetch bandwidth in the forest | an import change |
+| 6 | Horizon mapping | #217: mountain shadows past the shadow map from a baked horizon map, terrain and far trees | the biggest depth gain at low sun | 1 to 2 reads per far pixel, a bake |
+| 7 | Cloud shadows, light cookies | Cloud shadows: the cumulus layer as a scrolling main-light cookie (or own map) read by terrain and trees | moving shadows, scale | under 0.1 ms |
+| 8 | Per-tree shadow sampling (shadows) | Trees take the sun's shadow once per tree at a point outside the crown | no sunlit trees inside a ridge's shade | one lookup per vertex |
 | 9 | Shadow-edge tint (S4) | Tint cast-shadow penumbras on snow toward the subsurface colour | the cyan rim real snow shows | free |
-| 10 | Height fog with sun in-scattering, local fog volumes | Fog that brightens toward the sun with per-weather height falloff, plus analytic fog volumes (valley inversions, cloud in a bowl) in `AtmospherePass` | depth and mood, "more volumetric" without volumetrics | a few ALU in an existing pass |
-| 11 | Tree shade map (port) | Port TS FEAT-171: cached tree shadow quads on the snow past the shadow map | forest shadow stripes at mid distance; a parity gap | cached target, 0 to 0.3 ms (TS) |
-| 12 | Alpha to coverage on far LODs | #410: impostor atlas mips that keep coverage, so far forest stops shimmering | stable far forest in motion | small |
-| 13 | Frame Debugger and RenderDoc | Add both to the perf-check skill as the "why" step after a budget break | faster, sourced perf fixes | docs only |
-| 14 | Shadow cascades | Two cascades (8192 x 4096 atlas) after #442 culls the casters | crisp rider and near-tree shadows | about 0.3 to 0.8 ms, 64 MB; measure |
-| 15 | Far-field glints (S5) | A measured experiment: count-based sparkle past today's glint range | slopes that glitter across the valley | unknown, measure |
+| 10 | Height fog with sun in-scattering | Fog brightening toward the sun, with height falloff per weather, in `AtmospherePass` | depth and mood | a few ALU |
+| 11 | Local fog volumes | Analytic fog volumes (valley inversions, cloud sitting in a bowl) in `AtmospherePass` | "more volumetric" without volumetrics | a few ALU per volume |
+| 12 | Tree shade map (port) | Port TS FEAT-171: cached tree shadow quads on the snow past the shadow map | forest shadow stripes at mid distance; parity | 0 to 0.3 ms (TS) |
+| 13 | Alpha to coverage on far LODs | #410: impostor atlas mips that keep coverage | far forest stops shimmering | small |
+| 14 | Minimum pixel width | Lift cables and rope lines keep a pixel's width and fade, as the track ribbons do | no dashed cables far off | a vertex-shader change |
+| 15 | Frame Debugger and RenderDoc | Add both to the perf-check skill as the step that explains a budget break | faster, sourced perf fixes | docs only |
+| 16 | Volumetric lighting (light shafts) | Forest light shafts at low sun: half-resolution radial blur of a sky-and-sun mask | the glade going quiet, sun through trees | about 0.3 ms, in trees at low sun only |
+| 17 | Bloom | Snow glare: our own mip-chain bloom after `AtmospherePass`, faint | sunlit snow reads as bright | under 0.4 ms |
+| 18 | Motion-streaked flakes | Stretch falling flakes along their motion relative to the camera | speed you feel in a storm | a vertex-shader change |
+| 19 | Interactive wind | Boughs bend as the rider brushes them, through a global beside the shed | the forest reacts | small |
+| 20 | Spindrift (S6) | Wind plumes off exposed ridges from the exposure map and the wind, with the analytic particles | visible wind on the summits | one draw, in wind only |
+| 21 | Shadows and cascades | A second cascade (8192 x 4096 atlas) after #442 culls the casters | crisp rider and near-tree shadows | about 0.3 to 0.8 ms, 64 MB; measure |
+| 22 | GPU Resident Drawer, URP GPU occlusion | Turn on the Resident Drawer and GPU occlusion for buildings, lifts and props, measured against today's 6,100 draw calls | CPU frame and draw calls back | a setting plus a perf run |
+| 23 | Volume framework (as zones) | Zones (in trees, valley fog, on a lift) as eased parameters on the sky rig | the light changes as you ride into a place | CPU only |
+| 24 | Lens flare | Faint goggle glare in `LensPass` when the sun is in view, faded by its visible share | the sun feels bright through goggles | small |
+| 25 | Microfacet glints, far field (S5) | Measured experiment: count-based sparkle past today's glint range | slopes glitter across the valley | unknown; measure |
+| 26 | Detail maps | Fabric weave detail maps on the rider's gear for first person and the dressing room | gear holds up close | a texture per fabric |
+| 27 | Depth of field | Depth of field in replays, the menu still and a photo mode, never while riding | cinematic replays | post-like pass in those views only |
+| 28 | Colour grading | With #220: a LUT per time of day read in `AtmospherePass` | golden hour and blue hour looks | one LUT read |
+| 29 | Dynamic weather volumes | With #220: snowfall and fog by altitude band as the weather moves | a storm on the summit, clear below | small |
+| 30 | Spline path following, steering behaviours, time slicing | Fold into #688 (FEAT-559): Catmull-Rom run paths with swinging side offset, separation and stem avoidance, far riders ticked at 1 to 4 Hz | riders that carve and dodge, cheaply | CPU |
+| 31 | Utility AI | NPC riders choose runs and lines by scored curves (steepness, crowding, snow, skill) | riders that read the mountain | CPU |
+| 32 | Influence maps | Use the pack's traffic map (#184) as the crowd's density and line map | crowds where real ones are | data already planned |
+| 33 | Smart objects | Lift lines, corrals and the lodge advertise their use, so the base crowd queues and gathers | a lived-in base area | CPU |
+| 34 | Coyote time | Arcade only: a late pop off a lip still counts for about 0.1 s | forgiving arcade jumps | a sim constant; arcade traces |
+| 35 | Decal projectors | Epic 25: screen-space decals for park dye lines and kicker scrapes | readable park features | one pass, park only |
+| 36 | Multi-ray terrain sampling, surface types for rails | Epic 25: nose, centre and tail ground samples on built features, and a rail surface type | clean transitions on kickers and rails | sim change; re-record traces |
+| 37 | Shader-driven animation | When flags, rope lines or cable bounce arrive: animate them in the vertex shader, not with bones | life at the base at no CPU | small |
+| 38 | Metallic map | When authored metal arrives (lift towers, bindings, rails): metallic maps for the metal parts only | believable metal | an asset rule, no card |
 
-Worth a measured try later (maybe): forest light shafts at low sun (about 0.3 ms), spindrift (S6), motion-streaked flakes in snowfall, a faint goggle glare in `LensPass`, a snow-glare bloom of our own, colour grading with #220's time of day, decals for terrain park marks (Epic 25), minimum pixel width on lift cables, nose-and-tail ground sampling for built park features (moves the golden traces).
+Uses already built or standing practice (keep them; no card): URP, Forward+, realtime lighting, baked lighting as pack bakes (sky visibility), physically based sky, volumetric clouds, PBR with the metallic/smoothness workflow, albedo, smoothness, normal and AO maps, subsurface (snow and trees), slope-based rock and snow, triplanar rock, vertex colour masks, interactive snow deformation, interactive shaders via globals, hand-written HLSL, Render Graph passes, render textures and buffers, tone mapping, SRP Batcher, GPU instancing, RenderMeshIndirect, LOD, dithered crossfade, HLOD, impostors, Hi-Z occlusion, MSAA, alpha to coverage on near LODs, dynamic FOV, streamed chunked sectors, surface types, FSM, perception, input buffering, juice.
 
 ## Needs Drew
 
@@ -150,7 +173,7 @@ Needs Drew (GPU, all one round):
 - #441: side-by-side stills at the compare spots and the chase camera with SSAO on and off, plus Wildwood tree GPU time.
 - Low-sun stills (`StillCapture -time 8` and `-time 16`, vail, china-bowl-north-rim and mid-vail-wildwood) as the before set for ideas 1, 4 and 5.
 - A perf-check row before and after idea 7.
-- Forest stills and a perf-check row before and after compressing the tree kit atlases (shortlist 5).
+- Forest stills and a perf-check row before and after compressing the tree kit atlases (ranked list 5).
 - Low-sun stills of a powder trench and a groomer track (chase camera, `-time 8`) before S1, S2 and S4.
 
 Not checked: no idea was prototyped or measured; costs are estimates from the techniques' shape and this repo's own perf rows.
