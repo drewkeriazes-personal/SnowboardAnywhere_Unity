@@ -114,12 +114,12 @@ namespace SnowboardAnywhere.Game.EditorTools
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             int code = 0;
             sky.CloudTime = Args.Number("-cloudtime", 0);
-            foreach (var view in poses)
+            foreach (var asked in poses)
             {
-                scene.View = view;
-                var pose = view.chase != null ? ChaseStill.Eye(new GroundNow(terrain), view) : view;
-                if (view.chase != null)
-                    Debug.Log($"StillCapture: {view.id} chase camera behind a rider at {view} at {view.chase} m/s: {pose}");
+                scene.View = asked;
+                var pose = asked.chase != null ? ChaseStill.Eye(new GroundNow(terrain), asked) : asked;
+                if (asked.chase != null)
+                    Debug.Log($"StillCapture: {asked.id} chase camera behind a rider at {asked} at {asked.chase} m/s: {pose}");
                 string weather = Options.Cover ?? pose.weather ?? "scattered";
                 var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
                 sky.SetWeather(cover, Options.ValleyFog);
