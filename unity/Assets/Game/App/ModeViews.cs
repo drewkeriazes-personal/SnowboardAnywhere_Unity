@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.App
         public void Caught(MonsterState m, double x, double y, double z, bool gentle)
         {
             Eat.BoardMaterial = _scene.RiderBoard; // the board it spits out is the rider's
-            Eat.Start(m, x, y, z, _scene.RiderView, gentle);
+            Eat.Start(m, x, y, z, _scene.PlayerView, gentle);
         }
 
         public void Frame(Outrun outrun, float dt)
