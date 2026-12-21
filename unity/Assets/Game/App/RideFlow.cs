@@ -176,7 +176,7 @@ namespace SnowboardAnywhere.Game.App
                 GroundReady = _scene.Terrain.GroundReady,
                 Model = RiderModelSetting,
             };
-            Crowd = new Crowd(_resort.Pack.Features, Session.Ground, Session.Colliders.Collider, (uint)Environment.TickCount) { Enabled = CrowdWanted };
+            Crowd = new Crowd(_resort.Pack.Features, Session.Ground, Session.Colliders.Collider, (uint)Environment.TickCount) { Enabled = CrowdWanted, Density = CrowdDensitySetting };
             _crowdView = CrowdView.Create(Crowd, null);
             _crowdView.Model = RiderModelSetting;
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
@@ -239,6 +239,14 @@ namespace SnowboardAnywhere.Game.App
         /// Other riders on, and not `-people off`. Nature mode (not in Unity yet) belongs here too, beside StaticPeople's
         /// hidden hook.
         /// </summary>
+        /// <summary>Settings > Rider density (Normal until picked)</summary>
+        CrowdDensity CrowdDensitySetting => _settings.str("riderDensity") switch
+        {
+            "few" => CrowdDensity.Few,
+            "busy" => CrowdDensity.Busy,
+            _ => CrowdDensity.Normal,
+        };
+
         bool CrowdWanted => _settings.on("otherRiders") && PeoplePlan.ModeOf(RunOptions.Current.People) != PeopleMode.Off;
 
         /// <summary>Settings > Rider model, which the crowd wears too</summary>
@@ -271,6 +279,7 @@ namespace SnowboardAnywhere.Game.App
             if (Crowd != null)
             {
                 Crowd.Enabled = CrowdWanted;
+                if (Crowd.Density != CrowdDensitySetting) Crowd.Density = CrowdDensitySetting;
                 _crowdView.Model = RiderModelSetting;
             }
             _modes.SettingsChanged(what);

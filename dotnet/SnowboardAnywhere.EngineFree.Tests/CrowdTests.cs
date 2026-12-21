@@ -242,12 +242,101 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((h.State, h.AsideTarget), Is.EqualTo((CrowdState.Ride, 0.0)), "the uphill rider gives way, not it");
         }
 
+        /// <summary>a run down the plane from (0, 0) to (0, 400), then 60 degrees off to its right for 400 m: a drawn corner</summary>
+        static RunFeature Dogleg()
+        {
+            var pts = new List<double[]>();
+            for (int i = 0; i <= 8; i++) pts.Add(new[] { 0, 50.0 * i, Plane.groundHeight(0, 50.0 * i) });
+            double c = Math.Cos(Math.PI / 3), sn = Math.Sin(Math.PI / 3);
+            for (int i = 1; i <= 8; i++)
+            {
+                double x = -sn * 50 * i, y = 400 + c * 50 * i; // west of south on the map: to the rider's right
+                pts.Add(new[] { x, y, Plane.groundHeight(x, y) });
+            }
+            return new RunFeature { Name = "Dogleg", Difficulty = "intermediate", Points = pts.ToArray() };
+        }
+
+        /// <summary>
+        /// Round a drawn corner a rider never jumps sideways or snaps its heading: each frame it moves its speed's worth
+        /// along its heading, and its heading turns no faster than its grip allows at that speed.
+        /// </summary>
+        [Test]
+        public void ADrawnCornerIsABendNotASnap()
+        {
+            var crowd = On(With(Dogleg()));
+            crowd.Cap = 0;
+            var g = crowd.Add(crowd.Lines.Lines[0], 300);
+            var far = PlayerAt(250, 400); // in reach, too far to look at
+            const double dt = 1 / 30.0;
+            double worstStep = 0, worstTurn = 0;
+            for (int i = 0; i < 30 * 30 && g.State != CrowdState.Stand; i++)
+            {
+                double x0 = g.X, y0 = g.Y, hx = g.Hx, hy = g.Hy;
+                crowd.Step(dt, far, 0, 1, false);
+                double step = Geom2D.Length(g.X - x0, g.Y - y0), v = Math.Max(g.Speed, 0.5);
+                worstStep = Math.Max(worstStep, step - g.Speed * dt);
+                double turn = Math.Abs(Math.Asin(Math.Max(-1, Math.Min(1, hx * g.Hy - hy * g.Hx))));
+                worstTurn = Math.Max(worstTurn, turn - Math.Max(g.Grip / v, v / Crowd.MinRadius) * dt);
+            }
+            Assert.That(g.S, Is.GreaterThan(450), "it rode round the corner");
+            Assert.That(worstStep, Is.LessThanOrEqualTo(1e-6), "no sideways jump: each frame moves only its speed");
+            Assert.That(worstTurn, Is.LessThanOrEqualTo(1e-6), "the heading never turns faster than the grip allows");
+        }
+
+        /// <summary>
+        /// Giving way to someone almost dead ahead while it turns, it picks a side and keeps it until it is past: the side
+        /// it steps to never flips back and forth.
+        /// </summary>
+        [Test]
+        public void GivingWayKeepsToOneSide()
+        {
+            var crowd = On(With(Run("intermediate", 0, -1000, 1000)));
+            crowd.Cap = 0;
+            var line = crowd.Lines.Lines[0];
+            var g = crowd.Add(line, 900);
+            g.Amp = 3; // turning across its line as it closes in
+            line.At(960, out double px, out double py, out _, out _);
+            var still = PlayerAt(px + 0.2, py); // standing on its line below it
+            int flips = 0, side = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                crowd.Step(1 / 30.0, still, 0, 1, false);
+                int now = Math.Sign(g.AsideTarget);
+                if (now != 0 && side != 0 && now != side) flips++;
+                if (now != 0) side = now;
+            }
+            Assert.That(side, Is.Not.Zero, "it gave way");
+            Assert.That(flips, Is.Zero, "to one side only");
+        }
+
+        /// <summary>
+        /// Cruising speeds a holiday crowd rides at (radar at US areas: skiers 35.8 ± 13.8 km/h, boards a little slower):
+        /// blues about 30 km/h, boards slower than skis, a few quick ones, nobody over SpeedCap.
+        /// </summary>
+        [Test]
+        public void CruisersNotRacers()
+        {
+            var crowd = On(With(Run("intermediate", 0, -1000, 1000), Run("easy", 300, -1000, 1000)));
+            crowd.Cap = 0;
+            var blue = Enumerable.Range(0, 400).Select(i => crowd.Add(crowd.Lines.Lines[0], 100 + i)).ToList();
+            var green = Enumerable.Range(0, 400).Select(i => crowd.Add(crowd.Lines.Lines[1], 100 + i)).ToList();
+            Assert.That(blue.Concat(green).Max(g => g.Cruise), Is.LessThanOrEqualTo(Crowd.SpeedCap));
+            double mean = blue.Average(g => g.Cruise) * 3.6;
+            Assert.That(mean, Is.InRange(25.0, 40.0), "a blue's cruise, km/h");
+            Assert.That(green.Average(g => g.Cruise), Is.LessThan(blue.Average(g => g.Cruise) * 0.7), "greens slower");
+            Assert.That(blue.Where(g => !g.Skis).Average(g => g.Cruise), Is.LessThan(blue.Where(g => g.Skis).Average(g => g.Cruise)),
+                "boards a little slower than skis");
+            Assert.That(blue.Count(g => g.Cruise > 11), Is.InRange(4, 60), "a few quick ones");
+            Assert.That(blue.All(g => g.Grip <= Crowd.G * Math.Tan(Crowd.MaxLean) + 1e-9 && g.Grip >= Crowd.G * Math.Tan(Crowd.LeanMin) - 1e-9));
+        }
+
         [Test]
         public void BumpIsAGraze()
         {
             var crowd = On(With(Run("intermediate", 0, -1000, 1000)));
             crowd.Cap = 0;
             var g = crowd.Add(crowd.Lines.Lines[0], 1000);
+            g.Vx = 0; // straight down its line
             var p = PlayerAt(g.X - 0.5, g.Y);
             p.Vx = 12; // straight into it from its left
             p.Vy = g.Vy;

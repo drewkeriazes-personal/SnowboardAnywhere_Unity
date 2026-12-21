@@ -6,6 +6,9 @@ using SimRider = SnowboardAnywhere.Sim.Rider;
 
 namespace SnowboardAnywhere.Game.People
 {
+    /// <summary>Settings > Rider density: how many riders there are against the tuned crowd</summary>
+    public enum CrowdDensity { Few, Normal, Busy }
+
     /// <summary>what a crowd rider is doing: riding its line, giving way to someone below it, or stopped at a line's end</summary>
     public enum CrowdState { Ride, Yield, Stand }
 
@@ -20,6 +23,8 @@ namespace SnowboardAnywhere.Game.People
         public int Outfit;
         /// <summary>0 (first day) to 1 (expert)</summary>
         public double Skill;
+        /// <summary>the most it leans into a turn (rad) and so the most sideways or braking pull its edges hold (m/s²)</summary>
+        public double LeanMax, Grip;
         /// <summary>its turns: half their width (m), their length along the line (m) and where in a turn it is (rad)</summary>
         public double Amp, Wave, Phase;
         /// <summary>a green rider's slow drift across the run (m) and its phase</summary>
@@ -28,11 +33,12 @@ namespace SnowboardAnywhere.Game.People
         public double Spread = 1;
         /// <summary>moved off its line to pass someone (m, + to its right), and where that is heading</summary>
         public double Aside, AsideTarget;
-        /// <summary>a joined line's jump, eased out so it never pops (m)</summary>
-        public double CarryX, CarryY;
         public double StandLeft;
         public double X, Y, Z, Vx, Vy;
-        /// <summary>the way it faces (unit), how far it leans into the turn (rad, + to its right), the snow's normal under it</summary>
+        /// <summary>
+        /// the way it travels and faces (unit), how far it leans into the turn (rad, + to its right: its turn is
+        /// G tan(Lean)), the snow's normal under it
+        /// </summary>
         public double Hx, Hy, Lean, Nx, Ny, Nz = 1;
 
         /// <summary>the ground under it is in (else it is not drawn this frame)</summary>
@@ -46,7 +52,8 @@ namespace SnowboardAnywhere.Game.People
     /// </summary>
     public sealed class Crowd
     {
-        public const int Max = 40;
+        /// <summary>the most riders at any density (Busy's cap)</summary>
+        public const int Max = 80;
         /// <summary>
         /// riders live within ActiveR; they spawn at least SpawnMin away when hidden, or past HideR anywhere; dropped past DropR
         /// </summary>
@@ -60,15 +67,43 @@ namespace SnowboardAnywhere.Game.People
         public const double RedrawS = 60, RedrawM = 200, SpawnGapS = 0.25;
         /// <summary>perception and bumps only this near the player (m)</summary>
         public const double PerceiveR = 200;
-        /// <summary>the look ahead (m plus s of travel), how near its line something must be to matter (m), the side step rate</summary>
-        public const double LookM = 8, LookS = 1.2, ClearM = 3, AsideRate = 2.5, AsideMax = 12;
+        /// <summary>
+        /// the look ahead (m plus s of travel), how near its line something must be to matter (m), the side step: its
+        /// fastest drift across (m/s), the time it eases over (s) and the most (m)
+        /// </summary>
+        public const double LookM = 8, LookS = 1.2, ClearM = 3, AsideRate = 2.5, AsideEase = 0.6, AsideMax = 12;
+        /// <summary>
+        /// How a person turns. The rider steers by leaning, and a lean of φ holds a turn pulling G tan φ (the banking
+        /// balance the player's edge model uses, EdgeModel.Balance). A first-day rider leans to LeanMin and an expert
+        /// to MaxLean: 0.36 g to 0.84 g, under the player's 1.4 g ordinary carve (Tuning.FeelSki grip) and far under a
+        /// racer's 2.6 g (Tuning.HardG). The lean rolls from one edge to the other at RollRate, a third of the player's
+        /// (Tuning.FeelBoard and FeelSki Roll, 400 and 460 deg/s), so an edge change takes about 0.7 s and never snaps.
+        /// No turn is tighter than MinRadius, a slalom racer's tightest measured turn (4 to 5 m: Frontiers in Sports and
+        /// Active Living 2020, doi 10.3389/fspor.2020.00025).
+        /// </summary>
+        public const double LeanMin = 20 * Math.PI / 180, MaxLean = 40 * Math.PI / 180, RollRate = 140 * Math.PI / 180;
+        public const double MinRadius = 5, G = 9.81;
+        /// <summary>its turns use at most this share of its grip, leaving the rest for the run's bends and a swerve</summary>
+        public const double TurnUse = 0.6;
+        /// <summary>it steers at the point this far ahead on its way (m plus s of travel): a pure-pursuit follower</summary>
+        public const double AimM = 6, AimS = 1.0;
+        /// <summary>the run's direction is read over this much either side (m), so a drawn corner is a bend</summary>
+        public const double BendM = 10;
+        /// <summary>
+        /// Speed. Cruising speeds by grade are green 5, blue 9 and black 11 m/s, times 0.8 to 1.2 by skill: radar at 8 US
+        /// areas measured skiers at 35.8 ± 13.8 km/h and snowboarders at 33.0 ± 13.2 km/h, faster with ability more than
+        /// with the run's grade ("Skier and snowboarder speeds at US ski areas", JSAMS Plus 2023). Boards cruise at
+        /// BoardPace of skis (33.0 / 35.8); one rider in FastShare is quick, times FastPace, and nobody tops SpeedCap
+        /// (the measured mean plus one SD, 49.6 km/h). It gathers speed no faster than gravity down the slope under it,
+        /// or SkateAcc on the flat (pushing along), and brakes no harder than its grip.
+        /// </summary>
+        public const double BoardPace = 0.92, FastShare = 0.1, FastPace = 1.25, SpeedCap = 13.8, SkateAcc = 0.5;
         /// <summary>two bodies touch at this distance (2 x Tuning.BodyR, about), within this height (m)</summary>
         public const double ContactM = 0.85, ContactDz = 1.5;
         /// <summary>a graze keeps this much of the speed along the rider (Collision.RideCollide's graze)</summary>
         public const double GrazeKeep = 0.85;
         /// <summary>a line's end joins another line within JoinR that runs on at least JoinRun (m)</summary>
         public const double JoinR = 30, JoinRun = 100;
-        public const double MaxLean = 40 * Math.PI / 180, G = 9.81;
 
         static readonly double ViewCos = Math.Cos(ViewHalfDeg * Math.PI / 180);
 
@@ -80,13 +115,30 @@ namespace SnowboardAnywhere.Game.People
         readonly List<CrowdSlot> _slots = new List<CrowdSlot>();
         readonly List<CrowdLine> _seen = new List<CrowdLine>();
         readonly double[] _normal = new double[3];
+        CrowdDensity _density = CrowdDensity.Normal;
+        double _scale = 1;
         bool _enabled, _started;
         double _redrawIn, _spawnIn, _lastX, _lastY, _drawnX, _drawnY;
         int _target;
 
         public IReadOnlyList<CrowdRider> Riders => _riders;
-        /// <summary>the most riders it spawns to (Max by default; lower to trade crowd for frame time)</summary>
-        public int Cap { get; set; } = Max;
+        /// <summary>the most riders it spawns to (by Density: 20, 40 or 80; lower to trade crowd for frame time)</summary>
+        public int Cap { get; set; } = 40;
+        /// <summary>
+        /// Few halves the tuned crowd and its cap, Busy doubles both; a change draws the crowd's size again at once, and
+        /// riders over a lower target ride on until they leave
+        /// </summary>
+        public CrowdDensity Density
+        {
+            get => _density;
+            set
+            {
+                _density = value;
+                _scale = value == CrowdDensity.Few ? 0.5 : value == CrowdDensity.Busy ? 2 : 1;
+                Cap = (int)(40 * _scale);
+                _redrawIn = 0;
+            }
+        }
         public CrowdLines Lines => _lines;
         /// <summary>how many riders the crowd is filling to now</summary>
         public int Target => _target;
@@ -131,7 +183,11 @@ namespace SnowboardAnywhere.Game.People
             if (!_enabled) return;
             double px = player.X, py = player.Y;
             bool warm = !_started || Geom2D.Length(px - _lastX, py - _lastY) > TeleportM;
-            if (warm) _redrawIn = 0; // a teleport leaves the old crowd past DropR, dropped below
+            if (warm)
+            {
+                _redrawIn = 0;
+                _riders.RemoveAll(g => Geom2D.Length(g.X - px, g.Y - py) > DropR); // a teleport's old crowd, before the fill counts it
+            }
             _started = true;
             _lastX = px;
             _lastY = py;
@@ -140,7 +196,7 @@ namespace SnowboardAnywhere.Game.People
             {
                 _drawnX = px;
                 _drawnY = py;
-                _target = Math.Min(Cap, Poisson(_lines.Expected(px, py, ActiveR, _slots)));
+                _target = Math.Min(Cap, Poisson(_scale * _lines.Expected(px, py, ActiveR, _slots)));
                 _redrawIn = RedrawS;
             }
             double vl = Geom2D.Length(viewX, viewY);
@@ -234,16 +290,35 @@ namespace SnowboardAnywhere.Game.People
             bool skis = _rng.next() >= 0.3; // about a third of riders on a board
             double baseSpeed = grade == Grade.Green ? 5 : grade == Grade.Blue ? 9 : 11;
             double amp = grade == Grade.Green ? 6 + 4 * _rng.next() : grade == Grade.Blue ? 5 + 3 * _rng.next() : 3 + 3 * _rng.next();
+            double pace = (skis ? 1 : BoardPace) * (_rng.next() < FastShare ? FastPace : 1);
+            double lean = LeanMin + (MaxLean - LeanMin) * skill;
             var g = new CrowdRider
             {
                 Line = slot.Line, S = slot.S, Skis = skis, Skill = skill, Outfit = (int)(_rng.next() * StaticPeople.OUTFITS.Length),
-                Cruise = baseSpeed * (0.8 + 0.4 * skill), Amp = amp, Wave = skis ? 18 + 8 * _rng.next() : 24 + 10 * _rng.next(),
-                Phase = 2 * Math.PI * _rng.next(), Drift = grade == Grade.Green ? 4 : 0, DriftPhase = 2 * Math.PI * _rng.next(),
+                Cruise = Math.Min(SpeedCap, baseSpeed * (0.8 + 0.4 * skill) * pace), LeanMax = lean, Grip = G * Math.Tan(lean),
+                Amp = amp, Phase = 2 * Math.PI * _rng.next(), Drift = grade == Grade.Green ? 4 : 0, DriftPhase = 2 * Math.PI * _rng.next(),
             };
+            g.Wave = Wave(g.Amp, g.Cruise, g.Grip * TurnUse * (0.8 + 0.2 * _rng.next()));
             g.Speed = g.Cruise;
-            Place(g, 0);
+            Aim(g, g.S, out g.X, out g.Y);
+            Aim(g, g.S + AimM + AimS * g.Speed, out double ax, out double ay);
+            double al = Geom2D.Length(ax - g.X, ay - g.Y);
+            g.Line.At(g.S, out _, out _, out double tx, out double ty);
+            g.Hx = al > 1e-6 ? (ax - g.X) / al : tx;
+            g.Hy = al > 1e-6 ? (ay - g.Y) / al : ty;
+            g.Vx = g.Hx * g.Speed;
+            g.Vy = g.Hy * g.Speed;
+            Ground(g);
             return g;
         }
+
+        /// <summary>
+        /// the length of a sine turn of half-width <paramref name="amp"/> (m) whose sharpest point, at
+        /// <paramref name="speed"/>, pulls <paramref name="pull"/> (m/s²) and is no tighter than MinRadius: the sine's
+        /// tightest radius is wave² / (4π² amp)
+        /// </summary>
+        public static double Wave(double amp, double speed, double pull) =>
+            2 * Math.PI * Math.Sqrt(amp * Math.Max(MinRadius, speed * speed / pull));
 
         /// <summary>one rider's frame; <paramref name="player"/> is set when it is near enough to look and to care</summary>
         void Move(CrowdRider g, double dt, SimRider player)
@@ -257,8 +332,22 @@ namespace SnowboardAnywhere.Game.People
             double slow = player != null ? Look(g, player) : 1;
             if (player == null) g.AsideTarget = 0;
             g.State = slow < 1 || g.AsideTarget != 0 ? CrowdState.Yield : CrowdState.Ride;
-            g.Speed += (g.Cruise * slow - g.Speed) * Math.Min(1, dt * 1.5);
-            g.S += g.Speed * dt;
+            // toward its speed, gathering it no faster than the slope gives and braking no harder than its edges hold
+            double gather = Math.Max(SkateAcc, G * Math.Sqrt(Math.Max(0, 1 - g.Nz * g.Nz)));
+            double dv = (g.Cruise * slow - g.Speed) * Math.Min(1, dt * 1.5);
+            g.Speed = Math.Max(0, g.Speed + Math.Max(-g.Grip * dt, Math.Min(gather * dt, dv)));
+            double step = AsideRate * dt;
+            g.Aside += Math.Max(-step, Math.Min(step, (g.AsideTarget - g.Aside) * Math.Min(1, dt / AsideEase)));
+            if (player != null && _collider != null && !double.IsNaN(g.Z) && _collider.blocked(g.X, g.Y, g.Z, 1))
+                g.Spread = Math.Max(0, g.Spread - 1.5 * dt);
+            else g.Spread = Math.Min(1, g.Spread + 0.2 * dt);
+            Steer(g, dt);
+            g.X += g.Vx * dt;
+            g.Y += g.Vy * dt;
+            g.Line.At(g.S, out _, out _, out double tx, out double ty);
+            double ds = Math.Max(0, g.Vx * tx + g.Vy * ty) * dt; // its progress down the line; never back up it
+            g.S += ds;
+            g.Phase += 2 * Math.PI * ds / g.Wave;
             if (g.S >= g.Line.Length && !Join(g))
             {
                 g.S = g.Line.Length;
@@ -266,41 +355,68 @@ namespace SnowboardAnywhere.Game.People
                 g.StandLeft = 20 + 40 * _rng.next();
                 g.Lean = 0;
                 g.Vx = g.Vy = 0;
-                return;
             }
-            g.Phase += 2 * Math.PI * g.Speed * dt / g.Wave;
-            double step = AsideRate * dt;
-            g.Aside += Math.Max(-step, Math.Min(step, g.AsideTarget - g.Aside));
-            if (player != null && _collider != null && !double.IsNaN(g.Z) && _collider.blocked(g.X, g.Y, g.Z, 1))
-                g.Spread = Math.Max(0, g.Spread - 1.5 * dt);
-            else g.Spread = Math.Min(1, g.Spread + 0.2 * dt);
-            double ease = Math.Exp(-dt / 0.8);
-            g.CarryX *= ease;
-            g.CarryY *= ease;
-            Place(g, dt);
+            Ground(g);
         }
 
-        /// <summary>where it is on its line now, its velocity, facing and lean (from the turn's sideways pull), and the snow</summary>
-        void Place(CrowdRider g, double dt)
+        /// <summary>
+        /// The turn: the lean that would carry it through the point AimM + AimS × speed ahead on its way (pure pursuit:
+        /// curvature 2 sin α / distance), held to its LeanMax, rolled toward at RollRate, and never tighter than
+        /// MinRadius. The heading turns at G tan(Lean) / speed, so its path never pulls more than its grip.
+        /// </summary>
+        void Steer(CrowdRider g, double dt)
         {
-            g.Line.At(g.S, out double lx, out double ly, out double tx, out double ty);
-            double nx = ty, ny = -tx; // right of travel
-            double amp = g.Amp * g.Spread;
-            double off = amp * Math.Sin(g.Phase) + g.Drift * Math.Sin(g.S / 60 + g.DriftPhase) + g.Aside;
-            double x = lx + nx * off + g.CarryX, y = ly + ny * off + g.CarryY;
-            if (dt > 0) { g.Vx = (x - g.X) / dt; g.Vy = (y - g.Y) / dt; }
-            else { g.Vx = tx * g.Speed; g.Vy = ty * g.Speed; }
-            double sp = Geom2D.Length(g.Vx, g.Vy);
-            if (sp > 0.3) { g.Hx = g.Vx / sp; g.Hy = g.Vy / sp; }
-            else { g.Hx = tx; g.Hy = ty; }
-            double w = 2 * Math.PI * g.Speed / g.Wave;
-            double pull = -amp * w * w * Math.Sin(g.Phase); // sideways acceleration toward its right
-            g.Lean = Math.Max(-MaxLean, Math.Min(MaxLean, Math.Atan(pull / G)));
-            g.X = x;
-            g.Y = y;
-            g.Z = _ground.groundHeight(x, y);
+            double v = g.Speed;
+            Aim(g, g.S + AimM + AimS * v, out double ax, out double ay);
+            double dx = ax - g.X, dy = ay - g.Y, d = Geom2D.Length(dx, dy);
+            double want = d > 1e-6 ? Math.Atan(2 * v * v * (dx * g.Hy - dy * g.Hx) / (d * d) / G) : 0; // + to its right
+            want = Math.Max(-g.LeanMax, Math.Min(g.LeanMax, want));
+            double roll = RollRate * dt;
+            g.Lean += Math.Max(-roll, Math.Min(roll, want - g.Lean));
+            double pull = G * Math.Tan(g.Lean), tightest = v * v / MinRadius;
+            if (Math.Abs(pull) > tightest)
+            {
+                pull = Math.Sign(pull) * tightest;
+                g.Lean = Math.Atan(pull / G);
+            }
+            if (v > 1e-6)
+            {
+                double turn = pull / v * dt, c = Math.Cos(turn), s = Math.Sin(turn); // clockwise: to its right
+                double hx = g.Hx * c + g.Hy * s, hy = g.Hy * c - g.Hx * s, hl = Geom2D.Length(hx, hy);
+                g.Hx = hx / hl;
+                g.Hy = hy / hl;
+            }
+            g.Vx = g.Hx * v;
+            g.Vy = g.Hy * v;
+        }
+
+        /// <summary>
+        /// the point its turns, drift and side step put it at <paramref name="s"/> metres down its line (straight on past
+        /// its end), off the run's direction read over BendM either side so a drawn corner is a bend
+        /// </summary>
+        static void Aim(CrowdRider g, double s, out double x, out double y)
+        {
+            var line = g.Line;
+            line.At(s, out double lx, out double ly, out double tx, out double ty);
+            double past = Math.Max(0, s - line.Length); // past its end: straight on, so the aim never folds back
+            lx += tx * past;
+            ly += ty * past;
+            line.At(s - BendM, out double bx, out double by, out _, out _);
+            line.At(s + BendM, out double fx, out double fy, out _, out _);
+            double bl = Geom2D.Length(fx - bx, fy - by);
+            if (bl > 1e-6) { tx = (fx - bx) / bl; ty = (fy - by) / bl; }
+            double phase = g.Phase + 2 * Math.PI * (s - g.S) / g.Wave;
+            double off = g.Amp * g.Spread * Math.Sin(phase) + g.Drift * Math.Sin(s / 60 + g.DriftPhase) + g.Aside;
+            x = lx + ty * off; // (ty, -tx) is right of travel
+            y = ly - tx * off;
+        }
+
+        /// <summary>the snow under it; NaN where the ground is not in (then it is not drawn)</summary>
+        void Ground(CrowdRider g)
+        {
+            g.Z = _ground.groundHeight(g.X, g.Y);
             if (double.IsNaN(g.Z)) return;
-            _ground.groundNormal(x, y, _normal);
+            _ground.groundNormal(g.X, g.Y, _normal);
             g.Nx = _normal[0]; g.Ny = _normal[1]; g.Nz = _normal[2];
         }
 
@@ -313,13 +429,16 @@ namespace SnowboardAnywhere.Game.People
         {
             g.Line.At(g.S, out _, out _, out double tx, out double ty);
             double nx = ty, ny = -tx, look = LookM + LookS * g.Speed, slow = 1, push = 0;
+            // a side once taken is kept until it is clear, so it never swings back and forth across someone
+            int taken = Math.Sign(g.AsideTarget - g.Aside);
             void See(double ox, double oy)
             {
                 double dx = ox - g.X, dy = oy - g.Y, along = dx * tx + dy * ty;
                 if (along <= 0 || along > look) return;
-                double lat = dx * nx + dy * ny;
+                double lat = dx * nx + dy * ny; // + on its right
                 if (Math.Abs(lat) >= ClearM) return;
-                double p = (ClearM - Math.Abs(lat)) * (lat >= 0 ? -1 : 1);
+                int side = taken != 0 ? taken : lat >= 0 ? -1 : 1;
+                double p = side * (ClearM + side * lat);
                 if (Math.Abs(p) > Math.Abs(push)) push = p;
                 slow = Math.Min(slow, 0.4 + 0.6 * along / look);
             }
@@ -331,7 +450,7 @@ namespace SnowboardAnywhere.Game.People
 
         /// <summary>
         /// At its line's end: the lines starting or passing within JoinR that run on at least JoinRun, scored by how well its
-        /// skill fits their grade, a little chance, and how busy they are; it takes the best, its jump eased out. False: none.
+        /// skill fits their grade, a little chance, and how busy they are; it takes the best and steers onto it. False: none.
         /// </summary>
         bool Join(CrowdRider g)
         {
@@ -353,15 +472,8 @@ namespace SnowboardAnywhere.Game.People
                 if (score > bestScore) { bestScore = score; best = line; bestS = s; }
             }
             if (best == null) return false;
-            double ox = g.X, oy = g.Y;
-            g.Line = best;
+            g.Line = best; // it stays where it is and steers onto the new line
             g.S = bestS;
-            g.CarryX = g.CarryY = 0;
-            Place(g, 0);
-            g.CarryX = ox - g.X;
-            g.CarryY = oy - g.Y;
-            g.X = ox;
-            g.Y = oy;
             return true;
         }
 

@@ -89,8 +89,11 @@ namespace SnowboardAnywhere.Game.People
     public sealed class CrowdLines
     {
         public const double SlotM = 25, MinLength = 100;
-        /// <summary>riders per km of line by grade, and the base-area multiplier on a green within BaseR of a lift bottom</summary>
-        public const double GreenPerKm = 4, BluePerKm = 3, BlackPerKm = 0.3, BaseBoost = 4, BaseR = 250;
+        /// <summary>
+        /// riders per km of line by grade, and the base-area multiplier on a green within BaseR of a lift bottom (taste
+        /// calls set on a ride: greens busy without crowding, a blue's riders in small groups, a black mostly empty)
+        /// </summary>
+        public const double GreenPerKm = 5.5, BluePerKm = 3, BlackPerKm = 0.3, BaseBoost = 4, BaseR = 250;
         const double CellM = 250;
 
         readonly List<CrowdLine> _lines = new List<CrowdLine>();
