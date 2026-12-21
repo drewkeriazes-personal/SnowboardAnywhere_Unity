@@ -24,11 +24,39 @@ Ride sounds and the music jukebox. Part of the [developer guide](../developer-gu
 
 Beyond TS (its card, FEAT-371, was parked before any audio was built). The design and its sources are `docs/research/forest-sound.md` section 3.3.
 
-- `Sky/Model/WindClock.cs` (engine-free, `dotnet/SnowboardAnywhere.Sky`): the wind over the canopy on the ride's clock in every weather. `Drift(t)` is the falling flakes' gusting drift (`Vfx/FallingSnow` reads it on its own clock, so the flakes are unchanged); `Gust` is its magnitude over 5.6 m/s (0.09 in a lull to 1); `Speed(cover)` is `BaseSpeed(cover) * (0.6 + 0.4 Gust)`, with bases off, cirrus and few 2 m/s, scattered 3, broken and overcast 4, flurries 5, storm 8 (guesses until a real wind field); `ForcedSpeed` holds it (`-windSpeed`). `RideScene.Forest.cs` advances it each unpaused frame.
+- `Sky/Model/WindClock.cs` (engine-free, `dotnet/SnowboardAnywhere.Sky`): the wind over the canopy on the ride's clock in every weather. `Drift(t)` is the falling flakes' gusting drift (`Vfx/FallingSnow` reads it at the clock's time, the curve unchanged; see the section below); `Gust` is its magnitude over 5.6 m/s (0.09 in a lull to 1); `Speed(cover)` is `BaseSpeed(cover) * (0.6 + 0.4 Gust)`, with bases off, cirrus and few 2 m/s, scattered 3, broken and overcast 4, flurries 5, storm 8 (guesses until a real wind field); `ForcedSpeed` holds it (`-windSpeed`). `RideScene.Forest.cs` advances it each unpaused frame.
 - `RideAudio.TreeUnload(d, k, bomb)` (through `RideSounds.TreeUnload`): a tree letting go of its snow `d` m from the camera plays the brush puff's thump and sift at `1 / (1 + d / 8)`, `d / 340` s late, the sift's centre at most `2500 - 40 d` Hz; a snow bomb is the puff at full gain. Mono: the pan and the forest tail wait on #202 (`docs/port-decisions.md` register).
 - `Dsp/BoughCreaks.cs` (engine-free): `BoughCreaks.Update(dt, stand, windSpeed, gust)` once a frame. Creaks fall due as a Poisson process at `0.03 * stand * SmoothStep(U, 3, 7)` a second; each is held until the swell is rising, at least 1.5 s after the last, at most 3 held, and all held are dropped once the rate is 0 (out of the stand, or the wind under 3 m/s). So only flurries and storms creak (broken and overcast at most 0.16 of the rate, at a gust's peak), about one every 30 to 60 s in a closed stand. `BoughCreak` is one creak: a band-limited sawtooth whose stick-slip rate glides between two draws in 25..70 Hz with a +-12 % jitter per pulse, through bandpasses at 350..900 Hz and 1.6 times it (Q 6), attack 0.08 s, hold 0.3..1 s, release 0.2 s, peak 0.02..0.05 at the ear, equal-power pan within +-0.8. A sample could replace the voice with the timing unchanged.
 - `ForestSounds` (MonoBehaviour): the creaks rendered in `OnAudioFilterRead` into its own stereo AudioSource on the SFX group, so the effects volume, mute and pause apply. The stand is `max(TreeRenderer.Canopy, 0.8 * the rider's 1 m canopy eased by a CanopyFollow)`: the 10 m canopy the light is at, with the mask for packs without a canopy grid.
 - Tests: `dotnet test dotnet/SnowboardAnywhere.Audio.Tests --filter BoughCreakTests` (10 simulated minutes on the shipped wind clock: none in the open or in still air, 0.03/s within 10 % over 100 seeds in a closed stand at 8 m/s, every creak on a rising swell, held creaks dropped, bad input, the voice's shape, level, pan and bands), `SnowboardAnywhere.Sky.Tests` `WindClockTests`, and the edit mode `ForestSoundsTests` (channels).
+
+## The forest: the wind you hear (FEAT-522)
+
+Beyond TS (its card, FEAT-370, was parked before any audio was built). The design and its sources are `docs/research/forest-sound.md` sections 3.1 and 3.2. New sound sources are Drew's call and he prefers recordings (`docs/port-decisions.md`), so the voices are two CC0 recordings shaped by the research's filters, not synthesis.
+
+- `Dsp/ForestMix.cs` (engine-free): `ForestMix.Of(stand, windSpeed, load)` is the frame's mix, as a pure function.
+  - Ear wind: lowpass at `150 + 20 U` Hz, gain `min(0.2, 0.003 U^2) (1 - stand)^2`. A squall depth of `SmoothStep(U, 5, 8)` swings the ear wind on a 3 Hz walk.
+  - Sough: the needle band at `clamp(130 U, 300, 1600)` Hz (a 1.5 mm needle at a Strouhal number near 0.2), gain `0.10 stand min(1, U/8)^1.5 (1 - 0.4 load)`.
+  - A lowpass at `4000 - 2000 load` Hz over the sough, so laden boughs sigh darker.
+- `Dsp/WindBed.cs` (engine-free): the two recordings, looped and shaped. `Set` runs once a frame, and `Render` runs on the audio thread, which eases every level and cutoff over 0.3 s per 128-sample block.
+  - The ear wind is one read through its lowpass, in both ears alike.
+  - The sough is the pine clip read at two points half a loop apart (decorrelated), each through a bandpass (Q 0.5) panned -0.6 and +0.6 with equal power, over a shared 220 Hz trunk roar at 0.4 of the band, then darkened.
+  - The swell is value noise between 0.6 and 1 at 0.5 Hz, one walk per side.
+  - Each clip is made mono, looped with a 0.5 s equal-power seam, read at the output rate, and levelled at load. Through its own filter at 5 m/s it has the RMS that uniform white noise would, because the research set its gains against filtered noise.
+  - A missing, empty or silent clip leaves its voice silent.
+- `ForestSounds` renders the bed beside #766's creaks on the same SFX source. `Init` copies each clip with `AudioClip.GetData` on the main thread and unloads it, so the audio thread never touches an AudioClip. The clips import as Decompress On Load with preload on.
+- The inputs come from `RideScene.Forest.cs`. `stand` is #766's, `U` is `WindClock.Speed(cover)`, and `load` is `TreeRenderer.snowLoad` (what the tree shader shows). The ear wind plays in full on a lift too, since you are exposed there.
+- The flakes share the clock. `FallingSnow.Clock` is the ride's `WindClock`, so while flakes fall they drift on `WindClock.Drift(clock.Time)`, the gust the trees sound. With no flakes, `FallingSnow.Wind` holds at `CalmWind`, so the snow on the rocks and slopes keeps its lee. Replays and stills set no clock.
+- The recordings (`Audio/Resources/ForestWind/`, CC0, credited in `tools/release/asset-credits.json`) are from BigSoundBank by Joseph Sardin:
+  - `ear-wind.ogg`: "Wind" (s0595), from 54 s to 88 s, past its transients.
+  - `bough-sough.ogg`: "Strong Wind #1" (s0146, wind in pine needles), from 36 s to 70 s, between its two bird cries, high-passed at 100 Hz to drop the microphone's wind thump.
+  - They were made with `ffmpeg -i 0595.ogg -ss 54 -t 34 -c:a libvorbis -q:a 8 ear-wind.ogg` and `ffmpeg -i 0146.ogg -ss 36 -t 34 -af "highpass=f=100:poles=2,highpass=f=100:poles=2" -c:a libvorbis -q:a 8 bough-sough.ogg`, from `https://bigsoundbank.com/UPLOAD/ogg/<id>.ogg`.
+  - The folder is a sample slot: a recording of Drew's with the same name replaces either one, and the levelling adapts.
+- `-noforestsound` builds no `ForestSounds` at all (ear wind, sough and creaks), for an A/B of their cost and their part in the mix. The wind clock still runs for the flakes. `-windSpeed` holds the wind.
+- Tests:
+  - `dotnet test dotnet/SnowboardAnywhere.Audio.Tests --filter "ForestMixTests|WindBedTests"`. These cover the mix, the stand, the wind, the load, bad input, and rendered output on stand-in clips: the ear wind down at least 80 % into the stand, the band rising with the wind, laden darker, decorrelated sides, levelling, the rate, the seam, the ease, and missing clips.
+  - Edit mode `ForestSoundsTests`: the recordings load, the open wind is in both ears on 1, 2 and 6 channels, and the creaks still play with no recordings.
+  - `App.Tests` `FallingSnowClockTests`: the storm's drift is unchanged on the clock, and a clear day holds.
 
 ## Music: jukebox and playlists (FEAT-460, U-77)
 

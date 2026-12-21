@@ -8,13 +8,14 @@ using SnowboardAnywhere.Game.World;
 namespace SnowboardAnywhere.Game.Riding
 {
     /// <summary>
-    /// The wind over the canopy, the forest's sounds that hear it (stepped once an unpaused frame), and the trees near the
-    /// rider letting go of their snow on its gusts
+    /// The wind over the canopy, the flakes that drift on it and the forest's sounds that hear it (stepped once an unpaused
+    /// frame), and the trees near the rider letting go of their snow on its gusts
     /// </summary>
     public sealed partial class RideScene
     {
         /// <summary>the wind over the trees, on the ride's clock in every weather</summary>
         readonly WindClock _wind = new WindClock();
+        /// <summary>null with -noforestsound</summary>
         ForestSounds _forest;
         /// <summary>the rider's 1 m canopy eased like the light's, for a pack with no canopy grid</summary>
         readonly CanopyFollow _riderCanopy = new CanopyFollow();
@@ -34,18 +35,19 @@ namespace SnowboardAnywhere.Game.Riding
 
         void BuildForest()
         {
-            _forest = Child<ForestSounds>("Forest sounds");
             _wind.ForcedSpeed = _options.WindSpeed;
+            _vfx.Snow.Clock = _wind; // the flakes drift on the gust the trees sound
+            if (!_options.NoForestSound) _forest = Child<ForestSounds>("Forest sounds");
         }
 
         /// <summary>the stand at the listener: the 10 m canopy the light is at, or 0.8 of the eased 1 m canopy where that is more</summary>
         void ForestFrame(double dt)
         {
+            _wind.Advance(dt);
             var r = Session.Rider;
             double near = _riderCanopy.Update(r.Surface.Canopy, dt, r.X, r.Y);
-            double stand = _stand = Math.Max(Trees.Canopy, 0.8 * near);
-            _wind.Advance(dt);
-            _forest.Step(dt, stand, _wind.Speed(_cover), _wind.Gust);
+            _stand = Math.Max(Trees.Canopy, 0.8 * near); // the tree unloads read it, with or without the forest sounds
+            _forest?.Step(dt, _stand, _wind.Speed(_cover), _wind.Gust, Trees.snowLoad);
         }
 
         /// <summary>
