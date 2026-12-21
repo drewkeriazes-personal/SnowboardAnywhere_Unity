@@ -385,8 +385,15 @@ namespace SnowboardAnywhere.Game.Terrain
 
         void Upload(TerrainChunk c)
         {
-            if (c.failed) { SetBuilt(c, false); c.state = TerrainChunk.State.None; c.retryAfter = _frame + RetryFrames; return; }
-            bool inPlace = c.IsBuilt; // not c.rebuilding: a failed rebuild leaves it set on a chunk no longer drawn
+            if (c.failed)
+            {
+                SetBuilt(c, false);
+                c.state = TerrainChunk.State.None;
+                c.rebuilding = false; // else Evict would keep it forever, and its retry would upload as a rebuild
+                c.retryAfter = _frame + RetryFrames;
+                return;
+            }
+            bool inPlace = c.IsBuilt;
             var o = c.built;
             _host.Upload(c, o.Verts, o.MinY, o.MaxY);
             c.ring ??= new TerrainVertex[2 * Ring];
