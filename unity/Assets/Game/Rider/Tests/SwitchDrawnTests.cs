@@ -99,12 +99,13 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         }
 
         /// <summary>
-        /// switchcheck's 180: popped into the air, the steer held until the board has turned half round, then on until
+        /// switchcheck's 180, wound up as FakieCheckTests does: popped into the air, the steer held until the board has turned half round, then on until
         /// landed and half a second more
         /// </summary>
         static List<Drawn> Spin180(Rider r, RiderView view, double steer)
         {
             r.OnGround = false; r.Vz = 9; r.Z += 0.1; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0;
+            r.SpinCharge = steer; // wound up on the snow before the take-off: the air spin turns only as far as the coil
             var a = Ride(r, view, 1, steer);
             for (int k = 0; k < 240 && Math.Abs(a[a.Count - 1].Spin) < Math.PI - 0.03; k++) a.AddRange(Ride(r, view, 1, steer));
             for (int k = 0; k < 60 && !a[a.Count - 1].OnGround; k++) a.AddRange(Ride(r, view, 10));
