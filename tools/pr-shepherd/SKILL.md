@@ -11,7 +11,7 @@ The source lives in the Unity repo at `tools/pr-shepherd/` (git history, and CI 
 
 You are the **coordinator**. You do not resolve conflicts yourself; one background agent per PR does, and you keep it busy. The agents follow the Agent brief, `agent-brief.md` next to this file; point them at it instead of retyping it. Two scripts sit next to this file: `survey.sh` (the PR table) and `watch.sh` (wakes you when any watched repo's `main` moves). Call them by the absolute path of this file's folder, since the main checkout may not have pulled the skill yet.
 
-What to expect (first live run, 2026-11-16): Drew merged 13 PRs in about 20 minutes, often three or four inside two minutes. An agent round took 2 to 4 minutes, half of it the GPU push, so a PR can conflict again before its agent finishes; one PR (#689) needed three rounds. Agents read this file fresh each time they start, but your copy is the one loaded when the skill was called: if the skill changes during a run (a push to its PR), read it again before the next step.
+What to expect (first live run, 2026-11-16): Drew merged 13 PRs in about 20 minutes, often three or four inside two minutes. An agent round took 2 to 4 minutes, half of it the GPU push, so a PR can conflict again before its agent finishes; one PR (#689) needed three rounds. Agents read `agent-brief.md` fresh each time they start, but your copy of this file is the one loaded when the skill was called: if the skill changes during a run (a push to its PR), read it again before the next step.
 
 ## Coordinator loop
 
