@@ -47,7 +47,7 @@ namespace SnowboardAnywhere.Game.Ride
 
         /// <summary>
         /// This frame's input for rider `r`. Balancing is what TS main sets: on the board, on the snow, Press balance not
-        /// Off, so a held press key turns W / S and the stick's fore-aft into balance.
+        /// Off, so a held press key or jump turns W / S and the stick's fore-aft into balance.
         /// </summary>
         public Input Map(in RideSnapshot s, Rider r)
         {
@@ -64,6 +64,7 @@ namespace SnowboardAnywhere.Game.Ride
             if (!jp && _jumpPrev) i.JumpReleased = true;
             _jumpPrev = jp;
             double lean = (Held(s.PressNose) ? 1 : 0) - (Held(s.PressTail) ? 1 : 0);
+            i.PressButton = lean;
             i.Steer = steer;
             i.Tuck = tk; i.Brake = br; i.JumpHeld = jp;
             i.TuckDepth = Depth(s.Tuck, stickTuck);
@@ -80,9 +81,9 @@ namespace SnowboardAnywhere.Game.Ride
             }
             if (InvertSteer) i.Steer = -i.Steer;
             i.Lean = lean;
-            // holding a press, weight forward / back balances it
+            // holding a press or a jump, weight forward / back balances it (the sim reads it only while a press or a load runs)
             i.Balance = 0;
-            if (balancing && lean != 0 && !i.JumpHeld)
+            if (balancing && (lean != 0 || i.JumpHeld))
             {
                 double keys = (Held(s.Tuck) ? 1 : 0) - (Held(s.Brake) ? 1 : 0);
                 i.Balance = Math.Max(-1, Math.Min(1, keys + padY));

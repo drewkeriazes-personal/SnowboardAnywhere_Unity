@@ -273,6 +273,7 @@ namespace SnowboardAnywhere.Game.App
                 r.FallLine = ride.FallLine;
                 r.JumpMode = ride.JumpMode;
                 r.LineAssist = assist;
+                r.HoldKnobs = JumpHoldOption(ride.JumpMode);
                 r.Discipline = ride.Discipline;
             }
             var pad = DualSenseService.Feedback;
@@ -308,6 +309,17 @@ namespace SnowboardAnywhere.Game.App
             {
                 Debug.LogWarning($"-lineAssist ignored: {e.Message}");
                 return LineAssistTune.For(mode);
+            }
+        }
+
+        /// <summary>-jumpHold over the jump mode's numbers, or the mode's alone when it does not parse</summary>
+        static JumpHoldTune JumpHoldOption(JumpMode mode)
+        {
+            try { return JumpHoldTune.Parse(RunOptions.Current.JumpHold, mode); }
+            catch (FormatException e)
+            {
+                Debug.LogWarning($"-jumpHold ignored: {e.Message}");
+                return JumpHoldTune.For(mode);
             }
         }
 
