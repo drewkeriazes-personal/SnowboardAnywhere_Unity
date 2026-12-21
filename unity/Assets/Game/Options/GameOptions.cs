@@ -103,6 +103,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
             new OptionSpec("windSpeed", OptionKind.Number, false,
                 "the wind over the trees held at this many m/s in any weather (default: by the weather, gusting)", min: 0),
+            new OptionSpec("noforestsound", OptionKind.Flag, false,
+                "no forest sounds: the open ear wind, the bough sough and the bough creaks (the wind still blows the flakes)"),
             new OptionSpec("noclumps", OptionKind.Flag, false, "no clump impostors in the far forest (FEAT-292)"),
             new OptionSpec("clumpfar", OptionKind.Number, false, "metres the clump impostors reach at least; default 9000 (FEAT-292)", min: 0),
             new OptionSpec("lod0", OptionKind.Number, false, "metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low)", min: 0),
@@ -369,6 +371,8 @@ namespace SnowboardAnywhere.Game.Options
         public double? SnowDepth => Num("snowdepth");
         /// <summary>m/s the wind over the trees is held at, null for the weather's</summary>
         public double? WindSpeed => Num("windSpeed");
+        /// <summary>the ride builds no forest sounds (ear wind, sough, creaks): an A/B of their cost and their part in the mix</summary>
+        public bool NoForestSound => Has("noforestsound");
         public bool NoClumps => Has("noclumps");
         public double? ClumpFar => Num("clumpfar");
         public double? Lod0 => Num("lod0");

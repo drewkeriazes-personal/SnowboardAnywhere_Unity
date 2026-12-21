@@ -58,6 +58,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-evenstems` | flag | boot | the generated stems scatter evenly, without clumps (FEAT-337) |
 | `-snowdepth` | number >= 0 | boot | one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159) |
 | `-windSpeed` | number >= 0 | boot | the wind over the trees held at this many m/s in any weather, the swell still moving (`Sky.WindClock.ForcedSpeed`); without it the speed follows the weather (2 m/s clear to 8 in a storm, at the peak of a gust). `-windSpeed 8` in a closed stand gives the bough creaks their full rate |
+| `-noforestsound` | flag | boot | no forest sounds: the open ear wind, the bough sough and the bough creaks are never built (`ForestSounds`), for an A/B of their cost and their part in the mix; the wind clock still runs for the falling flakes |
 | `-noclumps` | flag | boot | no clump impostors in the far forest (FEAT-292) |
 | `-clumpfar` | number >= 0 | boot | metres the clump impostors reach at least; default 9000 (FEAT-292) |
 | `-lod0` | number >= 0 | boot | metres the LOD0 branch-card trees reach, at least 10 (BUG-107; default 800 High, 400 Medium, 200 Low) |
