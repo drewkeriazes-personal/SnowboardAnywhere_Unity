@@ -21,12 +21,14 @@ namespace SnowboardAnywhere.TreeKit.Tests
         static TreeSnowDay Storm() => new TreeSnowDay { Load = 1, Melt = 0, Ghost = 0 };
 
         /// <summary>a 15 m tree of species (0 Engelmann spruce, 1 aspen) at (x, y) on flat ground</summary>
-        static double[] Tree(int species, double x, double y, double h = 15) => new[] { species, x, y, 0, h, (species == 1 ? 0.17 : 0.13) * h };
+        static double[] Tree(int species, double x, double y, double h = 15) =>
+            new[] { species, x, y, 0, h, (species == 1 ? 0.17 : 0.13) * h };
 
         sealed class Sink : IPuffSink
         {
             public readonly List<(double x, double y, double z, int kind)> All = new List<(double, double, double, int)>();
-            public void Emit(double x, double y, double z, double vx, double vy, double vz, double life, double size, int kind) => All.Add((x, y, z, kind));
+            public void Emit(double x, double y, double z, double vx, double vy, double vz, double life, double size, int kind) =>
+                All.Add((x, y, z, kind));
             public void Commit() { }
         }
 
@@ -45,7 +47,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
         }
 
         /// <summary>a frame with the rider at the origin, the camera 4 m behind (south) looking north; a full storm load and gust</summary>
-        static TreeUnload.Frame At(double clock, double rate = 1, double stand = 0.8, double storm = 1, double gust = 1, double warmth = 0) =>
+        static TreeUnload.Frame At(double clock, double rate = 1, double stand = 0.8,
+            double storm = 1, double gust = 1, double warmth = 0) =>
             new TreeUnload.Frame
             {
                 Clock = clock, Stand = stand, Storm = storm, Gust = gust, Warmth = warmth, Rate = rate, WindEast = 3, WindNorth = 0,
@@ -131,14 +134,16 @@ namespace SnowboardAnywhere.TreeKit.Tests
         [Test]
         public void EachFilterLeavesTheTreeAlone()
         {
-            Assert.That(Run(new Rig(Storm(), Tree(0, 0, 5)), 2, 1.0 / 60, t => At(t, rate: 1e6)), Is.Empty, "too near (crown 1.95 m, 5 m off)");
+            Assert.That(Run(new Rig(Storm(), Tree(0, 0, 5)), 2, 1.0 / 60, t => At(t, rate: 1e6)), 
+                Is.Empty, "too near (crown 1.95 m, 5 m off)");
             Assert.That(Run(new Rig(Storm(), Tree(0, 0, 36)), 2, 1.0 / 60, t => At(t, rate: 1e6)), Is.Empty, "too far");
             Assert.That(Run(new Rig(Storm(), Tree(0, 0, -12)), 2, 1.0 / 60, t => At(t, rate: 1e6)), Is.Empty, "behind the camera");
             Assert.That(Run(new Rig(Storm(), Tree(0, 20, 3)), 2, 1.0 / 60, t => At(t, rate: 1e6)), Is.Empty, "70 degrees off the view");
             Assert.That(Run(new Rig(Storm(), Tree(1, 0, 12)), 2, 1.0 / 60, t => At(t, rate: 1e6)), Is.Empty, "aspen hold no snow");
             var spring = new TreeSnowDay { Load = 0.0912 };
             Assert.That(Run(new Rig(spring, Tree(0, 0, 12)), 2, 1.0 / 60, t => At(t, rate: 1e6)), Is.Empty, "too little snow on it");
-            Assert.That(Run(new Rig(Storm(), Tree(0, 10, 12)), 2, 1.0 / 60, t => At(t, rate: 1e6)), Has.Count.EqualTo(1), "40 degrees off is in view");
+            Assert.That(Run(new Rig(Storm(), Tree(0, 10, 12)), 2, 1.0 / 60, t => At(t, rate: 1e6)), 
+                Has.Count.EqualTo(1), "40 degrees off is in view");
         }
 
         [Test]

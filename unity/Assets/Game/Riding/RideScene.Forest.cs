@@ -20,12 +20,16 @@ namespace SnowboardAnywhere.Game.Riding
         readonly CanopyFollow _riderCanopy = new CanopyFollow();
         /// <summary>the stand at the rider last frame, 0 open .. 1 closed</summary>
         double _stand;
-        /// <summary>the wind clock's time less the replay clock's, kept from the last live frame so a replay reads the swell the ride had</summary>
+        /// <summary>
+        /// the wind clock's time less the replay clock's, kept from the last live frame so a replay reads the swell the ride had
+        /// </summary>
         double _windOffset;
         /// <summary>the storm's load on the trees and the midday warmth that drops it (set with the day's snow)</summary>
         double _treeStorm, _treeWarmth;
 
-        /// <summary>the replay clock in a live ride: the recording's time (RideFlow sets it); null drops no snow off the trees by itself</summary>
+        /// <summary>
+        /// the replay clock in a live ride: the recording's time (RideFlow sets it); null drops no snow off the trees by itself
+        /// </summary>
         public Func<double> RecordingClock { get; set; }
 
         void BuildForest()

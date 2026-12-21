@@ -6,7 +6,9 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Audio.Tests
 {
-    /// <summary>A tree letting go of its snow: the brush puff's thump and sift, quieter, later and darker with distance; a bomb at full gain.</summary>
+    /// <summary>
+    /// A tree letting go of its snow: the brush puff's thump and sift, quieter, later and darker with distance; a bomb at full gain.
+    /// </summary>
     public class TreeUnloadSoundTests
     {
         const double Dt = 1 / 60.0;

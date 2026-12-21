@@ -19,7 +19,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public const double Tick = 0.1, Resync = 2;
         /// <summary>the stand at the rider from which trees unload</summary>
         public const double StandFrom = 0.3;
-        /// <summary>the trees in reach (m from the rider), the view's half angle as a cosine (60 degrees), a crown over the rider (m past its edge)</summary>
+        /// <summary>
+        /// the trees in reach (m from the rider), the view's half angle as a cosine (60 degrees), a crown over the rider (m past its
+        /// edge)
+        /// </summary>
         const double NearM = 6, FarM = 35, ViewCos = 0.5, OverM = 1.5;
         /// <summary>the share of a tree's snow an unload drops: its upper half</summary>
         const double Share = 0.5;
@@ -31,7 +34,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         {
             /// <summary>the replay clock (s): the recording's time live, the shown sample's in a replay or rewind</summary>
             public double Clock;
-            /// <summary>the stand at the rider 0..1, the storm's load still on the trees 0..1, the gust term 0..1, the warm term 0..0.3</summary>
+            /// <summary>
+            /// the stand at the rider 0..1, the storm's load still on the trees 0..1, the gust term 0..1, the warm term 0..0.3
+            /// </summary>
             public double Stand, Storm, Gust, Warmth;
             /// <summary>the -unload multiplier (0 off)</summary>
             public double Rate;
@@ -40,7 +45,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             public double RiderX, RiderY, RiderZ, CameraX, CameraY, CameraZ, ViewEast, ViewNorth;
         }
 
-        /// <summary>what let go: the replay clock's tick time (s), the tree's base, its distance from the camera (m), whether it fell on the rider and how hard (0..1)</summary>
+        /// <summary>
+        /// what let go: the replay clock's tick time (s), the tree's base, its distance from the camera (m), whether it fell on the
+        /// rider and how hard (0..1)
+        /// </summary>
         public struct Event
         {
             public double Clock, X, Y, Z, Distance, Thump;
@@ -90,7 +98,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             return false;
         }
 
-        /// <summary>the tick's tree: the candidate with the lowest hash of its position, so the pick is the same whatever order the cells stream in</summary>
+        /// <summary>
+        /// the tick's tree: the candidate with the lowest hash of its position, so the pick is the same whatever order the cells
+        /// stream in
+        /// </summary>
         bool Let(in Frame frame, double k, out Event e)
         {
             e = default;
@@ -99,7 +110,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             if (double.IsPositiveInfinity(bestHash)) return false;
             uint seed = (uint)(bestHash * 16777216); // the pick's own hash: 24 bits
             Func<double> draws = new Rng(seed).next;
-            double thump = brush.Unload(best, Share, f.WindEast, f.WindNorth, draws, bestBomb ? (f.CameraX, f.CameraY, f.CameraZ) : ((double, double, double)?)null);
+            double thump = brush.Unload(best, Share, f.WindEast, f.WindNorth, draws,
+                bestBomb ? (f.CameraX, f.CameraY, f.CameraZ) : ((double, double, double)?)null);
             if (thump <= 0) return false;
             e = new Event
             {

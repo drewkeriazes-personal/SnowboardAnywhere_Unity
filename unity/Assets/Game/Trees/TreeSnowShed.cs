@@ -65,7 +65,10 @@ namespace SnowboardAnywhere.Game.Trees
             return Thump;
         }
 
-        /// <summary>after this frame's <see cref="Step"/>: a tree near the rider letting go of its snow, if one does (none before the trees stream)</summary>
+        /// <summary>
+        /// after this frame's <see cref="Step"/>: a tree near the rider letting go of its snow, if one does (none before the trees
+        /// stream)
+        /// </summary>
         public bool Unload(in TreeUnload.Frame f, out TreeUnload.Event e)
         {
             e = default;

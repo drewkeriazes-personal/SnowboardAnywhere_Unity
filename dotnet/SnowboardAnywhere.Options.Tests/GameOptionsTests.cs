@@ -127,7 +127,8 @@ namespace SnowboardAnywhere.Options.Tests
         [TestCase("stance", "left", "not one of")] [TestCase("cam", "chase", "not one of")] [TestCase("lens", "pink", "not one of")]
         [TestCase("shadowtype", "hard", "not one of")] [TestCase("people", "crowd", "not one of")]
         [TestCase("debug", "fps", "not one of")] [TestCase("spot", "a/b/c/d", "is not <spot>")]
-        [TestCase("spot", "../etc", "is not <spot>")] [TestCase("windSpeed", "-1", "out of range")] [TestCase("unload", "-1", "out of range")] [TestCase("windSpeed", "Infinity", "not a number")]
+        [TestCase("spot", "../etc", "is not <spot>")] [TestCase("windSpeed", "-1", "out of range")]
+        [TestCase("unload", "-1", "out of range")] [TestCase("windSpeed", "Infinity", "not a number")]
         public void BadValuesAreLeftOutWithAWarning(string name, string value, string why)
         {
             var o = Args("-" + name, value);
