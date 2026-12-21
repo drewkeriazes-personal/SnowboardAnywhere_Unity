@@ -65,5 +65,18 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             foreach (var dt in new[] { 0, -1, double.NaN }) w.Advance(dt);
             Assert.That(w.Time, Is.EqualTo(2));
         }
+
+        [Test]
+        public void TheSwellAtAClockTimeIsTheDriftOrTheForcedSpeed()
+        {
+            var w = new WindClock();
+            var (east, north) = WindClock.Drift(12.5);
+            Assert.That(w.SwellSpeed(12.5), Is.EqualTo(Math.Sqrt(east * east + north * north)).Within(1e-12));
+            for (int i = 0; i < 50; i++) w.Advance(0.1); // 5 s: under the peak, where the gust clamps at 1
+            Assert.That(w.SwellSpeed(w.Time), Is.EqualTo(w.Gust * WindClock.DriftPeak).Within(1e-9), "the same swell the gust reads");
+            w.ForcedSpeed = 0;
+            Assert.That(w.SwellSpeed(12.5), Is.Zero);
+        }
     }
+
 }

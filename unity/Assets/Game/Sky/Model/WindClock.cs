@@ -20,6 +20,9 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>the swell now, 0..1: about 0.09 in a lull to 1 at the peak, mostly a 48 s cycle</summary>
         public double Gust => Math.Min(1, Magnitude(Drift(Time)) / DriftPeak);
 
+        /// <summary>the wind's gusting strength at clock time t (m/s): the drift's magnitude, or the forced speed</summary>
+        public double SwellSpeed(double t) => ForcedSpeed ?? Magnitude(Drift(t));
+
         public void Advance(double dt)
         {
             if (dt > 0) Time += dt;

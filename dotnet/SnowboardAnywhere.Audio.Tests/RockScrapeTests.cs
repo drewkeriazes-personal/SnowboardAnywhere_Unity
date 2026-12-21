@@ -155,7 +155,7 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         /// <summary>a rider on the ground at speed; the test sets the surface</summary>
-        sealed class Riding : IRideSounds
+        internal sealed class Riding : IRideSounds
         {
             public double speed { get; set; }
             public bool onGround { get; set; }

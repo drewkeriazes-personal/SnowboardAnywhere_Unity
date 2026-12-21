@@ -62,6 +62,8 @@ Each row was a reasonable call at the time, not a final design. Revisit it when 
 
 | Decision | Why it was taken | Revisit when | Card |
 | --- | --- | --- | --- |
+| Trees unload (`Trees/Kit/TreeUnload.cs`) on the storm's whole share of the load: no decay through the day (`r = 1`), as the load decay is not built | The trigger needs the storm's part still on the trees; the trees are drawn with all of it until the decay lands, so nothing is shed that is not drawn | #207 lands: multiply its `r` into the storm load the scene hands the trigger (`RideScene.Settings.cs` `_treeStorm`) | #205 |
+| A tree's unload thump has no pan and no forest tail, and a snow bomb has no heavier layer: mono `RideAudio`, the puff's thump and sift with the distance gain, delay and darker sift only | The pan and the tail send need #202's forest mix, which is not built; the bomb's 60 Hz tone would be a new synthesized source, which is Drew's call | #202 lands (pan by bearing from the camera, a send of `0.2 + 0.02 d`); Drew picks a snow-bomb sample | #205 |
 | The bough creak is synthesized (`Audio/Dsp/BoughCreaks.cs`), not a sample | New sound sources are Drew's call and he prefers CC0 samples or his own recordings; a CC0 creak needs a Freesound login, and the card asked for synthesis. The timing is source-free and the voice is one type a sample player can replace | Drew picks the forest's sound source | #203 |
 | Ports kept TS names and structure | Fastest faithful port; traces read fields by name | Now | #153 to #158, #160 |
 | `DetMath` kept in `TerrainWellTests`' grid ground and ride start, outside RNG, hashes and placement | They mirror the TS script's `Math.hypot`, and the test holds the ride to TS at 1e-9 | If that test moves to a tolerance | #323 |

@@ -126,7 +126,7 @@ namespace SnowboardAnywhere.Game.App
         void Show(ReplaySample s, double dt)
         {
             if (s != null) Recording.overlay(Rider, s, _scene.Session.RiderGround);
-            _scene.Replayed(dt, s != null && (s.f & 2) != 0);
+            _scene.Replayed(dt, s != null && (s.f & 2) != 0, s?.t ?? double.NaN);
         }
 
         /// <summary>a fixed camera beside the line, moved on ahead once the rider is past it (TS ReplayState.trackside)</summary>

@@ -207,6 +207,8 @@ namespace SnowboardAnywhere.Game.Riding
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
             var (load, melt, ghost) = TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover));
+            _treeStorm = TreeSnowDay.StormLoad(_snowCover, _day, SeasonMonth);
+            _treeWarmth = TreeSnowDay.UnloadWarmth(_day, hour, DaySnow.Clear(_cover));
             (Trees.snowLoad, Trees.snowMelt, Trees.snowGhost) = ((float)load, (float)melt, (float)ghost);
         }
     }

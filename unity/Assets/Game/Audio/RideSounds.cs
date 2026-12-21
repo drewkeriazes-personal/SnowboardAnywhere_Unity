@@ -74,6 +74,9 @@ namespace SnowboardAnywhere.Game.Audio
         /// </summary>
         public void StartCue() { if (audio == null) Init(); audio.Chime(); }
 
+        /// <summary>a tree near the rider let go of its snow, d m from the listener (RideAudio.TreeUnload)</summary>
+        public void TreeUnload(double d, double k, bool bomb) { if (audio == null) Init(); audio.TreeUnload(d, k, bomb); }
+
         /// <summary>the synth this plays (its one-shot log is how a test hears a cue)</summary>
         public RideAudio Audio => audio;
 

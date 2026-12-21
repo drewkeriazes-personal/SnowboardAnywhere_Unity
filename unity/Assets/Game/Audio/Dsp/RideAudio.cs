@@ -126,6 +126,22 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Burst(FilterType.bandpass, 1600 + random() * 900, 0.45 + 0.3 * k, 0.05 * g, 0.8, 700);
         }
 
+        /// <summary>
+        /// A tree letting go of its snow by itself, d m from the listener: the puff's thump and sift (k 0..1) at 1 / (1 + d / 8),
+        /// arriving d / 340 s late, the sift darker with distance (its centre at most 2500 - 40 d Hz). A snow bomb on the
+        /// rider is the puff at full gain.
+        /// </summary>
+        public void TreeUnload(double d, double k, bool bomb)
+        {
+            if (bomb) { TreePuff(1); return; }
+            double g = (0.3 + 0.7 * Math.Min(1, k)) / (1 + d / 8), sift = Math.Max(300, 2500 - 40 * d);
+            Later(d / 340, () =>
+            {
+                Thump(PuffThump, g);
+                Burst(FilterType.bandpass, Math.Min(1600 + random() * 900, sift), 0.45 + 0.3 * k, 0.05 * g, 0.8, 700);
+            });
+        }
+
         void TowerClunk()
         {
             switch (Pick(3)) { case 0: Tone(140, 0.18, 0.2, OscType.square, 90); break; case 1: Tone(160, 0.16, 0.2, OscType.square, 95); break; default: Tone(125, 0.2, 0.22, OscType.square, 85); break; }
