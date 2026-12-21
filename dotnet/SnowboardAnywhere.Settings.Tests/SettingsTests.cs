@@ -26,7 +26,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// so is Music download (the web game served its music; this one downloads it once)
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
-        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
+        static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
             "outfit.v1Look" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
@@ -101,6 +101,40 @@ namespace SnowboardAnywhere.Settings.Tests
             s.Save(store);
             Assert.AreEqual(true, row.get(Game.UI.Settings.Load(store)), "saved and loaded");
             Assert.False(Game.UI.Settings.Defaults().json.Contains("ghostAbilities"), "not in TS's defaults");
+        }
+
+        /// <summary>Map and world > On the mountain > Other riders: off until switched on, after the lift-line mazes</summary>
+        [Test]
+        public void OtherRidersStartOff()
+        {
+            var section = SettingsRows.SECTIONS.Single(x => x.title == "On the mountain");
+            Assert.AreEqual("world", section.cat);
+            Assert.AreEqual(new[] { "roadsOnSnow", "liftLines", "otherRiders", "riderDensity" }, section.rows.Select(r => r.id).ToArray());
+            var row = section.rows.Single(r => r.id == "otherRiders");
+            Assert.AreEqual(RowKind.toggle, row.kind);
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual(false, row.get(s), "off until a playtest says the crowd feels right");
+            row.set(s, true);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual(true, row.get(Game.UI.Settings.Load(store)), "saved and loaded");
+            Assert.False(Game.UI.Settings.Defaults().json.Contains("otherRiders"), "not in TS's defaults");
+        }
+
+        /// <summary>Map and world > On the mountain > Rider density: Normal until picked, Few / Normal / Busy, saved</summary>
+        [Test]
+        public void RiderDensityStartsNormal()
+        {
+            var row = SettingsRows.SECTIONS.Single(x => x.title == "On the mountain").rows.Single(r => r.id == "riderDensity");
+            Assert.AreEqual(RowKind.seg, row.kind);
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual("normal", row.get(s));
+            Assert.AreEqual(new[] { "few", "normal", "busy" }, row.opts(s).Select(o => (string)o.v).ToArray());
+            row.set(s, "busy");
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual("busy", row.get(Game.UI.Settings.Load(store)), "saved and loaded");
+            Assert.False(Game.UI.Settings.Defaults().json.Contains("riderDensity"), "not in TS's defaults");
         }
 
         [Test]

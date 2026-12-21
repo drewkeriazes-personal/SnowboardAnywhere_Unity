@@ -5,7 +5,8 @@ namespace SnowboardAnywhere.Game.Snow
     /// <summary>
     /// The bookkeeping of one lane of track: a ring of <see cref="Max"/> section slots, which slot each new section joins
     /// (a gap starts a new stroke), how long each has aged and how far the snow has filled it back in. The lane's view
-    /// (TrackLane) owns the vertices; this says which slot to shape and how full it is.
+    /// (TrackLane) owns the vertices; this says which slot to shape and how full it is. Several writers can share one
+    /// ring (the other riders): each joins its own last section through <see cref="JoinAfter"/>.
     /// </summary>
     public sealed class TrackRing
     {
@@ -16,12 +17,29 @@ namespace SnowboardAnywhere.Game.Snow
         const int Slices = 30;
 
         readonly float[] _age = new float[Max];
+        /// <summary>per slot: the slot whose section joined it (-1: none), so overwriting it can break that join</summary>
+        readonly int[] _next = new int[Max];
         int _head, _count, _lastSlot = -1, _cursor, _newest;
 
         public TrackRing()
         {
-            for (int i = 0; i < Max; i++) _age[i] = 1e9f;
+            for (int i = 0; i < Max; i++) { _age[i] = 1e9f; _next[i] = -1; }
         }
+
+        /// <summary>sections laid since the ring was made: section n sits in slot n % Max until it is overwritten</summary>
+        public long Laid { get; private set; }
+
+        /// <summary>
+        /// the slot whose section joined the one <see cref="Lay"/> is overwriting (-1: none): its joining quads must break,
+        /// as they would join the new section
+        /// </summary>
+        public int Orphaned { get; private set; } = -1;
+
+        /// <summary>
+        /// the next section joins section <paramref name="after"/> (a <see cref="Laid"/> count an earlier section had), or
+        /// starts a stroke when that is -1 or already overwritten
+        /// </summary>
+        public void JoinAfter(long after) => _lastSlot = after >= 0 && Laid - after < Max ? (int)(after % Max) : -1;
 
         /// <summary>sections laid and not yet overwritten</summary>
         public int Count => _count;
@@ -37,6 +55,8 @@ namespace SnowboardAnywhere.Game.Snow
         {
             _age[_head] = Fade * (1 - fill);
             _newest = _head;
+            Orphaned = _next[_head];
+            _next[_head] = -1;
             return _head;
         }
 
@@ -44,8 +64,10 @@ namespace SnowboardAnywhere.Game.Snow
         public int Commit()
         {
             int joined = _lastSlot;
+            if (joined >= 0) _next[joined] = _head;
             _lastSlot = _head;
             _head = (_head + 1) % Max;
+            Laid++;
             _count = Math.Min(Max, _count + 1);
             return joined;
         }
@@ -80,7 +102,9 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>every section gone (ages are not reset: a slot is aged afresh when it is laid)</summary>
         public void Clear()
         {
-            _count = 0; _head = 0; _lastSlot = -1; _cursor = 0;
+            _count = 0; _head = 0; _lastSlot = -1; _cursor = 0; Orphaned = -1;
+            for (int i = 0; i < Max; i++) _next[i] = -1;
+            Laid = (Laid / Max + 2) * Max; // every earlier count is stale, and slot Laid % Max is the head again
         }
     }
 }

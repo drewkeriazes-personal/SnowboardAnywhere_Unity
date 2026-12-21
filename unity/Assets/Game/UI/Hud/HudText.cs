@@ -58,6 +58,12 @@ namespace SnowboardAnywhere.Game.UI
         public double fps;
         public int chunks, triangles, trees;
         public string camMode;
+        /// <summary>
+        /// Settings > Other riders on: a row under the stats with the crowd's size now, riders about and riders drawn (a playtest
+        /// tells a crowd that never spawns from one that never shows)
+        /// </summary>
+        public bool crowdOn;
+        public int crowdTarget, crowdLive, crowdDrawn;
         /// <summary>-debug (not on a release build): two more rows, the edge model's and the snow's numbers</summary>
         public bool debug;
     }
@@ -141,6 +147,8 @@ namespace SnowboardAnywhere.Game.UI
                     $"top {Units.Speed(stats.topSpeed, metric)}{Dot}{Units.Height(stats.vertical, metric)} vert{Dot}{Units.Distance(stats.distance, metric)}"));
             s.Append('\n').Append(Dim($"{Units.F(st.fps, 0)} fps{Dot}{st.chunks} chunks{Dot}{Units.F(st.triangles / 1000.0, 0)}k tris{Dot}trees {st.trees}{Dot}cam {st.camMode}" +
                 $"{Dot}pos {Units.F(r.X, 0)}, {Units.F(r.Y, 0)}"));
+            // its own row: the stats row already runs past a narrow screen's edge
+            if (st.crowdOn) s.Append('\n').Append(Dim($"riders {st.crowdLive}/{st.crowdTarget} drawn {st.crowdDrawn}"));
             if (st.debug) s.Append('\n').Append(Dim(EdgeLine(r))).Append('\n').Append(Dim(SnowLine(r)));
             return s.ToString();
         }

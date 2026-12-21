@@ -120,6 +120,8 @@ namespace SnowboardAnywhere.Game.Riding
         public float TrackFillRate => _tracks.fillRate;
         /// <summary>the track sections laid this session and not yet cleared or overwritten</summary>
         public int TrackSections => _tracks.Sections;
+        /// <summary>the snow's tracks: the player's, and the other riders' laid through LayCrowd</summary>
+        public SnowTracks Tracks => _tracks;
 
         /// <summary>the profiler markers of the scene's own render passes: the sky and clouds, the lens, the snow effects</summary>
         public static IEnumerable<string> PassMarkers =>

@@ -95,6 +95,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the pad's rumble, lightbar and triggers; <paramref name="riding"/> on the board on the snow</summary>
         void FeedPad(double dt, bool riding);
         void HoldPowder(bool held);
+        /// <summary>the other riders round the rider; <paramref name="live"/>: riding, so a touch bumps the rider</summary>
+        void CrowdFrame(double dt, bool live);
         void EndFrame(double dt);
         /// <summary>the static people kept round the rider</summary>
         void MaintainPeople();

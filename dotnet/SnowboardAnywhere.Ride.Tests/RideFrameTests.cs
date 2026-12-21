@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Ride.Tests
 
         static readonly string[] StepCalls =
         {
-            "FovBoost", "Ride", "CountRun", "FeedPad", "YetiFrame", "HoldPowder", "EndFrame", "MaintainPeople",
+            "FovBoost", "Ride", "CountRun", "FeedPad", "YetiFrame", "HoldPowder", "CrowdFrame", "EndFrame", "MaintainPeople",
         };
 
         [Test]
@@ -54,6 +54,7 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.True(_host.YetiLive);
             Assert.False(_host.YetiFrozen);
             Assert.False(_host.PowderHeld);
+            Assert.AreEqual(true, _host.CrowdLive, "riding: a touch bumps");
         }
 
         [Test]
@@ -159,6 +160,7 @@ namespace SnowboardAnywhere.Ride.Tests
             _host.FakeRide.OnLift = true;
             _modes.Step(Dt, new Input(), false);
             Assert.False(_host.PadRiding);
+            Assert.AreEqual(false, _host.CrowdLive, "on a lift the crowd never bumps the rider");
             _host.FakeRide.OnLift = false;
             _host.FakeRide.Rider.StrapState = StrapState.Off;
             _modes.Step(Dt, new Input(), false);
@@ -188,7 +190,8 @@ namespace SnowboardAnywhere.Ride.Tests
             _host.Log.Clear();
             _modes.FrozenFrame(0.5f);
             Assert.AreEqual(1, t.time, "the run's clock waits");
-            CollectionAssert.AreEqual(new[] { "FovBoost", "FeedPad", "YetiFrame", "EndFrame", "MaintainPeople", "HudFrame" }, _host.Log);
+            CollectionAssert.AreEqual(new[] { "FovBoost", "FeedPad", "YetiFrame", "CrowdFrame", "EndFrame", "MaintainPeople", "HudFrame" }, _host.Log);
+            Assert.AreEqual(false, _host.CrowdLive, "under the recording: no bumps");
             Assert.False(_host.PadRiding);
             Assert.True(_host.YetiFrozen);
             Assert.AreEqual(1, _host.TrialView.Frames, "the gates still drawn");

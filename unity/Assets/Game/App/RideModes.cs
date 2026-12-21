@@ -308,7 +308,7 @@ namespace SnowboardAnywhere.Game.App
             else ride.Hold(); // TS's eaten drive runs no lift
             bool onLift = ride.OnLift;
             _host.FeedPad(dt, !held && !_host.Detached && !onLift && !rider.Unstrapped);
-            ModesFrame(ride, dt, input.Tuck, onLift, held);
+            ModesFrame(ride, dt, input.Tuck, onLift, held, !held && !onLift);
         }
 
         /// <summary>
@@ -326,20 +326,22 @@ namespace SnowboardAnywhere.Game.App
             else _host.Held(dt);
             if (_mode == null) return;
             if (!OutrunRunning) _host.CountRun(dt); // TS RUNS.hold counts the run stats (a caught rider is in an Outrun)
-            ModesFrame(ride, dt, false, ride.OnLift, held);
+            ModesFrame(ride, dt, false, ride.OnLift, held, false);
         }
 
         /// <summary>
         /// the mode's frame and the trial beside it, the yeti, the rider the mode holds, then the end of the frame (the
-        /// sounds hear the hits, which are then cleared) and the people round the rider (TS people.maintain)
+        /// sounds hear the hits, which are then cleared) and the people round the rider (TS people.maintain). The crowd goes
+        /// just before the end so its bumps are heard; <paramref name="live"/> only when the rider rode this frame.
         /// </summary>
-        void ModesFrame(IRide ride, double dt, bool tuck, bool onLift, bool held)
+        void ModesFrame(IRide ride, double dt, bool tuck, bool onLift, bool held, bool live)
         {
             _mode.Frame(ride, dt, tuck);
             if (_mode != _trialMode && TrialsOn) _trialMode.Frame(ride, dt, tuck); // TS Modes.order: free, outrun, trials
             _host.YetiFrame(dt, OutrunRunning, onLift, !_host.Detached && _host.RopeVisible, false);
             _mode.DrawHeld((float)dt);
             _host.HoldPowder(held || Eating);
+            _host.CrowdFrame(dt, live);
             _host.EndFrame(dt);
             _host.MaintainPeople();
         }
@@ -393,6 +395,7 @@ namespace SnowboardAnywhere.Game.App
             _host.FeedPad(dt, false);
             if (TrialsOn) _trialMode.Frame(ride, dt, false, frozen: true);
             _host.YetiFrame(dt, OutrunRunning, false, false, true);
+            _host.CrowdFrame(dt, false);
             _host.EndFrame(dt);
             _host.MaintainPeople();
             _host.HudFrame(dt);

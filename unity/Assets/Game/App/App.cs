@@ -262,6 +262,7 @@ namespace SnowboardAnywhere.Game.App
             _maps.Closed += () => State = AppState.Ride;
             _menu.Live += () =>
             {
+                _args.LoadFrames?.Live();
                 if (RunOptions.Current.QuitAfter is double seconds && !_menuWentLive) StartCoroutine(QuitAfterMenuLive(seconds));
                 if (_args.MapStillDir != null) StartCoroutine(_maps.Stills(_args.MapStillDir, () => RideFromMap(Mode.free)));
                 if (_args.MenuPicker) _picker.Open();
@@ -376,6 +377,7 @@ namespace SnowboardAnywhere.Game.App
         void Update()
         {
             float dt = Time.deltaTime;
+            _args?.LoadFrames?.Frame();
             MenuNav.Frame(Time.unscaledDeltaTime); // first run too: its picker is the top screen
             if (State == AppState.FirstRun) { _firstRun.Frame(dt); return; }
             SettingsScreen.Tick(Time.unscaledDeltaTime);

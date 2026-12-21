@@ -36,8 +36,9 @@ namespace SnowboardAnywhere.Ride.Tests
         public void BehindTheMapTheLiftCarriesOnThenTheModesRun()
         {
             MapFrame();
-            CollectionAssert.AreEqual(new[] { "Held", "CountRun", "YetiFrame", "HoldPowder", "EndFrame", "MaintainPeople" }, _host.Log);
+            CollectionAssert.AreEqual(new[] { "Held", "CountRun", "YetiFrame", "HoldPowder", "CrowdFrame", "EndFrame", "MaintainPeople" }, _host.Log);
             Assert.False(_host.PowderHeld);
+            Assert.AreEqual(false, _host.CrowdLive, "behind the map: no bumps");
             Assert.True(_host.YetiLive, "the yeti chases on behind the map (TS Modes.update runs the egg)");
             Assert.False(_host.YetiFrozen);
         }

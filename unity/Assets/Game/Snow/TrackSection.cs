@@ -27,4 +27,14 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>the next section starts a new stroke</summary>
         void Gap();
     }
+
+    /// <summary>a lane several writers share (the other riders'): each section joins the writer's own last one</summary>
+    public interface ISharedTrackLane
+    {
+        /// <summary>
+        /// lay a section after <paramref name="after"/> (what this returned for the writer's last section, or -1 to start
+        /// a stroke); returns this section's count for the writer's next call
+        /// </summary>
+        long Add(in TrackSection section, long after);
+    }
 }
