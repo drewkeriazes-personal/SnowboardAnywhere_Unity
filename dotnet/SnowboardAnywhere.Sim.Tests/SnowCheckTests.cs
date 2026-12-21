@@ -43,6 +43,10 @@ namespace SnowboardAnywhere.Sim.Tests
             new Spot { Id = "goldenSpring", X = 235, Y = -1831, HeadingDeg = 80, Hour = 16.5, Day = SnowDay.spring },
             // the open bowl above Two Elk Connector (the connector itself is a groomed catwalk, which scours less)
             new Spot { Id = "twoElk13", X = 3676, Y = -72, HeadingDeg = 180, Hour = 13 },
+            // a powder morning (Powder day cover, Fresh snow): Steep and Deep's closed timber (canopy grid 1) against the open
+            // north-facing bowl at Prima (grid 0), both north aspects so the shade term matches
+            new Spot { Id = "treesPow", X = 1827, Y = -3506, HeadingDeg = 325, Hour = 10, Cover = 1, Day = SnowDay.fresh },
+            new Spot { Id = "primaPow", X = -734, Y = 1728, HeadingDeg = 20, Hour = 10, Cover = 1, Day = SnowDay.fresh },
         };
 
         /// <summary>what one spot measured, as snowcheck's results row</summary>
@@ -249,6 +253,19 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(l.W[2], Is.GreaterThan(l.W[1]), "chop over powder");
             Assert.That(l.Depth, Is.LessThan(R("trees14").Depth * 0.6), "depth against the trees beside it");
             Assert.That(l.Mog, Is.GreaterThan(0.2), "mogul amplitude");
+        }
+
+        /// <summary>
+        /// Canopy interception: on a powder morning the closed timber's crowns held part of the storm and its shelter is no
+        /// edge, so the open bowl is the deeper powder; the trees are still powder
+        /// </summary>
+        [Test]
+        public void OnAPowderMorningSteepAndDeepsTreesAreShallowerThanTheOpenBowl()
+        {
+            Result t = R("treesPow"), o = R("primaPow");
+            Assert.That(t.Kind, Is.EqualTo(SnowKind.powder), "the trees");
+            Assert.That(o.Kind, Is.EqualTo(SnowKind.powder), "the bowl");
+            Assert.That(t.Depth, Is.LessThan(o.Depth - 0.02), $"loose depth, m: trees {t.Depth:F3}, open bowl {o.Depth:F3}");
         }
 
         [Test]

@@ -17,6 +17,17 @@ Checks: `dotnet test dotnet/SnowboardAnywhere.Sim.Tests --filter DrawnGroundTest
 
 Snow and air on a real pack: `SnowCheckTests` (TS `snowcheck`'s 14 Vail spots and 16 rules: the snow kind by hour, weather and aspect, the speed, the carve radius, skid, chop rattle, restart in powder, the worn tree line) and `AirCheckTests` (TS `aircheck`'s seeded 16 groomer and 10 cat track spots, a tuck and linked carves with no jump input: at most 1 terrain takeoff per km, none on the carves, limits from TS's Vail numbers in SnowboardAnywhere#616), in `dotnet/SnowboardAnywhere.Sim.Tests` over `VailRide` (`DemGround` with the baked tree lines and the detected trunks; no stems, rocks or wells). They need `SBA_PACKS` with Vail, so they run on the PC. `RockGripCheckTests` there (TS `rockgripcheck`) scans 700 m round Vail's start for the steepest face with no rock in the mask and an open 18 degree slope, and checks the rider reads the face's drawn rock (`RockCover`: surface rock, snow kind rock, half the edge grip) and the slope as snow with no rock.
 
+## Snow under the trees: canopy interception (FEAT-524)
+
+A closed stand holds part of each storm in its crowns, so the snow under it is thinner than in the open beside it (`docs/research/canopy-snow.md` section 2; Fraser, Colorado: 20 to 36 % less). The stand is the pack's 10 m canopy grid (`PackReader.CanopyAt`, 0 open to 1 closed and tall), read through `Sim.IStandGround.StandAt` (`DemGround`, forwarded by `DeckGround`); never the 1 m mask's canopy, which would dip under each crown and count the wells twice.
+
+- `Snowpack.Held(stand, newSnow)` is what the crowns hold, `stand x min(0.6 x new snow, 0.12 m)`, and `ReachesGround` the share left; `snowpackDepth(st, z, south, north, stand)` takes 30 % off the settled base and the held snow off the new. Stand 0, the default, is the depth without the canopy bit for bit, and one depth everywhere (`-snowdepth`) ignores it. The far ground's `TerrainSnowpack.hlsl` stays canopy-free: it only shows on open ground past the drawn trees.
+- `SnowConditions.snowAt` reads `SurfaceInfo.Stand` (the rider writes it every step): the storm's part of the powder depth is cut to the share that reaches the ground (snow still falling counts), and on a powder day the trees' shelter bonus fades under a closed stand, since the open's surface is new loose snow too. On a powder morning at Vail, Steep and Deep's timber reads about 0.35 m of loose snow against 0.40 m in the open north bowl at Prima; the trees still stay untracked through the day.
+- The shrubs sample the stand once each when resolved (`Shrubs.Resolve`) and the wells at each trunk (`TreeWells.depthAt`), so understory stands further out of the snow under timber and a lone glade spruce keeps a deeper well than one in closed timber. The drawn snow surface never moves.
+- `RideSession` loads the grid with the other sets, so the snow reads it from the first step (about 70 ms on Vail); a pack without a grid rides as before.
+
+Checks: `CanopySnowTests` (the research's interception table, stand 0 exactly as before, the rider reading the stand), `WellCheckTests` (glade against timber), `ShrubsTests.ShrubsUnderAClosedCanopyStandFurtherOutOfTheSnow` and `SnowCheckTests.OnAPowderMorningSteepAndDeepsTreesAreShallowerThanTheOpenBowl` (Vail).
+
 ## Tree wells (FEAT-437, U-48)
 
 In deep snow the snow dips round a spruce or fir trunk (TS `world/TreeWells.ts`, FEAT-216). The sim half is #82's `Sim.TreeWells` (the stamp, the bilinear `at`); U-48 rides it and draws it:

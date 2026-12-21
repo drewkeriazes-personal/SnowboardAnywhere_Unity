@@ -8,7 +8,8 @@
 
 float4 _TerrainSnowpack;
 
-// the snowpack depth (m) at height z on ground with normal n
+// the snowpack depth (m) at height z on ground with normal n: open ground, no canopy interception (Sim.Snowpack's stand 0),
+// as this term only shows past the drawn trees on open far ground
 float snowpackDepth(float z, float3 n)
 {
     if (_TerrainSnowpack.w >= 0.0) return _TerrainSnowpack.w;
