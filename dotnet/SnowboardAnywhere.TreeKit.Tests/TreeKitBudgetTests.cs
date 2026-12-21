@@ -123,7 +123,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
         [Test]
         public void AMissingPartIsABreakNotAThrow()
         {
-            var empty = new KitFile();
+            var empty = new KitFile { Atlas = new KitFile.Image() }; // an image with no mips is as missing as none
             Assert.That(TreeKitBudget.Breaks(empty), Is.EqualTo(new[]
             {
                 "no card atlas", "no card detail map", "no impostor albedo", "no impostor normal", "no impostor snow",
