@@ -14,7 +14,8 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public static class SavesIO
     {
-        public static string Export(FileSaveStore store, string folder)
+        /// <summary>the export file's status line; `at` is the export time (UTC now unless a test fixes it)</summary>
+        public static string Export(FileSaveStore store, string folder, DateTime? at = null)
         {
             var saves = (Directory.Exists(store.dir) ? Directory.GetFiles(store.dir, "*.json") : new string[0])
                 .Select(p => Uri.UnescapeDataString(Path.GetFileNameWithoutExtension(p)))
@@ -22,7 +23,7 @@ namespace SnowboardAnywhere.Game.UI
                 .OrderBy(k => k, StringComparer.Ordinal)
                 .Select(k => { string raw = store.getItem(k); var v = JsonOut.parse(raw); return (k, v != null ? JsonOut.value(v) : JsonOut.str(raw)); })
                 .ToArray();
-            string exported = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+            string exported = (at ?? DateTime.UtcNow).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, $"snowboardanywhere-saves-{exported.Substring(0, 10)}.json");
             File.WriteAllText(path, JsonOut.obj(("format", JsonOut.str(SaveImport.FORMAT)), ("version", JsonOut.num(SaveImport.VERSION)), ("exported", JsonOut.str(exported)), ("saves", JsonOut.obj(saves))));

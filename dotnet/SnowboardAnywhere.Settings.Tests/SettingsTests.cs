@@ -385,6 +385,77 @@ namespace SnowboardAnywhere.Settings.Tests
             finally { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); }
         }
 
+        /// <summary>
+        /// TS saveexportcheck: Export writes one file named by its date, in the browser export's format (version 1, an
+        /// ISO date), with every save as stored (values parsed, a ghost's samples intact, a value that is not JSON kept
+        /// as its string), a legacy ghost key as it is, and nothing that is not a save
+        /// </summary>
+        [Test]
+        public void ExportWritesEverySaveAsStoredAndNothingElse()
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "sba-export-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new FileSaveStore(Path.Combine(tmp, "saves"));
+                string samples = "[" + string.Join(",", Enumerable.Range(0, 31).Select(i =>
+                    $"{{\"t\":{JsonOut.num(i / 10.0)},\"x\":{i},\"y\":{-2 * i},\"z\":{900 - i},\"h\":0.5,\"lg\":0,\"e\":0,\"f\":1}}")) + "]";
+                var saves = new Dictionary<string, string>
+                {
+                    ["ghost:synth:course-a:real"] = $"{{\"time\":3,\"splits\":[1.5],\"samples\":{samples},\"date\":\"2026-11-20T10:00:00.000Z\",\"jumpMode\":\"real\"}}",
+                    ["ghost:synth:course-b"] = "{\"time\":9.5,\"splits\":[],\"samples\":[],\"date\":\"2026-10-01T10:00:00.000Z\"}",
+                    ["outrun:synth:normal:base"] = "{\"score\":1234,\"time\":61.2,\"date\":\"2026-11-21\"}",
+                    ["pressBest:synth"] = "4.25",
+                    ["spawn:synth"] = "{\"x\":10,\"y\":20,\"h\":1}",
+                    ["spawn:other"] = "not json",
+                    ["run-pbs"] = "{\"Main Street\":{\"time\":80.5,\"speed\":21.3}}",
+                    ["session-day"] = "{\"date\":\"2099-1-1\",\"vertical\":500,\"runs\":2,\"lifts\":1}",
+                    ["favoriteResorts"] = "[\"synth\"]",
+                };
+                foreach (var kv in saves) store.setItem(kv.Key, kv.Value);
+                store.setItem("settings", "{\"fov\":70}");
+                store.setItem("lastPack", "\"not-a-save\"");
+                store.setItem("releaseToasts", "[\"x\"]");
+
+                var at = new DateTime(2026, 12, 21, 23, 59, 58, 125, DateTimeKind.Utc);
+                string status = SavesIO.Export(store, Path.Combine(tmp, "exports"), at);
+                string path = Path.Combine(tmp, "exports", "snowboardanywhere-saves-2026-12-21.json");
+                Assert.AreEqual($"9 saves exported to {path}", status, "one file named by the date; the row says how many");
+
+                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                var file = doc.RootElement;
+                Assert.AreEqual("snowboardanywhere-saves", file.GetProperty("format").GetString());
+                Assert.AreEqual(1, file.GetProperty("version").GetInt32());
+                Assert.AreEqual("2026-12-21T23:59:58.125Z", file.GetProperty("exported").GetString());
+                var got = file.GetProperty("saves");
+                CollectionAssert.AreEquivalent(saves.Keys, got.EnumerateObject().Select(p => p.Name), "every save, and nothing else");
+                foreach (var kv in saves)
+                {
+                    var g = got.GetProperty(kv.Key);
+                    if (kv.Value == "not json") { Assert.AreEqual("not json", g.GetString(), "a value that is not JSON stays its string"); continue; }
+                    using var want = JsonDocument.Parse(kv.Value);
+                    Assert.True(SameJson(want.RootElement, g), $"{kv.Key} as stored: {g.GetRawText()}");
+                }
+                Assert.AreEqual(31, got.GetProperty("ghost:synth:course-a:real").GetProperty("samples").GetArrayLength(), "the ghost's samples intact");
+            }
+            finally { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); }
+        }
+
+        static bool SameJson(JsonElement a, JsonElement b)
+        {
+            if (a.ValueKind != b.ValueKind) return false;
+            switch (a.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    var bp = b.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
+                    return a.EnumerateObject().Count() == bp.Count && a.EnumerateObject().All(p => bp.TryGetValue(p.Name, out var v) && SameJson(p.Value, v));
+                case JsonValueKind.Array:
+                    return a.GetArrayLength() == b.GetArrayLength() && a.EnumerateArray().Zip(b.EnumerateArray(), SameJson).All(x => x);
+                case JsonValueKind.Number: return a.GetDouble() == b.GetDouble();
+                case JsonValueKind.String: return a.GetString() == b.GetString();
+                default: return true;
+            }
+        }
+
         [Test]
         public void PresetsAreTs()
         {

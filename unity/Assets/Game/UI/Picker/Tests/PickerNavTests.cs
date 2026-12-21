@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -127,6 +128,54 @@ namespace SnowboardAnywhere.Game.UI.Picker.Tests
             Assert.AreSame(menu.nav, MenuNav.top, "the menu has the keys again");
             Assert.True(menu.shown, "and the menu stays");
             Assert.AreEqual(0, rides);
+        }
+
+        /// <summary>the list as it reads: headings in caps, each row's slug with a * when starred (TS favoritescheck list())</summary>
+        static string List(ResortPicker picker) => string.Join(" ", picker.el.Q("courses").Query(className: "tier").ToList()
+            .Concat(picker.el.Q("courses").Query(className: "rrow").ToList())
+            .OrderBy(e => e.parent.IndexOf(e))
+            .Select(e => e.ClassListContains("tier") ? ((Label)e).text
+                : (string)e.Q<Button>(className: "course").userData + (e.Q<Button>("star")?.ClassListContains("on") == true ? "*" : "")));
+
+        /// <summary>the focused item: a row by its slug, a star as star:slug</summary>
+        static string Focused() => MenuNav.top?.focused is Button b ? (b.name == "star" ? "star:" : "") + b.userData : MenuNav.top?.focused?.name;
+
+        /// <summary>TS favoritescheck: right from a row to its star, Enter stars it, the row lists first with the focus on its star</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheStarListsAResortFirstAndKeepsTheFocus()
+        {
+            var formats = PackFormats.Load(Application.streamingAssetsPath);
+            var lib = new PackLibrary(dir, new string[0], new HttpClient(), formats, "http://127.0.0.1:9/catalog.json");
+            var store = new MemorySaveStore();
+            var picker = new ResortPicker(lib, store, "aaa", _ => { });
+            root.Add(picker.el);
+            var opened = picker.Open();
+            for (int i = 0; i < 600 && !opened.IsCompleted; i++) yield return null; // the catalog: offline at once
+            MenuNav.Frame(0.016f); // nothing held: directions count from now
+            yield return null;
+
+            Assert.AreEqual("aaa bbb", List(picker), "no favorites: no headings");
+            Assert.AreEqual(2, picker.el.Query<Button>("star").ToList().Count, "every built row has a star");
+            Assert.AreEqual("aaa", Focused());
+            yield return Tap(kb.downArrowKey);
+            yield return Tap(kb.rightArrowKey);
+            Assert.AreEqual("star:bbb", Focused(), "right from a row goes to its star");
+            yield return Tap(kb.enterKey);
+            Assert.AreEqual("FAVORITES bbb* ALL RESORTS aaa", List(picker), "Enter on the star: the resort lists first, under Favorites");
+            Assert.AreEqual("star:bbb", Focused(), "the focus follows the star to the top");
+            CollectionAssert.AreEqual(new[] { "bbb" }, ResortRows.Favorites(store), "the favorite is stored");
+            yield return Tap(kb.leftArrowKey);
+            Assert.AreEqual("bbb", Focused(), "left from the star goes back to its row");
+            yield return Tap(kb.downArrowKey);
+            Assert.AreEqual("aaa", Focused(), "down goes to the next row, past the heading");
+            yield return Tap(kb.upArrowKey);
+            Assert.AreEqual("bbb", Focused(), "up goes back to the favorite");
+
+            yield return Tap(kb.rightArrowKey);
+            yield return Tap(kb.enterKey);
+            Assert.AreEqual("aaa bbb", List(picker), "unstarred: the list as before, no headings");
+            Assert.IsEmpty(ResortRows.Favorites(store), "nothing stored");
+            picker.Close();
         }
 
         /// <summary>a signed-in maintainer, whose token never changes</summary>
