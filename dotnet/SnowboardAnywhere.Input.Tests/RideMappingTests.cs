@@ -4,7 +4,7 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.InputTests
 {
-    /// <summary>The ride's input rules: dead zones, keys and stick merged, the jump-lean swap, press balance.</summary>
+    /// <summary>The ride's input rules: dead zones, keys and stick merged, the trigger depth, the jump-lean swap, press balance.</summary>
     public sealed class RideMappingTests
     {
         static Rider OnSnow() => new Rider(null, null) { OnGround = true, IsOnFoot = false, PressMode = PressMode.On };
@@ -131,6 +131,66 @@ namespace SnowboardAnywhere.InputTests
             Assert.That(padY, Is.GreaterThan(0.5), "the stick forces a tuck");
             Assert.AreEqual(padY, i.Balance, 1e-12, "no key term from the forced tuck");
             Assert.IsFalse(i.Tuck);
+        }
+
+        [Test]
+        public void APartTriggerGivesAPartDepth()
+        {
+            var i = new RideMapping().Map(new RideSnapshot { Tuck = 0.65f, Brake = 0.65f }, OnSnow());
+            Assert.IsTrue(i.Tuck && i.Brake, "past the dead zone both count as held");
+            double half = (0.65f - 0.3f) / (1 - (double)0.3f);
+            Assert.AreEqual(0.5, half, 1e-6, "0.65 is half way from the 0.3 dead zone to a full pull");
+            Assert.AreEqual(half, i.TuckDepth, 1e-12);
+            Assert.AreEqual(half, i.BrakeDepth, 1e-12);
+        }
+
+        [Test]
+        public void TheDepthStartsAtTheDeadZone()
+        {
+            var m = new RideMapping();
+            var at = m.Map(new RideSnapshot { Brake = 0.3f }, OnSnow());
+            Assert.IsFalse(at.Brake, "at the dead zone");
+            Assert.AreEqual(1, at.BrakeDepth, "not held: the sim's default");
+            var just = m.Map(new RideSnapshot { Brake = 0.31f }, OnSnow());
+            Assert.IsTrue(just.Brake);
+            Assert.That(just.BrakeDepth, Is.GreaterThan(0).And.LessThan(0.02), "a brush past the tick is a brush of brake");
+        }
+
+        [Test]
+        public void TheDeadZoneSettingMovesTheDepth()
+        {
+            var m = new RideMapping { TrigDead = 0.5f };
+            Assert.AreEqual(0.5, m.Map(new RideSnapshot { Tuck = 0.75f }, OnSnow()).TuckDepth, 1e-6);
+            m.TrigDead = 0.7f;
+            Assert.AreEqual(1, m.Map(new RideSnapshot { Tuck = 1 }, OnSnow()).TuckDepth, 1e-12, "the slider's maximum");
+            Assert.AreEqual(1, m.Map(new RideSnapshot { Tuck = 1.2f }, OnSnow()).TuckDepth, "capped at a full pull");
+        }
+
+        [Test]
+        public void KeysAndAFullPullAreFullDepth()
+        {
+            var i = new RideMapping().Map(new RideSnapshot { Tuck = 1, Brake = 1 }, OnSnow());
+            Assert.AreEqual(1, i.TuckDepth);
+            Assert.AreEqual(1, i.BrakeDepth);
+        }
+
+        [Test]
+        public void TheStickPastHalfIsFullDepth()
+        {
+            var m = new RideMapping();
+            Assert.AreEqual(1, m.Map(new RideSnapshot { StickY = 1 }, OnSnow()).TuckDepth);
+            Assert.AreEqual(1, m.Map(new RideSnapshot { Tuck = 0.4f, StickY = 1 }, OnSnow()).TuckDepth, "over a part trigger");
+            Assert.AreEqual(1, m.Map(new RideSnapshot { Brake = 0.4f, StickY = -1 }, OnSnow()).BrakeDepth);
+        }
+
+        [Test]
+        public void ALetGoButtonLeavesDepthOne()
+        {
+            var m = new RideMapping();
+            m.Map(new RideSnapshot { Tuck = 0.5f, Brake = 0.5f }, OnSnow());
+            var i = m.Map(new RideSnapshot(), OnSnow());
+            Assert.AreEqual(1, i.TuckDepth, "a script that sets only Tuck after Read gets a full tuck");
+            Assert.AreEqual(1, i.BrakeDepth);
         }
 
         [TestCase(true, true, PressMode.On)]

@@ -13,8 +13,8 @@ namespace SnowboardAnywhere.Game.Ride
 
     /// <summary>
     /// The ride's input rules over a <see cref="RideSnapshot"/>, as TS game/src/sim/Controls.ts update() builds the sim's
-    /// Input: keys and stick merged, the per-axis stick dead zone and the trigger travel, jump plus tuck or brake turned
-    /// into lean, and press balance. <see cref="RideControls"/> fills the snapshot from the Input System.
+    /// Input: keys and stick merged, the per-axis stick dead zone, the trigger travel and the tuck and brake depth, jump
+    /// plus tuck or brake turned into lean, and press balance. <see cref="RideControls"/> fills the snapshot from the Input System.
     /// </summary>
     public sealed class RideMapping
     {
@@ -29,6 +29,15 @@ namespace SnowboardAnywhere.Game.Ride
         bool _jumpPrev;
 
         bool Held(float travel) => travel > TrigDead;
+
+        /// <summary>
+        /// How hard a held tuck or brake is asked for (the sim's TuckDepth / BrakeDepth): the travel past the trigger dead
+        /// zone rescaled to full, as the stick's axes are, so the depth grows from 0 where the trigger starts to count and
+        /// a key or a full pull is 1. Not held, or forced by the stick past half, it is 1: the sim's "1 unless set", which
+        /// scripted hands that set only the boolean after Read rely on.
+        /// </summary>
+        double Depth(float travel, bool fromStick) =>
+            fromStick || !Held(travel) ? 1 : Math.Min(1, (travel - TrigDead) / (1 - (double)TrigDead));
 
         double Axis(float value)
         {
@@ -49,13 +58,16 @@ namespace SnowboardAnywhere.Game.Ride
             // the left stick steers and leans; up / down past half tuck and brake (Input System y is up, the Gamepad API's down)
             double sx = Axis(s.StickX), padY = Axis(s.StickY);
             if (sx != 0) steer = Math.Max(-1, Math.Min(1, steer + sx));
-            if (padY > 0.5) tk = true;
-            if (padY < -0.5) br = true;
+            bool stickTuck = padY > 0.5, stickBrake = padY < -0.5;
+            if (stickTuck) tk = true;
+            if (stickBrake) br = true;
             if (!jp && _jumpPrev) i.JumpReleased = true;
             _jumpPrev = jp;
             double lean = (Held(s.PressNose) ? 1 : 0) - (Held(s.PressTail) ? 1 : 0);
             i.Steer = steer;
             i.Tuck = tk; i.Brake = br; i.JumpHeld = jp;
+            i.TuckDepth = Depth(s.Tuck, stickTuck);
+            i.BrakeDepth = Depth(s.Brake, stickBrake);
             // one "get small" key squats on the snow and grabs in the air; the squat-only slot has no default binding
             i.Grab = Held(s.Grab);
             i.Squat = i.Grab || Held(s.Squat);
