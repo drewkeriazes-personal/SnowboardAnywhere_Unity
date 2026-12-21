@@ -91,7 +91,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-80 command line | #64 | closed | Options parsed but not read: section 4; #129 |
 | U-90 Unity tests | #65 | closed | |
 | U-91 stills tooling | #66 | closed | |
-| U-92 perf budgets | #67 | closed | Vail is over the draw call and triangle budgets (#387); per-system cost: `--ablate` (#388); the terrain shader per term (#629); load and tile times (#429) |
+| U-92 perf budgets | #67 | closed | Vail inside the draw call budget since the lift carriers draw instanced, as TS's, and the triangle budget 4 M with its reason (#387; heap over budget #701, held-view spikes #729); per-system cost: `--ablate` (#388); the terrain shader per term (#629); load and tile times (#429) |
 | U-93 packaging | #68 | closed | Not run on a Mac (#261) |
 | U-94 LAN pack source | #69 | closed | A real second PC is untested |
 | U-98 parity audit | #70 | this page | |
