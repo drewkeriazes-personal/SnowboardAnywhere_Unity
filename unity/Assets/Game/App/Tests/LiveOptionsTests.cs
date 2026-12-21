@@ -66,6 +66,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             var lens = cam.GetComponent<GoggleLens>();
             var s = app.Settings;
 
+            // the menu draws its shot's held weather over -weather (TS currentWeather); -weather is drawn once the hold ends
+            var held = scene.HeldConditions?.Clouds;
+            Check(held != null && scene.Sky.Cover == held, $"the menu draws its shot's weather {held} (got {scene.Sky.Cover})");
+            scene.ReleaseConditions();
+
             // boot options, from the first frame; a change to another setting leaves them
             Check(scene.Sky.Cover == Cover.Storm, $"boot -weather storm is drawn (got {scene.Sky.Cover})");
             Check(lens.Setting == "blue", $"boot -lens blue is worn (got {lens.Setting})");
