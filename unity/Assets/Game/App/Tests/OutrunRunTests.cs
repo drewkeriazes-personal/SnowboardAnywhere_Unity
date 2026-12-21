@@ -144,6 +144,8 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
             Assert.Greater(seenMonster, 0, "the monster is drawn in the chase");
             Assert.Greater(app.Rides.Monsters.Prints, 0, "its big prints are on the snow");
+            long sprayed = app.Scene.Puffs.Emitted;
+            Assert.Greater(sprayed, 0, "and snow off its feet");
             // caught: the eat sequence, then the EATEN card; after each frame's LateUpdate the camera is the eat's, high in
             // front of the monster looking down at it, whatever the rig (TS OutrunMode.afterCamera), and the rider is drawn whole
             var eat = app.Rides.Eat;
@@ -159,6 +161,8 @@ namespace SnowboardAnywhere.Game.App.Tests
                 if (i % 10 == 0) yield return null;
             }
             StringAssert.StartsWith("Outrun: EATEN", app.Rides.OutrunCard, "the end card");
+            Assert.AreEqual(sprayed + 60 + 80 + 70 + 20, app.Scene.Puffs.Emitted, "the rip's snow and confetti, the burp, the board landing");
+            Assert.True(eat.BoardStuck, "the spat board stuck in the snow");
             bool Heard(string what, object arg, int at = 1) =>
                 heard.Exists(h => (string)h[0] == what && (arg == null || Equals(h[at], arg)));
             Assert.That(heard.FindAll(h => (string)h[0] == "tone" && Equals(h[2], 880.0)).Count, Is.EqualTo(3), "3, 2, 1 beeps");
@@ -167,7 +171,9 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(Heard("tone", 48.0, 2), "its gallop");
             Assert.True(Heard("stage", null), "the music stages follow the distance");
             Assert.True(Heard("roar", "angry"), "the grab's roar");
+            Assert.True(Heard("tone", 700.0, 2), "the rip's pop");
             Assert.True(Heard("tone", 330.0, 2), "the gulp");
+            Assert.True(Heard("tone", 500.0, 2), "the spit");
             Assert.True(Heard("burp", null), "the burp");
             Assert.True(Heard("tone", 1100.0, 2), "the caught sting");
             Assert.True(app.Scene.Music.Held || !app.Scene.Music.builtinPlaying, "caught: the music scratched to a stop");

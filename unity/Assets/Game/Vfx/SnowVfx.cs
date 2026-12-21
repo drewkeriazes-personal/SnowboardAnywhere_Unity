@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Game.Vfx
 {
     /// <summary>
     /// U-50: the snow effects on the scene: the board's <see cref="Spray"/> (wisps, clouds, the landing burst and the puff
-    /// emitter other modules share), the <see cref="FallingSnow"/> the weather asks for, and their light. Each frame the
+    /// emitter other modules share), the Outrun <see cref="Puffs"/>, the <see cref="FallingSnow"/> the weather asks for, and their light. Each frame the
     /// rider's owner calls <see cref="Ride"/> with what the sim says (<see cref="BoardSnow"/>); <see cref="Follow"/> does
     /// that for a <see cref="RideDriver"/>. In play mode Update advances the falling snow; a still calls
     /// <see cref="Advance"/> itself. <see cref="SnowVfxPass"/> draws both, per camera.
@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Game.Vfx
         public int Flakes = FallingSnow.High;
 
         public Spray Spray { get; private set; }
+        /// <summary>the Outrun bursts (TS Puffs): the monsters' snow, the eat's confetti, the yeti's exit cloud</summary>
+        public Puffs Puffs { get; private set; }
         public FallingSnow Snow { get; private set; }
         public Material Material { get; private set; }
         /// <summary>the particles' light (rgb linear, TS units) and the exposure (w), as the pass reads them</summary>
@@ -52,6 +54,7 @@ namespace SnowboardAnywhere.Game.Vfx
         {
             if (Spray != null) return;
             Spray = new Spray(seed);
+            Puffs = new Puffs(seed);
             Snow = new FallingSnow(seed);
             Material = new Material(Resources.Load<Shader>("SnowParticles")) { hideFlags = HideFlags.DontSave };
             pass = new SnowVfxPass(this);
@@ -100,9 +103,17 @@ namespace SnowboardAnywhere.Game.Vfx
             SnowColor = new Vector4(0.95f * k, 0.96f * k, k, (float)Sky.Light.Exposure);
         }
 
+        /// <summary>
+        /// the puffs hold still under the pause menu: TS moves them in RideFrame.syncView, which the map runs and
+        /// PausedState does not
+        /// </summary>
+        public bool PuffsHeld;
+
         void Update()
         {
-            if (Application.isPlaying) Advance(Time.deltaTime);
+            if (!Application.isPlaying) return;
+            Advance(Time.deltaTime);
+            if (!PuffsHeld) Puffs.Ring.Advance(Time.deltaTime);
         }
 
         void OnEnable()
@@ -116,6 +127,7 @@ namespace SnowboardAnywhere.Game.Vfx
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
             if (cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+            Puffs.Upload(); // the bursts emitted anywhere this frame draw this frame
             cam.GetUniversalAdditionalCameraData().scriptableRenderer.EnqueuePass(pass);
         }
 
@@ -123,6 +135,7 @@ namespace SnowboardAnywhere.Game.Vfx
         {
             Follow(null);
             Spray?.Dispose();
+            Puffs?.Dispose();
             Snow?.Dispose();
             if (Material != null) DestroyImmediate(Material);
         }

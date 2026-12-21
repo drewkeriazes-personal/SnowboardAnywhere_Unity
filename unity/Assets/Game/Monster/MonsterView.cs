@@ -385,6 +385,8 @@ namespace SnowboardAnywhere.Game.Monster
 
         /// <summary>world point just inside the mouth</summary>
         public Vector3 Mouth => this[MB.Head].TransformPoint(V(0, -0.06f, -0.4f));
+        /// <summary>world point at the front of the belly</summary>
+        public Vector3 Belly => this[MB.Spine].TransformPoint(V(0, 0, -0.6f));
 
         public void Destroy()
         {

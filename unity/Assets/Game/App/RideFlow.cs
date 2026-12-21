@@ -181,7 +181,7 @@ namespace SnowboardAnywhere.Game.App
                 HudText.PressToast(p.How, p.Dir, p.Time, p.Distance, p.Switch, p.From, Metric, _saves, _resort.Slug), HudText.PressMs);
             RunStats = new RunStats(_resort.Pack.Features, _saves) { onRunEnd = s => _hud.ShowRunCard(s, Metric) };
             _yeti = new OutOfBoundsYeti(Session, _scene.Boundary, RunOptions.Current.YetiOdds ?? OutOfBounds.ODDS, _resort.Slug, _saves,
-                _hud.Toast, _scene.Chase != null ? _scene.Chase.Audio : null);
+                _hud.Toast, _scene.Chase != null ? _scene.Chase.Audio : null, _scene.Puffs);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             _replays.Record(Session);
             return Session;

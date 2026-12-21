@@ -348,6 +348,9 @@ namespace SnowboardAnywhere.Sim
         public void update(double dt, Rider rider, IRideState ride)
         {
             events.Clear();
+            // a footfall lasts one frame, also when the chase is over and the steps below stop (TS left it set, so a
+            // monster caught mid-stride sprayed and printed every frame of the eat)
+            foreach (var m in monsters) m.footfall = false;
             if (!active) return;
             t += dt;
             var P = preset;
@@ -381,7 +384,6 @@ namespace SnowboardAnywhere.Sim
             double nearestD = double.PositiveInfinity; MonsterState near = null;
             foreach (var m in monsters)
             {
-                m.footfall = false;
                 double d = Geom2D.Length(rider.X - m.x, rider.Y - m.y);
                 m.dist = d;
                 if (m.mode == MonsterMode.wait) continue;

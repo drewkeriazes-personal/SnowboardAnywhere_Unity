@@ -50,5 +50,20 @@ namespace SnowboardAnywhere.Sim.Tests
             cracks.Clear(); // the monsters go
             Assert.That(cracks.Frame(At(10.5), 2, trees), Is.EqualTo(1), "the next run's clock starts at 0, and the trunk snaps");
         }
+
+        [Test]
+        public void SnappedTrunksAreThisFramesOnly()
+        {
+            var cracks = new TreeCracks();
+            var trees = Forest();
+            var at = At(10.5);
+            at[0].z = 42;
+            cracks.Frame(at, 1, trees);
+            Assert.That(cracks.Snapped, Is.EqualTo(new[] { (10.0, 0.0, 42.0) }), "the trunk, with the monster's height");
+            cracks.Frame(at, 2, trees);
+            Assert.That(cracks.Snapped, Is.Empty, "no crack this frame: nothing left from the last");
+            cracks.Frame(At(10.5), 30, null);
+            Assert.That(cracks.Snapped, Is.Empty, "no trees built");
+        }
     }
 }
