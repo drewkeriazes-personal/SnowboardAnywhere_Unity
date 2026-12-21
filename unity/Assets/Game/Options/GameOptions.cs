@@ -79,6 +79,9 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("time", OptionKind.Text, true, "now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting"),
             new OptionSpec("weather", OptionKind.Text, true, "the cloud cover, over the setting (FEAT-078)", Covers),
             new OptionSpec("bridgeguess", OptionKind.Flag, false, "add the segment-chord bridge detector"),
+            new OptionSpec("parkTest", OptionKind.FlagOrText, false,
+                "lay a test line of park jumps (S, M, L) down the part of this run inside the pack's bounds, and start the ride "
+                + "above them; bare: the run with the most room"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
@@ -347,6 +350,8 @@ namespace SnowboardAnywhere.Game.Options
         /// <summary>the cloud cover (TS parseWeather: clear is off), null for the setting</summary>
         public string Cover => Weather == "clear" ? "off" : Weather;
         public bool BridgeGuess => Has("bridgeguess");
+        /// <summary>the run the test jump line goes down: "" when bare (the longest run), null when absent</summary>
+        public string ParkTest => Text("parkTest");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
         public bool ValleyFog => Has("valleyfog");
