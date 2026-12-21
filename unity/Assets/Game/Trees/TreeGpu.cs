@@ -45,14 +45,15 @@ namespace SnowboardAnywhere.Game.Trees
         /// One tree placed by hand (tools: TreeShot), as <see cref="Stage"/> stages a generated one with no tint, trim, lean,
         /// thinning or stem growth: its base sunk 0.3 m into the snow at pack (x, y, z), <paramref name="turns"/> of yaw.
         /// </summary>
-        public static TreeGpu Single(double x, double y, double z, double h, double crown, double turns, int species, int variant) => new TreeGpu
-        {
-            Pos = WorldFrame.Point(x, y, z - 0.3),
-            Hr = UnityMath.FloatToHalf((float)h) | (uint)UnityMath.FloatToHalf((float)crown) << 16,
-            Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)species << 10 | (uint)variant << 14,
-            Tint = Quantize(0.15, 0.3) * 0x010101u,
-            Trim = S(0) << 16 | S(0) << 24,
-        };
+        public static TreeGpu Single(double x, double y, double z, double h, double crown, double turns, int species, int variant)
+            => new TreeGpu
+            {
+                Pos = WorldFrame.Point(x, y, z - 0.3),
+                Hr = UnityMath.FloatToHalf((float)h) | (uint)UnityMath.FloatToHalf((float)crown) << 16,
+                Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)species << 10 | (uint)variant << 14,
+                Tint = Quantize(0.15, 0.3) * 0x010101u,
+                Trim = S(0) << 16 | S(0) << 24,
+            };
 
         /// <summary>a cell's trees, staged off the main thread</summary>
         public static TreeGpu[] Stage(TreeCell c)

@@ -27,8 +27,10 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// </summary>
     public static class CanopyClip
     {
-        /// <summary>The Slot (features.json), from just below the Back Bowls sign down past the corner toward Sun Up (TS's default)</summary>
-        const string SlotPath = "-690,470;-686,445;-675,401;-650,372;-589,353;-547,317;-517,287;-480,240;-399,198;-360,171;-314,133;-237,51;-181,-50";
+        /// <summary>The Slot (features.json), from just below the Back Bowls sign down past the corner toward Sun Up
+        /// (TS's default)</summary>
+        const string SlotPath = "-690,470;-686,445;-675,401;-650,372;-589,353;-547,317;-517,287;"
+            + "-480,240;-399,198;-360,171;-314,133;-237,51;-181,-50";
         /// <summary>the middle of the Sun Up Express, which the eye keeps looking at</summary>
         const string SunUp = "430,-65,3250";
         const double Pitch = -3, Fov = 50;
@@ -51,7 +53,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             Directory.CreateDirectory(outDir);
             var path = new ClipPath(Points(Args.Get("-path") ?? SlotPath));
             var look = Points(Args.Get("-look") ?? SunUp)[0];
-            double speed = Args.Number("-speed", 25), seconds = Args.Number("-seconds", 20), fps = Args.Number("-fps", 30), eye = Args.Number("-eye", 1.7);
+            double speed = Args.Number("-speed", 25), seconds = Args.Number("-seconds", 20);
+            double fps = Args.Number("-fps", 30), eye = Args.Number("-eye", 1.7);
             var (w, h) = Args.Size(1280, 720);
             var conditions = StillConditions.Parse(Args.Get("-quality") ?? "high", null, RunOptions.Current)[0];
 

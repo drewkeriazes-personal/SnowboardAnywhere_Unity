@@ -46,7 +46,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             var bytes = kit.Write();
             File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), AssetPath), bytes);
             AssetDatabase.ImportAsset(AssetPath, ImportAssetOptions.ForceUpdate);
-            Debug.Log($"TreeKitBake: {AssetPath}, {bytes.Length / 1048576.0:F1} MB in {(DateTime.UtcNow - t0).TotalSeconds:F1} s\n{TreeKitBudget.Table(kit)}");
+            Debug.Log($"TreeKitBake: {AssetPath}, {bytes.Length / 1048576.0:F1} MB in {(DateTime.UtcNow - t0).TotalSeconds:F1} s\n"
+                + TreeKitBudget.Table(kit));
             var breaks = TreeKitBudget.Breaks(kit);
             foreach (var b in breaks) Debug.LogError($"TreeKitBake: budget broken: {b}");
             return breaks;

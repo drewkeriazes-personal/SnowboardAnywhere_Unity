@@ -149,7 +149,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             s.Keys.Add(key);
         }
 
-        /// <summary>a tree of species sp, variant v at (east, north) m from the origin, on ground z, its crown the contract's ratio</summary>
+        /// <summary>a tree of species sp, variant v at (east, north) m from the origin, on ground z,
+        /// its crown the contract's ratio</summary>
         static TreeGpu Tree(Scene s, int sp, int v, double east, double north, double z, double h) =>
             TreeGpu.Single(s.X + east, s.Y + north, z, h, ShippedContract.Value.Species.CrownRatio[sp] * h, 0, sp, v);
 
@@ -187,7 +188,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                 s.Rider.transform.position = new Vector3(-59, y0 + 0.9f, 0); // beside the first tree, inside the frame's 62.5 m
                 for (int v = 0; v < TreeSpecies.Variants; v++)
                 {
-                    Place(s, InstanceLayer.Tree, Enumerable.Range(0, n).Select(sp => Tree(s, sp, v, (sp - (n - 1) / 2.0) * 12, 0, z, Height[sp])).ToArray());
+                    Place(s, InstanceLayer.Tree, Enumerable.Range(0, n)
+                        .Select(sp => Tree(s, sp, v, (sp - (n - 1) / 2.0) * 12, 0, z, Height[sp])).ToArray());
                     Aim(s, new Vector3(0, y0 + 12, dir * 90), new Vector3(0, y0 + 12, 0), 16.3f);
                     Paste(o, Render(s, W, StripH), 0, o.height - StripH * (side * TreeSpecies.Variants + v + 1));
                 }

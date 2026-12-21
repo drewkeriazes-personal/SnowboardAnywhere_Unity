@@ -67,7 +67,11 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             var o = new List<string>();
             foreach (var (lod, meshes) in TreeSets(kit))
             {
-                if (meshes == null || meshes.Length != TreeSpecies.All.Length * TreeSpecies.Variants) { o.Add($"no {lod} for every tree"); continue; }
+                if (meshes == null || meshes.Length != TreeSpecies.All.Length * TreeSpecies.Variants)
+                {
+                    o.Add($"no {lod} for every tree");
+                    continue;
+                }
                 for (int s = 0; s < TreeSpecies.All.Length; s++)
                 {
                     int cap = lod == "LOD1" ? Lod1Triangles : Lod0Triangles(TreeSpecies.All[s].Form), most = Largest(meshes, s);
@@ -94,7 +98,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             o.Add("shrub triangles (largest variant)");
             for (int k = 0; k < ShrubKit.Kinds.Length; k++)
                 o.Add($"{ShrubKit.Kinds[k].Name,-20} {(kit.Shrubs == null ? 0 : ShrubLargest(kit, k)),4}  (budget {ShrubTriangles[k]})");
-            o.Add(string.Format(CultureInfo.InvariantCulture, "texture memory {0:F1} MiB (budget {1})", TextureBytes(kit) / 1048576.0, TextureMiB));
+            o.Add(string.Format(CultureInfo.InvariantCulture, "texture memory {0:F1} MiB (budget {1})",
+                TextureBytes(kit) / 1048576.0, TextureMiB));
             return string.Join("\n", o);
         }
 
@@ -116,7 +121,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>the most triangles among kind k's meshes; a young conifer's null mesh is the LOD1 tree it draws</summary>
         static int ShrubLargest(KitFile kit, int k)
         {
-            int first = ShrubKit.FirstMesh[k], end = k + 1 < ShrubKit.FirstMesh.Length ? ShrubKit.FirstMesh[k + 1] : ShrubKit.MeshCount, most = 0;
+            int first = ShrubKit.FirstMesh[k], most = 0;
+            int end = k + 1 < ShrubKit.FirstMesh.Length ? ShrubKit.FirstMesh[k + 1] : ShrubKit.MeshCount;
             for (int m = first; m < end; m++)
             {
                 var mesh = kit.Shrubs[m];

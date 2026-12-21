@@ -60,7 +60,8 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
             }
         }
 
-        /// <summary>a point <paramref name="along"/> m ahead of the rider and <paramref name="side"/> m to the right, in pack metres</summary>
+        /// <summary>a point <paramref name="along"/> m ahead of the rider and <paramref name="side"/> m to the right,
+        /// in pack metres</summary>
         (double x, double y) At(double along, double side) => (rx + hx * along + hy * side, ry + hy * along - hx * side);
 
         /// <summary>the crown fade of trees at these pack points, from the shader's own function</summary>
