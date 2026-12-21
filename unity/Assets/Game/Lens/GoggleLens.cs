@@ -28,8 +28,13 @@ namespace SnowboardAnywhere.Game.Lens
         Camera cam;
         LensPass pass;
 
-        /// <summary>the sine of the sun's elevation from the main light (SkyRig sets RenderSettings.sun), 1 without one</summary>
-        static float SunY => RenderSettings.sun != null ? -RenderSettings.sun.transform.forward.y : 1;
+        /// <summary>the sine of the sun's elevation, set by the ride from the sky (at night the main light is the moon); NaN
+        /// reads it from the main light, as the lens tools do</summary>
+        public float SunHeight = float.NaN;
+
+        /// <summary>the sine of the sun's elevation: <see cref="SunHeight"/>, else the main light's (SkyRig sets
+        /// RenderSettings.sun), 1 without one</summary>
+        float SunY => !float.IsNaN(SunHeight) ? SunHeight : RenderSettings.sun != null ? -RenderSettings.sun.transform.forward.y : 1;
 
         void OnEnable()
         {

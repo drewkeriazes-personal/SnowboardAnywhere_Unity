@@ -327,6 +327,8 @@ namespace SnowboardAnywhere.Game.App
             foreach (var c in trialMode.All)
                 info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time,
                     away = Geom2D.Length(c.start[0] - s.X, c.start[1] - s.Y) });
+            var clock = _scene.Sky.Clock;
+            _pause.dayHour = () => clock.OnPackSun ? (double?)null : clock.Hour(DateTime.UtcNow);
             _pause.Show(info);
         }
 

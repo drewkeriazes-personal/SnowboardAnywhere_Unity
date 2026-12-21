@@ -19,6 +19,27 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [Test]
+        public void HeadShowsTheTimeOfDayWhenTheSunHasAnHour()
+        {
+            var i = Info();
+            i.hour = 16.2;
+            Assert.AreEqual("PAUSED · VAIL · 4:12 PM", PauseText.Eyebrow(i));
+            Assert.AreEqual(("12:00 am", "12:30 pm", "8:30 am", "11:59 pm", "12:00 am"),
+                (PauseText.DayTime(0), PauseText.DayTime(12.5), PauseText.DayTime(8.5), PauseText.DayTime(23.999), PauseText.DayTime(24)));
+        }
+
+        [Test]
+        public void TimeOfDayStepsThroughThePresetsInTimeOrder()
+        {
+            var s = SnowboardAnywhere.Game.UI.Settings.Defaults();
+            var r = SettingsRows.ById("timeOfDay");
+            var seen = new System.Collections.Generic.List<string>();
+            for (int k = 0; k < 13 && RowStep.TryStep(r, s, 1, StepRule.Nudge, out var next); k++) { r.set(s, next); seen.Add(PauseText.Shown(s, "timeOfDay")); }
+            Assert.AreEqual(new[] { "Now (real time)", "7 am", "First chair, 8:30 am", "9 am", "11 am", "Midday, 12:30 pm", "1 pm", "3 pm", "4:30 pm", "5:30 pm", "Golden hour", "Night" }, seen);
+            Assert.AreEqual("Stopped", PauseText.Shown(s, "dayClock"), "the clock's quick row on a save without it");
+        }
+
+        [Test]
         public void StatsOfARunGoing()
         {
             var i = Info();

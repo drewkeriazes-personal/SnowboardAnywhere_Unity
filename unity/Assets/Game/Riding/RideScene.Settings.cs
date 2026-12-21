@@ -152,9 +152,16 @@ namespace SnowboardAnywhere.Game.Riding
         void ApplyConditions(SceneLook look)
         {
             var clock = Sky.Clock;
-            clock.Setting = look.Clock;
-            if (look.Hour is double h) clock.SettingHour = h;
-            clock.Month = look.Month;
+            clock.Month = look.Month; // first: a preset's hour is solved in it
+            clock.Speed = look.ClockSpeed;
+            // the replay viewer's hour is held over the day, so closing it gives the running day back where it was
+            clock.HeldHour = _replayHour;
+            if (_replayHour == null)
+            {
+                clock.Setting = look.Clock;
+                if (look.Hour is double h) clock.SettingHour = h;
+                else if (look.Preset != SkyClock.Preset.None) clock.SettingHour = clock.PresetHour(look.Preset, DateTime.UtcNow.Year);
+            }
             _cover = look.Cover;
             Sky.SetWeather(_cover, look.ValleyFog); // applies the clock too
             _lens.Weather = Weather.Names[(int)_cover];
@@ -162,6 +169,21 @@ namespace SnowboardAnywhere.Game.Riding
             _day = look.Day;
             ApplySnowpack(); // every input of it may have changed
             ApplyDaySnow(); // the first frame has it too
+        }
+
+        /// <summary>the day hours the clock moved on the last frame (0 off the ride, or with the clock stopped)</summary>
+        public double DayHoursThisFrame { get; private set; }
+
+        /// <summary>
+        /// A frame of the day, before the light is pushed: the clock runs while riding only (not paused, not under the
+        /// menu's shot, not in the replay viewer, which holds its own hour), the sun follows it, and the goggles' Auto
+        /// lens reads the true sun (the main light is the moon at night)
+        /// </summary>
+        void DayFrame(RideView view, float dt)
+        {
+            DayHoursThisFrame = view == RideView.Riding ? Sky.Clock.Advance(dt) : 0;
+            Sky.Follow();
+            _lens.SunHeight = (float)Math.Sin(Sky.TrueSunElevation * Math.PI / 180);
         }
 
         /// <summary>the month the season is in: the live clock's, else Settings > Month (TS snowDay's `d`)</summary>
