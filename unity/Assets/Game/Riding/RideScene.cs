@@ -88,8 +88,6 @@ namespace SnowboardAnywhere.Game.Riding
         public Material RiderBoard => _view.Rig.mats[(int)RiderRig.M.Board];
         /// <summary>the Outrun bursts (the monsters' snow, the eat's confetti, the yeti's exit cloud)</summary>
         public PuffRing Puffs => _vfx.Puffs.Ring;
-        /// <summary>the player's drawn body (the ghosts have their own)</summary>
-        public RiderView PlayerView => _view;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
         public TrialWorld Trial { get; private set; }
         /// <summary>the boundary rope the out of bounds dice read (null: the pack has none, or the props failed to build)</summary>
