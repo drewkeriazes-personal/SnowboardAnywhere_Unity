@@ -152,6 +152,19 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(HudText.Line(r, rs, metric, new Conditions(), 0, stats), Does.Not.Contain("edge "));
         }
 
+        /// <summary>Other riders on: the stats row ends with the crowd's riders about, its size now and riders drawn</summary>
+        [Test]
+        public void TheStatsRowShowsTheCrowdOnlyWhenItIsOn()
+        {
+            var r = new Rider(new BandGround(), null);
+            r.Reset(0, 0, 0);
+            var rs = new RunStats(runs(), new MemorySaveStore());
+            var on = stats;
+            on.crowdOn = true; on.crowdTarget = 6; on.crowdLive = 4; on.crowdDrawn = 3;
+            Assert.That(Plain(HudText.Line(r, rs, true, new Conditions(), 0, on)), Does.EndWith("pos 0, 0 · riders 4/6 drawn 3"));
+            Assert.That(HudText.Line(r, rs, true, new Conditions(), 0, stats), Does.Not.Contain("riders"));
+        }
+
         // ---------------------------------------------------------------- the run card
 
         static RunSummary Summary(JsonElement j) => new RunSummary

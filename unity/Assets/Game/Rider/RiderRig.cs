@@ -353,7 +353,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// The TS default outfit (world/RiderModel.ts defaultMaterials) as URP Lit materials, in M order, copied from
         /// Resources/RiderLit.mat (or another template there, such as <see cref="SNOW_TEMPLATE"/>). That asset is what puts
         /// its shader in a player build (Shader.Find alone would find nothing there), with only the variants a plain opaque
-        /// material needs.
+        /// material needs, instanced ones included: its GPU Instancing is on so a build keeps those for the crowd's
+        /// RenderMeshInstanced (Instancing Variants: Strip Unused drops them when no built material asks for them).
         /// </summary>
         public static Material[] DefaultMaterials(string template = "RiderLit")
         {

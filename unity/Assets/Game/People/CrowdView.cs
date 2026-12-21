@@ -34,6 +34,11 @@ namespace SnowboardAnywhere.Game.People
         PeopleBake _bake;
         RiderModel _model;
         readonly Dictionary<(bool skis, Look look, int outfit), Batch> _batches = new Dictionary<(bool, Look, int), Batch>();
+        (bool, int, int, int) _logged = (false, -1, -1, -1);
+        float _logIn;
+
+        /// <summary>riders handed to the GPU last frame (the grounded ones; the camera may still cull them)</summary>
+        public int Drawn { get; private set; }
 
         /// <summary>the view of <paramref name="crowd"/> under <paramref name="parent"/> (null: a root object)</summary>
         public static CrowdView Create(Crowd crowd, Transform parent)
@@ -61,11 +66,18 @@ namespace SnowboardAnywhere.Game.People
 
         void LateUpdate()
         {
-            if (_crowd == null || !_crowd.Enabled) return;
+            if (_crowd == null) return;
+            Drawn = 0;
+            if (!_crowd.Enabled)
+            {
+                Log();
+                return;
+            }
             foreach (var b in _batches.Values) { b.Near.Clear(); b.Far.Clear(); }
             foreach (var g in _crowd.Riders)
             {
                 if (!g.Grounded) continue;
+                Drawn++;
                 var key = (g.Skis, LookOf(g), g.Outfit);
                 if (!_batches.TryGetValue(key, out var b)) _batches[key] = b = new Batch();
                 bool near = Geom2D.Length(g.X - _crowd.PlayerX, g.Y - _crowd.PlayerY) < ShadowR;
@@ -79,6 +91,21 @@ namespace SnowboardAnywhere.Game.People
                 Draw(b, b.Near, ShadowCastingMode.On);
                 Draw(b, b.Far, ShadowCastingMode.Off);
             }
+            Log();
+        }
+
+        /// <summary>
+        /// a Player.log line when the crowd's numbers change, at most once a second, so a playtest tells a crowd that never
+        /// spawns from one that never shows
+        /// </summary>
+        void Log()
+        {
+            _logIn -= Time.unscaledDeltaTime;
+            var now = (_crowd.Enabled, _crowd.Target, _crowd.Riders.Count, Drawn);
+            if (now == _logged || _logIn > 0) return;
+            _logged = now;
+            _logIn = 1;
+            Debug.Log(now.Enabled ? $"[crowd] target {now.Target}, live {now.Count}, drawn {now.Drawn}" : "[crowd] off");
         }
 
         static Look LookOf(CrowdRider g) =>
@@ -114,7 +141,8 @@ namespace SnowboardAnywhere.Game.People
                 _bake.Riding(Matrix4x4.identity, outfit, key.skis, pose);
             }
             b.Mesh = _bake.Take($"crowd {(key.skis ? "skier" : "snowboarder")} {key.look} {outfit.name}", out b.Mats);
-            foreach (var m in b.Mats) m.enableInstancing = true; // RenderMeshInstanced throws without it
+            // RenderMeshInstanced throws without it; a build has the instanced variants because RiderLit.mat asks for them
+            foreach (var m in b.Mats) m.enableInstancing = true;
         }
 
         void Draw(Batch b, List<Matrix4x4> frames, ShadowCastingMode shadows)
