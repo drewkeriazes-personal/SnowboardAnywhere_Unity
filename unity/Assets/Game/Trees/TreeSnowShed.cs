@@ -42,7 +42,8 @@ namespace SnowboardAnywhere.Game.Trees
         {
             if (trees == null || trees.Stream == null) return Thump = 0;
             if (stream != trees.Stream) { stream = trees.Stream; Brush = new TreeBrush(new TreeCrowns(stream.Cells, trees.Pack.Meta.Instances), this, day); }
-            day.Load = trees.snowLoad; day.Melt = trees.snowMelt; day.Ghost = trees.snowGhost;
+            (day.Load, day.Storm, day.Keep) = (trees.snowLoad, trees.snowStorm, trees.snowKeep);
+            (day.Melt, day.Ghost) = (trees.snowMelt, trees.snowGhost);
             (day.GhostLo, day.GhostHi) = trees.GhostBand;
             Thump = Brush.Update(r, dt, active, live);
             for (int i = 0; i < Brush.ShownCount; i++)

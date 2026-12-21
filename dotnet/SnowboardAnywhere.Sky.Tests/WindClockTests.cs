@@ -57,6 +57,19 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             Assert.That(w.Speed(Cover.Off), Is.EqualTo(8));
         }
 
+        /// <summary>the trees shed by the day's mean wind: MeanGust is the gust curve's long-run mean, and a forced speed wins</summary>
+        [Test]
+        public void TheDaysMeanWindIsTheGustsMean()
+        {
+            var w = new WindClock();
+            double sum = 0; int n = 0;
+            for (; n < 2_000_000; n++) { w.Advance(0.37); sum += w.Gust; }
+            Assert.That(WindClock.MeanGust, Is.EqualTo(sum / n).Within(0.005));
+            Assert.That(w.DaySpeed(Cover.Overcast), Is.EqualTo(4 * (0.6 + 0.4 * WindClock.MeanGust)).Within(1e-12));
+            w.ForcedSpeed = 7;
+            Assert.That(w.DaySpeed(Cover.Off), Is.EqualTo(7));
+        }
+
         [Test]
         public void ABadStepLeavesTheClock()
         {

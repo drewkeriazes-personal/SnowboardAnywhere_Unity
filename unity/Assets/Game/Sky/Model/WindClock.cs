@@ -28,6 +28,15 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>the wind over the canopy now (m/s)</summary>
         public double Speed(Cover cover) => ForcedSpeed ?? BaseSpeed(cover) * (0.6 + 0.4 * Gust);
 
+        /// <summary>the mean of <see cref="Gust"/> over its cycles, measured over 2e6 s of the drift</summary>
+        public const double MeanGust = 0.567;
+
+        /// <summary>the day's mean wind over the canopy (m/s), for what builds up over hours (the trees shedding their snow)</summary>
+        public double DaySpeed(Cover cover) => ForcedSpeed ?? MeanSpeed(cover);
+
+        /// <summary>the mean over the gusts of <see cref="Speed"/> in this weather (m/s)</summary>
+        public static double MeanSpeed(Cover cover) => BaseSpeed(cover) * (0.6 + 0.4 * MeanGust);
+
         /// <summary>m/s at the peak of a gust for each cover; a guess from the forest sound research, to tune by ear</summary>
         public static double BaseSpeed(Cover cover)
         {

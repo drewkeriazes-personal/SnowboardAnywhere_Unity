@@ -21,13 +21,13 @@ namespace SnowboardAnywhere.TreeKit.Tests
         [TestCase(0, SnowDay.mid, 1, 17.5, 0.1, 0.35, 0.042890625, 1, TestName = "overcast January dusk")]
         public void MatchesTs(double newSnow, SnowDay day, int month, double hour, double clear, double load, double melt, double ghost)
         {
-            var (l, m, g) = TreeSnowDay.OfDay(newSnow, day, month, hour, clear);
-            Assert.AreEqual(load, l, 1e-12, "load");
-            Assert.AreEqual(melt, m, 1e-12, "melt");
-            Assert.AreEqual(ghost, g, 1e-12, "ghost");
+            var s = TreeSnowDay.OfDay(newSnow, day, month, hour, clear);
+            Assert.AreEqual(load, s.Load, 1e-12, "load (TS's, which never sheds: the decay is TreeShedTests')");
+            Assert.AreEqual(melt, s.Melt, 1e-12, "melt");
+            Assert.AreEqual(ghost, s.Ghost, 1e-12, "ghost");
         }
 
         [Test]
-        public void AMonthOutOfRangeIsSummer() => Assert.AreEqual(0, TreeSnowDay.OfDay(0, SnowDay.mid, 13, 9, 1).ghost);
+        public void AMonthOutOfRangeIsSummer() => Assert.AreEqual(0, TreeSnowDay.OfDay(0, SnowDay.mid, 13, 9, 1).Ghost);
     }
 }

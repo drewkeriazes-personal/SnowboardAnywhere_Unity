@@ -36,8 +36,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             {
                 // the game's Trees, Forest, Shadows and the snow on the boughs at this Detail and New snow (RideScene.Settings)
                 (_trees.density, _trees.forest, _trees.castShadows) = (c.Trees, c.Forest, c.Shadows);
-                var (load, melt, ghost) = c.TreeSnow(scene.Sky);
-                (_trees.snowLoad, _trees.snowMelt, _trees.snowGhost) = ((float)load, (float)melt, (float)ghost);
+                _trees.SetSnow(c.TreeSnow(scene.Sky));
             }
             if (!scene.Args.Has("-nowells")) scene.Terrain.SetTrees(new TreeCellSource(scene.Stream.Reader, () => _trees.Stream?.Cells));
             _trees.drawTrees = !scene.Args.Has("-hidetrees");
