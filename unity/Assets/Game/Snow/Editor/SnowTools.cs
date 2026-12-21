@@ -90,7 +90,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             var sw = sim.SnowWorld;
             sw.hour = wd.hour; sw.storm = wd.storm; sw.newSnow = wd.newSnow; sw.zLow = wd.zLow; sw.zHigh = wd.zHigh;
             sw.day = (SnowDay)Enum.Parse(typeof(SnowDay), wd.day);
-            DrawDay(sky, sw.day, wd.newSnow);
+            StillCapture.DrawDay(sky, sw.day, wd.newSnow);
 
             var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
             var input = new Sim.Input();
@@ -122,15 +122,6 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             tracks.Dispose();
             deform.Dispose();
             return 0;
-        }
-
-        /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow at the sky's hour)</summary>
-        static void DrawDay(SkyRig sky, SnowDay day, double newSnow)
-        {
-            double hour = sky.Clock.Hour(DateTime.UtcNow);
-            TerrainLook.SetSnowCover(newSnow, FallingSnow.CalmWind.x, FallingSnow.CalmWind.y);
-            TerrainLook.SetSkied(DaySnow.Skied(hour, day, newSnow), DaySnow.Spring(day));
-            TerrainLook.SetSnowpack(Snowpack.snowpackState(sky.Clock.Month, day, newSnow));
         }
 
         static Shader Load(string path) => AssetDatabase.LoadAssetAtPath<Shader>(path) ?? throw new FileNotFoundException(path);

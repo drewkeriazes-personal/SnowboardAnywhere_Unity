@@ -34,6 +34,17 @@
       "h": 162.0,
       "note": "U-55: the Back Bowls gateway (meta.landmarks back-bowls-gateway) from 25 m uphill, riding through it",
       "game": "http://localhost:5173/?pack=vail&x=-725.7&y=519.7&h=162&pitch=-2.0&fov=60.0&cam=eye&spot=back-bowls-sign/arch&weather=clear"
+    },
+    {
+      "id": "by-the-sign",
+      "fov": 68.0,
+      "chase": {
+        "x": -726.0,
+        "y": 490.3,
+        "h": 127.0,
+        "speed": 8.0
+      },
+      "note": "FEAT-575, the forest check: Drew's view by the Back Bowls sign (BUG-131), the chase camera at the game's 68 degrees behind a rider here at 8 m/s; fixtures/forest/vail.json holds the lidar canopy share here"
     }
   ]
 }

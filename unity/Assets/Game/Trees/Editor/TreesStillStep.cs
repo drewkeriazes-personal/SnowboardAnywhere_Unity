@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Linq;
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.Terrain;
 using SnowboardAnywhere.Game.World;
@@ -10,7 +12,9 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// The forest in the stills (U-45, TS High), settled before each still, and the tree wells round the eye (U-48, TS's
     /// default February snowpack). -notrees leaves both out, -nowells the wells, -hidetrees keeps the trees and wells but
     /// does not draw the trees; -treedump &lt;dir&gt; writes the card and impostor atlases there;
-    /// -noocclusion draws the trees a view from the same eye had hidden too. The rocks and the shrubs
+    /// -noocclusion draws the trees a view from the same eye had hidden too. -quality and -newsnow (StillConditions) set
+    /// the Trees, Forest, tree shadows and the snow on the boughs and under the shrubs as the game does; every still logs the
+    /// crown cover drawn round its spot (CrownCover). The rocks and the shrubs
     /// ride the forest's renderer (so -notrees leaves them out too): every rock cell in range and the shrubs in reach of
     /// the eye, under the month's snowpack (-snowdepth sets one depth everywhere); -norocks and -noshrubs leave them out.
     /// </summary>
@@ -28,13 +32,21 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         {
             if (scene.Args.Has("-notrees")) return;
             _trees = StillCapture.MakeTrees(scene.Stream.Reader, scene.Camera);
+            if (scene.Conditions is StillConditions c)
+            {
+                // the game's Trees, Forest, Shadows and the snow on the boughs at this Detail and New snow (RideScene.Settings)
+                (_trees.density, _trees.forest, _trees.castShadows) = (c.Trees, c.Forest, c.Shadows);
+                var (load, melt, ghost) = c.TreeSnow(scene.Sky);
+                (_trees.snowLoad, _trees.snowMelt, _trees.snowGhost) = ((float)load, (float)melt, (float)ghost);
+            }
             if (!scene.Args.Has("-nowells")) scene.Terrain.SetTrees(new TreeCellSource(scene.Stream.Reader, () => _trees.Stream?.Cells));
             _trees.drawTrees = !scene.Args.Has("-hidetrees");
             var ground = scene.Terrain.Moguls.Ground;
             if (!scene.Args.Has("-norocks")) _rocks = new Rocks(scene.Stream, ground, _trees, null);
             if (scene.Args.Has("-noshrubs")) return;
             _shrubs = new Shrubs(scene.Stream.Reader, ground, _trees, null);
-            _shrubs.SetSnowpack(Snowpack.snowpackState(scene.Args.Number("-month", 2), SnowDay.mid, 0, scene.Options.SnowDepth));
+            _shrubs.SetSnowpack(Snowpack.snowpackState(scene.Args.Number("-month", 2), SnowDay.mid, scene.Conditions?.SnowCover ?? 0,
+                scene.Options.SnowDepth));
         }
 
         /// <summary>every rock cell in range placed and the shrubs round the eye gathered on their ground, then uploaded</summary>
@@ -83,6 +95,23 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                 + $"({_trees.DrawnMid()} one-quad) lod1 {n[1]} lod2 {n[2]} impostors {n[3]}, "
                 + $"buffers {_trees.BufferBytes / 1048576.0:F1} MB"
                 + (_trees.Clumps != null ? $", clumps {_trees.Clumps.Count} ({_trees.Clumps.BakedTrees} trees baked)" : "") + $", canopy {_trees.Canopy:F2}");
+            LogCover(scene, pose);
+        }
+
+        /// <summary>
+        /// The forest check's number: the crown cover drawn round the eye from the live cells, one line tools/forest_check.mjs
+        /// reads (`... crown cover at x,y quality q newsnow n: 250 m 0.1733, 600 m ...`). For a chase view the point is the
+        /// view's own x, y (the rider's), where the reference was measured, not the camera behind it.
+        /// </summary>
+        void LogCover(StillScene scene, EyePose pose)
+        {
+            var cells = _trees.Stream?.Cells.Values;
+            if (cells == null) return;
+            var at = scene.View;
+            string q = scene.Conditions?.Quality ?? "default", n = scene.Conditions?.NewSnow ?? "default";
+            var radii = CrownCover.Radii.Select(r => string.Format(CultureInfo.InvariantCulture, "{0} m {1:F4}", r, CrownCover.Around(cells, at.x, at.y, r)));
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: {0} crown cover at {1},{2} quality {3} newsnow {4}: {5}",
+                pose.id, at.x, at.y, q, n, string.Join(", ", radii)));
         }
     }
 }
