@@ -43,6 +43,12 @@ namespace SnowboardAnywhere.Game.Trees
         /// </summary>
         public const float PrepassReach = 270, PrepassMaxAngle = 68;
 
+        /// <summary>
+        /// m of linear eye depth: no depth or normal deeper than this moves URP's SSAO (Falloff 100 plus Radius 0.3, and a
+        /// metre for its half-precision depths, which round by 0.0625 m there), so a tree wholly deeper leaves its prepass
+        /// </summary>
+        public const float SsaoDepth = 101.3f;
+
         // Mathf.Min and Max's argument order: a NaN first argument gives the second (Math's give NaN), as for -lod0 NaN
         static float Min(float a, float b) => a < b ? a : b;
         static float Max(float a, float b) => a > b ? a : b;

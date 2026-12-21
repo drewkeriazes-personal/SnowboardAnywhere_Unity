@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -17,12 +18,13 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// <summary>
     /// U-45: the forest's GPU cost in a player, as U-14's SpikeMeasure (FEAT-406) measures it. For each view (-views: a
     /// JSON list of {id, x, y, h, pitch, fov, eye}, U-14's Spike/Measure/views.json; -spots: spot.json files) the eye camera
-    /// sits at the pose, the terrain and the trees settle, then 3 s of warm-up and a hold of
-    /// -hold s (default 10) with the trees and one without (-density the Trees setting, default 1; -noocclusion: every tree in
-    /// view drawn); per hold the median and 15th percentile of FrameTimingManager's
+    /// sits at the pose, the terrain and the trees settle, then 3 s of warm-up and -hold s (default 10) each with the trees,
+    /// with the trees under -before's switches when given (-before "-ssaodepth 1e8"), and without them, taken in turns of
+    /// 1 s so another process's load on a shared GPU lands on every pass alike (-density the Trees setting, default 1;
+    /// -noocclusion: every tree in view drawn); per pass the median and 15th percentile of FrameTimingManager's
     /// GPU and CPU frame times and the trees drawn per LOD. The ground is the game's terrain (as StillCapture's), so the
     /// occlusion and SSAO see the hills (U-11's spike terrain has no DepthNormals pass). -midcards sets TreeRenderer.midCards (2000: no one-quad cards), -ssaoreach TreeRenderer.ssaoReach (1e8: every tree in the
-    /// SSAO prepass). JSON to -out. Packs: -packs, else SBA_PACKS. -pack the slug.
+    /// SSAO prepass), -ssaodepth TreeRenderer.ssaoDepth (1e8: no tree left out of it by its eye depth). JSON to -out. Packs: -packs, else SBA_PACKS. -pack the slug.
     /// </summary>
     public sealed class TreesMeasure : MonoBehaviour
     {
@@ -51,9 +53,12 @@ namespace SnowboardAnywhere.Game.Trees.Measure
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             hold = (float)Args.Number("-hold", hold);
-            trees.occlusion = !Args.Has("-noocclusion");
-            trees.midCards = (float)Args.Number("-midcards", trees.midCards);
-            trees.ssaoReach = (float)Args.Number("-ssaoreach", trees.ssaoReach);
+            var after = Switches.Of(trees).With(Args);
+            after.Apply(trees);
+            var passes = new List<Pass> { new Pass("after", true, after) };
+            if (Args.Get("-before") is string b)
+                passes.Add(new Pass("before", true, after.With(new CommandArgs(b.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)))));
+            passes.Add(new Pass("off", false, after));
             trees.density = (float)Args.Number("-density", trees.density); // the Trees setting (U-46: 0.6 Medium draws the clumps)
             var stream = PackStream.Open(RunOptions.Current.PackOr("vail"));
             terrain.maxBuilds = int.MaxValue;
@@ -70,35 +75,81 @@ namespace SnowboardAnywhere.Game.Trees.Measure
                 var settle = Stopwatch.StartNew();
                 while (!(terrain.Settled && trees.Settled) && settle.Elapsed.TotalSeconds < 300) { terrain.Tick(cam.transform.position); yield return null; }
                 if (vi == 0) Debug.Log($"[trees measure] first view settled {load.ElapsedMilliseconds} ms after load start");
-                for (int pass = 0; pass < 2; pass++)
-                {
-                    trees.drawTrees = pass == 0;
-                    for (var t = Stopwatch.StartNew(); t.Elapsed.TotalSeconds < warmup;) yield return null;
-                    var gpu = new List<double>(); var cpu = new List<double>();
-                    for (var t = Stopwatch.StartNew(); t.Elapsed.TotalSeconds < hold;)
+                passes[0].Set(trees);
+                for (var t = Stopwatch.StartNew(); t.Elapsed.TotalSeconds < warmup;) yield return null;
+                foreach (var p in passes) p.Clear();
+                for (int round = 0; round < Mathf.Max(1, Mathf.RoundToInt(hold / Chunk)); round++)
+                    foreach (var p in passes)
                     {
-                        yield return null;
-                        FrameTimingManager.CaptureFrameTimings();
-                        if (FrameTimingManager.GetLatestTimings(1, timing) == 1)
+                        p.Set(trees);
+                        for (var t = Stopwatch.StartNew(); t.Elapsed.TotalSeconds < Settle;) yield return null;
+                        for (var t = Stopwatch.StartNew(); t.Elapsed.TotalSeconds < Chunk;)
                         {
-                            if (timing[0].gpuFrameTime > 0) gpu.Add(timing[0].gpuFrameTime);
-                            if (timing[0].cpuFrameTime > 0) cpu.Add(timing[0].cpuFrameTime);
+                            yield return null;
+                            FrameTimingManager.CaptureFrameTimings();
+                            if (FrameTimingManager.GetLatestTimings(1, timing) == 1)
+                            {
+                                if (timing[0].gpuFrameTime > 0) p.Gpu.Add(timing[0].gpuFrameTime);
+                                if (timing[0].cpuFrameTime > 0) p.Cpu.Add(timing[0].cpuFrameTime);
+                            }
                         }
+                        if (p.Trees) { p.Drawn = trees.DrawnPerLod(); p.Mid = trees.DrawnMid(); }
                     }
-                    var n = pass == 0 ? trees.DrawnPerLod() : new long[4];
+                for (int pi = 0; pi < passes.Count; pi++)
+                {
+                    var p = passes[pi];
+                    var n = p.Drawn;
                     string line = string.Format(CultureInfo.InvariantCulture,
-                        "    {{ \"id\": \"{0}\", \"trees\": {1}, \"gpuMs\": {2:F3}, \"gpuP15\": {3:F3}, \"cpuMs\": {4:F3}, \"frames\": {5}, \"lod0\": {6}, \"lod1\": {7}, \"lod2\": {8}, \"impostors\": {9}, \"lod0Mid\": {13}, \"liveTrees\": {10}, \"bufferMB\": {11:F1}, \"clumps\": {12} }}",
-                        v.id, pass == 0 ? "true" : "false", Pct(gpu, 0.5), Pct(gpu, 0.15), Pct(cpu, 0.5), gpu.Count,
-                        n[0], n[1], n[2], n[3], trees.LiveTrees, trees.BufferBytes / 1048576.0, pass == 0 && trees.Clumps != null ? trees.Clumps.Count : 0,
-                        pass == 0 ? trees.DrawnMid() : 0);
+                        "    {{ \"id\": \"{0}\", \"pass\": \"{14}\", \"trees\": {1}, \"gpuMs\": {2:F3}, \"gpuP15\": {3:F3}, \"cpuMs\": {4:F3}, \"frames\": {5}, \"lod0\": {6}, \"lod1\": {7}, \"lod2\": {8}, \"impostors\": {9}, \"lod0Mid\": {13}, \"liveTrees\": {10}, \"bufferMB\": {11:F1}, \"clumps\": {12} }}",
+                        v.id, p.Trees ? "true" : "false", Pct(p.Gpu, 0.5), Pct(p.Gpu, 0.15), Pct(p.Cpu, 0.5), p.Gpu.Count,
+                        n[0], n[1], n[2], n[3], trees.LiveTrees, trees.BufferBytes / 1048576.0, p.Trees && trees.Clumps != null ? trees.Clumps.Count : 0,
+                        p.Mid, p.Name);
                     Debug.Log("[trees measure] " + line.Trim());
-                    sb.Append(line).Append(vi == views.Count - 1 && pass == 1 ? "\n" : ",\n");
+                    sb.Append(line).Append(vi == views.Count - 1 && pi == passes.Count - 1 ? "\n" : ",\n");
                 }
-                trees.drawTrees = true;
+                passes[0].Set(trees);
             }
             sb.Append("  ]\n}\n");
             File.WriteAllText(Args.Get("-out") ?? Path.Combine(Application.dataPath, "..", "trees-measure.json"), sb.ToString());
             Application.Quit();
+        }
+
+        /// <summary>s a pass draws before its frames count (the occlusion reads the frame before), and s it counts in each turn</summary>
+        const float Settle = 0.25f, Chunk = 1;
+
+        /// <summary>the renderer switches a pass draws with: the run's own, then -before's over them for the before pass</summary>
+        readonly struct Switches
+        {
+            readonly bool occlusion;
+            readonly float midCards, ssaoReach, ssaoDepth;
+
+            Switches(bool occlusion, float midCards, float ssaoReach, float ssaoDepth)
+            {
+                this.occlusion = occlusion; this.midCards = midCards; this.ssaoReach = ssaoReach; this.ssaoDepth = ssaoDepth;
+            }
+
+            public static Switches Of(TreeRenderer t) => new Switches(t.occlusion, t.midCards, t.ssaoReach, t.ssaoDepth);
+
+            public Switches With(CommandArgs a) => new Switches(occlusion && !a.Has("-noocclusion"),
+                (float)a.Number("-midcards", midCards), (float)a.Number("-ssaoreach", ssaoReach), (float)a.Number("-ssaodepth", ssaoDepth));
+
+            public void Apply(TreeRenderer t) { t.occlusion = occlusion; t.midCards = midCards; t.ssaoReach = ssaoReach; t.ssaoDepth = ssaoDepth; }
+        }
+
+        /// <summary>one of a view's passes, measured in turns with the others: the trees with the run's switches, with -before's, or none</summary>
+        sealed class Pass
+        {
+            public readonly string Name;
+            public readonly bool Trees;
+            readonly Switches switches;
+            public readonly List<double> Gpu = new List<double>(), Cpu = new List<double>();
+            public long[] Drawn = new long[4];
+            public long Mid;
+
+            public Pass(string name, bool trees, Switches switches) { Name = name; Trees = trees; this.switches = switches; }
+
+            public void Set(TreeRenderer t) { switches.Apply(t); t.drawTrees = Trees; }
+            public void Clear() { Gpu.Clear(); Cpu.Clear(); Drawn = new long[4]; Mid = 0; }
         }
 
         static double Pct(List<double> v, double p) { if (v.Count == 0) return -1; var s = v.OrderBy(x => x).ToList(); return s[(int)(p * (s.Count - 1))]; }
