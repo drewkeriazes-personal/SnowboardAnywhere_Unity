@@ -5,19 +5,21 @@ namespace SnowboardAnywhere.Sim.Tests
 {
     /// <summary>
     /// The terrain shader's park table (<see cref="JumpShape.Pack"/>, read by unity/Assets/Game/Terrain/Shaders/TerrainPark.hlsl):
-    /// read back the way the shader reads it, it gives each jump's exact slope (not the flat hill's), and its dye lines
-    /// cover the lip, the knuckle, the sweet spot's end and the table's edges of every size.
+    /// read back the way the shader reads it, it gives each jump's exact slope (not the flat hill's), its dye lines run
+    /// round the takeoff and across the knuckle of every size, and its groomed lane takes in the in-run.
     /// </summary>
     public class ParkShaderTests
     {
         static readonly JumpSize[] Sizes = { JumpSize.Small, JumpSize.Medium, JumpSize.Large };
-        const double TanSide = 0.7002075, Foot = 0.25; // TerrainPark.hlsl's PARK_TAN_SIDE and PARK_FOOT
+        const double Foot = 0.25, LaneEdge = 1.5; // TerrainPark.hlsl's PARK_FOOT and PARK_LANE_EDGE
 
-        /// <summary>TerrainPark.hlsl's ParkAt for one packed jump, line for line: the slope, built or not, and the dye</summary>
-        static bool Read(double[] r, double px, double py, double pix, out double gx, out double gy, out double dye)
+        /// <summary>TerrainPark.hlsl's ParkAt for one packed jump, line for line: the slope, built or not, the dye, the lane</summary>
+        static bool Read(double[] r, double px, double py, double pix, out double gx, out double gy, out double dye, out double lane)
         {
-            gx = 0; gy = 0; dye = 0;
+            gx = 0; gy = 0; dye = 0; lane = 0;
             double dx = px - r[0], dy = py - r[1], s = dx * r[2] + dy * r[3], t = dx * r[3] - dy * r[2];
+            if (s <= r[42] || s >= r[43] || Math.Abs(t) >= r[41]) return false;
+            lane = SmoothStep(0, LaneEdge, Math.Min(Math.Min(s - r[42], r[43] - s), r[41] - Math.Abs(t)));
             if (s <= 0 || s >= r[6] || Math.Abs(t) >= r[7]) return false;
             int i = 0;
             for (int q = 1; q < 6; q++) if (s >= r[8 + 4 * q]) i = q;
@@ -25,18 +27,37 @@ namespace SnowboardAnywhere.Sim.Tests
             double u = s - r[p], k = r[p + 3], a = r[p + 2];
             double along = Math.Tan(a + k * u) + r[4];
             double rise = Math.Abs(k) < 1e-6 ? Math.Tan(a) * u : (Math.Log(Math.Cos(a)) - Math.Log(Math.Cos(a + k * u))) / k;
-            double h = r[p + 1] + rise + r[4] * s, side = Math.Abs(t) - r[5];
-            if (side > 0) h -= side * TanSide;
+            double h = r[p + 1] + rise + r[4] * s;
+            double fu = Math.Min(1, Math.Max(0, (s - r[32]) / r[40]));
+            double b = fu * fu * (3 - 2 * fu), db = 6 * fu * (1 - fu) / r[40];
+            double fan = s > r[33] ? JumpShape.LandingFan : 0;
+            double hw = r[5] + (r[36] - r[5]) * b + fan * (s - r[33]), kw = r[37] + (r[38] - r[37]) * b;
+            h -= Side(Math.Abs(t) - hw, kw, r[39], out double dd, out double dk);
             if (h <= 0) return false;
-            gx = along * r[2]; gy = along * r[3];
-            if (side > 0) { double c = TanSide * Math.Sign(t); gx -= c * r[3]; gy += c * r[2]; }
-            double f = Math.Min(1, h / Foot), fade = f * f * (3 - 2 * f);
-            gx *= fade; gy *= fade;
-            double w = r[35], top = Math.Abs(t) <= r[5] ? 1 : 0;
-            double across = Math.Max(Math.Max(Band(s, r[32] - w, w, pix), Band(s, r[33], w, pix)), Band(s, r[34], w, pix));
-            double table = s >= r[32] && s <= r[33] ? 1 : 0;
-            dye = Math.Max(across * top, Band(Math.Abs(t), r[5] - w, w, pix) * table);
+            double hs = along + dd * ((r[36] - r[5]) * db + fan) - dk * (r[38] - r[37]) * db, ht = -dd * Math.Sign(t);
+            double fade = SmoothStep(0, Foot, h);
+            gx = (hs * r[2] + ht * r[3]) * fade; gy = (hs * r[3] - ht * r[2]) * fade;
+            double onTop = Math.Abs(t) <= hw ? 1 : 0, w = r[34];
+            double lip = Band(s, r[32] - w, w, pix) * onTop;
+            double edges = Band(Math.Abs(t), r[5], w, pix) * (s >= r[35] && s <= r[32] ? 1 : 0);
+            double knuckle = Band(s, r[33], w, pix) * onTop;
+            dye = Math.Max(Math.Max(lip, edges), knuckle);
             return true;
+        }
+
+        static double Side(double d, double k, double r, out double dd, out double dk)
+        {
+            dd = 0; dk = 0;
+            if (d <= 0) return 0;
+            if (d < r * k) { dd = d / r; return d * d / (2 * r); }
+            dd = k; dk = d - r * k;
+            return d * k - 0.5 * r * k * k;
+        }
+
+        static double SmoothStep(double a, double b, double x)
+        {
+            double f = Math.Min(1, Math.Max(0, (x - a) / (b - a)));
+            return f * f * (3 - 2 * f);
         }
 
         static double Band(double x, double c, double w, double pix)
@@ -62,7 +83,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 for (double y = j.MinY; y <= j.MaxY; y += 0.37)
                 {
                     double h = j.Offset(x, y, out double ex, out double ey);
-                    bool on = Read(r, x, y, 0.01, out double gx, out double gy, out _);
+                    bool on = Read(r, x, y, 0.01, out double gx, out double gy, out _, out _);
                     if (h < Foot) continue; // the foot, where the tilt fades into the mesh's (and float and double can part)
                     Assert.IsTrue(on, $"built at ({x:F2}, {y:F2})");
                     Assert.AreEqual(ex, gx, 1e-6, "dz/dx");
@@ -75,24 +96,58 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void TheDyeCoversTheLipKnuckleSweetSpotAndTableEdges([ValueSource(nameof(Sizes))] JumpSize size)
+        public void TheDyeRunsRoundTheTakeoffAndAcrossTheKnuckle([ValueSource(nameof(Sizes))] JumpSize size)
         {
             var j = JumpShape.Build(size, 0, 0, 0, 15); // heading north: s is y, t is x
             var r = Packed(j);
-            double w = JumpShape.DyeWidth, edge = j.Spec.Width / 2;
-            double Dye(double s, double t) { Read(r, t, s, 0.01, out _, out _, out double d); return d; }
-            foreach (double t in new[] { -edge + 0.4, 0, edge - 0.4 })
+            double w = JumpShape.DyeWidth, kick = j.Spec.Width / 2, deck = j.Spec.LandingWidth / 2;
+            double Dye(double s, double t) { Read(r, t, s, 0.01, out _, out _, out double d, out _); return d; }
+            foreach (double t in new[] { -kick + 0.4, 0, kick - 0.4 })
             {
                 Assert.AreEqual(1, Dye(j.LipS - w / 2, t), $"the lip's band, across at {t}");
-                Assert.AreEqual(1, Dye(j.KnuckleS, t), "the knuckle's");
-                Assert.AreEqual(1, Dye(j.SweetEndS, t), "the sweet spot's end");
-                Assert.AreEqual(0, Dye(j.LipS + 1, t), "the table between the lines is snow");
+                Assert.AreEqual(0, Dye(j.LipS + 1, t), "the deck behind the lip is snow");
                 Assert.AreEqual(0, Dye(j.LipS - w - 0.2, t), "the face below the lip's band is snow");
             }
-            Assert.AreEqual(1, Dye((j.LipS + j.KnuckleS) / 2, edge - w / 2), "the table's edge");
-            Assert.AreEqual(1, Dye((j.LipS + j.KnuckleS) / 2, -edge + w / 2), "both edges");
-            Assert.AreEqual(0, Dye(j.SweetEndS + 2, edge - w / 2), "no edge line down the landing");
-            Assert.That(j.SweetEndS, Is.GreaterThan(j.LandingS + j.LandingLength / 3), "past where ClearSpeed lands");
+            foreach (double t in new[] { -deck + 0.4, 0, deck - 0.4 })
+                Assert.AreEqual(1, Dye(j.KnuckleS, t), $"the knuckle's band, across the deck's width at {t}");
+            double face = j.LipS - 1;
+            Assert.AreEqual(1, Dye(face, kick), "down the kicker's edge");
+            Assert.AreEqual(1, Dye(face, -kick), "both edges");
+            Assert.AreEqual(0, Dye(face, kick - 0.5), "the kicker's face between its edges is snow");
+            Assert.AreEqual(0, Dye((j.LipS + j.KnuckleS) / 2, deck), "no box round the deck");
+            Assert.AreEqual(0, Dye(j.LandingS + j.LandingLength / 2, 0), "nor a line across the landing");
+        }
+
+        [Test]
+        public void TheLaneIsGroomedFromTheInRunToPastTheRunOut([ValueSource(nameof(Sizes))] JumpSize size)
+        {
+            var j = JumpShape.Build(size, 0, 0, 0, 15);
+            var r = Packed(j);
+            double Lane(double s, double t) { Read(r, t, s, 0.01, out _, out _, out _, out double l); return l; }
+            Assert.That(j.Lead, Is.InRange(JumpShape.MinLead, JumpShape.MaxLead));
+            Assert.AreEqual(1, Lane(-j.Lead + LaneEdge + 0.1, 0), "the in-run's top");
+            Assert.AreEqual(1, Lane(j.LipS, j.Spec.LandingWidth / 2 + 1), "beside the kicker");
+            Assert.AreEqual(1, Lane(j.EndS + JumpShape.LaneTail - LaneEdge - 0.1, 0), "past the run-out");
+            Assert.AreEqual(0, Lane(-j.Lead - 0.1, 0), "above the in-run: the run's own snow");
+            Assert.AreEqual(0, Lane(j.KnuckleS, r[41] + 0.1), "beside the lane");
+            // the in-run is what reaching the clear speed from a standstill takes: faster jumps get longer in-runs
+            double small = JumpShape.Build(JumpSize.Small, 0, 0, 0, 15).Lead;
+            Assert.That(JumpShape.Build(JumpSize.Large, 0, 0, 0, 15).Lead, Is.GreaterThan(small));
+        }
+
+        [Test]
+        public void ALinesLanesJoinUpToTheJumpAbove()
+        {
+            var above = JumpShape.Build(JumpSize.Medium, 0, 0, 0, 15); // heading north
+            var next = JumpShape.Build(JumpSize.Medium, 0, 90, 0, 15);
+            var far = JumpShape.Build(JumpSize.Medium, 0, 90 + JumpShape.MaxJoin + above.EndS, 0, 15);
+            next.JoinLane(above);
+            far.JoinLane(above);
+            Assert.AreEqual(90 - above.EndS, next.LaneLead, 1e-9, "groomed from the run-out above");
+            Assert.AreEqual(far.Lead, far.LaneLead, "too far: its own in-run");
+            var r = Packed(next);
+            Read(r, 0, above.EndS + 0.5 * JumpShape.LaneTail, 0.01, out _, out _, out _, out double lane);
+            Assert.AreEqual(1, lane, "the gap between them is groomed");
         }
 
         [Test]

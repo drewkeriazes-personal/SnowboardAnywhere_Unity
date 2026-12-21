@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.Ride
             var block = features.Parks;
             foreach (var park in block?.Parks ?? new List<Park>())
                 foreach (var line in park.Lines)
+                {
+                    JumpShape above = null;
                     foreach (var f in line.Features)
                     {
                         if (f.Type != ParkFeatureType.Jump) continue;
@@ -44,11 +46,17 @@ namespace SnowboardAnywhere.Game.Ride
                             continue;
                         }
                         var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill);
-                        if (jump != null) jumps.Add(jump);
+                        if (jump != null)
+                        {
+                            if (above != null) jump.JoinLane(above);
+                            jumps.Add(jump);
+                            above = jump;
+                        }
                         else problems.Add(string.Format(CultureInfo.InvariantCulture,
                             "{0} / {1}: the hill at {2:F0} m down the run ({3:F1} deg) is too flat or too steep for a {4} jump",
                             park.Name, line.Name, f.At, hill, size));
                     }
+                }
             return new PackParks(block, jumps, problems);
         }
 
