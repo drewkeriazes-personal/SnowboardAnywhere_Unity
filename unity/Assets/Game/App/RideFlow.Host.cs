@@ -106,7 +106,6 @@ namespace SnowboardAnywhere.Game.App
             _yeti.Frame(Session.Rider, dt, outrunRunning, onLift, live, frozen);
 
         bool IRideHost.Paused => Paused;
-        bool IRideHost.SettingsOpen => _settingsScreen.isOpen;
         void IRideHost.OpenPause() => OpenPause();
         void IRideHost.HidePause() => _pause.Hide();
         void IRideHost.HideOutrunCard() => _hud.HideOutrunCard();
@@ -122,6 +121,7 @@ namespace SnowboardAnywhere.Game.App
 
         void IRideHost.RestartRing(double? fill) => _hud.restartRing.Update(fill);
         void IRideHost.PadIdle() => DualSenseService.Feedback.Idle();
+        void IRideHost.CountFps(float dt) => CountFps(dt);
 
         bool IRideHost.LiftPicking => _lifts.Picking;
         void IRideHost.PickerKey(bool pressed) => _lifts.PickerKey(pressed);

@@ -127,6 +127,7 @@ namespace SnowboardAnywhere.Game.UI
             b.AddToClassList("nav");
             b.EnableInClassList("clash", clash);
             b.EnableInClassList("pad", slot.pad);
+            b.EnableInClassList(NavScreen.PadSkip, !slot.pad); // a controller can't press a keyboard key
             b.userData = slot;
         }
 

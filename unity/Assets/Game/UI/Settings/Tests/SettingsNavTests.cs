@@ -14,9 +14,10 @@ namespace SnowboardAnywhere.Game.UI.Tests
     /// <summary>
     /// FEAT-455 (U-72): a controller walks the settings screen and the pause menu (Input System test fixture, a virtual
     /// Gamepad, no pack and no keyboard). D-pad down steps through every row of a category, R1 goes to the next category,
-    /// and so on through all of them: every row the screen draws for the pad is reached. Right on a toggle and on a seg
-    /// changes it, the change is saved under `settings` at once, and it loads back. In the pause menu, down reaches every
-    /// item, right on Weather opens its group, and Circle / B resumes.
+    /// and so on through all of them: every row the screen draws for the pad is reached, and never a keyboard key slot or
+    /// a colour row (TS PAD_SKIP). Right on a toggle and on a seg changes it, the change is saved under `settings` at once,
+    /// and it loads back. In the pause menu, down reaches every item, right on Weather opens its group, and Circle / B
+    /// resumes.
     /// </summary>
     public sealed class SettingsNavTests : InputTestFixture
     {
@@ -76,7 +77,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
             MenuNav.Frame(0.016f);
         }
 
-        static string Id(VisualElement e) => e?.userData is Row r ? r.id : e?.ClassListContains("key") == true ? "slot" : e?.name;
+        static string Id(VisualElement e) => e?.userData is Row r ? r.id
+            : e?.ClassListContains("key") == true ? (e.ClassListContains("pad") ? "slot" : "keyslot") : e?.name;
 
         /// <summary>TS drawCredits: Credits lists the loaded tracks (title, artist, licence, source, playlist), or the no-music note</summary>
         [UnityTest]
@@ -140,10 +142,16 @@ namespace SnowboardAnywhere.Game.UI.Tests
                 yield return Tap(pad.rightShoulder);
             }
             Assert.AreEqual(cats[0].id, screen.category, "R1 comes round to the first category");
-            var want = SettingsRows.All.Where(r => r.kind != RowKind.info && r.kind != RowKind.custom && r.hidden?.Invoke() != true && !SettingsRows.CatHidden(SettingsRows.CatOf(r))).Select(r => r.id).ToList();
+            // every row but the colour rows, whose hex field needs a keyboard (TS PAD_SKIP); the outfit preset is the pad's way
+            var want = SettingsRows.All.Where(r => r.kind != RowKind.info && r.kind != RowKind.custom && r.kind != RowKind.color
+                && r.hidden?.Invoke() != true && !SettingsRows.CatHidden(SettingsRows.CatOf(r))).Select(r => r.id).ToList();
             TestContext.WriteLine($"reached {reached.Count}: {string.Join(", ", reached)}");
             Assert.IsEmpty(want.Where(id => !reached.Contains(id)).ToList(), "every row on the pad; missed");
-            Assert.Contains("slot", reached.ToList(), "the key and button slots");
+            Assert.Contains("outfit.preset", reached.ToList(), "the pad's way to the colours");
+            Assert.Contains("slot", reached.ToList(), "the controller's button slots");
+            var colours = SettingsRows.All.Where(r => r.kind == RowKind.color).Select(r => r.id).ToList();
+            Assert.IsEmpty(reached.Where(id => id == "keyslot" || colours.Contains(id)).ToList(),
+                "not the keyboard key slots or the colour rows");
 
             // right on a toggle and on a seg change them, saved at once
             Focus(screen, "invertSteer");
