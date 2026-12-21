@@ -122,7 +122,7 @@ namespace SnowboardAnywhere.Game.Lifts
         public static Mesh Chair(int seats)
         {
             var p = new Parts();
-            float w = Mathf.Max(1.6f, seats * 0.55f + 0.3f), seatY = -(float)LiftRuntime.SEAT_DROP;
+            float w = (float)LiftRuntime.ChairWidth(seats), seatY = -(float)LiftRuntime.SEAT_DROP;
             p.Box(0.36f, 0.26f, 0.6f, 0, -0.1f, 0, DARK);
             p.Cyl(0.05f, 0.05f, 1.7f, 0, -1.05f, 0, DARK, 6);
             p.Box(w, 0.08f, 0.5f, 0, seatY, 0.05f, DARK);
@@ -134,17 +134,29 @@ namespace SnowboardAnywhere.Game.Lifts
             return p.Build($"chair {seats}");
         }
 
-        /// <summary>8-person cabin: grip, arm, red roof, window band, red lower body, door pillars, floor skid; origin at the cable</summary>
+        /// <summary>
+        /// 8-person cabin: grip, arm, red roof, red lower body, door pillars, floor skid, and a window band left open for
+        /// <see cref="CabinGlass"/> (drawn see-through over it), so the riders inside show: framed by corner posts and rails,
+        /// a dark head band under the roof and a light lining on the lower body's top. Origin at the cable.
+        /// </summary>
         public static Mesh Gondola()
         {
             var p = new Parts();
-            float top = -1.2f, h = 2.3f, w = 2.2f, d = 2.6f;
+            const float top = -1.2f, h = 2.3f, w = Cabin.W, d = Cabin.D, sillY = Cabin.SillY, headY = Cabin.HeadY;
             p.Box(0.4f, 0.3f, 0.7f, 0, -0.1f, 0, DARK);
             p.Cyl(0.07f, 0.07f, 0.9f, 0, -0.65f, 0, DARK, 6);
             p.Box(w, 0.25f, d, 0, top, 0, RED);
-            p.Box(w, h * 0.45f, d, 0, top - 0.25f - h * 0.225f, 0, GLASS);
+            const float roofBottom = top - 0.125f;
+            p.Box(w, roofBottom - headY, d, 0, (roofBottom + headY) / 2, 0, DARK); // head band, its underside the ceiling
             p.Box(w + 0.02f, h * 0.55f, d + 0.02f, 0, top - 0.25f - h * 0.45f - h * 0.275f, 0, RED);
+            p.Box(w - 0.1f, 0.02f, d - 0.1f, 0, sillY + 0.01f, 0, INSIDE); // the lower body's top, seen through the glass
             foreach (int s in new[] { -1, 1 }) p.Box(0.06f, h, 0.06f, s * (w / 2), top - 0.25f - h / 2, d / 2, DARK);
+            foreach (int s in new[] { -1, 1 })
+            {
+                p.Box(0.06f, headY - sillY, 0.06f, s * (w / 2), (headY + sillY) / 2, -d / 2, DARK); // back corner posts
+                p.Box(0.06f, 0.05f, d + 0.04f, s * (w / 2), sillY + 0.025f, 0, DARK); // sill rails
+                p.Box(w + 0.04f, 0.05f, 0.06f, 0, sillY + 0.025f, s * (d / 2), DARK);
+            }
             p.Box(w * 0.6f, 0.08f, d * 0.6f, 0, top - 0.25f - h - 0.04f, 0, DARK);
             return p.Build("gondola");
         }
@@ -156,7 +168,8 @@ namespace SnowboardAnywhere.Game.Lifts
         /// </summary>
         public static class Cabin
         {
-            public const float W = 2.2f, D = 2.6f, BenchD = 0.45f, SillY = -2.485f, HeadY = -1.45f;
+            public const float W = (float)LiftRuntime.CABIN_W, D = (float)LiftRuntime.CABIN_D, BenchD = (float)LiftRuntime.CABIN_BENCH_D;
+            public const float SillY = -2.485f, HeadY = -1.45f;
             public const float FloorY = (float)LiftRuntime.CABIN_FLOOR_Y, BenchH = (float)LiftRuntime.CABIN_BENCH_H;
             public const float RackX = W / 2 + 0.09f, RackY = -2.85f, RackZ = 0.5f;
         }

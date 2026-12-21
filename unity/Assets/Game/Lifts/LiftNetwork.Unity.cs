@@ -21,7 +21,7 @@ namespace SnowboardAnywhere.Game.Lifts
         readonly List<GameObject> objects = new List<GameObject>();
         readonly LiftCarriers carriers;
         readonly List<GameObject> rings = new List<GameObject>();
-        readonly Material lit, cable, ring;
+        readonly Material lit, cable, ring, glass;
         /// <summary>the lifts' one lit material (vertex-coloured paint), which the rider's own chair shares</summary>
         public Material Material => lit;
         readonly Dictionary<string, Mesh> models = new Dictionary<string, Mesh>();
@@ -47,7 +47,8 @@ namespace SnowboardAnywhere.Game.Lifts
             ring.SetColor("_Color", new Color(1f, 0xd1 / 255f, 0x66 / 255f, 0.45f));
             ring.SetFloat("_Cover", 0);
             ringMesh = RingMesh(Math.Max(0, RingRadius - 2), RingRadius, 96);
-            carriers = new LiftCarriers(Root, lit);
+            glass = new Material(Resources.Load<Material>("CabinGlass")); // from the asset too, for its instanced variants
+            carriers = new LiftCarriers(Root, lit, glass);
             for (int i = 0; i < lifts.Count; i++)
             {
                 objects.Add(null); rings.Add(null);
@@ -140,7 +141,7 @@ namespace SnowboardAnywhere.Game.Lifts
             Gone(Root);
             foreach (var m in models.Values) Gone(m);
             models.Clear();
-            Gone(ringMesh); Gone(lit); Gone(cable); Gone(ring);
+            Gone(ringMesh); Gone(lit); Gone(cable); Gone(ring); Gone(glass);
         }
 
         Mesh Model(string key, Func<Mesh> make)
@@ -226,7 +227,8 @@ namespace SnowboardAnywhere.Game.Lifts
             var box = new Bounds(verts[0] + o, Vector3.zero);
             foreach (var v in verts) box.Encapsulate(v + o);
             box.Expand(reach);
-            carriers.Set(i, cm, l.nCarriers, towers, box);
+            var panes = l.kind == LiftKind.gondola ? Model("gondola glass", LiftModels.CabinGlass) : null;
+            carriers.Set(i, cm, l.nCarriers, towers, box, panes);
             PlaceRing(i);
         }
 

@@ -166,6 +166,37 @@ namespace SnowboardAnywhere.Game.People
             Add(k.root, frame);
         }
 
+        /// <summary>
+        /// A rider seated on a chair or a cabin's bench in the player's own seated pose (Poses.BoardSeated, SkiSeated), as
+        /// RiderView seats the player: the legs by FK with the feet square to the shins, the gear hung from the feet, a
+        /// skier's poles hanging a little ahead. In a cabin the gear rides in the rack outside, so none is baked. Facing
+        /// Unity +z with the backside SEAT_TOP over the origin, posed into the bake through `frame`.
+        /// </summary>
+        public void Seated(Matrix4x4 frame, Outfit outfit, bool skis, bool cabin)
+        {
+            var k = Get(skis);
+            var rig = k.rig;
+            Dress(k, outfit);
+            rig.board.localPosition = k.boardRest;
+            rig.board.localRotation = Quaternion.identity;
+            var pose = skis ? Poses.SkiSeated : Poses.BoardSeated;
+            ApplyPose(rig, pose);
+            rig[B.LeftFoot].localRotation = Euler(-pose.lHip.x + pose.lKnee * D2R, 0, 0);
+            rig[B.RightFoot].localRotation = Euler(-pose.rHip.x + pose.rKnee * D2R, 0, 0);
+            rig.HangCarriersFromFeet();
+            var gear = skis ? new[] { rig.board, rig.poleL, rig.poleR } : new[] { rig.board };
+            if (skis)
+            {
+                var hang = k.root.TransformDirection(new Vector3(0, -1, 0.3f).normalized);
+                rig.poleL.rotation = Quaternion.FromToRotation(Vector3.down, hang);
+                rig.poleR.rotation = Quaternion.FromToRotation(Vector3.down, hang);
+            }
+            foreach (var g in gear) g.gameObject.SetActive(!cabin);
+            Add(k.root, frame);
+            foreach (var g in gear) g.gameObject.SetActive(true);
+            rig.RestCarriers();
+        }
+
         /// <summary>A snowboarder sitting on the snow facing downhill (+x), posed into the bake through `frame`</summary>
         public void Sitter(Matrix4x4 frame, Outfit outfit, float slope)
         {
@@ -212,6 +243,9 @@ namespace SnowboardAnywhere.Game.People
                 var mats = r.sharedMaterials;
                 for (int sub = 0; sub < mesh.subMeshCount; sub++)
                 {
+                    // a rig mesh keeps a submesh per material slot below its last used one, empty where unused (the body's
+                    // Board slot): no colour of its own, or a cabin rider would bake an empty board submesh
+                    if (mesh.GetSubMesh(sub).indexCount == 0) continue;
                     Color32 c = mats[Mathf.Min(sub, mats.Length - 1)].GetColor("_BaseColor");
                     if (!bake.TryGetValue(c, out var into)) bake[c] = into = (new List<Vector3>(), new List<int>());
                     mesh.GetTriangles(tris, sub);
