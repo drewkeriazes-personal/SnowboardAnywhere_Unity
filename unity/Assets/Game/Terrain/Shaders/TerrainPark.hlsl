@@ -1,6 +1,6 @@
 // The park's jumps per pixel (JumpShape.Pack's table, filled by TerrainLod): their exact slope, so a lip, a knuckle and
 // the shoulders stay crisp where the chunks' 1 m vertex normals would round them over two metres (the chunks leave these
-// edits out of their normals); the dye lines park crews spray round the takeoff and across the knuckle, so the shape
+// edits out of their normals); the dye lines park crews spray across the lip and the knuckle, so the shape
 // reads in flat light; and the groomed lane each jump sits in, its in-run included.
 #ifndef SBA_TERRAIN_PARK
 #define SBA_TERRAIN_PARK
@@ -74,7 +74,7 @@ void ParkAt(float2 p, float pix, out float2 slope, out float built, out float dy
         float u = s - pc.x;
         float along = tan(pc.z + pc.w * u) + m.x;
         float h = pc.y + ParkRise(pc.z, pc.w, u) + m.x * s;
-        float4 dl = _ParkJumps[r + 8]; // lip, knuckle (m along), half the band, where the kicker's edge lines start
+        float4 dl = _ParkJumps[r + 8]; // lip, knuckle (m along), half the band, spare
         float4 wd = _ParkJumps[r + 9]; // deck's half width, kicker's and deck's wall slopes, shoulder radius
         float fu = saturate((s - dl.x) / ln.x);
         float b = fu * fu * (3.0 - 2.0 * fu), db = 6.0 * fu * (1.0 - fu) / ln.x;
@@ -89,12 +89,9 @@ void ParkAt(float2 p, float pix, out float2 slope, out float built, out float dy
         float fk = smoothstep(0.0, PARK_FOOT, h);
         slope += g * fk;
         built = max(built, fk);
-        // the dye: across the lip's top and down both of the kicker's edges (a U round the takeoff), across the knuckle
+        // the dye: one line across the lip's top and one across the knuckle
         float onTop = 1.0 - smoothstep(hw - 0.5 * pix, hw + 0.5 * pix, abs(t));
-        float acrossLip = ParkBand(s, dl.x - dl.z, dl.z, pix) * onTop;
-        float edges = ParkBand(abs(t), m.y, dl.z, pix) * step(dl.w, s) * step(s, dl.x);
-        float knuckle = ParkBand(s, dl.y, dl.z, pix) * onTop;
-        dye = max(dye, max(max(acrossLip, edges), knuckle));
+        dye = max(dye, max(ParkBand(s, dl.x - dl.z, dl.z, pix), ParkBand(s, dl.y, dl.z, pix)) * onTop);
     }
 }
 
