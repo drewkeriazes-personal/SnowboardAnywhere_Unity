@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading;
+using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
@@ -24,7 +25,8 @@ namespace SnowboardAnywhere.Game.Terrain
     /// owner overrides it. The weather's globals (_TerrainFlat, _TerrainSnowCover, _TerrainSkied, _TerrainSpring) default to 0,
     /// TS's clear day; the ride scene sets the new snow and the skied groomers through <see cref="SetSnowCover"/> and
     /// <see cref="SetSkied"/>. The season's snowpack (_TerrainSnowpack, the plants far off show through a thin one) starts at
-    /// TS's mid February until the ride scene sets the day's through <see cref="SetSnowpack"/>.
+    /// TS's mid February until the ride scene sets the day's through <see cref="SetSnowpack"/>. _TerrainBare is how leafless the
+    /// pack's far forest reads (<see cref="Clumps.BareStand"/>, 0 evergreen .. 1 a winter hardwood forest), set once per pack.
     /// </summary>
     public sealed class TerrainLook
     {
@@ -42,6 +44,7 @@ namespace SnowboardAnywhere.Game.Terrain
         TerrainLook(PackReader p)
         {
             levels = p.Cover != null ? p.Cover.Levels : new CoverLevel[0];
+            Shader.SetGlobalFloat("_TerrainBare", (float)Clumps.BareStand(p.Meta, ShippedContract.Value.Species));
             Bind(null, new Vector4[3] { Empty, Empty, Empty }, Texture2D.whiteTexture, Empty);
             var ins = p.Meta.Instances;
             float ring = ins != null && ins.FarTreeCells != null && ins.FarTreeCells.Length > 0 ? (float)(ins.TreeRing * ins.CellSize) : 0;

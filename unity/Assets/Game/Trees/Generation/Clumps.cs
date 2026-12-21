@@ -88,6 +88,22 @@ namespace SnowboardAnywhere.Game.Trees
             return MixOf(new List<double[]>(region == "east" || (region == null && lon > -100) ? MixEast : MixWest));
         }
 
+        /// <summary>the leaf-off share of the stand mix at which the far forest starts and ends reading as leafless</summary>
+        public const double BareFrom = 0.4, BareTo = 0.8;
+
+        /// <summary>
+        /// How leafless the pack's far forest reads, 0 (evergreen) .. 1 (a winter hardwood forest), from the leaf-off share of
+        /// <see cref="StandMix"/>. A gate, not the share itself: a pack carries one mix, and a conifer resort's aspen grows in
+        /// groves of its own, so its 10 to 20 % must not grey every spruce stand.
+        /// </summary>
+        public static double BareStand(PackMeta meta, SpeciesRule species)
+        {
+            double leafOff = 0;
+            foreach (var m in StandMix(meta, species)) if (TreeSpecies.LeafOff(TreeSpecies.All[(int)m[0]].Form)) leafOff += m[1];
+            double t = Math.Max(0, Math.Min(1, (leafOff - BareFrom) / (BareTo - BareFrom)));
+            return t * t * (3 - 2 * t);
+        }
+
         /// <summary>FEAT-298 openness 0 (crowded) .. 1 (open) from the neighbours' crown cover within 10 m (TS widths.ts)</summary>
         static double Openness(CrownWidthsMeta m, double cover10)
         {
