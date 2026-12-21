@@ -44,6 +44,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public bool chairPassed { get; set; }
             public bool tuck { get; set; }
             public double treeThump { get; set; }
+            public double listenerCanopy => 0;
             public double edgeAngle { get; set; }
             public double toeSign { get; set; }
             public double hardCarve { get; set; }
@@ -199,7 +200,8 @@ namespace SnowboardAnywhere.Audio.Tests
 
         /// <summary>
         /// The whole ride rendered offline (the sfx bus at TS's default 0.8), its loudness per 0.25 s against the TS
-        /// render's. Same seed, so the same noise: the envelopes should sit together. With SBA_AUDIO_OUT set, the render
+        /// render's, with the forest (not in TS) off. Same seed, so the same noise: the envelopes should sit together.
+        /// With SBA_AUDIO_OUT set, the render
         /// is written there as raw float32 mono for tools/audio_parity/wav.mjs.
         /// </summary>
         [Test]
@@ -233,15 +235,16 @@ namespace SnowboardAnywhere.Audio.Tests
         static float[] Render()
         {
             var frames = Frames();
-            var audio = new RideAudio(SampleRate, new Rng(1).next);
+            var audio = new RideAudio(SampleRate, new Rng(1).next) { Forest = false };
             int total = (int)Math.Ceiling(SampleRate * (frames.Count / 60.0 + 0.5));
             var output = new float[total];
+            var right = new float[total];
             int at = 0;
             for (int f = 0; f <= frames.Count; f++)
             {
                 if (f < frames.Count) audio.Update(frames[f], frames[f].dt);
                 int next = f + 1 < frames.Count ? Quantize((f + 1) / 60.0) : total;
-                audio.synth.Render(output, at, next - at);
+                audio.synth.Render(output, right, at, next - at);
                 at = next;
             }
             for (int i = 0; i < total; i++) output[i] *= 0.8f;

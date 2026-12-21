@@ -22,6 +22,11 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// of brushing a snowy bough or slamming a trunk (U-47's TreeSnowShed / TreeBrush thump). A puff and a sifting hiss.
         /// </summary>
         double treeThump { get; }
+        /// <summary>
+        /// FEAT-520: the 10 m canopy score where you hear from, 0..1 (TreeRenderer.Canopy, the camera's, eased as the
+        /// light reads it); with the rider's own canopy it sets how much forest the rider's sounds get (ForestMix.Stand)
+        /// </summary>
+        double listenerCanopy { get; }
         /// <summary>edge 0..1 signed, and the sign that makes it toe side (Rider.ToeSign)</summary>
         double edgeAngle { get; }
         double toeSign { get; }
@@ -50,7 +55,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         JibType? grind { get; }
     }
 
-    /// <summary>the sim's Rider as IRideSounds; the driver sets the frame flags (lift, chair, tuck, tree thump) before each RideAudio.Update</summary>
+    /// <summary>
+    /// the sim's Rider as IRideSounds; the driver sets the frame flags (lift, chair, tuck, tree thump, the canopy heard)
+    /// before each RideAudio.Update
+    /// </summary>
     public sealed class RiderSounds : IRideSounds
     {
         public readonly Rider r;
@@ -58,6 +66,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public bool chairPassed { get; set; }
         public bool tuck { get; set; }
         public double treeThump { get; set; }
+        public double listenerCanopy { get; set; }
         public RiderSounds(Rider r) { this.r = r; }
 
         public double speed => r.Speed;
