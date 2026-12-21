@@ -124,6 +124,7 @@ namespace SnowboardAnywhere.Game.Sky
                 HemiIntensity = 0.6 + 1.8 * up;
                 Rgb(HemiColor, 0.88, 0.9, 0.94);
             }
+            else ApplyGolden(elevationDeg);
             Shadow = Overcast && !Storm ? 0 : 1;
             Array.Copy(SunDirThree, LightDirThree, 3); Array.Copy(SunDirPack, LightDirPack, 3);
             Night = NightOf(trueElevationDeg);

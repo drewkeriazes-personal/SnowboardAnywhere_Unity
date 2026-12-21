@@ -92,7 +92,7 @@ namespace SnowboardAnywhere.Game.Sky.Tests
         {
             var fx = Fixture("light");
             var sky = new SkyLight(fx.GetProperty("valleyY").GetDouble(), fx.GetProperty("viewerAlt").GetDouble());
-            int n = 0;
+            int n = 0, goldenRows = 0;
             foreach (var row in fx.GetProperty("light").EnumerateArray())
             {
                 var w = row.GetProperty("weather");
@@ -103,10 +103,23 @@ namespace SnowboardAnywhere.Game.Sky.Tests
                 sky.Set(az, el);
                 string at = $"{w} sun {az}/{el}";
                 Near(sky.SunDirThree, Arr(row.GetProperty("sunDir")), 1e-12, 1e-12, at + " sunDir");
-                Near(sky.SunIntensity, row.GetProperty("sunIntensity").GetDouble(), at + " sunIntensity");
-                Near(sky.SunColor, Arr(row.GetProperty("sunColor")), 1e-7, 1e-9, at + " sunColor");
+                // a clear golden hour departs from TS on purpose (SkyLight.Golden.cs): there it is only warmer and brighter
+                bool golden = !sky.Overcast && !sky.Storm && SkyLight.GoldenOf(el) > 0;
+                double tsSun = row.GetProperty("sunIntensity").GetDouble();
+                var tsColor = Arr(row.GetProperty("sunColor"));
+                if (golden)
+                {
+                    Assert.That(sky.SunIntensity, Is.GreaterThan(tsSun), at + " golden sunIntensity");
+                    Assert.That(sky.SunColor[2], Is.LessThan(tsColor[2]), at + " golden sunColor");
+                    Assert.That(sky.Exposure, Is.GreaterThanOrEqualTo(row.GetProperty("exposure").GetDouble()), at + " golden exposure");
+                }
+                else
+                {
+                    Near(sky.SunIntensity, tsSun, at + " sunIntensity");
+                    Near(sky.SunColor, tsColor, 1e-7, 1e-9, at + " sunColor");
+                    Near(sky.Exposure, row.GetProperty("exposure").GetDouble(), at + " exposure");
+                }
                 Near(sky.Shadow, row.GetProperty("shadow").GetDouble(), at + " shadow");
-                Near(sky.Exposure, row.GetProperty("exposure").GetDouble(), at + " exposure");
                 Near(sky.HemiIntensity, row.GetProperty("hemiIntensity").GetDouble(), at + " hemiIntensity");
                 Near(sky.HemiColor, Arr(row.GetProperty("hemiColor")), 1e-12, 1e-12, at + " hemiColor");
                 Near(SkyLight.HemiGround, Arr(row.GetProperty("hemiGround")), 1e-9, 1e-12, at + " hemiGround");
@@ -126,12 +139,14 @@ namespace SnowboardAnywhere.Game.Sky.Tests
                 }
                 var cp = row.GetProperty("canopy");
                 sky.SetCanopy(cp.GetProperty("c").GetDouble());
-                Near(sky.SunIntensity, cp.GetProperty("sunIntensity").GetDouble(), at + " canopy sun");
+                if (!golden) Near(sky.SunIntensity, cp.GetProperty("sunIntensity").GetDouble(), at + " canopy sun");
                 Near(sky.HemiIntensity, cp.GetProperty("hemiIntensity").GetDouble(), at + " canopy hemi");
                 Near(sky.HemiColor, Arr(cp.GetProperty("hemiColor")), 1e-12, 1e-12, at + " canopy hemiColor");
                 n++;
+                if (golden) goldenRows++;
             }
             Assert.That(n, Is.EqualTo(56));
+            Assert.That(goldenRows, Is.GreaterThan(0), "the vectors reach golden hour");
         }
     }
 }

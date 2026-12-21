@@ -259,5 +259,31 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             Thread.Sleep(300); // the dropped light's worker finishes into its own buffer
             Assert.That(fresh.SkyView, Is.EqualTo(want));
         }
+
+        /// <summary>sunlit snow (albedo 0.9, a slope tilted 30 deg toward the sun) as the display shows it, 0..255</summary>
+        static double[] SunlitSnow(SkyLight l, double el)
+        {
+            double ci = Math.Cos((60 - el) * Math.PI / 180);
+            var r = new double[3];
+            for (int i = 0; i < 3; i++) r[i] = 0.9 * (l.HemiColor[i] * l.HemiIntensity * 0.85 + l.SunColor[i] * l.SunIntensity * ci) / Math.PI;
+            var d = Scattering.ToDisplay(r, l.Exposure, new double[3]);
+            for (int i = 0; i < 3; i++) d[i] *= 255;
+            return d;
+        }
+
+        [Test]
+        public void GoldenHourSnowIsWarmAndBright()
+        {
+            var l = new SkyLight(2475, 3000) { Bluebird = true };
+            l.Set(250, 3);
+            var snow = SunlitSnow(l, 3);
+            // the photos' salmon light: red well over blue, and near the midday white rather than TS's grey (123, 119, 123)
+            Assert.That(snow[0] - snow[2], Is.GreaterThan(40), "warm");
+            Assert.That(snow[0], Is.GreaterThan(180), "bright");
+            l.Set(250, 12);
+            Assert.That(SkyLight.GoldenOf(12), Is.EqualTo(0), "a higher sun is TS's");
+            l.Overcast = true; l.Set(250, 3);
+            Assert.That(l.SunColor[0] - l.SunColor[2], Is.LessThanOrEqualTo(0.32 + 1e-9), "no golden light through a deck");
+        }
     }
 }
