@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -23,7 +24,7 @@ namespace SnowboardAnywhere.Game.UI
                 .OrderBy(k => k, StringComparer.Ordinal)
                 .Select(k => { string raw = store.getItem(k); var v = JsonOut.parse(raw); return (k, v != null ? JsonOut.value(v) : JsonOut.str(raw)); })
                 .ToArray();
-            string exported = (at ?? DateTime.UtcNow).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
+            string exported = (at ?? DateTime.UtcNow).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, $"snowboardanywhere-saves-{exported.Substring(0, 10)}.json");
             File.WriteAllText(path, JsonOut.obj(("format", JsonOut.str(SaveImport.FORMAT)), ("version", JsonOut.num(SaveImport.VERSION)), ("exported", JsonOut.str(exported)), ("saves", JsonOut.obj(saves))));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -45,7 +46,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
             for (int i = UnityEngine.SceneManagement.SceneManager.sceneCount - 1; i >= 0; i--)
             {
                 var other = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
-                if (other != scene && other.isLoaded && !other.name.StartsWith("InitTestScene")) yield return UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(other);
+                if (other != scene && other.isLoaded && !other.name.StartsWith("InitTestScene"))
+                    yield return UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(other);
             }
             while (MenuNav.top != null) MenuNav.Pop(MenuNav.top);
             MenuNav.suspended = false;
@@ -108,20 +110,21 @@ namespace SnowboardAnywhere.Game.UI.Tests
             screen.screen.Focus(screen.el.Q("row-" + id));
         }
 
-        /// <summary>an action's key or controller slot (TS `button.key[data-action][data-slot]`), found afresh: listening redraws them</summary>
+        /// <summary>an action's key or controller slot (TS `button.key[data-action][data-slot]`), found afresh: listening redraws</summary>
         Button Slot(string label, int i, bool padSlot = false) =>
             screen.el.Q(padSlot ? "mount-padkeys" : "mount-keys").Query(className: "keyrow")
                 .Where(r => (string)r.userData == label).First().Query<Button>(className: "key").ToList()[i];
 
-        static string Json(System.Collections.Generic.Dictionary<string, object> o) =>
-            string.Join(";", o.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "=" + string.Join(",", ((System.Collections.Generic.List<object>)kv.Value).Select(x => x?.ToString()))));
+        /// <summary>a keymap (`keys` or `padKeys`) as one comparable line</summary>
+        static string Bound(Dictionary<string, object> map) => string.Join(";", map.OrderBy(kv => kv.Key, StringComparer.Ordinal)
+            .Select(kv => kv.Key + "=" + string.Join(",", ((List<object>)kv.Value).Select(x => x?.ToString()))));
 
         [UnityTest]
         public IEnumerator EscWhileASlotListensCancelsOnlyTheSlot()
         {
             yield return Open("controls");
             const string jump = "jump (hold, release)";
-            string keyBefore = Slot(jump, 0).text, keysBefore = Json(screen.s.obj("keys"));
+            string keyBefore = Slot(jump, 0).text, keysBefore = Bound(screen.s.obj("keys"));
             screen.screen.Focus(Slot(jump, 0));
             yield return Tap(kb.enterKey);
             Assert.AreEqual("...", Slot(jump, 0).text, "Enter on a slot listens");
@@ -130,9 +133,9 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(screen.isOpen, "Esc cancels only the slot: the settings stay open");
             Assert.False(MenuNav.suspended, "the menus have the keys again");
             Assert.AreEqual(keyBefore, Slot(jump, 0).text, "the slot shows its key again");
-            Assert.AreEqual(keysBefore, Json(screen.s.obj("keys")), "Escape is never bound");
+            Assert.AreEqual(keysBefore, Bound(screen.s.obj("keys")), "Escape is never bound");
 
-            string padBefore = Slot(jump, 0, true).text, padKeysBefore = Json(screen.s.obj("padKeys"));
+            string padBefore = Slot(jump, 0, true).text, padKeysBefore = Bound(screen.s.obj("padKeys"));
             screen.screen.Focus(Slot(jump, 0, true));
             yield return Tap(kb.enterKey);
             Assert.AreEqual("...", Slot(jump, 0, true).text, "a controller slot listens too");
@@ -140,7 +143,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(screen.isOpen, "Esc cancels only the controller slot");
             Assert.False(MenuNav.suspended);
             Assert.AreEqual(padBefore, Slot(jump, 0, true).text);
-            Assert.AreEqual(padKeysBefore, Json(screen.s.obj("padKeys")));
+            Assert.AreEqual(padKeysBefore, Bound(screen.s.obj("padKeys")));
         }
 
         [UnityTest]
@@ -219,7 +222,8 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.AreEqual(fov0 + 1, screen.s.num("fov"), "one R only arms the reset");
             Assert.True(resetCamera.ClassListContains("armed"));
             yield return Tap(kb.rKey);
-            Assert.AreEqual((fov0, "chase"), (Settings.Load(store).num("fov"), Settings.Load(store).str("camera")), "a second R resets the category");
+            var reset = Settings.Load(store);
+            Assert.AreEqual((fov0, "chase"), (reset.num("fov"), reset.str("camera")), "a second R resets the category");
 
             var search = screen.el.Q<TextField>("search");
             search.value = "speed";
@@ -236,7 +240,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.False(screen.isOpen, "then Esc closes");
         }
 
-        /// <summary>TS saveexportcheck through the screen: Export writes the file, the row says how many (dotnet checks its contents)</summary>
+        /// <summary>TS saveexportcheck through the screen: Export writes the file, the row says how many (dotnet checks the rest)</summary>
         [UnityTest]
         public IEnumerator ExportWritesTheSavesFile()
         {

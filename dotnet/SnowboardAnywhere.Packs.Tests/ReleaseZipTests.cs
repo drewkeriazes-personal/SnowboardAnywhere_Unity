@@ -39,7 +39,8 @@ namespace SnowboardAnywhere.Packs.Tests
         }
 
         string Build() => File.ReadAllText(Path.Combine(dest, "fine", "0_0.png"));
-        string[] Leftovers() => Directory.GetFileSystemEntries(dir).Select(Path.GetFileName).Where(n => n.Contains("incoming") || n.Contains(".old")).ToArray();
+        string[] Leftovers() =>
+            Directory.GetFileSystemEntries(dir).Select(Path.GetFileName).Where(n => n.Contains("incoming") || n.Contains(".old")).ToArray();
 
         /// <summary>a move that throws `fail` on its first `times` calls whose source matches `which`, then moves</summary>
         sealed class Flaky
@@ -50,7 +51,10 @@ namespace SnowboardAnywhere.Packs.Tests
             readonly Func<Exception> fail;
             int failed;
 
-            public Flaky(int times, Func<string, bool> which, Func<Exception> fail) { this.times = times; this.which = which; this.fail = fail; }
+            public Flaky(int times, Func<string, bool> which, Func<Exception> fail)
+            {
+                this.times = times; this.which = which; this.fail = fail;
+            }
 
             public void Move(string a, string b)
             {

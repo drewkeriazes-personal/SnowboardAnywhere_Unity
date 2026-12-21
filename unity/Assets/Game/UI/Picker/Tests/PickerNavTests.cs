@@ -138,9 +138,10 @@ namespace SnowboardAnywhere.Game.UI.Picker.Tests
                 : (string)e.Q<Button>(className: "course").userData + (e.Q<Button>("star")?.ClassListContains("on") == true ? "*" : "")));
 
         /// <summary>the focused item: a row by its slug, a star as star:slug</summary>
-        static string Focused() => MenuNav.top?.focused is Button b ? (b.name == "star" ? "star:" : "") + b.userData : MenuNav.top?.focused?.name;
+        static string Focused() =>
+            MenuNav.top?.focused is Button b ? (b.name == "star" ? "star:" : "") + b.userData : MenuNav.top?.focused?.name;
 
-        /// <summary>TS favoritescheck: right from a row to its star, Enter stars it, the row lists first with the focus on its star</summary>
+        /// <summary>TS favoritescheck: right from a row to its star, Enter stars it, it lists first with the focus on its star</summary>
         [UnityTest, Timeout(120000)]
         public IEnumerator TheStarListsAResortFirstAndKeepsTheFocus()
         {

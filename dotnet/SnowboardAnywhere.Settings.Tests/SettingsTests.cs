@@ -398,10 +398,13 @@ namespace SnowboardAnywhere.Settings.Tests
             {
                 var store = new FileSaveStore(Path.Combine(tmp, "saves"));
                 string samples = "[" + string.Join(",", Enumerable.Range(0, 31).Select(i =>
-                    $"{{\"t\":{JsonOut.num(i / 10.0)},\"x\":{i},\"y\":{-2 * i},\"z\":{900 - i},\"h\":0.5,\"lg\":0,\"e\":0,\"f\":1}}")) + "]";
+                    $"{{\"t\":{JsonOut.num(i / 10.0)},\"x\":{i},\"y\":{-2 * i},\"z\":{900 - i}," +
+                    "\"h\":0.5,\"lg\":0,\"e\":0,\"f\":1}")) + "]";
                 var saves = new Dictionary<string, string>
                 {
-                    ["ghost:synth:course-a:real"] = $"{{\"time\":3,\"splits\":[1.5],\"samples\":{samples},\"date\":\"2026-11-20T10:00:00.000Z\",\"jumpMode\":\"real\"}}",
+                    ["ghost:synth:course-a:real"] =
+                        $"{{\"time\":3,\"splits\":[1.5],\"samples\":{samples}," +
+                        "\"date\":\"2026-11-20T10:00:00.000Z\",\"jumpMode\":\"real\"}",
                     ["ghost:synth:course-b"] = "{\"time\":9.5,\"splits\":[],\"samples\":[],\"date\":\"2026-10-01T10:00:00.000Z\"}",
                     ["outrun:synth:normal:base"] = "{\"score\":1234,\"time\":61.2,\"date\":\"2026-11-21\"}",
                     ["pressBest:synth"] = "4.25",
@@ -431,29 +434,18 @@ namespace SnowboardAnywhere.Settings.Tests
                 foreach (var kv in saves)
                 {
                     var g = got.GetProperty(kv.Key);
-                    if (kv.Value == "not json") { Assert.AreEqual("not json", g.GetString(), "a value that is not JSON stays its string"); continue; }
+                    if (kv.Value == "not json")
+                    {
+                        Assert.AreEqual("not json", g.GetString(), "a value that is not JSON stays its string");
+                        continue;
+                    }
                     using var want = JsonDocument.Parse(kv.Value);
-                    Assert.True(SameJson(want.RootElement, g), $"{kv.Key} as stored: {g.GetRawText()}");
+                    Assert.AreEqual(JsonSerializer.Serialize(want.RootElement), JsonSerializer.Serialize(g), $"{kv.Key} as stored");
                 }
-                Assert.AreEqual(31, got.GetProperty("ghost:synth:course-a:real").GetProperty("samples").GetArrayLength(), "the ghost's samples intact");
+                var ghost = got.GetProperty("ghost:synth:course-a:real");
+                Assert.AreEqual(31, ghost.GetProperty("samples").GetArrayLength(), "the ghost's samples intact");
             }
             finally { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); }
-        }
-
-        static bool SameJson(JsonElement a, JsonElement b)
-        {
-            if (a.ValueKind != b.ValueKind) return false;
-            switch (a.ValueKind)
-            {
-                case JsonValueKind.Object:
-                    var bp = b.EnumerateObject().ToDictionary(p => p.Name, p => p.Value);
-                    return a.EnumerateObject().Count() == bp.Count && a.EnumerateObject().All(p => bp.TryGetValue(p.Name, out var v) && SameJson(p.Value, v));
-                case JsonValueKind.Array:
-                    return a.GetArrayLength() == b.GetArrayLength() && a.EnumerateArray().Zip(b.EnumerateArray(), SameJson).All(x => x);
-                case JsonValueKind.Number: return a.GetDouble() == b.GetDouble();
-                case JsonValueKind.String: return a.GetString() == b.GetString();
-                default: return true;
-            }
         }
 
         [Test]

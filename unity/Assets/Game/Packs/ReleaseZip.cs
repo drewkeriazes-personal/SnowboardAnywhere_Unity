@@ -101,7 +101,10 @@ namespace SnowboardAnywhere.Game.Packs
             if (Directory.Exists(dest))
             {
                 try { await Rename(dest, old, move, waits).ConfigureAwait(false); }
-                catch (Exception e) when (Locked(e)) { throw new IOException($"{e.Message}: {tries}, nothing was changed; try again in a minute", e); }
+                catch (Exception e) when (Locked(e))
+                {
+                    throw new IOException($"{e.Message}: {tries}, nothing was changed; try again in a minute", e);
+                }
             }
             try { await Rename(incoming, dest, move, waits).ConfigureAwait(false); }
             catch (Exception e)
