@@ -88,6 +88,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Indirect draw indices (LOD, extra kit, shadow, capacity): `unity/Assets/Game/Trees/TreeDrawMap.cs#DrawCap`
 - LOD band edges for the Trees setting: `unity/Assets/Game/Trees/TreeBands.cs#Edges`
 - Where the trees hand the far forest on (clumps or the terrain's timber, the stream's reach): `unity/Assets/Game/Trees/TreeBands.cs#Handover`
+- How leafless a pack's far forest reads (the hardwood packs' grey-brown far forest): `unity/Assets/Game/Trees/Generation/Clumps.cs#BareStand`, `unity/Assets/Game/Trees/Shaders/ForestBare.hlsl`
 - The tree kit's budgets, its stills and the ride-in clip: `unity/Assets/Game/Trees/Kit/Bake/TreeKitBudget.cs#Breaks`, `unity/Assets/Game/Trees/Editor/TreeShot.cs#Shoot`, `tools/canopy_clip.mjs`
 - The forest check's crown cover and its chase views: `unity/Assets/Game/Trees/Generation/CrownCover.cs#Around`, `unity/Assets/Game/Camera/ChaseStill.cs#Eye`, `tools/forest_check.mjs`
 - The GPU side (cull, draws, buffer growth): `unity/Assets/Game/Trees/TreeRenderer.cs#Draw`

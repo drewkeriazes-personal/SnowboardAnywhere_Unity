@@ -89,7 +89,7 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>the leaf-off share of the stand mix at which the far forest starts and ends reading as leafless</summary>
-        public const double BareFrom = 0.4, BareTo = 0.8;
+        const double BareFrom = 0.4, BareTo = 0.8;
 
         /// <summary>
         /// How leafless the pack's far forest reads, 0 (evergreen) .. 1 (a winter hardwood forest), from the leaf-off share of
