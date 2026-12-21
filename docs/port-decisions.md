@@ -62,6 +62,7 @@ Each row was a reasonable call at the time, not a final design. Revisit it when 
 
 | Decision | Why it was taken | Revisit when | Card |
 | --- | --- | --- | --- |
+| The bough creak is synthesized (`Audio/Dsp/BoughCreaks.cs`), not a sample | New sound sources are Drew's call and he prefers CC0 samples or his own recordings; a CC0 creak needs a Freesound login, and the card asked for synthesis. The timing is source-free and the voice is one type a sample player can replace | Drew picks the forest's sound source | #203 |
 | Ports kept TS names and structure | Fastest faithful port; traces read fields by name | Now | #153 to #158, #160 |
 | `DetMath` kept in `TerrainWellTests`' grid ground and ride start, outside RNG, hashes and placement | They mirror the TS script's `Math.hypot`, and the test holds the ride to TS at 1e-9 | If that test moves to a tolerance | #323 |
 | `DetMath` kept in `Collider` (`brushAt`, `resolve`), `Courses` and `Boundary.resample`, outside RNG, hashes and placement | Their TS parity fixtures (`ColliderQueryTests`, `CourseBoundaryTests`) compare bit for bit, and `System.Math` misses by the last bit | If those tests move to a tolerance | #155 |

@@ -397,7 +397,7 @@ namespace SnowboardAnywhere.Game.Riding
             _lens.ThroughGoggles = false;
         }
 
-        /// <summary>U-76: the ride sounds on the rider; U-77: the music; the chase sounds over it</summary>
+        /// <summary>U-76: the ride sounds on the rider; U-77: the music; the chase sounds over it; the forest's sounds</summary>
         void BuildSound()
         {
             _riderSounds = new RiderSounds(Session.Rider);
@@ -409,6 +409,7 @@ namespace SnowboardAnywhere.Game.Riding
             _music = music.AddComponent<MusicPlayer>();
             _chase = Child<ChaseSounds>("Chase sounds");
             _chase.Init(_music);
+            BuildForest();
         }
 
         T Child<T>(string name) where T : Component
@@ -537,6 +538,7 @@ namespace SnowboardAnywhere.Game.Riding
             Sky.Apply();
             if (view == RideView.Paused) return;
             _elapsed += dt;
+            ForestFrame(dt);
             bool detached = !onRider || rig.Detached;
             var (fx, fy) = Focus(detached);
             if (detached) Terrain.Wells.Follow(fx, fy);
