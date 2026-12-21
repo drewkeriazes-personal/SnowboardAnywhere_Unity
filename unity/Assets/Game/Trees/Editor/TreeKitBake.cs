@@ -31,20 +31,25 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         [MenuItem("Game/Trees/Bake tree kit")]
         public static void Menu() => Write();
 
-        /// <summary>batchmode: bake, write, import; exit 1 on a failure</summary>
+        /// <summary>batchmode: bake, write, import; exit 1 on a failure or a broken budget (<see cref="TreeKitBudget"/>)</summary>
         public static void Run()
         {
-            try { Write(); EditorApplication.Exit(0); }
+            try { EditorApplication.Exit(Write().Count == 0 ? 0 : 1); }
             catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
         }
 
-        public static void Write()
+        /// <summary>bake, write and import the kit, log its budget table; the budgets it breaks (it is written all the same)</summary>
+        public static List<string> Write()
         {
             var t0 = DateTime.UtcNow;
-            var bytes = Bake(ShippedContract.Value.Species).Write();
+            var kit = Bake(ShippedContract.Value.Species);
+            var bytes = kit.Write();
             File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), AssetPath), bytes);
             AssetDatabase.ImportAsset(AssetPath, ImportAssetOptions.ForceUpdate);
-            Debug.Log($"TreeKitBake: {AssetPath}, {bytes.Length / 1048576.0:F1} MB in {(DateTime.UtcNow - t0).TotalSeconds:F1} s");
+            Debug.Log($"TreeKitBake: {AssetPath}, {bytes.Length / 1048576.0:F1} MB in {(DateTime.UtcNow - t0).TotalSeconds:F1} s\n{TreeKitBudget.Table(kit)}");
+            var breaks = TreeKitBudget.Breaks(kit);
+            foreach (var b in breaks) Debug.LogError($"TreeKitBake: budget broken: {b}");
+            return breaks;
         }
 
         /// <summary>the whole kit for these species rules: the CPU parts, then the impostors on the GPU</summary>
