@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Linq;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
@@ -12,27 +10,22 @@ namespace SnowboardAnywhere.Game.Riding
     /// </summary>
     public sealed partial class RideScene
     {
+        /// <summary>-parkTest's drop-in above its jumps (pack metres x, y and heading in radians), or null without them</summary>
+        public double[] ParkDropIn { get; private set; }
+
         /// <summary>-parkTest: the jump line down the named run (bare: the longest), logged with the drop-in above it</summary>
         void BuildParkTest(SnowboardAnywhere.Pack.PackReader pack)
         {
-            string name = _options.ParkTest;
-            if (name == null) return;
-            var run = name.Length > 0 ? RunStart.Find(pack.Features, name) : RunStart.Longest(pack.Features);
-            if (run == null)
-            {
-                Debug.LogWarning($"-parkTest: {(name.Length > 0 ? "no run named " + name : "the pack has no named run")}");
-                return;
-            }
-            var jumps = JumpLine.Along(Terrain.Moguls.Ground, run.Points, JumpSize.Small, JumpSize.Medium, JumpSize.Large);
+            if (_options.ParkTest == null) return;
+            var park = ParkTestLine.Lay(pack.Features, pack.Meta.Bounds, Terrain.Moguls.Ground, _options.ParkTest);
+            if (park.Problem != null) Debug.LogWarning("-parkTest: " + park.Problem);
+            if (park.Jumps.Count == 0) return;
             var edits = new TerrainEdits();
-            foreach (var j in jumps) edits.Add(j);
+            foreach (var j in park.Jumps) edits.Add(j);
             Terrain.SetEdits(edits);
-            var c = CultureInfo.InvariantCulture;
-            const string Each = "{0} at ({1:F0}, {2:F0}) on {3:F1} deg, lip {4:F1} m, clear at {5:F1} m/s";
-            string where = string.Join("; ",
-                jumps.Select(j => string.Format(c, Each, j.Size, j.X, j.Y, j.HillDeg, j.LipHeight, j.ClearSpeed)));
-            Debug.Log(string.Format(c, "-parkTest: {0} jump(s) down {1}: {2}. Drop in with -x {3:F0} -y {4:F0} -h {5:F0}",
-                jumps.Count, name.Length > 0 ? name : "the longest run", where, run.X, run.Y, run.Heading * 180 / System.Math.PI));
+            ParkDropIn = new[] { park.Line.X, park.Line.Y, park.Line.Heading };
+            Debug.Log(park.DropInText()); // a line of its own, so it reads whole beside the other boot logs
+            Debug.Log(park.JumpsText());
         }
     }
 }

@@ -80,7 +80,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("weather", OptionKind.Text, true, "the cloud cover, over the setting (FEAT-078)", Covers),
             new OptionSpec("bridgeguess", OptionKind.Flag, false, "add the segment-chord bridge detector"),
             new OptionSpec("parkTest", OptionKind.FlagOrText, false,
-                "lay a test line of park jumps (S, M, L) down this run; bare: the longest run"),
+                "lay a test line of park jumps (S, M, L) down the part of this run inside the pack's bounds, and start the ride "
+                + "above them; bare: the run with the most room"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
