@@ -109,7 +109,8 @@ namespace SnowboardAnywhere.Trees.Tests
                 lo = Math.Min(lo, k); hi = Math.Max(hi, k);
                 if (stand < 0.8) continue;
                 closed++;
-                Assert.Less(b.SinkAt(x, y, z), 1.1 * Undrifted(st, x, y, z, 0) * (1 - 0.3 * 0.8) + 1e-9, "under closed canopy, less than in the open");
+                Assert.Less(b.SinkAt(x, y, z), 1.1 * Undrifted(st, x, y, z, 0) * (1 - 0.3 * 0.8) + 1e-9,
+                    "under closed canopy, less than in the open");
             }
             Assert.That(lo, Is.GreaterThanOrEqualTo(0.9 - 1e-9));
             Assert.That(hi, Is.LessThanOrEqualTo(1.1 + 1e-9));
@@ -238,7 +239,8 @@ namespace SnowboardAnywhere.Trees.Tests
                 double bareMs = t0.Elapsed.TotalMilliseconds;
                 t0.Restart();
                 var c = gen.Build(cx, cy, 1);
-                TestContext.WriteLine($"month {month}: {c.Count} trees, build {bareMs:F0} ms bare, {t0.Elapsed.TotalMilliseconds:F0} ms sunk");
+                TestContext.WriteLine($"month {month}: {c.Count} trees, build {bareMs:F0} ms bare, "
+                    + $"{t0.Elapsed.TotalMilliseconds:F0} ms sunk");
                 var hit = new double[5];
                 double sum = 0;
                 int k = 0;
@@ -246,7 +248,8 @@ namespace SnowboardAnywhere.Trees.Tests
                 {
                     int o = i * F;
                     double x = c.Records[o], y = c.Records[o + 1];
-                    if (Math.Abs(x - X) > 400 || Math.Abs(y - Y) > 400 || !gen.Lines.NearestLine(x, y, hit) || hit[0] - hit[1] > 3) continue;
+                    if (Math.Abs(x - X) > 400 || Math.Abs(y - Y) > 400) continue;
+                    if (!gen.Lines.NearestLine(x, y, hit) || hit[0] - hit[1] > 3) continue;
                     sum += bare.Records[o + 2] - c.Records[o + 2];
                     k++;
                 }
@@ -254,7 +257,8 @@ namespace SnowboardAnywhere.Trees.Tests
             }
             var nov = Near(11);
             var mar = Near(3);
-            TestContext.WriteLine($"Steep and Deep, {mar.n} trees within 3 m of a line: sunk {nov.mean:F2} m in November, {mar.mean:F2} m in March");
+            TestContext.WriteLine($"Steep and Deep, {mar.n} trees within 3 m of a line: sunk {nov.mean:F2} m in November, "
+                + $"{mar.mean:F2} m in March");
             Assert.That(mar.n, Is.GreaterThan(20), "trees along the lines");
             Assert.AreEqual(nov.all, mar.all, "no tree deleted");
             Assert.That(nov.mean, Is.LessThan(0.6), "November's thin base");

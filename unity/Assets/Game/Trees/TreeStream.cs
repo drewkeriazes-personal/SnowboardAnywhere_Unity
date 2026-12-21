@@ -72,7 +72,8 @@ namespace SnowboardAnywhere.Game.Trees
                 double want = d < (have && held > 0 ? StemReach + StemHyst : StemReach) ? Forest : 0;
                 if (building.TryGetValue(key, out var b)) { if (b.density == want) continue; }
                 // a held cell sunk into another snowpack builds again (one that finishes in the old one, on the next update)
-                else if (have && held == want && cells[key].Burial == Generator.Burial || failed.TryGetValue(key, out var f) && f == want) continue;
+                else if (have && held == want && cells[key].Burial == Generator.Burial
+                    || failed.TryGetValue(key, out var f) && f == want) continue;
                 building[key] = (want, Task.Run(() => Generator.Build(cx, cy, want, trim: want > 0)));
             }
             scratch.Clear();
