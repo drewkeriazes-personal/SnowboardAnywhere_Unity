@@ -38,6 +38,7 @@ namespace SnowboardAnywhere.Game.App
             _screen = screens.SettingsScreen;
             _pause = screens.Pause;
             _pause.openSettings = () => OpenOverGame();
+            _pause.closeSettings = _screen.Close; // the pause is only open on a ride, so the screen is the one over it
             menu.OpenSettings += OpenOverMenu;
             menu.DisciplineChanged += d => { settings["discipline"] = d; Changed("save"); Changed("discipline"); };
             rides.CameraCycled += m => { settings["camera"] = m.ToString(); Changed("save"); };
