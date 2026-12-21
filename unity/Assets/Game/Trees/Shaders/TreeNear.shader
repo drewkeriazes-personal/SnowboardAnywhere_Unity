@@ -327,10 +327,29 @@ Shader "Game/Trees/Near"
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormals" }
             HLSLPROGRAM
-            #pragma vertex Vert
+            #pragma vertex NormalsVert
             #pragma fragment NormalsFrag
             #pragma target 4.5
             #pragma multi_compile_local _ _SHRUB
+            // SSAO reads no depth or normal deeper than _TreeSsaoDepth (TreeBands.SsaoDepth), so a tree whose whole box lies
+            // deeper stays out of its prepass; eye depth is linear in position, so the box's least is every fragment's bound
+            float _TreeSsaoDepth, _TreeHalfWMax;
+            Varyings NormalsVert(Attributes v)
+            {
+            #ifndef _SHRUB
+                Tree t = UnpackTree(_Trees[_Visible[_Base + v.iid]]);
+                float3 lo, hi;
+                TreeDrawBox(t.pos, TreeDrawSize(t, _TreeHalfWMax, 1.0, 1.0), lo, hi);
+                float3 z = UNITY_MATRIX_V[2].xyz, c = 0.5 * (lo + hi), e = 0.5 * (hi - lo);
+                if (-(dot(z, c) + UNITY_MATRIX_V[2].w) - dot(abs(z), e) > _TreeSsaoDepth)
+                {
+                    Varyings o = (Varyings)0;
+                    o.positionCS = float4(0, 0, -2, 1);
+                    return o;
+                }
+            #endif
+                return Vert(v);
+            }
             half4 NormalsFrag(Varyings i) : SV_Target
             {
                 float4 tex; float sn, shed;

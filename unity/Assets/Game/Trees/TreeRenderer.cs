@@ -51,6 +51,8 @@ namespace SnowboardAnywhere.Game.Trees
         [Tooltip("m: a tree draw whose band starts this far out stays out of the SSAO prepass, whose AO ends at its Falloff "
             + "(PrepassReach); 1e8 keeps every tree in it")]
         public float ssaoReach = TreeBands.PrepassReach;
+        [Tooltip("m of eye depth: a tree drawn wholly deeper stays out of the SSAO prepass (SsaoDepth); 1e8 keeps every tree in it")]
+        public float ssaoDepth = TreeBands.SsaoDepth;
         [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]
         public bool castShadows = true;
         [Tooltip("trees uploaded per frame (28 B each); 0 uploads everything at once")]
@@ -332,6 +334,7 @@ namespace SnowboardAnywhere.Game.Trees
             var hw = new float[10];
             Array.Copy(Kit.HalfW, hw, Math.Min(10, Kit.HalfW.Length));
             Shader.SetGlobalFloatArray(Id("_TreeHalfW"), hw);
+            Shader.SetGlobalFloat(Id("_TreeHalfWMax"), Kit.HalfWMax);
         }
 
         /// <summary>TreeKit.hlsl's bands 4: the shrubs' own; 5 and 6: LOD0's full cards and its one-quad cards past the mid edge</summary>
@@ -376,6 +379,7 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalVector(Id("_TreeBand2"), V(band2));
             Shader.SetGlobalVector(Id("_TreeBand3"), V(band3));
             // the far draws' second vertex stage, SSAO's prepass, buys no pixel (TreeBands.InSsaoPrepass); band 0 draws only shadows
+            Shader.SetGlobalFloat(Id("_TreeSsaoDepth"), ssaoDepth);
             Prepass(NearMat, bandNear); Prepass(MidMat, bandMid); Prepass(1, band1); Prepass(2, band2); Prepass(3, band3);
             Shader.SetGlobalFloat(Id("_TreeThin"), thin);
             Shader.SetGlobalVector(Id("_TreeFarEdge"), new Vector2(b3 - f3, b3));

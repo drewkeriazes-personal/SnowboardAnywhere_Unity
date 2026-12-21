@@ -114,13 +114,14 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     }
     // the drawn size: impostors grow with the stems they stand in for, the thinning and the widening; near crowns lean
     float g = on[3] ? TreeStemGrowth(dxz, t.grow) * TreeThinGrowth(dxz) : 1.0;
-    float h = t.h * g, w = t.r * g * _HalfWMax * (on[3] ? TreeFatMax(dxz) : 1.0) + 2.5;
+    float2 size = TreeDrawSize(t, _HalfWMax, g, on[3] ? TreeFatMax(dxz) : 1.0);
+    float h = size.x, w = size.y;
     float3 c = t.pos + float3(0, h * 0.5, 0);
     float rad = sqrt(h * h * 0.25 + w * w);
     [unroll] for (uint p = 0; p < 6; p++)
         if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
-    // the box the tree is drawn in: the trunk's root under the ground to the impostor frame's top
-    float3 lo = t.pos - float3(w, 1.5, w), hi = t.pos + float3(w, h * 1.04, w);
+    float3 lo, hi;
+    TreeDrawBox(t.pos, size, lo, hi);
     // the coarse test hides most of them for a few loads; a LOD0 tree it lets through gets the finer one
     if (_HizOn > 0.5 && (Hidden(lo, hi, 0) || on[0] && _HizFineLod0 > 0 && Hidden(lo, hi, _HizFineLod0))) return;
     // LOD0 is the full cards to the mid edge and the one-quad cards past it, crossfaded; its shadow stays the full cards
