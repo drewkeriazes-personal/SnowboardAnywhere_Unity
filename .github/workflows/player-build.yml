@@ -51,14 +51,14 @@ jobs:
       - name: Smoke test the player
         shell: powershell
         run: tools/pc-runner/player_smoke.ps1 -Packs C:\Users\Drew\Projects\SA_Unity\packs -Log "$env:RUNNER_TEMP\player.log"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SnowboardAnywhere-win-${{ env.SHORT_SHA }}
           path: |
             trusted/unity/Builds/Windows
             !trusted/unity/Builds/Windows/*DoNotShip*
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: build-log

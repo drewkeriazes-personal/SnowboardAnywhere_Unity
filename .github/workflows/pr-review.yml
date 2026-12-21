@@ -118,7 +118,7 @@ jobs:
 
       # So the reviewer can build and test the plain C# assemblies as evidence (U-01: .NET replaces the TS typecheck).
       - if: steps.round.outputs.mode == 'full' || steps.round.outputs.mode == 'blocking-only'
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
@@ -195,7 +195,7 @@ jobs:
       # BUG-050: keep Claude's full log (tool calls, permission denials) for 7 days
       # so a review that skipped its inline comments can be diagnosed.
       - if: always() && (steps.round.outputs.mode == 'full' || steps.round.outputs.mode == 'blocking-only')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: claude-review-log
           path: ${{ runner.temp }}/claude-execution-output.json
