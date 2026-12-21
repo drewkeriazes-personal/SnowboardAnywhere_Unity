@@ -32,7 +32,7 @@ namespace SnowboardAnywhere.Game.App
             o.HudStill is string path ? new HudStill(path, o.HudStillAt, o.HudStillMode) : null;
 
         /// <summary>the scripted hands: tuck straight down</summary>
-        public void Drive(Sim.Input i) { i.Tuck = true; i.Steer = 0; }
+        public void Drive(Sim.Input i) { i.Tuck = true; i.TuckDepth = 1; i.Steer = 0; }
 
         /// <summary>once a ride frame, after the HUD</summary>
         public void Frame(Hud hud, bool metric, double dt)

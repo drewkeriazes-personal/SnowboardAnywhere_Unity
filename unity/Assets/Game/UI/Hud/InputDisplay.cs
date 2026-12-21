@@ -16,8 +16,6 @@ namespace SnowboardAnywhere.Game.UI
     public sealed class InputDisplay
     {
         const float W = 300, H = 108, STICK_R = 30, LSX = 54, RSX = 246, SY = 50, BAR_W = 104, BAR_Y = 56;
-        /// <summary>TS padCfg's defaults, as RideControls applies them</summary>
-        const float DEAD = 0.18f, TRIG_DEAD = 0.3f;
         static readonly string[] ACTIONS = { "TUCK", "BRAKE", "JUMP", "GRAB" };
         static readonly Color Lit = new Color32(0xfb, 0xbf, 0x24, 255), Blue = new Color32(0x38, 0xbd, 0xf8, 255);
 
@@ -28,7 +26,7 @@ namespace SnowboardAnywhere.Game.UI
 
         // what is drawn this frame
         bool pad;
-        float lx, ly, rx, ry, lt, rt, steer;
+        float dead, trigDead, lx, ly, rx, ry, lt, rt, steer;
         readonly bool[] held = new bool[ACTIONS.Length];
         readonly bool[] buttons = new bool[10];
 
@@ -50,12 +48,16 @@ namespace SnowboardAnywhere.Game.UI
             for (int i = 0; i < ACTIONS.Length; i++) actionText[i] = At(W / 2 - ACTIONS.Length * aw / 2 + i * aw + aw / 2, BAR_Y + 40, 9);
         }
 
-        /// <summary>this frame's input (`i` the rider's, after RideControls), or hide the display</summary>
-        public void Update(bool show, SimInput i, Gamepad gp)
+        /// <summary>
+        /// this frame's input (`i` the rider's, after RideControls) with the stick and trigger dead zones from the
+        /// settings, so the tick sits where the tuck and brake start; or hide the display
+        /// </summary>
+        public void Update(bool show, SimInput i, Gamepad gp, float stickDead, float trigDeadZone)
         {
             if (show != shown) { shown = show; el.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }
             if (!show || i == null) return;
             pad = gp != null;
+            dead = stickDead; trigDead = trigDeadZone;
             if (pad)
             {
                 // the Gamepad API's axes: y down
@@ -92,11 +94,12 @@ namespace SnowboardAnywhere.Game.UI
             var g = ctx.painter2D;
             g.fillColor = new Color(12 / 255f, 16 / 255f, 24 / 255f, 0.55f);
             Round(g, 0, 0, W, H, 12); g.Fill();
-            float dead = pad ? DEAD : 0;
-            Stick(g, LSX, SY, lx, ly, dead, false);
-            Stick(g, RSX, SY, rx, ry, dead, !pad);
-            Trigger(g, 8, lt, pad ? TRIG_DEAD : 0.5f);
-            Trigger(g, W - 16, rt, pad ? TRIG_DEAD : 0.5f);
+            float ring = pad ? dead : 0;
+            Stick(g, LSX, SY, lx, ly, ring, false);
+            Stick(g, RSX, SY, rx, ry, ring, !pad);
+            // a key is all or nothing: its bar's tick is the midpoint, not the trigger setting
+            Trigger(g, 8, lt, pad ? trigDead : 0.5f);
+            Trigger(g, W - 16, rt, pad ? trigDead : 0.5f);
             float mx = W / 2;
             if (pad)
             {
