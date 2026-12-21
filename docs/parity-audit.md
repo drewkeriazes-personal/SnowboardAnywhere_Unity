@@ -2,7 +2,7 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at 47af70c8 (Dec 21, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10), refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422, and refreshed again at 47af70c8 in #677: every row of sections 2 to 5 was re-checked against `main` (each path, `file:line`, member and test it names is on `main`), drifted line numbers became member names, and the rows of closed cards were re-judged. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. In sections 2 to 4 one row is still open, the tree shade map (#716). What is left is mostly in section 5: 19 TS checks and tools are only partly ported, on six open cards (section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. In sections 2 to 4 one row is still open, the tree shade map (#716). What is left in section 5 is one TS tool only partly ported, `treeperf` (#102, section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
@@ -408,7 +408,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `canopycheck` | canopy light | `dn/Trees/CanopyWalkTests.cs` (the walk through `CanopyFollow`: glade edges every 20 m, and Vail's Steep And Deep), `dn/Sky/SkyVectorTests.cs` (the light values) | ported: the walk, at most `Rate` a second, no up and down of its own, settled once it stops; its three stills with luma are the compare spots' (register) | CI; PC on Vail | #734 |
 | `rockgripcheck` | drawn rock rides as rock | `ST/RockGripCheckTests.cs` (Vail); the sampler bit for bit in `ST/TerrainFieldTests.cs` | ported: TS's 6 m scan 700 m round Vail's start finds the steepest face with no mask rock (57 deg) and an open 18 deg slope, and its three checks pass (the face rides as rock at half grip, the slope as snow with no rock) | CI for the sampler; PC on Vail | #736 |
 | `ridecheck` | streaming, same ride twice | `dn/EngineFree/RideCheckTests.cs`; `G/Ride/Tests/TraceRideTests.cs`, `G/Ride/Editor/RideCheck.cs` | ported, plus a cold run: TS's 25 s tuck from the start through `RideSession` on a streaming pack, a cold run on an empty pack and two restarts, the same every frame in TS's 20 fields, no coarse steps, no failed tile (`RideSession.Surround` loads the 3 x 3 tiles under the rider synchronously, so the cold run shows a fresh session rides as a restart, not that tile arrival order is harmless); top speed and tiles loaded logged (tile arrival times: the `-perf` report) | CI on synth; PC on Vail | #736 |
-| `liftunloadcheck`, `liftboardcheck`, `gondolacheck` | lifts | `ST/LiftRideTraceTests.cs`, `LiftTowerTests`, `dotnet/SnowboardAnywhere.Lifts.Tests/LiftRideSessionTests.cs`, `G/App/Tests/LiftRideTests.cs` | partly: the sim's ride from a fixture, and the production ride's board, carry, skip and unload on one lift; the chair and the gondola's bench and rack: `RiderChairTests`. Not the unload rules on every lift, the strap key and picker keys, or the gondola's eyes and spray | CI; PC | #732 |
+| `liftunloadcheck`, `liftboardcheck`, `gondolacheck` | lifts | `dotnet/SnowboardAnywhere.Lifts.Tests/LiftUnloadTests.cs`, `LiftRideSessionTests.cs`, `dotnet/SnowboardAnywhere.Ride.Tests/LiftKeysTests.cs`, `LiftPickTests.cs`, `G/UI/Settings/Tests/LiftPickerNavTests.cs`, `G/App/Tests/GondolaRideTests.cs`, `ST/LiftRideTraceTests.cs` | ported: the unload rules on every chairlift and gondola (`LiftUnloadTests`: synth in CI, its chair also as a gondola; vail's 21 chairs and 2 gondolas on the PC); the zone, the ring, the corral and `-boardRange` (`LiftRideSessionTests`); the strap key in the zone and E on foot (`LiftKeysTests.TheStrapKeyInTheZoneUnstrapsAndEStrapsInAndBoards`); the picker's Down and Esc (`LiftPickerNavTests`); the gondola's eyes, chase and spray (`GondolaRideTests`); the cabin, bench and rack (`RiderChairTests`, `RiderSeatedTests`, `SeatedLiftTests`) | CI; PC | #732 |
 | `mazecheck` | lift-line mazes | `LiftTowerTests` | not determined | PC | |
 | `mountaincheck` | 3D map, drop zones | `MapKeysTests`, `DropZoneTests` | ported in substance | PC | |
 | `outruncheck` | the chase | `OutrunRunTests`, `StillsTests` | ported, and stronger: frame parity with a TS run | PC | #296 |
@@ -606,14 +606,10 @@ Not determined by this audit: whether `mazecheck`'s cases are covered by `LiftTo
 
 The refresh at 47af70c8 (#677) found every row of the nine cards above done, and filed five cards for the TS checks and tools that are still partly ported, four of whose rows named a closed card (#470, #294, #169, #260) and thirteen none, so the compass (`tools/office/parity.mjs`) can count them.
 
-**What stands between this page and sign-off**, at 47af70c8 (15 rows, all on open cards; #734's five are done):
+**What stands between this page and sign-off**, at 47af70c8 (2 rows, both on open cards; #734's five, #735's six, #733's four, #736's two and #732's one are done):
 
 | Card | Rows | What |
 | --- | --- | --- |
-| #735 FEAT-813 | 6 | Camera, lens and rider checks past stills: `glancecheck`, `lenscheck`, `switchcheck`, `aerial` and `views`, `brakeshot` and `carveshot`, `rider` |
-| #733 FEAT-811 | 4 | Menu, favorites, save export and get pack checks: `menucheck` label by label, `favoritescheck`, `saveexportcheck`, `getpackcheck` |
-| #736 FEAT-814 | 2 | Riding checks: `rockgripcheck` on Vail, `ridecheck`'s same ride twice |
-| #732 FEAT-810 | 1 | Lift checks: `liftunloadcheck` on every lift, `liftboardcheck`'s keys, `gondolacheck`'s eyes and spray |
 | #716 FEAT-796 | 1 | The tree shade map (section 4) |
 | #102 FEAT-479 | 1 | `treeperf`: the trees' own draw calls and triangles |
 

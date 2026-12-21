@@ -141,6 +141,27 @@ namespace SnowboardAnywhere.Lifts.Tests
             Assert.True(_session.OnLift, "in the lift line, 35 m out (past the ring, inside the maze reach): boards");
         }
 
+        /// <summary>-boardRange 40 (GameOptions.BoardRange, which RideScene.Lifts sets on the ride) widens the ring</summary>
+        [Test]
+        public void AWiderBoardRangeBoardsFurtherOut()
+        {
+            _session.Lift.boardRange = 40;
+            AtTheRing(35);
+            Tick(e: true);
+            Assert.True(_session.OnLift, "35 m out, inside a 40 m ring: boards");
+        }
+
+        /// <summary>a ring smaller than the corral still lets its back end board: the search reaches the maze at any range</summary>
+        [Test]
+        public void ASmallBoardRangeStillBoardsTheCorral()
+        {
+            _session.Lift.boardRange = 8;
+            _session.Lift.gate = (l, x, y) => l == _express;
+            AtTheRing(35);
+            Tick(e: true);
+            Assert.True(_session.OnLift, "the corral 35 m back boards with an 8 m ring");
+        }
+
         [Test]
         public void ESkipsToTheTop()
         {
