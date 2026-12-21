@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Game.EditorTests
         }
 
         /// <summary>three frames, so the occlusion runs on a depth drawn under the setting being shot</summary>
-        static Texture2D Shoot(Camera cam, RenderTexture rt, TreeRenderer trees, out long[] drawn)
+        internal static Texture2D Shoot(Camera cam, RenderTexture rt, TreeRenderer trees, out long[] drawn)
         {
             trees.Tick(cam.transform.position);
             Object.DestroyImmediate(StillCapture.Render(cam, rt));

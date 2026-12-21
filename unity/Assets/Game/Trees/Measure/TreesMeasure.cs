@@ -57,7 +57,10 @@ namespace SnowboardAnywhere.Game.Trees.Measure
             after.Apply(trees);
             var passes = new List<Pass> { new Pass("after", true, after) };
             if (Args.Get("-before") is string b)
-                passes.Add(new Pass("before", true, after.With(new CommandArgs(b.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)))));
+            {
+                var words = b.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                passes.Add(new Pass("before", true, after.With(new CommandArgs(words))));
+            }
             passes.Add(new Pass("off", false, after));
             trees.density = (float)Args.Number("-density", trees.density); // the Trees setting (U-46: 0.6 Medium draws the clumps)
             var stream = PackStream.Open(RunOptions.Current.PackOr("vail"));
@@ -136,7 +139,8 @@ namespace SnowboardAnywhere.Game.Trees.Measure
             public void Apply(TreeRenderer t) { t.occlusion = occlusion; t.midCards = midCards; t.ssaoReach = ssaoReach; t.ssaoDepth = ssaoDepth; }
         }
 
-        /// <summary>one of a view's passes, measured in turns with the others: the trees with the run's switches, with -before's, or none</summary>
+        /// <summary>one of a view's passes, measured in turns with the others: the trees under the run's switches, under
+        /// -before's, or none</summary>
         sealed class Pass
         {
             public readonly string Name;
