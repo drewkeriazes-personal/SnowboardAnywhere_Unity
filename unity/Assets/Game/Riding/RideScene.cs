@@ -477,6 +477,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public void EndFrame(double dt)
         {
+            _riderSounds.listenerCanopy = Trees.Canopy;
             _sounds.Step(dt);
             _soundsFrame = Time.frameCount;
             var r = Session.Rider;

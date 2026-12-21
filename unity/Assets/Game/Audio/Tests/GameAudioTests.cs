@@ -44,6 +44,8 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             try
             {
                 var rs = go.AddComponent<RideSounds>();
+                // the Editor's audio thread would call Fill on the playing source too, racing the test's calls on one synth
+                rs.enabled = false;
                 rs.Init();
                 Assert.That(go.GetComponent<AudioSource>().outputAudioMixerGroup, Is.SameAs(GameMixer.Group("SFX")));
                 var r = new Rider(null, null) { Speed = 18, OnGround = true, EdgeAngle = 0.6 };
@@ -61,6 +63,47 @@ namespace SnowboardAnywhere.Game.Audio.Tests
                 Debug.Log($"GameAudioTests: 1 s at 18 m/s on edge, rms {rms:F4}");
                 Assert.That(rms, Is.GreaterThan(0.01));
                 Assert.That(rms, Is.LessThan(0.5));
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        /// <summary>
+        /// In a closed stand the tail makes left and right differ; a mono output gets their mean and a 5.1 one
+        /// left and right on its first two channels and the mean on the rest
+        /// </summary>
+        [Test]
+        public void RideSoundsFillStereoMonoAndSurround()
+        {
+            var go = new GameObject("RideSounds");
+            try
+            {
+                var rs = go.AddComponent<RideSounds>();
+                // the Editor's audio thread would call Fill on the playing source too, racing the test's calls on one synth
+                rs.enabled = false;
+                rs.Init();
+                var r = new Rider(null, null) { Speed = 18, OnGround = true, EdgeAngle = 0.6 };
+                rs.sounds = new RiderSounds(r) { listenerCanopy = 1 };
+                var stereo = new float[1024 * 2];
+                bool wide = false;
+                for (int f = 0; f < 60; f++)
+                {
+                    rs.Step(1 / 60.0);
+                    rs.Fill(stereo, 2);
+                    for (int i = 0; i < 1024; i++) wide |= stereo[2 * i] != stereo[2 * i + 1];
+                }
+                Assert.That(wide, Is.True, "the forest tail is stereo");
+                var six = new float[512 * 6];
+                rs.Fill(six, 6);
+                for (int i = 0; i < 512; i++)
+                {
+                    float mid = 0.5f * (six[6 * i] + six[6 * i + 1]);
+                    for (int c = 2; c < 6; c++) Assert.That(six[6 * i + c], Is.EqualTo(mid), $"channel {c} at {i}");
+                }
+                var mono = new float[512];
+                rs.Fill(mono, 1);
+                double sum = 0;
+                foreach (var x in mono) sum += x * x;
+                Assert.That(sum, Is.GreaterThan(0), "a mono output still sounds");
             }
             finally { Object.DestroyImmediate(go); }
         }

@@ -108,6 +108,17 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(Args("-" + name + "=1").Warnings.Single(), Does.Contain("takes no value"));
         }
 
+        [Test]
+        public void NoForestSoundIsALiveFlag()
+        {
+            Assert.That(Args().NoForestSound, Is.False, "the forest is on by default");
+            var o = Args("-noforestsound");
+            Assert.That(o.Warnings, Is.Empty);
+            Assert.That(o.NoForestSound, Is.True);
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "noforestsound").Live, Is.True,
+                "the A/B is flipped from the console mid-ride");
+        }
+
         [TestCase("snowdepth", "1.5", 1.5)] [TestCase("clumpfar", "12000", 12000.0)] [TestCase("lod0", "400", 400.0)] [TestCase("shadowsize", "2048", 2048.0)]
         [TestCase("yetiodds", "1", 1.0)] [TestCase("yetiodds", "5", 1.0)] [TestCase("yetiodds", "-2", 0.0)] [TestCase("boardRange", "40", 40.0)]
         [TestCase("pitch", "-9.6", -9.6)] [TestCase("fov", "63.5", 63.5)] [TestCase("eye", "200", 200.0)]
