@@ -434,7 +434,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | TS tool | Unity replacement | Coverage | Card |
 | --- | --- | --- | --- |
 | `shoot_spots` | `tools/unity_spots.mjs`, `G/Editor/StillCapture.cs` | ported | #66 |
-| `compare` | `tools/unity_spots.mjs --ts`, `tools/side_stacks.py` | partly: TS over Unity, no build against build slider | #260 |
+| `compare` | `tools/unity_spots.mjs --ts`, `tools/side_stacks.py`; build against build or pack against pack sliders: `tools/forest_check.mjs` (`--a`, `--b`, `--a-packs`, `--b-packs`), with the crown cover round each view | done for the forest check's views (`test_forest_check.py`); another spot's build against build slider is not built | #260 |
 | `shoot`, `shoot_features` | `RideCheck.cs`, `RideStillsTests`, StillCapture's feature steps | partly | #172 |
 | `aerial`, `views`, `views-ao.json`, `views-rock.json`, `views-rock-close.json`, `views-snow.json` | `StillCapture.Run` with a pose | partly: one pose per call, no view lists | |
 | `cishot`, `cishot_diff` | `tools/perf_budgets.mjs` for the scene budgets, on the PC; `RidePlayTests` fails on a logged error; `G/Editor/Tests/ShaderCompileTests.cs` (every project shader compiles without an error; 3 warnings printed, #473) | ported; the stills diff is not needed (the compare spots and the GPU round) | #473 |
