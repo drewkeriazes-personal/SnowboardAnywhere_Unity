@@ -34,10 +34,15 @@ namespace SnowboardAnywhere.Game.App
             string file = Path.Combine(dir, name);
             File.WriteAllText(file, json);
             ghosts.Add(name);
-            // LF on every OS, as the file is in git; Newtonsoft indents with Environment.NewLine
-            File.WriteAllText(indexFile, index.ToString(Formatting.Indented).Replace("\r\n", "\n") + "\n");
+            File.WriteAllText(indexFile, Pretty(index));
             return file;
         }
+
+        /// <summary>
+        /// two-space JSON with LF endings on every OS, as the attract files are in git (TS JSON.stringify(v, null, 2) + "\n");
+        /// Newtonsoft indents with Environment.NewLine
+        /// </summary>
+        internal static string Pretty(JToken t) => t.ToString(Formatting.Indented).Replace("\r\n", "\n") + "\n";
 
         /// <summary>
         /// one past the highest take-n listed or on disk, so a number is never reused once its file is moved out

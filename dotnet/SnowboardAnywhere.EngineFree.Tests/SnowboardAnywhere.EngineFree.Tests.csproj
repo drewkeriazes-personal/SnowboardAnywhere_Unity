@@ -12,6 +12,8 @@
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/App/MusicFlow.cs" />
     <Compile Include="../../unity/Assets/Game/App/TakeFiles.cs" />
+    <Compile Include="../../unity/Assets/Game/App/MenuShotFiles.cs" />
+    <Compile Include="../../unity/Assets/Game/App/EyeShotFiles.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/BuildingMesh.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Earcut.cs" />
     <Compile Include="../../unity/Assets/Game/Buildings/Shelters.cs" />
@@ -55,6 +57,7 @@
     <Compile Include="../../unity/Assets/Game/Snow/TrackRing.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/TrackSection.cs" />
     <Compile Include="../../unity/Assets/Game/World/EyePose.cs" />
+    <Compile Include="../../unity/Assets/Game/World/EyeWalk.cs" />
     <Compile Include="../../unity/Assets/Game/World/PackStream.cs" />
     <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
     <Compile Include="../../unity/Assets/Game/World/RecordCells.cs" />
