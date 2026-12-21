@@ -122,15 +122,18 @@ namespace SnowboardAnywhere.Game.Trees.Kit
     }
 
     /// <summary>
-    /// The hours the trees have shed since it last snowed in the session: none until it snows, 0 while it snows (storm or
-    /// flurries), then real seconds x 12 (an hour every 5 minutes), so a storm that ends while riding sheds in a session's time.
+    /// The day hours the trees have shed since it last snowed in the session: none until it snows, 0 while it snows (storm
+    /// or flurries), then the day hours each frame advances. The ride passes <see cref="StandInHoursPerSecond"/> x its
+    /// seconds until a running game clock gives the day hours a frame moves.
     /// </summary>
     public sealed class StormClock
     {
-        public const double HoursPerSecond = 12 / 3600.0;
+        /// <summary>shortcut: day hours a real second while the day's clock stands still (an hour every 5 minutes, the
+        /// research doc's session rule); the running game clock replaces it</summary>
+        public const double StandInHoursPerSecond = 12 / 3600.0;
 
         public double Hours { get; private set; } = double.PositiveInfinity;
 
-        public double Step(bool snowing, double dt) => Hours = snowing ? 0 : dt > 0 ? Hours + dt * HoursPerSecond : Hours;
+        public double Step(bool snowing, double dayHours) => Hours = snowing ? 0 : dayHours > 0 ? Hours + dayHours : Hours;
     }
 }

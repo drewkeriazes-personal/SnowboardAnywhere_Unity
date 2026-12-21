@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.TreeKit.Tests
             var clock = new StormClock();
             Assert.That(clock.Step(false, 1), Is.EqualTo(double.PositiveInfinity), "no storm yet: the hour rule");
             clock.Step(true, 1);
-            for (int t = 0; t < 300; t++) clock.Step(false, 1);
+            for (int t = 0; t < 300; t++) clock.Step(false, StormClock.StandInHoursPerSecond);
             Assert.That(clock.Hours, Is.EqualTo(1).Within(1e-9), "five minutes is an hour of shedding");
             double session = Keep(SnowDay.mid, 16, 1, since: clock.Hours), night = Keep(SnowDay.mid, 16, 1);
             Assert.That(session, Is.GreaterThan(5 * night).And.LessThan(0.9),

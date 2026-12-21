@@ -193,7 +193,7 @@ namespace SnowboardAnywhere.Game.Riding
         void GrowSnow(double dt)
         {
             _snowCover = DaySnow.Grow(_snowCover, _cover, dt);
-            _sinceSnow.Step(DaySnow.Storm(_cover) > 0, dt);
+            _sinceSnow.Step(DaySnow.Storm(_cover) > 0, dt * StormClock.StandInHoursPerSecond);
             if (_snowCover != _snowpackCover) ApplySnowpack();
         }
 
