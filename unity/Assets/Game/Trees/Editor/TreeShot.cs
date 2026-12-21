@@ -184,7 +184,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             {
                 float dir = side == 0 ? -1 : 1; // the camera south, then north of the line
                 s.Grid.transform.position = new Vector3(0, y0, -dir * 12);
-                s.Rider.transform.position = new Vector3(-(n + 0.5f) * 6, y0 + 0.9f, 0);
+                s.Rider.transform.position = new Vector3(-59, y0 + 0.9f, 0); // beside the first tree, inside the frame's 62.5 m
                 for (int v = 0; v < TreeSpecies.Variants; v++)
                 {
                     Place(s, InstanceLayer.Tree, Enumerable.Range(0, n).Select(sp => Tree(s, sp, v, (sp - (n - 1) / 2.0) * 12, 0, z, Height[sp])).ToArray());
@@ -245,6 +245,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             const int StripH = 300;
             var o = new Texture2D(W, StripH * depths.Length, TextureFormat.RGB24, false);
             var species = ShippedContract.Value.Species;
+            // the shrubs' band is a live Shrubs' to set (Shrubs.ShowBand); here every shrub is in it
+            Shader.SetGlobalVector("_ShrubBand", new Vector4(-2, -1, 1e8f, 1e8f + 1));
             for (int k = 0; k < depths.Length; k++)
             {
                 var row = new List<TreeGpu>();
