@@ -49,7 +49,17 @@ Past where the drawn trees thin out, the far forest is TS's FEAT-292, BUG-142 an
   - `_TerrainTreeReach` (uLiftNear: the clumps' far edge, or the impostors' reach)
   - `_TerrainStemReach` (uStemReach)
   - `_TerrainClump` (uClump: near, fade, the clumps' canopy share 0.7, on; in the clump band the ground lays only the timber the clumps miss)
-  - `_TerrainTreeEnd` (uTreeEnd; read only by the shade map's tree shadows, not ported yet)
+  - `_TerrainTreeEnd` (uTreeEnd; the shade map's tree shadows end with the trees)
+  - `_TerrainShadeNear` (TS `setTreeShadeGate`): where the shade map takes over from the real shadow map, below
+
+## Tree shade map (FEAT-796, TS FEAT-171 and FEAT-168)
+
+Past the real shadow map the snow under a forest still carries each tree's shadow. `TreeShade` (owned by `TreeRenderer`, wired in `TreeRenderer.Shade.cs`) draws every loaded tree's shadow from above into an R8 array, one layer per nested square round the camera (half-widths 512, 1024 and 2048 m at `shadeSize` px: 2048, so 0.5, 1 and 2 m texels; 1024 on `-lowgfx`, set by `RideScene`; 0 for none). Each shadow is one quad with a cone's outline (the crown-base disc joined to the tip's shadow, `Resources/TreeShade.shader`), from the tree's height, drawn crown and species (`Species.CrownBase`; bare aspen, bare hardwood and snags let more sun through), stretched along its length by the ground's slope from a 20 m height grid per cell (`Pack.DemHeight`, read on the pool with the cell's staging). The overlap keeps the darker shadow (max blend).
+
+- **Redraw** (`TreeShadeLayers`, engine-free, `TreeShadeLayersTests` in `dotnet/SnowboardAnywhere.Trees.Tests`): a layer redraws when the camera has moved a fifth of its half-width, when the sun has turned 0.25 degrees, or when a cell of trees within 400 m of it arrives, leaves or regenerates; at most one layer a tick, finest first, centred on its texel grid; nothing with the sun under 0.02. A layer counts for the terrain only once drawn.
+- **The terrain** (`Terrain/Shaders/TerrainTreeShade.hlsl`) reads the layer whose texel is about a pixel on the ground and takes `0.85 x shade` off the direct sun only, so the blue sky fill stays. Where the map does not reach it steps 8 times toward the sun through the 4 m map of where trees stand (B of `TreeCover`'s coarsest level with crowns, `_TerrainTreeMap`; over the contract's `shadowH`, capped at 48 m), only once one of its cells is under 2 to 3 pixels. None in flat light or on the canopy.
+- **Handover** (`TreeShadeLayers.Gate`, `_TerrainShadeNear`): the map fades in where the real tree shadows end, the first of LOD1's edge and URP's shadow distance (over URP's own cascade border share); the cull's caster reach (`CasterReach`, the shadow distance plus 20 m) is the same number. With no real shadows (the Shadows setting, the sun's shadows or `castShadows` off) from 200 m, full by 320 m, as TS.
+- `TreeShadeGpuTests` (edit mode, on the GPU) checks the shadow lands away from the sun, north up as the terrain reads it, and that the darker shadow wins. The perf run times it as `TerrainTerm.TreeShade`.
 
 `fixtures/trees/clumps.json` (`tools/trees/clump_vectors.mjs`, usage in its header) holds TS's stand mix, frames, patches, 2,000 cover reads and the clumps of 9 blocks round `blue-sky-the-divide`. `ClumpVectorTests` checks them (needs `SBA_PACKS` for vail). `StillCapture -density 0.6` shoots at TS Medium, where the clumps draw, and `-treedump` adds the clump atlases. `TreesMeasure` takes `-density` too.
 
