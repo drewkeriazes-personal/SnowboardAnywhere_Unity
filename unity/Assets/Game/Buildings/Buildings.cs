@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 col[i] = new Color(m.col[3 * i], m.col[3 * i + 1], m.col[3 * i + 2]);
             }
             // TS winds counter-clockwise seen from outside in a right-handed frame; Unity is left-handed (z north), so each
-            // triangle's last two indices swap (as ChunkTerrain)
+            // triangle's last two indices swap (as the terrain's ChunkMesh)
             var idx = new int[m.idx.Count];
             for (int t = 0; t < idx.Length; t += 3) { idx[t] = m.idx[t]; idx[t + 1] = m.idx[t + 2]; idx[t + 2] = m.idx[t + 1]; }
             var mesh = new Mesh { name = name, indexFormat = n > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16, vertices = v, normals = nor, colors = col };

@@ -251,7 +251,6 @@ namespace SnowboardAnywhere.Options.Tests
         /// <summary>
         /// FEAT-488: no code outside Game/Options looks up a game option by its name on the command line (CommandArgs'
         /// Get, Has and Number, or an index into Environment.GetCommandLineArgs()); it reads RunOptions.Current.
-        /// Assets/Spike is left to #158.
         /// </summary>
         [Test]
         public void NoOptionIsParsedOutsideOptions()
@@ -265,7 +264,7 @@ namespace SnowboardAnywhere.Options.Tests
             foreach (var file in Directory.EnumerateFiles(assets, "*.cs", SearchOption.AllDirectories))
             {
                 string rel = Path.GetRelativePath(assets, file).Replace('\\', '/');
-                if (rel.StartsWith("Spike/") || rel.StartsWith("Game/Options/")) continue;
+                if (rel.StartsWith("Game/Options/")) continue;
                 foreach (Match m in lookup.Matches(File.ReadAllText(file)))
                     if (names.Contains(m.Groups[1].Value)) found.Add($"{rel}: -{m.Groups[1].Value}");
             }

@@ -1,6 +1,5 @@
 // FEAT-442 (U-53): the buildings, vertex-coloured (TS MeshStandardMaterial with vertexColors, roughness 0.85, no metal):
-// sun with the main light's shadow plus a flat sky fill, and aerial haze toward the sky colour with distance, as the
-// spike terrain lights the snow, so the two sit together in a still until U-42 and U-56 bring the real terrain and sky.
+// sun with the main light's shadow plus a flat sky fill, and aerial haze toward the sky colour with distance.
 Shader "SnowboardAnywhere/Buildings"
 {
     Properties
@@ -28,7 +27,7 @@ Shader "SnowboardAnywhere/Buildings"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            // U-14's shadows pass (SpikeMeasure -tslike): the main light's shadow map, when URP renders one
+            // the main light's shadow map, when URP renders one
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"

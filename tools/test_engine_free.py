@@ -18,7 +18,7 @@ EXEMPT = {
 }
 # Engine-free files that still hold a mutable static, each with the card that removes it.
 KNOWN_STATICS = {}
-SKIP_DIRS = ("/Tests/", "/Editor/", "/PlayModeTests/", "/EditModeTests/", "/Spike/")
+SKIP_DIRS = ("/Tests/", "/Editor/", "/PlayModeTests/", "/EditModeTests/")
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 # a static field that is not readonly or const, a static event, or a static property with a setter;
 # [ThreadStatic] scratch buffers are allowed
