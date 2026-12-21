@@ -150,12 +150,12 @@ namespace SnowboardAnywhere.Game.Trees
             if (!subscribed) { RenderPipelineManager.beginCameraRendering += OnCamera; subscribed = true; }
         }
 
-        /// <summary>where the cells stream round from the next tick: the ride's focus and its look-ahead point (pack m)</summary>
         /// <summary>the day's snow on the boughs (<see cref="TreeSnowDay.OfDay"/>), drawn from the next frame</summary>
         public void SetSnow(in TreeSnowState s) =>
             (snowLoad, snowStorm, snowKeep, snowMelt, snowGhost) =
                 ((float)s.Load, (float)s.Storm, (float)s.Keep, (float)s.Melt, (float)s.Ghost);
 
+        /// <summary>where the cells stream round from the next tick: the ride's focus and its look-ahead point (pack m)</summary>
         public void SetStreamPoints(double x, double y, double aheadX, double aheadY) =>
             (streamX, streamY, this.aheadX, this.aheadY) = (x, y, aheadX, aheadY);
 

@@ -194,6 +194,7 @@ namespace SnowboardAnywhere.Game.App
                 _hud.Toast, _scene.Chase != null ? _scene.Chase.Audio : null, _scene.Puffs);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             _replays.Record(Session);
+            _scene.RecordingClock = () => _replays.Recording.t;
             return Session;
         }
 

@@ -1,33 +1,99 @@
 using System;
 using SnowboardAnywhere.Game.Audio;
+using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Game.Sky;
 using SnowboardAnywhere.Game.Trees;
+using SnowboardAnywhere.Game.Trees.Kit;
+using SnowboardAnywhere.Game.World;
+using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Riding
 {
-    /// <summary>The wind over the canopy and the forest's sounds that hear it, stepped once an unpaused frame</summary>
+    /// <summary>
+    /// The wind over the canopy, the flakes that drift on it and the forest's sounds that hear it (stepped once an unpaused
+    /// frame), and the trees near the rider letting go of their snow on its gusts
+    /// </summary>
     public sealed partial class RideScene
     {
         /// <summary>the wind over the trees, on the ride's clock in every weather</summary>
         readonly WindClock _wind = new WindClock();
+        /// <summary>null with -noforestsound, so the A/B carries none of their cost</summary>
         ForestSounds _forest;
         /// <summary>the rider's 1 m canopy eased like the light's, for a pack with no canopy grid</summary>
         readonly CanopyFollow _riderCanopy = new CanopyFollow();
+        /// <summary>the stand at the rider last frame, 0 open .. 1 closed</summary>
+        double _stand;
+        /// <summary>
+        /// the wind clock's time less the replay clock's, kept from the last live frame so a replay reads the swell the ride had
+        /// </summary>
+        double _windOffset;
+        /// <summary>the storm's load on the trees and the midday warmth that drops it (set with the day's snow)</summary>
+        double _treeStorm, _treeWarmth;
+
+        /// <summary>
+        /// the replay clock in a live ride: the recording's time (RideFlow sets it); null drops no snow off the trees by itself
+        /// </summary>
+        public Func<double> RecordingClock { get; set; }
 
         void BuildForest()
         {
-            _forest = Child<ForestSounds>("Forest sounds");
             _wind.ForcedSpeed = _options.WindSpeed;
+            _vfx.Snow.Clock = _wind; // the flakes drift on the gust the trees sound
+            ApplyForestSound();
         }
 
-        /// <summary>the stand at the listener: the 10 m canopy the light is at, or 0.8 of the eased 1 m canopy where that is more</summary>
+        /// <summary>
+        /// -noforestsound, live: the forest on the rider's own sounds (the shelf and the tail) and the forest's own sounds (ear
+        /// wind, sough, creaks), built or dropped; the wind clock still runs for the flakes
+        /// </summary>
+        void ApplyForestSound()
+        {
+            bool on = !_options.NoForestSound;
+            _sounds.Audio.Forest = on;
+            if (on == (_forest != null)) return;
+            if (on)
+            {
+                _forest = Child<ForestSounds>("Forest sounds");
+                return;
+            }
+            Destroy(_forest.GetComponent<AudioSource>().clip);
+            Destroy(_forest.gameObject);
+            _forest = null;
+        }
+
+        /// <summary>the stand at the listener (ForestMix.Stand), from the 10 m canopy the light is at and the eased 1 m canopy</summary>
         void ForestFrame(double dt)
         {
+            _wind.Advance(dt);
             var r = Session.Rider;
             double near = _riderCanopy.Update(r.Surface.Canopy, dt, r.X, r.Y);
-            double stand = Math.Max(Trees.Canopy, 0.8 * near);
-            _wind.Advance(dt);
-            _forest.Step(dt, stand, _wind.Speed(_cover), _wind.Gust);
+            _stand = ForestMix.Stand(Trees.Canopy, near); // the tree unloads read it, with or without the forest sounds
+            _forest?.Step(dt, _stand, _wind.Speed(_cover), _wind.Gust, Trees.snowLoad);
+        }
+
+        /// <summary>
+        /// After the frame's tree snow: a tree near the rider may let go of its snow (TreeUnload), rolled on the replay
+        /// clock <paramref name="clock"/>, with its thump in the ride sounds. Live frames keep the wind clock's offset from it.
+        /// </summary>
+        void UnloadFrame(in BrushRider r, double clock, bool live)
+        {
+            if (double.IsNaN(clock) || _cam == null) return;
+            if (live) _windOffset = _wind.Time - clock;
+            var cam = _cam.transform;
+            var (cx, cy, cz) = WorldFrame.ToPack(cam.position);
+            var (fx, fy, _) = WorldFrame.DirToPack(cam.forward);
+            double fl = Math.Sqrt(fx * fx + fy * fy);
+            var (east, north) = WindClock.Drift(clock + _windOffset);
+            double wind = _wind.Speed(_cover), drift = Math.Sqrt(east * east + north * north);
+            var f = new TreeUnload.Frame
+            {
+                Clock = clock, Stand = _stand, Storm = _treeStorm, Warmth = _treeWarmth, Rate = _options.Unload ?? 1,
+                Gust = TreeUnload.GustOf(_wind.SwellSpeed(clock + _windOffset)),
+                WindEast = drift > 0 ? east / drift * wind : 0, WindNorth = drift > 0 ? north / drift * wind : 0,
+                RiderX = r.X, RiderY = r.Y, RiderZ = r.Z, CameraX = cx, CameraY = cy, CameraZ = cz,
+                ViewEast = fl > 1e-6 ? fx / fl : 0, ViewNorth = fl > 1e-6 ? fy / fl : 0,
+            };
+            if (_shed.Unload(f, out var e)) _sounds?.TreeUnload(e.Distance, e.Thump, e.Bomb);
         }
     }
 }

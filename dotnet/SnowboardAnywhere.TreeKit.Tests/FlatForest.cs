@@ -41,6 +41,16 @@ namespace SnowboardAnywhere.TreeKit.Tests
             return best < double.PositiveInfinity;
         }
 
+        public void TreesNear(double x, double y, double r, CrownHit o, Action<CrownHit> visit)
+        {
+            foreach (var t in Trees)
+            {
+                if (Math.Abs(t[1] - x) > r || Math.Abs(t[2] - y) > r) continue;
+                o.Set(t[1], t[2], t[3], t[4], t[5], (int)t[0], 0, 0, 0);
+                visit(o);
+            }
+        }
+
         public bool CrownContact(double x, double y, double z, CrownHit o)
         {
             double best = 0;

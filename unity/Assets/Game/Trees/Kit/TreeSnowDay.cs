@@ -59,15 +59,30 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         public static TreeSnowState OfDay(double newSnow, SnowDay day, int month, double hour, double clear,
             double wind = ReferenceWind, double sinceStorm = double.PositiveInfinity)
         {
-            double w = WinterDepth(month) * (day == SnowDay.spring ? 0.6 : 1);
-            double baseLoad = BaseLoad(day) * (0.4 + 0.6 * w);
-            double storm = (1 - baseLoad) * TreeBrush.Clamp01(newSnow * 1.5);
-            double warm = day == SnowDay.spring ? 0.9 : day == SnowDay.mid ? 0.45 : 0.2;
+            double storm = StormLoad(newSnow, day, month), warm = Warm(day);
             double sun = TreeBrush.Smooth(10.5, 15, hour) * (1 - TreeBrush.Smooth(17, 19, hour) * 0.3);
             double melt = TreeBrush.Clamp01(warm * sun * clear * (1 - newSnow));
-            double ghost = day == SnowDay.spring ? 0 : TreeBrush.Smooth(0.55, 0.95, w);
-            return new TreeSnowState(baseLoad + storm, storm, KeepAt(hour, warm * clear, wind, sinceStorm), melt, ghost);
+            double ghost = day == SnowDay.spring ? 0 : TreeBrush.Smooth(0.55, 0.95, WinterDepth(month));
+            return new TreeSnowState(BaseLoad(day, month) + storm, storm, KeepAt(hour, warm * clear, wind, sinceStorm), melt, ghost);
         }
+
+        /// <summary>
+        /// the storm's part of the load: what new snow adds over the season's base (0..1, 0 on a day with none). It is the
+        /// part that sheds through the day and unloads in a gust; the frozen-on base holds (docs/research/canopy-snow.md
+        /// section 4).
+        /// </summary>
+        public static double StormLoad(double newSnow, SnowDay day, int month) =>
+            (1 - BaseLoad(day, month)) * TreeBrush.Clamp01(newSnow * 1.5);
+
+        /// <summary>
+        /// the midday warmth that drops loaded snow (0..0.3): late morning to mid-afternoon, under a clear sky, more in
+        /// spring (research section 5's warm term, on the melt's warmth by snow conditions)
+        /// </summary>
+        public static double UnloadWarmth(SnowDay day, double hour, double clear) =>
+            0.3 * Warm(day) * clear * TreeBrush.Smooth(11, 15, hour);
+
+        /// <summary>how warm the day's snow runs by conditions (TS treeSnowState's `warm`)</summary>
+        static double Warm(SnowDay day) => day == SnowDay.spring ? 0.9 : day == SnowDay.mid ? 0.45 : 0.2;
 
         /// <summary>
         /// the share of the storm's load left at `hour`: exp(-K), K the wind and cold rate times the hours it has shed plus
@@ -93,6 +108,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>how deep in the winter a month is: 1 January to March, 0.7 in December (early season), 0 in summer</summary>
         static double WinterDepth(int month) => month >= 1 && month <= 12 ? WinterByMonth[month - 1] : 0;
         static readonly double[] WinterByMonth = { 1, 1, 1, 0.75, 0.4, 0.15, 0, 0, 0, 0.15, 0.6, 0.7 };
+
+        /// <summary>the season's base load before any new snow, deeper in mid-winter (less so in spring)</summary>
+        static double BaseLoad(SnowDay day, int month) =>
+            BaseLoad(day) * (0.4 + 0.6 * WinterDepth(month) * (day == SnowDay.spring ? 0.6 : 1));
 
         /// <summary>the load on the trees at the base of the season, before any new snow</summary>
         static double BaseLoad(SnowDay day) => day == SnowDay.fresh ? 0.55 : day == SnowDay.spring ? 0.12 : 0.35;

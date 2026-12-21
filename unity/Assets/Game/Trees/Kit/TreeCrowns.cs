@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 rx - cell.Records[tree * PackReader.RecordFloats], ry - cell.Records[tree * PackReader.RecordFloats + 1]);
         }
 
-        /// <summary>the cells whose trees can reach (x, y) within r m, and stand within z's band</summary>
+        /// <summary>the cells whose trees can reach (x, y) within r m, and stand within z's band (any height when z is NaN)</summary>
         IEnumerable<TreeCell> Near(double x, double y, double z, double r)
         {
             double cs = inst.CellSize;
@@ -66,6 +66,22 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 }
             }
             return best > 0;
+        }
+
+        public void TreesNear(double x, double y, double r, CrownHit hit, Action<CrownHit> visit)
+        {
+            if (inst == null) return;
+            foreach (var c in Near(x, y, double.NaN, r))
+            {
+                var d = c.Records;
+                for (int i = 0, n = c.Count; i < n; i++)
+                {
+                    int o = i * PackReader.RecordFloats;
+                    if (Math.Abs(d[o] - x) > r || Math.Abs(d[o + 1] - y) > r) continue;
+                    hit.Set(d[o], d[o + 1], d[o + 2], d[o + 3], c.Crown[i], c.Species[i], 0, 0, 0);
+                    visit(hit);
+                }
+            }
         }
 
         public bool TrunkAt(double x, double y, double z, double reach, CrownHit hit)

@@ -441,6 +441,7 @@ namespace SnowboardAnywhere.Game.Riding
             DrawRider((float)dt, input.Tuck, input.Grab, seated);
             _vfx.Ride(r, Session.Pose.Position, (float)dt, seated);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing);
+            UnloadFrame(Driver.Brush, RecordingClock?.Invoke() ?? double.NaN, live: true);
             SnowTrail.Frame(_tracks, _deform, r, (float)dt, _prints, seated);
             _riderSounds.tuck = input.Tuck;
             _riderSounds.treeThump = thump;
@@ -451,9 +452,10 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>
         /// A replay or rewind frame, the recording already on the rider (TS RideFrame's `recording` drive): no sim step,
         /// no lift, no tracks or prints; the body and the spray drawn there, the trees shaken without taking their snow,
-        /// and the ride sounds hearing the replayed rider. <paramref name="tuck"/> is the recorded tuck.
+        /// and the ride sounds hearing the replayed rider. <paramref name="tuck"/> is the recorded tuck, <paramref name="at"/>
+        /// the replay clock shown (NaN for none: no tree lets go by itself).
         /// </summary>
-        public void Replayed(double dt, bool tuck)
+        public void Replayed(double dt, bool tuck, double at = double.NaN)
         {
             var r = Session.Rider;
             bool detached = Detached;
@@ -465,6 +467,7 @@ namespace SnowboardAnywhere.Game.Riding
             DrawRider((float)dt, tuck, false, false);
             _vfx.Ride(r, Session.Pose.Position, (float)dt, false);
             double thump = _shed.Step(Driver.Brush, dt, Driver.Brushing, live: false);
+            UnloadFrame(Driver.Brush, at, live: false);
             _riderSounds.tuck = tuck;
             _riderSounds.treeThump = thump;
             _riderSounds.onLift = false;
@@ -477,6 +480,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public void EndFrame(double dt)
         {
+            _riderSounds.listenerCanopy = Trees.Canopy;
             _sounds.Step(dt);
             _soundsFrame = Time.frameCount;
             var r = Session.Rider;

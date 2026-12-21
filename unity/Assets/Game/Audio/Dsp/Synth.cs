@@ -12,7 +12,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
     /// playback rate through resonant bands into a tanh shaper; the stone scrape under them; the powder rumble (triangle)
     /// and the lift hum (sawtooth through a low-pass). The main thread writes `p` (the AudioParam values, float as WebAudio keeps them)
     /// and queues one-shot voices; the audio thread calls Render. Output is the sfx bus before its volume, which the
-    /// Audio Mixer's SFX group applies.
+    /// Audio Mixer's SFX group applies. Beyond TS, the rider's own sounds (every layer but the wind, the
+    /// scrapes, the stone, the rumble, and the one-shots not routed past) go through the self bus, `forest`; the wind,
+    /// the lift hum and routed one-shots go straight out. With the forest off left and right are TS's mono mix.
     /// </summary>
     public sealed class Synth
     {
@@ -24,6 +26,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public const int GRIND = 0, DRAG = 1, SKID = 2;
         const int QUANTUM = 128;
         const float ROCK_QUIET = 1e-3f;
+        /// <summary>the layers off the self bus: the wind at the ears is not the rider's sound</summary>
+        static readonly bool[] Past = { false, false, false, false, false, false, false, true, true, false, false };
 
         static readonly (FilterType type, float f, float q)[] LayerDefs =
         {
@@ -41,6 +45,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public readonly StoneScrape stone;
         /// <summary>which rock the board is on, voicing the stone scrape and the gravel's ring</summary>
         public readonly RockCharacter rock;
+        /// <summary>the self bus: its shelf and the forest tail; its params are `forest.Params`</summary>
+        public readonly ForestBus forest;
         /// <summary>
         /// the audio thread's own random source for what TS doesn't have (the scrapes' jumps and drift, the stone scrape),
         /// so `random` is drawn exactly as TS draws it; seeded, so a render replays
@@ -50,6 +56,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         readonly ConcurrentQueue<Voice> incoming = new ConcurrentQueue<Voice>();
         readonly List<Voice> voices = new List<Voice>();
         readonly float[] q = new float[PARAMS];
+        readonly float[] self = new float[QUANTUM], send = new float[QUANTUM], left = new float[QUANTUM], right = new float[QUANTUM];
         int noisePos;
         double rumblePh, liftPh;
 
@@ -70,6 +77,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 random() * 1.9 * sampleRate, sampleRate, grit);
             stone = new StoneScrape(sampleRate, grit);
             rock = new RockCharacter(grit);
+            forest = new ForestBus(sampleRate, QUANTUM, new Rng(0x0f0e57));
             for (int i = 0; i < LAYERS; i++) { layers[i] = new Biquad(LayerDefs[i].type); p[FREQ + i] = LayerDefs[i].f; }
             for (int i = 0; i < SCRAPES; i++) p[SRATE + i] = 1;
             p[RUMBLE_F] = 42;
@@ -97,20 +105,22 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// <summary>start a one-shot at the next sample rendered (any thread)</summary>
         public void Play(Voice v) => incoming.Enqueue(v);
 
-        /// <summary>render `count` mono samples into `out` from `offset` (the audio thread)</summary>
-        public void Render(float[] output, int offset, int count)
+        /// <summary>render `count` stereo samples into `outLeft` and `outRight` from `offset` (the audio thread)</summary>
+        public void Render(float[] outLeft, float[] outRight, int offset, int count)
         {
             while (incoming.TryDequeue(out var v)) { v.Begin(this); voices.Add(v); }
             int end = offset + count;
             for (int i = offset; i < end;)
             {
                 int qn = Math.Min(QUANTUM, end - i);
-                Quantum(output, i, qn);
+                Quantum(qn);
+                Array.Copy(left, 0, outLeft, i, qn);
+                Array.Copy(right, 0, outRight, i, qn);
                 i += qn;
             }
         }
 
-        void Quantum(float[] output, int at, int n)
+        void Quantum(int n)
         {
             Array.Copy(p, q, PARAMS); // k-rate: the values as they stood at the quantum's start
             for (int i = 0; i < LAYERS; i++) layers[i].Set(q[FREQ + i], LayerDefs[i].q, sampleRate);
@@ -125,23 +135,24 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             int len = noise.Length;
             for (int s = 0; s < n; s++)
             {
-                float x = noise[noisePos], sum = 0;
+                float x = noise[noisePos], mine = 0, past = 0;
                 if (++noisePos >= len) noisePos = 0;
                 for (int i = 0; i < LAYERS; i++)
                 {
-                    float y = layers[i].Process(x); // run every filter so its state follows the noise even while silent
-                    sum += y * q[GAIN + i];
+                    float y = layers[i].Process(x) * q[GAIN + i]; // run every filter so its state follows the noise even while silent
+                    if (Past[i]) past += y; else mine += y;
                 }
-                for (int i = 0; i < SCRAPES; i++) sum += scrapes[i].Next(q[SRATE + i]) * q[SGAIN + i];
-                sum += stone.Next();
-                sum += WebAudio.Osc(OscType.triangle, rumblePh, dRumble) * q[RUMBLE];
+                for (int i = 0; i < SCRAPES; i++) mine += scrapes[i].Next(q[SRATE + i]) * q[SGAIN + i];
+                mine += stone.Next();
+                mine += WebAudio.Osc(OscType.triangle, rumblePh, dRumble) * q[RUMBLE];
                 rumblePh += dRumble; if (rumblePh >= 1) rumblePh -= 1;
-                sum += liftLp.Process(WebAudio.Osc(OscType.sawtooth, liftPh, dLift)) * q[LIFT];
+                past += liftLp.Process(WebAudio.Osc(OscType.sawtooth, liftPh, dLift)) * q[LIFT];
                 liftPh += dLift; if (liftPh >= 1) liftPh -= 1;
-                output[at + s] = sum;
+                self[s] = mine; left[s] = right[s] = past; send[s] = 0;
             }
             for (int v = voices.Count - 1; v >= 0; v--)
-                if (!voices[v].Mix(output, at, n)) voices.RemoveAt(v);
+                if (!voices[v].Mix(self, left, right, send, n)) voices.RemoveAt(v);
+            forest.Process(self, send, left, right, n);
         }
 
         /// <summary>
@@ -223,7 +234,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
     /// A one-shot: TS GameAudio.burst (the noise buffer from a random offset, looping back to a random loop start,
     /// through a filter that glides exponentially from `freq` to `sweep`) or tone (an oscillator gliding to `glide`),
     /// with the gain held at `gain` and ramped exponentially to 0.001 over `dur`, then stopped. `freq` here is after
-    /// the +/- 8 % jitter; `arg` keeps the frequency TS passed, for the parity tests.
+    /// the +/- 8 % jitter; `arg` keeps the frequency TS passed, for the parity tests. A voice is the rider's (on the self
+    /// bus) unless `self` is false: then it goes out past the bus at `pan`, sending `send` of itself to the forest tail.
     /// </summary>
     public sealed class Voice
     {
@@ -234,11 +246,15 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public double arg, freq, dur, gain, q, sweep, offset, loopStart;
         /// <summary>the frame it was played on (RideAudio's frame count), for the parity tests</summary>
         public int frame;
+        /// <summary>On the self bus; off it, the pan (-1 left .. 1 right) and the share sent to the tail</summary>
+        public bool self = true;
+        public double pan, send;
 
         Biquad bq;
         float[] noise;
         double sr, t, pos, phase;
         int samples;
+        float gainL = 1, gainR = 1;
 
         internal void Begin(Synth s)
         {
@@ -246,10 +262,21 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             noise = s.noise;
             pos = offset * sr;
             if (!tone) bq = new Biquad(filter);
+            if (pan != 0) Pan(pan, out gainL, out gainR);
         }
 
-        /// <summary>add this voice into `n` samples from `at`; false once it has stopped</summary>
-        internal bool Mix(float[] output, int at, int n)
+        /// <summary>
+        /// equal power, as WebAudio's StereoPannerNode pans a mono input, but with the centre at 1 on each side, so a
+        /// centred voice is as loud as an unpanned one and a hard pan is 3 dB up on its side
+        /// </summary>
+        public static void Pan(double pan, out float left, out float right)
+        {
+            double a = (Math.Max(-1, Math.Min(1, pan)) + 1) * Math.PI / 4;
+            left = (float)(Math.Sqrt(2) * Math.Cos(a)); right = (float)(Math.Sqrt(2) * Math.Sin(a));
+        }
+
+        /// <summary>add this voice into `n` samples from 0 of the self bus, or of left, right and the tail send; false once stopped</summary>
+        internal bool Mix(float[] selfBus, float[] left, float[] right, float[] tailSend, int n)
         {
             int len = noise.Length;
             double ls = loopStart * sr;
@@ -272,7 +299,10 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                     x = bq.Process((float)((1 - fr) * noise[k] + fr * noise[k + 1 < len ? k + 1 : (int)ls]));
                     pos += 1; if (pos >= len) pos = ls + (pos - len);
                 }
-                output[at + i] += (float)(x * g);
+                float y = (float)(x * g);
+                if (self) { selfBus[i] += y; continue; }
+                left[i] += y * gainL; right[i] += y * gainR;
+                tailSend[i] += (float)(y * send);
             }
             return true;
         }

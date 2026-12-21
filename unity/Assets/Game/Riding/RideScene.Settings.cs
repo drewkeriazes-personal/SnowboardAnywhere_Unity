@@ -67,6 +67,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (all || what == "newSnow") _snowCover = look.NewSnow;
             ApplyConditions(look);
             _sounds.SetVolume(s.SfxVolume, s.Muted);
+            ApplyForestSound();
             _music.Apply(s.MusicVolume, s.Muted, s.str("musicSource"), s.str("playlist"));
             if (all || what == "keys" || what == "padKeys") ApplyKeys(s);
         }
@@ -116,6 +117,7 @@ namespace SnowboardAnywhere.Game.Riding
                     break;
                 case "lens": _lens.Setting = Look().Lens; break;
                 case "nodeform": _deform.enabled = Look().Deform; break;
+                case "noforestsound": ApplyForestSound(); break;
                 case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
                 case "cam": RideCamera.SetMode(Look().StartCamera); break;
                 case "closeCam": RideCamera.CloseView = CloseCamOption(); break;
@@ -209,8 +211,11 @@ namespace SnowboardAnywhere.Game.Riding
             DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
-            Trees.SetSnow(TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover),
-                _wind.DaySpeed(_cover), _sinceSnow.Hours));
+            var snow = TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover), _wind.DaySpeed(_cover),
+                _sinceSnow.Hours);
+            Trees.SetSnow(snow);
+            _treeStorm = snow.Storm * snow.Keep; // the storm's snow still on the stand: the unloads tail off as the trees shed
+            _treeWarmth = TreeSnowDay.UnloadWarmth(_day, hour, DaySnow.Clear(_cover));
         }
     }
 }
