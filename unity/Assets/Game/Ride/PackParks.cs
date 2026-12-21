@@ -40,26 +40,37 @@ namespace SnowboardAnywhere.Game.Ride
             var parks = new PackParks(features.Parks);
             foreach (var park in features.Parks?.Parks ?? new List<Park>())
                 foreach (var line in park.Lines)
+                {
+                    JumpShape above = null;
                     foreach (var f in line.Features)
                     {
                         string where = park.Name + " / " + line.Name;
-                        if (f.Type == ParkFeatureType.Jump) parks.LayJump(ground, f, where);
+                        if (f.Type == ParkFeatureType.Jump) above = parks.LayJump(ground, f, where, above) ?? above;
                         else if (f.Type == ParkFeatureType.Rail || f.Type == ParkFeatureType.Box) parks.LayJib(ground, f, where);
                     }
+                }
             return parks;
         }
 
-        void LayJump(IGround ground, ParkFeature f, string where)
+        /// <summary>the jump of `f`, its groomed lane joined to the line's jump `above` it; null when it does not build</summary>
+        JumpShape LayJump(IGround ground, ParkFeature f, string where, JumpShape above)
         {
             if (!(Size(f.Size) is JumpSize size))
             {
                 _problems.Add($"{where}: a jump of no size the game builds");
-                return;
+                return null;
             }
             var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill);
-            if (jump != null) { _jumps.Add(jump); _built.Add(f); }
-            else _problems.Add(string.Format(CultureInfo.InvariantCulture,
+            if (jump != null)
+            {
+                if (above != null) jump.JoinLane(above);
+                _jumps.Add(jump);
+                _built.Add(f);
+                return jump;
+            }
+            _problems.Add(string.Format(CultureInfo.InvariantCulture,
                 "{0}: the hill at {1:F0} m down the run ({2:F1} deg) is too flat or too steep for a {3} jump", where, f.At, hill, size));
+            return null;
         }
 
         void LayJib(IGround ground, ParkFeature f, string where)

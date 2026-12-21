@@ -212,8 +212,8 @@ Shader "SnowboardAnywhere/Terrain"
                 // the park's jumps: the chunks' normals leave them out, so tilt by their exact slope here (the sim's
                 // TerrainEdits.Tilt); the rock and snow-holding tests keep the natural ground's, so a kicker is never a cliff
                 float3 ngN = ngW;
-                float2 parkG; float parkBuilt, dye;
-                ParkAt(pxy, pixM, parkG, parkBuilt, dye);
+                float2 parkG, parkDir; float parkBuilt, dye, parkLane;
+                ParkAt(pxy, pixM, parkG, parkBuilt, dye, parkLane, parkDir);
                 if (parkBuilt > 0.0)
                 {
                     float3 np = float3(ngW.x, -ngW.z, ngW.y); // pack frame
@@ -234,7 +234,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float steep = smoothstep(steepLo, steepLo + 0.2, acos(saturate(ngN.y)));
                 float vForest = fine ? i.mask.a : cov.x * cov.y;
                 float wRockV = max(max(fine ? i.mask.r : cov.z * cov.y, steep), 0.8 * i.expo.x * (1.0 - vForest));
-                float wScreeV = max(i.mask.g, 0.9 * i.expo.y) * (1.0 - wRockV), wGroom = i.mask.b * (1.0 - wRockV);
+                float wScreeV = max(i.mask.g, 0.9 * i.expo.y) * (1.0 - wRockV), wGroom = max(i.mask.b, parkLane) * (1.0 - wRockV);
 
                 float3 snow = lerp(SNOW_SHADE, SNOW, 0.75) * 0.955; // the perf run's constant mid tone
                 TERM_BRANCH if (TERM_ON(TERM_SNOW_TONE)) snow = snowTone(wp, dist, pixM); // ungroomed (TerrainSnow.hlsl)
@@ -244,7 +244,8 @@ Shader "SnowboardAnywhere/Terrain"
                 [branch] if (wGroom > 0.001)
                 {
                     float passTone = 0.5, seam = 0.0;
-                    TERM_BRANCH if (TERM_ON(TERM_CORDUROY)) cd = corduroy(wp, dWpX, dWpY, ngW.xz / max(ngW.y, 0.1), passTone, seam);
+                    float2 cordDir = lerp(ngW.xz / max(ngW.y, 0.1), float2(parkDir.x, -parkDir.y), parkLane); // a park lane's: its line
+                    TERM_BRANCH if (TERM_ON(TERM_CORDUROY)) cd = corduroy(wp, dWpX, dWpY, cordDir, passTone, seam);
                     else cd = float4(0.0, 0.0, 1.0, 0.0);
                     float cordK = (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
                     groomed *= (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);

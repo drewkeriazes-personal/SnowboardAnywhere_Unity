@@ -59,9 +59,8 @@ namespace SnowboardAnywhere.Sim.Tests
             int n = 0;
             while (n < 400)
             {
-                double s = rng.NextDouble() * j.EndS, t = (rng.NextDouble() - 0.5) * (j.Spec.Width + 12);
+                double s = rng.NextDouble() * j.EndS, t = (rng.NextDouble() - 0.5) * (j.Spec.LandingWidth + 16);
                 if (new[] { j.LipS, j.KnuckleS, j.LandingS, j.RunOutS }.Any(k => Math.Abs(s - k) < 0.01)) continue; // creases
-                if (Math.Abs(Math.Abs(t) - j.Spec.Width / 2) < 0.01) continue;
                 double ux = Math.Sin(j.Heading), uy = Math.Cos(j.Heading), x = j.X + ux * s + uy * t, y = j.Y + uy * s - ux * t;
                 double h = j.Offset(x, y, out double gx, out double gy);
                 if (h < 0.01) continue; // the foot of a side wall
@@ -74,17 +73,42 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void TheSidesArePackedSnowAndNeverDigIn()
+        public void TheSidesRollOverAShoulderIntoPackedWallsAndNeverDigIn()
         {
             var j = Jump(JumpSize.Medium);
-            double s = (j.LipS + j.KnuckleS) / 2, top = j.Profile(s, out _), half = j.Spec.Width / 2, tan = Math.Tan(JumpShape.SideDeg * D);
-            Assert.That(j.Offset(half - 0.5, s, out _, out _), Is.EqualTo(top).Within(1e-12), "the flat top");
-            Assert.That(j.Offset(half + 1, s, out double gx, out _), Is.EqualTo(top - tan).Within(1e-12), "one metre down the side");
-            Assert.That(gx, Is.EqualTo(-tan).Within(1e-12), "the side's slope across the line");
-            Assert.That(j.Offset(-(half + 1), s, out double gx2, out _), Is.EqualTo(top - tan).Within(1e-12));
+            var spec = j.Spec;
+            double s = j.KnuckleS + 1, top = j.Profile(s, out _), r = spec.Shoulder;
+            double half = spec.LandingWidth / 2 + JumpShape.LandingFan * 1;
+            double tan = Math.Tan(JumpShape.DeckSideDeg * D), roll = r * tan; // the shoulder's width across
+            Assert.That(j.Offset(half - 0.5, s, out _, out _), Is.EqualTo(top).Within(1e-12), "the flat top, the deck's width");
+            Assert.That(j.Offset(half + roll / 2, s, out double gx, out _), Is.EqualTo(top - roll * roll / 8 / r).Within(1e-12),
+                "half way over the shoulder");
+            Assert.That(gx, Is.EqualTo(-roll / 2 / r).Within(1e-12), "the shoulder steepens as it rolls");
+            double d = roll + 1, wall = d * tan - r * tan * tan / 2;
+            Assert.That(j.Offset(half + d, s, out gx, out _), Is.EqualTo(top - wall).Within(1e-12), "a metre down the wall");
+            Assert.That(gx, Is.EqualTo(-tan).Within(1e-12), "the wall's slope across the line");
+            Assert.That(j.Offset(-(half + d), s, out double gx2, out _), Is.EqualTo(top - wall).Within(1e-12));
             Assert.That(gx2, Is.EqualTo(tan).Within(1e-12));
-            Assert.That(j.Offset(half + top / tan + 1, s, out gx, out double gy), Is.EqualTo(0), "past the foot: the hill's own snow");
+            Assert.That(j.Offset(half + top / tan + r * tan / 2 + 0.01, s, out gx, out double gy), Is.EqualTo(0),
+                "past the foot: the hill's own snow");
             Assert.That((gx, gy), Is.EqualTo((0.0, 0.0)));
+        }
+
+        [Test]
+        public void TheKickerIsNarrowerAndSteeperSidedThanTheDeckAndLanding([ValueSource(nameof(Sizes))] JumpSize size)
+        {
+            var j = Jump(size);
+            var spec = j.Spec;
+            Assert.That(spec.LandingWidth, Is.GreaterThan(spec.Width), "the landing is wider than the takeoff");
+            double s = j.LipS - 0.5 * spec.Face, top = j.Profile(s, out _), kick = Math.Tan(JumpShape.KickerSideDeg * D);
+            double r = JumpShape.KickerShoulder, d = r * kick + 1, x = spec.Width / 2 + d;
+            Assert.That(j.Offset(x, s, out double gx, out _), Is.EqualTo(top - (d * kick - r * kick * kick / 2)).Within(1e-9),
+                "the kicker's wall rises from its own width");
+            Assert.That(gx, Is.EqualTo(-kick).Within(1e-9), "cut steep");
+            double land = j.LandingS + 2, wide = spec.LandingWidth / 2 + JumpShape.LandingFan * (land - j.KnuckleS);
+            Assert.That(j.Offset(wide - 0.1, land, out _, out _), Is.EqualTo(j.Profile(land, out _)).Within(1e-12),
+                "the landing is flat across its width, fanned out past the knuckle");
+            Assert.That(j.Offset(wide + 0.5, land, out _, out _), Is.LessThan(j.Profile(land, out _)), "and rolls off past it");
         }
 
         [Test]
