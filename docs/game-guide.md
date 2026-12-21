@@ -113,7 +113,7 @@ Crash at speed and the body tumbles and slides on down the hill: a long way on a
 The snow changes how the board rides.
 
 1. Groomers are fast and grippy.
-2. Off the groomers, north-facing bowls, high ground, the trees and anything under a storm hold powder: the board slows and floats, turns come round wider, and the nose sinks and digs in when you are slow. The board sits down in the snow, tail low and nose up, deeper the deeper the snow and the slower you go; the nose floats up as you pick up speed.
+2. Off the groomers, north-facing bowls, high ground, the trees and anything under a storm hold powder (on a powder morning closed timber holds less of the new snow than the open bowls, since its crowns caught part of the storm, but it stays untracked all day): the board slows and floats, turns come round wider, and the nose sinks and digs in when you are slow. The board sits down in the snow, tail low and nose up, deeper the deeper the snow and the slower you go; the nose floats up as you pick up speed.
 3. A tail press (Z) lifts the nose out and keeps your speed, and is easier to hold. A nose press (Q) buries the nose, slows you and pulls you over it.
 4. Open off-piste gets tracked out into chop as the day goes on and rattles the board.
 5. In the trees beside the black and gladed runs, riders have worn narrow lines like bobsled runs, with the scraped snow piled on the outside of the bends: side hits to bank into or pop off.
@@ -125,7 +125,7 @@ The HUD says what the snow under you is and what it is doing, in plain words: `P
 
 **The snow moves.** Carving in powder cuts a deep, board-wide trench (a groomer keeps its shallow groove), the snow around your tracks and footprints sags, and a hockey stop piles a ridge of pushed snow. Hard turns throw spray: light wisps on a groomer, clouds that hang and drift in powder, a burst when you land. Settings > Graphics > Snow dents turns the sag off (so does the Low preset).
 
-**Trees.** Brush a snow-loaded spruce or fir and the snow drops off its boughs in a puff (more after a storm, most on a snow ghost, none in spring). The boughs you hit stay green until the snow builds back over a few minutes, and a tree you just shook has less to drop. Slam into the trunk and the whole tree shakes off all its snow. In deep snow the spruce and fir sit in tree wells: the snow dips round the trunk, up to a metre deep in midwinter, where the low boughs kept it off. Ride close and the board drops in. There are none on the groomers, and they are shallow in spring.
+**Trees.** Brush a snow-loaded spruce or fir and the snow drops off its boughs in a puff (more after a storm, most on a snow ghost, none in spring). The boughs you hit stay green until the snow builds back over a few minutes, and a tree you just shook has less to drop. Slam into the trunk and the whole tree shakes off all its snow. In deep snow the spruce and fir sit in tree wells: the snow dips round the trunk, up to a metre deep in midwinter, where the low boughs kept it off; a lone spruce in a glade has a deeper well than one in closed timber, where the snow is thinner all round. Ride close and the board drops in. There are none on the groomers, and they are shallow in spring.
 
 ## Lifts
 
