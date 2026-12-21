@@ -42,16 +42,8 @@ namespace SnowboardAnywhere.Sim
         static JumpShape Fit(IGround ground, Path path, double d, JumpSize size)
         {
             path.At(d, out double x, out double y, out double heading);
-            double ahead = 40, hill = 0;
-            JumpShape jump = null;
-            for (int pass = 0; pass < 2; pass++) // the grade over a guess at its length, then over the jump's own
-            {
-                hill = Grade(ground, x, y, heading, ahead);
-                jump = JumpShape.Build(size, x, y, heading, hill);
-                if (jump == null) return null;
-                ahead = jump.EndS;
-            }
-            if (d + jump.EndS > path.Length) return null;
+            var jump = At(ground, x, y, heading, size, out _);
+            if (jump == null || d + jump.EndS > path.Length) return null;
             path.At(d + jump.EndS, out _, out _, out double endHeading);
             if (Math.Abs(Math.IEEERemainder(endHeading - heading, 2 * Math.PI)) > MaxTurn) return null;
             var line = new double[1];
@@ -59,6 +51,26 @@ namespace SnowboardAnywhere.Sim
             {
                 jump.PointAt(s, out double px, out double py);
                 if (ground.mogulAmp(px, py, false, line) > MaxMoguls) return null;
+            }
+            return jump;
+        }
+
+        /// <summary>
+        /// The jump of `size` whose run-in starts at (x, y) heading `heading` (radians clockwise from north), built on the
+        /// hill's grade there over its own length; null when the hill is too flat or too steep for it
+        /// (<see cref="JumpShape.Build"/>); `hillDeg` is the grade it was built on, or the last one tried
+        /// </summary>
+        public static JumpShape At(IGround ground, double x, double y, double heading, JumpSize size, out double hillDeg)
+        {
+            double ahead = 40;
+            JumpShape jump = null;
+            hillDeg = double.NaN;
+            for (int pass = 0; pass < 2; pass++) // the grade over a guess at its length, then over the jump's own
+            {
+                hillDeg = Grade(ground, x, y, heading, ahead);
+                jump = JumpShape.Build(size, x, y, heading, hillDeg);
+                if (jump == null) return null;
+                ahead = jump.EndS;
             }
             return jump;
         }

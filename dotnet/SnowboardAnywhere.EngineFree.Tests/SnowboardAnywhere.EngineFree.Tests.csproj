@@ -33,6 +33,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/ShotView.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostStartLine.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/PackParks.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ParkTestLine.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/TreeColliders.cs" />

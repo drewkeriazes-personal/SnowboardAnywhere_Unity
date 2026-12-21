@@ -181,7 +181,7 @@ namespace SnowboardAnywhere.Game.Riding
             Step("trees", () => BuildTrees(pack, assets));
             Step("bridges and roads", () => BuildBridgesAndRoads(pack, assets.Roads));
             Step("rider session", () => BuildRide(stream));
-            Optional("park test line", () => BuildParkTest(pack));
+            Optional("parks", () => BuildParks(pack));
             Step("rocks and shrubs", () => BuildRocksAndShrubs(stream));
             Optional("piste lines", () => BuildRuns(assets.RunLines));
             Optional("buildings", () => BuildBuildings(pack, assets.Buildings));
