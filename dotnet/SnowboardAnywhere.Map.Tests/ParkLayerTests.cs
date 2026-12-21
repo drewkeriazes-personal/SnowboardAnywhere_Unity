@@ -58,6 +58,20 @@ namespace SnowboardAnywhere.Map.Tests
         }
 
         [Test]
+        public void ParkWithNoGroundStillShowsItsFeatures()
+        {
+            var block = new ParksBlock();
+            var p = new Park { Name = "Bare" };
+            p.Lines.Add(new ParkLine { Name = "Only" });
+            p.Lines[0].Features.Add(new ParkFeature { Type = ParkFeatureType.Jump, Size = ParkSize.Small, X = 3, Y = 4, Heading = 180 });
+            block.Parks.Add(p);
+            var layer = new ParkLayer(block);
+            Assert.IsTrue(layer.IsEmpty, "no line or outline: no badge");
+            var m = layer.Marks.Single();
+            Assert.AreEqual((ParkMarkKind.Jump, 3.0, 4.0, "Bare", "Only"), (m.Kind, m.X, m.Y, m.ParkName, m.LineName));
+        }
+
+        [Test]
         public void UnknownKindIsSkipped()
         {
             var layer = new ParkLayer(Block());

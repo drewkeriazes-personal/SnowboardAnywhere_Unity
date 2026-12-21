@@ -68,10 +68,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             var byName = new Dictionary<string, ParkSpot>();
             foreach (var p in parks.Parks)
             {
-                var spot = Spot(p.Name, p.Size, p.Line.Length > 0 ? p.Line : p.Outline, p.Outline);
-                if (spot == null) continue;
-                _spots.Add(spot);
-                if (p.Name != null) byName[p.Name] = spot;
+                // a park with features but no line or ground still shows them; it only goes without a badge
                 foreach (var line in p.Lines)
                     foreach (var f in line.Features)
                     {
@@ -80,6 +77,10 @@ namespace SnowboardAnywhere.Game.UI.Map
                         m.ParkName = p.Name; m.LineName = line.Name;
                         _marks.Add(m);
                     }
+                var spot = Spot(p.Name, p.Size, p.Line.Length > 0 ? p.Line : p.Outline, p.Outline);
+                if (spot == null) continue;
+                _spots.Add(spot);
+                if (p.Name != null) byName[p.Name] = spot;
             }
             foreach (var pipe in parks.Pipes)
             {
