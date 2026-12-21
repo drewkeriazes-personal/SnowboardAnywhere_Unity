@@ -66,19 +66,21 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         {
             public string Shot;
             public double U, V, Depth, Hold;
+            /// <summary>the viewport box the drawn body spans</summary>
+            public double MinU, MaxU, MinV, MaxV;
             public int Spray;
             public long Trees;
         }
 
         /// <summary>
         /// <paramref name="run"/>'s exit code, and the dressed line <paramref name="tool"/> logs for each still
-        /// ("&lt;tool&gt;: &lt;mode&gt; &lt;shot&gt; dressed: rider at viewport (u, v, depth m), spray N live, hold k, trees L live
-        /// D drawn")
+        /// ("&lt;tool&gt;: &lt;mode&gt; &lt;shot&gt; dressed: rider at viewport (u, v, depth m) spanning u a..b v c..d, spray N
+        /// live, hold k, trees L live D drawn")
         /// </summary>
         internal static List<Dress> Dressed(string tool, Func<int> run, out int code)
         {
-            var re = new Regex("^" + tool + @": \S+ (\S+) dressed: rider at viewport \(([-\d.]+), ([-\d.]+), ([-\d.]+) m\), "
-                + @"spray (\d+) live, hold ([-\d.]+), trees (\d+) live");
+            var re = new Regex("^" + tool + @": \S+ (\S+) dressed: rider at viewport \(([-\d.]+), ([-\d.]+), ([-\d.]+) m\) "
+                + @"spanning u ([-\d.]+)\.\.([-\d.]+) v ([-\d.]+)\.\.([-\d.]+), spray (\d+) live, hold ([-\d.]+), trees (\d+) live");
             var got = new List<Dress>();
             double D(Group g) => double.Parse(g.Value, CultureInfo.InvariantCulture);
             void Read(string line, string _, LogType __)
@@ -88,7 +90,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
                 got.Add(new Dress
                 {
                     Shot = m.Groups[1].Value, U = D(m.Groups[2]), V = D(m.Groups[3]), Depth = D(m.Groups[4]),
-                    Spray = int.Parse(m.Groups[5].Value), Hold = D(m.Groups[6]), Trees = long.Parse(m.Groups[7].Value),
+                    MinU = D(m.Groups[5]), MaxU = D(m.Groups[6]), MinV = D(m.Groups[7]), MaxV = D(m.Groups[8]),
+                    Spray = int.Parse(m.Groups[9].Value), Hold = D(m.Groups[10]), Trees = long.Parse(m.Groups[11].Value),
                 });
             }
             Application.logMessageReceived += Read;
@@ -98,7 +101,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
         }
 
         /// <summary>
-        /// the powder ride's six stills each show the rider in the frame in front of the camera; the carve throws spray
+        /// the powder ride's six stills each show the rider in front of the camera with some of its drawn body in the frame
+        /// (02_mid_carve frames the trench and leaves the root just past the right edge, as TS's shot does); the carve throws spray
         /// and holds the powder ahead of the board (40 cm of new snow under it in the log); the forest is up round the run
         /// </summary>
         internal static void AssertDressed(List<Dress> dressed)
@@ -107,10 +111,10 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             long trees = 0;
             foreach (var d in dressed)
             {
-                TestContext.WriteLine($"{d.Shot}: rider at ({d.U:F3}, {d.V:F3}, {d.Depth:F2} m), spray {d.Spray}, "
-                    + $"hold {d.Hold:F2}, trees {d.Trees}");
-                Assert.That(d.U, Is.InRange(0.0, 1.0), d.Shot + ": the rider across the frame");
-                Assert.That(d.V, Is.InRange(0.0, 1.0), d.Shot + ": the rider up the frame");
+                TestContext.WriteLine($"{d.Shot}: rider at ({d.U:F3}, {d.V:F3}, {d.Depth:F2} m) spanning u {d.MinU:F3}.."
+                    + $"{d.MaxU:F3} v {d.MinV:F3}..{d.MaxV:F3}, spray {d.Spray}, hold {d.Hold:F2}, trees {d.Trees}");
+                Assert.That(d.MinU < 1 && d.MaxU > 0, d.Shot + $": the rider's body across the frame (u {d.MinU}..{d.MaxU})");
+                Assert.That(d.MinV < 1 && d.MaxV > 0, d.Shot + $": the rider's body up the frame (v {d.MinV}..{d.MaxV})");
                 Assert.That(d.Depth, Is.GreaterThan(0), d.Shot + ": the rider in front of the camera");
                 trees = Math.Max(trees, d.Trees);
             }

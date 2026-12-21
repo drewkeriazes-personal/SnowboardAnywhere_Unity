@@ -67,15 +67,43 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         /// <summary>every tree cell in reach of the camera streamed and uploaded, before the still</summary>
         public void Settle() => StillCapture.SettleTrees(_trees, _cam);
 
-        /// <summary>after the still: where the rider is in it, the live spray, the hold and the trees drawn</summary>
+        /// <summary>after the still: where the rider's root is in it and the viewport box its drawn body spans, the live
+        /// spray, the hold and the trees drawn</summary>
         public string Report()
         {
             var v = _cam.WorldToViewportPoint(_view.Group.position);
+            var (min, max) = BodySpan();
             long drawn = 0;
             foreach (long n in _trees.DrawnPerLod()) drawn += n;
             return string.Format(CultureInfo.InvariantCulture,
-                "dressed: rider at viewport ({0:F3}, {1:F3}, {2:F2} m), spray {3} live, hold {4:F2}, trees {5} live {6} drawn",
-                v.x, v.y, v.z, LiveSpray(), _hold, _trees.LiveTrees, drawn);
+                "dressed: rider at viewport ({0:F3}, {1:F3}, {2:F2} m) spanning u {3:F3}..{4:F3} v {5:F3}..{6:F3}, "
+                + "spray {7} live, hold {8:F2}, trees {9} live {10} drawn",
+                v.x, v.y, v.z, min.x, max.x, min.y, max.y, LiveSpray(), _hold, _trees.LiveTrees, drawn);
+        }
+
+        /// <summary>
+        /// the viewport box of the drawn body's world bounds, from the corners in front of the camera (none in front: an
+        /// empty box at -1). A shot framed on the snow can leave the root just past an edge with the body still in the
+        /// still: trailcheck's 02_mid_carve starts the camera 1.4 m right of the rider and moves it 1 m on the held steer.
+        /// </summary>
+        (Vector2 min, Vector2 max) BodySpan()
+        {
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            foreach (var rend in _view.Group.GetComponentsInChildren<Renderer>())
+            {
+                if (!rend.enabled) continue;
+                var b = rend.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y,
+                        (i & 4) == 0 ? b.min.z : b.max.z);
+                    var p = _cam.WorldToViewportPoint(corner);
+                    if (p.z <= 0) continue;
+                    min = Vector2.Min(min, p);
+                    max = Vector2.Max(max, p);
+                }
+            }
+            return min.x <= max.x ? (min, max) : (-Vector2.one, -Vector2.one);
         }
 
         /// <summary>the spray's particles still alive on its clock</summary>
