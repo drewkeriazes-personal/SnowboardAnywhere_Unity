@@ -11,12 +11,12 @@ namespace SnowboardAnywhere.Sim
         public double Table, LipDeg, LandingDeg, Landing, Width, Transition, Face, Knuckle, RunOut;
         /// <summary>
         /// the deck's and the landing's width: a resort tabletop pushes a narrow kicker out of a broad mound, and the landing
-        /// is wider than the takeoff (shots/park-755/ref: Wintersports_terrain_park_P1391, BEO_2008_Slopestyle_course)
+        /// is wider than the takeoff (Wikimedia Commons: Wintersports terrain park P1391, BEO 2008 Slopestyle course)
         /// </summary>
         public double LandingWidth;
         /// <summary>
         /// the radius (m) the deck's and the landing's edges roll over before their skirts: cat-pushed snow has no corner
-        /// there (ref: Wintersports_terrain_park_P1391); the kicker's cut edges keep <see cref="JumpShape.KickerShoulder"/>
+        /// there (Commons: Wintersports terrain park P1391); the kicker's cut edges keep <see cref="JumpShape.KickerShoulder"/>
         /// </summary>
         public double Shoulder;
 
@@ -57,18 +57,18 @@ namespace SnowboardAnywhere.Sim
     /// </summary>
     public sealed class JumpShape : IShadedEdit
     {
-        /// <summary>the kicker's walls: cut steep, so the takeoff stands out of the mound (ref: Jesper-tjader-are-2013)</summary>
+        /// <summary>the kicker's walls: cut steep, so the takeoff stands out of the mound (Commons: Jesper-tjader-are-2013)</summary>
         public const double KickerSideDeg = 35;
-        /// <summary>the deck's and the landing's skirts: pushed snow at a groomer's grade (ref: Wintersports_terrain_park_P1391)</summary>
+        /// <summary>the deck and landing skirts: pushed snow at a cat's grade (Commons: Wintersports terrain park P1391)</summary>
         public const double DeckSideDeg = 26;
-        /// <summary>the kicker's edge radius (m): shovel-cut, crisp enough to read its width (ref: Jesper-tjader-are-2013)</summary>
+        /// <summary>the kicker's edge radius (m): shovel-cut, crisp enough to read its width (Commons: Jesper-tjader-are-2013)</summary>
         public const double KickerShoulder = 0.5;
         /// <summary>the share of the table over which the kicker's width and walls flare to the deck's: all of it, so the mound
         /// reads as one smooth teardrop from above rather than a kicker set on a box</summary>
         public const double FlareShare = 1;
         /// <summary>
         /// how fast the landing widens down the hill past the knuckle (m of half width per m along): landings fan out toward
-        /// the run-out, where a rider who drifted in the air still finds groomed snow (ref: BEO_2008_Slopestyle_course,
+        /// the run-out, where a rider who drifted in the air still finds groomed snow (Commons: BEO 2008 Slopestyle course,
         /// SnowboardPark); TerrainPark.hlsl's PARK_FAN
         /// </summary>
         public const double LandingFan = 0.12;
@@ -177,7 +177,7 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// Groom this jump's lane up to the end of `above`'s, the jump before it in the same line, so the line reads as one
-        /// groomed lane (a park's lines are groomed end to end: ref Wintersports_terrain_park_P1391). A gap past
+        /// groomed lane (a park's lines are groomed end to end: Commons: Wintersports terrain park P1391). A gap past
         /// <see cref="MaxJoin"/> or a jump not above this one keeps the lane to its own in-run.
         /// </summary>
         public void JoinLane(JumpShape above)
