@@ -10,15 +10,13 @@ namespace SnowboardAnywhere.Game.Props
     /// <summary>
     /// The park's rails and boxes as drawn (FEAT-555), one mesh each, built from their <see cref="JibShape"/> so the
     /// drawn top is the one the board grinds. A rail is a round steel tube in park paint with the paint worn to bare steel
-    /// along its top where boards slide, its uphill end bent down into the snow ramp, on square posts sunk into the deck.
+    /// along its top where boards slide, its uphill end bent down into the snow ramp, on square posts in its paint sunk into the deck.
     /// A box is a white plastic top with steel coping along both edges and a painted skirt down into the snow. Looks from
     /// park photos: a painted flat-down rail and flat bar on short legs, ends in the snow (RIT Freeze Fest 2019 rail jam),
     /// and a coping-edged box with a dark skirt and buried ends (Timberline S-rail, Wikimedia Commons).
     /// </summary>
     public sealed class ParkJibs
     {
-        /// <summary>the rail tube's radius (m): the card's 5 cm round rail, and the sides round it</summary>
-        const float RailR = 0.025f;
         const int RailSides = 12;
         /// <summary>post section (m), spacing along the feature (m), and how deep posts and skirts sink under the deck</summary>
         const float PostW = 0.06f, PostEvery = 2.5f, Sink = 0.35f;
@@ -27,12 +25,16 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>the uphill end's bend into the ramp: back along the line and down from the top (m)</summary>
         const float NoseBack = 0.35f, NoseDown = 0.3f;
 
-        /// <summary>park paint: red, yellow, black and blue rails; navy, black and red box skirts</summary>
-        static readonly string[] RailPaint = { "#b8262b", "#d9a419", "#1e2023", "#24539e" };
-        static readonly string[] SkirtPaint = { "#1d2a44", "#232426", "#9e2a22" };
+        /// <summary>
+        /// park paint as the photos show it: red, yellow, orange and blue rails; a box's skirt dark with its coping in a park
+        /// colour (the Timberline box's orange coping over a black skirt)
+        /// </summary>
+        static readonly string[] RailPaint = { "#c8282c", "#f0b81c", "#e8641c", "#2f63c0" };
+        static readonly string[] SkirtPaint = { "#2a3d63", "#3a3b3e", "#a32b22" };
+        static readonly string[] CopingPaint = { "#e8641c", "#f0b81c", "#c8282c" };
 
         public readonly GameObject root = new GameObject("park jibs");
-        static Material _steel, _worn, _post, _plastic;
+        static Material _worn, _plastic;
         static readonly Dictionary<string, Material> _paint = new Dictionary<string, Material>();
 
         public ParkJibs(IReadOnlyList<JibShape> jibs)
@@ -45,25 +47,25 @@ namespace SnowboardAnywhere.Game.Props
                 if (j.Type == JibType.Rail) b.Rail(); else b.Box();
                 var mesh = b.ToMesh($"{j.Type} {i}");
                 var mats = j.Type == JibType.Rail
-                    ? new[] { Paint(RailPaint[Pick(j, RailPaint.Length)]), Worn, Post }
-                    : new[] { Paint(SkirtPaint[Pick(j, SkirtPaint.Length)]), Plastic, Steel };
+                    ? new[] { Paint(RailPaint[Pick(j, RailPaint.Length)]), Worn }
+                    : new[] { Paint(SkirtPaint[Pick(j, SkirtPaint.Length)]), Plastic, Paint(CopingPaint[Pick(j, CopingPaint.Length, 1)]) };
                 var go = PropMaterial.Part(root.transform, mesh.name, mesh, true, mats);
                 go.transform.localPosition = origin;
             }
         }
 
         /// <summary>a paint picked from the feature's place, so a park's colours stay put from run to run</summary>
-        static int Pick(JibShape j, int n) => (int)((uint)(Math.Floor(j.X) * 73856093 + Math.Floor(j.Y) * 19349663) % (uint)n);
+        static int Pick(JibShape j, int n, int salt = 0) =>
+            (int)((uint)(Math.Floor(j.X) * 73856093 + Math.Floor(j.Y) * 19349663 + salt * 83492791) % (uint)n);
 
+        /// <summary>enamel over steel: a dielectric coat, so not metallic, with a soft gloss</summary>
         static Material Paint(string hex) =>
-            _paint.TryGetValue(hex, out var m) ? m : _paint[hex] = PropMaterial.Lit("jib paint " + hex, hex, 0.55f, 0.15f);
+            _paint.TryGetValue(hex, out var m) ? m : _paint[hex] = PropMaterial.Lit("jib paint " + hex, hex, 0.45f, 0);
         static Material Worn => _worn ??= PropMaterial.Lit("jib worn steel", "#b7bbbf", 0.3f, 1);
-        static Material Steel => _steel ??= PropMaterial.Lit("jib coping", "#8c9094", 0.4f, 0.9f);
-        static Material Post => _post ??= PropMaterial.Lit("jib post", "#2b2c2e", 0.6f, 0.5f);
         /// <summary>HDPE: off-white, a soft sheen, scuffed</summary>
         static Material Plastic => _plastic ??= PropMaterial.Lit("jib top", "#e4e3dc", 0.5f, 0);
 
-        /// <summary>one jib's mesh in Unity space about `origin` (its uphill end's top), three submeshes</summary>
+        /// <summary>one jib's mesh in Unity space about `origin` (its uphill end's top): paint, then the top (worn steel or plastic), then a box's coping</summary>
         sealed class Builder
         {
             readonly JibShape _j;
@@ -108,10 +110,12 @@ namespace SnowboardAnywhere.Game.Props
             {
                 float down = (float)_j.StandAt(s) + Sink;
                 var top = At(s, 0, -RailR);
-                Cuboid(2, top + Vector3.down * (down / 2), Right * PostW, Vector3.up * down, Fwd(s) * PostW);
+                Cuboid(0, top + Vector3.down * (down / 2), Right * PostW, Vector3.up * down, Fwd(s) * PostW);
             }
 
             Vector3 Fwd(double s) => (At(s + 0.05, 0, 0) - At(s - 0.05, 0, 0)).normalized;
+
+            float RailR => (float)_j.HalfTop;
 
             /// <summary>a round tube through `line`: paint below, worn bare steel over the top third</summary>
             void Tube(List<Vector3> line)
@@ -233,8 +237,10 @@ namespace SnowboardAnywhere.Game.Props
             {
                 var m = new Mesh { name = name, indexFormat = _pos.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 m.SetVertices(_pos); m.SetNormals(_nrm);
-                m.subMeshCount = _tris.Length;
-                for (int i = 0; i < _tris.Length; i++) m.SetTriangles(_tris[i], i);
+                int used = _tris.Length;
+                while (used > 1 && _tris[used - 1].Count == 0) used--; // a rail draws no coping: one material per submesh
+                m.subMeshCount = used;
+                for (int i = 0; i < used; i++) m.SetTriangles(_tris[i], i);
                 m.RecalculateBounds();
                 return m;
             }

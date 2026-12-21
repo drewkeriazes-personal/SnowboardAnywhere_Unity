@@ -42,7 +42,10 @@ namespace SnowboardAnywhere.Sim
         public readonly double Length, PlanLength;
         /// <summary>the hill's grade under it (degrees downhill) and the natural snow's height at the uphill end</summary>
         public readonly double HillDeg, Z0;
-        /// <summary>the top's height over the deck along the feature (m), and half the top's width a board rides on</summary>
+        /// <summary>
+        /// the top's height over the deck along the feature (m), and half the top's width a board rides on: an 80 mm rail
+        /// (park rails in photos run 2.5 to 4 inch pipe and bar) and a 45 cm box
+        /// </summary>
         public readonly double Stand, HalfTop;
         /// <summary>the top's height over the hill at the uphill end (m)</summary>
         public readonly double Entry;
@@ -61,7 +64,7 @@ namespace SnowboardAnywhere.Sim
         {
             Type = type; Profile = profile; Length = length; X = x; Y = y; Heading = heading; HillDeg = hillDeg; Z0 = z0;
             Stand = type == JibType.Rail ? 0.55 : 0.4;
-            HalfTop = type == JibType.Rail ? 0.025 : 0.225;
+            HalfTop = type == JibType.Rail ? 0.04 : 0.225;
             _ux = Math.Sin(heading); _uy = Math.Cos(heading);
             _tanHill = Math.Tan(hillDeg * D2R); _tanSide = Math.Tan(SideDeg * D2R);
             _halfDeck = HalfTop + Shoulder;
