@@ -132,7 +132,8 @@ namespace SnowboardAnywhere.Game.Ride
         /// <summary>ask for the fine heights and the masks the sim reads under a rect (pack m), without waiting for them</summary>
         public void Request(double minX, double minY, double maxX, double maxY)
         {
-            Stream.Request(Pack.Fine, minX, minY, maxX, maxY);
+            // a pack may ship without a fine set (PackReader leaves it null): then only the masks stream
+            if (Pack.Fine != null) Stream.Request(Pack.Fine, minX, minY, maxX, maxY);
             foreach (var k in _masks) Stream.Request(k, minX, minY, maxX, maxY, k.Dir);
         }
 
