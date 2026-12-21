@@ -226,7 +226,7 @@ namespace SnowboardAnywhere.Game.Audio
         /// <summary>
         /// whether N and D-pad down skip the track: TS reads its track action only while riding, on the map and in the replay
         /// viewer, so on the menus D-pad down only moves the focus. The ride scene sets it from its view each frame; a player
-        /// on its own (the spike ride) keeps it on.
+        /// on its own (a test) keeps it on.
         /// </summary>
         public bool TrackKeyActive { get; set; } = true;
 

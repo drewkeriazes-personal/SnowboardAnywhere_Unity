@@ -21,7 +21,6 @@
         "SnowboardAnywhere.Game.Cameras",
         "SnowboardAnywhere.Game.UI",
         "SnowboardAnywhere.Game.Vfx",
-        "SnowboardAnywhere.Spike.Terrain",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

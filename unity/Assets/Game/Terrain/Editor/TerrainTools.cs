@@ -1,7 +1,7 @@
 // FEAT-430 (U-41): the terrain's seam check and its hitch bench. From the repo root (the project closed in the Editor):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity -executeMethod SnowboardAnywhere.Game.Terrain.EditorTools.TerrainTools.SeamCheck -logFile -
 //     [-view aerial] [-size 1920x1080] [-out <dir>] [-packs <dir>]
-//   On the GPU (no -quit, no -nographics). For each view of Assets/Spike/Measure/views.json (U-14's: vail-start,
+//   On the GPU (no -quit, no -nographics). For each view of Assets/Game/Terrain/Editor/views.json (U-14's: vail-start,
 //   born-free, slot-corner, aerial, the 700 m aerial of TS canopy-views.json): settles the terrain at the eye camera,
 //   runs TerrainLod.SeamCheck (the drawn heights on both sides of every chunk edge), renders eye-<view> as it looks and
 //   lod-<view> with each LOD level tinted, the quad grid and chunk borders drawn, the skirts hidden and a magenta clear
@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.Terrain.EditorTools
     {
         static CommandArgs Args => CommandArgs.Current;
 
-        const string ViewsPath = "Assets/Spike/Measure/views.json";
+        const string ViewsPath = "Assets/Game/Terrain/Editor/views.json";
         public const string ScenePath = "Assets/Scenes/Terrain.unity";
         const string PlayerPath = "Builds/TerrainBench/TerrainBench.exe";
         static readonly Color32 Hole = new Color32(255, 0, 255, 255);

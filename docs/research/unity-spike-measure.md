@@ -1,5 +1,7 @@
 # Unity spike performance baseline (FEAT-406, U-14)
 
+A dated record. FEAT-500 (#158) deleted the spike, its SpikeAll player and `tools/spike_measure/`; the views moved to `unity/Assets/Game/Terrain/Editor/views.json`. The game's frame cost is measured now by the player's `-perf` run and `tools/perf_budgets.mjs` (the `perf-check` skill), and the forest's by `TreesMeasure`.
+
 The Unity port is a go. This page is the starting line for the "perform and look better than TS" goal: the whole Phase 1 spike (U-11 terrain, U-12 trees, U-13 ride in one scene) against the TS game at the same four views, on the same PC. A laptop column is to do when a laptop is available (kit below).
 
 ## Method

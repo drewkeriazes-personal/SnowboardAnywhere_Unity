@@ -30,9 +30,9 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | U-03 license-free CI | #3 | closed | |
 | T-01 trace recorder | SnowboardAnywhere#883 | closed | |
 | U-10 PackReader | #4 | closed | |
-| U-11 spike terrain | #5 | closed | `Assets/Spike/` still in the tree: #158 |
-| U-12 spike trees | #6 | closed | #158 |
-| U-13 spike physics | #7 | closed | #158 |
+| U-11 spike terrain | #5 | closed | `Assets/Spike/` deleted by #158 |
+| U-12 spike trees | #6 | closed | deleted by #158 |
+| U-13 spike physics | #7 | closed | deleted by #158 |
 | U-14 measure and decide | #8 | closed | The laptop row was never measured (`docs/unity-port-plan.md:369`) |
 | U-20 sim core | #20 | closed | |
 | U-21 PackReader complete | #21 | closed | |
@@ -105,7 +105,7 @@ Every story of `docs/unity-port-plan.md`, Phases 0 to 8, with its card. A closed
 | FEAT-497 DetMath | #155 | closed | |
 | FEAT-498 typed JSON | #156 | pack files and claims typed | section 7; the rest is FEAT-766 (#632) |
 | FEAT-499 App split | #157 | closed | `App.cs` is 266 lines, over the story's 200 |
-| FEAT-500 delete Spike | #158 | open | section 7 |
+| FEAT-500 delete Spike | #158 | done | `Assets/Spike/` deleted; its five pass-through flags are FEAT-782 (#692) |
 | FEAT-501 view rename | #160 | open | section 7 |
 | FEAT-502 idiom check | #161 | open | section 7 |
 
@@ -445,7 +445,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `shoot_attract`, `attract_look` | none | Unity stills are shot by MapPacker's `pipeline/unity_attract.py` through `StillCapture`; the game's own shots were shot the same way into `StreamingAssets/attract/<slug>/unity/`, and their looks record the `shot`, so a pose or condition edit fails `TheGameOwnedShotsShowTheirUnityStill` until reshot | #657 |
 | `canopy_compare`, `canopy-views.json`, `canopy_clip` | none | not ported | #260 |
 | `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py`; `--ablate`: `G/App/Perf/PerfAblation.cs` | ported, `--ablate` too (at every view, not one spawn pose) | #67, #388 |
-| `treeperf` | `G/Trees/Measure/TreesMeasure.cs` (with and without trees per spot, trees per LOD), `tools/spike_measure/` | partly: no draw calls or triangles for the trees alone | #102 |
+| `treeperf` | `G/Trees/Measure/TreesMeasure.cs` (with and without trees per spot, trees per LOD) | partly: no draw calls or triangles for the trees alone | #102 |
 | `terrain-terms.json` | `perf_budgets.mjs --terms` (the player's `-perfTerms`, `G/App/Perf/PerfTerms.cs`); the switches are `Terrain.shader`'s `_TERRAIN_TERMS` keyword and `TERM_` bits (`G/Terrain/Shaders/TerrainTerms.cs`); `TerrainTermsTests`, `PerfRunTests`, `tools/test_perf_budgets.py` | ported, at every view, with four Unity terms beyond TS's list and no tree shade map row (not ported, row above); numbers: the GPU round | #629 |
 | `loadperf`, `tileperf` | the `-perf` report's `load` and per-row `tiles` (`G/World/LoadLog.cs`, `TileCost.cs`, `PackStream.Tiles`, `G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs --load`, the coarse height fallbacks and the ride's coarse steps per row (`PackReader.CoarseFallbacks`, `OtherFallbacks`); `LoadTests`, `PackStreamTests`, `PerfRunTests`, `CoarseFallbackTests`, `tools/test_perf_budgets.py` | ported; loadperf's `--profile`, `--held`, `--expiry`, `--stale-build` and tileperf's per-requester split, `--emulate-coarse`, `--look4`, `--shots`, `--track` are not (port-decisions) | #429, #631 |
 | `probe` | the batchmode log | not needed | |
@@ -547,12 +547,12 @@ Outcome: **open**. FEAT-502's idiom check is not built (#161 is open), so its fo
 | Idiom | Left | Where | Reason | Card |
 | --- | --- | --- | --- | --- |
 | Lowercase public members | about 1,090 lines | the sim package 338; `Game/UI` 186, `Audio` 60, `Props` 52, `Rider` 43, `Packs` 42, `Snow` 41, `Lifts` 34, `Camera` 34, `Terrain` 31, `Roads` 29, `Trees` 27, `People` 27, `Input` 25, `Vfx` 16, `Monster` 13, `App` 11, `Buildings` 10, under 10 each in `Sky`, `World`, `Options`, `Lens`, `Accounts`, `Ride`, the pack package; `Assets/Spike` 49 | The sim rename is in progress and the view rename waits on it; Spike is to be deleted | #154 (sim), #160 (`Game/`), #158 (Spike) |
-| `Dictionary<string, object>` outside tests | 138 uses in 32 files | the sim and pack packages 6 files each; `Game/UI`, `Accounts` and `Spike/Trees` 3 each; `Trees`, `Packs` 2 each; 1 each in `World`, `Terrain`, `Ride`, `Props`, `People`, `Lens`, `Audio` | The hand-written `Json.cs` is still the parser (`unity/Packages/com.snowboardanywhere.pack/Runtime/Json.cs`) for the settings, saves, `Game/Packs` and tests; #156 moved the pack package's readers, `PackMeta.Raw`'s readers and `Claims` onto typed Newtonsoft classes | #632 |
+| `Dictionary<string, object>` outside tests | 133 uses in 31 files (#158 took `Spike/Trees`' 5) | the sim and pack packages 6 files each; `Game/UI` and `Accounts` 3 each; `Trees`, `Packs` 2 each; 1 each in `World`, `Terrain`, `Ride`, `Props`, `People`, `Lens`, `Audio` | The hand-written `Json.cs` is still the parser (`unity/Packages/com.snowboardanywhere.pack/Runtime/Json.cs`) for the settings, saves, `Game/Packs` and tests; #156 moved the pack package's readers, `PackMeta.Raw`'s readers and `Claims` onto typed Newtonsoft classes | #632 |
 | `DetMath.` outside the sim, `Game/Trees/Generation` and `Game/People` | 10 uses in 2 files | `Game/Props/SlowSignSites.cs` (9), `Game/Lifts/LiftRuntime.cs` (1) | Both are seeded placement that must match TS bit for bit (`PropsVectorTests.SignSitesEqualTs`; the chairs' hashed phase), which is the rule's own exception; #161's allowed list should name the two folders | #161 |
 | `Action<>` with 3 or more type arguments | 7 lines in 5 files | `Game/Packs/PackInstall.cs`, `Game/Trees/TreeSnowShed.cs`, `Game/UI/Map/MapScreen.cs`, `MountainView.cs`, `Game/World/PackStream.cs` | Not yet converted | #160 |
 | `Js.` | none | | Done | #155 |
 
-Phase 8 cards: #152, #153, #155 and #157 are closed. #154 (in progress), #156, #158 (`unity/Assets/Spike/` still holds 80 tracked files), #160 and #161 are open. `App.cs` is 266 lines against #157's "under 200".
+Phase 8 cards: #152, #153, #155 and #157 are closed. #154 (in progress), #156, #160 and #161 are open; #158 deleted `unity/Assets/Spike/`, the spike scenes and `tools/spike_measure/`. `App.cs` is 266 lines against #157's "under 200".
 
 ## 8. The register (`docs/port-decisions.md`)
 
@@ -567,7 +567,7 @@ Each row of the register, in its order: closed by its card, or still open with t
 | Hand-written JSON parser, `Dictionary<string, object>` | partly | #156 typed the pack files and the token claims; the settings, saves and the rest are #632 |
 | Canvas emulation (`GreyCanvas`, `Canvas2D`, `MapRaster`) | partly | #169: `GreyCanvas` draws the tree atlas once in the Editor's kit bake, and the player loads the baked kit (`TreeKitAssetTests`); #170 and #171 are open |
 | Scenes and objects built from code | open, standing | #157 is closed; its trigger (about 2 parallel agents) has not fired |
-| The spike scenes and `Assets/Spike/` stay | open | #158 is open |
+| The spike scenes and `Assets/Spike/` stay | done | #158 deleted them; the camera harness draws `TerrainLod` |
 | Settings as a JSON object that keeps unknown fields | open | #156 is open |
 | Near-tree tone | changed by #169: the trees take no shadows, as TS's, so a crown's far side is no longer near black; the look is open | Not yet judged on Drew's GPU (section 6) |
 | No lift riding in the production ride | done | #172; the seated rider #470 |

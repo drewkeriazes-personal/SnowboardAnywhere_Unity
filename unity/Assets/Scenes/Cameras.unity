@@ -271,7 +271,7 @@ GameObject:
   - component: {fileID: 103494375}
   - component: {fileID: 103494374}
   m_Layer: 0
-  m_Name: Terrain (U-11 spike)
+  m_Name: Terrain
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -286,14 +286,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 103494373}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e1daefde3cb51ff4ba3e6c0e83e7be80, type: 3}
+  m_Script: {fileID: 11500000, guid: 793a54c9af30ba743a3d3338fcd11757, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: SnowboardAnywhere.Spike.Terrain::SnowboardAnywhere.Spike.Terrain.ChunkTerrain
-  material: {fileID: 2100000, guid: 8da842a31078cc542b1ab670fd6d888c, type: 2}
+  m_EditorClassIdentifier: SnowboardAnywhere.Game.Terrain::SnowboardAnywhere.Game.Terrain.TerrainLod
+  material: {fileID: 2100000, guid: 01d729844c7d4d91b7cdbe987d32b109, type: 2}
   packsDir: 
   slug: vail
-  maxBuilds: 10
+  maxBuilds: 24
+  maxUploads: 24
   focus: {fileID: 715923196}
+  castShadows: 0
 --- !u!4 &103494375
 Transform:
   m_ObjectHideFlags: 0

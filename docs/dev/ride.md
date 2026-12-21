@@ -2,21 +2,6 @@
 
 The ride scenes, the ride driver, cameras, the DualSense and what rides beside you. Part of the [developer guide](../developer-guide.md).
 
-## The spike ride (FEAT-405, U-13)
-
-`unity/Assets/Scenes/SpikeRide.unity` rides Born Free on Vail with the ported sim (`com.snowboardanywhere.sim`) on `DemGround`: the DEM plus the tree lines' trench and the mogul bumps (U-22), with the pack's trees in the collider, a capsule and a board for the rider, and one 1.2 km grid of bare DEM heights for the ground drawn, so the board sits up to about a metre off it in a tree line or on bumps (U-14 moves it onto U-11's terrain). The code is in `unity/Assets/Spike/Ride/`: `RideDriver` (the stand-in drawn from a `Game/Ride` `RideSession`, below), `GroundPatch`, `ChaseCamera`.
-
-- Packs: the scene reads `<SBA_PACKS>/vail/` (`SBA_PACKS` an environment variable), else `packs/` beside the checkout's folder (`C:\Users\Drew\Projects\SA_Unity\packs`), or the RideDriver's Packs Dir field. Never copy or junction packs into a worktree.
-- Play: open `SpikeRide.unity`, press Play. Keys as the TS game's defaults: A / D (or the arrows) steer, W tuck, S brake, hold and let go of Space to jump (W / S while holding lean), Shift squat and grab, Q / Z nose and tail press, X skate, R back to the start. Pad: left stick steers (up / down tuck and brake), RT tuck, LT brake, A / Cross jump, X / Square grab, RB / LB press, B / Circle skate, View / Create back to the start.
-- Rebuild the scene from code: SnowboardAnywhere > Spike > Build SpikeRide scene, or `-executeMethod SnowboardAnywhere.Spike.Ride.Editor.SpikeRideScene.Build`.
-- Scripted ride (exit 0 on pass, stills in `unity/Logs/SpikeRide/`): `-batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Spike.Ride.Editor.SpikeRideCheck.Run -logFile -`. `SpikeRideCheck.Play` (without `-quit`) enters Play mode for 5 s instead.
-
-## The whole spike and its baseline (FEAT-406, U-14)
-
-`unity/Assets/Scenes/SpikeAll.unity` is the ride scene with U-11's terrain and U-12's trees in place of the stand-in grounds, built from code by `unity/Assets/Spike/Measure/Editor/SpikeAllScene.cs`. `-executeMethod SnowboardAnywhere.Spike.Measure.Editor.SpikeAllScene.BuildPlayer` (batchmode, `-quit`) rebuilds it and writes the Windows player `unity/Builds/SpikeMeasure/SpikeMeasure.exe`. The player rides Born Free like the ride scene; with `-measure` it records time to first ride, then holds the four views of `unity/Assets/Spike/Measure/views.json` with the eye camera and writes JSON (FrameTimingManager GPU and CPU times, render counters, memory; `SpikeMeasure.cs`). `-tslike` adds the TS High shadow and tree settings. Packs: `-packs`, `SBA_PACKS`, or `packs/` beside the exe.
-
-`tools/spike_measure/` runs both games at those views and tabulates them: `unity.mjs` (the player, both passes, with the process tree's memory and GPU memory sampled from outside by `procmem.ps1`), `ts.mjs --dist <TS vite build>` (the TS game in real Chrome with gpu_ab.mjs's timer-query method; `--chromium` for Playwright's), `report.mjs <results dir>` (the markdown table) and `kit.mjs --ts-dist <dir>` (the laptop zip, `unity/Builds/SpikeMeasureKit.zip`, with `README-laptop.txt`). Results and method: `docs/research/unity-spike-measure.md`.
-
 ## The ride driver and collider feed (FEAT-419, U-29)
 
 `unity/Assets/Game/Ride/` (`SnowboardAnywhere.Game.Ride`) runs a ride on a pack the way TS main does:
@@ -66,7 +51,7 @@ The camera harness, `Assets/Scenes/Cameras.unity`, is built from code (`Game/Cam
 "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.Game.Cameras.EditorTools.CamerasScene.Build -logFile -
 ```
 
-Open it and press Play: `SimRide` (a stand-in for U-29's driver: the sim on `DemGround`, no colliders) rides straight down from the top of Born Free, tucked under 12 m/s, back to the top every 40 s, and stands still in free fly. Every camera key works on it. The ground is U-11's spike terrain until U-41; the rider is a capsule on a board.
+Open it and press Play: `SimRide` (a stand-in for U-29's driver: the sim on the terrain's ground, `TerrainLod.Moguls.Ground`, no colliders) rides straight down from the top of Born Free, tucked under 12 m/s, back to the top every 40 s, and stands still in free fly. Every camera key works on it. The ground is the game's terrain (`TerrainLod`, with `Terrain.mat`); the rider is a capsule on a board.
 
 Stills of every camera at the same moment of that ride (`Editor/CameraStills.cs`, on the GPU, the project closed in the Editor):
 

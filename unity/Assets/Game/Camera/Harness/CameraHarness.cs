@@ -1,11 +1,11 @@
-using SnowboardAnywhere.Spike.Terrain;
+using SnowboardAnywhere.Game.Terrain;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Cameras.Harness
 {
     /// <summary>
-    /// FEAT-448 (U-59): the camera harness built from code into the open scene: a sun, U-11's spike terrain (the ground until
-    /// U-41), a capsule and board for the rider, the scripted <see cref="SimRide"/> and a <see cref="RideCamera"/> on it.
+    /// FEAT-448 (U-59): the camera harness built from code into the open scene: a sun, the game's terrain
+    /// (<see cref="TerrainLod"/>), a capsule and board for the rider, the scripted <see cref="SimRide"/> and a <see cref="RideCamera"/> on it.
     /// Editor/CamerasScene saves it as Assets/Scenes/Cameras.unity; Editor/CameraStills builds it to shoot each camera.
     /// </summary>
     public static class CameraHarness
@@ -18,7 +18,7 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
             sun.shadows = LightShadows.Soft;
             sun.transform.rotation = Quaternion.Euler(32, 330, 0);
 
-            var terrain = new GameObject("Terrain (U-11 spike)").AddComponent<ChunkTerrain>();
+            var terrain = new GameObject("Terrain").AddComponent<TerrainLod>();
             terrain.material = terrainMaterial;
 
             // pivots at the board, where the ride places them on the snow
