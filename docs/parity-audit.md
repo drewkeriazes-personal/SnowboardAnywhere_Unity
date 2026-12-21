@@ -155,7 +155,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Change resort: "Download (size)", downloads and loads | done | `G/UI/Picker/ResortPicker.cs`, `ResortRows.cs`; `PackTests.DownloadThenRide`, `CancelLeavesTheOldPack`; `PickerNavTests`; still `vail/picker/unity-picker.jpg` | #58 |
 | The same list when the named pack is missing | done | `FirstRun.cs` ("Resort not found"); `FirstRunTests.PickedResortMissing` | #123 |
 | Offline: an empty list that says to run `npm run get vail` | changed | "Could not reach the resort list", with Retry (`FirstRun.cs`, the offline state); still `firstrun/firstrun-offline.png` | #123 |
-| "Update (size)" for a newer release or an older format | done | `ResortRows.For` (`Update (size)`); `PackTests.UpdateFromANewerRelease`, `UpdateFromAnOlderFormat` | #58 |
+| "Update (size)" for a newer release or an older format | done | `ResortRows.Rows` (`Update (size)`); `PackTests.UpdateFromANewerRelease`, `UpdateFromAnOlderFormat` | #58 |
 | "needs rebuild" | done, one change: a pack built here in an unreadable format has no Load (TS still loads it), since the reader refuses it (#142) | `ResortRows.For`, `OtherFormat`; `PackTests.NeedsRebuild` | #58, #142 |
 | A pack you built is replaced only with `--force` | changed | Only from the Replace toast (`PackInstall.Install`); `APackBuiltHereIsReplacedOnlyWhenAsked` | #58 |
 | Favorites: the star, listed first, kept | done | `ResortRows.ToggleFavorite`; `PackTests.StaleNoteAndFavorites`. The star by keyboard or pad is wired (`MenuNav`) but no test presses it | #58 |
