@@ -72,6 +72,8 @@ namespace SnowboardAnywhere.Game.Trees
         [Range(0, 3)] public int occlusionDetail = 2;
         [Tooltip("draw the near cards, the one-quad cards, LOD1, LOD2 and the impostors in that order (off: the shader's queue)")]
         public bool nearFirst = true;
+        [Tooltip("LOD2 and the impostors take alpha to coverage in a multisampled frame, as the near LODs (off: alpha test)")]
+        public bool farAlphaToCoverage = true;
 
         const int Page = TreePages<TreeGpu, Bounds>.Page;
 
@@ -448,6 +450,7 @@ namespace SnowboardAnywhere.Game.Trees
             // LOD1, the far LODs and the shrubs follow LOD0; the young conifers stay on alpha test (TS Shrubs.ts
             // alphaToCoverage false)
             foreach (int l in A2cMats) mats[l].SetFloat("_A2C", a2c);
+            if (!farAlphaToCoverage) { mats[2].SetFloat("_A2C", 0); mats[3].SetFloat("_A2C", 0); }
             // near first, so the depth test skips the hidden fragments behind: the draws share one bounds round the camera, so
             // URP's front-to-back sort leaves them in material order
             for (int o = 0; o < NearToFar.Length; o++) mats[NearToFar[o]].renderQueue = nearFirst ? (int)RenderQueue.AlphaTest + o : -1;

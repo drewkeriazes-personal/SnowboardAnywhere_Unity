@@ -128,6 +128,13 @@ namespace SnowboardAnywhere.Game.EditorTests
                         Assert.AreEqual(m.name == "shrubs young conifers" ? 0 : a2c, m.GetFloat("_A2C"),
                             $"{m.name} LOD{m.GetFloat("_Lod")} at {rt.antiAliasing}x");
                 }
+                // the far switch drops LOD2 and the impostors back to the alpha test, and only them
+                trees.farAlphaToCoverage = false;
+                cam.targetTexture = rt4;
+                trees.Draw(cam);
+                cam.targetTexture = null;
+                foreach (var m in far) Assert.AreEqual(0, m.GetFloat("_A2C"), $"LOD{m.GetFloat("_Lod")} with the far switch off");
+                Assert.AreEqual(5, near.Count(m => m.GetFloat("_A2C") == 1), "the near LODs but the young conifers keep it");
             }
             finally
             {
