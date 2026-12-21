@@ -78,8 +78,8 @@ namespace SnowboardAnywhere.Game.People
         /// to MaxLean: 0.36 g to 0.84 g, under the player's 1.4 g ordinary carve (Tuning.FeelSki grip) and far under a
         /// racer's 2.6 g (Tuning.HardG). The lean rolls from one edge to the other at RollRate, a third of the player's
         /// (Tuning.FeelBoard and FeelSki Roll, 400 and 460 deg/s), so an edge change takes about 0.7 s and never snaps.
-        /// No turn is tighter than MinRadius, a slalom racer's tightest measured turn (4 to 5 m: Frontiers in Sports and
-        /// Active Living 2020, doi 10.3389/fspor.2020.00025).
+        /// No turn is tighter than MinRadius, a slalom racer's tightest measured turn (3.96 and 4.94 m on 10 and 13 m
+        /// courses: "Alpine Ski Motion Characteristics in Slalom", 2020, PMC7739813).
         /// </summary>
         public const double LeanMin = 20 * Math.PI / 180, MaxLean = 40 * Math.PI / 180, RollRate = 140 * Math.PI / 180;
         public const double MinRadius = 5, G = 9.81;
