@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Game.DualSense
         byte[] GetFeature(byte id);
     }
 
-    /// <summary>What PadFeedback drives: the DualSense extras (or the macOS stub).</summary>
+    /// <summary>What PadFeedback drives: the DualSense extras.</summary>
     public interface IPadOutput
     {
         /// <summary>open (the lightbar and the triggers go out)</summary>

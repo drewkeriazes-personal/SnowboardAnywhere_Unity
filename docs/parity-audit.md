@@ -237,7 +237,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Vibration on or off and strength; rumble for crashes, landings, checkpoints, the monster; lightbar; adaptive triggers | done | `RideFlow.FeedPad` feeds `PadFeedback` each frame as TS RideFrame does; `PadEventTests`, `PadFeedRideTests`, `TrialRunTests`. Rider's goggles still orange (#446); Test vibration skips the native HID (#447) | #117 |
 | Gyro look; touchpad swipes change camera | done; feel not checked on a pad | `Core/PadExtras` (TS `Controls.readPad`), fed by `RideFlow.FeedPadLook` into `CameraControls.Read`; `PadExtrasTests`, `CameraKeyTests`. TS's gyro signs are its own first guess: Drew checks them on a DualSense | #382 |
 | Connect button and the browser's device picker | changed | Native HID: `DualSenseService` finds the pad itself (`docs/dev/app.md:60`) | #63 |
-| USB or Bluetooth | improved on Windows | `WindowsHid`, the Bluetooth report CRC in `DualSenseReports`: no browser needed. macOS is a stub | #63; #119 open |
+| USB or Bluetooth | improved | `WindowsHid` and `MacHid` (IOKit HID), the Bluetooth report CRC in `DualSenseReports`: no browser needed. The Mac path is not yet run on a Mac | #63; #119 |
 | `?debug=pad` overlay | done | `-debug pad`: `Input/DualSense/PadDebugOverlay.cs` (TS `PadNav.debug`), without TS's per-cause rumble breakdown | #382 |
 | Input display | done | `G/UI/Hud/InputDisplay.cs`; `-inputView` | #57 |
 | **Riding, as the README describes it** | | | |
