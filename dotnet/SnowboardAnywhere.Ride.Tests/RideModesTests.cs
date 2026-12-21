@@ -299,10 +299,23 @@ namespace SnowboardAnywhere.Ride.Tests
             _modes.MapClosed();
             Assert.AreEqual(Mode.outrun, _modes.Current);
             Assert.True(_modes.OutrunRunning);
-            CollectionAssert.AreEqual(new[] { "YetiEnd", "OutrunToast" }, _host.Log);
+            CollectionAssert.AreEqual(new[] { "MutePad", "YetiEnd", "OutrunToast" }, _host.Log);
             _host.Log.Clear();
             _modes.MapClosed();
-            CollectionAssert.IsEmpty(_host.Log, "it starts once");
+            CollectionAssert.AreEqual(new[] { "MutePad" }, _host.Log, "it starts once");
+        }
+
+        /// <summary>TS MapState.exit: the button that closed the map, or the Cross that dropped in, is no jump until let go</summary>
+        [Test]
+        public void TheMapsCloseMutesThePad()
+        {
+            Ride(Mode.free);
+            _host.Log.Clear();
+            _modes.MapDrop(1, 2, 0, null);
+            CollectionAssert.DoesNotContain(_host.Log, "MutePad", "the drop alone does not: the map's close follows it");
+            _host.Log.Clear();
+            _modes.MapClosed();
+            CollectionAssert.AreEqual(new[] { "MutePad" }, _host.Log);
         }
 
         [Test]

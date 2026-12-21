@@ -10,8 +10,8 @@ namespace SnowboardAnywhere.Ride.Tests
 {
     /// <summary>
     /// The lift picker's rules on flat snow with two chairs loading 10 m and 20 m from the rider: E opens the picker
-    /// nearest first, a pick boards that lift, the frame of a pick or a close is muted and the next one is not, and the
-    /// prompt gets the lift names, keys and pad flag passed in.
+    /// nearest first, a pick boards that lift, the frame of a pick or a close is muted and the next one is not, each
+    /// mutes the controller buttons held then, and the prompt gets the lift names, keys and pad flag passed in.
     /// </summary>
     public class LiftPickTests
     {
@@ -21,12 +21,14 @@ namespace SnowboardAnywhere.Ride.Tests
         LiftPick _pick;
         LiftRide _lift;
         Rider _rider;
+        int _padMutes;
 
         [SetUp]
         public void InBothZones()
         {
             _view = new FakePicker();
-            _pick = new LiftPick(_view, l => l == Near ? "Near" : "Far", new FakeKeys());
+            _padMutes = 0;
+            _pick = new LiftPick(_view, l => l == Near ? "Near" : "Far", new FakeKeys(), () => _padMutes++);
             _rider = new Rider(Flat.Ground, null);
             _rider.Reset(0, 0, 0);
             _lift = new LiftRide(Flat.Ground, null, new TwoLifts());
@@ -93,6 +95,18 @@ namespace SnowboardAnywhere.Ride.Tests
             Assert.True(E(6), "the next frame's E is the ride's interact");
             Assert.False(_lift.update(_rider, 0.1, true), "which skips to the top and steps off");
             Assert.False(_lift.riding);
+        }
+
+        /// <summary>TS LiftPickState.exit: the button that picked or closed is no riding press until let go</summary>
+        [Test]
+        public void APickAndACloseEachMuteThePad()
+        {
+            E(5);
+            Assert.AreEqual(0, _padMutes, "opening the picker mutes nothing");
+            _pick.Picked(0, 5, _lift, _rider);
+            Assert.AreEqual(1, _padMutes, "a pick");
+            _pick.Closed(9);
+            Assert.AreEqual(2, _padMutes, "a close");
         }
 
         [Test]

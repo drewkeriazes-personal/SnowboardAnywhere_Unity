@@ -8,24 +8,28 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// The lift picker's rules (TS LiftPickState) and the lift prompt's names and keys, over <see cref="LiftKeys"/>: E in
-    /// the zones of two or more lifts opens the picker with the lifts nearest first, a pick boards that lift, and the
-    /// frame the picker picked or closed is muted, so its E, Enter or Esc is not also a ride press (TS padMute). The
-    /// frame comes in as an argument; LiftFlow reads it from Unity and draws through <see cref="ILiftPickerView"/>.
+    /// the zones of two or more lifts opens the picker with the lifts nearest first, a pick boards that lift, the frame
+    /// the picker picked or closed is muted, so its E, Enter or Esc is not also a ride press (TS consumes the key), and
+    /// the controller buttons held then read as up until let go (TS padMute). The frame comes in as an argument; LiftFlow
+    /// reads it from Unity and draws through <see cref="ILiftPickerView"/>.
     /// </summary>
     sealed class LiftPick
     {
         readonly ILiftPickerView _view;
         readonly Func<LiftLine, string> _name;
         readonly IKeyLabels _keys;
+        readonly Action _mutePad;
         /// <summary>-1 so that no frame, frame 0 included, is muted before the first pick or close</summary>
         int _pickerFrame = -1;
 
         /// <param name="name">a lift's name as the pack has it, or null</param>
-        public LiftPick(ILiftPickerView view, Func<LiftLine, string> name, IKeyLabels keys)
+        /// <param name="mutePad">the ride's controller buttons held now read as up until let go</param>
+        public LiftPick(ILiftPickerView view, Func<LiftLine, string> name, IKeyLabels keys, Action mutePad)
         {
             _view = view;
             _name = name;
             _keys = keys;
+            _mutePad = mutePad;
         }
 
         public bool Picking => _view.IsOpen;
@@ -49,11 +53,16 @@ namespace SnowboardAnywhere.Game.App
         public void Picked(int index, int frame, LiftRide lift, Rider rider)
         {
             _pickerFrame = frame;
+            _mutePad();
             if (lift != null && index < lift.choices.Count) lift.boardLift(rider, lift.choices[index]);
         }
 
         /// <summary>the picker closed without a pick (hiding it as the ride leaves is not a close)</summary>
-        public void Closed(int frame) => _pickerFrame = frame;
+        public void Closed(int frame)
+        {
+            _pickerFrame = frame;
+            _mutePad();
+        }
 
         /// <summary>the interact key while the picker is open, when it is rebound off E (MenuNav reads E itself)</summary>
         public void PickerKey(bool pressed, int frame)
