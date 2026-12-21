@@ -13,9 +13,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// <summary>
     /// Port of the TS streaming and determinism check (game/tools/ridecheck.mjs): a straight tuck run from the resort start,
     /// ridden again and again through the production ride (RideSession on a streaming PackStream) with a restart between,
-    /// is the same ride frame for frame. Three runs in one session: a cold one on an empty pack, racing the stream, then
-    /// runs 1 and 2 on the tiles it loaded. Run 2 = run 1 is TS's check (both start on loaded tiles); cold = run 1 says no
-    /// tile's arrival changes the ride. A rider field a restart leaves behind shows as the first frame that differs.
+    /// is the same ride frame for frame. Three runs in one session: a cold one on an empty pack, then runs 1 and 2 on the
+    /// tiles it loaded. Run 2 = run 1 is TS's check (both start on loaded tiles). Cold = run 1 says a fresh session's first
+    /// ride is a restart's ride; it does not race the stream, since RideSession.Surround loads the 3 x 3 fine and mask tiles
+    /// under the rider synchronously each step, so only a tile beyond that block arriving could split them. A rider field a
+    /// restart leaves behind shows as the first frame that differs.
     /// Synth runs in CI; Vail is ignored without packs/vail, so it runs on the PC.
     /// </summary>
     public sealed class RideCheckTests
@@ -49,7 +51,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.Multiple(() =>
             {
                 AssertSame(run1, run2, "run 2 against run 1");
-                AssertSame(cold, run1, "run 1 (loaded tiles) against the cold run (racing the stream)");
+                AssertSame(cold, run1, "run 1 (loaded tiles) against the cold run (empty pack)");
                 Assert.That(log, Is.Empty, "no tile failed to load");
             });
         }
