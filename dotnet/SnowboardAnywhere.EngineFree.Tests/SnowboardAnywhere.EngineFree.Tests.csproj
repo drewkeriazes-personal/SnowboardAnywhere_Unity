@@ -20,6 +20,7 @@
     <Compile Include="../../unity/Assets/Game/Lifts/LiftRuntime.cs" />
     <Compile Include="../../unity/Assets/Game/People/Crowd.cs" />
     <Compile Include="../../unity/Assets/Game/People/CrowdLines.cs" />
+    <Compile Include="../../unity/Assets/Game/People/LiftRiders.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
@@ -56,6 +57,7 @@
     <Compile Include="../../unity/Assets/Game/Monster/EatTimeline.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/CrowdTracks.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/PrintField.cs" />
+    <Compile Include="../../unity/Assets/Game/Snow/RiderReadout.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/TrackGround.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/TrackLayer.cs" />
     <Compile Include="../../unity/Assets/Game/Snow/TrackProfile.cs" />

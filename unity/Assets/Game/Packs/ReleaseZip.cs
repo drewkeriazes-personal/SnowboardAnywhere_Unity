@@ -88,27 +88,45 @@ namespace SnowboardAnywhere.Game.Packs
             catch (InvalidDataException e) when (!e.Message.StartsWith("unsafe")) { throw new InvalidDataException($"not a readable zip: {e.Message}", e); }
         }
 
-        /// <summary>dest to old, incoming to dest (old back on failure), old removed; each rename tried again while Windows holds a file</summary>
-        public static async Task SwapIn(string incoming, string dest, string old)
+        /// <summary>
+        /// dest to old, incoming to dest (old back on failure), old removed; each rename tried again while Windows holds a
+        /// file. A lock that never clears says how many tries it took and what was left. `move` and `waits` (ms) are for
+        /// tests: Directory.Move and <see cref="RenameWaits"/> otherwise.
+        /// </summary>
+        public static async Task SwapIn(string incoming, string dest, string old, Action<string, string> move = null, int[] waits = null)
         {
-            if (Directory.Exists(dest)) await Rename(dest, old).ConfigureAwait(false);
-            try { await Rename(incoming, dest).ConfigureAwait(false); }
-            catch
+            move ??= Directory.Move;
+            waits ??= RenameWaits;
+            string tries = $"still locked after {waits.Length + 1} tries";
+            if (Directory.Exists(dest))
             {
-                if (Directory.Exists(old)) await Rename(old, dest).ConfigureAwait(false);
+                try { await Rename(dest, old, move, waits).ConfigureAwait(false); }
+                catch (Exception e) when (Locked(e))
+                {
+                    throw new IOException($"{e.Message}: {tries}, nothing was changed; try again in a minute", e);
+                }
+            }
+            try { await Rename(incoming, dest, move, waits).ConfigureAwait(false); }
+            catch (Exception e)
+            {
+                if (Directory.Exists(old)) await Rename(old, dest, move, waits).ConfigureAwait(false);
+                if (Locked(e)) throw new IOException($"{e.Message}: {tries}, the old pack is back in place; try again in a minute", e);
                 throw;
             }
             try { Directory.Delete(old, true); } catch (DirectoryNotFoundException) { } catch (IOException) { }
         }
 
-        static async Task Rename(string a, string b)
+        /// <summary>what Windows says while another program holds a file in the folder (TS EPERM, EBUSY, EACCES)</summary>
+        static bool Locked(Exception e) => (e is IOException || e is UnauthorizedAccessException) && !(e is DirectoryNotFoundException);
+
+        static async Task Rename(string a, string b, Action<string, string> move, int[] waits)
         {
             for (int i = 0; ; i++)
             {
-                try { Directory.Move(a, b); return; }
-                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && !(ex is DirectoryNotFoundException) && i < RenameWaits.Length)
+                try { move(a, b); return; }
+                catch (Exception e) when (Locked(e) && i < waits.Length)
                 {
-                    await Task.Delay(RenameWaits[i]).ConfigureAwait(false);
+                    await Task.Delay(waits[i]).ConfigureAwait(false);
                 }
             }
         }

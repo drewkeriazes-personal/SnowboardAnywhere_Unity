@@ -67,6 +67,23 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.Fail($"{part} differ; {stale}");
         }
 
+        /// <summary>TS treeshot.mjs's budgets on the kit the game ships, the GPU-baked impostors' memory and LOD2's quads too</summary>
+        [Test]
+        public void TheCommittedKitMeetsItsBudgets()
+        {
+            var committed = KitFile.Read(
+                File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
+            Debug.Log(TreeKitBudget.Table(committed));
+            Assert.That(TreeKitBudget.Breaks(committed), Is.Empty);
+            var gpu = new TreeKitGpu(TreeKitAssets.Load());
+            try
+            {
+                Assert.LessOrEqual(gpu.Crossed.GetIndexCount(0) / 3, TreeKitBudget.Lod2Triangles, "LOD2's crossed quads");
+                Assert.AreEqual(2, gpu.Billboard.GetIndexCount(0) / 3, "the impostor is one quad");
+            }
+            finally { gpu.Dispose(); }
+        }
+
         [Test]
         public void TheGameLoadsTheKitWithNoCpuCopy()
         {
