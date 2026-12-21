@@ -2,6 +2,8 @@
 
 Research, Dec 21, 2026, on `main` at f2fd849e. The question: which proven techniques make Snowboard Anywhere look better (lighting, shading, depth, atmosphere) at little cost on the target machine (RTX 2070 SUPER, 1080p, 60 fps), done the way shipped games do it. Stylised is fine; photoreal is not the goal. No code changed; Drew picks which ideas become cards.
 
+The builder-facing glossary of technique names, each with its status and fit for this game, is `.claude/skills/gamedev-toolbox/SKILL.md`.
+
 ## What the game already does (audit)
 
 The baseline is stronger than a stock URP game. Most items on the usual "cheap tricks" list are already in:
