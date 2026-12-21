@@ -101,13 +101,32 @@ Each: what it is, what the game has now, gain, cost, effort, risk, and the lean.
 - **Detail normal textures instead of analytic snow noise. Skip until measured.** TS's snow bump cost 1.2 ms (`perf-log.md` line 101), but Unity already takes analytic gradients (`Terrain.shader:3`); the Unity per-term numbers are on the GPU round (#629, FEAT-765). File only if the snow relief term shows up there.
 - **Screen-space contact shadows. Skip.** URP has none built in; idea 7 gets the same near sharpness through the shadow map the game already pays for.
 
-## Order and Needs Drew
+## Shortlist across every toolbox term
 
-Suggested order: 2 (frees budget) and 6 (parity) first, then 1, 4, 3, 5, 7.
+The toolbox (`.claude/skills/gamedev-toolbox/SKILL.md`) judges 105 named techniques: 52 use, 20 maybe, 33 skip. Most "use" rows are already built (physically based sky, volumetric clouds, impostors, Hi-Z culling, analytic particles, deformable snow). The rest, the new work that applies to this game, ranked by gain per cost on the target machine. Nothing here is a high-end feature: no ray tracing, no froxel fog, no temporal AA; each one is the right-way, precomputed or cached version of the effect.
+
+| Rank | Technique | Card one-liner | Gain | Cost |
+| --- | --- | --- | --- | --- |
+| 1 | SSAO off | #441: drop URP SSAO and its DepthNormals prepass; keep the tree occlusion's depth | budget back for everything below | negative (saves a geometry pass) |
+| 2 | Ambient SH from the sky | Ambient from the sky model: project the sky-view table into L2 SH for the ambient probe, once a minute | every shaded pixel gets sun-side warmth and anti-sun blue | 0 GPU, small CPU |
+| 3 | Texture compression | Tree kit atlases as BC7 albedo, BC5 normals, BC4 snow masks instead of RGBA32 | about 4x less VRAM and fetch bandwidth in the forest, no visible change | an import change and a stills check |
+| 4 | Horizon mapping | #217: mountain shadows past the shadow map from a baked horizon map, terrain and far trees | the biggest depth gain at low sun | 1 to 2 texture reads per far pixel, a bake |
+| 5 | Cloud shadows (light cookie) | Cloud shadows: the cumulus layer as a scrolling main-light cookie or shadow map, read by terrain and trees | moving shadows, scale, sky tied to ground | under 0.1 ms |
+| 6 | Per-tree shadow sampling | Trees take the sun's shadow once per tree at a point outside the crown | no more sunlit trees inside a ridge's shade; the hook for 4 and 5 in the forest | one lookup per vertex, small |
+| 7 | Height fog with sun in-scattering, local fog volumes | Fog that brightens toward the sun and per-weather height falloff, plus analytic fog volumes (valley inversions, cloud in a bowl) in `AtmospherePass` | depth and mood, Drew's "more volumetric" without volumetrics | a few ALU in an existing full-screen pass |
+| 8 | Tree shade map (port) | Port TS FEAT-171: cached tree shadow quads on the snow past the shadow map | forest shadow stripes at mid distance; a parity gap | cached target, 0 to 0.3 ms (TS) |
+| 9 | Alpha to coverage on far LODs | #410: impostor atlas mips that keep coverage, so far forest stops shimmering | stable far forest in motion | small |
+| 10 | Frame Debugger and RenderDoc | Add both to the perf-check skill as the "why" step after a budget break | faster, sourced perf fixes | docs only |
+| 11 | Shadow cascades | Two cascades (8192 x 4096 atlas) after #442 culls the casters | crisp rider and near-tree shadows | about 0.3 to 0.8 ms, 64 MB; measure |
+
+Worth a measured try later (maybe): forest light shafts at low sun (about 0.3 ms), a snow-glare bloom of our own after `AtmospherePass`, colour grading with #220's time of day, decals for terrain park marks (Epic 25), minimum pixel width on lift cables.
+
+## Needs Drew
 
 Needs Drew (GPU, all one round):
 - #441: side-by-side stills at the compare spots and the chase camera with SSAO on and off, plus Wildwood tree GPU time.
 - Low-sun stills (`StillCapture -time 8` and `-time 16`, vail, china-bowl-north-rim and mid-vail-wildwood) as the before set for ideas 1, 4 and 5.
 - A perf-check row before and after idea 7.
+- Forest stills and a perf-check row before and after compressing the tree kit atlases (shortlist 3).
 
 Not checked: no idea was prototyped or measured; costs are estimates from the techniques' shape and this repo's own perf rows.
