@@ -9,7 +9,8 @@ namespace SnowboardAnywhere.Game.Trees
     /// U-44: the tree cells round the streaming focus and the look-ahead point, built off the main thread by
     /// <see cref="TreeGenerator"/> the way TS Vegetation streams them: every cell within <see cref="Reach"/> m with its
     /// detected crowns, and the stand's stems at <see cref="Forest"/> density in cells within <see cref="StemReach"/> m (kept
-    /// until <see cref="StemHyst"/> m farther, so a cell does not regenerate at each crossing). U-45 draws
+    /// until <see cref="StemHyst"/> m farther, so a cell does not regenerate at each crossing; the shaders hand every stem
+    /// over to the crowns by <see cref="StemReach"/>, so a stem past it never draws, TreeBands.StemFade). U-45 draws
     /// <see cref="Cells"/> and listens to <see cref="CellReady"/> and <see cref="CellDropped"/>.
     /// </summary>
     public sealed partial class TreeStream

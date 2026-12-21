@@ -7,7 +7,8 @@ namespace SnowboardAnywhere.Game.Trees
     /// <summary>
     /// One tree on the GPU, 28 bytes (Shaders/TreeKit.hlsl UnpackTree): its base in the Unity frame (sunk 0.3 m, as TS),
     /// height and crown radius as halves, then packed: the Unity yaw (10 bits of a turn), kit species and variant, the
-    /// BUG-081 thinning draw and the BUG-123 crown growth, the tint, and the near LODs' trim and lean (TS aTrim, 4 x 8 bits).
+    /// BUG-081 thinning draw and the BUG-123 crown growth, the tint (and in its top byte a generated stem's handover draw,
+    /// 0 on a detected crown), and the near LODs' trim and lean (TS aTrim, 4 x 8 bits).
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct TreeGpu
@@ -55,6 +56,13 @@ namespace SnowboardAnywhere.Game.Trees
                 Trim = S(0) << 16 | S(0) << 24,
             };
 
+        /// <summary>
+        /// a generated stem's draw against the share of stems kept in the handover to the crowns (TreeBands.StemFade): 1..255,
+        /// read back as the centre of its 1/255 step. Its own hash, not the thinning draw, so a stem both thinned and handed
+        /// over is kept with the product of the two shares (they overlap on Low)
+        /// </summary>
+        static uint StemDraw(double x, double y) => 1 + (uint)Math.Floor(TreeSpecies.Hash01(x, y, 41) * 255);
+
         /// <summary>a cell's trees, staged off the main thread</summary>
         public static TreeGpu[] Stage(TreeCell c)
         {
@@ -74,7 +82,8 @@ namespace SnowboardAnywhere.Game.Trees
                     Hr = UnityMath.FloatToHalf(d[r + 3]) | (uint)UnityMath.FloatToHalf(c.Crown[i]) << 16,
                     Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)c.Species[i] << 10 | (uint)c.Variant[i] << 14
                         | (uint)Math.Min(255, (int)(c.Thin[i] * 256)) << 16 | Quantize(c.Grow[i], 255 / 16.0) << 24,
-                    Tint = Quantize(c.Tint[i * 3] - 0.85, 0.3) | Quantize(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8 | Quantize(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16,
+                    Tint = Quantize(c.Tint[i * 3] - 0.85, 0.3) | Quantize(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8 | Quantize(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16
+                        | (i >= c.CrownCount ? StemDraw(d[r], d[r + 1]) : 0) << 24,
                     // the lean vector is in the three.js instance frame: its z flips too
                     Trim = Quantize(trim[0], 3) | Quantize(trim[1], 2.55) << 8 | S(trim[2]) << 16 | S(-trim[3]) << 24,
                 };

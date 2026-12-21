@@ -72,6 +72,47 @@ namespace SnowboardAnywhere.Trees.Tests
             Assert.That(g[1].Bits >> 16 & 255, Is.EqualTo(255), "a thinning draw near 1 stays in its byte");
         }
 
+        /// <summary>
+        /// A generated stem carries its handover draw in the tint's top byte (TreeKit.hlsl's t.stem); a detected crown and a
+        /// hand-placed tree carry 0 there, so the shaders never hand them over
+        /// </summary>
+        [Test]
+        public void StemsCarryTheirHandoverDrawAndCrownsNone()
+        {
+            var c = Cell();
+            c.CrownCount = 1;
+            var g = TreeGpu.Stage(c);
+            Assert.That(g[0].Tint >> 24, Is.EqualTo(0), "the detected crown");
+            uint stem = g[1].Tint >> 24;
+            Assert.That(stem, Is.InRange(1, 255), "the stem");
+            double want = TreeSpecies.Hash01(c.Records[6], c.Records[7], 41);
+            Assert.That((stem - 0.5) / 255, Is.EqualTo(want).Within(0.5 / 255), "the centre of its draw's step");
+            Assert.That(g[1].Tint & 0xFFFFFF, Is.EqualTo(TreeGpu.Stage(Cell())[1].Tint & 0xFFFFFF), "the tint itself unchanged");
+            Assert.That(TreeGpu.Single(0, 0, 0, 10, 2, 0, 3, 1).Tint >> 24, Is.EqualTo(0), "a hand-placed tree");
+        }
+
+        /// <summary>every stem of a stand has a draw in 1..255, spread evenly, so the share kept is the handover's</summary>
+        [Test]
+        public void StemDrawsSpreadEvenly()
+        {
+            const int n = 20000;
+            var rec = new float[n * 6];
+            for (int i = 0; i < n; i++) { rec[i * 6] = i % 200 * 3.7f; rec[i * 6 + 1] = i / 200 * 4.1f; rec[i * 6 + 3] = 10; }
+            var c = new TreeCell
+            {
+                Records = rec, Crown = new float[n], Yaw = new float[n], Species = new byte[n], Variant = new byte[n],
+                Thin = new float[n], Grow = new float[n], Tint = new float[n * 3], Trim = new float[n * 3], Lean = new float[n * 2],
+            };
+            double sum = 0;
+            foreach (var t in TreeGpu.Stage(c))
+            {
+                uint b = t.Tint >> 24;
+                Assert.That(b, Is.InRange(1, 255));
+                sum += (b - 0.5) / 255;
+            }
+            Assert.That(sum / n, Is.EqualTo(0.5).Within(0.01), "the mean draw");
+        }
+
         [Test]
         public void ExtraCarriesTheKitInTheThinningByte()
         {

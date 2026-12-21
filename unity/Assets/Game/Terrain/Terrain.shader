@@ -335,7 +335,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float treeHere = smoothstep(0.0, 300.0, min(trd.x, trd.y));
                 float drawnK = 1.0 - smoothstep(_TerrainTreeReach - 800.0, _TerrainTreeReach, dist);
                 float viewMu = clamp(dot(ngW, normalize(cam - wp)), 0.12, 1.0);
-                float rho = lerp(FOREST_DRAWN, FOREST_DRAWN_FAR, smoothstep(_TerrainStemReach, _TerrainStemReach * 1.5, dist)) * treeHere * drawnK;
+                float rho = lerp(FOREST_DRAWN, FOREST_DRAWN_FAR, StemHandover(dist)) * treeHere * drawnK;
                 // past the drawn trees the clump impostors carry the canopy, inside the pack's trees or not
                 float4 cb = _TerrainClump;
                 if (cb.w > 0.5) rho = lerp(rho, cb.z, smoothstep(cb.x - cb.y, cb.x + cb.y, dist) * drawnK);
