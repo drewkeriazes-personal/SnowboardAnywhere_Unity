@@ -130,7 +130,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             string at = $"crashed {last.Crashed:F2}, switch {last.Switch}, on the snow {last.OnGround}";
             Assert.That(last.OnGround && last.Crashed <= 0, $"the 180 lands clean: {at}");
             Assert.That(last.Switch, $"rides away switch: {at}");
-            Assert.That(Math.Abs(Math.Abs(RiderMath.Wrap(last.Yaw - before)) - Math.PI), Is.LessThan(0.6), "drawn turned round, tail leading");
+            double turned = Math.Abs(RiderMath.Wrap(last.Yaw - before));
+            Assert.That(Math.Abs(turned - Math.PI), Is.LessThan(0.6), "drawn turned round, tail leading");
             Assert.That(MaxStep(s), Is.LessThan(NoPop), "no turn-round pop (the drawn yaw's largest step, rad)");
             Assert.That(Math.Sign(last.Toe), Is.EqualTo(goofy ? 1 : -1), $"the toe side flipped across the heading ({last.Toe:F2})");
 
@@ -140,14 +141,16 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.That(MaxStep(s), Is.LessThan(0.05), "drawn steady riding switch (rad)");
 
             var t = Ride(r, view, 40, 1);
-            Assert.That(RiderMath.Wrap(t[t.Count - 1].Travel - t[0].Travel), Is.GreaterThan(0.15), "steer right turns right riding switch (rad)");
+            double right = RiderMath.Wrap(t[t.Count - 1].Travel - t[0].Travel);
+            Assert.That(right, Is.GreaterThan(0.15), "steer right turns right riding switch (rad)");
             Assert.That(Math.Sign(t[30].PhysRoll), Is.EqualTo(goofy ? 1 : -1), $"on the {(goofy ? "toe" : "heel")} edge as drawn");
             s = Ride(r, view, 60);
             Assert.That(s[s.Count - 1].Switch && s[s.Count - 1].Crashed <= 0, "still switch before the second jump");
 
             s = Spin180(r, view, -1);
             last = s[s.Count - 1];
-            Assert.That(!last.Switch && last.Crashed <= 0, $"a second 180 back to the normal stance: crashed {last.Crashed:F2}, switch {last.Switch}");
+            Assert.That(!last.Switch && last.Crashed <= 0,
+                $"a second 180 back to the normal stance: crashed {last.Crashed:F2}, switch {last.Switch}");
             Assert.That(last.Look, Is.GreaterThan(0.3), "looks ahead again back in the normal stance");
             Assert.That(MaxStep(s), Is.LessThan(NoPop), "no pop on the way back (rad)");
             Assert.That(Math.Sign(last.Toe), Is.EqualTo(goofy ? -1 : 1), "the toe side back as the stance has it");

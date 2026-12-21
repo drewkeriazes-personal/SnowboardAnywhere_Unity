@@ -98,7 +98,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         static IEnumerable<TestCaseData> Cameras()
         {
             foreach (bool speedFov in new[] { false, true })
-                foreach (var mode in new[] { CameraMode.fp, CameraMode.helmet, CameraMode.chase, CameraMode.close, CameraMode.far, CameraMode.cine })
+                foreach (var mode in new[]
+                    { CameraMode.fp, CameraMode.helmet, CameraMode.chase, CameraMode.close, CameraMode.far, CameraMode.cine })
                 {
                     var c = new TestCaseData(mode, speedFov).SetName($"Look behind in {mode}{(speedFov ? " (widen with speed)" : "")}");
                     // the close framing's higher clear keeps the camera over the rider, so it aims at the snow 12 m back
@@ -188,7 +189,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var r = _session.Rider;
             for (double t = 0.5; t < 300; t += 0.5)
             {
-                var (x, y, z) = WorldFrame.ToPack(new Float3((float)(from.X + d.X * t), (float)(from.Y + d.Y * t), (float)(from.Z + d.Z * t)));
+                var at = new Float3((float)(from.X + d.X * t), (float)(from.Y + d.Y * t), (float)(from.Z + d.Z * t));
+                var (x, y, z) = WorldFrame.ToPack(at);
                 // no ground (off the pack) is no hit, as TS's y < NaN
                 if (z < _session.Ground.groundHeight(x, y)) return Geom2D.Length(x - r.X, y - r.Y);
             }

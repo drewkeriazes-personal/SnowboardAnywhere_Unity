@@ -201,13 +201,19 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
                 double offLum = res["off"].Mean;
                 // the storm is the gate; under overcast no lens alone drifts as much as a lens changes (TS), so it is printed
                 foreach (var l in new[] { "rose", "yellow" })
-                    if (weather == "storm") Check($"{weather}: {l} raises the slope contrast over no lens", res[l].Contrast > off * 1.25, $"{N(res[l].Contrast)} vs {N(off)}");
-                    else Debug.Log($"LensCheck: info {weather}: {l} / no lens contrast {res[l].Contrast / off:F2}; judge by eye from the stills");
+                {
+                    string vs = $"{N(res[l].Contrast)} vs {N(off)}";
+                    if (weather == "storm")
+                        Check($"{weather}: {l} raises the slope contrast over no lens", res[l].Contrast > off * 1.25, vs);
+                    else Debug.Log($"LensCheck: info {weather}: {l} against no lens contrast {vs}; judge by eye from the stills");
+                }
                 foreach (var l in new[] { "blue", "purple", "green" })
                     Check($"{weather}: {l} mirror is darker than no lens", res[l].Mean < offLum * 0.95, $"{N(res[l].Mean)} vs {N(offLum)}");
-                Check($"{weather}: clear matches no lens", Math.Abs(res["clear"].Mean - offLum) < 0.01, $"{N(res["clear"].Mean)} vs {N(offLum)}");
-                var neutral = Shoot(cam, rt, lens, "rose", 0.002f, outDir, $"{weather}_neutral");
-                Check($"{weather}: the lens pass at near-zero strength matches no lens", Math.Abs(neutral.Mean - offLum) < 0.01, $"{N(neutral.Mean)} vs {N(offLum)}");
+                double clear = res["clear"].Mean;
+                Check($"{weather}: clear matches no lens", Math.Abs(clear - offLum) < 0.01, $"{N(clear)} vs {N(offLum)}");
+                double neutral = Shoot(cam, rt, lens, "rose", 0.002f, outDir, $"{weather}_neutral").Mean;
+                Check($"{weather}: the lens pass at near-zero strength matches no lens", Math.Abs(neutral - offLum) < 0.01,
+                    $"{N(neutral)} vs {N(offLum)}");
             }
             rt.Release();
             Debug.Log($"LensCheck: contrast at {spot} {pose.id}: {(fails == 0 ? "all ok" : $"{fails} FAILED")} (stills in {outDir})");
@@ -215,7 +221,8 @@ namespace SnowboardAnywhere.Game.Lens.EditorTools
         }
 
         /// <summary>the view through <paramref name="lensName"/> at <paramref name="strength"/>: the mean of 3 renders, the last saved</summary>
-        static LensContrast.Result Shoot(Camera cam, RenderTexture rt, GoggleLens lens, string lensName, float strength, string outDir, string label)
+        static LensContrast.Result Shoot(Camera cam, RenderTexture rt, GoggleLens lens, string lensName, float strength, string outDir,
+            string label)
         {
             lens.Setting = lensName;
             lens.Strength = strength;

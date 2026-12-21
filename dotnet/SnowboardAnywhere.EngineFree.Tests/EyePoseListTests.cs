@@ -37,10 +37,11 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void AnAerialPoseKeepsItsOwnFovAndEye()
         {
-            var poses = EyePose.FromList(Temp(
-                "[{ \"label\": \"bowls\", \"x\": -727, \"y\": 524, \"h\": 180, \"pitch\": -18, \"fov\": 40, \"eye\": 700 }, { \"x\": 1, \"y\": 2 }]"));
-            Assert.That((poses[0].id, poses[0].h, poses[0].pitch, poses[0].fov, poses[0].eye), Is.EqualTo(("bowls", 180.0, -18.0, 40.0, 700.0)));
-            Assert.That((poses[1].id, poses[1].h, poses[1].fov, poses[1].eye), Is.EqualTo(("pose2", 0.0, 50.0, 1.7)), "aerial.mjs's defaults");
+            var poses = EyePose.FromList(Temp("[{ \"label\": \"bowls\", \"x\": -727, \"y\": 524, \"h\": 180, \"pitch\": -18, "
+                + "\"fov\": 40, \"eye\": 700 }, { \"x\": 1, \"y\": 2 }]"));
+            var (a, b) = (poses[0], poses[1]);
+            Assert.That((a.id, a.h, a.pitch, a.fov, a.eye), Is.EqualTo(("bowls", 180.0, -18.0, 40.0, 700.0)));
+            Assert.That((b.id, b.h, b.fov, b.eye), Is.EqualTo(("pose2", 0.0, 50.0, 1.7)), "aerial.mjs's defaults");
         }
 
         [Test]

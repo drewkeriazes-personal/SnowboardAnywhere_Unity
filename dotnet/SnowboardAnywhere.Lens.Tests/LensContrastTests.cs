@@ -63,7 +63,8 @@ namespace SnowboardAnywhere.Game.Lens.Tests
             var b = LensContrast.Measure(bottomUp, W, H, 3, true);
             Assert.That(a.Contrast, Is.GreaterThan(0.05));
             Assert.That((b.Contrast, b.Mean), Is.EqualTo((a.Contrast, a.Mean)));
-            Assert.That(LensContrast.Measure(bottomUp, W, H, 3, false).Contrast, Is.LessThan(a.Contrast), "read the wrong way up it measures the sky");
+            var flipped = LensContrast.Measure(bottomUp, W, H, 3, false);
+            Assert.That(flipped.Contrast, Is.LessThan(a.Contrast), "read the wrong way up it measures the sky");
         }
 
         [Test]
