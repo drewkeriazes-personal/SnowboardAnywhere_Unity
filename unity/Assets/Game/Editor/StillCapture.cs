@@ -193,7 +193,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             return ok;
         }
 
-        /// <summary>the eye camera, terrain and buildings under U-11's flat sun and fill (the snow, boot and terrain tools' stills)</summary>
+        /// <summary>the eye camera, terrain and buildings under U-11's flat sun and fill, with no sky pass and so no tone mapping:
+        /// for renders that measure rather than show (the seam check's clear-colour holes, tests comparing two renders) and
+        /// for saved bench scenes, which can't carry a SkyRig. A still meant to look as the game does takes the sky overload.</summary>
         public static Camera MakeScene(PackStream stream, out TerrainLod terrain)
         {
             var cam = Eye();

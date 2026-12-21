@@ -210,7 +210,7 @@ effect, and a live gyro, accelerometer, touch and button readout. On macOS these
 | DualSense (Xbox) | Action |
 | --- | --- |
 | left stick | steer; up / down tuck and brake, and balance a press |
-| R2 / L2 (RT / LT) | tuck / brake (analog, past the trigger dead zone) |
+| R2 / L2 (RT / LT) | tuck / brake (analog: past the trigger dead zone, the further you pull the deeper the tuck and the harder the brake; a light L2 checks your speed, a full one stops you) |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
