@@ -130,8 +130,15 @@ namespace SnowboardAnywhere.Game.App
             Place();
         }
 
-        /// <summary>the pause menu closed on <paramref name="frame"/>: that frame's Esc is the close, not a new open</summary>
-        public void Unpaused(int frame) => _unpausedFrame = frame;
+        /// <summary>
+        /// the pause menu closed on <paramref name="frame"/>: that frame's Esc is the close, not a new open, and the
+        /// button that closed it (Cross on Resume) is no riding press until let go (TS PausedState.exit)
+        /// </summary>
+        public void Unpaused(int frame)
+        {
+            _unpausedFrame = frame;
+            _host.MutePad();
+        }
 
         /// <summary>the trial attached exactly while the gates are out (it is the mode, or the setting is on)</summary>
         void SyncTrials()
@@ -207,9 +214,13 @@ namespace SnowboardAnywhere.Game.App
             return Mode.free;
         }
 
-        /// <summary>the map closed: an Outrun picked with it starts now</summary>
+        /// <summary>
+        /// the map closed (a drop in too): the button that closed it is no riding press until let go (TS MapState.exit),
+        /// and an Outrun picked with it starts now
+        /// </summary>
         public void MapClosed()
         {
+            _host.MutePad();
             if (!_outrunAfterMap) return;
             _outrunAfterMap = false;
             StartOutrunHere();
@@ -242,7 +253,9 @@ namespace SnowboardAnywhere.Game.App
             if (_host.Paused)
             {
                 _host.PadIdle(); // TS PausedState: every frame behind the menu
-                if (keys.Start && !_host.SettingsOpen) { _host.HidePause(); _unpausedFrame = keys.FrameCount; }
+                _host.CountFps(dt); // Settings over the pause shows the paused game's live frame rate
+                // Options or the PS button resumes, from Settings over the pause too (the pause closes it)
+                if (keys.Start) { _host.HidePause(); Unpaused(keys.FrameCount); }
                 return; // the ride stands still behind the menu
             }
             if (_host.LiftPicking)

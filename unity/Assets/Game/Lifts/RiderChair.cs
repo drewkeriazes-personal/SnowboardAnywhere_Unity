@@ -17,10 +17,8 @@ namespace SnowboardAnywhere.Game.Lifts
     /// </summary>
     public sealed class RiderChair : IDisposable
     {
-        /// <summary>the chair's seat top below its grip (m)</summary>
-        const float CHAIR_SEAT_TOP = -(float)LiftRuntime.SEAT_DROP + 0.04f;
-        /// <summary>where the rider's hips sit along the cabin (m, Unity z, -z ahead): on the back bench, forward of its middle</summary>
-        const float CABIN_RIDER_Z = -(LiftModels.Cabin.D / 2 - 0.04f - LiftModels.Cabin.BenchD * 0.6f);
+        /// <summary>where the cabin's middle is from the rider's hips (m, Unity z, -z ahead): they sit on the back bench</summary>
+        const float CABIN_RIDER_Z = -(float)LiftRuntime.CABIN_SEAT_Z;
         /// <summary>the grip-to-cable gap (m) past which the hanger is drawn</summary>
         const float HANGER_FROM = 0.1f;
         /// <summary>
@@ -80,7 +78,7 @@ namespace SnowboardAnywhere.Game.Lifts
             if (want != kind) Build(want, gondola, lift.seats);
             Root.gameObject.SetActive(true);
             // the grip placed so the seat top (the chair's, or the cabin's bench) is SEAT_TOP above the rider origin
-            double seatTop = gondola ? LiftRuntime.CABIN_FLOOR_Y + LiftRuntime.CABIN_BENCH_H : CHAIR_SEAT_TOP;
+            double seatTop = gondola ? LiftRuntime.CABIN_FLOOR_Y + LiftRuntime.CABIN_BENCH_H : LiftRuntime.CHAIR_SEAT_TOP;
             double originZ = z + LiftRuntime.SEAT_TOP - seatTop;
             float gap = (float)(cableZ - originZ);
             float w = Mathf.Clamp01(1 - (gap - HANGER_FROM) / SWAY_FADE);

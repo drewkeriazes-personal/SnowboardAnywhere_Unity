@@ -86,3 +86,6 @@ docs/compare/rider-model/
 
 # the forest check's two sides and its slider page (tools/forest_check.mjs)
 docs/compare/unity/forest-check/
+# the tree kit stills and the ride-in clip (TreeShot, tools/canopy_clip.mjs)
+docs/compare/unity/treeshot/
+docs/compare/unity/canopy-clip*.mp4

@@ -35,7 +35,18 @@ namespace SnowboardAnywhere.Game.UI
             return true;
         }
 
-        public List<VisualElement> Items() => root.Query(className: "nav").Where(Shown).ToList();
+        /// <summary>
+        /// the shown items; on the controller, not the ones it can't use (class `pad-skip`: the keyboard key slots and the
+        /// colour rows' hex fields), as TS's PAD_SKIP
+        /// </summary>
+        public List<VisualElement> Items()
+        {
+            bool pad = MenuNav.lastWasPad;
+            return root.Query(className: "nav").Where(e => Shown(e) && !(pad && e.ClassListContains(PadSkip))).ToList();
+        }
+
+        /// <summary>the class on items the controller's focus walks past</summary>
+        public const string PadSkip = "pad-skip";
 
         public void Focus(VisualElement e, bool scroll = true)
         {

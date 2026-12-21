@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Game.Lifts
 
         sealed class Line
         {
-            public Mesh mesh;
+            public Mesh mesh, glass;
             public Renderer towers;
             public Bounds bounds;
             public Matrix4x4[] poses;
@@ -27,32 +27,36 @@ namespace SnowboardAnywhere.Game.Lifts
         }
 
         readonly GameObject root;
-        readonly Material material;
+        readonly Material material, glass;
         readonly List<Line> lines = new List<Line>();
         readonly List<(int start, int count)> runs = new List<(int, int)>();
         bool subscribed;
 
         /// <param name="root">the lifts' root: its layer is the draws', and its destruction ends them</param>
         /// <param name="material">the lifts' lit material, GPU instancing on (Resources/LiftLit.mat, so a player has its variants)</param>
-        public LiftCarriers(GameObject root, Material material)
+        /// <param name="glass">the cabins' see-through glass, GPU instancing on (Resources/CabinGlass.mat)</param>
+        public LiftCarriers(GameObject root, Material material, Material glass)
         {
             this.root = root;
             this.material = material;
+            this.glass = glass;
             material.enableInstancing = true;
+            glass.enableInstancing = true;
             RenderPipelineManager.beginCameraRendering += OnCamera;
             subscribed = true;
         }
 
         /// <summary>
         /// Lift i draws <paramref name="count"/> carriers of <paramref name="mesh"/> while <paramref name="towers"/> is
-        /// drawn, inside <paramref name="bounds"/> (world); count 0: none (a carpet). The poses keep their values when the
-        /// count is unchanged.
+        /// drawn, inside <paramref name="bounds"/> (world); count 0: none (a carpet). <paramref name="glass"/>: a mesh drawn
+        /// see-through at each carrier too (a cabin's windows). The poses keep their values when the count is unchanged.
         /// </summary>
-        public void Set(int i, Mesh mesh, int count, Renderer towers, Bounds bounds)
+        public void Set(int i, Mesh mesh, int count, Renderer towers, Bounds bounds, Mesh glass = null)
         {
             while (lines.Count <= i) lines.Add(new Line());
             var l = lines[i];
             l.mesh = count > 0 ? mesh : null;
+            l.glass = glass;
             l.towers = towers;
             l.bounds = bounds;
             if (l.poses == null || l.poses.Length != count) l.poses = new Matrix4x4[count];
@@ -91,6 +95,10 @@ namespace SnowboardAnywhere.Game.Lifts
                 };
                 LiftNetwork.CarrierRuns(l.poses.Length, l.hidden, MaxPerDraw, runs);
                 foreach (var (start, count) in runs) Graphics.RenderMeshInstanced(rp, l.mesh, 0, l.poses, count, start);
+                if (l.glass == null) continue;
+                rp.material = glass;
+                rp.shadowCastingMode = ShadowCastingMode.Off;
+                foreach (var (start, count) in runs) Graphics.RenderMeshInstanced(rp, l.glass, 0, l.poses, count, start);
             }
         }
 

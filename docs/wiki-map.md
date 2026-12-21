@@ -59,7 +59,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Pack formats the game reads (MapPacker's Readable formats): `unity/Packages/com.snowboardanywhere.pack/Runtime/PackFormats.cs#PackFormats`, shipped as `unity/Assets/StreamingAssets/pack/reads.json`, checked in `unity/Packages/com.snowboardanywhere.pack/Runtime/PackReader.cs#PackFormats`
 - The ride loop that steps the sim: `unity/Assets/Game/Ride/RideDriver.cs#RideDriver`
 - The production ride scene: `unity/Assets/Game/Riding/RideScene.cs#RideScene`
-- Riding a lift (E, the picker, the prompt): `unity/Assets/Game/Ride/RideSession.cs#RideSession`, `unity/Assets/Game/App/LiftFlow.cs#LiftFlow`, `unity/Assets/Game/App/LiftPick.cs#LiftPick`; the rider's own chair and cabin: `unity/Assets/Game/Lifts/RiderChair.cs#RiderChair`, placed by `unity/Assets/Game/Riding/RideScene.Lifts.cs#RideScene`
+- Riding a lift (E, the picker, the prompt): `unity/Assets/Game/Ride/RideSession.cs#RideSession`, `unity/Assets/Game/App/LiftFlow.cs#LiftFlow`, `unity/Assets/Game/App/LiftPick.cs#LiftPick`; the rider's own chair and cabin: `unity/Assets/Game/Lifts/RiderChair.cs#RiderChair`, placed by `unity/Assets/Game/Riding/RideScene.Lifts.cs#RideScene`; the other riders seated on the lifts: `unity/Assets/Game/People/LiftRiders.cs#LiftRiders`, drawn by `unity/Assets/Game/People/CrowdView.cs#CrowdView`
 - The rider on foot and seated: `unity/Assets/Game/Rider/RiderView.Foot.cs#RiderView`, `unity/Assets/Game/Rider/GearCarry.cs#GearCarry`, `unity/Assets/Game/Rider/RiderView.Seated.cs#RiderView`
 - Lift rules without Unity (maze plans and rope walls, rebuilds, reveal, boarding): `unity/Assets/Game/Lifts/LiftLines.cs#LiftLines`, `unity/Assets/Game/Lifts/LiftNetwork.cs#LiftNetwork`; their meshes `unity/Assets/Game/Lifts/LiftLines.Unity.cs`, `unity/Assets/Game/Lifts/LiftNetwork.Unity.cs`
 - The ride's modes, keys and frame order (pick, restart, pause, map, trial, Outrun): `unity/Assets/Game/App/RideModes.cs#RideModes`, its Unity side `unity/Assets/Game/App/RideFlow.Host.cs#RideFlow`, E and the strap `unity/Assets/Game/App/LiftKeys.cs#LiftKeys`
@@ -87,5 +87,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - Instance pages, the upload budget and the wait for the ground: `unity/Assets/Game/Trees/TreePages.cs#Upload`
 - Indirect draw indices (LOD, extra kit, shadow, capacity): `unity/Assets/Game/Trees/TreeDrawMap.cs#DrawCap`
 - LOD band edges for the Trees setting: `unity/Assets/Game/Trees/TreeBands.cs#Edges`
+- Where the trees hand the far forest on (clumps or the terrain's timber, the stream's reach): `unity/Assets/Game/Trees/TreeBands.cs#Handover`
+- The tree kit's budgets, its stills and the ride-in clip: `unity/Assets/Game/Trees/Kit/Bake/TreeKitBudget.cs#Breaks`, `unity/Assets/Game/Trees/Editor/TreeShot.cs#Shoot`, `tools/canopy_clip.mjs`
 - The forest check's crown cover and its chase views: `unity/Assets/Game/Trees/Generation/CrownCover.cs#Around`, `unity/Assets/Game/Camera/ChaseStill.cs#Eye`, `tools/forest_check.mjs`
 - The GPU side (cull, draws, buffer growth): `unity/Assets/Game/Trees/TreeRenderer.cs#Draw`
