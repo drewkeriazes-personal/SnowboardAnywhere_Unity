@@ -146,6 +146,9 @@ namespace SnowboardAnywhere.Game.Options
                 "at each -perf view, also time the frame with each term of the terrain shader off in turn"),
             new OptionSpec("mapStill", OptionKind.Text, false, "save the map and the mountain view stills into this folder"),
             new OptionSpec("dualsenseTest", OptionKind.Flag, false, "the DualSense test panel"),
+            new OptionSpec("mute", OptionKind.Flag, true,
+                "no sound: the listener's volume 0 from boot, every sound and the music still running, so a measured run "
+                + "costs what a played one does (tools/perf_budgets.mjs)"),
         };
 
         /// <summary>
@@ -405,6 +408,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool PerfTerms => Has("perfTerms");
         public string MapStill => Text("mapStill");
         public bool DualSenseTest => Has("dualsenseTest");
+        public bool Mute => Has("mute");
 
         /// <summary>
         /// -spot (one spot; StillCapture resolves each piece of a comma list with the static overload) resolved against the compare folder (docs/compare): `<spot>/<view>` of -pack (the TS form), or

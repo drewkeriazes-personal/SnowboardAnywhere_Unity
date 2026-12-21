@@ -91,6 +91,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-perfRide` | number >= 0 | boot | seconds `-perf` rides standing, then tucking; default 10 |
 | `-perfAblate` | flag | boot | at each `-perf` view, also time the frame with each scene group hidden in turn and without the shadow pass (`--ablate`, [Perf budgets](testing.md#perf-budgets-feat-466-u-92)) |
 | `-perfTerms` | flag | boot | at each `-perf` view, also time the frame with each term of the terrain shader off in turn, each between two windows of the shipped shader (`--terms`, [Perf budgets](testing.md#perf-budgets-feat-466-u-92)) |
+| `-mute` | flag | live | no sound: the listener's volume 0 from boot (`App.ApplyMute`), every sound and the music still running, so a measured run costs what a played one does; `tools/perf_budgets.mjs` and `player_smoke.ps1` pass it. `reset mute` in the console turns the sound back on |
 | `-mapStill` | a path | boot | save the map and the mountain view stills into this folder |
 | `-dualsenseTest` | flag | boot | the DualSense test panel |
 | `-quitAfter` | number >= 0 | boot | quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test, `tools/pc-runner/player_smoke.ps1`) |
