@@ -8,15 +8,15 @@ namespace SnowboardAnywhere.Game.Sky
     /// of civil twilight) to -16 deg the light hands over to a full moon opposite the sun, the eye adapts, the sky and the
     /// fog go to a dark blue and the stars come out. Every night has the moon: a moonless night is real but unreadable,
     /// and the rider has to see the terrain ahead. Numbers are set from display values (Scattering.ToDisplay at the night
-    /// exposure): moonlit snow about sRGB (72, 83, 111), its shade (11, 18, 41), the zenith (7, 13, 29).
+    /// exposure): moonlit snow about sRGB (55, 65, 90), its shade (8, 14, 33), the zenith (7, 13, 29); the terrain shader lifts the snow above that.
     /// </summary>
     public sealed partial class SkyLight
     {
         /// <summary>the moon's light at full night (three.js units, before the weather), and its colour (linear, max 1)</summary>
-        public const double MoonIntensity = 0.7;
+        public const double MoonIntensity = 0.5;
         static readonly double[] MoonColor = { 0.6, 0.72, 1.0 };
         /// <summary>the sky fill at full night, and its colour</summary>
-        const double NightHemi = 0.2;
+        const double NightHemi = 0.16;
         static readonly double[] NightHemiColor = { 0.3, 0.42, 1.0 };
         /// <summary>the exposure the dark-adapted eye reaches (the day's at a high sun)</summary>
         const double NightExposure = 0.75;
