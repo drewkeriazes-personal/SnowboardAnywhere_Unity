@@ -39,7 +39,7 @@ namespace SnowboardAnywhere.Game.EditorTests
             var inst = pack.Meta.Instances;
             double x = inst.MinX + inst.CellSize / 2, y = inst.MinY + inst.CellSize / 2;
             LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
-            for (int i = 0; i < 100; i++) { stream.Update(x, y); Thread.Sleep(10); }
+            for (int i = 0; i < 100; i++) { stream.Update(x, y, x, y); Thread.Sleep(10); }
             Assert.IsFalse(stream.Cells.ContainsKey((0, 0)), "the bad cell is not in");
             Assert.That(stream.Cells.Count, Is.GreaterThan(0), "the other cells are in");
             LogAssert.NoUnexpectedReceived();
@@ -56,7 +56,7 @@ namespace SnowboardAnywhere.Game.EditorTests
             int ready = 0;
             stream.CellReady += _ => ready++;
             LogAssert.Expect(LogType.Exception, new Regex("InvalidDataException"));
-            for (int i = 0; i < 100; i++) { stream.Update(x, y); Thread.Sleep(10); }
+            for (int i = 0; i < 100; i++) { stream.Update(x, y, x, y); Thread.Sleep(10); }
             Assert.That(stream.Cells.Count, Is.GreaterThan(0));
             Assert.AreEqual(stream.Cells.Count, ready, "one CellReady a cell");
         }

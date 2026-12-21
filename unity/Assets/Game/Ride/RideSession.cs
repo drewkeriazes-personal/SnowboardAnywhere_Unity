@@ -111,7 +111,7 @@ namespace SnowboardAnywhere.Game.Ride
         {
             var f = Pack.Fine;
             Stream.Apply();
-            Stream.Request(f, x - FineAhead, y - FineAhead, x + FineAhead, y + FineAhead);
+            Request(x - FineAhead, y - FineAhead, x + FineAhead, y + FineAhead);
             // the rider never rides on a coarser set for want of a tile that is still decoding: the 3 x 3 under it, now
             var m = f.Meta;
             int tx = (int)Math.Floor((x - m.MinX) / f.Size), ty = (int)Math.Floor((y - m.MinY) / f.Size);
@@ -120,7 +120,6 @@ namespace SnowboardAnywhere.Game.Ride
                     if (i >= 0 && j >= 0 && i < m.TilesX && j < m.TilesY && !f.IsLoaded(i, j)) f.LoadTile(i, j);
             foreach (var k in _masks)
             {
-                Stream.Request(k, x - FineAhead, y - FineAhead, x + FineAhead, y + FineAhead, k.Dir);
                 var km = k.Meta;
                 int kx = (int)Math.Floor((x - km.MinX) / k.Size), ky = (int)Math.Floor((y - km.MinY) / k.Size);
                 for (int j = ky - 1; j <= ky + 1; j++)
@@ -128,6 +127,14 @@ namespace SnowboardAnywhere.Game.Ride
                         if (i >= 0 && j >= 0 && i < km.TilesX && j < km.TilesY && !k.Has(km.MinX + (i + 0.5) * k.Size, km.MinY + (j + 0.5) * k.Size)) k.LoadTile(i, j);
             }
             Trees.Stream(x, y);
+        }
+
+        /// <summary>ask for the fine heights and the masks the sim reads under a rect (pack m), without waiting for them</summary>
+        public void Request(double minX, double minY, double maxX, double maxY)
+        {
+            // a pack may ship without a fine set (PackReader leaves it null): then only the masks stream
+            if (Pack.Fine != null) Stream.Request(Pack.Fine, minX, minY, maxX, maxY);
+            foreach (var k in _masks) Stream.Request(k, minX, minY, maxX, maxY, k.Dir);
         }
 
         /// <summary>the drawn pose read from the rider (RideSession.Pose.cs); a dotnet build has no pose to keep</summary>

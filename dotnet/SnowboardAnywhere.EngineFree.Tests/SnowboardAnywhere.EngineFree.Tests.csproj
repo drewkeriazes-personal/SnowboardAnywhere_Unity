@@ -21,6 +21,7 @@
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/Prefetch.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/AttractRide.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostGroup.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/GhostLines/GhostLineBot.cs" />

@@ -530,15 +530,11 @@ namespace SnowboardAnywhere.Game.Riding
             LiftFrame(view, dt, fx, fy);
             var passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
-            var (cx, cy, _) = WorldFrame.ToPack(_cam.transform.position);
-            // shortcut: no prefetch point ahead of the rider, the cells stream round the focus and the camera, #399
-            Rocks.Update(fx, fy, cx, cy);
+            StreamAhead(dt, fx, fy);
             GrowSnow(dt);
             ApplyDaySnow();
             // boulder tops fill three times faster than the slopes; the caps lean to the lee of the snowfall's wind
             Rocks.SetSnow(Math.Min(1, _snowCover * 3), _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
-            Shrubs.NearRadius = Trees.NearRadius;
-            Shrubs.Update(cx, cy, fx, fy);
         }
 
         /// <summary>the chase sounds' listener at the camera, once every camera (the ride's, the eat's) has moved</summary>
@@ -547,14 +543,6 @@ namespace SnowboardAnywhere.Game.Riding
             if (_chase == null) return; // before the sounds are built
             var cam = _cam.transform;
             _chase.Listen(WorldFrame.ToPack(cam.position), WorldFrame.DirToPack(cam.forward), WorldFrame.DirToPack(cam.up));
-        }
-
-        /// <summary>the streaming focus (TS RideFrame fx, fy): the rider, or the camera when it is off the rider</summary>
-        (double x, double y) Focus(bool onCamera)
-        {
-            if (!onCamera) return (Session.Rider.X, Session.Rider.Y);
-            var (x, y, _) = WorldFrame.ToPack(_cam.transform.position);
-            return (x, y);
         }
 
         /// <summary>TS RiderView.update on the render pose, drawn for first person in the first person and helmet cams (U-60)</summary>
