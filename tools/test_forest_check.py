@@ -43,6 +43,12 @@ class ForestCheckTests(unittest.TestCase):
         self.assertIn("no cover within 250 m", fails[0])
         self.assertIn("0.2449 within 600 m, outside 0.245 to 0.271", fails[1])
 
+    def test_a_reference_point_no_high_cover_lands_on_fails(self):
+        c = js("return m.parseCover(LOG);", LOG=LOG)
+        c["by-the-sign/high-none"]["x"] = -730
+        self.assertEqual(js("return m.coverFailures(R, C);", R=REFERENCE, C=c),
+                         ["sign: no High cover within 1 m of (-726, 490.3)"])
+
     def test_the_page_has_a_slider_per_view_and_condition_both_sides_shot(self):
         with tempfile.TemporaryDirectory() as out:
             sides = []

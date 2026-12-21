@@ -49,12 +49,16 @@ export function parseCover(log) {
   return out;
 }
 
-/** One line per High cover (either snow) at a reference point (within 1 m) outside the point's band, or missing. */
+/**
+ * One line per High cover (either snow) at a reference point (within 1 m) outside the point's band, or missing, and one
+ * per point no High cover lands on (a view moved in spot.json), so the band is never skipped unchecked.
+ */
 export function coverFailures(reference, covers) {
   const fails = [];
   for (const p of reference.points) {
-    for (const [key, c] of Object.entries(covers)) {
-      if (!/\/high-/.test(key) || Math.hypot(c.x - p.x, c.y - p.y) > 1) continue;
+    const highs = Object.entries(covers).filter(([key, c]) => /\/high-/.test(key) && Math.hypot(c.x - p.x, c.y - p.y) <= 1);
+    if (!highs.length) fails.push(`${p.name}: no High cover within 1 m of (${p.x}, ${p.y})`);
+    for (const [key, c] of highs) {
       for (const [r, [lo, hi]] of Object.entries(p.band)) {
         const drawn = c.cover[r];
         if (drawn === undefined) fails.push(`${key}: no cover within ${r} m`);
