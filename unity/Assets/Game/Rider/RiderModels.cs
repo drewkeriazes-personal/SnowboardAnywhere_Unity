@@ -21,8 +21,14 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the variant meshes a round may carry, worn in place of its helmet and gloves (RiderRigModel)</summary>
         public const string Beanie = "Rider_Beanie", Mitts = "Rider_Mitts";
 
-        /// <summary>the settings list a round's head and hand variants from its own file</summary>
+        /// <summary>
+        /// the settings list a round's head and hand variants from its own file: at a player's start, and in the Editor at
+        /// each script load too, where edit mode (its tests, the settings tools) runs no RuntimeInitializeOnLoadMethod
+        /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+#endif
         static void OfferVariants() => RiderPieces.ModelVariants = Variants;
 
         /// <summary>whether the round's file has its beanie and its mitts (none without a file)</summary>
