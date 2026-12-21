@@ -4,6 +4,25 @@ Research, Dec 21, 2026, on `main` at f2fd849e. The question: which proven techni
 
 The builder-facing glossary of technique names, each with its status and fit for this game, is `.claude/skills/gamedev-toolbox/SKILL.md`.
 
+## Snow first
+
+Snow is Drew's first area, and it already looks good, so each idea here says what it does today (file:line), what gets better, and what could get worse. Only ideas that are clearly better are listed; the "keep as is" list below them says where a well-known technique would be a step back.
+
+| Rank | Idea | Today | What gets better | What could get worse | Cost | Lean |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | **One snow light for terrain, tracks and prints.** Light the track ribbons and bootprints with the terrain's snow terms (wrap, subsurface tint, shade tint, sky visibility, canopy dim, sheen), from `TerrainSnow.hlsl`, as the rock caps already do | Tracks and prints are plain Lambert plus SH (`unity/Assets/Game/Snow/Tracks.shader:57-58`, `Bootprints.shader:58-59`); the terrain has the full set (`Terrain.shader:411-427`); rock caps share it (`Rocks.shader:76,101-107`) | Tracks in shade get the snow's blue instead of grey; under trees and in gullies they stop reading brighter than the snow around them (the terrain darkens by sky visibility and canopy, the ribbon does not) | Nothing expected; the lips fade into terrain lit the same way, so the seam gets smaller | a few ALU on the track pixels | card worth filing |
+| S2 | **Analytic trench shadow and sky occlusion.** From the cross-section the ribbon already knows (depth, wall slope, which side, the track's direction), shade the floor: the sunward wall's shadow reaches depth x cot(sun elevation) x the sun's angle across the track, and the walls cut the floor's sky light | Nothing: the shadow map's 15 to 20 cm texels (one 4096 cascade over a 460 m view, `PC_RPAsset.asset:46,57-58`) can't resolve a 5 to 25 cm trench, and the ribbon is pulled 9 cm toward the camera (`Tracks.shader:46`) | Powder trenches and boot holes read deep at low sun: the "fake the sun into the tracks" look Drew named, done properly | On a groomer (5 cm floors) almost nothing changes; a wrong side or sign shows as a lit floor under a shadowed wall, which a stills test catches | a few ALU; one or two extra vertex values (the across offset is already in `spread`, `TrackLane.cs:156`) | card worth filing |
+| S3 | **Sky ambient as full SH** (overall idea 5) | Two colours only (`SkyRig.cs:186-198`) | Shaded snow is bluer facing away from the sun and warmer facing it, as on a clear day | Moves away from TS's hemisphere: needs compare stills | 0 GPU | card worth filing |
+| S4 | **Shadow-edge tint.** Tint the soft edge of a cast shadow toward the subsurface colour | Cyan only at the N.L terminator (`Terrain.shader:420-421`) | Tree and rider shadows on snow get the cyan rim real snow shows | Too strong reads as a halo; the edge width comes from the shadow filter, not physics, so keep it faint | free | card worth filing, small, with Drew's eye on stills |
+| S5 | **Far-field glints.** Count-based sparkle that keeps its density at any distance (Deliot and Belcour 2023, Unity) past where today's per-cell glints end | Glints only while a 4 cm cell covers a pixel (`Terrain.shader:316-326`), so a few tens of metres | A sunlit bowl across the valley glitters, as it does on a bluebird day | Shimmer in motion if it aliases; cost (TS cut glints to 0.3 ms in FEAT-236, and the paper says glinty shaders cost more than smooth PBR) | unknown: measure | card worth filing as a measured experiment, behind S1 to S4 |
+| S6 | **Spindrift** off exposed ridges in wind, from the exposure map and the wind, drawn with the existing analytic particles | None | Wind you can see on the summits (patrol lens: the mountain's mood) | Particle fill cost on ridgelines; must stay off in calm weather | small, one draw | maybe |
+
+Keep as is (a known technique that would be worse here):
+- **Tessellated displacement snow:** the deformation texture's 12.5 cm texel (512 px over 64 m, `SnowDeform.cs`) cannot hold the 1 cm knife cut and steep walls the ribbons draw; it would soften every track.
+- **Parallax occlusion mapping and decals for tracks or skid marks:** the tracks are real geometry with a packed floor, lips and a scraped band; POM breaks at the grazing angles a rider looks along.
+- **A real SSS pass or rim light on snow:** wrap plus the cyan term and the GGX sheen already give the soft, back-lit look for a few ALU.
+- **VFX Graph spray:** the spray, flakes and puffs are one analytic draw each with no simulation pass (`docs/dev/snow.md` > How they draw).
+
 ## What the game already does (audit)
 
 The baseline is stronger than a stock URP game. Most items on the usual "cheap tricks" list are already in:
@@ -103,23 +122,27 @@ Each: what it is, what the game has now, gain, cost, effort, risk, and the lean.
 
 ## Shortlist across every toolbox term
 
-The toolbox (`.claude/skills/gamedev-toolbox/SKILL.md`) judges 105 named techniques: 52 use, 20 maybe, 33 skip. Most "use" rows are already built (physically based sky, volumetric clouds, impostors, Hi-Z culling, analytic particles, deformable snow). The rest, the new work that applies to this game, ranked by gain per cost on the target machine. Nothing here is a high-end feature: no ray tracing, no froxel fog, no temporal AA; each one is the right-way, precomputed or cached version of the effect.
+The toolbox (`.claude/skills/gamedev-toolbox/SKILL.md`) judges 124 named techniques: 59 use, 27 maybe, 38 skip. Most "use" rows are already built (physically based sky, volumetric clouds, impostors, Hi-Z culling, analytic particles, deformable snow, speed FOV, surface types). The rest, the new work that applies to this game, ranked by gain per cost on the target machine. Nothing here is a high-end feature: no ray tracing, no froxel fog, no temporal AA; each is the precomputed or cached version of the effect.
 
 | Rank | Technique | Card one-liner | Gain | Cost |
 | --- | --- | --- | --- | --- |
 | 1 | SSAO off | #441: drop URP SSAO and its DepthNormals prepass; keep the tree occlusion's depth | budget back for everything below | negative (saves a geometry pass) |
-| 2 | Ambient SH from the sky | Ambient from the sky model: project the sky-view table into L2 SH for the ambient probe, once a minute | every shaded pixel gets sun-side warmth and anti-sun blue | 0 GPU, small CPU |
-| 3 | Texture compression | Tree kit atlases as BC7 albedo, BC5 normals, BC4 snow masks instead of RGBA32 | about 4x less VRAM and fetch bandwidth in the forest, no visible change | an import change and a stills check |
-| 4 | Horizon mapping | #217: mountain shadows past the shadow map from a baked horizon map, terrain and far trees | the biggest depth gain at low sun | 1 to 2 texture reads per far pixel, a bake |
-| 5 | Cloud shadows (light cookie) | Cloud shadows: the cumulus layer as a scrolling main-light cookie or shadow map, read by terrain and trees | moving shadows, scale, sky tied to ground | under 0.1 ms |
-| 6 | Per-tree shadow sampling | Trees take the sun's shadow once per tree at a point outside the crown | no more sunlit trees inside a ridge's shade; the hook for 4 and 5 in the forest | one lookup per vertex, small |
-| 7 | Height fog with sun in-scattering, local fog volumes | Fog that brightens toward the sun and per-weather height falloff, plus analytic fog volumes (valley inversions, cloud in a bowl) in `AtmospherePass` | depth and mood, Drew's "more volumetric" without volumetrics | a few ALU in an existing full-screen pass |
-| 8 | Tree shade map (port) | Port TS FEAT-171: cached tree shadow quads on the snow past the shadow map | forest shadow stripes at mid distance; a parity gap | cached target, 0 to 0.3 ms (TS) |
-| 9 | Alpha to coverage on far LODs | #410: impostor atlas mips that keep coverage, so far forest stops shimmering | stable far forest in motion | small |
-| 10 | Frame Debugger and RenderDoc | Add both to the perf-check skill as the "why" step after a budget break | faster, sourced perf fixes | docs only |
-| 11 | Shadow cascades | Two cascades (8192 x 4096 atlas) after #442 culls the casters | crisp rider and near-tree shadows | about 0.3 to 0.8 ms, 64 MB; measure |
+| 2 | Shared snow lighting (S1) | Light tracks and bootprints with the terrain's snow terms from `TerrainSnow.hlsl` | tracks match the snow in shade and under trees | a few ALU |
+| 3 | Ambient SH from the sky (S3) | Project the sky-view table into L2 SH for the ambient probe, once a minute | every shaded pixel gets sun-side warmth and anti-sun blue | 0 GPU, small CPU |
+| 4 | Analytic trench shadow (S2) | Shade track and print floors from their cross-section: the sunward wall's shadow and the walls' sky cut | deep-looking powder trenches at low sun | a few ALU |
+| 5 | Texture compression | Tree kit atlases as BC7 albedo, BC5 normals, BC4 snow masks instead of RGBA32 | about 4x less VRAM and fetch bandwidth in the forest, no visible change | an import change and a stills check |
+| 6 | Horizon mapping | #217: mountain shadows past the shadow map from a baked horizon map, terrain and far trees | the biggest depth gain at low sun | 1 to 2 texture reads per far pixel, a bake |
+| 7 | Cloud shadows (light cookie) | The cumulus layer as a scrolling main-light cookie or shadow map, read by terrain and trees | moving shadows, scale, sky tied to ground | under 0.1 ms |
+| 8 | Per-tree shadow sampling | Trees take the sun's shadow once per tree at a point outside the crown | no more sunlit trees inside a ridge's shade; the hook for 6 and 7 in the forest | one lookup per vertex, small |
+| 9 | Shadow-edge tint (S4) | Tint cast-shadow penumbras on snow toward the subsurface colour | the cyan rim real snow shows | free |
+| 10 | Height fog with sun in-scattering, local fog volumes | Fog that brightens toward the sun with per-weather height falloff, plus analytic fog volumes (valley inversions, cloud in a bowl) in `AtmospherePass` | depth and mood, "more volumetric" without volumetrics | a few ALU in an existing pass |
+| 11 | Tree shade map (port) | Port TS FEAT-171: cached tree shadow quads on the snow past the shadow map | forest shadow stripes at mid distance; a parity gap | cached target, 0 to 0.3 ms (TS) |
+| 12 | Alpha to coverage on far LODs | #410: impostor atlas mips that keep coverage, so far forest stops shimmering | stable far forest in motion | small |
+| 13 | Frame Debugger and RenderDoc | Add both to the perf-check skill as the "why" step after a budget break | faster, sourced perf fixes | docs only |
+| 14 | Shadow cascades | Two cascades (8192 x 4096 atlas) after #442 culls the casters | crisp rider and near-tree shadows | about 0.3 to 0.8 ms, 64 MB; measure |
+| 15 | Far-field glints (S5) | A measured experiment: count-based sparkle past today's glint range | slopes that glitter across the valley | unknown, measure |
 
-Worth a measured try later (maybe): forest light shafts at low sun (about 0.3 ms), a snow-glare bloom of our own after `AtmospherePass`, colour grading with #220's time of day, decals for terrain park marks (Epic 25), minimum pixel width on lift cables.
+Worth a measured try later (maybe): forest light shafts at low sun (about 0.3 ms), spindrift (S6), motion-streaked flakes in snowfall, a faint goggle glare in `LensPass`, a snow-glare bloom of our own, colour grading with #220's time of day, decals for terrain park marks (Epic 25), minimum pixel width on lift cables, nose-and-tail ground sampling for built park features (moves the golden traces).
 
 ## Needs Drew
 
@@ -127,6 +150,7 @@ Needs Drew (GPU, all one round):
 - #441: side-by-side stills at the compare spots and the chase camera with SSAO on and off, plus Wildwood tree GPU time.
 - Low-sun stills (`StillCapture -time 8` and `-time 16`, vail, china-bowl-north-rim and mid-vail-wildwood) as the before set for ideas 1, 4 and 5.
 - A perf-check row before and after idea 7.
-- Forest stills and a perf-check row before and after compressing the tree kit atlases (shortlist 3).
+- Forest stills and a perf-check row before and after compressing the tree kit atlases (shortlist 5).
+- Low-sun stills of a powder trench and a groomer track (chase camera, `-time 8`) before S1, S2 and S4.
 
 Not checked: no idea was prototyped or measured; costs are estimates from the techniques' shape and this repo's own perf rows.
