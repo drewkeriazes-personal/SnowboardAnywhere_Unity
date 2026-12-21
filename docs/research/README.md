@@ -6,6 +6,7 @@ Most of these documents came over from the TS game with the history and were wri
 | --- | --- | --- |
 | [board-types.md](board-types.md) | Follows | Board catalog and stats design (EPIC-12) |
 | [canopy-snow.md](canopy-snow.md) | Follows | Snow under the canopy and trees unloading (FEAT-354, FEAT-355); recovered from the closed TS PR #822's branch |
+| [cheap-visual-quality.md](cheap-visual-quality.md) | Follows | Unity-only: ranked cheap lighting, depth and atmosphere ideas against the current URP setup (Dec 21) |
 | [claude-code-tooling.md](claude-code-tooling.md) | TS only | Browser tooling (Chrome DevTools, three.js DevTools MCP, Playwright); Unity tooling is in `CLAUDE.md` |
 | [compare-findings-roadmap.md](compare-findings-roadmap.md) | Follows | Realism roadmap from the Vail photo pairs; the compare spots are the port's yardstick |
 | [deformable-snow-and-spray.md](deformable-snow-and-spray.md) | Follows | Snow trails and spray behaviour; the three.js implementation notes are TS only |
