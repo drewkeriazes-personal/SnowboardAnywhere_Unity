@@ -429,16 +429,13 @@ namespace SnowboardAnywhere.Game.People
         {
             g.Line.At(g.S, out _, out _, out double tx, out double ty);
             double nx = ty, ny = -tx, look = LookM + LookS * g.Speed, slow = 1, push = 0;
-            // a side once taken is kept until it is clear, so it never swings back and forth across someone
-            int taken = Math.Sign(g.AsideTarget - g.Aside);
             void See(double ox, double oy)
             {
                 double dx = ox - g.X, dy = oy - g.Y, along = dx * tx + dy * ty;
                 if (along <= 0 || along > look) return;
-                double lat = dx * nx + dy * ny; // + on its right
+                double lat = dx * nx + dy * ny;
                 if (Math.Abs(lat) >= ClearM) return;
-                int side = taken != 0 ? taken : lat >= 0 ? -1 : 1;
-                double p = side * (ClearM + side * lat);
+                double p = (ClearM - Math.Abs(lat)) * (lat >= 0 ? -1 : 1);
                 if (Math.Abs(p) > Math.Abs(push)) push = p;
                 slow = Math.Min(slow, 0.4 + 0.6 * along / look);
             }

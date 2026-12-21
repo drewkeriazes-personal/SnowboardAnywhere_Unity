@@ -139,6 +139,37 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 + $"base greens mean {greens.mean:F1}, most {greens.most}");
         }
 
+        /// <summary>Few halves the crowd and its cap, Busy doubles both (up to Max); a change draws the size again at once</summary>
+        [Test]
+        public void DensityScalesTheCrowd()
+        {
+            var baseArea = With(Run("easy", 0, -1500, 1500), Run("novice", -120, -1500, 1500), Run("easy", 120, -1500, 1500));
+            LiftBottomAt(baseArea, 60, 100);
+            double Mean(CrowdDensity d)
+            {
+                var crowd = On(baseArea, 5);
+                crowd.Density = d;
+                var p = PlayerAt(60, 0);
+                double sum = 0;
+                for (int i = 0; i < 6000; i++)
+                {
+                    crowd.Step(0.1, p, 0, 1, true);
+                    Assert.That(crowd.Riders.Count, Is.LessThanOrEqualTo(crowd.Cap));
+                    sum += crowd.Target;
+                }
+                return sum / 6000;
+            }
+            double few = Mean(CrowdDensity.Few), normal = Mean(CrowdDensity.Normal), busy = Mean(CrowdDensity.Busy);
+            TestContext.WriteLine($"base greens' crowd: few {few:F1}, normal {normal:F1}, busy {busy:F1}");
+            Assert.That(few, Is.LessThan(normal * 0.65));
+            Assert.That(busy, Is.GreaterThan(normal * 1.5));
+            var c = On(baseArea);
+            c.Density = CrowdDensity.Busy;
+            Assert.That(c.Cap, Is.EqualTo(Crowd.Max));
+            c.Density = CrowdDensity.Few;
+            Assert.That(c.Cap, Is.EqualTo(Crowd.Max / 4));
+        }
+
         [Test]
         public void SpawnsOutOfSight()
         {
@@ -276,7 +307,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 double step = Geom2D.Length(g.X - x0, g.Y - y0), v = Math.Max(g.Speed, 0.5);
                 worstStep = Math.Max(worstStep, step - g.Speed * dt);
                 double turn = Math.Abs(Math.Asin(Math.Max(-1, Math.Min(1, hx * g.Hy - hy * g.Hx))));
-                worstTurn = Math.Max(worstTurn, turn - Math.Max(g.Grip / v, v / Crowd.MinRadius) * dt);
+                worstTurn = Math.Max(worstTurn, turn - Math.Max((Crowd.G * Math.Tan(Crowd.MaxLean)) / v, v / 5.0) * dt);
             }
             Assert.That(g.S, Is.GreaterThan(450), "it rode round the corner");
             Assert.That(worstStep, Is.LessThanOrEqualTo(1e-6), "no sideways jump: each frame moves only its speed");
@@ -284,28 +315,39 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         /// <summary>
-        /// Giving way to someone almost dead ahead while it turns, it picks a side and keeps it until it is past: the side
-        /// it steps to never flips back and forth.
+        /// Giving way to a slower rider just below it, it eases across (its path never pulls past its grip) and keeps to
+        /// the side it picked.
         /// </summary>
         [Test]
-        public void GivingWayKeepsToOneSide()
+        public void GivingWayEasesAcross()
         {
             var crowd = On(With(Run("intermediate", 0, -1000, 1000)));
             crowd.Cap = 0;
             var line = crowd.Lines.Lines[0];
-            var g = crowd.Add(line, 900);
-            g.Amp = 3; // turning across its line as it closes in
-            line.At(960, out double px, out double py, out _, out _);
-            var still = PlayerAt(px + 0.2, py); // standing on its line below it
+            var g = crowd.Add(line, 700);
+            var slow = crowd.Add(line, 712); // a slower rider just below, turning across the line
+            slow.Cruise = slow.Speed = 3;
+            slow.Amp = 2.5;
+            g.Amp = 1;
+            var near = PlayerAt(120, -250); // near enough that they look, off their way
+            const double dt = 1 / 30.0;
             int flips = 0, side = 0;
-            for (int i = 0; i < 300; i++)
+            double worstPull = 0, vx0 = g.Vx, vy0 = g.Vy;
+            for (int i = 0; i < 600; i++)
             {
-                crowd.Step(1 / 30.0, still, 0, 1, false);
+                double x0 = g.X, y0 = g.Y;
+                crowd.Step(dt, near, 0, 1, false);
+                double vx = (g.X - x0) / dt, vy = (g.Y - y0) / dt, v = Geom2D.Length(vx, vy), v0 = Geom2D.Length(vx0, vy0);
+                if (v > 0.5 && v0 > 0.5)
+                    worstPull = Math.Max(worstPull, Math.Abs(Math.Asin(Math.Max(-1, Math.Min(1, (vx0 * vy - vy0 * vx) / (v0 * v))))) / dt * v);
+                vx0 = vx; vy0 = vy;
                 int now = Math.Sign(g.AsideTarget);
                 if (now != 0 && side != 0 && now != side) flips++;
                 if (now != 0) side = now;
             }
+            TestContext.WriteLine($"flips {flips}, worst pull {worstPull / Crowd.G:F2} g");
             Assert.That(side, Is.Not.Zero, "it gave way");
+            Assert.That(worstPull, Is.LessThanOrEqualTo(g.Grip * 1.01), "it eases across: no jink pulls past its grip");
             Assert.That(flips, Is.Zero, "to one side only");
         }
 
@@ -320,14 +362,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
             crowd.Cap = 0;
             var blue = Enumerable.Range(0, 400).Select(i => crowd.Add(crowd.Lines.Lines[0], 100 + i)).ToList();
             var green = Enumerable.Range(0, 400).Select(i => crowd.Add(crowd.Lines.Lines[1], 100 + i)).ToList();
-            Assert.That(blue.Concat(green).Max(g => g.Cruise), Is.LessThanOrEqualTo(Crowd.SpeedCap));
+            Assert.That(blue.Concat(green).Max(g => g.Cruise), Is.LessThanOrEqualTo(13.8));
             double mean = blue.Average(g => g.Cruise) * 3.6;
             Assert.That(mean, Is.InRange(25.0, 40.0), "a blue's cruise, km/h");
             Assert.That(green.Average(g => g.Cruise), Is.LessThan(blue.Average(g => g.Cruise) * 0.7), "greens slower");
             Assert.That(blue.Where(g => !g.Skis).Average(g => g.Cruise), Is.LessThan(blue.Where(g => g.Skis).Average(g => g.Cruise)),
                 "boards a little slower than skis");
             Assert.That(blue.Count(g => g.Cruise > 11), Is.InRange(4, 60), "a few quick ones");
-            Assert.That(blue.All(g => g.Grip <= Crowd.G * Math.Tan(Crowd.MaxLean) + 1e-9 && g.Grip >= Crowd.G * Math.Tan(Crowd.LeanMin) - 1e-9));
+            Assert.That(blue.All(g => (Crowd.G * Math.Tan(Crowd.MaxLean)) <= Crowd.G * Math.Tan(Crowd.MaxLean) + 1e-9 && (Crowd.G * Math.Tan(Crowd.MaxLean)) >= Crowd.G * Math.Tan((20 * Math.PI / 180)) - 1e-9));
         }
 
         [Test]

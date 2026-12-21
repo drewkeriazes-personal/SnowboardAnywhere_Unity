@@ -102,11 +102,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
             double worstPull = 0, worstOver = 0, worstSpeed = 0, worstBrake = 0, worstTurn = 0;
             int samples = 0;
             var p = session.Rider;
+            var clock = new System.Diagnostics.Stopwatch();
+            int most = 0;
             for (int i = 0; i < 90 * 30; i++)
             {
                 line.At(Math.Min(line.Length, i * dt * 10), out double x, out double y, out double tx, out double ty);
                 p.X = x; p.Y = y; p.Z = session.Ground.groundHeight(x, y);
+                clock.Start();
                 crowd.Step(dt, p, tx, ty, false);
+                clock.Stop();
+                most = Math.Max(most, crowd.Riders.Count);
                 var now = new Dictionary<CrowdRider, (double, double, double, double)>();
                 foreach (var g in crowd.Riders)
                 {
@@ -130,7 +135,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 last = now.ToDictionary(kv => kv.Key, kv => ((double x, double y, double vx, double vy))kv.Value);
             }
             TestContext.WriteLine($"{samples} samples: worst pull {worstPull / Crowd.G:F2} g (ceiling {ceiling / Crowd.G:F2} g), "
-                + $"top speed {worstSpeed:F1} m/s");
+                + $"top speed {worstSpeed:F1} m/s; Busy, up to {most} riders: {clock.Elapsed.TotalMilliseconds / (90 * 30):F3} ms a step");
             Assert.That(samples, Is.GreaterThan(5000), "the crowd rode");
             Assert.That(worstPull, Is.LessThanOrEqualTo(ceiling * 1.01), "no turn pulls past 0.84 g (a 40 degree lean)");
             Assert.That(worstOver, Is.LessThanOrEqualTo(0.05), "no rider turns harder than its own grip");
