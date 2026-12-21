@@ -362,7 +362,8 @@ Shader "SnowboardAnywhere/Terrain"
                         stand = vnoise(wp * 0.007 + 5.1);
                     }
                     float tone = lerp(0.4, crown, crownK) * 0.75 + stand * 0.25;
-                    float3 timber = lerp(lerp(float3(0.016, 0.034, 0.036), float3(0.04, 0.07, 0.066), tone), lerp(BARE_DARK, BARE_LIGHT, tone), _ForestBare);
+                    float3 timber = lerp(lerp(float3(0.016, 0.034, 0.036), float3(0.04, 0.07, 0.066), tone),
+                        lerp(BARE_DARK, BARE_LIGHT, tone), _ForestBare);
                     timber = lerp(timber, snow * 0.8, smoothstep(0.62, 0.9, crown) * crownK * 0.6);
                     base = lerp(base, timber, fd * TIMBER_MIX);
                 }

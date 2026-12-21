@@ -100,8 +100,7 @@ namespace SnowboardAnywhere.Game.Trees
         {
             double leafOff = 0;
             foreach (var m in StandMix(meta, species)) if (TreeSpecies.LeafOff(TreeSpecies.All[(int)m[0]].Form)) leafOff += m[1];
-            double t = Math.Max(0, Math.Min(1, (leafOff - BareFrom) / (BareTo - BareFrom)));
-            return t * t * (3 - 2 * t);
+            return Geom2D.SmoothStep(leafOff, BareFrom, BareTo);
         }
 
         /// <summary>FEAT-298 openness 0 (crowded) .. 1 (open) from the neighbours' crown cover within 10 m (TS widths.ts)</summary>
