@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using static SnowboardAnywhere.Sim.Tuning;
 
@@ -87,6 +88,8 @@ namespace SnowboardAnywhere.Sim
         public event Action<TurnEnded> TurnEnded;
         /// <summary>raised on every touchdown from the air, a slam included (before its Fell)</summary>
         public event Action<Landing> Landed;
+        /// <summary>raised as a grind on a park rail or box ends</summary>
+        public event Action<GrindEnded> GrindEnded;
         /// <summary>raised as a crash starts</summary>
         public event Action<FallReason> Fell;
         /// <summary>seconds remaining of a crash's minimum time; FEAT-288: held just above 0 while the body still slides</summary>
@@ -129,6 +132,11 @@ namespace SnowboardAnywhere.Sim
         public TreeLines Lines;
         /// <summary>The line assist's knobs; Off by default, so a rider nobody sets rides unassisted</summary>
         public LineAssistTune LineAssist = LineAssistTune.Off;
+        /// <summary>the park's rails and boxes the board can grind (set by the ride); null: none, and the grind never runs</summary>
+        public IReadOnlyList<JibShape> Jibs;
+        /// <summary>the grind in progress, if any (<see cref="Grind"/>)</summary>
+        public readonly GrindState Rail = new GrindState();
+        public bool Grinding => Rail.Jib != null;
         public double CatchRisk;
         /// <summary>
         /// Raised after every 1/120 s step, for samples evenly spaced at any frame rate (StepSampler). An event, so the
@@ -178,6 +186,10 @@ namespace SnowboardAnywhere.Sim
         internal void RaiseTurnEnded(TurnEnded turn) => TurnEnded?.Invoke(turn);
         internal void RaiseLanded(Landing landing) => Landed?.Invoke(landing);
         internal void RaiseFell(FallReason why) => Fell?.Invoke(why);
+        internal void RaiseGrindEnded(GrindEnded grind) => GrindEnded?.Invoke(grind);
+
+        /// <summary>off any jib at once, unreported (a reset, a teleport, a rewind, a crash)</summary>
+        public void DropGrind() => Rail.Clear();
         internal void TrackTurn(double dt, double speed, bool skidding) => _turn.Step(this, dt, speed, skidding);
 
         /// <summary>FEAT-288: crash, down for at least `minTime` s, the speed cut once by `loss`</summary>
@@ -215,6 +227,7 @@ namespace SnowboardAnywhere.Sim
             Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;
             Chop = 0; NoseSink = 0; ChopT = 0;
             _turn.Drop();
+            DropGrind();
             EndSkate();
             Rng.seed(seed);
             SquareBoard();
@@ -239,7 +252,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>The board key: unstrap or strap in. Returns "" when it started, else why not ("fast", "moving", "air", "busy").</summary>
         public string ToggleBoard()
         {
-            if (StrapState != StrapState.None) return "busy";
+            if (StrapState != StrapState.None || Grinding) return "busy";
             if (!OnGround) return "air";
             if (!IsOnFoot)
             {
@@ -295,7 +308,7 @@ namespace SnowboardAnywhere.Sim
         public void Update(double dt, Input input)
         {
             // moved from outside since the last step (lift, reset, teleport): nothing to interpolate from
-            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) { SquareBoard(); SnapPose(); _turn.Drop(); }
+            if (X != _end[0] || Y != _end[1] || Z != _end[2] || Heading != _end[3]) { SquareBoard(); SnapPose(); _turn.Drop(); DropGrind(); }
             _accum += Math.Min(dt, 0.1);
             Pack.physicsSampling = true;
             try { RunSteps(input); } finally { Pack.physicsSampling = false; }
@@ -446,12 +459,14 @@ namespace SnowboardAnywhere.Sim
             if (Crashed > 0)
             {
                 EndSkate();
+                DropGrind();
                 // FEAT-288: slide and tumble down the hill; a crash set straight on `crashed` starts its clock here
                 if (!_crashing) { CrashT = 0; CrashAir = false; _crashing = true; }
                 Sim.Crash.CrashStep(this, dt, n);
                 return;
             }
             _crashing = false;
+            if (Grinding) { Grind.Step(this, dt, input); return; }
             SkateStep(dt, input);
             if (!OnGround) { Jumps.AirStep(this, dt, input); return; }
             Ride.RideStep(this, dt, input, n, ground);

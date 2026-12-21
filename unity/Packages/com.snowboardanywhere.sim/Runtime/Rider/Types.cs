@@ -98,7 +98,31 @@ namespace SnowboardAnywhere.Sim
     }
 
     /// <summary>Why the rider went down: a slam or hit, a hard carve washing out, or an edge catch</summary>
-    public enum FallReason { Crash, Washout, Catch }
+    public enum FallReason { Crash, Washout, Catch, Rail }
+
+    /// <summary>FEAT-555: a grind along the line (50-50) or with the board across it (boardslide)</summary>
+    public enum GrindStyle { FiftyFifty, Boardslide }
+    /// <summary>how a grind ended: off the end, tipped off a side (or stalled), or popped</summary>
+    public enum GrindExit { End, Side, Pop }
+
+    /// <summary>
+    /// A grind that ended: its style, how it ended, whether it was ridden switch, the metres and seconds on the jib, the
+    /// spin it was entered with ("" for none) and whether it was a rail or a box
+    /// </summary>
+    public readonly struct GrindEnded
+    {
+        public readonly GrindStyle Style;
+        public readonly GrindExit How;
+        public readonly bool Switch;
+        public readonly double Distance, Time;
+        public readonly string From;
+        public readonly JibType Jib;
+
+        public GrindEnded(GrindStyle style, GrindExit how, bool @switch, double distance, double time, string from, JibType jib)
+        {
+            Style = style; How = how; Switch = @switch; Distance = distance; Time = time; From = from; Jib = jib;
+        }
+    }
 
     /// <summary>FEAT-140: Settings > Game > Press balance</summary>
     public enum PressMode { On, Easy, Hard, Off }

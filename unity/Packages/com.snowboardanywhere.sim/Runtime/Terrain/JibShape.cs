@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+
+namespace SnowboardAnywhere.Sim
+{
+    /// <summary>a park jib: a round steel rail or a wide box</summary>
+    public enum JibType { Rail, Box }
+
+    /// <summary>a jib's line from its uphill end, relative to gravity (the park's names: Wikipedia, Terrain park)</summary>
+    public enum JibProfile { Flat, Down, FlatDown, DownFlatDown, Kinked, Rainbow }
+
+    /// <summary>
+    /// A rail or box set in the snow: its grind line, straight in plan down <see cref="Heading"/> from its uphill end at
+    /// (<see cref="X"/>, <see cref="Y"/>), and the snow built round it as a terrain edit. Along the line the snow is a ramp
+    /// up to the uphill end (buried <see cref="Buried"/> under the top, so a rider can ride straight on, as park crews bury
+    /// the ends), a deck <see cref="Stand"/> under the top along the feature (built up under a level part on a pitch), and a
+    /// run-out back to the hill; across it a flat shoulder each side, then packed-snow sides at <see cref="SideDeg"/>. The
+    /// entry height is the least that keeps the deck on or above the hill, so the edit only ever fills.
+    /// </summary>
+    public sealed class JibShape : ITerrainEdit
+    {
+        /// <summary>the top's height over the snow at the buried uphill end, and the stretch it rises to the full stand over (m)</summary>
+        public const double Buried = 0.08, StandIn = 1.5;
+        /// <summary>the flat shoulder beside the feature (m), the sides' angle, the ramp's extra grade over the hill and the run-out's</summary>
+        public const double Shoulder = 1.2, SideDeg = 35, RampDeg = 10, RunOutDeg = 12;
+        /// <summary>a down part's grade: the hill's, held to this range (deg)</summary>
+        public const double DownMin = 5, DownMax = 30;
+        /// <summary>a rainbow's arch over its chord (m)</summary>
+        public const double Arch = 0.5;
+        const double D2R = Math.PI / 180;
+
+        public readonly JibType Type;
+        public readonly JibProfile Profile;
+        /// <summary>the uphill end (pack metres) and the way down the line (radians clockwise from north)</summary>
+        public readonly double X, Y, Heading;
+        /// <summary>the feature's length along itself (m) and its length in plan</summary>
+        public readonly double Length, PlanLength;
+        /// <summary>the hill's grade under it (degrees downhill) and the natural snow's height at the uphill end</summary>
+        public readonly double HillDeg, Z0;
+        /// <summary>the top's height over the deck along the feature (m), and half the top's width a board rides on</summary>
+        public readonly double Stand, HalfTop;
+        /// <summary>the top's height over the hill at the uphill end (m)</summary>
+        public readonly double Entry;
+        public double MinX { get; }
+        public double MinY { get; }
+        public double MaxX { get; }
+        public double MaxY { get; }
+
+        readonly double _ux, _uy, _tanHill, _tanSide, _halfDeck, _ramp, _runOut, _o0, _oL;
+        /// <summary>the top's vertices: plan distance from the uphill end, and height over the uphill end's top</summary>
+        readonly double[] _s, _z;
+
+        JibShape(JibType type, JibProfile profile, double length, double x, double y, double heading, double hillDeg, double z0)
+        {
+            Type = type; Profile = profile; Length = length; X = x; Y = y; Heading = heading; HillDeg = hillDeg; Z0 = z0;
+            Stand = type == JibType.Rail ? 0.55 : 0.4;
+            HalfTop = type == JibType.Rail ? 0.025 : 0.225;
+            _ux = Math.Sin(heading); _uy = Math.Cos(heading);
+            _tanHill = Math.Tan(hillDeg * D2R); _tanSide = Math.Tan(SideDeg * D2R);
+            _halfDeck = HalfTop + Shoulder;
+            (_s, _z) = Vertices(profile, length, hillDeg);
+            PlanLength = _s[_s.Length - 1];
+            double entry = 0;
+            for (double s = 0; s <= PlanLength + 1e-9; s += 0.05)
+                entry = Math.Max(entry, StandAt(s) - TopRise(s) - s * _tanHill);
+            Entry = entry;
+            _o0 = Entry - Buried;
+            _oL = Deck(PlanLength);
+            _ramp = Math.Max(2, Math.Min(10, _o0 / Math.Tan(RampDeg * D2R)));
+            _runOut = Math.Max(3, Math.Min(20, _oL / Math.Tan(RunOutDeg * D2R) + 2));
+            double oMax = Math.Max(_o0, _oL);
+            for (double s = 0; s <= PlanLength; s += 0.25) oMax = Math.Max(oMax, Deck(s));
+            double half = _halfDeck + oMax / _tanSide;
+            double minX = double.PositiveInfinity, minY = double.PositiveInfinity, maxX = double.NegativeInfinity, maxY = double.NegativeInfinity;
+            foreach (double s in new[] { -_ramp, PlanLength + _runOut })
+                foreach (double t in new[] { -half, half })
+                {
+                    double px = x + _ux * s + _uy * t, py = y + _uy * s - _ux * t;
+                    minX = Math.Min(minX, px); minY = Math.Min(minY, py); maxX = Math.Max(maxX, px); maxY = Math.Max(maxY, py);
+                }
+            MinX = minX; MinY = minY; MaxX = maxX; MaxY = maxY;
+        }
+
+        /// <summary>
+        /// The jib of `type` and `profile`, `length` m along itself, from its uphill end at (x, y) heading `heading`
+        /// (radians clockwise from north) on a hill of `hillDeg` whose natural snow there is at `z0`; null for a length
+        /// that is not positive and finite, or a hill steeper than <see cref="DownMax"/> or uphill
+        /// </summary>
+        public static JibShape Build(JibType type, JibProfile profile, double length, double x, double y, double heading, double hillDeg, double z0)
+        {
+            if (!(length > 0 && length < 100) || !(hillDeg >= 0 && hillDeg <= DownMax) || double.IsNaN(z0)) return null;
+            return new JibShape(type, profile, length, x, y, heading, hillDeg, z0);
+        }
+
+        /// <summary>the parts of each profile: share of the length and whether it runs down (false: level)</summary>
+        static (double share, bool down)[] Parts(JibProfile p) => p switch
+        {
+            JibProfile.Flat => new[] { (1.0, false) },
+            JibProfile.Down => new[] { (1.0, true) },
+            JibProfile.FlatDown => new[] { (0.4, false), (0.6, true) },
+            JibProfile.DownFlatDown => new[] { (1 / 3.0, true), (1 / 3.0, false), (1 / 3.0, true) },
+            JibProfile.Kinked => new[] { (0.25, false), (0.5, true), (0.25, false) },
+            _ => null,
+        };
+
+        static (double[] s, double[] z) Vertices(JibProfile profile, double length, double hillDeg)
+        {
+            var s = new List<double> { 0 };
+            var z = new List<double> { 0 };
+            if (profile == JibProfile.Rainbow)
+            {
+                const int n = 12; // a level chord with a circular-ish arch, near enough as a parabola over 12 segments
+                for (int i = 1; i <= n; i++)
+                {
+                    double u = (double)i / n;
+                    s.Add(length * u); z.Add(4 * Arch * u * (1 - u));
+                }
+                return (s.ToArray(), z.ToArray());
+            }
+            double tanDown = Math.Tan(Math.Max(DownMin, Math.Min(DownMax, hillDeg)) * D2R), cosDown = 1 / Math.Sqrt(1 + tanDown * tanDown);
+            foreach (var (share, down) in Parts(profile))
+            {
+                double along = share * length, plan = down ? along * cosDown : along;
+                s.Add(s[s.Count - 1] + plan);
+                z.Add(z[z.Count - 1] - (down ? plan * tanDown : 0));
+            }
+            return (s.ToArray(), z.ToArray());
+        }
+
+        /// <summary>the top over the uphill end's top at plan distance `s` (clamped to the feature), its grade into `slope`</summary>
+        public double TopRise(double s, out double slope)
+        {
+            int i = 1;
+            while (i < _s.Length - 1 && _s[i] < s) i++;
+            double ds = _s[i] - _s[i - 1];
+            slope = (_z[i] - _z[i - 1]) / ds;
+            double f = Math.Max(0, Math.Min(1, (s - _s[i - 1]) / ds));
+            return _z[i - 1] + (_z[i] - _z[i - 1]) * f;
+        }
+
+        double TopRise(double s) => TopRise(s, out _);
+
+        /// <summary>the top's height (pack metres) at plan distance `s`, its grade (dz per plan metre) into `slope`</summary>
+        public double TopAt(double s, out double slope) => Z0 + Entry + TopRise(s, out slope);
+
+        /// <summary>the plan distance `s` down the line and `t` to its right of (x, y)</summary>
+        public void Local(double x, double y, out double s, out double t)
+        {
+            double dx = x - X, dy = y - Y;
+            s = dx * _ux + dy * _uy;
+            t = dx * _uy - dy * _ux;
+        }
+
+        /// <summary>the point on the line at plan distance `s` and `t` to its right</summary>
+        public void Point(double s, double t, out double x, out double y)
+        {
+            x = X + _ux * s + _uy * t;
+            y = Y + _uy * s - _ux * t;
+        }
+
+        /// <summary>the top's height over the deck under it at plan distance `s`: buried at the uphill end, full after StandIn</summary>
+        public double StandAt(double s) => Buried + (Stand - Buried) * Smooth(s / StandIn, out _);
+
+        /// <summary>the deck's height over the hill along the feature</summary>
+        double Deck(double s) => Entry + TopRise(s) - StandAt(s) + s * _tanHill;
+
+        /// <summary>the snow's height over the hill along the line, and its grade into `d`</summary>
+        double Along(double s, out double d)
+        {
+            d = 0;
+            if (s <= -_ramp || s >= PlanLength + _runOut) return 0;
+            if (s < 0)
+            {
+                double v = Smooth((s + _ramp) / _ramp, out double dv);
+                d = _o0 * dv / _ramp;
+                return _o0 * v;
+            }
+            if (s > PlanLength)
+            {
+                double v = Smooth((s - PlanLength) / _runOut, out double dv);
+                d = -_oL * dv / _runOut;
+                return _oL * (1 - v);
+            }
+            double rise = TopRise(s, out double slope);
+            Smooth(s / StandIn, out double ds);
+            d = slope - (Stand - Buried) * ds / StandIn + _tanHill;
+            return Entry + rise - StandAt(s) + s * _tanHill;
+        }
+
+        /// <summary>smoothstep of u clamped to 0..1, its derivative into `d`</summary>
+        static double Smooth(double u, out double d)
+        {
+            if (u <= 0 || u >= 1) { d = 0; return u <= 0 ? 0 : 1; }
+            d = 6 * u * (1 - u);
+            return u * u * (3 - 2 * u);
+        }
+
+        public double Offset(double x, double y, out double gx, out double gy)
+        {
+            gx = 0; gy = 0;
+            if (!(x >= MinX && x <= MaxX && y >= MinY && y <= MaxY)) return 0;
+            Local(x, y, out double s, out double t);
+            double o = Along(s, out double ds);
+            if (o <= 0) return 0;
+            double out_ = Math.Abs(t) - _halfDeck, dt = 0;
+            if (out_ > 0)
+            {
+                o -= out_ * _tanSide;
+                if (o <= 0) return 0;
+                dt = -_tanSide * Math.Sign(t);
+            }
+            gx = ds * _ux + dt * _uy;
+            gy = ds * _uy - dt * _ux;
+            return o;
+        }
+    }
+}

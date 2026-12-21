@@ -12,8 +12,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
 {
     /// <summary>
     /// A pack's `parks` block (MapPacker DATA-018) read and built on synth's ground: a hand-made block in the pack format,
-    /// its jumps where synth's -parkTest line puts them, every jump of every line built at its x, y and heading, rails and
-    /// boxes left alone, a bad size or a hill the jump cannot take reported, and -parkTest's drop-in above the named park.
+    /// its jumps where synth's -parkTest line puts them, every jump, rail and box of every line built at its x, y and
+    /// heading, a bad size, kind or hill reported, and -parkTest's drop-in above the named park or line.
     /// </summary>
     public sealed class PackParksTests
     {
@@ -36,11 +36,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 "{{\"type\":\"jump\",\"size\":\"{0}\",\"at\":10,\"offset\":0,\"x\":{1},\"y\":{2},\"heading\":{3}}}",
                 size, j.X, j.Y, (j.Heading * 180 / Math.PI + 360) % 360);
             var flat = line[0];
+            // a rail or box `side` m to the right of a jump's run-in start, down its heading
+            string Jib(string type, string kind, JumpShape j, double side) => string.Format(CultureInfo.InvariantCulture,
+                "{{\"type\":\"{0}\",\"kind\":\"{1}\",\"length\":6,\"at\":10,\"offset\":{2},\"x\":{3},\"y\":{4},\"heading\":{5}}}",
+                type, kind, side, j.X + Math.Cos(j.Heading) * side, j.Y - Math.Sin(j.Heading) * side, (j.Heading * 180 / Math.PI + 360) % 360);
             return "{\"season\":\"2025-26\",\"parks\":[{\"name\":\"Synth Park\",\"osmId\":42,\"size\":\"large\",\"width\":40," +
                 "\"line\":[[0,0,0],[0,10,0]],\"outline\":[[0,0],[1,0],[1,1]],\"lines\":[" +
                 "{\"name\":\"Main\",\"features\":[" + Jump(line[0], "small") + "," +
-                "{\"type\":\"rail\",\"kind\":\"down\",\"length\":8,\"at\":20,\"offset\":4,\"x\":1,\"y\":2,\"heading\":180}," +
+                Jib("rail", "down", line[0], 8) + "," + Jib("tube", "flat", line[0], -8) + "," +
                 Jump(line[1], "medium") + "," + Jump(line[2], "large") + "]}," +
+                "{\"name\":\"Rails\",\"features\":[" + Jib("box", "rainbow", line[1], 8) + "," + Jib("box", "spiral", line[1], -8) + "]}," +
                 "{\"name\":\"Odd\",\"features\":[" + Jump(flat, "huge") + "," +
                 // facing back up the hill: the ground rises ahead, too flat for any jump
                 string.Format(CultureInfo.InvariantCulture, "{{\"type\":\"jump\",\"size\":\"small\",\"at\":5,\"offset\":0,\"x\":{0},\"y\":{1},\"heading\":{2}}}",
@@ -63,9 +68,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(Math.IEEERemainder(parks.Jumps[i].Heading - line[i].Heading, 2 * Math.PI), Is.EqualTo(0).Within(1e-9));
                 Assert.That(parks.Jumps[i].HillDeg, Is.EqualTo(line[i].HillDeg).Within(1e-6), "the hill there, as the test line measures it");
             }
-            Assert.That(parks.Problems.Count, Is.EqualTo(2), string.Join("\n", parks.Problems));
-            Assert.That(parks.Problems[0], Does.Contain("no size"));
-            Assert.That(parks.Problems[1], Does.Contain("too flat or too steep"));
+            Assert.That(parks.Jibs.Select(j => (j.Type, j.Profile)), Is.EqualTo(new[] { (JibType.Rail, JibProfile.Down), (JibType.Box, JibProfile.Rainbow) }),
+                "every rail and box of a kind the game builds; a tube is no feature it knows");
+            Assert.That(parks.Jibs[0].X, Is.EqualTo(line[0].X + Math.Cos(line[0].Heading) * 8).Within(1e-9), "at its x, y");
+            Assert.That(Math.IEEERemainder(parks.Jibs[0].Heading - line[0].Heading, 2 * Math.PI), Is.EqualTo(0).Within(1e-9));
+            Assert.That(parks.Jibs[0].HillDeg, Is.GreaterThan(0), "on the hill's downhill grade");
+            Assert.That(parks.Problems.Count, Is.EqualTo(3), string.Join("\n", parks.Problems));
+            Assert.That(parks.Problems[0], Does.Contain("kind the game does not build"));
+            Assert.That(parks.Problems[1], Does.Contain("no size"));
+            Assert.That(parks.Problems[2], Does.Contain("too flat or too steep"));
             TestContext.Out.WriteLine(parks.Text());
         }
 
@@ -83,6 +94,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(d[1], Is.EqualTo(y).Within(1e-6));
             }
             Assert.That(parks.DropIn("Nowhere", out _), Is.Null);
+            Assert.That(parks.DropIn("Odd", out _), Is.Null, "a line with nothing built");
+            var jib = parks.Jibs[1];
+            foreach (string name in new[] { "rails", "Synth Park/Rails" })
+            {
+                var d = parks.DropIn(name, out string at);
+                Assert.That(at, Is.EqualTo("Synth Park / Rails"));
+                Assert.That(d[0], Is.EqualTo(jib.X - Math.Sin(jib.Heading) * PackParks.JibDropInAbove).Within(1e-6), "up the box's line");
+                Assert.That(d[1], Is.EqualTo(jib.Y - Math.Cos(jib.Heading) * PackParks.JibDropInAbove).Within(1e-6));
+            }
         }
 
         [Test]
