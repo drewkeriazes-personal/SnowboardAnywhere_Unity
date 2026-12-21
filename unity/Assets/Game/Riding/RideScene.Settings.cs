@@ -209,7 +209,8 @@ namespace SnowboardAnywhere.Game.Riding
             DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
-            Trees.SetSnow(TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover), _wind.DaySpeed(_cover), _sinceSnow.Hours));
+            Trees.SetSnow(TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover),
+                _wind.DaySpeed(_cover), _sinceSnow.Hours));
         }
     }
 }

@@ -14,7 +14,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
     /// </summary>
     public class TreeShedTests
     {
-        static double Keep(SnowDay day, double hour, double clear, double wind = TreeSnowDay.ReferenceWind, double since = double.PositiveInfinity) =>
+        static double Keep(SnowDay day, double hour, double clear, double wind = TreeSnowDay.ReferenceWind,
+            double since = double.PositiveInfinity) =>
             TreeSnowDay.OfDay(1, day, 2, hour, clear, wind, since).Keep;
 
         /// <summary>the doc's table: the share of the storm's load left at 9, 13 and 16 h, within 2 %</summary>
@@ -45,7 +46,8 @@ namespace SnowboardAnywhere.TreeKit.Tests
             for (int t = 0; t < 300; t++) clock.Step(false, 1);
             Assert.That(clock.Hours, Is.EqualTo(1).Within(1e-9), "five minutes is an hour of shedding");
             double session = Keep(SnowDay.mid, 16, 1, since: clock.Hours), night = Keep(SnowDay.mid, 16, 1);
-            Assert.That(session, Is.GreaterThan(5 * night).And.LessThan(0.9), $"keeps {session:P0} at 4 pm, {night:P0} after a night storm");
+            Assert.That(session, Is.GreaterThan(5 * night).And.LessThan(0.9),
+                $"keeps {session:P0} at 4 pm, {night:P0} after a night storm");
             clock.Step(false, -5);
             clock.Step(false, double.NaN);
             Assert.That(clock.Hours, Is.EqualTo(1).Within(1e-9), "a bad step leaves it");

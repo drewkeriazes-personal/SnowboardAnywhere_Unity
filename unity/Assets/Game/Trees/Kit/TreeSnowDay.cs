@@ -41,7 +41,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         const double WindRun = 1.56e5;
         /// <summary>the wind (m/s) the research doc's table assumes: its 0.06 / h of wind shedding</summary>
         public const double ReferenceWind = 0.06 * WindRun / 3600;
-        /// <summary>shedding an hour from cold alone (about 0.7 a day, Hedstrom and Pomeroy 1998) and from warm sun (canopy-snow.md section 4)</summary>
+        /// <summary>
+        /// shedding an hour from cold alone (about 0.7 a day, Hedstrom and Pomeroy 1998) and from warm sun (canopy-snow.md
+        /// section 4)
+        /// </summary>
         const double KCold = 0.03, KWarm = 1.5;
 
         /// <summary>
@@ -95,7 +98,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         static double BaseLoad(SnowDay day) => day == SnowDay.fresh ? 0.55 : day == SnowDay.spring ? 0.12 : 0.35;
 
         /// <summary>
-        /// FEAT-217: the load on a tree based at (x, y, z) (pack metres), 0..1, as the shader gives it (TreeKit.hlsl
+        /// The load on a tree based at (x, y, z) (pack metres), 0..1, as the shader gives it (TreeKit.hlsl
         /// TreeSnowLoad): the day's load +-15 % by the tree, or the snow-ghost load in the ghost band. The tree's share
         /// is <see cref="Hash.position01"/>, not TS's sin hash (#77), so it is the same on every platform and on the GPU.
         /// </summary>
