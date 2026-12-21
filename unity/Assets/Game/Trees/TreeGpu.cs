@@ -82,7 +82,8 @@ namespace SnowboardAnywhere.Game.Trees
                     Hr = UnityMath.FloatToHalf(d[r + 3]) | (uint)UnityMath.FloatToHalf(c.Crown[i]) << 16,
                     Bits = ((uint)Math.Round((turns - Math.Floor(turns)) * 1024) & 1023u) | (uint)c.Species[i] << 10 | (uint)c.Variant[i] << 14
                         | (uint)Math.Min(255, (int)(c.Thin[i] * 256)) << 16 | Quantize(c.Grow[i], 255 / 16.0) << 24,
-                    Tint = Quantize(c.Tint[i * 3] - 0.85, 0.3) | Quantize(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8 | Quantize(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16
+                    Tint = Quantize(c.Tint[i * 3] - 0.85, 0.3) | Quantize(c.Tint[i * 3 + 1] - 0.85, 0.3) << 8
+                        | Quantize(c.Tint[i * 3 + 2] - 0.85, 0.3) << 16
                         | (i >= c.CrownCount ? StemDraw(d[r], d[r + 1]) : 0) << 24,
                     // the lean vector is in the three.js instance frame: its z flips too
                     Trim = Quantize(trim[0], 3) | Quantize(trim[1], 2.55) << 8 | S(trim[2]) << 16 | S(-trim[3]) << 24,

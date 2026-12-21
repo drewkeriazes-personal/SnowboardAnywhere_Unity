@@ -25,14 +25,14 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             for (int i = 0; i < dists.Length; i++) dists[i] = i * 3000f / (dists.Length - 1);
             var trees = Trees();
             var got = Probe(trees, dists, new Vector3(from, to, forest));
-            int stems = 255;
+            int stems = 255, crowns = Grows.Length;
             for (int k = 0; k < dists.Length; k++)
             {
                 float d = dists[k], s = Smooth(from, to, d), keep = 1 - s;
                 double mean = 0;
                 for (int i = 0; i < stems; i++)
                 {
-                    var o = got[i * dists.Length + k];
+                    var o = got[(crowns + i) * dists.Length + k];
                     Assert.That(o.x, Is.EqualTo((i + 0.5f) / 255).Within(1e-6f), "the stem's draw as staged");
                     if (d <= from) Assert.AreEqual(1f, o.y, $"a stem at {d} m, before the band");
                     if (d >= to) Assert.AreEqual(0f, o.y, $"a stem at {d} m, past the stems' reach");
@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 Assert.That(mean, Is.EqualTo(keep).Within(bound), $"the share of stems drawn at {d} m");
                 for (int j = 0; j < Grows.Length; j++)
                 {
-                    var o = got[(stems + j) * dists.Length + k];
+                    var o = got[j * dists.Length + k];
                     float g = Grows[j];
                     Assert.AreEqual(-1f, o.x, "a detected crown has no draw");
                     Assert.AreEqual(1f, o.y, "a detected crown always draws");
@@ -61,28 +61,26 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             return t * t * (3 - 2 * t);
         }
 
-        /// <summary>255 stems, one per draw, then a crown per growth in <see cref="Grows"/>, staged as the renderer stages them</summary>
+        /// <summary>a crown per growth in <see cref="Grows"/>, then 255 stems, one per draw, staged as the renderer stages them</summary>
         static TreeGpu[] Trees()
         {
-            int n = 255 + Grows.Length;
+            int n = Grows.Length + 255;
             var cell = new TreeCell
             {
                 Records = new float[n * 6], Crown = new float[n], Yaw = new float[n], Species = new byte[n], Variant = new byte[n],
                 Thin = new float[n], Grow = new float[n], Tint = new float[n * 3], Trim = new float[n * 3], Lean = new float[n * 2],
+                CrownCount = Grows.Length,
             };
-            var order = new TreeGpu[n];
-            // the stems are the records past CrownCount: the crowns first in the cell, then moved behind the stems here
-            cell.CrownCount = Grows.Length;
-            for (int j = 0; j < Grows.Length; j++) cell.Grow[j] = Grows[j];
+            Grows.CopyTo(cell.Grow, 0);
             for (int i = 0; i < n; i++) cell.Records[i * 6 + 3] = 10;
-            var staged = TreeGpu.Stage(cell);
+            var trees = TreeGpu.Stage(cell);
+            // every draw once, in place of the hashed ones (their spread: dotnet TreeGpuTests.StemDrawsSpreadEvenly)
             for (int i = 0; i < 255; i++)
             {
-                order[i] = staged[Grows.Length + i];
-                order[i].Tint = order[i].Tint & 0xFFFFFFu | (uint)(i + 1) << 24; // every draw once
+                ref var t = ref trees[Grows.Length + i];
+                t.Tint = t.Tint & 0xFFFFFFu | (uint)(i + 1) << 24;
             }
-            for (int j = 0; j < Grows.Length; j++) order[255 + j] = staged[j];
-            return order;
+            return trees;
         }
 
         static Vector4[] Probe(TreeGpu[] trees, float[] dists, Vector3 fade)
