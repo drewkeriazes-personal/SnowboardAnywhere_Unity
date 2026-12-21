@@ -29,6 +29,9 @@ namespace SnowboardAnywhere.Sim
         const double SOUTH = 0.4, SOUTH_SPRING = 0.6, NORTH = 0.1;
         const double ASPECT_SLOPE = 0.35;
         const double NEW_SNOW = 0.35, FRESH_DAY = 0.1;
+        // canopy interception (docs/research/canopy-snow.md section 2): a closed stand holds up to HoldShare of a storm,
+        // at most HoldMax (m, about 10 mm of water), and has BaseLoss less settled base (Fraser, Colorado: 20 to 36 % less)
+        const double HoldShare = 0.6, HoldMax = 0.12, BaseLoss = 0.3;
 
         static double clamp(double v, double a, double b) => Math.Max(a, Math.Min(b, v));
 
@@ -40,11 +43,27 @@ namespace SnowboardAnywhere.Sim
             return new SnowpackState
             {
                 @base = SEASON_BASE[i] / elevationK(REF_Z),
-                fresh = NEW_SNOW * clamp(newSnow, 0, 1) + (day == SnowDay.fresh ? FRESH_DAY : 0),
+                fresh = NewSnow(newSnow, day),
                 sun = day == SnowDay.spring ? SOUTH_SPRING : SOUTH,
                 @override = @override,
             };
         }
+
+        /// <summary>the new and loose snow on open ground (m) from a new snow cover 0..1 and the snow conditions</summary>
+        public static double NewSnow(double cover, SnowDay day) => NEW_SNOW * clamp(cover, 0, 1) + (day == SnowDay.fresh ? FRESH_DAY : 0);
+
+        /// <summary>
+        /// How much of <paramref name="newSnow"/> (m on open ground) a stand of canopy score <paramref name="stand"/> (the
+        /// pack's 10 m canopy grid, 0 open .. 1 closed and tall) holds in its crowns (m): nearly the closure share of a small
+        /// storm, less of a big one once the boughs are full. A stand past 1 reads as 1; below 0 or NaN as 0.
+        /// </summary>
+        public static double Held(double stand, double newSnow) => Stand(stand) * Math.Min(HoldShare * newSnow, HoldMax);
+
+        /// <summary>the share of <paramref name="newSnow"/> (m) reaching the ground under <paramref name="stand"/>; 1 with none</summary>
+        public static double ReachesGround(double stand, double newSnow) => newSnow > 0 ? 1 - Held(stand, newSnow) / newSnow : 1;
+
+        /// <summary>a canopy score clamped to 0..1, NaN read as open ground</summary>
+        public static double Stand(double c) => c > 0 ? Math.Min(1, c) : 0;
 
         /// <summary>the elevation's share of the reference base</summary>
         public static double elevationK(double z) => clamp(K_LO + K_PER_KM * (z - Z_LO) / 1000, K_MIN, K_MAX);
@@ -60,12 +79,16 @@ namespace SnowboardAnywhere.Sim
             return @out;
         }
 
-        /// <summary>the snowpack depth (m) at height z on a slope with aspect weights [south, north] (aspectOf)</summary>
-        public static double snowpackDepth(SnowpackState st, double z, double south, double north)
+        /// <summary>
+        /// The snowpack depth (m) at height z on a slope with aspect weights [south, north] (aspectOf), under a stand of
+        /// canopy score <paramref name="stand"/>: 0, open ground, is the depth without the canopy exactly. One depth
+        /// everywhere ignores the stand, as it ignores the aspect.
+        /// </summary>
+        public static double snowpackDepth(SnowpackState st, double z, double south, double north, double stand = 0)
         {
             if (st.@override.HasValue) return Math.Max(0, st.@override.Value);
-            double b = st.@base * elevationK(z) * (1 - st.sun * south + NORTH * north);
-            return Math.Max(0, b) + st.fresh;
+            double b = st.@base * elevationK(z) * (1 - st.sun * south + NORTH * north) * (1 - BaseLoss * Stand(stand));
+            return Math.Max(0, b) + st.fresh - Held(stand, st.fresh);
         }
     }
 }

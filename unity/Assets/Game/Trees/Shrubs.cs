@@ -48,8 +48,8 @@ namespace SnowboardAnywhere.Game.Trees
         sealed class Cell
         {
             public ShrubLook[] Look;
-            /// <summary>the snow surface under each (m, NaN until its fine tile is in) and its aspect weights</summary>
-            public double[] Ground, South, North;
+            /// <summary>the snow surface under each (m, NaN until its fine tile is in), its aspect weights and the stand over it</summary>
+            public double[] Ground, South, North, Stand;
             /// <summary>collider entries, made the first time a shrub stood out of the snow at a gather (null: none yet)</summary>
             public float[][] Trunk, Brush;
         }
@@ -156,7 +156,7 @@ namespace SnowboardAnywhere.Game.Trees
             int n = d.Length / PackReader.RecordFloats;
             var c = new Cell
             {
-                Look = new ShrubLook[n], Ground = new double[n], South = new double[n], North = new double[n],
+                Look = new ShrubLook[n], Ground = new double[n], South = new double[n], North = new double[n], Stand = new double[n],
                 Trunk = new float[n][], Brush = new float[n][],
             };
             for (int i = 0; i < n; i++)
@@ -190,6 +190,7 @@ namespace SnowboardAnywhere.Game.Trees
             double l = Geom2D.Length(nx, ny, 1);
             Sim.Snowpack.aspectOf(nx / l, ny / l, _aspect);
             c.South[i] = _aspect[0]; c.North[i] = _aspect[1];
+            c.Stand[i] = _ground.StandAt(x, y);
         }
 
         /// <summary>stage the shrubs within reach of (x, y), buried by the snowpack, and set their colliders</summary>
@@ -219,7 +220,7 @@ namespace SnowboardAnywhere.Game.Trees
                     var look = c.Look[i];
                     // one depth everywhere is exactly that: no drift jitter
                     double jitter = snow.@override.HasValue ? 1 : look.Jitter;
-                    double depth = Sim.Snowpack.snowpackDepth(snow, gz, c.South[i], c.North[i]) * jitter;
+                    double depth = Sim.Snowpack.snowpackDepth(snow, gz, c.South[i], c.North[i], c.Stand[i]) * jitter;
                     double above = h - depth;
                     var bury = ShrubKit.Bury(look.Kind, h, depth);
                     if (_feed != null && resolved) SetColliders(rc, c, i, sx, sy, gz, h, above);

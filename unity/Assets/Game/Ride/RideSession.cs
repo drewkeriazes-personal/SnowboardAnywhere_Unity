@@ -50,6 +50,8 @@ namespace SnowboardAnywhere.Game.Ride
         {
             Stream = stream;
             foreach (var s in Pack.Sets) if (s != Pack.Fine) s.LoadAll();
+            // the snow under the trees reads the canopy grid from the first step, not once the trees' cover task has it (70 ms on Vail)
+            if (Pack.Canopy != null && !Pack.Canopy.Loaded) Pack.Canopy.Load();
             Ground = ground ?? new DemGround(Pack, true, mogulShape);
             RiderGround = riderGround ?? Ground;
             _masks = Array.FindAll(new[] { Pack.Mask, Pack.Moguls }, k => k != null);
