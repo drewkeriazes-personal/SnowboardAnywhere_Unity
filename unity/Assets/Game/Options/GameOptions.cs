@@ -101,6 +101,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
             new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
+            new OptionSpec("windSpeed", OptionKind.Number, false,
+                "the wind over the trees held at this many m/s in any weather (default: by the weather, gusting)", min: 0),
             new OptionSpec("noclumps", OptionKind.Flag, false, "no clump impostors in the far forest (FEAT-292)"),
             new OptionSpec("clumpfar", OptionKind.Number, false, "metres the clump impostors reach at least; default 9000 (FEAT-292)", min: 0),
             new OptionSpec("lod0", OptionKind.Number, false, "metres the LOD0 branch-card trees reach (BUG-107; default 800 High, 400 Medium, 200 Low)", min: 0),
@@ -365,6 +367,8 @@ namespace SnowboardAnywhere.Game.Options
         public bool NoTrim => Has("notrim");
         public bool EvenStems => Has("evenstems");
         public double? SnowDepth => Num("snowdepth");
+        /// <summary>m/s the wind over the trees is held at, null for the weather's</summary>
+        public double? WindSpeed => Num("windSpeed");
         public bool NoClumps => Has("noclumps");
         public double? ClumpFar => Num("clumpfar");
         public double? Lod0 => Num("lod0");
