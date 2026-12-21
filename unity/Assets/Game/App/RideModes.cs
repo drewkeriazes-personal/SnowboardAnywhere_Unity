@@ -242,7 +242,9 @@ namespace SnowboardAnywhere.Game.App
             if (_host.Paused)
             {
                 _host.PadIdle(); // TS PausedState: every frame behind the menu
-                if (keys.Start && !_host.SettingsOpen) { _host.HidePause(); _unpausedFrame = keys.FrameCount; }
+                _host.CountFps(dt); // Settings over the pause shows the paused game's live frame rate
+                // Options or the PS button resumes, from Settings over the pause too (the pause closes it)
+                if (keys.Start) { _host.HidePause(); _unpausedFrame = keys.FrameCount; }
                 return; // the ride stands still behind the menu
             }
             if (_host.LiftPicking)

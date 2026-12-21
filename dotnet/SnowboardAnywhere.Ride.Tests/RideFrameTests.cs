@@ -202,13 +202,10 @@ namespace SnowboardAnywhere.Ride.Tests
         {
             _host.IsPaused = true;
             Frame(new RideKeys { Escape = true, Map = true });
-            CollectionAssert.AreEqual(new[] { "FrameStart", "PadIdle" }, _host.Log);
-            _host.IsSettingsOpen = true;
+            CollectionAssert.AreEqual(new[] { "FrameStart", "PadIdle", "CountFps" }, _host.Log, "the frame rate counts behind the menu");
             Frame(new RideKeys { Start = true });
-            CollectionAssert.AreEqual(new[] { "FrameStart", "PadIdle" }, _host.Log, "Options does not close it over Settings");
-            _host.IsSettingsOpen = false;
-            Frame(new RideKeys { Start = true });
-            CollectionAssert.AreEqual(new[] { "FrameStart", "PadIdle", "HidePause" }, _host.Log);
+            CollectionAssert.AreEqual(new[] { "FrameStart", "PadIdle", "CountFps", "HidePause" }, _host.Log,
+                "Options resumes, from Settings over the pause too (the pause's hide closes it)");
         }
 
         [Test]

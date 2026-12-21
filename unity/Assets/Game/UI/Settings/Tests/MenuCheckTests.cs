@@ -18,11 +18,13 @@ namespace SnowboardAnywhere.Game.UI.Tests
     /// while a key or controller slot listens cancels only the slot, a second slot takes over the listening, Esc with a
     /// graphics change waiting asks Apply or Discard and Esc on the question keeps editing, Q / E, the arrows and Enter
     /// change rows, R arms then resets, Esc clears a search before it closes, and Export writes the saves file. Each frame
-    /// runs the menus, then the screen, in the order App runs them, so a key the slot took never reaches the menus.
+    /// runs the menus, then the screen, in the order App runs them, so a key the slot took never reaches the menus. The
+    /// controller's focus walks past the keyboard key slots, and the pause closing closes Settings over it.
     /// </summary>
     public sealed class MenuCheckTests : InputTestFixture
     {
         Keyboard kb;
+        Gamepad pad;
         GameObject go;
         VisualElement root;
         SettingsScreen screen;
@@ -31,7 +33,7 @@ namespace SnowboardAnywhere.Game.UI.Tests
         public override void Setup()
         {
             base.Setup();
-            InputSystem.AddDevice<Gamepad>(); // the controller slots draw its glyphs
+            pad = InputSystem.AddDevice<Gamepad>(); // the controller slots draw its glyphs
             kb = InputSystem.AddDevice<Keyboard>();
             kb.MakeCurrent();
         }
@@ -238,6 +240,91 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(screen.isOpen, "settings actions stay in the screen");
             yield return Tap(kb.escapeKey);
             Assert.False(screen.isOpen, "then Esc closes");
+        }
+
+        static bool KeyboardSlot(VisualElement e) => e != null && e.ClassListContains("key") && !e.ClassListContains("pad");
+
+        /// <summary>TS "pad focus skips keyboard key slots": the D-pad never lands on one, the keyboard still does</summary>
+        [UnityTest]
+        public IEnumerator ThePadSkipsTheKeyboardSlots()
+        {
+            yield return Open("controls");
+            screen.screen.Focus(Slot("jump (hold, release)", 0)); // where a click left it before the pad was picked up
+            var walk = new List<string>();
+            bool padSlot = false;
+            for (int i = 0; i < 80; i++)
+            {
+                var before = screen.screen.focused;
+                yield return Tap(pad.dpad.down);
+                var f = screen.screen.focused;
+                walk.Add(KeyboardSlot(f) ? "SLOT" : f?.userData is Row r ? r.id : f?.name ?? "item");
+                padSlot |= f != null && f.ClassListContains("key") && f.ClassListContains("pad");
+                if (f == before) break;
+            }
+            TestContext.WriteLine(string.Join(" > ", walk));
+            Assert.That(walk, Has.None.EqualTo("SLOT"), "pad focus skips keyboard key slots");
+            Assert.True(padSlot, "but reaches the controller's button slots");
+
+            screen.screen.Focus(screen.el.Q("row-keys-reset"));
+            bool keySlot = false;
+            for (int i = 0; i < 80 && !keySlot; i++)
+            {
+                yield return Tap(kb.upArrowKey);
+                keySlot = KeyboardSlot(screen.screen.focused);
+            }
+            Assert.True(keySlot, "the keyboard still reaches the key slots");
+        }
+
+        /// <summary>
+        /// TS "closing pause closes settings and cancels a listening slot": Options over Settings resumes (RideModes hides
+        /// the pause), and the pause's hide closes Settings as SettingsFlow wires it: a keyboard slot stops listening and the
+        /// next key is not bound, a controller slot never takes the Start that closed it, a waiting graphics change drops
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ClosingThePauseClosesSettingsAndCancelsAListeningSlot()
+        {
+            var pause = new PauseMenu(screen.s, _ => { }, () => Time.time);
+            root.Add(pause.el);
+            pause.closeSettings = screen.Close; // SettingsFlow's wiring
+            const string jump = "jump (hold, release)";
+            string keysBefore = Bound(screen.s.obj("keys")), padKeysBefore = Bound(screen.s.obj("padKeys"));
+            bool shadows = screen.s.on("shadows");
+
+            IEnumerator OverThePause()
+            {
+                pause.Show(new PauseInfo { resort = "Synth", place = "Top", mode = Mode.free });
+                screen.Open(new SettingsOpen
+                {
+                    overGame = true, cat = "controls", onChange = w => { if (w == "save") screen.s.Save(store); },
+                });
+                MenuNav.Frame(0.016f);
+                yield return null;
+                yield return null;
+            }
+
+            yield return OverThePause();
+            Focus("shadows");
+            yield return Tap(kb.enterKey);
+            Assert.AreEqual(1, screen.Pending().Count, "a graphics change waits");
+            NavScreen.Press(Slot(jump, 0));
+            Assert.True(MenuNav.suspended, "a key slot listens");
+            pause.Hide();
+            Assert.False(screen.isOpen, "the settings close with the pause");
+            Assert.False(MenuNav.suspended, "the slot stops listening: the menus have the keys again");
+            yield return Tap(kb.jKey);
+            Assert.AreEqual(keysBefore, Bound(screen.s.obj("keys")), "the next key is not bound");
+            Assert.AreEqual(shadows, Settings.Load(store).on("shadows"), "the waiting change is dropped, not saved");
+
+            yield return OverThePause();
+            Assert.AreEqual(0, screen.Pending().Count, "nothing waits when it opens again");
+            NavScreen.Press(Slot(jump, 0, true));
+            yield return null;
+            Frame(); // every button let go: the slot is armed
+            yield return Tap(pad.startButton); // the screen sees Start first (App runs it before the ride's frame)
+            pause.Hide(); // then the ride's paused frame resumes on it
+            Assert.False(screen.isOpen);
+            Assert.False(MenuNav.suspended);
+            Assert.AreEqual(padKeysBefore, Bound(screen.s.obj("padKeys")), "Start is never bound");
         }
 
         /// <summary>TS saveexportcheck through the screen: Export writes the file, the row says how many (dotnet checks the rest)</summary>
