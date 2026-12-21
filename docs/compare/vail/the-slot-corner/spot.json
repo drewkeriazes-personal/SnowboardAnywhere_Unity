@@ -22,6 +22,17 @@
       "y": 368.0,
       "h": 112.0,
       "game": "http://localhost:5173/?pack=vail&x=-640&y=368&h=112&pitch=-4.0&fov=50.0&cam=eye&spot=the-slot-corner/sun-up&weather=clear"
+    },
+    {
+      "id": "from-the-slot",
+      "fov": 68.0,
+      "chase": {
+        "x": -682.3,
+        "y": 488.3,
+        "h": 133.0,
+        "speed": 8.0
+      },
+      "note": "FEAT-575, the forest check: Drew's From The Slot view (BUG-131), the chase camera at the game's 68 degrees behind a rider here at 8 m/s"
     }
   ]
 }

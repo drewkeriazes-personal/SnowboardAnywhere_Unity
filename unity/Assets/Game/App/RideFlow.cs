@@ -399,7 +399,8 @@ namespace SnowboardAnywhere.Game.App
             if (o != null && !_hud.outrunCardOpen && _modes.OutrunCard != null)
                 _hud.ShowOutrunCard(o, o.phase == OutrunPhase.caught);
             bool viewer = _replays.ViewerOpen;
-            _hud.input.Update((_args.InputView || _settings.inputView) && !viewer, _controls.Input, Gamepad.current);
+            _hud.input.Update((_args.InputView || _settings.inputView) && !viewer, _controls.Input, Gamepad.current,
+                _controls.Dead, _controls.TrigDead);
             _rideHud.Frame(dt, OutrunRunning, _modes.Eating);
             _overlays.Frame(dt, _modes.Eating, Replaying);
         }

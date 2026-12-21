@@ -124,7 +124,7 @@ namespace SnowboardAnywhere.Game.UI
             HideRunCard();
             trialText.Clear();
             conditions.reset();
-            input.Update(false, null, null);
+            input.Update(false, null, null, 0, 0);
         }
 
         // ---------------------------------------------------------------- per frame

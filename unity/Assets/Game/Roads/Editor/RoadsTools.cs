@@ -3,6 +3,8 @@
 // writes Assets/Game/Roads/Bench/BridgeBench.unity (camera, sun, terrain, roads, bridges, BridgeBench) from code and a
 // development player to unity/Builds/BridgeBench/BridgeBench.exe (gitignored). Run it with -packs <dir> [-out <dir>]
 // -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile <file>: it logs "BridgeBench:" lines (see BridgeBench).
+// The scene keeps StillCapture's flat light, not the sky: SkyRig builds its clock, light and pass at run time
+// (SkyRig.Create), so a saved rig would draw nothing; the bench counts draw calls, its shots are not a look compare.
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.Roads.Bench;
 using SnowboardAnywhere.Game.Terrain;

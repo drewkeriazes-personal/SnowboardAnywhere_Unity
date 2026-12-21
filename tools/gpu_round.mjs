@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { check, line } from './perf_budgets.mjs';
+import { esc, slider, SLIDER_CSS, SLIDER_SCRIPT } from './slider_page.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const LABEL = 'gpu: pending';
@@ -184,7 +185,6 @@ export function shootCommands(plan, unity) {
   return cmds;
 }
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /**
  * Writes the round's page to outDir: a slider per view (TS left, Unity right) with the two stills side by side under
@@ -227,11 +227,7 @@ export function writePage(plan, status, repo, outDir, issueUrl) {
         if (ts) fs.copyFileSync(path.join(src, `ts-${f}`), path.join(dir, `ts-${f}`));
         const rel = `${pack}/${spot}`;
         body += `<h3>${esc(view)}</h3>` + (ts
-          ? `<div class="slider" tabindex="0"><img src="${rel}/eye-${view}.jpg" alt="Unity">`
-            + `<div class="top"><img src="${rel}/ts-eye-${view}.jpg" alt="TS"></div>`
-            + '<div class="bar"></div><span class="l">TS</span><span class="r">Unity</span></div>'
-            + `<div class="pair"><figure><img src="${rel}/ts-eye-${view}.jpg"><figcaption>TS</figcaption></figure>`
-            + `<figure><img src="${rel}/eye-${view}.jpg"><figcaption>Unity</figcaption></figure></div>`
+          ? slider(`${rel}/ts-eye-${view}.jpg`, `${rel}/eye-${view}.jpg`, 'TS', 'Unity')
           : `<p class="fail">No TS still for this view.</p><img class="solo" src="${rel}/eye-${view}.jpg">`);
       }
     }
@@ -241,11 +237,7 @@ export function writePage(plan, status, repo, outDir, issueUrl) {
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>GPU round ${esc(status.date ?? '')}</title><style>
 body{font:15px system-ui,sans-serif;margin:24px auto;max-width:1300px;background:#111;color:#ddd}a{color:#8cf}
 section{border-top:1px solid #333;padding:8px 0 24px}small{color:#888;font-weight:normal}.fail{color:#f88}.ok{color:#8d8}
-.slider{position:relative;display:inline-block;max-width:100%;cursor:ew-resize;user-select:none;outline:none}
-.slider img{display:block;max-width:100%}.slider .top{position:absolute;inset:0;width:50%;overflow:hidden}
-.slider .top img{max-width:none;height:100%}.slider .bar{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff}
-.slider span{position:absolute;top:6px;padding:2px 6px;background:#000a}.slider .l{left:6px}.slider .r{right:6px}
-.pair{display:flex;gap:8px}.pair figure{margin:0;flex:1}.pair img,.solo{width:100%}
+${SLIDER_CSS}
 .mark{margin-top:8px}.mark label{margin-right:12px}.mark input[type=text]{width:60%}textarea{width:100%;height:140px}
 </style></head><body>
 <h1>GPU round ${esc(status.date ?? '')}</h1>
@@ -255,22 +247,7 @@ ${sections.join('\n')}
 <h2>Your marks</h2><p>Copy this into a comment on <a href="${esc(issueUrl ?? '#')}">the round issue</a>.</p>
 <textarea id="out" readonly></textarea><p><button id="copy">Copy</button></p>
 <script>
-for (const s of document.querySelectorAll('.slider')) {
-  const top = s.querySelector('.top'), bar = s.querySelector('.bar'), img = top.querySelector('img');
-  let f = 0.5;
-  const set = (v) => {
-    f = Math.min(1, Math.max(0, v));
-    top.style.width = bar.style.left = (f * 100) + '%';
-    img.style.width = s.clientWidth + 'px';
-  };
-  const at = (e) => set((e.clientX - s.getBoundingClientRect().left) / s.clientWidth);
-  s.addEventListener('pointerdown', (e) => { s.setPointerCapture(e.pointerId); at(e); });
-  s.addEventListener('pointermove', (e) => { if (e.buttons) at(e); });
-  s.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') set(f - 0.05); if (e.key === 'ArrowRight') set(f + 0.05); });
-  addEventListener('resize', () => set(f));
-  s.querySelector('img').addEventListener('load', () => set(f));
-  set(f);
-}
+${SLIDER_SCRIPT}
 const out = document.getElementById('out');
 const write = () => { out.value = [...document.querySelectorAll('.mark')].map((m) => {
   const v = m.querySelector('input:checked')?.value, note = m.querySelector('input[type=text]').value.trim();

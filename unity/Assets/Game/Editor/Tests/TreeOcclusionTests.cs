@@ -13,6 +13,7 @@ namespace SnowboardAnywhere.Game.EditorTests
     /// dense forest), the frame with it draws far fewer trees and is the same picture; and with the eye moving, the LOD0
     /// trees' finer test (TreeRenderer.occlusionDetail) leaves out about as few pixels a frame late as the coarse one.
     /// On the GPU, needs packs/vail.
+    /// The scene keeps StillCapture's flat light: the test compares renders of one scene, so the light is not under test.
     /// </summary>
     public sealed class TreeOcclusionTests
     {
