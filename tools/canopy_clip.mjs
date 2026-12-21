@@ -83,7 +83,9 @@ async function renderFrames(pack, frames, opts, log) {
   };
   p.stdout.on('data', read);
   p.stderr.on('data', read);
-  const code = await new Promise((r) => { p.on('close', r); p.on('error', () => r(-1)); });
+  // 'exit', not 'close': Unity's helpers (the compiler server, the shader compiler) can keep its pipes open after it quits
+  const code = await new Promise((r) => { p.on('exit', r); p.on('error', () => r(-1)); });
+  p.stdout.destroy(); p.stderr.destroy();
   out.end();
   console.log(`unity: exit ${code}; log ${log}`);
   return code === 0;
