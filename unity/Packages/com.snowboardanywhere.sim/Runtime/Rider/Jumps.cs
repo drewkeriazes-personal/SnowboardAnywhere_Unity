@@ -49,22 +49,25 @@ namespace SnowboardAnywhere.Sim
         /// <summary>Hold to charge, release to pop (impulse along the normal plus the slope direction). True when it popped.</summary>
         public static bool Jump(Rider r, double dt, Input input, double[] n, double ground)
         {
-            if (input.JumpHeld) r.JumpCharge = Math.Min(1, r.JumpCharge + dt * 1.6);
+            bool charging = input.JumpHeld && !r.JumpCancelled;
+            if (charging) JumpHold.Charge(r, dt);
             // the spin's wind-up, as the press leans the ollie's: a turn held while the jump charges coils the body that
             // way (signed as the steer), and the pop unleashes it; otherwise the coil lets go
-            if (input.JumpHeld && input.Steer != 0)
+            if (charging && input.Steer != 0)
                 r.SpinCharge = Math.Max(-1, Math.Min(1, r.SpinCharge + input.Steer * dt / SpinWindTime));
             else r.SpinCharge -= Math.Sign(r.SpinCharge) * Math.Min(Math.Abs(r.SpinCharge), dt / SpinWindFade);
             if (input.JumpReleased && r.JumpCharge > 0.1)
             {
                 var P = JumpPopFor(r.JumpMode);
                 double spring = r.Squat >= 0.6 || r.SquatUp < SquatSpringWindow ? P.Squat : 1;
-                double flex = Math.Abs(r.Lean) > 0.5 ? P.Ollie : 1;
+                // a load keeps the ollie's flex by how near the meter's middle it is let go
+                double share = JumpHold.PopShare(r);
+                double flex = Math.Abs(r.Lean) > 0.5 ? 1 + (P.Ollie - 1) * share : 1;
                 double pop = (P.Base + P.Charge * r.JumpCharge) * spring * flex;
                 if (P.SlopeKick) { r.Vx += n[0] * pop; r.Vy += n[1] * pop; r.Vz = n[2] * pop + Math.Max(0, -(r.Vx * n[0] + r.Vy * n[1])); }
                 else { r.Vx += n[0] * pop; r.Vy += n[1] * pop; r.Vz += n[2] * pop; }
-                r.OnGround = false; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0; r.JumpCharge = 0;
-                r.FlipRate = flex > 1 ? r.Lean * P.Pitch : 0; // an ollie leaves you rotating back a little, a nollie forward
+                r.OnGround = false; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0; r.SpendJump();
+                r.FlipRate = flex > 1 ? r.Lean * P.Pitch * share : 0; // an ollie leaves you rotating back a little, a nollie forward
                 r.TuckDir = 0;
                 if (r.Pressing) Press.EndPress(r, PressEnd.Clean); // FEAT-140: popped out of a press
                 r.Z = ground + 0.05;
@@ -147,7 +150,7 @@ namespace SnowboardAnywhere.Sim
                 {
                     double flex = LipFlex * Math.Max(0, Math.Abs(r.Lean) - 0.5) / 0.5;
                     r.Vz += LipPreload * Math.Max(r.JumpCharge, flex) * (1 - bumps);
-                    r.JumpCharge = 0; // the held jump is spent on the lip
+                    r.SpendJump(); // the held jump is spent on the lip
                 }
             }
             else
