@@ -116,6 +116,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                     Debug.Log(F("SnowTools: {0} {1} step {2}: Unity rider x {3:F2} y {4:F2} z {5:F2} speed {6:F2} m/s edge {7:F0} deg snow {8} {9:F2} m; TS x {10:F2} y {11:F2} z {12:F2} speed {13:F2}; apart {14:F2} m",
                         log.mode, sh.label, step, sim.X, sim.Y, sim.Z, sim.Speed, Math.Abs(sim.Edge) * 180 / Math.PI, sim.Snow.kind, sim.Snow.depth,
                         sh.after.x, sh.after.y, sh.after.z, sh.after.speed, Geom2D.Length(sim.X - sh.after.x, sim.Y - sh.after.y)));
+                    Debug.Log($"SnowTools: {log.mode} {sh.label} brake and carve: {RiderReadout.Line(sim)}");
                     Measure(log.mode, sh.label, deform, sim, outDir);
                 }
             TimePass(deform);

@@ -79,6 +79,12 @@ namespace SnowboardAnywhere.Game.EditorTools
                 if (poses.Count == 0) throw new ArgumentException($"{spot} has no view {view}");
                 outDir = Path.Combine("docs", "compare", "unity", spot);
             }
+            else if (Args.Get("-poses") is string list) // a view list (TS aerial.mjs and views.mjs)
+            {
+                slug = Options.PackOr(null) ?? throw Required("-pack");
+                poses = EyePose.FromList(Path.Combine(repo, list));
+                outDir = Path.Combine("docs", "compare", "unity", slug, Path.GetFileNameWithoutExtension(list));
+            }
             else
             {
                 slug = Options.PackOr(null) ?? throw Required("-pack");
