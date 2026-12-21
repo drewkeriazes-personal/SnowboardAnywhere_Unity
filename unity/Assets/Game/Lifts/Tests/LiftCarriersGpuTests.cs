@@ -47,7 +47,9 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
                 towers.transform.SetParent(root.transform, false);
                 towers.transform.position = new Vector3(0, 0, -100); // behind the camera: drawn, never in the frame
                 made.AddRange(new Object[] { go, root });
-                using (var carriers = new LiftCarriers(root, mat))
+                var glass = new Material(Resources.Load<Material>("CabinGlass"));
+                made.Add(glass);
+                using (var carriers = new LiftCarriers(root, mat, glass))
                 {
                     carriers.Set(0, mesh, 1, towers.GetComponent<MeshRenderer>(), new Bounds(Vector3.zero, Vector3.one * 50));
                     carriers.Poses(0)[0] = pose;

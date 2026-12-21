@@ -139,6 +139,8 @@ namespace SnowboardAnywhere.Game.People
                 _redrawIn = 0;
             }
         }
+        /// <summary>the Rider density's factor on the tuned crowd: Few 0.5, Normal 1, Busy 2</summary>
+        public double DensityScale => _scale;
         public CrowdLines Lines => _lines;
         /// <summary>how many riders the crowd is filling to now</summary>
         public int Target => _target;

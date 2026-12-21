@@ -16,8 +16,14 @@ namespace SnowboardAnywhere.Game.Lifts
     {
         /// <summary>height of the chair seat below the cable (hanger and chair)</summary>
         public const double SEAT_DROP = 2.1;
+        /// <summary>the chair's seat top below its grip (m)</summary>
+        public const double CHAIR_SEAT_TOP = -SEAT_DROP + 0.04;
         /// <summary>the gondola cabin's floor top below its grip, and its bench's height over the floor (m, TS CABIN)</summary>
         public const double CABIN_FLOOR_Y = -3.7, CABIN_BENCH_H = 0.48;
+        /// <summary>the cabin's width and depth (along the line), and its benches' depth out from the end walls (m, TS CABIN)</summary>
+        public const double CABIN_W = 2.2, CABIN_D = 2.6, CABIN_BENCH_D = 0.45;
+        /// <summary>how far from the cabin's middle, along the line, a rider's hips sit on a bench (m)</summary>
+        public const double CABIN_SEAT_Z = CABIN_D / 2 - 0.04 - CABIN_BENCH_D * 0.6;
         /// <summary>how far above the rider origin the seated pose's backside rests (m): the seat top goes there</summary>
         public const double SEAT_TOP = 0.32;
         /// <summary>the rider origin below the cable in a gondola: grip on the cable, rider on the bench (TS LiftModels)</summary>
@@ -47,6 +53,9 @@ namespace SnowboardAnywhere.Game.Lifts
             if (type == "magic_carpet") return LiftKind.carpet;
             return LiftKind.chair;
         }
+
+        /// <summary>a chair's bench width for `seats` riders (m)</summary>
+        public static double ChairWidth(int seats) => Math.Max(1.6, seats * 0.55 + 0.3);
 
         /// <summary>the cable's sag at mid span</summary>
         public static double Sag(double span, LiftKind kind) => kind == LiftKind.surface ? Math.Min(1.2, span * 0.012) : Math.Min(6, span * 0.025);

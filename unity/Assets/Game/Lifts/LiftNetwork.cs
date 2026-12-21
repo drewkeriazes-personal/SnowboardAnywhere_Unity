@@ -44,6 +44,8 @@ namespace SnowboardAnywhere.Game.Lifts
         readonly double[] tmp = new double[3];
 
         public IReadOnlyList<LiftRuntime> All => lifts;
+        /// <summary>the carriers' clock (s): where <see cref="LiftRuntime.CarrierAt"/> puts them now</summary>
+        public double Clock => time;
 
         /// <summary>
         /// The lines with nothing drawn. Internal: Unity code takes the public constructor, which parents

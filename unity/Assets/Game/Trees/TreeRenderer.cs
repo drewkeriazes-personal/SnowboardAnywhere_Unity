@@ -55,8 +55,10 @@ namespace SnowboardAnywhere.Game.Trees
         public float ssaoDepth = TreeBands.SsaoDepth;
         [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]
         public bool castShadows = true;
+        /// <summary>trees uploaded per frame in the game (3.5 MB of instances)</summary>
+        public const int DefaultUploadBudget = 131072;
         [Tooltip("trees uploaded per frame (28 B each); 0 uploads everything at once")]
-        public int uploadBudget = 131072;
+        public int uploadBudget = DefaultUploadBudget;
         [Header("FEAT-157 snow on the trees (TS treeSnowState)")]
         [Range(0, 1)] public float snowLoad = 0.35f;
         [Range(0, 1)] public float snowMelt = 0, snowGhost = 1;
@@ -179,7 +181,7 @@ namespace SnowboardAnywhere.Game.Trees
             SetBands();
             Stream.Forest = forest;
             Stream.StemReach = nearRadius + 1000;
-            Stream.Reach = edges[3] + 250;
+            Stream.Reach = handover.StreamReach;
             if (double.IsNaN(streamX)) Stream.Update(px, py, px, py);
             else Stream.Update(streamX, streamY, aheadX, aheadY);
             if (clumpsOn)
@@ -355,6 +357,8 @@ namespace SnowboardAnywhere.Game.Trees
         public float NearRadius => nearRadius;
         /// <summary>U-46: the clump band (near, fade, far m) when <see cref="clumpsOn"/></summary>
         Vector3 clumpBand;
+        /// <summary>where the trees hand the far forest on, from the last <see cref="SetBands"/></summary>
+        ForestHandover handover;
 
         static Vector4 V(TreeBand b) => new Vector4(b.FadeInStart, b.FadeInEnd, b.FadeOutStart, b.FadeOutEnd);
 
@@ -365,7 +369,7 @@ namespace SnowboardAnywhere.Game.Trees
         void SetBands()
         {
             var e = TreeBands.Edges(density, lod0, knobs.Lod0Reach);
-            float b0 = e.B0, b1 = e.B1, b2 = e.B2, b3 = e.B3, near = e.NearRadius, thin = e.Thin, far = e.Far;
+            float b0 = e.B0, b1 = e.B1, b2 = e.B2, b3 = e.B3, near = e.NearRadius, thin = e.Thin;
             edges[0] = b0; edges[1] = b1; edges[2] = b2; edges[3] = b3;
             nearRadius = near;
             float f1 = TreeBands.FadeWidth(b1) / 2, f3 = TreeBands.FarFadeWidth(b3);
@@ -387,14 +391,14 @@ namespace SnowboardAnywhere.Game.Trees
             float stemReach = Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f;
             Shader.SetGlobalVector(Id("_TreeStemGrow"), new Vector2(stemReach, forest));
             // U-46: past where these trees end, the clumps (Medium and below) or the terrain's own timber carry the forest
-            clumpsOn = Trees.Clumps.Band(density, out double cn, out double cf, out double cr, knobs.ClumpFar)
-                && knobs.Clumps && Pack.Cover != null;
-            clumpBand = clumpsOn ? new Vector3((float)cn, (float)cf, (float)cr) : Vector3.zero;
+            handover = TreeBands.Handover(e, density, knobs.Clumps, knobs.ClumpFar, Pack.Cover != null);
+            clumpsOn = handover.Clumps;
+            clumpBand = new Vector3(handover.ClumpNear, handover.ClumpFade, handover.ClumpFar);
             // for U-42's terrain shader (TS Terrain.update): uLiftNear, uStemReach, uClump and uTreeEnd
-            Shader.SetGlobalFloat(Id("_TerrainTreeReach"), clumpsOn ? clumpBand.z : far);
+            Shader.SetGlobalFloat(Id("_TerrainTreeReach"), handover.TerrainTreeReach);
             Shader.SetGlobalFloat(Id("_TerrainStemReach"), stemReach);
             Shader.SetGlobalVector(Id("_TerrainClump"), clumpsOn ? new Vector4(clumpBand.x, clumpBand.y, (float)Trees.Clumps.Rho, 1) : Vector4.zero);
-            Shader.SetGlobalVector(Id("_TerrainTreeEnd"), clumpsOn ? new Vector2(clumpBand.x - clumpBand.y, clumpBand.x + clumpBand.y) : new Vector2(b3 - f3, b3));
+            Shader.SetGlobalVector(Id("_TerrainTreeEnd"), new Vector2(handover.TerrainTreeEndFrom, handover.TerrainTreeEndTo));
             Shader.SetGlobalFloat(Id("_TreeKitCore"), Stream.Generator.Widths != null ? 1 : 0);
             Shader.SetGlobalFloat(Id("_TreeTrimK"), knobs.Trim ? 1 : 0);
             Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
