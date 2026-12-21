@@ -16,7 +16,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// atlas (<see cref="TreeAtlas"/>) and its detail map (<see cref="CardMaps"/>), the LOD meshes for the shipped contract's
     /// species (<see cref="TreeShapes"/>, <see cref="ShrubShapes"/>), and the impostor atlases rendered from LOD0 on the
     /// GPU (TS TreeKit.bake): 8 views a species round its trunk at 6 degrees up, a row per species, 128 px tiles, albedo
-    /// (sRGB), normal and snow mask, each with its GPU mips. Bake again after a change to any of those or to the contract's
+    /// (sRGB), normal and snow mask, each with its GPU mips, the albedo's alpha rebuilt so each tile keeps its coverage at the
+    /// far shader's cut (<see cref="CoverageMips"/>). Bake again after a change to any of those or to the contract's
     /// crown ratios; TreeKitAssetTests fails until then. The same code bakes the same bytes.
     ///   Menu: Game > Trees > Bake tree kit
     ///   Batchmode: Unity.exe -batchmode -quit -projectPath unity
@@ -27,6 +28,9 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
         public const string AssetPath = "Assets/Game/Trees/Resources/TreeKit.treekit";
         const string BakeShaderPath = "Assets/Game/Trees/Shaders/TreeBake.shader";
         const int Angles = TreeKitGpu.Angles, Tile = TreeKitGpu.Tile;
+        // TreeFar.shader's cut (alpha 0.4), the share the impostor albedo's mips keep per tile down to tiles of 2 px
+        public const byte FarCut = 102;
+        public const int FarMinTile = 2;
 
         [MenuItem("Game/Trees/Bake tree kit")]
         public static void Menu() => Write();
@@ -100,6 +104,10 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                     Graphics.ExecuteCommandBuffer(cmd);
                 }
                 f.ImpAlbedo = Read(dst[0], true); f.ImpNormal = Read(dst[1], false); f.ImpSnow = Read(dst[2], false);
+                var a = f.ImpAlbedo;
+                var tiles = CoverageMips.Grid(a.Width, a.Height, Tile);
+                var cover = CoverageMips.Build(a.Mips[0], a.Width, a.Height, tiles, FarCut, FarMinTile, exact: true);
+                CoverageMips.KeepAlpha(a.Mips, cover, "impostor albedo");
             }
             finally
             {

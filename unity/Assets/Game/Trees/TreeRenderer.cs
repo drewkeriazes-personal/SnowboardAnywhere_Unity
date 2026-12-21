@@ -94,6 +94,7 @@ namespace SnowboardAnywhere.Game.Trees
         Material[] mats;
         const int RockMat = 4, ShrubMat = 5, YoungMat = 6, NearMat = 7, MidMat = 8;
         static readonly int[] Lod0Mats = { 0, NearMat, MidMat };
+        static readonly int[] A2cMats = { 0, NearMat, MidMat, 1, 2, 3, ShrubMat };
         static readonly int[] NearToFar = { NearMat, MidMat, 1, 2, 3 };
         Mesh[] rockMeshes;
         MaterialPropertyBlock[] props;
@@ -427,7 +428,7 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         /// <summary>
-        /// whether <paramref name="cam"/> draws into a multisampled buffer, so LOD0 and LOD1 can use alpha to coverage: URP 17's rule
+        /// whether <paramref name="cam"/> draws into a multisampled buffer, so the trees can use alpha to coverage: URP 17's rule
         /// (UniversalRenderPipeline.InitializeStackedCameraData), where a target texture's own sample count replaces the
         /// asset's. URP's camera data does not exist yet at beginCameraRendering, so the rule is repeated here.
         /// </summary>
@@ -444,9 +445,9 @@ namespace SnowboardAnywhere.Game.Trees
             if (Slots.Live.Count == 0) return;
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             float a2c = Multisampled(cam, urp) ? 1 : 0;
-            // the shrubs follow LOD0 and LOD1; the young conifers stay on alpha test (TS Shrubs.ts alphaToCoverage false)
-            foreach (int l in Lod0Mats) mats[l].SetFloat("_A2C", a2c);
-            mats[1].SetFloat("_A2C", a2c); mats[ShrubMat].SetFloat("_A2C", a2c);
+            // LOD1, the far LODs and the shrubs follow LOD0; the young conifers stay on alpha test (TS Shrubs.ts
+            // alphaToCoverage false)
+            foreach (int l in A2cMats) mats[l].SetFloat("_A2C", a2c);
             // near first, so the depth test skips the hidden fragments behind: the draws share one bounds round the camera, so
             // URP's front-to-back sort leaves them in material order
             for (int o = 0; o < NearToFar.Length; o++) mats[NearToFar[o]].renderQueue = nearFirst ? (int)RenderQueue.AlphaTest + o : -1;

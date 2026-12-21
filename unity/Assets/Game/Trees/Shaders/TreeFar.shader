@@ -2,12 +2,14 @@
 // impostor atlas's front and side views, and the impostors, one quad facing the camera that shows the nearest of the 8
 // baked views. Albedo, normal and snow mask atlases baked from LOD0 by TreeKitGpu. Impostors thin past _TreeThin
 // (BUG-081), grow for the stems past the stem reach (BUG-123) and widen far off, less next to an opening (BUG-142, U-46). Lit with URP's main light
-// and ambient like the near LODs, so a tree keeps its colour across the swap.
+// and ambient like the near LODs, so a tree keeps its colour across the swap. Alpha to coverage in a multisampled frame
+// (_A2C, TreeRenderer.Multisampled), on albedo mips that keep each view's coverage at the cut (TreeKitBake).
 Shader "Game/Trees/Far"
 {
     Properties
     {
         _Lod ("LOD (2 crossed, 3 impostor)", Float) = 3
+        _A2C ("Alpha to coverage", Float) = 0
     }
     SubShader
     {
@@ -22,12 +24,13 @@ Shader "Game/Trees/Far"
         StructuredBuffer<TreeGpu> _Trees;
         StructuredBuffer<uint> _Visible;
         uint _Base;
-        float _Lod;
+        float _Lod, _A2C;
         float _TreeHalfW[10];
         TEXTURE2D(_TreeImpAlbedo); SAMPLER(sampler_TreeImpAlbedo);
         TEXTURE2D(_TreeImpNormal); TEXTURE2D(_TreeImpSnow);
 
-        static const float ANGLES = 8.0, ROWS = 10.0, FAR_GAIN = 1.3;
+        // the cut is TreeKitBake.FarCut's, the share the albedo mips keep
+        static const float ANGLES = 8.0, ROWS = 10.0, FAR_GAIN = 1.3, FAR_CUT = 0.4;
 
         struct Attributes { float3 positionOS : POSITION; float3 uvc : TEXCOORD0; uint iid : SV_InstanceID; };
         struct Varyings
@@ -76,13 +79,16 @@ Shader "Game/Trees/Far"
             return o;
         }
 
-        // the atlas texel, or discard: cut out, a ghost's filled crown dithered in, the LOD crossfade
-        float4 Clip(Varyings i, out float4 m)
+        // the atlas texel, or discard: cut out, a ghost's filled crown dithered in, the LOD crossfade. cover is the share of
+        // the pixel alpha to coverage gives it: from the cut over one pixel's change in alpha (LOD0's edge), so the samples
+        // covered stay inside what the depth passes' alpha test wrote; a ghost's fill is drawn whole
+        float4 Clip(Varyings i, out float4 m, out float cover)
         {
             float4 a = SAMPLE_TEXTURE2D(_TreeImpAlbedo, sampler_TreeImpAlbedo, i.uv);
             m = SAMPLE_TEXTURE2D(_TreeImpSnow, sampler_TreeImpAlbedo, i.uv);
-            bool solid = a.a >= 0.4;
-            if (!solid && (m.a < 0.4 || TreeBayer8(i.positionCS.xy) >= smoothstep(0.3, 0.8, i.snow.y * i.snow.x))) discard;
+            bool solid = a.a >= FAR_CUT;
+            cover = solid ? smoothstep(FAR_CUT, FAR_CUT + fwidth(a.a), a.a) : 1.0;
+            if (!solid && (m.a < FAR_CUT || TreeBayer8(i.positionCS.xy) >= smoothstep(0.3, 0.8, i.snow.y * i.snow.x))) discard;
             if (TreeDitherOut(i.positionCS.xy, i.lod.x, i.lod.y)) discard;
             return float4(a.rgb, solid ? 1 : 0);
         }
@@ -92,6 +98,7 @@ Shader "Game/Trees/Far"
         {
             Name "Forward"
             Tags { "LightMode" = "UniversalForward" }
+            AlphaToMask [_A2C]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -102,7 +109,8 @@ Shader "Game/Trees/Far"
             half4 Frag(Varyings i) : SV_Target
             {
                 float4 m;
-                float4 a = Clip(i, m);
+                float cover;
+                float4 a = Clip(i, m, cover);
                 float3 n = SAMPLE_TEXTURE2D(_TreeImpNormal, sampler_TreeImpAlbedo, i.uv).xyz * 2.0 - 1.0;
                 n = normalize(TreeRotate(n, i.lod.z));
                 Light sun = GetMainLight();
@@ -116,7 +124,7 @@ Shader "Game/Trees/Far"
                 float3 col = alb * (sun.color * saturate(dot(ns, sun.direction)) + SampleSH(ns) * lerp(1.0, TREE_SNOW_SHADE, cov))
                     + sun.color * TreeGGX(ns, sun.direction, view) * TREE_SPEC_K
                     + TreeNeedleExtra(needle, n, view, cov, SampleSH(float3(0, -1, 0)), sun.direction, sun.color);
-                return half4(MixFog(col, i.lod.w), 1);
+                return half4(MixFog(col, i.lod.w), _A2C > 0.5 ? cover : 1.0);
             }
             ENDHLSL
         }
@@ -130,7 +138,7 @@ Shader "Game/Trees/Far"
             #pragma vertex Vert
             #pragma fragment DepthFrag
             #pragma target 4.5
-            half DepthFrag(Varyings i) : SV_Target { float4 m; Clip(i, m); return i.positionCS.z; }
+            half DepthFrag(Varyings i) : SV_Target { float4 m; float c; Clip(i, m, c); return i.positionCS.z; }
             ENDHLSL
         }
 
@@ -142,7 +150,7 @@ Shader "Game/Trees/Far"
             #pragma vertex Vert
             #pragma fragment NormalsFrag
             #pragma target 4.5
-            half4 NormalsFrag(Varyings i) : SV_Target { float4 m; Clip(i, m); return half4(0, 1, 0, 0); }
+            half4 NormalsFrag(Varyings i) : SV_Target { float4 m; float c; Clip(i, m, c); return half4(0, 1, 0, 0); }
             ENDHLSL
         }
     }
