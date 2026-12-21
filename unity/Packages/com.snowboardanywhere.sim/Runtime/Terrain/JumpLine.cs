@@ -26,10 +26,14 @@ namespace SnowboardAnywhere.Sim
             foreach (var size in sizes)
             {
                 JumpShape jump = null;
-                for (; jump == null && d < path.Length; d += Step) jump = Fit(ground, path, d, size);
+                while (jump == null && d < path.Length)
+                {
+                    jump = Fit(ground, path, d, size);
+                    if (jump == null) d += Step;
+                }
                 if (jump == null) break;
                 jumps.Add(jump);
-                d += jump.EndS + Gap - Step;
+                d += jump.EndS + Gap;
             }
             return jumps;
         }
