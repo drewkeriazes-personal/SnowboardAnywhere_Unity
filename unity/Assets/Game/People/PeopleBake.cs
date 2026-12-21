@@ -33,6 +33,8 @@ namespace SnowboardAnywhere.Game.People
             public Transform root;
             public RiderRig rig;
             public Material[] mats;
+            /// <summary>the board's (or skis') place on the rig as built, which a sitter's bake moves</summary>
+            public Vector3 boardRest;
         }
 
         Kit board, ski;
@@ -78,6 +80,7 @@ namespace SnowboardAnywhere.Game.People
             k.root.SetParent(parent, false);
             var gear = skis ? Discipline.Ski : Discipline.Board;
             k.rig = new RiderRig(k.root, k.mats, false, gear, RiderLook.Default.WithModel(model), farOnly: true);
+            k.boardRest = k.rig.board.localPosition;
             foreach (var r in k.root.GetComponentsInChildren<Renderer>()) r.enabled = false; // posed and read, never drawn
             return k;
         }
@@ -131,6 +134,34 @@ namespace SnowboardAnywhere.Game.People
                 var grip = i == 0 ? rig.poleL : rig.poleR;
                 var plant = k.root.TransformPoint(V(s * 0.42f, -s * downhill * 0.42f * Mathf.Tan(slope) + 0.02f, -0.12f));
                 grip.rotation = Quaternion.FromToRotation(Vector3.down, (plant - grip.position).normalized);
+            }
+            Add(k.root, frame);
+        }
+
+        /// <summary>RiderView's KNEE_BOW: a snowboarder's knees bowed toward each other along the board</summary>
+        const float KneeBow = 0.25f;
+
+        /// <summary>
+        /// A rider on the move in one of the player's own poses (<see cref="Poses"/>), the feet on the bindings with the
+        /// player's knee aim (RiderView), nose toward Unity +z, posed into the bake through `frame`. A skier's poles trail.
+        /// </summary>
+        public void Riding(Matrix4x4 frame, Outfit outfit, bool skis, Pose pose)
+        {
+            var k = Get(skis);
+            var rig = k.rig;
+            Dress(k, outfit);
+            rig.board.localPosition = k.boardRest;
+            rig.board.localRotation = Quaternion.identity;
+            ApplyPose(rig, pose);
+            var fwd = rig[B.Hips].rotation * Vector3.forward;
+            var nose = rig.board.rotation * Vector3.forward;
+            float bow = skis ? 0 : KneeBow;
+            RiderIK.PinFeet(rig, fwd - nose * bow, fwd + nose * bow);
+            if (skis)
+            {
+                var trail = k.root.TransformDirection(new Vector3(0, -1, -0.5f).normalized);
+                rig.poleL.rotation = Quaternion.FromToRotation(Vector3.down, trail);
+                rig.poleR.rotation = Quaternion.FromToRotation(Vector3.down, trail);
             }
             Add(k.root, frame);
         }

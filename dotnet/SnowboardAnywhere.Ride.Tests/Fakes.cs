@@ -261,6 +261,13 @@ namespace SnowboardAnywhere.Ride.Tests
             PowderHeld = held;
         }
 
+        /// <summary>the last CrowdFrame's live flag</summary>
+        public bool? CrowdLive;
+        public void CrowdFrame(double dt, bool live)
+        {
+            Log.Add("CrowdFrame");
+            CrowdLive = live;
+        }
         public void EndFrame(double dt) => Log.Add("EndFrame");
         public void MaintainPeople() => Log.Add("MaintainPeople");
     }

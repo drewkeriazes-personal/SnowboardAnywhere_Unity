@@ -1,0 +1,309 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Game.People;
+using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.EngineFree.Tests
+{
+    /// <summary>
+    /// The other riders on the runs (Crowd, CrowdLines) on hand-made runs down a 15 degree plane falling to +y: the lines,
+    /// the density by grade over half an hour, spawning out of sight, joining or stopping at a line's end, the forward look,
+    /// the soft bump and the switch. No pack needed.
+    /// </summary>
+    public sealed class CrowdTests
+    {
+        const double Deg = 15;
+        static readonly PlaneGround Plane = new PlaneGround(Deg);
+
+        /// <summary>a straight run down the plane from y0 to y1 at x (heights on the plane), listed in that order</summary>
+        static RunFeature Run(string difficulty, double x, double y0, double y1, string name = "Run", bool heights = true)
+        {
+            int n = (int)(Math.Abs(y1 - y0) / 50) + 1;
+            var pts = new double[n + 1][];
+            for (int i = 0; i <= n; i++)
+            {
+                double y = y0 + (y1 - y0) * i / n;
+                pts[i] = heights ? new[] { x, y, Plane.groundHeight(x, y) } : new[] { x, y };
+            }
+            return new RunFeature { Name = name, Difficulty = difficulty, Points = pts };
+        }
+
+        static Features With(params RunFeature[] runs)
+        {
+            var f = new Features();
+            f.Runs.AddRange(runs);
+            return f;
+        }
+
+        static void LiftBottomAt(Features f, double x, double y) => f.Lifts.Add(new LiftFeature
+        {
+            Name = "Base chair", Type = "chair_lift",
+            Stations = new[] { new[] { x, y, Plane.groundHeight(x, y) }, new[] { x, y - 1500, Plane.groundHeight(x, y - 1500) } },
+        });
+
+        static Rider PlayerAt(double x, double y)
+        {
+            var r = new Rider(Plane, null) { X = x, Y = y };
+            r.Z = Plane.groundHeight(x, y);
+            return r;
+        }
+
+        static Crowd On(Features f, uint seed = 7) => new Crowd(f, Plane, null, seed) { Enabled = true };
+
+        [Test]
+        public void LinesRunDownhill()
+        {
+            // drawn from the bottom (y 1000, low) to the top (y 0): ridden top to bottom
+            var lines = new CrowdLines(With(Run("intermediate", 0, 1000, 0)));
+            lines.Lines[0].At(0, out double x, out double y, out double tx, out double ty);
+            Assert.That((x, y), Is.EqualTo((0.0, 0.0)), "starts at the top");
+            Assert.That(ty, Is.EqualTo(1).Within(1e-9), "heads downhill (+y)");
+            // no heights: kept as drawn
+            var flat = new CrowdLines(With(Run("intermediate", 0, 1000, 0, heights: false)));
+            flat.Lines[0].At(0, out _, out double fy, out _, out double fty);
+            Assert.That((fy, fty), Is.EqualTo((1000.0, -1.0)));
+        }
+
+        [Test]
+        public void SkipsAreasParksAndShortRuns()
+        {
+            var area = Run("easy", 0, 0, 500);
+            area.Area = true;
+            var park = Run("easy", 100, 0, 500, "Terrain Park");
+            var lines = new CrowdLines(With(area, park, Run("easy", 200, 0, 60), Run("easy", 300, 0, 500)));
+            Assert.That(lines.Lines.Select(l => l.Run), Is.EqualTo(new[] { 3 }));
+            var empty = On(new Features());
+            var p = PlayerAt(0, 0);
+            Assert.DoesNotThrow(() => { for (int i = 0; i < 100; i++) empty.Step(0.1, p, 0, 1, true); });
+            Assert.That(empty.Riders, Is.Empty, "no runs, nobody");
+        }
+
+        [Test]
+        public void DensityByGrade()
+        {
+            var names = new[] { "novice", "easy", "intermediate", null, "unknown", "advanced", "expert", "extreme", "freeride" };
+            var (g, u, b) = (Grade.Green, Grade.Blue, Grade.Black);
+            Assert.That(names.Select(CrowdLines.GradeOf), Is.EqualTo(new[] { g, g, u, u, u, b, b, b, b }));
+            var slots = new List<CrowdSlot>();
+            double green = new CrowdLines(With(Run("easy", 0, -1000, 1000))).Expected(0, 0, 450, slots);
+            var based = With(Run("easy", 0, -1000, 1000));
+            LiftBottomAt(based, 0, 0);
+            double baseGreen = new CrowdLines(based).Expected(0, 0, 450, slots);
+            Assert.That(green, Is.EqualTo(0.9 * CrowdLines.GreenPerKm).Within(0.15), "900 m of green in reach");
+            Assert.That(baseGreen, Is.GreaterThan(2.5 * green), "the base area, within 250 m of a lift bottom, is busier");
+            double black = new CrowdLines(With(Run("expert", 0, -1000, 1000))).Expected(0, 0, 450, slots);
+            Assert.That(black, Is.LessThan(green / 5));
+        }
+
+        /// <summary>the share of 1 s samples over 30 minutes with n or more riders within 450 m, and the most at once</summary>
+        static (double any, double two, double mean, int most) Watch(Features f, uint seed = 3)
+        {
+            var crowd = On(f, seed);
+            var p = PlayerAt(60, 0); // beside the run, looking down it
+            int samples = 0, any = 0, two = 0, most = 0;
+            double sum = 0;
+            for (int i = 0; i < 18000; i++)
+            {
+                crowd.Step(0.1, p, 0, 1, true);
+                Assert.That(crowd.Riders.Count, Is.LessThanOrEqualTo(Crowd.Max));
+                if (i % 10 != 0) continue;
+                int n = crowd.Riders.Count(g => Geom2D.Length(g.X - p.X, g.Y - p.Y) <= Crowd.ActiveR);
+                samples++;
+                if (n >= 1) any++;
+                if (n >= 2) two++;
+                sum += n;
+                most = Math.Max(most, n);
+            }
+            return ((double)any / samples, (double)two / samples, sum / samples, most);
+        }
+
+        [Test]
+        public void BlacksEmptyBluesBusyBaseGreensCrowded()
+        {
+            var black = Watch(With(Run("expert", 0, -1500, 1500)));
+            Assert.That(black.any, Is.LessThan(0.5), $"a black is mostly empty ({black.any:P0} of the time someone)");
+            Assert.That(black.any, Is.GreaterThan(0.03), "but sometimes has someone");
+            var blue = Watch(With(Run("intermediate", 0, -1500, 1500)));
+            Assert.That(blue.any, Is.GreaterThan(0.75), $"a blue has someone in reach most of the time ({blue.any:P0})");
+            Assert.That(blue.mean, Is.InRange(1.0, 4.5));
+            var baseArea = With(Run("easy", 0, -1500, 1500), Run("novice", -120, -1500, 1500), Run("easy", 120, -1500, 1500));
+            LiftBottomAt(baseArea, 60, 100);
+            var greens = Watch(baseArea);
+            Assert.That(greens.mean, Is.GreaterThan(3 * blue.mean), $"the base greens are crowded (mean {greens.mean:F1})");
+            Assert.That(greens.most, Is.LessThanOrEqualTo(Crowd.Max));
+            TestContext.WriteLine($"someone in reach: black {black.any:P0}, blue {blue.any:P0} "
+                + $"(two or more {blue.two:P0}, mean {blue.mean:F1}), "
+                + $"base greens mean {greens.mean:F1}, most {greens.most}");
+        }
+
+        [Test]
+        public void SpawnsOutOfSight()
+        {
+            var crowd = On(With(Run("easy", 0, -1500, 1500), Run("easy", 150, -1500, 1500)));
+            var p = PlayerAt(60, 0);
+            crowd.Step(0.1, p, 0, 1, true); // the warm fill may place anyone
+            var seen = new HashSet<CrowdRider>(crowd.Riders);
+            int spawned = 0;
+            for (int i = 0; i < 6000; i++)
+            {
+                crowd.Step(0.1, p, 0, 1, true);
+                foreach (var g in crowd.Riders)
+                {
+                    double dx = g.X - p.X, dy = g.Y - p.Y, d = Geom2D.Length(dx, dy);
+                    Assert.That(d, Is.LessThanOrEqualTo(Crowd.DropR), "dropped past DropR");
+                    if (!seen.Add(g)) continue;
+                    spawned++;
+                    // its slot is out of sight; the rider itself may be up to its turn and drift (15 m) off the slot
+                    bool inCone = dy / d > Math.Cos((Crowd.ViewHalfDeg - 4) * Math.PI / 180);
+                    Assert.That(d > Crowd.HideR - 15 || (!inCone && d >= Crowd.SpawnMin - 15), $"spawned in sight at ({dx:F0}, {dy:F0})");
+                }
+            }
+            Assert.That(spawned, Is.GreaterThan(10));
+        }
+
+        [Test]
+        public void TeleportRefills()
+        {
+            var crowd = On(With(Run("easy", 0, -3000, 3000)));
+            var p = PlayerAt(60, -2000);
+            for (int i = 0; i < 50; i++) crowd.Step(0.1, p, 0, 1, true);
+            p.Y = 1500;
+            crowd.Step(0.1, p, 0, 1, true);
+            Assert.That(crowd.Riders.Count, Is.EqualTo(crowd.Target), "filled at once to the new draw");
+            Assert.That(crowd.Riders.All(g => Geom2D.Length(g.X - p.X, g.Y - p.Y) <= Crowd.ActiveR), "only round the new spot");
+        }
+
+        [Test]
+        public void OffClearsAtOnce()
+        {
+            var crowd = On(With(Run("easy", 0, -1500, 1500)), seed: 3);
+            var p = PlayerAt(60, 0);
+            crowd.Step(0.1, p, 0, 1, true);
+            Assert.That(crowd.Riders, Is.Not.Empty, "this seed's draw has riders");
+            crowd.Enabled = false;
+            Assert.That(crowd.Riders, Is.Empty);
+            crowd.Step(0.1, p, 0, 1, true);
+            Assert.That(crowd.Riders, Is.Empty, "stays empty while off");
+        }
+
+        [Test]
+        public void LineEndJoinsOrStands()
+        {
+            // A ends at y 400; B starts 10 m beside that and runs on 600 m
+            var f = With(Run("intermediate", 0, 0, 400), Run("intermediate", 10, 400, 1000));
+            var crowd = On(f);
+            crowd.Cap = 0;
+            var a = crowd.Lines.Lines.First(l => l.Run == 0);
+            var g = crowd.Add(a, a.Length - 2);
+            var p = PlayerAt(-300, 400);
+            double jump = 0;
+            for (int i = 0; i < 30; i++)
+            {
+                double x0 = g.X, y0 = g.Y;
+                crowd.Step(0.1, p, 1, 0, true);
+                jump = Math.Max(jump, Geom2D.Length(g.X - x0, g.Y - y0));
+            }
+            Assert.That(g.Line.Run, Is.EqualTo(1), "joined the line that runs on");
+            Assert.That(jump, Is.LessThan(2.5), "with no jump in any frame");
+            // alone: it stops and stands, then goes once out of sight
+            var lone = On(With(Run("intermediate", 0, 0, 400)));
+            lone.Cap = 0;
+            var h = lone.Add(lone.Lines.Lines[0], lone.Lines.Lines[0].Length - 2);
+            for (int i = 0; i < 10 && h.State != CrowdState.Stand; i++) lone.Step(0.1, p, 1, 0, true);
+            Assert.That(h.State, Is.EqualTo(CrowdState.Stand));
+            for (int i = 0; i < 700 && lone.Riders.Count > 0; i++) lone.Step(0.1, p, -1, 0, true); // looking away
+            Assert.That(lone.Riders, Is.Empty, "gone after its stop, unseen");
+        }
+
+        [Test]
+        public void YieldsDownhillOnly()
+        {
+            var f = With(Run("intermediate", 0, -1000, 1000));
+            var crowd = On(f);
+            crowd.Cap = 0;
+            var line = crowd.Lines.Lines[0];
+            var g = crowd.Add(line, 900);
+            g.Amp = g.Drift = 0;
+            g.Phase = 0;
+            var below = PlayerAt(g.X + 0.5, g.Y + 7); // just downhill, on its way
+            crowd.Step(0.1, below, 0, 1, false);
+            Assert.That(g.State, Is.EqualTo(CrowdState.Yield));
+            Assert.That(g.AsideTarget, Is.Not.EqualTo(0), "steps aside");
+            Assert.That(g.Speed, Is.LessThan(g.Cruise), "and slows");
+            var other = On(f);
+            other.Cap = 0;
+            var h = other.Add(other.Lines.Lines[0], 900);
+            h.Amp = h.Drift = 0;
+            var above = PlayerAt(h.X, h.Y - 5); // coming down behind it
+            other.Step(0.1, above, 0, 1, false);
+            Assert.That((h.State, h.AsideTarget), Is.EqualTo((CrowdState.Ride, 0.0)), "the uphill rider gives way, not it");
+        }
+
+        [Test]
+        public void BumpIsAGraze()
+        {
+            var crowd = On(With(Run("intermediate", 0, -1000, 1000)));
+            crowd.Cap = 0;
+            var g = crowd.Add(crowd.Lines.Lines[0], 1000);
+            var p = PlayerAt(g.X - 0.5, g.Y);
+            p.Vx = 12; // straight into it from its left
+            p.Vy = g.Vy;
+            Assert.True(Crowd.Bump(g, p));
+            Assert.That(Geom2D.Length(p.X - g.X, p.Y - g.Y), Is.EqualTo(Crowd.ContactM).Within(1e-9), "back at contact distance");
+            Assert.That(p.Vx - g.Vx, Is.LessThanOrEqualTo(1e-9), "no longer closing on it");
+            Assert.That((p.LastHit, p.Crashed), Is.EqualTo(("graze", 0.0)), "a graze, never a crash");
+            Assert.That(p.HitSpeed, Is.GreaterThan(0));
+            var air = PlayerAt(g.X - 0.5, g.Y);
+            air.Z = g.Z + 2;
+            Assert.False(Crowd.Bump(g, air), "over its head in the air: no bump");
+        }
+
+        [Test]
+        public void NoBumpWhenNotLive()
+        {
+            var crowd = On(With(Run("intermediate", 0, -1000, 1000)));
+            crowd.Cap = 0;
+            var g = crowd.Add(crowd.Lines.Lines[0], 1000);
+            g.Amp = g.Drift = 0;
+            g.Speed = g.Cruise = 0.01; // all but still, so the two stay touching
+            crowd.Step(0.1, PlayerAt(g.X + 100, g.Y), 0, 1, false); // settles it on its line with no turns
+            var p = PlayerAt(g.X + 0.3, g.Y);
+            p.Vx = -5;
+            double x = p.X, y = p.Y;
+            crowd.Step(0.1, p, 0, 1, false);
+            Assert.That((p.X, p.Y, p.LastHit), Is.EqualTo((x, y, "")), "a replay or the map: untouched");
+            Assert.That(g.S, Is.GreaterThan(1000), "the rider moved on");
+            crowd.Step(0.1, p, 0, 1, true);
+            Assert.That((p.X, p.LastHit), Is.Not.EqualTo((x, "")), "riding, the same touch bumps");
+        }
+
+        /// <summary>the plane with no ground past x 500 (a tile not in)</summary>
+        sealed class Holes : IGround
+        {
+            public double groundHeight(double x, double y, double z = double.NaN) => x > 500 ? double.NaN : Plane.groundHeight(x, y);
+            public double[] groundNormal(double x, double y, double[] o = null, double z = double.NaN) => Plane.groundNormal(x, y, o);
+            public double mogulAmp(double x, double y, bool render, double[] line) => 0;
+            public double wornAt(double x, double y) => 0;
+            public double[] maskSample(double x, double y, double[] o) => null;
+            public double[] exposureAt(double x, double y, double[] o) => o;
+            public int coarseFallbacks => 0;
+            public bool physicsSampling { get; set; }
+        }
+
+        [Test]
+        public void NaNGroundHides()
+        {
+            var crowd = new Crowd(With(Run("intermediate", 600, -1000, 1000)), new Holes(), null, 1) { Enabled = true, Cap = 0 };
+            var g = crowd.Add(crowd.Lines.Lines[0], 500);
+            var p = PlayerAt(560, -480);
+            for (int i = 0; i < 10; i++) crowd.Step(0.1, p, 0, 1, true);
+            Assert.False(g.Grounded, "not drawn while its ground is out");
+            Assert.That(new[] { g.X, g.Y, g.Hx, g.Hy, g.Lean, g.Vx, g.Vy }.All(double.IsFinite), "and nothing else goes NaN");
+            Assert.That(g.S, Is.GreaterThan(500), "it rides on");
+            Assert.That(p.LastHit, Is.EqualTo(""));
+        }
+    }
+}

@@ -319,6 +319,8 @@ namespace SnowboardAnywhere.Game.UI
             new Section { cat = "world", title = "On the mountain", rows = new[] {
                 Toggle("roadsOnSnow", "Roads and trails on snow", "Catwalks and roads drawn on the mountain. Off shows plain snow."),
                 Toggle("liftLines", "Lift-line mazes", "Lift-line mazes at the chairlift bases; you board only from inside them."),
+                Toggle("otherRiders", "Other riders", "Skiers and snowboarders riding the runs around you: few on the blacks, more on the blues, and crowds on the greens at the base. They give way to you, and if you touch one you brush past without falling.")
+                    .With(r => r.get = s => s.on("otherRiders")),
             } },
 
             new Section { cat = "audio", title = "Volume", rows = new[] {

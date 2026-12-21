@@ -166,6 +166,13 @@ namespace SnowboardAnywhere.Game.App
         void IRideHost.FeedPad(double dt, bool riding) => FeedPad(dt, riding);
         void IRideHost.HoldPowder(bool held) => _scene.HoldPowder(held);
         void IRideHost.EndFrame(double dt) => _scene.EndFrame(dt);
+
+        void IRideHost.CrowdFrame(double dt, bool live)
+        {
+            if (Crowd == null) return;
+            var view = _cam.transform.forward;
+            Crowd.Step(dt, Session.Rider, view.x, view.z, live);
+        }
         void IRideHost.MaintainPeople() => People.Maintain(Session.Rider.X, Session.Rider.Y);
     }
 }

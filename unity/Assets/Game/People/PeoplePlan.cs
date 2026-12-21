@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.People
             {
                 var run = features.Runs[ri];
                 var p = run.Points;
-                if (run.Area || p == null || p.Length < 2 || PARK_RE.IsMatch(run.Name ?? "")) continue;
+                if (run.Area || p == null || p.Length < 2 || IsPark(run.Name)) continue;
                 var cum = new double[p.Length];
                 // DetMath here and below: the seeded spots land on TS's, bit for bit
                 for (int i = 1; i < p.Length; i++) cum[i] = cum[i - 1] + DetMath.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
@@ -150,6 +150,9 @@ namespace SnowboardAnywhere.Game.People
             }
             return output;
         }
+
+        /// <summary>a terrain park or feature run, by its name (null: not one)</summary>
+        public static bool IsPark(string runName) => PARK_RE.IsMatch(runName ?? "");
 
         /// <summary>TS parsePeopleMode: the -people word (null: as planned; 0 is off too)</summary>
         public static PeopleMode ModeOf(string word) =>

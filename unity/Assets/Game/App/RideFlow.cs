@@ -29,6 +29,9 @@ namespace SnowboardAnywhere.Game.App
         public RideSession Session { get; private set; }
         /// <summary>the static people round the rider, made with the session</summary>
         public StaticPeople People { get; private set; }
+        /// <summary>the other riders on the runs round the rider (Settings > Map and world > Other riders), made with the session</summary>
+        public Crowd Crowd { get; private set; }
+        CrowdView _crowdView;
         /// <summary>the run so far and the run card's summary, made with the session</summary>
         public RunStats RunStats { get; private set; }
         /// <summary>the map drop-in the next ride starts at (`spawn:&lt;slug&gt;`), [x, y, heading], or null</summary>
@@ -173,6 +176,9 @@ namespace SnowboardAnywhere.Game.App
                 GroundReady = _scene.Terrain.GroundReady,
                 Model = RiderModelSetting,
             };
+            Crowd = new Crowd(_resort.Pack.Features, Session.Ground, Session.Colliders.Collider, (uint)Environment.TickCount) { Enabled = CrowdWanted };
+            _crowdView = CrowdView.Create(Crowd, null);
+            _crowdView.Model = RiderModelSetting;
             _scene.LandmarkPassed += name => _hud.Toast(name, HudText.LandmarkMs); // TS HudEvents
             var r = Session.Rider;
             r.TrickLanded += n => _hud.Toast(n, HudText.TrickMs);
@@ -229,6 +235,12 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>F, or L3: Outrun's boost while a run is on (TS OutrunMode.boostKey)</summary>
         public void BoostKey() => _modes.BoostKey();
 
+        /// <summary>
+        /// Other riders on, and not `-people off`. Nature mode (not in Unity yet) belongs here too, beside StaticPeople's
+        /// hidden hook.
+        /// </summary>
+        bool CrowdWanted => _settings.on("otherRiders") && PeoplePlan.ModeOf(RunOptions.Current.People) != PeopleMode.Off;
+
         /// <summary>Settings > Rider model, which the crowd wears too</summary>
         RiderBody.RiderModel RiderModelSetting => RiderBody.RiderLook.FromOutfit(_settings.obj("outfit")).Model;
 
@@ -256,6 +268,11 @@ namespace SnowboardAnywhere.Game.App
             _padExtras.InvertY = ride.InvertLookY;
             _modes.Trial?.setMode(ride.JumpMode, assist.Label);
             if (People != null) People.Model = RiderModelSetting;
+            if (Crowd != null)
+            {
+                Crowd.Enabled = CrowdWanted;
+                _crowdView.Model = RiderModelSetting;
+            }
             _modes.SettingsChanged(what);
             if (_controls != null)
             {
