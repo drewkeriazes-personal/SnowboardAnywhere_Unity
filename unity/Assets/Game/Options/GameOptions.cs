@@ -81,6 +81,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("bridgeguess", OptionKind.Flag, false, "add the segment-chord bridge detector"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
+            new OptionSpec("noforestsound", OptionKind.Flag, true,
+                "no forest on the rider's sounds: no high shelf and no tail in the trees (FEAT-520), for the A/B"),
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
@@ -349,6 +351,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool BridgeGuess => Has("bridgeguess");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
+        public bool NoForestSound => Has("noforestsound");
         public bool ValleyFog => Has("valleyfog");
         public bool Csm => Has("csm");
         public bool NoCsm => Has("nocsm");
