@@ -73,12 +73,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
 
             // the terrain and the ride each get their own stream: TerrainLod applies tiles only between its worker batches
             var wd = log.start.world;
-            var cam = StillCapture.MakeScene(PackStream.Open("synth"), out var terrain, out var sky, wd.hour);
-            string weather = RunOptions.Current.Cover ?? "scattered";
-            var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
-            sky.SetWeather(cover, RunOptions.Current.ValleyFog);
+            var cam = SkyScene(wd.hour, out var terrain, out var sky);
             double cloudTime = Args.Number("-cloudtime", 0);
-            cam.fieldOfView = 70; cam.nearClipPlane = EyeCamera.Near; // the sky sets the far plane, as for the game's eye
             var session = new RideSession(PackStream.Open("synth"));
             var sim = session.Rider;
             terrain.SetMoguls(log.start.moguls[0], log.start.moguls[1]);
@@ -124,8 +120,21 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             return 0;
         }
 
+        /// <summary>synth under the sky as the game draws it, at <paramref name="hour"/> (-time overrides) and -weather
+        /// (default scattered, TS's Clouds setting), with trailcheck's 70 degree shot camera; the sky sets the far plane,
+        /// as for the game's eye</summary>
+        internal static Camera SkyScene(double hour, out TerrainLod terrain, out SkyRig sky)
+        {
+            var cam = StillCapture.MakeScene(PackStream.Open("synth"), out terrain, out sky, hour);
+            string weather = RunOptions.Current.Cover ?? "scattered";
+            var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
+            sky.SetWeather(cover, RunOptions.Current.ValleyFog);
+            cam.fieldOfView = 70; cam.nearClipPlane = EyeCamera.Near;
+            return cam;
+        }
+
         /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow at the sky's hour)</summary>
-        static void DrawDay(SkyRig sky, SnowDay day, double newSnow)
+        internal static void DrawDay(SkyRig sky, SnowDay day, double newSnow)
         {
             double hour = sky.Clock.Hour(DateTime.UtcNow);
             TerrainLook.SetSnowCover(newSnow, FallingSnow.CalmWind.x, FallingSnow.CalmWind.y);

@@ -19,11 +19,11 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
     /// </summary>
     public sealed class SnowToolsRideTests
     {
-        const int W = 960, H = 720; // TS trailcheck's viewport
+        internal const int W = 960, H = 720; // TS trailcheck's viewport
         /// <summary>a channel at or over this is clipped highlight, not lit snow (TS's powder stills have none below the horizon)</summary>
-        const byte Clipped = 250;
+        internal const byte Clipped = 250;
         /// <summary>the most of the snow below the horizon that may be clipped</summary>
-        const double MaxClippedShare = 0.002;
+        internal const double MaxClippedShare = 0.002;
 
         [Test]
         public void PowderStillsHaveNoClippedSnow()
@@ -49,17 +49,23 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
             }
             finally
             {
-                // the run sets the terrain's weather globals for the whole editor: back to TS's clear mid-winter day
-                TerrainLook.SetSnowCover(0, 1, 0);
-                TerrainLook.SetSkied(0);
-                TerrainLook.SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 0));
-                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+                ResetDay();
                 if (string.IsNullOrEmpty(keep) && Directory.Exists(outDir)) Directory.Delete(outDir, true);
             }
         }
 
+        /// <summary>the run sets the terrain's weather globals for the whole editor: back to TS's clear mid-winter day, and an
+        /// empty scene</summary>
+        internal static void ResetDay()
+        {
+            TerrainLook.SetSnowCover(0, 1, 0);
+            TerrainLook.SetSkied(0);
+            TerrainLook.SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 0));
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+        }
+
         /// <summary>the share of the lower 60 % of the still (the snow in every shot) with all three channels clipped</summary>
-        static double ClippedShare(string png)
+        internal static double ClippedShare(string png)
         {
             var t = new Texture2D(2, 2);
             t.LoadImage(File.ReadAllBytes(png));
