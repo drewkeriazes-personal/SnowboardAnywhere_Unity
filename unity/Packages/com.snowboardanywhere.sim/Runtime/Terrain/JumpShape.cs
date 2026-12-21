@@ -30,17 +30,17 @@ namespace SnowboardAnywhere.Sim
             JumpSize.Small => new JumpSpec
             {
                 Table = 5, LipDeg = 22, LandingDeg = 28, Landing = 8, Width = 4, Transition = 6, Face = 0.3, Knuckle = 3, RunOut = 15,
-                LandingWidth = 7, Shoulder = 3,
+                LandingWidth = 7, Shoulder = 2,
             },
             JumpSize.Medium => new JumpSpec
             {
                 Table = 10, LipDeg = 27, LandingDeg = 31, Landing = 14, Width = 6, Transition = 10, Face = 0.5, Knuckle = 5, RunOut = 25,
-                LandingWidth = 11, Shoulder = 4,
+                LandingWidth = 11, Shoulder = 2.5,
             },
             _ => new JumpSpec
             {
                 Table = 16, LipDeg = 32, LandingDeg = 34, Landing = 20, Width = 8, Transition = 14, Face = 0.8, Knuckle = 7, RunOut = 35,
-                LandingWidth = 15, Shoulder = 5,
+                LandingWidth = 15, Shoulder = 3,
             },
         };
     }
@@ -58,9 +58,9 @@ namespace SnowboardAnywhere.Sim
     public sealed class JumpShape : IShadedEdit
     {
         /// <summary>the kicker's walls: cut steep, so the takeoff stands out of the mound (Commons: Jesper-tjader-are-2013)</summary>
-        public const double KickerSideDeg = 35;
+        public const double KickerSideDeg = 55;
         /// <summary>the deck and landing skirts: pushed snow at a cat's grade (Commons: Wintersports terrain park P1391)</summary>
-        public const double DeckSideDeg = 26;
+        public const double DeckSideDeg = 34;
         /// <summary>the kicker's edge radius (m): shovel-cut, crisp enough to read its width (Commons: Jesper-tjader-are-2013)</summary>
         public const double KickerShoulder = 0.5;
         /// <summary>the share of the table over which the kicker's width and walls flare to the deck's: all of it, so the mound
@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the longest gap (m) a lane is groomed across to join the jump above it in a line</summary>
         public const double MaxJoin = 120;
         /// <summary>where the dye down the kicker's edges starts: once the kicker stands this share of the lip's height</summary>
-        const double KickerDyeShare = 0.2;
+        const double KickerDyeShare = 0.5;
         /// <summary>doubles <see cref="Pack"/> writes: eleven rows of four, the terrain shader's layout (TerrainPark.hlsl)</summary>
         public const int PackedLength = 44;
         /// <summary>the shortest landing a jump may have, as a share of its spec's: below it the hill is too flat to build on</summary>
