@@ -5,7 +5,8 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
 {
     /// <summary>
     /// FEAT-448 (U-59): the camera harness built from code into the open scene: a sun, the game's terrain
-    /// (<see cref="TerrainLod"/>), a capsule and board for the rider, the scripted <see cref="SimRide"/> and a <see cref="RideCamera"/> on it.
+    /// (<see cref="TerrainLod"/>), a capsule and board for the rider, the scripted <see cref="SimRide"/> and a
+    /// <see cref="RideCamera"/> on it.
     /// Editor/CamerasScene saves it as Assets/Scenes/Cameras.unity; Editor/CameraStills builds it to shoot each camera.
     /// </summary>
     public static class CameraHarness

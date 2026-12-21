@@ -8,10 +8,10 @@ using UnityEngine;
 namespace SnowboardAnywhere.Game.Cameras.Harness
 {
     /// <summary>
-    /// FEAT-448 (U-59): the camera harness's ride, a stand-in for U-29's driver: the sim rider on a pack (the drawn terrain's ground, no
-    /// colliders) stepped from Update on a script, so every camera can be tried without riding: straight down from the top
-    /// of Born Free, tucked under <see cref="tuckBelow"/> m/s, back to the top every <see cref="restartAfter"/> s. It stands
-    /// still while the camera is detached (free fly), as TS does. Draws a capsule and a board at the render pose.
+    /// FEAT-448 (U-59): the camera harness's ride, a stand-in for U-29's driver: the sim rider on a pack (the drawn
+    /// terrain's ground, no colliders) stepped from Update on a script, so every camera can be tried without riding:
+    /// straight down from the top of Born Free, tucked under <see cref="tuckBelow"/> m/s, back to the top every
+    /// <see cref="restartAfter"/> s. It stands still while the camera is detached (free fly), as TS does. Draws a capsule and a board at the render pose.
     /// </summary>
     public sealed class SimRide : MonoBehaviour, ICameraTarget
     {
