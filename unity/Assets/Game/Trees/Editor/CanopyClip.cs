@@ -62,8 +62,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             terrain.maxBuilds = TerrainLod.DefaultMaxBuilds; // the game's per-frame cap (StillCapture lifts it)
             string weather = Args.Get("-cover") ?? "clear";
             sky.SetWeather(Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}"), false);
-            sky.Sun.shadows = UI.GraphicsApply.SunShadows(conditions.Shadows, null).Item1;
-            StillCapture.DrawDay(sky, Sim.SnowDay.mid, conditions.SnowCover);
+            StillCapture.ApplyConditions(sky, conditions);
             var trees = StillCapture.MakeTrees(stream.Reader, cam);
             (trees.density, trees.forest, trees.castShadows) = (conditions.Trees, conditions.Forest, conditions.Shadows);
             var (load, melt, ghost) = conditions.TreeSnow(sky);
