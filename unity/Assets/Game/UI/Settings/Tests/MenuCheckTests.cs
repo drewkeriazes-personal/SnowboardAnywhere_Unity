@@ -19,7 +19,9 @@ namespace SnowboardAnywhere.Game.UI.Tests
     /// graphics change waiting asks Apply or Discard and Esc on the question keeps editing, Q / E, the arrows and Enter
     /// change rows, R arms then resets, Esc clears a search before it closes, and Export writes the saves file. Each frame
     /// runs the menus, then the screen, in the order App runs them, so a key the slot took never reaches the menus. The
-    /// controller's focus walks past the keyboard key slots, and the pause closing closes Settings over it.
+    /// controller's focus walks past the keyboard key slots, and the pause closing closes Settings over it. The pause menu
+    /// alone: down walks the Weather rows, Mode opens, switches and closes onto its button, and one Quit press only arms it.
+    /// The labels the app's wiring carries are App.Tests' MenuCheckRideTests.
     /// </summary>
     public sealed class MenuCheckTests : InputTestFixture
     {
@@ -325,6 +327,94 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.False(screen.isOpen);
             Assert.False(MenuNav.suspended);
             Assert.AreEqual(padKeysBefore, Bound(screen.s.obj("padKeys")), "Start is never bound");
+        }
+
+        /// <summary>the pause menu over a free ride, alone (its Settings is the App test's), on the clock given</summary>
+        IEnumerator Pause(PauseMenu pause)
+        {
+            root.Add(pause.el);
+            pause.Show(new PauseInfo { resort = "Synth", place = "Top", mode = Mode.free });
+            MenuNav.Frame(0.016f);
+            yield return null;
+            yield return null;
+        }
+
+        /// <summary>
+        /// TS ":380" down walks the Weather group's rows in order. Unity opens the group when the focus lands on it (a
+        /// recorded change, docs/port-decisions.md), so down from Weather walks Snow, New snow, Valley fog, then out to Time
+        /// of day with the group folded again
+        /// </summary>
+        [UnityTest]
+        public IEnumerator DownWalksTheWeatherRows()
+        {
+            var pause = new PauseMenu(screen.s, _ => { }, () => Time.realtimeSinceStartup);
+            yield return Pause(pause);
+            var group = pause.el.Q(className: "qgroup");
+            pause.screen.Focus(pause.el.Q("q-clouds"));
+            Assert.True(group.ClassListContains("open"), "the focus on Weather drops its rows open");
+            var walk = new List<string>();
+            for (int i = 0; i < 4; i++)
+            {
+                yield return Tap(kb.downArrowKey);
+                walk.Add(pause.screen.focused?.name);
+            }
+            Assert.AreEqual(new[] { "q-snowDay", "q-newSnow", "q-valleyFog", "q-timeOfDay" }, walk.ToArray(),
+                ":380 down walks Snow, New snow, Valley fog, then out to Time of day");
+            Assert.False(group.ClassListContains("open"), "off the group, it folds away");
+            pause.Hide();
+        }
+
+        /// <summary>
+        /// TS ":409" Mode opens its screen and E switches mode, ":412" the Outrun tab focuses Start the chase, ":414" Esc
+        /// closes Mode onto its button
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ModeOpensSwitchesAndClosesOntoItsButton()
+        {
+            var pause = new PauseMenu(screen.s, _ => { }, () => Time.realtimeSinceStartup);
+            yield return Pause(pause);
+            VisualElement main = pause.el.Q(className: "main"), page = pause.el.Q(className: "modep");
+            pause.screen.Focus(pause.el.Q("mode"));
+            yield return Tap(kb.enterKey);
+            Assert.True(NavScreen.Shown(page) && !NavScreen.Shown(main), ":409 Enter on Mode opens its own screen");
+            Assert.True(pause.el.Q("tab-free").ClassListContains("on"), "on the ride's mode");
+            yield return Tap(kb.eKey);
+            Assert.True(pause.el.Q("tab-trial").ClassListContains("on"), ":409 E switches to Time trial");
+            yield return Tap(kb.eKey);
+            Assert.AreEqual("outrunStart", pause.modeScreen.focused?.name, ":412 the Outrun tab focuses Start the chase");
+            yield return Tap(kb.escapeKey);
+            Assert.True(pause.open, ":414 the pause stays");
+            Assert.True(NavScreen.Shown(main) && !NavScreen.Shown(page), "Mode closes");
+            Assert.AreSame(pause.el.Q("mode"), pause.screen.focused, ":414 the focus back on Mode");
+            pause.Hide();
+        }
+
+        /// <summary>TS ":434" one Quit press only arms it; showing the pause again disarms it, and a second press quits</summary>
+        [UnityTest]
+        public IEnumerator OneQuitPressOnlyArmsIt()
+        {
+            float now = 100;
+            var pause = new PauseMenu(screen.s, _ => { }, () => now);
+            PauseAction? got = null;
+            pause.onAction = (a, _) => got = a;
+            yield return Pause(pause);
+            var quit = pause.el.Q<Button>("quit");
+            pause.screen.Focus(quit);
+            yield return Tap(kb.enterKey);
+            Assert.True(pause.open && got == null, ":434 one Quit press only arms it");
+            Assert.True(quit.ClassListContains("armed"));
+            Assert.AreEqual("Press again to quit", quit.text);
+
+            pause.Hide();
+            yield return Pause(pause);
+            Assert.False(quit.ClassListContains("armed"), "a pause shown again starts disarmed");
+            pause.screen.Focus(quit);
+            yield return Tap(kb.enterKey);
+            Assert.True(pause.open && got == null, "so its first press arms again");
+            now += 1;
+            yield return Tap(kb.enterKey);
+            Assert.AreEqual(PauseAction.quit, got, "the second press within 3 s quits");
+            Assert.False(pause.open);
         }
 
         /// <summary>TS saveexportcheck through the screen: Export writes the file, the row says how many (dotnet checks the rest)</summary>
