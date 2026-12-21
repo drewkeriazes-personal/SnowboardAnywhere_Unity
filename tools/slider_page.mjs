@@ -1,7 +1,8 @@
 // A drag slider of two stills, one over the other, for the compare pages (gpu_round.mjs, forest_check.mjs): SLIDER_CSS in
 // the page's style, slider() per pair, SLIDER_SCRIPT once at the end of the body. Drag it, or focus it and use the arrows.
 
-export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
 /** The slider of `left` over `right` (image paths relative to the page), then the two side by side under it. */
 export function slider(left, right, leftLabel, rightLabel) {

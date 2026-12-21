@@ -109,7 +109,8 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             if (cells == null) return;
             var at = scene.View;
             string q = scene.Conditions?.Quality ?? "default", n = scene.Conditions?.NewSnow ?? "default";
-            var radii = CrownCover.Radii.Select(r => string.Format(CultureInfo.InvariantCulture, "{0} m {1:F4}", r, CrownCover.Around(cells, at.x, at.y, r)));
+            var radii = CrownCover.Radii.Select(r =>
+                string.Format(CultureInfo.InvariantCulture, "{0} m {1:F4}", r, CrownCover.Around(cells, at.x, at.y, r)));
             Debug.Log(string.Format(CultureInfo.InvariantCulture, "StillCapture: {0} crown cover at {1},{2} quality {3} newsnow {4}: {5}",
                 pose.id, at.x, at.y, q, n, string.Join(", ", radii)));
         }

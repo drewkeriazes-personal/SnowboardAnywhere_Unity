@@ -41,7 +41,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(eye.pitch, Is.InRange(-40.0, -5.0), "looking down at the snow ahead of the rider");
             Assert.That(eye.eye, Is.GreaterThanOrEqualTo(3.6 - 1e-3), "kept the Chase framing's clearance over the snow");
             Assert.That(eye.fov, Is.EqualTo(68).Within(0.01));
-            Assert.That((eye.id, eye.weather, eye.chase), Is.EqualTo(("v", "clear", (double?)null)), "an eye pose that keeps the view's names");
+            Assert.That((eye.id, eye.weather, eye.chase), Is.EqualTo(("v", "clear", (double?)null)),
+                "an eye pose that keeps the view's names");
         }
 
         [Test]

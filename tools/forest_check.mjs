@@ -26,6 +26,8 @@ export const VIEWS = [
 ];
 /** every condition in page order, as StillCapture names the stills: Low then High, each without new snow then with powder */
 export const CONDITIONS = ['low', 'high'].flatMap((q) => ['none', 'powder'].map((s) => `${q}-${s}`));
+/** the log lines worth showing while a side shoots */
+const SHOWN = /^StillCapture: .*(crown cover|wrote|quality)|Exception|error CS/;
 const COVER = /^StillCapture: (\S+) crown cover at (\S+),(\S+) quality (\S+) newsnow (\S+): (.+)$/;
 
 /**
@@ -120,7 +122,9 @@ async function shoot(side, exe, size) {
   const p = spawn(exe, cmd, { stdio: ['ignore', 'pipe', 'pipe'] });
   const read = (d) => {
     log += d;
-    for (const l of String(d).split('\n')) if (/^StillCapture: .*(crown cover|wrote|quality)|Exception|error CS/.test(l)) console.log(`  ${side.name}: ${l.trim().slice(0, 200)}`);
+    for (const l of String(d).split('\n')) {
+      if (SHOWN.test(l)) console.log(`  ${side.name}: ${l.trim().slice(0, 200)}`);
+    }
   };
   p.stdout.on('data', read);
   p.stderr.on('data', read);

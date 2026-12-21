@@ -25,7 +25,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         [TestCaseSource(nameof(Packs))]
         public void DrawnCoverOnHighIsTheLidarCanopy(string slug)
         {
-            var fx = (Dictionary<string, object>)Json.Parse(File.ReadAllText(Path.Combine(Repo.Root, "fixtures", "forest", slug + ".json")));
+            string file = Path.Combine(Repo.Root, "fixtures", "forest", slug + ".json");
+            var fx = (Dictionary<string, object>)Json.Parse(File.ReadAllText(file));
             string dir = Path.Combine(Repo.Packs, slug);
             if (!File.Exists(Path.Combine(dir, "meta.json"))) Assert.Ignore($"no {slug} pack at {dir} (set SBA_PACKS)");
             var gen = new TreeGenerator(PackReader.Load(dir), Repo.Contract);
@@ -57,8 +58,11 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         {
             var inst = gen.Pack.Meta.Instances;
             foreach (var (cx, cy) in gen.Cells())
-                if (RecordCells.SquareDistance(inst.MinX + cx * inst.CellSize, inst.MinY + cy * inst.CellSize, inst.CellSize, x, y) <= r * r)
+            {
+                double minX = inst.MinX + cx * inst.CellSize, minY = inst.MinY + cy * inst.CellSize;
+                if (RecordCells.SquareDistance(minX, minY, inst.CellSize, x, y) <= r * r)
                     yield return gen.Build(cx, cy, High, trim: false);
+            }
         }
     }
 }

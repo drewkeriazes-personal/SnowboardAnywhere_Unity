@@ -118,7 +118,8 @@ namespace SnowboardAnywhere.Game.EditorTools
             {
                 scene.View = view;
                 var pose = view.chase != null ? ChaseStill.Eye(new GroundNow(terrain), view) : view;
-                if (view.chase != null) Debug.Log($"StillCapture: {view.id} chase camera behind a rider at {view} at {view.chase} m/s: {pose}");
+                if (view.chase != null)
+                    Debug.Log($"StillCapture: {view.id} chase camera behind a rider at {view} at {view.chase} m/s: {pose}");
                 string weather = Options.Cover ?? pose.weather ?? "scattered";
                 var cover = Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}");
                 sky.SetWeather(cover, Options.ValleyFog);
@@ -142,7 +143,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             return code;
         }
 
-        /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow at the sky's hour, calm wind)</summary>
+        /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow, sky's hour, calm wind)</summary>
         public static void DrawDay(SkyRig sky, Sim.SnowDay day, double newSnow)
         {
             double hour = sky.Clock.Hour(DateTime.UtcNow);
