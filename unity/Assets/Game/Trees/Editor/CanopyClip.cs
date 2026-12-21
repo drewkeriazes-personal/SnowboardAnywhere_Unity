@@ -54,14 +54,14 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             var path = new ClipPath(Points(Args.Get("-path") ?? SlotPath));
             var look = Points(Args.Get("-look") ?? SunUp)[0];
             double speed = Args.Number("-speed", 25), seconds = Args.Number("-seconds", 20);
-            double fps = Args.Number("-fps", 30), eye = Args.Number("-eye", 1.7);
+            double fps = Args.Number("-fps", 30), eye = RunOptions.Current.Eye ?? 1.7;
             var (w, h) = Args.Size(1280, 720);
             var conditions = StillConditions.Parse(Args.Get("-quality") ?? "high", null, RunOptions.Current)[0];
 
             ShaderUtil.allowAsyncCompilation = false;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var stream = PackStream.Open(RunOptions.Current.PackOr("vail"));
-            var cam = StillCapture.MakeScene(stream, out var terrain, out var sky, Args.Number("-time", 12));
+            var cam = StillCapture.MakeScene(stream, out var terrain, out var sky, 12); // MakeScene reads -time (and -time now) itself
             terrain.maxBuilds = TerrainLod.DefaultMaxBuilds; // the game's per-frame cap (StillCapture lifts it)
             string weather = Args.Get("-cover") ?? "clear";
             sky.SetWeather(Weather.Parse(weather) ?? throw new ArgumentException($"unknown weather {weather}"), false);
