@@ -64,7 +64,10 @@ namespace SnowboardAnywhere.Sim
         public bool Loading;
         /// <summary>the key that picked a load's end has been let go, so W / S (the stick's fore-aft) now balance it</summary>
         public bool LoadArmed;
-        /// <summary>the held jump will not pop: a press button cancelled it into a press, or its load caught; cleared when jump is let go</summary>
+        /// <summary>
+        /// the held jump will not pop: a press button cancelled it into a press, or its load caught; cleared when jump
+        /// is let go
+        /// </summary>
         public bool JumpCancelled;
         /// <summary>how long a flat jump charge has sat full while held (s): past the tune's Hold it bleeds</summary>
         public double JumpFullT;
@@ -195,7 +198,7 @@ namespace SnowboardAnywhere.Sim
             if (Discipline == Discipline.Board) Switch = !Switch;
         }
 
-        /// <summary>The jump charge is gone (popped, spent on a lip, off the board, rewound): empty, and its full-hold clock with it.</summary>
+        /// <summary>The jump charge is gone (popped, spent on a lip, off the board, rewound), and its full-hold clock with it.</summary>
         public void SpendJump() { JumpCharge = 0; JumpFullT = 0; }
 
         public void Reset(double x, double y, double heading, double seed = 1)
