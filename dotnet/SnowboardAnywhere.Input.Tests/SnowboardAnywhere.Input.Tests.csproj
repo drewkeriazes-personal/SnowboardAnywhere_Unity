@@ -13,6 +13,7 @@
   <ItemGroup>
     <Compile Include="../../unity/Assets/Game/App/ReplayKeyMap.cs" />
     <Compile Include="../../unity/Assets/Game/Camera/CameraMapping.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/PadMute.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RideMapping.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/BindingPaths.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/DeviceSnapshot.cs" />

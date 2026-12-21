@@ -1,13 +1,16 @@
 using System;
 using SnowboardAnywhere.Sim;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
     /// The Ride actions (Ride.inputactions, rebound by Game/UI/Settings/Bindings.cs) read into a <see cref="RideSnapshot"/>
     /// for <see cref="RideMapping"/>, plus the presses and holds the app reads (Restart, Trial, Boost, Lift, Board, Piste,
-    /// Map, Replay, Rewind). The camera keys are CameraControls'. Not here: touch.
+    /// Map, Replay, Rewind). The camera keys are CameraControls'. Not here: touch. Controller buttons held through a menu
+    /// press read as up until let go (<see cref="MutePad"/>).
     /// </summary>
     public sealed class RideControls : IDisposable
     {
@@ -21,6 +24,9 @@ namespace SnowboardAnywhere.Game.Ride
         readonly InputActionMap _map;
         readonly InputAction _left, _right, _tuck, _brake, _jump, _grab, _squat, _pressNose, _pressTail, _skate;
         readonly InputAction _restart, _trial, _boost, _lift, _board, _piste, _mapKey, _replay, _rewind, _stickX, _stickY;
+        readonly PadMute<ButtonControl> _mute = new PadMute<ButtonControl>();
+        /// <summary>the Input System update the mute was last let go on</summary>
+        uint _released;
 
         public RideControls(InputActionAsset asset)
         {
@@ -33,40 +39,95 @@ namespace SnowboardAnywhere.Game.Ride
             _board = A("Board"); _piste = A("Piste"); _mapKey = A("Map");
             _stickX = A("StickX"); _stickY = A("StickY");
             m.Enable();
+            MutePad(); // the button that started the ride (Cross on RIDE) is still down
+        }
+
+        /// <summary>
+        /// Every controller button held now reads as up until it is let go: after a menu press that hands back to the
+        /// ride (Resume, the map's close or drop in, a lift pick), so the button that pressed it is not also a jump
+        /// </summary>
+        public void MutePad()
+        {
+            var pad = Gamepad.current;
+            if (pad == null) return;
+            // the stick halves are synthetic buttons over the axes, which TS never mutes
+            foreach (var c in pad.allControls)
+                if (c is ButtonControl b && !b.synthetic) _mute.Mute(b, b.ReadValue());
+        }
+
+        /// <summary>the muted buttons let go are live again, once an Input System update, before anything is read</summary>
+        void Release()
+        {
+            if (!_mute.Any || _released == InputState.updateCount) return;
+            _released = InputState.updateCount;
+            _mute.Release(b => b.device.added ? b.ReadValue() : 0); // a pad pulled out counts as let go
+        }
+
+        /// <summary>
+        /// The action's travel, the muted buttons left out. With none muted it is the action's own value; else the largest
+        /// unmuted bound control's, which is the same for the Ride map's plain button bindings (RideBindingsTests).
+        /// </summary>
+        float Value(InputAction a)
+        {
+            Release();
+            if (!_mute.Any) return a.ReadValue<float>();
+            float v = 0;
+            foreach (var c in a.controls)
+                if (c is AxisControl ax && !(c is ButtonControl b && _mute.Muted(b))) v = Math.Max(v, ax.ReadValue());
+            return v;
+        }
+
+        bool Pressed(InputAction a)
+        {
+            Release();
+            if (!_mute.Any) return a.WasPressedThisFrame();
+            foreach (var c in a.controls)
+                if (c is ButtonControl b && !_mute.Muted(b) && b.wasPressedThisFrame) return true;
+            return false;
+        }
+
+        bool Held(InputAction a)
+        {
+            Release();
+            if (!_mute.Any) return a.IsPressed();
+            foreach (var c in a.controls)
+                if (c is ButtonControl b && !_mute.Muted(b) && b.isPressed) return true;
+            return false;
         }
 
         /// <summary>the map lives on the shared asset, so turn it off when the driver goes</summary>
         public void Dispose() => _map.Disable();
 
-        public bool RestartPressed => _restart.WasPressedThisFrame();
+        public bool RestartPressed => Pressed(_restart);
         /// <summary>R held: the ride restarts after a hold (RestartHold); TS 'restart' held</summary>
-        public bool RestartHeld => _restart.IsPressed();
+        public bool RestartHeld => Held(_restart);
         /// <summary>B, or L3 on a pad: strap in or out, anywhere (TS 'board')</summary>
-        public bool BoardPressed => _board.WasPressedThisFrame();
+        public bool BoardPressed => Pressed(_board);
         /// <summary>P, or D-pad left: the piste lines on or off (TS 'piste')</summary>
-        public bool PistePressed => _piste.WasPressedThisFrame();
+        public bool PistePressed => Pressed(_piste);
         /// <summary>M, or D-pad right or a touchpad click: the map opens, or closes (TS 'map')</summary>
-        public bool MapPressed => _mapKey.WasPressedThisFrame();
+        public bool MapPressed => Pressed(_mapKey);
         /// <summary>T: to the nearest time trial start (TS 'trial')</summary>
-        public bool TrialPressed => _trial.WasPressedThisFrame();
+        public bool TrialPressed => Pressed(_trial);
         /// <summary>F, or L3 on a pad: Outrun's boost (TS 'boost')</summary>
-        public bool BoostPressed => _boost.WasPressedThisFrame();
+        public bool BoostPressed => Pressed(_boost);
         /// <summary>E, or Triangle / Y on a pad: board a lift in its zone, skip to the top while riding (TS 'lift', interact)</summary>
-        public bool LiftPressed => _lift.WasPressedThisFrame();
+        public bool LiftPressed => Pressed(_lift);
         /// <summary>K, or Create / Select on a pad: the replay viewer opens, or closes (TS 'replay')</summary>
-        public bool ReplayPressed => _replay.WasPressedThisFrame();
+        public bool ReplayPressed => Pressed(_replay);
         /// <summary>Backspace held: the practice rewind (TS 'rewind'; no pad button by default)</summary>
-        public bool RewindHeld => _rewind.IsPressed();
+        public bool RewindHeld => Held(_rewind);
 
         /// <summary>This frame's input for rider `r` (<see cref="RideMapping.Map"/>)</summary>
         public Input Read(Rider r)
         {
-            static float V(InputAction a) => a.ReadValue<float>();
             var s = new RideSnapshot
             {
-                Left = V(_left), Right = V(_right), Tuck = V(_tuck), Brake = V(_brake), Jump = V(_jump), Grab = V(_grab),
-                Squat = V(_squat), PressNose = V(_pressNose), PressTail = V(_pressTail), Skate = V(_skate),
-                StickX = V(_stickX), StickY = V(_stickY),
+                Left = Value(_left), Right = Value(_right), Tuck = Value(_tuck), Brake = Value(_brake), Jump = Value(_jump),
+                Grab = Value(_grab), Squat = Value(_squat), PressNose = Value(_pressNose), PressTail = Value(_pressTail),
+                Skate = Value(_skate),
+                // the sticks are axes: never muted
+                StickX = _stickX.ReadValue<float>(), StickY = _stickY.ReadValue<float>(),
             };
             return _mapping.Map(s, r);
         }
