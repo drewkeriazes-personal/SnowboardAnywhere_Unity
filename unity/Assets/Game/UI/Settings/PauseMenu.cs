@@ -21,6 +21,8 @@ namespace SnowboardAnywhere.Game.UI
         public Action<PauseAction, string> onAction;
         /// <summary>Settings from here (the screen opens over the game)</summary>
         public Action openSettings;
+        /// <summary>closes the Settings screen opened from here, with the pause (a listening slot stops, a change waiting drops)</summary>
+        public Action closeSettings;
         public readonly NavScreen screen, modeScreen;
 
         static readonly string[] QUICK = { "camera", "clouds", "timeOfDay", "playlist" };
@@ -366,6 +368,7 @@ namespace SnowboardAnywhere.Game.UI
         {
             if (!open) return;
             open = false;
+            closeSettings?.Invoke(); // TS PauseMenu.hide: Options or Start over Settings closes both
             if (modeEl.style.display != DisplayStyle.None) { modeEl.style.display = DisplayStyle.None; mainEl.style.display = DisplayStyle.Flex; MenuNav.Pop(modeScreen); }
             el.style.display = DisplayStyle.None;
             MenuNav.Pop(screen);

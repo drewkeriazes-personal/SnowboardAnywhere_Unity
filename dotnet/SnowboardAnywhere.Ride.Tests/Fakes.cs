@@ -118,7 +118,7 @@ namespace SnowboardAnywhere.Ride.Tests
         /// <summary>the resort start the trial picks its course by (nearest "Run"'s gate)</summary>
         public StartPoint ResortStart = new StartPoint { X = 0, Y = 250 };
 
-        public bool TimeTrials, IsPaused, IsSettingsOpen, Picking, IsPickerFrame, IsViewerOpen, IsRewinding, IsDetached;
+        public bool TimeTrials, IsPaused, Picking, IsPickerFrame, IsViewerOpen, IsRewinding, IsDetached;
         public bool IsRopeVisible = true;
         public string Blocked;
         public bool WantsRewind, Lands = true, StrapStarts, InteractPresses, InteractOpensPicker;
@@ -174,7 +174,6 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         public bool Paused => IsPaused;
-        public bool SettingsOpen => IsSettingsOpen;
         public void OpenPause() => Log.Add("OpenPause");
         public void HidePause() => Log.Add("HidePause");
         public void HideOutrunCard() => Log.Add("HideOutrunCard");
@@ -194,6 +193,7 @@ namespace SnowboardAnywhere.Ride.Tests
         }
 
         public void PadIdle() => Log.Add("PadIdle");
+        public void CountFps(float dt) => Log.Add("CountFps");
         public bool LiftPicking => Picking;
         public void PickerKey(bool pressed) => Log.Add("PickerKey");
         public bool PickerFrame => IsPickerFrame;
