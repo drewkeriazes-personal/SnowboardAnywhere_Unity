@@ -45,6 +45,8 @@ namespace SnowboardAnywhere.Game.Trees
         public bool lod0 = true;
         /// <summary>the command line's forest switches; set before Init</summary>
         public ForestKnobs knobs = new ForestKnobs();
+        /// <summary>the snowpack the trees sink into (<see cref="TreeGenerator.Burial"/>; null: on the bare ground)</summary>
+        public Sim.TreeBurial burial;
         [Tooltip("m: past this LOD0 draws each bent branch card as one quad (its shadow keeps the full cards); at or past "
             + "LOD0's reach, never")]
         public float midCards = 300;
@@ -179,6 +181,7 @@ namespace SnowboardAnywhere.Game.Trees
             }
             if (Stream == null || Kit == null) return;
             SetBands();
+            Stream.Generator.Burial = burial;
             Stream.Forest = forest;
             Stream.StemReach = nearRadius + 1000;
             Stream.Reach = handover.StreamReach;
