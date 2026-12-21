@@ -10,7 +10,8 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
     /// The see-through scene (port of game/tools/treefadecheck.mjs): a chase camera behind a rider at 8 m/s on flat ground,
     /// TreeFade driving the globals and the trees' own fade function (Trees/Shaders/TreeFade.hlsl, read back through
     /// TreeFadeProbe.compute) deciding each tree. TS counted changed pixels in a box round the tree because it could not
-    /// read its shader; this reads the crown's fade itself, 0 solid to 1 gone.
+    /// read its shader; this reads the crown's fade itself, 0 solid to 1 gone. The framing matters: a camera lower and
+    /// farther back than the game's puts the trunk across the run on screen at a depth behind it, and nothing fades.
     /// </summary>
     public sealed class SeeThroughSceneTests
     {
@@ -44,14 +45,17 @@ namespace SnowboardAnywhere.Game.Cameras.Tests
 
         static double Flat(double x, double y) => Ground;
 
-        /// <summary>ride for <paramref name="seconds"/> along heading (hx, hy), the camera 6 m back and 2.5 m up, looking past the rider</summary>
+        /// <summary>
+        /// ride for <paramref name="seconds"/> along heading (hx, hy) with the camera where the Chase framing puts it
+        /// (ChaseCamera.Views.cs: 4.5 m back, 4 m up, aimed at the snow 10 m ahead)
+        /// </summary>
         void Ride(double seconds)
         {
             for (int i = 0; i < Math.Round(seconds / DT); i++)
             {
                 rx += hx * Speed * DT; ry += hy * Speed * DT;
-                cam.transform.position = WorldFrame.ToUnity(rx - hx * 6, ry - hy * 6, Ground + 2.5);
-                cam.transform.LookAt(WorldFrame.ToUnity(rx + hx * 8, ry + hy * 8, Ground));
+                cam.transform.position = WorldFrame.ToUnity(rx - hx * 4.5, ry - hy * 4.5, Ground + 4);
+                cam.transform.LookAt(WorldFrame.ToUnity(rx + hx * 10, ry + hy * 10, Ground));
                 fade.Update(cam, rx, ry, Ground, hx * Speed, hy * Speed, Flat, DT, true);
             }
         }

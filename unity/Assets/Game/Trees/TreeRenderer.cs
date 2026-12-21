@@ -55,8 +55,10 @@ namespace SnowboardAnywhere.Game.Trees
         public float ssaoDepth = TreeBands.SsaoDepth;
         [Tooltip("LOD0 and LOD1 cast into the main light's shadow map, within its shadow distance")]
         public bool castShadows = true;
+        /// <summary>trees uploaded per frame in the game (3.5 MB of instances)</summary>
+        public const int DefaultUploadBudget = 131072;
         [Tooltip("trees uploaded per frame (28 B each); 0 uploads everything at once")]
-        public int uploadBudget = 131072;
+        public int uploadBudget = DefaultUploadBudget;
         [Header("FEAT-157 snow on the trees (TS treeSnowState)")]
         [Range(0, 1)] public float snowLoad = 0.35f;
         [Range(0, 1)] public float snowMelt = 0, snowGhost = 1;
