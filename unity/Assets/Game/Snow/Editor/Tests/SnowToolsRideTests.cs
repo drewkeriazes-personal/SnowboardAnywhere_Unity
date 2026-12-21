@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Snow.EditorTools;
 using SnowboardAnywhere.Game.Terrain;
@@ -15,7 +18,9 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
     /// <summary>
     /// The tracks check draws its stills as the game does, under the sky and its tone mapping: TS's powder ride
     /// (fixtures/snow/powder-ride.json) replayed on synth leaves no clipped white patch on the snow. Under the old flat sun
-    /// with no tone mapping the sun's sheen burned a block of the slope to white. On the GPU; ignored without packs/synth.
+    /// with no tone mapping the sun's sheen burned a block of the slope to white. Each still has what TS's trailcheck
+    /// shoots on the game's page: the rider in the frame, the spray and the powder hold in the carve, and the trees. On the
+    /// GPU; ignored without packs/synth.
     /// </summary>
     public sealed class SnowToolsRideTests
     {
@@ -37,7 +42,9 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
                 ? Path.Combine(Path.GetTempPath(), "sba-tracks-" + Guid.NewGuid().ToString("N")) : Path.Combine(keep, "tracks");
             try
             {
-                Assert.AreEqual(0, SnowTools.Run(ride, outDir, W, H), "the ride replays");
+                var dressed = Dressed("SnowTools", () => SnowTools.Run(ride, outDir, W, H), out int code);
+                Assert.AreEqual(0, code, "the ride replays");
+                AssertDressed(dressed);
                 var stills = Directory.GetFiles(outDir, "powder_*.png");
                 Assert.That(stills.Length, Is.EqualTo(6), "a still at each of the log's six shots");
                 foreach (string png in stills)
@@ -52,6 +59,65 @@ namespace SnowboardAnywhere.Game.Snow.EditorTests
                 ResetDay();
                 if (string.IsNullOrEmpty(keep) && Directory.Exists(outDir)) Directory.Delete(outDir, true);
             }
+        }
+
+        /// <summary>what one still was dressed with (ReplayDressing.Report)</summary>
+        internal struct Dress
+        {
+            public string Shot;
+            public double U, V, Depth, Hold;
+            public int Spray;
+            public long Trees;
+        }
+
+        /// <summary>
+        /// <paramref name="run"/>'s exit code, and the dressed line <paramref name="tool"/> logs for each still
+        /// ("&lt;tool&gt;: &lt;mode&gt; &lt;shot&gt; dressed: rider at viewport (u, v, depth m), spray N live, hold k, trees L live
+        /// D drawn")
+        /// </summary>
+        internal static List<Dress> Dressed(string tool, Func<int> run, out int code)
+        {
+            var re = new Regex("^" + tool + @": \S+ (\S+) dressed: rider at viewport \(([-\d.]+), ([-\d.]+), ([-\d.]+) m\), "
+                + @"spray (\d+) live, hold ([-\d.]+), trees (\d+) live");
+            var got = new List<Dress>();
+            double D(Group g) => double.Parse(g.Value, CultureInfo.InvariantCulture);
+            void Read(string line, string _, LogType __)
+            {
+                var m = re.Match(line);
+                if (!m.Success) return;
+                got.Add(new Dress
+                {
+                    Shot = m.Groups[1].Value, U = D(m.Groups[2]), V = D(m.Groups[3]), Depth = D(m.Groups[4]),
+                    Spray = int.Parse(m.Groups[5].Value), Hold = D(m.Groups[6]), Trees = long.Parse(m.Groups[7].Value),
+                });
+            }
+            Application.logMessageReceived += Read;
+            try { code = run(); }
+            finally { Application.logMessageReceived -= Read; }
+            return got;
+        }
+
+        /// <summary>
+        /// the powder ride's six stills each show the rider in the frame in front of the camera; the carve throws spray
+        /// and holds the powder ahead of the board (40 cm of new snow under it in the log); the forest is up round the run
+        /// </summary>
+        internal static void AssertDressed(List<Dress> dressed)
+        {
+            Assert.That(dressed.Count, Is.EqualTo(6), "a dressed line for each of the six shots");
+            long trees = 0;
+            foreach (var d in dressed)
+            {
+                TestContext.WriteLine($"{d.Shot}: rider at ({d.U:F3}, {d.V:F3}, {d.Depth:F2} m), spray {d.Spray}, "
+                    + $"hold {d.Hold:F2}, trees {d.Trees}");
+                Assert.That(d.U, Is.InRange(0.0, 1.0), d.Shot + ": the rider across the frame");
+                Assert.That(d.V, Is.InRange(0.0, 1.0), d.Shot + ": the rider up the frame");
+                Assert.That(d.Depth, Is.GreaterThan(0), d.Shot + ": the rider in front of the camera");
+                trees = Math.Max(trees, d.Trees);
+            }
+            var carve = dressed.Find(d => d.Shot == "02_mid_carve");
+            Assert.That(carve.Spray, Is.GreaterThan(0), "spray in the carve");
+            Assert.That(carve.Hold, Is.GreaterThan(0), "the powder held ahead of the board in the carve");
+            Assert.That(trees, Is.GreaterThan(0), "trees live round the run");
         }
 
         /// <summary>the run sets the terrain's weather globals for the whole editor: back to TS's clear mid-winter day, and an
