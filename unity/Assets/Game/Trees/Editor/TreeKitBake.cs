@@ -104,10 +104,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                     Graphics.ExecuteCommandBuffer(cmd);
                 }
                 f.ImpAlbedo = Read(dst[0], true); f.ImpNormal = Read(dst[1], false); f.ImpSnow = Read(dst[2], false);
-                var a = f.ImpAlbedo;
-                var tiles = CoverageMips.Grid(a.Width, a.Height, Tile);
-                var cover = CoverageMips.Build(a.Mips[0], a.Width, a.Height, tiles, FarCut, FarMinTile, exact: true);
-                CoverageMips.KeepAlpha(a.Mips, cover, "impostor albedo");
+                KeepCoverage(f.ImpAlbedo);
             }
             finally
             {
@@ -117,6 +114,14 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
                     UnityEngine.Object.DestroyImmediate(o);
                 }
             }
+        }
+
+        /// <summary>the albedo's alpha past level 0 rebuilt so each view keeps its share at the far cut; colour stays the GPU's</summary>
+        static void KeepCoverage(KitFile.Image a)
+        {
+            var views = CoverageMips.Grid(a.Width, a.Height, Tile);
+            var cover = CoverageMips.Build(a.Mips[0], a.Width, a.Height, views, FarCut, FarMinTile, exact: true);
+            CoverageMips.KeepAlpha(a.Mips, cover, "impostor albedo");
         }
 
         static void Draw(
