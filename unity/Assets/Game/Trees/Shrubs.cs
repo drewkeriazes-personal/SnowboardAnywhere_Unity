@@ -31,7 +31,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>cells are read within the reach plus this (m), and dropped past twice it</summary>
         const double LoadPad = 200;
         /// <summary>a shrub is drawn only when this much of it (m) shows above the snow</summary>
-        const double MinShow = 0.04;
+        public const double MinShow = 0.04;
         /// <summary>a young conifer standing this tall above the snow (m) is a trunk to hit, not brush</summary>
         const double TrunkHeight = 1.5;
         /// <summary>brush this low above the snow (m) is not felt</summary>
@@ -266,7 +266,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// A shrub as an extra kit's instance (TreeNear.shader's _SHRUB program): its sunk foot, height and crown, a grey
         /// tint, and in the trim bits the snow line and the mound (bytes of 0..1) and the kind's drift height.
         /// </summary>
-        static TreeGpu Stage(Float3 foot, double h, in ShrubLook look, in ShrubBurial bury)
+        public static TreeGpu Stage(Float3 foot, double h, in ShrubLook look, in ShrubBurial bury)
         {
             uint tint = TreeGpu.Quantize(look.Tint - 0.85, 0.3) * 0x010101u;
             uint drift = TreeGpu.Quantize(ShrubKit.Kinds[look.Kind].Drift, DriftMax);

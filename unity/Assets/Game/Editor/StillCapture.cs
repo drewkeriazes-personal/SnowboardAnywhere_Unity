@@ -111,8 +111,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             {
                 Debug.Log($"StillCapture: {conditions}: trees {conditions.Trees}, forest {conditions.Forest}, "
                     + $"shadows {conditions.Shadows}, new snow {conditions.SnowCover}");
-                sky.Sun.shadows = UI.GraphicsApply.SunShadows(conditions.Shadows, null).Item1; // Settings > Shadows
-                DrawDay(sky, Sim.SnowDay.mid, conditions.SnowCover);
+                ApplyConditions(sky, conditions);
             }
             var steps = Steps();
             Debug.Log($"StillCapture: steps {string.Join(", ", steps.Select(s => s.GetType().Name))}");
@@ -147,6 +146,13 @@ namespace SnowboardAnywhere.Game.EditorTools
             }
             rt.Release();
             return code;
+        }
+
+        /// <summary>the sun's shadows as Settings > Shadows sets them and the day's new snow, for a -quality and -newsnow pairing</summary>
+        public static void ApplyConditions(SkyRig sky, StillConditions conditions)
+        {
+            sky.Sun.shadows = UI.GraphicsApply.SunShadows(conditions.Shadows, null).Item1;
+            DrawDay(sky, Sim.SnowDay.mid, conditions.SnowCover);
         }
 
         /// <summary>the day's snow on the terrain as the ride scene draws it (RideScene.ApplyDaySnow, sky's hour, calm wind)</summary>
