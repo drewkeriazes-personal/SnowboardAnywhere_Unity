@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using SnowboardAnywhere.Game.Ride;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
-using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Trees
 {
@@ -11,33 +10,38 @@ namespace SnowboardAnywhere.Game.Trees
     /// Port of game/src/world/Rocks.ts: the pack's rocks streamed a cell at a time. Each rock is one of four noise-pushed
     /// low-poly variants, sunk into the ground and tilted halfway between the slope and upright, so on a steep face it is
     /// buried uphill and stands out downhill like a step in the outcrop. Its collider is fit to what is drawn above the
-    /// snow (<see cref="RockShape"/>). The cells go to <see cref="TreeRenderer"/> as an extra kit per variant and are
-    /// drawn with the terrain's rock surface (Shaders/Rocks.shader).
+    /// snow (<see cref="RockShape"/>). The cells go to an <see cref="IInstanceSink"/> (TreeRenderer) as an extra kit per
+    /// variant and are drawn with the terrain's rock surface (Shaders/Rocks.shader).
+    /// Engine-free; Rocks.Unity.cs gives it the Unity log, the snow cap's shader global, and the rocks' meshes and material.
     /// </summary>
-    public sealed class Rocks
+    public sealed partial class Rocks
     {
         /// <summary>cells are kept in the box this far (m) round the two points</summary>
         const double Radius = 2500;
-        static readonly int SnowId = Shader.PropertyToID("_RockSnow");
 
         readonly PackStream _stream;
         readonly DemGround _ground;
-        readonly TreeRenderer _trees;
+        readonly IInstanceSink _sink;
         readonly ColliderFeed _feed;
         readonly RecordCells _cells;
         readonly HashSet<RecordCell> _placed = new HashSet<RecordCell>();
-        Vector2 _lee = new Vector2(1, 0);
 
         /// <summary>cells in range still being read, waiting for the ground under them, or not placed yet</summary>
         public int Pending { get; private set; }
         public int PlacedCells => _placed.Count;
+        /// <summary>the snow caps' growth, 0 to 1 (NaN passes through, as Unity's Clamp01 lets it)</summary>
+        public double SnowCap { get; private set; }
+        /// <summary>the lee the caps favour, a unit vector in the shader's three.js frame: x east, z south</summary>
+        public double LeeX { get; private set; } = 1;
+        public double LeeZ { get; private set; }
 
-        /// <param name="trees">draws the rocks; null draws none (colliders only)</param>
+        /// <param name="sink">draws the rocks; null draws none (colliders only)</param>
         /// <param name="feed">takes the colliders; null fits none (a still, the menu)</param>
-        public Rocks(PackStream stream, DemGround ground, TreeRenderer trees, ColliderFeed feed)
+        /// <param name="logError">where a rock cell that fails to read is reported, on a worker thread</param>
+        public Rocks(PackStream stream, DemGround ground, IInstanceSink sink, ColliderFeed feed, Action<string> logError)
         {
-            _stream = stream; _ground = ground; _trees = trees; _feed = feed;
-            _cells = new RecordCells(stream.Reader, "rocks", stream.Reader.Meta.Instances?.RockCells);
+            _stream = stream; _ground = ground; _sink = sink; _feed = feed;
+            _cells = new RecordCells(stream.Reader, "rocks", stream.Reader.Meta.Instances?.RockCells, logError);
             SetSnow(0, 0, 0);
         }
 
@@ -49,9 +53,13 @@ namespace SnowboardAnywhere.Game.Trees
         {
             double l = Math.Sqrt(windEast * windEast + windNorth * windNorth);
             // the shader works in the three.js frame: z is south
-            if (l > 1e-6) _lee = new Vector2((float)(windEast / l), (float)(-windNorth / l));
-            Shader.SetGlobalVector(SnowId, new Vector3(Mathf.Clamp01((float)amount), _lee.x, _lee.y));
+            if (l > 1e-6) { LeeX = windEast / l; LeeZ = -windNorth / l; }
+            SnowCap = Math.Max(0, Math.Min(1, amount));
+            ShowSnow();
         }
+
+        /// <summary>hands <see cref="SnowCap"/> and the lee to the rocks' shader</summary>
+        partial void ShowSnow();
 
         /// <summary>
         /// Per frame: keep the cells in the box round (x, y) and (ax, ay) (pack m), drop the rest with their colliders, and
@@ -72,7 +80,7 @@ namespace SnowboardAnywhere.Game.Trees
                     var records = c.Records;
                     if (records != null && (records.Length == 0 || _placed.Contains(c))) continue;
                     // the height tiles are asked for even while another cell takes this frame's placing
-                    bool ready = records != null && GroundIn(c) && (_trees == null || _trees.Ready);
+                    bool ready = records != null && GroundIn(c) && (_sink == null || _sink.Ready);
                     if (ready && !placedOne) { Place(c, records); placedOne = true; }
                     else pending++;
                 }
@@ -83,7 +91,7 @@ namespace SnowboardAnywhere.Game.Trees
         /// Whether the two coarsest height sets have their tiles under the cell, asking for them if not: a rock is never
         /// placed on the floor of the pack's range with a flat normal. The fine tiles are not waited for: far rocks sit on
         /// the coarser ground, as in TS. The colliders go in once these are; the drawing also waits for the terrain drawn under
-        /// the cell (TreeRenderer.GroundReady), as TS shows a loaded cell only then.
+        /// the cell (the sink's ground rect, TreeRenderer.GroundReady), as TS shows a loaded cell only then.
         /// </summary>
         bool GroundIn(RecordCell c)
         {
@@ -102,7 +110,7 @@ namespace SnowboardAnywhere.Game.Trees
             foreach (var r in rocks)
                 if (r.Solid) _feed.Cylinder(c, r.Fit.X, r.Fit.Y, r.Fit.Radius, r.Fit.Base, r.Fit.Top, r.Fit.Wall ? 0 : 1, r.Fit.Ground);
             _placed.Add(c);
-            if (_trees == null) return;
+            if (_sink == null) return;
             var data = new TreeGpu[rocks.Length];
             var bounds = new InstanceBounds();
             for (int i = 0; i < rocks.Length; i++)
@@ -114,14 +122,14 @@ namespace SnowboardAnywhere.Game.Trees
                 if (i == 0) bounds = reach; else bounds.Encapsulate(reach);
             }
             double cs = _cells.Grid.CellSize;
-            _trees.Put((InstanceLayer.Rock, c.Cx, c.Cy), data, bounds, new[] { c.MinX, c.MinY, c.MinX + cs, c.MinY + cs });
+            _sink.Put((InstanceLayer.Rock, c.Cx, c.Cy), data, bounds, new[] { c.MinX, c.MinY, c.MinX + cs, c.MinY + cs });
         }
 
         void Dropped(RecordCell c)
         {
             if (!_placed.Remove(c)) return;
             _feed?.Drop(c);
-            _trees?.Remove((InstanceLayer.Rock, c.Cx, c.Cy));
+            _sink?.Remove((InstanceLayer.Rock, c.Cx, c.Cy));
         }
 
         // ---------------------------------------------------------------- the GPU side
@@ -147,41 +155,5 @@ namespace SnowboardAnywhere.Game.Trees
         }
 
         static uint Snorm16(double v) => (uint)(ushort)(short)Math.Round(Math.Max(-1, Math.Min(1, v)) * 32767);
-
-        /// <summary>the rock material: the terrain's rock photo textures on the rocks' shader</summary>
-        public static Material Material(Shader shader, Material terrain)
-        {
-            var m = new Material(shader);
-            if (terrain != null)
-                foreach (string tex in new[] { "_RockAlb", "_RockNrm" }) m.SetTexture(tex, terrain.GetTexture(tex));
-            return m;
-        }
-
-        /// <summary>
-        /// The four variants as meshes, kept in the three.js frame (the shader flips z after placing), so each face's
-        /// winding is turned for Unity; the colour is the baked shade.
-        /// </summary>
-        public static Mesh[] Meshes()
-        {
-            var o = new Mesh[RockShape.Variants];
-            for (int v = 0; v < o.Length; v++)
-            {
-                var src = RockShape.Variant(v);
-                int n = src.Shade.Length;
-                var pos = new Vector3[n]; var col = new Color[n]; var idx = new int[n];
-                for (int i = 0; i < n; i++)
-                {
-                    pos[i] = new Vector3(src.Positions[i * 3], src.Positions[i * 3 + 1], src.Positions[i * 3 + 2]);
-                    col[i] = new Color(src.Shade[i], src.Shade[i], src.Shade[i], 1);
-                    idx[i] = i % 3 == 0 ? i : i % 3 == 1 ? i + 1 : i - 1;
-                }
-                var m = new Mesh { name = $"rock {v}", hideFlags = HideFlags.DontSave };
-                m.SetVertices(pos); m.SetColors(col);
-                m.SetIndices(idx, MeshTopology.Triangles, 0);
-                m.UploadMeshData(true);
-                o[v] = m;
-            }
-            return o;
-        }
     }
 }

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Terrain;
+using SnowboardAnywhere.Pack;
 
 namespace SnowboardAnywhere.Terrain.Tests
 {
@@ -74,6 +76,46 @@ namespace SnowboardAnywhere.Terrain.Tests
             }
             finally { t.Close(); }
             Assert.IsEmpty(host.Failures);
+        }
+
+        /// <summary>
+        /// A rebuild that throws (a corrupt height tile: one sample where the set wants a tile) drops the chunk, and once
+        /// it is no longer wanted it is released like any other. The good tiles go back before the failures upload, since
+        /// the stitch reads heights on the main thread.
+        /// </summary>
+        [Test]
+        public void AFailedRebuildIsReleasedOnceUnused()
+        {
+            var host = new TestHost();
+            var log = new ConcurrentQueue<string>();
+            var t = Terrains.Open(Terrains.PackDir("synth"), host, log);
+            try
+            {
+                t.SetMoguls(1, TerrainMoguls.SeasonCreep(2, 2026));
+                double x = t.Pack.Meta.StartX, y = t.Pack.Meta.StartY, z = t.Tiles.GroundNow(x, y) + 1.7;
+                Terrains.Settle(t, x, y, 1.7, finishEachTick: true);
+                var bumps = t.Shown.Where(c => c.Res <= Sim.DemGround.MOGUL_MAX_RES).ToList();
+                Assert.IsNotEmpty(bumps, "bump chunks drawn");
+
+                var corrupt = new List<(HeightSet set, int tx, int ty)>();
+                foreach (var s in t.Pack.Sets)
+                    for (int ty = 0; ty < s.Meta.TilesY; ty++)
+                        for (int tx = 0; tx < s.Meta.TilesX; tx++)
+                            if (s.IsLoaded(tx, ty)) { corrupt.Add((s, tx, ty)); s.SetTile(tx, ty, new float[1]); }
+                t.SetMoguls(0.5, TerrainMoguls.SeasonCreep(2, 2026));
+                t.Tick(x, y, z); // starts the rebuild batch
+                t.Finish();
+                foreach (var (s, tx, ty) in corrupt) s.LoadTile(tx, ty);
+                Assert.IsNotEmpty(host.Failures, "the rebuilds threw");
+                t.Tick(x, y, z); // uploads the failures
+
+                var failed = bumps.Where(c => !c.IsBuilt).ToList();
+                Assert.IsNotEmpty(failed, "failed rebuilds are no longer built");
+                double far = z + 50 * Terrains.RootSize(t.Pack); // only the root level is wanted up here
+                for (int i = 0; i < 700; i++) { t.Tick(x, y, far); t.Finish(); } // past the quadtree's EvictFrames (600)
+                foreach (var c in failed) Assert.IsTrue(host.Released.Contains(c), $"released: chunk {c.Level}/{c.X}/{c.Y}");
+            }
+            finally { t.Close(); }
         }
 
         [Test]

@@ -8,7 +8,10 @@ using Object = UnityEngine.Object;
 
 namespace SnowboardAnywhere.Game.Lifts
 {
-    /// <summary>The lifts' GameObjects: towers, terminals, cables, carriers and the boarding rings under <see cref="Root"/>.</summary>
+    /// <summary>
+    /// The lifts' GameObjects: towers, terminals, cables and the boarding rings under <see cref="Root"/>, and the carriers
+    /// each lift draws as one instanced mesh (<see cref="LiftCarriers"/>).
+    /// </summary>
     public sealed partial class LiftNetwork
     {
         public readonly GameObject Root = new GameObject("lifts");
@@ -16,7 +19,7 @@ namespace SnowboardAnywhere.Game.Lifts
         public readonly GameObject Markers = new GameObject("lift markers");
 
         readonly List<GameObject> objects = new List<GameObject>();
-        readonly List<Transform[]> carriers = new List<Transform[]>();
+        readonly LiftCarriers carriers;
         readonly List<GameObject> rings = new List<GameObject>();
         readonly Material lit, cable, ring;
         /// <summary>the lifts' one lit material (vertex-coloured paint), which the rider's own chair shares</summary>
@@ -35,22 +38,25 @@ namespace SnowboardAnywhere.Game.Lifts
         {
             Root.transform.SetParent(parent, false);
             Markers.transform.SetParent(Root.transform, false);
-            lit = new Material(Resources.Load<Shader>("Lift"));
+            // from the asset, not the shader: it turns GPU instancing on, so a player keeps the instanced variants the
+            // carriers draw with (the build strips the ones no material asks for)
+            lit = new Material(Resources.Load<Material>("LiftLit"));
             cable = new Material(Resources.Load<Shader>("LiftUnlit"));
             cable.SetColor("_Color", new Color32(0x4a, 0x4f, 0x55, 0xff));
             ring = new Material(Resources.Load<Shader>("LiftUnlit"));
             ring.SetColor("_Color", new Color(1f, 0xd1 / 255f, 0x66 / 255f, 0.45f));
             ring.SetFloat("_Cover", 0);
             ringMesh = RingMesh(Math.Max(0, RingRadius - 2), RingRadius, 96);
+            carriers = new LiftCarriers(Root, lit);
             for (int i = 0; i < lifts.Count; i++)
             {
-                objects.Add(null); carriers.Add(null); rings.Add(null);
+                objects.Add(null); rings.Add(null);
                 Draw(i);
             }
         }
 
         /// <summary>
-        /// Move the carriers (TS Lifts.update): <see cref="Advance"/>, then every carrier object to the time. `hide`: the
+        /// Move the carriers (TS Lifts.update): <see cref="Advance"/>, then every carrier to the time. `hide`: the
         /// rider's seat, whose nearest carrier is not drawn.
         /// </summary>
         public void Update(double simTime, Vector3? hide = null, LiftRuntime carried = null, double up = 0)
@@ -77,28 +83,39 @@ namespace SnowboardAnywhere.Game.Lifts
         void PlaceCarriers(int i, double t, Vector3? hide)
         {
             var l = lifts[i];
-            var tr = carriers[i];
-            if (tr == null) return;
+            var poses = carriers.Poses(i);
+            if (poses.Length == 0) return;
             // each carrier faces its rope's travel, as a detachable chair turns round the bull wheel: the models' front is
             // three.js +z (Unity -z), so the rope from station a to b turns them by the line's yaw plus a half turn
             var toA = Quaternion.Euler(0, (float)(l.yaw * 180 / Math.PI), 0);
             var toB = toA * Quaternion.Euler(0, 180, 0);
             int hideI = -1;
             float hideD = 6;
-            for (int k = 0; k < tr.Length; k++)
+            for (int k = 0; k < poses.Length; k++)
             {
                 int side = l.CarrierAt(k, t, tmp);
                 var p = WorldFrame.ToUnity(tmp[0], tmp[1], tmp[2]);
-                tr[k].SetPositionAndRotation(p, side > 0 ? toB : toA);
+                poses[k] = Matrix4x4.TRS(p, side > 0 ? toB : toA, Vector3.one);
                 if (hide.HasValue)
                 {
                     float d = new Vector2(p.x - hide.Value.x, p.z - hide.Value.z).magnitude;
                     if (d < hideD) { hideD = d; hideI = k; }
                 }
-                if (!tr[k].gameObject.activeSelf) tr[k].gameObject.SetActive(true);
             }
-            if (hideI >= 0) tr[hideI].gameObject.SetActive(false);
+            carriers.Hide(i, hideI);
         }
+
+        /// <summary>lift l's carrier poses as drawn (object to world), in carrier order; empty for a carpet</summary>
+        public IReadOnlyList<Matrix4x4> CarrierPoses(LiftRuntime l) => carriers.Poses(lifts.IndexOf(l));
+
+        /// <summary>lift l's carrier left undrawn because the rider's own chair is drawn in its place, else -1</summary>
+        public int HiddenCarrier(LiftRuntime l) => carriers.Hidden(lifts.IndexOf(l));
+
+        /// <summary>whether lift l's carriers draw now: it has some and its towers are drawn</summary>
+        public bool DrawsCarriers(LiftRuntime l) => carriers.Drawn(lifts.IndexOf(l));
+
+        /// <summary>the world box lift l's carriers are culled by: both ropes plus a carrier's reach</summary>
+        public Bounds CarrierBounds(LiftRuntime l) => carriers.BoundsOf(lifts.IndexOf(l));
 
         /// <summary>destroy in play mode and in the Editor (a still runs in edit mode)</summary>
         internal static void Gone(Object o)
@@ -118,6 +135,7 @@ namespace SnowboardAnywhere.Game.Lifts
         /// <summary>destroy every lift, ring and marker, and the materials and meshes this network made</summary>
         public void Dispose()
         {
+            carriers.Dispose();
             foreach (var go in objects) Drop(go);
             Gone(Root);
             foreach (var m in models.Values) Gone(m);
@@ -160,8 +178,7 @@ namespace SnowboardAnywhere.Game.Lifts
                     Vector3 p1 = U(l.curve[k + 1][0], l.curve[k + 1][1], l.curve[k + 1][2]);
                     Put(belt, (p0 + p1) / 2, Quaternion.LookRotation(p1 - p0), new Vector3(1, 1, Vector3.Distance(p0, p1) + 0.05f));
                 }
-                Solid(go, "carpet", parts, false);
-                carriers[i] = null;
+                carriers.Set(i, null, 0, Solid(go, "carpet", parts, false), default);
                 PlaceRing(i);
                 return;
             }
@@ -177,7 +194,7 @@ namespace SnowboardAnywhere.Game.Lifts
             var term = Model($"term {l.kind}", () => LiftModels.Terminal(l.kind));
             Put(term, U(a[0], a[1], a[2]), yaw * Quaternion.Euler(0, 180, 0), Vector3.one);
             Put(term, U(b[0], b[1], b[2]), yaw, Vector3.one);
-            Solid(go, "towers and terminals", parts, true);
+            var towers = Solid(go, "towers and terminals", parts, true);
 
             // the two ropes, lateralOff each side of the centre line
             var verts = new List<Vector3>();
@@ -204,22 +221,16 @@ namespace SnowboardAnywhere.Game.Lifts
                 : l.kind == LiftKind.surface
                     ? Model(l.feature.Type == "t-bar" ? "tbar" : "platter", () => LiftModels.SurfaceHanger(l.feature.Type == "t-bar"))
                 : Model($"chair{l.seats}", () => LiftModels.Chair(l.seats));
-            var holder = new GameObject("carriers").transform;
-            holder.SetParent(go.transform, false);
-            var tr = new Transform[l.nCarriers];
-            for (int k = 0; k < tr.Length; k++)
-            {
-                var c = new GameObject("carrier", typeof(MeshFilter), typeof(MeshRenderer));
-                c.transform.SetParent(holder, false);
-                c.GetComponent<MeshFilter>().sharedMesh = cm;
-                c.GetComponent<MeshRenderer>().sharedMaterial = lit;
-                tr[k] = c.transform;
-            }
-            carriers[i] = tr;
+            // the carriers ride the ropes: bound them by the ropes and a carrier's reach (TS BUG-075), never by where they are now
+            var reach = Vector3.one * 2 * (cm.bounds.extents.magnitude + cm.bounds.center.magnitude);
+            var box = new Bounds(verts[0] + o, Vector3.zero);
+            foreach (var v in verts) box.Encapsulate(v + o);
+            box.Expand(reach);
+            carriers.Set(i, cm, l.nCarriers, towers, box);
             PlaceRing(i);
         }
 
-        void Solid(GameObject parent, string name, List<CombineInstance> parts, bool shadows)
+        MeshRenderer Solid(GameObject parent, string name, List<CombineInstance> parts, bool shadows)
         {
             var m = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
             m.CombineMeshes(parts.ToArray(), true, true);
@@ -229,6 +240,7 @@ namespace SnowboardAnywhere.Game.Lifts
             var r = g.GetComponent<MeshRenderer>();
             r.sharedMaterial = lit;
             r.shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            return r;
         }
 
         /// <summary>the gold ring on the snow at the loading point, square to the ground (TS Lifts.placeMarker)</summary>

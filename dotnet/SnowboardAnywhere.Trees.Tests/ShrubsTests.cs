@@ -24,24 +24,6 @@ namespace SnowboardAnywhere.Trees.Tests
         /// <summary>synth plants its young conifers in the grid's south row and the other kinds north of it</summary>
         const string ConiferCell = "1_0", BrushCell = "1_1";
 
-        /// <summary>the renderer's side as the shrubs see it: every call, in order</summary>
-        sealed class Sink : IInstanceSink
-        {
-            public bool Ready { get; set; } = true;
-            public readonly List<string> Calls = new List<string>();
-            public (int, int, int) Key;
-            public TreeGpu[] Instances;
-            public InstanceBounds Bounds;
-            public double[] Ground;
-
-            public void Put((int layer, int cx, int cy) key, TreeGpu[] instances, InstanceBounds bounds, double[] ground = null)
-            {
-                Calls.Add("Put"); Key = key; Instances = instances; Bounds = bounds; Ground = ground;
-            }
-
-            public void Remove((int layer, int cx, int cy) key) => Calls.Add("Remove");
-        }
-
         PackReader _pack;
         ColliderFeed _feed;
         SpeciesRule _species;
@@ -317,7 +299,7 @@ namespace SnowboardAnywhere.Trees.Tests
         public void TheSinkGetsOnePutPerGatherUnderTheShrubKey()
         {
             LoadGround();
-            var sink = new Sink();
+            var sink = new FakeSink();
             _shrubs = Make(sink, null);
             _shrubs.SetSnowpack(Depth(0));
             Settle(_x, _y);
@@ -346,7 +328,7 @@ namespace SnowboardAnywhere.Trees.Tests
         public void ASinkNotReadyGetsTheShrubsOnceItIs()
         {
             LoadGround();
-            var sink = new Sink { Ready = false };
+            var sink = new FakeSink { Ready = false };
             _shrubs = Make(sink, _feed);
             _shrubs.SetSnowpack(Depth(0));
             Settle(_x, _y);

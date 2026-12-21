@@ -15,7 +15,7 @@ description: Measure the built Unity player's frame cost at a resort's compare s
 5. Stutter is judged with `--vsync` (frames paced by the display, as in play); the medians and budgets with it off.
 
 ## Budgets (`tools/perf_budgets.json`)
-- `desktop` (1920 x 1080, the default): frame under 16 ms at every view and on the ride, no main-thread frame over 50 ms while riding, under 1,500 draw calls and 2 M triangles, under 1.5 M trees in memory, managed heap under 600 MB after a collection, graphics memory under 300 MB where the player reports it.
+- `desktop` (1920 x 1080, the default): frame under 16 ms at every view and on the ride, no main-thread frame over 50 ms while riding, under 1,500 draw calls and 4 M triangles (TS's 2 M was never met by TS at Vail; the reason is in the JSON's `why`), under 1.5 M trees in memory, managed heap under 600 MB after a collection, graphics memory under 300 MB where the player reports it.
 - The target is an aging mid-range gaming PC like Drew's (RTX 2070 SUPER class, 1080p, 60 fps). The MacBook Air budget was dropped on Dec 18; a real Low preset would be its own card.
 - A budgeted metric that was not measured is a break, not a pass. A new budget is a new key in the JSON (a row field, or `stat.median`, `stat.p95`, `stat.max`).
 

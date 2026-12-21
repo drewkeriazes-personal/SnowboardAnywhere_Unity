@@ -18,12 +18,18 @@ Shader "SnowboardAnywhere/Lift"
         float _Metallic, _Smoothness;
         CBUFFER_END
         struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-        struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : NORMAL; float4 color : COLOR; float3 positionWS : TEXCOORD0; float fog : TEXCOORD1; };
+        // the instance id reaches the fragment stage, which reads the instanced carriers' ambient (SH) per instance
+        struct Varyings
+        {
+            float4 positionCS : SV_POSITION; float3 normalWS : NORMAL; float4 color : COLOR; float3 positionWS : TEXCOORD0; float fog : TEXCOORD1;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
 
         Varyings Vert(Attributes v)
         {
             UNITY_SETUP_INSTANCE_ID(v);
             Varyings o;
+            UNITY_TRANSFER_INSTANCE_ID(v, o);
             o.positionWS = TransformObjectToWorld(v.positionOS);
             o.positionCS = TransformWorldToHClip(o.positionWS);
             o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -42,12 +48,17 @@ Shader "SnowboardAnywhere/Lift"
             #pragma fragment Frag
             #pragma multi_compile_instancing
             #pragma multi_compile_fog
+            // as URP Lit under Forward+: the main light and the sky's reflection from globals, not per-renderer data,
+            // which the carriers' instanced draws (LiftCarriers) do not have (they drew unlit and without reflections)
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i);
                 InputData d = (InputData)0;
                 d.positionWS = i.positionWS;
                 d.normalWS = normalize(i.normalWS);

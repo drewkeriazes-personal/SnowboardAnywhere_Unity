@@ -2,16 +2,16 @@ using System;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
-using SnowboardAnywhere.Spike.Terrain;
+using SnowboardAnywhere.Game.Terrain;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Cameras.Harness
 {
     /// <summary>
-    /// FEAT-448 (U-59): the camera harness's ride, a stand-in for U-29's driver: the sim rider on a pack (DemGround, no
-    /// colliders) stepped from Update on a script, so every camera can be tried without riding: straight down from the top
-    /// of Born Free, tucked under <see cref="tuckBelow"/> m/s, back to the top every <see cref="restartAfter"/> s. It stands
-    /// still while the camera is detached (free fly), as TS does. Draws a capsule and a board at the render pose.
+    /// FEAT-448 (U-59): the camera harness's ride, a stand-in for U-29's driver: the sim rider on a pack (the drawn
+    /// terrain's ground, no colliders) stepped from Update on a script, so every camera can be tried without riding:
+    /// straight down from the top of Born Free, tucked under <see cref="tuckBelow"/> m/s, back to the top every
+    /// <see cref="restartAfter"/> s. It stands still while the camera is detached (free fly), as TS does. Draws a capsule and a board at the render pose.
     /// </summary>
     public sealed class SimRide : MonoBehaviour, ICameraTarget
     {
@@ -25,7 +25,7 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
         public float tuckBelow = 12;
         public float restartAfter = 40;
         public RideCamera rideCamera;
-        public ChunkTerrain terrain;
+        public TerrainLod terrain;
         public Transform body, board;
 
         public PackStream stream { get; private set; }
@@ -52,14 +52,17 @@ namespace SnowboardAnywhere.Game.Cameras.Harness
             Draw();
         }
 
-        /// <summary>open the pack (and hand its stream to the terrain) and put the rider at the start</summary>
+        /// <summary>
+        /// open the pack, hand its stream to the terrain and put the rider at the start; the rider rides the terrain's
+        /// ground (its moguls as drawn), so the board sits on the snow on screen, else the pack's own DemGround
+        /// </summary>
         public void Open()
         {
             stream = PackStream.Open(packSlug, packsDir);
             foreach (var s in stream.Reader.Sets) if (s != stream.Reader.Fine) s.LoadAll();
-            ground = new DemGround(stream.Reader);
-            sim = new Rider(ground, null);
             if (terrain != null) terrain.Init(stream);
+            ground = terrain != null ? terrain.Moguls.Ground : new DemGround(stream.Reader);
+            sim = new Rider(ground, null);
             Restart();
         }
 

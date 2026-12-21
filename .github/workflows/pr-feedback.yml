@@ -117,7 +117,7 @@ jobs:
           fetch-depth: 1
 
       - if: steps.ack.outputs.go == 'true'
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 

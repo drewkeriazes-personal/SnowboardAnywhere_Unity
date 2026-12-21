@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.Terrain.Bench
 {
     /// <summary>
     /// FEAT-431 (U-42): GPU time at the Vail start for "no worse than TS on the same GPU". The player stands the eye camera at
-    /// U-14's vail-start view (Spike/Measure/views.json: pack meta.start, heading 162, pitch -8, fov 75, eye 1.7) under U-56's
+    /// U-14's vail-start view (Terrain/Editor/views.json: pack meta.start, heading 162, pitch -8, fov 75, eye 1.7) under U-56's
     /// sky, lets the terrain settle, then holds still: 3 s warm-up, 10 s of FrameTimingManager GPU times. Then again with U-43's
     /// mogul shading off (the start is a mogul field), and with the terrain hidden, so the differences are their own costs.
     /// Uncapped (no vsync). Writes JSON to -out and quits.

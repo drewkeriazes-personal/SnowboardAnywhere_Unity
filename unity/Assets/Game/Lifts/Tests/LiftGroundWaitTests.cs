@@ -37,15 +37,19 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             var lifts = new LiftNetwork(_stream, null, 28, (x0, y0, x1, y1) => ready);
             try
             {
+                var express = Express(lifts);
                 lifts.Update(0);
                 Assert.IsTrue(Drawn(lifts).All(g => !g.activeSelf), "hidden while the ground is coming");
+                Assert.IsFalse(lifts.DrawsCarriers(express), "its carriers hidden with it");
                 ready = true;
                 lifts.Update(1);
                 Assert.IsTrue(Drawn(lifts).All(g => g.activeSelf), "every lift drawn once shown");
+                Assert.IsTrue(lifts.DrawsCarriers(express), "and its carriers");
                 ready = false;
-                var express = Express(lifts);
                 lifts.Settle(express.bottom[0], express.bottom[1]); // rebuilt on the loaded ground
                 Assert.IsTrue(Drawn(lifts).All(g => g.activeSelf), "a rebuild of a shown lift keeps it drawn");
+                Assert.IsTrue(lifts.DrawsCarriers(express), "and its carriers");
+                Assert.AreEqual(express.nCarriers, lifts.CarrierPoses(express).Count, "a pose per carrier after the rebuild");
             }
             finally { lifts.Dispose(); }
         }
@@ -81,11 +85,53 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
                 var express = Express(lifts);
                 lifts.Update(1234);
                 lifts.Settle(express.bottom[0], express.bottom[1]);
-                var carrier = Drawn(lifts).Single(g => g.name == "lift Synth Express").transform.Find("carriers").GetChild(0);
                 var want = new double[3];
                 express.CarrierAt(0, 0, want);
                 Vector3 at = WorldFrame.ToUnity(want[0], want[1], want[2]);
-                Assert.That(Vector3.Distance(at, carrier.position), Is.LessThan(1e-3f), "carrier 0 at its time 0 place");
+                var carrier = lifts.CarrierPoses(express)[0].GetPosition();
+                Assert.That(Vector3.Distance(at, carrier), Is.LessThan(1e-3f), "carrier 0 at its time 0 place");
+            }
+            finally { lifts.Dispose(); }
+        }
+
+        /// <summary>the perf ablation hides a lift by its renderers: the carriers, drawn without one, hide with its towers</summary>
+        [Test]
+        public void HiddenTowersHideTheCarriers()
+        {
+            var lifts = new LiftNetwork(_stream);
+            try
+            {
+                var express = Express(lifts);
+                var lift = Drawn(lifts).Single(g => g.name == "lift Synth Express").transform;
+                var towers = lift.Find("towers and terminals").GetComponent<Renderer>();
+                Assert.IsTrue(lifts.DrawsCarriers(express));
+                towers.forceRenderingOff = true;
+                Assert.IsFalse(lifts.DrawsCarriers(express), "forced off with the towers");
+                towers.forceRenderingOff = false;
+                lifts.Root.SetActive(false);
+                Assert.IsFalse(lifts.DrawsCarriers(express), "none with the lifts' root off");
+            }
+            finally { lifts.Dispose(); }
+        }
+
+        /// <summary>the carriers are culled as one box: every carrier, round the whole loop, inside it (TS BUG-075)</summary>
+        [Test]
+        public void EveryCarrierIsInsideItsLiftsBounds()
+        {
+            var lifts = new LiftNetwork(_stream);
+            try
+            {
+                foreach (var l in lifts.All.Where(l => l.nCarriers > 0))
+                {
+                    var box = lifts.CarrierBounds(l);
+                    for (double t = 0; t < 600; t += 7.3)
+                    {
+                        lifts.Update(t);
+                        var poses = lifts.CarrierPoses(l);
+                        Assert.AreEqual(l.nCarriers, poses.Count, l.feature.Name);
+                        foreach (var m in poses) Assert.IsTrue(box.Contains(m.GetPosition()), $"{l.feature.Name} at {t} s");
+                    }
+                }
             }
             finally { lifts.Dispose(); }
         }

@@ -35,7 +35,7 @@ namespace SnowboardAnywhere.Game.UI.Map
 
     /// <summary>
     /// FEAT-453 (U-70): the map's 3D mode, the mountain view (TS ui/MountainView.ts, FEAT-054). The main camera orbits the
-    /// whole resort over the terrain (the U-11 spike's ChunkTerrain until U-41, which follows the main camera), with the
+    /// whole resort over the terrain (TerrainLod, which follows the main camera), with the
     /// lifts, peaks, mountain lodges, runs (near), you and the drop zones (<see cref="DropZones"/>) marked. Drag turns, right
     /// or Shift drag and WASD move, scroll and Q / E (or - / +) zoom, the arrows turn and tilt, Home or 0 resets, Tab / Shift
     /// Tab step through the zones, Enter or a click picks one. On a pad: the left stick moves, the right turns and tilts, R2 /

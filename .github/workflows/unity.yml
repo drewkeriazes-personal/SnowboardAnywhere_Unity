@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           lfs: true
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: unity/Library
           key: library-test-${{ hashFiles('unity/Packages/packages-lock.json', 'unity/ProjectSettings/ProjectVersion.txt') }}
@@ -84,17 +84,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           lfs: true
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: unity/Library
           key: library-${{ matrix.target }}-${{ hashFiles('unity/Packages/packages-lock.json', 'unity/ProjectSettings/ProjectVersion.txt') }}
           restore-keys: library-${{ matrix.target }}-
-      - uses: game-ci/unity-builder@v4
+      - uses: game-ci/unity-builder@v5
         with:
           projectPath: unity
           targetPlatform: ${{ matrix.target }}
           buildMethod: ${{ matrix.method }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SnowboardAnywhere-${{ matrix.target }}
           path: unity/Builds

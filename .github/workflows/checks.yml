@@ -38,18 +38,18 @@ jobs:
       DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
       # No packages.lock.json yet, so cache the NuGet folder on the project files instead of setup-dotnet's cache.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('dotnet/**/*.csproj', 'dotnet/**/*.props', 'dotnet/**/*.targets') }}
           restore-keys: nuget-${{ runner.os }}-
       # The PackReader parity tests (FEAT-402) read the synthetic mountain; without it they are skipped, not failed.
       # Pinned to synth/v5 because fixtures/pack/synth.json was exported from that build; bump both together.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         id: synth
         with:
           path: packs/synth

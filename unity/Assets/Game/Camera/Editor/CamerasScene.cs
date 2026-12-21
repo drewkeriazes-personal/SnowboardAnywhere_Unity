@@ -5,6 +5,7 @@
 // CamerasScene.Play (run it without -quit) enters Play mode in the scene for 5 s instead and exits 0 when the ride stepped
 // and the camera followed it (RideCamera's rig made, the chase camera behind the rider and over the snow).
 using SnowboardAnywhere.Game.Cameras.Harness;
+using SnowboardAnywhere.Game.EditorTools;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -14,13 +15,12 @@ namespace SnowboardAnywhere.Game.Cameras.EditorTools
     public static class CamerasScene
     {
         public const string ScenePath = "Assets/Scenes/Cameras.unity";
-        public const string TerrainMaterial = "Assets/Spike/Terrain/SpikeTerrain.mat";
 
         [MenuItem("SnowboardAnywhere/Cameras/Build camera harness scene")]
         public static void Build()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            CameraHarness.Build(AssetDatabase.LoadAssetAtPath<Material>(TerrainMaterial));
+            CameraHarness.Build(AssetDatabase.LoadAssetAtPath<Material>(StillCapture.TerrainMaterial));
             EditorSceneManager.SaveScene(scene, ScenePath);
             Debug.Log($"CamerasScene: wrote {ScenePath}");
         }
