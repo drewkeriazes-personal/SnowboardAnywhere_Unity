@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.DualSense
             prevCrash = r.Crashed;
             // textures: rock and scree under the board (a gritty high buzz)
             double ts = 0, tw = 0;
-            bool onSnow = f.riding && r.OnGround && !r.IsOnFoot;
+            bool onSnow = f.riding && r.OnGround && !r.IsOnFoot && !r.Grinding;
             if (onSnow && r.Speed > 1)
             {
                 double v = Math.Min(1, r.Speed / 18), rock = Math.Min(1, r.Surface.Rock + 0.6 * r.Surface.Scree);

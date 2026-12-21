@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.Snow
         /// <summary>lay the board or ski lanes (<see cref="LaneCount"/> of them); `riding` = on a chair or gondola</summary>
         public void Lay(Rider r, bool riding, IReadOnlyList<ITrackLane> lanes)
         {
-            if (!r.OnGround || riding || r.Crashed > 0 || r.Unstrapped) { Gap(lanes); _lastX = double.NaN; return; }
+            if (!r.OnGround || r.Grinding || riding || r.Crashed > 0 || r.Unstrapped) { Gap(lanes); _lastX = double.NaN; return; }
             if (!double.IsNaN(_lastX) && Geom2D.Length(r.X - _lastX, r.Y - _lastY) < Step) return;
             double moved = double.IsNaN(_lastX) ? double.PositiveInfinity : Geom2D.Length(r.X - _lastX, r.Y - _lastY);
             if (moved > Jump) Gap(lanes);

@@ -25,6 +25,11 @@ namespace SnowboardAnywhere.Sim
         public const double Shoulder = 1.2, SideDeg = 35, RampDeg = 10, RunOutDeg = 12;
         /// <summary>a down part's grade: the hill's, held to this range (deg)</summary>
         public const double DownMin = 5, DownMax = 30;
+        /// <summary>
+        /// the most a hill may climb under a jib (deg): a park bench the elevation model puts a few degrees uphill is one
+        /// the cat built level, so the deck fills it; past this the feature is in the wrong place
+        /// </summary>
+        public const double UpMax = 6;
         /// <summary>a rainbow's arch over its chord (m)</summary>
         public const double Arch = 0.5;
         const double D2R = Math.PI / 180;
@@ -41,6 +46,8 @@ namespace SnowboardAnywhere.Sim
         public readonly double Stand, HalfTop;
         /// <summary>the top's height over the hill at the uphill end (m)</summary>
         public readonly double Entry;
+        /// <summary>plan distances of the top's vertices from the uphill end: its kinks, and the rainbow's arch points</summary>
+        public IReadOnlyList<double> Breaks => _s;
         public double MinX { get; }
         public double MinY { get; }
         public double MaxX { get; }
@@ -84,11 +91,11 @@ namespace SnowboardAnywhere.Sim
         /// <summary>
         /// The jib of `type` and `profile`, `length` m along itself, from its uphill end at (x, y) heading `heading`
         /// (radians clockwise from north) on a hill of `hillDeg` whose natural snow there is at `z0`; null for a length
-        /// that is not positive and finite, or a hill steeper than <see cref="DownMax"/> or uphill
+        /// that is not positive and finite, or a hill steeper than <see cref="DownMax"/> or climbing more than <see cref="UpMax"/>
         /// </summary>
         public static JibShape Build(JibType type, JibProfile profile, double length, double x, double y, double heading, double hillDeg, double z0)
         {
-            if (!(length > 0 && length < 100) || !(hillDeg >= 0 && hillDeg <= DownMax) || double.IsNaN(z0)) return null;
+            if (!(length > 0 && length < 100) || !(hillDeg >= -UpMax && hillDeg <= DownMax) || double.IsNaN(z0)) return null;
             return new JibShape(type, profile, length, x, y, heading, hillDeg, z0);
         }
 

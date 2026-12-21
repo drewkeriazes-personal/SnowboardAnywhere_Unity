@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Game.Ride
             var jib = JibShape.Build(type, profile, f.Length, f.X, f.Y, h, hill, z0);
             if (jib != null) { _jibs.Add(jib); _built.Add(f); }
             else _problems.Add(string.Format(CultureInfo.InvariantCulture,
-                "{0}: a {1} m {2} at {3:F0} m down the run on a {4:F1} deg hill does not build (no length, uphill or too steep)",
+                "{0}: a {1} m {2} at {3:F0} m down the run on a {4:F1} deg hill does not build (no length, or a hill over 6 deg up or 30 deg down)",
                 where, f.Length, type, f.At, hill));
         }
 

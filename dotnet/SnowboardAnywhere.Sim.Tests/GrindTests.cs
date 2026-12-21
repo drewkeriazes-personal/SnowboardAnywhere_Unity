@@ -23,6 +23,7 @@ namespace SnowboardAnywhere.Sim.Tests
         sealed class Run
         {
             public Rider R;
+            public IGround Ground;
             public readonly List<GrindEnded> Ends = new List<GrindEnded>();
             public readonly List<FallReason> Falls = new List<FallReason>();
             public readonly List<string> Tricks = new List<string>();
@@ -38,7 +39,7 @@ namespace SnowboardAnywhere.Sim.Tests
             r.Surface.Groomed = 1;
             r.Reset(x, y, heading);
             r.Vx = Math.Sin(heading) * speed; r.Vy = Math.Cos(heading) * speed;
-            var run = new Run { R = r };
+            var run = new Run { R = r, Ground = g };
             r.GrindEnded += e => run.Ends.Add(e);
             r.Fell += f => run.Falls.Add(f);
             r.TrickLanded += t => run.Tricks.Add(t);
@@ -81,6 +82,22 @@ namespace SnowboardAnywhere.Sim.Tests
                     j.Point(mid, 0, out double xm, out double ym);
                     Assert.That(j.TopAt(mid, out _) - (hillAt + j.Offset(xm, ym, out _, out _)), Is.EqualTo(j.Stand).Within(1e-6), "the deck under the middle");
                 }
+        }
+
+        [TestCase(-4.0, true)]
+        [TestCase(-7.0, false)]
+        [TestCase(31.0, false)]
+        public void ALittleUphillBenchIsFilledLevel(double hill, bool builds)
+        {
+            var j = Jib(profile: JibProfile.Flat, hill: hill);
+            Assert.That(j != null, Is.EqualTo(builds));
+            if (j == null) return;
+            for (double s = 0; s <= j.PlanLength; s += 0.5)
+            {
+                j.Point(s, 0, out double x, out double y);
+                Assert.That(j.Offset(x, y, out _, out _), Is.GreaterThanOrEqualTo(0), $"fills at {s} m");
+                Assert.That(j.TopAt(s, out _) - (j.Z0 - Math.Tan(hill * D) * s + j.Offset(x, y, out _, out _)), Is.EqualTo(j.StandAt(s)).Within(1e-6));
+            }
         }
 
         [Test]
@@ -305,6 +322,21 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
+        public void ARewindMidGrindPutsTheRiderBackOnTheSnow()
+        {
+            var run = Start(Jib(length: 12), 0, 8, 0, 7);
+            var rp = new Replay();
+            rp.samples.Add(new ReplaySample { t = 0, x = 0, y = 8, f = 1 });
+            rp.samples.Add(new ReplaySample { t = 0.05, x = 0, y = 8.3, f = 1 });
+            rp.t = 0.05;
+            Ride(run, 3, until: r => r.Grinding);
+            var w = new Rewind();
+            w.Frame(rp, 0.02);
+            Assert.That(w.Land(rp, run.R, run.Ground), Is.True);
+            Assert.That(run.R.Grinding, Is.False, "the put-back is on the snow");
+        }
+
+        [Test]
         public void ASpinCarriedOntoTheRailSpinsOffItAtTheSameRate()
         {
             var j = Jib(length: 6);
@@ -328,20 +360,22 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void APopOffTheRailLeavesUpward()
+        public void APopOffTheRailLeavesUpward([Values(JibProfile.Down, JibProfile.Flat)] JibProfile profile)
         {
-            var run = Start(Jib(length: 12), 0, 8, 0, 7);
-            Ride(run, 3, until: r => r.Grinding);
+            // charged on the way in and let go on the rail's first metre, where the deck under it still rises from the buried end
+            var run = Start(Jib(profile: profile, length: 12), 0, 8, 0, 7);
             var held = new Input { JumpHeld = true };
-            Ride(run, 0.3, _ => held);
-            var go = new Input { JumpReleased = true };
-            run.R.Update(DT, go);
+            Ride(run, 3, _ => held, r => r.Grinding);
+            Assert.That(run.R.Rail.S, Is.LessThan(1));
+            run.R.Jibs[0].TopAt(run.R.Rail.S, out double k);
+            double along = (run.R.Vy + k * run.R.Vz) / Math.Sqrt(1 + k * k);
+            run.R.Update(DT, new Input { JumpReleased = true });
             Assert.That(run.Ends.Single().How, Is.EqualTo(GrindExit.Pop));
-            var n = new double[3];
             Assert.That(run.R.OnGround, Is.False);
-            run.R.Jibs[0].TopAt(5, out double k);
             double off = (-k * run.R.Vy + run.R.Vz) / Math.Sqrt(1 + k * k); // the velocity away from the rail, up its normal
             Assert.That(off, Is.GreaterThan(1), "popped up off the rail");
+            // the pop goes up off the rail, not tipped by the snow under it
+            Assert.That((run.R.Vy + k * run.R.Vz) / Math.Sqrt(1 + k * k), Is.EqualTo(along).Within(0.15), "no push along the rail");
         }
 
         [Test]

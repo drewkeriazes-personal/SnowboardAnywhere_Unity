@@ -88,6 +88,17 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows abo
 5. A toast gives the press time and distance, with your best for the resort.
 6. Settings > Gameplay > Press balance: Easy, Normal, Hard or Off (the Feel presets set it too).
 
+### Rails and boxes
+
+A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.
+
+1. Ride or drop onto one with the board heading along it and you lock on. Board along it is a 50-50; spin or turn the board across it before you land on it for a boardslide. Come in 180 and you grind switch.
+2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. Settings > Gameplay > Press balance sets how hard it is (Off never tips).
+3. Ride off the end, or pop off with Space. A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off.
+4. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
+5. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line; Arcade within 0.6 m and 45 degrees.
+6. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m"). Rails ring and boxes hiss.
+
 ### Skating
 
 Hold X on the flat. The rider unclips the back foot and pushes with it, and clips back in on letting go (or at about 20 km/h, or on a slope over 20 degrees). One-footed the steer is weak, and jump, tuck, brake, squat and presses are off.
