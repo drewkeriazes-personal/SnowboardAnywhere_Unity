@@ -38,7 +38,9 @@ namespace SnowboardAnywhere.Game.Lifts
         {
             Root.transform.SetParent(parent, false);
             Markers.transform.SetParent(Root.transform, false);
-            lit = new Material(Resources.Load<Shader>("Lift"));
+            // from the asset, not the shader: it turns GPU instancing on, so a player keeps the instanced variants the
+            // carriers draw with (the build strips the ones no material asks for)
+            lit = new Material(Resources.Load<Material>("LiftLit"));
             cable = new Material(Resources.Load<Shader>("LiftUnlit"));
             cable.SetColor("_Color", new Color32(0x4a, 0x4f, 0x55, 0xff));
             ring = new Material(Resources.Load<Shader>("LiftUnlit"));

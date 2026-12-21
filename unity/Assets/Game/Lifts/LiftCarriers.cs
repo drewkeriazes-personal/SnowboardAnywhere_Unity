@@ -33,7 +33,7 @@ namespace SnowboardAnywhere.Game.Lifts
         bool subscribed;
 
         /// <param name="root">the lifts' root: its layer is the draws', and its destruction ends them</param>
-        /// <param name="material">the lifts' lit material, which gets GPU instancing on</param>
+        /// <param name="material">the lifts' lit material, GPU instancing on (Resources/LiftLit.mat, so a player has its variants)</param>
         public LiftCarriers(GameObject root, Material material)
         {
             this.root = root;
@@ -82,11 +82,12 @@ namespace SnowboardAnywhere.Game.Lifts
             foreach (var l in lines)
             {
                 if (!Drawn(l)) continue;
-                // a MeshRenderer's defaults, as the carriers had: cast and take shadows, ambient from the probes
+                // a MeshRenderer's defaults, as the carriers had: cast and take shadows, ambient and reflections from the probes
                 var rp = new RenderParams(material)
                 {
                     camera = cam, layer = root.layer, worldBounds = l.bounds, shadowCastingMode = ShadowCastingMode.On,
                     receiveShadows = true, lightProbeUsage = LightProbeUsage.BlendProbes,
+                    reflectionProbeUsage = ReflectionProbeUsage.BlendProbes,
                 };
                 LiftNetwork.CarrierRuns(l.poses.Length, l.hidden, MaxPerDraw, runs);
                 foreach (var (start, count) in runs) Graphics.RenderMeshInstanced(rp, l.mesh, 0, l.poses, count, start);
