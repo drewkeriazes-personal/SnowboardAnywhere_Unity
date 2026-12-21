@@ -14,7 +14,10 @@ namespace SnowboardAnywhere.Sim
         /// is wider than the takeoff (shots/park-755/ref: Wintersports_terrain_park_P1391, BEO_2008_Slopestyle_course)
         /// </summary>
         public double LandingWidth;
-        /// <summary>the radius (m) the top's edge rolls over before the side wall: cat-built snow has no sharp top corner</summary>
+        /// <summary>
+        /// the radius (m) the deck's and the landing's edges roll over before their skirts: cat-pushed snow has no corner
+        /// there (ref: Wintersports_terrain_park_P1391); the kicker's cut edges keep <see cref="JumpShape.KickerShoulder"/>
+        /// </summary>
         public double Shoulder;
 
         /// <summary>
@@ -27,17 +30,17 @@ namespace SnowboardAnywhere.Sim
             JumpSize.Small => new JumpSpec
             {
                 Table = 5, LipDeg = 22, LandingDeg = 28, Landing = 8, Width = 4, Transition = 6, Face = 0.3, Knuckle = 3, RunOut = 15,
-                LandingWidth = 7, Shoulder = 1.5,
+                LandingWidth = 7, Shoulder = 3,
             },
             JumpSize.Medium => new JumpSpec
             {
                 Table = 10, LipDeg = 27, LandingDeg = 31, Landing = 14, Width = 6, Transition = 10, Face = 0.5, Knuckle = 5, RunOut = 25,
-                LandingWidth = 11, Shoulder = 2,
+                LandingWidth = 11, Shoulder = 4,
             },
             _ => new JumpSpec
             {
                 Table = 16, LipDeg = 32, LandingDeg = 34, Landing = 20, Width = 8, Transition = 14, Face = 0.8, Knuckle = 7, RunOut = 35,
-                LandingWidth = 15, Shoulder = 2.5,
+                LandingWidth = 15, Shoulder = 5,
             },
         };
     }
@@ -58,6 +61,8 @@ namespace SnowboardAnywhere.Sim
         public const double KickerSideDeg = 35;
         /// <summary>the deck's and the landing's skirts: pushed snow at a groomer's grade (ref: Wintersports_terrain_park_P1391)</summary>
         public const double DeckSideDeg = 26;
+        /// <summary>the kicker's edge radius (m): shovel-cut, crisp enough to read its width (ref: Jesper-tjader-are-2013)</summary>
+        public const double KickerShoulder = 0.5;
         /// <summary>the share of the table over which the kicker's width and walls flare to the deck's: all of it, so the mound
         /// reads as one smooth teardrop from above rather than a kicker set on a box</summary>
         public const double FlareShare = 1;
@@ -239,25 +244,29 @@ namespace SnowboardAnywhere.Sim
             double fan = s > KnuckleS ? LandingFan : 0;
             double half = _kickerHalf + (_deckHalf - _kickerHalf) * b + fan * (s - KnuckleS);
             double tan = _kickerTan + (_deckTan - _kickerTan) * b;
-            double drop = Side(Math.Abs(t) - half, tan, Spec.Shoulder, out double dd, out double dk);
+            double r = KickerShoulder + (Spec.Shoulder - KickerShoulder) * b;
+            double drop = Side(Math.Abs(t) - half, tan, r, out double dd, out double dk, out double dr);
             double h = p - drop;
             if (h <= 0) return 0;
-            // the drop's change along the line: the half width and the wall's slope both flare past the lip, the landing fans
-            double hs = slope + dd * ((_deckHalf - _kickerHalf) * db + fan) - dk * (_deckTan - _kickerTan) * db, ht = -dd * Math.Sign(t);
+            // the drop's change along the line: the half width, the wall's slope and the shoulder all flare past the lip, and
+            // the landing fans
+            double hs = slope + dd * ((_deckHalf - _kickerHalf) * db + fan) - dk * (_deckTan - _kickerTan) * db
+                - dr * (Spec.Shoulder - KickerShoulder) * db;
+            double ht = -dd * Math.Sign(t);
             gx = hs * _ux + ht * _uy; gy = hs * _uy - ht * _ux;
             return h;
         }
 
         /// <summary>
         /// How far the snow drops `d` m out past the top's edge: a roll of radius `r` until it is as steep as the wall `tan`,
-        /// then the wall. Its change with d and with tan, both continuous, so the slope is smooth over the shoulder.
+        /// then the wall. Its change with d, with tan and with r, all continuous, so the slope is smooth over the shoulder.
         /// </summary>
-        static double Side(double d, double tan, double r, out double dd, out double dt)
+        static double Side(double d, double tan, double r, out double dd, out double dt, out double dr)
         {
-            dd = 0; dt = 0;
+            dd = 0; dt = 0; dr = 0;
             if (d <= 0) return 0;
-            if (d < r * tan) { dd = d / r; return d * d / (2 * r); }
-            dd = tan; dt = d - r * tan;
+            if (d < r * tan) { dd = d / r; dr = -d * d / (2 * r * r); return d * d / (2 * r); }
+            dd = tan; dt = d - r * tan; dr = -tan * tan / 2;
             return d * tan - r * tan * tan / 2;
         }
 

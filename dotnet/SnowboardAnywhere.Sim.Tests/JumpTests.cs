@@ -101,8 +101,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var spec = j.Spec;
             Assert.That(spec.LandingWidth, Is.GreaterThan(spec.Width), "the landing is wider than the takeoff");
             double s = j.LipS - 0.5 * spec.Face, top = j.Profile(s, out _), kick = Math.Tan(JumpShape.KickerSideDeg * D);
-            double d = spec.Shoulder * kick + 1, x = spec.Width / 2 + d;
-            Assert.That(j.Offset(x, s, out double gx, out _), Is.EqualTo(top - (d * kick - spec.Shoulder * kick * kick / 2)).Within(1e-9),
+            double r = JumpShape.KickerShoulder, d = r * kick + 1, x = spec.Width / 2 + d;
+            Assert.That(j.Offset(x, s, out double gx, out _), Is.EqualTo(top - (d * kick - r * kick * kick / 2)).Within(1e-9),
                 "the kicker's wall rises from its own width");
             Assert.That(gx, Is.EqualTo(-kick).Within(1e-9), "cut steep");
             double land = j.LandingS + 2, wide = spec.LandingWidth / 2 + JumpShape.LandingFan * (land - j.KnuckleS);

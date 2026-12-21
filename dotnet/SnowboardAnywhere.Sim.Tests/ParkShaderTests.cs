@@ -32,9 +32,11 @@ namespace SnowboardAnywhere.Sim.Tests
             double b = fu * fu * (3 - 2 * fu), db = 6 * fu * (1 - fu) / r[40];
             double fan = s > r[33] ? JumpShape.LandingFan : 0;
             double hw = r[5] + (r[36] - r[5]) * b + fan * (s - r[33]), kw = r[37] + (r[38] - r[37]) * b;
-            h -= Side(Math.Abs(t) - hw, kw, r[39], out double dd, out double dk);
+            double sr = JumpShape.KickerShoulder + (r[39] - JumpShape.KickerShoulder) * b;
+            h -= Side(Math.Abs(t) - hw, kw, sr, out double dd, out double dk, out double dr);
             if (h <= 0) return false;
-            double hs = along + dd * ((r[36] - r[5]) * db + fan) - dk * (r[38] - r[37]) * db, ht = -dd * Math.Sign(t);
+            double hs = along + dd * ((r[36] - r[5]) * db + fan) - (dk * (r[38] - r[37]) + dr * (r[39] - JumpShape.KickerShoulder)) * db;
+            double ht = -dd * Math.Sign(t);
             double fade = SmoothStep(0, Foot, h);
             gx = (hs * r[2] + ht * r[3]) * fade; gy = (hs * r[3] - ht * r[2]) * fade;
             double onTop = Math.Abs(t) <= hw ? 1 : 0, w = r[34];
@@ -45,12 +47,12 @@ namespace SnowboardAnywhere.Sim.Tests
             return true;
         }
 
-        static double Side(double d, double k, double r, out double dd, out double dk)
+        static double Side(double d, double k, double r, out double dd, out double dk, out double dr)
         {
-            dd = 0; dk = 0;
+            dd = 0; dk = 0; dr = 0;
             if (d <= 0) return 0;
-            if (d < r * k) { dd = d / r; return d * d / (2 * r); }
-            dd = k; dk = d - r * k;
+            if (d < r * k) { dd = d / r; dr = -d * d / (2 * r * r); return d * d / (2 * r); }
+            dd = k; dk = d - r * k; dr = -k * k / 2;
             return d * k - 0.5 * r * k * k;
         }
 

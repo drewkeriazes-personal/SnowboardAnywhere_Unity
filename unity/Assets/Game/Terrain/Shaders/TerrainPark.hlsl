@@ -11,6 +11,8 @@
 // the tilt fades in over the bottom of the built snow (m of height): the drawn foot is the 1 m mesh's, so a hard switch
 // to the exact slope along the exact foot would draw the mesh's triangles as a saw edge
 #define PARK_FOOT 0.25
+// the kicker's edge radius (m: JumpShape.KickerShoulder); the deck's is in the table
+#define PARK_KICKER_SHOULDER 0.5
 // how fast the landing widens past the knuckle (m of half width per m along: JumpShape.LandingFan)
 #define PARK_FAN 0.12
 // the groomed lane's soft edge (m)
@@ -36,13 +38,13 @@ float ParkBand(float x, float c, float w, float pix)
 }
 
 // the drop d m out past the top's edge: a roll of radius r to the wall's slope k, then the wall (JumpShape.Side); dd, dk
-// its change with d and with k
-float ParkSide(float d, float k, float r, out float dd, out float dk)
+// and dr its change with d, k and r
+float ParkSide(float d, float k, float r, out float dd, out float dk, out float dr)
 {
-    dd = 0.0; dk = 0.0;
+    dd = 0.0; dk = 0.0; dr = 0.0;
     if (d <= 0.0) return 0.0;
-    if (d < r * k) { dd = d / r; return d * d / (2.0 * r); }
-    dd = k; dk = d - r * k;
+    if (d < r * k) { dd = d / r; dr = -d * d / (2.0 * r * r); return d * d / (2.0 * r); }
+    dd = k; dk = d - r * k; dr = -0.5 * k * k;
     return d * k - 0.5 * r * k * k;
 }
 
@@ -78,10 +80,11 @@ void ParkAt(float2 p, float pix, out float2 slope, out float built, out float dy
         float b = fu * fu * (3.0 - 2.0 * fu), db = 6.0 * fu * (1.0 - fu) / ln.x;
         float fan = s > dl.y ? PARK_FAN : 0.0;
         float hw = lerp(m.y, wd.x, b) + fan * (s - dl.y), k = lerp(wd.y, wd.z, b);
-        float dd, dk;
-        h -= ParkSide(abs(t) - hw, k, wd.w, dd, dk);
+        float sr = lerp(PARK_KICKER_SHOULDER, wd.w, b), dd, dk, dr;
+        h -= ParkSide(abs(t) - hw, k, sr, dd, dk, dr);
         if (h <= 0.0) continue;
-        float hs = along + dd * ((wd.x - m.y) * db + fan) - dk * (wd.z - wd.y) * db, ht = -dd * sign(t);
+        float hs = along + dd * ((wd.x - m.y) * db + fan) - (dk * (wd.z - wd.y) + dr * (wd.w - PARK_KICKER_SHOULDER)) * db;
+        float ht = -dd * sign(t);
         float2 g = float2(hs * o.z + ht * o.w, hs * o.w - ht * o.z);
         float fk = smoothstep(0.0, PARK_FOOT, h);
         slope += g * fk;
