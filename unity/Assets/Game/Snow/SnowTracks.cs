@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Sim;
@@ -25,13 +26,17 @@ namespace SnowboardAnywhere.Game.Snow
         readonly SnowDeform deform;
         TrackLane[] lanes = Array.Empty<TrackLane>();
         readonly TrackLane[] bootLanes;
+        /// <summary>the other riders' two shared lanes and their layer, made on their first tracks</summary>
+        TrackLane[] crowdLanes = Array.Empty<TrackLane>();
+        CrowdTracks crowd;
+        readonly TrackGround snow;
         readonly Func<float, float, float> surface;
 
         /// <param name="deform">the deformation target the lanes stamp (null: none)</param>
         public SnowTracks(DemGround ground, Material material, Material stampMaterial, SnowDeform deform, Transform parent = null)
         {
             this.material = material; this.stampMaterial = stampMaterial; this.parent = parent; this.deform = deform;
-            var snow = new TrackGround(ground);
+            snow = new TrackGround(ground);
             layer = new TrackLayer(snow);
             surface = (x, z) => { var o = WorldFrame.Origin; return (float)(snow.Height(x + o.x, z + o.y) - o.z); };
             bootLanes = new[] { NewLane("boot skid tracks"), NewLane("boot skid tracks") };
@@ -72,16 +77,35 @@ namespace SnowboardAnywhere.Game.Snow
             layer.Lay(r, riding, lanes);
             foreach (var l in lanes) l.Flush();
             foreach (var l in bootLanes) l.Flush();
+            foreach (var l in crowdLanes)
+            {
+                l.Tick(dt * fillRate);
+                l.Flush();
+            }
+        }
+
+        /// <summary>the other riders' tracks this frame, round the player at (px, py) (pack metres); uploaded by the next Update</summary>
+        public void LayCrowd(IReadOnlyList<CrowdTrackWriter> riders, double px, double py)
+        {
+            if (crowd == null)
+            {
+                if (riders.Count == 0) return;
+                crowdLanes = new[] { NewLane("crowd tracks"), NewLane("crowd tracks") };
+                crowd = new CrowdTracks(snow, crowdLanes[0], crowdLanes[1]);
+            }
+            crowd.Lay(riders, px, py);
         }
 
         /// <summary>sections laid in every lane (board, ski and boot grooves)</summary>
-        public int Sections => lanes.Sum(l => l.Count) + bootLanes.Sum(l => l.Count);
+        public int Sections => lanes.Sum(l => l.Count) + bootLanes.Sum(l => l.Count) + crowdLanes.Sum(l => l.Count);
 
         /// <summary>every lane emptied: the snow as before the first track (a time trial's ghost run starts on it)</summary>
         public void Clear()
         {
             foreach (var l in lanes) l.Clear();
             foreach (var l in bootLanes) l.Clear();
+            foreach (var l in crowdLanes) l.Clear();
+            crowd?.Clear();
             layer.Clear();
         }
 
@@ -89,7 +113,9 @@ namespace SnowboardAnywhere.Game.Snow
         {
             foreach (var l in lanes) DropLane(l);
             foreach (var l in bootLanes) DropLane(l);
+            foreach (var l in crowdLanes) DropLane(l);
             lanes = Array.Empty<TrackLane>();
+            crowdLanes = Array.Empty<TrackLane>();
         }
     }
 }

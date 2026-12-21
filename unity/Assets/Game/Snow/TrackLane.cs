@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.Snow
     /// sections over the same indices, which the deformation pass draws only when they touch its window. The vertex
     /// streams are uploaded once a frame by Flush.
     /// </summary>
-    public sealed class TrackLane : ITrackLane, SnowDeform.ISource, IDisposable
+    public sealed class TrackLane : ITrackLane, ISharedTrackLane, SnowDeform.ISource, IDisposable
     {
         const int Max = TrackRing.Max, Block = 250, Blocks = (Max + Block - 1) / Block;
         static readonly int P = TrackProfile.P;
@@ -80,7 +80,7 @@ namespace SnowboardAnywhere.Game.Snow
         {
             Vector3 c = WorldFrame.ToUnity(t.X, t.Y, t.Z), gn = WorldFrame.Dir(t.NormalX, t.NormalY, t.NormalZ);
             float ax = t.AcrossX, az = t.AcrossY, half = t.HalfWidth, tilt = t.Tilt, berm = t.Berm;
-            int s = ring.Lay(t.Fill), o = s * SEC;
+            int s = ring.Lay(t.Fill), o = s * SEC, orphan = ring.Orphaned;
             sec[o] = c.x; sec[o + 1] = c.y; sec[o + 2] = c.z; sec[o + 3] = ax; sec[o + 4] = az; sec[o + 5] = half;
             sec[o + 6] = t.Depth; sec[o + 7] = tilt; sec[o + 8] = t.Ridge; sec[o + 9] = t.RidgeSide; sec[o + 10] = t.Polish;
             sec[o + 11] = gn.x; sec[o + 12] = gn.y; sec[o + 13] = gn.z; sec[o + 14] = t.Soft; sec[o + 15] = berm;
@@ -103,11 +103,26 @@ namespace SnowboardAnywhere.Game.Snow
                 }
             }
             else Array.Clear(idx, q, (P - 1) * 6);
-            // the quads at the next slot joined the section just overwritten: break them
-            int nq = (s + 1) % Max * (P - 1) * 6;
-            Array.Clear(idx, nq, (P - 1) * 6);
-            DirtyIdx(q, q + (P - 1) * 6); DirtyIdx(nq, nq + (P - 1) * 6);
+            DirtyIdx(q, q + (P - 1) * 6);
+            // the quads of the section that joined the one just overwritten would join this one: break them
+            if (orphan >= 0)
+            {
+                int nq = orphan * (P - 1) * 6;
+                Array.Clear(idx, nq, (P - 1) * 6);
+                DirtyIdx(nq, nq + (P - 1) * 6);
+            }
             SnowDeform.MarkDirty();
+        }
+
+        /// <summary>
+        /// lay a section of one of several writers sharing this lane, after <paramref name="after"/> (what this returned
+        /// for the writer's last section, or -1 to start a stroke); returns this section's count for the next call
+        /// </summary>
+        public long Add(in TrackSection t, long after)
+        {
+            ring.JoinAfter(after);
+            Add(t);
+            return ring.Laid - 1;
         }
 
         /// <summary>grow block b's bounds by section s (a fresh block starts empty)</summary>

@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using SnowboardAnywhere.Game.DualSense;
 using SnowboardAnywhere.Game.Options;
+using SnowboardAnywhere.Game.People;
 using SnowboardAnywhere.Game.Ride;
+using SnowboardAnywhere.Game.Snow;
 using SnowboardAnywhere.Game.UI;
 using SnowboardAnywhere.Game.UI.Map;
 using SnowboardAnywhere.Game.World;
@@ -172,7 +175,18 @@ namespace SnowboardAnywhere.Game.App
             if (Crowd == null) return;
             var view = _cam.transform.forward;
             Crowd.Step(dt, Session.Rider, view.x, view.z, live);
+            var tracks = _scene.Tracks;
+            if (tracks == null) return;
+            _crowdWriters.Clear();
+            foreach (var g in Crowd.Riders)
+                _crowdWriters.Add(new CrowdTrackWriter
+                {
+                    Key = g, X = g.X, Y = g.Y, Vx = g.Vx, Vy = g.Vy, Lean = g.Lean, Skis = g.Skis,
+                    Riding = g.Grounded && g.State != CrowdState.Stand,
+                });
+            tracks.LayCrowd(_crowdWriters, Session.Rider.X, Session.Rider.Y);
         }
+        readonly List<CrowdTrackWriter> _crowdWriters = new List<CrowdTrackWriter>();
         void IRideHost.MaintainPeople() => People.Maintain(Session.Rider.X, Session.Rider.Y);
     }
 }
