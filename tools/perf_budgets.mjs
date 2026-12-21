@@ -137,7 +137,14 @@ export function line(row) {
     + ` (p95 ${shown(row, 'frameMs.p95')}, p99 ${shown(row, 'frameMs.p99')}, max ${shown(row, 'frameMs.max')}, over 33 ms ${row.frameMs?.over33 ?? 'n/a'}),`
     + ` CPU main ${shown(row, 'cpuMainMs.median')} (max ${shown(row, 'cpuMainMs.max')}); ${shown(row, 'drawCalls', 0)} draw calls,`
     + ` ${shown(row, 'triangles', 0)} triangles, ${row.chunks} chunks, ${row.treesLive} trees, heap ${shown(row, 'gcUsedMB', 0)} MB,`
-    + ` used ${shown(row, 'totalUsedMB', 0)} MB${passes ? `; passes (GPU ms): ${passes}` : ''}`;
+    + ` used ${shown(row, 'totalUsedMB', 0)} MB${gcLine(row)}${passes ? `; passes (GPU ms): ${passes}` : ''}`;
+}
+
+/** The collections in the window and the slowest frame one finished in; nothing for a report from before they were counted. */
+function gcLine(row) {
+  if (!(row.gcCollections >= 0)) return '';
+  if (row.gcCollections === 0) return ', no GC';
+  return `, GC ${row.gcCollections} (frame max ${shown(row, 'gcFrameMs.max')} ms)`;
 }
 
 const ms = (v) => `${Math.round(v)} ms`;

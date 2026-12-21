@@ -46,6 +46,11 @@ def report(views=None, ride=None, **over):
 
 
 class MetricTests(unittest.TestCase):
+    def test_a_row_prints_its_collections_and_the_slowest_frame_one_ended_in(self):
+        self.assertIn(", GC 2 (frame max 14.00 ms)", call("line", row(gcCollections=2, gcFrameMs=stat(7, n=2))))
+        self.assertIn(", no GC", call("line", row(gcCollections=0, gcFrameMs=stat(0, n=0))))
+        self.assertNotIn("GC", call("line", row()), "a report from before the count")
+
     def test_reads_counts_and_dotted_times(self):
         self.assertEqual(call("metric", row(), "drawCalls"), 900)
         self.assertEqual(call("metric", row(), "gpuMs.p15"), 5.4)
@@ -198,9 +203,9 @@ class ToolTests(unittest.TestCase):
             self.assertIn(want, got.stdout)
 
     def test_check_exits_1_and_names_the_break(self):
-        got = self.run_check(report(ride=[row("ride", "tuck", triangles=2500000)]))
+        got = self.run_check(report(ride=[row("ride", "tuck", triangles=4500000)]))
         self.assertEqual(got.returncode, 1, got.stdout + got.stderr)
-        self.assertIn("BREAK ride/tuck: triangles 2500000 is over 2000000", got.stdout)
+        self.assertIn("BREAK ride/tuck: triangles 4500000 is over 4000000", got.stdout)
 
     def test_an_unknown_budget_is_a_usage_error(self):
         self.assertEqual(self.run_check(report(), "--budget", "nope").returncode, 2)

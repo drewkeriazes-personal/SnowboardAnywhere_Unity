@@ -18,12 +18,18 @@ Shader "SnowboardAnywhere/Lift"
         float _Metallic, _Smoothness;
         CBUFFER_END
         struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-        struct Varyings { float4 positionCS : SV_POSITION; float3 normalWS : NORMAL; float4 color : COLOR; float3 positionWS : TEXCOORD0; float fog : TEXCOORD1; };
+        // the instance id reaches the fragment stage, which reads the instanced carriers' ambient (SH) per instance
+        struct Varyings
+        {
+            float4 positionCS : SV_POSITION; float3 normalWS : NORMAL; float4 color : COLOR; float3 positionWS : TEXCOORD0; float fog : TEXCOORD1;
+            UNITY_VERTEX_INPUT_INSTANCE_ID
+        };
 
         Varyings Vert(Attributes v)
         {
             UNITY_SETUP_INSTANCE_ID(v);
             Varyings o;
+            UNITY_TRANSFER_INSTANCE_ID(v, o);
             o.positionWS = TransformObjectToWorld(v.positionOS);
             o.positionCS = TransformWorldToHClip(o.positionWS);
             o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -48,6 +54,7 @@ Shader "SnowboardAnywhere/Lift"
 
             half4 Frag(Varyings i) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(i);
                 InputData d = (InputData)0;
                 d.positionWS = i.positionWS;
                 d.normalWS = normalize(i.normalWS);
