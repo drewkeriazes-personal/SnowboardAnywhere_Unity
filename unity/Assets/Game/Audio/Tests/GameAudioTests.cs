@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Game.Audio.Tests
         }
 
         /// <summary>
-        /// FEAT-520: in a closed stand the tail makes left and right differ; a mono output gets their mean and a 5.1 one
+        /// In a closed stand the tail makes left and right differ; a mono output gets their mean and a 5.1 one
         /// left and right on its first two channels and the mean on the rest
         /// </summary>
         [Test]

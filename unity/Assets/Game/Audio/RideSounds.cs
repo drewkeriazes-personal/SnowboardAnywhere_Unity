@@ -10,7 +10,7 @@ namespace SnowboardAnywhere.Game.Audio
     /// U-76: plays the ride sounds (Dsp.RideAudio, the TS GameAudio port). Each Update hands this frame's `sounds` to
     /// RideAudio; the audio thread renders the Synth in OnAudioFilterRead into this AudioSource, which goes to the
     /// GameAudio mixer's SFX group. With no `sounds` set it follows the scene's RideDriver (its rider and tuck; no
-    /// lift yet). Add it anywhere: it brings its own AudioSource. The synth is stereo (the forest tail, FEAT-520): left and
+    /// lift yet). Add it anywhere: it brings its own AudioSource. The synth is stereo (the forest tail): left and
     /// right go to the first two channels, their mean to the rest, and to a mono output.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]

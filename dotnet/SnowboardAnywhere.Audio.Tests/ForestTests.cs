@@ -6,7 +6,7 @@ using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Audio.Tests
 {
-    /// <summary>FEAT-520: the forest on the rider's own sounds: the mix, the shelf, the tail and the routing, rendered offline.</summary>
+    /// <summary>The forest on the rider's own sounds: the mix, the shelf, the tail and the routing, rendered offline.</summary>
     public class ForestTests
     {
         const double SR = 48000;
