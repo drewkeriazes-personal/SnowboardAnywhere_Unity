@@ -153,5 +153,56 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.AreEqual("ride a little first", ReplayViewer.Blocked(false, false, false, 20));
             Assert.IsNull(ReplayViewer.Blocked(false, false, false, 21));
         }
+
+        [Test]
+        public void IAndOMarkTheTakeAtTheViewersTime()
+        {
+            var r = Recording();
+            var v = Opened(r);
+            Assert.That((v.TakeIn, v.TakeOut, v.TakeSpan), Is.EqualTo(((double?)null, (double?)null, ((double, double)?)null)));
+            v.Frame(r, 0, new ReplayKeys { MarkIn = true });
+            Assert.AreEqual(30, v.TakeIn.Value, 1e-9, "the in at the viewer's time");
+            Assert.Null(v.TakeSpan, "no out yet");
+            v.Frame(r, 2, new ReplayKeys { MarkIn = true });
+            Assert.AreEqual(32, v.TakeIn.Value, 1e-9, "a second I moves the in, after the clock steps");
+            v.Frame(r, 3, new ReplayKeys { MarkOut = true });
+            Assert.That(v.TakeSpan.Value.From, Is.EqualTo(32).Within(1e-9));
+            Assert.That(v.TakeSpan.Value.To, Is.EqualTo(35).Within(1e-9));
+        }
+
+        [Test]
+        public void ATakeUnderASecondOrMarkedBackwardsIsRefused()
+        {
+            var r = Recording();
+            var v = Opened(r);
+            v.Frame(r, 0, new ReplayKeys { MarkIn = true });
+            v.Frame(r, 0.5, new ReplayKeys { MarkOut = true });
+            Assert.Null(v.TakeSpan, "half a second");
+            v.Frame(r, 0.5, new ReplayKeys { MarkOut = true });
+            Assert.NotNull(v.TakeSpan, "a second exactly");
+            v.Frame(r, 5, new ReplayKeys { MarkIn = true });
+            Assert.Null(v.TakeSpan, "the out before the in: refused, not swapped");
+        }
+
+        [Test]
+        public void TheMarksOutliveClosingTheViewer()
+        {
+            var r = Recording();
+            var v = Opened(r);
+            v.Frame(r, 0, new ReplayKeys { MarkIn = true });
+            v.Frame(r, 4, new ReplayKeys { MarkOut = true });
+            v.Close();
+            v.Open(r, null);
+            Assert.That(v.TakeSpan.Value.To - v.TakeSpan.Value.From, Is.EqualTo(4).Within(1e-9));
+        }
+
+        [Test]
+        public void LAsksForTheSave()
+        {
+            var r = Recording();
+            var v = Opened(r);
+            Assert.AreEqual(ReplayChange.SaveTake, v.Frame(r, 0, new ReplayKeys { SaveTake = true }));
+            Assert.AreEqual(ReplayChange.None, v.Frame(r, 0, default));
+        }
     }
 }

@@ -65,6 +65,13 @@ namespace SnowboardAnywhere.Game.UI
             ["Safety orange"] = Outfit("#ff7a00", "#111827", "#ffffff", "#111827", "#ff7a00"),
             ["Snow day"] = Outfit("#eef1f4", "#b8a27a", "#1a1a1a", "#2b2b2b", "#1a1a1a"),
         };
+        /// <summary>
+        /// the preset <paramref name="outfit"/> is, matched on the preset's own colours (an outfit carries more, its model
+        /// among them), else Classic red: the name a saved menu take wears (TS devSaves.saveTake)
+        /// </summary>
+        public static string PresetName(Dictionary<string, object> outfit) =>
+            OUTFIT_PRESETS.FirstOrDefault(p => outfit != null
+                && p.Value.All(kv => outfit.TryGetValue(kv.Key, out var v) && v as string == kv.Value)).Key ?? "Classic red";
         static Dictionary<string, string> Outfit(string jacket, string pants, string helmet, string board, string gloves) =>
             new Dictionary<string, string> { ["jacket"] = jacket, ["pants"] = pants, ["helmet"] = helmet, ["board"] = board, ["gloves"] = gloves };
         /// <summary>

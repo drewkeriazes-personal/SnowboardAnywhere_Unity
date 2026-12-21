@@ -36,7 +36,12 @@ namespace SnowboardAnywhere.Game.DualSense
         {
             var d = DualSenseService.Device;
             GUILayout.Label($"DualSense: {DualSenseService.Status}");
-            if (d == null) { GUILayout.Label("Plug it in by USB, or pair it over Bluetooth (Windows Settings > Bluetooth), then wait a moment."); return; }
+            if (d == null)
+            {
+                GUILayout.Label("Plug it in by USB, or pair it over Bluetooth (Settings > Bluetooth on Windows, "
+                    + "System Settings > Bluetooth on a Mac), then wait a moment.");
+                return;
+            }
             GUILayout.Label($"{(d.Bluetooth ? "Bluetooth" : "USB")}, rumble {(d.VibrationV2 ? "v2 (firmware 2.21+)" : "compatible")}, {d.Reports} reports, {(d.Live ? "live" : "SILENT")}{(d.SendError != "" ? $", write error: {d.SendError}" : "")}");
 
             GUILayout.Label("Rumble (1 s)");

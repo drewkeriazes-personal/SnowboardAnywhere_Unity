@@ -86,6 +86,8 @@ namespace SnowboardAnywhere.Game.Riding
         public Material RiderBoard => _view.Rig.mats[(int)RiderRig.M.Board];
         /// <summary>the Outrun bursts (the monsters' snow, the eat's confetti, the yeti's exit cloud)</summary>
         public PuffRing Puffs => _vfx.Puffs.Ring;
+        /// <summary>the player's drawn body (the ghosts have their own)</summary>
+        public RiderView PlayerView => _view;
         /// <summary>the time trial's gates, route and ghost (null if they failed to build)</summary>
         public TrialWorld Trial { get; private set; }
         /// <summary>the boundary rope the out of bounds dice read (null: the pack has none, or the props failed to build)</summary>
@@ -355,6 +357,7 @@ namespace SnowboardAnywhere.Game.Riding
                 Bumps = new PackBumps(Session.Ground), Ground = Session.Ground, Steps = _prints.steps,
             };
             _view.OnPlant = p => _prints.prints.Add(p, Session.Rider.Sink);
+            ApplyLead();
             Driver.EyeSource = _view.Eye;
             Driver.BumpAbsorb = _view.Absorb;
             ShowRider(false);
@@ -377,6 +380,9 @@ namespace SnowboardAnywhere.Game.Riding
                 return ChaseCamera.Close;
             }
         }
+
+        /// <summary>-lead's knobs on the player's body (TS tunes only the session's view); the ghosts keep the defaults</summary>
+        void ApplyLead() => _view.SetLead(Knobs("lead", _options.Lead, LeadTune.Parse, LeadTune.Default));
 
         /// <summary>U-59: the ride camera on the driver, run by <see cref="LateFrame"/>; U-58: the goggle lens on it</summary>
         void BuildCamera()
@@ -536,15 +542,11 @@ namespace SnowboardAnywhere.Game.Riding
             LiftFrame(view, dt, fx, fy);
             var passed = _props?.Maintain(dt, fx, fy, rx, ry, view != RideView.Menu);
             if (passed != null) LandmarkPassed?.Invoke(passed.name); // TS RideFrame: the HUD toasts its name
-            var (cx, cy, _) = WorldFrame.ToPack(_cam.transform.position);
-            // shortcut: no prefetch point ahead of the rider, the cells stream round the focus and the camera, #399
-            Rocks.Update(fx, fy, cx, cy);
+            StreamAhead(dt, fx, fy);
             GrowSnow(dt);
             ApplyDaySnow();
             // boulder tops fill three times faster than the slopes; the caps lean to the lee of the snowfall's wind
             Rocks.SetSnow(Math.Min(1, _snowCover * 3), _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
-            Shrubs.NearRadius = Trees.NearRadius;
-            Shrubs.Update(cx, cy, fx, fy);
         }
 
         /// <summary>the chase sounds' listener at the camera, once every camera (the ride's, the eat's) has moved</summary>
@@ -553,14 +555,6 @@ namespace SnowboardAnywhere.Game.Riding
             if (_chase == null) return; // before the sounds are built
             var cam = _cam.transform;
             _chase.Listen(WorldFrame.ToPack(cam.position), WorldFrame.DirToPack(cam.forward), WorldFrame.DirToPack(cam.up));
-        }
-
-        /// <summary>the streaming focus (TS RideFrame fx, fy): the rider, or the camera when it is off the rider</summary>
-        (double x, double y) Focus(bool onCamera)
-        {
-            if (!onCamera) return (Session.Rider.X, Session.Rider.Y);
-            var (x, y, _) = WorldFrame.ToPack(_cam.transform.position);
-            return (x, y);
         }
 
         /// <summary>TS RiderView.update on the render pose, drawn for first person in the first person and helmet cams (U-60)</summary>

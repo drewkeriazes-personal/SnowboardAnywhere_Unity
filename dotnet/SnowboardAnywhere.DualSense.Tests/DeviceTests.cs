@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 
 namespace SnowboardAnywhere.Game.DualSense.Tests
@@ -8,13 +9,13 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
     {
         sealed class FakeHid : IHidDevice
         {
-            public bool bt; public ushort product = DualSenseReports.DUALSENSE; public byte[] firmware;
+            public bool bt; public ushort product = DualSenseReports.DUALSENSE; public byte[] firmware; public int? outputLength;
             public readonly List<byte[]> writes = new List<byte[]>();
             public readonly List<byte> features = new List<byte>();
             public bool disposed;
             public ushort ProductId => product;
             public bool Bluetooth => bt;
-            public int OutputLength => bt ? 547 : 48;
+            public int OutputLength => outputLength ?? (bt ? 547 : 48);
             public int Read(byte[] buffer) => -1;
             public bool Write(byte[] report) { writes.Add(report); return true; }
             public byte[] GetFeature(byte id) { features.Add(id); return id == 0x20 ? firmware : null; }
@@ -81,6 +82,39 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
                 uint crc = DualSenseReports.Crc32(head, 0, 75);
                 Assert.That(System.BitConverter.ToUInt32(w, 74), Is.EqualTo(crc), "CRC after id + 73 bytes");
             }
+        }
+
+        [Test]
+        public void WithNoOutputLengthReportsGoOutAtTheirOwnSizeAndTheCrcIsTheSame()
+        {
+            // macOS (MacHid) takes each report at its own size; the CRC covers the same bytes as the padded Windows report
+            var padded = new FakeHid { bt = true };
+            var natural = new FakeHid { bt = true, outputLength = 0 };
+            foreach (var hid in new[] { padded, natural })
+            {
+                var d = Open(hid);
+                d.Flush(); now = 30; d.SetRumble(1, 1); d.Flush(); now = 0;
+            }
+            Assert.That(natural.writes.Count, Is.EqualTo(2));
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.That(natural.writes[i].Length, Is.EqualTo(78));
+                Assert.That(natural.writes[i][0], Is.EqualTo(0x31));
+                Assert.That(natural.writes[i], Is.EqualTo(padded.writes[i].Take(78).ToArray()));
+            }
+            var usb = new FakeHid { outputLength = 0 };
+            Open(usb).Flush();
+            Assert.That(usb.writes[0].Length, Is.EqualTo(48));
+            Assert.That(usb.writes[0][0], Is.EqualTo(0x02));
+        }
+
+        [Test]
+        public void MacTransportBluetoothIsAPrefix()
+        {
+            Assert.That(MacHid.IsBluetooth("Bluetooth"), Is.True);
+            Assert.That(MacHid.IsBluetooth("Bluetooth Low Energy"), Is.True);
+            Assert.That(MacHid.IsBluetooth("USB"), Is.False);
+            Assert.That(MacHid.IsBluetooth(null), Is.False);
         }
 
         [Test]

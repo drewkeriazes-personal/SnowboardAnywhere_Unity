@@ -29,6 +29,10 @@ namespace SnowboardAnywhere.Game.UI
         public static string CameraName(ReplayCamera c) =>
             c == ReplayCamera.Trackside ? "trackside" : c == ReplayCamera.Free ? "free" : "follow";
 
+        /// <summary>-debug: the take's marks, seconds into the recording (null: not set)</summary>
+        public static string Take(double? markIn, double? markOut) =>
+            $"Main menu take: I in {(markIn is double a ? Clock(a) : "-")} · O out {(markOut is double b ? Clock(b) : "-")} · L save";
+
         public static string Keys(IKeyLabels k, bool usingPad, ReplayCamera cam, double hour)
         {
             string c = CameraName(cam);

@@ -1,20 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using SnowboardAnywhere.Game.World;
 
 namespace SnowboardAnywhere.Game.Trees
 {
     /// <summary>
-    /// U-44: the tree cells round the camera, built off the main thread by <see cref="TreeGenerator"/> the way TS Vegetation
-    /// streams them: every cell within <see cref="Reach"/> m with its detected crowns, and the stand's stems at
-    /// <see cref="Forest"/> density in cells within <see cref="StemReach"/> m (kept until <see cref="StemHyst"/> m farther, so a
-    /// cell does not regenerate at each crossing). U-45 draws <see cref="Cells"/> and listens to <see cref="CellReady"/> and
-    /// <see cref="CellDropped"/>.
+    /// U-44: the tree cells round the streaming focus and the look-ahead point, built off the main thread by
+    /// <see cref="TreeGenerator"/> the way TS Vegetation streams them: every cell within <see cref="Reach"/> m with its
+    /// detected crowns, and the stand's stems at <see cref="Forest"/> density in cells within <see cref="StemReach"/> m (kept
+    /// until <see cref="StemHyst"/> m farther, so a cell does not regenerate at each crossing). U-45 draws
+    /// <see cref="Cells"/> and listens to <see cref="CellReady"/> and <see cref="CellDropped"/>.
     /// </summary>
     public sealed partial class TreeStream
     {
         public readonly TreeGenerator Generator;
-        /// <summary>m from the camera: the far edge cells load to (TS High: 9000 + the 700 m tail + 250 m ahead), where the stems stop (1500 + 1000), their hysteresis</summary>
+        /// <summary>
+        /// m from the nearer stream point: the far edge cells load to (TS High: 9000 + the 700 m tail + 250 m ahead), where
+        /// the stems stop (1500 + 1000), their hysteresis
+        /// </summary>
         public double Reach = 9950, StemReach = 2500, StemHyst = 250;
         /// <summary>the Forest setting (TS setStandDensity): the share of the stand density drawn as stems, 0..1</summary>
         public double Forest = 1;
@@ -46,17 +50,21 @@ namespace SnowboardAnywhere.Game.Trees
             all = new List<(int, int)>(generator.Cells());
         }
 
-        /// <summary>per frame, with the camera in pack metres: start the builds the camera now asks for, hand over the finished ones, drop the cells out of reach</summary>
-        public void Update(double camX, double camY)
+        /// <summary>
+        /// per frame, with the focus (x, y) and the look-ahead point (pack m): start the builds now in reach of either, hand
+        /// over the finished ones, drop the cells out of reach of both
+        /// </summary>
+        public void Update(double x, double y, double aheadX, double aheadY)
         {
             var inst = Generator.Pack.Meta.Instances;
             if (inst == null) return; // a pack with no instances: no cells
             double cs = inst.CellSize;
+            double Near(double minX, double minY, double size) =>
+                Math.Min(RecordCells.SquareDistance(minX, minY, size, x, y), RecordCells.SquareDistance(minX, minY, size, aheadX, aheadY));
             foreach (var (cx, cy) in all)
             {
                 double minX = inst.MinX + cx * cs, minY = inst.MinY + cy * cs;
-                double dx = Math.Max(0, Math.Max(minX - camX, camX - minX - cs)), dy = Math.Max(0, Math.Max(minY - camY, camY - minY - cs));
-                double d = Math.Sqrt(dx * dx + dy * dy);
+                double d = Near(minX, minY, cs);
                 var key = (cx, cy);
                 bool have = asked.TryGetValue(key, out var held);
                 if (d > Reach) continue;
@@ -86,8 +94,7 @@ namespace SnowboardAnywhere.Game.Trees
             foreach (var kv in cells)
             {
                 var c = kv.Value;
-                double dx = Math.Max(0, Math.Max(c.MinX - camX, camX - c.MinX - c.Size)), dy = Math.Max(0, Math.Max(c.MinY - camY, camY - c.MinY - c.Size));
-                if (Math.Sqrt(dx * dx + dy * dy) > Reach + StemHyst) scratch.Add(kv.Key);
+                if (Near(c.MinX, c.MinY, c.Size) > Reach + StemHyst) scratch.Add(kv.Key);
             }
             foreach (var key in scratch) { CellDropped?.Invoke(cells[key]); cells.Remove(key); asked.Remove(key); }
         }

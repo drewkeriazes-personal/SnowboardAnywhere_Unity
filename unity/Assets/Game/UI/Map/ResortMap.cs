@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -58,7 +59,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         public ResortMap(PackReader pack, Func<double, double, double> ground, Func<HeightSet, bool> tilesIn)
         {
             this.pack = pack; this.ground = ground; this.tilesIn = tilesIn;
-            raster = new MapRaster(pack);
+            raster = new MapRaster(pack, RunOptions.Current.DebugHud); // TS map.setDebug(debugHud), once per session
             view = new MapViewport(raster.grid);
             controls = new FlatMapControls(view, pack.Meta.Bounds);
             el = new VisualElement { name = "map-full", focusable = true };
