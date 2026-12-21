@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// </summary>
         double treeThump { get; }
         /// <summary>
-        /// FEAT-520: the 10 m canopy score where you hear from, 0..1 (TreeRenderer.Canopy, the camera's, eased as the
+        /// The 10 m canopy score where you hear from, 0..1 (TreeRenderer.Canopy, the camera's, eased as the
         /// light reads it); with the rider's own canopy it sets how much forest the rider's sounds get (ForestMix.Stand)
         /// </summary>
         double listenerCanopy { get; }

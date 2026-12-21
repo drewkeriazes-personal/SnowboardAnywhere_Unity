@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
     /// playback rate through resonant bands into a tanh shaper; the stone scrape under them; the powder rumble (triangle)
     /// and the lift hum (sawtooth through a low-pass). The main thread writes `p` (the AudioParam values, float as WebAudio keeps them)
     /// and queues one-shot voices; the audio thread calls Render. Output is the sfx bus before its volume, which the
-    /// Audio Mixer's SFX group applies. Beyond TS (FEAT-520), the rider's own sounds (every layer but the wind, the
+    /// Audio Mixer's SFX group applies. Beyond TS, the rider's own sounds (every layer but the wind, the
     /// scrapes, the stone, the rumble, and the one-shots not routed past) go through the self bus, `forest`; the wind,
     /// the lift hum and routed one-shots go straight out. With the forest off left and right are TS's mono mix.
     /// </summary>
@@ -246,7 +246,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public double arg, freq, dur, gain, q, sweep, offset, loopStart;
         /// <summary>the frame it was played on (RideAudio's frame count), for the parity tests</summary>
         public int frame;
-        /// <summary>FEAT-520: on the self bus; off it, the pan (-1 left .. 1 right) and the share sent to the tail</summary>
+        /// <summary>On the self bus; off it, the pan (-1 left .. 1 right) and the share sent to the tail</summary>
         public bool self = true;
         public double pan, send;
 

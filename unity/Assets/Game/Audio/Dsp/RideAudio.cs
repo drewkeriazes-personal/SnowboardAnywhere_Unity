@@ -9,7 +9,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
     /// params. Runs on the main thread once a frame. Every random draw happens in TS's order from one `random` source,
     /// so a seeded run draws what TS draws; TS's setTimeout one-shots wait in a queue that Update runs before the frame,
     /// as the browser fires timers between frames. Music (the jukebox and playlists, U-77) and the Outrun chase sounds
-    /// are not here. Beyond TS (FEAT-520): the forest's shelf and tail on the rider's own sounds (`Forest`, ForestMix);
+    /// are not here. Beyond TS: the forest's shelf and tail on the rider's own sounds (`Forest`, ForestMix);
     /// the chimes, the ghost-pass whoosh and the tree puff go out past that bus.
     /// </summary>
     public sealed class RideAudio
@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             finally { route = was; }
         }
 
-        /// <summary>FEAT-520: the forest's shelf and tail on the rider's own sounds; off, left and right are TS's mono mix</summary>
+        /// <summary>The forest's shelf and tail on the rider's own sounds; off, left and right are TS's mono mix</summary>
         public bool Forest
         {
             get => synth.forest.Params[ForestBus.On] > 0.5f;
