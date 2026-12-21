@@ -26,6 +26,8 @@ namespace SnowboardAnywhere.Game.App
         readonly PackStream _stream;
         readonly ScreenStill _still;
         readonly MenuStillKeep _keep;
+        /// <summary>the menu went live last frame and no still is kept under this key: keep this frame's</summary>
+        bool _keepNext;
         readonly Func<string> _quality;
         /// <summary>seconds on the shot (from the menu going live)</summary>
         double _t;
@@ -71,6 +73,17 @@ namespace SnowboardAnywhere.Game.App
             Menu.SetStill(MenuStillKeep.Load(shown));
         }
 
+        /// <summary>
+        /// the still for the next load, on the first frame after the menu went live: the shot's own conditions, no ghost in
+        /// frame, once per key, since the save costs one more render
+        /// </summary>
+        void KeepStill()
+        {
+            if (!_keepNext) return;
+            _keepNext = false;
+            if (_scene.HeldConditions != null && !Ghosts.AnyInView(_cam)) _keep.Save(_cam, _quality());
+        }
+
         public void Enter()
         {
             Ghosts.visible = true;
@@ -106,10 +119,9 @@ namespace SnowboardAnywhere.Game.App
                 ShotFromStart();
                 PlaceEye();
                 Ghosts.Restart(_cam);
-                // this frame is what the still shows: keep it for the next load (the shot's own conditions, no ghost in frame),
-                // once per key, since the save costs one more render
-                if (_keep != null && _scene.HeldConditions != null && _keep.Kept(_quality()) == null && !Ghosts.AnyInView(_cam))
-                    _keep.Save(_cam, _quality());
+                // keep the next frame for the next load (the still is this view): a render on this frame drew the arch's
+                // emissive snow yellow in a player, where the frame after draws it as the screen does
+                _keepNext = _keep != null && _keep.Kept(_quality()) == null;
                 Menu.SetReady();
                 Load.Add("stream until settled", SimReadyMs);
                 LiveMs = Load.NowMs;
@@ -120,6 +132,7 @@ namespace SnowboardAnywhere.Game.App
             }
             _t += dt;
             PlaceEye();
+            KeepStill();
             Ghosts.Update(dt);
             _still?.Frame(_t, "Menu", $", {Ghosts.shown} of {Ghosts.count} ghosts out");
         }
