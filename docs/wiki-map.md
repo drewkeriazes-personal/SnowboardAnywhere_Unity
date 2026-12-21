@@ -6,6 +6,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - What to read, in order: `docs/HANDOFF.md#Read order`
 - Picking up a card with this repo's commands: `docs/HANDOFF.md#Picking up a card`
 - Where the port stands, the open Phase 8 cards and register rows: `docs/HANDOFF.md#Where the port stands`
+- What the game does for a player, every key and setting (the README is the one-page summary): `docs/game-guide.md#Settings`
 
 ## Sim (physics, plain C#, double precision)
 - Package root: `unity/Packages/com.snowboardanywhere.sim/Runtime/`, built outside Unity by `dotnet/SnowboardAnywhere.Sim/SnowboardAnywhere.Sim.csproj`

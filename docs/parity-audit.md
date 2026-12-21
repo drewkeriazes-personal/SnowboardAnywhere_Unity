@@ -140,7 +140,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | Apple Silicon Mac zip, Open Anyway | done, not run on a Mac | `Build.cs` (`.Mac`), `package.mjs`, `PLAY.md` | #68, #261 |
 | Build a zip (`npm run package`) | changed | `node tools/release/package.mjs` on Drew's PC (`docs/dev/releases.md`) | #68 |
 | Releases by hand from the Actions tab | done | `.github/workflows/release-build.yml` (one run), copied to drewkeriazes/releases | #353, #71, #396 |
-| From source: `npm install`, `npm run dev` | changed | Open `unity/` in the Editor or build with `Build.Windows` (`docs/dev/setup.md`, `README.md` > Play) | #379 |
+| From source: `npm install`, `npm run dev` | changed | Open `unity/` in the Editor or build with `Build.Windows` (`docs/dev/setup.md`, `README.md` > Develop) | #379 |
 | `?pack=vail`, `?pack=synth` | changed | Command-line options with the same names (`G/Options/GameOptions.cs`, `docs/dev/command-line.md`); section 4 | #64 |
 | "No resorts yet" screen with the resort list | done | `FirstRun.cs`; `FirstRunTests`; still `firstrun/firstrun-online.png` | #123 |
 | Sign-in is optional; a guest plays everything | done | `G/Accounts/Accounts.cs`; `AccountTests.UnavailableAccountIsAGuestThatSaysWhy` | #62 |
@@ -179,7 +179,7 @@ The TS `README.md` outside its Controls section, one row per feature.
 | `docs/developer-guide.md` | changed | An index of `docs/dev/*.md` | |
 | `docs/HANDOFF.md` | changed | Rewritten for the port: the read order, picking up a card, where the port stands, the open Phase 8 cards and register rows; the TS handoff stays in the TS repo | #72 |
 | Board and `docs/README.md` links | done | `BOARD.md` still has TS steps | #319 |
-| `game/public/music/README.md` | changed | Music comes from the user's music folder (`README.md:17`); the dead link is gone from `README.md` > More | #379 |
+| `game/public/music/README.md` | changed | Music comes from the user's music folder (`docs/game-guide.md` > Music); the dead link is gone from `README.md` > More | #379 |
 
 ## 3. README features: controls and controllers
 

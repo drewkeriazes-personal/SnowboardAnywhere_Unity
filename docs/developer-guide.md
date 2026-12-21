@@ -1,6 +1,6 @@
 # Developer guide
 
-The detail behind the top-level README, one page per area under [dev/](dev/): setup, the C# conventions,
+The detail behind the top-level README, one page per area under [dev/](dev/). What the game does for a player, every key and setting, is the [game guide](game-guide.md). Here: setup, the C# conventions,
 each system's code and tools, tests, CI, releases, and the TS game's reference. The pipeline that builds resort packs is in
 [MapPacker-SnowboardAnywhere](https://github.com/drewkeriazes-personal/MapPacker-SnowboardAnywhere) (EPIC-16). Process docs: [HANDOFF.md](HANDOFF.md)
 (start here: the read order, picking up a card, where the port stands), [BOARD.md](BOARD.md) (kanban), [workspace-and-sessions.md](workspace-and-sessions.md)

@@ -2,8 +2,6 @@
 
 The short version for riders. No coding and nothing to install. This is the native Unity game; the browser version's guide is [PLAY.md in the TS repo](https://github.com/drewkeriazes-personal/SnowboardAnywhere/blob/main/PLAY.md).
 
-> **Port in progress.** The Unity game is still being built (EPIC-19). You can ride the resorts in free ride, time trials and Outrun; some things from the browser game are not in yet (you can't ride the lifts).
-
 ## Windows
 
 Windows 10 or 11, 64-bit. You need about 1 GB of free space and, the first time, an internet connection.
@@ -54,7 +52,7 @@ No internet on that computer? Copy a resort folder from a computer that has it (
 | R | | restart |
 | Esc | Options / Start | pause and settings |
 
-Plug in a PlayStation or Xbox controller before starting the game. **Controls** on the main menu shows every key and button and lets you change them. The browser game's full list is in the [README](README.md#controls); a few of its rows (riding a lift with E) are not in the Unity build yet.
+Plug in a PlayStation or Xbox controller before starting the game. **Controls** on the main menu shows every key and button and lets you change them. The full list is in the [README](README.md#controls), and every feature in the [game guide](docs/game-guide.md).
 
 ## Troubleshooting
 
