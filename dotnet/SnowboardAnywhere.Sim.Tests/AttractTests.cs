@@ -119,5 +119,19 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(t.replay.samples.Select(s => s.t), Is.EqualTo(new[] { 0, 0.5 }));
             Assert.That(new AttractGhost(t, "f").localTime(0.75), Is.EqualTo(0.25));
         }
+
+        [Test]
+        public void ATakeOfASpanKeepsItsSamplesWithTimesFromItsIn()
+        {
+            var rec = new Replay();
+            foreach (double t in new[] { 9.95, 10.0, 10.05, 11.0, 11.05 }) rec.samples.Add(new ReplaySample { t = t, x = t * 2, f = 1 });
+            var take = AttractTake.Of(rec, 10.0, 11.0, "synth", "ski", "goofy", "Neon 90s");
+            Assert.That(take.replay.samples.Select(s => s.t), Is.EqualTo(new[] { 0, 0.05, 1 }), "the span's ends kept, times from 0");
+            Assert.That(take.replay.samples[1].x, Is.EqualTo(20.1).Within(1e-9), "the pose itself untouched");
+            Assert.That(rec.samples[2].t, Is.EqualTo(10.05), "the recording untouched");
+            var back = AttractTake.parse(take.ToJson());
+            Assert.That((back.pack, back.discipline, back.stance, back.outfit), Is.EqualTo(("synth", "ski", "goofy", "Neon 90s")));
+            Assert.That(back.replay.samples.Count, Is.EqualTo(3), "it reads back as a menu take");
+        }
     }
 }

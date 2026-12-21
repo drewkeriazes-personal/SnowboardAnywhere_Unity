@@ -47,6 +47,9 @@ namespace SnowboardAnywhere.Game.UI
         readonly IGround _ground;
         readonly List<Ghost> _ghosts = new List<Ghost>();
         readonly Plane[] _planes = new Plane[6];
+        readonly List<string> _presets = new List<string>(Settings.OUTFIT_PRESETS.Keys);
+        /// <summary>the body the last Dress picked (null before one)</summary>
+        RiderLook _look;
         Camera _cam;
         double _t;
         int _frame;
@@ -56,33 +59,40 @@ namespace SnowboardAnywhere.Game.UI
         {
             _ground = ground;
             _root = new GameObject("Attract ghosts").transform;
-            var presets = new List<string>(Settings.OUTFIT_PRESETS.Keys);
-            for (int i = 0; i < takes.Count; i++)
+            foreach (var t in takes) Add(t);
+        }
+
+        /// <summary>
+        /// one more take's rider, hidden until the next <see cref="Restart"/> fits its window (TS add: the replay viewer's
+        /// saved take rides behind the menu at once), on the body the last <see cref="Dress"/> picked
+        /// </summary>
+        public void Add(AttractGhost ghost)
+        {
+            int i = _ghosts.Count;
+            var take = ghost.take;
+            var rider = new SimRider(_ground, null)
             {
-                var take = takes[i].take;
-                var rider = new SimRider(ground, null)
-                {
-                    Discipline = take.discipline == "ski" ? Discipline.Ski : Discipline.Board, Goofy = take.stance == "goofy",
-                };
-                var mats = Materials();
-                var view = new RiderView(_root, mats) { Ragdoll = false, Cloth = false }; // the backdrop is far from the camera
-                view.Group.name = $"Ghost {i} ({takes[i].file})";
-                // an unknown outfit picks a preset by the ghost's place, as TS's build
-                if (!Settings.OUTFIT_PRESETS.TryGetValue(take.outfit ?? "", out var o))
-                    o = Settings.OUTFIT_PRESETS[presets[i % presets.Count]];
-                view.SetOutfit(o["jacket"], o["pants"], o["helmet"], o["board"], o["gloves"]);
-                view.Group.gameObject.SetActive(false);
-                _ghosts.Add(new Ghost { Take = takes[i], Rider = rider, View = view, Mats = mats });
-            }
+                Discipline = take.discipline == "ski" ? Discipline.Ski : Discipline.Board, Goofy = take.stance == "goofy",
+            };
+            var mats = Materials();
+            var view = new RiderView(_root, mats) { Ragdoll = false, Cloth = false }; // the backdrop is far from the camera
+            view.Group.name = $"Ghost {i} ({ghost.file})";
+            // an unknown outfit picks a preset by the ghost's place, as TS's build
+            if (!Settings.OUTFIT_PRESETS.TryGetValue(take.outfit ?? "", out var o))
+                o = Settings.OUTFIT_PRESETS[_presets[i % _presets.Count]];
+            view.SetOutfit(o["jacket"], o["pants"], o["helmet"], o["board"], o["gloves"]);
+            if (_look != null) view.SetLook(_look);
+            view.Group.gameObject.SetActive(false);
+            _ghosts.Add(new Ghost { Take = ghost, Rider = rider, View = view, Mats = mats });
         }
 
         /// <summary>the ghosts ride on the body the player picked in Settings > Rider > Outfit > Rider model, in their own outfits</summary>
         public void Dress(Settings s)
         {
-            var look = RiderLook.Default.WithModel(RiderLook.FromOutfit(s.obj("outfit")).Model);
+            _look = RiderLook.Default.WithModel(RiderLook.FromOutfit(s.obj("outfit")).Model);
             foreach (var g in _ghosts)
             {
-                g.View.SetLook(look);
+                g.View.SetLook(_look);
                 // a new look is a new rig with every renderer on and casting: set the LOD and shadows again on the next pose
                 g.Lod = -1;
                 g.Shadow = true;

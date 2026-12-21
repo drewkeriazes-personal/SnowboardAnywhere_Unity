@@ -7,8 +7,8 @@ namespace SnowboardAnywhere.Game.UI.Map
     /// <summary>
     /// The 2D map's base image on the CPU, as TS ResortMap draws its offscreen canvas: a flat #dfe7f2, or the hillshade once
     /// its height set is in, then water, roads, buildings, runs by difficulty, the lifts (red, a dot at each end) and the
-    /// landmarks' gold diamonds (their names are labels over the image). Port of game/src/ui/ResortMap.ts (the base canvas);
-    /// the debug under-stroke is not ported.
+    /// landmarks' gold diamonds (their names are labels over the image). With <c>mogulStrokes</c> (-debug) the runs that
+    /// score as mogul fields get an orange under-stroke. Port of game/src/ui/ResortMap.ts (the base canvas).
     /// </summary>
     public sealed class BaseMap
     {
@@ -16,6 +16,9 @@ namespace SnowboardAnywhere.Game.UI.Map
         static readonly Rgba Water = Rgba.Hex(0x7fb3e6), Building = Rgba.Hex(0x6b5e4f);
         static readonly Rgba Road = new Rgba(90, 90, 100, 140), Unrated = Rgba.Hex(0x888888);
         static readonly Rgba LandmarkGold = Rgba.Hex(0xe8b931), LandmarkEdge = Rgba.Hex(0x3a2b20);
+        static readonly Rgba MogulOrange = Rgba.Hex(0xf97316);
+        /// <summary>the least mogul score a run needs for the under-stroke</summary>
+        public const double MogulStrokeFrom = 0.3;
         /// <summary>a landmark diamond's half diagonal and its edge, base px</summary>
         const double DiamondHalf = 5, DiamondEdge = 1.5;
         static readonly Dictionary<string, Rgba> RunColors = new Dictionary<string, Rgba>
@@ -31,12 +34,15 @@ namespace SnowboardAnywhere.Game.UI.Map
 
         readonly Features _features;
         readonly IReadOnlyList<(double X, double Y)> _landmarks;
+        readonly bool _mogulStrokes;
 
         /// <param name="landmarks">the landmarks' points, pack metres (each a diamond)</param>
-        public BaseMap(Box bounds, Features features, IReadOnlyList<(double X, double Y)> landmarks)
+        /// <param name="mogulStrokes">under-stroke the mogul runs in orange, wider for a higher score (a dev view)</param>
+        public BaseMap(Box bounds, Features features, IReadOnlyList<(double X, double Y)> landmarks, bool mogulStrokes = false)
         {
             _features = features;
             _landmarks = landmarks;
+            _mogulStrokes = mogulStrokes;
             Canvas = new MapCanvas(MapGrid.Over(bounds));
             Canvas.Clear(Paper);
             DrawFeatures();
@@ -88,10 +94,16 @@ namespace SnowboardAnywhere.Game.UI.Map
             foreach (var w in f.Water) Canvas.Fill(w.Points, Water);
             foreach (var r in f.Roads) Canvas.Stroke(r.Points, 1, Road);
             foreach (var b in f.Buildings) Canvas.Fill(b.Points, Building);
+            if (_mogulStrokes)
+                foreach (var r in f.Runs)
+                {
+                    double score = r.MogulScore ?? 0;
+                    if (score >= MogulStrokeFrom) Canvas.Stroke(r.Points, RunWidth(r) + 2 + 3 * score, MogulOrange);
+                }
             foreach (var r in f.Runs)
             {
                 var c = RunColors.TryGetValue(r.Difficulty ?? "intermediate", out var k) ? k : Unrated;
-                Canvas.Stroke(r.Points, r.Difficulty == "advanced" || r.Difficulty == "expert" ? 1.6 : 2.2, c);
+                Canvas.Stroke(r.Points, RunWidth(r), c);
             }
             foreach (var l in f.Lifts)
             {
@@ -105,6 +117,8 @@ namespace SnowboardAnywhere.Game.UI.Map
             }
             foreach (var (x, y) in _landmarks) Diamond(x, y);
         }
+
+        static double RunWidth(RunFeature r) => r.Difficulty == "advanced" || r.Difficulty == "expert" ? 1.6 : 2.2;
 
         void Diamond(double x, double y)
         {

@@ -52,5 +52,12 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.AreEqual("[0] play · [14][15] scrub · [4] [5] speed · [3] camera (follow) · [2] hide · [1] close",
                 ReplayBarText.Keys(new Glyphs(), true, ReplayCamera.Follow, 12));
         }
+
+        [Test]
+        public void TheTakeLineShowsTheMarks()
+        {
+            Assert.AreEqual("Main menu take: I in - · O out - · L save", ReplayBarText.Take(null, null));
+            Assert.AreEqual("Main menu take: I in 0:03 · O out 1:10 · L save", ReplayBarText.Take(3.4, 70));
+        }
     }
 }

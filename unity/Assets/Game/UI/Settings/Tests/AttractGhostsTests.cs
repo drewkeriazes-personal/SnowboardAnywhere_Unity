@@ -111,6 +111,21 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.True(Wears(board, "#15171c"), "an unknown outfit picks the preset by its place, as TS: All black for the 2nd");
         }
 
+        [UnityTest]
+        public IEnumerator AnAddedTakeRidesAfterTheNextRestart()
+        {
+            var g = Ghosts(Take("board", "regular", "Classic red"));
+            g.Restart(Cam(-30));
+            g.Add(Take("ski", "goofy", "Neon 90s"));
+            Assert.AreEqual(2, g.count);
+            Assert.False(g.View(1).Group.gameObject.activeSelf, "hidden until a restart fits its window");
+            g.Restart(Cam(-30));
+            g.Update(0.6);
+            yield return null;
+            Assert.AreEqual(2, g.shown, "the saved take rides with the others");
+            Assert.True(Drawn(g.View(1), "ski left") && Wears(g.View(1), "#d6ff00"), "in its own gear and outfit");
+        }
+
         [Test]
         public void FadesWhereItsWindowStartsInFrame()
         {

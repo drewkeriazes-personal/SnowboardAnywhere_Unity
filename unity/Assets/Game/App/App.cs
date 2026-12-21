@@ -159,6 +159,7 @@ namespace SnowboardAnywhere.Game.App
                 _settings = new SettingsFlow(Settings, _profile, _panel, Scene, _menu.Menu, _screens, Rides);
                 _settings.OutfitApplied = () => Ghosts?.Dress(Settings);
                 Ghosts?.Dress(Settings);
+                Rides.Replays.TakeSaved += take => Ghosts?.Add(take); // -debug's L: the new take rides behind the menu at once
                 _menu.Menu.el.Add(_picker.el);
                 MountAccount();
                 _releases = new ReleaseToasts(_profile.Packs, _screens.Toasts, _profile.Saves, () => PackSlug, SwitchResort);

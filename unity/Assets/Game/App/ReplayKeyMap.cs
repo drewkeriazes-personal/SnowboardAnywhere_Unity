@@ -7,7 +7,8 @@ namespace SnowboardAnywhere.Game.App
     /// <summary>The replay viewer's fixed keys and pad buttons (TS ReplayState.update reads raw codes, not the keymap).</summary>
     public static class ReplayKeyMap
     {
-        public static ReplayKeys From(in DeviceSnapshot d)
+        /// <param name="takeKeys">-debug: I, O and L mark and save a menu take</param>
+        public static ReplayKeys From(in DeviceSnapshot d, bool takeKeys = false)
         {
             bool right = d.KeyHeld(DeviceKey.Right) || d.PadHeld(PAD.RIGHT);
             bool left = d.KeyHeld(DeviceKey.Left) || d.PadHeld(PAD.LEFT);
@@ -24,6 +25,9 @@ namespace SnowboardAnywhere.Game.App
                 ZoomIn = d.KeyPressed(DeviceKey.Equals),
                 Earlier = d.KeyPressed(DeviceKey.Comma),
                 Later = d.KeyPressed(DeviceKey.Period),
+                MarkIn = takeKeys && d.KeyPressed(DeviceKey.I),
+                MarkOut = takeKeys && d.KeyPressed(DeviceKey.O),
+                SaveTake = takeKeys && d.KeyPressed(DeviceKey.L),
             };
         }
     }
