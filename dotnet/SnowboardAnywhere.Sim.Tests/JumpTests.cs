@@ -1,0 +1,300 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using static SnowboardAnywhere.Sim.Tests.Plane;
+
+namespace SnowboardAnywhere.Sim.Tests
+{
+    /// <summary>
+    /// The park jumps as a terrain edit: the built shape (exact, flush with the hill, packed-snow sides), the edits' sum and
+    /// tilt, a rider clearing each size at its clear speed onto the landing, casing and knuckling landing harder, and the
+    /// test line laid down a run.
+    /// </summary>
+    public class JumpTests
+    {
+        
+        
+        
+        
+        static readonly JumpSize[] Sizes = { JumpSize.Small, JumpSize.Medium, JumpSize.Large };
+        const double Hill = 15;
+
+        static JumpShape Jump(JumpSize size, double hill = Hill) => JumpShape.Build(size, 0, 0, 0, hill);
+
+        static ParkPlane On(JumpShape j, double hill = Hill)
+        {
+            var g = ParkPlane.Falling(hill);
+            g.Edits = new TerrainEdits();
+            g.Edits.Add(j);
+            return g;
+        }
+
+        [Test]
+        public void TheShapeIsExactAndEndsFlushWithTheHill([ValueSource(nameof(Sizes))] JumpSize size)
+        {
+            var j = Jump(size);
+            var spec = JumpSpec.For(size);
+            double tanHill = Math.Tan(Hill * D);
+            Assert.That(j, Is.Not.Null);
+            for (double s = -5; s <= j.EndS + 5; s += 0.05)
+                Assert.That(j.Profile(s, out _), Is.GreaterThanOrEqualTo(0), $"fill only at {s}");
+            Assert.That(j.Profile(j.EndS - 1e-6, out _), Is.LessThan(1e-4), "the run-out meets the hill");
+            Assert.That(j.Profile(j.LipS - 1e-6, out double lip) - tanHill * (j.LipS - 1e-6), Is.GreaterThan(0));
+            Assert.That(Math.Atan(lip - tanHill) / D, Is.EqualTo(spec.LipDeg).Within(1e-6), "the lip leaves at its angle");
+            j.Profile((j.LandingS + j.RunOutS) / 2, out double landing);
+            Assert.That(Math.Atan(tanHill - landing) / D, Is.EqualTo(spec.LandingDeg).Within(1e-6), "the landing's angle");
+            j.Profile((j.LipS + j.KnuckleS) / 2, out double table);
+            Assert.That(Math.Atan(tanHill - table) / D, Is.EqualTo(j.TableDeg).Within(1e-6), "the table's grade");
+            Assert.That(j.TableDeg, Is.InRange(0, Hill), "level to the hill's grade");
+            Assert.That(j.KnuckleS - j.LipS, Is.EqualTo(spec.Table).Within(1e-9), "the table");
+            Assert.That(j.LandingLength, Is.GreaterThanOrEqualTo(JumpShape.MinLandingShare * spec.Landing));
+            Assert.That(j.LipSpeedTo(j.LandingS), Is.LessThan(j.ClearSpeed), "the sweet spot is past the knuckle");
+            TestContext.WriteLine($"{size}: lip {j.LipHeight:F2} m, table at {j.TableDeg:F1} deg, landing {j.LandingLength:F1} m, " +
+                $"{j.EndS:F0} m long, knuckle at {j.LipSpeedTo(j.LandingS):F1} m/s, sweet at {j.ClearSpeed:F1} m/s");
+        }
+
+        [Test]
+        public void TheOffsetsSlopeIsItsGradient([ValueSource(nameof(Sizes))] JumpSize size)
+        {
+            var j = JumpShape.Build(size, 10, -5, 0.6, Hill);
+            var rng = new Random(7);
+            const double e = 1e-5;
+            int n = 0;
+            while (n < 400)
+            {
+                double s = rng.NextDouble() * j.EndS, t = (rng.NextDouble() - 0.5) * (j.Spec.Width + 12);
+                if (new[] { j.LipS, j.KnuckleS, j.LandingS, j.RunOutS }.Any(k => Math.Abs(s - k) < 0.01)) continue; // creases
+                if (Math.Abs(Math.Abs(t) - j.Spec.Width / 2) < 0.01) continue;
+                double ux = Math.Sin(j.Heading), uy = Math.Cos(j.Heading), x = j.X + ux * s + uy * t, y = j.Y + uy * s - ux * t;
+                double h = j.Offset(x, y, out double gx, out double gy);
+                if (h < 0.01) continue; // the foot of a side wall
+                double nx = (j.Offset(x + e, y, out _, out _) - j.Offset(x - e, y, out _, out _)) / (2 * e);
+                double ny = (j.Offset(x, y + e, out _, out _) - j.Offset(x, y - e, out _, out _)) / (2 * e);
+                Assert.That(gx, Is.EqualTo(nx).Within(1e-5), $"x slope at s {s:F2}, t {t:F2}");
+                Assert.That(gy, Is.EqualTo(ny).Within(1e-5), $"y slope at s {s:F2}, t {t:F2}");
+                n++;
+            }
+        }
+
+        [Test]
+        public void TheSidesArePackedSnowAndNeverDigIn()
+        {
+            var j = Jump(JumpSize.Medium);
+            double s = (j.LipS + j.KnuckleS) / 2, top = j.Profile(s, out _), half = j.Spec.Width / 2, tan = Math.Tan(JumpShape.SideDeg * D);
+            Assert.That(j.Offset(half - 0.5, s, out _, out _), Is.EqualTo(top).Within(1e-12), "the flat top");
+            Assert.That(j.Offset(half + 1, s, out double gx, out _), Is.EqualTo(top - tan).Within(1e-12), "one metre down the side");
+            Assert.That(gx, Is.EqualTo(-tan).Within(1e-12), "the side's slope across the line");
+            Assert.That(j.Offset(-(half + 1), s, out double gx2, out _), Is.EqualTo(top - tan).Within(1e-12));
+            Assert.That(gx2, Is.EqualTo(tan).Within(1e-12));
+            Assert.That(j.Offset(half + top / tan + 1, s, out gx, out double gy), Is.EqualTo(0), "past the foot: the hill's own snow");
+            Assert.That((gx, gy), Is.EqualTo((0.0, 0.0)));
+        }
+
+        [Test]
+        public void AHillTooFlatOrTooSteepGetsNoJump()
+        {
+            Assert.That(Jump(JumpSize.Large, 3), Is.Null, "3 deg: no room for the landing");
+            Assert.That(Jump(JumpSize.Small, 30), Is.Null, "30 deg: steeper than the landing");
+            Assert.That(Jump(JumpSize.Small, double.NaN), Is.Null);
+        }
+
+        [Test]
+        public void EditsSumOnlyInsideTheirBoxAndReadNaNAsOff()
+        {
+            var edits = new TerrainEdits();
+            Assert.That(edits.At(0, 0, out double gx, out double gy), Is.EqualTo(0), "empty");
+            var j = Jump(JumpSize.Small);
+            edits.Add(j);
+            Assert.That(edits.At(double.NaN, 5, out gx, out gy), Is.EqualTo(0));
+            Assert.That((gx, gy), Is.EqualTo((0.0, 0.0)));
+            Assert.That(edits.At(j.MaxX + 1, 5), Is.EqualTo(0), "outside the box");
+            double s = j.LipS - 0.5;
+            Assert.That(edits.At(0, s, out _, out gy), Is.EqualTo(j.Profile(s, out double slope)));
+            Assert.That(gy, Is.EqualTo(slope), "the line runs north here");
+            edits.Add(Jump(JumpSize.Small));
+            Assert.That(edits.At(0, s), Is.EqualTo(2 * j.Profile(s, out _)).Within(1e-12), "two edits add");
+        }
+
+        [Test]
+        public void TiltIsTheNormalOfTheEditedSurface()
+        {
+            var j = Jump(JumpSize.Medium);
+            var g = On(j);
+            double tanHill = Math.Tan(Hill * D);
+            foreach (double s in new[] { -2, 3, j.LipS - 0.2, j.KnuckleS + 1, (j.LandingS + j.RunOutS) / 2, j.EndS + 1 })
+            {
+                var n = g.groundNormal(0, s);
+                j.Profile(s, out double slope);
+                double gy = slope - tanHill, l = Geom2D.Length(gy, 1);
+                Assert.That(n[0], Is.EqualTo(0).Within(1e-12));
+                Assert.That(n[1], Is.EqualTo(-gy / l).Within(1e-12), $"at s {s}");
+                Assert.That(n[2], Is.EqualTo(1 / l).Within(1e-12), $"at s {s}");
+            }
+        }
+
+        /// <summary>
+        /// A pack's ground: no edits and an empty set ride the same numbers, bit for bit (every trace's ground has none);
+        /// a jump adds its offset to the height and tilts the natural normal by its slope. Needs packs/synth.
+        /// </summary>
+        [Test]
+        public void APacksGroundAddsTheEditsAndTiltsItsNormal()
+        {
+            var pack = SnowboardAnywhere.Pack.PackReader.Load(Synth.Dir());
+            pack.LoadAllTiles();
+            var g = new DemGround(pack);
+            double x0 = pack.Meta.StartX, y0 = pack.Meta.StartY;
+            var j = JumpShape.Build(JumpSize.Medium, x0, y0, 0.3, Hill);
+            var pts = Enumerable.Range(0, 60).Select(i =>
+            {
+                j.PointAt((i + 0.5) * 0.9 * j.EndS / 60, out double x, out double y); // short of the flush end
+                double side = (i % 3 - 1) * 1.5; // the middle and either half of the top
+                return (x: x + Math.Cos(j.Heading) * side, y: y - Math.Sin(j.Heading) * side);
+            }).ToArray();
+            var plain = pts.Select(p => (h: g.groundHeight(p.x, p.y), n: g.groundNormal(p.x, p.y))).ToArray();
+            g.edits = new TerrainEdits();
+            for (int i = 0; i < pts.Length; i++)
+            {
+                Assert.That(g.groundHeight(pts[i].x, pts[i].y), Is.EqualTo(plain[i].h), "an empty set");
+                Assert.That(g.groundNormal(pts[i].x, pts[i].y), Is.EqualTo(plain[i].n), "an empty set");
+            }
+            g.edits.Add(j);
+            int on = 0;
+            for (int i = 0; i < pts.Length; i++)
+            {
+                double off = j.Offset(pts[i].x, pts[i].y, out _, out _);
+                if (off > 0) on++;
+                Assert.That(g.groundHeight(pts[i].x, pts[i].y), Is.EqualTo(plain[i].h + off).Within(1e-9));
+                Assert.That(g.groundNormal(pts[i].x, pts[i].y), Is.EqualTo(g.edits.Tilt(pts[i].x, pts[i].y, (double[])plain[i].n.Clone())));
+            }
+            Assert.That(on, Is.EqualTo(pts.Length), "every point is on the jump");
+        }
+
+        sealed class JumpRun
+        {
+            public double TakeoffS = double.NaN, LandS = double.NaN, LipSpeed = double.NaN, Shock;
+            public LandingQuality? Quality;
+            public bool Crashed;
+        }
+
+        /// <summary>ride from 10 m up the run-in at `v0` (m/s along the line, groomed, no input) until the run-out ends</summary>
+        static JumpRun Ride(JumpShape j, IGround g, double v0)
+        {
+            j.PointAt(-10, out double x, out double y);
+            var r = new Rider(g, null) { PressMode = PressMode.Off };
+            r.Surface.Groomed = 1;
+            r.Reset(x, y, j.Heading);
+            r.Z = g.groundHeight(x, y);
+            r.Vx = Math.Sin(j.Heading) * v0; r.Vy = Math.Cos(j.Heading) * v0;
+            var n = g.groundNormal(x, y);
+            r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
+            var run = new JumpRun();
+            r.Landed += l => run.Quality ??= l.Quality;
+            var inp = input();
+            bool wasOn = true;
+            for (double t = 0; t < 10; t += DT)
+            {
+                r.Update(DT, inp);
+                double s = (r.X - j.X) * Math.Sin(j.Heading) + (r.Y - j.Y) * Math.Cos(j.Heading);
+                if (r.OnGround && s < j.LipS && double.IsNaN(run.TakeoffS)) run.LipSpeed = Geom2D.Length(r.Vx, r.Vy);
+                if (wasOn && !r.OnGround && double.IsNaN(run.TakeoffS)) run.TakeoffS = s;
+                if (!wasOn && r.OnGround && double.IsNaN(run.LandS)) { run.LandS = s; run.Shock = r.LandingShock; }
+                run.Crashed |= r.Crashed > 0;
+                wasOn = r.OnGround;
+                if (s > j.EndS + 5) break;
+            }
+            return run;
+        }
+
+        /// <summary>the run-in speed that reaches the lip at `lip` m/s (friction and drag on the ramp found by riding it)</summary>
+        static JumpRun RideAt(JumpShape j, IGround g, double lip)
+        {
+            double v0 = Math.Sqrt(lip * lip + 2 * 9.81 * j.LipHeight);
+            JumpRun run = null;
+            for (int i = 0; i < 8; i++)
+            {
+                run = Ride(j, g, v0);
+                if (Math.Abs(run.LipSpeed - lip) < 0.02 * lip) break;
+                v0 *= lip / run.LipSpeed;
+            }
+            return run;
+        }
+
+        [Test]
+        public void ACleanRunClearsEachJumpOntoItsLanding([ValueSource(nameof(Sizes))] JumpSize size)
+        {
+            var j = Jump(size);
+            var run = RideAt(j, On(j), j.ClearSpeed);
+            TestContext.WriteLine($"{size}: lip {run.LipSpeed:F2} m/s (clear {j.ClearSpeed:F2}), " +
+                $"off at {run.TakeoffS:F2} (lip {j.LipS:F2}), " +
+                $"down at {run.LandS:F2} (landing {j.LandingS:F2} to {j.RunOutS:F2}), shock {run.Shock:F2}, {run.Quality}");
+            Assert.That(run.TakeoffS, Is.InRange(j.LipS - 0.5, j.LipS + 0.5), "leaves at the lip, not before");
+            Assert.That(run.LandS, Is.InRange(j.LandingS, j.RunOutS), "down on the landing");
+            Assert.That(run.Quality, Is.EqualTo(LandingQuality.Clean));
+            Assert.That(run.Crashed, Is.False);
+        }
+
+        /// <summary>
+        /// A little short comes down on the table's last quarter (casing) or the top tenth of the knuckle's roll, both
+        /// flatter than the landing, so more of the fall goes into the snow. Past the roll's middle it is already steep and
+        /// lands as soft as the sweet spot. On a small table the lip sends you up only about 3 m/s, so the difference is small.
+        /// </summary>
+        [Test]
+        public void CasingOrKnucklingLandsHarderThanTheSlope([ValueSource(nameof(Sizes))] JumpSize size)
+        {
+            var j = Jump(size);
+            var g = On(j);
+            double onTable = j.KnuckleS - j.Spec.Table / 4, onKnuckle = j.KnuckleS + (j.LandingS - j.KnuckleS) / 10;
+            JumpRun clean = RideAt(j, g, j.ClearSpeed), cased = RideAt(j, g, j.LipSpeedTo(onTable));
+            JumpRun knuckle = RideAt(j, g, j.LipSpeedTo(onKnuckle));
+            TestContext.WriteLine($"{size}: clean {clean.Shock:F2} at {clean.LandS:F1}, " +
+                $"knuckle {knuckle.Shock:F2} at {knuckle.LandS:F1}, " +
+                $"cased {cased.Shock:F2} at {cased.LandS:F1} (table {j.LipS:F1} to {j.KnuckleS:F1}, landing from {j.LandingS:F1})");
+            Assert.That(cased.LandS, Is.InRange(j.LipS, j.KnuckleS), "short comes down on the table");
+            Assert.That(knuckle.LandS, Is.InRange(j.KnuckleS, j.LandingS), "just short comes down on the knuckle");
+            double margin = size == JumpSize.Small ? 0 : 0.1;
+            Assert.That(cased.Shock, Is.GreaterThan(clean.Shock + margin), "casing the table is a harder landing");
+            Assert.That(knuckle.Shock, Is.GreaterThan(clean.Shock + margin), "the knuckle is a harder landing");
+        }
+
+        static readonly double[][] StraightRun = Enumerable.Range(0, 61).Select(i => new[] { 0.0, i * 10.0 }).ToArray();
+
+        [Test]
+        public void TheTestLineLaysSmallMediumLargeDownARun()
+        {
+            var g = ParkPlane.Falling(Hill);
+            var jumps = JumpLine.Along(g, StraightRun, Sizes);
+            Assert.That(jumps.Select(j => j.Size), Is.EqualTo(Sizes));
+            Assert.That(jumps[0].Y, Is.EqualTo(JumpLine.FirstRunIn).Within(1e-9));
+            for (int i = 1; i < jumps.Count; i++)
+                Assert.That(jumps[i].Y, Is.EqualTo(jumps[i - 1].Y + jumps[i - 1].EndS + JumpLine.Gap).Within(1e-9), "a gap between jumps");
+            foreach (var j in jumps)
+            {
+                Assert.That(j.HillDeg, Is.EqualTo(Hill).Within(1e-9));
+                Assert.That(j.Heading, Is.EqualTo(0).Within(1e-12), "down the run");
+            }
+        }
+
+        [Test]
+        public void TheTestLineSkipsFlatSteepMogulsAndBends()
+        {
+            double t = Math.Tan(Hill * D);
+            // flat for the first 200 m, then the hill
+            var flatTop = new ParkPlane((x, y) => y < 200 ? -0.02 * y : -4 - t * (y - 200), (x, y) => (0, y < 200 ? -0.02 : -t));
+            var first = JumpLine.Along(flatTop, StraightRun, JumpSize.Small)[0];
+            Assert.That(first.Y, Is.GreaterThanOrEqualTo(200 - 1), "not on the flat");
+            Assert.That(JumpLine.Along(ParkPlane.Falling(30), StraightRun, Sizes), Is.Empty, "too steep everywhere");
+
+            var bumpy = ParkPlane.Falling(Hill);
+            bumpy.Moguls = (x, y) => y > 50 && y < 250 ? 0.3 : 0;
+            Assert.That(JumpLine.Along(bumpy, StraightRun, JumpSize.Small)[0].Y, Is.GreaterThanOrEqualTo(250), "not over the moguls");
+
+            // 70 m north, then 30 deg east of it, still downhill: the first spot's jump would run across the bend
+            double e = Math.Sin(30 * D), n = Math.Cos(30 * D);
+            var bent = new List<double[]> { new[] { 0.0, 0 }, new[] { 0.0, 70 } };
+            bent.AddRange(Enumerable.Range(1, 40).Select(i => new[] { e * i * 10, 70 + n * i * 10 }));
+            var after = JumpLine.Along(ParkPlane.Falling(18), bent, JumpSize.Small)[0];
+            Assert.That(after.Heading, Is.EqualTo(30 * D).Within(1e-9), "laid after the bend, along the new leg");
+        }
+    }
+}

@@ -7,9 +7,10 @@ namespace SnowboardAnywhere.Sim
     /// A pack's ground as the physics reads it (TS Pack.groundHeight, terrainHeight, height, mogulAmp, groundNormal): the
     /// DEM from the finest loaded set, plus the baked tree lines' trench (FEAT-333) and the mogul bumps (FEAT-059, the
     /// moguls set and the worn lines), normals by central differences of that at the finest resolution, the surface mask
-    /// and the exposure the terrain draws, and the tree wells (FEAT-216) when <see cref="wells"/> is set, as TS Pack.wells;
-    /// it is the wells' <see cref="IWellGround"/> too (fall line and groomed share). Not yet: bridge decks (registered by
-    /// render modules, U-29), and the coarse-fallback counts.
+    /// and the exposure the terrain draws, and the tree wells (FEAT-216) when <see cref="wells"/> is set, as TS Pack.wells,
+    /// and the park's built shapes when <see cref="edits"/> is (not in the exposure: a kicker is no rock ridge); it is the
+    /// wells' <see cref="IWellGround"/> too (fall line and groomed share). Not yet: bridge decks (registered by render
+    /// modules, U-29), and the coarse-fallback counts.
     /// </summary>
     public sealed class DemGround : IGround, IWellGround
     {
@@ -25,6 +26,8 @@ namespace SnowboardAnywhere.Sim
         public readonly MogulShape mogulShape;
         /// <summary>FEAT-216: the tree wells near the rider (m, &lt;= 0, added to terrainHeight); null: none</summary>
         public TreeWells wells;
+        /// <summary>the shapes built into the snow (park jumps), added to terrainHeight with their exact slope; null: none</summary>
+        public TerrainEdits edits;
 
         readonly double[] mogTmp = new double[4], fallTmp = new double[2], lineTmp = new double[1], coverTmp = new double[4], maskTmp = new double[4];
         readonly Func<double, double, double> baseFn;
@@ -105,8 +108,12 @@ namespace SnowboardAnywhere.Sim
             return bumps ? g + bumpAt(x, y) : g;
         }
 
-        /// <summary>DEM plus the trench, the bumps and the tree wells, ignoring bridges; independent of render LOD</summary>
-        public double terrainHeight(double x, double y) => pack.DemHeight(x, y) + trenchAt(x, y) + bumpAt(x, y) + (wells != null ? wells.at(x, y) : 0);
+        /// <summary>DEM plus the trench, the bumps, the tree wells and the edits, ignoring bridges; independent of render LOD</summary>
+        public double terrainHeight(double x, double y) => edits != null ? naturalHeight(x, y) + edits.At(x, y) : naturalHeight(x, y);
+
+        /// <summary>the snow before anything is built on it: DEM, trench, bumps and tree wells</summary>
+        double naturalHeight(double x, double y) =>
+            pack.DemHeight(x, y) + trenchAt(x, y) + bumpAt(x, y) + (wells != null ? wells.at(x, y) : 0);
 
         /// <summary>the mask's groomed share (TS pack.mask.sample's channel 2), 0 without a mask</summary>
         public double groomedAt(double x, double y) => pack.Mask != null ? pack.Mask.Sample(x, y, maskTmp)[2] : 0;
@@ -117,12 +124,12 @@ namespace SnowboardAnywhere.Sim
         {
             o ??= new double[3];
             double d = Math.Max(0.5, pack.FinestRes(x, y));
-            double hl = terrainHeight(x - d, y), hr = terrainHeight(x + d, y);
-            double hd = terrainHeight(x, y - d), hu = terrainHeight(x, y + d);
+            double hl = naturalHeight(x - d, y), hr = naturalHeight(x + d, y);
+            double hd = naturalHeight(x, y - d), hu = naturalHeight(x, y + d);
             double nx = -(hr - hl) / (2 * d), ny = -(hu - hd) / (2 * d), nz = 1;
             double len = Geom2D.Length(nx, ny, nz);
             o[0] = nx / len; o[1] = ny / len; o[2] = nz / len;
-            return o;
+            return edits != null ? edits.Tilt(x, y, o) : o;
         }
 
         public double[] maskSample(double x, double y, double[] o) => pack.Mask?.Sample(x, y, o);

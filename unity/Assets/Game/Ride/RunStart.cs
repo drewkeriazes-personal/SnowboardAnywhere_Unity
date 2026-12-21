@@ -23,6 +23,8 @@ namespace SnowboardAnywhere.Game.Ride
         public double Heading { get; }
         /// <summary>the run is groomed: the snow under the rider until the first step reads the mask</summary>
         public bool Groomed { get; }
+        /// <summary>the chain's horizontal length, metres</summary>
+        public double Length { get; }
 
         RunStart(List<double[]> points, bool groomed)
         {
@@ -31,6 +33,22 @@ namespace SnowboardAnywhere.Game.Ride
             if (dl == 0) dl = 1;
             X = points[0][0] - dx / dl * Back; Y = points[0][1] - dy / dl * Back;
             Heading = Math.Atan2(dx / dl, dy / dl);
+            for (int i = 1; i < points.Count; i++)
+                Length += Geom2D.Length(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+        }
+
+        /// <summary>the named run whose downhill chain is longest, or null when the pack has no named run</summary>
+        public static RunStart Longest(Features f)
+        {
+            RunStart best = null;
+            var seen = new HashSet<string>();
+            foreach (var r in f.Runs)
+            {
+                if (string.IsNullOrEmpty(r.Name) || !seen.Add(r.Name)) continue;
+                var run = Find(f, r.Name);
+                if (run != null && (best == null || run.Length > best.Length)) best = run;
+            }
+            return best;
         }
 
         /// <summary>null when the pack has no run of that name</summary>

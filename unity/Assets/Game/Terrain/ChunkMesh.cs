@@ -117,6 +117,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// Terrain.build): the tree lines' trench in every height on chunks of 2 m and finer, the bumps in the vertex
         /// heights only (normals from the surface without them), and the shader's mogul inputs on chunks up to 16 m. With
         /// `wells` (U-48, TerrainWells.Drawn): the tree wells in every height, normals included (TS tilts them in the shader).
+        /// With `edits`: the park's built shapes the same way, so the exposure terms never read a kicker as a ridge.
         /// With `tracks`, on chunks of <see cref="TerrainTracks.MaxRes"/> m and finer: the old tracks' inputs. With `exposure`:
         /// the ridge and talus terms, from the heights without the wells (TS tilts the wells in the shader, so its exposure
         /// never sees them), and the mogul field's rock factor from the exposure's rock, as TS. With `cover` and no mask: the
@@ -124,11 +125,11 @@ namespace SnowboardAnywhere.Game.Terrain
         /// </summary>
         public static void Build(Output o, HeightSet[] sets, MaskSet mask, double zMin, double minX, double minY, double res, int level,
             TerrainMoguls moguls = null, TreeWells wells = null, TerrainTracks tracks = null, TerrainExposure exposure = null,
-            CoverSet cover = null)
+            CoverSet cover = null, TerrainEdits edits = null)
         {
             const int b = N + 3;
             var bare = bareBorder ??= new double[b * b];
-            var hb = wells != null ? border ??= new double[b * b] : bare;
+            var hb = wells != null || edits != null ? border ??= new double[b * b] : bare;
             bool geo = moguls != null && moguls.Any && res <= DemGround.MOGUL_MAX_RES;
             DemGround g = geo ? moguls.Local : null;
             for (int j = -1; j <= N + 1; j++)
@@ -137,7 +138,7 @@ namespace SnowboardAnywhere.Game.Terrain
                     double x = minX + i * res, y = minY + j * res;
                     int k = (j + 1) * b + i + 1;
                     bare[k] = Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0);
-                    if (wells != null) hb[k] = bare[k] + wells.at(x, y);
+                    if (hb != bare) hb[k] = bare[k] + (wells != null ? wells.at(x, y) : 0) + (edits != null ? edits.At(x, y) : 0);
                 }
             double H(int i, int j) => hb[(j + 1) * b + i + 1];
 

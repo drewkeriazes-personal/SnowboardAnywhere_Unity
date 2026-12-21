@@ -214,6 +214,9 @@ namespace SnowboardAnywhere.Game.Terrain
         /// </summary>
         public void SetTrees(ITreeSource trees) => Tree.SetTrees(trees);
 
+        /// <summary><see cref="TerrainQuadtree.SetEdits"/></summary>
+        public void SetEdits(TerrainEdits edits) => Tree.SetEdits(edits);
+
         /// <summary>TS `?debug=moguls` (BUG-062): tint the amplitude, green where the bumps are in the geometry, red where
         /// the shader alone draws them, faint magenta on chunks too coarse for either (a global, so every terrain material)</summary>
         public static void SetMogulDebug(bool on) => Shader.SetGlobalFloat("_DebugMoguls", on ? 1 : 0);

@@ -43,6 +43,7 @@ SnowboardAnywhere.exe -pack vail -spot china-bowl-north-rim/southwest -weather c
 | `-time` | now, or 0 to 24 | live | now, or the hour 0 to 24 (16.5 is 4:30 pm): the sun and the snow take it (BUG-084); none: the setting |
 | `-weather` | clear, off, cirrus, few, scattered, broken, overcast, flurries, storm | live | the cloud cover, over the setting (FEAT-078) |
 | `-bridgeguess` | flag | boot | add the segment-chord bridge detector |
+| `-parkTest` | flag, or a run's name | boot | lay a test line of park jumps (S, M, L) down this run; bare: the longest run. The console logs where each went and the `-x -y -h` that drops in above the first (`RideScene.Park.cs`, `docs/dev/park.md`) |
 | `-noimpostors` | flag | boot | no tree impostors (LOD2 crossed quads to the far edge instead) |
 | `-nodeform` | flag | live | no snow deformation (FEAT-044) |
 | `-valleyfog` | flag | live | force valley fog on |
