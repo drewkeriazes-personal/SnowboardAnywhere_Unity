@@ -127,9 +127,10 @@ Shader "SnowboardAnywhere/Terrain"
             #define TREE_ASPECT 2.5
             // a leafless stand (_ForestBare 1): a round crown's side over its plan area, (1 - crown base) / (2 crown ratio) for
             // bare hardwood; its crowns let most of the snow show through (BARE_OPACITY), and the sun reaches its twigs;
-            // grey-brown twigs (the kit's hardwood twig range, Species.cs, linear)
+            // grey-brown twigs (the kit's hardwood twig range, Species.cs, linear) over the snow they never hide whole
             #define BARE_ASPECT 1.2
-            #define BARE_SUN 0.55
+            #define BARE_SUN 0.8
+            #define BARE_SNOW 0.4
             #define BARE_DARK float3(0.147, 0.117, 0.094)
             #define BARE_LIGHT float3(0.227, 0.184, 0.144)
             #define CORD_FREQ 3.3
@@ -363,7 +364,7 @@ Shader "SnowboardAnywhere/Terrain"
                     }
                     float tone = lerp(0.4, crown, crownK) * 0.75 + stand * 0.25;
                     float3 timber = lerp(lerp(float3(0.016, 0.034, 0.036), float3(0.04, 0.07, 0.066), tone),
-                        lerp(BARE_DARK, BARE_LIGHT, tone), _ForestBare);
+                        lerp(lerp(BARE_DARK, BARE_LIGHT, tone), snow, BARE_SNOW), _ForestBare);
                     timber = lerp(timber, snow * 0.8, smoothstep(0.62, 0.9, crown) * crownK * 0.6);
                     base = lerp(base, timber, fd * TIMBER_MIX);
                 }

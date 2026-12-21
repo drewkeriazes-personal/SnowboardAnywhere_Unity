@@ -184,6 +184,7 @@ Shader "Game/Trees/Clumps"
             // a leafless crown is see-through: it shades its own far side and the gaps behind it by its opacity only
             float self = lerp(1.0, BARE_OPACITY, _ForestBare);
             scov = lerp(scov, clamp(scov * ((1.0 - 0.5 * SNOW_VAR) + SNOW_VAR * hc.x), 0.0, lerp(SNOW_PEAK, 1.0, heavy)) * lerp(inC, 1.0, 0.6 * heavy), dk);
+            scov = lerp(scov, 1.0, BareSeeThrough(i.world - _WorldSpaceCameraPos));
             float gap = lerp(GAP_TONE, 1.0, 1.0 - self);
             o.needle = albT * i.misc.y * FAR_GAIN * float3(1.1, 1.0, 1.0) * lerp(1.0, ((1.0 - TONE_VAR) + 2.0 * TONE_VAR * hc.z) * lerp(gap, 1.0, inC), dk);
             o.alb = lerp(o.needle, TREE_SNOW_ALB, scov);
