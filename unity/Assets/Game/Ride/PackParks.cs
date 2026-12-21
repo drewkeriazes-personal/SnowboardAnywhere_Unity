@@ -41,19 +41,23 @@ namespace SnowboardAnywhere.Game.Ride
             foreach (var park in features.Parks?.Parks ?? new List<Park>())
                 foreach (var line in park.Lines)
                 {
-                    JumpShape above = null;
+                    IParkFeature above = null; // a line is groomed end to end, its jumps, rails and boxes in one lane
                     foreach (var f in line.Features)
                     {
                         string where = park.Name + " / " + line.Name;
-                        if (f.Type == ParkFeatureType.Jump) above = parks.LayJump(ground, f, where, above) ?? above;
-                        else if (f.Type == ParkFeatureType.Rail || f.Type == ParkFeatureType.Box) parks.LayJib(ground, f, where);
+                        IParkFeature built = f.Type == ParkFeatureType.Jump ? parks.LayJump(ground, f, where)
+                            : f.Type == ParkFeatureType.Rail || f.Type == ParkFeatureType.Box ? parks.LayJib(ground, f, where)
+                            : null;
+                        if (built == null) continue;
+                        if (above != null) built.JoinLane(above);
+                        above = built;
                     }
                 }
             return parks;
         }
 
-        /// <summary>the jump of `f`, its groomed lane joined to the line's jump `above` it; null when it does not build</summary>
-        JumpShape LayJump(IGround ground, ParkFeature f, string where, JumpShape above)
+        /// <summary>the jump of `f`, or null when it does not build</summary>
+        JumpShape LayJump(IGround ground, ParkFeature f, string where)
         {
             if (!(Size(f.Size) is JumpSize size))
             {
@@ -63,7 +67,6 @@ namespace SnowboardAnywhere.Game.Ride
             var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill);
             if (jump != null)
             {
-                if (above != null) jump.JoinLane(above);
                 _jumps.Add(jump);
                 _built.Add(f);
                 return jump;
@@ -73,23 +76,25 @@ namespace SnowboardAnywhere.Game.Ride
             return null;
         }
 
-        void LayJib(IGround ground, ParkFeature f, string where)
+        /// <summary>the rail or box of `f`, or null when the game does not build it</summary>
+        JibShape LayJib(IGround ground, ParkFeature f, string where)
         {
             var type = f.Type == ParkFeatureType.Rail ? JibType.Rail : JibType.Box;
             if (!(Profile(f.Kind) is JibProfile profile))
             {
                 _problems.Add($"{where}: a {type} of a kind the game does not build");
-                return;
+                return null;
             }
             double h = f.Heading * Math.PI / 180, ahead = Math.Max(0, f.Length) + JibGradeExtra;
             double z0 = ground.groundHeight(f.X, f.Y);
             double drop = z0 - ground.groundHeight(f.X + Math.Sin(h) * ahead, f.Y + Math.Cos(h) * ahead);
             double hill = Math.Atan2(drop, ahead) * 180 / Math.PI;
             var jib = JibShape.Build(type, profile, f.Length, f.X, f.Y, h, hill, z0);
-            if (jib != null) { _jibs.Add(jib); _built.Add(f); }
-            else _problems.Add(string.Format(CultureInfo.InvariantCulture,
+            if (jib != null) { _jibs.Add(jib); _built.Add(f); return jib; }
+            _problems.Add(string.Format(CultureInfo.InvariantCulture,
                 "{0}: a {1} m {2} at {3:F0} m down the run on a {4:F1} deg hill does not build (no length, or a hill over 6 deg up or 30 deg down)",
                 where, f.Length, type, f.At, hill));
+            return null;
         }
 
         /// <summary>the pack's size as the game's jump, one to one; null for Unknown</summary>

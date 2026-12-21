@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Sim
     /// the mound flares over <see cref="FlareShare"/> of the table to <see cref="JumpSpec.LandingWidth"/>, its sides
     /// easing to <see cref="DeckSideDeg"/> so the deck and the landing blend into the run.
     /// </summary>
-    public sealed class JumpShape : IShadedEdit
+    public sealed class JumpShape : IShadedEdit, IParkFeature
     {
         /// <summary>the kicker's walls: cut steep, so the takeoff stands out of the mound (Commons: Jesper-tjader-are-2013)</summary>
         public const double KickerSideDeg = 35;
@@ -176,16 +176,19 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// Groom this jump's lane up to the end of `above`'s, the jump before it in the same line, so the line reads as one
+        /// Groom this jump's lane up to the end of `above`'s, the feature before it in the same line, so the line reads as one
         /// groomed lane (a park's lines are groomed end to end: Commons: Wintersports terrain park P1391). A gap past
-        /// <see cref="MaxJoin"/> or a jump not above this one keeps the lane to its own in-run.
+        /// <see cref="MaxJoin"/> or a feature not above this one keeps the lane to its own in-run.
         /// </summary>
-        public void JoinLane(JumpShape above)
+        public void JoinLane(IParkFeature above)
         {
-            double ex = above.X + above._ux * above.EndS - X, ey = above.Y + above._uy * above.EndS - Y;
-            double gap = -(ex * _ux + ey * _uy);
+            above.LaneEnd(out double ex, out double ey);
+            double gap = -((ex - X) * _ux + (ey - Y) * _uy);
             if (gap > Lead && gap <= MaxJoin) LaneLead = gap;
         }
+
+        /// <summary>where the jump's run-out ends: the next feature's lane joins here</summary>
+        public void LaneEnd(out double x, out double y) => PointAt(EndS, out x, out y);
 
         /// <summary>
         /// The jump as the terrain shader draws it, into `dst` from `at` (<see cref="PackedLength"/> doubles): the line's
@@ -292,15 +295,15 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// The jumps among `edits` nearest (x, y), at most `max`, packed one after another into `dst` (<see cref="Pack"/>);
-        /// the count packed. Nearest first, so a park bigger than the shader's table still draws its jumps round the rider.
+        /// The park features (<see cref="IParkFeature"/>) among `edits` nearest (x, y), at most `max`, packed one after another
+        /// into `dst`; the count packed. Nearest first, so a park bigger than the shader's table still draws round the rider.
         /// </summary>
         public static int PackNearest(IReadOnlyList<ITerrainEdit> edits, double x, double y, double[] dst, int max)
         {
-            var jumps = new List<JumpShape>();
+            var jumps = new List<IParkFeature>();
             foreach (var e in edits)
-                if (e is JumpShape j) jumps.Add(j);
-            double Dist(JumpShape j) => Geom2D.Length((j.MinX + j.MaxX) / 2 - x, (j.MinY + j.MaxY) / 2 - y);
+                if (e is IParkFeature j) jumps.Add(j);
+            double Dist(IParkFeature j) => Geom2D.Length((j.MinX + j.MaxX) / 2 - x, (j.MinY + j.MaxY) / 2 - y);
             jumps.Sort((a, b) => Dist(a).CompareTo(Dist(b)));
             int n = Math.Min(max, jumps.Count);
             for (int i = 0; i < n; i++) jumps[i].Pack(dst, i * PackedLength);

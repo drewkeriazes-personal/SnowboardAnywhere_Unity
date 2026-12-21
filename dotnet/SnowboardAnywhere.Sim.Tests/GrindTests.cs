@@ -84,6 +84,16 @@ namespace SnowboardAnywhere.Sim.Tests
                 }
         }
 
+        [Test]
+        public void TheOutrunIsALevelPadBeforeTheRunOut()
+        {
+            var j = Jib(profile: JibProfile.Flat);
+            double Over(double s) { j.Point(s, 0, out double x, out double y); return j.Offset(x, y, out _, out _); }
+            double end = Over(j.PlanLength - 0.01);
+            Assert.That(Over(j.PlanLength + JibShape.OutPad - 0.01), Is.EqualTo(end).Within(0.02), "the deck runs on past the end");
+            Assert.That(Over(j.PlanLength + JibShape.OutPad + 2), Is.LessThan(end), "then falls back to the hill");
+        }
+
         [TestCase(-4.0, true)]
         [TestCase(-7.0, false)]
         [TestCase(31.0, false)]

@@ -13,16 +13,24 @@ namespace SnowboardAnywhere.Sim
     /// A rail or box set in the snow: its grind line, straight in plan down <see cref="Heading"/> from its uphill end at
     /// (<see cref="X"/>, <see cref="Y"/>), and the snow built round it as a terrain edit. Along the line the snow is a ramp
     /// up to the uphill end (buried <see cref="Buried"/> under the top, so a rider can ride straight on, as park crews bury
-    /// the ends), a deck <see cref="Stand"/> under the top along the feature (built up under a level part on a pitch), and a
-    /// run-out back to the hill; across it a flat shoulder each side, then packed-snow sides at <see cref="SideDeg"/>. The
+    /// the ends), a deck <see cref="Stand"/> under the top along the feature (built up under a level part on a pitch), and an
+    /// outrun: the deck on <see cref="OutPad"/> past the end, then a run-out back to the hill; across it a flat shoulder each side, then packed-snow sides at <see cref="SideDeg"/>. The
     /// entry height is the least that keeps the deck on or above the hill, so the edit only ever fills.
     /// </summary>
-    public sealed class JibShape : ITerrainEdit
+    public sealed class JibShape : IParkFeature
     {
         /// <summary>the top's height over the snow at the buried uphill end, and the stretch it rises to the full stand over (m)</summary>
         public const double Buried = 0.08, StandIn = 1.5;
         /// <summary>the flat shoulder beside the feature (m), the sides' angle, the ramp's extra grade over the hill and the run-out's</summary>
         public const double Shoulder = 1.2, SideDeg = 35, RampDeg = 10, RunOutDeg = 12;
+        /// <summary>the outrun: the deck runs on at the end's height this far (m) before the run-out, a pad to drop onto</summary>
+        public const double OutPad = 3;
+        /// <summary>
+        /// the groomed lane: half its width (one groomer pass: a PistenBully 600's tiller is 6.4 m), its in-run before the
+        /// uphill end (a jib is ridden on slower than a jump, so shorter than <see cref="JumpShape.MinLead"/> allows), and how
+        /// far it runs past the run-out (m)
+        /// </summary>
+        public const double LaneHalf = 3.2, LaneLeadMin = 12, LaneTail = 8;
         /// <summary>a down part's grade: the hill's, held to this range (deg)</summary>
         public const double DownMin = 5, DownMax = 30;
         /// <summary>
@@ -56,6 +64,9 @@ namespace SnowboardAnywhere.Sim
         public double MaxX { get; }
         public double MaxY { get; }
 
+        /// <summary>how far before the uphill end its groomed lane starts (m): <see cref="LaneLeadMin"/>, or up to the feature above</summary>
+        public double LaneLead { get; private set; } = LaneLeadMin;
+
         readonly double _ux, _uy, _tanHill, _tanSide, _halfDeck, _ramp, _runOut, _o0, _oL;
         /// <summary>the top's vertices: plan distance from the uphill end, and height over the uphill end's top</summary>
         readonly double[] _s, _z;
@@ -77,7 +88,7 @@ namespace SnowboardAnywhere.Sim
             _o0 = Entry - Buried;
             _oL = Deck(PlanLength);
             _ramp = Math.Max(2, Math.Min(10, _o0 / Math.Tan(RampDeg * D2R)));
-            _runOut = Math.Max(3, Math.Min(20, _oL / Math.Tan(RunOutDeg * D2R) + 2));
+            _runOut = Math.Max(3, Math.Min(20, _oL / Math.Tan(RunOutDeg * D2R) + 2)) + OutPad;
             double oMax = Math.Max(_o0, _oL);
             for (double s = 0; s <= PlanLength; s += 0.25) oMax = Math.Max(oMax, Deck(s));
             double half = _halfDeck + oMax / _tanSide;
@@ -187,14 +198,36 @@ namespace SnowboardAnywhere.Sim
             }
             if (s > PlanLength)
             {
-                double v = Smooth((s - PlanLength) / _runOut, out double dv);
-                d = -_oL * dv / _runOut;
+                double fall = _runOut - OutPad, v = Smooth((s - PlanLength - OutPad) / fall, out double dv);
+                d = -_oL * dv / fall;
                 return _oL * (1 - v);
             }
             double rise = TopRise(s, out double slope);
             Smooth(s / StandIn, out double ds);
             d = slope - (Stand - Buried) * ds / StandIn + _tanHill;
             return Entry + rise - StandAt(s) + s * _tanHill;
+        }
+
+        public void LaneEnd(out double x, out double y) => Point(PlanLength + _runOut, 0, out x, out y);
+
+        public void JoinLane(IParkFeature above)
+        {
+            above.LaneEnd(out double ex, out double ey);
+            Local(ex, ey, out double s, out _);
+            if (-s > LaneLeadMin && -s <= JumpShape.MaxJoin) LaneLead = -s;
+        }
+
+        /// <summary>
+        /// a lane-only record for the shader's park table: its line and its lane, with no length, so the shader draws the
+        /// corduroy and leaves the shape to the chunks' heights and normals (rows as <see cref="JumpShape.Pack"/>)
+        /// </summary>
+        public void Pack(double[] dst, int at)
+        {
+            Array.Clear(dst, at, JumpShape.PackedLength);
+            dst[at] = X; dst[at + 1] = Y; dst[at + 2] = _ux; dst[at + 3] = _uy;
+            dst[at + 4] = _tanHill;
+            int lane = at + JumpShape.PackedLength - 4;
+            dst[lane] = 1; dst[lane + 1] = LaneHalf; dst[lane + 2] = -LaneLead; dst[lane + 3] = PlanLength + _runOut + LaneTail;
         }
 
         /// <summary>smoothstep of u clamped to 0..1, its derivative into `d`</summary>

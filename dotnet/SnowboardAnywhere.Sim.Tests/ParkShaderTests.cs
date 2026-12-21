@@ -153,6 +153,36 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
+        public void ARailOrBoxIsGroomedButLeavesItsShapeToTheChunks()
+        {
+            var j = JibShape.Build(JibType.Box, JibProfile.Flat, 6, 0, 0, 0, 12, 0); // heading north
+            var r = new double[JumpShape.PackedLength];
+            j.Pack(r, 0);
+            double Lane(double s, double t, out double gy) { Read(r, t, s, 0.01, out _, out gy, out double dye, out double l); return l + dye; }
+            Assert.AreEqual(1, Lane(3, 0, out double gy), "groomed along the box");
+            Assert.AreEqual(0, gy, "no slope from the table: the chunks carry an unshaded edit");
+            Assert.AreEqual(1, Lane(-JibShape.LaneLeadMin + LaneEdge + 0.1, 0, out _), "the in-run");
+            Assert.AreEqual(1, Lane(j.PlanLength + JibShape.OutPad, JibShape.LaneHalf - LaneEdge - 0.1, out _), "the outrun");
+            Assert.AreEqual(0, Lane(3, JibShape.LaneHalf + 0.1, out _), "beside the lane");
+            Assert.AreEqual(0, Lane(-JibShape.LaneLeadMin - 0.1, 0, out _), "above the in-run");
+        }
+
+        [Test]
+        public void ALinesJumpsRailsAndBoxesShareOneLane()
+        {
+            var jump = JumpShape.Build(JumpSize.Small, 0, 0, 0, 15);
+            var rail = JibShape.Build(JibType.Rail, JibProfile.Down, 8, 0, jump.EndS + 30, 0, 15, 0);
+            var next = JumpShape.Build(JumpSize.Small, 0, jump.EndS + 90, 0, 15);
+            rail.JoinLane(jump);
+            next.JoinLane(rail);
+            Assert.AreEqual(30, rail.LaneLead, 1e-9, "the rail's lane reaches up to the jump's run-out");
+            rail.LaneEnd(out _, out double railEnd);
+            Assert.AreEqual(jump.EndS + 90 - railEnd, next.LaneLead, 1e-9, "the next jump's up to the rail's outrun");
+            Assert.That(JumpShape.PackNearest(new ITerrainEdit[] { jump, rail, next }, 0, 0, new double[3 * JumpShape.PackedLength], 3),
+                Is.EqualTo(3), "rails and boxes take a row in the table");
+        }
+
+        [Test]
         public void TheNearestJumpsArePackedFirst()
         {
             var edits = new System.Collections.Generic.List<ITerrainEdit>
