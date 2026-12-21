@@ -1,0 +1,266 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.UI.Tests
+{
+    /// <summary>
+    /// TS menucheck's settings walk on the keyboard (Input System test fixture, a virtual keyboard and pad, no pack): Esc
+    /// while a key or controller slot listens cancels only the slot, a second slot takes over the listening, Esc with a
+    /// graphics change waiting asks Apply or Discard and Esc on the question keeps editing, Q / E, the arrows and Enter
+    /// change rows, R arms then resets, Esc clears a search before it closes, and Export writes the saves file. Each frame
+    /// runs the menus, then the screen, in the order App runs them, so a key the slot took never reaches the menus.
+    /// </summary>
+    public sealed class MenuCheckTests : InputTestFixture
+    {
+        Keyboard kb;
+        GameObject go;
+        VisualElement root;
+        SettingsScreen screen;
+        MemorySaveStore store;
+
+        public override void Setup()
+        {
+            base.Setup();
+            InputSystem.AddDevice<Gamepad>(); // the controller slots draw its glyphs
+            kb = InputSystem.AddDevice<Keyboard>();
+            kb.MakeCurrent();
+        }
+
+        [UnitySetUp]
+        public IEnumerator Make()
+        {
+            // alone in a fresh scene: a game left running by another test (Main.unity's App) would drive the menus too.
+            // The test runner's own InitTestScene stays: unloading it hangs a run where no earlier test replaced it.
+            var scene = UnityEngine.SceneManagement.SceneManager.CreateScene("Menu check test " + Guid.NewGuid().ToString("N"));
+            UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
+            for (int i = UnityEngine.SceneManagement.SceneManager.sceneCount - 1; i >= 0; i--)
+            {
+                var other = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+                if (other != scene && other.isLoaded && !other.name.StartsWith("InitTestScene"))
+                    yield return UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(other);
+            }
+            while (MenuNav.top != null) MenuNav.Pop(MenuNav.top);
+            MenuNav.suspended = false;
+            MenuNav.typing = null;
+            go = new GameObject("Menu check test");
+            var doc = go.AddComponent<UIDocument>();
+            var ps = ScriptableObject.CreateInstance<PanelSettings>();
+            ps.themeStyleSheet = Resources.Load<ThemeStyleSheet>("SnowboardAnywhere/Theme");
+            ps.scaleMode = PanelScaleMode.ConstantPixelSize;
+            doc.panelSettings = ps;
+            yield return null;
+            root = doc.rootVisualElement;
+            root.style.width = 1280; root.style.height = 800;
+            store = new MemorySaveStore();
+            var s = Settings.Defaults();
+            screen = new SettingsScreen(s);
+            root.Add(screen.el);
+        }
+
+        [UnityTearDown]
+        public IEnumerator Drop()
+        {
+            screen.Close();
+            while (MenuNav.top != null) MenuNav.Pop(MenuNav.top);
+            MenuNav.suspended = false;
+            MenuNav.typing = null;
+            UnityEngine.Object.Destroy(go);
+            yield return null;
+        }
+
+        IEnumerator Open(string cat = null)
+        {
+            screen.Open(new SettingsOpen { overGame = false, cat = cat, onChange = w => { if (w == "save") screen.s.Save(store); } });
+            MenuNav.Frame(0.016f); // nothing held: the screen takes directions from now
+            yield return null;
+            yield return null;
+        }
+
+        /// <summary>one frame of App's menus: MenuNav, then the settings screen (App.cs runs them in this order)</summary>
+        void Frame()
+        {
+            MenuNav.Frame(0.016f);
+            screen.Tick(0.016f);
+        }
+
+        /// <summary>one press and release (a [UnityTest]'s input lands on the next frame), the menus run on each</summary>
+        IEnumerator Tap(ButtonControl k)
+        {
+            Press(k);
+            yield return null;
+            Frame();
+            Release(k);
+            yield return null;
+            Frame();
+        }
+
+        void Focus(string id)
+        {
+            screen.OpenCat(SettingsRows.CatOf(SettingsRows.ById(id)), false);
+            screen.screen.Focus(screen.el.Q("row-" + id));
+        }
+
+        /// <summary>an action's key or controller slot (TS `button.key[data-action][data-slot]`), found afresh: listening redraws</summary>
+        Button Slot(string label, int i, bool padSlot = false) =>
+            screen.el.Q(padSlot ? "mount-padkeys" : "mount-keys").Query(className: "keyrow")
+                .Where(r => (string)r.userData == label).First().Query<Button>(className: "key").ToList()[i];
+
+        /// <summary>a keymap (`keys` or `padKeys`) as one comparable line</summary>
+        static string Bound(Dictionary<string, object> map) => string.Join(";", map.OrderBy(kv => kv.Key, StringComparer.Ordinal)
+            .Select(kv => kv.Key + "=" + string.Join(",", ((List<object>)kv.Value).Select(x => x?.ToString()))));
+
+        [UnityTest]
+        public IEnumerator EscWhileASlotListensCancelsOnlyTheSlot()
+        {
+            yield return Open("controls");
+            const string jump = "jump (hold, release)";
+            string keyBefore = Slot(jump, 0).text, keysBefore = Bound(screen.s.obj("keys"));
+            screen.screen.Focus(Slot(jump, 0));
+            yield return Tap(kb.enterKey);
+            Assert.AreEqual("...", Slot(jump, 0).text, "Enter on a slot listens");
+            Assert.True(MenuNav.suspended, "the menus wait while it listens");
+            yield return Tap(kb.escapeKey);
+            Assert.True(screen.isOpen, "Esc cancels only the slot: the settings stay open");
+            Assert.False(MenuNav.suspended, "the menus have the keys again");
+            Assert.AreEqual(keyBefore, Slot(jump, 0).text, "the slot shows its key again");
+            Assert.AreEqual(keysBefore, Bound(screen.s.obj("keys")), "Escape is never bound");
+
+            string padBefore = Slot(jump, 0, true).text, padKeysBefore = Bound(screen.s.obj("padKeys"));
+            screen.screen.Focus(Slot(jump, 0, true));
+            yield return Tap(kb.enterKey);
+            Assert.AreEqual("...", Slot(jump, 0, true).text, "a controller slot listens too");
+            yield return Tap(kb.escapeKey);
+            Assert.True(screen.isOpen, "Esc cancels only the controller slot");
+            Assert.False(MenuNav.suspended);
+            Assert.AreEqual(padBefore, Slot(jump, 0, true).text);
+            Assert.AreEqual(padKeysBefore, Bound(screen.s.obj("padKeys")));
+        }
+
+        [UnityTest]
+        public IEnumerator ASecondSlotTakesOverTheListening()
+        {
+            yield return Open("controls");
+            const string jump = "jump (hold, release)";
+            NavScreen.Press(Slot(jump, 0));
+            Assert.AreEqual("...", Slot(jump, 0).text);
+            // a click on another slot while one listens (TS clicks; the menus' keys wait, so the mouse is the way)
+            NavScreen.Press(Slot("camera", 1));
+            var second = Slot("camera", 1);
+            Assert.AreEqual("...", second.text, "the second slot shows it listens");
+            Assert.AreSame(second, screen.screen.focused, "and keeps the focus");
+            Assert.AreNotEqual("...", Slot(jump, 0).text, "the first one stops");
+            yield return Tap(kb.escapeKey);
+            Assert.True(screen.isOpen);
+            Assert.AreNotEqual("...", Slot("camera", 1).text);
+        }
+
+        [UnityTest]
+        public IEnumerator EscWithAGraphicsChangeAsksApplyOrDiscard()
+        {
+            yield return Open();
+            bool shadows = screen.s.on("shadows");
+            Focus("shadows");
+            yield return Tap(kb.enterKey);
+            Assert.AreEqual(1, screen.Pending().Count, "Shadows waits for Apply");
+            Assert.AreEqual(shadows, screen.s.on("shadows"), "not saved yet");
+
+            var apply = screen.el.Q("leave-apply");
+            yield return Tap(kb.escapeKey);
+            Assert.True(screen.isOpen && NavScreen.Shown(apply), "Esc with a change waiting asks Apply or Discard");
+            Assert.True(apply.ClassListContains("nav-focus"), "the focus on Apply");
+            yield return Tap(kb.escapeKey);
+            Assert.False(NavScreen.Shown(apply), "Esc on the question keeps editing");
+            Assert.True(screen.isOpen);
+            Assert.AreEqual(1, screen.Pending().Count, "the change still waits");
+
+            yield return Tap(kb.escapeKey);
+            yield return Tap(kb.rightArrowKey);
+            Assert.True(screen.el.Q("leave-discard").ClassListContains("nav-focus"), "right goes to Discard");
+            yield return Tap(kb.enterKey);
+            Assert.False(screen.isOpen, "Discard closes the settings");
+            Assert.AreEqual(shadows, screen.s.on("shadows"), "nothing saved");
+            yield return Open();
+            Assert.AreEqual(0, screen.Pending().Count, "Discard put every graphics setting back");
+        }
+
+        [UnityTest]
+        public IEnumerator TheKeyboardWalksTheSettings()
+        {
+            yield return Open();
+            Assert.AreEqual("gameplay", screen.category);
+            yield return Tap(kb.eKey);
+            Assert.AreEqual("controls", screen.category, "E: the next category");
+            yield return Tap(kb.qKey);
+            Assert.AreEqual("gameplay", screen.category, "Q: back");
+
+            Focus("invertSteer");
+            yield return Tap(kb.rightArrowKey);
+            Assert.True(Settings.Load(store).on("invertSteer"), "right turns a toggle on and saves it");
+            yield return Tap(kb.enterKey);
+            Assert.False(Settings.Load(store).on("invertSteer"), "Enter flips it");
+
+            double fov0 = Settings.Defaults().num("fov");
+            Focus("fov");
+            yield return Tap(kb.rightArrowKey);
+            Assert.AreEqual(fov0 + 1, Settings.Load(store).num("fov"), "right steps a slider");
+            Focus("camera");
+            yield return Tap(kb.rightArrowKey);
+            Assert.AreEqual("close", Settings.Load(store).str("camera"), "right steps a picker");
+
+            var resetCamera = screen.el.Q("page-camera").Q<Button>(className: "reset-cat");
+            yield return Tap(kb.rKey);
+            Assert.AreEqual(fov0 + 1, screen.s.num("fov"), "one R only arms the reset");
+            Assert.True(resetCamera.ClassListContains("armed"));
+            yield return Tap(kb.rKey);
+            var reset = Settings.Load(store);
+            Assert.AreEqual((fov0, "chase"), (reset.num("fov"), reset.str("camera")), "a second R resets the category");
+
+            var search = screen.el.Q<TextField>("search");
+            search.value = "speed";
+            Assert.True(NavScreen.Shown(screen.el.Q("row-speedFov")), "search finds rows in any category");
+            Assert.False(NavScreen.Shown(screen.el.Q("row-fov")));
+            yield return Tap(kb.escapeKey);
+            Assert.True(screen.isOpen, "Esc clears the search first");
+            Assert.AreEqual("", search.value);
+
+            Focus("keys-reset");
+            yield return Tap(kb.enterKey);
+            Assert.True(screen.isOpen, "settings actions stay in the screen");
+            yield return Tap(kb.escapeKey);
+            Assert.False(screen.isOpen, "then Esc closes");
+        }
+
+        /// <summary>TS saveexportcheck through the screen: Export writes the file, the row says how many (dotnet checks the rest)</summary>
+        [UnityTest]
+        public IEnumerator ExportWritesTheSavesFile()
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "sba-menu-export-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var saves = new FileSaveStore(Path.Combine(tmp, "saves"));
+                saves.setItem("pressBest:synth", "4.25");
+                saves.setItem("settings", "{}");
+                string folder = Path.Combine(tmp, "exports");
+                var at = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+                screen.exportSaves = () => SavesIO.Export(saves, folder, at);
+                yield return Open();
+                Focus("saves-export");
+                yield return Tap(kb.enterKey);
+                string file = Path.Combine(folder, "snowboardanywhere-saves-2026-12-21.json");
+                Assert.AreEqual($"1 save exported to {file}", screen.el.Q("row-saves-export").Q<Label>(className: "status").text);
+                StringAssert.Contains("\"pressBest:synth\":4.25", File.ReadAllText(file), "the save is in the file it names");
+            }
+            finally { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); }
+        }
+    }
+}
