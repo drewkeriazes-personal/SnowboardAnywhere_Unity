@@ -40,6 +40,12 @@ namespace SnowboardAnywhere.Game.App
         public long terrainTriangles, treesLive;
         /// <summary>tree instances drawn: LOD0, LOD1, LOD2, impostors</summary>
         public long[] treesDrawn;
+        /// <summary>
+        /// garbage collections that finished in the window (-1: not measured), and the frame intervals of the frames they
+        /// finished in, so a slow frame can be told apart as the collector's or not
+        /// </summary>
+        public int gcCollections = -1;
+        public FrameStats gcFrameMs;
         /// <summary>after a forced collection, so garbage does not count</summary>
         public double totalUsedMB = -1, gcUsedMB = -1, systemUsedMB = -1, gfxUsedMB = -1;
         /// <summary>the game's own render passes, where the build has profiler markers</summary>

@@ -43,9 +43,6 @@ namespace SnowboardAnywhere.Game.App.Tests
 
         Vector3 Hips() => Scene.RiderBody.GetComponentsInChildren<Transform>().First(t => t.name == "Hips").position;
 
-        Transform[] Carriers(LiftRuntime l) =>
-            Scene.Lifts.Root.transform.Find($"lift {l.feature.Name}").Find("carriers").Cast<Transform>().ToArray();
-
         void AssertSeatUnderHips(string when)
         {
             var chair = Scene.Chair;
@@ -88,7 +85,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.True(Scene.Chair.HangerShown, "in the loading dip the hanger reaches up");
             float cable = WorldFrame.ToUnity(r.X, r.Y, Session.Lift.cableY).y;
             Assert.That(Scene.Chair.HangerTop.y, Is.EqualTo(cable).Within(0.05f), "to the cable");
-            Assert.AreEqual(1, Carriers(lift).Count(c => !c.gameObject.activeSelf), "the line's carrier at the rider hidden");
+            Assert.That(Scene.Lifts.HiddenCarrier(lift), Is.Not.EqualTo(-1), "the line's carrier at the rider hidden");
             // the pose eases into the seat at the pose blend's rate (TS lerpPose at dt * 10), still in the dip
             for (int i = 0; i < 30; i++) Frame();
             AssertSeatUnderHips("sat down in the dip");
@@ -124,7 +121,7 @@ namespace SnowboardAnywhere.Game.App.Tests
             Frame(e: true);
             Assert.False(Session.OnLift, "off at the top");
             Assert.False(Scene.Chair.Shown, "no chair off the lift");
-            Assert.True(Carriers(lift).All(c => c.gameObject.activeSelf), "every carrier on the line drawn");
+            Assert.AreEqual(-1, Scene.Lifts.HiddenCarrier(lift), "every carrier on the line drawn");
         }
     }
 }

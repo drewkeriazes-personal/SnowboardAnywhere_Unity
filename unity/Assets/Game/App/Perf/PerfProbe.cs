@@ -56,10 +56,14 @@ namespace SnowboardAnywhere.Game.App
             var render = new List<double>();
             var passMs = _passes.Select(_ => new List<double>()).ToList();
             var counts = _render.Select(_ => new List<double>()).ToList();
+            var gcFrames = new List<double>();
+            int gc0 = GC.CollectionCount(0), gcSeen = gc0;
             for (var clock = Stopwatch.StartNew(); clock.Elapsed.TotalSeconds < seconds;)
             {
                 yield return null;
                 frame.Add(Time.unscaledDeltaTime * 1000.0);
+                int gcNow = GC.CollectionCount(0);
+                if (gcNow != gcSeen) { gcFrames.Add(Time.unscaledDeltaTime * 1000.0); gcSeen = gcNow; }
                 FrameTimingManager.CaptureFrameTimings();
                 if (FrameTimingManager.GetLatestTimings(1, _timing) == 1)
                 {
@@ -83,6 +87,8 @@ namespace SnowboardAnywhere.Game.App
             row.setPassCalls = Median(counts[2]);
             row.triangles = Median(counts[3]);
             row.vertices = Median(counts[4]);
+            row.gcCollections = gcSeen - gc0;
+            row.gcFrameMs = FrameStats.Of(gcFrames);
             for (int i = 0; i < _passes.Count; i++)
                 if (passMs[i].Count > 0) row.passes.Add(new PassCost { name = _passNames[i], gpuMs = FrameStats.Of(passMs[i]).median });
 

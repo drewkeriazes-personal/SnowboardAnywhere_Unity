@@ -124,22 +124,21 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             Assert.That(swung, Is.EqualTo(grip).Within(1e-4f), "about the grip");
         }
 
-        Transform[] Carriers() => _lifts.Root.transform.Find("lift Synth Express").Find("carriers").Cast<Transform>().ToArray();
 
         [Test]
         public void TheLinesCarriersFaceTheirTravel()
         {
             _lifts.Update(37);
-            var tr = Carriers();
+            var poses = _lifts.CarrierPoses(_express);
             var tmp = new double[3];
             double a = Math.Atan2(_express.feature.Stations.Last()[0] - _express.feature.Stations[0][0],
                 _express.feature.Stations.Last()[1] - _express.feature.Stations[0][1]);
             var ab = new Vector3((float)Math.Sin(a), 0, (float)Math.Cos(a));
             int each = 0;
-            for (int k = 0; k < tr.Length; k++)
+            for (int k = 0; k < poses.Count; k++)
             {
                 int side = _express.CarrierAt(k, 37, tmp);
-                Assert.That(Vector3.Dot(tr[k].rotation * Vector3.back, side * ab), Is.GreaterThan(0.99f), $"carrier {k} on rope {side}");
+                Assert.That(Vector3.Dot(poses[k].rotation * Vector3.back, side * ab), Is.GreaterThan(0.99f), $"carrier {k} on rope {side}");
                 each |= side > 0 ? 1 : 2;
             }
             Assert.AreEqual(3, each, "carriers on both ropes");
@@ -151,10 +150,11 @@ namespace SnowboardAnywhere.Game.Lifts.Tests
             var (x, y, z, _) = Seat(100);
             _express.KeepStep(0, 100);
             _lifts.Update(0, WorldFrame.ToUnity(x, y, z), _express, 100);
-            var hidden = Carriers().Where(t => !t.gameObject.activeSelf).ToArray();
-            Assert.AreEqual(1, hidden.Length, "one carrier hidden");
+            int hidden = _lifts.HiddenCarrier(_express);
+            Assert.That(hidden, Is.InRange(0, _express.nCarriers - 1), "one carrier hidden");
             var at = WorldFrame.ToUnity(x, y, z);
-            float off = new Vector2(hidden[0].position.x - at.x, hidden[0].position.z - at.z).magnitude;
+            var p = _lifts.CarrierPoses(_express)[hidden].GetPosition();
+            float off = new Vector2(p.x - at.x, p.z - at.z).magnitude;
             Assert.That(off, Is.LessThan(1), "the one at the rider");
         }
     }
