@@ -52,6 +52,9 @@ namespace SnowboardAnywhere.Game.Sky
         /// <summary>the Night preset's sun (deg): the end of astronomical twilight</summary>
         public const double NightElevation = -18;
 
+        /// <summary>TS's lowest drawn sun (deg): its sky and light stop here; the night below is SkyLight's</summary>
+        public const double SunFloor = -5;
+
         public enum Mode { Pack, Now, Hour }
 
         /// <summary>a Time of day preset solved from the resort's sun rather than a fixed hour</summary>
@@ -157,7 +160,7 @@ namespace SnowboardAnywhere.Game.Sky
         public (double azimuth, double elevation) SunAt(DateTime utcNow)
         {
             var (az, el) = TrueSunAt(utcNow);
-            return PackSun ? (az, el) : (az, Math.Max(-5, el));
+            return PackSun ? (az, el) : (az, Math.Max(SunFloor, el));
         }
 
         /// <summary>the sun as <see cref="SunAt"/> without TS's floor at -5 deg: how far below the horizon it really is</summary>

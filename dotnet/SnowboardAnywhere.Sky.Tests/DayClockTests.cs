@@ -192,7 +192,9 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             L.Set(300, -5, -40);
             var (sun, _, ground) = Weather.CloudLight(L);
             Assert.That(sun[2], Is.EqualTo(SkyLight.MoonIntensity).Within(1e-9), "the moon's colour and light");
-            Assert.That(ground[2], Is.GreaterThan(0.8 * L.BaseHemi / Math.PI * 0.4), "the moonlit snow bounced up");
+            double snow = 0.8 * (L.MoonDirThree[1] * L.BaseSun + L.BaseHemi) / Math.PI;
+            Assert.That(ground[2], Is.EqualTo((L.SunColor[2] + (L.BaseHemiColor[2] - L.SunColor[2]) * 0.4) * snow).Within(1e-12),
+                "the moonlit snow bounced up onto the bases");
         }
 
         static void Await(SkyLight L)
@@ -238,7 +240,9 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             L.Set(200, 10);
             L.DeferSkyView = false;
             L.Set(200, 30); // a weather pick or a still: at once
-            var want = (float[])L.SkyView.Clone();
+            var at30 = new SkyLight(2475, 3000);
+            at30.Set(200, 30);
+            var want = at30.SkyView;
             Thread.Sleep(200);
             for (int i = 0; i < 50; i++) { L.PumpSkyView(); Thread.Sleep(5); }
             Assert.That(L.SkyView, Is.EqualTo(want));

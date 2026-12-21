@@ -52,9 +52,6 @@ namespace SnowboardAnywhere.Game.Sky
             return took;
         }
 
-        /// <summary>true while a build runs or waits</summary>
-        public bool Busy => running != null || next != null;
-
         void StartNext()
         {
             if (running != null || next == null) return;

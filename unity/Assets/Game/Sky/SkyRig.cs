@@ -96,7 +96,7 @@ namespace SnowboardAnywhere.Game.Sky
         }
 
         /// <summary>put the sun where the clock says now (TS SunClock.apply), the sky-view table built at once</summary>
-        public void ApplyClock() => SetSun(false);
+        public void ApplyClock() => SetSun(Clock.TrueSunAt(DateTime.UtcNow), false);
 
         /// <summary>
         /// Once a frame: the sun put where the clock says when it has moved <see cref="FollowStep"/> (a running day, the
@@ -109,16 +109,16 @@ namespace SnowboardAnywhere.Game.Sky
             var (az, el) = Clock.TrueSunAt(DateTime.UtcNow);
             bool moved = Math.Abs(Math.IEEERemainder(az - Light.Azimuth, 360)) >= FollowStep
                 || Math.Abs(el - TrueSunElevation) >= FollowStep;
-            if (moved) SetSun(true);
+            if (moved) SetSun((az, el), true);
             else if (Light.PumpSkyView()) Apply();
         }
 
-        void SetSun(bool defer)
+        void SetSun((double azimuth, double elevation) sun, bool defer)
         {
-            var (az, el) = Clock.TrueSunAt(DateTime.UtcNow);
+            var (az, el) = sun;
             TrueSunElevation = el;
             Light.DeferSkyView = defer;
-            Light.Set(az, Clock.SunAt(DateTime.UtcNow).elevation, el);
+            Light.Set(az, Clock.OnPackSun ? el : Math.Max(SkyClock.SunFloor, el), el);
             Apply();
         }
 
