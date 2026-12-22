@@ -3,13 +3,16 @@
 Usage: python check_zips.py <folder with the two zips and SHA256SUMS.txt> <version X.Y.Z> <the built commit>
 
 Prints every failed check as an Actions error and exits 1 when there is any. A zip must be named for Unity and the
-version and hold one folder of that name, so it can't unpack into the browser game's folder or another version's."""
+version and hold one folder of that name, so it can't unpack into the browser game's folder or another version's. The
+Mac app must also run once unpacked: its binary executable, arm64 only, and its signature intact."""
 import hashlib
 import os
 import plistlib
 import struct
 import sys
 import zipfile
+
+from mac_signature import signature_failures
 
 SUMS = "SHA256SUMS.txt"
 # per OS: the player's files, relative to the zip's folder
@@ -52,6 +55,17 @@ def built_as(z, top, platform, version):
     return struct.pack("<i", len(version)) + version.encode() in z.read(f"{top}/SnowboardAnywhere_Data/globalgamemanagers")
 
 
+def mac_app_failures(z, top):
+    """Why the zip's app would not start on an Apple Silicon Mac, which runs an arm64 binary only with a valid
+    signature: Unity signs the app (ad hoc, also when it builds on Windows) and the zip must keep that and the mode."""
+    app = f"{top}/SnowboardAnywhere.app/"
+    files = {n[len(app):]: z.read(n) for n in z.namelist() if n.startswith(app) and not n.endswith("/")}
+    fails = signature_failures(files)
+    if not z.getinfo(f"{top}/{PLAYERS['mac'][0]}").external_attr >> 16 & 0o100:
+        fails.append("The Mac app's binary lost its exec bit.")
+    return fails
+
+
 def zip_failures(folder, version, commit, platform):
     name = zip_name(version, platform)
     top = name[:-len(".zip")]
@@ -76,6 +90,8 @@ def zip_failures(folder, version, commit, platform):
         try:
             if not built_as(z, top, platform, version):
                 fails.append(f"The player in {name} was not built as version {version}.")
+            if f"{top}/{PLAYERS['mac'][0]}" in names:
+                fails += mac_app_failures(z, top)
         except KeyError as e:
             fails.append(f"{name}: {e.args[0]}")
     return fails
