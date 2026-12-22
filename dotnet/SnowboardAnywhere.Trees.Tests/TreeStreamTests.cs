@@ -2,6 +2,7 @@ using NUnit.Framework;
 using SnowboardAnywhere.EngineFree.Tests;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Trees.Tests
 {
@@ -9,12 +10,13 @@ namespace SnowboardAnywhere.Trees.Tests
     public sealed class TreeStreamTests
     {
         TreeStream _stream;
+        PackReader _pack;
         double _x, _y, _farX, _farY;
 
         [SetUp]
         public void Open()
         {
-            var pack = PackReader.Load(Repo.PackDir("synth"));
+            var pack = _pack = PackReader.Load(Repo.PackDir("synth"));
             var contract = PackContract.Load(TestContext.CurrentContext.TestDirectory);
             // a 10 m reach and no hysteresis: a cell is in only with a point inside it, so each point's cell is told apart
             _stream = new TreeStream(new TreeGenerator(pack, contract, treeLines: false)) { Forest = 0, Reach = 10, StemHyst = 0 };
@@ -46,6 +48,23 @@ namespace SnowboardAnywhere.Trees.Tests
             CollectionAssert.AreEquivalent(new[] { (0, 0), (3, 3) }, _stream.Cells.Keys, "the focus's cell and the point's");
             Settle(_x, _y, _x, _y);
             CollectionAssert.AreEquivalent(new[] { (0, 0) }, _stream.Cells.Keys, "dropped once out of reach of both");
+        }
+
+        [Test]
+        public void ANewBurialBuildsTheHeldCellsAgainAndTheSameOneLeavesThem()
+        {
+            Settle(_x, _y, _x, _y);
+            var bare = _stream.Cells[(0, 0)];
+            Settle(_x, _y, _x, _y);
+            Assert.AreSame(bare, _stream.Cells[(0, 0)], "nothing changed: the cell stays");
+            var feb = new TreeBurial(_pack, Snowpack.snowpackState(2, SnowDay.mid, 0));
+            _stream.Generator.Burial = feb;
+            Settle(_x, _y, _x, _y);
+            var sunk = _stream.Cells[(0, 0)];
+            Assert.AreNotSame(bare, sunk, "built again");
+            Assert.AreSame(feb, sunk.Burial);
+            Settle(_x, _y, _x, _y);
+            Assert.AreSame(sunk, _stream.Cells[(0, 0)], "and then left alone");
         }
     }
 }
