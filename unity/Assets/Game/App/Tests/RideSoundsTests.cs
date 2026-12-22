@@ -1,6 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -28,14 +29,18 @@ namespace SnowboardAnywhere.Game.App.Tests
         {
             App.TestProfile = false;
             App.NextPack = null;
+            RunOptions.Current = null;
         }
 
-        [UnityTest, Timeout(600000)]
-        public IEnumerator RideIsNotSilent()
+        App _app;
+        RideSounds _sounds;
+
+        /// <summary>Main.unity to a live menu, RIDE in free ride, then about 3 s down the start run tucking</summary>
+        IEnumerator RideThreeSeconds()
         {
             SceneManager.LoadScene("Main");
             yield return null;
-            var app = Object.FindAnyObjectByType<App>();
+            var app = _app = Object.FindAnyObjectByType<App>();
             float t0 = Time.realtimeSinceStartup;
             while (app.Menu == null || !app.Menu.ready)
             {
@@ -48,14 +53,20 @@ namespace SnowboardAnywhere.Game.App.Tests
             using (var e = NavigationSubmitEvent.GetPooled()) { e.target = ride; ride.SendEvent(e); }
             Assert.AreEqual(AppState.Ride, app.State);
 
-            var sounds = Object.FindAnyObjectByType<RideSounds>();
-            Assert.NotNull(sounds, "the ride scene makes the ride sounds");
+            _sounds = Object.FindAnyObjectByType<RideSounds>();
+            Assert.NotNull(_sounds, "the ride scene makes the ride sounds");
             for (float t1 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - t1 < 3;)
             {
                 app.Rides.Step(Time.deltaTime, new Sim.Input { Tuck = true });
                 yield return null;
             }
+        }
 
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RideIsNotSilent()
+        {
+            yield return RideThreeSeconds();
+            var (app, sounds) = (_app, _sounds);
             var src = sounds.GetComponent<AudioSource>();
             Assert.True(sounds.isActiveAndEnabled, "the sounds' filter runs only while the component is enabled");
             Assert.True(src.isPlaying, "the sounds' source plays");
@@ -72,6 +83,23 @@ namespace SnowboardAnywhere.Game.App.Tests
             Assert.Greater(speed, 3, "the rider got going");
             Assert.Greater(sounds.PeakOutputRms, 1e-3f, "the audio thread wrote the ride sounds");
             app.BackToMenu();
+        }
+
+        /// <summary>
+        /// -mute (the tools' runs) silences only the listener: the ride sounds still render on the audio thread, so a muted
+        /// run costs what a played one does, and the dev console's `reset mute` turns the sound back on.
+        /// </summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator MuteKeepsTheSoundsRunningSilent()
+        {
+            RunOptions.Current = GameOptions.Parse(new[] { "-mute" });
+            yield return RideThreeSeconds();
+            Assert.AreEqual(0f, AudioListener.volume, "-mute silences the listener");
+            Assert.True(_sounds.GetComponent<AudioSource>().isPlaying, "the sounds' source still plays");
+            Assert.Greater(_sounds.PeakOutputRms, 1e-3f, "the audio thread still writes the ride sounds");
+            Assert.True(RunOptions.Current.Reset("mute"), "the console's reset mute");
+            Assert.AreEqual(1f, AudioListener.volume, "sound back on");
+            _app.BackToMenu();
         }
 
         /// <summary>

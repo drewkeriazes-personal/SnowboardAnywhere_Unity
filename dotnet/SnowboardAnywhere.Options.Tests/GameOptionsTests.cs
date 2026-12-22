@@ -221,6 +221,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest, app.LoadFrames), Is.EqualTo((0, "maps", true, "frames")),
                 "the App's and the pad's own flags");
             Assert.That(Args("-noocclusion", "-midcards", "2000", "-ssaoreach", "1e8").Warnings, Is.Empty, "the tree tools' flags pass through");
+            Assert.That((Args("-mute").Warnings.Count, Args("-mute").Mute, Args().Mute), Is.EqualTo((0, true, false)), "the tools' silent run");
         }
 
         [TestCase("-hudStillMode", "bogus")]
