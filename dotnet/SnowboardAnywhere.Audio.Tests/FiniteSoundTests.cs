@@ -60,6 +60,30 @@ namespace SnowboardAnywhere.Audio.Tests
             Assert.That(WebAudio.ExpRamp(4, 1, 0.5, 1), Is.EqualTo(2).Within(1e-12), "an ordinary ramp is unchanged");
         }
 
+        /// <summary>each param of the synth and the stone scrape, NaN for one frame while the board is on rock</summary>
+        [Test]
+        public void ABadParamIsDroppedAndTheRideComesBack([Values(float.NaN, float.PositiveInfinity)] float bad)
+        {
+            for (int i = 0; i < Synth.PARAMS + StoneScrape.Count; i++)
+            {
+                var audio = new RideAudio(SR, new Rng(1).next);
+                var r = Descending(0);
+                r.surface.Rock = 0.5;
+                Render(audio, r, 10);
+                var block = i < Synth.PARAMS ? audio.synth.p : audio.synth.stone.Params;
+                block[i < Synth.PARAMS ? i : i - Synth.PARAMS] = bad;
+                var out1 = new float[Frame]; var out2 = new float[Frame];
+                audio.synth.Render(out1, out2, 0, Frame);
+                Assert.That(out1, Has.All.Matches<float>(float.IsFinite), $"param {i}: nothing bad gets out");
+                int faults = audio.synth.Faults;
+                Assert.That(faults, Is.GreaterThan(0), $"param {i}: it is counted");
+                var after = Render(audio, r, 10);
+                Assert.That(after, Has.All.Matches<float>(float.IsFinite), $"param {i}");
+                Assert.That(Rms(after), Is.GreaterThan(0.01), $"param {i}: the ride still sounds");
+                Assert.That(audio.synth.Faults, Is.EqualTo(faults), $"param {i}: once, not for good");
+            }
+        }
+
         [Test]
         public void ABadVoiceIsSilencedAndTheRideComesBack()
         {

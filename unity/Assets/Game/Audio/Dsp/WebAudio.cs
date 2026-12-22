@@ -81,6 +81,22 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
     public static class WebAudio
     {
+        /// <summary>
+        /// copy a param block for a render quantum; a value that is not finite is put back to the last good one in both,
+        /// since the next frame eases on from it. Returns how many were bad.
+        /// </summary>
+        public static int TakeParams(float[] from, float[] good)
+        {
+            int bad = 0;
+            for (int i = 0; i < good.Length; i++)
+            {
+                float x = from[i];
+                if (float.IsNaN(x) || float.IsInfinity(x)) { from[i] = good[i]; bad++; }
+                else good[i] = x;
+            }
+            return bad;
+        }
+
         /// <summary>WaveShaperNode with no oversampling: the curve read at (N - 1) / 2 * (x + 1), linear between points, held at the ends</summary>
         public static float Shape(float[] curve, float x)
         {

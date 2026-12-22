@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         int noisePos;
         double rumblePh, liftPh;
         volatile int _faults;
-        /// <summary>quanta silenced because a sample was not finite; anything but 0 is a bug in a sound (any thread)</summary>
+        /// <summary>quanta with a param or a sample that was not finite; anything but 0 is a bug in a sound (any thread)</summary>
         public int Faults => _faults;
 
         /// <summary>builds the buffers drawing `random` in TS's order: the noise, the fine and coarse click trains, then each scrape's start offset</summary>
@@ -125,14 +125,15 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
         void Quantum(int n)
         {
-            Array.Copy(p, q, PARAMS); // k-rate: the values as they stood at the quantum's start
+            int bad = WebAudio.TakeParams(p, q); // k-rate: the values as they stood at the quantum's start
             for (int i = 0; i < LAYERS; i++) layers[i].Set(q[FREQ + i], LayerDefs[i].q, sampleRate);
             // the gains ease out exponentially and never reach 0, so quiet is below a level nobody hears
             bool rocky = stone.Params[StoneScrape.Gain] > ROCK_QUIET;
             for (int i = 0; i < SCRAPES; i++) rocky |= q[SGAIN + i] > ROCK_QUIET;
             rock.Quantum(rocky, n / sampleRate);
             for (int i = 0; i < SCRAPES; i++) scrapes[i].Glide(rock.Ring);
-            stone.Quantum(rock);
+            bad += stone.Quantum(rock);
+            if (bad > 0) _faults++;
             liftLp.Set(180, 1, sampleRate);
             double dRumble = q[RUMBLE_F] / sampleRate, dLift = 55 / sampleRate;
             int len = noise.Length;
