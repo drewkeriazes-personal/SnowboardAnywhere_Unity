@@ -6,12 +6,13 @@ namespace SnowboardAnywhere.Sim.Tests
     /// The in-memory ground for the park checks: a natural surface from a height and slope function, optional mogul
     /// amplitude, and <see cref="TerrainEdits"/> on top the way DemGround adds them (height plus offset, normal tilted).
     /// </summary>
-    sealed class ParkPlane : IGround
+    sealed class ParkPlane : IGround, IBuiltGround
     {
         readonly Func<double, double, double> _h;
         readonly Func<double, double, (double gx, double gy)> _grad;
         public Func<double, double, double> Moguls = (x, y) => 0;
         public TerrainEdits Edits;
+        public TerrainEdits Built => Edits;
 
         public ParkPlane(Func<double, double, double> height, Func<double, double, (double gx, double gy)> grad)
         {

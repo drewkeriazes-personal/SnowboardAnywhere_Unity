@@ -37,6 +37,7 @@ namespace SnowboardAnywhere.Sim
             var n = Collision.GroundNormalAt(r, r.X, r.Y, r.Z, N); // BUG-141: landing on a rock's dome
             r.Z = ground;
             r.OnGround = true;
+            r.EndLatePop();
             var rb = Collision.RockBumpAt(r, r.X, r.Y);
             r.RockOn = (rb != null ? rb.B : 0) > 0;
             // impact normal to the surface: remove it (inelastic), keep tangential

@@ -1,0 +1,66 @@
+using System;
+using System.Globalization;
+
+namespace SnowboardAnywhere.Sim
+{
+    /// <summary>
+    /// The feel numbers of the park's air, per jump mode, and the `-airTrick` knobs over them: what a spin or flip started
+    /// after the takeoff is worth, how late a pop still counts, and how built snow treats speed. Arcade's keep the air it
+    /// has always had. Unity-only (no TS twin).
+    /// </summary>
+    public sealed class AirTune
+    {
+        public static readonly AirTune Arcade = new AirTune(0, 360, 0, 0, 0);
+        public static readonly AirTune Real = new AirTune(0.4, 25, 0.1, 1, 1);
+
+        static readonly string[] Names = { "spin", "flip", "pop", "ramp", "lip" };
+
+        /// <summary>the share of the full spin rate the steer has with no wind-up; a wind-up adds from there to all of it</summary>
+        public readonly double Spin;
+        /// <summary>how far W / S pitch the rider with no nollie or ollie loaded (degrees); 360 or more flips freely</summary>
+        public readonly double Flip;
+        /// <summary>how long after leaving the snow a pop still counts as one from the lip (s)</summary>
+        public readonly double Pop;
+        /// <summary>how much of the speed into built snow's curve it takes: 1 all of it, so a ramp adds none; 0 keeps the speed
+        /// over the map, which gains on a ramp</summary>
+        public readonly double Ramp;
+        /// <summary>the share of a kicker's <see cref="JumpSpec.LipBoost"/> a launch gets</summary>
+        public readonly double Lip;
+
+        public AirTune(double spin, double flip, double pop, double ramp, double lip)
+        {
+            Spin = Math.Min(1, spin); Flip = flip; Pop = pop; Ramp = Math.Min(1, ramp); Lip = lip;
+        }
+
+        public static AirTune For(JumpMode mode) => mode == JumpMode.Arcade ? Arcade : Real;
+
+        /// <summary>
+        /// Reads `-airTrick`: knobs `spin`, `flip`, `pop`, `ramp`, `lip` over the jump mode's numbers (<see cref="Knobs.Read"/>).
+        /// Null or empty is <see cref="For"/>.
+        /// </summary>
+        public static AirTune Parse(string text, JumpMode mode)
+        {
+            var d = For(mode);
+            if (string.IsNullOrWhiteSpace(text)) return d;
+            var v = new[] { d.Spin, d.Flip, d.Pop, d.Ramp, d.Lip };
+            Knobs.Read("air trick", text, Names, v);
+            return new AirTune(v[0], v[1], v[2], v[3], v[4]);
+        }
+
+        public override string ToString() => string.Format(CultureInfo.InvariantCulture,
+            "spin={0},flip={1},pop={2},ramp={3},lip={4}", Spin, Flip, Pop, Ramp, Lip);
+    }
+
+    /// <summary>A pop still waiting just after the takeoff: a release while it waits pops as from the lip.</summary>
+    public sealed class LatePop
+    {
+        /// <summary>seconds left (0: none waits)</summary>
+        public double Left;
+        /// <summary>the climb the lip gave for the held jump (m/s), handed back when the pop comes after all</summary>
+        public double Lift;
+        /// <summary>the lip has spent the held jump, so the charge goes when the wait ends</summary>
+        public bool Spent;
+        /// <summary>the snow's normal at the takeoff</summary>
+        public readonly double[] N = new double[3];
+    }
+}
