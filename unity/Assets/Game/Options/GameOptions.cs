@@ -83,8 +83,11 @@ namespace SnowboardAnywhere.Game.Options
                 "lay a test line of park jumps (S, M, L) down the part of this run inside the pack's bounds, and start the ride "
                 + "above them; bare: the run with the most room"),
             new OptionSpec("pipeTest", OptionKind.FlagOrText, false,
-                "build a test superpipe down the run with the most room and start the ride above it; knobs change its size or feel, e.g. "
-                + "wall=5,width=18,drag=0.5 (any subset of wall, width, flat, lip, length, drag, follow, load; Sim.PipeSpec)"),
+                "build a test superpipe where a run is nearest a real one's pitch and start the ride above it; knobs change its size or "
+                + "feel, e.g. wall=5,width=18,drag=0.5 (any subset of wall, width, flat, lip, length, drag, follow, load, mu; Sim.PipeSpec)"),
+            new OptionSpec("pipeStills", OptionKind.Text, false,
+                "with -pipeTest: ride the pipe by script in the chase camera and in first person, save two whole hits and a "
+                + "row per frame into this folder, and quit"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
@@ -375,6 +378,7 @@ namespace SnowboardAnywhere.Game.Options
         public string ParkTest => Text("parkTest");
         /// <summary>the test pipe's knobs: "" when bare, null when absent</summary>
         public string PipeTest => Text("pipeTest");
+        public string PipeStills => Text("pipeStills");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
         public bool NoForestSound => Has("noforestsound");

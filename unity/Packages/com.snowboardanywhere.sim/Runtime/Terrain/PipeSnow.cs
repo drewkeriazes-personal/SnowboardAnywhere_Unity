@@ -76,14 +76,15 @@ namespace SnowboardAnywhere.Sim
                 h = c.Height; rise = Math.Abs(across) < _pipe.HalfWidth ? Math.Tan(c.Wall) : 0;
             }
             if (h <= 0) return 0;
-            // the ends lean with the pipe, square to it, so a higher place on the wall ends further down the hill
+            // the ends lean with the pipe, square to it, so a higher place on the wall ends further down the hill. Each height
+            // comes down over the same run, so off the middle the foot of the wall is a rise to roll in over, not a kicker
             double up = h * _pipe.SinPitch - along, down = along - h * _pipe.SinPitch - _pipe.Length * _pipe.CosPitch;
             double past = Math.Max(0, Math.Max(up, down)), end = past > 0 ? (up > 0 ? 1 : -1) : 0;
-            double fill = h / _pipe.CosPitch - past * Bank;
-            if (fill <= 0) return 0;
-            slopeAlong = end * Bank;
-            slopeAcross = rise * (1 / _pipe.CosPitch - end * _pipe.SinPitch * Bank);
-            return fill;
+            double full = h / _pipe.CosPitch, left = 1 - past / _endBank;
+            if (left <= 0) return 0;
+            slopeAlong = end * full / _endBank;
+            slopeAcross = rise * (left / _pipe.CosPitch - end * _pipe.SinPitch * full / _endBank);
+            return full * left;
         }
 
         /// <summary>the hill from the natural snow to the pipe's own plane (m), all of it inside the banks' feet</summary>

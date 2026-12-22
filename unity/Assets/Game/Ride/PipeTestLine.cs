@@ -1,13 +1,14 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
-    /// The -pipeTest pipe: one halfpipe down the run with the most room inside the pack's bounds, as -parkTest's bare line,
-    /// on that hill's own pitch, and the drop-in above it.
+    /// The -pipeTest pipe: one halfpipe down a named run inside the pack's bounds, where the hill is nearest a real pipe's
+    /// pitch (<see cref="PipeLine.BestHill"/>) and has no moguls, and the drop-in above it.
     /// </summary>
     public sealed class PipeTestLine
     {
@@ -22,17 +23,28 @@ namespace SnowboardAnywhere.Game.Ride
 
         PipeTestLine(PipeShape pipe, string run, string problem) { Pipe = pipe; Run = run; Problem = problem; }
 
-        /// <summary>the pipe of `knobs` (<see cref="PipeSpec.Parse"/>; bad ones build the superpipe and say so) on `ground`</summary>
-        public static PipeTestLine Lay(Features features, Box bounds, IGround ground, string knobs)
+        /// <summary>
+        /// The pipe of `knobs` (<see cref="PipeSpec.Parse"/>; bad ones build the superpipe and say so) on `ground`. `load` brings
+        /// in the fine snow round a point (pack metres): a run is picked on what is loaded, then loaded and measured again,
+        /// since the moguls and the 1 m heights are not there at boot.
+        /// </summary>
+        public static PipeTestLine Lay(Features features, Box bounds, IGround ground, string knobs, Action<double, double> load)
         {
             string problem = null;
             PipeSpec spec;
             try { spec = PipeSpec.Parse(knobs); }
             catch (FormatException e) { spec = PipeSpec.Superpipe; problem = e.Message; }
-            var run = RunStart.Longest(features, bounds, ParkTestLine.Inset);
-            if (run == null) return new PipeTestLine(null, null, "the pack has no named run inside its bounds");
-            var pipe = PipeLine.Along(ground, run.Points, spec);
-            return new PipeTestLine(pipe, run.Name, pipe != null ? problem : $"no pipe ({spec}) fits down {run.Name}");
+            var runs = features.Runs.Select(r => r.Name).Where(n => !string.IsNullOrEmpty(n)).Distinct()
+                .Select(n => RunStart.Find(features, n)?.Inside(bounds, ParkTestLine.Inset)).Where(r => r != null)
+                .Select(r => (run: r, pipe: PipeLine.Along(ground, r.Points, spec))).Where(r => r.pipe != null)
+                .OrderBy(r => PipeLine.OffBest(r.pipe.HillDeg)).ToList();
+            foreach (var (run, _) in runs)
+            {
+                foreach (var p in run.Points) load(p[0], p[1]);
+                var pipe = PipeLine.Along(ground, run.Points, spec);
+                if (pipe != null) return new PipeTestLine(pipe, run.Name, problem);
+            }
+            return new PipeTestLine(null, null, $"no pipe ({spec}) fits down a named run inside the pack's bounds");
         }
 
         /// <summary>pack x, y and heading (radians) above the pipe, facing down it</summary>
@@ -48,7 +60,7 @@ namespace SnowboardAnywhere.Game.Ride
             var at = DropIn();
             return string.Format(CultureInfo.InvariantCulture,
                 "-pipeTest: a pipe on {0} at ({1:F0}, {2:F0}), pitch {3:F1} deg, {4}; drop in above it with -x {5:F0} -y {6:F0} -h {7:F0}",
-                Run, Pipe.X, Pipe.Y, Math.Asin(Pipe.SinPitch) / Tuning.D2R, Pipe.Spec, at[0], at[1], at[2] / Tuning.D2R);
+                Run, Pipe.X, Pipe.Y, Pipe.HillDeg, Pipe.Spec, at[0], at[1], at[2] / Tuning.D2R);
         }
     }
 }

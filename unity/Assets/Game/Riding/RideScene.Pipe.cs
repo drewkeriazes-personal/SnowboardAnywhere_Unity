@@ -12,7 +12,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             if (_options.PipeTest == null) return;
             var ground = Terrain.Moguls.Ground;
-            var test = PipeTestLine.Lay(pack.Features, pack.Meta.Bounds, ground, _options.PipeTest);
+            var test = PipeTestLine.Lay(pack.Features, pack.Meta.Bounds, ground, _options.PipeTest, Session.Surround);
             if (test.Problem != null) Debug.LogWarning("-pipeTest: " + test.Problem);
             if (test.Pipe == null) return;
             // over whatever the park has built: the pipe's snow levels it

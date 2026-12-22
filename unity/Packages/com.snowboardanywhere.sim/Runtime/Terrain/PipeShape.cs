@@ -34,6 +34,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the flat's centre at the uphill end (pack metres), and the heading down the pipe (rad)</summary>
         public readonly double X, Y, Z, Heading;
         public readonly double SinPitch, CosPitch;
+        /// <summary>the hill it is built down (degrees)</summary>
+        public double HillDeg => Math.Asin(SinPitch) / D2R;
         /// <summary>half the width lip to lip, and the lip's U (metres along the curve)</summary>
         public readonly double HalfWidth, LipU;
         public double Length => Spec.Length;

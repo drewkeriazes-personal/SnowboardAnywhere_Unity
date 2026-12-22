@@ -9,16 +9,20 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the run-in above the pipe and the run-out below it (m), and how far the run may bend off the pipe's line (m)</summary>
         public const double RunIn = 60, RunOut = 40;
         const double MaxBend = 4;
+        /// <summary>the pitch superpipes are cut at (degrees): steeper feeds every air, flatter starves them</summary>
+        public const double BestHill = 18;
         /// <summary>the flattest hill a pipe goes on (degrees): a rider stops in one flatter</summary>
         const double HillMin = 5;
 
         /// <summary>
-        /// The first pipe of `spec` that fits down `line` on `ground` (pack metres, x and y of each point), on the hill's own
-        /// grade over its length: the run straight there, no moguls, and a hill a pipe can go on; null when there is none.
+        /// The pipe of `spec` down `line` on `ground` (pack metres, x and y of each point) where the hill's own grade over its
+        /// length is nearest <see cref="BestHill"/>: the run straight there, no moguls, and a hill a pipe can go on; null
+        /// when there is none.
         /// </summary>
         public static PipeShape Along(IGround ground, IReadOnlyList<double[]> line, PipeSpec spec)
         {
             var path = new JumpLine.Path(line);
+            PipeShape best = null;
             for (double d = RunIn; d + spec.Length + RunOut < path.Length; d += JumpLine.Step)
             {
                 path.At(d, out double x, out double y, out _);
@@ -26,12 +30,14 @@ namespace SnowboardAnywhere.Sim
                 double heading = Math.Atan2(x1 - x, y1 - y);
                 if (!Clear(ground, path, d, spec.Length, x, y, heading)) continue;
                 double hill = JumpLine.Grade(ground, x, y, heading, Geom2D.Length(x1 - x, y1 - y));
-                if (!(hill >= HillMin)) continue;
-                var pipe = PipeShape.Build(spec, x, y, ground.groundHeight(x, y), heading, hill);
-                if (pipe != null) return pipe;
+                if (!(hill >= HillMin) || best != null && OffBest(hill) >= OffBest(best.HillDeg)) continue;
+                best = PipeShape.Build(spec, x, y, ground.groundHeight(x, y), heading, hill) ?? best;
             }
-            return null;
+            return best;
         }
+
+        /// <summary>how far a grade is from the best (degrees)</summary>
+        public static double OffBest(double hill) => Math.Abs(hill - BestHill);
 
         static bool Clear(IGround ground, JumpLine.Path path, double from, double length, double x, double y, double heading)
         {

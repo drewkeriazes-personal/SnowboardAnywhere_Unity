@@ -363,36 +363,51 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(most, Is.LessThan(15 * 15 / 2.0 * 0.01));
         }
 
+        /// <summary>the superpipe record, 7.3 m over the lip (Guseli, Laax, 2021): nobody passes it on speed alone</summary>
+        const double Record = 7.3;
+
         /// <summary>
-        /// Drew's run: one line carried wall to wall, the board only pointed back at it across the flat, and nothing steered on
-        /// the way up or in the air.
+        /// Drew's run: one line carried wall to wall (<see cref="PipePilot"/>), with no pump and no jump, entered at `speed`, or
+        /// at 0 rolled in from 40 m above as -pipeTest starts it.
         /// </summary>
-        [TestCase(80)]
-        [TestCase(85)]
-        public void ALinkedRunOfHitsDownThePipe(double line)
+        [TestCase(80, 15)]
+        [TestCase(75, 15)]
+        [TestCase(70, 15)]
+        [TestCase(80, 0)]
+        [TestCase(75, 0)]
+        public void ALinkedRunOfHitsDownThePipe(double line, double speed)
         {
-            var run = new PipeRun().Put(2, 0, line * D, 15);
+            var run = new PipeRun();
             var r = run.R;
+            if (speed > 0) run.Put(2, 0, line * D, speed);
+            else
+            {
+                r.Reset(0, PipeRun.Start - 40, 0);
+                run.Ride(20, new Input { Tuck = true, TuckDepth = 1 }, () => r.InPipe);
+                Say($"rolls in at {f(run.True, 1)} m/s");
+            }
+            var pilot = new PipePilot(line);
             int hits = 0, clean = 0;
-            double t = 0, high = 0, fastest = 0;
+            double t = 0, high = 0, highest = 0, fastest = 0;
             bool air = false;
             string tops = "";
             r.Landed += l => { if (l.Quality == LandingQuality.Clean) clean++; };
             var input = new Input();
             while (t < 60)
             {
+                input.Steer = pilot.Steer(r);
                 run.Ride(DT, input);
                 t += DT;
                 if (r.Crashed > 0) break;
-                input.Steer = 0;
                 if (r.OnGround)
                 {
-                    if (air) { tops += $" {f(high, 1)}"; high = 0; }
+                    if (air)
+                    {
+                        tops += $" {f(high, 1)}";
+                        highest = Math.Max(highest, high); high = 0;
+                    }
                     air = false;
                     if (!r.InPipe) break;
-                    int side = Math.Sign(run.Across);
-                    // no steering at the top of a wall, going up or coming off it
-                    if (Math.Abs(run.Wall) < 50) input.Steer = Math.Clamp(wrap(side * line * D - run.Yaw) * 2.5, -1, 1);
                     fastest = Math.Max(fastest, run.True);
                     continue;
                 }
@@ -408,6 +423,68 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(hits, Is.GreaterThanOrEqualTo(5));
             Assert.That(clean, Is.GreaterThanOrEqualTo(hits - 1), "all but one that may still be up past the end");
             Assert.That(s, Is.GreaterThan(140), "to the bottom");
+            Assert.That(highest, Is.InRange(1, Record), "believable");
+        }
+
+        [Test]
+        public void RollingInOffTheMiddleIsNoKicker([Values(-5, -3.5, 3.5, 5)] double off)
+        {
+            var run = new PipeRun();
+            var r = run.R;
+            r.Reset(off, PipeRun.Start - 40, 0);
+            double air = 0, before = 0;
+            run.Ride(20, new Input { Tuck = true, TuckDepth = 1 }, () =>
+            {
+                if (r.OnGround && !r.InPipe) before = r.Speed;
+                air = Math.Max(air, r.OnGround ? 0 : r.AirTime);
+                return r.InPipe;
+            });
+            Say($"{off} m off the middle: in at {f(r.Speed, 1)} m/s after {f(before, 1)}, {f(air)} s in the air");
+            Assert.That(r.InPipe && run.Falls == 0);
+            Assert.That(air, Is.LessThan(0.15), "rolls in on the snow");
+            Assert.That(r.Speed, Is.GreaterThan(before - 1), "with his speed");
+        }
+
+        [Test]
+        public void TheSnowsFrictionGrowsWithTheWeightPastTheHills()
+        {
+            double Lost(string knobs, double u, double across)
+            {
+                var run = new PipeRun(knobs, 0).Put(20, u, Up, across);
+                double e0 = run.Energy, d = 0;
+                run.Ride(0.1, null, () => { d += run.True * DT; return false; });
+                return (e0 - run.Energy) / d;
+            }
+            var pipe = new PipeRun().Pipe;
+            double curve = pipe.Spec.Flat / 2 + 1;
+            double flat = Lost("", -1.5, 10) - Lost("mu=0", -1.5, 10);
+            double wall = Lost("", curve, 10) - Lost("mu=0", curve, 10);
+            double weight = Math.Cos(pipe.At(curve + 0.5).Wall) + pipe.At(curve + 0.5).Curve * 100 / Tuning.G;
+            Say($"past the hill's own drag: {f(flat, 4)} m/s2 on the flat, {f(wall, 3)} in the curve at {f(weight, 1)} g");
+            Assert.That(flat, Is.EqualTo(0).Within(1e-3), "the flat rides as the hill beside it");
+            Assert.That(wall, Is.EqualTo(0.05 * Tuning.G * (weight - 1)).Within(0.15), "the base's share of the weight past 1 g");
+        }
+
+        [Test]
+        public void AReplayedAirIsPosedOnTheWallAndPutBack()
+        {
+            var run = UnderTheLip(new PipeRun(), 60, 9);
+            var r = run.R;
+            var tape = new Replay();
+            r.OnStep += () => tape.step(r, false);
+            run.Ride(2, null, () => r.AirTime > 0.6);
+            double at = tape.t;
+            Assert.That(r.Pipe.Air, Is.Not.Null);
+            double n0 = r.Normal[0], n2 = r.Normal[2];
+            run.Ride(3, null, () => r.OnGround && Math.Abs(run.Wall) < 1);
+            Assert.That(r.InPipe && r.Pipe.Air == null, "on the flat");
+            double u = r.Pipe.U;
+            tape.overlay(r, tape.at(at), run.Ground);
+            Assert.That(r.Pipe.Air, Is.Not.Null, "in the air in the replay");
+            Assert.That((r.Normal[0], r.Normal[2]), Is.EqualTo((n0, n2)).Using<(double, double)>((p, q) =>
+                Math.Abs(p.Item1 - q.Item1) + Math.Abs(p.Item2 - q.Item2) < 0.05), "square to the wall");
+            tape.restore(r);
+            Assert.That(r.InPipe && r.Pipe.Air == null && r.Pipe.U == u, "and the live ride goes on where it was");
         }
 
         // ---- leaving the state
@@ -513,8 +590,8 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void TheAirsKnobsGoOverTheSuperpipe()
         {
-            var s = PipeSpec.Parse("aim=30,drop=1,pop=0.2,land=1,hard=1");
-            Assert.That((s.Aim, s.Drop, s.Pop, s.Land, s.Hard, s.Wall), Is.EqualTo((30.0, 1.0, 0.2, 1.0, 1.0, 6.7)));
+            var s = PipeSpec.Parse("aim=30,drop=1,pop=0.2,land=1,hard=1,mu=0.1");
+            Assert.That((s.Aim, s.Drop, s.Pop, s.Land, s.Hard, s.Mu, s.Wall), Is.EqualTo((30.0, 1.0, 0.2, 1.0, 1.0, 0.1, 6.7)));
         }
     }
 }

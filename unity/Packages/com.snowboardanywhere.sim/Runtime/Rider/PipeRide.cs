@@ -16,6 +16,11 @@ namespace SnowboardAnywhere.Sim
         public double Yaw, Turn;
 
         public void Clear() { Shape = null; Air = null; }
+
+        internal void Take(PipeState from)
+        {
+            Shape = from.Shape; S = from.S; U = from.U; Air = from.Air; Decked = from.Decked; Yaw = from.Yaw; Turn = from.Turn;
+        }
     }
 
     /// <summary>
@@ -63,6 +68,40 @@ namespace SnowboardAnywhere.Sim
             return false;
         }
 
+        /// <summary>
+        /// The pipe he is in or over by place alone, whatever he is doing there; null: none. `u` is the place on the curve under
+        /// him, `over` how high over it he is (m, square to the hill).
+        /// </summary>
+        public static PipeShape Around(Rider r, out double u, out double over)
+        {
+            u = over = 0;
+            if (r.Pipes == null) return null;
+            foreach (var p in r.Pipes)
+            {
+                p.Section(r.X, r.Y, r.Z, out double s, out double across, out double height);
+                if (!(s >= 0 && s <= p.Length && Math.Abs(across) <= p.HalfWidth)) continue;
+                over = height - p.Under(across, out u).Height;
+                return p;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// A recorded pose put on the rider (<see cref="Replay"/>), which keeps no pipe: found by place, with the wall's normal, so
+        /// he is drawn and filmed as he was.
+        /// </summary>
+        internal static void Replayed(Rider r)
+        {
+            var g = r.Pipe;
+            g.Clear();
+            var p = Around(r, out double u, out _);
+            if (p == null) return;
+            if (r.OnGround) g.Shape = p; else g.Air = p;
+            g.U = u; g.Decked = false;
+            var f = p.FrameAt(p.At(u));
+            r.Normal[0] = f.Nx; r.Normal[1] = f.Ny; r.Normal[2] = f.Nz;
+        }
+
         /// <summary>One step in the pipe: the phases of <see cref="Ride.RideStep"/> in its order, then the lip, the jump and the ends.</summary>
         public static void Step(Rider r, double dt, Input input)
         {
@@ -72,13 +111,14 @@ namespace SnowboardAnywhere.Sim
             ToSheet(r);
             Surface(r, p);
             var c = RS;
-            Load(r, c, dt);
+            double load = Load(r, c, dt);
             if (EdgeModel.Carve(r, c, dt, input)) { Place(r, heading); return; } // washed out: down where he is on the wall
             Brake.BrakeStep(r, c, dt, input);
             EdgeModel.Grip(r, c, dt);
             if (r.Crashed <= 0) r.TrackTurn(dt, c.Spd, c.Skidding);
             double ax = c.Ax, ay = c.Ay;
             Ride.Drag(r, c, dt, input);
+            Rub(r, c, dt, load);
             c.Ax = ax + (c.Ax - ax) * p.Spec.Drag; c.Ay = ay + (c.Ay - ay) * p.Spec.Drag;
             double vu = r.Vx, vs = r.Vy;
             Ride.Glide(r, c, dt, input);
@@ -124,9 +164,9 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// The step's start on the sheet: gravity along the surface, the weight on the board, and the board's turn to its travel
-        /// while it has too little weight for an edge to hold.
+        /// while it has too little weight for an edge to hold. Returns the weight the snow really carries (g).
         /// </summary>
-        static void Load(Rider r, RideStep c, double dt)
+        static double Load(Rider r, RideStep c, double dt)
         {
             var g = r.Pipe;
             var p = g.Shape;
@@ -147,6 +187,18 @@ namespace SnowboardAnywhere.Sim
             c.LinePull = c.Spd > 0.3
                 ? p.Spec.Follow * Math.Max(0, 1 - load) * (1 - r.BrakeAmt) * Math.Max(-1, Math.Min(1, along / FallLeadV)) * aside / c.Spd
                 : 0;
+            return load;
+        }
+
+        /// <summary>
+        /// The base's friction on the snow, a share of the weight on it. The hill's drag has a flat friction, near enough where the
+        /// weight is always about 1 g; in the curve it is up to 3.5 g, and near the lip almost none.
+        /// </summary>
+        static void Rub(Rider r, RideStep c, double dt, double load)
+        {
+            if (!(c.Spd > 0.01)) return;
+            double k = Math.Min(r.Pipe.Shape.Spec.Mu * G * Math.Max(0, load - 1), c.Spd / dt) / c.Spd;
+            c.Ax -= r.Vx * k; c.Ay -= r.Vy * k;
         }
 
         /// <summary>the jump off the snow into the pipe's air: up the wall just under the lip, else square off the snow</summary>

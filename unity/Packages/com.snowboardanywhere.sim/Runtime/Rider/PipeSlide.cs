@@ -16,26 +16,12 @@ namespace SnowboardAnywhere.Sim
         /// <summary>One crashed step, the friction and the fall; false when the body is in no pipe and the hill's slide has it.</summary>
         public static bool Step(Rider r, double dt, bool first)
         {
-            if (!Under(r, out var p, out double u, out double over)) return false;
+            var p = PipeRide.Around(r, out double u, out double over);
+            if (p == null) return false;
             if (over > Off) r.CrashAir = true;
             if (r.CrashAir) Fall(r, p, dt);
             else Slide(r, p, u, dt, first);
             return true;
-        }
-
-        static bool Under(Rider r, out PipeShape pipe, out double u, out double over)
-        {
-            pipe = null; u = over = 0;
-            if (r.Pipes == null) return false;
-            foreach (var p in r.Pipes)
-            {
-                p.Section(r.X, r.Y, r.Z, out double s, out double across, out double height);
-                if (!(s >= 0 && s <= p.Length && Math.Abs(across) <= p.HalfWidth)) continue;
-                over = height - p.Under(across, out u).Height;
-                pipe = p;
-                return true;
-            }
-            return false;
         }
 
         static void Fall(Rider r, PipeShape p, double dt)
@@ -43,7 +29,7 @@ namespace SnowboardAnywhere.Sim
             r.Vz -= G * dt;
             r.X += r.Vx * dt; r.Y += r.Vy * dt; r.Z += r.Vz * dt;
             // out of the pipe the hill's step finds its snow
-            if (!Under(r, out var below, out double u, out double over) || below != p || over > 0) return;
+            if (PipeRide.Around(r, out double u, out double over) != p || over > 0) return;
             var c = p.At(u);
             var f = p.FrameAt(c);
             double into = Math.Max(0, -(r.Vx * f.Nx + r.Vy * f.Ny + r.Vz * f.Nz)), keep = Math.Max(0, 1 - CrashLandDrag * into);

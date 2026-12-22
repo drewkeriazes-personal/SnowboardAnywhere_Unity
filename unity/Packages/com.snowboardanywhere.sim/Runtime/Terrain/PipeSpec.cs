@@ -10,8 +10,8 @@ namespace SnowboardAnywhere.Sim
     public sealed class PipeSpec
     {
         static readonly string[] Names =
-            { "wall", "width", "flat", "lip", "length", "drag", "follow", "load", "aim", "drop", "pop", "land", "hard" };
-        static readonly double[] Default = { 6.7, 20, 4, 83, 150, 1, Tuning.HeadFollow, 1.5, 20, 0.5, 0.15, 0.25, 4.0 / 3 };
+            { "wall", "width", "flat", "lip", "length", "drag", "follow", "load", "aim", "drop", "pop", "land", "hard", "mu" };
+        static readonly double[] Default = { 6.7, 20, 4, 83, 150, 1, Tuning.HeadFollow, 1.5, 20, 0.5, 0.15, 0.25, 4.0 / 3, 0.05 };
         public static readonly PipeSpec Superpipe = new PipeSpec(Default);
 
         /// <summary>the wall's height square to the hill, the width lip to lip, the flat's width and the length (m)</summary>
@@ -39,11 +39,16 @@ namespace SnowboardAnywhere.Sim
         /// <summary>what a speed into the pipe's snow counts for over the hill's: 4/3 crashes at 12 m/s where the hill takes 16</summary>
         public readonly double Hard;
 
+        /// <summary>
+        /// the base's friction as a share of the weight on it: snowboards measure 0.026 to 0.143 (Wolfsperger et al. 2021)
+        /// </summary>
+        public readonly double Mu;
+
         /// <summary>a number for each of <see cref="Names"/></summary>
         PipeSpec(double[] v)
         {
             Wall = v[0]; Width = v[1]; Flat = v[2]; Lip = v[3]; Length = v[4]; Drag = v[5]; Follow = v[6]; Load = v[7];
-            Aim = v[8]; Drop = v[9]; Pop = v[10]; Land = v[11]; Hard = v[12];
+            Aim = v[8]; Drop = v[9]; Pop = v[10]; Land = v[11]; Hard = v[12]; Mu = v[13];
         }
 
         /// <summary>
@@ -60,7 +65,7 @@ namespace SnowboardAnywhere.Sim
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
             "wall={0},width={1},flat={2},lip={3},length={4},drag={5},follow={6},load={7},"
-            + "aim={8},drop={9},pop={10},land={11},hard={12:0.##}",
-            Wall, Width, Flat, Lip, Length, Drag, Follow, Load, Aim, Drop, Pop, Land, Hard);
+            + "aim={8},drop={9},pop={10},land={11},hard={12:0.##},mu={13}",
+            Wall, Width, Flat, Lip, Length, Drag, Follow, Load, Aim, Drop, Pop, Land, Hard, Mu);
     }
 }
