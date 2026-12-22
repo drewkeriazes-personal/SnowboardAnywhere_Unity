@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Debug = UnityEngine.Debug;
 
 namespace SnowboardAnywhere.Game.Trees
 {
@@ -40,6 +42,8 @@ namespace SnowboardAnywhere.Game.Trees
         Vector3 packedAt = new Vector3(float.NaN, 0, 0);
         Vector4 packedBand;
         bool off = true, failed;
+        readonly Stopwatch since = Stopwatch.StartNew();
+        double bakeMs;
         volatile bool disposed;
 
         /// <summary>clumps drawn after the last pack</summary>
@@ -64,6 +68,7 @@ namespace SnowboardAnywhere.Game.Trees
             mat.SetFloat("_ClumpW", (float)Clumps.W);
             mat.SetFloat("_ClumpDMax", (float)Clumps.DMax);
             Bake(kit, bake);
+            bakeMs = since.Elapsed.TotalMilliseconds;
         }
 
         static RenderTexture Rt(int w, int h, bool srgb, int depth, bool mipmaps, string name)
@@ -202,6 +207,7 @@ namespace SnowboardAnywhere.Game.Trees
                 if (mips.IsFaulted) { Debug.LogException(mips.Exception); failed = true; off = true; return; }
                 albedo = Upload(mips.Result[0], true, "clump albedo"); snow = Upload(mips.Result[1], false, "clump snow");
                 mat.SetTexture("_ClumpAlbedo", albedo); mat.SetTexture("_ClumpNormal", normal); mat.SetTexture("_ClumpSnow", snow);
+                Debug.Log($"[trees] clump atlases: {bakeMs:F0} ms on the main thread to bake, up {since.Elapsed.TotalMilliseconds:F0} ms after the bake began");
             }
             var band = new Vector4(near - fade, near + fade, far - 300, far);
             var (px, py, _) = WorldFrame.ToPack(cam);
