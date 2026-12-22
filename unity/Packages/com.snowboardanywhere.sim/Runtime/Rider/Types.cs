@@ -21,8 +21,13 @@ namespace SnowboardAnywhere.Sim
         public bool Skate;
         /// <summary>FEAT-112: -1 lean back (nose up, ollie) .. +1 lean forward (tail up, nollie)</summary>
         public double Lean;
-        /// <summary>FEAT-140: weight forward (+1) or back (-1) to balance a press</summary>
+        /// <summary>FEAT-140: weight forward (+1) or back (-1) to balance a press or a loaded ollie</summary>
         public double Balance;
+        /// <summary>
+        /// the press buttons alone (Q / R1 nose +1, Z / L1 tail -1, 0 neither or both): <see cref="Lean"/> without the
+        /// jump's W / S, so one pressed while jump is held cancels the jump into a press (<see cref="JumpHold"/>)
+        /// </summary>
+        public double PressButton;
     }
 
     public sealed class SurfaceInfo

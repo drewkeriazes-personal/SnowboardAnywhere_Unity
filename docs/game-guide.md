@@ -127,6 +127,8 @@ The HUD says what the snow under you is and what it is doing, in plain words: `P
 
 **Trees.** Brush a snow-loaded spruce or fir and the snow drops off its boughs in a puff (more after a storm, most on a snow ghost, none in spring). The boughs you hit stay green until the snow builds back over a few minutes, and a tree you just shook has less to drop. Slam into the trunk and the whole tree shakes off all its snow. The trees shed a storm's snow through the day: from 7 am, or from when the snow stops while you ride (an hour's shedding every 5 minutes), faster in wind and much faster in warm sun, some trees going bare before others. A clear afternoon after a powder morning leaves them mostly green and a cold grey one about half loaded. The snow ghosts' rime stays. In deep snow the spruce and fir sit in tree wells: the snow dips round the trunk, up to a metre deep in midwinter, where the low boughs kept it off; a lone spruce in a glade has a deeper well than one in closed timber, where the snow is thinner all round. Ride close and the board drops in. There are none on the groomers, and they are shallow in spring.
 
+**Trees in the snow.** The trees stand in the season's snowpack, about half a metre deep in November and a metre and a half by March (less under closed timber). As it deepens, a young fir's low skirt goes under the snow and the glades round it open up, while in tall timber the lowest branches hang closer over your head. A storm's new snow doesn't sink them further.
+
 ## Lifts
 
 E (Triangle / Y) rides a lift from inside its gold ring (about 28 m round the base) or its lift line.

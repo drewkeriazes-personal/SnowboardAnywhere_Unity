@@ -28,7 +28,8 @@ New-Item -ItemType Directory -Path $userDir | Out-Null
 $env:SBA_USER_DIR = $userDir
 
 if ($FreshInstall) { $env:SBA_PACKS = $null; $from = @('-get', $FreshInstall) } else { $from = @('-packs', "`"$Packs`"") }
-$playerArgs = $from + @('-quitAfter', $Seconds, '-logFile', "`"$Log`"",
+# -mute: the runner is Drew's PC; the audio still starts, so a broken audio init still logs its Exception
+$playerArgs = $from + @('-mute', '-quitAfter', $Seconds, '-logFile', "`"$Log`"",
     '-screen-width', 1280, '-screen-height', 720, '-screen-fullscreen', 0)
 Write-Output "player_smoke: $Exe $($playerArgs -join ' ')"
 $player = Start-Process -FilePath $Exe -ArgumentList $playerArgs -PassThru

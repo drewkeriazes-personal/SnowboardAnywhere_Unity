@@ -18,9 +18,9 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 | --- | --- | --- |
 | A / D | left stick | steer; spin in the air |
 | W / S | R2 / L2 (RT / LT) | tuck / brake; flip in the air; walk on foot |
-| Space (hold, release) | ✕ (A) | jump |
+| Space (hold, release) | ✕ (A) | jump; with W / S held an ollie / nollie, loaded on the press balance (let go of W / S, then W / S balance it; release near the centre for the full pop). A flat charge held past full fades away |
 | Shift | □ (X) | squat, hard carve with steer, grab in the air, sprint on foot |
-| Q / Z | R1 / L1 (RB / LB) | nose / tail press (W / S balance it) |
+| Q / Z | R1 / L1 (RB / LB) | nose / tail press (W / S balance it); pressed while jump is held, it cancels the jump into that press |
 | X (hold) | ○ (B) | skate on the flat |
 | E | △ (Y) | ride a lift, skip to the top; strap in or out away from lifts |
 | B | L3 | strap in or out, anywhere |
@@ -28,7 +28,7 @@ Every feature, setting and key in detail: [docs/game-guide.md](docs/game-guide.m
 | G (hold) | R3 | look behind |
 | Alt or right mouse button | right stick | look around |
 | ` | | free fly camera |
-| M | D-pad right | map; drop in anywhere (V: 3D mountain view) |
+| M | D-pad right | map; drop in anywhere (V: 3D mountain view; P or R1 / L1: go to a terrain park) |
 | P | D-pad left | piste lines |
 | N | D-pad down | next song |
 | T | | nearest time trial (when on in Settings) |

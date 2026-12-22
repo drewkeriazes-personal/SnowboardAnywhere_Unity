@@ -57,6 +57,25 @@ namespace SnowboardAnywhere.Sim
         public event Action<PressEnded> PressEnded;
         /// <summary>the trick the press started from; a string because trick names are built from spin and flip counts, an open set</summary>
         public string PressFrom = "";
+        /// <summary>
+        /// the held press is an ollie or nollie loaded on a held jump (<see cref="JumpHold"/>): its lean holds while jump
+        /// is held, its balance at the release scales the pop, and its end is never reported as a press
+        /// </summary>
+        public bool Loading;
+        /// <summary>the key that picked a load's end has been let go, so W / S (the stick's fore-aft) now balance it</summary>
+        public bool LoadArmed;
+        /// <summary>
+        /// the held jump will not pop: a press button cancelled it into a press, or its load caught; cleared when jump
+        /// is let go
+        /// </summary>
+        public bool JumpCancelled;
+        /// <summary>how long a flat jump charge has sat full while held (s): past the tune's Hold it bleeds</summary>
+        public double JumpFullT;
+        /// <summary>the press button's sign on the last step, to see one pressed</summary>
+        public int PressButtonWas;
+        /// <summary>the `-jumpHold` knobs; null rides the jump mode's</summary>
+        public JumpHoldTune HoldKnobs;
+        public JumpHoldTune HoldTune => HoldKnobs ?? JumpHoldTune.For(JumpMode);
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
         public SkateState Skate = SkateState.None;
         public double SkateT, SkatePhase;
@@ -181,11 +200,15 @@ namespace SnowboardAnywhere.Sim
             if (Discipline == Discipline.Board) Switch = !Switch;
         }
 
+        /// <summary>The jump charge is gone (popped, spent on a lip, off the board, rewound), and its full-hold clock with it.</summary>
+        public void SpendJump() { JumpCharge = 0; JumpFullT = 0; }
+
         public void Reset(double x, double y, double heading, double seed = 1)
         {
             X = x; Y = y; Z = Pack.groundHeight(x, y) + 0.5;
             Vx = Vy = Vz = 0;
-            Heading = heading; Switch = false; OnGround = true; AirTime = 0; JumpCharge = 0;
+            Heading = heading; Switch = false; OnGround = true; AirTime = 0; SpendJump();
+            Loading = false; LoadArmed = false; JumpCancelled = false; PressButtonWas = 0;
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
             HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0;
@@ -291,10 +314,12 @@ namespace SnowboardAnywhere.Sim
                 _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);
+                JumpHold.Step(this, input);
                 // FEAT-140: a lost press keeps the board flat until the press key is let go
-                double want = input.Lean;
+                double want = JumpHold.LeanWanted(this, input);
                 if (PressLock != 0 && Geom2D.Sign(want) != PressLock) PressLock = 0;
-                LeanTarget = (OnGround || !input.JumpHeld) && PressLock == 0 ? want : 0;
+                // jump held in the air leaves W / S to the flips, but a load rides its lean through a short hop
+                LeanTarget = (OnGround || !input.JumpHeld || Loading) && PressLock == 0 ? want : 0;
                 Lean += (LeanTarget - Lean) * Math.Min(1, Step / LeanIn);
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);

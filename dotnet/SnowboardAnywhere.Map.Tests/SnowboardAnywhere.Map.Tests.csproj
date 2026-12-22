@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The map's engine-free cores under unity/Assets/Game/UI/Map (the base image, the 2D view, the mountain view's
-       orbit, flight and marks, the label boxes, the map's text, the controls over a MapInput snapshot, with DeviceSnapshot.cs and
+       orbit, flight and marks, the terrain parks, the label boxes, the map's text, the controls over a MapInput snapshot, with DeviceSnapshot.cs and
        Settings.cs for the keys and PAD), tested on hand-built data with no pack. DropZones.cs and Spawn.cs also
        compile in EngineFree.Tests, whose pack-backed DropZoneTests need its Repo and RideSession. -->
   <PropertyGroup>
@@ -21,6 +21,7 @@
     <Compile Include="../../unity/Assets/Game/UI/Map/MapInput.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/MapViewport.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/MountainMarks.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Map/ParkLayer.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/MountainOrbit.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Map/Spawn.cs" />
     <!-- Units (JS toFixed) and HudText.Raw, which MapText formats with -->

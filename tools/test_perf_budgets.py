@@ -251,7 +251,7 @@ class ToolTests(unittest.TestCase):
                                    "size": "1920x1080", "hold": 10, "ride": 10, "preset": "low", "vsync": False, "log": "l.log"})
         text = " ".join(args)
         for want in ["-pack vail", "-perf o.json", "-perfSpots a/spot.json;b/spot.json", "-perfPreset low", "-weather clear", "-time 12",
-                     "-screen-width 1920 -screen-height 1080 -screen-fullscreen 0"]:
+                     "-screen-width 1920 -screen-height 1080 -screen-fullscreen 0", "-mute"]:
             self.assertIn(want, text)
         self.assertNotIn("-vsync", args)
         self.assertNotIn("-perfAblate", args)

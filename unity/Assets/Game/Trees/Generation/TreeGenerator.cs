@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
 
 namespace SnowboardAnywhere.Game.Trees
 {
@@ -35,6 +36,8 @@ namespace SnowboardAnywhere.Game.Trees
         public float[] StemArea;
         /// <summary>lowest base and highest top (m)</summary>
         public float ZMin, ZMax;
+        /// <summary>the snowpack the bases were sunk into (null: on the bare ground, as TS draws them)</summary>
+        public TreeBurial Burial;
 
         public int Count => Records.Length / PackReader.RecordFloats;
         public int StemCount => Count - CrownCount;
@@ -63,6 +66,13 @@ namespace SnowboardAnywhere.Game.Trees
         /// <summary>FEAT-337: stems in clumps (TS default); false scatters them evenly (`?evenstems`)</summary>
         public readonly bool Clumps;
         readonly HashSet<(int, int)> standCells;
+        volatile TreeBurial burial;
+
+        /// <summary>
+        /// the snowpack the next builds sink every tree into (null: none, the TS trees bit for bit). Set from the main thread;
+        /// a build reads it once, and <see cref="TreeStream"/> rebuilds the cells buried in another.
+        /// </summary>
+        public TreeBurial Burial { get => burial; set => burial = value; }
 
         public TreeGenerator(PackReader pack, PackContract contract, bool treeLines = true, bool clumps = true)
         {
@@ -118,27 +128,36 @@ namespace SnowboardAnywhere.Game.Trees
         public TreeCell Build(int cx, int cy, double density, bool trim = true)
         {
             string key = $"{cx}_{cy}";
+            var snow = Burial;
+            // the sink reads the stand at each base; loading here (a benign race, as TreeCover's) keeps it off the timing
+            if (snow != null && Pack.Canopy != null && !Pack.Canopy.Loaded) Pack.Canopy.Load();
             var own = Pack.ReadRecords("trees", key);
             var far = Pack.ReadRecords("farTrees", key);
             var g = Stand(cx, cy);
             var stems = g != null && density > 0 ? Stems(g, density) : new float[0];
             var d = new float[own.Length + far.Length + stems.Length];
             own.CopyTo(d, 0); far.CopyTo(d, own.Length); stems.CopyTo(d, own.Length + far.Length);
+            // sunk once every tree is placed on the bare ground, so the stand, clumps and tree lines see what TS sees
+            float[] sink = null;
+            if (snow != null) d = snow.Bury(d, out sink);
             var c = new TreeCell
             {
                 Cx = cx, Cy = cy, MinX = Inst.MinX + cx * Inst.CellSize, MinY = Inst.MinY + cy * Inst.CellSize, Size = Inst.CellSize,
                 Records = d, CrownCount = (own.Length + far.Length) / PackReader.RecordFloats, Density = stems.Length > 0 ? density : 0,
-                StemArea = g != null ? Stands.Area(g, Species, Widths) : null,
+                StemArea = g != null ? Stands.Area(g, Species, Widths) : null, Burial = snow,
             };
-            Prepare(c, trim);
+            Prepare(c, trim, sink);
             // BUG-123: no stands in the pack, nothing grows; a cell without one grows only its far-ring crowns
             c.Grow = Stands.GrowRatio(d, c.Crown, c.CrownCount, c.MinX, c.MinY, Pack.Meta.Stands != null ? c.StemArea ?? new float[0] : null,
                 Pack.Meta.Bounds, Widths?.CrownArea ?? 1);
             return c;
         }
 
-        /// <summary>TS Vegetation.prepare and trimTile (every sub-tile at once): the per-tree draws</summary>
-        void Prepare(TreeCell c, bool trim)
+        /// <summary>
+        /// TS Vegetation.prepare and trimTile (every sub-tile at once): the per-tree draws. <paramref name="sink"/>: each tree's
+        /// sink into the snowpack (null: none), which its trim line is raised by
+        /// </summary>
+        void Prepare(TreeCell c, bool trim, float[] sink)
         {
             var d = c.Records;
             int n = c.Count;
@@ -180,7 +199,7 @@ namespace SnowboardAnywhere.Game.Trees
                 int k = 0;
                 for (int q = Math.Max(0, by - 1); q <= Math.Min(nb - 1, by + 1); q++)
                     for (int j = Math.Max(0, bx - 1); j <= Math.Min(nb - 1, bx + 1); j++) { a += area[q * nb + j]; k++; }
-                TrimLean.TreeTrim(level, TrimLean.StandGate(a / (k * TRIM_BIN * TRIM_BIN)), x, y, c.Trim, i * 3);
+                TrimLean.TreeTrim(level, TrimLean.StandGate(a / (k * TRIM_BIN * TRIM_BIN)), x, y, c.Trim, i * 3, sink?[i] ?? 0);
                 c.Lean = TrimLean.LineCanopy(Lines, x, y, c.Crown[i], c.Trim, i, c.Lean, n, hit);
             }
         }
