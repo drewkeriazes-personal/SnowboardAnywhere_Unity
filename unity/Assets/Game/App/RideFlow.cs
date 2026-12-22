@@ -142,12 +142,16 @@ namespace SnowboardAnywhere.Game.App
 
         bool Metric => _settings.metric;
 
-        /// <summary>the drop-in saved for this resort, if any, with -x -y -h over it</summary>
+        /// <summary>
+        /// the drop-in saved for this resort, if any, with -x -y -h over it; -parkTest's drop-in above its jumps over the saved
+        /// one while neither -x nor -y is given, since a tester who asks for the jumps wants to start at them
+        /// </summary>
         internal void LoadSpawn()
         {
             var o = RunOptions.Current;
             var s = _resort.Start;
-            SetSpawn(Spawn.Over(Spawn.Load(_saves, _resort.Slug), o.X, o.Y, o.H, s.X, s.Y, s.Heading));
+            var park = o.X == null && o.Y == null ? _scene.ParkDropIn : null;
+            SetSpawn(Spawn.Over(park ?? Spawn.Load(_saves, _resort.Slug), o.X, o.Y, o.H, s.X, s.Y, s.Heading));
         }
 
         internal void ResetSpawn()
@@ -194,6 +198,7 @@ namespace SnowboardAnywhere.Game.App
                 _hud.Toast, _scene.Chase != null ? _scene.Chase.Audio : null, _scene.Puffs);
             _rideHud.Start(_resort.Pack, (x, y) => Session.Ground.groundHeight(x, y));
             _replays.Record(Session);
+            _scene.RecordingClock = () => _replays.Recording.t;
             return Session;
         }
 
@@ -269,6 +274,7 @@ namespace SnowboardAnywhere.Game.App
                 r.FallLine = ride.FallLine;
                 r.JumpMode = ride.JumpMode;
                 r.LineAssist = assist;
+                r.HoldKnobs = JumpHoldOption(ride.JumpMode);
                 r.Discipline = ride.Discipline;
             }
             var pad = DualSenseService.Feedback;
@@ -304,6 +310,17 @@ namespace SnowboardAnywhere.Game.App
             {
                 Debug.LogWarning($"-lineAssist ignored: {e.Message}");
                 return LineAssistTune.For(mode);
+            }
+        }
+
+        /// <summary>-jumpHold over the jump mode's numbers, or the mode's alone when it does not parse</summary>
+        static JumpHoldTune JumpHoldOption(JumpMode mode)
+        {
+            try { return JumpHoldTune.Parse(RunOptions.Current.JumpHold, mode); }
+            catch (FormatException e)
+            {
+                Debug.LogWarning($"-jumpHold ignored: {e.Message}");
+                return JumpHoldTune.For(mode);
             }
         }
 

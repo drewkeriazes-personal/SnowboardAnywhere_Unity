@@ -95,6 +95,21 @@ namespace SnowboardAnywhere.Game.Trees
             return new TreeBandEdges(b0, b1, b2, b3, near, thin, far);
         }
 
+        /// <summary>m from the stream points that cells get their generated stems within (TS vegetationStemReach)</summary>
+        public static float StemReach(float nearRadius) => nearRadius + 1000;
+
+        /// <summary>the share of the stems' reach where they start handing over to the grown crowns</summary>
+        public const float StemFadeFrom = 0.65f;
+
+        /// <summary>
+        /// Where the generated stems hand over to the detected crowns, m of horizontal distance from the camera: the stems
+        /// dissolve tree by tree while each crown's area grows by its stand's stem ratio, so the drawn canopy holds. The band
+        /// ends at <paramref name="stemReach"/> because inside it every stem's cell is built (TreeStream gives stems to a
+        /// cell whose nearest point is in reach), and it starts past LOD2's edge for every Trees setting, so it is impostors
+        /// on both sides. 1e8 (no stems drawn) puts it past any tree.
+        /// </summary>
+        public static (float From, float To) StemFade(float stemReach) => (stemReach * StemFadeFrom, stemReach);
+
         /// <summary>m past the far edge that tree cells stream to, so a cell is in before it fades in at the edge</summary>
         public const float StreamAhead = 250;
 

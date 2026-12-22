@@ -5,12 +5,14 @@
 #ifndef GAME_TREE_KIT_INCLUDED
 #define GAME_TREE_KIT_INCLUDED
 
-// 28 bytes: base (Unity), half h | half r, yaw 10 | species 4 | variant 2 | thin 8 | grow 8, tint rgb 8 each, trim 4 x 8
+// 28 bytes: base (Unity), half h | half r, yaw 10 | species 4 | variant 2 | thin 8 | grow 8, tint rgb 8 each | stem draw 8,
+// trim 4 x 8
 struct TreeGpu { float3 pos; uint hr; uint bits; uint tint; uint trim; };
 
 struct Tree
 {
     float3 pos; float h; float r; float yaw; uint species; uint variant; float thin; float grow; float3 tint;
+    float stem; // a generated stem's handover draw, 0..1 (TreeGpu.StemDraw); -1 on a detected crown
     float4 trim; // (t + 2 bare, hs, lean x, lean z in the instance's frame, m)
     uint trimBits; // the same 32 bits as packed: an extra kit's own fields
 };
@@ -32,6 +34,8 @@ Tree UnpackTree(TreeGpu g)
     t.thin = ((g.bits >> 16) & 255u) / 256.0;
     t.grow = (g.bits >> 24) / 16.0;
     t.tint = 0.85 + 0.3 / 255.0 * float3(g.tint & 255u, (g.tint >> 8) & 255u, (g.tint >> 16) & 255u);
+    uint stem = g.tint >> 24;
+    t.stem = stem > 0u ? (stem - 0.5) / 255.0 : -1.0;
     t.trim = float4((g.trim & 255u) * (3.0 / 255.0), ((g.trim >> 8) & 255u) * (2.55 / 255.0),
         ((int)((g.trim >> 16) & 255u) - 128) * 0.02, ((int)(g.trim >> 24) - 128) * 0.02);
     t.trimBits = g.trim;
@@ -64,9 +68,11 @@ float4 _ShrubBand;
 float4 _TreeBandNear, _TreeBandMid;
 // the camera the bands are measured from (also in the shadow pass)
 float3 _TreeLodCam;
-// BUG-081: impostors thin past x (m); (stem reach m, Forest density); BUG-121 far edge (m); FEAT-373 lean fade (m)
+// BUG-081: impostors thin past x (m); BUG-121 far edge (m); FEAT-373 lean fade (m)
 float _TreeThin;
-float2 _TreeStemGrow, _TreeFarEdge, _TreeLeanFar;
+float2 _TreeFarEdge, _TreeLeanFar;
+// the stems' handover to the crowns (TreeBands.StemFade): from, to (m), Forest density
+float3 _TreeStemFade;
 
 float4 TreeBandOf(uint lod)
 {
@@ -85,7 +91,18 @@ float TreeLodVis(float4 band, float d, out float isIn)
 
 // BUG-081 / BUG-121: the share of impostors kept at d (horizontal), and the size a kept one grows to with its stems' growth
 float TreeKeep(float d) { return (d <= _TreeThin ? 1.0 : _TreeThin * _TreeThin / (d * d)) * (1.0 - smoothstep(_TreeFarEdge.x, _TreeFarEdge.y, d)); }
-float TreeStemGrowth(float d, float grow) { return lerp(1.0, sqrt(1.0 + _TreeStemGrow.y * grow), smoothstep(_TreeStemGrow.x, _TreeStemGrow.x * 1.5, d)); }
+// Past the generated stems the detected crowns stand in for them, handed over through _TreeStemFade (d horizontal):
+// a crown's area grows by 1 + Forest x grow (its stand's stems over its crowns, BUG-123) times the handover, and each stem
+// stays with chance 1 - the handover, so per stand the drawn canopy holds across the band
+float TreeStemHandover(float d) { return smoothstep(_TreeStemFade.x, _TreeStemFade.y, d); }
+float TreeStemGrowth(float d, float grow) { return sqrt(1.0 + _TreeStemFade.z * grow * TreeStemHandover(d)); }
+// a stem's visibility by its draw: a ramp 1/12 of the share wide, centred on it so the mean over the draws is the share
+// (the dither turns it into coverage); 1 on a crown and before the band, 0 past it
+float TreeStemVis(float d, float stem)
+{
+    float keep = 1.0 - TreeStemHandover(d);
+    return stem < 0.0 || keep >= 1.0 ? 1.0 : saturate((keep - stem) * 12.0 / max(keep, 1e-4) + 0.5);
+}
 float TreeThinGrowth(float d) { return max(1.0, d / _TreeThin); }
 
 // BUG-142: far off an impostor widens up to 2.5 times by 2500 m, less next to an opening (CoverShare.hlsl TreeFatAt); the
@@ -104,6 +121,7 @@ bool TreeDitherOut(float2 px, float vis, float isIn)
 // ---------------------------------------------------------------- FEAT-157 snow on the trees
 
 float3 _TreeSnow;  // load, melt, ghost
+float2 _TreeStorm; // the storm's part of the load, and the share of it still on the trees (TreeSnowDay.Storm, Keep)
 float2 _TreeGhostZ; // the snow-ghost band (Unity y)
 static const float3 TREE_SNOW_ALB = float3(0.83, 0.86, 0.94);
 static const float3 TREE_SNOW_SHADE = float3(0.80, 0.93, 1.22);
@@ -117,18 +135,22 @@ uint TreeSnowAvalanche(uint h)
     h = (h ^ (h >> 13)) * 0xc2b2ae35u;
     return h ^ (h >> 16);
 }
-float TreeSnowHash01(float2 xy)
+uint TreeSnowHashBits(float2 xy)
 {
     uint h = TreeSnowAvalanche(asuint(xy.x) + 0x9e3779b9u);
-    return (TreeSnowAvalanche(h ^ asuint(xy.y)) >> 8) / 16777216.0;
+    return TreeSnowAvalanche(h ^ asuint(xy.y)) >> 8;
 }
 
-// the tree's load and ghost share from its base
+// the tree's load and ghost share from its base. The storm's part sheds at the tree's own rate, Keep^(0.7 .. 1.3), from a
+// second draw off the hash (13 h mod 1 in integer bits, so it is TreeSnowDay.ShedRate's exactly): some trees go bare first
 float2 TreeSnowLoad(float3 o)
 {
-    float h = TreeSnowHash01(o.xz);
+    uint bits = TreeSnowHashBits(o.xz);
+    float h = bits / 16777216.0;
     float g = _TreeSnow.z * smoothstep(_TreeGhostZ.x, _TreeGhostZ.y, o.y + (h - 0.5) * 50.0);
-    return float2(max(saturate(_TreeSnow.x * (0.85 + 0.3 * h)), g), g);
+    float rate = 0.7 + 0.6 * (((bits * 13u) & 0xFFFFFFu) / 16777216.0);
+    float load = _TreeSnow.x - _TreeStorm.x * (1.0 - pow(_TreeStorm.y, rate));
+    return float2(max(saturate(load * (0.85 + 0.3 * h)), g), g);
 }
 
 float TreeSnowHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }

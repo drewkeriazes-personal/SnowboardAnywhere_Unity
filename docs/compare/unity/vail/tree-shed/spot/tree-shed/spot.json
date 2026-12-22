@@ -1,0 +1,9 @@
+{
+  "name": "FEAT-525 stills: a stand by the Back Bowls sign after a powder morning, near (chase) and from chair height",
+  "game": { "x": -726, "y": 490.3 },
+  "weather": "clear",
+  "views": [
+    { "id": "near", "fov": 68.0, "chase": { "x": -726.0, "y": 490.3, "h": 127.0, "speed": 8.0 } },
+    { "id": "chair", "eye": { "x": -726.0, "y": 490.3, "h": 127.0, "pitch": -14.0, "fov": 60.0, "eye": 12.0 } }
+  ]
+}

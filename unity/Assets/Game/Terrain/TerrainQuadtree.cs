@@ -83,6 +83,8 @@ namespace SnowboardAnywhere.Game.Terrain
         public TerrainExposure Exposure { get; }
         /// <summary>the tree wells once <see cref="SetTrees"/> gave the trees, else null; Wells.Follow the rider each frame</summary>
         public TerrainWells Wells { get; private set; }
+        /// <summary>the park's built shapes in the snow (<see cref="SetEdits"/>), else null</summary>
+        public TerrainEdits Edits { get; private set; }
         /// <summary>the chunks drawn this frame: a cut of the quadtree, no overlaps</summary>
         public IReadOnlyList<TerrainChunk> Shown => _shown;
 
@@ -375,7 +377,7 @@ namespace SnowboardAnywhere.Game.Terrain
             try
             {
                 ChunkMesh.Build(c.built, _setsAt[c.Level], UsesMask(c) ? Pack.Mask : null, Pack.Meta.ZMin, c.MinX, c.MinY, c.Res, c.Level,
-                    Moguls, Wells?.Drawn, Tracks, Exposure, Pack.Cover);
+                    Moguls, Wells?.Drawn, Tracks, Exposure, Pack.Cover, Edits);
                 c.failed = false;
             }
             catch (Exception e) { c.failed = true; _host.BuildFailed(e); }
@@ -439,14 +441,36 @@ namespace SnowboardAnywhere.Game.Terrain
         }
 
         /// <summary>
+        /// Build <paramref name="edits"/> into the snow (null: none): <see cref="Moguls"/>.Ground rides them from now on, and the
+        /// built chunks under them are rebuilt, still drawn meanwhile, as the wells' are. Only between batches with every chunk
+        /// uploaded: a chunk built across the change could hold either set and never be marked.
+        /// </summary>
+        public void SetEdits(TerrainEdits edits)
+        {
+            if (Busy || _ready.Count > 0) throw new InvalidOperationException("SetEdits while chunks are building or waiting to upload");
+            var old = Edits;
+            Edits = edits;
+            Moguls.Ground.edits = edits;
+            foreach (var e in new[] { old, edits })
+                if (e != null && e.All.Count > 0) MarkStale(e.MinX, e.MinY, e.MaxX, e.MaxY);
+        }
+
+        /// <summary>
         /// between batches, with every built chunk uploaded (an upload clears stale): draw the wells' latest stamp,
         /// rebuilding the built chunks under the old and new windows
         /// </summary>
         void TakeWells()
         {
             if (Wells == null || _ready.Count > 0 || !Wells.Take(out double x0, out double y0, out double x1, out double y1)) return;
+            MarkStale(x0, y0, x1, y1);
+        }
+
+        /// <summary>every built chunk over the box rebuilds, drawn as it was until then</summary>
+        void MarkStale(double x0, double y0, double x1, double y1)
+        {
             foreach (var c in _chunks.Values)
-                if (c.state == TerrainChunk.State.Built && c.MinX < x1 && c.MinX + c.Size > x0 && c.MinY < y1 && c.MinY + c.Size > y0) c.stale = true;
+                if (c.state == TerrainChunk.State.Built && c.MinX < x1 && c.MinX + c.Size > x0 && c.MinY < y1 && c.MinY + c.Size > y0)
+                    c.stale = true;
         }
 
         /// <summary>
@@ -457,6 +481,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public double GroundNow(double x, double y)
         {
             double g = Tiles.GroundNow(x, y) + (Wells != null ? Wells.Sim.at(x, y) : 0);
+            if (Edits != null) g += Edits.At(x, y);
             if (!Moguls.Any) return g;
             double d = Sim.Moguls.MOGUL_FALL_D; // the fall line's samples
             Tiles.GroundNow(x + d, y); Tiles.GroundNow(x - d, y); Tiles.GroundNow(x, y + d); Tiles.GroundNow(x, y - d);

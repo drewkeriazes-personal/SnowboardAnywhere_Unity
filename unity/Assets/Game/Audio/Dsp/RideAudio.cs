@@ -9,12 +9,21 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
     /// params. Runs on the main thread once a frame. Every random draw happens in TS's order from one `random` source,
     /// so a seeded run draws what TS draws; TS's setTimeout one-shots wait in a queue that Update runs before the frame,
     /// as the browser fires timers between frames. Music (the jukebox and playlists, U-77) and the Outrun chase sounds
-    /// are not here.
+    /// are not here. Beyond TS: the forest's shelf and tail on the rider's own sounds (`Forest`, ForestMix);
+    /// the chimes, the ghost-pass whoosh and the tree puff go out past that bus.
     /// </summary>
     public sealed class RideAudio
     {
         /// <summary>FEAT-103: reference rider weight (kg) for the rock scrape level</summary>
         const double RIDER_KG = 82;
+        /// <summary>where a one-shot goes: the self bus, or past it with a pan and a send to the forest tail</summary>
+        readonly struct Route
+        {
+            public readonly bool self;
+            public readonly double send, pan;
+            public Route(bool self, double send, double pan) { this.self = self; this.send = send; this.pan = pan; }
+        }
+        static readonly Route Self = new Route(true, 0, 0), Past = new Route(false, 0, 0);
 
         public readonly Synth synth;
         readonly float[] p;
@@ -30,6 +39,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         StrapState wasStrap = StrapState.None;
         SkateState wasSkate = SkateState.None;
         bool wasOnGround = true, wasRiding;
+        Route route = Self;
+        /// <summary>the rider's 1 m canopy, eased, and the snow's soft and hard shares, eased (the forest's inputs)</summary>
+        double riderCanopy, soft, hard;
 
         public RideAudio(double sampleRate, Func<double> random)
         {
@@ -41,7 +53,27 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         // ---------------------------------------------------------------- one-shots
         double Jitter() => 0.92 + random() * 0.16;
         int Pick(int n) => (int)Math.Floor(random() * n);
-        void Later(double secs, Action fn) => timers.Add((now + secs, fn));
+        /// <summary>a timed one-shot keeps the route it was queued on</summary>
+        void Later(double secs, Action fn)
+        {
+            var to = route;
+            timers.Add((now + secs, () => Routed(to, fn)));
+        }
+
+        void Routed(Route to, Action play)
+        {
+            var was = route;
+            route = to;
+            try { play(); }
+            finally { route = was; }
+        }
+
+        /// <summary>The forest's shelf and tail on the rider's own sounds; off, left and right are TS's mono mix</summary>
+        public bool Forest
+        {
+            get => synth.forest.Params[ForestBus.On] > 0.5f;
+            set => synth.forest.Params[ForestBus.On] = value ? 1 : 0;
+        }
 
         /// <summary>filtered noise burst; `sweep` glides the filter from freq to sweep over the burst</summary>
         void Burst(FilterType type, double freq, double dur, double gain, double q = 0.7, double sweep = 0)
@@ -54,15 +86,20 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         void Tone(double freq, double dur, double gain, OscType type = OscType.sine, double glide = 0) =>
             Emit(new Voice { tone = true, osc = type, arg = freq, freq = freq * Jitter(), dur = dur, gain = gain, sweep = glide, frame = frame });
 
-        void Emit(Voice v) { log?.Add(v); synth.Play(v); }
+        void Emit(Voice v)
+        {
+            v.self = route.self; v.send = route.send; v.pan = route.pan;
+            log?.Add(v);
+            synth.Play(v);
+        }
 
-        public void Chime() { Tone(880, 0.25, 0.15); Later(0.12, () => Tone(1320, 0.35, 0.12)); }
+        public void Chime() => Routed(Past, () => { Tone(880, 0.25, 0.15); Later(0.12, () => Tone(1320, 0.35, 0.12)); });
         /// <summary>
         /// The time trial ghost passing or being passed: TS's Outrun boost whoosh voice (audio/ChaseAudio.ts boostWhoosh),
         /// a placeholder until a sample replaces it (docs/port-decisions.md register)
         /// </summary>
-        public void GhostPass() => Burst(FilterType.bandpass, 500, 0.6, 0.6, 0.8, 3000);
-        public void UnloadChime() { Tone(1320, 0.2, 0.12); Later(0.11, () => Tone(880, 0.3, 0.1)); }
+        public void GhostPass() => Routed(Past, () => Burst(FilterType.bandpass, 500, 0.6, 0.6, 0.8, 3000));
+        public void UnloadChime() => Routed(Past, () => { Tone(1320, 0.2, 0.12); Later(0.11, () => Tone(880, 0.3, 0.1)); });
 
         void Jump(double charge)
         {
@@ -118,12 +155,36 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             Burst(FilterType.bandpass, 700 + random() * 500, 0.16, 0.12 * g, 0.7, 2400);
         }
 
-        /// <summary>FEAT-217: snow off a bough onto the rider: a soft low thump and the hiss of it sifting down (k 0..1)</summary>
-        public void TreePuff(double k)
+        /// <summary>
+        /// FEAT-217: snow off a bough onto the rider: a soft low thump and the hiss of it sifting down (k 0..1). The tree's
+        /// sound, not the rider's: past the self bus at `pan` (the tree's bearing), sending 0.2 + 0.02 per metre of
+        /// `distance` to the forest tail, so a far one is mostly tail. Onto the rider both are 0.
+        /// </summary>
+        public void TreePuff(double k, double distance = 0, double pan = 0)
         {
-            double g = 0.3 + 0.7 * Math.Min(1, k);
-            Thump(PuffThump, g);
-            Burst(FilterType.bandpass, 1600 + random() * 900, 0.45 + 0.3 * k, 0.05 * g, 0.8, 700);
+            var tree = new Route(false, 0.2 + 0.02 * Math.Max(0, distance), pan);
+            Routed(tree, () =>
+            {
+                double g = 0.3 + 0.7 * Math.Min(1, k);
+                Thump(PuffThump, g);
+                Burst(FilterType.bandpass, 1600 + random() * 900, 0.45 + 0.3 * k, 0.05 * g, 0.8, 700);
+            });
+        }
+
+        /// <summary>
+        /// A tree letting go of its snow by itself, d m from the listener: the puff's thump and sift (k 0..1) at 1 / (1 + d / 8),
+        /// arriving d / 340 s late, the sift darker with distance (its centre at most 2500 - 40 d Hz). A snow bomb on the
+        /// rider is the puff at full gain.
+        /// </summary>
+        public void TreeUnload(double d, double k, bool bomb)
+        {
+            if (bomb) { TreePuff(1); return; }
+            double g = (0.3 + 0.7 * Math.Min(1, k)) / (1 + d / 8), sift = Math.Max(300, 2500 - 40 * d);
+            Later(d / 340, () =>
+            {
+                Thump(PuffThump, g);
+                Burst(FilterType.bandpass, Math.Min(1600 + random() * 900, sift), 0.45 + 0.3 * k, 0.05 * g, 0.8, 700);
+            });
         }
 
         void TowerClunk()
@@ -312,6 +373,27 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             wasOnGround = r.onGround;
             wasRiding = riding;
             if (r.treeThump > 0) TreePuff(r.treeThump); // TS RideFrame calls treePuff after audio.update
+            ForestParams(r, dt, k);
+        }
+
+        /// <summary>
+        /// the forest's shelf and tail from where you hear (ForestMix): the rider's canopy eased as the light's is
+        /// (about 2 s), the snow's shares with the layers' ease so a patch of ice doesn't step the filters
+        /// </summary>
+        void ForestParams(IRideSounds r, double dt, double k)
+        {
+            if (dt > 0) // a NaN or negative frame leaves the eased inputs where they were
+            {
+                double c = r.surface.Canopy;
+                riderCanopy += ((c > 0 ? Math.Min(1, c) : 0) - riderCanopy) * Math.Min(1, dt * ForestMix.CanopyRate);
+                soft += (ForestMix.Soft(r.snow) - soft) * k;
+                hard += (ForestMix.Hard(r.snow) - hard) * k;
+            }
+            double stand = ForestMix.Stand(r.listenerCanopy, riderCanopy);
+            var fp = synth.forest.Params;
+            fp[ForestBus.ShelfDb] = (float)ForestMix.ShelfDb(stand, soft, hard);
+            fp[ForestBus.WetHz] = (float)ForestMix.WetHz(soft, hard);
+            fp[ForestBus.WetGain] = (float)ForestMix.WetGain(stand, soft, hard);
         }
     }
 }

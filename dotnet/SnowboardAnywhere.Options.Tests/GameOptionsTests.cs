@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(new object[] { o.Rider, o.Lens, o.Stance, o.Cam, o.Weather, o.ShadowType, o.People }, Has.All.Null);
             Assert.That(new[] { o.Pitch, o.Fov, o.Eye, o.Hour, o.SnowDepth, o.ClumpFar, o.Lod0, o.ShadowSize, o.YetiOdds, o.BoardRange, o.X, o.Y, o.H }, Has.All.Null);
             Assert.That(new[] { o.LowGfx, o.TimeNow, o.BridgeGuess, o.NoImpostors, o.NoDeform, o.ValleyFog, o.Csm, o.NoCsm,
-                o.NoMoguls, o.NoTreeLines, o.NoTrim, o.EvenStems, o.NoClumps }, Has.All.False);
+                o.NoMoguls, o.NoTreeLines, o.NoTrim, o.NoBurial, o.EvenStems, o.NoClumps }, Has.All.False);
             Assert.That(o.Warnings, Is.Empty);
             Assert.That(o.ToString(), Is.EqualTo(""));
         }
@@ -97,6 +97,7 @@ namespace SnowboardAnywhere.Options.Tests
         [TestCase("lowgfx")] [TestCase("bridgeguess")]
         [TestCase("noimpostors")] [TestCase("nodeform")] [TestCase("valleyfog")] [TestCase("csm")] [TestCase("nocsm")]
         [TestCase("nomoguls")] [TestCase("notreelines")] [TestCase("notrim")] [TestCase("evenstems")] [TestCase("noclumps")]
+        [TestCase("noforestsound")]
         public void TsFlags(string name)
         {
             var o = Url(name);
@@ -107,10 +108,22 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(Args("-" + name + "=1").Warnings.Single(), Does.Contain("takes no value"));
         }
 
+        [Test]
+        public void NoForestSoundIsALiveFlag()
+        {
+            Assert.That(Args().NoForestSound, Is.False, "the forest is on by default");
+            var o = Args("-noforestsound");
+            Assert.That(o.Warnings, Is.Empty);
+            Assert.That(o.NoForestSound, Is.True);
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "noforestsound").Live, Is.True,
+                "the A/B is flipped from the console mid-ride");
+        }
+
         [TestCase("snowdepth", "1.5", 1.5)] [TestCase("clumpfar", "12000", 12000.0)] [TestCase("lod0", "400", 400.0)] [TestCase("shadowsize", "2048", 2048.0)]
         [TestCase("yetiodds", "1", 1.0)] [TestCase("yetiodds", "5", 1.0)] [TestCase("yetiodds", "-2", 0.0)] [TestCase("boardRange", "40", 40.0)]
         [TestCase("pitch", "-9.6", -9.6)] [TestCase("fov", "63.5", 63.5)] [TestCase("eye", "200", 200.0)]
-        [TestCase("x", "-620", -620.0)] [TestCase("y", "93.9", 93.9)] [TestCase("h", "450", 450.0)]
+        [TestCase("x", "-620", -620.0)] [TestCase("y", "93.9", 93.9)] [TestCase("h", "450", 450.0)] [TestCase("windSpeed", "8", 8.0)]
+        [TestCase("unload", "10", 10.0)] [TestCase("unload", "0", 0.0)]
         public void TsNumbers(string name, string value, double want)
         {
             var o = Args("-" + name, value);
@@ -126,7 +139,8 @@ namespace SnowboardAnywhere.Options.Tests
         [TestCase("stance", "left", "not one of")] [TestCase("cam", "chase", "not one of")] [TestCase("lens", "pink", "not one of")]
         [TestCase("shadowtype", "hard", "not one of")] [TestCase("people", "crowd", "not one of")]
         [TestCase("debug", "fps", "not one of")] [TestCase("spot", "a/b/c/d", "is not <spot>")]
-        [TestCase("spot", "../etc", "is not <spot>")]
+        [TestCase("spot", "../etc", "is not <spot>")] [TestCase("windSpeed", "-1", "out of range")]
+        [TestCase("unload", "-1", "out of range")] [TestCase("windSpeed", "Infinity", "not a number")]
         public void BadValuesAreLeftOutWithAWarning(string name, string value, string why)
         {
             var o = Args("-" + name, value);
@@ -221,6 +235,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest, app.LoadFrames), Is.EqualTo((0, "maps", true, "frames")),
                 "the App's and the pad's own flags");
             Assert.That(Args("-noocclusion", "-midcards", "2000", "-ssaoreach", "1e8").Warnings, Is.Empty, "the tree tools' flags pass through");
+            Assert.That((Args("-mute").Warnings.Count, Args("-mute").Mute, Args().Mute), Is.EqualTo((0, true, false)), "the tools' silent run");
         }
 
         [TestCase("-hudStillMode", "bogus")]

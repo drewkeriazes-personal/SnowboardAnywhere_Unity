@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Game.Sky;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Vfx
@@ -37,12 +38,22 @@ namespace SnowboardAnywhere.Game.Vfx
         /// <summary>TS applySettings: <paramref name="share"/> of the quality's <paramref name="flakes"/> (Weather.FallingSnow)</summary>
         public void Set(double share, int flakes = High) => Count = Math.Min(High, (int)Math.Round(flakes * share));
 
-        /// <summary>per frame: the clock and the gusty wind, mostly from the west (TS Snow.update)</summary>
+        /// <summary>
+        /// the ride's wind clock: while flakes fall they drift on its gust, so they swirl as the trees sound; null (a replay
+        /// dressing, a still) drifts them on <see cref="Time"/>
+        /// </summary>
+        public WindClock Clock { get; set; }
+
+        /// <summary>
+        /// per frame: the fall's clock and the gusty wind, mostly from the west (TS Snow.update). With no flakes the wind
+        /// holds, so the snow already on the rocks and slopes does not swing round with every gust.
+        /// </summary>
         public void Update(float dt)
         {
             if (Count == 0) return;
             Time += dt;
-            Wind = new Vector2(3 + 2.5f * Mathf.Sin(Time * 0.13f), -1.2f * Mathf.Sin(Time * 0.07f + 1));
+            var (east, north) = WindClock.Drift(Clock?.Time ?? Time);
+            Wind = new Vector2((float)east, (float)north);
         }
 
         public void Dispose() => Seeds.Release();

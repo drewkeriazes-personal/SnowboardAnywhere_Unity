@@ -37,6 +37,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             Pack = PackReader.Load(dir);
             foreach (var s in Pack.Sets) if (s != Pack.Fine) s.LoadAll();
+            Pack.Canopy?.Load(); // as RideSession: the snow under the trees reads the canopy grid
             double top = double.NegativeInfinity;
             foreach (var l in Pack.Features.Lifts)
             {
