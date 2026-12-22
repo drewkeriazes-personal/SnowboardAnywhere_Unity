@@ -231,8 +231,8 @@ Shader "SnowboardAnywhere/Terrain"
                 // the park's jumps: the chunks' normals leave them out, so tilt by their exact slope here (the sim's
                 // TerrainEdits.Tilt); the rock and snow-holding tests keep the natural ground's, so a kicker is never a cliff
                 float3 ngN = ngW;
-                float2 parkG, parkDir; float parkBuilt, dye, parkLane;
-                ParkAt(pxy, pixM, parkG, parkBuilt, dye, parkLane, parkDir);
+                float2 parkG, parkDir; float3 dye; float parkBuilt, parkLane;
+                ParkAt(pxy, float2(dWpX.x, -dWpX.z), float2(dWpY.x, -dWpY.z), parkG, parkBuilt, dye, parkLane, parkDir);
                 if (parkBuilt > 0.0)
                 {
                     float3 np = float3(ngW.x, -ngW.z, ngW.y); // pack frame
@@ -394,7 +394,7 @@ Shader "SnowboardAnywhere/Terrain"
                     base = lerp(base, timber, fd * TIMBER_MIX);
                 }
                 // the park's dye lines, sprayed on the snow: under the tracks (their own meshes) and the canopy
-                base = lerp(base, PARK_DYE, dye * wSnow * (1.0 - fd));
+                base *= lerp(1.0, dye, wSnow * (1.0 - fd));
                 baseH = (half3)base; MogulDebug(i.mogul, baseH); base = baseH; // over everything, as TS ?debug=moguls
                 float snowW = wSnow * (1.0 - fd);
                 // the drawn trees' shadows past the real shadow map: none in flat light, on the canopy or with the sun down

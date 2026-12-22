@@ -277,6 +277,7 @@ namespace SnowboardAnywhere.Game.App
                 r.JumpMode = ride.JumpMode;
                 r.LineAssist = assist;
                 r.HoldKnobs = JumpHoldOption(ride.JumpMode);
+                r.AirKnobs = AirTrickOption(ride.JumpMode);
                 r.Discipline = ride.Discipline;
             }
             var pad = DualSenseService.Feedback;
@@ -323,6 +324,17 @@ namespace SnowboardAnywhere.Game.App
             {
                 Debug.LogWarning($"-jumpHold ignored: {e.Message}");
                 return JumpHoldTune.For(mode);
+            }
+        }
+
+        /// <summary>-airTrick over the jump mode's numbers, or the mode's alone when it does not parse</summary>
+        static AirTune AirTrickOption(JumpMode mode)
+        {
+            try { return AirTune.Parse(RunOptions.Current.AirTrick, mode); }
+            catch (FormatException e)
+            {
+                Debug.LogWarning($"-airTrick ignored: {e.Message}");
+                return AirTune.For(mode);
             }
         }
 

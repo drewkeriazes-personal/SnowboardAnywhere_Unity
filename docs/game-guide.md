@@ -61,10 +61,10 @@ You start at the resort's start with the Abominable on your tail (normal: reach 
 
 ### Jumps and tricks
 
-1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way; with no wind-up, steering spins nothing in the air).
-2. In the air, W / S flip front / back. You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
+1. Space charges a jump; let go to jump. Hold W / S while charging for a nollie / ollie, or A / D to wind up a spin (the shoulders coil the other way). Set the trick up on the snow: with no wind-up, a spin started in the air off a jump, a lip or a rail's end turns at under half speed (enough for a 180 off a medium park jump), and off a bump it does nothing. On Arcade a spin needs the wind-up.
+2. In the air, W / S flip front / back, if you left the snow on a nollie / ollie; without one they only tip you a little (on Arcade they always flip). You tuck for 0.2 s first, so held on from a nollie / ollie the flip starts at the top of the jump. Both first person cameras turn over with you.
 3. Shift grabs in the air.
-4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way.
+4. Gameplay > Jump height: Realistic (the default; a full charge clears about knee height, a tap is a small hop) or Arcade (big air, about 2.5 m on a full charge). Kickers, lips and rollers launch you from your speed either way. On Realistic a jump let go just after the lip (0.1 s) still pops.
 5. Rocks: on Realistic a rock never launches you. With enough speed and a line that is not too steep you ride up and over it, scraping; otherwise it stops you like a tree. On Arcade a rock is a kicker that sends you from your speed.
 6. Glades: on Arcade a baked glade line helps you ride it, with a gentle pull along the line while you head down it and a speed check before a turn too tight for your speed. Steering out of the line is never fought. Realistic rides the line as it is.
 
@@ -88,13 +88,17 @@ Holding Q / Z (a nose or tail press) is a balancing act. A small meter shows abo
 5. A toast gives the press time and distance, with your best for the resort.
 6. Settings > Gameplay > Press balance: Easy, Normal, Hard or Off (the Feel presets set it too).
 
+### Terrain parks
+
+A park starts at the gate with its name on it. Red rope and net mark its sides; you can ride through them. Each jump has a sign with its size (S, M, L) and the speed that clears it: match it at the lip. Two blue ticks across the run-in, where a jump has them, are where to drop in from a stop: glide straight from there and you clear it. Orange posts stand either side of each rail (thin bar on the disc) and box (broad bar), with blue strokes on the snow in line with it.
+
 ### Rails and boxes
 
 A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.
 
 1. Ride or drop onto one with the board heading along it and you lock on. Board along it is a 50-50; spin or turn the board across it before you land on it for a boardslide. Come in 180 and you grind switch.
 2. On it you slide at your speed, slowed a little by the steel or plastic. You lean off to one side, faster the longer the grind; steer the other way (A / D) to stay on. Lose it and you drop off that side onto the snow. Settings > Gameplay > Press balance sets how hard it is (Off never tips).
-3. Ride off the end, or pop off with Space. A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off.
+3. Ride off the end, or pop off with Space. A spin wound up before you got on (A / D held while charging) is still wound: steer off the end and you spin off. With none, steering off the end still turns you, slower.
 4. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
 5. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line; Arcade within 0.6 m and 45 degrees.
 6. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m"). Rails ring and boxes hiss.
@@ -237,7 +241,7 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 | --- | --- |
 | left stick | steer; up / down tuck and brake, and balance a press |
 | R2 / L2 (RT / LT) | tuck / brake (analog: past the trigger dead zone, the further you pull the deeper the tuck and the harder the brake; a light L2 checks your speed, a full one stops you) |
-| ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin) |
+| ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |
 | △ (Y) | interact: ride a lift (with two or more in reach, pick one with the D-pad, then ✕ or △), skip, strap in or out away from lifts |

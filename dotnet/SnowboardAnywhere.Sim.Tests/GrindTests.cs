@@ -370,6 +370,39 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
+        public void ALateSpinAnswersOffTheEndButNotOffASide()
+        {
+            double Rate(Run run)
+            {
+                Assert.That(run.R.OnGround, Is.False, "off it into the air");
+                double h0 = run.R.Heading;
+                run.R.Update(DT, new Input { Steer = 1 });
+                return angle(run.R.Heading - h0) * D / DT;
+            }
+            var end = Start(Jib(), 0, 8, 0, 7);
+            Ride(end, 4, until: r => end.Ends.Count > 0);
+            Assert.That(end.Ends.Single().How, Is.EqualTo(GrindExit.End));
+            Assert.That(Rate(end), Is.EqualTo(AirTune.Real.Spin * Tuning.JumpPopReal.Spin).Within(1e-6), "the late share, as off a lip");
+
+            var side = Start(Jib(JibType.Box, JibProfile.Down, 30, hill: 6), 0, 12, 0, 6, PressMode.Hard, hill: 6);
+            Ride(side, 8, until: r => side.Ends.Count > 0);
+            Assert.That(side.Ends.Single().How, Is.EqualTo(GrindExit.Side));
+            Assert.That(Rate(side), Is.EqualTo(0), "the steer was balancing, not spinning");
+        }
+
+        [Test]
+        public void ARailCaughtInsideTheLatePopsWaitSpendsTheJump()
+        {
+            var j = Jib(length: 10);
+            var run = Start(j, 0, 21, 0, 0);
+            var r = run.R;
+            r.Z = j.TopAt(1, out _) + 0.04; r.OnGround = false; r.Vy = 6; r.Vz = -1; r.JumpCharge = 1;
+            r.LatePop.Left = 0.1; r.LatePop.Spent = true;
+            Ride(run, 0.1, until: x => x.Grinding);
+            Assert.That((r.Grinding, r.JumpCharge, r.LatePop.Left), Is.EqualTo((true, 0.0, 0.0)));
+        }
+
+        [Test]
         public void APopOffTheRailLeavesUpward([Values(JibProfile.Down, JibProfile.Flat)] JibProfile profile)
         {
             // charged on the way in and let go on the rail's first metre, where the deck under it still rises from the buried end

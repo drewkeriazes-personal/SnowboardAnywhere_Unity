@@ -46,6 +46,12 @@ namespace SnowboardAnywhere.Sim
         /// rider in the air
         /// </summary>
         public double SpinCharge;
+        /// <summary>the air time (s) from which a spin or flip with no set-up answers in this air, chosen at the takeoff</summary>
+        public double LateFrom = LateOpen;
+        /// <summary>the takeoff was off a loaded nose or tail (a nollie or ollie), so W / S flip all the way round</summary>
+        public bool FlipLoaded;
+        /// <summary>a pop that still counts just after the takeoff</summary>
+        public readonly LatePop LatePop = new LatePop();
         /// <summary>FEAT-110 / FEAT-311: pitch rotation in the air, its rate, and the tuck</summary>
         public double Flip, FlipRate, TuckDir, TuckT, TuckRate;
         /// <summary>FEAT-112: the board's lean, eased: -1 nose up .. +1 tail up</summary>
@@ -77,6 +83,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the `-jumpHold` knobs; null rides the jump mode's</summary>
         public JumpHoldTune HoldKnobs;
         public JumpHoldTune HoldTune => HoldKnobs ?? JumpHoldTune.For(JumpMode);
+        /// <summary>the `-airTrick` knobs; null rides the jump mode's</summary>
+        public AirTune AirKnobs;
+        public AirTune AirTune => AirKnobs ?? AirTune.For(JumpMode);
         /// <summary>BUG-054: skating with the back foot out of its binding, seconds into the phase, and the stroke phase</summary>
         public SkateState Skate = SkateState.None;
         public double SkateT, SkatePhase;
@@ -164,6 +173,7 @@ namespace SnowboardAnywhere.Sim
         readonly double[] _lineTmp = new double[1];
         readonly double[] _maskTmp = new double[4], _exposureTmp = new double[2], _coverTmp = new double[2];
         readonly IStandGround _stand;
+        readonly IBuiltGround _built;
         readonly double[] _prev = new double[5];
         readonly double[] _end = { double.NaN, double.NaN, double.NaN, double.NaN };
         readonly double[] _stash = new double[5];
@@ -178,7 +188,11 @@ namespace SnowboardAnywhere.Sim
             Pack = pack;
             Collider = collider;
             _stand = pack as IStandGround;
+            _built = pack as IBuiltGround;
         }
+
+        /// <summary>the shapes built into the snow under the ride (a park's), or null</summary>
+        public TerrainEdits Built => _built?.Built;
 
         // the rider modules raise the events through these: only the declaring class can invoke an event
         internal void RaiseWashedOut(double side) => WashedOut?.Invoke(side);
@@ -212,8 +226,25 @@ namespace SnowboardAnywhere.Sim
             if (Discipline == Discipline.Board) Switch = !Switch;
         }
 
-        /// <summary>The jump charge is gone (popped, spent on a lip, off the board, rewound), and its full-hold clock with it.</summary>
-        public void SpendJump() { JumpCharge = 0; JumpFullT = 0; }
+        /// <summary>The jump charge is gone (popped, spent, off the board, rewound), its full-hold clock and any late pop with it.</summary>
+        public void SpendJump() { JumpCharge = 0; JumpFullT = 0; LatePop.Left = 0; }
+
+        /// <summary>
+        /// Into the air: its clock and turns start over, `lateFrom` and `loaded` say what a trick with no set-up is worth in it
+        /// (<see cref="LateFrom"/>, <see cref="FlipLoaded"/>).
+        /// </summary>
+        public void LeaveSnow(double lateFrom, bool loaded = false)
+        {
+            OnGround = false; AirTime = 0; Spin = 0; Flip = 0; FlipRate = 0; TuckDir = 0;
+            LateFrom = lateFrom; FlipLoaded = loaded; LatePop.Left = 0;
+        }
+
+        /// <summary>No late pop any more: the held jump goes if the lip had spent it.</summary>
+        public void EndLatePop()
+        {
+            if (LatePop.Left > 0 && LatePop.Spent) SpendJump();
+            LatePop.Left = 0;
+        }
 
         public void Reset(double x, double y, double heading, double seed = 1)
         {
@@ -221,6 +252,7 @@ namespace SnowboardAnywhere.Sim
             Vx = Vy = Vz = 0;
             Heading = heading; Switch = false; OnGround = true; AirTime = 0; SpendJump();
             Loading = false; LoadArmed = false; JumpCancelled = false; PressButtonWas = 0;
+            LateFrom = LateOpen; FlipLoaded = false;
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
             HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0;

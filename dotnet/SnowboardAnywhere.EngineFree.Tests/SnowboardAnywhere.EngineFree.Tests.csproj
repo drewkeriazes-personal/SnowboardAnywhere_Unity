@@ -23,6 +23,7 @@
     <Compile Include="../../unity/Assets/Game/People/LiftRiders.cs" />
     <Compile Include="../../unity/Assets/Game/People/PeoplePlan.cs" />
     <Compile Include="../../unity/Assets/Game/People/StaticPeople.cs" />
+    <Compile Include="../../unity/Assets/Game/Props/ParkEdge.cs" />
     <Compile Include="../../unity/Assets/Game/Props/PropGround.cs" />
     <Compile Include="../../unity/Assets/Game/Props/SlowSignSites.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ColliderFeed.cs" />
