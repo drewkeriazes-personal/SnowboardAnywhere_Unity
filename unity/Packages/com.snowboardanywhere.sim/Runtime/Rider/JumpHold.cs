@@ -73,6 +73,7 @@ namespace SnowboardAnywhere.Sim
     {
         public static readonly JumpHoldTune Arcade = new JumpHoldTune(1, 0.4, 1, 1);
         public static readonly JumpHoldTune Real = new JumpHoldTune(1, 0.25, 1, 1);
+        static readonly string[] Names = { "drift", "centre", "hold", "bleed" };
 
         /// <summary>the load's drift, jitter and push as a share of a press's</summary>
         public readonly double Drift;
@@ -98,25 +99,9 @@ namespace SnowboardAnywhere.Sim
         {
             var d = For(mode);
             if (string.IsNullOrWhiteSpace(text)) return d;
-            double drift = d.Drift, centre = d.Centre, hold = d.Hold, bleed = d.Bleed;
-            foreach (var raw in text.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                string part = raw.Trim();
-                var kv = part.Split('=');
-                // NaN and Infinity parse under NumberStyles.Float, so they are refused here
-                if (kv.Length != 2 || !double.TryParse(kv[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double v)
-                    || !double.IsFinite(v) || v < 0)
-                    throw new FormatException($"jump hold: '{part}' is not name=number (0 or more)");
-                switch (kv[0].Trim().ToLowerInvariant())
-                {
-                    case "drift": drift = v; break;
-                    case "centre": centre = v; break;
-                    case "hold": hold = v; break;
-                    case "bleed": bleed = v; break;
-                    default: throw new FormatException($"jump hold: unknown knob '{kv[0].Trim()}' (drift, centre, hold, bleed)");
-                }
-            }
-            return new JumpHoldTune(drift, centre, hold, bleed);
+            var v = new[] { d.Drift, d.Centre, d.Hold, d.Bleed };
+            Knobs.Read("jump hold", text, Names, v);
+            return new JumpHoldTune(v[0], v[1], v[2], v[3]);
         }
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
