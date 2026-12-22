@@ -3,7 +3,7 @@
 // builds unity/Builds/TreesMeasure/TreesMeasure.exe (gitignored). Run it with SBA_PACKS set:
 //   TreesMeasure.exe -pack vail -views unity/Assets/Game/Terrain/Editor/views.json -spots docs/compare/vail/mid-vail-wildwood/spot.json -out <json> -screen-width 1920 -screen-height 1080 -screen-fullscreen 0
 // (TreesMeasure.cs: per view the GPU ms with and without the trees, FrameTimingManager, as U-14; -noocclusion for the
-// cost with every tree in view drawn).
+// cost with every tree in view drawn; -before "-noshadowreach" for the shadow casters' test against every tree casting).
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.Trees.Measure;
 using SnowboardAnywhere.Game.Terrain;
@@ -30,6 +30,9 @@ namespace SnowboardAnywhere.Game.EditorTools
             sun.type = LightType.Directional;
             sun.color = new Color(1, 0.97f, 0.92f);
             sun.transform.rotation = Quaternion.Euler(32, 330, 0);
+            // soft shadows and the main light, as the game's sun (SkyRig), so the trees' shadow pass is in the measure
+            sun.shadows = LightShadows.Soft;
+            RenderSettings.sun = sun;
             var terrain = new GameObject("Terrain").AddComponent<TerrainLod>();
             terrain.material = AssetDatabase.LoadAssetAtPath<Material>(StillCapture.TerrainMaterial);
             terrain.enabled = false; // TreesMeasure ticks it

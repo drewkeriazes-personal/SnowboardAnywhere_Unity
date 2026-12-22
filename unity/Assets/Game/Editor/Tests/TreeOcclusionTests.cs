@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Game.EditorTests
             });
 
         /// <summary>the eye at Mid-Vail Wildwood looking along heading, the terrain and trees settled, then body</summary>
-        static void AtWildwood(double heading, double pitch, double fov, System.Action<Camera, TreeRenderer, RenderTexture> body)
+        internal static void AtWildwood(double heading, double pitch, double fov, System.Action<Camera, TreeRenderer, RenderTexture> body)
         {
             string vail = Path.Combine(PackStream.DefaultPacksDir(), "vail");
             if (!File.Exists(Path.Combine(vail, "meta.json"))) Assert.Ignore($"no vail pack at {vail} (set SBA_PACKS)");
@@ -107,7 +107,7 @@ namespace SnowboardAnywhere.Game.EditorTests
         }
 
         /// <summary>the pixels whose colour differs between two frames</summary>
-        static long Differ(Texture2D x, Texture2D y)
+        internal static long Differ(Texture2D x, Texture2D y)
         {
             var a = x.GetPixels32(); var b = y.GetPixels32();
             long n = 0;

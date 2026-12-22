@@ -4,7 +4,8 @@
 // what the camera's last frame drew in front of it (TreeOcclusion); it goes into its draw's bucket of _Visible and bumps
 // that draw's instance count. Draws: LOD0 per species x variant
 // (0..39), LOD1 the same (40..79), LOD2 crossed quads (80), impostors (81); and the shadow casters, LOD0 (82..121) and
-// LOD1 (122..161) within _TreeShadowDist whether in view or not, so the shadow cascades draw only those; then LOD0 past
+// LOD1 (122..161) within _TreeShadowDist whose shadow can reach the view (ShadowReaches), in view or not, so the shadow
+// cascades draw only those; then LOD0 past
 // the mid edge, one quad a branch card (162..201). The kits that are not trees (rocks, shrubs) follow: a draw per kit
 // (202..222) and its shadow caster (223..243).
 #pragma kernel Cull
@@ -24,6 +25,19 @@ RWByteAddressBuffer _Args;        // per draw IndirectDrawIndexedArgs (5 uints):
 uint _Draws;
 float4 _Planes[6];
 float _HalfWMax, _TreeShadowDist;
+// the sun's travel direction and the soft-shadow filter's reach in m (ShadowReach.Of); w < 0 keeps every caster
+float4 _ShadowReach;
+
+// whether the sphere's shadow, swept along the sun, can touch the view: not when it lies wholly outside a frustum plane the
+// sun never carries it back toward (ShadowReach.Reaches, the same test on a cell's box)
+bool ShadowReaches(float3 c, float rad)
+{
+    if (_ShadowReach.w < 0) return true;
+    [unroll] for (uint p = 0; p < 6; p++)
+        if (dot(_Planes[p].xyz, c) + _Planes[p].w < -(rad + _ShadowReach.w) && dot(_Planes[p].xyz, _ShadowReach.xyz) <= 0)
+            return false;
+    return true;
+}
 
 // Occlusion (TreeOcclusion): the farthest eye depth the camera's last frame drew, mip 0 at 1024 x 512, each level the
 // farthest of the four texels under it; _HizVP is that frame's projection * view, so clip.w is an eye depth there
@@ -80,11 +94,11 @@ void CullExtra(uint i, uint kit, Tree t, float d)
 {
     bool rock = kit < TREE_ROCK_KITS;
     if (!rock && d >= _ShrubBand.w) return;
-    if (d < _TreeShadowDist) Append(TREE_DRAWS + TREE_EXTRA_KITS + kit, i);
     // a rock's instance is its centre and its size: the unit mesh reaches 0.61 and the widest scale is 2; a shrub mesh
     // reaches 1.5 crown radii
     float3 c = rock ? t.pos : t.pos + float3(0, t.h * 0.5, 0);
     float rad = rock ? t.h * 1.25 : sqrt(t.h * t.h * 0.25 + t.r * t.r * 2.25);
+    if (d < _TreeShadowDist && ShadowReaches(c, rad)) Append(TREE_DRAWS + TREE_EXTRA_KITS + kit, i);
     [unroll] for (uint p = 0; p < 6; p++)
         if (dot(_Planes[p].xyz, c) + _Planes[p].w < -rad) return;
     if (_HizOn > 0.5 && Hidden(c - rad, c + rad, 0)) return;
@@ -109,10 +123,16 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     if (on[3] && TreeStemVis(dxz, t.stem) <= 0.0) on[3] = false;
     if (!(on[0] || on[1] || on[2] || on[3])) return;
     uint kit = t.species * 4u + t.variant;
-    if (d < _TreeShadowDist)
+    if (d < _TreeShadowDist && (on[0] || on[1]))
     {
-        if (on[0]) Append(82u + kit, i);
-        if (on[1]) Append(122u + kit, i);
+        // a caster is the LOD0 or LOD1 mesh at its own size: the sphere round its whole draw box
+        float3 slo, shi;
+        TreeDrawBox(t.pos, TreeDrawSize(t, _HalfWMax, 1.0, 1.0), slo, shi);
+        if (ShadowReaches((slo + shi) * 0.5, length(shi - slo) * 0.5))
+        {
+            if (on[0]) Append(82u + kit, i);
+            if (on[1]) Append(122u + kit, i);
+        }
     }
     // the drawn size: impostors grow with the stems they stand in for, the thinning and the widening; near crowns lean
     float g = on[3] ? TreeStemGrowth(dxz, t.grow) * TreeThinGrowth(dxz) : 1.0;
