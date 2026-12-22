@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(new object[] { o.Rider, o.Lens, o.Stance, o.Cam, o.Weather, o.ShadowType, o.People }, Has.All.Null);
             Assert.That(new[] { o.Pitch, o.Fov, o.Eye, o.Hour, o.SnowDepth, o.ClumpFar, o.Lod0, o.ShadowSize, o.YetiOdds, o.BoardRange, o.X, o.Y, o.H }, Has.All.Null);
             Assert.That(new[] { o.LowGfx, o.TimeNow, o.BridgeGuess, o.NoImpostors, o.NoDeform, o.ValleyFog, o.Csm, o.NoCsm,
-                o.NoMoguls, o.NoTreeLines, o.NoTrim, o.EvenStems, o.NoClumps }, Has.All.False);
+                o.NoMoguls, o.NoTreeLines, o.NoTrim, o.NoBurial, o.EvenStems, o.NoClumps }, Has.All.False);
             Assert.That(o.Warnings, Is.Empty);
             Assert.That(o.ToString(), Is.EqualTo(""));
         }

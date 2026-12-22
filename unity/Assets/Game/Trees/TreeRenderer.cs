@@ -45,6 +45,8 @@ namespace SnowboardAnywhere.Game.Trees
         public bool lod0 = true;
         /// <summary>the command line's forest switches; set before Init</summary>
         public ForestKnobs knobs = new ForestKnobs();
+        /// <summary>the snowpack the trees sink into (<see cref="TreeGenerator.Burial"/>; null: on the bare ground)</summary>
+        public Sim.TreeBurial burial;
         [Tooltip("m: past this LOD0 draws each bent branch card as one quad (its shadow keeps the full cards); at or past "
             + "LOD0's reach, never")]
         public float midCards = 300;
@@ -185,8 +187,9 @@ namespace SnowboardAnywhere.Game.Trees
             }
             if (Stream == null || Kit == null) return;
             SetBands();
+            Stream.Generator.Burial = burial;
             Stream.Forest = forest;
-            Stream.StemReach = nearRadius + 1000;
+            Stream.StemReach = TreeBands.StemReach(nearRadius);
             Stream.Reach = handover.StreamReach;
             if (double.IsNaN(streamX)) Stream.Update(px, py, px, py);
             else Stream.Update(streamX, streamY, aheadX, aheadY);
@@ -401,8 +404,9 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloat(Id("_TreeThin"), thin);
             Shader.SetGlobalVector(Id("_TreeFarEdge"), new Vector2(b3 - f3, b3));
             Shader.SetGlobalVector(Id("_TreeLeanFar"), new Vector2(0.6f * (b1 - f1), b1 - f1));
-            float stemReach = Pack.Meta.Stands != null && forest > 0 ? near + 1000 : 1e8f;
-            Shader.SetGlobalVector(Id("_TreeStemGrow"), new Vector2(stemReach, forest));
+            float stemReach = Pack.Meta.Stands != null && forest > 0 ? TreeBands.StemReach(near) : 1e8f;
+            var (stemFrom, stemTo) = TreeBands.StemFade(stemReach);
+            Shader.SetGlobalVector(Id("_TreeStemFade"), new Vector3(stemFrom, stemTo, forest));
             // U-46: past where these trees end, the clumps (Medium and below) or the terrain's own timber carry the forest
             handover = TreeBands.Handover(e, density, knobs.Clumps, knobs.ClumpFar, Pack.Cover != null);
             clumpsOn = handover.Clumps;
@@ -410,6 +414,7 @@ namespace SnowboardAnywhere.Game.Trees
             // for U-42's terrain shader (TS Terrain.update): uLiftNear, uStemReach, uClump and uTreeEnd
             Shader.SetGlobalFloat(Id("_TerrainTreeReach"), handover.TerrainTreeReach);
             Shader.SetGlobalFloat(Id("_TerrainStemReach"), stemReach);
+            Shader.SetGlobalFloat(Id("_TerrainStemFrom"), stemFrom);
             Shader.SetGlobalVector(Id("_TerrainClump"), clumpsOn ? new Vector4(clumpBand.x, clumpBand.y, (float)Trees.Clumps.Rho, 1) : Vector4.zero);
             Shader.SetGlobalVector(Id("_TerrainTreeEnd"), new Vector2(handover.TerrainTreeEndFrom, handover.TerrainTreeEndTo));
             Shader.SetGlobalFloat(Id("_TreeKitCore"), Stream.Generator.Widths != null ? 1 : 0);

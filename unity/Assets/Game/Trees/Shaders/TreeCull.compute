@@ -105,6 +105,8 @@ void Cull(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID)
     [unroll] for (uint l = 0; l < 4; l++) { float4 b = TreeBandOf(l); on[l] = d > b.x && d < b.w; }
     // the impostors thin past _TreeThin and end at the far edge: a tree whose draw is over the share kept is gone
     if (on[3] && t.thin >= TreeKeep(dxz)) on[3] = false;
+    // and a generated stem is gone once the crowns have grown to stand in for it (its draw past the share kept)
+    if (on[3] && TreeStemVis(dxz, t.stem) <= 0.0) on[3] = false;
     if (!(on[0] || on[1] || on[2] || on[3])) return;
     uint kit = t.species * 4u + t.variant;
     if (d < _TreeShadowDist)
