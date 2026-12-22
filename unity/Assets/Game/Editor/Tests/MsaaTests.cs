@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.EditorTools;
 using SnowboardAnywhere.Game.Sky;
@@ -12,7 +13,7 @@ using UnityEngine.Rendering.Universal;
 namespace SnowboardAnywhere.Game.EditorTests
 {
     /// <summary>
-    /// The game draws with 4x MSAA as TS's canvas does, the near trees (LOD0 and LOD1) switch to alpha to coverage only
+    /// The game draws with 4x MSAA as TS's canvas does, the trees switch to alpha to coverage only
     /// where the frame is multisampled, and the atmosphere pass keeps a part-covered pixel's blend with the sky.
     /// </summary>
     public sealed class MsaaTests
@@ -102,11 +103,11 @@ namespace SnowboardAnywhere.Game.EditorTests
         }
 
         /// <summary>
-        /// Both near LODs and the shrubs take alpha to coverage from the camera's target each Draw (the only writer; the
-        /// shader's default is the alpha test); the young conifers always alpha test, as TS Shrubs.ts. On the GPU, needs packs/vail.
+        /// Every tree LOD and the shrubs take alpha to coverage from the camera's target each Draw (the only writer; the
+        /// shaders' default is the alpha test); the young conifers always alpha test, as TS Shrubs.ts. On the GPU, needs packs/vail.
         /// </summary>
         [Test]
-        public void BothNearLodsFollowTheMsaaRule()
+        public void EveryTreeLodFollowsTheMsaaRule()
         {
             var cam = Wildwood(out var trees, out _);
             var rt1 = new RenderTexture(64, 64, 24) { antiAliasing = 1 };
@@ -116,15 +117,24 @@ namespace SnowboardAnywhere.Game.EditorTests
                 var near = Array.FindAll(Resources.FindObjectsOfTypeAll<Material>(), m => m.shader == trees.nearShader);
                 Assert.AreEqual(6, near.Length,
                     "LOD0 (shadow casters, full cards, one-quad cards), LOD1, shrub and young conifer materials");
+                var far = Array.FindAll(Resources.FindObjectsOfTypeAll<Material>(), m => m.shader == trees.farShader);
+                Assert.AreEqual(2, far.Length, "LOD2 and impostor materials");
                 foreach (var (rt, a2c) in new[] { (rt1, 0f), (rt4, 1f) })
                 {
                     cam.targetTexture = rt;
                     trees.Draw(cam);
                     cam.targetTexture = null;
-                    foreach (var m in near)
+                    foreach (var m in near.Concat(far))
                         Assert.AreEqual(m.name == "shrubs young conifers" ? 0 : a2c, m.GetFloat("_A2C"),
                             $"{m.name} LOD{m.GetFloat("_Lod")} at {rt.antiAliasing}x");
                 }
+                // the far switch drops LOD2 and the impostors back to the alpha test, and only them
+                trees.farAlphaToCoverage = false;
+                cam.targetTexture = rt4;
+                trees.Draw(cam);
+                cam.targetTexture = null;
+                foreach (var m in far) Assert.AreEqual(0, m.GetFloat("_A2C"), $"LOD{m.GetFloat("_Lod")} with the far switch off");
+                Assert.AreEqual(5, near.Count(m => m.GetFloat("_A2C") == 1), "the near LODs but the young conifers keep it");
             }
             finally
             {

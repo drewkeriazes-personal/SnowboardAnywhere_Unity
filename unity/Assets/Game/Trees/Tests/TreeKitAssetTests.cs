@@ -135,15 +135,77 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                         Assert.LessOrEqual(mean, ChannelMeanTolerance, $"{name} mip {m} channel {"rgba"[c]}");
                     }
                     if (cut >= 0)
-                        Assert.AreEqual(Share(want, cut), Share(got, cut), CutShareTolerance, $"{name} mip {m} texels over {cut}");
+                        Assert.AreEqual(CutShare(want, cut), CutShare(got, cut), CutShareTolerance, $"{name} mip {m} texels over {cut}");
                 }
         }
 
-        static double Share(byte[] rgba, double cut)
+        static double CutShare(byte[] rgba, double cut)
         {
             int over = 0;
             for (int i = 3; i < rgba.Length; i += 4) if (rgba[i] >= cut * 255) over++;
             return over / (rgba.Length / 4.0);
+        }
+
+        /// <summary>the share of one impostor view's texels at the far shader's cut, in a mip whose views are t px</summary>
+        static double ViewShare(byte[] rgba, int width, int t, int c, int r)
+        {
+            int n = 0;
+            for (int y = r * t; y < (r + 1) * t; y++)
+                for (int x = c * t; x < (c + 1) * t; x++) if (rgba[(y * width + x) * 4 + 3] >= TreeKitBake.FarCut) n++;
+            return (double)n / (t * t);
+        }
+
+        /// <summary>
+        /// BC7 keeps the coverage the impostor albedo's mips were scaled for: each view's share at the far cut, read back
+        /// from the GPU, within the same bound of the file's as <see cref="TheImpostorAlbedoMipsKeepEachViewsCoverage"/>
+        /// holds the file to level 0
+        /// </summary>
+        [Test]
+        public void TheCompressedImpostorsKeepEachViewsCoverage()
+        {
+            var a = Committed().ImpAlbedo;
+            var tex = TreeKitAssets.Load().ImpAlbedo;
+            int t0 = TreeKitGpu.Tile, cols = a.Width / t0, rows = a.Height / t0;
+            for (int m = 0; t0 >> m >= TreeKitBake.FarMinTile; m++)
+            {
+                int t = t0 >> m, w = a.Width >> m;
+                byte[] got = TreeDump.Pixels(tex, true, m);
+                double tol = Math.Max(0.02, 0.5 / (t * t)), worst = 0;
+                for (int r = 0; r < rows; r++)
+                    for (int c = 0; c < cols; c++)
+                    {
+                        double d = ViewShare(got, w, t, c, r) - ViewShare(a.Mips[m], w, t, c, r);
+                        if (Math.Abs(d) > Math.Abs(worst)) worst = d;
+                        Assert.AreEqual(0, d, tol, $"species {r} view {c} at mip {m} ({t} px), BC7 against the file");
+                    }
+                TestContext.WriteLine($"mip {m} ({t} px): worst view after BC7 {worst:+0.000;-0.000}");
+            }
+        }
+
+        /// <summary>
+        /// Each 128 px view of the committed impostor albedo keeps its share of texels at the far shader's cut down the mips:
+        /// within 2% while a view is 8 px and up, within half a texel at 4 and 2 px, where it has 16 and 4 texels
+        /// (<see cref="CoverageMips"/>); a box filter loses up to 0.3 of a view's share by 2 px.
+        /// </summary>
+        [Test]
+        public void TheImpostorAlbedoMipsKeepEachViewsCoverage()
+        {
+            var a = Committed().ImpAlbedo;
+            int t0 = TreeKitGpu.Tile, cols = a.Width / t0, rows = a.Height / t0;
+            double Share(int m, int c, int r) => ViewShare(a.Mips[m], a.Width >> m, t0 >> m, c, r);
+            for (int m = 1; t0 >> m >= TreeKitBake.FarMinTile; m++)
+            {
+                int t = t0 >> m;
+                double tol = Math.Max(0.02, 0.5 / (t * t)), worst = 0;
+                for (int r = 0; r < rows; r++)
+                    for (int c = 0; c < cols; c++)
+                    {
+                        double d = Share(m, c, r) - Share(0, c, r);
+                        if (Math.Abs(d) > Math.Abs(worst)) worst = d;
+                        Assert.AreEqual(0, d, tol, $"species {r} view {c} at mip {m} ({t} px)");
+                    }
+                TestContext.WriteLine($"mip {m} ({t} px): worst view {worst:+0.000;-0.000}");
+            }
         }
 
         [Test]
