@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Sim
     /// with none baked, and the render side (trim, stem placement, nearest line); the FEAT-335 near index is a speed-up with
     /// the same answers, so the queries walk the segment grid cell instead.
     /// </summary>
-    public sealed class TreeLines
+    public sealed partial class TreeLines
     {
         const double FLAT_TAN = 0.2, STEEP_TAN = 0.36, PITCH_SPAN = 60;
         const double EDGE = 0.9;
@@ -23,6 +23,8 @@ namespace SnowboardAnywhere.Sim
         const double PILE_K0 = 0.015, PILE_K1 = 0.065, CURV_SPAN = 9, PILE_END_SIN = 0.3, PILE_FADE = 0.3;
         public const double PILE_H = 0.45, PILE_CAP = 0.6;
         const double PILE_SIZE = 0.6, PILE_SIZE_RANGE = 0.7, PILE_LEN = 8, PILE_LEN_RANGE = 14, PILE_GAP = 0.2, PILE_NONE = 0.15, PILE_W = 4.5;
+        /// <summary>how far along the next segment a segment's pile past its end hands over to that segment's, m</summary>
+        const double PILE_HANDOVER = 1;
         const double PILE_BRAKE = 0.35, PILE_AHEAD = 40, PILE_DROP0 = 0.05, PILE_DROP1 = 0.2, PILE_RUN_NEAR = 60, PILE_RUN_FAR = 170;
         const int LINE_SEG = 6; // floats per segment: ax, ay, bx, by, half-width, strength
         const double GRID = 16, TRIM_TILE = 256, STRIP_NONE = 170;
@@ -179,10 +181,11 @@ namespace SnowboardAnywhere.Sim
         void finish(List<Plan> plans)
         {
             var o = new List<float>(); var op = new List<byte>(); var pl = new List<float>(); var nx = new List<int>();
+            var room = new Room(this, plans);
             for (int li = 0; li < plans.Count; li++)
             {
                 var p = plans[li];
-                var h = linePiles(p, li);
+                var h = linePiles(p, li, room);
                 for (int i = 0; i + 1 < p.x.Count; i++)
                     if (p.str[i] > 0.02)
                     {
@@ -209,7 +212,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>FEAT-381: plan `p`'s side hit at each point (signed as `pile`); `li` seeds its piles</summary>
-        float[] linePiles(Plan p, int li)
+        float[] linePiles(Plan p, int li, Room room)
         {
             int n = p.x.Count;
             var h = new float[n];
@@ -244,7 +247,10 @@ namespace SnowboardAnywhere.Sim
                 double v = PILE_H * size * Math.Sin(Math.PI * (s - c0) / cLen) * p.str[i]
                     * Geom2D.SmoothStep(Math.Abs(kappa), PILE_K0, PILE_K1)
                     * (1 + PILE_BRAKE * brakeAt(X[i], Y[i]));
-                h[i] = (float)(-sign * Math.Min(PILE_CAP - BERM_H * p.str[i], v));
+                double top = Math.Min(PILE_CAP - BERM_H * p.str[i], v);
+                double tx = X[b] - X[a], ty = Y[b] - Y[a], tl = Math.Max(1e-9, Geom2D.Length(tx, ty));
+                top = Math.Min(top, room.PileRoom(li, s, X[i], Y[i], sign * ty / tl, -sign * tx / tl, p.w[i] + TRENCH_WALL));
+                h[i] = (float)(-sign * top);
             }
             return h;
         }
@@ -314,6 +320,7 @@ namespace SnowboardAnywhere.Sim
                 double pl = pile[i * 2] + (pile[i * 2 + 1] - (double)pile[i * 2]) * f;
                 double ph = pl != 0 && d > 0 && l2 > 0
                     ? Math.Abs(pl) * Geom2D.SmoothStep(Geom2D.Sign(pl) * (dx * ey - dy * ex) / (Math.Sqrt(l2) * d), 0, PILE_END_SIN)
+                        * pastEnd(i, f, x, y)
                     : 0;
                 double bw = BERM_W + PILE_W * ph;
                 double u = (d - rim + 0.3) / (bw + 0.3), sn = Math.Sin(Math.PI * u), b = u > 0 && u < 1 ? (BERM_H * str + ph) * (sn * sn) : 0;
@@ -324,6 +331,23 @@ namespace SnowboardAnywhere.Sim
             double g = dig != 0 || berm != 0 ? gate(x, y) : 0;
             double dd = Math.Min(dig * g, digOpen), bb = Math.Max(berm * g, bermOpen);
             return dd + bb * Math.Max(0, 1 + dd / Math.Min(PILE_FADE, Math.Max(BERM_H, bb)));
+        }
+
+        /// <summary>
+        /// 1 unless (x, y) is past segment `i`'s end `f` (0 or 1) and beside the segment joined there, then fading to 0 over
+        /// PILE_HANDOVER m along it: past its end a segment measures its pile round its end point, which puts the pile's
+        /// foot further in than the next segment's own, over that segment's trench wall, where it sinks as a wall
+        /// </summary>
+        double pastEnd(int i, double f, double x, double y)
+        {
+            int j = f >= 1 ? nextSeg[i] : f <= 0 ? prevSeg[i] : -1;
+            if (j < 0) return 1;
+            int o = j * LINE_SEG;
+            double ax = seg[o], ay = seg[o + 1], bx = seg[o + 2], by = seg[o + 3];
+            if (f <= 0) { (ax, bx) = (bx, ax); (ay, by) = (by, ay); }
+            double dx = bx - ax, dy = by - ay, l = Geom2D.Length(dx, dy);
+            if (l <= 0) return 1;
+            return 1 - Geom2D.SmoothStep(((x - ax) * dx + (y - ay) * dy) / l, 0, PILE_HANDOVER);
         }
 
         double gate(double x, double y) => canopy != null ? Geom2D.SmoothStep(canopy(x, y), CANOPY_LO, CANOPY_HI) : 1;

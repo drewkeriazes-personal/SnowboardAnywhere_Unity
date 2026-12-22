@@ -24,7 +24,8 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>TS's "all detail off": every term but the shadow lookups, on plain standard snow</summary>
         const TerrainTerm AllDetail = TerrainTerm.SnowBump | TerrainTerm.Corduroy | TerrainTerm.RockSurfaces | TerrainTerm.RockNoise
             | TerrainTerm.SnowTone | TerrainTerm.Glints | TerrainTerm.CoverLevels | TerrainTerm.Moguls | TerrainTerm.TimberCrowns
-            | TerrainTerm.OldTracks | TerrainTerm.Chop | TerrainTerm.Plants | TerrainTerm.SkyVisibility | TerrainTerm.PlainBase;
+            | TerrainTerm.OldTracks | TerrainTerm.Chop | TerrainTerm.Plants | TerrainTerm.SkyVisibility | TerrainTerm.PlainBase
+            | TerrainTerm.TreeShade;
 
         /// <summary>The rows in run order, TS's terrain-terms.json first, then the terms the Unity shader has beyond it.</summary>
         static readonly (string Label, TerrainTerm Off)[] Rows =
@@ -37,6 +38,7 @@ namespace SnowboardAnywhere.Game.App
             ("snow tone (wind, ripple, grain)", TerrainTerm.SnowTone),
             ("glints", TerrainTerm.Glints),
             ("cover levels (coverForest)", TerrainTerm.CoverLevels),
+            ("tree shade map + 4 m tree shadows", TerrainTerm.TreeShade),
             ("moguls", TerrainTerm.Moguls),
             ("timber crowns", TerrainTerm.TimberCrowns),
             ("shadow lookups (receive, for reference)", TerrainTerm.ShadowLookups),

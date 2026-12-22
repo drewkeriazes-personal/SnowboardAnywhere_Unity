@@ -129,6 +129,8 @@ namespace SnowboardAnywhere.Sim
 
         public double[] exposureAt(double x, double y, double[] o) => (exposure ??= new ExposureSampler(this)).at(x, y, o);
 
+        public double StandAt(double x, double y) => pack.CanopyAt(x, y);
+
         public int coarseFallbacks => pack.CoarseFallbacks;
         public bool physicsSampling { get => pack.PhysicsSampling; set => pack.PhysicsSampling = value; }
     }

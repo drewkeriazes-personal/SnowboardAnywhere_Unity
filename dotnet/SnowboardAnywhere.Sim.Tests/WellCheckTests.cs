@@ -17,19 +17,21 @@ namespace SnowboardAnywhere.Sim.Tests
         /// <summary>the plane, the groomed share `groomed` everywhere, and its trees [x, y, h, crown radius, species]</summary>
         sealed class Field : IWellGround, ITreeSource
         {
-            public double groomed;
+            public double groomed, stand;
             public (double x, double y, double h, double cr, int sp)[] trees;
             public double[] fallAt(double x, double y, double[] o) { o[0] = 0; o[1] = T; return o; }
             public double groomedAt(double x, double y) => groomed;
+            public double StandAt(double x, double y) => stand;
             public void forEachTree(double x0, double y0, double x1, double y1, TreeVisitor fn)
             {
                 foreach (var t in trees) if (t.x >= x0 && t.x <= x1 && t.y >= y0 && t.y <= y1) fn(t.x, t.y, plane(t.x, t.y), t.h, t.cr, t.sp);
             }
         }
 
-        static TreeWells field((double, double, double, double, int)[] trees, SnowpackState st, SnowDay day = SnowDay.mid, double groomed = 0)
+        static TreeWells field((double, double, double, double, int)[] trees, SnowpackState st, SnowDay day = SnowDay.mid,
+            double groomed = 0, double stand = 0)
         {
-            var fd = new Field { trees = trees, groomed = groomed };
+            var fd = new Field { trees = trees, groomed = groomed, stand = stand };
             var w = new TreeWells(fd, fd);
             w.setSnow(st, day);
             w.update(0, 20);
@@ -65,6 +67,12 @@ namespace SnowboardAnywhere.Sim.Tests
             check("a spring day's well is shallower", dip(spring) > 0.5 * dip(pow) && dip(spring) < 0, $"{f(dip(spring))} m");
             var jul = field(spruce, Snowpack.snowpackState(7, SnowDay.mid, 0));
             check("none in July", dip(jul) == 0, $"{f(dip(jul), 3)} m");
+
+            var glade = field(spruce, feb, stand: 0.2);
+            var timber = field(spruce, feb, stand: 1);
+            check("a lone spruce in a glade keeps a deeper well than one in closed timber",
+                dip(glade) < dip(timber) - 0.1 && dip(timber) < 0, $"glade {f(dip(glade))} m, timber {f(dip(timber))} m");
+            check("open ground is the well it was", dip(field(spruce, feb, stand: 0)) == dip(pow), $"{f(dip(pow))} m");
 
             double clear = ride(null), past = ride(pow);
             check("the board drops into the well", past < clear - 0.1, $"lowest {f(past)} m against the plane ({f(clear)} with no well)");

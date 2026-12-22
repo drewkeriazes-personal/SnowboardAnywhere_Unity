@@ -220,6 +220,8 @@ export function playerArgs({ pack, packs, out, spotFiles, size, hold, ride, pres
     ...(preset ? ['-perfPreset', preset] : []), ...(vsync ? ['-vsync'] : []), ...(ablate ? ['-perfAblate'] : []),
     ...(terms ? ['-perfTerms'] : []),
     '-weather', 'clear', '-time', '12',
+    // no sound, the audio still running, so the run neither plays over the desk nor costs less than a played one
+    '-mute',
     // a borderless window of exactly this size, so the back buffer is the size asked for
     '-screen-width', w, '-screen-height', h, '-screen-fullscreen', '0', '-popupwindow', '-logFile', log];
 }

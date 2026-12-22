@@ -34,6 +34,8 @@ namespace SnowboardAnywhere.Game.Terrain
         SkyVisibility = 1 << 13,
         /// <summary>a flat 0.9 albedo in place of the snow, rock and groomer blend; only part of "all detail off", as TS's</summary>
         PlainBase = 1 << 14,
+        /// <summary>the drawn trees' shadows past the real shadow map: the shade map and the 4 m tree map</summary>
+        TreeShade = 1 << 15,
     }
 
     /// <summary>

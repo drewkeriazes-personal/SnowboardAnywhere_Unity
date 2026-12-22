@@ -33,10 +33,46 @@ namespace SnowboardAnywhere.Game.UI.Map
         const double NearRunMetres = 60;
 
         /// <summary>the 2D map's help: the pad's once it is in use, else the mouse's; both show the zoom</summary>
-        public static string Help(bool pad, double zoom) => pad
-            ? $"L stick move · R2 L2 zoom ({Units.F(zoom, 1)}x) · Cross drop in · Triangle 3D mountain view · Circle close"
-            : $"click to drop in · scroll to zoom ({Units.F(zoom, 1)}x) · drag to pan · Home resets · V 3D mountain view"
-                + " · M or Esc to close";
+        /// <param name="parks">the resort has terrain parks, which P or R1 L1 frame</param>
+        public static string Help(bool pad, double zoom, bool parks = false) => pad
+            ? $"L stick move · R2 L2 zoom ({Units.F(zoom, 1)}x) · Cross drop in{(parks ? " · R1 L1 parks" : "")}"
+                + " · Triangle 3D mountain view · Circle close"
+            : $"click to drop in · scroll to zoom ({Units.F(zoom, 1)}x) · drag to pan{(parks ? " · P go to park" : "")}"
+                + " · Home resets · V 3D mountain view · M or Esc to close";
+
+        /// <summary>
+        /// the park feature under the cursor: a jump's size, a jib's length and profile, a pipe's name and walls, then its
+        /// line and park ("Large jump · Upper · Golden Peak Terrain Park")
+        /// </summary>
+        public static string ParkMark(ParkMark m, bool metric)
+        {
+            string what = m.Kind switch
+            {
+                ParkMarkKind.Jump => $"{m.Size} jump",
+                ParkMarkKind.Pipe => (m.Pipe.Name ?? "Halfpipe") + (m.Pipe.Wall is double w ? $", {Length(w, metric)} walls" : ""),
+                _ => $"{Length(m.Feature.Length, metric)} {JibWords(m.Feature.Kind)}{m.Kind.ToString().ToLowerInvariant()}",
+            };
+            var parts = new List<string> { what };
+            if (!string.IsNullOrEmpty(m.LineName) && m.LineName != m.ParkName) parts.Add(m.LineName);
+            if (!string.IsNullOrEmpty(m.ParkName)) parts.Add(m.ParkName);
+            return HudText.Raw(string.Join(Dot, parts));
+        }
+
+        /// <summary>metres to one decimal, or whole feet</summary>
+        static string Length(double metres, bool metric) =>
+            metric ? $"{Units.F(metres, metres % 1 == 0 ? 0 : 1)} m" : $"{Units.F(metres * FeetPerMetre, 0)} ft";
+
+        /// <summary>a jib's profile as the pack writes it, with a space after; empty when not known</summary>
+        static string JibWords(JibKind k) => k switch
+        {
+            JibKind.Flat => "flat ",
+            JibKind.Down => "down ",
+            JibKind.FlatDown => "flat-down ",
+            JibKind.DownFlatDown => "down-flat-down ",
+            JibKind.Rainbow => "rainbow ",
+            JibKind.Kinked => "kinked ",
+            _ => "",
+        };
 
         /// <summary>the mountain view's help, for the pad or for the mouse and keys</summary>
         public static string MountainHelp(bool pad) => pad
