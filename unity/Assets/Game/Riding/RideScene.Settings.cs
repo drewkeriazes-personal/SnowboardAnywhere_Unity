@@ -184,6 +184,9 @@ namespace SnowboardAnywhere.Game.Riding
             var snowpack = Snowpack.snowpackState(seasonMonth, _day, _snowCover, _options.SnowDepth);
             Shrubs.SetSnowpack(snowpack);
             TerrainLook.SetSnowpack(snowpack);
+            // the trees and their trunks sink into its settled part (a storm's new snow leaves them as they are)
+            Trees.burial = Trees.knobs.SnowBurial ? TreeBurial.For(Session.Pack, Trees.burial, snowpack) : null;
+            Session.Trees.Burial = Trees.burial;
         }
 
         /// <summary>

@@ -261,9 +261,11 @@ namespace SnowboardAnywhere.Game.Riding
             Trees.knobs = new ForestKnobs // TS World.ts and Game.ts: read once, when the world is built
             {
                 TreeLines = !_options.NoTreeLines, StemClumps = !_options.EvenStems, Trim = !_options.NoTrim,
+                SnowBurial = !_options.NoBurial,
                 Impostors = !_options.NoImpostors, Clumps = !_options.NoClumps, ClumpFar = _options.ClumpFar ?? Clumps.FarMin,
                 Lod0Reach = _options.Lod0,
             };
+            Trees.shadeSize = _options.LowGfx ? 1024 : 2048; // TS World.ts: the tree shade map's layers, px a side
             Trees.Init(pack);
             Terrain.SetTrees(new TreeCellSource(pack, () => Trees.Stream?.Cells));
         }

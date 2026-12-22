@@ -14,6 +14,8 @@ namespace SnowboardAnywhere.Game.UI.Map
     /// 0.4 s) drops in there. With a pad (FEAT-137) a crosshair sits in the middle: the left stick pans under it, R2 / L2
     /// zoom, Cross drops in. Over it: the lift names (and the run names from 2x), the time trial start flags, the drop-in
     /// start (green), you (red), the point under the cursor and the info line; the landmarks' names beside their diamonds.
+    /// FEAT-816: the terrain parks (<see cref="ParkLayer"/>, painted by <see cref="ParkPaint"/>): a badge each zoomed out,
+    /// every feature from <see cref="ParkLayer.DetailPxPerMetre"/>; P or R1 (Shift P or L1 back) frames the next park.
     /// The minimap is <see cref="MiniMap"/>.
     /// </summary>
     public sealed class ResortMap
@@ -49,7 +51,11 @@ namespace SnowboardAnywhere.Game.UI.Map
         readonly FlatMapControls controls;
         readonly Func<double, double, double> ground;
         readonly Func<HeightSet, bool> tilesIn;
-        readonly VisualElement image, marks;
+        readonly VisualElement image, marks, parkMarks;
+        readonly ParkLayer parks;
+        /// <summary>the parks' names, which the run labels leave to the park layer</summary>
+        readonly HashSet<string> parkNames;
+        int park = -1;
         readonly LabelLayer labels = new LabelLayer(), landmarkLabels = new LabelLayer();
         readonly Label info;
         bool opened;
@@ -70,10 +76,15 @@ namespace SnowboardAnywhere.Game.UI.Map
             marks = new VisualElement { pickingMode = PickingMode.Ignore };
             marks.AddToClassList("map-fill");
             marks.generateVisualContent += Paint;
+            parks = new ParkLayer(pack.Features.Parks);
+            parkNames = new HashSet<string>(parks.Spots.Select(s => s.Name).Where(n => n != null));
+            parkMarks = new VisualElement { pickingMode = PickingMode.Ignore };
+            parkMarks.AddToClassList("map-fill");
+            parkMarks.generateVisualContent += mgc => ParkPaint.Paint(mgc.painter2D, parks, ToScreen, ParkDetail, PxPerMetre);
             info = new Label { pickingMode = PickingMode.Ignore, enableRichText = true };
             info.AddToClassList("map-info");
             to3d = new MapViewToggle("to3d", "3D MOUNTAIN VIEW", () => onToggle3d?.Invoke());
-            el.Add(image); el.Add(landmarkLabels.el); el.Add(labels.el); el.Add(marks); el.Add(info); el.Add(to3d.El);
+            el.Add(image); el.Add(landmarkLabels.el); el.Add(parkMarks); el.Add(labels.el); el.Add(marks); el.Add(info); el.Add(to3d.El);
             el.style.display = DisplayStyle.None;
 
             el.RegisterCallback<WheelEvent>(e =>
@@ -123,6 +134,23 @@ namespace SnowboardAnywhere.Game.UI.Map
 
         public double[] ToPack(Vector2 at) { var S = Size; return view.ToPack(at.x, at.y, S.x, S.y); }
 
+        double PxPerMetre { get { var S = Size; return view.PxPerMetre(S.x, S.y); } }
+
+        /// <summary>zoomed in far enough for the parks' features</summary>
+        public bool ParkDetail => ParkLayer.Detail(PxPerMetre);
+
+        /// <summary>the terrain parks on this map</summary>
+        public ParkLayer Parks => parks;
+
+        /// <summary>frame the park <paramref name="step"/> on from the last one framed (P, R1); nothing on a resort with none</summary>
+        public void StepPark(int step)
+        {
+            park = parks.Step(park, step);
+            if (park < 0) return;
+            var S = Size;
+            view.Frame(parks.Spots[park].Frame, S.x, S.y);
+        }
+
         public void Open()
         {
             fullOpen = true; raster.TryShade(tilesIn);
@@ -156,6 +184,7 @@ namespace SnowboardAnywhere.Game.UI.Map
             var f = controls.Frame(input, dt, S.x, S.y);
             if (f.Crosshair) hover = ToPack(S / 2);
             if (f.Pick != null) onPick?.Invoke(f.Pick[0], f.Pick[1]);
+            if (f.ParkStep != 0 && !parks.IsEmpty) { StepPark(f.ParkStep); f.Redraw = true; }
             if (f.Redraw && fullOpen) Draw();
         }
 
@@ -169,11 +198,14 @@ namespace SnowboardAnywhere.Game.UI.Map
             image.style.width = (float)(raster.width * s); image.style.height = (float)(raster.height * s);
             DrawLabels(Math.Min(16, 11 + 2 * zoom), zoom >= 2, s);
             marks.MarkDirtyRepaint();
-            string line = MapText.Title(pack.Meta.Name, MapText.Help(padActive, zoom));
+            parkMarks.MarkDirtyRepaint();
+            string line = MapText.Title(pack.Meta.Name, MapText.Help(padActive, zoom, !parks.IsEmpty));
             if (hover != null)
             {
                 double x = hover[0], y = hover[1];
                 line += "\n" + MapText.HoverLine(x, y, ground(x, y), metric, MapText.NearestRun(pack.Features.Runs, x, y));
+                var near = ParkDetail ? parks.Nearest(x, y, HoverPx / PxPerMetre) : null;
+                if (near != null) line += "\n" + MapText.ParkMark(near, metric);
             }
             info.text = line;
         }
@@ -188,7 +220,8 @@ namespace SnowboardAnywhere.Game.UI.Map
             bool Inside(float x, float y) => x >= 0 && y >= 0 && x <= S.x && y <= S.y;
             landmarkLabels.PlaceLandmarks(raster.landmarks, ToScreen, scale, Inside);
             labels.Begin();
-            labels.PlaceNames(pack.Features, ToScreen, 200, (float)font, runs, Inside);
+            PlaceParkLabels(Inside);
+            labels.PlaceNames(pack.Features, ToScreen, 200, (float)font, runs, Inside, taken: parkNames);
             // the trial flags' labels from 1.5x (TS draws them over the rest, unchecked)
             if (zoom >= 1.5)
                 foreach (var cs in courseStarts)
@@ -199,6 +232,48 @@ namespace SnowboardAnywhere.Game.UI.Map
                     labels.Put(text, box, 11, MapRaster.Hex(0x111111), false, Color.clear);
                 }
             labels.End();
+        }
+
+        /// <summary>a park feature under the cursor within this many panel px names itself on the info line</summary>
+        const double HoverPx = 10;
+
+
+        /// <summary>
+        /// The parks' words, placed before the lift and run names so those keep clear of them (a park's own run is not named
+        /// again): zoomed out each badge's size letter and the park's name beside it; zoomed in the name at the top of
+        /// its line and each jump's S / M / L on its oval.
+        /// </summary>
+        void PlaceParkLabels(Func<float, float, bool> inside)
+        {
+            if (parks.IsEmpty && parks.Marks.Count == 0) return;
+            bool detail = ParkDetail;
+            var ink = (Color)ParkPaint.Ink;
+            var halo = new Color(1, 1, 1, 0.85f);
+            foreach (var s in parks.Spots)
+            {
+                var at = detail ? ToScreen(s.TopX, s.TopY) : ToScreen(s.BadgeX, s.BadgeY);
+                if (!inside(at.x, at.y)) continue;
+                if (!detail) Letter(ParkLayer.Letter(s.Size), at, ParkPaint.Badge, 12, ink);
+                if (string.IsNullOrEmpty(s.Name)) continue;
+                float gap = detail ? 8 : ParkPaint.Badge.x / 2 + 4;
+                var box = new Rect(at.x + gap, at.y - 8, LabelLayer.Width(s.Name, 13) + 4, 16);
+                if (labels.Free(box)) labels.Put(s.Name, box, 13, MapRaster.Hex(0x7c2d12), true, halo);
+            }
+            if (!detail) return;
+            foreach (var m in parks.Marks)
+            {
+                if (m.Kind != ParkMarkKind.Jump) continue;
+                var at = ToScreen(m.X, m.Y);
+                if (inside(at.x, at.y)) Letter(ParkLayer.Letter(m.Size), at, ParkPaint.JumpOval, 11, ink);
+            }
+        }
+
+        /// <summary>a size letter centred on an oval of <paramref name="oval"/> px</summary>
+        void Letter(string text, Vector2 at, Vector2 oval, float size, Color ink)
+        {
+            if (text == null) return;
+            float w = LabelLayer.Width(text, size) + 4; // the label's own 2 px padding each side
+            labels.Put(text, new Rect(at.x - w / 2, at.y - oval.y / 2, w, oval.y), size, ink, true, Color.clear);
         }
 
         void Paint(MeshGenerationContext mgc)

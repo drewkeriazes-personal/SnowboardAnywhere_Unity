@@ -178,6 +178,48 @@ namespace SnowboardAnywhere.Trees.Tests
             Assert.That(_shrubs.Drawn, Is.EqualTo(drawn));
         }
 
+        /// <summary>
+        /// Canopy interception: on a powder day the snowpack under synth's closed canopy is thinner, so the shrubs there
+        /// (saplings and brush) stand further out of it than the same snowpack leaves them on open ground (a grid not
+        /// loaded reads 0 everywhere). Synth's low snowpack buries none outright; the burial itself is ShrubKit.Bury's.
+        /// </summary>
+        [Test]
+        public void ShrubsUnderAClosedCanopyStandFurtherOutOfTheSnow()
+        {
+            LoadGround();
+            var grid = PackReader.Load(_pack.Dir).Canopy; // a second reader: this one's grid stays unloaded for the open gather
+            grid.Load();
+            double cx = 0, cy = 0, best = -1;
+            for (int o = 0; o < _records.Length; o += PackReader.RecordFloats)
+            {
+                double c = grid.Sample(_records[o], _records[o + 1]);
+                if (c > best) { best = c; cx = _records[o]; cy = _records[o + 1]; }
+            }
+            int closed = 0;
+            for (int o = 0; o < _records.Length; o += PackReader.RecordFloats)
+            {
+                double x = _records[o], y = _records[o + 1];
+                if (Geom2D.Length(x - cx, y - cy) < Gathered && grid.Sample(x, y) > 0.5) closed++;
+            }
+            Assert.That(closed, Is.GreaterThan(10), "shrubs under a closed canopy in reach");
+
+            double Feet()
+            {
+                var sink = new FakeSink();
+                _shrubs = Make(sink, new ColliderFeed());
+                _shrubs.SetSnowpack(Snowpack.snowpackState(2, SnowDay.fresh, 1));
+                Settle(cx, cy);
+                double sum = 0;
+                foreach (var t in sink.Instances) sum += t.Pos.Y;
+                return sum;
+            }
+            double open = Feet();
+            _pack.Canopy.Load();
+            double under = Feet();
+            TestContext.WriteLine($"{closed} shrubs under canopy over 0.5; their feet rose {under - open:F1} m in all");
+            Assert.That(under - open, Is.GreaterThan(0.05 * closed), "the shrubs' feet sit higher: less snow buries them");
+        }
+
         [Test]
         public void OnlyWhatShowsFourCentimetresInReachIsDrawn()
         {

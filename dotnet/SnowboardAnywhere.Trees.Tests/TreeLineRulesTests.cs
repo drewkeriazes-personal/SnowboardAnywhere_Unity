@@ -49,6 +49,73 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             rules.Assert();
         }
 
+        /// <summary>the zig-zag with a straight line `gap` m above its crests (its rim 2.8 m from its centre)</summary>
+        static BakedTreeLines ZigzagBesideALine(double gap)
+        {
+            var straight = new List<double>();
+            for (int x = -30; x <= 630; x += 3) straight.AddRange(new[] { x, 10 + gap, 1.7, 1 });
+            var zig = Zigzag().Lines[0];
+            return new BakedTreeLines { Step = 3, Lines = new[] { zig, new BakedTreeLine { P = straight.ToArray() } } };
+        }
+
+        /// <summary>the highest snow from 2.5 to 6 m out of bend k's apex, on its outside (+1) or its inside (-1)</summary>
+        static double BendSide(TreeLines tl, int k, int side)
+        {
+            double x = 15 + 30 * (k - 1), yc = 10 * Math.Sin(2 * Math.PI * x / 60), outSide = yc > 0 ? 1 : -1, hi = 0;
+            for (double d = 2.5; d < 6; d += 0.1) hi = Math.Max(hi, tl.trenchAt(x, yc + side * outSide * d));
+            return hi;
+        }
+
+        /// <summary>the steepest 0.1 m step, as a slope, over a 0.1 m grid of the box, where the snow is above where it fell</summary>
+        static double Steepest(TreeLines tl, double x0, double x1, double y0, double y1)
+        {
+            double g = 0;
+            for (double x = x0; x < x1; x += 0.1)
+                for (double y = y0; y < y1; y += 0.1)
+                {
+                    double z = tl.trenchAt(x, y), zx = tl.trenchAt(x + 0.1, y), zy = tl.trenchAt(x, y + 0.1);
+                    if (z > 0 && zx > 0) g = Math.Max(g, Math.Abs(zx - z) / 0.1);
+                    if (z > 0 && zy > 0) g = Math.Max(g, Math.Abs(zy - z) / 0.1);
+                }
+            return g;
+        }
+
+        [Test]
+        public void APileGetsOnlyTheRoomBeforeTheNextLine()
+        {
+            // 6 m from the crests to the next line: its rim is 3.2 m out, inside the crests' berm, so no pile there
+            var close = new TreeLines(new List<RunFeature>(), ZigzagBesideALine(6));
+            var alone = new TreeLines(new List<RunFeature>(), Zigzag());
+            int crests = 0, crestPiled = 0, troughs = 0, troughSame = 0;
+            for (int k = 1; k < 19; k++)
+            {
+                bool crest = 10 * Math.Sin(2 * Math.PI * (15 + 30 * (k - 1)) / 60) > 0;
+                if (crest) { crests++; if (BendSide(close, k, 1) > 0.15 + 1e-6) crestPiled++; }
+                else { troughs++; if (BendSide(close, k, 1) == BendSide(alone, k, 1)) troughSame++; }
+            }
+            double steep = Steepest(close, 0, 600, 5, 16);
+            var rules = new Rules("a zig-zag line 6 m below a straight one");
+            rules.Check("no pile where the next line's trench is in its way", crestPiled == 0,
+                $"{crestPiled} of {crests} crests piled over the berm toward the next line");
+            rules.Check("the bends away from the next line keep their piles", troughSame == troughs,
+                $"{troughSame} of {troughs} troughs as on the line alone");
+            rules.Check("between the lines the snow eases up, never a wall", steep < Math.Tan(40 * Math.PI / 180),
+                $"steepest step {Math.Atan(steep) * 180 / Math.PI:F0} degrees");
+            rules.Assert();
+        }
+
+        [Test]
+        public void APileHandsOverRoundEachBend()
+        {
+            // past a segment's end its pile is measured round the end point; beside the next segment that one's pile takes over
+            var tl = new TreeLines(new List<RunFeature>(), Zigzag());
+            double steep = Steepest(tl, 0, 600, -16, 16);
+            var rules = new Rules("zig-zag line");
+            rules.Check("round the bends the piles ease up, never a wall", steep < Math.Tan(40 * Math.PI / 180),
+                $"steepest step {Math.Atan(steep) * 180 / Math.PI:F0} degrees");
+            rules.Assert();
+        }
+
         [Test]
         public void TheSnowOnALine()
         {
