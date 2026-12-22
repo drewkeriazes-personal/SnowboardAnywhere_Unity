@@ -38,7 +38,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         double breathT, crackleT, skipT, skipV = 1, tickT, brushT, wasShrub, creakT;
         StrapState wasStrap = StrapState.None;
         SkateState wasSkate = SkateState.None;
-        bool wasOnGround = true, wasRiding;
+        bool wasOnGround = true, wasRiding, wasGrind;
         Route route = Self;
         /// <summary>the rider's 1 m canopy, eased, and the snow's soft and hard shares, eased (the forest's inputs)</summary>
         double riderCanopy, soft, hard;
@@ -278,6 +278,43 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         }
 
         /// <summary>
+        /// A board sliding a park jib (FEAT-555, not in TS), on the rock scrape's voices: a rail rings in the fine metallic
+        /// band with the low body as the tube's hum; a box hisses in the coarse drag and the skid with only a trace of metal
+        /// (the coping). Louder and brighter with speed, stuttering a little as the base skips.
+        /// </summary>
+        void Grind(JibType jib, double spd, double dt)
+        {
+            double v = Math.Min(1, spd / 10), lift = 0.4 + 0.6 * v;
+            bool rail = jib == JibType.Rail;
+            skipT -= dt;
+            if (skipT <= 0) { skipT = 1 / (10 + 20 * v) * (0.6 + 0.8 * random()); skipV = 0.7 + 0.3 * random(); }
+            Ease(Synth.SGAIN + Synth.GRIND, (rail ? 0.55 : 0.08) * lift * skipV, dt);
+            p[Synth.SRATE + Synth.GRIND] = (float)(0.8 + 0.6 * v);
+            Ease(Synth.SGAIN + Synth.DRAG, (rail ? 0.08 : 0.35) * lift * skipV, dt);
+            p[Synth.SRATE + Synth.DRAG] = (float)(0.6 + 0.9 * v);
+            Ease(G(Synth.L.rockBody), rail ? 0.12 * lift : 0.04 * lift, dt);
+            Freq(Synth.L.rockBody, rail ? 240 + 90 * v : 130 + 40 * v);
+            Ease(Synth.SGAIN + Synth.SKID, rail ? 0 : 0.28 * lift, dt);
+            p[Synth.SRATE + Synth.SKID] = (float)(0.8 + 0.5 * v);
+            var st = synth.stone.Params;
+            st[StoneScrape.Gain] = Eased(st[StoneScrape.Gain], 0, dt);
+        }
+
+        /// <summary>the board landing on a jib: a ringing clank on a rail, a dull plastic knock on a box</summary>
+        void Clank(JibType jib, double shock)
+        {
+            double g = 0.6 + 0.4 * Math.Min(1, shock * 3);
+            if (jib == JibType.Rail)
+            {
+                Tone(1250, 0.35, 0.12 * g, OscType.triangle);
+                Tone(2630, 0.22, 0.05 * g, OscType.sine);
+                Burst(FilterType.bandpass, 3200, 0.05, 0.2 * g, 2);
+            }
+            else Burst(FilterType.bandpass, 1800, 0.06, 0.14 * g, 1.2);
+            Burst(FilterType.lowpass, 260, 0.12, 0.35 * g);
+        }
+
+        /// <summary>
         /// The stone scrape (not in TS): the base rasps on any rock it slides over, more when it skids or edges; loose scree
         /// rasps less and lower. A hard edge on bare rock bites (a harsher upper band); scree never does.
         /// </summary>
@@ -301,7 +338,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
                 else i++;
             bool riding = r.onLift;
             double k = Math.Min(1, dt * 12), spd = r.speed;
-            bool onSnow = r.onGround && !riding && spd > 0.3 && !r.unstrapped;
+            bool onSnow = r.onGround && !riding && spd > 0.3 && !r.unstrapped && r.grind == null;
             var s = r.surface; var sn = r.snow;
             double hard = Math.Min(1, s.Rock + s.Scree + 0.8 * sn.ice);
             double snowLeft = 1 - Math.Min(1, s.Rock + 0.6 * s.Scree);
@@ -333,7 +370,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             double scrub = Math.Max(r.skid, r.scrape);
             Lerp(G(Synth.L.skidL), onSnow ? Math.Min(0.5, scrub * 0.5 * (0.6 + 0.4 * v) * (1 + hard)) * snowLeft : 0, k);
             Freq(Synth.L.skidL, 4500 + 2000 * scrub);
-            RockScrape(r, onSnow, dt);
+            if (r.grind is JibType jib) Grind(jib, spd, dt); else RockScrape(r, onSnow, dt);
             // wind
             double windV = (riding ? 0.25 : 1) * (onSnow ? 1 - 0.45 * Math.Min(1, s.Rock + 0.5 * s.Scree) : 1);
             Lerp(G(Synth.L.windLo), Math.Min(0.5, Math.Max(0, spd - 6) * 0.018 * (r.tuck ? 1.4 : 1)) * windV, k);
@@ -356,7 +393,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             {
                 if (r.onFoot) Burst(FilterType.lowpass, 600, 0.1, 0.15); else Jump(Math.Min(1, r.vz / 7));
             }
-            if (!wasOnGround && r.onGround && !r.onFoot) Landing(r.landingShock, powder);
+            if (r.grind is JibType onto && !wasGrind) Clank(onto, r.landingShock);
+            else if (!wasOnGround && r.onGround && !r.onFoot) Landing(r.landingShock, powder);
+            wasGrind = r.grind != null;
             if (r.crashed > 1.15) Crash();
             if (r.lastHit == "ramp") Ramp();
             else if (r.lastHit == "graze") Thump(GrazeThump);

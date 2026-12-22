@@ -7,57 +7,94 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.Ride
 {
     /// <summary>
-    /// The jumps of a pack's terrain parks (features.json `parks`, MapPacker DATA-018): every jump of every line, its run-in
-    /// starting at the feature's x, y and facing its heading, built on the hill there (<see cref="JumpLine.At"/>). The pack
-    /// says where and which size; the game owns the shape. Rails and boxes are not drawn yet.
+    /// The features of a pack's terrain parks (features.json `parks`, MapPacker DATA-018). Every jump of every line has
+    /// its run-in starting at the feature's x, y and facing its heading, built on the hill there (<see cref="JumpLine.At"/>).
+    /// Every rail and box runs its length down the heading from the feature's x, y (<see cref="JibShape"/>). The pack says
+    /// where, which size and which profile; the game owns the shape.
     /// </summary>
     public sealed class PackParks
     {
         /// <summary>how far above a park's first jump its drop-in is (m back up the jump's heading)</summary>
         public const double DropInAbove = 40;
+        /// <summary>how far above a line's first rail or box its drop-in is: a lock-on speed, not a jump's</summary>
+        public const double JibDropInAbove = 15;
+        /// <summary>the hill's grade under a jib is measured over its length and this much more (m)</summary>
+        const double JibGradeExtra = 4;
 
         public IReadOnlyList<JumpShape> Jumps => _jumps;
-        /// <summary>each jump the hill would not take, and why</summary>
-        public IReadOnlyList<string> Problems { get; }
+        public IReadOnlyList<JibShape> Jibs => _jibs;
+        /// <summary>each feature the hill would not take, or the game does not build, and why</summary>
+        public IReadOnlyList<string> Problems => _problems;
         readonly ParksBlock _block;
-        readonly List<JumpShape> _jumps;
+        readonly List<JumpShape> _jumps = new List<JumpShape>();
+        readonly List<JibShape> _jibs = new List<JibShape>();
+        readonly List<string> _problems = new List<string>();
+        /// <summary>the pack entries that were built, for the drop-in</summary>
+        readonly HashSet<ParkFeature> _built = new HashSet<ParkFeature>();
 
-        PackParks(ParksBlock block, List<JumpShape> jumps, List<string> problems)
-        {
-            _block = block; _jumps = jumps; Problems = problems;
-        }
+        PackParks(ParksBlock block) { _block = block; }
 
-        /// <summary>the jumps of every park in `features` on `ground`; none when the pack has no parks</summary>
+        /// <summary>the jumps, rails and boxes of every park in `features` on `ground`; none when the pack has no parks</summary>
         public static PackParks Lay(Features features, IGround ground)
         {
-            var jumps = new List<JumpShape>();
-            var problems = new List<string>();
-            var block = features.Parks;
-            foreach (var park in block?.Parks ?? new List<Park>())
+            var parks = new PackParks(features.Parks);
+            foreach (var park in features.Parks?.Parks ?? new List<Park>())
                 foreach (var line in park.Lines)
                 {
-                    JumpShape above = null;
+                    IParkFeature above = null; // a line is groomed end to end, its jumps, rails and boxes in one lane
                     foreach (var f in line.Features)
                     {
-                        if (f.Type != ParkFeatureType.Jump) continue;
-                        if (!(Size(f.Size) is JumpSize size))
-                        {
-                            problems.Add($"{park.Name} / {line.Name}: a jump of no size the game builds");
-                            continue;
-                        }
-                        var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill);
-                        if (jump != null)
-                        {
-                            if (above != null) jump.JoinLane(above);
-                            jumps.Add(jump);
-                            above = jump;
-                        }
-                        else problems.Add(string.Format(CultureInfo.InvariantCulture,
-                            "{0} / {1}: the hill at {2:F0} m down the run ({3:F1} deg) is too flat or too steep for a {4} jump",
-                            park.Name, line.Name, f.At, hill, size));
+                        string where = park.Name + " / " + line.Name;
+                        IParkFeature built = f.Type == ParkFeatureType.Jump ? parks.LayJump(ground, f, where)
+                            : f.Type == ParkFeatureType.Rail || f.Type == ParkFeatureType.Box ? parks.LayJib(ground, f, where)
+                            : null;
+                        if (built == null) continue;
+                        if (above != null) built.JoinLane(above);
+                        above = built;
                     }
                 }
-            return new PackParks(block, jumps, problems);
+            return parks;
+        }
+
+        /// <summary>the jump of `f`, or null when it does not build</summary>
+        JumpShape LayJump(IGround ground, ParkFeature f, string where)
+        {
+            if (!(Size(f.Size) is JumpSize size))
+            {
+                _problems.Add($"{where}: a jump of no size the game builds");
+                return null;
+            }
+            var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill);
+            if (jump != null)
+            {
+                _jumps.Add(jump);
+                _built.Add(f);
+                return jump;
+            }
+            _problems.Add(string.Format(CultureInfo.InvariantCulture,
+                "{0}: the hill at {1:F0} m down the run ({2:F1} deg) is too flat or too steep for a {3} jump", where, f.At, hill, size));
+            return null;
+        }
+
+        /// <summary>the rail or box of `f`, or null when the game does not build it</summary>
+        JibShape LayJib(IGround ground, ParkFeature f, string where)
+        {
+            var type = f.Type == ParkFeatureType.Rail ? JibType.Rail : JibType.Box;
+            if (!(Profile(f.Kind) is JibProfile profile))
+            {
+                _problems.Add($"{where}: a {type} of a kind the game does not build");
+                return null;
+            }
+            double h = f.Heading * Math.PI / 180, ahead = Math.Max(0, f.Length) + JibGradeExtra;
+            double z0 = ground.groundHeight(f.X, f.Y);
+            double drop = z0 - ground.groundHeight(f.X + Math.Sin(h) * ahead, f.Y + Math.Cos(h) * ahead);
+            double hill = Math.Atan2(drop, ahead) * 180 / Math.PI;
+            var jib = JibShape.Build(type, profile, f.Length, f.X, f.Y, h, hill, z0);
+            if (jib != null) { _jibs.Add(jib); _built.Add(f); return jib; }
+            _problems.Add(string.Format(CultureInfo.InvariantCulture,
+                "{0}: a {1} m {2} at {3:F0} m down the run on a {4:F1} deg hill does not build (no length, or a hill over 6 deg up or 30 deg down)",
+                where, f.Length, type, f.At, hill));
+            return null;
         }
 
         /// <summary>the pack's size as the game's jump, one to one; null for Unknown</summary>
@@ -69,42 +106,67 @@ namespace SnowboardAnywhere.Game.Ride
             _ => (JumpSize?)null,
         };
 
+        /// <summary>the pack's jib kind as the game's profile, one to one; null for Unknown</summary>
+        static JibProfile? Profile(JibKind k) => k switch
+        {
+            JibKind.Flat => JibProfile.Flat,
+            JibKind.Down => JibProfile.Down,
+            JibKind.FlatDown => JibProfile.FlatDown,
+            JibKind.DownFlatDown => JibProfile.DownFlatDown,
+            JibKind.Kinked => JibProfile.Kinked,
+            JibKind.Rainbow => JibProfile.Rainbow,
+            _ => (JibProfile?)null,
+        };
+
         /// <summary>
-        /// The drop-in (pack x, y and heading in radians) <see cref="DropInAbove"/> m above the first jump of the park named
-        /// `name` (empty: the first park with jumps), or null when there is no such park or it has no jump the hill took
+        /// The drop-in (pack x, y and heading in radians) above the first built feature of the park or line named `name`
+        /// (a park's name first, then a line's, or "park/line"; empty: the first park with a built feature):
+        /// <see cref="DropInAbove"/> m up a jump's heading, <see cref="JibDropInAbove"/> m up a rail's or box's. Null when
+        /// there is no such park or line, or nothing in it built. `parkName` names what matched.
         /// </summary>
         public double[] DropIn(string name, out string parkName)
         {
             parkName = null;
-            foreach (var park in _block?.Parks ?? new List<Park>())
+            var parks = _block?.Parks ?? new List<Park>();
+            string parkPart = name, linePart = null;
+            int slash = name.IndexOf('/');
+            if (slash >= 0) { parkPart = name.Substring(0, slash).Trim(); linePart = name.Substring(slash + 1).Trim(); }
+            bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            bool byPark = name.Length == 0 || parks.Exists(p => Same(p.Name, parkPart));
+            foreach (var park in parks)
             {
-                if (name.Length > 0 && !string.Equals(park.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
+                if (byPark && name.Length > 0 && !Same(park.Name, parkPart)) continue;
                 foreach (var line in park.Lines)
+                {
+                    if (linePart != null ? !Same(line.Name, linePart) : !byPark && !Same(line.Name, name)) continue;
                     foreach (var f in line.Features)
                     {
-                        if (f.Type != ParkFeatureType.Jump || !_jumps.Exists(j => j.X == f.X && j.Y == f.Y)) continue;
-                        double h = f.Heading * Math.PI / 180;
-                        parkName = park.Name;
-                        return new[] { f.X - Math.Sin(h) * DropInAbove, f.Y - Math.Cos(h) * DropInAbove, h };
+                        if (!_built.Contains(f)) continue;
+                        double h = f.Heading * Math.PI / 180, back = f.Type == ParkFeatureType.Jump ? DropInAbove : JibDropInAbove;
+                        parkName = byPark && linePart == null ? park.Name : park.Name + " / " + line.Name;
+                        return new[] { f.X - Math.Sin(h) * back, f.Y - Math.Cos(h) * back, h };
                     }
+                }
             }
             return null;
         }
 
-        /// <summary>each park's jump count by size, for the console</summary>
+        /// <summary>each park's feature counts, for the console</summary>
         public string Text()
         {
             var c = CultureInfo.InvariantCulture;
             var parts = new List<string>();
             foreach (var park in _block?.Parks ?? new List<Park>())
             {
-                int n = 0;
+                int jumps = 0, jibs = 0;
                 foreach (var line in park.Lines)
                     foreach (var f in line.Features)
-                        if (f.Type == ParkFeatureType.Jump) n++;
-                parts.Add(string.Format(c, "{0} ({1} jumps in {2} lines)", park.Name, n, park.Lines.Count));
+                        if (f.Type == ParkFeatureType.Jump) jumps++;
+                        else if (f.Type == ParkFeatureType.Rail || f.Type == ParkFeatureType.Box) jibs++;
+                parts.Add(string.Format(c, "{0} ({1} jumps, {2} rails and boxes in {3} lines)", park.Name, jumps, jibs, park.Lines.Count));
             }
-            return string.Format(c, "Parks ({0}): {1} jump(s) built: {2}", _block?.Season ?? "no season", Jumps.Count, string.Join(", ", parts));
+            return string.Format(c, "Parks ({0}): {1} jump(s) and {2} rail(s) and box(es) built: {3}",
+                _block?.Season ?? "no season", Jumps.Count, Jibs.Count, string.Join(", ", parts));
         }
     }
 }

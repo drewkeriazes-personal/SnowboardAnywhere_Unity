@@ -24,6 +24,22 @@ namespace SnowboardAnywhere.Sim
     }
 
     /// <summary>
+    /// A park feature in a groomed lane (a jump, a rail or box): the lanes of a line join end to end, and each feature has a
+    /// record in the terrain shader's park table (TerrainPark.hlsl), which draws the lane's corduroy and a jump's shape.
+    /// </summary>
+    public interface IParkFeature : ITerrainEdit
+    {
+        /// <summary>where its lane ends downhill (pack metres): the next feature's lane joins it there</summary>
+        void LaneEnd(out double x, out double y);
+
+        /// <summary>groom its lane up to the end of `above`'s, the feature before it in the same line</summary>
+        void JoinLane(IParkFeature above);
+
+        /// <summary>its record in the shader's table, into `dst` from `at` (<see cref="JumpShape.PackedLength"/> doubles)</summary>
+        void Pack(double[] dst, int at);
+    }
+
+    /// <summary>
     /// The shapes built into the snow, added on top of the natural ground by <see cref="DemGround"/> (what the rider,
     /// tracks and prints read) and by the terrain chunks (what is drawn). Normals take the edits' analytic slope, so a lip
     /// or a pipe wall rides at its built angle instead of a 1 m difference across it. Add every edit before handing the set

@@ -37,17 +37,22 @@ namespace SnowboardAnywhere.Sim
             else if (want != 0) r.FlipRate += (want * FlipRate - r.FlipRate) * Math.Min(1, dt * FlipEase);
             else r.FlipRate *= Math.Exp(-dt * FlipDecay);
             r.Flip += r.FlipRate * dt;
+            double px = r.X, py = r.Y, pz = r.Z;
             r.X += r.Vx * dt; r.Y += r.Vy * dt; r.Z += r.Vz * dt;
             r.TravelYaw += spinRate * dt; // spin carries the swung board round with it
             Brake.PoseBoard(r);
             r.AirTime += dt;
+            if (Grind.Catch(r, px, py, pz)) return; // onto a rail or box
             double g2 = Collision.GroundAt(r, r.X, r.Y, r.Z);
             if (r.Z <= g2) Tricks.Land(r, g2, input);
             r.Speed = Geom2D.Length(r.Vx, r.Vy, r.Vz);
         }
 
-        /// <summary>Hold to charge, release to pop (impulse along the normal plus the slope direction). True when it popped.</summary>
-        public static bool Jump(Rider r, double dt, Input input, double[] n, double ground)
+        /// <summary>
+        /// Hold to charge, release to pop (impulse along the normal plus the slope direction). True when it popped. With
+        /// `keepCoil` (on a rail) the spin's wind-up holds instead of letting go, so a spin carried on spins off.
+        /// </summary>
+        public static bool Jump(Rider r, double dt, Input input, double[] n, double ground, bool keepCoil = false)
         {
             bool charging = input.JumpHeld && !r.JumpCancelled;
             if (charging) JumpHold.Charge(r, dt);
@@ -55,7 +60,7 @@ namespace SnowboardAnywhere.Sim
             // way (signed as the steer), and the pop unleashes it; otherwise the coil lets go
             if (charging && input.Steer != 0)
                 r.SpinCharge = Math.Max(-1, Math.Min(1, r.SpinCharge + input.Steer * dt / SpinWindTime));
-            else r.SpinCharge -= Math.Sign(r.SpinCharge) * Math.Min(Math.Abs(r.SpinCharge), dt / SpinWindFade);
+            else if (!keepCoil) r.SpinCharge -= Math.Sign(r.SpinCharge) * Math.Min(Math.Abs(r.SpinCharge), dt / SpinWindFade);
             if (input.JumpReleased && r.JumpCharge > 0.1)
             {
                 var P = JumpPopFor(r.JumpMode);
