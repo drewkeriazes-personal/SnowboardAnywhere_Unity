@@ -80,6 +80,22 @@ namespace SnowboardAnywhere.Sim
 
         public double At(double x, double y) => At(x, y, out _, out _);
 
+        /// <summary>
+        /// How many times its speed a rider going over a kicker's lip from (px, py) to (x, y) leaves with
+        /// (<see cref="JumpSpec.LipBoost"/>); 1 off anything else. The same point twice is a pop there on the face.
+        /// </summary>
+        public double LipBoost(double px, double py, double x, double y)
+        {
+            if (!(px >= MinX && px <= MaxX && py >= MinY && py <= MaxY)) return 1;
+            foreach (var e in _edits)
+                if (e is JumpShape j && px >= j.MinX && px <= j.MaxX && py >= j.MinY && py <= j.MaxY)
+                {
+                    double b = j.BoostFrom(px, py, x, y);
+                    if (b > 1) return b;
+                }
+            return 1;
+        }
+
         /// <summary>the summed offset here (m) of the edits the shader does not shape (<see cref="IShadedEdit"/>)</summary>
         public double Unshaded(double x, double y)
         {
