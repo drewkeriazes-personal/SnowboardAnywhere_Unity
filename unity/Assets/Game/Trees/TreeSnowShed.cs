@@ -50,7 +50,8 @@ namespace SnowboardAnywhere.Game.Trees
                 Brush = new TreeBrush(crowns, this, day);
                 Unloads = new TreeUnload(crowns, Brush);
             }
-            day.Load = trees.snowLoad; day.Melt = trees.snowMelt; day.Ghost = trees.snowGhost;
+            (day.Load, day.Storm, day.Keep) = (trees.snowLoad, trees.snowStorm, trees.snowKeep);
+            (day.Melt, day.Ghost) = (trees.snowMelt, trees.snowGhost);
             (day.GhostLo, day.GhostHi) = trees.GhostBand;
             Thump = Brush.Update(r, dt, active, live);
             for (int i = 0; i < Brush.ShownCount; i++)

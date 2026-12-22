@@ -107,6 +107,15 @@ namespace SnowboardAnywhere.TreeKit.Tests
             Assert.That(s.Commits > 0 && s.Commits <= Math.Ceiling(24 / 10.0 / DT), $"one upload per puff frame: {s.Commits} commits");
         }
 
+        /// <summary>the storm's snow sheds through a clear mid-winter day after a powder night, so a 3 pm brush drops less than a 9 am one</summary>
+        [Test]
+        public void AnAfternoonBrushDropsLessThanAMorningOne()
+        {
+            Ride At(double hour) => Pass(Brush(new FlatForest(Tree(0, 0, 0)), TreeShedTests.Day(TreeSnowDay.OfDay(1, SnowDay.mid, 2, hour, 1, 2))), 1.8);
+            int am = At(9).N, pm = At(15).N;
+            Assert.That(pm, Is.LessThan(0.8 * am), $"{pm} particles at 3 pm vs {am} at 9 am");
+        }
+
         /// <summary>the unload drawn on the tree: at its base, bare on the near side, partly gone at the contact height</summary>
         [Test]
         public void TheShakenTreeGoesToTheShader()

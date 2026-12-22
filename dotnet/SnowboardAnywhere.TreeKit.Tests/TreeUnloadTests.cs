@@ -82,9 +82,10 @@ namespace SnowboardAnywhere.TreeKit.Tests
         [Test]
         public void TheStormLoadIsWhatNewSnowAddsToTheDaysLoad()
         {
-            var (bare, _, _) = TreeSnowDay.OfDay(0, SnowDay.mid, 2, 9, 1);
-            var (full, _, _) = TreeSnowDay.OfDay(0.5, SnowDay.mid, 2, 9, 1);
-            Assert.That(full, Is.EqualTo(bare + TreeSnowDay.StormLoad(0.5, SnowDay.mid, 2)).Within(1e-15));
+            double bare = TreeSnowDay.OfDay(0, SnowDay.mid, 2, 9, 1).Load;
+            var full = TreeSnowDay.OfDay(0.5, SnowDay.mid, 2, 9, 1);
+            Assert.That(full.Load, Is.EqualTo(bare + TreeSnowDay.StormLoad(0.5, SnowDay.mid, 2)).Within(1e-15));
+            Assert.That(full.Storm, Is.EqualTo(TreeSnowDay.StormLoad(0.5, SnowDay.mid, 2)), "one home: OfDay's storm part is StormLoad");
         }
 
         [Test]

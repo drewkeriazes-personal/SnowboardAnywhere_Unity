@@ -136,6 +136,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>the new snow, 0..1: the New snow setting, grown by a storm or flurries as you ride (never melting)</summary>
         double _snowCover;
+        /// <summary>the hours the trees have shed since it last snowed in this session (none until it snows)</summary>
+        readonly StormClock _sinceSnow = new StormClock();
         /// <summary>the cover the moguls, wells and snowpack were last set for</summary>
         double _snowpackCover = double.NaN;
         /// <summary>the top of the resort (m) for the rider's snow, fixed once the lifts are built</summary>
@@ -196,6 +198,7 @@ namespace SnowboardAnywhere.Game.Riding
         void GrowSnow(double dt)
         {
             _snowCover = DaySnow.Grow(_snowCover, _cover, dt);
+            _sinceSnow.Step(DaySnow.Storm(_cover) > 0, dt * StormClock.StandInHoursPerSecond);
             if (_snowCover != _snowpackCover) ApplySnowpack();
         }
 
@@ -211,10 +214,11 @@ namespace SnowboardAnywhere.Game.Riding
             DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
-            var (load, melt, ghost) = TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover));
-            _treeStorm = TreeSnowDay.StormLoad(_snowCover, _day, SeasonMonth);
+            var snow = TreeSnowDay.OfDay(_snowCover, _day, SeasonMonth, hour, DaySnow.Clear(_cover), _wind.DaySpeed(_cover),
+                _sinceSnow.Hours);
+            Trees.SetSnow(snow);
+            _treeStorm = snow.Storm * snow.Keep; // the storm's snow still on the stand: the unloads tail off as the trees shed
             _treeWarmth = TreeSnowDay.UnloadWarmth(_day, hour, DaySnow.Clear(_cover));
-            (Trees.snowLoad, Trees.snowMelt, Trees.snowGhost) = ((float)load, (float)melt, (float)ghost);
         }
     }
 }

@@ -65,11 +65,12 @@ namespace SnowboardAnywhere.Game.EditorTools
         }
 
         /// <summary>
-        /// the day's snow on the trees at this new snow under the sky as it stands (RideScene.ApplyDaySnow: load, sun-side
-        /// melt, snow ghosts), on TS's default mid-season day
+        /// the day's snow on the trees at this new snow under the sky as it stands (RideScene.ApplyDaySnow: load, the
+        /// storm's part shed since 7 am in the weather's mean wind, sun-side melt, snow ghosts), on TS's default mid-season day
         /// </summary>
-        public (double load, double melt, double ghost) TreeSnow(SkyRig sky) =>
-            TreeSnowDay.OfDay(SnowCover, SnowDay.mid, sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), DaySnow.Clear(sky.Cover));
+        public TreeSnowState TreeSnow(SkyRig sky) =>
+            TreeSnowDay.OfDay(SnowCover, SnowDay.mid, sky.Clock.Month, sky.Clock.Hour(DateTime.UtcNow), DaySnow.Clear(sky.Cover),
+                WindClock.MeanSpeed(sky.Cover));
 
         public override string ToString() => $"quality {Quality} newsnow {NewSnow}";
     }

@@ -121,6 +121,7 @@ bool TreeDitherOut(float2 px, float vis, float isIn)
 // ---------------------------------------------------------------- FEAT-157 snow on the trees
 
 float3 _TreeSnow;  // load, melt, ghost
+float2 _TreeStorm; // the storm's part of the load, and the share of it still on the trees (TreeSnowDay.Storm, Keep)
 float2 _TreeGhostZ; // the snow-ghost band (Unity y)
 static const float3 TREE_SNOW_ALB = float3(0.83, 0.86, 0.94);
 static const float3 TREE_SNOW_SHADE = float3(0.80, 0.93, 1.22);
@@ -134,18 +135,22 @@ uint TreeSnowAvalanche(uint h)
     h = (h ^ (h >> 13)) * 0xc2b2ae35u;
     return h ^ (h >> 16);
 }
-float TreeSnowHash01(float2 xy)
+uint TreeSnowHashBits(float2 xy)
 {
     uint h = TreeSnowAvalanche(asuint(xy.x) + 0x9e3779b9u);
-    return (TreeSnowAvalanche(h ^ asuint(xy.y)) >> 8) / 16777216.0;
+    return TreeSnowAvalanche(h ^ asuint(xy.y)) >> 8;
 }
 
-// the tree's load and ghost share from its base
+// the tree's load and ghost share from its base. The storm's part sheds at the tree's own rate, Keep^(0.7 .. 1.3), from a
+// second draw off the hash (13 h mod 1 in integer bits, so it is TreeSnowDay.ShedRate's exactly): some trees go bare first
 float2 TreeSnowLoad(float3 o)
 {
-    float h = TreeSnowHash01(o.xz);
+    uint bits = TreeSnowHashBits(o.xz);
+    float h = bits / 16777216.0;
     float g = _TreeSnow.z * smoothstep(_TreeGhostZ.x, _TreeGhostZ.y, o.y + (h - 0.5) * 50.0);
-    return float2(max(saturate(_TreeSnow.x * (0.85 + 0.3 * h)), g), g);
+    float rate = 0.7 + 0.6 * (((bits * 13u) & 0xFFFFFFu) / 16777216.0);
+    float load = _TreeSnow.x - _TreeStorm.x * (1.0 - pow(_TreeStorm.y, rate));
+    return float2(max(saturate(load * (0.85 + 0.3 * h)), g), g);
 }
 
 float TreeSnowHash(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
