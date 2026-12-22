@@ -102,7 +102,7 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public const double LateAtOnce = -1, LateOpen = 0.7, LateNever = double.PositiveInfinity, LateBumps = 0.5, LateEase = 0.2;
         /// <summary>how hard a flip with no set-up closes on the pitch it stops at (1/s): it overshoots by under 5%</summary>
-        public const double LateFlipPull = 3;
+        public const double LateFlipPull = 2.7;
 
         // ---- switch (FEAT-139), skating (FEAT-085, BUG-054), the press lean (FEAT-112)
         public const double FakieSpeed = 2.5;

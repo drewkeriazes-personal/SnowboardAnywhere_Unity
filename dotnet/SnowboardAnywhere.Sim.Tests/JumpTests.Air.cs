@@ -63,7 +63,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 }
                 else if (flown) { f.LandS = r.Y; break; }
                 else { f.MostE = Math.Max(f.MostE, Energy()); f.Built = Math.Max(f.Built, g.Edits.At(r.X, r.Y)); }
-                if (r.Y > j.EndS + 5) break;
+                if (r.Y > j.EndS + 5) { if (flown) f.LandS = double.PositiveInfinity; break; } // over the whole jump
             }
             return f;
         }
@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Sim.Tests
         public void AKickersWallKicksNobodyUp([ValueSource(nameof(Sizes))] JumpSize size)
         {
             var j = Jump(size);
-            var f = FlyFrom(j, -j.Spec.Width / 2 - 7, j.LipS - 3, Math.PI / 2, 12, null, JumpMode.Real);
+            var f = FlyFrom(j, -j.Spec.Width / 2 - 7, j.LipS * 0.85, Math.PI / 2, 12, null, JumpMode.Real);
             TestContext.WriteLine($"{size}: energy {f.StartE:F1} J/kg, at most {f.MostE:F1}, launch x{f.Launch:F3}");
             Assert.That(f.Built, Is.GreaterThan(0.3), "onto the wall");
             Assert.That(f.MostE, Is.LessThan(f.StartE + 0.5));
