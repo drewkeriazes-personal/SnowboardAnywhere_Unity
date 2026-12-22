@@ -424,6 +424,9 @@ namespace SnowboardAnywhere.Game.Trees
 
         void OnCamera(ScriptableRenderContext ctx, Camera cam)
         {
+            // destroyed in edit mode (a closed scene, a test's NewScene), where OnDestroy does not run on a component without
+            // ExecuteAlways: let go here, or the dead forest goes on drawing into every later camera
+            if (this == null) { Release(); return; }
             if (cam.cameraType != CameraType.Game && cam.cameraType != CameraType.SceneView) return;
             if (targetCamera != null && cam != targetCamera && cam.cameraType == CameraType.Game) return;
             Draw(cam);

@@ -17,8 +17,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
     /// <summary>
     /// The tree kit baked in the Editor (TreeKitBake, TreeKitImporter, TreeKitAssets): the committed bake is what the code
     /// bakes now (its GPU-rendered impostors to a tolerance), the game loads it with no CPU copy and no generator in the
-    /// player's assemblies, and TreeRenderer has it on the GPU at Init, keeps it across a re-Init, refuses a missing one
-    /// and says when the contract moved on. The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
+    /// player's assemblies, and TreeRenderer has it on the GPU at Init, keeps it across a re-Init, refuses a missing one,
+    /// says when the contract moved on and lets go of it once destroyed. The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
     /// </summary>
     public sealed class TreeKitAssetTests
     {
@@ -185,6 +185,32 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             finally { Application.logMessageReceived -= Log; }
             Assert.IsFalse(lines.Any(l => l.StartsWith("[trees] kit")), "the kit is not built at load");
             Assert.IsTrue(lines.Any(l => l.StartsWith("[trees] generator")), "the generator's time is still logged");
+        }
+
+        /// <summary>
+        /// destroyed in edit mode, where OnDestroy does not run, the renderer lets go of the GPU at the next camera; it went on
+        /// drawing its forest into each later test's camera
+        /// </summary>
+        [Test]
+        public void ADestroyedRendererLetsGoAtTheNextCamera()
+        {
+            var dead = Renderer();
+            Object.DestroyImmediate(dead.gameObject);
+            trees = null;
+            var cam = new GameObject("camera").AddComponent<Camera>();
+            var rt = new RenderTexture(16, 16, 24);
+            try
+            {
+                cam.targetTexture = rt;
+                cam.Render();
+            }
+            finally
+            {
+                cam.targetTexture = null;
+                Object.DestroyImmediate(cam.gameObject);
+                Object.DestroyImmediate(rt);
+            }
+            Assert.IsFalse(dead.Ready, "the destroyed renderer still holds its kit on the GPU");
         }
 
         [Test]

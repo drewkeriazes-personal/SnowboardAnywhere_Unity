@@ -21,11 +21,14 @@ namespace SnowboardAnywhere.Game.Trees
         readonly PackReader pack;
         readonly Task load;
         readonly Texture2D[] tex = new Texture2D[3];
+        /// <summary>the cover the globals are bound for: disposing any other (a closed scene's, released late) leaves them be</summary>
+        static TreeCover bound;
         public bool Ready { get; private set; }
 
         TreeCover(PackReader p)
         {
             pack = p;
+            bound = this;
             Bind(new Vector4[] { Off, Off, Off }, Vector3.zero, Vector3.zero, 500);
             load = Task.Run(() =>
             {
@@ -59,6 +62,7 @@ namespace SnowboardAnywhere.Game.Trees
                 hasB[i] = trees ? 1 : 0;
             }
             for (int i = 0; i < 3; i++) Shader.SetGlobalTexture(TexIds[i], tex[i] != null ? tex[i] : Texture2D.blackTexture);
+            bound = this;
             Bind(rects, lod, hasB, (float)cover.Meta.Blend);
             return true;
         }
@@ -88,11 +92,16 @@ namespace SnowboardAnywhere.Game.Trees
             return t;
         }
 
-        /// <summary>frees the textures and sets the globals back to no cover data</summary>
+        /// <summary>frees the textures and, when the globals are this cover's, sets them back to no cover data</summary>
         public void Dispose()
         {
-            Bind(new Vector4[] { Off, Off, Off }, Vector3.zero, Vector3.zero, 500);
-            for (int i = 0; i < 3; i++) { Shader.SetGlobalTexture(TexIds[i], Texture2D.blackTexture); if (tex[i] != null) { UnityEngine.Object.DestroyImmediate(tex[i]); tex[i] = null; } }
+            if (bound == this)
+            {
+                bound = null;
+                Bind(new Vector4[] { Off, Off, Off }, Vector3.zero, Vector3.zero, 500);
+                foreach (int id in TexIds) Shader.SetGlobalTexture(id, Texture2D.blackTexture);
+            }
+            for (int i = 0; i < 3; i++) { if (tex[i] != null) { UnityEngine.Object.DestroyImmediate(tex[i]); tex[i] = null; } }
         }
     }
 }
