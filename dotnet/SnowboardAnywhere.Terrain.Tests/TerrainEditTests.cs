@@ -102,6 +102,27 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         [Test]
+        public void AShapeWithItsOwnMeshIsDrawnApartFromTheRiddenSnow()
+        {
+            var host = new TestHost();
+            var t = Terrains.Open(Terrains.PackDir("synth"), host, new ConcurrentQueue<string>());
+            try
+            {
+                double x = t.Pack.Meta.StartX, y = t.Pack.Meta.StartY;
+                Terrains.Settle(t, x, y, 1.7, finishEachTick: true);
+                double drawn = t.SurfaceHeight(x, y), ridden = t.Moguls.Ground.groundHeight(x, y);
+                TerrainEdits rides = new TerrainEdits(), draws = new TerrainEdits();
+                rides.Add(new Block(x - 20, y - 20, x + 20, y + 20, 3));
+                draws.Add(new Block(x - 20, y - 20, x + 20, y + 20, -1));
+                t.SetEdits(rides, draws);
+                Terrains.Settle(t, x, y, 1.7, finishEachTick: true);
+                Assert.AreEqual(drawn - 1, t.SurfaceHeight(x, y), 0.01, "the drawn snow");
+                Assert.AreEqual(ridden + 3, t.Moguls.Ground.groundHeight(x, y), 1e-9, "the ridden ground");
+            }
+            finally { t.Close(); }
+        }
+
+        [Test]
         public void EditsCannotChangeUnderABuild()
         {
             var host = new TestHost();

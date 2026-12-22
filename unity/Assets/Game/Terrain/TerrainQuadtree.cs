@@ -83,7 +83,7 @@ namespace SnowboardAnywhere.Game.Terrain
         public TerrainExposure Exposure { get; }
         /// <summary>the tree wells once <see cref="SetTrees"/> gave the trees, else null; Wells.Follow the rider each frame</summary>
         public TerrainWells Wells { get; private set; }
-        /// <summary>the park's built shapes in the snow (<see cref="SetEdits"/>), else null</summary>
+        /// <summary>the park's built shapes in the snow as drawn (<see cref="SetEdits"/>), else null</summary>
         public TerrainEdits Edits { get; private set; }
         /// <summary>the chunks drawn this frame: a cut of the quadtree, no overlaps</summary>
         public IReadOnlyList<TerrainChunk> Shown => _shown;
@@ -443,15 +443,16 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>
         /// Build <paramref name="edits"/> into the snow (null: none): <see cref="Moguls"/>.Ground rides them from now on, and the
         /// built chunks under them are rebuilt, still drawn meanwhile, as the wells' are. Only between batches with every chunk
-        /// uploaded: a chunk built across the change could hold either set and never be marked.
+        /// uploaded: a chunk built across the change could hold either set and never be marked. <paramref name="drawn"/>: what the
+        /// chunks draw instead, for a shape with a mesh of its own over them (a pipe).
         /// </summary>
-        public void SetEdits(TerrainEdits edits)
+        public void SetEdits(TerrainEdits edits, TerrainEdits drawn = null)
         {
             if (Busy || _ready.Count > 0) throw new InvalidOperationException("SetEdits while chunks are building or waiting to upload");
             var old = Edits;
-            Edits = edits;
+            Edits = drawn ?? edits;
             Moguls.Ground.edits = edits;
-            foreach (var e in new[] { old, edits })
+            foreach (var e in new[] { old, Edits })
                 if (e != null && e.All.Count > 0) MarkStale(e.MinX, e.MinY, e.MaxX, e.MaxY);
         }
 

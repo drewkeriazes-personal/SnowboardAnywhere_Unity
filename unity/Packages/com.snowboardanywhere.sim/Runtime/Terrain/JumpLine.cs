@@ -13,9 +13,11 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the run-in before the first jump, and the flat between one jump's end and the next one's run-in</summary>
         public const double FirstRunIn = 60, Gap = 30;
         /// <summary>how far the line moves down the run after a spot that does not fit</summary>
-        const double Step = 5;
-        /// <summary>the most the run may turn over a jump's length (radians), and the most mogul amplitude under it (m)</summary>
-        const double MaxTurn = 10 * Math.PI / 180, MaxMoguls = 0.05;
+        internal const double Step = 5;
+        /// <summary>the most the run may turn over a jump's length (radians)</summary>
+        const double MaxTurn = 10 * Math.PI / 180;
+        /// <summary>the most mogul amplitude under a built feature (m)</summary>
+        internal const double MaxMoguls = 0.05;
 
         /// <summary>the jumps of `sizes`, in order, down `line` on `ground`; fewer when the run runs out first</summary>
         public static List<JumpShape> Along(IGround ground, IReadOnlyList<double[]> line, params JumpSize[] sizes)
@@ -76,14 +78,14 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>the hill's grade downhill along `heading` over `length` m from (x, y), degrees</summary>
-        static double Grade(IGround ground, double x, double y, double heading, double length)
+        internal static double Grade(IGround ground, double x, double y, double heading, double length)
         {
             double drop = ground.groundHeight(x, y) - ground.groundHeight(x + Math.Sin(heading) * length, y + Math.Cos(heading) * length);
             return Math.Atan2(drop, length) * 180 / Math.PI;
         }
 
         /// <summary>a polyline walked by distance</summary>
-        sealed class Path
+        internal sealed class Path
         {
             readonly IReadOnlyList<double[]> _p;
             readonly double[] _at;

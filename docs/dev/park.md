@@ -50,3 +50,25 @@ The exposure (`DemGround.height`) leaves the edits out. A pipe is a negative edi
 **The sound** (`RideAudio.Grind`, `Clank`). A grinding rider drives the rock scrape's voices instead of the snow layers: a rail rings in the fine metallic band with the low body as the tube's hum, a box hisses in the coarse drag and the skid; a clank (rail) or a dull knock (box) as the board lands on it.
 
 **Not yet** (on the cards): S/M/L signs, speed check marks, nose and tail sampling on the features, presses named on boxes, the wall ride, a HUD meter for the grind balance, decals.
+
+## The superpipe (FEAT-554)
+
+Step 1 of the card, the spike: a pipe the board rides at the right speed, on a test pipe with a plain grey mesh. No lip air, pump, look or placement yet.
+
+**Try it:** `-pack synth -pipeTest` builds one down the run with the most room and starts the ride 40 m above it. Knobs change it: `wall`, `width`, `flat`, `lip`, `length` (m, the lip in degrees), `drag` (share of the snow's and air's drag), `follow` and `load` (below), e.g. `-pipeTest wall=5,width=18`. The console says where it is and its pitch, which is the hill's.
+
+**The shape** (`PipeShape`, `PipeSpec`, `PipeFrame`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/`). A 4 m flat, then a quarter ellipse each side cut off at the lip: 6.7 m walls, 20 m lip to lip, 83 deg at the lip, 150 m long. The World Cup sizes are the [FIS halfpipe requirements](https://assets.fis-ski.com/f/252177/83cfe3584c/hp-venue-requirements.pdf); the flat and the lip's angle are taste values. The wall, width and lip fix the ellipse (a radius of about 8.6 m at the bottom and 7 m near the lip). It is one curve pulled straight down the hill, so it unrolls into a flat sheet with nothing stretched: S metres down it, U metres across the curve.
+
+**Riding it** (`PipeRide`, `Rider/PipeRide.cs`; `Rider.Pipes`, `Rider.Pipe`, `Rider.InPipe`). The snow's step keeps the speed over the map, so on a wall it would gain speed going up. In the pipe a state of its own runs the same phases (`EdgeModel`, `Brake`, `Ride.Drag`, `Ride.Glide`) on the sheet, with gravity taken along the surface and the curve's push added to the weight on the board. A rider with no pipe, or away from it, takes the old step unchanged.
+
+- The edge and the grip get that weight, up to `load` (1.5 g): the bottom of the curve presses at nearly 3 g at 12 m/s, which unlimited would allow a 5 g sideways carve.
+- Near the lip there is almost no weight, so an edge holds nothing and gravity bends the path faster than a board can carve. There the board turns to its travel at up to `follow` (10 per s), fading out as the weight comes back. An edge catch is as likely as the weight on the board allows.
+- `Heading` and `BoardYaw` in the pipe are the yaws the rider is drawn with (projected square onto the wall). The snow and the air compare a yaw with the travel over the map, which on a wall is a different number, so every way in and out converts it.
+- `Speed` counts the way down the pipe over the map, as the snow does, and the way up a wall in full. `Vx, Vy, Vz` are the true velocity.
+- The lip holds the rider for now (`PipeRide.OffLip`, where the takeoff goes). Off the end of a wall is into the air.
+
+**The snow round it** (`PipeSnow`). The flat lies at the hill's level and the rest is built up: 8 m decks, and banks down to the hill outside and at both ends. The hill is levelled under it, bumps included, from samples taken when it is laid. The ridden ground is the pipe itself, so a landing or a crash meets the wall. The drawn terrain is lowered under the mesh instead (`SetEdits(ridden, drawn)`), since 1 m terrain cannot draw the wall. The mesh is `PipeMesh` (`unity/Assets/Game/Props/PipeMesh.cs`).
+
+**Not yet:** a crashed body slides on the wall by the snow's own physics; tracks are off in the pipe; the chase camera has not been looked at on a wall.
+
+**Tests:** `PipeTests` prints the energy, the heights, what a carve does on the wall and a scripted run linking walls down the pipe; `PipeShapeTests` checks the shape and the snow.

@@ -15,6 +15,8 @@ namespace SnowboardAnywhere.Sim
         public double Rock;
         public SnowState Snow = new SnowState();
         public double Powder, DeepPow, GripBase, H, HardHold, Bite, Fall, GLat, DHeading, Swing, Plough, VAlong, LatAcc;
+        /// <summary>the weight on the board, 0..1 of what it is on the snow (<see cref="PipeRide"/>): an edge digs in no harder</summary>
+        public double Weight = 1;
         /// <summary>the sideways grip let go this step</summary>
         public bool Skidding;
         /// <summary>The line assist's heading rate (rad/s) and drag (m/s^2) this step (LineAssist.Step)</summary>
@@ -38,18 +40,9 @@ namespace SnowboardAnywhere.Sim
             double hx = Math.Sin(r.Heading), hy = Math.Cos(r.Heading);
             double lx = hy, ly = -hx; // right-hand lateral
             double spd = Geom2D.Length(r.Vx, r.Vy);
-            var F = FeelFor(r.Discipline);
-
-            double groomed = r.Surface.Groomed;
-            double rock = r.Surface.Rock;
-            var snow = r.Snow;
-            double powder = Math.Min(1, snow.powder + 0.5 * snow.chop + 0.5 * snow.slush);
-            double deepPow = snow.powder * Math.Min(1, snow.depth / HardDeep);
-            double gripBase = (1.0 + GroomedBonus * groomed - 0.5 * rock) * snow.grip * (1 + SquatGrip * r.Squat) * (1 - PressGrip * Math.Abs(r.Lean))
-                * (r.Switch ? 1 - SwitchGrip : 1);
             var c = RS;
-            c.N = n; c.Ax = ax; c.Ay = ay; c.Hx = hx; c.Hy = hy; c.Lx = lx; c.Ly = ly; c.Spd = spd; c.F = F;
-            c.Rock = rock; c.Snow = snow; c.Powder = powder; c.DeepPow = deepPow; c.GripBase = gripBase;
+            c.N = n; c.Ax = ax; c.Ay = ay; c.Hx = hx; c.Hy = hy; c.Lx = lx; c.Ly = ly; c.Spd = spd;
+            ReadSnow(r, c);
             LineAssist.Step(r, c, input);
             if (EdgeModel.Carve(r, c, dt, input)) return;
             Brake.BrakeStep(r, c, dt, input);
@@ -64,8 +57,21 @@ namespace SnowboardAnywhere.Sim
             Grind.Catch(r, px, py, pz); // riding onto a jib's buried end, or into its side
         }
 
+        /// <summary>the snow under the board and the grip it gives, for the step's phases</summary>
+        internal static void ReadSnow(Rider r, RideStep c)
+        {
+            double groomed = r.Surface.Groomed;
+            double rock = r.Surface.Rock;
+            var snow = r.Snow;
+            double powder = Math.Min(1, snow.powder + 0.5 * snow.chop + 0.5 * snow.slush);
+            double deepPow = snow.powder * Math.Min(1, snow.depth / HardDeep);
+            double gripBase = (1.0 + GroomedBonus * groomed - 0.5 * rock) * snow.grip * (1 + SquatGrip * r.Squat) * (1 - PressGrip * Math.Abs(r.Lean))
+                * (r.Switch ? 1 - SwitchGrip : 1);
+            c.F = FeelFor(r.Discipline); c.Rock = rock; c.Snow = snow; c.Powder = powder; c.DeepPow = deepPow; c.GripBase = gripBase;
+        }
+
         /// <summary>The drag, aerodynamic and snow (FEAT-053, FEAT-112, FEAT-148, FEAT-152), one on-snow step.</summary>
-        static void Drag(Rider r, RideStep c, double dt, Input input)
+        internal static void Drag(Rider r, RideStep c, double dt, Input input)
         {
             double spd = c.Spd, H = c.H, latAcc = c.LatAcc, plough = c.Plough;
             var F = c.F; var snow = c.Snow;
@@ -98,7 +104,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>The tuck push and skating (FEAT-085), standing on the uphill edge, riding switch (FEAT-139), then the velocity and position.</summary>
-        static void Glide(Rider r, RideStep c, double dt, Input input)
+        internal static void Glide(Rider r, RideStep c, double dt, Input input)
         {
             var n = c.N; var F = c.F;
             double hx = c.Hx, hy = c.Hy, spd = c.Spd, fall = c.Fall, gLat = c.GLat, vAlong = c.VAlong;
