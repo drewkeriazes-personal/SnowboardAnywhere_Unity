@@ -30,17 +30,17 @@ namespace SnowboardAnywhere.Sim
             JumpSize.Small => new JumpSpec
             {
                 Table = 5, LipDeg = 22, LandingDeg = 28, Landing = 8, Width = 4, Transition = 6, Face = 0.3, Knuckle = 3, RunOut = 15,
-                LandingWidth = 7, Shoulder = 2,
+                LandingWidth = 7, Shoulder = 2.5,
             },
             JumpSize.Medium => new JumpSpec
             {
                 Table = 10, LipDeg = 27, LandingDeg = 31, Landing = 14, Width = 6, Transition = 10, Face = 0.5, Knuckle = 5, RunOut = 25,
-                LandingWidth = 11, Shoulder = 2.5,
+                LandingWidth = 11, Shoulder = 3.5,
             },
             _ => new JumpSpec
             {
                 Table = 16, LipDeg = 32, LandingDeg = 34, Landing = 20, Width = 8, Transition = 14, Face = 0.8, Knuckle = 7, RunOut = 35,
-                LandingWidth = 15, Shoulder = 3,
+                LandingWidth = 15, Shoulder = 4,
             },
         };
     }
@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the kicker's walls: cut steep, so the takeoff stands out of the mound (Commons: Jesper-tjader-are-2013)</summary>
         public const double KickerSideDeg = 55;
         /// <summary>the deck and landing skirts: pushed snow at a cat's grade (Commons: Wintersports terrain park P1391)</summary>
-        public const double DeckSideDeg = 34;
+        public const double DeckSideDeg = 30;
         /// <summary>the kicker's edge radius (m): shovel-cut, crisp enough to read its width (Commons: Jesper-tjader-are-2013)</summary>
         public const double KickerShoulder = 0.5;
         /// <summary>the share of the table over which the kicker's width and walls flare to the deck's: all of it, so the mound
@@ -80,8 +80,6 @@ namespace SnowboardAnywhere.Sim
         public const double MinLead = 15, MaxLead = 60;
         /// <summary>the longest gap (m) a lane is groomed across to join the jump above it in a line</summary>
         public const double MaxJoin = 120;
-        /// <summary>where the dye down the kicker's edges starts: once the kicker stands this share of the lip's height</summary>
-        const double KickerDyeShare = 0.5;
         /// <summary>doubles <see cref="Pack"/> writes: eleven rows of four, the terrain shader's layout (TerrainPark.hlsl)</summary>
         public const int PackedLength = 44;
         /// <summary>the shortest landing a jump may have, as a share of its spec's: below it the hill is too flat to build on</summary>
@@ -100,7 +98,7 @@ namespace SnowboardAnywhere.Sim
         public readonly double TableDeg, LipHeight, LandingLength;
 
         readonly double _ux, _uy, _tanHill, _kickerHalf, _deckHalf, _kickerTan, _deckTan, _flare;
-        double _reach, _dyeFrom;
+        double _reach;
         readonly double[] _start, _length, _z, _from, _to;
         /// <summary>how far before the run-in its groomed lane starts (m): its <see cref="Lead"/>, or up to the jump above</summary>
         public double LaneLead { get; private set; }
@@ -130,7 +128,6 @@ namespace SnowboardAnywhere.Sim
             for (int i = 0; i < n; i++) { _start[i + 1] = _start[i] + len[i]; _z[i + 1] = _z[i] + Rise(i, len[i]); }
             LipS = _start[2]; KnuckleS = _start[3]; LandingS = _start[4]; RunOutS = _start[5]; EndS = _start[n];
             LipHeight = Profile(LipS, out _);
-            _dyeFrom = RiseTo(KickerDyeShare * LipHeight);
             LaneLead = Lead;
             Bounds();
         }
@@ -193,8 +190,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>
         /// The jump as the terrain shader draws it, into `dst` from `at` (<see cref="PackedLength"/> doubles): the line's
         /// start and direction; the hill's grade, the kicker's half width, the length and the reach across; each piece's
-        /// start, height, grade and grade change per metre; the dye (the lip, the knuckle, half the band, where the kicker's
-        /// edge lines start); the deck's half width, the kicker's and the deck's wall slopes, the shoulder; the flare's
+        /// start, height, grade and grade change per metre; the dye (the lip, the knuckle, half the band, a spare); the deck's half width, the kicker's and the deck's wall slopes, the shoulder; the flare's
         /// length and the groomed lane (half width, from, to). The shader evaluates <see cref="Offset"/>'s slope from it per
         /// pixel, so a lip's edge is sharp at any distance where the 1 m vertex normals would round it over two metres.
         /// </summary>
@@ -214,7 +210,7 @@ namespace SnowboardAnywhere.Sim
             }
             double[] tail =
             {
-                LipS, KnuckleS, DyeWidth / 2, _dyeFrom,
+                LipS, KnuckleS, DyeWidth / 2, 0, // the fourth is spare
                 _deckHalf, _kickerTan, _deckTan, Spec.Shoulder,
                 _flare, _reach + LaneSide, -LaneLead, EndS + LaneTail,
             };
@@ -280,18 +276,6 @@ namespace SnowboardAnywhere.Sim
             if (u >= 1) { du = 0; return 1; }
             du = 6 * u * (1 - u);
             return u * u * (3 - 2 * u);
-        }
-
-        /// <summary>the first point on the run-in whose snow stands `h` over the hill (the run-in only rises to the lip)</summary>
-        double RiseTo(double h)
-        {
-            double lo = 0, hi = LipS;
-            for (int i = 0; i < 40; i++)
-            {
-                double m = (lo + hi) / 2;
-                if (Profile(m, out _) < h) lo = m; else hi = m;
-            }
-            return hi;
         }
 
         /// <summary>

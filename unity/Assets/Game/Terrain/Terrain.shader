@@ -129,6 +129,10 @@ Shader "SnowboardAnywhere/Terrain"
             #define TREE_ASPECT 2.5
             #define CORD_FREQ 3.3
             #define PASS_W 4.2
+            // a park lane's corduroy: the finisher's fine ribs, about 7 cm apart and shallow, so they read up close and in low sun
+            // and fade out within a few metres (Commons: Wintersports terrain park P1391); the runs keep TS's 30 cm
+            #define CORD_FREQ_PARK 15.0
+            #define CORD_N_PARK 0.04
             #define WORN_K 0.45
             #define TRK_BUSY 0.55
             #define SPRING_TINT float3(0.975, 0.955, 0.925)
@@ -171,8 +175,11 @@ Shader "SnowboardAnywhere/Terrain"
 
             // corduroy across the fall line (TS corduroy): x ridge profile (faded by distance), y its slope, zw the across-slope
             // direction (TS xz); passTone the groomer pass tone, seam its edge weight
-            // dx, dy: wp's screen derivatives (the ridges' fwidth from them, so this can run inside a branch)
-            float4 corduroy(float3 wp, float3 dx, float3 dy, float2 fallDir, out float passTone, out float seam)
+            // dx, dy: wp's screen derivatives (the ridges' fwidth from them, so this can run inside a branch); freq the ridges
+            // per m; exact: the direction as given, not snapped to 15 degree bins (a park lane's direction is one line, and
+            // blending two bins' ridges there beats into broad bands)
+            float4 corduroy(float3 wp, float3 dx, float3 dy, float2 fallDir, float freq, bool exact, out float passTone,
+                out float seam)
             {
                 float nl = length(fallDir);
                 float2 down = nl > 1e-4 ? fallDir / nl : float2(0.0, 1.0);
@@ -181,14 +188,15 @@ Shader "SnowboardAnywhere/Terrain"
                 a = a - PI * floor(a / PI);
                 const float bin = PI / 12.0;
                 float k0 = floor(a / bin), t = smoothstep(0.25, 0.75, frac(a / bin));
+                if (exact) { k0 = a / bin; t = 0.0; }
                 float2 d0 = float2(cos(k0 * bin), sin(k0 * bin)), d1 = float2(cos((k0 + 1.0) * bin), sin((k0 + 1.0) * bin));
                 float u0 = dot(wp.xz, d0), u1 = dot(wp.xz, d1);
                 float u = lerp(u0, u1, t);
                 float2 dir = lerp(d0, d1, t);
                 float fu = abs(dot(dx.xz, dir)) + abs(dot(dy.xz, dir)); // fwidth(u)
-                float aa = (1.0 - smoothstep(0.2, 0.55, fu * CORD_FREQ)) * conf;
+                float aa = (1.0 - smoothstep(0.2, 0.55, fu * freq)) * conf;
                 float s0, c0, s1, c1;
-                sincos(u0 * CORD_FREQ * TWO_PI, s0, c0); sincos(u1 * CORD_FREQ * TWO_PI, s1, c1);
+                sincos(u0 * freq * TWO_PI, s0, c0); sincos(u1 * freq * TWO_PI, s1, c1);
                 float pu = u / PASS_W;
                 passTone = hash3(float3(floor(pu), 3.0, 11.0));
                 seam = smoothstep(0.93, 1.0, abs(frac(pu) - 0.5) * 2.0) * (1.0 - smoothstep(0.3, 1.2, fu / PASS_W * 8.0));
@@ -246,8 +254,10 @@ Shader "SnowboardAnywhere/Terrain"
                 [branch] if (wGroom > 0.001)
                 {
                     float passTone = 0.5, seam = 0.0;
-                    float2 cordDir = lerp(ngW.xz / max(ngW.y, 0.1), float2(parkDir.x, -parkDir.y), parkLane); // a park lane's: its line
-                    TERM_BRANCH if (TERM_ON(TERM_CORDUROY)) cd = corduroy(wp, dWpX, dWpY, cordDir, passTone, seam);
+                    bool inPark = parkLane > 0.5; // a park lane's corduroy runs along its line
+                    float2 cordDir = inPark ? float2(parkDir.x, -parkDir.y) : ngW.xz / max(ngW.y, 0.1);
+                    float cordF = inPark ? CORD_FREQ_PARK : CORD_FREQ;
+                    TERM_BRANCH if (TERM_ON(TERM_CORDUROY)) cd = corduroy(wp, dWpX, dWpY, cordDir, cordF, inPark, passTone, seam);
                     else cd = float4(0.0, 0.0, 1.0, 0.0);
                     float cordK = (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
                     groomed *= (0.975 + 0.025 * passTone) * (0.97 + 0.03 * cd.x * cordK) * (1.0 - 0.05 * seam * cordK);
@@ -406,7 +416,8 @@ Shader "SnowboardAnywhere/Terrain"
                 {
                     float3 across = float3(cd.z, 0.0, cd.w);
                     across = normalize(across - ngW * dot(across, ngW));
-                    float cordN = 0.15 * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied) * (1.0 - 0.5 * _TerrainSpring);
+                    float cordN = (parkLane > 0.5 ? CORD_N_PARK : 0.15) * wGroom * wSnow * (1.0 - 0.85 * _TerrainSkied)
+                        * (1.0 - 0.5 * _TerrainSpring);
                     nn = normalize(nn - across * cd.y * cordN);
                 }
                 // skied snow: the tracks' grooves (2.5 cm deep) dent it; chop (lumpy, cut-up powder) roughens the ungroomed

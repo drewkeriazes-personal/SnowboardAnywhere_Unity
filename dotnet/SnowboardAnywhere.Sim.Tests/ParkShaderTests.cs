@@ -6,7 +6,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// <summary>
     /// The terrain shader's park table (<see cref="JumpShape.Pack"/>, read by unity/Assets/Game/Terrain/Shaders/TerrainPark.hlsl):
     /// read back the way the shader reads it, it gives each jump's exact slope (not the flat hill's), its dye lines run
-    /// round the takeoff and across the knuckle of every size, and its groomed lane takes in the in-run.
+    /// cross the lip and the knuckle of every size and nothing else, and its groomed lane takes in the in-run.
     /// </summary>
     public class ParkShaderTests
     {
@@ -40,10 +40,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double fade = SmoothStep(0, Foot, h);
             gx = (hs * r[2] + ht * r[3]) * fade; gy = (hs * r[3] - ht * r[2]) * fade;
             double onTop = Math.Abs(t) <= hw ? 1 : 0, w = r[34];
-            double lip = Band(s, r[32] - w, w, pix) * onTop;
-            double edges = Band(Math.Abs(t), r[5], w, pix) * (s >= r[35] && s <= r[32] ? 1 : 0);
-            double knuckle = Band(s, r[33], w, pix) * onTop;
-            dye = Math.Max(Math.Max(lip, edges), knuckle);
+            dye = Math.Max(Band(s, r[32] - w, w, pix), Band(s, r[33], w, pix)) * onTop;
             return true;
         }
 
@@ -98,7 +95,7 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void TheDyeRunsRoundTheTakeoffAndAcrossTheKnuckle([ValueSource(nameof(Sizes))] JumpSize size)
+        public void TheDyeCrossesTheLipAndTheKnuckleOnly([ValueSource(nameof(Sizes))] JumpSize size)
         {
             var j = JumpShape.Build(size, 0, 0, 0, 15); // heading north: s is y, t is x
             var r = Packed(j);
@@ -113,9 +110,8 @@ namespace SnowboardAnywhere.Sim.Tests
             foreach (double t in new[] { -deck + 0.4, 0, deck - 0.4 })
                 Assert.AreEqual(1, Dye(j.KnuckleS, t), $"the knuckle's band, across the deck's width at {t}");
             double face = j.LipS - 1;
-            Assert.AreEqual(1, Dye(face, kick), "down the kicker's edge");
-            Assert.AreEqual(1, Dye(face, -kick), "both edges");
-            Assert.AreEqual(0, Dye(face, kick - 0.5), "the kicker's face between its edges is snow");
+            Assert.AreEqual(0, Dye(face, kick), "no line down the kicker's edges: no U round the takeoff");
+            Assert.AreEqual(0, Dye(face, -kick));
             Assert.AreEqual(0, Dye((j.LipS + j.KnuckleS) / 2, deck), "no box round the deck");
             Assert.AreEqual(0, Dye(j.LandingS + j.LandingLength / 2, 0), "nor a line across the landing");
         }

@@ -64,6 +64,8 @@ namespace SnowboardAnywhere.Game.Trees
         [Header("FEAT-157 snow on the trees (TS treeSnowState)")]
         [Range(0, 1)] public float snowLoad = 0.35f;
         [Range(0, 1)] public float snowMelt = 0, snowGhost = 1;
+        [Tooltip("the storm's part of snowLoad, and the share of it still on the trees (TreeSnowDay.Storm, Keep)")]
+        [Range(0, 1)] public float snowStorm = 0, snowKeep = 1;
         [Tooltip("LOD0 sway (0 off); the stills keep it still")]
         public float wind = 1;
         [Tooltip("off: queue no draws (a measure's trees-off pass)")]
@@ -156,6 +158,11 @@ namespace SnowboardAnywhere.Game.Trees
             });
             if (!subscribed) { RenderPipelineManager.beginCameraRendering += OnCamera; subscribed = true; }
         }
+
+        /// <summary>the day's snow on the boughs (<see cref="TreeSnowDay.OfDay"/>), drawn from the next frame</summary>
+        public void SetSnow(in TreeSnowState s) =>
+            (snowLoad, snowStorm, snowKeep, snowMelt, snowGhost) =
+                ((float)s.Load, (float)s.Storm, (float)s.Keep, (float)s.Melt, (float)s.Ghost);
 
         /// <summary>where the cells stream round from the next tick: the ride's focus and its look-ahead point (pack m)</summary>
         public void SetStreamPoints(double x, double y, double aheadX, double aheadY) =>
@@ -424,6 +431,7 @@ namespace SnowboardAnywhere.Game.Trees
             Shader.SetGlobalFloat(Id("_TreeWindTime"), Application.isPlaying ? Time.time : 0);
             foreach (int l in Lod0Mats) mats[l].SetFloat("_WindK", wind);
             Shader.SetGlobalVector(Id("_TreeSnow"), new Vector3(snowLoad, snowMelt, snowGhost));
+            Shader.SetGlobalVector(Id("_TreeStorm"), new Vector2(snowStorm, snowKeep));
             var (lo, hi) = GhostBand;
             float oz = (float)WorldFrame.Origin.z;
             Shader.SetGlobalVector(Id("_TreeGhostZ"), new Vector2((float)(lo - oz), (float)(hi - oz)));

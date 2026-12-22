@@ -37,8 +37,7 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             {
                 // the game's Trees, Forest, Shadows and the snow on the boughs at this Detail and New snow (RideScene.Settings)
                 (_trees.density, _trees.forest, _trees.castShadows) = (c.Trees, c.Forest, c.Shadows);
-                var (load, melt, ghost) = c.TreeSnow(scene.Sky);
-                (_trees.snowLoad, _trees.snowMelt, _trees.snowGhost) = ((float)load, (float)melt, (float)ghost);
+                _trees.SetSnow(c.TreeSnow(scene.Sky));
             }
             // the trees sink into the month's settled snowpack, as in the ride (-snowdepth one depth, -noburial none)
             var snowpack = Snowpack.snowpackState(scene.Args.Number("-month", 2), SnowDay.mid, scene.Conditions?.SnowCover ?? 0,

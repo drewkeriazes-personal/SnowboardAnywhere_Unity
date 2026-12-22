@@ -57,6 +57,19 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             Assert.That(w.Speed(Cover.Off), Is.EqualTo(8));
         }
 
+        /// <summary>the trees shed by the day's mean wind: MeanGust is the gust curve's long-run mean, and a forced speed wins</summary>
+        [Test]
+        public void TheDaysMeanWindIsTheGustsMean()
+        {
+            var w = new WindClock();
+            double sum = 0; int n = 0;
+            for (; n < 2_000_000; n++) { w.Advance(0.37); sum += w.Gust; }
+            Assert.That(WindClock.MeanGust, Is.EqualTo(sum / n).Within(0.005));
+            Assert.That(w.DaySpeed(Cover.Overcast), Is.EqualTo(4 * (0.6 + 0.4 * WindClock.MeanGust)).Within(1e-12));
+            w.ForcedSpeed = 7;
+            Assert.That(w.DaySpeed(Cover.Off), Is.EqualTo(7));
+        }
+
         [Test]
         public void ABadStepLeavesTheClock()
         {
@@ -65,5 +78,18 @@ namespace SnowboardAnywhere.Game.Sky.Tests
             foreach (var dt in new[] { 0, -1, double.NaN }) w.Advance(dt);
             Assert.That(w.Time, Is.EqualTo(2));
         }
+
+        [Test]
+        public void TheSwellAtAClockTimeIsTheDriftOrTheForcedSpeed()
+        {
+            var w = new WindClock();
+            var (east, north) = WindClock.Drift(12.5);
+            Assert.That(w.SwellSpeed(12.5), Is.EqualTo(Math.Sqrt(east * east + north * north)).Within(1e-12));
+            for (int i = 0; i < 50; i++) w.Advance(0.1); // 5 s: under the peak, where the gust clamps at 1
+            Assert.That(w.SwellSpeed(w.Time), Is.EqualTo(w.Gust * WindClock.DriftPeak).Within(1e-9), "the same swell the gust reads");
+            w.ForcedSpeed = 0;
+            Assert.That(w.SwellSpeed(12.5), Is.Zero);
+        }
     }
+
 }
