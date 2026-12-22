@@ -9,8 +9,10 @@ namespace SnowboardAnywhere.Game.Trees
     /// U-44: the tree cells round the streaming focus and the look-ahead point, built off the main thread by
     /// <see cref="TreeGenerator"/> the way TS Vegetation streams them: every cell within <see cref="Reach"/> m with its
     /// detected crowns, and the stand's stems at <see cref="Forest"/> density in cells within <see cref="StemReach"/> m (kept
-    /// until <see cref="StemHyst"/> m farther, so a cell does not regenerate at each crossing). U-45 draws
-    /// <see cref="Cells"/> and listens to <see cref="CellReady"/> and <see cref="CellDropped"/>.
+    /// until <see cref="StemHyst"/> m farther, so a cell does not regenerate at each crossing; the shaders hand every stem
+    /// over to the crowns by <see cref="StemReach"/>, so a stem past it never draws, TreeBands.StemFade). U-45 draws
+    /// <see cref="Cells"/> and listens to <see cref="CellReady"/> and <see cref="CellDropped"/>. A new
+    /// <see cref="TreeGenerator.Burial"/> builds every held cell again.
     /// </summary>
     public sealed partial class TreeStream
     {
@@ -70,7 +72,9 @@ namespace SnowboardAnywhere.Game.Trees
                 if (d > Reach) continue;
                 double want = d < (have && held > 0 ? StemReach + StemHyst : StemReach) ? Forest : 0;
                 if (building.TryGetValue(key, out var b)) { if (b.density == want) continue; }
-                else if (have && held == want || failed.TryGetValue(key, out var f) && f == want) continue;
+                // a held cell sunk into another snowpack builds again (one that finishes in the old one, on the next update)
+                else if (have && held == want && cells[key].Burial == Generator.Burial
+                    || failed.TryGetValue(key, out var f) && f == want) continue;
                 building[key] = (want, Task.Run(() => Generator.Build(cx, cy, want, trim: want > 0)));
             }
             scratch.Clear();

@@ -5,7 +5,7 @@ description: Measure the built Unity player's frame cost at a resort's compare s
 
 # Performance check
 
-`node tools/perf_budgets.mjs` runs the production player, not a bench scene, and reads Unity's own counters (`docs/dev/testing.md` > Perf budgets has every option and the report's fields). It needs the GPU, a built player and the packs, so it runs on Drew's PC: say so in the PR's `Needs Drew:` line when you can't run it.
+`node tools/perf_budgets.mjs` runs the production player, not a bench scene, and reads Unity's own counters (`docs/dev/testing.md` > Perf budgets has every option and the report's fields). It needs the GPU, a built player and the packs, so it runs on Drew's PC: say so in the PR's `Needs Drew:` line when you can't run it. The player runs muted (`-mute`), but its borderless window covers the screen and takes the keyboard focus for the run (`docs/dev/testing.md` > Perf budgets).
 
 ## Procedure
 1. Build the player from the commit to measure (Editor closed on the checkout): `Unity.exe -batchmode -quit -projectPath unity -executeMethod SnowboardAnywhere.EditorTools.Build.Windows -logFile -` (`CLAUDE.md` > Setup, Editor, builds). A release player, as shipped; a development player also fills `gfxUsedMB` and the per-pass GPU times, but its frame times are not the game's.

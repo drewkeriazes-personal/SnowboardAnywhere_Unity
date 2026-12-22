@@ -163,6 +163,7 @@ namespace SnowboardAnywhere.Sim
         bool _crashing;
         readonly double[] _lineTmp = new double[1];
         readonly double[] _maskTmp = new double[4], _exposureTmp = new double[2], _coverTmp = new double[2];
+        readonly IStandGround _stand;
         readonly double[] _prev = new double[5];
         readonly double[] _end = { double.NaN, double.NaN, double.NaN, double.NaN };
         readonly double[] _stash = new double[5];
@@ -176,6 +177,7 @@ namespace SnowboardAnywhere.Sim
         {
             Pack = pack;
             Collider = collider;
+            _stand = pack as IStandGround;
         }
 
         // the rider modules raise the events through these: only the declaring class can invoke an event
@@ -443,6 +445,7 @@ namespace SnowboardAnywhere.Sim
                 var cov = RockCover.rockCover(ex[0], ex[1], X, Z, -Y, n[2], _coverTmp);
                 Surface.Rock = cov[0]; Surface.Scree = cov[1]; Surface.Groomed = m[2] * (1 - ex[0]); Surface.Canopy = m[3];
             }
+            Surface.Stand = _stand != null ? _stand.StandAt(X, Y) : 0;
             var rb = OnGround ? Collision.RockBumpAt(this, X, Y) : null;
             if (rb != null && rb.B > Tuning.RockOn) Surface.Rock = 1;
             var lt = _lineTmp; lt[0] = 0;

@@ -245,7 +245,7 @@ namespace SnowboardAnywhere.Game.UI.Map
         /// </summary>
         void PlaceParkLabels(Func<float, float, bool> inside)
         {
-            if (parks.IsEmpty) return;
+            if (parks.IsEmpty && parks.Marks.Count == 0) return;
             bool detail = ParkDetail;
             var ink = (Color)ParkPaint.Ink;
             var halo = new Color(1, 1, 1, 0.85f);

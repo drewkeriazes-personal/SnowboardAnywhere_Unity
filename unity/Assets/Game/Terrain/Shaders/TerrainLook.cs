@@ -49,6 +49,8 @@ namespace SnowboardAnywhere.Game.Terrain
                 (float)(ins.MinX + ins.CellsX * ins.CellSize) + ring, (float)(ins.MinY + ins.CellsY * ins.CellSize) + ring));
             Shader.SetGlobalFloat("_TerrainTreeReach", 9000);
             Shader.SetGlobalFloat("_TerrainStemReach", 1e8f);
+            // TS's tree shade gate with no shadow map, until the trees set theirs
+            Shader.SetGlobalVector("_TerrainShadeNear", new Vector4(200, 320));
             SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 0));
             pending = 2;
             Workers.Run(() =>

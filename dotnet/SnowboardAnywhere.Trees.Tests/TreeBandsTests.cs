@@ -113,6 +113,28 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             Assert.IsTrue(TreeBands.InSsaoPrepass(lowCones, reach), "Low's cones, from 195 m");
         }
 
+        /// <summary>
+        /// The stems hand over to the crowns from 0.65 of their reach to the reach itself, where every stem's cell is built,
+        /// and on every Trees setting, LOD0 on or off, that lies past LOD2's crossfade: impostor stems to impostor crowns
+        /// </summary>
+        [Test]
+        public void TheStemsHandOverInsideTheImpostorsBandAndEndAtTheirReach()
+        {
+            Assert.That(TreeBands.StemFade(2500), Is.EqualTo((1625f, 2500f)), "High: 2.5 km reach");
+            for (float k = 0.25f; k <= 1.001f; k += 0.05f)
+                foreach (bool lod0 in new[] { true, false })
+                {
+                    var e = TreeBands.Edges(k, lod0, null);
+                    var (lod2, imp) = TreeBands.Far(e.B1, e.B2, e.B3, true);
+                    var (from, to) = TreeBands.StemFade(TreeBands.StemReach(e.NearRadius));
+                    Assert.Greater(from, lod2.FadeOutEnd, $"Trees {k}: the handover starts past LOD2");
+                    Assert.GreaterOrEqual(from, imp.FadeInEnd, $"Trees {k}: in the impostors' band");
+                    Assert.Less(to, e.B3 - TreeBands.FarFadeWidth(e.B3), $"Trees {k}: and ends before they do");
+                    Assert.Less(from, to);
+                }
+            Assert.Greater(TreeBands.StemFade(1e8f).From, 1e7f, "no stems drawn (1e8): past any tree");
+        }
+
         static void Edges(TreeBandEdges e, float b0, float b1, float b2, float b3, string what) =>
             Assert.That(new[] { e.B0, e.B1, e.B2, e.B3 }, Is.EqualTo(new[] { b0, b1, b2, b3 }).Within(1e-3f), what);
 

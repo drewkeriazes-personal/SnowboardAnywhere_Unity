@@ -33,6 +33,8 @@ namespace SnowboardAnywhere.Sim
     public sealed class SurfaceInfo
     {
         public double Rock, Scree, Groomed, Canopy;
+        /// <summary>how closed and tall the canopy is overhead, 0..1 (the pack's 10 m canopy grid; 0 without one)</summary>
+        public double Stand;
         /// <summary>FEAT-059: mogul amplitude under the rider, metres (0 off the bump fields)</summary>
         public double Moguls;
         /// <summary>FEAT-159: 0..1 brush the board is riding through</summary>

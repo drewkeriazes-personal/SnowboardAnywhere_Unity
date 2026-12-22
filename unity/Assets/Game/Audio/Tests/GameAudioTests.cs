@@ -44,6 +44,8 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             try
             {
                 var rs = go.AddComponent<RideSounds>();
+                // the Editor's audio thread would call Fill on the playing source too, racing the test's calls on one synth
+                rs.enabled = false;
                 rs.Init();
                 Assert.That(go.GetComponent<AudioSource>().outputAudioMixerGroup, Is.SameAs(GameMixer.Group("SFX")));
                 var r = new Rider(null, null) { Speed = 18, OnGround = true, EdgeAngle = 0.6 };
@@ -76,6 +78,8 @@ namespace SnowboardAnywhere.Game.Audio.Tests
             try
             {
                 var rs = go.AddComponent<RideSounds>();
+                // the Editor's audio thread would call Fill on the playing source too, racing the test's calls on one synth
+                rs.enabled = false;
                 rs.Init();
                 var r = new Rider(null, null) { Speed = 18, OnGround = true, EdgeAngle = 0.6 };
                 rs.sounds = new RiderSounds(r) { listenerCanopy = 1 };

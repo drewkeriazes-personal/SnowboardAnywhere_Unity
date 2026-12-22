@@ -131,6 +131,10 @@ namespace SnowboardAnywhere.Game.Audio
             if (rms > _peakRms) _peakRms = rms;
         }
 
+        /// <summary>
+        /// render into an interleaved buffer of `channels`; one caller at a time (the synth's state is not shared across
+        /// threads), so a test that calls it disables the component first to keep the audio thread out
+        /// </summary>
         public void Fill(float[] data, int channels)
         {
             busy.Restart();

@@ -94,6 +94,7 @@ namespace SnowboardAnywhere.Game.App
             bool launch = NextPack == null;
             _load = new LoadLog(launch ? Time.realtimeSinceStartupAsDouble * 1000 : 0);
             if (launch) _load.Add("engine start", 0); // Unity's boot and splash, up to the first script
+            ApplyMute();
             if (RunOptions.Current.QuitAfter != null) StartCoroutine(QuitIfMenuNeverLive());
         }
 
@@ -361,6 +362,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>the dev console set -cam or the eye pose: on the live menu, hold the eye there or give the menu back</summary>
         void OnOption(string name)
         {
+            if (name == "mute") ApplyMute();
             if (name == "shadowtype" || name == "shadowsize") _settings?.ApplyGraphics();
             if (name == "x" || name == "y" || name == "h") Rides?.LoadSpawn(); // the next ride's start
             if (name == "lineAssist") Rides?.ApplySettings(name); // the rider and the trial take the new assist
@@ -374,6 +376,12 @@ namespace SnowboardAnywhere.Game.App
                     break;
             }
         }
+
+        /// <summary>
+        /// -mute silences the listener only, so every source, filter and the music keep running as in a played run. Unmuted
+        /// sets 1 rather than leaving the volume alone, so an Editor Play session never inherits a muted listener.
+        /// </summary>
+        static void ApplyMute() => AudioListener.volume = RunOptions.Current.Mute ? 0 : 1;
 
         void Update()
         {
