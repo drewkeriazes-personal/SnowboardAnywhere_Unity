@@ -40,7 +40,7 @@ namespace SnowboardAnywhere.Hud.Tests
         public void RidingKeyboard()
         {
             Assert.AreEqual(
-                "[A / ←] [D / →] steer · [W / ↑] tuck · [S / ↓] brake · hold [Space] jump (+ W / S nollie / ollie) · "
+                "[A / ←] [D / →] steer · [W / ↑] tuck · [S / ↓] brake · hold [Space] jump (+ W / S nollie / ollie, then W / S balance; + press: cancel) · "
                 + "[Shift / R Shift] squat (+ steer: hard carve) · "
                 + "[Q] [Z] press (W / S balance) · hold [X] skate (back foot out)\n"
                 + "[E] interact · hold [G] look behind · [C] camera · [M] map · hold [R] restart · Esc pause",
@@ -50,7 +50,7 @@ namespace SnowboardAnywhere.Hud.Tests
         [Test]
         public void RidingPad()
         {
-            StringAssert.StartsWith("[L stick] steer · [R2] tuck · [L2] brake · hold [✕] jump (+ [L stick] up / down nollie / ollie)",
+            StringAssert.StartsWith("[L stick] steer · [R2] tuck · [L2] brake · hold [✕] jump (+ [L stick] up / down nollie / ollie, then [L stick] balance; + press: cancel)",
                 KeyHints.Text(new Defaults { Pad = true }, true, Riding));
             StringAssert.EndsWith("\n[△] interact · hold [R3] look behind · [D-pad ↑] camera · [M] map · [Options] pause",
                 KeyHints.Text(new Defaults { Pad = true }, true, Riding));

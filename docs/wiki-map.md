@@ -68,6 +68,7 @@ Pointers only: a path, and after `#` a symbol that must appear in that file. How
 - The `-debug` menu take (I / O / L in the replay viewer): `unity/Assets/Game/App/ReplayFlow.cs#SaveTake`, the file and its index.json `unity/Assets/Game/App/TakeFiles.cs#TakeFiles`; the `-lead` knobs `unity/Assets/Game/Rider/LeadTune.cs#LeadTune`
 - What the settings make of the ride scene's look (fov, lens, trees, flakes, sky clock, weather, new snow): `unity/Assets/Game/Riding/SceneLook.cs#SceneLook`
 - The line assist through the baked glade lines (pull, speed check, `-lineAssist`): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/LineAssist.cs#LineAssist`, its walk ahead `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/TreeLines.cs#TreeLines`
+- What holding jump costs (the loaded ollie on the press balance, the flat charge's bleed, the press button's cancel, `-jumpHold`): `unity/Packages/com.snowboardanywhere.sim/Runtime/Rider/JumpHold.cs#JumpHold`
 - What the settings make of the rider, the controller and Outrun (press balance, stance, fall line, jump height, pad, dead zones): `unity/Assets/Game/App/RideSettings.cs#RideSettings`
 - The settings screen's draft, resets and search, and the step rules it shares with the pause menu: `unity/Assets/Game/UI/Settings/SettingsEditor.cs#SettingsEditor`, `unity/Assets/Game/UI/Settings/RowStep.cs#StepRule`
 - The pause menu's words: `unity/Assets/Game/UI/Settings/PauseText.cs#PauseText`

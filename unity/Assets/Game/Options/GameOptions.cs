@@ -130,6 +130,10 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("lineAssist", OptionKind.Text, true,
                 "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic off): off, on, or knobs "
                 + "pull, speed, rate, aim, cone, free, ahead, check, e.g. pull=0.5,speed=0.3 (Sim.LineAssistTune)"),
+            new OptionSpec("jumpHold", OptionKind.Text, true,
+                "what holding jump costs, over the jump mode's: knobs drift (a loaded ollie's drift, 1 a press's), centre (the "
+                + "balance kept for the full pop), hold (s a flat charge sits full), bleed (charge lost per s after), "
+                + "e.g. centre=0.4,hold=1.5 (Sim.JumpHoldTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
@@ -381,6 +385,8 @@ namespace SnowboardAnywhere.Game.Options
         public double? BoardRange => Num("boardRange");
         /// <summary>as given; Sim.LineAssistTune.Parse reads it</summary>
         public string LineAssist => Text("lineAssist");
+        /// <summary>as given; Sim.JumpHoldTune.Parse reads it</summary>
+        public string JumpHold => Text("jumpHold");
         public double? X => Num("x");
         public double? Y => Num("y");
         public double? H => Num("h");

@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Sim
             r.X += r.Vx * dt; r.Y += r.Vy * dt;
             r.Z = ground; r.Vz = 0; r.OnGround = true;
             r.Speed = Geom2D.Length(r.Vx, r.Vy);
-            r.Edge = 0; r.TurnRadius = double.PositiveInfinity; r.TurnRate = 0; r.CarveAcc = 0; r.LateralG = 0; r.Skid = 0; r.JumpCharge = 0; r.LandingShock = 0;
+            r.Edge = 0; r.TurnRadius = double.PositiveInfinity; r.TurnRate = 0; r.CarveAcc = 0; r.LateralG = 0; r.Skid = 0; r.SpendJump(); r.LandingShock = 0;
             r.Sink = BootSink(r.Snow);
             r.SquareBoard();
             r.StrapT += dt;
@@ -46,7 +46,7 @@ namespace SnowboardAnywhere.Sim
         public static void WalkStep(Rider r, double dt, Input input, double[] n, double ground)
         {
             r.Sink = BootSink(r.Snow);
-            r.Edge = 0; r.TurnRadius = double.PositiveInfinity; r.TurnRate = 0; r.CarveAcc = 0; r.LateralG = 0; r.Skid = 0; r.JumpCharge = 0;
+            r.Edge = 0; r.TurnRadius = double.PositiveInfinity; r.TurnRate = 0; r.CarveAcc = 0; r.LateralG = 0; r.Skid = 0; r.SpendJump();
             r.LandingShock = Math.Max(0, r.LandingShock - dt * 3);
             r.SquareBoard();
             // hop on the press edge
