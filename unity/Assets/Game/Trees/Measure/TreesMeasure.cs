@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.Trees.Measure
     /// sits at the pose, the terrain and the trees settle, then 3 s of warm-up and -hold s (default 10) each with the trees,
     /// with the trees under -before's switches when given (-before "-ssaodepth 1e8"), and without them, taken in turns of
     /// 1 s so another process's load on a shared GPU lands on every pass alike (-density the Trees setting, default 1;
-    /// -noocclusion: every tree in view drawn); per pass the median and 15th percentile of FrameTimingManager's
+    /// -noocclusion: every tree in view drawn; -noshadowreach: every LOD0 and LOD1 tree in the shadow distance casts); per
+    /// pass the median and 15th percentile of FrameTimingManager's
     /// GPU and CPU frame times and the trees drawn per LOD. The ground is the game's terrain (as StillCapture's), so the
     /// occlusion and SSAO see the hills (U-11's spike terrain has no DepthNormals pass). -midcards sets TreeRenderer.midCards (2000: no one-quad cards), -ssaoreach TreeRenderer.ssaoReach (1e8: every tree in the
     /// SSAO prepass), -ssaodepth TreeRenderer.ssaoDepth (1e8: no tree left out of it by its eye depth). JSON to -out. Packs: -packs, else SBA_PACKS. -pack the slug.
@@ -123,20 +124,26 @@ namespace SnowboardAnywhere.Game.Trees.Measure
         /// <summary>the renderer switches a pass draws with: the run's own, then -before's over them for the before pass</summary>
         readonly struct Switches
         {
-            readonly bool occlusion;
+            readonly bool occlusion, shadowReach;
             readonly float midCards, ssaoReach, ssaoDepth;
 
-            Switches(bool occlusion, float midCards, float ssaoReach, float ssaoDepth)
+            Switches(bool occlusion, bool shadowReach, float midCards, float ssaoReach, float ssaoDepth)
             {
-                this.occlusion = occlusion; this.midCards = midCards; this.ssaoReach = ssaoReach; this.ssaoDepth = ssaoDepth;
+                this.occlusion = occlusion; this.shadowReach = shadowReach;
+                this.midCards = midCards; this.ssaoReach = ssaoReach; this.ssaoDepth = ssaoDepth;
             }
 
-            public static Switches Of(TreeRenderer t) => new Switches(t.occlusion, t.midCards, t.ssaoReach, t.ssaoDepth);
+            public static Switches Of(TreeRenderer t) => new Switches(t.occlusion, t.shadowReach, t.midCards, t.ssaoReach, t.ssaoDepth);
 
-            public Switches With(CommandArgs a) => new Switches(occlusion && !a.Has("-noocclusion"),
+            public Switches With(CommandArgs a) => new Switches(
+                occlusion && !a.Has("-noocclusion"), shadowReach && !a.Has("-noshadowreach"),
                 (float)a.Number("-midcards", midCards), (float)a.Number("-ssaoreach", ssaoReach), (float)a.Number("-ssaodepth", ssaoDepth));
 
-            public void Apply(TreeRenderer t) { t.occlusion = occlusion; t.midCards = midCards; t.ssaoReach = ssaoReach; t.ssaoDepth = ssaoDepth; }
+            public void Apply(TreeRenderer t)
+            {
+                t.occlusion = occlusion; t.shadowReach = shadowReach;
+                t.midCards = midCards; t.ssaoReach = ssaoReach; t.ssaoDepth = ssaoDepth;
+            }
         }
 
         /// <summary>one of a view's passes, measured in turns with the others: the trees under the run's switches, under
