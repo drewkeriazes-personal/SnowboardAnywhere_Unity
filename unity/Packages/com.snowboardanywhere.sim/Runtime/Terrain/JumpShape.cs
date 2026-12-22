@@ -3,75 +3,21 @@ using System.Collections.Generic;
 
 namespace SnowboardAnywhere.Sim
 {
-    public enum JumpSize { Small, Medium, Large }
-
-    /// <summary>A park jump's build numbers: lengths in metres along the line (horizontal), angles in degrees.</summary>
-    public sealed class JumpSpec
-    {
-        public double Table, LipDeg, LandingDeg, Landing, Width, Transition, Face, Knuckle, RunOut;
-        /// <summary>
-        /// how many times the speed the snow carried a rider over the lip with he leaves it with: a kicker costs the speed it
-        /// climbs, and this gives the air back evenly, whatever the line. Set so a straight run at any speed flies as far as
-        /// it would keeping its speed over the map, the air the packs' park lines are spaced for
-        /// </summary>
-        public double LipBoost;
-        /// <summary>
-        /// the deck's and the landing's width: a resort tabletop pushes a narrow kicker out of a broad mound, and the landing
-        /// is wider than the takeoff (Wikimedia Commons: Wintersports terrain park P1391, BEO 2008 Slopestyle course)
-        /// </summary>
-        public double LandingWidth;
-        /// <summary>
-        /// the radius (m) the deck's and the landing's edges roll over before their skirts: cat-pushed snow has no corner
-        /// there (Commons: Wintersports terrain park P1391); the kicker's cut edges keep <see cref="JumpShape.KickerShoulder"/>
-        /// </summary>
-        public double Shoulder;
-
-        /// <summary>
-        /// Tables in the card's bands (S 3 to 6 m, M 8 to 12, L 14 to 20) and lips of 20 to 35 deg (McNeil et al. 2012,
-        /// docs/research/takeoff-physics.md); transitions of 6 to 14 m keep the pull at the lip near 2.5 g at the speed
-        /// that lands each one.
-        /// </summary>
-        public static JumpSpec For(JumpSize size) => size switch
-        {
-            JumpSize.Small => new JumpSpec
-            {
-                Table = 5, LipDeg = 22, LandingDeg = 28, Landing = 8, Width = 4, Transition = 6, Face = 0.3, Knuckle = 3, RunOut = 15,
-                LandingWidth = 7, Shoulder = 2.5, LipBoost = 1.04,
-            },
-            JumpSize.Medium => new JumpSpec
-            {
-                Table = 10, LipDeg = 27, LandingDeg = 31, Landing = 14, Width = 6, Transition = 10, Face = 0.5, Knuckle = 5, RunOut = 25,
-                LandingWidth = 11, Shoulder = 3.5, LipBoost = 1.1,
-            },
-            _ => new JumpSpec
-            {
-                Table = 16, LipDeg = 32, LandingDeg = 34, Landing = 20, Width = 8, Transition = 14, Face = 0.8, Knuckle = 7, RunOut = 35,
-                LandingWidth = 15, Shoulder = 4, LipBoost = 1.16,
-            },
-        };
-    }
-
     /// <summary>
-    /// A tabletop jump built on a hill of constant grade: the run-in curves up to the lip, a short face, a sharp lip, the
-    /// table, the knuckle rolling over to a straight landing, and a run-out curving back to the hill, where the snow ends
-    /// flush. The table falls no faster than the hill and no slower than level, as steep as it can while the landing keeps
-    /// its length. Each piece's grade runs linearly along the line, so heights and slopes are exact (the lip check's
-    /// profile). Across the line: a flat top whose edge rolls over a <see cref="JumpSpec.Shoulder"/> into packed-snow
-    /// sides. The kicker is <see cref="JumpSpec.Width"/> wide with walls cut at <see cref="KickerSideDeg"/>; past the lip
-    /// the mound flares over <see cref="FlareShare"/> of the table to <see cref="JumpSpec.LandingWidth"/>, its sides
-    /// easing to <see cref="DeckSideDeg"/> so the deck and the landing blend into the run.
+    /// A park jump built into the snow: its <see cref="JumpProfile"/> down the line, and across it a flat top with crisp edges
+    /// and cut sides. The takeoff is <see cref="JumpSpec.Width"/> wide down to the foot of its back; from there the deck
+    /// widens over <see cref="FlareShare"/> of its length to the landing's width, so from above the two stand apart.
     /// </summary>
     public sealed class JumpShape : IShadedEdit, IParkFeature
     {
-        /// <summary>the kicker's walls: cut steep, so the takeoff stands out of the mound (Commons: Jesper-tjader-are-2013)</summary>
+        /// <summary>the kicker's walls: cut steep, so the takeoff stands out (Commons: Jesper-tjader-are-2013)</summary>
         public const double KickerSideDeg = 55;
-        /// <summary>the deck and landing skirts: pushed snow at a cat's grade (Commons: Wintersports terrain park P1391)</summary>
-        public const double DeckSideDeg = 30;
-        /// <summary>the kicker's edge radius (m): shovel-cut, crisp enough to read its width (Commons: Jesper-tjader-are-2013)</summary>
-        public const double KickerShoulder = 0.5;
-        /// <summary>the share of the table over which the kicker's width and walls flare to the deck's: all of it, so the mound
-        /// reads as one smooth teardrop from above rather than a kicker set on a box</summary>
-        public const double FlareShare = 1;
+        /// <summary>the deck's and the landing's sides: straight and steep under a flat top, as at Vail's Golden Peak</summary>
+        public const double DeckSideDeg = 45;
+        /// <summary>the radius (m) the kicker's and the landing's edges roll over: shovel-cut, crisp enough to read the width</summary>
+        public const double KickerShoulder = 0.5, DeckShoulder = 0.8;
+        /// <summary>the share of the deck over which the takeoff's width and walls become the landing's</summary>
+        public const double FlareShare = 0.6;
         /// <summary>
         /// how fast the landing widens down the hill past the knuckle (m of half width per m along): landings fan out toward
         /// the run-out, where a rider who drifted in the air still finds groomed snow (Commons: BEO 2008 Slopestyle course,
@@ -86,18 +32,22 @@ namespace SnowboardAnywhere.Sim
         public const double MinLead = 15, MaxLead = 60;
         /// <summary>the longest gap (m) a lane is groomed across to join the jump above it in a line</summary>
         public const double MaxJoin = 120;
-        /// <summary>doubles <see cref="Pack"/> writes: twelve rows of four, the terrain shader's layout (TerrainPark.hlsl)</summary>
-        public const int PackedLength = 48;
+        /// <summary>doubles <see cref="Pack"/> writes: fifteen rows of four, the terrain shader's layout (TerrainPark.hlsl)</summary>
+        public const int PackedLength = 60;
         /// <summary>where the groomed lane's row and the marks' row start in it, the same for every <see cref="IParkFeature"/></summary>
-        public const int LaneRow = 40, MarkRow = 44;
+        public const int LaneRow = 52, MarkRow = 56;
+        const int PieceRow = 8, DyeRow = PieceRow + 4 * JumpProfile.Pieces;
         /// <summary>
         /// how far the lip's dye turns up the hill at each corner (m): crews spray an L there (mountaincreek.com/terrain-park)
         /// </summary>
         public const double DyeCorner = 1.2;
         /// <summary>the packed drop-in mark of a feature with none: past any lane</summary>
         public const double NoMark = 1e6;
-        /// <summary>the shortest landing a jump may have, as a share of its spec's: below it the hill is too flat to build on</summary>
-        public const double MinLandingShare = 0.75;
+        /// <summary>
+        /// the coarsest vertex spacing <see cref="Snap"/> moves (m), and how high a top must stand, in cells, for its edge to
+        /// be worth folding the mesh along
+        /// </summary>
+        const double SnapRes = 2, EdgeRise = 0.5;
         const double G = 9.81, D2R = Math.PI / 180;
 
         public readonly JumpSize Size;
@@ -106,14 +56,24 @@ namespace SnowboardAnywhere.Sim
         public readonly double X, Y, Heading;
         /// <summary>the hill's grade along the line, degrees downhill</summary>
         public readonly double HillDeg;
-        /// <summary>distances along the line from (X, Y): the lip, the knuckle (table's end), the landing's top and foot, the end</summary>
-        public readonly double LipS, KnuckleS, LandingS, RunOutS, EndS;
-        /// <summary>the table's grade (degrees downhill), the lip's height over the hill, the straight landing's length</summary>
-        public readonly double TableDeg, LipHeight, LandingLength;
+        /// <summary>
+        /// distances along the line from (X, Y): the lip, the deck's start at the foot of the takeoff's back, the knuckle at the
+        /// landing's crown, the straight landing's top and foot, the end
+        /// </summary>
+        public double LipS => _profile.LipS;
+        public double FloorS => _profile.FloorS;
+        public double KnuckleS => _profile.KnuckleS;
+        public double LandingS => _profile.LandingS;
+        public double RunOutS => _profile.RunOutS;
+        public double EndS => _profile.EndS;
+        /// <summary>the straight landing's length</summary>
+        public double LandingLength => RunOutS - LandingS;
+        /// <summary>the lip's height over the hill</summary>
+        public readonly double LipHeight;
 
+        readonly JumpProfile _profile;
         readonly double _ux, _uy, _tanHill, _kickerHalf, _deckHalf, _kickerTan, _deckTan, _flare;
         double _reach;
-        readonly double[] _start, _length, _z, _from, _to;
         /// <summary>
         /// The speed check mark (m up the line from the run-in's start; NaN: none): where a rider who drops in from a stop and
         /// glides straight down groomed snow reaches <see cref="ClearSpeed"/> at the lip.
@@ -126,26 +86,15 @@ namespace SnowboardAnywhere.Sim
         public double MaxX { get; private set; }
         public double MaxY { get; private set; }
 
-        JumpShape(JumpSize size, JumpSpec spec, double x, double y, double heading, double hillDeg, double tableDeg)
+        JumpShape(JumpSize size, JumpSpec spec, JumpProfile profile, double x, double y, double heading, double hillDeg)
         {
-            Size = size; Spec = spec; X = x; Y = y; Heading = heading; HillDeg = hillDeg; TableDeg = tableDeg;
+            Size = size; Spec = spec; X = x; Y = y; Heading = heading; HillDeg = hillDeg;
+            _profile = profile;
             _ux = Math.Sin(heading); _uy = Math.Cos(heading);
             _tanHill = Math.Tan(hillDeg * D2R);
             _kickerHalf = spec.Width / 2; _deckHalf = spec.LandingWidth / 2;
-            _kickerTan = Math.Tan(KickerSideDeg * D2R); _deckTan = Math.Tan(DeckSideDeg * D2R); _flare = FlareShare * spec.Table;
-            LandingLength = LandingFor(spec, hillDeg, tableDeg);
-            double[] from = { -hillDeg, spec.LipDeg, -tableDeg, -tableDeg, -spec.LandingDeg, -spec.LandingDeg };
-            double[] to = { spec.LipDeg, spec.LipDeg, -tableDeg, -spec.LandingDeg, -spec.LandingDeg, -hillDeg };
-            double[] len =
-            {
-                Bend(spec.Transition, from[0], to[0]), spec.Face, spec.Table, Bend(spec.Knuckle, from[3], to[3]), LandingLength,
-                Bend(spec.RunOut, from[5], to[5]),
-            };
-            int n = len.Length;
-            _start = new double[n + 1]; _z = new double[n + 1]; _length = len;
-            _from = Array.ConvertAll(from, d => d * D2R); _to = Array.ConvertAll(to, d => d * D2R);
-            for (int i = 0; i < n; i++) { _start[i + 1] = _start[i] + len[i]; _z[i + 1] = _z[i] + Rise(i, len[i]); }
-            LipS = _start[2]; KnuckleS = _start[3]; LandingS = _start[4]; RunOutS = _start[5]; EndS = _start[n];
+            _kickerTan = Math.Tan(KickerSideDeg * D2R); _deckTan = Math.Tan(DeckSideDeg * D2R);
+            _flare = FlareShare * (KnuckleS - FloorS);
             LipHeight = Profile(LipS, out _);
             LaneLead = Lead;
             DropMark = GlideTo(ClearSpeed);
@@ -154,30 +103,26 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// The jump of `size` whose run-in starts at (x, y) heading `heading` on a hill of `hillDeg`, or null when the hill is
-        /// too flat for its landing (under <see cref="MinLandingShare"/> of the spec's) or too steep for it (the hill as
-        /// steep as the landing).
+        /// too flat or too steep for it (<see cref="JumpProfile.Build"/>).
         /// </summary>
-        public static JumpShape Build(JumpSize size, double x, double y, double heading, double hillDeg)
+        public static JumpShape Build(JumpSize size, double x, double y, double heading, double hillDeg) =>
+            Build(size, JumpSpec.For(size), x, y, heading, hillDeg);
+
+        /// <summary>as above to other build numbers than the size's own</summary>
+        public static JumpShape Build(JumpSize size, JumpSpec spec, double x, double y, double heading, double hillDeg)
         {
-            var spec = JumpSpec.For(size);
-            if (!(hillDeg >= 0 && hillDeg < spec.LandingDeg)) return null;
-            double lo = 0, hi = hillDeg;
-            if (LandingFor(spec, hillDeg, hi) >= spec.Landing) lo = hi;
-            else if (LandingFor(spec, hillDeg, lo) > spec.Landing)
-                for (int i = 0; i < 50; i++)
-                {
-                    double m = (lo + hi) / 2;
-                    if (LandingFor(spec, hillDeg, m) > spec.Landing) lo = m; else hi = m;
-                }
-            if (LandingFor(spec, hillDeg, lo) < MinLandingShare * spec.Landing) return null;
-            return new JumpShape(size, spec, x, y, heading, hillDeg, lo);
+            var profile = JumpProfile.Build(spec, hillDeg);
+            return profile != null ? new JumpShape(size, spec, profile, x, y, heading, hillDeg) : null;
         }
+
+        /// <summary>the clear speed comes down at least this far (m) past the landing's top, however short the landing</summary>
+        const double LandPast = 1.5;
 
         /// <summary>
         /// The speed over the snow at the lip (horizontal m/s, what the rider's Speed reads just before it) that lands a
         /// third of the way down the landing, the sweet spot: past the knuckle with room to spare, short of the run-out.
         /// </summary>
-        public double ClearSpeed => LipSpeedTo(LandingS + LandingLength / 3);
+        public double ClearSpeed => LipSpeedTo(LandingS + Math.Max(LandingLength / 3, LandPast));
 
         /// <summary>
         /// The in-run lane's length before the run-in (m): what a rider needs from a standstill to reach the clear speed on
@@ -236,10 +181,10 @@ namespace SnowboardAnywhere.Sim
         /// <summary>
         /// The jump as the terrain shader draws it, into `dst` from `at` (<see cref="PackedLength"/> doubles): the line's
         /// start and direction; the hill's grade, the kicker's half width, the length and the reach across; each piece's
-        /// start, height, grade and grade change per metre; the dye (the lip, the knuckle, half the band, the corner's length); the deck's half width,
-        /// the kicker's and the deck's wall slopes, the shoulder; the flare's length and the groomed lane (half width, from,
-        /// to); the marks (a jib's run-up strokes from and to, the speed check mark, the end line's half width). The shader evaluates <see cref="Offset"/>'s slope from it per
-        /// pixel, so a lip's edge is sharp at any distance where the 1 m vertex normals would round it over two metres.
+        /// start, height, grade and grade change per metre; the dye (the lip, the knuckle, half the band, the corner's length); the
+        /// deck's half width, the kicker's and the deck's wall slopes; the flare's length and the groomed lane (half width, from,
+        /// to); the marks (a jib's run-up strokes from and to, the speed check mark, the end line's half width). The shader
+        /// evaluates <see cref="Offset"/>'s slope from it per pixel, so a lip's edge is sharp at any distance where the 1 m vertex normals would round it over two metres.
         /// </summary>
         public void Pack(double[] dst, int at)
         {
@@ -249,20 +194,15 @@ namespace SnowboardAnywhere.Sim
                 _tanHill, _kickerHalf, EndS, _reach,
             };
             Array.Copy(v, 0, dst, at, v.Length);
-            for (int i = 0; i < _length.Length; i++)
-            {
-                int k = at + 8 + 4 * i;
-                dst[k] = _start[i]; dst[k + 1] = _z[i]; dst[k + 2] = _from[i];
-                dst[k + 3] = _length[i] > 0 ? (_to[i] - _from[i]) / _length[i] : 0;
-            }
+            _profile.Pack(dst, at + PieceRow);
             double[] tail =
             {
                 LipS, KnuckleS, DyeWidth / 2, DyeCorner,
-                _deckHalf, _kickerTan, _deckTan, Spec.Shoulder,
+                _deckHalf, _kickerTan, _deckTan, 0,
                 _flare, _reach + LaneSide, -LaneLead, EndS + LaneTail,
                 0, 0, double.IsNaN(DropMark) ? NoMark : -DropMark, 0,
             };
-            Array.Copy(tail, 0, dst, at + 32, tail.Length);
+            Array.Copy(tail, 0, dst, at + DyeRow, tail.Length);
         }
 
         /// <summary>
@@ -292,15 +232,49 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>the built snow's height over the hill at `s` along the line (0 off the ends), its slope along the line</summary>
-        public double Profile(double s, out double slope)
+        public double Profile(double s, out double slope) => _profile.Height(s, out slope);
+
+        /// <summary>the top's half width at `s` along the line: the takeoff's, flaring over the deck, then the landing's fan</summary>
+        double Half(double s) =>
+            _kickerHalf + (_deckHalf - _kickerHalf) * Smooth((s - FloorS) / _flare, out _) + LandingFan * Math.Max(0, s - KnuckleS);
+
+        /// <summary>how far out from the line the sides meet the hill at `s`: where <see cref="Side"/> has dropped the whole height</summary>
+        double Foot(double s)
         {
-            slope = 0;
-            if (!(s > 0 && s < EndS)) return 0;
-            int i = 0;
-            while (i < _length.Length - 1 && s >= _start[i + 1]) i++;
-            double u = s - _start[i];
-            slope = Math.Tan(Grade(i, u)) + _tanHill;
-            return _z[i] + Rise(i, u) + _tanHill * s;
+            double b = Smooth((s - FloorS) / _flare, out _), top = Profile(s, out _);
+            double tan = _kickerTan + (_deckTan - _kickerTan) * b, r = KickerShoulder + (DeckShoulder - KickerShoulder) * b;
+            return Half(s) + (top < r * tan * tan / 2 ? Math.Sqrt(2 * r * top) : top / tan + r * tan / 2);
+        }
+
+        /// <summary>
+        /// Moves a grid vertex of `res` m within half a cell of the lip, a top's edge or a side's foot onto it, so the
+        /// mesh folds along the edge instead of stepping past it. Every such vertex moves, so the edge is unbroken; a spacing past
+        /// <see cref="SnapRes"/> is too coarse to hold two edges apart and keeps its grid.
+        /// </summary>
+        public bool Snap(double res, ref double x, ref double y)
+        {
+            if (res > SnapRes) return false;
+            Local(x, y, out double s, out double t);
+            double near = 0.5 * res * (Math.Abs(_ux) + Math.Abs(_uy));
+            if (!(s > -near && s < RunOutS && Math.Abs(t) < _reach)) return false;
+            double along = LipS - s; // the lip runs across the takeoff and its walls, not the hill beside them
+            bool moved = Math.Abs(along) <= near && Math.Abs(t) < _kickerHalf + LipHeight / _kickerTan;
+            if (moved) s += along;
+            double toEdge = Half(s) - Math.Abs(t), toFoot = Foot(s) - Math.Abs(t);
+            double across = Math.Abs(toEdge) <= Math.Abs(toFoot) ? toEdge : toFoot;
+            if (Math.Abs(across) <= near && Profile(s, out _) > res * EdgeRise) { t += Math.Sign(t) * across; moved = true; }
+            if (moved) Point(s, t, out x, out y);
+            return moved;
+        }
+
+        /// <summary>whether the built snow's rectangle meets the box (pack metres): no side of either parts them</summary>
+        public bool Meets(double minX, double minY, double maxX, double maxY)
+        {
+            if (!(minX < MaxX && maxX > MinX && minY < MaxY && maxY > MinY)) return false;
+            Local((minX + maxX) / 2, (minY + maxY) / 2, out double s, out double t);
+            double hx = (maxX - minX) / 2, hy = (maxY - minY) / 2;
+            double hs = hx * Math.Abs(_ux) + hy * Math.Abs(_uy), ht = hx * Math.Abs(_uy) + hy * Math.Abs(_ux);
+            return s > -hs && s < EndS + hs && Math.Abs(t) < _reach + ht;
         }
 
         public double Offset(double x, double y, out double gx, out double gy)
@@ -309,19 +283,19 @@ namespace SnowboardAnywhere.Sim
             Local(x, y, out double s, out double t);
             double p = Profile(s, out double slope);
             if (p <= 0) return 0;
-            double b = Smooth((s - LipS) / _flare, out double db);
+            double b = Smooth((s - FloorS) / _flare, out double db);
             db /= _flare;
             double fan = s > KnuckleS ? LandingFan : 0;
             double half = _kickerHalf + (_deckHalf - _kickerHalf) * b + fan * (s - KnuckleS);
             double tan = _kickerTan + (_deckTan - _kickerTan) * b;
-            double r = KickerShoulder + (Spec.Shoulder - KickerShoulder) * b;
+            double r = KickerShoulder + (DeckShoulder - KickerShoulder) * b;
             double drop = Side(Math.Abs(t) - half, tan, r, out double dd, out double dk, out double dr);
             double h = p - drop;
             if (h <= 0) return 0;
             // the drop's change along the line: the half width, the wall's slope and the shoulder all flare past the lip, and
             // the landing fans
             double hs = slope + dd * ((_deckHalf - _kickerHalf) * db + fan) - dk * (_deckTan - _kickerTan) * db
-                - dr * (Spec.Shoulder - KickerShoulder) * db;
+                - dr * (DeckShoulder - KickerShoulder) * db;
             double ht = -dd * Math.Sign(t);
             gx = hs * _ux + ht * _uy; gy = hs * _uy - ht * _ux;
             return h;
@@ -365,39 +339,6 @@ namespace SnowboardAnywhere.Sim
             return n;
         }
 
-        double Grade(int i, double u) => _length[i] > 0 ? _from[i] + (_to[i] - _from[i]) * u / _length[i] : _from[i];
-
-        double Rise(int i, double u) => Rise(_from[i], _to[i], _length[i], u);
-
-        /// <summary>height gained over `u` m of a piece `len` m long whose grade runs linearly from a to b (radians): exact</summary>
-        static double Rise(double a, double b, double len, double u)
-        {
-            if (a == b) return Math.Tan(a) * u;
-            double k = (b - a) / len;
-            return (Math.Log(Math.Cos(a)) - Math.Log(Math.Cos(a + k * u))) / k;
-        }
-
-        /// <summary>the horizontal length of a curve of radius `r` turning from grade a to b (degrees)</summary>
-        static double Bend(double r, double a, double b) => r * Math.Abs(Math.Sin(b * D2R) - Math.Sin(a * D2R));
-
-        /// <summary>
-        /// The straight landing's length for a table of `tableDeg`, so the run-out ends on the hill: the knuckle's height over
-        /// the hill, less what the knuckle and run-out curves drop, over what the landing gains on the hill per metre.
-        /// </summary>
-        static double LandingFor(JumpSpec spec, double hillDeg, double tableDeg)
-        {
-            double th = Math.Tan(hillDeg * D2R);
-            double Over(double r, double a, double b)
-            {
-                double l = Bend(r, a, b);
-                return Rise(a * D2R, b * D2R, l, l) + th * l;
-            }
-            double lip = Over(spec.Transition, -hillDeg, spec.LipDeg) + (Math.Tan(spec.LipDeg * D2R) + th) * spec.Face;
-            double knuckle = lip + (th - Math.Tan(tableDeg * D2R)) * spec.Table;
-            double drop = Over(spec.Knuckle, -tableDeg, -spec.LandingDeg) + Over(spec.RunOut, -spec.LandingDeg, -hillDeg);
-            return (knuckle + drop) / (Math.Tan(spec.LandingDeg * D2R) - th);
-        }
-
         /// <summary>
         /// The horizontal speed on the snow at the lip that comes down at `s` along the line (projectile physics from the lip
         /// at its angle, the launch leaving with <see cref="JumpSpec.LipBoost"/> times it; NaN when no speed reaches it): what
@@ -410,14 +351,13 @@ namespace SnowboardAnywhere.Sim
             return lift > 0 ? Math.Sqrt(G * dx * dx / (2 * lift)) / Spec.LipBoost : double.NaN;
         }
 
+        const double BoundsStep = 0.25;
+
         void Bounds()
         {
-            double top = 0;
-            for (double s = 0; s <= EndS; s += 0.25) top = Math.Max(top, Profile(s, out _));
-            // the widest the snow can reach: the landing's fanned half width, then the gentler wall down from the highest top
-            double tan = Math.Min(_kickerTan, _deckTan), r = Spec.Shoulder;
-            double reach = _reach = Math.Max(_kickerHalf, _deckHalf) + LandingFan * (EndS - KnuckleS)
-                + (top < r * tan * tan / 2 ? Math.Sqrt(2 * r * top) : top / tan + r * tan / 2);
+            for (double s = 0; s <= EndS; s += BoundsStep) _reach = Math.Max(_reach, Foot(s));
+            _reach += BoundsStep; // what the snow can gain between two of the steps
+            double reach = _reach;
             MinX = MinY = double.PositiveInfinity; MaxX = MaxY = double.NegativeInfinity;
             foreach (double s in new[] { 0, EndS })
                 foreach (double t in new[] { -reach, reach })

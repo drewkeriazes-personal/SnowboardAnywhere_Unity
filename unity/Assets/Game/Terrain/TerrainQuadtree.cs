@@ -52,8 +52,11 @@ namespace SnowboardAnywhere.Game.Terrain
     /// </summary>
     public sealed partial class TerrainQuadtree
     {
-        public const int MaxLevel = 14, DefaultMaxBuilds = 24, DefaultMaxUploads = 24;
+        /// <summary>levels go into four bits of <see cref="Stitch"/>'s key: 15 is the most</summary>
+        public const int MaxLevel = 15, DefaultMaxBuilds = 24, DefaultMaxUploads = 24;
         const double SplitK = 2.6;
+        /// <summary>the finest spacing under a park jump (m): its cut back is about 1.5 m long, which 1 m cells cannot hold</summary>
+        const double JumpRes = 0.25;
         const int EvictFrames = 600;
         const int RetryFrames = 120;
         const int N = ChunkMesh.N, Ring = ChunkMesh.Ring;
@@ -244,6 +247,10 @@ namespace SnowboardAnywhere.Game.Terrain
             return (Pack.Far?.Meta.Res ?? 128) / 2;
         }
 
+        /// <summary>a node still coarser than <see cref="JumpRes"/> over a jump</summary>
+        bool UnderJump(double size, double minX, double minY) =>
+            Edits != null && size / N > JumpRes && Edits.Shaded(minX, minY, minX + size, minY + size);
+
         /// <summary>
         /// Choose chunks under one node (TS Terrain.update) and add what to draw to <see cref="Shown"/>; true when the
         /// node's square is covered. A wanted chunk that is not built yet draws its built children, else its parent draws
@@ -257,7 +264,7 @@ namespace SnowboardAnywhere.Game.Terrain
             double zmid = (Pack.Meta.ZMin + Pack.Meta.ZMax) / 2;
             double dz = Math.Max(0, Math.Abs(cz - zmid) - (Pack.Meta.ZMax - Pack.Meta.ZMin) / 2);
             double dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-            if (size / N > MinRes(minX + size / 2, minY + size / 2) && level < MaxLevel && dist < size * SplitK)
+            if (level < MaxLevel && dist < size * SplitK && (size / N > MinRes(minX + size / 2, minY + size / 2) || UnderJump(size, minX, minY)))
             {
                 int mark = _shown.Count;
                 double h = size / 2;

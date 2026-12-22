@@ -82,13 +82,17 @@ namespace SnowboardAnywhere.Terrain.Tests
                 var jumps = new TerrainEdits(); jumps.Add(jump);
                 var block = new TerrainEdits(); block.Add(new Block(x0 + 10, y0 + 10, x0 + 20, y0 + 20, 2));
                 var natural = Build(null); var withJump = Build(jumps); var withBlock = Build(block);
-                int raised = 0, rim = 0;
+                int raised = 0, rim = 0, moved = 0;
                 for (int j = 0; j <= ChunkMesh.N; j++)
                     for (int i = 0; i <= ChunkMesh.N; i++)
                     {
                         int v = ChunkMesh.Vi(i, j);
                         double x = x0 + i * res, y = y0 + j * res;
-                        Assert.AreEqual(natural.Verts[v].Pos.Y + jump.Offset(x, y, out _, out _), withJump.Verts[v].Pos.Y, 1e-3, "the jump's height");
+                        double px = x, py = y;
+                        if (jumps.Snap(res, ref px, ref py)) moved++;
+                        Assert.AreEqual(px - x0, withJump.Verts[v].Pos.X, 1e-3, "on the jump's crease, or where it was");
+                        Assert.AreEqual(ChunkMesh.Height(sets, p.Meta.ZMin, px, py) + jump.Offset(px, py, out _, out _), withJump.Verts[v].Pos.Y, 1e-3,
+                            "the jump's height there");
                         if (jump.Offset(x, y, out _, out _) > 0.1) raised++;
                         Assert.AreEqual(natural.Verts[v].Normal.Y, withJump.Verts[v].Normal.Y, 1e-6, "the natural ground's normal");
                         bool edge = (i == 9 || i == 10 || i == 20 || i == 21) && j >= 9 && j <= 21
@@ -96,9 +100,49 @@ namespace SnowboardAnywhere.Terrain.Tests
                         if (edge && Math.Abs(withBlock.Verts[v].Normal.Y - natural.Verts[v].Normal.Y) > 0.05) rim++;
                     }
                 Assert.That(raised, Is.GreaterThan(50), "the jump is in the chunk");
+                Assert.That(moved, Is.GreaterThan(4), "vertices folded onto its creases");
                 Assert.That(rim, Is.GreaterThan(20), "the block's walls tilt the normals at its rim");
             }
             finally { t.Close(); }
+        }
+
+        /// <summary>
+        /// The chunks under a jump go down to 25 cm beside the rider and no finer elsewhere, their edges meet, and the slopes
+        /// they carry are still the hill's over 1 m. Without the jump, or under an edit the shader does not shape, 1 m is the finest.
+        /// </summary>
+        [Test]
+        public void OnlyTheChunksUnderAJumpNearTheRiderGoFiner()
+        {
+            var host = new TestHost();
+            var t = Terrains.Open(Terrains.PackDir("synth"), host, new ConcurrentQueue<string>());
+            try
+            {
+                var fm = t.Pack.Fine.Meta;
+                double x = (fm.MinX + fm.MaxX) / 2, y = (fm.MinY + fm.MaxY) / 2;
+                var jump = JumpShape.Build(JumpSize.Large, x, y, 0.5, 15);
+                jump.PointAt(jump.LipS, out double lx, out double ly);
+                var block = new TerrainEdits(); block.Add(new Block(x - 20, y - 20, x + 20, y + 20, 3));
+                var jumps = new TerrainEdits(); jumps.Add(jump);
+                foreach (var (edits, want) in new[] { (null, 1.0), (block, 1.0), (jumps, 0.25), (null, 1.0) })
+                {
+                    t.SetEdits(edits);
+                    Terrains.Settle(t, lx, ly, 1.7, finishEachTick: true);
+                    double finest = double.PositiveInfinity;
+                    foreach (var c in t.Shown)
+                    {
+                        finest = Math.Min(finest, c.Res);
+                        if (c.Res < 1) Assert.IsTrue(jump.Meets(c.MinX, c.MinY, c.MinX + c.Size, c.MinY + c.Size) && c.Size <= 16, "over the jump");
+                    }
+                    Assert.AreEqual(want, finest, 1e-9);
+                    var (worst, over, _) = t.SeamCheck();
+                    Assert.AreEqual(0, over, $"edge points stepping over 1 mm (worst {worst * 1000:F3} mm)");
+                }
+                t.SetEdits(jumps);
+                Terrains.Settle(t, lx + 400, ly, 1.7, finishEachTick: true);
+                Assert.IsTrue(System.Linq.Enumerable.All(t.Shown, c => c.Res >= 1), "from afar the jump is on the usual chunks");
+            }
+            finally { t.Close(); }
+            Assert.IsEmpty(host.Failures);
         }
 
         [Test]

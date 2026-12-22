@@ -61,12 +61,18 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>a rider let go at the mark, no input, comes over the lip near its clear speed and lands clean</summary>
-        // a 13 deg hill is too flat for a Medium or a Large to be built at all
+        // on the gentlest hills the glide gets a rider up to a bigger jump's speed only from hundreds of metres back
+        [TestCase(JumpSize.Small, 7)]
         [TestCase(JumpSize.Small, 13)]
         [TestCase(JumpSize.Small, 15)]
         [TestCase(JumpSize.Small, 18)]
+        [TestCase(JumpSize.Medium, 8)]
+        [TestCase(JumpSize.Medium, 10)]
+        [TestCase(JumpSize.Medium, 13)]
         [TestCase(JumpSize.Medium, 15)]
         [TestCase(JumpSize.Medium, 18)]
+        [TestCase(JumpSize.Large, 10)]
+        [TestCase(JumpSize.Large, 13)]
         [TestCase(JumpSize.Large, 15)]
         [TestCase(JumpSize.Large, 18)]
         public void AStraightGlideFromTheMarkLandsTheJump(JumpSize size, double hill)

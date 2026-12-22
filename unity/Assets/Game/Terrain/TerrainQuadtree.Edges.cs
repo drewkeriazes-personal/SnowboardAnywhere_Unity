@@ -73,12 +73,22 @@ namespace SnowboardAnywhere.Game.Terrain
         static double Lerp(double a, double b, double t) => a + (b - a) * t;
 
         /// <summary>
-        /// a chunk of this level's vertex height at a point: the DEM, the trench and bumps on 1 and 2 m chunks, the wells and
-        /// the edits
+        /// a chunk of this level's vertex height at a grid point: the DEM, the trench and bumps on chunks of 2 m and finer, the
+        /// wells and the edits, where the mesh has the vertex (on a jump's crease beside it: <see cref="TerrainEdits.Snap"/>)
         /// </summary>
-        double LevelHeight(int level, double x, double y) =>
-            ChunkMesh.Height(_setsAt[level], Pack.Meta.ZMin, x, y) + Moguls.Delta(x, y, _sizeAt[level] / N)
-            + (Wells != null ? Wells.Drawn.at(x, y) : 0) + (Edits != null ? Edits.At(x, y) : 0);
+        double LevelHeight(int level, double x, double y)
+        {
+            Edits?.Snap(_sizeAt[level] / N, ref x, ref y);
+            return ChunkMesh.Height(_setsAt[level], Pack.Meta.ZMin, x, y) + Moguls.Delta(x, y, _sizeAt[level] / N)
+                + (Wells != null ? Wells.Drawn.at(x, y) : 0) + (Edits != null ? Edits.At(x, y) : 0);
+        }
+
+        /// <summary>the vertex of a level's grid point (x, y) at height `h`, as the mesh has it, relative to chunk `c`</summary>
+        Float3 Place(TerrainChunk c, int level, double x, double y, double h)
+        {
+            Edits?.Snap(_sizeAt[level] / N, ref x, ref y);
+            return new Float3((float)(x - c.MinX), (float)h, (float)(y - c.MinY));
+        }
 
         /// <summary>
         /// Where a boundary point's vertex goes on the GPU: onto the nearest grid vertex of the coarsest drawn chunk
@@ -128,7 +138,7 @@ namespace SnowboardAnywhere.Game.Terrain
             {
                 var (i, j) = ChunkMesh.Perimeter(k);
                 float h = g[j * ChunkMesh.GridSide + i];
-                c.ring[k].Pos = new Float3((float)(i * c.Res), h, (float)(j * c.Res));
+                c.ring[k].Pos = Place(c, cl, c.MinX + i * c.Res, c.MinY + j * c.Res, h);
                 c.ringH[k] = h;
             }
             for (int q = 0; q < 4; q++) if (_corner[q] < c.Level) StitchVertex(c, q * N, _corner[q]);
@@ -146,8 +156,9 @@ namespace SnowboardAnywhere.Game.Terrain
                 for (int p = 1; p < ends; p++)
                 {
                     var (i, j) = ChunkMesh.Perimeter(k0 + p * ratio);
-                    _sideH[p] = LevelHeight(lv, c.MinX + i * c.Res, c.MinY + j * c.Res);
-                    _sideP[p] = new Float3((float)(i * c.Res), (float)_sideH[p], (float)(j * c.Res));
+                    double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
+                    _sideH[p] = LevelHeight(lv, x, y);
+                    _sideP[p] = Place(c, lv, x, y, _sideH[p]);
                 }
                 for (int t = 1; t < N; t++)
                 {
@@ -181,7 +192,7 @@ namespace SnowboardAnywhere.Game.Terrain
             double x = c.MinX + i * c.Res, y = c.MinY + j * c.Res;
             c.ringH[k] = (float)DrawnHeight(x, y, lv);
             var (sx, sy, sl) = Snap(x, y, lv);
-            c.ring[k].Pos = new Float3((float)(sx - c.MinX), (float)LevelHeight(sl, sx, sy), (float)(sy - c.MinY));
+            c.ring[k].Pos = Place(c, sl, sx, sy, LevelHeight(sl, sx, sy));
         }
 
         // --- queries ---

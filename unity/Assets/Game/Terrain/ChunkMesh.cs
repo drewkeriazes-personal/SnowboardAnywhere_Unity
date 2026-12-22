@@ -20,6 +20,12 @@ namespace SnowboardAnywhere.Game.Terrain
         public const int IndexCount = N * N * 6 + Ring * 6;
         public const int GridSide = N + 1;
 
+        /// <summary>
+        /// the least distance (m) slopes are taken over: the finest height data's spacing. A finer grid's own differences would
+        /// shade each of its cells as a facet
+        /// </summary>
+        const double SlopeStep = 1;
+
         /// <summary>the same for every chunk</summary>
         public static readonly ushort[] Indices = MakeIndices();
 
@@ -118,7 +124,8 @@ namespace SnowboardAnywhere.Game.Terrain
         /// heights only (normals from the surface without them), and the shader's mogul inputs on chunks up to 16 m. With
         /// `wells` (U-48, TerrainWells.Drawn): the tree wells in every height, normals included (TS tilts them in the shader).
         /// With `edits`: the park's built shapes in every height, so the exposure terms never read a kicker as a ridge, and in
-        /// the normals unless the shader shapes them (<see cref="IShadedEdit"/>: it tilts the normal by their exact slope).
+        /// the normals unless the shader shapes them (<see cref="IShadedEdit"/>: it tilts the normal by their exact slope), with
+        /// the vertices beside a shaded edit's creases moved onto them (<see cref="TerrainEdits.Snap"/>).
         /// With `tracks`, on chunks of <see cref="TerrainTracks.MaxRes"/> m and finer: the old tracks' inputs. With `exposure`:
         /// the ridge and talus terms, from the heights without the wells (TS tilts the wells in the shader, so its exposure
         /// never sees them), and the mogul field's rock factor from the exposure's rock, as TS. With `cover` and no mask: the
@@ -147,6 +154,12 @@ namespace SnowboardAnywhere.Game.Terrain
                 }
             double H(int i, int j) => hb[(j + 1) * b + i + 1];
             double Hn(int i, int j) => nb[(j + 1) * b + i + 1];
+            double Natural(double x, double y) => Height(sets, zMin, x, y) + (geo ? g.trenchAt(x, y) : 0);
+            double Smooth(double x, double y) =>
+                Natural(x, y) + (wells != null ? wells.at(x, y) : 0) + (edits != null ? edits.Unshaded(x, y) : 0);
+            bool finer = res < SlopeStep; // under a park jump: the slopes come from the ground, not from the grid
+            Func<double, double, double> afar = null;
+            if (finer) afar = Natural;
 
             var v = o.Verts ??= Rent();
             var grid = o.Grid ??= new float[GridSide * GridSide];
@@ -156,13 +169,18 @@ namespace SnowboardAnywhere.Game.Terrain
             for (int j = 0; j <= N; j++)
                 for (int i = 0; i <= N; i++)
                 {
-                    double nx = -(Hn(i + 1, j) - Hn(i - 1, j)) / (2 * res), ny = -(Hn(i, j + 1) - Hn(i, j - 1)) / (2 * res);
+                    double x = minX + i * res, y = minY + j * res, d = Math.Max(res, SlopeStep);
+                    double nx = finer ? -(Smooth(x + d, y) - Smooth(x - d, y)) / (2 * d) : -(Hn(i + 1, j) - Hn(i - 1, j)) / (2 * res);
+                    double ny = finer ? -(Smooth(x, y + d) - Smooth(x, y - d)) / (2 * d) : -(Hn(i, j + 1) - Hn(i, j - 1)) / (2 * res);
                     double len = Math.Sqrt(nx * nx + ny * ny + 1);
-                    double x = minX + i * res, y = minY + j * res;
-                    float h = (float)(H(i, j) + (geo ? g.bumpAt(x, y) : 0));
+                    double px = x, py = y; // where the vertex goes: onto a jump's crease beside it
+                    bool moved = edits != null && edits.Snap(res, ref px, ref py);
+                    double top = moved ? Smooth(px, py) - edits.Unshaded(px, py) + edits.At(px, py) : H(i, j);
+                    float h = (float)(top + (geo ? g.bumpAt(px, py) : 0));
                     var m = mask != null ? MaskAt(mask, x, y) : default;
                     double rock = m.R / 255.0;
-                    var expo = exposure != null ? Exposed(exposure, sets, bare, b, x, y, i, j, res, m, mask != null, out rock) : default;
+                    var expo = exposure != null ? Exposed(exposure, sets, x, y, d, m, mask != null, new Cross(bare, (j + 1) * b + i + 1, b,
+                        afar, x, y, d), out rock) : default;
                     float line = 0;
                     var mog = moguls != null ? moguls.Vertex(x, y, res, rock, out line) : default;
                     var track = tracks != null ? Snorm8x4.From(tracks.Vertex(x, y, m.B / 255.0, mog)) : default;
@@ -171,7 +189,7 @@ namespace SnowboardAnywhere.Game.Terrain
                     lo = Math.Min(lo, h); hi = Math.Max(hi, h + lift);
                     v[Vi(i, j)] = new TerrainVertex
                     {
-                        Pos = new Float3((float)(i * res), h, (float)(j * res)),
+                        Pos = new Float3((float)(px - minX), h, (float)(py - minY)),
                         Normal = new Float3((float)(nx / len), (float)(1 / len), (float)(ny / len)),
                         Mask = m,
                         Uv = new Float2((float)i / N, (float)j / N),
@@ -195,14 +213,28 @@ namespace SnowboardAnywhere.Game.Terrain
             o.MaxY = hi;
         }
 
-        /// <summary><see cref="TerrainExposure.Vertex"/> at grid point (i, j) from the bare heights (border layout, `b` a side)</summary>
-        static Rgba32 Exposed(TerrainExposure e, HeightSet[] sets, double[] bare, int b, double x, double y, int i, int j, double res,
-            Rgba32 m, bool masked, out double rock)
+        /// <summary>
+        /// the bare height at a grid point and at its four neighbours: from the grid (`bare`, index `k`, `b` a row), or, on a
+        /// grid finer than <see cref="SlopeStep"/>, `d` m away on the ground (`at`)
+        /// </summary>
+        readonly struct Cross
         {
-            int k = (j + 1) * b + i + 1;
-            double east = bare[k + 1], west = bare[k - 1], north = bare[k + b], south = bare[k - b];
-            double nx = -(east - west) / (2 * res), ny = -(north - south) / (2 * res);
-            return e.Vertex(sets, x, y, bare[k], nx, ny, res, 0.25 * (east + west + north + south), m.R / 255.0,
+            public readonly double Here, East, West, North, South;
+
+            public Cross(double[] bare, int k, int b, Func<double, double, double> at, double x, double y, double d)
+            {
+                Here = bare[k];
+                East = at?.Invoke(x + d, y) ?? bare[k + 1]; West = at?.Invoke(x - d, y) ?? bare[k - 1];
+                North = at?.Invoke(x, y + d) ?? bare[k + b]; South = at?.Invoke(x, y - d) ?? bare[k - b];
+            }
+        }
+
+        /// <summary><see cref="TerrainExposure.Vertex"/> at (x, y) from the bare heights `d` m round it</summary>
+        static Rgba32 Exposed(TerrainExposure e, HeightSet[] sets, double x, double y, double d, Rgba32 m, bool masked, Cross h,
+            out double rock)
+        {
+            double nx = -(h.East - h.West) / (2 * d), ny = -(h.North - h.South) / (2 * d);
+            return e.Vertex(sets, x, y, h.Here, nx, ny, d, 0.25 * (h.East + h.West + h.North + h.South), m.R / 255.0,
                 masked ? m.A / 255.0 : double.NaN, out rock);
         }
 
