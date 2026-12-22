@@ -56,11 +56,12 @@ namespace SnowboardAnywhere.Sim
             double hx = Math.Sin(r.Heading), hy = Math.Cos(r.Heading);
             double spd = Geom2D.Length(r.Vx, r.Vy);
             double align = pipe.HasValue ? Math.Abs(pipe.Value.Along) : spd > 0.5 ? Math.Abs((r.Vx * hx + r.Vy * hy) / spd) : 1;
-            double spinOff = Math.Abs(((r.Spin % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+            // in a pipe the board's own angle is known, so having spun little excuses nothing
+            double spinOff = pipe.HasValue ? Math.PI : Math.Abs(((r.Spin % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             double flipOff = Math.Abs(((r.Flip % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             int flipped = (int)Math.Floor(Math.Abs(r.Flip) / (Math.PI * 2) + 0.5);
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash;
-            bool clean = (align > 0.6 || (spinOff < 0.6 && !pipe.HasValue)) && flipOff <= FlipClean;
+            bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean;
             bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash;
             // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
             var quality = slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy;
