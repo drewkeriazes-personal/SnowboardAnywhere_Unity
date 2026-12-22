@@ -61,8 +61,15 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>a rider let go at the mark, no input, comes over the lip near its clear speed and lands clean</summary>
-        [Test]
-        public void AStraightGlideFromTheMarkLandsTheJump([Values] JumpSize size, [Values(13, 15, 18)] double hill)
+        // a 13 deg hill is too flat for a Medium or a Large to be built at all
+        [TestCase(JumpSize.Small, 13)]
+        [TestCase(JumpSize.Small, 15)]
+        [TestCase(JumpSize.Small, 18)]
+        [TestCase(JumpSize.Medium, 15)]
+        [TestCase(JumpSize.Medium, 18)]
+        [TestCase(JumpSize.Large, 15)]
+        [TestCase(JumpSize.Large, 18)]
+        public void AStraightGlideFromTheMarkLandsTheJump(JumpSize size, double hill)
         {
             var j = JumpShape.Build(size, 0, 0, 0, hill);
             Assert.That(j.DropMark, Is.GreaterThan(5).And.LessThan(250));

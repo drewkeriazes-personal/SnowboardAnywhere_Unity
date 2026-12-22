@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void ARunALiftARoadOrABuildingOpensItsGapAndTheParksOwnRunDoesNot()
         {
-            string rest = ",\"runs\":[" + Run("7", 0, -50, 0, 450) + "," + Run("8", -60, 200, 60, 200) + "]" +
+            string rest = ",\"runs\":[" + Run("7", 15, -50, 15, 450) + "," + Run("8", -60, 200, 60, 200) + "]" +
                 ",\"lifts\":[{\"name\":\"l\",\"stations\":[[-60,120,0],[60,120,0]]}]" +
                 ",\"roads\":[{\"name\":\"d\",\"width\":6,\"points\":[[-60,280,0],[60,280,0]]}]" +
                 ",\"buildings\":[{\"name\":\"b\",\"points\":[[15,320],[30,320],[30,340],[15,340]]}]";
@@ -74,7 +74,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 Assert.That(Fenced(e, side, 200), Is.False, "another run crosses");
                 Assert.That(Fenced(e, side, 120), Is.False, "a lift crosses");
                 Assert.That(Fenced(e, side, 280), Is.False, "a road crosses");
-                Assert.That(Fenced(e, side, 160), Is.True, "between them, along the park's own run");
+                Assert.That(Fenced(e, side, 160), Is.True, "between them, though the park's own run passes 5 m from the east edge");
             }
             Assert.That(Fenced(e, 1, 330), Is.False, "a building stands on the edge");
             Assert.That(Fenced(e, -1, 330), Is.True, "only on its side");
