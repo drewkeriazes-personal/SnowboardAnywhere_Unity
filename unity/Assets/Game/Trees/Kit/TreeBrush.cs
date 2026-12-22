@@ -28,6 +28,10 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         bool CrownContact(double x, double y, double z, CrownHit hit);
         /// <summary>the tree whose trunk the rider is up against (within its collider radius plus reach m), any species</summary>
         bool TrunkAt(double x, double y, double z, double reach, CrownHit hit);
+        /// <summary>
+        /// every tree based within r m of (x, y) across the map (any species, any height), each set into hit and handed to visit
+        /// </summary>
+        void TreesNear(double x, double y, double r, CrownHit hit, Action<CrownHit> visit);
     }
 
     /// <summary>
@@ -80,15 +84,34 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// </summary>
         public static (double load, double melt, double ghost) OfDay(double newSnow, SnowDay day, int month, double hour, double clear)
         {
-            double w = WinterDepth(month) * (day == SnowDay.spring ? 0.6 : 1);
-            double baseLoad = BaseLoad(day) * (0.4 + 0.6 * w);
-            double load = baseLoad + (1 - baseLoad) * TreeBrush.Clamp01(newSnow * 1.5);
-            double warm = day == SnowDay.spring ? 0.9 : day == SnowDay.mid ? 0.45 : 0.2;
+            double baseLoad = BaseLoad(day, month);
+            double load = baseLoad + StormLoad(newSnow, day, month);
             double sun = TreeBrush.Smooth(10.5, 15, hour) * (1 - TreeBrush.Smooth(17, 19, hour) * 0.3);
-            double melt = TreeBrush.Clamp01(warm * sun * clear * (1 - newSnow));
-            double ghost = day == SnowDay.spring ? 0 : TreeBrush.Smooth(0.55, 0.95, w);
+            double melt = TreeBrush.Clamp01(Warm(day) * sun * clear * (1 - newSnow));
+            double ghost = day == SnowDay.spring ? 0 : TreeBrush.Smooth(0.55, 0.95, WinterDepth(month));
             return (load, melt, ghost);
         }
+
+        /// <summary>
+        /// the storm's part of the load: what new snow adds over the season's base (0..1, 0 on a day with none). It is the
+        /// part that unloads in a gust; the frozen-on base holds (docs/research/canopy-snow.md section 4).
+        /// </summary>
+        public static double StormLoad(double newSnow, SnowDay day, int month) =>
+            (1 - BaseLoad(day, month)) * TreeBrush.Clamp01(newSnow * 1.5);
+
+        /// <summary>
+        /// the midday warmth that drops loaded snow (0..0.3): late morning to mid-afternoon, under a clear sky, more in
+        /// spring (research section 5's warm term, on the melt's warmth by snow conditions)
+        /// </summary>
+        public static double UnloadWarmth(SnowDay day, double hour, double clear) =>
+            0.3 * Warm(day) * clear * TreeBrush.Smooth(11, 15, hour);
+
+        /// <summary>how warm the day's snow runs by conditions (TS treeSnowState's `warm`)</summary>
+        static double Warm(SnowDay day) => day == SnowDay.spring ? 0.9 : day == SnowDay.mid ? 0.45 : 0.2;
+
+        /// <summary>the season's base load before any new snow, deeper in mid-winter</summary>
+        static double BaseLoad(SnowDay day, int month) =>
+            BaseLoad(day) * (0.4 + 0.6 * WinterDepth(month) * (day == SnowDay.spring ? 0.6 : 1));
 
         /// <summary>how deep in the winter a month is: 1 January to March, 0.7 in December (early season), 0 in summer</summary>
         static double WinterDepth(int month) => month >= 1 && month <= 12 ? WinterByMonth[month - 1] : 0;
@@ -159,10 +182,17 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         const double TRUNK_REACH = 0.7;
         /// <summary>the whole tree's snow, in near sides</summary>
         const double WHOLE = 4;
+        /// <summary>added to a tree's distance when it let go by itself, so the rider's shaken trees sort first for the slots</summary>
+        const double UnloadedLast = 1e6;
+        /// <summary>a snow bomb's cloud round the camera (particles), and how far round it (m)</summary>
+        const int BOMB = 48;
+        const double BOMB_R = 1.4;
 
         /// <summary>the species that hold snow (aspen, bare hardwood and snags have no needles)</summary>
         static readonly bool[] HOLDS = Array.ConvertAll(TreeSpecies.All, s => s.Form != TreeForm.Aspen && s.Form != TreeForm.Snag && s.Form != TreeForm.Hardwood);
 
+        /// <summary>whether a kit species holds snow (needled)</summary>
+        internal static bool Holds(int species) => HOLDS[species];
         internal static double Clamp01(double v) => v < 0 ? 0 : v > 1 ? 1 : v;
         internal static double Smooth(double a, double b, double x) { double t = Clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
 
@@ -191,10 +221,13 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         }
 
         /// <summary>what a tree remembers: the share of its near-side snow left and when, its base, the near side (unit), the contact height above its drawn base, and how much of it is all round</summary>
-        sealed class Shed { public double Left, T, X, Y, Dx, Dy, At, All; }
+        sealed class Shed { public double Left, T, X, Y, Dx, Dy, At, All, Top; public bool Unloaded; }
 
-        /// <summary>a shaken tree as the near shader draws it (pack metres): base, share gone, contact height over the drawn base, near side, share all round</summary>
-        public struct ShedView { public double X, Y, Gone, At, Dx, Dy, All; }
+        /// <summary>
+        /// a shaken tree as the near shader draws it (pack metres): base, share gone, contact height over the drawn base, near
+        /// side, share all round, and for a tree that let go by itself (<see cref="Unload"/>) the share bare all round above At
+        /// </summary>
+        public struct ShedView { public double X, Y, Gone, At, Dx, Dy, All, Top; }
 
         /// <summary>particles released in the last update, and in all</summary>
         public int Released, Total;
@@ -215,12 +248,21 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         Memory drawn;
         readonly List<(double d, Shed s, double gone)> near = new List<(double, Shed, double)>();
         double time, acc, slamAcc;
+        /// <summary>the memory the last update used (live or the replay's)</summary>
+        Memory current;
+        /// <summary>
+        /// a tree letting go (<see cref="Unload"/>): its crown, the particles still to come, the wind its cloud drifts on, its own
+        /// draws
+        /// </summary>
+        readonly CrownHit unloadHit = new CrownHit();
+        double unloadAcc, windX, windY, bombLeft, camX, camY, camZ;
+        Func<double> unloadRandom;
 
         public TreeBrush(ICrownSource trees, IPuffSink sink, TreeSnowDay day, Func<double> random = null)
         {
             this.trees = trees; this.sink = sink; this.day = day;
             this.random = random ?? new Random().NextDouble;
-            drawn = shed;
+            drawn = current = shed;
         }
 
         /// <summary>insertion-ordered tree memory: TS's Map semantics</summary>
@@ -245,6 +287,9 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         /// <summary>the share of a tree's near-side snow left (1 untouched or built back)</summary>
         public double Left(double x, double y) => LeftIn(shed, x, y);
 
+        /// <summary>whether a tree is still bare from a shed (brushed, slammed or let go) in the memory the last update used</summary>
+        public bool Shedding(double x, double y) => Gone(current.Get(TreeId(x, y))) > 0.01;
+
         double LeftIn(Memory mem, double x, double y)
         {
             var s = mem.Get(TreeId(x, y));
@@ -261,7 +306,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             Released = 0;
             if (!live && wasLive) replayShed.Clear();
             wasLive = live;
-            var mem = live ? shed : replayShed;
+            var mem = current = live ? shed : replayShed;
             if (active) drawn = mem;
             double k = Math.Max(Brush(r, dt, active, mem), active ? Slam(r, mem) : 0);
             if (slamAcc >= 1)
@@ -269,6 +314,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 int n = Math.Min(FRAME_CAP - Released, (int)Math.Floor(slamAcc));
                 if (n > 0) { slamAcc -= n; Shake(slamHit, n); }
             }
+            DropUnload();
             if (Released > 0) sink.Commit();
             Show(r);
             return k;
@@ -278,7 +324,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
         double Gone(Shed s) => s != null ? Math.Max(0, 1 - (s.Left + (time - s.T) / RECOVER_S)) : 0;
 
         /// <summary>the tree's snow load as the shader draws it less the melt, times its size (0 .. 1.6)</summary>
-        double SnowOn(CrownHit h) => Smooth(LOAD_FROM, LOAD_FULL, day.LoadAt(h.X, h.Y, h.Z)) * (1 - 0.5 * day.Melt) * Math.Max(0.6, Math.Min(1.6, h.Cr / 2));
+        internal double SnowOn(CrownHit h) =>
+            Smooth(LOAD_FROM, LOAD_FULL, day.LoadAt(h.X, h.Y, h.Z)) * (1 - 0.5 * day.Melt) * Math.Max(0.6, Math.Min(1.6, h.Cr / 2));
 
         /// <summary>a slam into a trunk this frame: shake the whole tree (some of it under SLAM_FULL); the thump (0..1)</summary>
         double Slam(in BrushRider r, Memory mem)
@@ -297,6 +344,42 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             Remember(mem, id, l * (1 - k), l * k, r, h, Math.Max(all, k));
             slamAcc = Math.Min(slamAcc + still * k * snow * FULL, 16 * FRAME_CAP);
             return Clamp01(0.4 + 0.6 * k) * Clamp01(snow * 1.5);
+        }
+
+        /// <summary>
+        /// A tree letting go of its snow by itself (<see cref="TreeUnload"/>): <paramref name="share"/> of the whole tree's
+        /// snow from the upper crown, which goes bare all round from the crown's middle up; clumps fall to the snow and a fine
+        /// cloud drifts on the wind (m/s east, north), over the next frames under the frame's cap. <paramref name="random"/>
+        /// draws the particles (seeded by the event, so a replay draws the same). <paramref name="bombAt"/>: the camera
+        /// (pack metres) when the crown is over the rider, which gets a cloud round it. Call after this frame's
+        /// <see cref="Update"/>, which picked the memory (live or replay). Returns the thump (0..1), 0 when it holds no snow.
+        /// </summary>
+        public double Unload(CrownHit h, double share, double windEast, double windNorth, Func<double> random,
+            (double X, double Y, double Z)? bombAt = null)
+        {
+            double snow = SnowOn(h);
+            if (snow <= 0 || !HOLDS[h.Species]) return 0;
+            var s = TreeSpecies.All[h.Species];
+            unloadHit.Set(h.X, h.Y, h.Z, h.H, h.Cr, h.Species, 0, 0, 0);
+            // the bare top from the crown's middle; At is over the drawn base, which sits 0.3 m under the ground
+            unloadHit.At = h.Z + h.H * (s.CrownBase + (1 - s.CrownBase) * 0.5);
+            double id = TreeId(h.X, h.Y), l = 1 - Gone(current.Get(id));
+            // no rider side: the near side is set to east and unused, as Top draws the tree bare all round
+            Remember(current, id, l * (1 - share), l * share, new BrushRider { X = h.X + 1, Y = h.Y }, unloadHit, 0, 1, true);
+            unloadAcc = Math.Min(WHOLE * share * snow * FULL, 16 * FRAME_CAP);
+            (windX, windY, unloadRandom) = (windEast, windNorth, random);
+            bombLeft = bombAt.HasValue ? BOMB : 0;
+            if (bombAt.HasValue) (camX, camY, camZ) = bombAt.Value;
+            return Clamp01(snow * 1.5);
+        }
+
+        /// <summary>this frame's share of an unload's particles, under what the frame has left of FRAME_CAP: the bomb first</summary>
+        void DropUnload()
+        {
+            int n = Math.Min(FRAME_CAP - Released, (int)bombLeft);
+            if (n > 0) { bombLeft -= n; Bomb(n); }
+            n = Math.Min(FRAME_CAP - Released, (int)Math.Floor(unloadAcc));
+            if (n > 0) { unloadAcc -= n; Drop(n); }
         }
 
         double Brush(in BrushRider r, double dt, bool active, Memory mem)
@@ -320,7 +403,8 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             return entry ? Clamp01(drop * snow * 2.5) : 0;
         }
 
-        void Remember(Memory mem, double id, double left, double drop, in BrushRider r, CrownHit h, double all)
+        void Remember(Memory mem, double id, double left, double drop, in BrushRider r, CrownHit h, double all,
+            double top = 0, bool unloaded = false)
         {
             // the near side and height: the last shed's, blended with what the tree already lost so a second side adds to the first
             double dx = r.X - h.X, dy = r.Y - h.Y, d = Geom2D.Length(dx, dy);
@@ -334,11 +418,17 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                 if (bl > 0.05) { dx = bx / bl; dy = by / bl; }
                 at = old.At * w + at * (1 - w);
             }
-            mem.Set(id, new Shed { Left = left, T = time, X = h.X, Y = h.Y, Dx = dx, Dy = dy, At = at, All = all });
+            // a rider touching a tree that let go by itself makes it the rider's: it keeps its bare top but takes a brush's slot
+            if (old != null && Gone(old) > 0 && !unloaded) top = old.Top;
+            mem.Set(id, new Shed { Left = left, T = time, X = h.X, Y = h.Y, Dx = dx, Dy = dy, At = at, All = all,
+                Top = top, Unloaded = unloaded });
             if (mem.Count > SHED_KEEP) mem.DropOldest();
         }
 
-        /// <summary>the shaken trees nearest the rider into <see cref="Shown"/> (stable by distance, as TS's sort)</summary>
+        /// <summary>
+        /// the shaken trees into <see cref="Shown"/>: the rider's (brushed or slammed) first, then those that let go by
+        /// themselves, each nearest first (stable, as TS's sort), so an unload never takes a slot from a tree the rider shook
+        /// </summary>
         void Show(in BrushRider r)
         {
             near.Clear();
@@ -346,7 +436,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             {
                 double gone = 1 - Math.Min(1, s.Left + (time - s.T) / RECOVER_S);
                 if (gone <= 0.01) continue;
-                near.Add((Geom2D.Length(s.X - r.X, s.Y - r.Y), s, gone));
+                near.Add((Geom2D.Length(s.X - r.X, s.Y - r.Y) + (s.Unloaded ? UnloadedLast : 0), s, gone));
             }
             if (near.Count > ShedMax)
                 for (int i = 1; i < near.Count; i++) // insertion sort: stable, and SHED_KEEP at most
@@ -360,7 +450,7 @@ namespace SnowboardAnywhere.Game.Trees.Kit
             for (int i = 0; i < ShownCount; i++)
             {
                 var (_, s, gone) = near[i];
-                Shown[i] = new ShedView { X = s.X, Y = s.Y, Gone = gone, At = s.At, Dx = s.Dx, Dy = s.Dy, All = s.All };
+                Shown[i] = new ShedView { X = s.X, Y = s.Y, Gone = gone, At = s.At, Dx = s.Dx, Dy = s.Dy, All = s.All, Top = s.Top };
             }
         }
 
@@ -397,6 +487,53 @@ namespace SnowboardAnywhere.Game.Trees.Kit
                     double life = 2 + 1.5 * random(), size = 0.35 + 0.25 * random();
                     sink.Emit(px, py, pz, vx, vy, vz, life, size, 1);
                 }
+            }
+            Released += n; Total += n;
+        }
+
+        /// <summary>n particles off the upper half of an unloading crown: clumps falling the whole way, a cloud drifting downwind</summary>
+        void Drop(int n)
+        {
+            var h = unloadHit;
+            var s = TreeSpecies.All[h.Species];
+            double bse = s.CrownBase;
+            for (int i = 0; i < n; i++)
+            {
+                double t = 0.5 + 0.5 * unloadRandom();
+                double pz = h.Z + h.H * (bse + (1 - bse) * t);
+                double rr = h.Cr * CrownProfile.At(s.Form, t) * (0.5 + 0.5 * unloadRandom());
+                double a = unloadRandom() * Math.PI * 2, ux = Math.Cos(a), uy = Math.Sin(a);
+                double px = h.X + ux * rr, py = h.Y + uy * rr, fall = pz - h.Z;
+                if (unloadRandom() < CLUMPS)
+                {
+                    // a clump: slides off the bough and falls the whole way (the wisp settles at 3.5 m/s)
+                    double o = 0.2 + 0.6 * unloadRandom(), vz = -0.5 + 1.0 * unloadRandom();
+                    double life = Math.Min(6, 0.8 + fall / 3.5) * (0.85 + 0.3 * unloadRandom()), size = 0.18 + 0.14 * unloadRandom();
+                    size += unloadRandom() < 0.2 ? 0.15 : 0;
+                    sink.Emit(px, py, pz, ux * o, uy * o, vz, life, size, 0);
+                }
+                else
+                {
+                    // the fine cloud, carried off on the wind
+                    double w = 0.5 + 0.4 * unloadRandom();
+                    double vx = windX * w + (unloadRandom() - 0.5) * 0.6;
+                    double vy = windY * w + (unloadRandom() - 0.5) * 0.6, vz = 0.1 + 0.4 * unloadRandom();
+                    double life = 3 + 2 * unloadRandom(), size = 0.45 + 0.35 * unloadRandom();
+                    sink.Emit(px, py, pz, vx, vy, vz, life, size, 1);
+                }
+            }
+            Released += n; Total += n;
+        }
+
+        /// <summary>n particles of a snow bomb: a cloud round the camera, falling through it</summary>
+        void Bomb(int n)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                double a = unloadRandom() * Math.PI * 2, rr = 0.3 + (BOMB_R - 0.3) * unloadRandom();
+                double px = camX + Math.Cos(a) * rr, py = camY + Math.Sin(a) * rr, pz = camZ - 0.6 + 1.8 * unloadRandom();
+                double vz = -0.6 - 1.2 * unloadRandom(), life = 1.2 + 0.8 * unloadRandom(), size = 0.3 + 0.25 * unloadRandom();
+                sink.Emit(px, py, pz, (unloadRandom() - 0.5) * 0.4, (unloadRandom() - 0.5) * 0.4, vz, life, size, 1);
             }
             Released += n; Total += n;
         }

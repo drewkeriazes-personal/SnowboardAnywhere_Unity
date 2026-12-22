@@ -22,6 +22,8 @@ namespace SnowboardAnywhere.Game.Trees
         public IPuffSink Puffs;
 
         public TreeBrush Brush { get; private set; }
+        /// <summary>the trees that let go of their snow by themselves (<see cref="Unload"/>), over the same brush</summary>
+        public TreeUnload Unloads { get; private set; }
         /// <summary>how hard a puff started in the last step (0..1), for the thump (TS audio.treePuff)</summary>
         public double Thump { get; private set; }
 
@@ -41,7 +43,13 @@ namespace SnowboardAnywhere.Game.Trees
         public double Step(in BrushRider r, double dt, bool active = true, bool live = true)
         {
             if (trees == null || trees.Stream == null) return Thump = 0;
-            if (stream != trees.Stream) { stream = trees.Stream; Brush = new TreeBrush(new TreeCrowns(stream.Cells, trees.Pack.Meta.Instances), this, day); }
+            if (stream != trees.Stream)
+            {
+                stream = trees.Stream;
+                var crowns = new TreeCrowns(stream.Cells, trees.Pack.Meta.Instances);
+                Brush = new TreeBrush(crowns, this, day);
+                Unloads = new TreeUnload(crowns, Brush);
+            }
             day.Load = trees.snowLoad; day.Melt = trees.snowMelt; day.Ghost = trees.snowGhost;
             (day.GhostLo, day.GhostHi) = trees.GhostBand;
             Thump = Brush.Update(r, dt, active, live);
@@ -50,11 +58,21 @@ namespace SnowboardAnywhere.Game.Trees
                 var s = Brush.Shown[i];
                 var p = WorldFrame.ToUnity(s.X, s.Y, 0);
                 shed[2 * i] = new Vector4(p.x, p.z, (float)s.Gone, (float)s.At);
-                shed[2 * i + 1] = new Vector4((float)s.Dx, (float)s.Dy, (float)s.All, 0);
+                shed[2 * i + 1] = new Vector4((float)s.Dx, (float)s.Dy, (float)s.All, (float)s.Top);
             }
             Shader.SetGlobalVectorArray(ShedId, shed);
             Shader.SetGlobalFloat(ShedNId, Brush.ShownCount);
             return Thump;
+        }
+
+        /// <summary>
+        /// after this frame's <see cref="Step"/>: a tree near the rider letting go of its snow, if one does (none before the trees
+        /// stream)
+        /// </summary>
+        public bool Unload(in TreeUnload.Frame f, out TreeUnload.Event e)
+        {
+            e = default;
+            return Unloads != null && Unloads.Step(f, out e);
         }
 
         /// <summary>a sink for an emitter in the Unity frame (U-50's Spray.Emit and Commit: position, velocity, life, size, kind)</summary>
