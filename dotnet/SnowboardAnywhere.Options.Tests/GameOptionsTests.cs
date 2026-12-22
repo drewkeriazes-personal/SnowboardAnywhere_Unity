@@ -97,6 +97,7 @@ namespace SnowboardAnywhere.Options.Tests
         [TestCase("lowgfx")] [TestCase("bridgeguess")]
         [TestCase("noimpostors")] [TestCase("nodeform")] [TestCase("valleyfog")] [TestCase("csm")] [TestCase("nocsm")]
         [TestCase("nomoguls")] [TestCase("notreelines")] [TestCase("notrim")] [TestCase("evenstems")] [TestCase("noclumps")]
+        [TestCase("noforestsound")]
         public void TsFlags(string name)
         {
             var o = Url(name);
