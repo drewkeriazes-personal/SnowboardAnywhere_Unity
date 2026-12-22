@@ -46,6 +46,28 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
             return n;
         }
 
+        /// <summary>the strong (left) and weak (right) motors for a rider tipped `balance` on a rail</summary>
+        (double strong, double weak) OnRail(double balance, JumpMode mode = JumpMode.Real)
+        {
+            var r = new Rider(null, null) { JumpMode = mode };
+            r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
+            r.Rail.Balance = balance;
+            _fx.Update(1 / 60.0, new PadFxFrame { rider = r, riding = true, monsterDist = double.PositiveInfinity });
+            return (_pad.Strong, _pad.Weak);
+        }
+
+        [Test]
+        public void ARailBuzzesOnTheSideTheRiderTipsTo()
+        {
+            Assert.That(OnRail(0), Is.EqualTo((0.0, 0.0)), "centred: quiet");
+            var (left, none) = OnRail(-0.8);
+            Assert.That((left > 0.2, none), Is.EqualTo((true, 0.0)), "tipping left: the left motor");
+            Assert.That(OnRail(-0.5).strong, Is.InRange(0.01, left - 0.05), "less, nearer the middle");
+            var (quiet, right) = OnRail(0.8);
+            Assert.That((quiet, right > 0.2), Is.EqualTo((0.0, true)), "tipping right: the right motor");
+            Assert.That(OnRail(0.8, JumpMode.Arcade), Is.EqualTo((0.0, 0.0)), "Arcade: as ever");
+        }
+
         [TestCase(TrialEventKind.start), TestCase(TrialEventKind.split)]
         public void StartAndCheckpointTick(TrialEventKind kind)
         {
