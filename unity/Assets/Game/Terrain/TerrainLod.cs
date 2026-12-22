@@ -105,6 +105,7 @@ namespace SnowboardAnywhere.Game.Terrain
             Tree.MaxUploads = maxUploads;
             var (fx, fy, fz) = WorldFrame.ToPack(focusUnity);
             Tree.Tick(fx, fy, fz);
+            PackPark(fx, fy);
             if (!Look.Ready && Look.Poll()) Tree.CoverArrived();
             Shader.SetGlobalVector(PackOriginId, new Vector4((float)WorldFrame.Origin.x, (float)WorldFrame.Origin.y, (float)WorldFrame.Origin.z, 0));
             LastTickMs = (Stopwatch.GetTimestamp() - tick0) * 1000.0 / Stopwatch.Frequency;
@@ -213,6 +214,38 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <see cref="TerrainQuadtree.SetTrees"/>
         /// </summary>
         public void SetTrees(ITreeSource trees) => Tree.SetTrees(trees);
+
+        /// <summary><see cref="TerrainQuadtree.SetEdits"/>; the shader's park table follows on the next Tick</summary>
+        public void SetEdits(TerrainEdits edits)
+        {
+            Tree.SetEdits(edits);
+            _parkAt = (double.NaN, double.NaN);
+        }
+
+        /// <summary>the most jumps the terrain shader shapes and paints at once (TerrainPark.hlsl's PARK_MAX)</summary>
+        const int ParkMax = 32;
+        /// <summary>how far the focus moves before the nearest jumps are picked again (m)</summary>
+        const double ParkRepick = 100;
+        static readonly int ParkJumpsId = Shader.PropertyToID("_ParkJumps"), ParkCountId = Shader.PropertyToID("_ParkJumpCount");
+        readonly double[] _parkPacked = new double[ParkMax * JumpShape.PackedLength];
+        readonly Vector4[] _parkRows = new Vector4[ParkMax * JumpShape.PackedLength / 4];
+        (double x, double y) _parkAt = (double.NaN, double.NaN);
+
+        /// <summary>
+        /// the jumps nearest the focus into the terrain shader's table (TerrainPark.hlsl), when the edits changed or the focus
+        /// moved <see cref="ParkRepick"/> m; positions as float, which holds a centimetre out to 100 km
+        /// </summary>
+        void PackPark(double x, double y)
+        {
+            if (!double.IsNaN(_parkAt.x) && Geom2D.Length(x - _parkAt.x, y - _parkAt.y) < ParkRepick) return;
+            _parkAt = (x, y);
+            int n = Tree.Edits != null ? JumpShape.PackNearest(Tree.Edits.All, x, y, _parkPacked, ParkMax) : 0;
+            for (int r = 0; r < n * JumpShape.PackedLength / 4; r++)
+                _parkRows[r] = new Vector4((float)_parkPacked[4 * r], (float)_parkPacked[4 * r + 1], (float)_parkPacked[4 * r + 2],
+                    (float)_parkPacked[4 * r + 3]);
+            Shader.SetGlobalVectorArray(ParkJumpsId, _parkRows);
+            Shader.SetGlobalFloat(ParkCountId, n);
+        }
 
         /// <summary>TS `?debug=moguls` (BUG-062): tint the amplitude, green where the bumps are in the geometry, red where
         /// the shader alone draws them, faint magenta on chunks too coarse for either (a global, so every terrain material)</summary>

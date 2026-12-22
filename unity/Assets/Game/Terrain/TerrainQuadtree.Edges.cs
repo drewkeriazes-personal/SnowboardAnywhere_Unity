@@ -72,9 +72,13 @@ namespace SnowboardAnywhere.Game.Terrain
 
         static double Lerp(double a, double b, double t) => a + (b - a) * t;
 
-        /// <summary>a chunk of this level's vertex height at a point: the DEM, and the trench and bumps on 1 and 2 m chunks</summary>
+        /// <summary>
+        /// a chunk of this level's vertex height at a point: the DEM, the trench and bumps on 1 and 2 m chunks, the wells and
+        /// the edits
+        /// </summary>
         double LevelHeight(int level, double x, double y) =>
-            ChunkMesh.Height(_setsAt[level], Pack.Meta.ZMin, x, y) + Moguls.Delta(x, y, _sizeAt[level] / N) + (Wells != null ? Wells.Drawn.at(x, y) : 0);
+            ChunkMesh.Height(_setsAt[level], Pack.Meta.ZMin, x, y) + Moguls.Delta(x, y, _sizeAt[level] / N)
+            + (Wells != null ? Wells.Drawn.at(x, y) : 0) + (Edits != null ? Edits.At(x, y) : 0);
 
         /// <summary>
         /// Where a boundary point's vertex goes on the GPU: onto the nearest grid vertex of the coarsest drawn chunk

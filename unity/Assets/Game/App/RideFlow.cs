@@ -142,12 +142,16 @@ namespace SnowboardAnywhere.Game.App
 
         bool Metric => _settings.metric;
 
-        /// <summary>the drop-in saved for this resort, if any, with -x -y -h over it</summary>
+        /// <summary>
+        /// the drop-in saved for this resort, if any, with -x -y -h over it; -parkTest's drop-in above its jumps over the saved
+        /// one while neither -x nor -y is given, since a tester who asks for the jumps wants to start at them
+        /// </summary>
         internal void LoadSpawn()
         {
             var o = RunOptions.Current;
             var s = _resort.Start;
-            SetSpawn(Spawn.Over(Spawn.Load(_saves, _resort.Slug), o.X, o.Y, o.H, s.X, s.Y, s.Heading));
+            var park = o.X == null && o.Y == null ? _scene.ParkDropIn : null;
+            SetSpawn(Spawn.Over(park ?? Spawn.Load(_saves, _resort.Slug), o.X, o.Y, o.H, s.X, s.Y, s.Heading));
         }
 
         internal void ResetSpawn()
