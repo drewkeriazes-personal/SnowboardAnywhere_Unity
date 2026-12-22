@@ -51,6 +51,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         Discipline discipline { get; }
         bool pressing { get; }
         double pressBalance { get; }
+        /// <summary>the rail or box being ground, null off them (FEAT-555)</summary>
+        JibType? grind { get; }
     }
 
     /// <summary>
@@ -91,5 +93,6 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public Discipline discipline => r.Discipline;
         public bool pressing => r.Pressing;
         public double pressBalance => r.PressBalance;
+        public JibType? grind => r.Grinding ? r.Rail.Jib.Type : (JibType?)null;
     }
 }

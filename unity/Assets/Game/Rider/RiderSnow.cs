@@ -106,7 +106,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// </summary>
         void SetDown(SimRider r, float dt, bool seated, Vector3 n, Vector3 f)
         {
-            bool set = r.OnGround && !seated && r.Crashed <= 0;
+            bool set = r.OnGround && !r.Grinding && !seated && r.Crashed <= 0;
             var b = SnowBury.At(set ? r.Snow.depth : 0, r.Speed, r.NoseSink, TIP_HALF);
             // the chair and the ragdoll start from the surface
             if (seated || r.Crashed > 0) { Bury = (float)b.sink; BuryPitch = (float)b.pitch; }
@@ -118,7 +118,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             }
             // the untouched snow under the rider: the cover's surface (in the air, the snow under it)
             var surf = Group.position;
-            if (!r.OnGround && Ground != null)
+            if ((!r.OnGround || r.Grinding) && Ground != null)
             {
                 double g = Ground.groundHeight(r.X, r.Y);
                 if (!double.IsNaN(g)) surf.y = WorldFrame.ToUnity(r.X, r.Y, g).y;

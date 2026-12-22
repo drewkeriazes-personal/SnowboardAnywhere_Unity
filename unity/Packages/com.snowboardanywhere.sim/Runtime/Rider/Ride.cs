@@ -58,8 +58,10 @@ namespace SnowboardAnywhere.Sim
             Drag(r, c, dt, input);
             Glide(r, c, dt, input);
             if (Jumps.Jump(r, dt, input, n, ground)) return;
+            double px = r.X - r.Vx * dt, py = r.Y - r.Vy * dt, pz = r.Z;
             Jumps.FollowGround(r, dt, spd, n);
             Collision.RideCollide(r);
+            Grind.Catch(r, px, py, pz); // riding onto a jib's buried end, or into its side
         }
 
         /// <summary>The drag, aerodynamic and snow (FEAT-053, FEAT-112, FEAT-148, FEAT-152), one on-snow step.</summary>

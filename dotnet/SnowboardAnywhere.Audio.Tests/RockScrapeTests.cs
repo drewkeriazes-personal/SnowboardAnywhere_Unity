@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Audio.Dsp;
 using SnowboardAnywhere.Sim;
@@ -155,6 +156,32 @@ namespace SnowboardAnywhere.Audio.Tests
             System.IO.File.WriteAllBytes(path, bytes);
         }
 
+        [Test]
+        public void ARailRingsMetalAndABoxHissesWhileTheSnowGoesQuiet()
+        {
+            float Gain(RideAudio a, int i) => a.synth.p[i];
+            var audio = new RideAudio(SR, new Rng(1).next);
+            var r = new Riding { speed = 8, onGround = true, toeSign = 1 };
+            r.surface.Groomed = 1; r.snow.groomed = 1;
+            for (int f = 0; f < 30; f++) audio.Update(r, 1 / 60.0);
+            float snow = Gain(audio, Synth.GAIN + (int)Synth.L.flowGroom);
+            Assert.That(snow, Is.GreaterThan(0.05f), "riding groomed snow");
+            audio.log = new System.Collections.Generic.List<Voice>();
+            r.grind = JibType.Rail;
+            for (int f = 0; f < 30; f++) audio.Update(r, 1 / 60.0);
+            Assert.That(audio.log.Count(v => v.frame == audio.frame - 29), Is.GreaterThanOrEqualTo(3), "the clank on the first frame");
+            float railMetal = Gain(audio, Synth.SGAIN + Synth.GRIND), railHiss = Gain(audio, Synth.SGAIN + Synth.SKID);
+            Assert.That(Gain(audio, Synth.GAIN + (int)Synth.L.flowGroom), Is.LessThan(snow / 4), "the snow goes quiet");
+            Assert.That(railMetal, Is.GreaterThan(0.2f), "the rail rings");
+            r.grind = JibType.Box;
+            for (int f = 0; f < 30; f++) audio.Update(r, 1 / 60.0);
+            Assert.That(Gain(audio, Synth.SGAIN + Synth.SKID), Is.GreaterThan(railHiss + 0.1f), "the box hisses");
+            Assert.That(Gain(audio, Synth.SGAIN + Synth.GRIND), Is.LessThan(railMetal / 3), "with little metal");
+            r.grind = null;
+            for (int f = 0; f < 60; f++) audio.Update(r, 1 / 60.0);
+            Assert.That(Gain(audio, Synth.SGAIN + Synth.SKID), Is.LessThan(0.02f), "off the box, the hiss lets go");
+        }
+
         /// <summary>a rider on the ground at speed; the test sets the surface</summary>
         internal sealed class Riding : IRideSounds
         {
@@ -187,6 +214,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public Discipline discipline => Discipline.Board;
             public bool pressing => false;
             public double pressBalance => 0;
+            public JibType? grind { get; set; }
         }
     }
 }
