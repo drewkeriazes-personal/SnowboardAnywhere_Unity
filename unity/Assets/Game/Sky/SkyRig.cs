@@ -55,6 +55,8 @@ namespace SnowboardAnywhere.Game.Sky
         public const double FollowStep = 0.005;
 
         bool overview;
+        /// <summary>the worker fault last logged, so each light's first failed build is logged once</summary>
+        Exception loggedFault;
         Texture2D skyView;
         int skyViewVersion = -1;
         AtmospherePass pass;
@@ -111,6 +113,11 @@ namespace SnowboardAnywhere.Game.Sky
                 || Math.Abs(el - TrueSunElevation) >= FollowStep;
             if (moved) SetSun((az, el), true);
             else if (Light.PumpSkyView()) Apply();
+            if (Light.SkyViewFault != null && Light.SkyViewFault != loggedFault)
+            {
+                loggedFault = Light.SkyViewFault;
+                Debug.LogException(loggedFault);
+            }
         }
 
         void SetSun((double azimuth, double elevation) sun, bool defer)

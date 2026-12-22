@@ -76,6 +76,8 @@ namespace SnowboardAnywhere.Game.Sky
         readonly SkyViewJob job = new SkyViewJob();
         /// <summary>build the sky-view table on a worker and swap it in when done (a moving sun); false builds it at once</summary>
         public bool DeferSkyView;
+        /// <summary>the first exception a worker build threw (null while none has); the sky view stays on its last table</summary>
+        public Exception SkyViewFault => job.Fault;
         /// <summary>the sun's transmittance for the current aerosol density, rebuilt when the weather changes it</summary>
         TransmittanceTable transmittance;
         /// <summary>bumped whenever the sky-view table is rebuilt (the renderer re-uploads it)</summary>

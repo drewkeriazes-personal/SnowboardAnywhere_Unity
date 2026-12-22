@@ -5,26 +5,26 @@ namespace SnowboardAnywhere.Game.Sky
 {
     /// <summary>
     /// The sky-view table built on a worker while the sun moves (about 10 ms a table, too long for a frame). One build runs
-    /// at a time into its own buffers; the newest sun wanted waits for it and starts next, so a fast clock skips the suns in
-    /// between. Nothing is shared with the main thread until <see cref="TryTake"/> copies a finished table out, so a light
-    /// dropped mid-build (a resort switch, a destroyed rig) leaves the worker writing only into garbage.
+    /// at a time into the job's own buffers, reused build to build so a running day makes no garbage; the newest sun wanted
+    /// waits for it and starts next, so a fast clock skips the suns in between. Nothing is shared with the main thread until
+    /// <see cref="TryTake"/> copies a finished table out, and the next build starts only after that, so a light dropped
+    /// mid-build (a resort switch, a destroyed rig) leaves the worker writing only into garbage.
     /// </summary>
     sealed class SkyViewJob
     {
-        Task<float[]> running;
-        Func<float[]> next;
+        readonly float[] table = new float[Scattering.SkyW * Scattering.SkyH * 4];
+        readonly float[] lut = new float[Scattering.SkyW * Scattering.SkyH * 4];
+        Task running;
+        Action next;
+        /// <summary>the first build that threw, kept so the engine side can log it once instead of the sky silently freezing</summary>
+        public Exception Fault { get; private set; }
         /// <summary>bumped by <see cref="Cancel"/>: a build started before it is thrown away</summary>
         int generation, runningGeneration;
 
         /// <summary>a table for a sun at <paramref name="elDeg"/> is wanted (replacing any wanted and not yet started)</summary>
         public void Want(double viewerAlt, double elDeg, Air air, TransmittanceTable trans)
         {
-            next = () =>
-            {
-                var table = new float[Scattering.SkyW * Scattering.SkyH * 4];
-                SkyLight.GradedSkyView(viewerAlt, elDeg, air, trans, new float[table.Length], table);
-                return table;
-            };
+            next = () => SkyLight.GradedSkyView(viewerAlt, elDeg, air, trans, lut, table);
             StartNext();
         }
 
@@ -43,9 +43,10 @@ namespace SnowboardAnywhere.Game.Sky
             {
                 if (running.Status == TaskStatus.RanToCompletion && runningGeneration == generation)
                 {
-                    Array.Copy(running.Result, into, into.Length);
+                    Array.Copy(table, into, into.Length);
                     took = true;
                 }
+                if (running.IsFaulted && Fault == null) Fault = running.Exception.GetBaseException();
                 running = null;
             }
             StartNext();
