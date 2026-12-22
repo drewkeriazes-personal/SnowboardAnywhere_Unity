@@ -131,6 +131,28 @@ namespace SnowboardAnywhere.Game.App.Tests
             set["clouds"] = "scattered";
             scene.ApplySettings(set, "newSnow");
 
+            // FEAT-535: the day runs while riding, and the sun, the light and the day's snow follow the clock
+            var clock = scene.Sky.Clock;
+            set["dayClock"] = 60.0; // an hour a minute
+            scene.ApplySettings(set, "dayClock");
+            double el0 = scene.Sky.Light.Elevation;
+            float day0 = Time.time;
+            for (int i = 0; i < 30; i++) yield return null;
+            double ran = clock.Hour(DateTime.UtcNow) - 15;
+            Assert.That(ran, Is.InRange((Time.time - day0) / 60 * 0.5, (Time.time - day0) / 60 * 1.5), "an hour a minute");
+            Assert.AreEqual(clock.Hour(DateTime.UtcNow), sw.hour, 1e-3, "the day's snow reads the running hour");
+            Assert.Less(scene.Sky.Light.Elevation, el0, "the afternoon sun sinks");
+            Assert.Less(Vector3.Angle(-scene.Sky.SunDir, RenderSettings.sun.transform.forward), 0.05f, "the light follows it");
+            set["timeOfDay"] = SettingsRows.Night;
+            scene.ApplySettings(set, "timeOfDay");
+            yield return null;
+            Assert.AreEqual(1.0, scene.Sky.Light.Night, 1e-6, "Night: the full night");
+            Assert.Greater(-RenderSettings.sun.transform.forward.y, 0.2f, "the main light is the moon, above the horizon");
+            Assert.AreEqual("clear", Lenses.Resolve("auto", "scattered", Math.Sin(scene.Sky.TrueSunElevation * Math.PI / 180)),
+                "Auto still picks the night's lens from the true sun");
+            set["dayClock"] = 0.0; set["timeOfDay"] = 15.0;
+            scene.ApplySettings(set, "timeOfDay");
+
             // the props wait for the real ground, which is in round the rider by now
             Assert.IsTrue(scene.Terrain.GroundReady(r.X - 50, r.Y - 50, r.X + 50, r.Y + 50), "the ground round the rider is real");
 

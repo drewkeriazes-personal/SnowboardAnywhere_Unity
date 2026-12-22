@@ -24,8 +24,10 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>closes the Settings screen opened from here, with the pause (a listening slot stops, a change waiting drops)</summary>
         public Action closeSettings;
         public readonly NavScreen screen, modeScreen;
+        /// <summary>the hour of the day now, for the head (null: the pack's sun); read again after a quick row changes it</summary>
+        public Func<double?> dayHour;
 
-        static readonly string[] QUICK = { "camera", "clouds", "timeOfDay", "playlist" };
+        static readonly string[] QUICK = { "camera", "clouds", "timeOfDay", "dayClock", "playlist" };
         static readonly string[] WEATHER_SUB = { "snowDay", "newSnow", "valleyFog" };
         static readonly string[] OUTRUN_ROWS = { "outrun.difficulty", "outrun.escape", "outrun.gentle" };
         static readonly (Mode id, string label)[] MODES = { (Mode.free, "Free ride"), (Mode.trial, "Time trial"), (Mode.outrun, "Outrun") };
@@ -245,6 +247,7 @@ namespace SnowboardAnywhere.Game.UI
             onChange("save");
             onChange(r.What);
             FillRows();
+            if (info != null && dayHour != null) { info.hour = dayHour(); resortEl.text = PauseText.Eyebrow(info); }
             return true;
         }
 
@@ -331,6 +334,7 @@ namespace SnowboardAnywhere.Game.UI
         void Fill(PauseInfo i)
         {
             info = i;
+            if (dayHour != null) i.hour = dayHour();
             resortEl.text = PauseText.Eyebrow(i);
             placeEl.text = PauseText.Place(i);
             statsEl.text = PauseText.Stats(i);
