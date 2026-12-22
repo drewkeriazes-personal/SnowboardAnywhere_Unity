@@ -33,6 +33,14 @@ namespace SnowboardAnywhere.Sim
             return (CrashMuSlide + (CrashMuTumble - CrashMuSlide) * tumble) * snow * assist;
         }
 
+        /// <summary>how hard the snow and the air slow a sliding body (m/s^2), `weight` g of it pressing on the snow</summary>
+        internal static double Slowing(Rider r, double weight, double spd)
+        {
+            double mu = r.CrashMu = CrashMu(r);
+            double arrest = r.CrashT > CrashArrestT ? CrashArrest * Math.Min(1, r.CrashT - CrashArrestT) : 0;
+            return mu * G * weight + CrashDrag * spd * spd + arrest;
+        }
+
         /// <summary>
         /// One crashed step. Along the snow the body slides (gravity down the fall line, Coulomb friction, a little drag);
         /// off a drop it falls and lands again; trunks, rocks and walls still stop it. The crash ends once the minimum
@@ -44,7 +52,8 @@ namespace SnowboardAnywhere.Sim
             r.CrashT += dt;
             r.Crashed -= dt;
             r.HardCarve = r.HardDrive = r.CarveShort = r.Washout = 0;
-            if (r.CrashAir)
+            bool pipe = PipeSlide.Step(r, dt, first);
+            if (!pipe && r.CrashAir)
             {
                 r.Vz -= G * dt;
                 r.X += r.Vx * dt; r.Y += r.Vy * dt; r.Z += r.Vz * dt;
@@ -61,14 +70,12 @@ namespace SnowboardAnywhere.Sim
                     r.Vz = -(r.Vx * n2[0] + r.Vy * n2[1]) / Math.Max(0.2, n2[2]);
                 }
             }
-            else
+            else if (!pipe)
             {
-                double mu = r.CrashMu = CrashMu(r);
                 double gx = G * n[2] * n[0], gy = G * n[2] * n[1];
                 double vx = r.Vx + gx * dt, vy = r.Vy + gy * dt;
                 double spd = Geom2D.Length(vx, vy);
-                double arrest = r.CrashT > CrashArrestT ? CrashArrest * Math.Min(1, r.CrashT - CrashArrestT) : 0;
-                double dec = (mu * G * n[2] + CrashDrag * spd * spd + arrest) * dt;
+                double dec = Slowing(r, n[2], spd) * dt;
                 double k = spd > 1e-6 ? Math.Max(0, spd - dec) / spd : 0;
                 vx *= k; vy *= k;
                 r.Vx = vx; r.Vy = vy;
@@ -106,7 +113,7 @@ namespace SnowboardAnywhere.Sim
                     }
                 }
             }
-            r.Speed = Geom2D.Length(r.Vx, r.Vy);
+            r.Speed = pipe ? Geom2D.Length(r.Vx, r.Vy, r.Vz) : Geom2D.Length(r.Vx, r.Vy);
             r.SquareBoard();
             bool capped = r.CrashT >= CrashMax;
             if (r.Crashed > 0) return;

@@ -83,6 +83,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void APipeKeepsNoTracks()
+        {
+            Lay();
+            int laid = _lanes[0].Sections;
+            _r.Pipe.Shape = PipeShape.Build(PipeSpec.Superpipe, 0, 0, 0, 0, 18);
+            Lay();
+            Assert.That(_lanes[0].Sections, Is.EqualTo(laid), "the lanes cannot drape a wall");
+        }
+
+        [Test]
         public void SideslipScrapesABoardLengthWideAndShallower()
         {
             _r.Slip = Math.PI / 2;

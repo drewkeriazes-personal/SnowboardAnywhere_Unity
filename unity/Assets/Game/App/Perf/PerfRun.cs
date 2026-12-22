@@ -79,10 +79,12 @@ namespace SnowboardAnywhere.Game.App
         /// The whole run, started when the menu goes live. A step that throws quits the player with exit code 1: Unity
         /// only stops a coroutine that throws, and the tool would wait out its timeout for a report that never comes.
         /// </summary>
-        public IEnumerator Run(App app)
+        public IEnumerator Run(App app) => Guarded(Steps(app));
+
+        internal static IEnumerator Guarded(IEnumerator run)
         {
             var steps = new Stack<IEnumerator>();
-            steps.Push(Steps(app));
+            steps.Push(run);
             while (steps.Count > 0)
             {
                 object next;
@@ -173,7 +175,7 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>Waits until neither the terrain nor the trees are streaming, or the timeout, which the row records.</summary>
-        static IEnumerator Settle(RideScene scene, PerfRow row)
+        internal static IEnumerator Settle(RideScene scene, PerfRow row)
         {
             var clock = Stopwatch.StartNew();
             for (int quiet = 0; quiet < QuietFrames && clock.Elapsed.TotalSeconds < SettleTimeoutSeconds;)
