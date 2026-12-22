@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Props.EditorTools
 {
-    /// <summary>the pack's terrain parks in the stills as the ride builds them: the shaped snow, the rails and boxes, the signs and fences</summary>
+    /// <summary>the parks in the stills as the ride builds them: the shaped snow, the rails and boxes, the signs and fences</summary>
     sealed class ParkStillStep : StillStep
     {
         public override int Order => 450;

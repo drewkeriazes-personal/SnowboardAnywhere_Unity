@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Game.Props
         readonly Material _net;
 
         /// <summary>`height`: the ridden ground (pack metres), the parks' built snow included; NaN where there is none</summary>
-        public ParkFurniture(Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs, Func<double, double, double> height)
+        public ParkFurniture(Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs,
+            Func<double, double, double> height)
         {
             _height = height;
             var edges = new List<ParkEdge>();
@@ -78,7 +79,8 @@ namespace SnowboardAnywhere.Game.Props
                 if (!Ground(fx, fy, out var foot)) continue;
                 var top = foot + Vector3.up * FlagHigh;
                 m.Rod(foot - Vector3.up * Sink, top, 0.015f, 5, _paint.Pink.center, true);
-                m.TwoSided(side < 0 ? top - right * FlagW - Vector3.up * FlagH : top - Vector3.up * FlagH, right * FlagW, Vector3.up * FlagH, _paint.Pink);
+                var corner = top - Vector3.up * FlagH - (side < 0 ? right * FlagW : Vector3.zero);
+                m.TwoSided(corner, right * FlagW, Vector3.up * FlagH, _paint.Pink);
             }
             j.Point(0, -(half + SignAside), out double x, out double y);
             if (Ground(x, y, out var at)) Board(m, at, right, ahead, SignW, SignH, SignFoot, _paint.Sign(j), 1);
@@ -119,7 +121,8 @@ namespace SnowboardAnywhere.Game.Props
                 var s = e.Spans[i];
                 if (!Ground(s.X0, s.Y0, out var a) || !Ground(s.X1, s.Y1, out var b)) continue;
                 Pole(poles, a, s.Net);
-                if (i + 1 == e.Spans.Count || e.Spans[i + 1].X0 != s.X1 || e.Spans[i + 1].Y0 != s.Y1) Pole(poles, b, s.Net); // the run's end
+                bool ends = i + 1 == e.Spans.Count || e.Spans[i + 1].X0 != s.X1 || e.Spans[i + 1].Y0 != s.Y1;
+                if (ends) Pole(poles, b, s.Net);
                 Span(rope, net, s, a, b);
             }
             Gate(poles, e);
@@ -169,11 +172,13 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var foot in new[] { left, far })
             {
                 float high = head + HeadH + 0.15f - foot.y + Sink;
-                m.Box(foot + Vector3.up * (high / 2 - Sink), right * GatePost, Vector3.up * high, ahead * GatePost, _paint.Timber, _paint.Timber);
+                m.Box(foot + Vector3.up * (high / 2 - Sink), right * GatePost, Vector3.up * high, ahead * GatePost,
+                    _paint.Timber, _paint.Timber);
             }
             var middle = new Vector3((left.x + far.x) / 2, head + HeadH / 2, (left.z + far.z) / 2);
             m.Box(middle, right * (wide - GatePost), Vector3.up * HeadH, ahead * 0.08f, _paint.Name(e), _paint.Timber);
-            if (Beside(-ParkEdge.GateHalf - 1.6, out var board)) Board(m, board - ahead * 0.6f, right, ahead, 1.2f, 1.8f, 0.7f, _paint.Freestyle, 2);
+            if (Beside(-ParkEdge.GateHalf - 1.6, out var board))
+                Board(m, board - ahead * 0.6f, right, ahead, 1.2f, 1.8f, 0.7f, _paint.Freestyle, 2);
         }
 
         /// <summary>the net's strips: metres along it, up from its foot and its height, for ParkNet.shader's grid</summary>

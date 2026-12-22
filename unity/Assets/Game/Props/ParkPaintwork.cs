@@ -14,11 +14,11 @@ namespace SnowboardAnywhere.Game.Props
     sealed class ParkPaintwork
     {
         const int Width = 1024, Swatch = 32, SignW = 128, SignH = 192, HeadH = 128;
-        /// <summary>the freestyle board is read close up at the entrance, so it is painted at twice a size sign's scale; the discs sit beside it</summary>
+        /// <summary>the freestyle board, read close up at the entrance: twice a size sign's scale, with the discs beside it</summary>
         const int BoardW = 2 * SignW, BoardH = 2 * SignH, DiscPx = 128;
         const string Orange = "#f58220", Black = "#141414", White = "#f4f4f2";
 
-        /// <summary>the pole red is R8's and R9's; the pennant pink is P1391's; the rope a boundary rope's orange</summary>
+        /// <summary>pole red, rope orange (a boundary rope's), pennant pink, timber, grey, padding, black</summary>
         static readonly string[] Plain = { "#c5251f", "#ff5a14", "#f23a78", "#8a6a48", "#8a8d90", Orange, Black };
         public Rect Red => Flat(0);
         public Rect Rope => Flat(1);
@@ -31,7 +31,8 @@ namespace SnowboardAnywhere.Game.Props
         public readonly Material Material;
 
         readonly Canvas2D _c;
-        readonly Font _font = Canvas2D.Family("Arial Black", "Helvetica Neue", "Arial"), _small = Canvas2D.Family("Arial", "Helvetica Neue");
+        readonly Font _font = Canvas2D.Family("Arial Black", "Helvetica Neue", "Arial");
+        readonly Font _small = Canvas2D.Family("Arial", "Helvetica Neue");
         readonly Dictionary<string, Rect> _signs = new Dictionary<string, Rect>(), _names = new Dictionary<string, Rect>();
 
         public ParkPaintwork(IReadOnlyList<JumpShape> jumps, IReadOnlyList<ParkEdge> parks)

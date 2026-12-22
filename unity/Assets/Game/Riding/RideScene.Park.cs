@@ -48,7 +48,8 @@ namespace SnowboardAnywhere.Game.Riding
 
         /// <summary>the signs, flags, fences and entrances, after everything the ride needs: without them the park still rides</summary>
         void Furnish(SnowboardAnywhere.Pack.Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs) =>
-            new ParkFurniture(features, jumps, jibs, (x, y) => Terrain.Moguls.Ground.groundHeight(x, y)).Root.transform.SetParent(transform, false);
+            new ParkFurniture(features, jumps, jibs, (x, y) => Terrain.Moguls.Ground.groundHeight(x, y))
+                .Root.transform.SetParent(transform, false);
 
         void FindDropIn(PackParks parks)
         {

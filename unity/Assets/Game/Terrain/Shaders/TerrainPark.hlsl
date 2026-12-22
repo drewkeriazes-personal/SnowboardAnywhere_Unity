@@ -1,7 +1,8 @@
 // The park's jumps per pixel (JumpShape.Pack's table, filled by TerrainLod): their exact slope, so a lip, a knuckle and
 // the shoulders stay crisp where the chunks' 1 m vertex normals would round them over two metres (the chunks leave these
 // edits out of their normals); the dye park crews spray: across the lip and the knuckle, so the shape
-// reads in flat light, down the run-up to a rail or box, and beside a run-in where its speed check is; and the groomed lane each jump sits in, its in-run included.
+// reads in flat light, down the run-up to a rail or box, and beside a run-in where its speed check is; and the groomed
+// lane each jump sits in, its in-run included.
 #ifndef SBA_TERRAIN_PARK
 #define SBA_TERRAIN_PARK
 
@@ -128,10 +129,11 @@ float3 ParkMarks(float4 mk, float kickerHalf, float2 st, float2 pix)
     return tint;
 }
 
-// at pack point p (x east, y north; dpx, dpy its change to the next pixel across and down), with pixels of `pix` m: the jumps' summed slope (dz/dx, dz/dy), 1 on built snow,
-// (fading in over PARK_FOOT), what the dye leaves of the snow's colour (1: no dye), the groomed lane's (0..1) and its line's direction (pack x, y: the
-// groomer drives the line, so its corduroy runs along it over the jumps too). JumpShape.Offset per jump, from its rows.
-void ParkAt(float2 p, float2 dpx, float2 dpy, float pix, out float2 slope, out float built, out float3 dye, out float lane, out float2 laneDir)
+// at pack point p (x east, y north; dpx, dpy its change to the next pixel across and down): the jumps' summed slope
+// (dz/dx, dz/dy), 1 on built snow (fading in over PARK_FOOT), what the dye leaves of the snow's colour (1: no dye), the
+// groomed lane's cover (0..1) and its line's direction (pack x, y: the groomer drives the line, so its corduroy runs along
+// it over the jumps too). JumpShape.Offset per jump, from its rows.
+void ParkAt(float2 p, float2 dpx, float2 dpy, out float2 slope, out float built, out float3 dye, out float lane, out float2 laneDir)
 {
     slope = 0.0; built = 0.0; dye = 1.0; lane = 0.0; laneDir = float2(0.0, 1.0);
     int n = (int)_ParkJumpCount;

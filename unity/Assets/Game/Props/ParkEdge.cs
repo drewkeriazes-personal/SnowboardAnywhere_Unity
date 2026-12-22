@@ -52,7 +52,7 @@ namespace SnowboardAnywhere.Game.Props
         readonly double[][] _line;
         readonly double _length;
 
-        /// <summary>`park`'s edge among the pack's features and the built jumps and jibs, or null for a park with no line or outline</summary>
+        /// <summary>`park`'s edge among the pack's features and the built jumps and jibs; null for one with no line or outline</summary>
         public static ParkEdge Plan(Park park, Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs) =>
             park.Outline.Length < 3 || LengthOf(park.Line) < GateDown + Exit ? null : new ParkEdge(park, features, jumps, jibs);
 
@@ -176,7 +176,8 @@ namespace SnowboardAnywhere.Game.Props
             foreach (var j in jibs)
             {
                 j.Local(p[0], p[1], out double s, out double t);
-                if (s > -JibShape.LaneLeadMin && s < j.PlanLength + JibShape.LaneTail && Math.Abs(t) < JibShape.LaneHalf + LaneClear) return true;
+                if (s > -JibShape.LaneLeadMin && s < j.PlanLength + JibShape.LaneTail
+                    && Math.Abs(t) < JibShape.LaneHalf + LaneClear) return true;
                 if (OnSnow(j, p)) return true;
             }
             return false;

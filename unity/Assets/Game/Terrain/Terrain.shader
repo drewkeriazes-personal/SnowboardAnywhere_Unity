@@ -232,7 +232,7 @@ Shader "SnowboardAnywhere/Terrain"
                 // TerrainEdits.Tilt); the rock and snow-holding tests keep the natural ground's, so a kicker is never a cliff
                 float3 ngN = ngW;
                 float2 parkG, parkDir; float3 dye; float parkBuilt, parkLane;
-                ParkAt(pxy, float2(dWpX.x, -dWpX.z), float2(dWpY.x, -dWpY.z), pixM, parkG, parkBuilt, dye, parkLane, parkDir);
+                ParkAt(pxy, float2(dWpX.x, -dWpX.z), float2(dWpY.x, -dWpY.z), parkG, parkBuilt, dye, parkLane, parkDir);
                 if (parkBuilt > 0.0)
                 {
                     float3 np = float3(ngW.x, -ngW.z, ngW.y); // pack frame

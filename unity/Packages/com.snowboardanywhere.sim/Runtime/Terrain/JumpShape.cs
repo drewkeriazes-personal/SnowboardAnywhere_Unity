@@ -206,7 +206,7 @@ namespace SnowboardAnywhere.Sim
             if (gap <= DropMark) DropMark = double.NaN; // he comes off the one above, not from a stop
         }
 
-        /// <summary>no <see cref="DropMark"/> where it would lie on another feature's snow (a line that starts under another's end)</summary>
+        /// <summary>no <see cref="DropMark"/> where it would lie on another feature's snow (a line may start under another's end)</summary>
         public void KeepMarkOff(IEnumerable<ITerrainEdit> features)
         {
             if (double.IsNaN(DropMark)) return;
@@ -216,15 +216,17 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// The straight glide (m of plan distance above the run-in) that brings a standing rider to `lip` m/s at the lip, by
-        /// the ride's own groomed snow and upright air drag: v^2 = (a / k)(1 - e^(-2kd)), then the kicker's climb. NaN when
-        /// this hill never gets him there.
+        /// The straight glide (m of plan distance above the run-in) that brings a standing rider to `lip` m/s over the ground
+        /// at the lip, by the ride's own groomed snow and upright air drag: down the hill v^2 = (a / k)(1 - e^(-2kd)), then
+        /// what the kicker costs, its climb and its drag. NaN when this hill never gets him there.
         /// </summary>
         double GlideTo(double lip)
         {
-            double t = HillDeg * D2R, a = G * Math.Sin(t) * Math.Cos(t) - new SnowState().drag0, k = Tuning.FeelBoard.Aero;
-            double climb = LipHeight - _tanHill * LipS, v2 = lip * lip + 2 * G * climb;
-            double share = v2 * k / a;
+            double hill = HillDeg * D2R, snow = new SnowState().drag0, k = Tuning.FeelBoard.Aero;
+            double a = G * Math.Sin(hill) * Math.Cos(hill) - snow, climb = LipHeight - _tanHill * LipS;
+            double atLip = lip / Math.Cos(Spec.LipDeg * D2R); // the rider's Speed is over the ground, the climb slows him along the snow
+            double v = Math.Sqrt((atLip * atLip + 2 * (G * climb + snow * LipS)) * Math.Exp(2 * k * LipS)) * Math.Cos(hill);
+            double share = v * v * k / a;
             return a > 0 && share < 1 ? -Math.Log(1 - share) / (2 * k) : double.NaN;
         }
 
@@ -270,7 +272,7 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public double BoostFrom(double px, double py, double x, double y)
         {
-            double dx = px - X, dy = py - Y, s = dx * _ux + dy * _uy, t = dx * _uy - dy * _ux;
+            Local(px, py, out double s, out double t);
             if (!(s > 0 && s <= LipS && Math.Abs(t) <= _kickerHalf + KickerShoulder * _kickerTan)) return 1;
             bool popped = px == x && py == y, over = (x - X) * _ux + (y - Y) * _uy > LipS;
             return popped || over ? 1 + (Spec.LipBoost - 1) * Smooth(s / LipS, out _) : 1;
