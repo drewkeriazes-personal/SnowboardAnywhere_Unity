@@ -17,8 +17,8 @@ namespace SnowboardAnywhere.Game.Trees.Tests
     /// <summary>
     /// The tree kit baked in the Editor (TreeKitBake, TreeKitImporter, TreeKitAssets): the committed bake is what the code
     /// bakes now (its GPU-rendered impostors to a tolerance), the game loads it with no CPU copy and no generator in the
-    /// player's assemblies, and TreeRenderer has it on the GPU at Init, keeps it across a re-Init, refuses a missing one
-    /// and says when the contract moved on. The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
+    /// player's assemblies, and TreeRenderer has it on the GPU at Init, keeps it across a re-Init, refuses a missing one,
+    /// says when the contract moved on and lets go of it once destroyed. The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
     /// </summary>
     public sealed class TreeKitAssetTests
     {
@@ -82,6 +82,39 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 Assert.AreEqual(2, gpu.Billboard.GetIndexCount(0) / 3, "the impostor is one quad");
             }
             finally { gpu.Dispose(); }
+        }
+
+        /// <summary>
+        /// Each 128 px view of the committed impostor albedo keeps its share of texels at the far shader's cut down the mips:
+        /// within 2% while a view is 8 px and up, within half a texel at 4 and 2 px, where it has 16 and 4 texels
+        /// (<see cref="CoverageMips"/>); a box filter loses up to 0.3 of a view's share by 2 px.
+        /// </summary>
+        [Test]
+        public void TheImpostorAlbedoMipsKeepEachViewsCoverage()
+        {
+            var a = KitFile.Read(
+                File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath))).ImpAlbedo;
+            int t0 = TreeKitGpu.Tile, cols = a.Width / t0, rows = a.Height / t0;
+            double Share(int m, int c, int r)
+            {
+                int w = Math.Max(1, a.Width >> m), t = t0 >> m, n = 0;
+                for (int y = r * t; y < (r + 1) * t; y++)
+                    for (int x = c * t; x < (c + 1) * t; x++) if (a.Mips[m][(y * w + x) * 4 + 3] >= TreeKitBake.FarCut) n++;
+                return (double)n / (t * t);
+            }
+            for (int m = 1; t0 >> m >= TreeKitBake.FarMinTile; m++)
+            {
+                int t = t0 >> m;
+                double tol = Math.Max(0.02, 0.5 / (t * t)), worst = 0;
+                for (int r = 0; r < rows; r++)
+                    for (int c = 0; c < cols; c++)
+                    {
+                        double d = Share(m, c, r) - Share(0, c, r);
+                        if (Math.Abs(d) > Math.Abs(worst)) worst = d;
+                        Assert.AreEqual(0, d, tol, $"species {r} view {c} at mip {m} ({t} px)");
+                    }
+                TestContext.WriteLine($"mip {m} ({t} px): worst view {worst:+0.000;-0.000}");
+            }
         }
 
         [Test]
@@ -152,6 +185,32 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             finally { Application.logMessageReceived -= Log; }
             Assert.IsFalse(lines.Any(l => l.StartsWith("[trees] kit")), "the kit is not built at load");
             Assert.IsTrue(lines.Any(l => l.StartsWith("[trees] generator")), "the generator's time is still logged");
+        }
+
+        /// <summary>
+        /// destroyed in edit mode, where OnDestroy does not run, the renderer lets go of the GPU at the next camera; it went on
+        /// drawing its forest into each later test's camera
+        /// </summary>
+        [Test]
+        public void ADestroyedRendererLetsGoAtTheNextCamera()
+        {
+            var dead = Renderer();
+            Object.DestroyImmediate(dead.gameObject);
+            trees = null;
+            var cam = new GameObject("camera").AddComponent<Camera>();
+            var rt = new RenderTexture(16, 16, 24);
+            try
+            {
+                cam.targetTexture = rt;
+                cam.Render();
+            }
+            finally
+            {
+                cam.targetTexture = null;
+                Object.DestroyImmediate(cam.gameObject);
+                Object.DestroyImmediate(rt);
+            }
+            Assert.IsFalse(dead.Ready, "the destroyed renderer still holds its kit on the GPU");
         }
 
         [Test]
