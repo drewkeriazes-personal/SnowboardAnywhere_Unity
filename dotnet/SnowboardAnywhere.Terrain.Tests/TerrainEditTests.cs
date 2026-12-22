@@ -107,7 +107,7 @@ namespace SnowboardAnywhere.Terrain.Tests
         }
 
         /// <summary>
-        /// The chunks under a jump go down to 25 cm beside the rider and no finer elsewhere, and their edges meet. Without
+        /// The chunks under a jump go down to 50 cm beside the rider and no finer elsewhere, and their edges meet. Without
         /// the jump, or under an edit the shader does not shape, 1 m is the finest.
         /// </summary>
         [Test]
@@ -123,7 +123,7 @@ namespace SnowboardAnywhere.Terrain.Tests
                 jump.PointAt(jump.LipS, out double lx, out double ly);
                 var block = new TerrainEdits(); block.Add(new Block(x - 20, y - 20, x + 20, y + 20, 3));
                 var jumps = new TerrainEdits(); jumps.Add(jump);
-                foreach (var (edits, want) in new[] { (null, 1.0), (block, 1.0), (jumps, 0.25), (null, 1.0) })
+                foreach (var (edits, want) in new[] { (null, 1.0), (block, 1.0), (jumps, 0.5), (null, 1.0) })
                 {
                     t.SetEdits(edits);
                     Terrains.Settle(t, lx, ly, 1.7, finishEachTick: true);

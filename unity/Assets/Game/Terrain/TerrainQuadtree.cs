@@ -52,11 +52,13 @@ namespace SnowboardAnywhere.Game.Terrain
     /// </summary>
     public sealed partial class TerrainQuadtree
     {
-        /// <summary>levels go into four bits of <see cref="Stitch"/>'s key: 15 is the most</summary>
-        public const int MaxLevel = 15, DefaultMaxBuilds = 24, DefaultMaxUploads = 24;
+        public const int MaxLevel = 14, DefaultMaxBuilds = 24, DefaultMaxUploads = 24;
         const double SplitK = 2.6;
-        /// <summary>the finest spacing under a park jump (m): the edges and the drop behind the lip are finer than 1 m cells hold</summary>
-        const double JumpRes = 0.25;
+        /// <summary>
+        /// the finest spacing under a park jump (m): 1 m cells leave teeth where its sides meet the hill, and 25 cm ones cost the
+        /// GPU twice as much again for little to see in the stills
+        /// </summary>
+        const double JumpRes = 0.5;
         const int EvictFrames = 600;
         const int RetryFrames = 120;
         const int N = ChunkMesh.N, Ring = ChunkMesh.Ring;
