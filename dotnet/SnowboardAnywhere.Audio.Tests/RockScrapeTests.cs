@@ -201,7 +201,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public double landingShock => 0;
             public double slopeDeg => 20;
             public double airTime => 0;
-            public double vz => 0;
+            public double vz { get; set; }
             public double crashed => 0;
             public string lastHit => "";
             public SurfaceInfo surface { get; } = new SurfaceInfo();

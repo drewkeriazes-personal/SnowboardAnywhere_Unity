@@ -141,7 +141,8 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             }
         }
 
-        void Reset()
+        /// <summary>back to silence: the filters and the tail forget what they heard</summary>
+        public void Reset()
         {
             _early.Clear(); _late.Clear();
             _shelf.Clear(); _wetL.Clear(); _wetR.Clear(); _aa1.Clear(); _aa2.Clear();

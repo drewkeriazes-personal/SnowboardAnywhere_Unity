@@ -95,6 +95,7 @@ namespace SnowboardAnywhere.Game.Audio
             if (Time.unscaledTime < nextBusyLog || _busyShare <= 0) return;
             nextBusyLog = Time.unscaledTime + BusyLogSeconds;
             Debug.Log($"[audio] ride sounds {_busyShare * 100:F2} % of a core, forest sound {(audio.Forest ? "on" : "off")}");
+            if (audio.synth.Faults > 0) Debug.LogWarning($"[audio] ride sounds not finite, silenced {audio.synth.Faults} times");
         }
 
         /// <summary>how often the player log gets the ride sounds' busy share (s)</summary>

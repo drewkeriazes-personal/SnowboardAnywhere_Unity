@@ -100,8 +100,12 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             return c;
         }
 
-        /// <summary>exponentialRampToValueAtTime from v0 to v1 over `dur` seconds, at `t` seconds in</summary>
-        public static double ExpRamp(double v0, double v1, double t, double dur) => t >= dur ? v1 : v0 * Math.Pow(v1 / v0, t / dur);
+        /// <summary>
+        /// exponentialRampToValueAtTime from v0 to v1 over `dur` seconds, at `t` seconds in. As the Web Audio spec has it,
+        /// ends of opposite sign or a start of 0 hold v0 until the end (the power would be NaN).
+        /// </summary>
+        public static double ExpRamp(double v0, double v1, double t, double dur) =>
+            t >= dur ? v1 : v0 * v1 > 0 ? v0 * Math.Pow(v1 / v0, t / dur) : v0;
 
         /// <summary>
         /// One oscillator sample at phase `ph` (cycles, 0..1) moving `dph` cycles a sample. Sine and triangle are exact;
