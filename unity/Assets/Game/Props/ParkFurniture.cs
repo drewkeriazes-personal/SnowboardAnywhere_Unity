@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Pack;
+using SnowboardAnywhere.Sim;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace SnowboardAnywhere.Game.Props
+{
+    /// <summary>
+    /// What stands in and round the parks: a size sign and two lip flags at each jump, a pair of padded posts with discs at each
+    /// rail and box, each park's <see cref="ParkEdge"/> of rope and net, and its entrance. Looks from photos: the red poles,
+    /// tagged rope and padded posts of Snowpark Kreischberg (Commons) and Sundance's park, the pink flags at a lip's corners
+    /// (Commons: Wintersports terrain park P1391), the red net at Terry Peak. Built once, still, and not solid. Each park is
+    /// two meshes (what casts a shadow, and the rope) in one material, and one see-through net.
+    /// </summary>
+    public sealed class ParkFurniture
+    {
+        const float PoleHigh = 1.5f, NetPoleHigh = 1.75f, PoleR = 0.025f, RopeR = 0.014f, RopeHigh = 1.25f, Sag = 0.14f;
+        const float NetHigh = 1.45f, NetFoot = 0.05f;
+        /// <summary>how deep posts go into the snow (m): the drawn ground can differ a little from the ridden one</summary>
+        const float Sink = 0.5f;
+        /// <summary>the rope's straight pieces a span, and its tags (m)</summary>
+        const int RopePieces = 4, Tags = 2;
+        const float TagW = 0.1f, TagH = 0.2f;
+        const float FlagHigh = 0.95f, FlagW = 0.36f, FlagH = 0.22f;
+        /// <summary>a size sign's panel, and how far it stands left of the kicker (m)</summary>
+        const float SignW = 0.8f, SignH = 1.2f, SignFoot = 1.1f;
+        const double SignAside = 2.2;
+        const float PadR = 0.14f, PadHigh = 1.3f, DiscR = 0.3f;
+        const double PadAside = 1.5;
+        const float GateHigh = 3.4f, GatePost = 0.24f, HeadH = 1.25f;
+
+        public readonly GameObject Root = new GameObject("park furniture");
+        readonly Func<double, double, double> _height;
+        readonly ParkPaintwork _paint;
+        readonly Material _net;
+
+        /// <summary>`height`: the ridden ground (pack metres), the parks' built snow included; NaN where there is none</summary>
+        public ParkFurniture(Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs, Func<double, double, double> height)
+        {
+            _height = height;
+            var edges = new List<ParkEdge>();
+            foreach (var park in features.Parks?.Parks ?? new List<Park>())
+                if (ParkEdge.Plan(park, features, jumps, jibs) is ParkEdge edge) edges.Add(edge);
+            _paint = new ParkPaintwork(jumps, edges);
+            var shader = Resources.Load<Shader>("ParkNet") ?? throw new MissingReferenceException("Resources/ParkNet.shader is missing");
+            _net = new Material(shader) { name = "park net" };
+            var signs = new SolidMesh();
+            foreach (var j in jumps) Jump(signs, j);
+            foreach (var j in jibs) Jib(signs, j);
+            if (jumps.Count + jibs.Count > 0) Part("park signs", signs, true);
+            foreach (var e in edges) Edge(e);
+        }
+
+        void Part(string name, SolidMesh mesh, bool shadows) =>
+            PropMaterial.Part(Root.transform, name, mesh.ToMesh(name), shadows, _paint.Material);
+
+        bool Ground(double x, double y, out Vector3 at)
+        {
+            double z = _height(x, y);
+            at = double.IsNaN(z) ? default : WorldFrame.ToUnity(x, y, z);
+            return !double.IsNaN(z);
+        }
+
+        /// <summary>the reader's right and the way he looks, for a rider heading `heading` (radians clockwise from north)</summary>
+        static (Vector3 right, Vector3 ahead) Facing(double heading) =>
+            (WorldFrame.Dir(Math.Cos(heading), -Math.Sin(heading), 0), WorldFrame.Dir(Math.Sin(heading), Math.Cos(heading), 0));
+
+        void Jump(SolidMesh m, JumpShape j)
+        {
+            var (right, ahead) = Facing(j.Heading);
+            double half = j.Spec.Width / 2;
+            foreach (int side in new[] { -1, 1 })
+            {
+                j.Point(j.LipS - 0.15, side * (half - 0.05), out double fx, out double fy);
+                if (!Ground(fx, fy, out var foot)) continue;
+                var top = foot + Vector3.up * FlagHigh;
+                m.Rod(foot - Vector3.up * Sink, top, 0.015f, 5, _paint.Pink.center, true);
+                m.TwoSided(side < 0 ? top - right * FlagW - Vector3.up * FlagH : top - Vector3.up * FlagH, right * FlagW, Vector3.up * FlagH, _paint.Pink);
+            }
+            j.Point(0, -(half + SignAside), out double x, out double y);
+            if (Ground(x, y, out var at)) Board(m, at, right, ahead, SignW, SignH, SignFoot, _paint.Sign(j), 1);
+        }
+
+        /// <summary>a panel facing the rider on one or two timber legs</summary>
+        void Board(SolidMesh m, Vector3 foot, Vector3 right, Vector3 ahead, float w, float h, float lift, Rect face, int legs)
+        {
+            for (int i = 0; i < legs; i++)
+            {
+                var at = foot + ahead * 0.06f + right * (legs == 1 ? 0 : (i - 0.5f) * (w - 0.2f));
+                float high = lift + h * 0.9f + Sink;
+                m.Box(at + Vector3.up * (high / 2 - Sink), right * 0.09f, Vector3.up * high, ahead * 0.09f, _paint.Timber, _paint.Timber);
+            }
+            m.Box(foot + Vector3.up * (lift + h / 2), right * w, Vector3.up * h, ahead * 0.03f, face, _paint.Grey);
+        }
+
+        void Jib(SolidMesh m, JibShape j)
+        {
+            var (right, ahead) = Facing(j.Heading);
+            foreach (int side in new[] { -1, 1 })
+            {
+                j.Point(0, side * (j.HalfTop + PadAside), out double x, out double y);
+                if (!Ground(x, y, out var foot)) continue;
+                var top = foot + Vector3.up * PadHigh;
+                m.Rod(foot - Vector3.up * Sink, top, PadR, 10, _paint.Pad.center, true);
+                m.Disc(top + Vector3.up * (DiscR - 0.05f), right, Vector3.up, ahead * 0.04f, DiscR, 20,
+                    j.Type == JibType.Rail ? _paint.RailDisc : _paint.BoxDisc, _paint.Pad.center);
+            }
+        }
+
+        void Edge(ParkEdge e)
+        {
+            SolidMesh poles = new SolidMesh(), rope = new SolidMesh();
+            var net = new NetMesh();
+            for (int i = 0; i < e.Spans.Count; i++)
+            {
+                var s = e.Spans[i];
+                if (!Ground(s.X0, s.Y0, out var a) || !Ground(s.X1, s.Y1, out var b)) continue;
+                Pole(poles, a, s.Net);
+                if (i + 1 == e.Spans.Count || e.Spans[i + 1].X0 != s.X1 || e.Spans[i + 1].Y0 != s.Y1) Pole(poles, b, s.Net); // the run's end
+                Span(rope, net, s, a, b);
+            }
+            Gate(poles, e);
+            Part("park edge " + e.Name, poles, true);
+            Part("park rope " + e.Name, rope, false);
+            if (net.Any) PropMaterial.Part(Root.transform, "park net " + e.Name, net.ToMesh("park net"), false, _net)
+                .GetComponent<MeshRenderer>().receiveShadows = false;
+        }
+
+        void Pole(SolidMesh m, Vector3 foot, bool net) =>
+            m.Rod(foot - Vector3.up * Sink, foot + Vector3.up * (net ? NetPoleHigh : PoleHigh), PoleR, 5, _paint.Red.center, true);
+
+        /// <summary>a span's rope, sagging, with its tags; or its net, following the snow between the poles</summary>
+        void Span(SolidMesh rope, NetMesh net, EdgeSpan s, Vector3 a, Vector3 b)
+        {
+            var along = b - a;
+            Vector3 prev = default;
+            for (int k = 0; k <= RopePieces; k++)
+            {
+                float u = (float)k / RopePieces;
+                var foot = Vector3.Lerp(a, b, u);
+                if (Ground(s.X0 + (s.X1 - s.X0) * u, s.Y0 + (s.Y1 - s.Y0) * u, out var snow)) foot.y = snow.y;
+                float over = Mathf.Lerp(a.y, b.y, u) + RopeHigh - Sag * 4 * u * (1 - u);
+                var at = new Vector3(foot.x, s.Net ? foot.y + NetHigh : Mathf.Max(over, foot.y + 0.4f), foot.z);
+                if (s.Net) net.Column(foot + Vector3.up * NetFoot, NetHigh - NetFoot, along.magnitude * u, k > 0);
+                if (k > 0) rope.Rod(prev, at, RopeR, 4, _paint.Rope.center);
+                prev = at;
+            }
+            if (s.Net) return;
+            var tag = along.normalized * TagW;
+            for (int k = 0; k < Tags; k++)
+            {
+                float u = (k + 0.5f) / Tags;
+                var at = Vector3.Lerp(a, b, u) + Vector3.up * (RopeHigh - Sag * 4 * u * (1 - u) - TagH);
+                rope.TwoSided(at, tag, Vector3.up * TagH, _paint.Rope);
+            }
+        }
+
+        /// <summary>two timber posts with the park's name between them, and the freestyle terrain board beside the opening</summary>
+        void Gate(SolidMesh m, ParkEdge e)
+        {
+            var (right, ahead) = Facing(e.GateHeading);
+            double c = Math.Cos(e.GateHeading), s = Math.Sin(e.GateHeading);
+            bool Beside(double t, out Vector3 at) => Ground(e.GateX + c * t, e.GateY - s * t, out at);
+            if (!Beside(-ParkEdge.GateHalf, out var left) || !Beside(ParkEdge.GateHalf, out var far)) return;
+            float head = Mathf.Max(left.y, far.y) + GateHigh, wide = (float)ParkEdge.GateHalf * 2;
+            foreach (var foot in new[] { left, far })
+            {
+                float high = head + HeadH + 0.15f - foot.y + Sink;
+                m.Box(foot + Vector3.up * (high / 2 - Sink), right * GatePost, Vector3.up * high, ahead * GatePost, _paint.Timber, _paint.Timber);
+            }
+            var middle = new Vector3((left.x + far.x) / 2, head + HeadH / 2, (left.z + far.z) / 2);
+            m.Box(middle, right * (wide - GatePost), Vector3.up * HeadH, ahead * 0.08f, _paint.Name(e), _paint.Timber);
+            if (Beside(-ParkEdge.GateHalf - 1.6, out var board)) Board(m, board - ahead * 0.6f, right, ahead, 1.2f, 1.8f, 0.7f, _paint.Freestyle, 2);
+        }
+
+        /// <summary>the net's strips: metres along it, up from its foot and its height, for ParkNet.shader's grid</summary>
+        sealed class NetMesh
+        {
+            readonly List<Vector3> _pos = new List<Vector3>(), _uv = new List<Vector3>();
+            readonly List<int> _tri = new List<int>();
+
+            public bool Any => _tri.Count > 0;
+
+            /// <summary>the net's edge `along` m from its span's start, joined to the one before it when `join`</summary>
+            public void Column(Vector3 foot, float high, float along, bool join)
+            {
+                int o = _pos.Count;
+                _pos.Add(foot); _pos.Add(foot + Vector3.up * high);
+                _uv.Add(new Vector3(along, 0, high)); _uv.Add(new Vector3(along, high, high));
+                if (join) _tri.AddRange(new[] { o - 2, o - 1, o, o, o - 1, o + 1 });
+            }
+
+            public Mesh ToMesh(string name)
+            {
+                var m = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
+                m.SetVertices(_pos); m.SetUVs(0, _uv); m.SetTriangles(_tri, 0);
+                m.RecalculateBounds();
+                return m;
+            }
+        }
+    }
+}

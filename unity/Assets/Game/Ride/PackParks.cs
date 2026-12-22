@@ -53,7 +53,42 @@ namespace SnowboardAnywhere.Game.Ride
                         above = built;
                     }
                 }
+            foreach (var j in parks._jumps)
+            {
+                j.KeepMarkOff(parks._jumps);
+                j.KeepMarkOff(parks._jibs);
+            }
             return parks;
+        }
+
+        /// <summary>how far round a park the finest heights are loaded before its features are laid (m): a jump's reach and more</summary>
+        const double GroundReach = 40;
+
+        /// <summary>
+        /// The finest height tiles under every park, now: they stream in round the rider, so without this the parks' snow,
+        /// rails and signs would be seated on the coarse set at load and float or sink once the fine one arrives.
+        /// </summary>
+        public static void LoadGround(HeightSet fine, ParksBlock block)
+        {
+            if (fine == null || block == null) return;
+            foreach (var park in block.Parks)
+            {
+                double x0 = double.PositiveInfinity, y0 = x0, x1 = double.NegativeInfinity, y1 = x1;
+                void Grow(double x, double y)
+                {
+                    x0 = Math.Min(x0, x - GroundReach); x1 = Math.Max(x1, x + GroundReach);
+                    y0 = Math.Min(y0, y - GroundReach); y1 = Math.Max(y1, y + GroundReach);
+                }
+                foreach (var p in park.Outline) Grow(p[0], p[1]);
+                foreach (var line in park.Lines)
+                    foreach (var f in line.Features) Grow(f.X, f.Y);
+                var m = fine.Meta;
+                int Tile(double at, double min, int tiles) => (int)Math.Max(0, Math.Min(tiles - 1, Math.Floor((at - min) / fine.Size)));
+                if (!(x1 > m.MinX && x0 < m.MaxX && y1 > m.MinY && y0 < m.MaxY)) continue; // no outline and nothing in it, or off the set
+                for (int ty = Tile(y0, m.MinY, m.TilesY); ty <= Tile(y1, m.MinY, m.TilesY); ty++)
+                    for (int tx = Tile(x0, m.MinX, m.TilesX); tx <= Tile(x1, m.MinX, m.TilesX); tx++)
+                        if (!fine.IsLoaded(tx, ty)) fine.LoadTile(tx, ty);
+            }
         }
 
         /// <summary>the jump of `f`, or null when it does not build</summary>
