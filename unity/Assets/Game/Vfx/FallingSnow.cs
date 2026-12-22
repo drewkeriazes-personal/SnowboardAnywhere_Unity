@@ -1,4 +1,5 @@
 using System;
+using SnowboardAnywhere.Game.Sky;
 using UnityEngine;
 
 namespace SnowboardAnywhere.Game.Vfx
@@ -42,7 +43,8 @@ namespace SnowboardAnywhere.Game.Vfx
         {
             if (Count == 0) return;
             Time += dt;
-            Wind = new Vector2(3 + 2.5f * Mathf.Sin(Time * 0.13f), -1.2f * Mathf.Sin(Time * 0.07f + 1));
+            var (east, north) = WindClock.Drift(Time);
+            Wind = new Vector2((float)east, (float)north);
         }
 
         public void Dispose() => Seeds.Release();
