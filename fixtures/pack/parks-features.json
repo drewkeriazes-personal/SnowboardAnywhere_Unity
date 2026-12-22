@@ -1,0 +1,37 @@
+{
+  "_note": "FEAT-816: a features.json in the shape of MapPacker DATA-018 (docs/pack-format.md > Terrain parks), by hand. The park's line runs due south from (100, 500), so a feature `at` d m down it and `offset` o m to the rider's right sits at (100 - o, 500 - d), heading 180. Its lineup follows Vail's Golden Peak layout (resorts/vail/parks.json). One feature has a type no pack writes.",
+  "runs": [],
+  "parks": {
+    "season": "2025-26",
+    "parks": [
+      {
+        "name": "Golden Peak Terrain Park", "osmId": 191547027, "size": "large", "width": 40,
+        "line": [[100, 500, 2900], [100, 100, 2800]],
+        "outline": [[120, 500], [120, 100], [80, 100], [80, 500]],
+        "lines": [
+          {"name": "Upper", "features": [
+            {"type": "jump", "size": "large", "at": 60, "offset": 0, "x": 100, "y": 440, "heading": 180},
+            {"type": "jump", "size": "medium", "at": 170, "offset": 0, "x": 100, "y": 330, "heading": 180}
+          ]},
+          {"name": "Small Features", "features": [
+            {"type": "jump", "size": "small", "at": 290, "offset": -6, "x": 106, "y": 210, "heading": 180},
+            {"type": "box", "kind": "flat-down", "length": 6, "at": 300, "offset": 8, "x": 92, "y": 200, "heading": 180},
+            {"type": "rail", "kind": "down-flat-down", "length": 12, "at": 340, "offset": -8, "x": 108, "y": 160, "heading": 180},
+            {"type": "tube", "kind": "flat", "length": 6, "at": 360, "offset": 0, "x": 100, "y": 140, "heading": 180}
+          ]}
+        ]
+      },
+      {
+        "name": "Snow Park", "osmId": 42, "width": 30,
+        "line": [[-300, 0, 2600], [-200, 0, 2580]],
+        "outline": [[-300, 15], [-200, 15], [-200, -15], [-300, -15]],
+        "lines": []
+      }
+    ],
+    "pipes": [
+      {"name": "Superpipe", "park": "Golden Peak Terrain Park", "at": 380, "offset": 0,
+       "line": [[100, 120], [100, -40]], "heading": 180, "wall": 6.7, "length": 160, "width": 19},
+      {"name": null, "osmId": 77, "park": null, "line": [[600, 900], [620, 760], [640, 700]], "heading": 161.6}
+    ]
+  }
+}
