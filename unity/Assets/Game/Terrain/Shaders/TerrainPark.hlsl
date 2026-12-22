@@ -31,6 +31,8 @@
 // the speed check's ticks: from the kicker's side out this far (m)
 #define TICK_FROM 0.4
 #define TICK_LONG 1.8
+// no mark on a run-in lies farther than this from the line (m): the widest kicker's half, its tick and a margin
+#define PARK_MARK_SIDE 7.0
 
 float4 _ParkJumps[PARK_MAX * PARK_ROWS];
 float _ParkJumpCount;
@@ -145,10 +147,14 @@ void ParkAt(float2 p, float2 dpx, float2 dpy, out float2 slope, out float built,
         float4 ln = _ParkJumps[r + 10]; // flare length; the lane's half width, from, to (m along)
         float2 d = p - o.xy;
         float s = dot(d, o.zw), t = d.x * o.w - d.y * o.z;
-        float4 mk = _ParkJumps[r + 11];
+        if (abs(t) >= max(ln.y, PARK_MARK_SIDE) || s >= ln.w) continue; // most pixels are off a feature's line: out first
         // a pixel's size along the line and across it: down a hill seen at a glancing angle they differ many times over
         float2 sp = float2(abs(dot(dpx, o.zw)) + abs(dot(dpy, o.zw)), abs(dpx.x * o.w - dpx.y * o.z) + abs(dpy.x * o.w - dpy.y * o.z));
-        if (s < 1.0 && abs(t) < 9.0) dye = min(dye, ParkMarks(mk, m.y, float2(s, t), sp));
+        [branch] if (s < 1.0 && abs(t) < PARK_MARK_SIDE)
+        {
+            float4 mk = _ParkJumps[r + 11];
+            [branch] if ((mk.w > 0.0 && s > mk.x - 1.0) || abs(s - mk.z) < 1.0) dye = min(dye, ParkMarks(mk, m.y, float2(s, t), sp));
+        }
         if (s <= ln.z || s >= ln.w || abs(t) >= ln.y) continue;
         float laneIn = min(min(s - ln.z, ln.w - s), ln.y - abs(t));
         float lk = smoothstep(0.0, PARK_LANE_EDGE, laneIn);
@@ -177,7 +183,10 @@ void ParkAt(float2 p, float2 dpx, float2 dpy, out float2 slope, out float built,
         built = max(built, fk);
         // the dye: a line across the lip's top with a short leg up the hill at each corner, and one across the knuckle
         float onTop = 1.0 - smoothstep(hw - 0.5 * sp.y, hw + 0.5 * sp.y, abs(t));
-        if (onTop <= 0.0) continue;
+        // the noise only where there is paint: most of a jump has none
+        float reach = dl.z * (1.0 + SPRAY_WANDER) + dl.z + SPRAY_OVER + sp.x;
+        bool painted = onTop > 0.0 && ((s > dl.x - dl.w - 0.3 - reach && s < dl.x + reach) || abs(s - dl.y) < reach);
+        [branch] if (!painted) continue;
         float2 st = float2(s, t);
         float mid = 1.0 - smoothstep(0.35, 0.8, abs(t) / hw);
         float2 lip = ParkSpray(s - dl.x + dl.z, dl.z, st, sp, sp.x), knuckle = ParkSpray(s - dl.y, dl.z, st, sp, sp.x);
