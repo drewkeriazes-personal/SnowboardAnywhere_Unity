@@ -9,9 +9,12 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
     /// <summary>
     /// Imports a baked tree kit (<see cref="KitFile"/>, written by <see cref="TreeKitBake"/>) as a <see cref="TreeKitAssets"/>
     /// with its textures and meshes as sub-assets, none of them readable, so a player keeps no CPU copy. The meshes turn
-    /// from the TS frame to Unity's here: z flipped (positions, normals, the core's lean) and the winding reversed.
+    /// from the TS frame to Unity's here: z flipped (positions, normals, the core's lean) and the winding reversed. The
+    /// textures go to the GPU as BC7, a quarter of RGBA32's bytes: every atlas carries three or four live channels (albedo
+    /// and its cut, the detail map's normal and translucency, the impostors' full normal and four snow masks), which BC5
+    /// (two) and BC4 (one) would drop.
     /// </summary>
-    [ScriptedImporter(1, "treekit")]
+    [ScriptedImporter(2, "treekit")]
     public sealed class TreeKitImporter : ScriptedImporter
     {
         public override void OnImportAsset(AssetImportContext ctx)
@@ -23,7 +26,13 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             kit.name = "TreeKit";
             ctx.AddObjectToAsset("kit", kit);
             ctx.SetMainObject(kit);
-            Texture2D Add(Texture2D t) { Unreadable(t); ctx.AddObjectToAsset(t.name, t); return t; }
+            Texture2D Add(Texture2D t)
+            {
+                Compress(ctx, t);
+                Unreadable(t);
+                ctx.AddObjectToAsset(t.name, t);
+                return t;
+            }
             kit.Atlas = Add(ToTexture(f.Atlas, "tree atlas", 4));
             kit.Detail = Add(ToTexture(f.Detail, "tree atlas detail", 4));
             kit.ImpAlbedo = Add(ToTexture(f.ImpAlbedo, "tree impostor albedo", 1));
@@ -64,6 +73,16 @@ namespace SnowboardAnywhere.Game.Trees.EditorTools
             for (int m = 0; m < img.Mips.Count; m++) t.SetPixelData(img.Mips[m], m);
             t.Apply(false, false);
             return t;
+        }
+
+        /// <summary>
+        /// BC7 over the texture's own mips, keeping its colour space. A texture the compressor leaves as it was is an
+        /// import error, and the kit still draws from the uncompressed one.
+        /// </summary>
+        static void Compress(AssetImportContext ctx, Texture2D t)
+        {
+            EditorUtility.CompressTexture(t, TextureFormat.BC7, TextureCompressionQuality.Normal);
+            if (t.format != TextureFormat.BC7) ctx.LogImportError($"{ctx.assetPath}: {t.name} stayed {t.format}, not BC7");
         }
 
         /// <summary>a kit mesh in Unity's frame: z flipped (positions, normals, the core's lean), winding reversed</summary>

@@ -9,6 +9,7 @@ using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -16,9 +17,10 @@ namespace SnowboardAnywhere.Game.Trees.Tests
 {
     /// <summary>
     /// The tree kit baked in the Editor (TreeKitBake, TreeKitImporter, TreeKitAssets): the committed bake is what the code
-    /// bakes now (its GPU-rendered impostors to a tolerance), the game loads it with no CPU copy and no generator in the
-    /// player's assemblies, and TreeRenderer has it on the GPU at Init, keeps it across a re-Init, refuses a missing one
-    /// and says when the contract moved on. The bake runs on the GPU; the renderer cases need packs/synth (SBA_PACKS; skipped without it).
+    /// bakes now (its GPU-rendered impostors to a tolerance), it imports as BC7 that reads back close to the file, the game
+    /// loads it with no CPU copy and no generator in the player's assemblies, and TreeRenderer has it on the GPU at Init,
+    /// keeps it across a re-Init, refuses a missing one and says when the contract moved on. The bake runs on the GPU; the
+    /// renderer cases need packs/synth (SBA_PACKS; skipped without it).
     /// </summary>
     public sealed class TreeKitAssetTests
     {
@@ -41,8 +43,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
             var species = ShippedContract.Value.Species;
             KitFile fresh = TreeKitBake.Bake(species);
             Assert.IsTrue(fresh.Write().SequenceEqual(TreeKitBake.Bake(species).Write()), "two bakes of the same code differ");
-            var committed = KitFile.Read(
-                File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
+            var committed = Committed();
             string stale = $"{TreeKitBake.AssetPath} is not what the code bakes: run Game > Trees > Bake tree kit and commit it";
             foreach (var (name, was, now) in new[]
             {
@@ -71,8 +72,7 @@ namespace SnowboardAnywhere.Game.Trees.Tests
         [Test]
         public void TheCommittedKitMeetsItsBudgets()
         {
-            var committed = KitFile.Read(
-                File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
+            var committed = Committed();
             Debug.Log(TreeKitBudget.Table(committed));
             Assert.That(TreeKitBudget.Breaks(committed), Is.Empty);
             var gpu = new TreeKitGpu(TreeKitAssets.Load());
@@ -82,6 +82,68 @@ namespace SnowboardAnywhere.Game.Trees.Tests
                 Assert.AreEqual(2, gpu.Billboard.GetIndexCount(0) / 3, "the impostor is one quad");
             }
             finally { gpu.Dispose(); }
+        }
+
+        static KitFile Committed() =>
+            KitFile.Read(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), TreeKitBake.AssetPath)));
+
+        /// <summary>each kit texture as imported, its file image, and the alpha cut its shaders test (none: -1)</summary>
+        static (string name, Texture2D tex, KitFile.Image file, double cut)[] Textures(TreeKitAssets kit, KitFile f) => new[]
+        {
+            ("card atlas", kit.Atlas, f.Atlas, 0.5), ("card detail", kit.Detail, f.Detail, -1.0),
+            ("impostor albedo", kit.ImpAlbedo, f.ImpAlbedo, 0.4), ("impostor normal", kit.ImpNormal, f.ImpNormal, -1.0),
+            ("impostor snow", kit.ImpSnow, f.ImpSnow, 0.4),
+        };
+
+        [Test]
+        public void TheKitImportsBlockCompressed()
+        {
+            long gpu = 0, raw = 0;
+            foreach (var (name, tex, file, _) in Textures(TreeKitAssets.Load(), Committed()))
+            {
+                Assert.AreEqual(file.Srgb ? GraphicsFormat.RGBA_BC7_SRGB : GraphicsFormat.RGBA_BC7_UNorm, tex.graphicsFormat, name);
+                Assert.AreEqual(file.Srgb, tex.isDataSRGB, $"{name} colour space");
+                Assert.AreEqual(file.Mips.Count, tex.mipmapCount, $"{name} keeps its mips");
+                gpu += (long)GraphicsFormatUtility.ComputeMipChainSize(tex.width, tex.height, tex.graphicsFormat, tex.mipmapCount);
+                raw += file.Mips.Sum(m => (long)m.Length);
+            }
+            Debug.Log($"[trees] kit textures {gpu / 1048576.0:F2} MiB on the GPU, {raw / 1048576.0:F2} MiB as RGBA32");
+            // BC7 is a byte a texel to RGBA32's four; the mips under 4 x 4 still take a whole block
+            Assert.LessOrEqual(gpu, raw / 4 * 1.01, "a quarter of RGBA32's bytes");
+        }
+
+        /// <summary>
+        /// BC7's mean error per channel, of 255, that a still does not show, and the shift in the share of texels over a
+        /// shader's alpha cut (the crowns' cover, and the clump canopy baked from the card atlas at its 0.5 cut)
+        /// </summary>
+        const double ChannelMeanTolerance = 3, CutShareTolerance = 0.01;
+
+        [Test]
+        public void TheCompressedKitLooksLikeItsFile()
+        {
+            foreach (var (name, tex, file, cut) in Textures(TreeKitAssets.Load(), Committed()))
+                for (int m = 0; m < 4; m++)
+                {
+                    byte[] want = file.Mips[m], got = TreeDump.Pixels(tex, file.Srgb, m);
+                    Assert.AreEqual(want.Length, got.Length, $"{name} mip {m} size");
+                    for (int c = 0; c < 4; c++)
+                    {
+                        double sum = 0;
+                        for (int i = c; i < want.Length; i += 4) sum += Math.Abs(want[i] - got[i]);
+                        double mean = sum / (want.Length / 4);
+                        Debug.Log($"[trees] {name} mip {m} {"rgba"[c]} mean error {mean:F2}");
+                        Assert.LessOrEqual(mean, ChannelMeanTolerance, $"{name} mip {m} channel {"rgba"[c]}");
+                    }
+                    if (cut >= 0)
+                        Assert.AreEqual(Share(want, cut), Share(got, cut), CutShareTolerance, $"{name} mip {m} texels over {cut}");
+                }
+        }
+
+        static double Share(byte[] rgba, double cut)
+        {
+            int over = 0;
+            for (int i = 3; i < rgba.Length; i += 4) if (rgba[i] >= cut * 255) over++;
+            return over / (rgba.Length / 4.0);
         }
 
         [Test]
