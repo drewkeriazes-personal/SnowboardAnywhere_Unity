@@ -15,7 +15,6 @@ from mac_signature import sha256  # noqa: E402
 VERSION, COMMIT = "0.2.2", "c371531167db4770c01c2226b2e6d11821dbaadd"
 README = "SnowboardAnywhere {version} (Unity build, from commit {commit})\r\n====\r\n"
 
-
 APP = f"SnowboardAnywhere-Unity-{VERSION}-mac/SnowboardAnywhere.app/Contents/"
 MAIN, DYLIB, DATA = APP + "MacOS/SnowboardAnywhere", APP + "Frameworks/UnityPlayer.dylib", APP + "Resources/Data/level0"
 INFO, SEALS = APP + "Info.plist", APP + "_CodeSignature/CodeResources"
@@ -51,11 +50,12 @@ def player(platform, version=VERSION, commit=COMMIT[:7], top=None):
     top = top or f"SnowboardAnywhere-Unity-{VERSION}-{platform}"
     files = {"README.txt": README.format(version=version, commit=commit).encode(), "THIRD-PARTY-NOTICES.txt": b"notices"}
     if platform == "win":
+        app = {}
         settings = b"\x00" * 9 + struct.pack("<i", len(version)) + version.encode() + b"\x00" * 3
         files.update({"SnowboardAnywhere.exe": b"MZ", "UnityPlayer.dll": b"MZ", "SnowboardAnywhere_Data/globalgamemanagers": settings})
     else:
-        return {f"{top}/{name}": data for name, data in files.items()} | mac_app(plistlib.dumps({"CFBundleShortVersionString": version}))
-    return {f"{top}/{name}": data for name, data in files.items()}
+        app = mac_app(plistlib.dumps({"CFBundleShortVersionString": version}))
+    return {f"{top}/{name}": data for name, data in files.items()} | app
 
 
 class CheckZipsTests(unittest.TestCase):
@@ -194,6 +194,9 @@ class CheckZipsTests(unittest.TestCase):
     def test_code_past_what_the_signature_covers(self):
         self.app("MacOS/SnowboardAnywhere has code its signature does not cover", main={"covers": 2 * PAGE})
         self.app("MacOS/SnowboardAnywhere was changed after it was signed", main={"pages": 0})
+        code = bytearray(player("mac")[MAIN])
+        struct.pack_into(">I", code, 2 * PAGE + 16 + 20 + 28, 4)  # the page count, one more than there are hashes
+        self.broken(MAIN, bytes(code), "MacOS/SnowboardAnywhere was changed after it was signed")
 
     def test_a_binary_that_does_not_seal_the_app(self):
         self.broken(MAIN, signed()[0], "leaves slots [1, 3] unsealed")
