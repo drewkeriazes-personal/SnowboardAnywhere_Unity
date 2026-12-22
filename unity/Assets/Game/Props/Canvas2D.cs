@@ -58,10 +58,13 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>fill a closed path (non-zero, sampled at pixel centres)</summary>
         public void FillPath(Color32 c, params Vector2[] p)
         {
-            for (int j = 0; j < H; j++)
+            float x0 = W, x1 = 0, y0 = H, y1 = 0; // only the path's own box: an atlas is mostly elsewhere
+            foreach (var v in p) { x0 = Math.Min(x0, v.x); x1 = Math.Max(x1, v.x); y0 = Math.Min(y0, v.y); y1 = Math.Max(y1, v.y); }
+            int iEnd = Math.Min(W, Mathf.CeilToInt(x1)), jEnd = Math.Min(H, Mathf.CeilToInt(y1));
+            for (int j = Math.Max(0, Mathf.FloorToInt(y0)); j < jEnd; j++)
             {
                 float y = j + 0.5f;
-                for (int i = 0; i < W; i++)
+                for (int i = Math.Max(0, Mathf.FloorToInt(x0)); i < iEnd; i++)
                 {
                     float x = i + 0.5f;
                     int wind = 0;

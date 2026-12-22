@@ -378,7 +378,7 @@ namespace SnowboardAnywhere.Sim
         /// posts every `step` m along the closed ring (the last span evened out); DetMath, as CourseBoundaryTests holds the
         /// posts to TS bit for bit
         /// </summary>
-        static double[] resample(double[] r, double step)
+        public static double[] resample(double[] r, double step)
         {
             int n = r.Length / 2;
             double L = 0;
