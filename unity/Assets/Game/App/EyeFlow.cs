@@ -221,7 +221,8 @@ namespace SnowboardAnywhere.Game.App
             return new ShotWeather
             {
                 Clouds = o.Cover ?? _settings.str("clouds") ?? "scattered",
-                Hour = tod is double h ? h : tod as string == "now" ? now.Hour + now.Minute / 60.0 : (double?)null,
+                // the hour on screen: a preset (Golden hour, Night) or a running day saves where the sun is now
+                Hour = tod as string == "now" ? now.Hour + now.Minute / 60.0 : _scene.Sky.Clock.FixedHour(DateTime.UtcNow),
                 Month = month >= 1 && month <= 12 ? month : 2,
                 NewSnow = _settings.str("newSnow"), SnowDay = _settings.str("snowDay"),
                 ValleyFog = _settings.on("valleyFog") || o.ValleyFog,

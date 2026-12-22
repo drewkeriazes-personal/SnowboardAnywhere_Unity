@@ -9,9 +9,10 @@ namespace SnowboardAnywhere.Game.Sky
     /// hemisphere fill, the sky-view table and <see cref="Atmo"/>, the shared atmosphere uniform the sky and fog read.
     /// Numbers are TS's (three.js units: a Lambert surface reflects albedo / pi times the light); Game/Sky/SkyRig.cs
     /// turns them into URP's. Directions in <see cref="Atmo"/> and <see cref="SunDirThree"/> are three.js world (x east,
-    /// y up, z south), as TS; <see cref="SunDirPack"/> is the same in pack axes.
+    /// y up, z south), as TS; <see cref="SunDirPack"/> is the same in pack axes. Past TS, the sun can go on down into a
+    /// moonlit night (SkyLight.Night.cs), and the sky-view table can be built on a worker while the sun moves.
     /// </summary>
-    public sealed class SkyLight
+    public sealed partial class SkyLight
     {
         /// <summary>FEAT-330: under a full canopy the sun keeps 1 - this, the sky fill 1 - CanopyHemi, cooler by CanopyCool</summary>
         public const double CanopySun = 0.65, CanopyHemi = 0.3;
@@ -40,6 +41,8 @@ namespace SnowboardAnywhere.Game.Sky
         public double Azimuth { get; private set; } = 160;
         public double Elevation { get; private set; } = 30;
         public readonly double[] SunDirThree = new double[3], SunDirPack = new double[3];
+        /// <summary>toward the main light: the sun's direction, or the moon's at night (<see cref="Night"/>)</summary>
+        public readonly double[] LightDirThree = new double[3], LightDirPack = new double[3];
         /// <summary>linear RGB, max 1 (TS env.sun.color), and intensity (three.js units, after the canopy)</summary>
         public readonly double[] SunColor = new double[3];
         public double SunIntensity;
@@ -70,6 +73,11 @@ namespace SnowboardAnywhere.Game.Sky
         public readonly double[] Deck = new double[4];
         public double CirrusOn;
         string lastKey = "";
+        readonly SkyViewJob job = new SkyViewJob();
+        /// <summary>build the sky-view table on a worker and swap it in when done (a moving sun); false builds it at once</summary>
+        public bool DeferSkyView;
+        /// <summary>the first exception a worker build threw (null while none has); the sky view stays on its last table</summary>
+        public Exception SkyViewFault => job.Fault;
         /// <summary>the sun's transmittance for the current aerosol density, rebuilt when the weather changes it</summary>
         TransmittanceTable transmittance;
         /// <summary>bumped whenever the sky-view table is rebuilt (the renderer re-uploads it)</summary>
@@ -83,7 +91,13 @@ namespace SnowboardAnywhere.Game.Sky
         }
 
         /// <summary>TS Environment.setSun: put the sun at an azimuth (clockwise from north) and elevation, in degrees</summary>
-        public void Set(double azimuthDeg, double elevationDeg)
+        public void Set(double azimuthDeg, double elevationDeg) => Set(azimuthDeg, elevationDeg, elevationDeg);
+
+        /// <summary>
+        /// The sun at <paramref name="elevationDeg"/> (TS's, floored at -5 by the clock) where it truly stands at
+        /// <paramref name="trueElevationDeg"/>: past -6 deg the night comes on (SkyLight.Night.cs)
+        /// </summary>
+        public void Set(double azimuthDeg, double elevationDeg, double trueElevationDeg)
         {
             Azimuth = azimuthDeg; Elevation = elevationDeg;
             double az = azimuthDeg * Math.PI / 180, el = Math.Max(-6, elevationDeg) * Math.PI / 180;
@@ -112,7 +126,11 @@ namespace SnowboardAnywhere.Game.Sky
                 HemiIntensity = 0.6 + 1.8 * up;
                 Rgb(HemiColor, 0.88, 0.9, 0.94);
             }
+            else ApplyGolden(elevationDeg);
             Shadow = Overcast && !Storm ? 0 : 1;
+            Array.Copy(SunDirThree, LightDirThree, 3); Array.Copy(SunDirPack, LightDirPack, 3);
+            Night = NightOf(trueElevationDeg);
+            if (Night > 0) ApplyNight(azimuthDeg, trueElevationDeg);
             BaseSun = SunIntensity; BaseHemi = HemiIntensity;
             Array.Copy(HemiColor, BaseHemiColor, 3);
             ApplyCanopy();
@@ -142,42 +160,32 @@ namespace SnowboardAnywhere.Game.Sky
             if (transmittance == null || transmittance.Mie != air.mie) transmittance = new TransmittanceTable(air.mie);
             double sunEl = elDeg * Math.PI / 180;
             Atmo[4] = (float)SunDirThree[0]; Atmo[5] = (float)SunDirThree[1]; Atmo[6] = (float)SunDirThree[2];
-            // colour grade before tone mapping: a high sun gets more saturation and a slight cobalt tint
-            double sat = 1 + 0.9 * w, tr = 1 - 0.22 * w, tg = 1 - 0.08 * w, tb = 1 + 0.06 * w;
-            void Grade(double[] L)
-            {
-                double l = Lum(L[0], L[1], L[2]);
-                L[0] = Math.Max(0, l + (L[0] - l) * sat) * tr * SunE;
-                L[1] = Math.Max(0, l + (L[1] - l) * sat) * tg * SunE;
-                L[2] = Math.Max(0, l + (L[2] - l) * sat) * tb * SunE;
-            }
-
             string key = elDeg.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "|" + air.mie.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var L3 = new double[3];
             if (key != lastKey)
             {
                 lastKey = key;
-                Scattering.BuildSkyView(ViewerAlt, sunEl, 1, air, transmittance, lutData);
-                for (int i = 0; i < Scattering.SkyW * Scattering.SkyH; i++)
+                if (DeferSkyView) job.Want(ViewerAlt, elDeg, air, transmittance);
+                else
                 {
-                    L3[0] = lutData[i * 4]; L3[1] = lutData[i * 4 + 1]; L3[2] = lutData[i * 4 + 2];
-                    Grade(L3);
-                    SkyView[i * 4] = (float)L3[0]; SkyView[i * 4 + 1] = (float)L3[1]; SkyView[i * 4 + 2] = (float)L3[2]; SkyView[i * 4 + 3] = 1;
+                    job.Cancel(); // a table built for an older sun must not land over this one
+                    GradedSkyView(ViewerAlt, elDeg, air, transmittance, lutData, SkyView);
+                    SkyViewVersion++;
                 }
-                SkyViewVersion++;
                 var T = transmittance.Sample(ViewerAlt, Math.Sin(sunEl), new double[3]);
                 double m = Math.Max(Math.Max(T[0], T[1]), Math.Max(T[2], 1e-6));
                 Rgb(AtmoSunColor, T[0] / m, T[1] / m, T[2] / m);
                 // the disc: bright enough to clip to white at noon, reddened through the air near the horizon
                 Rgb(SunDisc, T[0] * SunE * 40, T[1] * SunE * 40, T[2] * SunE * 40);
             }
+            PumpSkyView();
 
             // horizon ring (display, at this exposure) for the fog and the sky's horizon blend
             var D = new double[3];
             for (int i = 0; i < 5; i++)
             {
                 Scattering.SkyRadiance(ViewerAlt, 0, Az[i], sunEl, L3, air, transmittance);
-                Grade(L3);
+                Grade(L3, w);
                 if (i == 2) Array.Copy(L3, HazeLinear, 3);
                 Scattering.ToDisplay(L3, Exposure, D);
                 if (Storm) Array.Copy(StormColor, D, 3);
@@ -214,6 +222,45 @@ namespace SnowboardAnywhere.Game.Sky
             // morning valley fog: a layer a hundred metres deep that burns off as the sun climbs
             double fog = ValleyFog ? 0.15 + 0.85 * (1 - Geom2D.SmoothStep(elDeg, 8, 40)) : 0;
             Atmo[32] = (float)(fog / 500); Atmo[33] = (float)(1 / 100.0); Atmo[34] = (float)(ValleyY + 150);
+        }
+
+        /// <summary>
+        /// Take a sky-view table the worker has finished, and start the newest one wanted; true when the table changed.
+        /// Call once a frame while the sun moves (each Set calls it too).
+        /// </summary>
+        public bool PumpSkyView()
+        {
+            if (!job.TryTake(SkyView)) return false;
+            SkyViewVersion++;
+            return true;
+        }
+
+        /// <summary>
+        /// The graded sky-view table for a sun at <paramref name="elDeg"/> into <paramref name="table"/> (renderer units
+        /// before exposure); <paramref name="lut"/> is scratch. Pure, so the worker can run it.
+        /// </summary>
+        internal static void GradedSkyView(double viewerAlt, double elDeg, Air air, TransmittanceTable trans, float[] lut, float[] table)
+        {
+            double w = Clamp01(elDeg / 40);
+            Scattering.BuildSkyView(viewerAlt, elDeg * Math.PI / 180, 1, air, trans, lut);
+            var L3 = new double[3];
+            for (int i = 0; i < Scattering.SkyW * Scattering.SkyH; i++)
+            {
+                L3[0] = lut[i * 4]; L3[1] = lut[i * 4 + 1]; L3[2] = lut[i * 4 + 2];
+                Grade(L3, w);
+                table[i * 4] = (float)L3[0]; table[i * 4 + 1] = (float)L3[1]; table[i * 4 + 2] = (float)L3[2]; table[i * 4 + 3] = 1;
+            }
+        }
+
+        /// <summary>the colour grade before tone mapping: a high sun (w 1 at 40 deg) gets more saturation and a slight
+        /// cobalt tint; scaled to renderer units</summary>
+        static void Grade(double[] L, double w)
+        {
+            double sat = 1 + 0.9 * w, tr = 1 - 0.22 * w, tg = 1 - 0.08 * w, tb = 1 + 0.06 * w;
+            double l = Lum(L[0], L[1], L[2]);
+            L[0] = Math.Max(0, l + (L[0] - l) * sat) * tr * SunE;
+            L[1] = Math.Max(0, l + (L[1] - l) * sat) * tg * SunE;
+            L[2] = Math.Max(0, l + (L[2] - l) * sat) * tb * SunE;
         }
 
         /// <summary>lift a colour's weaker channels toward its brightest until its saturation is at most max (TS capTint)</summary>

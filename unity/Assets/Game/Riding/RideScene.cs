@@ -540,6 +540,7 @@ namespace SnowboardAnywhere.Game.Riding
             // FEAT-155: third person only
             if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
             else TreeFade.Off();
+            DayFrame(view, dt);
             // FEAT-330: the light under the canopy where the viewer is
             Sky.Light.SetCanopy(Trees.Canopy);
             Sky.Apply();

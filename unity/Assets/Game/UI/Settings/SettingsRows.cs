@@ -74,6 +74,9 @@ namespace SnowboardAnywhere.Game.UI
             ("clear", "Clear", "night", "#dfe7ea"), ("off", "Off", "no lens", "#ff8a00"),
         };
 
+        /// <summary>the Time of day presets solved from the resort's sun (SkyClock.Preset)</summary>
+        public const string GoldenHour = "golden", Night = "night";
+
         // ---------------------------------------------------------------- row makers
         static Func<Settings, string> D(string s) => _ => s;
         static Opt[] O(params (object v, string l)[] o) => o.Select(x => new Opt(x.v, x.l)).ToArray();
@@ -306,8 +309,12 @@ namespace SnowboardAnywhere.Game.UI
                 Pick("newSnow", "New snow", O(("none", "None"), ("dusting", "Dusting"), ("6in", "6 in"), ("powder", "Powder day")), "How much new snow covers the rock at the start. A storm adds more as it falls."),
             } },
             new Section { cat = "conditions", title = "Time", rows = new[] {
-                Pick("timeOfDay", "Time of day", O(("pack", "Resort default"), ("now", "Now (real time)"), (7.0, "7 am"), (9.0, "9 am"), (11.0, "11 am"), (13.0, "1 pm"), (15.0, "3 pm"), (16.5, "4:30 pm"), (17.5, "5:30 pm")),
-                    "Where the sun is. Now uses the real clock at the resort.").With(r => r.what = "timeOfDay"),
+                Pick("timeOfDay", "Time of day", O(("pack", "Resort default"), ("now", "Now (real time)"), (7.0, "7 am"), (8.5, "First chair, 8:30 am"), (9.0, "9 am"),
+                        (11.0, "11 am"), (12.5, "Midday, 12:30 pm"), (13.0, "1 pm"), (15.0, "3 pm"), (16.5, "4:30 pm"), (17.5, "5:30 pm"), (GoldenHour, "Golden hour"), (Night, "Night")),
+                    "Where the sun is, or where the day starts when the clock runs. Golden hour and Night follow the resort's sunset in the month. Now uses the real clock at the resort.").With(r => r.what = "timeOfDay"),
+                Pick("dayClock", "Clock", O((0.0, "Stopped"), (1.0, "Real time"), (12.0, "1 hour per 5 min"), (60.0, "1 hour per minute")),
+                    "How fast the day passes while you ride: the sun, the shadows, the sky and the snow move with it. Stopped holds the sun where Time of day puts it. Now (real time) always follows the real clock.")
+                    .With(r => r.get = s => s["dayClock"] is double v ? v : 0.0), // not in TS's defaults: a save without it is Stopped
                 Pick("month", "Month", O((12.0, "December"), (1.0, "January"), (2.0, "February"), (3.0, "March"), (4.0, "April"), (7.0, "July")), "The season, for the height of the sun at a fixed hour."),
             } },
 

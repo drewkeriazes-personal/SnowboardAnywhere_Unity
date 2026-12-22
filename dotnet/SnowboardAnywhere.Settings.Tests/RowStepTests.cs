@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Settings.Tests
             var s = S();
             s["timeOfDay"] = 12.0; // a saved hour the list does not have
             Assert.AreEqual("pack", Step(R("timeOfDay"), s, 1, StepRule.Adjust));
-            Assert.AreEqual(17.5, Step(R("timeOfDay"), s, -1, StepRule.Adjust), "Settings: left goes to the last");
+            Assert.AreEqual(SettingsRows.Night, Step(R("timeOfDay"), s, -1, StepRule.Adjust), "Settings: left goes to the last");
             Assert.AreEqual("pack", Step(R("timeOfDay"), s, -1, StepRule.Nudge), "the pause menu: left lands on the first");
             Assert.AreEqual("pack", Step(R("timeOfDay"), s, 1, StepRule.Nudge));
             Assert.AreEqual("pack", Step(R("timeOfDay"), s, 1, StepRule.Cycle));

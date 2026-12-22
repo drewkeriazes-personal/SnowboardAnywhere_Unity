@@ -52,6 +52,7 @@ Shader "SnowboardAnywhere/Terrain"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Assets/Game/Snow/SnowDeform.hlsl"
+        #include "Assets/Game/Trees/Shaders/ForestBare.hlsl"
         #include "Shaders/TerrainLift.hlsl"
         CBUFFER_START(UnityPerMaterial)
             float _LevelTint, _HideSkirts;
@@ -122,11 +123,19 @@ Shader "SnowboardAnywhere/Terrain"
             #define FOREST_HI 0.45
             #define FOREST_DRAWN 0.7
             #define FOREST_DRAWN_FAR 0.92
-            #define CANOPY_SUN 0.22
+            #define CANOPY_SUN lerp(0.22, BARE_SUN, _ForestBare)
             #define TIMBER_MIX 0.97
             #define COVER_NEAR 300.0
             #define COVER_FULL 600.0
             #define TREE_ASPECT 2.5
+            // a leafless stand (_ForestBare 1): a round crown's side over its plan area, (1 - crown base) / (2 crown ratio) for
+            // bare hardwood; its crowns let most of the snow show through (BARE_OPACITY), and the sun reaches its twigs;
+            // grey-brown twigs (the kit's hardwood twig range, Species.cs, linear) over the snow they never hide whole
+            #define BARE_ASPECT 1.2
+            #define BARE_SUN 0.8
+            #define BARE_SNOW 0.4
+            #define BARE_DARK float3(0.147, 0.117, 0.094)
+            #define BARE_LIGHT float3(0.227, 0.184, 0.144)
             #define CORD_FREQ 3.3
             #define PASS_W 4.2
             // a park lane's corduroy: the finisher's fine ribs, about 7 cm apart and shallow, so they read up close and in low sun
@@ -364,8 +373,9 @@ Shader "SnowboardAnywhere/Terrain"
                 // past the drawn trees the clump impostors carry the canopy, inside the pack's trees or not
                 float4 cb = _TerrainClump;
                 if (cb.w > 0.5) rho = lerp(rho, cb.z, smoothstep(cb.x - cb.y, cb.x + cb.y, dist) * drawnK);
-                float sK = min(forestK, 0.999);
-                float seen = 1.0 - pow(max((1.0 - sK) / (1.0 - rho * sK), 1e-6), (1.0 + TREE_ASPECT * sqrt(1.0 - viewMu * viewMu)) / viewMu);
+                float sK = min(forestK, 0.999) * lerp(1.0, BARE_OPACITY, _ForestBare);
+                float aspect = lerp(TREE_ASPECT, BARE_ASPECT, _ForestBare);
+                float seen = 1.0 - pow(max((1.0 - sK) / (1.0 - rho * sK), 1e-6), (1.0 + aspect * sqrt(1.0 - viewMu * viewMu)) / viewMu);
                 float fd = (1.0 - treeHere * drawnK) * seen;
                 // conifer canopy in sun is dark; crowns (about 6 m) texture it while a pixel is smaller than one
                 [branch] if (fd > 0.001) // FEAT-431: none of it where the ground shows no forest
@@ -377,7 +387,9 @@ Shader "SnowboardAnywhere/Terrain"
                         crown = crownK > 0.0 ? vnoise(wp * 0.17) * 0.65 + vnoise(wp * 0.47 + 2.3) * 0.35 : 0.5;
                         stand = vnoise(wp * 0.007 + 5.1);
                     }
-                    float3 timber = lerp(float3(0.016, 0.034, 0.036), float3(0.04, 0.07, 0.066), lerp(0.4, crown, crownK) * 0.75 + stand * 0.25);
+                    float tone = lerp(0.4, crown, crownK) * 0.75 + stand * 0.25;
+                    float3 timber = lerp(lerp(float3(0.016, 0.034, 0.036), float3(0.04, 0.07, 0.066), tone),
+                        lerp(lerp(BARE_DARK, BARE_LIGHT, tone), snow, BARE_SNOW), _ForestBare);
                     timber = lerp(timber, snow * 0.8, smoothstep(0.62, 0.9, crown) * crownK * 0.6);
                     base = lerp(base, timber, fd * TIMBER_MIX);
                 }
@@ -451,7 +463,7 @@ Shader "SnowboardAnywhere/Terrain"
                 // baked sky visibility (a contrast curve, faded out by 5 km as TS's per-vertex ao) and shade under the canopy
                 float sky = 1.0;
                 TERM_BRANCH if (TERM_ON(TERM_SKY_VISIBILITY)) sky = skyVisibility(pxy, dist);
-                float aoT = sky * (1.0 - 0.28 * forestV * (1.0 - fd));
+                float aoT = sky * (1.0 - 0.28 * lerp(1.0, BARE_OPACITY, _ForestBare) * forestV * (1.0 - fd));
 
                 // lighting (Unity frame): sun with wrap and subsurface on snow (FEAT-047), GGX sheen, glints; hemisphere fill
                 float3 n = float3(nn.x, nn.y, -nn.z), v = normalize(_WorldSpaceCameraPos - i.ws);
