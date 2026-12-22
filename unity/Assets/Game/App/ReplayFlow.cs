@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Game.App
 
         public void OpenViewer()
         {
-            Viewer.Open(Recording, _settings["timeOfDay"] is double h ? h : (double?)null);
+            Viewer.Open(Recording, _scene.Sky.Clock.FixedHour(DateTime.UtcNow)); // the day as it stands, the running clock included
             ViewerOpen = true;
             _trackside.Reset();
             _scene.CameraOverride = Trackside;

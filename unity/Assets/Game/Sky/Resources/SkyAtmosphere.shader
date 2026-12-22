@@ -5,6 +5,7 @@
 // _SA_Atmo is TS's uAtmo (SkyLight.Atmo) with the sun direction in Unity world; its heights are pack z (TS three.js y).
 // U-57: the weather on the sky as TS's sky dome draws it (the overcast deck, cirrus and contrails, the storm dome's flat
 // grey), and the cumulus from SkyClouds.shader composited over sky pixels as TS's cloud dome does.
+// Past TS: the night (SkyLight.Night.cs). The sky blends to a dark gradient, with a full moon's disc and the stars.
 Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
 {
     SubShader
@@ -37,6 +38,10 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
             float4 _SA_Deck;    // overcast: the deck's horizon grey (display), w 1 when on
             float4 _SA_Weather; // x cirrus on, y storm on, z cumulus on
             TEXTURE2D(_SA_Clouds); // SkyClouds.shader's half-resolution march, premultiplied linear
+            float4 _SA_Night;        // x how far into the night (0..1), y the stars' strength
+            float4 _SA_NightZenith;  // the night sky's radiance overhead and at the horizon (before exposure)
+            float4 _SA_NightHorizon;
+            float4 _SA_Moon;         // xyz toward the moon (Unity world), w the night
 
             // TS Atmosphere.ts cHash / cNoise / cFbm
             float CHash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -92,6 +97,19 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 return col * T + inscat * (1.0 - T);
             }
 
+            // stars: one in about 30 cells of a 0.4 deg grid on the dome, most faint, a soft dot a pixel or two across;
+            // thinned by the air toward the horizon
+            float Stars(float3 rd)
+            {
+                float3 q = rd * 150.0, c = floor(q);
+                float h = frac(sin(dot(c, float3(127.1, 311.7, 74.7))) * 43758.5453);
+                if (h < 0.967) return 0.0;
+                float3 o = frac(c * float3(0.1031, 0.1030, 0.0973) + h * 19.19) * 0.6 + 0.2; // the star inside its cell
+                float d = length(q - c - o);
+                float mag = pow(frac(h * 911.7), 6.0);
+                return smoothstep(0.16, 0.02, d) * (0.15 + 0.85 * mag) * smoothstep(0.02, 0.25, rd.y);
+            }
+
             float3 Sky(float3 rd, float2 pixel)
             {
                 if (_SA_Weather.y > 0.5) return _SA_Atmo[9].rgb; // the storm dome: the fog's grey, past the short far plane
@@ -102,6 +120,17 @@ Shader "Hidden/SnowboardAnywhere/SkyAtmosphere"
                 float c = (length(h) > 1e-5 && length(sh) > 1e-5) ? dot(normalize(h), normalize(sh)) : 0.0;
                 float3 L = SAMPLE_TEXTURE2D_LOD(_SA_SkyView, sampler_SA_SkyView, float2(acos(clamp(c, -1.0, 1.0)) / 3.14159265, v), 0).rgb;
                 float disc = smoothstep(0.99996387, 0.99997408, dot(rd, s)) * step(-0.01, rd.y); // cos 0.0085, cos 0.0072
+                float night = _SA_Night.x;
+                if (night > 0.0)
+                {
+                    float up = saturate(rd.y);
+                    L = lerp(L, lerp(_SA_NightHorizon.rgb, _SA_NightZenith.rgb, sqrt(up)), night);
+                    // the full moon: the sun's size, a cool white, with a faint glow round it
+                    float m = dot(rd, _SA_Moon.xyz);
+                    L += night * step(-0.01, rd.y) * (smoothstep(0.99996387, 0.99997408, m) * float3(3.0, 3.2, 3.6)
+                        + pow(saturate(m), 400.0) * float3(0.03, 0.04, 0.06));
+                    L += _SA_Night.y * Stars(rd) * float3(0.9, 0.95, 1.0);
+                }
                 float3 d = AtmoDisplay(L + _SA_SunDisc.rgb * disc);
                 // at and below the horizon: exactly the colour the terrain fog converges to in this azimuth
                 float k = exp(-max(rd.y, 0.0) * 30.0) * (1.0 - disc);

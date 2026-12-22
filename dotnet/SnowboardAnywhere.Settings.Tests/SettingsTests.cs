@@ -27,7 +27,9 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.v1Look" };
+            "outfit.v1Look", "dayClock" };
+        /// <summary>TS rows Unity grows on purpose: Time of day keeps every TS hour and adds the day's presets (FEAT-535)</summary>
+        static readonly string[] Grown = { "timeOfDay" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
         /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
@@ -163,7 +165,7 @@ namespace SnowboardAnywhere.Settings.Tests
                 Assert.AreEqual(Js(t.GetProperty("what")), r.what, at);
                 Assert.AreEqual(t.GetProperty("held").GetBoolean(), r.held, at);
                 Assert.AreEqual(t.GetProperty("external").GetBoolean(), r.external, at);
-                if (!OwnDesc.Contains(r.id)) Assert.AreEqual(t.GetProperty("desc").GetString(), r.desc(s), at);
+                if (!OwnDesc.Contains(r.id) && !Grown.Contains(r.id)) Assert.AreEqual(t.GetProperty("desc").GetString(), r.desc(s), at);
                 Assert.AreEqual(Js(t.GetProperty("cost")), r.cost, at);
                 Assert.AreEqual(Js(t.GetProperty("note")), r.note?.Invoke(s), at);
                 Assert.AreEqual(Js(t.GetProperty("presets")), SettingsRows.PresetLine(r, s), at);
@@ -172,7 +174,10 @@ namespace SnowboardAnywhere.Settings.Tests
                     object v = r.get(s);
                     Assert.AreEqual(value.GetString(), v is Dictionary<string, object> || v is List<object> ? JsonOut.value(v) : SettingsRows.Str(v), at);
                 }
-                if (t.TryGetProperty("opts", out var opts))
+                if (t.TryGetProperty("opts", out var opts) && Grown.Contains(r.id))
+                    Assert.That(opts.EnumerateArray().Select(o => (JsStr(o[0]), o[1].GetString())).ToArray(),
+                        Is.SubsetOf(r.opts(s).Select(o => (SettingsRows.Str(o.v), o.label)).ToArray()), at + ": every TS option kept");
+                else if (t.TryGetProperty("opts", out opts))
                     Assert.AreEqual(opts.EnumerateArray().Select(o => (JsStr(o[0]), o[1].GetString())).ToArray(), r.opts(s).Select(o => (SettingsRows.Str(o.v), o.label)).ToArray(), at);
                 else Assert.IsNull(r.opts, at);
                 if (r.kind == RowKind.slider)

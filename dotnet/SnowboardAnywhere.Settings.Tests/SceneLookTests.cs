@@ -138,6 +138,24 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [Test]
+        public void PresetsAndTheClocksSpeed()
+        {
+            var s = S();
+            Assert.AreEqual((SkyClock.Preset.None, 0.0), (SceneLook.Of(s, None, null).Preset, SceneLook.Of(s, None, null).ClockSpeed), "a save without the clock: stopped");
+            s["timeOfDay"] = Game.UI.SettingsRows.GoldenHour;
+            var l = SceneLook.Of(s, None, null);
+            Assert.AreEqual((SkyClock.Mode.Hour, (double?)null, SkyClock.Preset.GoldenHour), (l.Clock, l.Hour, l.Preset));
+            s["timeOfDay"] = Game.UI.SettingsRows.Night;
+            Assert.AreEqual(SkyClock.Preset.Night, SceneLook.Of(s, None, null).Preset);
+            s["dayClock"] = 12.0;
+            Assert.AreEqual(12.0, SceneLook.Of(s, None, null).ClockSpeed);
+            s["dayClock"] = double.NaN;
+            Assert.AreEqual(0.0, SceneLook.Of(s, None, null).ClockSpeed, "NaN: stopped");
+            s["dayClock"] = -5.0;
+            Assert.AreEqual(0.0, SceneLook.Of(s, None, null).ClockSpeed, "below 0: stopped");
+        }
+
+        [Test]
         public void MonthOutsideTheYearIsFebruary()
         {
             var s = S();
