@@ -210,7 +210,7 @@ namespace SnowboardAnywhere.Sim.Tests
             for (int i = 0; i < 1200 && double.IsNaN(big); i++)
             {
                 r.Update(DT, new Input { Steer = r.OnGround ? 0 : 1 });
-                if (!r.OnGround && r.AirTime <= Tuning.LateOpen) hop = r.Spin;
+                if (!r.OnGround && r.AirTime <= 0.6) hop = r.Spin;
                 if (!r.OnGround && r.AirTime >= 1.5) big = r.Spin;
             }
             Assert.That(hop, Is.EqualTo(0), "a hop's worth of air holds its line");
