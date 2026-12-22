@@ -1,0 +1,23 @@
+# Temporary, removed before the PR is ready: Apple's codesign and check_zips.py on the same zips.
+name: Tmp 788 mac signature
+on:
+  push:
+    branches: [issue-788-office]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: The published zip and broken copies of it
+        run: |
+          curl -sSfLO https://github.com/${{ github.repository }}/releases/download/0.3.31/SnowboardAnywhere-Unity-0.3.31-mac.zip
+          python3 tools/release/tmp_788.py SnowboardAnywhere-Unity-0.3.31-mac.zip 36283d803ba37c21595c226af57a93925f3b5d4c
