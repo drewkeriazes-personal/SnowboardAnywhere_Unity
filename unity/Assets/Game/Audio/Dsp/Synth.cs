@@ -59,6 +59,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         readonly float[] self = new float[QUANTUM], send = new float[QUANTUM], left = new float[QUANTUM], right = new float[QUANTUM];
         int noisePos;
         double rumblePh, liftPh;
+        volatile int _faults;
+        /// <summary>quanta with a param or a sample that was not finite; anything but 0 is a bug in a sound (any thread)</summary>
+        public int Faults => _faults;
 
         /// <summary>builds the buffers drawing `random` in TS's order: the noise, the fine and coarse click trains, then each scrape's start offset</summary>
         public Synth(double sampleRate, Func<double> random)
@@ -122,14 +125,15 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
         void Quantum(int n)
         {
-            Array.Copy(p, q, PARAMS); // k-rate: the values as they stood at the quantum's start
+            int bad = WebAudio.TakeParams(p, q); // k-rate: the values as they stood at the quantum's start
             for (int i = 0; i < LAYERS; i++) layers[i].Set(q[FREQ + i], LayerDefs[i].q, sampleRate);
             // the gains ease out exponentially and never reach 0, so quiet is below a level nobody hears
             bool rocky = stone.Params[StoneScrape.Gain] > ROCK_QUIET;
             for (int i = 0; i < SCRAPES; i++) rocky |= q[SGAIN + i] > ROCK_QUIET;
             rock.Quantum(rocky, n / sampleRate);
             for (int i = 0; i < SCRAPES; i++) scrapes[i].Glide(rock.Ring);
-            stone.Quantum(rock);
+            bad += stone.Quantum(rock);
+            if (bad > 0) _faults++;
             liftLp.Set(180, 1, sampleRate);
             double dRumble = q[RUMBLE_F] / sampleRate, dLift = 55 / sampleRate;
             int len = noise.Length;
@@ -153,6 +157,26 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             for (int v = voices.Count - 1; v >= 0; v--)
                 if (!voices[v].Mix(self, left, right, send, n)) voices.RemoveAt(v);
             forest.Process(self, send, left, right, n);
+            if (!Finite(n)) Silence(n);
+        }
+
+        bool Finite(int n)
+        {
+            float sum = 0; // 0 * x is NaN when x is NaN or infinite
+            for (int i = 0; i < n; i++) sum += 0 * left[i] + 0 * right[i];
+            return sum == 0;
+        }
+
+        /// <summary>
+        /// A NaN out of here would silence the music too (they share the mixer's Master), and one left in a filter would
+        /// never ring out: drop the quantum and clear the filters.
+        /// </summary>
+        void Silence(int n)
+        {
+            Array.Clear(left, 0, n); Array.Clear(right, 0, n);
+            foreach (var layer in layers) layer.Clear();
+            forest.Reset();
+            _faults++;
         }
 
         /// <summary>

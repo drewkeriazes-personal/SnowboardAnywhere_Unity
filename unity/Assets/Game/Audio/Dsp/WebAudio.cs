@@ -81,6 +81,22 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
 
     public static class WebAudio
     {
+        /// <summary>
+        /// copy a param block for a render quantum; a value that is not finite is put back to the last good one in both,
+        /// since the next frame eases on from it. Returns how many were bad.
+        /// </summary>
+        public static int TakeParams(float[] from, float[] good)
+        {
+            int bad = 0;
+            for (int i = 0; i < good.Length; i++)
+            {
+                float x = from[i];
+                if (float.IsNaN(x) || float.IsInfinity(x)) { from[i] = good[i]; bad++; }
+                else good[i] = x;
+            }
+            return bad;
+        }
+
         /// <summary>WaveShaperNode with no oversampling: the curve read at (N - 1) / 2 * (x + 1), linear between points, held at the ends</summary>
         public static float Shape(float[] curve, float x)
         {
@@ -100,8 +116,12 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             return c;
         }
 
-        /// <summary>exponentialRampToValueAtTime from v0 to v1 over `dur` seconds, at `t` seconds in</summary>
-        public static double ExpRamp(double v0, double v1, double t, double dur) => t >= dur ? v1 : v0 * Math.Pow(v1 / v0, t / dur);
+        /// <summary>
+        /// exponentialRampToValueAtTime from v0 to v1 over `dur` seconds, at `t` seconds in. As the Web Audio spec has it,
+        /// ends of opposite sign or a start of 0 hold v0 until the end (the power would be NaN).
+        /// </summary>
+        public static double ExpRamp(double v0, double v1, double t, double dur) =>
+            t >= dur ? v1 : v0 * v1 > 0 ? v0 * Math.Pow(v1 / v0, t / dur) : v0;
 
         /// <summary>
         /// One oscillator sample at phase `ph` (cycles, 0..1) moving `dph` cycles a sample. Sine and triangle are exact;
