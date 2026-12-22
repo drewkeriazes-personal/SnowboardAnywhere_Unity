@@ -37,7 +37,8 @@ namespace SnowboardAnywhere.Sim.Tests
             double sr = JumpShape.KickerShoulder + (JumpShape.DeckShoulder - JumpShape.KickerShoulder) * b;
             h -= Side(Math.Abs(t) - hw, kw, sr, out double dd, out double dk, out double dr);
             if (h <= 0) return false;
-            double hs = along + dd * ((r[Wide] - r[5]) * db + fan) - (dk * (r[Wide + 2] - r[Wide + 1]) + dr * (JumpShape.DeckShoulder - JumpShape.KickerShoulder)) * db;
+            double hs = along + dd * ((r[Wide] - r[5]) * db + fan)
+                - (dk * (r[Wide + 2] - r[Wide + 1]) + dr * (JumpShape.DeckShoulder - JumpShape.KickerShoulder)) * db;
             double ht = -dd * Math.Sign(t);
             double fade = SmoothStep(0, Foot, h);
             gx = (hs * r[2] + ht * r[3]) * fade; gy = (hs * r[3] - ht * r[2]) * fade;

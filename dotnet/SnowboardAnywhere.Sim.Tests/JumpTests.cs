@@ -45,8 +45,8 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(j.KnuckleS - j.LipS, Is.EqualTo(spec.Table).Within(1e-9), "the table");
             Assert.That(j.LandingLength, Is.InRange(spec.MinLanding - 1e-9, spec.Landing + 1e-9));
             Assert.That(j.LipSpeedTo(j.LandingS), Is.LessThan(j.ClearSpeed), "the sweet spot is past the knuckle");
-            TestContext.WriteLine($"{size}: lip {j.LipHeight:F2} m, deck {j.Profile(j.FloorS, out _):F2}, crown {j.Profile(j.KnuckleS, out _):F2}, " +
-                $"landing {j.LandingLength:F1} m, " +
+            TestContext.WriteLine($"{size}: lip {j.LipHeight:F2} m, deck {j.Profile(j.FloorS, out _):F2}, " +
+                $"crown {j.Profile(j.KnuckleS, out _):F2}, landing {j.LandingLength:F1} m, " +
                 $"{j.EndS:F0} m long, knuckle at {j.LipSpeedTo(j.LandingS):F1} m/s, sweet at {j.ClearSpeed:F1} m/s");
         }
 
@@ -148,7 +148,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var j = Jump(JumpSize.Medium);
             var g = On(j);
             double tanHill = Math.Tan(Hill * D);
-            foreach (double s in new[] { -2, 3, j.LipS - 0.2, j.LipS + 0.2, j.FloorS + 1, j.KnuckleS + 1, (j.LandingS + j.RunOutS) / 2, j.EndS + 1 })
+            foreach (double s in new[] { -2, 3, j.LipS - 0.2, j.LipS + 0.2, j.FloorS + 1, j.KnuckleS + 1,
+                (j.LandingS + j.RunOutS) / 2, j.EndS + 1 })
             {
                 var n = g.groundNormal(0, s);
                 j.Profile(s, out double slope);
@@ -271,7 +272,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var j = Jump(size);
             var g = On(j);
             double deck = j.KnuckleS - j.FloorS, onBack = j.KnuckleS - deck / 8, onDeck = j.FloorS + deck / 2;
-            JumpRun clean = RideAt(j, g, j.ClearSpeed), back = RideAt(j, g, j.LipSpeedTo(onBack)), flat = RideAt(j, g, j.LipSpeedTo(onDeck));
+            JumpRun clean = RideAt(j, g, j.ClearSpeed), back = RideAt(j, g, j.LipSpeedTo(onBack));
+            JumpRun flat = RideAt(j, g, j.LipSpeedTo(onDeck));
             TestContext.WriteLine($"{size}: clean {clean.Shock:F2} at {clean.LandS:F1}, back {back.Shock:F2} at {back.LandS:F1}, " +
                 $"deck {flat.Shock:F2} at {flat.LandS:F1} (deck {j.FloorS:F1} to {j.KnuckleS:F1}, landing from {j.LandingS:F1})");
             Assert.That(back.LandS, Is.InRange(j.FloorS, j.KnuckleS), "just short comes down on the landing's back");

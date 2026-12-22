@@ -184,7 +184,8 @@ namespace SnowboardAnywhere.Sim
         /// start, height, grade and grade change per metre; the dye (the lip, the knuckle, half the band, the corner's length); the
         /// deck's half width, the kicker's and the deck's wall slopes; the flare's length and the groomed lane (half width, from,
         /// to); the marks (a jib's run-up strokes from and to, the speed check mark, the end line's half width). The shader
-        /// evaluates <see cref="Offset"/>'s slope from it per pixel, so a lip's edge is sharp at any distance where the 1 m vertex normals would round it over two metres.
+        /// evaluates <see cref="Offset"/>'s slope from it per pixel, so a lip's edge is sharp at any distance
+        /// where the vertex normals would round it over two metres.
         /// </summary>
         public void Pack(double[] dst, int at)
         {
@@ -238,7 +239,7 @@ namespace SnowboardAnywhere.Sim
         double Half(double s) =>
             _kickerHalf + (_deckHalf - _kickerHalf) * Smooth((s - FloorS) / _flare, out _) + LandingFan * Math.Max(0, s - KnuckleS);
 
-        /// <summary>how far out from the line the sides meet the hill at `s`: where <see cref="Side"/> has dropped the whole height</summary>
+        /// <summary>how far out from the line the sides meet the hill at `s`: <see cref="Side"/> drops the whole height there</summary>
         double Foot(double s)
         {
             double b = Smooth((s - FloorS) / _flare, out _), top = Profile(s, out _);

@@ -55,7 +55,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>levels go into four bits of <see cref="Stitch"/>'s key: 15 is the most</summary>
         public const int MaxLevel = 15, DefaultMaxBuilds = 24, DefaultMaxUploads = 24;
         const double SplitK = 2.6;
-        /// <summary>the finest spacing under a park jump (m): its cut back is about 1.5 m long, which 1 m cells cannot hold</summary>
+        /// <summary>the finest spacing under a park jump (m): the edges and the drop behind the lip are finer than 1 m cells hold</summary>
         const double JumpRes = 0.25;
         const int EvictFrames = 600;
         const int RetryFrames = 120;
@@ -264,7 +264,8 @@ namespace SnowboardAnywhere.Game.Terrain
             double zmid = (Pack.Meta.ZMin + Pack.Meta.ZMax) / 2;
             double dz = Math.Max(0, Math.Abs(cz - zmid) - (Pack.Meta.ZMax - Pack.Meta.ZMin) / 2);
             double dist = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-            if (level < MaxLevel && dist < size * SplitK && (size / N > MinRes(minX + size / 2, minY + size / 2) || UnderJump(size, minX, minY)))
+            bool fine = size / N <= MinRes(minX + size / 2, minY + size / 2);
+            if (level < MaxLevel && dist < size * SplitK && (!fine || UnderJump(size, minX, minY)))
             {
                 int mark = _shown.Count;
                 double h = size / 2;

@@ -14,7 +14,10 @@ namespace SnowboardAnywhere.Sim
         public const int Pieces = 9;
         /// <summary>a hill this close to the landing's angle (degrees) leaves nothing to build</summary>
         public const double SteepMargin = 4;
-        /// <summary>how much of the deck runs straight before it curves up, and the share of the hill's grade it falls at</summary>
+        /// <summary>
+        /// how much of the deck runs straight before it curves up, and the share of the hill's grade it falls at where it is a
+        /// metre thick or more
+        /// </summary>
         const double FloorShare = 0.25, FloorGrade = 0.5;
         const double D2R = Math.PI / 180;
 
@@ -80,7 +83,8 @@ namespace SnowboardAnywhere.Sim
             Deck(JumpSpec spec, double hillDeg, double lip, double floor, double crown)
             {
                 double hill = Math.Tan(hillDeg * D2R);
-                FloorDeg = -(floor > 0 ? FloorGrade : 1) * hillDeg; // in an open gap it is the hill
+                // the thinner the deck, the closer to the hill it runs, so the back's curve never dips under it
+                FloorDeg = -(1 - (1 - FloorGrade) * Math.Min(1, floor)) * hillDeg;
                 Cut = (lip - floor) / (-RiseDeg(-spec.CutDeg, FloorDeg, 1) - hill);
                 double rest = spec.Table - Cut;
                 Floor = FloorShare * rest; Curve = (rest - Floor) / 2;
