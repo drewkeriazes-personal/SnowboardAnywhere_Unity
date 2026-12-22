@@ -2,15 +2,15 @@
 
 What the TS game has, and what the Unity game has of it, as of `main` at 47af70c8 (Dec 21, 2026) against the TS game at a0c2cd9. It was first made at ce6506f8 (Dec 10), refreshed at f3d2fba7 for the 16 PRs merged after its own (#393), in #422, and refreshed again at 47af70c8 in #677: every row of sections 2 to 5 was re-checked against `main` (each path, `file:line`, member and test it names is on `main`), drifted line numbers became member names, and the rows of closed cards were re-judged. The stills in section 6 are a92faf4b and were not re-shot in the refresh, so rocks and shrubs (#83) and the time trial route (#105) are not in them. It was made by reading the Unity code, not the cards: a row is **done** only where the code is in the game (a file and member are named, with the test or the committed still that covers it). Nothing here was judged by eye on the GPU; that part is Drew's, in section 6.
 
-**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. In sections 2 to 4 one row is still open, the tree shade map (#716). What is left in section 5 is one TS tool only partly ported, `treeperf` (#102, section 9). Until those close, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
+**The port is not at parity yet.** The physics is: the sim checks are ported label for label (section 5) and the ten golden traces replay within 1e-9 (`docs/dev/testing.md`). The world, the menus and the three modes are in. Sections 2 to 4 are done. What is left in section 5 is one TS tool only partly ported, `treeperf` (#102, section 9). Until that closes, `docs/port-decisions.md` > After the port catches up has not started, and TS stays the reference.
 
 | Outcome | Rows | Meaning |
 | --- | --- | --- |
-| done | 173 | In the Unity game, with the evidence named |
+| done | 174 | In the Unity game, with the evidence named |
 | changed | 29 | Works differently on purpose; the row says how |
 | dropped | 7 | Left out on purpose; the row says where that was decided |
 | improved | 5 | Better than TS, with evidence |
-| open | 1 | Not in the Unity game yet; an open card covers it |
+| open | 0 | Not in the Unity game yet; an open card covers it |
 | gap | 0 | Not in the Unity game and no card covered it |
 
 Counts are over sections 2 to 4 (features), where one row can stand for several closely related behaviours. The office's compass (`tools/office/parity.mjs`) counts the unfinished rows of sections 2 to 5 per card in the last cell: in sections 2 to 4 an Outcome of open or gap, in section 5 a Coverage that starts `partly` or `not ported`. Sections: [1 the plan's stories](#1-the-plans-stories), [2 the game, Play and resorts](#2-readme-features-the-game-play-resorts-another-computer), [3 controls](#3-readme-features-controls-and-controllers), [4 features in detail and options](#4-features-in-detail-and-the-url-parameters), [5 checks and tools](#5-every-ts-check-and-tool), [6 compare spots](#6-every-compare-spot), [7 the code](#7-the-code-clean-c-phase-8), [8 the register](#8-the-register-docsport-decisionsmd), [9 gaps and sign-off](#9-gaps-and-sign-off).
@@ -264,9 +264,9 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Sun shadow box, 520 m and 200 m ahead | changed | One 4096 URP cascade to 460 m, fitted to the view (`docs/dev/sky.md`, Shadows) | |
 | Scoured ridges and talus aprons | done | `G/Terrain/TerrainExposure.cs` (the rider's `Sim.Exposure` formulas per vertex), `Terrain.shader` `TEXCOORD5`; `TerrainExposureTests` (China Bowl rim: each vertex against `exposure.ts`, the drawn rock against the rider's, the wells left out); the stills are in the GPU round | #114 |
 | Far canopy lift; far plants through thin snow | done | `G/Terrain/TerrainLift.cs` (`TEXCOORD6`), `Shaders/TerrainLift.hlsl`, `Shaders/TerrainSnowpack.hlsl` (`_TerrainSnowpack` from `RideScene.ApplyConditions`); `TerrainFarLookTests`, `RideSceneTests`. No lift where no cover level has data (the register, section 8); the stills are in the GPU round | #114 |
-| Tree shade map | open | `Terrain.shader` header; `docs/dev/world.md` > Terrain look | #716 |
+| Tree shade map (FEAT-171) and the 4 m tree shadows past it (FEAT-168) | done | `G/Trees/TreeShade.cs`, `TreeShadeLayers.cs`, `Resources/TreeShade.shader`, `G/Terrain/Shaders/TerrainTreeShade.hlsl` (`docs/dev/trees.md` > Tree shade map); `TreeShadeLayersTests` (dotnet), `TreeShadeGpuTests`; the handover moves to URP's shadow distance (460 m) where it ends before LOD1's edge. The compare stills are in the GPU round | #716 |
 | Old tracks on skied snow (traffic layer, else run axis and fall line), a busy groomer's scrape, chop, spring snow | done | `G/Terrain/TerrainTracks.cs`, `Shaders/TerrainTracks.hlsl`, `Terrain.shader`, `_TerrainSpring` from `RideScene.ApplyDaySnow`; `TerrainTrackTests`, `DaySnowTests`, `RideSceneTests`. A chunk waits for its traffic tiles instead of TS's fallback then rebuild; the stills are in the GPU round | #114 |
-| Terrain timber in the clump band (`uClump`, `uTreeEnd`) | done | `Terrain.shader` reads `_TerrainClump` (the clumps carry the canopy past the drawn trees); `_TerrainTreeEnd` gates only the shade map's shadows, with that row; the Low and Medium stills are in the GPU round | #384 |
+| Terrain timber in the clump band (`uClump`, `uTreeEnd`) | done | `Terrain.shader` reads `_TerrainClump` (the clumps carry the canopy past the drawn trees); `_TerrainTreeEnd` fades the shade map's shadows where the trees end; the Low and Medium stills are in the GPU round | #384 |
 | New snow buries terrain rock from its edges | done | `RideScene.ApplyDaySnow` sets `_TerrainSnowCover` and the lee (`TerrainLook.SetSnowCover`); `DaySnowTests`, `RideSceneTests` | #384 |
 | Light dims under dense canopy | done | `G/Trees/Generation/CanopyFollow.cs`; `RideScene.LateFrame` | #91 |
 | **Trees** | | | |
@@ -446,7 +446,7 @@ Every entry of the TS repo's `game/tools/` (122), and what became of it. "N of M
 | `canopy_compare`, `canopy-views.json`, `canopy_clip` | `tools/forest_check.mjs` (Drew's two views, Low and High, with and without powder, as sliders; `CrownCover`, `ForestCoverTests`); the frame cost per view and preset: `perf_budgets.mjs`; the trees' share of draw calls: the `treeperf` row | changed for the compare: the forest check; `canopy_clip` ported as `tools/canopy_clip.mjs` and `G/Trees/Editor/CanopyClip.cs` (the ride-in clip under the game's per-frame caps, TS's flicker and pop measure, `--stats`; `tools/test_canopy_clip.py`) | #734 |
 | `gpu_ab`, `playperf` | the player's `-perf` run (`G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs`; `PerfRunTests`, `FrameStatsTests`, `tools/test_perf_budgets.py`; `--ablate`: `G/App/Perf/PerfAblation.cs` | ported, `--ablate` too (at every view, not one spawn pose) | #67, #388 |
 | `treeperf` | `G/Trees/Measure/TreesMeasure.cs` (with and without trees per spot, trees per LOD) | partly: no draw calls or triangles for the trees alone | #102 |
-| `terrain-terms.json` | `perf_budgets.mjs --terms` (the player's `-perfTerms`, `G/App/Perf/PerfTerms.cs`); the switches are `Terrain.shader`'s `_TERRAIN_TERMS` keyword and `TERM_` bits (`G/Terrain/Shaders/TerrainTerms.cs`); `TerrainTermsTests`, `PerfRunTests`, `tools/test_perf_budgets.py` | ported, at every view, with four Unity terms beyond TS's list and no tree shade map row (not ported, row above); numbers: the GPU round | #629 |
+| `terrain-terms.json` | `perf_budgets.mjs --terms` (the player's `-perfTerms`, `G/App/Perf/PerfTerms.cs`); the switches are `Terrain.shader`'s `_TERRAIN_TERMS` keyword and `TERM_` bits (`G/Terrain/Shaders/TerrainTerms.cs`); `TerrainTermsTests`, `PerfRunTests`, `tools/test_perf_budgets.py` | ported, at every view, with four Unity terms beyond TS's list; numbers: the GPU round | #629 |
 | `loadperf`, `tileperf` | the `-perf` report's `load` and per-row `tiles` (`G/World/LoadLog.cs`, `TileCost.cs`, `PackStream.Tiles`, `G/App/Perf/PerfRun.cs`), `tools/perf_budgets.mjs --load`, the coarse height fallbacks and the ride's coarse steps per row (`PackReader.CoarseFallbacks`, `OtherFallbacks`); `LoadTests`, `PackStreamTests`, `PerfRunTests`, `CoarseFallbackTests`, `tools/test_perf_budgets.py` | ported; loadperf's `--profile`, `--held`, `--expiry`, `--stale-build` and tileperf's per-requester split, `--emulate-coarse`, `--look4`, `--shots`, `--track` are not (port-decisions) | #429, #631 |
 | `probe` | the batchmode log | not needed | |
 | `host`, `launcher`, `launcher_browser`, `pack_routes`, `same_origin`, `dev_hot`, `source_hashes`, `paths`, `browser` | the Unity player | not needed | |
@@ -606,11 +606,10 @@ Not determined by this audit: whether `mazecheck`'s cases are covered by `LiftTo
 
 The refresh at 47af70c8 (#677) found every row of the nine cards above done, and filed five cards for the TS checks and tools that are still partly ported, four of whose rows named a closed card (#470, #294, #169, #260) and thirteen none, so the compass (`tools/office/parity.mjs`) can count them.
 
-**What stands between this page and sign-off**, at 47af70c8 (2 rows, both on open cards; #734's five, #735's six, #733's four, #736's two and #732's one are done):
+**What stands between this page and sign-off**, at 47af70c8 (1 row, on an open card; #716's one, #734's five, #735's six, #733's four, #736's two and #732's one are done):
 
 | Card | Rows | What |
 | --- | --- | --- |
-| #716 FEAT-796 | 1 | The tree shade map (section 4) |
 | #102 FEAT-479 | 1 | `treeperf`: the trees' own draw calls and triangles |
 
 Then Drew's look at the side stacks in section 6, whose stills are still a92faf4b's.
