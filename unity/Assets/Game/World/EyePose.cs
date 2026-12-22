@@ -54,6 +54,41 @@ namespace SnowboardAnywhere.Game.World
             return poses;
         }
 
+        /// <summary>
+        /// A view list, a JSON array of poses in either TS tool's form: aerial.mjs's `label x y h pitch fov eye` (fov 50,
+        /// eye 1.7 when absent) or views.mjs's free camera spots `label x y above yaw pitch` (an entry with `yaw`), drawn at
+        /// fov 70 and at least 1.5 m over the snow (above 3 when absent), where TS's free camera holds itself.
+        /// </summary>
+        public static List<EyePose> FromList(string listJson)
+        {
+            var list = Json.Parse(File.ReadAllText(listJson)) as List<object>
+                ?? throw new InvalidDataException($"{listJson}: not a list of poses");
+            var poses = new List<EyePose>();
+            foreach (var o in list)
+            {
+                var v = o as Dictionary<string, object> ?? throw new InvalidDataException($"{listJson}: a pose is not an object");
+                string id = v.TryGetValue("label", out var l) ? l as string : null;
+                id = id ?? $"pose{poses.Count + 1}";
+                double? yaw = Num(v, "yaw");
+                poses.Add(new EyePose
+                {
+                    id = id,
+                    x = Num(v, "x") ?? throw new InvalidDataException($"{listJson}: {id} has no x"),
+                    y = Num(v, "y") ?? throw new InvalidDataException($"{listJson}: {id} has no y"),
+                    h = yaw ?? Num(v, "h") ?? 0,
+                    pitch = Num(v, "pitch") ?? 0,
+                    fov = yaw != null ? FreeFov : Num(v, "fov") ?? AerialFov,
+                    eye = yaw != null ? System.Math.Max(FreeFloor, Num(v, "above") ?? 3) : Num(v, "eye") ?? 1.7,
+                });
+            }
+            return poses;
+        }
+
+        /// <summary>TS views.mjs's free camera: its fov and its floor over the snow (m), ChaseCamera.updateFree</summary>
+        const double FreeFov = 70, FreeFloor = 1.5;
+        /// <summary>TS aerial.mjs's eye camera fov when a pose gives none</summary>
+        const double AerialFov = 50;
+
         /// <summary>m/s: TS compare.mjs --chase's default</summary>
         const double DefaultChaseSpeed = 8;
 

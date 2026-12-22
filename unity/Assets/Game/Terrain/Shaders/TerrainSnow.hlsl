@@ -19,14 +19,20 @@ float4 _TerrainCovRect[3];
 TEXTURE2D(_TerrainAo); SAMPLER(sampler_TerrainAo);
 float4 _TerrainAoRect;
 float _TerrainFlat, _TerrainStemReach;
+// where the generated stems start handing over to the grown crowns (TreeBands.StemFade), m; they are gone by _TerrainStemReach
+float _TerrainStemFrom;
+
+// 0..1: how far the drawn trees have handed the stems over to the crowns at dist; 0 with no stems drawn (reach 1e8)
+float StemHandover(float dist) { return _TerrainStemReach < 1e7 ? smoothstep(_TerrainStemFrom, _TerrainStemReach, dist) : 0.0; }
 
 // cover levels: (forest share, how much of it is data, rock). Blend weight of a level, and its uv (row 0 north)
 float covW(float2 p, float4 r) { float2 d = min(p - r.xy, r.zw - p); return smoothstep(0.0, 500.0, min(d.x, d.y)); }
 float2 covUV(float2 p, float4 r) { return float2((p.x - r.x) / (r.z - r.x), (r.w - p.y) / (r.w - r.y)); }
 float3 coverForest(float2 p, float dist)
 {
-    float stemR = _TerrainStemReach < 1e7 ? _TerrainStemReach : 0.0; // 1e8: no stems drawn
-    float farK = smoothstep(max(STAND_NEAR, stemR), max(STAND_FAR, 1.5 * stemR), dist);
+    // BUG-120: G while the stems are drawn, R once the crowns stand in for them; 1e8: no stems drawn, BUG-069's distances
+    float2 stem = _TerrainStemReach < 1e7 ? float2(_TerrainStemFrom, _TerrainStemReach) : 0.0;
+    float farK = smoothstep(max(STAND_NEAR, stem.x), max(STAND_FAR, stem.y), dist);
     float3 t0 = SAMPLE_TEXTURE2D(_TerrainCov0, sampler_TerrainCov0, covUV(p, _TerrainCovRect[0])).rgb;
     float3 t1 = SAMPLE_TEXTURE2D(_TerrainCov1, sampler_TerrainCov0, covUV(p, _TerrainCovRect[1])).rgb;
     float3 t2 = SAMPLE_TEXTURE2D(_TerrainCov2, sampler_TerrainCov0, covUV(p, _TerrainCovRect[2])).rgb;

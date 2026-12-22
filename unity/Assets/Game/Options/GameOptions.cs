@@ -84,6 +84,8 @@ namespace SnowboardAnywhere.Game.Options
                 + "above them; bare: the run with the most room"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
+            new OptionSpec("noforestsound", OptionKind.Flag, true,
+                "no forest on the rider's sounds: no high shelf and no tail in the trees (FEAT-520), for the A/B"),
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
@@ -102,6 +104,7 @@ namespace SnowboardAnywhere.Game.Options
                 + "(any subset; upper to 0.4, hips and lag to 0.3; RiderBody.LeadTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
+            new OptionSpec("noburial", OptionKind.Flag, false, "the trees stand on the bare ground, not sunk by the snowpack (FEAT-528)"),
             new OptionSpec("evenstems", OptionKind.Flag, false, "the generated stems scatter evenly, without clumps (FEAT-337)"),
             new OptionSpec("snowdepth", OptionKind.Number, false, "one snowpack depth everywhere, metres, for burying the shrubs (FEAT-159)", min: 0),
             new OptionSpec("noclumps", OptionKind.Flag, false, "no clump impostors in the far forest (FEAT-292)"),
@@ -133,6 +136,10 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("lineAssist", OptionKind.Text, true,
                 "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic off): off, on, or knobs "
                 + "pull, speed, rate, aim, cone, free, ahead, check, e.g. pull=0.5,speed=0.3 (Sim.LineAssistTune)"),
+            new OptionSpec("jumpHold", OptionKind.Text, true,
+                "what holding jump costs, over the jump mode's: knobs drift (a loaded ollie's drift, 1 a press's), centre (the "
+                + "balance kept for the full pop), hold (s a flat charge sits full), bleed (charge lost per s after), "
+                + "e.g. centre=0.4,hold=1.5 (Sim.JumpHoldTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
@@ -149,6 +156,9 @@ namespace SnowboardAnywhere.Game.Options
                 "at each -perf view, also time the frame with each term of the terrain shader off in turn"),
             new OptionSpec("mapStill", OptionKind.Text, false, "save the map and the mountain view stills into this folder"),
             new OptionSpec("dualsenseTest", OptionKind.Flag, false, "the DualSense test panel"),
+            new OptionSpec("mute", OptionKind.Flag, true,
+                "no sound: the listener's volume 0 from boot, every sound and the music still running, so a measured run "
+                + "costs what a played one does (tools/perf_budgets.mjs)"),
         };
 
         /// <summary>
@@ -354,6 +364,7 @@ namespace SnowboardAnywhere.Game.Options
         public string ParkTest => Text("parkTest");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
+        public bool NoForestSound => Has("noforestsound");
         public bool ValleyFog => Has("valleyfog");
         public bool Csm => Has("csm");
         public bool NoCsm => Has("nocsm");
@@ -368,6 +379,7 @@ namespace SnowboardAnywhere.Game.Options
         public string Lead => Text("lead");
         public bool NoTreeLines => Has("notreelines");
         public bool NoTrim => Has("notrim");
+        public bool NoBurial => Has("noburial");
         public bool EvenStems => Has("evenstems");
         public double? SnowDepth => Num("snowdepth");
         public bool NoClumps => Has("noclumps");
@@ -383,6 +395,8 @@ namespace SnowboardAnywhere.Game.Options
         public double? BoardRange => Num("boardRange");
         /// <summary>as given; Sim.LineAssistTune.Parse reads it</summary>
         public string LineAssist => Text("lineAssist");
+        /// <summary>as given; Sim.JumpHoldTune.Parse reads it</summary>
+        public string JumpHold => Text("jumpHold");
         public double? X => Num("x");
         public double? Y => Num("y");
         public double? H => Num("h");
@@ -410,6 +424,7 @@ namespace SnowboardAnywhere.Game.Options
         public bool PerfTerms => Has("perfTerms");
         public string MapStill => Text("mapStill");
         public bool DualSenseTest => Has("dualsenseTest");
+        public bool Mute => Has("mute");
 
         /// <summary>
         /// -spot (one spot; StillCapture resolves each piece of a comma list with the static overload) resolved against the compare folder (docs/compare): `<spot>/<view>` of -pack (the TS form), or

@@ -18,8 +18,8 @@
 // _TerrainTreeRect (pack rect holding drawn trees; outside it the ground carries the forest, as TS outside uTreeRect),
 // _TerrainTreeReach (TS uLiftNear; the canopy lift starts there) and _TerrainStemReach (TS uStemReach); TerrainLook sets TS's
 // High values. _TerrainClump
-// (near, fade, rho, on): the clump impostors' band, where they carry the canopy. _TerrainTreeEnd is set for the shade map's
-// tree shadows, which are not ported, so nothing reads it yet.
+// (near, fade, rho, on): the clump impostors' band, where they carry the canopy. Past the real shadow map the drawn trees'
+// shadows take the direct sun off (Shaders/TerrainTreeShade.hlsl: the shade map, the 4 m tree map, _TerrainTreeEnd).
 // TEXCOORD2.y's fraction: how deep in a tree line's trench (TerrainMoguls.Vertex), for the trench walls' shade and the
 // tracks on its floor. TEXCOORD5 (TerrainExposure): the scoured ridge (x, before its forest gate) and the talus apron (y,
 // chunks of 8 m and finer), unioned into the rock and talus weights. TEXCOORD4 (TerrainTracks, chunks of 4 m and finer, else
@@ -27,7 +27,7 @@
 // (pack east, north; length the coherence) and density, drawn by Shaders/TerrainTracks.hlsl on skied snow within 70 m.
 // TEXCOORD6 (TerrainLift, chunks without the mask): the canopy lift (m), raised past the trees' reach by Shaders/TerrainLift.hlsl
 // in every pass but the shadows. _TerrainSnowpack (TerrainLook.SetSnowpack): the season's snowpack, through which the plants
-// show far off (Shaders/TerrainSnowpack.hlsl). Left to its card: the drawn trees' shade map.
+// show far off (Shaders/TerrainSnowpack.hlsl).
 // U-49's snow sag (Snow/SnowDeform.hlsl, keyword _SNOW_DEFORM, on while SnowDeform runs): the forward, depth and
 // depth-normals vertices go through SnowSag (adds SnowDeformSagAt) and the forward pass tilts the normal with SnowDeformTilt.
 // Perf (TerrainTerms.cs, `-perfTerms`): with _TERRAIN_TERMS on, each bit of _TerrainTermsOff switches one term off the way
@@ -97,6 +97,7 @@ Shader "SnowboardAnywhere/Terrain"
             #define TERM_PLANTS (1 << 12)
             #define TERM_SKY_VISIBILITY (1 << 13)
             #define TERM_PLAIN_BASE (1 << 14)
+            #define TERM_TREE_SHADE (1 << 15)
             #if defined(_TERRAIN_TERMS)
                 int _TerrainTermsOff;
                 #define TERM_ON(bit) ((_TerrainTermsOff & (bit)) == 0)
@@ -115,6 +116,7 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Shaders/TerrainSnowpack.hlsl"
             #include "Shaders/TerrainSnow.hlsl"
             #include "Shaders/TerrainPark.hlsl"
+            #include "Shaders/TerrainTreeShade.hlsl"
             #define GROOMED float3(0.97, 0.98, 1.0)
             #define FOREST_LO 0.08
             #define FOREST_HI 0.45
@@ -358,7 +360,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float treeHere = smoothstep(0.0, 300.0, min(trd.x, trd.y));
                 float drawnK = 1.0 - smoothstep(_TerrainTreeReach - 800.0, _TerrainTreeReach, dist);
                 float viewMu = clamp(dot(ngW, normalize(cam - wp)), 0.12, 1.0);
-                float rho = lerp(FOREST_DRAWN, FOREST_DRAWN_FAR, smoothstep(_TerrainStemReach, _TerrainStemReach * 1.5, dist)) * treeHere * drawnK;
+                float rho = lerp(FOREST_DRAWN, FOREST_DRAWN_FAR, StemHandover(dist)) * treeHere * drawnK;
                 // past the drawn trees the clump impostors carry the canopy, inside the pack's trees or not
                 float4 cb = _TerrainClump;
                 if (cb.w > 0.5) rho = lerp(rho, cb.z, smoothstep(cb.x - cb.y, cb.x + cb.y, dist) * drawnK);
@@ -383,6 +385,18 @@ Shader "SnowboardAnywhere/Terrain"
                 base = lerp(base, PARK_DYE, dye * wSnow * (1.0 - fd));
                 baseH = (half3)base; MogulDebug(i.mogul, baseH); base = baseH; // over everything, as TS ?debug=moguls
                 float snowW = wSnow * (1.0 - fd);
+                // the drawn trees' shadows past the real shadow map: none in flat light, on the canopy or with the sun down
+                float2 treeUV = covUV(pxy, _TerrainTreeMapRect);
+                float4 treeG = float4(ddx(treeUV), ddy(treeUV));
+                float shadeGate = smoothstep(_TerrainShadeNear.x, _TerrainShadeNear.y, dist);
+                float treeShade = 0.0;
+                [branch] if (TERM_ON(TERM_TREE_SHADE) && shadeGate > 0.0 && flatL < 0.99 && fd < 0.99 && sun.direction.y >= 0.02)
+                {
+                    float pixGround = max(length(dWpX), length(dWpY));
+                    float3 sunTs = float3(sun.direction.x, sun.direction.y, -sun.direction.z);
+                    treeShade = treeShadeAt(pxy, length(wp.xz - cam.xz), pixGround, treeG, sunTs)
+                        * shadeGate * (1.0 - fd) * (1.0 - flatL);
+                }
                 // plants do not sparkle, nor does wet spring snow much
                 glintW *= wSnow * (1.0 - wGroom * 0.6) * (1.0 - fd) * (1.0 - vegK) * (1.0 - 0.6 * _TerrainSpring);
 
@@ -445,7 +459,7 @@ Shader "SnowboardAnywhere/Terrain"
                 float nlr = dot(n, sun.direction), nl = saturate(nlr);
                 float wrap = WRAP * (1.0 - 0.6 * mogK), wrapNL = saturate((nlr + wrap) / (1.0 + wrap));
                 float3 irr = nl * col + max(wrapNL - nl, 0.0) * snowW * SSS * col;
-                float3 diffuse = irr * base * lerp(1.0, aoT, AO_DIRECT) * lerp(1.0, CANOPY_SUN, fd);
+                float3 diffuse = irr * base * lerp(1.0, aoT, AO_DIRECT) * lerp(1.0, CANOPY_SUN, fd) * (1.0 - 0.85 * treeShade);
                 float3 gn = float3(glintN.x, glintN.y, -glintN.z);
                 float glint = pow(saturate(dot(gn, normalize(sun.direction + v))), 700.0);
                 float3 spec = PI * col * (nl * GGX(n, sun.direction, v, rough) + glintW * glint * 9.0 * nl);

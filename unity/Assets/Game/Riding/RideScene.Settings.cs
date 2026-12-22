@@ -67,6 +67,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (all || what == "newSnow") _snowCover = look.NewSnow;
             ApplyConditions(look);
             _sounds.SetVolume(s.SfxVolume, s.Muted);
+            _sounds.Audio.Forest = !_options.NoForestSound;
             _music.Apply(s.MusicVolume, s.Muted, s.str("musicSource"), s.str("playlist"));
             if (all || what == "keys" || what == "padKeys") ApplyKeys(s);
         }
@@ -116,6 +117,7 @@ namespace SnowboardAnywhere.Game.Riding
                     break;
                 case "lens": _lens.Setting = Look().Lens; break;
                 case "nodeform": _deform.enabled = Look().Deform; break;
+                case "noforestsound": _sounds.Audio.Forest = !_options.NoForestSound; break;
                 case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
                 case "cam": RideCamera.SetMode(Look().StartCamera); break;
                 case "closeCam": RideCamera.CloseView = CloseCamOption(); break;
@@ -182,6 +184,9 @@ namespace SnowboardAnywhere.Game.Riding
             var snowpack = Snowpack.snowpackState(seasonMonth, _day, _snowCover, _options.SnowDepth);
             Shrubs.SetSnowpack(snowpack);
             TerrainLook.SetSnowpack(snowpack);
+            // the trees and their trunks sink into its settled part (a storm's new snow leaves them as they are)
+            Trees.burial = Trees.knobs.SnowBurial ? TreeBurial.For(Session.Pack, Trees.burial, snowpack) : null;
+            Session.Trees.Burial = Trees.burial;
         }
 
         /// <summary>

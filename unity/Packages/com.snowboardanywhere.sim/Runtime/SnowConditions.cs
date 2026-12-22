@@ -119,7 +119,12 @@ namespace SnowboardAnywhere.Sim
             @out.groomed = groomed * f; @out.powder = powder * f; @out.chop = chop * f; @out.ice = ice * f; @out.slush = slush * f; @out.rock = rock * f;
             if (total <= 1e-6) { @out.groomed = 1; }
 
-            double powDepth = 0.12 + 0.08 * shade + 0.1 * trees + 0.2 * fresh;
+            // under a closed stand (the 10 m canopy grid) the crowns hold part of the new snow, and on a powder day the shelter
+            // is no edge over the open, whose surface is new loose snow too; stand 0 is the open ground's depth exactly
+            double stand = Snowpack.Stand(s.Stand);
+            double sheltered = 0.1 * trees * (1 - fresh * stand);
+            double reaches = Snowpack.ReachesGround(stand, Snowpack.NewSnow(fresh, w.day));
+            double powDepth = 0.12 + 0.08 * shade + sheltered + 0.2 * fresh * reaches;
             SnowKind kind = SnowKind.groomed; double best = -1;
             double grip = 0, drag0 = 0, drag1 = 0, turn = 0, scrub = 0, depth = 0;
             Span<double> wk = stackalloc double[6];

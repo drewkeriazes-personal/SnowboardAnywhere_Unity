@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That(new object[] { o.Rider, o.Lens, o.Stance, o.Cam, o.Weather, o.ShadowType, o.People }, Has.All.Null);
             Assert.That(new[] { o.Pitch, o.Fov, o.Eye, o.Hour, o.SnowDepth, o.ClumpFar, o.Lod0, o.ShadowSize, o.YetiOdds, o.BoardRange, o.X, o.Y, o.H }, Has.All.Null);
             Assert.That(new[] { o.LowGfx, o.TimeNow, o.BridgeGuess, o.NoImpostors, o.NoDeform, o.ValleyFog, o.Csm, o.NoCsm,
-                o.NoMoguls, o.NoTreeLines, o.NoTrim, o.EvenStems, o.NoClumps }, Has.All.False);
+                o.NoMoguls, o.NoTreeLines, o.NoTrim, o.NoBurial, o.EvenStems, o.NoClumps }, Has.All.False);
             Assert.That(o.Warnings, Is.Empty);
             Assert.That(o.ToString(), Is.EqualTo(""));
         }
@@ -105,6 +105,17 @@ namespace SnowboardAnywhere.Options.Tests
             var prop = typeof(GameOptions).GetProperties().Single(p => p.PropertyType == typeof(bool) && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
             Assert.That(prop.GetValue(o), Is.True, prop.Name);
             Assert.That(Args("-" + name + "=1").Warnings.Single(), Does.Contain("takes no value"));
+        }
+
+        [Test]
+        public void NoForestSoundIsALiveFlag()
+        {
+            Assert.That(Args().NoForestSound, Is.False, "the forest is on by default");
+            var o = Args("-noforestsound");
+            Assert.That(o.Warnings, Is.Empty);
+            Assert.That(o.NoForestSound, Is.True);
+            Assert.That(GameOptions.Specs.Single(s => s.Name == "noforestsound").Live, Is.True,
+                "the A/B is flipped from the console mid-ride");
         }
 
         [TestCase("snowdepth", "1.5", 1.5)] [TestCase("clumpfar", "12000", 12000.0)] [TestCase("lod0", "400", 400.0)] [TestCase("shadowsize", "2048", 2048.0)]
@@ -221,6 +232,7 @@ namespace SnowboardAnywhere.Options.Tests
             Assert.That((app.Warnings.Count, app.MapStill, app.DualSenseTest, app.LoadFrames), Is.EqualTo((0, "maps", true, "frames")),
                 "the App's and the pad's own flags");
             Assert.That(Args("-noocclusion", "-midcards", "2000", "-ssaoreach", "1e8").Warnings, Is.Empty, "the tree tools' flags pass through");
+            Assert.That((Args("-mute").Warnings.Count, Args("-mute").Mute, Args().Mute), Is.EqualTo((0, true, false)), "the tools' silent run");
         }
 
         [TestCase("-hudStillMode", "bogus")]

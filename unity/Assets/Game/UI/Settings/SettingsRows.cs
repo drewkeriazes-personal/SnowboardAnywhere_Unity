@@ -319,7 +319,7 @@ namespace SnowboardAnywhere.Game.UI
             new Section { cat = "world", title = "On the mountain", rows = new[] {
                 Toggle("roadsOnSnow", "Roads and trails on snow", "Catwalks and roads drawn on the mountain. Off shows plain snow."),
                 Toggle("liftLines", "Lift-line mazes", "Lift-line mazes at the chairlift bases; you board only from inside them."),
-                Toggle("otherRiders", "Other riders", "Skiers and snowboarders riding the runs around you: few on the blacks, more on the blues, and crowds on the greens at the base. They give way to you, and if you touch one you brush past without falling.")
+                Toggle("otherRiders", "Other riders", "Skiers and snowboarders riding the runs around you: few on the blacks, more on the blues, and crowds on the greens at the base. They give way to you, and if you touch one you brush past without falling. They ride the lifts too.")
                     .With(r => r.get = s => s.on("otherRiders")),
                 Seg("riderDensity", "Rider density", O(("few", "Few"), ("normal", "Normal"), ("busy", "Busy")), "How many other riders there are, when they are on. Few is half as many, Busy twice as many, up to 80 around you.")
                     .With(r => { r.get = s => s.str("riderDensity") ?? "normal"; r.cost = "Busy draws up to twice the riders: more instanced meshes and shadows near you."; }),

@@ -43,7 +43,7 @@ namespace SnowboardAnywhere.Game.UI
                     + $"{K("glance")} look behind";
             if (!s.OnGround) return $"{steer} spin{Dot}{K("tuck")} front flip{Dot}{K("brake")} backflip{Dot}{K("grab")} grab";
             if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{K("brake")} brake";
-            return $"{steer} steer{Dot}{K("tuck")} tuck{Dot}{K("brake")} brake{Dot}hold {K("jump")} jump (+ {popDir} nollie / ollie){Dot}"
+            return $"{steer} steer{Dot}{K("tuck")} tuck{Dot}{K("brake")} brake{Dot}hold {K("jump")} jump (+ {popDir} nollie / ollie, then {balance} balance; + press: cancel){Dot}"
                 + $"{K("grab")} squat (+ steer: hard carve){Dot}{K("pressNose")} {K("pressTail")} press ({balance} balance){Dot}"
                 + $"hold {K("skate")} skate (back foot out)\n"
                 + $"{K("lift")} interact{Dot}hold {K("glance")} look behind{Dot}{K("camera")} camera{Dot}{K("map")} map{Dot}{pause}";

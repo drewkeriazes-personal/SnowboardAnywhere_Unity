@@ -48,7 +48,7 @@ namespace SnowboardAnywhere.Sim
             r.Vx = s.vx; r.Vy = s.vy; r.Vz = 0;
             r.Heading = s.hd; r.BoardYaw = s.h; r.Switch = (s.f & 8) != 0;
             r.OnGround = true; r.IsOnFoot = s.on != 0; r.Crashed = 0;
-            r.Flip = 0; r.FlipRate = 0; r.Spin = 0; r.SpinCharge = 0; r.AirTime = 0; r.JumpCharge = 0;
+            r.Flip = 0; r.FlipRate = 0; r.Spin = 0; r.SpinCharge = 0; r.AirTime = 0; r.SpendJump();
             r.LandingShock = 0; r.Washout = 0; r.CrashSide = 0;
         }
     }

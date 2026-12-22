@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Audio.Tests
         static float[] Render(Synth synth, double secs)
         {
             var output = new float[(int)(secs * SR)];
-            synth.Render(output, 0, output.Length);
+            synth.Render(output, new float[output.Length], 0, output.Length);
             return output;
         }
 
@@ -134,6 +134,7 @@ namespace SnowboardAnywhere.Audio.Tests
             var r = new Riding { onGround = true, toeSign = 1 };
             const int FRAMES = 12 * 60;
             var output = new float[(int)(SR * FRAMES / 60)];
+            var right = new float[output.Length];
             int per = (int)(SR / 60);
             for (int f = 0; f < FRAMES; f++)
             {
@@ -143,7 +144,7 @@ namespace SnowboardAnywhere.Audio.Tests
                 r.skid = t > 5 && t < 7 ? 0.8 : 0.1;
                 r.surface.Rock = t < 8 ? 1 : 0.2; r.surface.Scree = t < 8 ? 0 : 0.8;
                 audio.Update(r, 1 / 60.0);
-                audio.synth.Render(output, f * per, per);
+                audio.synth.Render(output, right, f * per, per);
             }
             for (int i = 0; i < output.Length; i++) output[i] *= 0.8f;
             Assert.That(Rms(output, 0, output.Length), Is.GreaterThan(0.01));
@@ -155,7 +156,7 @@ namespace SnowboardAnywhere.Audio.Tests
         }
 
         /// <summary>a rider on the ground at speed; the test sets the surface</summary>
-        sealed class Riding : IRideSounds
+        internal sealed class Riding : IRideSounds
         {
             public double speed { get; set; }
             public bool onGround { get; set; }
@@ -163,6 +164,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public bool chairPassed => false;
             public bool tuck => false;
             public double treeThump => 0;
+            public double listenerCanopy { get; set; }
             public double edgeAngle { get; set; }
             public double toeSign { get; set; }
             public double hardCarve => 0;

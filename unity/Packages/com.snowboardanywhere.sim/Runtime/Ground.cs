@@ -25,6 +25,17 @@ namespace SnowboardAnywhere.Sim
         bool physicsSampling { get; set; }
     }
 
+    /// <summary>
+    /// A ground that knows the stand overhead: the pack's 10 m canopy grid (TS Pack.canopyAt), which the snowpack and the
+    /// powder depth read for canopy interception. Its own interface, not an IGround member, so the test planes and other
+    /// grounds need nothing and read as open ground.
+    /// </summary>
+    public interface IStandGround
+    {
+        /// <summary>how closed and tall the canopy is over (x, y), 0..1; 0 without a grid, outside it or before it loads</summary>
+        double StandAt(double x, double y);
+    }
+
     /// <summary>An exact plane falling toward +y (north) at `deg` degrees: the TS checks' `plane(deg)`.</summary>
     public sealed class PlaneGround : IGround
     {
