@@ -22,6 +22,8 @@ namespace SnowboardAnywhere.Game.UI
         public readonly SpeedLinesView speedLines = new SpeedLinesView();
         /// <summary>the press balance meter over the rider's head (TS .press-meter)</summary>
         public readonly PressMeter pressMeter = new PressMeter();
+        /// <summary>the same meter lying flat: the balance across a rail or box, left and right</summary>
+        public readonly PressMeter railMeter = new PressMeter("rail-meter", flat: true);
         /// <summary>the replay viewer's bar (TS #replay)</summary>
         public readonly ReplayBar replayBar = new ReplayBar();
         /// <summary>the ring that fills while restart is held (TS #restart-ring)</summary>
@@ -63,6 +65,7 @@ namespace SnowboardAnywhere.Game.UI
             el.Add(line);
             el.Add(help);
             el.Add(pressMeter.el);
+            el.Add(railMeter.el);
             el.Add(toast);
             el.Add(prompt);
             el.Add(trialFlash.el);
@@ -105,6 +108,7 @@ namespace SnowboardAnywhere.Game.UI
             Prompt("");
             Hints("");
             pressMeter.Hide();
+            railMeter.Hide();
             trialFlash.Hide();
             replayBar.Hide();
             restartRing.Update(null);

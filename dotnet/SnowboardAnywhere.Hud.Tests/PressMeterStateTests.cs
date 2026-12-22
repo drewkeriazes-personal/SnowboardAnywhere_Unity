@@ -63,6 +63,16 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
+        public void ARailsBalanceHasNoCross()
+        {
+            var m = new PressMeterState();
+            m.Update(true, 0.2, 0);
+            Assert.False(m.Cross(0) || m.Cross(1), "neither side is a slam");
+            m.Update(true, 0.2, -1);
+            Assert.True(m.Cross(1), "a press has one");
+        }
+
+        [Test]
         public void LostPressHoldsTheNeedle()
         {
             var m = new PressMeterState();

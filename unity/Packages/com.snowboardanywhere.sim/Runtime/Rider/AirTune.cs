@@ -62,5 +62,12 @@ namespace SnowboardAnywhere.Sim
         public bool Spent;
         /// <summary>the snow's normal at the takeoff</summary>
         public readonly double[] N = new double[3];
+
+        /// <summary>wait `seconds` for a release, off snow or a jib whose normal is `n`</summary>
+        public void Open(double seconds, double[] n, double lift = 0, bool spent = false)
+        {
+            Left = seconds; Lift = lift; Spent = spent;
+            Array.Copy(n, N, 3);
+        }
     }
 }

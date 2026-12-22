@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// far end, a boardslide, square entries and side hits crashing, the balance tipping you off unless you steer, and a
     /// spin carried on and off the rail.
     /// </summary>
-    public class GrindTests
+    public partial class GrindTests
     {
         const double Hill = 15;
         static readonly JibProfile[] Profiles = (JibProfile[])Enum.GetValues(typeof(JibProfile));

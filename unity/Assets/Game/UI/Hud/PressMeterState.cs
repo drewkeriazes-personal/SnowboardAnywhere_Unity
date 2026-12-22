@@ -21,21 +21,26 @@ namespace SnowboardAnywhere.Game.UI
         public bool Visible { get; private set; }
         /// <summary>the needle's balance as drawn, -<see cref="Clamp"/> .. <see cref="Clamp"/>, + toward the top</summary>
         public double Needle { get; private set; }
+        double _loaded;
+
         /// <summary>the cross (the end that slams) is at the top: the loaded end is the top</summary>
-        public bool CrossAtTop { get; private set; }
+        public bool CrossAtTop => Cross(0);
+
+        /// <summary>the top (0) or bottom (1) end carries the cross; neither does with no loaded end (a rail's balance)</summary>
+        public bool Cross(int end) => end == 0 ? _loaded > 0 : _loaded < 0;
 
         /// <summary>the top (0) or bottom (1) end's growth: 0 until the needle is past 0.5 toward it, 1 at 1, 1.2 at the clamp</summary>
         public double Near(int end) => end == 0 ? _nearTop : _nearBottom;
 
         /// <summary>
         /// This frame's press: held (<paramref name="pressing"/>), its <paramref name="balance"/> (-1 .. 1, + up) and loaded
-        /// end <paramref name="dir"/> (+1 top, -1 bottom). Balance and end are read only while pressing.
+        /// end <paramref name="dir"/> (+1 top, -1 bottom, 0 neither). Balance and end are read only while pressing.
         /// </summary>
         public void Update(bool pressing, double balance, double dir)
         {
             Visible = pressing;
             if (!pressing) return;
-            CrossAtTop = dir > 0;
+            _loaded = dir;
             Needle = Math.Max(-Clamp, Math.Min(Clamp, balance));
             _nearTop = Math.Max(0, Needle - GrowFrom) / GrowFrom;
             _nearBottom = Math.Max(0, -Needle - GrowFrom) / GrowFrom;
