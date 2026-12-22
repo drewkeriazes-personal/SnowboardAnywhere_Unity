@@ -151,7 +151,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("grind", OptionKind.Text, true,
                 "the balance on rails and boxes, over the jump mode's: knobs offset, across (what a landing costs), snap, wide, low, late "
                 + "(the late catch), ease (s before it tips in full), cue (meter, lean, rumble), slide, heel, back, switch (what tipping "
-                + "off costs), e.g. offset=0.4,ease=0.5 (Sim.GrindTune)"),
+                + "off costs), slow (share of speed lost just after the lock), e.g. offset=0.4,ease=0.5 (Sim.GrindTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),

@@ -14,11 +14,11 @@ namespace SnowboardAnywhere.Sim
     {
         static readonly string[] Names =
         {
-            "offset", "across", "snap", "wide", "low", "late", "ease", "cue", "slide", "heel", "back", "switch",
+            "offset", "across", "snap", "wide", "low", "late", "ease", "cue", "slide", "heel", "back", "switch", "slow",
         };
 
         public static readonly GrindTune Real = new GrindTune(0.4, 35 * D2R,
-            new[] { 0.6, 0.2, 8, 0.1, 0.1, 0.06, 0.3, 1, 0.4, 0.2, 0.3, 0.2 });
+            new[] { 0.6, 0.2, 8, 0.1, 0.1, 0.06, 0.3, 1, 0.4, 0.2, 0.3, 0.2, 0 });
         public static readonly GrindTune Arcade = Plain(0.6, 45 * D2R);
         static readonly GrindTune RealOff = Plain(Real.Radius, Real.Angle);
 
@@ -58,6 +58,8 @@ namespace SnowboardAnywhere.Sim
         public double Heel => _v[9];
         public double Back => _v[10];
         public double Switch => _v[11];
+        /// <summary>the share of its speed the game loses for the first half second on (<see cref="Grind.TimeScale"/>); 0: none</summary>
+        public double Slow => _v[12];
 
         public static GrindTune For(JumpMode mode) => mode == JumpMode.Arcade ? Arcade : Real;
 
