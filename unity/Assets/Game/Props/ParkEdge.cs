@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Game.Props
             GateX = gx; GateY = gy; GateHeading = heading;
             double top = Math.Max(0, gate - WingBack), half = park.Width / 2;
             var ring = Boundary.resample(park.Outline.SelectMany(p => new[] { p[0], p[1] }).ToArray(), PostEvery);
-            var openings = Openings(features, park.OsmId);
+            var openings = Openings(features, park.OsmId, park.Outline);
             AddSides(ring, top, half, openings, jumps, jibs);
             AddWings(top, half, jumps, jibs);
         }
@@ -141,8 +141,9 @@ namespace SnowboardAnywhere.Game.Props
         }
 
         /// <summary>what opens the edge: other runs, lifts, roads and buildings, each a test of a point</summary>
-        static List<Func<double, double, bool>> Openings(Features features, string ownRun)
+        static List<Func<double, double, bool>> Openings(Features features, string ownRun, double[][] outline)
         {
+            double x0 = outline.Min(p => p[0]), x1 = outline.Max(p => p[0]), y0 = outline.Min(p => p[1]), y1 = outline.Max(p => p[1]);
             var open = new List<Func<double, double, bool>>();
             foreach (var r in features.Runs)
                 if (r.OsmId == null || r.OsmId != ownRun) Add(r.Points, RunGap);
@@ -154,13 +155,13 @@ namespace SnowboardAnywhere.Game.Props
 
             void Add(double[][] line, double pad)
             {
-                if (line == null || line.Length < 2) return;
-                open.Add((x, y) =>
+                for (int i = 0; i + 1 < (line?.Length ?? 0); i++)
                 {
-                    for (int i = 0; i + 1 < line.Length; i++)
-                        if (Geom2D.SegDist(x, y, line[i][0], line[i][1], line[i + 1][0], line[i + 1][1]) < pad) return true;
-                    return false;
-                });
+                    double[] a = line[i], b = line[i + 1];
+                    if (Math.Max(a[0], b[0]) < x0 - pad || Math.Min(a[0], b[0]) > x1 + pad) continue; // most of a resort is nowhere near
+                    if (Math.Max(a[1], b[1]) < y0 - pad || Math.Min(a[1], b[1]) > y1 + pad) continue;
+                    open.Add((x, y) => Geom2D.SegDist(x, y, a[0], a[1], b[0], b[1]) < pad);
+                }
             }
         }
 
@@ -185,6 +186,7 @@ namespace SnowboardAnywhere.Game.Props
 
         static bool OnSnow(ITerrainEdit e, double[] p)
         {
+            if (p[0] < e.MinX - SnowClear || p[0] > e.MaxX + SnowClear || p[1] < e.MinY - SnowClear || p[1] > e.MaxY + SnowClear) return false;
             for (int k = -1; k <= 1; k++)
                 for (int q = -1; q <= 1; q++)
                     if (e.Offset(p[0] + k * SnowClear, p[1] + q * SnowClear, out _, out _) > 0) return true;

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 
@@ -71,6 +73,7 @@ namespace SnowboardAnywhere.Game.Ride
         public static void LoadGround(HeightSet fine, ParksBlock block)
         {
             if (fine == null || block == null) return;
+            var missing = new HashSet<(int x, int y)>();
             foreach (var park in block.Parks)
             {
                 double x0 = double.PositiveInfinity, y0 = x0, x1 = double.NegativeInfinity, y1 = x1;
@@ -87,8 +90,12 @@ namespace SnowboardAnywhere.Game.Ride
                 if (!(x1 > m.MinX && x0 < m.MaxX && y1 > m.MinY && y0 < m.MaxY)) continue; // no outline and nothing in it, or off the set
                 for (int ty = Tile(y0, m.MinY, m.TilesY); ty <= Tile(y1, m.MinY, m.TilesY); ty++)
                     for (int tx = Tile(x0, m.MinX, m.TilesX); tx <= Tile(x1, m.MinX, m.TilesX); tx++)
-                        if (!fine.IsLoaded(tx, ty)) fine.LoadTile(tx, ty);
+                        if (!fine.IsLoaded(tx, ty) && File.Exists(fine.TilePath(tx, ty))) missing.Add((tx, ty));
             }
+            // a tile takes 15 ms to decode and a park covers a dozen: decoded together, put in here
+            float[] Read((int x, int y) t) => HeightSet.Decode(File.ReadAllBytes(fine.TilePath(t.x, t.y)), fine.Meta.TileSize);
+            var tiles = missing.AsParallel().Select(t => (t, data: Read(t))).ToList();
+            foreach (var (t, data) in tiles) fine.SetTile(t.x, t.y, data);
         }
 
         /// <summary>the jump of `f`, or null when it does not build</summary>
