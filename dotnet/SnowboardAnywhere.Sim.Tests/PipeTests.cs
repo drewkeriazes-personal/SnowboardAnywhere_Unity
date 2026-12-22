@@ -235,22 +235,6 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void TheLipHoldsHimForNow()
-        {
-            var run = new PipeRun("drag=0", 0).Put(20, 0, Up, 16);
-            double e0 = run.Energy, most = double.NegativeInfinity, far = 0;
-            run.Ride(6, null, () =>
-            {
-                Assert.That(run.R.OnGround && run.R.InPipe, "no lip air in step 1");
-                most = Math.Max(most, run.Energy - e0); far = Math.Max(far, Math.Abs(run.R.Pipe.U));
-                return false;
-            });
-            Say($"16 m/s at the lip: held at u {f(far, 3)} of {f(run.Pipe.LipU, 3)}, energy gained {f(most, 3)} J/kg");
-            Assert.That(far, Is.EqualTo(run.Pipe.LipU).Within(1e-9), "to the lip and no further");
-            Assert.That(most, Is.LessThan(1.28), "1% of the start's");
-        }
-
-        [Test]
         public void RollingInOverALipAddsNoSpeed()
         {
             var run = new PipeRun("drag=0");

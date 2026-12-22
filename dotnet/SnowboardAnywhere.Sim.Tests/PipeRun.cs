@@ -25,9 +25,10 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         public PipeFrame Frame => Pipe.FrameAt(Pipe.At(R.Pipe.U));
-        /// <summary>the true speed down the pipe and across it, the board's yaw and the travel's on the sheet (rad, 0 down the pipe)</summary>
+        /// <summary>the true speed down the pipe and across it, the board's yaw and the travel's on the sheet (rad, 0 down the pipe); no
+        /// speed across it off the snow</summary>
         public double Down => Frame.Down(R.Vx, R.Vy, R.Vz);
-        public double Across => Frame.Across(R.Vx, R.Vy, R.Vz);
+        public double Across => R.OnGround ? Frame.Across(R.Vx, R.Vy, R.Vz) : 0;
         public double Yaw => Frame.FromDrawn(R.Heading);
         public double Travel => Math.Atan2(Across, Down);
         public double Wall => Pipe.At(R.Pipe.U).Wall / Plane.D;

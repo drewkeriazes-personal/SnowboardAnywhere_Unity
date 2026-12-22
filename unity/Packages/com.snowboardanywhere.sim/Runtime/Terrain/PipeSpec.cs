@@ -4,14 +4,15 @@ namespace SnowboardAnywhere.Sim
 {
     /// <summary>
     /// A halfpipe's size and how it rides, and the `-pipeTest` knobs over them. The default is a World Cup superpipe (FIS
-    /// halfpipe requirements: 6.7 m walls, 19 to 21 m lip to lip, 150 m); the flat and the lip's angle are taste values.
-    /// Unity-only (no TS twin).
+    /// halfpipe requirements: 6.7 m walls, 19 to 21 m lip to lip, 150 m); the flat, the lip's angle and the air's
+    /// numbers are taste values. Unity-only (no TS twin).
     /// </summary>
     public sealed class PipeSpec
     {
-        public static readonly PipeSpec Superpipe = new PipeSpec(6.7, 20, 4, 83, 150, 1, Tuning.HeadFollow, 1.5);
-
-        static readonly string[] Names = { "wall", "width", "flat", "lip", "length", "drag", "follow", "load" };
+        static readonly string[] Names =
+            { "wall", "width", "flat", "lip", "length", "drag", "follow", "load", "aim", "drop", "pop", "land", "hard" };
+        static readonly double[] Default = { 6.7, 20, 4, 83, 150, 1, Tuning.HeadFollow, 1.5, 20, 0.5, 0.15, 0.25, 4.0 / 3 };
+        public static readonly PipeSpec Superpipe = new PipeSpec(Default);
 
         /// <summary>the wall's height square to the hill, the width lip to lip, the flat's width and the length (m)</summary>
         public readonly double Wall, Width, Flat, Length;
@@ -27,9 +28,22 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public readonly double Load;
 
-        public PipeSpec(double wall, double width, double flat, double lip, double length, double drag, double follow, double load)
+        /// <summary>how badly aimed a takeoff the rider still turns all the way in (degrees); at twice it none of it</summary>
+        public readonly double Aim;
+        /// <summary>how far under the lip an aimed air comes back to the wall (m)</summary>
+        public readonly double Drop;
+        /// <summary>how long before the lip, and after it, a pop still goes up the wall (s)</summary>
+        public readonly double Pop;
+        /// <summary>the share of a hill landing's fixed cost a clean one on the wall pays: the wall runs the way he falls</summary>
+        public readonly double Land;
+        /// <summary>what a speed into the pipe's snow counts for over the hill's: 4/3 crashes at 12 m/s where the hill takes 16</summary>
+        public readonly double Hard;
+
+        /// <summary>a number for each of <see cref="Names"/></summary>
+        PipeSpec(double[] v)
         {
-            Wall = wall; Width = width; Flat = flat; Lip = lip; Length = length; Drag = drag; Follow = follow; Load = load;
+            Wall = v[0]; Width = v[1]; Flat = v[2]; Lip = v[3]; Length = v[4]; Drag = v[5]; Follow = v[6]; Load = v[7];
+            Aim = v[8]; Drop = v[9]; Pop = v[10]; Land = v[11]; Hard = v[12];
         }
 
         /// <summary>
@@ -38,15 +52,15 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public static PipeSpec Parse(string text)
         {
-            var d = Superpipe;
-            if (string.IsNullOrWhiteSpace(text)) return d;
-            var v = new[] { d.Wall, d.Width, d.Flat, d.Lip, d.Length, d.Drag, d.Follow, d.Load };
+            if (string.IsNullOrWhiteSpace(text)) return Superpipe;
+            var v = (double[])Default.Clone();
             Knobs.Read("pipe", text, Names, v);
-            return new PipeSpec(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]);
+            return new PipeSpec(v);
         }
 
         public override string ToString() => string.Format(CultureInfo.InvariantCulture,
-            "wall={0},width={1},flat={2},lip={3},length={4},drag={5},follow={6},load={7}",
-            Wall, Width, Flat, Lip, Length, Drag, Follow, Load);
+            "wall={0},width={1},flat={2},lip={3},length={4},drag={5},follow={6},load={7},"
+            + "aim={8},drop={9},pop={10},land={11},hard={12:0.##}",
+            Wall, Width, Flat, Lip, Length, Drag, Follow, Load, Aim, Drop, Pop, Land, Hard);
     }
 }

@@ -9,8 +9,13 @@ namespace SnowboardAnywhere.Sim
         public PipeShape Shape;
         /// <summary>metres down the pipe, and metres across the curve from its centre, + to the right looking down</summary>
         public double S, U;
+        /// <summary>the pipe he is in the air of (<see cref="PipeAir"/>; null: none), and whether it comes down on a deck</summary>
+        public PipeShape Air;
+        public bool Decked;
+        /// <summary>in the air: the board's sheet yaw (rad) without the rider's own spin, and its turn with his line (rad/s)</summary>
+        public double Yaw, Turn;
 
-        public void Clear() => Shape = null;
+        public void Clear() { Shape = null; Air = null; }
     }
 
     /// <summary>
@@ -79,11 +84,13 @@ namespace SnowboardAnywhere.Sim
             Ride.Glide(r, c, dt, input);
             // the mean of the old and new speed, with gravity taken half way (Load): the energy holds round the curve
             g.U += (vu + r.Vx) / 2 * dt; g.S += (vs + r.Vy) / 2 * dt;
-            if (Math.Abs(g.U) > p.LipU) OffLip(r);
+            bool lip = Math.Abs(g.U) > p.LipU;
+            if (lip) g.U = Geom2D.Sign(g.U) * p.LipU;
             Place(r, heading);
             r.MaxSpeed = Math.Max(r.MaxSpeed, r.Speed);
             r.Distance += r.Speed * dt;
             r.LandingShock = Math.Max(0, r.LandingShock - dt * 3);
+            if (lip && r.Crashed <= 0) { PipeAir.OffLip(r, input); return; }
             if (Pop(r, dt, input)) return;
             if (g.S >= 0 && g.S <= p.Length) return;
             Leave(r);
@@ -95,17 +102,17 @@ namespace SnowboardAnywhere.Sim
         /// <summary>Out of the pipe, if in one: the snow and the air read a yaw over the map.</summary>
         public static void Leave(Rider r)
         {
-            var p = r.Pipe.Shape;
-            if (p == null) return;
-            var f = p.FrameAt(p.At(r.Pipe.U));
+            var g = r.Pipe;
+            if (g.Shape == null && g.Air == null) return;
+            var f = g.Air != null ? PipeAir.Frame(r) : g.Shape.FrameAt(g.Shape.At(g.U));
             double board = f.ToMap(f.FromDrawn(r.BoardYaw));
             r.Heading += RiderMath.Wrap(f.ToMap(f.FromDrawn(r.Heading)) - r.Heading);
             r.BoardYaw = r.Heading + RiderMath.Wrap(board - r.Heading);
-            r.Pipe.Clear();
+            g.Clear();
         }
 
         /// <summary>a pipe is cut and groomed every night: one packed snow, wall to wall, whatever the terrain says there</summary>
-        static void Surface(Rider r, PipeShape p)
+        internal static void Surface(Rider r, PipeShape p)
         {
             var s = r.Surface;
             s.Rock = s.Scree = s.Moguls = s.Shrub = s.Worn = 0; s.Groomed = 1;
@@ -142,21 +149,10 @@ namespace SnowboardAnywhere.Sim
                 : 0;
         }
 
-        /// <summary>
-        /// The rider at a lip. The takeoff goes here (lip air is its own step): for now the lip holds him, the speed out over it
-        /// is lost and he slides back down.
-        /// </summary>
-        static void OffLip(Rider r)
-        {
-            var g = r.Pipe;
-            int side = Geom2D.Sign(g.U);
-            g.U = side * g.Shape.LipU;
-            if (r.Vx * side > 0) r.Vx = 0;
-        }
-
-        /// <summary>the jump off the snow, and out of the pipe with it</summary>
+        /// <summary>the jump off the snow into the pipe's air: up the wall just under the lip, else square off the snow</summary>
         static bool Pop(Rider r, double dt, Input input)
         {
+            if (input.JumpReleased && r.JumpCharge > 0.1 && PipeAir.OffEarly(r)) return true;
             double vx = r.Vx, vy = r.Vy, climb = r.Vz;
             var n = r.Normal;
             if (!Jumps.Jump(r, dt, input, n, r.Z)) return false;
@@ -164,7 +160,7 @@ namespace SnowboardAnywhere.Sim
             // pop's own lift, read back from its push along the normal (never level where he climbs), is the least he gets
             if (climb > 0)
                 r.Vz = Math.Max(r.Vz, climb + n[2] * ((r.Vx - vx) * n[0] + (r.Vy - vy) * n[1]) / (n[0] * n[0] + n[1] * n[1]));
-            Leave(r);
+            PipeAir.Off(r);
             return true;
         }
 
@@ -182,7 +178,7 @@ namespace SnowboardAnywhere.Sim
         /// drawn, the heading the short way round from `heading`. The speed counts the way down the pipe over the map, as the
         /// snow does, so it reads the same at the ends, and the way up a wall in full.
         /// </summary>
-        static void Place(Rider r, double heading)
+        internal static void Place(Rider r, double heading)
         {
             var g = r.Pipe;
             var p = g.Shape;

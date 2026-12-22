@@ -53,9 +53,9 @@ The exposure (`DemGround.height`) leaves the edits out. A pipe is a negative edi
 
 ## The superpipe (FEAT-554)
 
-Step 1 of the card, the spike: a pipe the board rides at the right speed, on a test pipe with a plain grey mesh. No lip air, pump, look or placement yet.
+A pipe the board rides wall to wall at the right speed, with air over the lip and back onto the same wall, on a test pipe with a plain grey mesh. No pump, look or placement yet.
 
-**Try it:** `-pack synth -pipeTest` builds one down the run with the most room and starts the ride 40 m above it. Knobs change it: `wall`, `width`, `flat`, `lip`, `length` (m, the lip in degrees), `drag` (share of the snow's and air's drag), `follow` and `load` (below), e.g. `-pipeTest wall=5,width=18`. The console says where it is and its pitch, which is the hill's.
+**Try it:** `-pack synth -pipeTest` builds one down the run with the most room and starts the ride 40 m above it. Knobs change it: `wall`, `width`, `flat`, `lip`, `length` (m, the lip in degrees), `drag` (share of the snow's and air's drag), `follow` and `load` (below), and the air's `aim`, `drop`, `pop`, `land` and `hard` (below), e.g. `-pipeTest wall=5,width=18`. The console says where it is and its pitch, which is the hill's.
 
 **The shape** (`PipeShape`, `PipeSpec`, `PipeFrame`, `unity/Packages/com.snowboardanywhere.sim/Runtime/Terrain/`). A 4 m flat, then a quarter ellipse each side cut off at the lip: 6.7 m walls, 20 m lip to lip, 83 deg at the lip, 150 m long. The World Cup sizes are the [FIS halfpipe requirements](https://assets.fis-ski.com/f/252177/83cfe3584c/hp-venue-requirements.pdf); the flat and the lip's angle are taste values. The wall, width and lip fix the ellipse (a radius of about 8.6 m at the bottom and 7 m near the lip). It is one curve pulled straight down the hill, so it unrolls into a flat sheet with nothing stretched: S metres down it, U metres across the curve.
 
@@ -65,10 +65,22 @@ Step 1 of the card, the spike: a pipe the board rides at the right speed, on a t
 - Near the lip there is almost no weight, so an edge holds nothing and gravity bends the path faster than a board can carve. There the board turns to its travel at up to `follow` (10 per s), fading out as the weight comes back. An edge catch is as likely as the weight on the board allows.
 - `Heading` and `BoardYaw` in the pipe are the yaws the rider is drawn with (projected square onto the wall). The snow and the air compare a yaw with the travel over the map, which on a wall is a different number, so every way in and out converts it.
 - `Speed` counts the way down the pipe over the map, as the snow does, and the way up a wall in full. `Vx, Vy, Vz` are the true velocity.
-- The lip holds the rider for now (`PipeRide.OffLip`, where the takeoff goes). Off the end of a wall is into the air.
+- Over the lip, or a pop, is into the pipe's air (below). Off the end of a wall is into the hill's.
+
+**The air** (`PipeAir`, `Rider/PipeAir.cs`; `Rider.Pipe.Air`). Ride up a wall with a calm board and you come back just inside the lip, pointing the way you are going, with nothing steered. The line, the speed and the tricks are yours.
+
+- **Turned in at the lip.** Off an 83 deg lip an unaided air drifts 1 to 2.4 m out over the deck. The takeoff's velocity is turned, its speed kept, so the flight meets the wall `drop` (0.5 m) under the lip.
+- **A bad takeoff.** The board's angle off its travel plus how far the edge is still set up the wall. Up to `aim` (20 deg) it all comes back; past that the drift comes in, all of it at twice that, and you land on the deck. Steer wound up with jump held is a spin, not an edge. Arcade always comes back.
+- **He turns with his line**, at a steady rate that has the board along his travel where the flight comes down. Within about 10 deg of straight up he comes back fakie instead; skis never do. The player's spin goes on top, and only that is counted and named.
+- **Spins, flips and wind-ups** are the park's (`AirTune`, `-airTrick`), late ones answering at once.
+- **A pop** within `pop` (0.15 s) of the lip, before or after, goes up the wall. Earlier it goes square off the snow, into the pipe, and lands low.
+- **The landing** is judged on the wall's own sheet by the hill's rules (`Tricks.Touch`). A clean one pays `land` (a quarter) of the hill's fixed cost, so about 95% of the speed is kept. Speed into the snow counts `hard` (4/3) times: from the lip's height into the flat hurts, from well over it is a fall. A quarter turn off is ridden away from the wall at half speed, and is a fall in the flat.
+- On the deck he turns to his travel over it, and rides on. Past an end the hill's air takes over.
+
+**A crash in it** (`PipeSlide`, `Rider/PipeSlide.cs`). The body slides on the sheet by true gravity, with the hill's body friction, and falls through the air over it.
 
 **The snow round it** (`PipeSnow`). The flat lies at the hill's level and the rest is built up: 8 m decks, and banks down to the hill outside and at both ends. The hill is levelled under it, bumps included, from samples taken when it is laid. The ridden ground is the pipe itself, so a landing or a crash meets the wall. The drawn terrain is lowered under the mesh instead (`SetEdits(ridden, drawn)`), since 1 m terrain cannot draw the wall. The mesh is `PipeMesh` (`unity/Assets/Game/Props/PipeMesh.cs`).
 
-**Not yet:** a crashed body slides on the wall by the snow's own physics; tracks are off in the pipe; the chase camera has not been looked at on a wall.
+**Not yet:** tracks are off in the pipe; the chase camera has not been looked at on a wall; the rider is drawn 70% upright in the air (`RiderView.Draw`), so off a wall he tips away from it at the lip and back at the landing.
 
-**Tests:** `PipeTests` prints the energy, the heights, what a carve does on the wall and a scripted run linking walls down the pipe; `PipeShapeTests` checks the shape and the snow.
+**Tests:** `PipeTests` prints the energy, the heights, what a carve does on the wall and a scripted run linking walls down the pipe; `PipeAirTests` the airs, the takeoffs that reach the deck, the tricks, the landings and a run of linked hits; `PipeShapeTests` checks the shape and the snow.

@@ -12,6 +12,20 @@ namespace SnowboardAnywhere.Sim
         public static void AirStep(Rider r, double dt, Input input)
         {
             LatePopStep(r, dt, input);
+            Turn(r, dt, input);
+            r.Vz -= G * dt;
+            double px = r.X, py = r.Y, pz = r.Z;
+            r.X += r.Vx * dt; r.Y += r.Vy * dt; r.Z += r.Vz * dt;
+            r.AirTime += dt;
+            if (Grind.Catch(r, px, py, pz)) return; // onto a rail or box
+            double g2 = Collision.GroundAt(r, r.X, r.Y, r.Z);
+            if (r.Z <= g2) Tricks.Land(r, g2, input);
+            r.Speed = Geom2D.Length(r.Vx, r.Vy, r.Vz);
+        }
+
+        /// <summary>One step of what the rider does with himself in the air: the edge and the brake let go, and he spins and flips.</summary>
+        internal static void Turn(Rider r, double dt, Input input)
+        {
             r.LateralG *= Math.Exp(-dt * 4);
             // the board squares up quickly once off the snow
             r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / 0.15);
@@ -19,7 +33,6 @@ namespace SnowboardAnywhere.Sim
             r.Edge *= Math.Exp(-dt * 5); r.EdgeTarget = 0; r.BrakePsi *= Math.Exp(-dt * 8); r.TurnRadius = double.PositiveInfinity; r.TurnRate = 0; r.CarveAcc = 0;
             if (r.BrakeAmt == 0) r.BrakeSide = 0;
             r.HardCarve = Math.Max(0, r.HardCarve - dt / HardIn); r.HardDrive = 0; r.CarveShort = 0; // FEAT-148
-            r.Vz -= G * dt;
             // air control: the steer spins as far as the wind-up coiled on the snow lets it, and with none only by the late
             // share, which a hop off a bump has none of, so it holds its heading and lands on the line
             var tune = r.AirTune;
@@ -32,15 +45,8 @@ namespace SnowboardAnywhere.Sim
             if (!r.FlipLoaded && tune.Flip < 360) LateFlip(r, dt, want, tune.Flip * D2R, late);
             else Flip(r, dt, want);
             r.Flip += r.FlipRate * dt;
-            double px = r.X, py = r.Y, pz = r.Z;
-            r.X += r.Vx * dt; r.Y += r.Vy * dt; r.Z += r.Vz * dt;
             r.TravelYaw += spinRate * dt; // spin carries the swung board round with it
             Brake.PoseBoard(r);
-            r.AirTime += dt;
-            if (Grind.Catch(r, px, py, pz)) return; // onto a rail or box
-            double g2 = Collision.GroundAt(r, r.X, r.Y, r.Z);
-            if (r.Z <= g2) Tricks.Land(r, g2, input);
-            r.Speed = Geom2D.Length(r.Vx, r.Vy, r.Vz);
         }
 
         /// <summary>a flip with no nollie or ollie loaded: W / S (`want`) pitch the rider as far as `most` (rad) and hold there</summary>
@@ -67,7 +73,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>a jump let go just after the takeoff pops as from the lip; past the wait it is spent or lost as ever</summary>
-        static void LatePopStep(Rider r, double dt, Input input)
+        internal static void LatePopStep(Rider r, double dt, Input input)
         {
             var late = r.LatePop;
             if (!(late.Left > 0)) return;
@@ -121,7 +127,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>the held jump let go: its impulse along the snow's normal `n`, and the turn over a loaded nose or tail</summary>
-        static void Pop(Rider r, double[] n)
+        internal static void Pop(Rider r, double[] n)
         {
             var P = JumpPopFor(r.JumpMode);
             double spring = r.Squat >= 0.6 || r.SquatUp < SquatSpringWindow ? P.Squat : 1;

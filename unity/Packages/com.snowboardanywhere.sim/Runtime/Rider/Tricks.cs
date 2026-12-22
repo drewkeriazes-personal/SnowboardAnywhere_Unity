@@ -40,18 +40,27 @@ namespace SnowboardAnywhere.Sim
             r.EndLatePop();
             var rb = Collision.RockBumpAt(r, r.X, r.Y);
             r.RockOn = (rb != null ? rb.B : 0) > 0;
+            Touch(r, n, input);
+        }
+
+        /// <summary>
+        /// The board meets the snow of normal `n`: the speed into it goes, the landing is judged and paid for, and the air's turns
+        /// are over. `pipe` is what a map cannot say about one on a pipe's wall.
+        /// </summary>
+        internal static LandingQuality Touch(Rider r, double[] n, Input input, PipeTouch? pipe = null)
+        {
             // impact normal to the surface: remove it (inelastic), keep tangential
             double vn = r.Vx * n[0] + r.Vy * n[1] + r.Vz * n[2];
             r.Vx -= vn * n[0]; r.Vy -= vn * n[1]; r.Vz -= vn * n[2];
-            double impact = Math.Max(0, -vn);
+            double impact = Math.Max(0, -vn) * (pipe?.Hard ?? 1);
             double hx = Math.Sin(r.Heading), hy = Math.Cos(r.Heading);
             double spd = Geom2D.Length(r.Vx, r.Vy);
-            double align = spd > 0.5 ? Math.Abs((r.Vx * hx + r.Vy * hy) / spd) : 1;
+            double align = pipe.HasValue ? Math.Abs(pipe.Value.Along) : spd > 0.5 ? Math.Abs((r.Vx * hx + r.Vy * hy) / spd) : 1;
             double spinOff = Math.Abs(((r.Spin % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             double flipOff = Math.Abs(((r.Flip % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             int flipped = (int)Math.Floor(Math.Abs(r.Flip) / (Math.PI * 2) + 0.5);
             bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash;
-            bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean;
+            bool clean = (align > 0.6 || (spinOff < 0.6 && !pipe.HasValue)) && flipOff <= FlipClean;
             bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash;
             // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
             var quality = slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy;
@@ -59,7 +68,7 @@ namespace SnowboardAnywhere.Sim
             if (slam) r.Crash(1.3);
             else
             {
-                double penalty = (clean ? 0.08 : sketchy ? 0.3 : 0.5) + impact * (clean ? 0.012 : 0.03);
+                double penalty = (clean ? 0.08 * (pipe?.Cost ?? 1) : sketchy ? 0.3 : 0.5) + impact * (clean ? 0.012 : 0.03);
                 r.Vx *= Math.Max(0, 1 - penalty); r.Vy *= Math.Max(0, 1 - penalty);
             }
             r.LandingShock = Math.Min(1, impact / 12);
@@ -71,10 +80,12 @@ namespace SnowboardAnywhere.Sim
                 r.LandTrick = name.Length > 0 ? SwitchName(name, r.Switch) : ""; r.LandStep = r.Steps;
             }
             // FEAT-139: landed with the board backwards: ride away switch
-            if (r.Discipline == Discipline.Board && spd > 0.5 && r.Vx * hx + r.Vy * hy < 0) r.TurnRound();
+            bool back = pipe.HasValue ? pipe.Value.Along < 0 : spd > 0.5 && r.Vx * hx + r.Vy * hy < 0;
+            if (r.Discipline == Discipline.Board && back) r.TurnRound();
             if (!clean) r.Heading = Math.Atan2(r.Vx, r.Vy); // the board snaps to the direction of travel
             r.Spin = 0; r.SpinCharge = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
             r.AirTime = 0;
+            return quality;
         }
     }
 }

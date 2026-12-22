@@ -134,6 +134,18 @@ namespace SnowboardAnywhere.Sim
             x = X + dx; y = Y + dy; z = Z - down * SinPitch + height * CosPitch;
         }
 
+        /// <summary>a pack point as <see cref="Point"/> takes it: down the pipe, right of its centre, and square off the hill</summary>
+        public void Section(double x, double y, double z, out double down, out double across, out double height)
+        {
+            Plan(x, y, out double along, out across);
+            double dz = z - Z;
+            down = along * CosPitch - dz * SinPitch; height = along * SinPitch + dz * CosPitch;
+        }
+
+        /// <summary>how far from the centre the wall is (m) at a height above the flat, up to the lip's</summary>
+        public double WallAt(double height) =>
+            _halfFlat + _a * Math.Sin(Math.Acos(1 - Math.Clamp(height, 0, Spec.Wall) / _b));
+
         public PipeFrame FrameAt(in PipeSection c) => new PipeFrame(_sinH, _cosH, SinPitch, CosPitch, c.Wall);
     }
 }

@@ -508,7 +508,11 @@ namespace SnowboardAnywhere.Sim
             _crashing = false;
             if (Grinding) { Grind.Step(this, dt, input); return; }
             SkateStep(dt, input);
-            if (!OnGround) { Jumps.AirStep(this, dt, input); return; }
+            if (!OnGround)
+            {
+                if (Pipe.Air != null) PipeAir.Step(this, dt, input); else Jumps.AirStep(this, dt, input);
+                return;
+            }
             if (InPipe || PipeRide.Catch(this)) { PipeRide.Step(this, dt, input); return; }
             Ride.RideStep(this, dt, input, n, ground);
         }
