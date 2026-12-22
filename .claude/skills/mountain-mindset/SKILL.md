@@ -17,6 +17,10 @@ Fun and real pull against each other most often. When they do, the rule is **rea
 
 **Effortless when you do it right.** The rider on screen has an experienced rider's skill, streamlined for a player: the player picks the line, the timing and the trick, and the rider does the rest. Drew describes riding as it feels to him on the mountain: "it should feel that easy because to the experienced rider it is ... you should be punished for making mistakes, but if you do it right, its a seamless professional flowstate on the mountain" (Dec 22). So when a card says effortless, build smooth when done right, not free of consequences. The fun is in finding the playfulness, and the goals shift as the game develops.
 
+**Respect, not fear.** A double black is never easy, but after years of riding them "they dont provoke the same fear, but still the same respect" (Drew, Dec 22). Some zones are no fall zones, and the game says so and means it. The player trusts the rider's ability to manage real danger, so steep terrain feels serious and in control, not scary because the controls are weak.
+
+**Body and mountain are connected.** Awareness of your body, the snow and the slope is part of every ride: "the subtle shift of weight in preparation of a change in the slope. softening knees and hips to absorb bumps, pushing in hard on your edge when you need it to grab" (Drew, Dec 22). The rider does these on their own, ahead of the terrain and not after it, and the player can see, hear and feel them: in the pose, the edge's bite, the sound and the camera.
+
 The game has a realistic and an arcade mode, and that is where the dial lives. Realistic leans real but is never so hard you can't balance or have fun; arcade leans fun but keeps the mountain's size and lines. A feature that touches the ride says how it behaves in each.
 
 ## Lenses to check the work against
