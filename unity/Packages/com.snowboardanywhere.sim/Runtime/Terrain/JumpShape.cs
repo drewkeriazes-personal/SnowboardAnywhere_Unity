@@ -10,6 +10,12 @@ namespace SnowboardAnywhere.Sim
     {
         public double Table, LipDeg, LandingDeg, Landing, Width, Transition, Face, Knuckle, RunOut;
         /// <summary>
+        /// how many times the speed the snow carried a rider over the lip with he leaves it with: a kicker costs the speed it
+        /// climbs, and this gives the air back evenly, whatever the line. Set so a straight run at any speed flies as far as
+        /// it would keeping its speed over the map, the air the packs' park lines are spaced for
+        /// </summary>
+        public double LipBoost;
+        /// <summary>
         /// the deck's and the landing's width: a resort tabletop pushes a narrow kicker out of a broad mound, and the landing
         /// is wider than the takeoff (Wikimedia Commons: Wintersports terrain park P1391, BEO 2008 Slopestyle course)
         /// </summary>
@@ -30,17 +36,17 @@ namespace SnowboardAnywhere.Sim
             JumpSize.Small => new JumpSpec
             {
                 Table = 5, LipDeg = 22, LandingDeg = 28, Landing = 8, Width = 4, Transition = 6, Face = 0.3, Knuckle = 3, RunOut = 15,
-                LandingWidth = 7, Shoulder = 2.5,
+                LandingWidth = 7, Shoulder = 2.5, LipBoost = 1.04,
             },
             JumpSize.Medium => new JumpSpec
             {
                 Table = 10, LipDeg = 27, LandingDeg = 31, Landing = 14, Width = 6, Transition = 10, Face = 0.5, Knuckle = 5, RunOut = 25,
-                LandingWidth = 11, Shoulder = 3.5,
+                LandingWidth = 11, Shoulder = 3.5, LipBoost = 1.1,
             },
             _ => new JumpSpec
             {
                 Table = 16, LipDeg = 32, LandingDeg = 34, Landing = 20, Width = 8, Transition = 14, Face = 0.8, Knuckle = 7, RunOut = 35,
-                LandingWidth = 15, Shoulder = 4,
+                LandingWidth = 15, Shoulder = 4, LipBoost = 1.16,
             },
         };
     }
@@ -154,8 +160,8 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// The speed over the snow at the lip (horizontal m/s, what the rider's Speed reads) that lands a third of the way
-        /// down the landing, the sweet spot: past the knuckle with room to spare, short of the run-out.
+        /// The speed over the snow at the lip (horizontal m/s, what the rider's Speed reads just before it) that lands a
+        /// third of the way down the landing, the sweet spot: past the knuckle with room to spare, short of the run-out.
         /// </summary>
         public double ClearSpeed => LipSpeedTo(LandingS + LandingLength / 3);
 
@@ -167,7 +173,8 @@ namespace SnowboardAnywhere.Sim
         {
             get
             {
-                double a = G * (Math.Sin(HillDeg * D2R) - 0.05 * Math.Cos(HillDeg * D2R)), v = ClearSpeed;
+                // the run-in takes about the speed the launch leaves with: the lip gives back what the kicker costs
+                double a = G * (Math.Sin(HillDeg * D2R) - 0.05 * Math.Cos(HillDeg * D2R)), v = ClearSpeed * Spec.LipBoost;
                 return a > 0 && v > 0 ? Math.Min(MaxLead, Math.Max(MinLead, v * v / (2 * a))) : MaxLead;
             }
         }
@@ -215,6 +222,19 @@ namespace SnowboardAnywhere.Sim
                 _flare, _reach + LaneSide, -LaneLead, EndS + LaneTail,
             };
             Array.Copy(tail, 0, dst, at + 32, tail.Length);
+        }
+
+        /// <summary>
+        /// The launch's factor on the speed of a rider leaving the kicker's face at (px, py) for (x, y): all of
+        /// <see cref="JumpSpec.LipBoost"/> over the lip, easing in up the run-in for a pop on the face (the same point
+        /// twice), and 1 off the walls or anywhere else.
+        /// </summary>
+        public double BoostFrom(double px, double py, double x, double y)
+        {
+            double dx = px - X, dy = py - Y, s = dx * _ux + dy * _uy, t = dx * _uy - dy * _ux;
+            if (!(s > 0 && s <= LipS && Math.Abs(t) <= _kickerHalf + KickerShoulder * _kickerTan)) return 1;
+            bool popped = px == x && py == y, over = (x - X) * _ux + (y - Y) * _uy > LipS;
+            return popped || over ? 1 + (Spec.LipBoost - 1) * Smooth(s / LipS, out _) : 1;
         }
 
         /// <summary>the point `s` metres along the line from the run-in's start</summary>
@@ -328,14 +348,15 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// The horizontal speed at the lip that comes down at `s` along the line (projectile physics from the lip at its
-        /// angle; NaN when no speed reaches it): what speed check marks on the run-in read
+        /// The horizontal speed on the snow at the lip that comes down at `s` along the line (projectile physics from the lip
+        /// at its angle, the launch leaving with <see cref="JumpSpec.LipBoost"/> times it; NaN when no speed reaches it): what
+        /// speed check marks on the run-in read
         /// </summary>
         public double LipSpeedTo(double s)
         {
             double dx = s - LipS, dz = (Profile(s, out _) - _tanHill * s) - (LipHeight - _tanHill * LipS);
             double lift = dx * Math.Tan(Spec.LipDeg * D2R) - dz;
-            return lift > 0 ? Math.Sqrt(G * dx * dx / (2 * lift)) : double.NaN;
+            return lift > 0 ? Math.Sqrt(G * dx * dx / (2 * lift)) / Spec.LipBoost : double.NaN;
         }
 
         void Bounds()

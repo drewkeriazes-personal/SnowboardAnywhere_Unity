@@ -94,6 +94,15 @@ namespace SnowboardAnywhere.Sim
         /// lets go in SpinWindFade s. Taste values
         /// </summary>
         public const double SpinWindTime = 0.3, SpinWindFade = 0.4;
+        /// <summary>
+        /// The air time (s) from which a spin or flip with no set-up answers (<see cref="AirTune"/>), chosen at the takeoff:
+        /// at once off a lip or built snow; off other snow only past the longest pop off the flat (0.7 s), so a hop holds its
+        /// line and a big drop is not dead; and never off a bump field, of at least LateBumps of a full one. LateEase: how
+        /// fast it comes in after that (s)
+        /// </summary>
+        public const double LateAtOnce = -1, LateOpen = 0.7, LateNever = double.PositiveInfinity, LateBumps = 0.5, LateEase = 0.2;
+        /// <summary>how hard a flip with no set-up closes on the pitch it stops at (1/s): it overshoots by under 5%</summary>
+        public const double LateFlipPull = 2.7;
 
         // ---- switch (FEAT-139), skating (FEAT-085, BUG-054), the press lean (FEAT-112)
         public const double FakieSpeed = 2.5;
@@ -106,6 +115,8 @@ namespace SnowboardAnywhere.Sim
         public const double TakeoffLift = 1.5, LipLift = 0.1;
         public const double LipSpan = 3, LipBend0 = 0.1, LipBend1 = 0.2;
         public const int LipSamples = 3;
+        /// <summary>the slowest a rider leaves the snow over a rollover, and over a built kicker's lip (m/s)</summary>
+        public const double TakeoffSpeed = 6, KickerSpeed = 2;
         public const double LipRise = 0.1;
         public const double LipPreload = 0.8, LipFlex = 0.6;
 
