@@ -24,6 +24,8 @@
     <Compile Include="../../unity/Assets/Game/UI/Settings/FlagOptions.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/Settings.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Settings/SettingsRows.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/ColourPick.cs" />
+    <Compile Include="../../unity/Assets/Game/UI/Settings/OwnOutfits.cs" />
     <Compile Include="../SnowboardAnywhere.TreeKit.Tests/FlatForest.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/ContextPrompt.cs" />
     <Compile Include="../../unity/Assets/Game/UI/Hud/HudText.cs" />

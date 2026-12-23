@@ -84,6 +84,9 @@ namespace SnowboardAnywhere.Game.UI
             ("clear", "Clear", "night", "#dfe7ea"), ("off", "Off", "no lens", "#ff8a00"),
         };
 
+        /// <summary>the row that opens the player's own outfits</summary>
+        public const string MyOutfits = "outfit.own";
+
         /// <summary>the Time of day presets solved from the resort's sun (SkyClock.Preset)</summary>
         public const string GoldenHour = "golden", Night = "night";
 
@@ -165,6 +168,15 @@ namespace SnowboardAnywhere.Game.UI
             return "custom";
         }
 
+        /// <summary>a Preset value that is one of the player's own outfits: this, then its name</summary>
+        const string Own = "own:";
+        /// <summary>your own outfit when you picked it, else the preset it looks like, else any of your own; "" for none</summary>
+        static string WornOutfit(Settings s)
+        {
+            if (OwnOutfits.Picked(s) is OwnOutfit picked && OwnOutfits.IsWorn(s, picked)) return Own + picked.Name;
+            string preset = OutfitPreset(s);
+            return preset != "" ? preset : OwnOutfits.Worn(s) is OwnOutfit o ? Own + o.Name : "";
+        }
         static string OutfitPreset(Settings s) => Settings.OUTFIT_PRESETS.FirstOrDefault(p => p.Value.All(kv => s.obj("outfit")?.TryGetValue(kv.Key, out var c) == true && c as string == kv.Value)).Key ?? "";
         static Row Colour(string k, string label) => new Row
         {
@@ -376,17 +388,27 @@ namespace SnowboardAnywhere.Game.UI
 
             new Section { cat = "rider", title = "Outfit", rows = new[] {
                 new Row { kind = RowKind.pick, id = "outfit.preset", what = "outfit", label = "Preset",
-                    opts = s => (OutfitPreset(s) == "" ? new[] { new Opt("", "Custom") } : new Opt[0]).Concat(Settings.OUTFIT_PRESETS.Keys.Select(n => new Opt(n, n))).ToArray(),
-                    get = OutfitPreset, set = (s, v) =>
+                    opts = s => (WornOutfit(s) == "" ? new[] { new Opt("", "Custom") } : new Opt[0])
+                        .Concat(Settings.OUTFIT_PRESETS.Keys.Select(n => new Opt(n, n)))
+                        .Concat(OwnOutfits.All(s).Select(o => new Opt(Own + o.Name, o.Name))).ToArray(),
+                    get = WornOutfit, set = (s, v) =>
                     {
+                        if (v is string own && own.StartsWith(Own, StringComparison.Ordinal))
+                        {
+                            OwnOutfits.Wear(s, own.Substring(Own.Length));
+                            return;
+                        }
                         if (!(v is string n) || !Settings.OUTFIT_PRESETS.TryGetValue(n, out var o)) return;
                         var was = s.obj("outfit");
                         var next = o.ToDictionary(kv => kv.Key, kv => (object)kv.Value);
                         foreach (var k in Settings.OUTFIT_LOOK.Keys) if (was != null && was.TryGetValue(k, out var piece)) next[k] = piece;
                         s["outfit"] = next;
+                        OwnOutfits.Unpick(s);
                         if (Settings.OUTFIT_LENS.TryGetValue(n, out var lens)) s["goggleLens"] = lens;
                     },
                     desc = D("A full outfit. Each preset comes with its own goggle lens.") },
+                Action(MyOutfits, "My outfits", "Open", "outfits",
+                    "The outfits you made. Keep what you wear now, with its colours, pieces and lens, and it joins the presets above. Wear, change, rename or delete one here."),
                 Colour("jacket", "Jacket"), Colour("pants", "Pants"), Colour("helmet", "Helmet"), Colour("gloves", "Gloves"), Colour("board", "Board"),
                 new Row
                 {

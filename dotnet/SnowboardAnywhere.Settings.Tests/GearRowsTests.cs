@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Settings.Tests
                 {
                     var shown = GearRows.Ids(stop).Where(id => GearRows.Shown(s, id)).ToList();
                     Assert.That(shown, Is.Not.Empty, $"{model} {stop}: the pad's focus needs a row");
-                    foreach (string id in shown)
+                    foreach (string id in shown.Where(id => id != SettingsRows.MyOutfits)) // it opens a sheet
                         Assert.That(Step(s.Copy(), id, 1) || Step(s.Copy(), id, -1), Is.True, $"{model} {id} does something");
                 }
             }

@@ -11,14 +11,15 @@ namespace SnowboardAnywhere.Game.UI
 
     /// <summary>
     /// The gear room's rows: Settings > Rider's own and the goggle lens, sorted by camera stop, so both screens write the
-    /// same settings. A colour, which Settings types as hex, steps here through the colours the presets use for that
-    /// piece. Plain C#, no UnityEngine.
+    /// same settings. A colour steps here through the colours the presets use for that piece, and opens the wheel for
+    /// any other. Plain C#, no UnityEngine.
     /// </summary>
     public static class GearRows
     {
         static readonly (string id, GearPart part, string label)[] Rider =
         {
-            ("outfit.preset", GearPart.Whole, null), ("outfit.model", GearPart.Whole, null), ("outfit.v1Look", GearPart.Whole, null),
+            ("outfit.preset", GearPart.Whole, null), (SettingsRows.MyOutfits, GearPart.Whole, null),
+            ("outfit.model", GearPart.Whole, null), ("outfit.v1Look", GearPart.Whole, null),
             ("outfit.board", GearPart.Whole, "Board colour"),
         };
         static readonly (string id, GearPart part, string label)[] Outfit =
@@ -36,6 +37,9 @@ namespace SnowboardAnywhere.Game.UI
 
         static (string id, GearPart part, string label)[] All(GearStop stop) =>
             stop == GearStop.Rider ? Rider : stop == GearStop.Outfit ? Outfit : Goggles;
+
+        /// <summary>the row opens a sheet on select: the colour wheel, or the player's outfits</summary>
+        public static bool Opens(string id) => id == SettingsRows.MyOutfits || SettingsRows.ById(id).kind == RowKind.color;
 
         static IEnumerable<(string id, GearPart part, string label)> Every => Rider.Concat(Outfit).Concat(Goggles);
 
@@ -75,6 +79,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the row's value in words; a colour by the preset it comes from, Custom for one of your own</summary>
         public static string Value(Settings s, string id)
         {
+            if (id == SettingsRows.MyOutfits) return $"{OwnOutfits.All(s).Count} of {OwnOutfits.Max}";
             var row = SettingsRows.ById(id);
             if (row.kind == RowKind.color) return Colours(id).FirstOrDefault(c => c.hex == Hex(s, id)).name ?? "Custom";
             return SettingsRows.ValueText(row, s, row.get(s));

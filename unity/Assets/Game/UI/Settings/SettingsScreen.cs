@@ -14,6 +14,8 @@ namespace SnowboardAnywhere.Game.UI
         public bool overGame;
         /// <summary>a setting changed (already saved): `what` names it as TS onChange</summary>
         public Action<string> onChange;
+        /// <summary>a colour is being picked: the settings hold it, unsaved, for the rider to wear</summary>
+        public Action onPreview;
         /// <summary>FEAT-285: the held graphics options are in the settings and saved; apply them</summary>
         public Action onApply;
         public string cat;
@@ -204,6 +206,7 @@ namespace SnowboardAnywhere.Game.UI
         public void Close()
         {
             if (o == null) return;
+            CloseSheets();
             var was = o;
             if (MenuNav.Open(leaveScreen)) CloseLeave();
             editor.ResetDraft();
@@ -263,7 +266,7 @@ namespace SnowboardAnywhere.Game.UI
             if (r.kind == RowKind.info) { e.AddToClassList("info"); Text(e, "txt", r.desc(s)); return e; }
             if (r.kind == RowKind.custom) { e.AddToClassList("block"); Add(e, "mount").name = "mount-" + r.mount; return e; }
             e.AddToClassList("nav");
-            e.RegisterCallback<ClickEvent>(ev => { screen.Focus(e, false); if (!OnControl(ev.target as VisualElement, e)) Activate(r, e); });
+            e.RegisterCallback<ClickEvent>(ev => { screen.Focus(e, false); if (!OnControl(ev.target as VisualElement, e)) Activate(r); });
             var names = Add(e, "names");
             Text(names, "lbl", r.label);
             if (SettingsEditor.HasDefault(r)) DefaultBtn(names, () => { screen.Focus(e, false); PutBack(r); });
@@ -310,13 +313,8 @@ namespace SnowboardAnywhere.Game.UI
                     Text(ctl, "val", "");
                     break;
                 case RowKind.color:
-                    e.AddToClassList(NavScreen.PadSkip); // its hex field needs a keyboard; the pad picks the outfit preset
-                    var sw = Add(ctl, "swatch");
-                    sw.name = "swatch";
-                    var hex = new TextField { name = "hex", maxLength = 7 };
-                    hex.AddToClassList("hex");
-                    hex.RegisterCallback<FocusOutEvent>(_ => { var t = hex.value.Trim(); if (System.Text.RegularExpressions.Regex.IsMatch(t, "^#[0-9a-fA-F]{6}$")) Change(r, t.ToLowerInvariant()); else FillAll(); });
-                    ctl.Add(hex);
+                    Add(ctl, "swatch").name = "swatch";
+                    Text(ctl, "hex", "").name = "hex";
                     break;
             }
             return e;
@@ -341,6 +339,7 @@ namespace SnowboardAnywhere.Game.UI
                     var b = e.Q<Button>("act");
                     string st = status.TryGetValue(r.id, out var m) ? m : "";
                     if (r.id == MusicRow && musicStatus != null) st = musicStatus();
+                    if (r.id == SettingsRows.MyOutfits) st = GearRows.Value(s, r.id);
                     if (r.id == "gfx-apply")
                     {
                         st = SettingsEditor.ApplyStatus(pending);
@@ -384,7 +383,7 @@ namespace SnowboardAnywhere.Game.UI
                         break;
                     case RowKind.color:
                         string hex = v as string ?? "";
-                        e.Q<TextField>("hex").SetValueWithoutNotify(hex);
+                        e.Q<Label>("hex").text = hex;
                         if (ColorUtility.TryParseHtmlString(hex, out var col)) e.Q("swatch").style.backgroundColor = col;
                         break;
                 }
@@ -446,11 +445,11 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>A / Enter / click on a row</summary>
-        void Activate(Row r, VisualElement e)
+        void Activate(Row r)
         {
             bool steps = r.kind == RowKind.toggle || r.kind == RowKind.seg || r.kind == RowKind.pick;
             if (steps) { if (RowStep.TryStep(r, editor.Source(r), 1, StepRule.Cycle, out var next)) Change(r, next); }
-            else if (r.kind == RowKind.color) e.Q<TextField>("hex").Focus();
+            else if (r.kind == RowKind.color) PickColour(r);
             else if (r.kind == RowKind.action) RunAction(r.action);
         }
 
@@ -459,6 +458,7 @@ namespace SnowboardAnywhere.Game.UI
             if (a == "keys-reset") { Commit(editor.ResetKeys()); DrawSlots(); }
             else if (a == "pad-reset") { Commit(editor.ResetPadKeys()); DrawSlots(); }
             else if (a == "gfx-apply") Apply();
+            else if (a == "outfits") OpenOutfits();
             else if (a == "rumble-test") status["rumble-test"] = TestRumble();
             else if (a == "built-clear") status["built-clear"] = "Nothing saved";
             else if (a == "saves-export") status["saves-export"] = exportSaves?.Invoke() ?? "";
@@ -558,7 +558,7 @@ namespace SnowboardAnywhere.Game.UI
             {
                 case Intent.left: case Intent.right: return r != null && Adjust(r, i == Intent.left ? -1 : 1);
                 case Intent.select:
-                    if (r != null) { Activate(r, f); return true; }
+                    if (r != null) { Activate(r); return true; }
                     if (f?.userData is string c && !c.StartsWith("reset:")) { OpenCat(c, true); return true; }
                     if (f == search) { var first = screen.Items().FirstOrDefault(e => e.GetFirstAncestorOfType<ScrollView>() == rowsEl); if (first != null) screen.Focus(first); return true; }
                     if (f is TextField) return true;
