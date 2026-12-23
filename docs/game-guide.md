@@ -310,7 +310,7 @@ The four stations' tracks (Ska-punk, Melodic house, Metal and Lofi hip-hop, abou
 1. The main menu offers it once (**Download music**); Settings > Audio > Music download does the same any time. Until then each station plays the built-in jukebox. Once installed the tracks are credited in Settings > Credits and in the download's `CREDITS.md`.
 2. To install a downloaded music zip instead, set `SBA_MUSIC_BUNDLE` to its path before starting the game, then press Download music.
 3. **Your own music:** put tracks in your music folder (`%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\music` on Windows, `~/Library/Application Support/SnowboardAnywhere/SnowboardAnywhere/music` on a Mac, or any folder named by `SBA_MUSIC`). When it has music it plays instead of the stations' download; empty or missing, the download plays (or the jukebox, before it is installed). Use a `playlist.json` in the shipped layout, or one subfolder per playlist (`ska`, `house`, `metal`, `hiphop` or a station's name fill that station; any other name is a playlist of its own). Formats: `.ogg`, `.wav`, `.mp3`, `.aif` / `.aiff`. A station with no files plays the jukebox.
-4. **N** (D-pad down) skips to the next song while riding, on the map or in a replay (on the menus D-pad down only moves). Each song shows its name for 4 s.
+4. **N** (D-pad down) skips to the next song while riding, on the map or in a replay (on the menus D-pad down only moves). Each song shows its name for 4 s, on a ride in the bottom left corner over your height.
 5. The playlist, Music source, Music volume, Mute and Effects volume come from Settings > Audio (Lofi hip-hop at half volume by default). Behind the pause menu the effects stop and the music plays quieter. No Spotify.
 
 ## Resorts

@@ -110,6 +110,21 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(Shows(1), Is.True, "all the way in digs");
         }
 
+        [Test]
+        public void ItsEdgeStaysOnOneSideWhenItOutlivesItsMomentWithTheBoardTurnedRound()
+        {
+            var g = After(Up());
+            var now = Up(); now.CatchRisk = 3; now.CatchSide = 1; now.Turn = Math.PI;
+            Frames(g, now, 0.5);
+            int edge = g.Look.Edge;
+            now.CatchRisk = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                g.Update(Dt, now, _speed);
+                Assert.That((g.Moment, g.Look.Edge), Is.EqualTo((Moment.Catch, edge)));
+            }
+        }
+
         // ---------------------------------------------------------------- at rest
 
         [Test]
