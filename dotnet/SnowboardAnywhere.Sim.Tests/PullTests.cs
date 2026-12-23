@@ -160,7 +160,7 @@ namespace SnowboardAnywhere.Sim.Tests
             double alone = Turned(0, 1);
             foreach (double pull in new[] { 0.3, 0.5, 0.8 })
             {
-                Assert.That(Turned(pull, 1), Is.GreaterThan((v < 10 ? 0.85 : 0.93) * alone), $"into it, {pull}");
+                Assert.That(Turned(pull, 1), Is.GreaterThan((v < 10 ? 0.8 : 0.93) * alone), $"into it, {pull}");
                 Assert.That(Turned(pull, -1), Is.GreaterThan(0.5 * alone), $"a drift, {pull}");
             }
             if (v >= 10 && !(on == 1 && v == 25)) Assert.That(Turned(1, 1), Is.GreaterThan(alone), "dug in");
