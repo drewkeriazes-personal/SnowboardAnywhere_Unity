@@ -10,6 +10,8 @@ namespace SnowboardAnywhere.Sim
     {
         /// <summary>how much of it shows in a slide on the snow or at the limit of the grip, where he has no meter to keep</summary>
         const double Faint = 0.35;
+        /// <summary>and of his weight going over to the other edge, at its furthest ahead of the board</summary>
+        const double Goes = 0.6;
         /// <summary>the edge catch's chance a second that is as good as down</summary>
         const double CatchFull = 3;
         /// <summary>the least a balancing act asks of him, the same for the hardest there is, and a slide on the snow</summary>
@@ -44,7 +46,8 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// board across: the stick moves his weight over it, as it bends his line. An edge about to let go sits him down on it, and
+        /// on an edge, his weight shows as far as it is ahead of the board on its way over to the other (<see cref="EdgeShift"/>).
+        /// Board across: the stick moves his weight over it, as it bends his line. An edge about to let go sits him down on it, and
         /// one about to catch throws him over the side that leads
         /// </summary>
         static BodyWeight OnTheSnow(Rider r)
@@ -52,7 +55,7 @@ namespace SnowboardAnywhere.Sim
             double slide = Geom2D.SmoothStep(r.BrakeAmt, 0, 1), off = r.BoardYaw - Math.Atan2(r.Vx, r.Vy);
             double side = r.BrakeAmt > 0.5 ? r.BrakeSide : Geom2D.Sign(r.Edge);
             double goes = side * Math.Min(1, r.Washout) - Math.Sin(off) * Math.Min(1, r.CatchRisk / CatchFull);
-            double push = Faint * slide * r.Triggers.Steer;
+            double push = Faint * slide * r.WeightAcross.At + Goes * (1 - slide) * EdgeShift.Lead(r);
             double danger = Math.Min(1, Math.Abs(goes));
             return new BodyWeight(Faint * Clamp(goes), 0, push * Math.Cos(off), push * Math.Sin(off), Math.Max(Sliding * slide, Faint * danger));
         }
