@@ -4,9 +4,9 @@ using UnityEngine.UIElements;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
-    /// The rider's speed, big at the bottom middle of the screen under the snow he is looking at, each digit in a box of its own so
-    /// none moves when another changes (the two move over once, for a third at 100). When a moment needs him, a park jump
-    /// ahead or an edge near its limit, <see cref="RideGauge"/> fades in round it and out again. The digits' state is
+    /// The rider's speed, at the bottom middle of the screen under the snow he is looking at, each digit in a box of its own so
+    /// none moves when another changes (the two move over once, for a third at 100). While he rides <see cref="RideGauge"/> is
+    /// round it, always in the same place. The digits' state is
     /// <see cref="SpeedReadoutState"/>, the gauge's <see cref="RideGaugeState"/>; the looks are in Hud.uss.
     /// </summary>
     public sealed class SpeedReadout
@@ -19,7 +19,7 @@ namespace SnowboardAnywhere.Game.UI
         readonly Label _unit = Words("unit");
         readonly RideGauge _gauge = new RideGauge();
         int _speed = -1;
-        bool _on;
+        bool _on, _up;
 
         public SpeedReadout()
         {
@@ -55,9 +55,8 @@ namespace SnowboardAnywhere.Game.UI
             }
             Set(_unit, _state.Unit);
             _gauge.Update(dt, now, _state);
-            if (_on == (Moment != Moment.None)) return;
-            _on = !_on;
-            el.EnableInClassList("gauge", _on);
+            if (_on != _gauge.State.Shown) el.EnableInClassList("gauge", _on = !_on);
+            if (_up != (Moment != Moment.None)) el.EnableInClassList("moment", _up = !_up);
         }
 
         internal static void Set(Label l, string s) { if (!ReferenceEquals(l.text, s)) l.text = s; }
@@ -66,8 +65,9 @@ namespace SnowboardAnywhere.Game.UI
         {
             el.style.display = DisplayStyle.None;
             _gauge.State.Clear();
-            _on = false;
+            _on = _up = false;
             el.RemoveFromClassList("gauge");
+            el.RemoveFromClassList("moment");
         }
     }
 }

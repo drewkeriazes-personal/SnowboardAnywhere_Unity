@@ -52,6 +52,7 @@ namespace SnowboardAnywhere.Game.App
         public PauseMenu Pause { get; }
         public SettingsScreen SettingsScreen { get; }
         public ToastStack Toasts { get; }
+        public SongName Song { get; } = new SongName();
 
         public AppScreens(Settings settings, UserProfile profile, Action<string> onSetting)
         {
@@ -67,10 +68,10 @@ namespace SnowboardAnywhere.Game.App
             Toasts = new ToastStack();
         }
 
-        /// <summary>back to front: the HUD, the menu, the map, the pause menu, Settings, the toasts</summary>
+        /// <summary>back to front: the HUD, the menu, the map, the pause menu, Settings, the song's name, the toasts</summary>
         public void Stack(UiPanel panel, VisualElement menu, VisualElement map)
         {
-            foreach (var el in new[] { Hud.el, menu, map, Pause.el, SettingsScreen.el, Toasts.el }) panel.Root.Add(el);
+            foreach (var el in new[] { Hud.el, menu, map, Pause.el, SettingsScreen.el, Song.el, Toasts.el }) panel.Root.Add(el);
         }
     }
 }

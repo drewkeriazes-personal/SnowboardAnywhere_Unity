@@ -424,9 +424,14 @@ namespace SnowboardAnywhere.Game.App
             // it takes effect from the next frame's Update
             Scene.Music.TrackKeyActive = view == RideView.Riding || view == RideView.Held
                 || view == RideView.Replay && !Rides.Replays.Rewinding;
+            _screens.Song.Update(Scene.Music.Showing, view == RideView.Riding || view == RideView.Replay, Rides.Replays.ViewerOpen,
+                Hud.Lines, _panel.Root.layout.width);
             Rides.AfterCamera();
             Scene.ListenFromCamera();
         }
+
+        /// <summary>the UI at another scale than the settings', for the stills</summary>
+        internal void PoseUiScale(float scale) => _panel.SetUiScale(scale);
 
         void OnDestroy()
         {

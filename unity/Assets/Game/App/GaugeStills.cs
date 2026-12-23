@@ -22,13 +22,18 @@ namespace SnowboardAnywhere.Game.App
 
     /// <summary>
     /// `-gaugeStills &lt;dir&gt;`: the real HUD over the resort's spawn, with each of the gauge's moments and the balance
-    /// meter's given to it in turn, saved as `gauge-carve.png` and so on, with no need to ride into one. Then it quits.
+    /// meter's given to it in turn, saved as `gauge-carve.png` and so on, then a long song's name and a trick's message in three
+    /// windows, with no need to ride into one. Then it quits.
     /// </summary>
     sealed class GaugeStills
     {
         const double Mph = 2.23694;
         /// <summary>the gauge's fade and the longest hold are over (s)</summary>
         const float Settled = 2;
+        const string LongSong = "The Long Way Down From the Top of the Back Bowls by The Last Chair Orchestra · Morning Powder";
+        const string Trick = "Switch Frontside 720 Melon";
+        /// <summary>the windows a song's name and a trick's message are shot in, and the UI scale</summary>
+        static readonly (int wide, int high, float scale)[] Windows = { (1920, 1080, 1), (1920, 1080, 1.5f), (1280, 720, 1) };
 
         readonly string _dir;
 
@@ -46,34 +51,56 @@ namespace SnowboardAnywhere.Game.App
             foreach (var pose in Poses())
             {
                 app.Rides.PoseGauge(pose);
-                yield return new WaitForSeconds(Settled);
-                yield return new WaitForEndOfFrame();
-                string path = Path.Combine(_dir, $"gauge-{pose.Name}.png");
-                ScreenCapture.CaptureScreenshot(path);
-                Debug.Log($"GaugeStills: {path}");
-                yield return null;
+                yield return Shoot(pose.Name);
             }
+            var (wide, high, mode) = (Screen.width, Screen.height, Screen.fullScreenMode);
+            app.Rides.PoseGauge(Pose("words", 28, new RideReading { Grip = -0.65, Turn = -8 * Tuning.D2R }));
+            foreach (var w in Windows)
+            {
+                Screen.SetResolution(w.wide, w.high, FullScreenMode.Windowed);
+                app.PoseUiScale(w.scale);
+                yield return new WaitForSeconds(Settled);
+                app.Scene.Music.Announce(LongSong);
+                app.Hud.Toast(Trick);
+                yield return Shoot($"words-{w.wide}x{w.high}-{w.scale * 100:F0}");
+            }
+            Screen.SetResolution(wide, high, mode); // Unity keeps the last one for the next start
+            yield return null;
             Application.Quit(0);
+        }
+
+        IEnumerator Shoot(string name)
+        {
+            yield return new WaitForSeconds(Settled);
+            yield return new WaitForEndOfFrame();
+            string path = Path.Combine(_dir, $"gauge-{name}.png");
+            ScreenCapture.CaptureScreenshot(path);
+            Debug.Log($"GaugeStills: {path}");
+            yield return null;
+        }
+
+        static GaugePose Pose(string name, double mph, RideReading now, JumpAhead ahead = null)
+        {
+            now.Riding = true;
+            now.Speed = mph / Mph;
+            now.Toe = 1;
+            return new GaugePose { Name = name, Speed = now.Speed, Now = now, Ahead = ahead };
         }
 
         static IEnumerable<GaugePose> Poses()
         {
-            GaugePose Pose(string name, double mph, RideReading now, JumpAhead ahead = null)
-            {
-                now.Riding = true;
-                now.Speed = mph / Mph;
-                now.Toe = 1;
-                return new GaugePose { Name = name, Speed = now.Speed, Now = now, Ahead = ahead };
-            }
             double Deg(double d) => d * Tuning.D2R;
             var jump = new JumpAhead();
             jump.Judge(JumpShape.Build(JumpSize.Medium, 0, 0, 0, 15), 16);
 
-            yield return Pose("cruise", 24, new RideReading { Grip = 0.2 });
+            yield return Pose("flat", 24, default);
+            yield return Pose("easy", 26, new RideReading { Grip = 0.35, Turn = Deg(4) });
+            yield return Pose("straight-air", 31, new RideReading { InAir = true, Upright = true, Lined = true });
             yield return Pose("carve", 28, new RideReading { Grip = -0.65, Turn = Deg(-8) });
             yield return Pose("limit", 36, new RideReading { Grip = 0.92, Turn = Deg(12) });
             yield return Pose("washout", 36, new RideReading { Grip = 1, Washout = 0.7, Turn = Deg(20) });
             yield return Pose("catch", 19, new RideReading { CatchRisk = 3, CatchSide = -1, Turn = Deg(68) });
+            yield return Pose("let-go", 19, new RideReading { Lost = 1 });
             yield return Pose("jump", 32, default, jump);
             var late = new RideReading { InAir = true, Spin = Deg(110), Off = Deg(-70), Turn = Deg(-70), Upright = true, ToSnow = 0.3 };
             yield return Pose("air", 31, late);

@@ -211,13 +211,13 @@ M (D-pad right or a touchpad click) opens the map while riding; "or drop in from
 
 ## The HUD and the run card
 
-1. Your speed stands big at the bottom middle, in mph or km/h (Settings > Units). When something needs you, an arc and a small board seen from above fade in round it, one thing at a time; easy riding is only the number. Settings > Map and world > Rider HUD: Full, Speed only or Off (the balance meter over your head shows with all three). On Full the chase cameras keep your board just above the arc.
-   - **Carving hard:** the arc fills to the side of the edge you are on, HEEL or TOE, by how much of its grip you use. Green is good, yellow is near the limit; LETTING GO means it is washing out.
+1. Your speed stands at the bottom middle, in mph or km/h (Settings > Units), with a thin arc over it and a small board seen from above. They are there the whole ride and the snow shows through. The arc fills to the side of the edge you are on by how much of its grip you use; flat on the snow it is empty. When something needs you it takes the arc over, with a word, one thing at a time. Settings > Map and world > Rider HUD: Full, Speed only or Off (the balance meter over your head shows with all three). On Full the chase cameras keep your board just above the arc.
+   - **Carving hard:** the edge gets its name, HEEL or TOE. Green is good, yellow is near the limit; LETTING GO means it is washing out. If it goes, that side is wide and red for a second.
    - **HEEL EDGE! or TOE EDGE!** in wide yellow: that edge is about to catch.
    - **Riding at a jump:** SHORT, GOOD or LONG, with the speeds that land it.
    - **Spinning or flipping:** land with the marker in the green. TURN MORE, TURN BACK, FINISH THE FLIP or LEVEL OUT come up near the snow.
    - **NOSE SINKING:** you are under the speed that floats in this powder.
-   - **On a rail or in a press** it stays down: your balance is over your head. Everywhere green is ideal, yellow is close to failing and red has failed.
+   - **On a rail or in a press** it stays quiet: your balance is over your head. Everywhere green is ideal, yellow is close to failing and red has failed.
 
    After a fall a line says why, when there is one reason.
 
@@ -310,7 +310,7 @@ The four stations' tracks (Ska-punk, Melodic house, Metal and Lofi hip-hop, abou
 1. The main menu offers it once (**Download music**); Settings > Audio > Music download does the same any time. Until then each station plays the built-in jukebox. Once installed the tracks are credited in Settings > Credits and in the download's `CREDITS.md`.
 2. To install a downloaded music zip instead, set `SBA_MUSIC_BUNDLE` to its path before starting the game, then press Download music.
 3. **Your own music:** put tracks in your music folder (`%USERPROFILE%\AppData\LocalLow\SnowboardAnywhere\SnowboardAnywhere\music` on Windows, `~/Library/Application Support/SnowboardAnywhere/SnowboardAnywhere/music` on a Mac, or any folder named by `SBA_MUSIC`). When it has music it plays instead of the stations' download; empty or missing, the download plays (or the jukebox, before it is installed). Use a `playlist.json` in the shipped layout, or one subfolder per playlist (`ska`, `house`, `metal`, `hiphop` or a station's name fill that station; any other name is a playlist of its own). Formats: `.ogg`, `.wav`, `.mp3`, `.aif` / `.aiff`. A station with no files plays the jukebox.
-4. **N** (D-pad down) skips to the next song while riding, on the map or in a replay (on the menus D-pad down only moves). Each song shows its name for 4 s.
+4. **N** (D-pad down) skips to the next song while riding, on the map or in a replay (on the menus D-pad down only moves). Each song shows its name for 4 s, on a ride in the bottom left corner over your height.
 5. The playlist, Music source, Music volume, Mute and Effects volume come from Settings > Audio (Lofi hip-hop at half volume by default). Behind the pause menu the effects stop and the music plays quieter. No Spotify.
 
 ## Resorts

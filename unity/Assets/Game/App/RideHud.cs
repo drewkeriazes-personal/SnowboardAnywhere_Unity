@@ -64,7 +64,7 @@ namespace SnowboardAnywhere.Game.App
             var lift = session.Lift;
             bool his = !(eating || replaying || _scene.Detached || lift != null && lift.riding);
             ReadShows();
-            // for the setting and never the moment, so the view stays put as the gauge comes and goes
+            // for the setting and never the moment, so the view stays put
             _scene.GaugeRoom = RideGaugeState.Room(_shows == RiderHud.Full || Pose != null, _hud.el.layout.height);
             Speed(dt, r, session.Ground, his, outrunRunning);
             Balance(dt, Pose != null ? Pose.Balance : his ? BalanceReading.Of(r) : default);
