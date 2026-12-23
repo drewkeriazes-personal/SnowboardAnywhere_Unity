@@ -69,7 +69,7 @@ Shader "SnowboardAnywhere/Bootprints"
                     return half4(base * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + SampleSH(n)), i.col.a);
 
                 SnowSurface s;
-                s.n = n; s.albedo = base; s.snow = s.shade = 1.0; s.wrap = WRAP; s.glint = 0.0;
+                s.n = n; s.albedo = base; s.snow = s.shade = 1.0; s.wrap = WRAP; s.glint = s.ice = 0.0;
                 s.rough = 0.9 * lerp(0.6, 1.1, _TerrainFlat);
                 s.ao = CutGround(i.ws); // the hollow's own occlusion is in its vertex tint
                 s.sunKeep = 1.0;

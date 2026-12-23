@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using SnowboardAnywhere.Game.Trees;
 using SnowboardAnywhere.Game.World;
 using SnowboardAnywhere.Pack;
@@ -56,6 +58,7 @@ namespace SnowboardAnywhere.Game.Terrain
             Shader.SetGlobalVector("_TerrainShadeNear", new Vector4(200, 320));
             SetSnowpack(Snowpack.snowpackState(2, SnowDay.mid, 0));
             pending = 2;
+            BindDetail();
             Workers.Run(() =>
             {
                 try { foreach (var l in levels) if (!l.Loaded) l.Load(p.Dir); }
@@ -68,6 +71,11 @@ namespace SnowboardAnywhere.Game.Terrain
             SkiedId = Shader.PropertyToID("_TerrainSkied"), SpringId = Shader.PropertyToID("_TerrainSpring"),
             SnowpackId = Shader.PropertyToID("_TerrainSnowpack");
         static Vector2 lee = new Vector2(1, 0);
+        static readonly int DetailId = Shader.PropertyToID("_SnowDetail"), IceGroundId = Shader.PropertyToID("_SnowIceGround"),
+            IceDayId = Shader.PropertyToID("_SnowIceDay");
+        /// <summary>the snow's relief maps (<see cref="SnowDetail"/>), the same for every pack: made once a run</summary>
+        static Texture2DArray detail;
+        static Task<byte[][]> detailTexels;
 
         /// <summary>
         /// New snow on the rock (0 today's look .. 1 a powder day; it buries the rock from its edges) and the wind it falls on
@@ -92,6 +100,48 @@ namespace SnowboardAnywhere.Game.Terrain
             Shader.SetGlobalFloat(SpringId, Mathf.Clamp01((float)spring));
         }
 
+        /// <summary>the day's part of where the snow is ice, from the snow the rider is on</summary>
+        public static void SetIce(SnowWorld world)
+        {
+            var i = new SnowIce(world);
+            Shader.SetGlobalVector(IceGroundId, new Vector4((float)i.Low, (float)i.PerHeight, (float)i.Refreeze, (float)i.Fresh));
+            Shader.SetGlobalVector(IceDayId, new Vector4((float)i.Warm, (float)i.Sun));
+        }
+
+        /// <summary>the relief maps bound, or flat ones while a worker makes them</summary>
+        static void BindDetail()
+        {
+            if (detail == null)
+            {
+                detail = DetailMaps(1);
+                for (int k = 0; k < SnowDetail.Layers; k++) detail.SetPixelData(new byte[] { 128, 128, 128, 255 }, 0, k);
+                detail.Apply(false, false);
+                detailTexels = Task.Run(() => Enumerable.Range(0, SnowDetail.Layers).Select(k => SnowDetail.Make((SnowDetail.Layer)k)).ToArray());
+            }
+            Shader.SetGlobalTexture(DetailId, detail);
+        }
+
+        /// <summary>main thread: upload the relief maps once they are made; true when bound</summary>
+        static bool DetailReady()
+        {
+            if (detailTexels == null) return true;
+            if (!detailTexels.IsCompleted) return false;
+            var texels = detailTexels.Result;
+            detailTexels = null;
+            UnityEngine.Object.DestroyImmediate(detail);
+            detail = DetailMaps(SnowDetail.Size);
+            for (int k = 0; k < SnowDetail.Layers; k++) detail.SetPixelData(texels[k], 0, k);
+            detail.Apply(true, true);
+            Shader.SetGlobalTexture(DetailId, detail);
+            return true;
+        }
+
+        static Texture2DArray DetailMaps(int size) => new Texture2DArray(size, size, SnowDetail.Layers, TextureFormat.RGBA32, size > 1, true)
+        {
+            wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8, name = "Snow detail",
+            hideFlags = HideFlags.DontSave,
+        };
+
         /// <summary>the season's snowpack, as the shader reads it: (base, fresh, sun, the override or -1)</summary>
         public static void SetSnowpack(SnowpackState st) =>
             Shader.SetGlobalVector(SnowpackId, new Vector4((float)st.@base, (float)st.fresh, (float)st.sun,
@@ -103,7 +153,7 @@ namespace SnowboardAnywhere.Game.Terrain
         /// <summary>main thread: upload once decoded; true when bound</summary>
         public bool Poll()
         {
-            if (Ready || Volatile.Read(ref pending) > 0) return Ready;
+            if (Ready || Volatile.Read(ref pending) > 0 || !DetailReady()) return Ready;
             var tex = new Texture[3];
             var rects = new Vector4[3] { Empty, Empty, Empty };
             for (int i = 0; i < 3; i++) // the finest three levels, coarsest first as the slots

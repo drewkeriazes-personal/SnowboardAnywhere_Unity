@@ -42,6 +42,12 @@ namespace SnowboardAnywhere.Game.Terrain
         TrenchShadow = 1 << 17,
         /// <summary>the blue rim along a cast shadow's soft edge on snow</summary>
         ShadowEdge = 1 << 18,
+        /// <summary>the close-up relief maps: grain, clods, ice scratches, a track's streaks</summary>
+        SnowDetail = 1 << 19,
+        /// <summary>the tiller's fine ribs on a groomer</summary>
+        CorduroyRibs = 1 << 20,
+        /// <summary>ice drawn where the rider's snow is ice</summary>
+        SnowIce = 1 << 21,
     }
 
     /// <summary>

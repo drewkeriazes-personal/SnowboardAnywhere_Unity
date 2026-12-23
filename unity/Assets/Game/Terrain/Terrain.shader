@@ -95,6 +95,7 @@ Shader "SnowboardAnywhere/Terrain"
             #include "Shaders/TerrainPark.hlsl"
             #include "Shaders/TerrainGroomed.hlsl"
             #include "Shaders/TerrainTreeShade.hlsl"
+            #include "Shaders/TerrainDetail.hlsl"
             #define FOREST_LO 0.08
             #define FOREST_HI 0.45
             #define FOREST_DRAWN 0.7
@@ -201,11 +202,11 @@ Shader "SnowboardAnywhere/Terrain"
                 // groomed: even snow, corduroy down the fall line (the smooth vertex normal's; TS's 6 m line or the pack's run
                 // axis is not on U-41's chunks), groomer passes; skiing wipes it out, spring sun softens it (FEAT-077)
                 float4 cd = 0.0; float3 groomed = GROOMED;
+                bool inPark = parkLane > 0.5; // a park lane's corduroy runs along its line
+                float2 cordDir = inPark ? float2(parkDir.x, -parkDir.y) : ngW.xz / max(ngW.y, 0.1);
                 [branch] if (wGroom > 0.001)
                 {
                     float passTone = 0.5, seam = 0.0;
-                    bool inPark = parkLane > 0.5; // a park lane's corduroy runs along its line
-                    float2 cordDir = inPark ? float2(parkDir.x, -parkDir.y) : ngW.xz / max(ngW.y, 0.1);
                     float cordF = inPark ? CORD_FREQ_PARK : CORD_FREQ;
                     TERM_BRANCH if (TERM_ON(TERM_CORDUROY)) cd = corduroy(wp, dWpX, dWpY, cordDir, cordF, inPark, passTone, seam);
                     else cd = float4(0.0, 0.0, 1.0, 0.0);
@@ -234,6 +235,54 @@ Shader "SnowboardAnywhere/Terrain"
                 // spring snow is wet: warmer and a little darker
                 groomed = lerp(groomed, groomed * SPRING_TINT, _TerrainSpring);
                 snow = lerp(snow, snow * SPRING_TINT, _TerrainSpring);
+
+                // snow up close: its relief (slope along TS x and z, added to the normal below) and the tone of its hollows;
+                // untracked snow is soft lumps and crystals, skied snow broken clods, a groomer fine ribs, ice nearly bare
+                float2 closeS = 0.0; float iceK = 0.0;
+                float closeK = 1.0 - smoothstep(CLOSE_FROM, CLOSE_FAR, dist);
+                [branch] if (closeK > 0.0)
+                {
+                    float2 dX = dWpX.xz, dY = dWpY.xz;
+                    float closeT = 0.0, cut = skiedK * (1.0 - 0.5 * _TerrainSpring), lump = 0.0;
+                    TERM_BRANCH if (TERM_ON(TERM_SNOW_ICE)) iceK = IcePatches(wp, IceShare(wp.y, ngN, vForest, wGroom)) * closeK;
+                    TERM_BRANCH if (TERM_ON(TERM_SNOW_DETAIL))
+                    {
+                        float3 big = SnowDetail(wp.xz, dX, dY, 3.1, DETAIL_GRAIN);
+                        float3 fine = SnowDetailTurned(wp.xz, dX, dY, 0.57, DETAIL_GRAIN);
+                        lump = big.z;
+                        cut = saturate(cut * (1.25 + 0.7 * lump));
+                        closeS = big.xy * (0.2 * (1.0 - 0.8 * wGroom)) + fine.xy * (0.2 - 0.06 * wGroom);
+                        closeT = (0.025 * big.z) * (1.0 - wGroom) + 0.03 * fine.z;
+                        float cutK = cut * (1.0 - 0.75 * wGroom);
+                        [branch] if (cutK > 0.02)
+                        {
+                            float3 clod = SnowDetail(wp.zx, dX.yx, dY.yx, 2.3, DETAIL_CLODS);
+                            float3 bits = SnowDetailTurned(wp.xz, dX, dY, 0.83, DETAIL_CLODS);
+                            closeS += (clod.yx * 0.5 + bits.xy * 0.32) * cutK;
+                            closeT += (0.07 * clod.z + 0.05 * bits.z) * cutK;
+                        }
+                        [branch] if (iceK > 0.0)
+                        {
+                            float3 crust = SnowDetail(wp.xz, dX, dY, 2.7, DETAIL_ICE);
+                            closeS = lerp(closeS, crust.xy * 0.16, 0.85 * iceK);
+                            closeT = lerp(closeT, 0.03 * crust.z, iceK);
+                        }
+                    }
+                    TERM_BRANCH if (TERM_ON(TERM_CORDUROY_RIBS) && wGroom > 0.001 && parkLane <= 0.5)
+                    {
+                        float2 across;
+                        float3 rib = SnowRibs(wp.xz, dX, dY, cordDir, across);
+                        float ribK = rib.z * wGroom * (1.0 - 0.6 * iceK) * saturate(1.15 - 0.9 * _TerrainSkied + 0.7 * lump)
+                            * (1.0 - 0.5 * _TerrainSpring);
+                        closeS += across * (rib.y * ribK);
+                        closeT -= 0.16 * (rib.x - 0.3125) * ribK; // the grooves' own shade, about its mean
+                    }
+                    groomed *= 1.0 + closeT * closeK;
+                    snow *= 1.0 + closeT * closeK;
+                    groomed = lerp(groomed, ICE_ALBEDO, 0.8 * iceK);
+                    snow = lerp(snow, ICE_ALBEDO, 0.8 * iceK);
+                    closeS *= closeK;
+                }
 
                 // rock and talus poke through the snow: the weight against multi-scale noise. FEAT-236: their surfaces are
                 // only worked out where the threshold can pass (the noise moves rock by at most +0.3, talus +0.35)
@@ -289,19 +338,6 @@ Shader "SnowboardAnywhere/Terrain"
                 base = baseH;
                 float3 mogTilt = float3(nMog.x, nMog.y, -nMog.z) - ngN; // TS frame; nMog starts from the vertex's natural normal
 
-                // crystal glints: one 4 cm cell in twelve holds a facet tilted at random; FEAT-236: none past a pixel per cell
-                float3 gc = wp * 25.0;
-                float gpix = length(fwidth(gc));
-                float3 glintN = float3(0.0, 1.0, 0.0); float glintW = 0.0;
-                [branch] if (TERM_ON(TERM_GLINTS) && gpix < 1.0)
-                {
-                    float3 gci = floor(gc);
-                    float3 gr = float3(hash3(gci + 11.1), hash3(gci + 23.7), hash3(gci + 37.3)) * 2.0 - 1.0;
-                    glintN = normalize(ngW + gr * 0.55);
-                    float gdot = 1.0 - smoothstep(0.12, 0.32, length(frac(gc) - 0.5));
-                    glintW = step(0.92, hash3(gci + 5.3)) * gdot * (1.0 - smoothstep(0.35, 1.0, gpix)) * (1.0 - flatL);
-                }
-
                 // forest: how much of this ground a viewer sees as canopy (FEAT-154 gap fraction), less what the drawn trees
                 // already cover inside their reach; past COVER_NEAR the share comes per pixel from the cover levels (FEAT-153)
                 float covK = cov.y * smoothstep(COVER_NEAR, COVER_FULL, dist);
@@ -351,9 +387,6 @@ Shader "SnowboardAnywhere/Terrain"
                     treeShade = treeShadeAt(pxy, length(wp.xz - cam.xz), pixGround, treeG, sunTs)
                         * shadeGate * (1.0 - fd) * (1.0 - flatL);
                 }
-                // plants do not sparkle, nor does wet spring snow much
-                glintW *= wSnow * (1.0 - wGroom * 0.6) * (1.0 - fd) * (1.0 - vegK) * (1.0 - 0.6 * _TerrainSpring);
-
                 // normal: drift relief (20, 7 and 3 m; the 20 m octave fades with distance), strong on ungroomed snow
                 float wS = wSnow * (1.0 - 0.85 * wGroom) * (1.0 - parkBuilt); // built snow is shaped smooth
                 float3 bump = float3(0.0, 1.0, 0.0);
@@ -392,6 +425,8 @@ Shader "SnowboardAnywhere/Terrain"
                         nn = normalize(lerp(nn, normalize(t * cb.x + nn * cb.y + b * cb.z), 0.6 * chop));
                     }
                 }
+                float3 tc = float3(closeS.x, 0.0, closeS.y) * wSnow;
+                nn = normalize(nn - (tc - nn * dot(tc, nn)));
                 nn = normalize(nn + mogTilt);
             #if defined(_SNOW_DEFORM)
                 float3 nU = SnowDeformTilt(i.ws, float3(nn.x, nn.y, -nn.z), wSnow); // U-49's sag slope, in the Unity frame
@@ -401,6 +436,7 @@ Shader "SnowboardAnywhere/Terrain"
                 nn = normalize(lerp(nn, float3(0.0, 1.0, 0.0), 0.6 * flatL * wSnow * (1.0 - 0.6 * mogK))); // flat light loses the snow's shape
                 float rough = lerp(0.9 * lerp(0.6, 1.1, flatL) * (1.0 - 0.2 * scrape) * wSnow
                     + rockR * rockCov + screeR * screeCov, 1.0, fd);
+                rough = lerp(rough, 0.25, iceK * snowW);
 
                 // baked sky visibility (a contrast curve, faded out by 5 km as TS's per-vertex ao) and shade under the canopy
                 float sky = 1.0;
@@ -409,14 +445,21 @@ Shader "SnowboardAnywhere/Terrain"
 
                 // lighting (Unity frame): sun with wrap and subsurface on snow (FEAT-047), GGX sheen, glints; hemisphere fill
                 float3 n = float3(nn.x, nn.y, -nn.z), v = normalize(_WorldSpaceCameraPos - i.ws);
-                float3 gn = float3(glintN.x, glintN.y, -glintN.z);
-                float glint = pow(saturate(dot(gn, normalize(sun.direction + v))), 700.0);
+                // crystals sparkle most on untracked snow; plants and wet spring snow do not, nor does snow in flat light
+                float glintW = snowW * smoothstep(32.0, 12.0, dist) * (1.0 - 0.6 * wGroom) * (1.0 - vegK) * (1.0 - 0.6 * _TerrainSpring) * (1.0 - flatL);
+                float glint = 0.0;
+                [branch] if (TERM_ON(TERM_GLINTS) && glintW > 0.01)
+                {
+                    float3 hv = normalize(sun.direction + v);
+                    glint = SnowSparkle(wp.xz, dWpX.xz, dWpY.xz, float2(hv.x, -hv.z) / max(hv.y, 0.1) - nn.xz / max(nn.y, 0.1));
+                }
                 SnowSurface s;
                 s.n = n; s.albedo = base; s.rough = rough; s.ao = aoT;
                 s.snow = snowW; s.shade = wSnow;
                 s.wrap = WRAP * (1.0 - 0.6 * mogK);
                 s.sunKeep = lerp(1.0, CANOPY_SUN, fd) * (1.0 - 0.85 * treeShade);
                 s.glint = glintW * glint * 9.0;
+                s.ice = iceK * snowW;
                 float3 c = SnowLight(s, sun, v);
 
                 if (_LevelTint > 0.5)

@@ -159,9 +159,19 @@ namespace SnowboardAnywhere.Game.EditorTools
         public static void DrawDay(SkyRig sky, Sim.SnowDay day, double newSnow)
         {
             double hour = sky.Clock.Hour(DateTime.UtcNow);
+            SetIce(sky, day, newSnow);
             TerrainLook.SetSnowCover(newSnow, FallingSnow.CalmWind.x, FallingSnow.CalmWind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, day, newSnow), DaySnow.Spring(day));
             TerrainLook.SetSnowpack(Sim.Snowpack.snowpackState(sky.Clock.Month, day, newSnow));
+        }
+
+        /// <summary>the ice of the day, the whole mountain's height taken for the resort's (RideScene takes the top lift's)</summary>
+        static void SetIce(SkyRig sky, Sim.SnowDay day, double newSnow)
+        {
+            var world = new Sim.SnowWorld();
+            DaySnow.SetWorld(world, sky.Clock.Hour(DateTime.UtcNow), sky.Cover, newSnow, day, sky.Light.ValleyY,
+                2 * sky.Light.ViewerAlt - sky.Light.ValleyY);
+            TerrainLook.SetIce(world);
         }
 
         /// <summary>the ridden ground with its tiles loaded as it is read (TerrainLod.GroundNow), for a chase view's run-in</summary>
@@ -241,6 +251,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             // the groomers skied out by the hour on TS's default conditions (mid-winter, no new snow), as TS's session
             // start draws its first frame: the old tracks and the corduroy show as in the TS stills
             TerrainLook.SetSkied(DaySnow.Skied(sky.Clock.Hour(DateTime.UtcNow), Sim.SnowDay.mid, 0), DaySnow.Spring(Sim.SnowDay.mid));
+            SetIce(sky, Sim.SnowDay.mid, 0);
             if (Options.Lens != null) // Capture sets its Weather per view
             {
                 var lens = cam.gameObject.AddComponent<GoggleLens>();

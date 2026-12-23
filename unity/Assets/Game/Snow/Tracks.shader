@@ -78,14 +78,20 @@ Shader "SnowboardAnywhere/Tracks"
                 if (!TERM_ON(TERM_TRACK_LIGHT)) // the perf run's plain light
                     return half4(base * (sun.color * sun.shadowAttenuation * saturate(dot(n, sun.direction)) + SampleSH(n)), i.col.a);
 
+                float3 up = normalize(i.up.xyz), across = normalize(i.across - up * dot(i.across, up));
+                TERM_BRANCH if (TERM_ON(TERM_SNOW_DETAIL))
+                {
+                    float4 grain = CutGrain(i.ws, across, i.cut.x, i.up.w);
+                    n = normalize(n - (grain.xyz - n * dot(grain.xyz, n)));
+                    base *= 1.0 + grain.w;
+                }
                 SnowSurface s;
-                s.n = n; s.albedo = base; s.snow = s.shade = 1.0; s.wrap = WRAP; s.glint = 0.0;
+                s.n = n; s.albedo = base; s.snow = s.shade = 1.0; s.wrap = WRAP; s.glint = s.ice = 0.0;
                 s.rough = 0.9 * lerp(0.6, 1.1, _TerrainFlat);
                 s.ao = CutGround(i.ws);
                 s.sunKeep = 1.0;
                 TERM_BRANCH if (TERM_ON(TERM_TRENCH_SHADOW))
                 {
-                    float3 up = normalize(i.up.xyz), across = normalize(i.across - up * dot(i.across, up));
                     float2 sun2 = float2(dot(sun.direction, across), dot(sun.direction, up));
                     float side = sun2.x < 0.0 ? -1.0 : 1.0, lip = i.cut.y + CUT_LIP;
                     // the walls' tops over this point, and how far across they are

@@ -239,6 +239,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             double hour = Sky.Clock.Hour(DateTime.UtcNow);
             DaySnow.SetWorld(Session.Rider.SnowWorld, hour, _cover, _snowCover, _day, Session.Pack.Meta.ZMin, _resortTop);
+            TerrainLook.SetIce(Session.Rider.SnowWorld);
             TerrainLook.SetSnowCover(_snowCover, _vfx.Snow.Wind.x, _vfx.Snow.Wind.y);
             TerrainLook.SetSkied(DaySnow.Skied(hour, _day, _snowCover), DaySnow.Spring(_day));
             // the menu's recorded riders rode smooth groomers

@@ -22,6 +22,9 @@
 #define TERM_TRACK_LIGHT (1 << 16)
 #define TERM_TRENCH_SHADOW (1 << 17)
 #define TERM_SHADOW_EDGE (1 << 18)
+#define TERM_SNOW_DETAIL (1 << 19)
+#define TERM_CORDUROY_RIBS (1 << 20)
+#define TERM_SNOW_ICE (1 << 21)
 #if defined(_TERRAIN_TERMS)
     int _TerrainTermsOff;
     #define TERM_ON(bit) ((_TerrainTermsOff & (bit)) == 0)

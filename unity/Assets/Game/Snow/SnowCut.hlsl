@@ -5,6 +5,8 @@
 #define SBA_SNOW_CUT
 #include "Assets/Game/Terrain/Shaders/TerrainNoise.hlsl"
 #include "Assets/Game/Terrain/Shaders/TerrainSnow.hlsl"
+#include "Assets/Game/Terrain/Shaders/TerrainGroomed.hlsl"
+#include "Assets/Game/Terrain/Shaders/TerrainDetail.hlsl"
 
 float4 _TerrainPackOrigin;
 
@@ -32,6 +34,18 @@ float CutSky(float2 left, float2 right)
     float2 open = away / sqrt(away * away + up * up);
     float seen = 0.5 * (open.x + open.y);
     return seen / (1.0 - CUT_BOUNCE * (1.0 - seen));
+}
+
+// The cut's own grain at a world point `high` m over the snow, `off` m across it: fine lines the length of the floor where
+// the base slid, broken snow on the walls and lips. xyz the slope to take off the normal (Unity), w the tone about 0
+float4 CutGrain(float3 ws, float3 across, float off, float high)
+{
+    float near = 1.0 - smoothstep(CLOSE_FROM, CLOSE_FAR, distance(ws, _WorldSpaceCameraPos)), cut = smoothstep(0.0, -0.012, high);
+    float2 p = ws.xz + _TerrainPackOrigin.xy, line2 = float2(off, 0.06 * vnoise(float3(p * 0.2, 5.0)));
+    float3 slid = SnowDetail(line2, ddx(line2), ddy(line2), 0.45, DETAIL_GRAIN);
+    float3 loose = SnowDetail(p, ddx(p), ddy(p), 0.83, DETAIL_CLODS);
+    return float4(across * (0.28 * slid.x * cut) + float3(loose.x, 0.0, loose.y) * (0.4 * (1.0 - cut)),
+        0.05 * slid.z * cut + 0.06 * loose.z * (1.0 - cut)) * near;
 }
 
 // the ground's sky visibility and canopy shade at a world point, as the terrain takes them
