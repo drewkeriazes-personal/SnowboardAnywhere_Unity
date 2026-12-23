@@ -69,7 +69,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>The scripted hands on the ride: nothing, or the tuck, whatever the devices read.</summary>
         public void Drive(Sim.Input input)
         {
-            input.Steer = input.Lean = input.Balance = 0;
+            input.Steer = input.Lean = input.Balance = input.Fore = 0;
             input.Brake = input.JumpHeld = input.JumpReleased = input.Grab = input.Squat = input.Skate = false;
             input.Tuck = _tuck;
             input.TuckDepth = 1;

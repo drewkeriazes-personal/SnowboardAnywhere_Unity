@@ -78,6 +78,8 @@ namespace SnowboardAnywhere.Game.Ride
             return v;
         }
 
+        static bool OnKey(InputAction a) => a.activeControl?.device is Keyboard;
+
         bool Pressed(InputAction a)
         {
             Release();
@@ -127,6 +129,7 @@ namespace SnowboardAnywhere.Game.Ride
                 Left = Value(_left), Right = Value(_right), Tuck = Value(_tuck), Brake = Value(_brake), Jump = Value(_jump),
                 Grab = Value(_grab), Squat = Value(_squat), PressNose = Value(_pressNose), PressTail = Value(_pressTail),
                 Skate = Value(_skate), AcrossLeft = Value(_acrossLeft), AcrossRight = Value(_acrossRight),
+                AcrossKey = OnKey(_acrossLeft) || OnKey(_acrossRight),
                 // the sticks are axes: never muted
                 StickX = _stickX.ReadValue<float>(), StickY = _stickY.ReadValue<float>(),
             };

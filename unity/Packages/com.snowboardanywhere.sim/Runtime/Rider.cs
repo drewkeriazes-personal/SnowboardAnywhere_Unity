@@ -126,6 +126,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>brake stance: -1 heelside, +1 toeside, 0 not braking</summary>
         public double BrakeSide;
         public double BrakeAcc, Scrape, Slip;
+        /// <summary>what L2 and R2 do on the snow in Realistic (<see cref="Swing"/>); it may change mid-ride</summary>
+        public SnowTriggers SnowTriggers;
+        public readonly SwingState Triggers = new SwingState();
         // ---- on foot (FEAT-067)
         public bool IsOnFoot;
         public StrapState StrapState = StrapState.None;
@@ -276,6 +279,7 @@ namespace SnowboardAnywhere.Sim
             Chop = 0; NoseSink = 0; ChopT = 0;
             _turn.Drop();
             DropGrind();
+            Triggers.Clear();
             EndSkate();
             Rng.seed(seed);
             SquareBoard();
@@ -346,6 +350,7 @@ namespace SnowboardAnywhere.Sim
         public void SquareBoard()
         {
             BoardYaw = TravelYaw = Heading;
+            Triggers.Square();
             BrakeAmt = 0; BrakeSide = 0; BrakeAcc = 0; BrakePsi = 0; BrakeMod = 0; Scrape = 0; Slip = 0; RockOn = false;
         }
 
@@ -369,7 +374,8 @@ namespace SnowboardAnywhere.Sim
             while (_accum >= Step)
             {
                 // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
-                var input = OneFooted ? SkateInput(raw) : raw;
+                var input = Swing.Read(this, raw, _riding, Step);
+                if (OneFooted) input = SkateInput(raw);
                 _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);
@@ -390,7 +396,7 @@ namespace SnowboardAnywhere.Sim
             }
         }
 
-        readonly Input _skateIn = new Input();
+        readonly Input _skateIn = new Input(), _riding = new Input();
         Input SkateInput(Input raw)
         {
             var s = _skateIn;

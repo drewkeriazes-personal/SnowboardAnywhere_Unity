@@ -96,6 +96,24 @@ A park starts at the gate with its name on it. Red rope and net mark its sides; 
 
 A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in Freeway). It is cut down the hill with a flat floor, two walls that end just short of vertical, a blue line on each lip, and a flat deck with a net along each side. Ride in at the top: the floor runs down from the run above, so there is no start ramp to climb. Or come over the lip from a deck. Your board leaves its track on the walls.
 
+### Swinging the board
+
+In Realistic the left stick is your line and the triggers are the board under you. Settings > Feature flags > **L2 / R2 on snow** picks how they work, at once, mid-run:
+
+1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. How deep you squeeze is how far it comes across; a light squeeze skims and sheds little speed. It is fully across a bit past two thirds of the pull, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about 30% shorter. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
+2. **Swing**: the same, but depth is only how far. Nothing more happens past fully across.
+3. **Classic**: L2 brakes and R2 tucks, and the stick's up and down tuck and brake too.
+
+In both swing options:
+
+- **Check and stop:** squeeze and let go. The board comes back in line, and the stick still holds your line while it is across.
+- **Tuck:** squeeze both. Hold them lightly for as long as you like. Going from one to the other does not tuck.
+- **Catching an edge:** only if you swing against the edge you are standing on, at speed, with the stick still held into the turn. Let the stick go first and it never catches.
+- **Press:** push the stick up for the nose or pull it back for the tail (or R1 / L1). All the way over holds it up; ease back when it tips too far.
+- **Butter:** press, then squeeze a trigger. Let go past half way and the board comes round to a 180; before, it comes back. Hung across for long at high speed it catches.
+- **Jumps and flips:** the stick's up and down load a nollie or ollie and flip you. The triggers do neither. A swing held off a lip comes straight in the air, and swings again as you land.
+- **Keyboard:** 1 / 3 swing, deeper the longer you hold; W / S tuck and brake as ever.
+
 ### Rails and boxes
 
 A park's rails and boxes stand on snow built round them: a ramp up to the uphill end, which is buried in the snow so you can ride straight on, a deck under the feature and a run-out after it.
@@ -233,10 +251,10 @@ Settings opens full screen: categories on the left (Gameplay, Controls, Camera, 
 | Esc (Circle / B) | clear the search or the Changed list, then close (with graphics changes waiting, it asks Apply or Discard first) |
 
 1. The search box finds a setting in any category.
-2. **Feature flags** lists the features you can switch on and off in one place: grind slow motion, line assist, the grind camera, time trials, the yeti, snow falling off trees, other riders and more. Each also stays in its own category; it is the same setting, so a change in one shows in both. **All to default** puts the whole page back.
+2. **Feature flags** lists the features you can switch on and off in one place: L2 / R2 on snow, grind slow motion, line assist, the grind camera, time trials, the yeti, snow falling off trees, other riders and more. Each also stays in its own category; it is the same setting, so a change in one shows in both. **All to default** puts the whole page back.
 3. Every setting says its default under its name, and turns gold when you have changed it: click that line, or press Delete (R3), to put it back. **Changed**, beside the search, lists only what you have changed.
 4. **Graphics** has presets (Low, Medium (the default), High, and Ultra: High plus cascaded shadows at full resolution; the detailed trees reach 800 m on High, 400 m on Medium and 200 m on Low, simple cones beyond) over its advanced options, and a Frame cap (30, 60 or Uncapped). The game draws the settings you pick and never lowers them on its own. The preset and the advanced options (Detail, Shadows, Cascaded shadows, Trees, Forest, Resolution, Snow dents) wait, marked Pending, until you press **Apply** at the bottom of Graphics; a short loading screen covers the rebuild. Leaving Settings with changes waiting asks Apply or Discard. Everything else, the Frame cap included, applies at once.
-5. **Gameplay** has Feel presets (Arcade, Realistic), Jump height, Press balance, Stance, Ride, Grind slow motion (the first half second on a rail or box, Realistic only), Line assist (Arcade's pull along the glade lines, in Realistic), invert steer, Time trials and Outrun options, and Saves > Import, which reads a browser save export (the Windows file dialog, or a path typed in the row).
+5. **Gameplay** has Feel presets (Arcade, Realistic), Jump height, Press balance, Stance, L2 / R2 on snow (Swing + dig, Swing or Classic, Realistic only), Ride, Grind slow motion (the first half second on a rail or box, Realistic only), Line assist (Arcade's pull along the glade lines, in Realistic), invert steer, Time trials and Outrun options, and Saves > Import, which reads a browser save export (the Windows file dialog, or a path typed in the row).
 6. **Rider:** the model (Original, the built-in rider and the default, with a v1 look tick that draws it as the first modelled snowboarder; or Model v3, the modelled snowboarder; they switch live, and the ghost and the people take it too), outfit colours, pieces (Head: helmet, beanie, hood or bare; Hands: gloves or mitts) and fit (Top: shell, puffy, hoodie or tall tee; Bottom: baggy by default, shell or slim; One-piece puts the pants in the jacket's colour). Each row lists only what the picked model can wear (the modelled riders: a helmet, and a beanie and mitts on v3, in one fit).
 7. **Controls:** two slots per action (click a slot, press a key, a button or the right mouse button; Delete clears it). Pause and the free fly movement keys are fixed. The squat-only slot squats without grabbing. The controller part has vibration on / off and its strength, the stick and trigger dead zones, the look speed and invert look Y.
 8. **Accessibility** has UI scale and Reduce motion (camera shake, first person shake, speed lines and the grind camera off together).
@@ -248,8 +266,8 @@ A PS5 DualSense, an Xbox pad or any standard controller plays the whole game, me
 
 | DualSense (Xbox) | Action |
 | --- | --- |
-| left stick | steer; up / down tuck and brake, and balance a press |
-| R2 / L2 (RT / LT) | tuck / brake (analog: past the trigger dead zone, the further you pull the deeper the tuck and the harder the brake; a light L2 checks your speed, a full one stops you); on or hopping onto a rail, L2 / R2 turn the board across it to the left / right |
+| left stick | steer; up / down: press the nose / tail and balance it, flip in the air (Classic and Arcade: tuck and brake) |
+| L2 / R2 (LT / RT) | Realistic: swing the board to the left / right, on the snow and on a rail; both together tuck ([Swinging the board](#swinging-the-board)). Classic and Arcade: L2 brakes and R2 tucks (the further you pull, the harder), and only on a rail do they turn the board |
 | ✕ (A) hold, release | jump (with the stick up / down: nollie / ollie; left / right: wind up a spin; set up here, the trick is full) |
 | □ (X) | squat (with steer: hard carve), grab in the air, sprint on foot |
 | ○ (B) | skate on the flat (hold): unclip the back foot and push, release to clip back in |

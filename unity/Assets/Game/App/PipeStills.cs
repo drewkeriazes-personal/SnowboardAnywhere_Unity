@@ -37,7 +37,7 @@ namespace SnowboardAnywhere.Game.App
         /// <summary>The scripted hands: tuck in from above, then <see cref="PipePilot"/>'s.</summary>
         public void Drive(Sim.Input input, Rider r)
         {
-            input.Steer = input.Lean = input.Balance = 0;
+            input.Steer = input.Lean = input.Balance = input.Fore = 0;
             input.Brake = input.JumpHeld = input.JumpReleased = input.Grab = input.Squat = input.Skate = false;
             input.Tuck = _driving && r.Pipe.Shape == null && r.Pipe.Air == null;
             input.TuckDepth = 1;
