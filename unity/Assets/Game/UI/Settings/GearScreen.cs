@@ -60,7 +60,9 @@ namespace SnowboardAnywhere.Game.UI
             {
                 var to = (GearStop)i;
                 SettingsScreen.Btn(tabs, "tab", StopLabel[i], () => Go(to)).name = "tab-" + to;
-                pages[i] = SettingsScreen.Add(panel, "page");
+                pages[i] = new ScrollView(ScrollViewMode.Vertical) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
+                pages[i].AddToClassList("page");
+                panel.Add(pages[i]);
                 pages[i].name = "page-" + to;
                 foreach (string id in GearRows.Ids(to)) BuildRow(pages[i], id);
             }
@@ -181,10 +183,13 @@ namespace SnowboardAnywhere.Game.UI
         void Look()
         {
             string id = nav.focused?.userData as string;
-            descEl.text = id == null ? "" : SettingsRows.ById(id).desc(settings);
+            Describe(id);
             Hints();
             looked?.Invoke(stop, id == null ? GearPart.Whole : GearRows.Part(id));
         }
+
+        void Describe(string id) =>
+            descEl.text = id == null ? "" : GearRows.Off(settings, id) ?? SettingsRows.ById(id).desc(settings);
 
         void Fill()
         {
@@ -198,13 +203,14 @@ namespace SnowboardAnywhere.Game.UI
             {
                 string id = (string)row.userData, hex = GearRows.Hex(settings, id);
                 row.style.display = GearRows.Shown(settings, id) ? DisplayStyle.Flex : DisplayStyle.None;
+                row.EnableInClassList("off", GearRows.Off(settings, id) != null);
                 row.Q<Label>(className: "val").text = GearRows.Value(settings, id);
                 var chip = row.Q(className: "chip");
                 chip.style.display = hex != null ? DisplayStyle.Flex : DisplayStyle.None;
                 if (hex != null && ColorUtility.TryParseHtmlString(hex, out var c)) chip.style.backgroundColor = c;
             }
             nav.Refresh();
-            if (nav.focused?.userData is string at) descEl.text = SettingsRows.ById(at).desc(settings);
+            if (nav.focused?.userData is string at) Describe(at);
         }
 
         void Hints()

@@ -368,8 +368,8 @@ namespace SnowboardAnywhere.Game.UI
                         var po = r.opts(src);
                         int i = SettingsRows.IndexOf(po, v);
                         e.Q<Label>(className: "pv").text = i >= 0 ? po[i].label : "Custom";
-                        e.Q<Button>("prev").SetEnabled(i > 0);
-                        e.Q<Button>("next").SetEnabled(i < po.Length - 1);
+                        e.Q<Button>("prev").SetEnabled(i > 0 && r.off?.Invoke(src) == null);
+                        e.Q<Button>("next").SetEnabled(i < po.Length - 1 && r.off?.Invoke(src) == null);
                         if (r.id == "goggleLens")
                         {
                             var sw = SettingsRows.LENSES.FirstOrDefault(l => l.id == (string)v).swatch;

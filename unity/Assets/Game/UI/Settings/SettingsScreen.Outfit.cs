@@ -9,6 +9,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>over a ride the screens step aside, so the rider shows the colour</summary>
         public void PickColour(Row r)
         {
+            if (r.off?.Invoke(s) != null) return;
             Peek(true);
             Colours.Open(el, true, s, r, r.label, () => o?.onPreview?.Invoke(), kept =>
             {

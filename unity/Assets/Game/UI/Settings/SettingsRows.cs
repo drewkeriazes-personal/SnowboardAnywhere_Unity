@@ -25,6 +25,8 @@ namespace SnowboardAnywhere.Game.UI
         public Func<Settings, string> desc;
         /// <summary>a note when another setting overrides this one</summary>
         public Func<Settings, string> note;
+        /// <summary>why the row can't be changed right now, or null when it can</summary>
+        public Func<Settings, string> off;
         public Func<bool> hidden;
         /// <summary>FEAT-285: a heavy graphics option, held as pending until Apply</summary>
         public bool held;
@@ -83,6 +85,10 @@ namespace SnowboardAnywhere.Game.UI
             ("green", "Green mirror", "variable, partly sunny", "#27b46a"), ("blue", "Blue mirror", "bright sun", "#2f7bff"), ("purple", "Purple mirror", "bluebird days", "#9b5cff"),
             ("clear", "Clear", "night", "#dfe7ea"), ("off", "Off", "no lens", "#ff8a00"),
         };
+
+        /// <summary>the balaclava over the face, and the colour of a custom one</summary>
+        public const string Face = "outfit.face", FaceColour = "outfit.faceColor";
+        static readonly Opt[] FACES = O(("bare", "Bare"), ("black", "Black balaclava"), ("rainbow", "Rainbow balaclava"), ("custom", "Custom balaclava"));
 
         /// <summary>the row that opens the player's own outfits</summary>
         public const string MyOutfits = "outfit.own";
@@ -203,6 +209,12 @@ namespace SnowboardAnywhere.Game.UI
             kind = kind, id = "outfit." + k, what = "outfit", label = label, desc = D(desc), opts = opts == null ? (Func<Settings, Opt[]>)null : _ => opts,
             get = s => s.obj("outfit").TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k], set = (s, v) => s.obj("outfit")[k] = v,
         };
+        /// <summary>what the outfit has over the face; a word this build does not know is a bare one</summary>
+        public static string FaceOf(IReadOnlyDictionary<string, object> outfit) =>
+            outfit.TryGetValue("face", out var v) && IndexOf(FACES, v) >= 0 ? (string)v : "bare";
+        static string FaceOff(Settings s) =>
+            Str(ById("outfit.model").get(s)) == "original" ? "Rider v4 only: pick it under Rider model." : null;
+
         /// <summary>the body the outfit rides (a saved v2 rides as v3)</summary>
         static RiderModel ModelOf(Settings s) => RiderLook.FromOutfit(s.obj("outfit")).Model;
 
@@ -455,6 +467,18 @@ namespace SnowboardAnywhere.Game.UI
                     p => p.Heads, l => l.Head, "What's on your head. The goggles stay on with each."),
                 Worn("hands", "Hands", new[] { (HandPiece.Gloves, "Gloves"), (HandPiece.Mitts, "Mitts") },
                     p => p.Hands, l => l.Hands, "Gloves or mitts."),
+                Piece("face", "Face", FACES, "A balaclava over your face, under the goggles: black, rainbow, or custom in a colour of your own.").With(r =>
+                {
+                    r.get = s => FaceOf(s.obj("outfit"));
+                    r.off = FaceOff;
+                }),
+                Colour("faceColor", "Balaclava").With(r =>
+                {
+                    r.desc = D("The custom balaclava's colour. Pick any colour.");
+                    r.get = s => s.obj("outfit").TryGetValue("faceColor", out var v) && Hsv.TryHex(v as string, out var hex)
+                        ? hex : Settings.OUTFIT_LOOK["faceColor"];
+                    r.off = s => FaceOff(s) ?? (FaceOf(s.obj("outfit")) == "custom" ? null : "For a custom balaclava: pick Custom under Face.");
+                }),
                 Worn("top", "Top",
                     new[] { (TopFit.Shell, "Shell"), (TopFit.Puffy, "Puffy"), (TopFit.Hoodie, "Hoodie"), (TopFit.TallTee, "Tall tee") },
                     p => p.Tops, l => l.Top,

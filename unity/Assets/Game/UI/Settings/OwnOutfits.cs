@@ -85,7 +85,10 @@ namespace SnowboardAnywhere.Game.UI
         public static bool IsWorn(Settings s, OwnOutfit o)
         {
             var on = s.obj("outfit");
-            object Piece(Dictionary<string, object> from, string k) => from.TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k];
+            // the balaclava's colour counts only while there is one to show it
+            object Piece(Dictionary<string, object> from, string k) => k == "face" ? SettingsRows.FaceOf(from)
+                : k == "faceColor" && SettingsRows.FaceOf(from) != "custom" ? null
+                : from.TryGetValue(k, out var v) ? v : Settings.OUTFIT_LOOK[k];
             return on != null && o.Colours.All(c => on.TryGetValue(c.Key, out var v) && v as string == c.Value)
                 && PieceKeys.All(k => Equals(Piece(on, k), Piece(o.Pieces, k)));
         }
