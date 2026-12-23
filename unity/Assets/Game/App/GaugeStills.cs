@@ -9,18 +9,20 @@ using UnityEngine;
 
 namespace SnowboardAnywhere.Game.App
 {
-    /// <summary>a moment made up for the speed's gauge (<see cref="RideHud.Pose"/>), in place of the rider's own</summary>
+    /// <summary>a moment made up for the speed's gauge or the balance meter (<see cref="RideHud.Pose"/>), in place of the
+    /// rider's own</summary>
     sealed class GaugePose
     {
         public string Name;
         public double Speed;
         public RideReading Now;
         public JumpAhead Ahead;
+        public BalanceReading Balance;
     }
 
     /// <summary>
-    /// `-gaugeStills &lt;dir&gt;`: the real HUD over the resort's spawn, with each of the gauge's moments given to it in turn, saved
-    /// as `gauge-carve.png` and so on, with no need to ride into one. Then it quits.
+    /// `-gaugeStills &lt;dir&gt;`: the real HUD over the resort's spawn, with each of the gauge's moments and the balance
+    /// meter's given to it in turn, saved as `gauge-carve.png` and so on, with no need to ride into one. Then it quits.
     /// </summary>
     sealed class GaugeStills
     {
@@ -76,7 +78,17 @@ namespace SnowboardAnywhere.Game.App
             var late = new RideReading { InAir = true, Spin = Deg(110), Off = Deg(-70), Turn = Deg(-70), Upright = true, ToSnow = 0.3 };
             yield return Pose("air", 31, late);
             yield return Pose("powder", 11, new RideReading { NoseSink = 0.5, SinkSpeed = 11 / Mph });
-            yield return Pose("rail", 17, new RideReading { OnRail = true, Balance = 0.33, Haste = 1, LoadedSide = 1, Turn = Deg(5) });
+            // the meter: a nose press, a butter about to slam, a rail, and a noseslide tipping to its loaded side
+            foreach (var (name, balance) in new[]
+            {
+                ("press", new BalanceReading(false, 0.25, 1)), ("butter", new BalanceReading(false, 0.75, 1)),
+                ("rail", new BalanceReading(true, -0.3, 0)), ("noseslide", new BalanceReading(true, 0.7, 1, 0.8)),
+            })
+            {
+                var pose = Pose(name, 17, default);
+                pose.Balance = balance;
+                yield return pose;
+            }
         }
     }
 }

@@ -1,0 +1,84 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SnowboardAnywhere.Game.UI
+{
+    /// <summary>
+    /// The balance meter over the rider's head, for a press, a loaded jump and a rail or box: a small curved track on a dark
+    /// band with a white marker, upright for the ends of the board (up is the front one) and level for its sides. The ends of
+    /// the track are amber, and the one that slams is red and wider, so it reads without the colour. What it shows is
+    /// <see cref="BalanceMeterState"/>; this places and paints it, and Hud.uss fades it in and out.
+    /// </summary>
+    public sealed class BalanceMeter
+    {
+        /// <summary>the track's radius and half its length (deg), and what stands round it (px)</summary>
+        const float R = 60, Half = 50, Pad = 15;
+        const float Band = 25, Stroke = 8, StrokeWide = 14;
+        /// <summary>half of what the bent track takes along its length and across it</summary>
+        static readonly float Along = R * Mathf.Sin(Half * Mathf.Deg2Rad), Bow = R * (1 - Mathf.Cos(Half * Mathf.Deg2Rad)) / 2;
+        static readonly float Size = 2 * (Along + Pad);
+
+        public readonly VisualElement el = new VisualElement { name = "balance-meter", pickingMode = PickingMode.Ignore };
+        public BalanceMeterState State { get; } = new BalanceMeterState();
+        bool _shown;
+
+        public BalanceMeter()
+        {
+            el.style.width = el.style.height = Size;
+            el.generateVisualContent += ctx => Paint(ctx.painter2D);
+        }
+
+        /// <summary>
+        /// the balance to hold now, none to let it fade, its bottom middle over `at` in a panel of `size` (px)
+        /// </summary>
+        public void Update(double dt, in BalanceReading now, Vector2 at, Vector2 size)
+        {
+            State.Update(dt, now);
+            // it goes on over his head while it fades
+            State.Place(dt, at.x, at.y, Size, 2 * (Pad + Reach), size.x, size.y);
+            el.style.left = (float)State.X - Size / 2;
+            el.style.top = (float)State.Y - Size;
+            if (State.Visible) el.MarkDirtyRepaint();
+            Show(State.Visible);
+        }
+
+        /// <summary>off at once (the ride is over)</summary>
+        public void Hide()
+        {
+            State.Clear();
+            Show(false);
+        }
+
+        void Show(bool on)
+        {
+            if (on == _shown) return;
+            _shown = on;
+            el.EnableInClassList("show", on);
+        }
+
+        /// <summary>1 for a level track, 0 for an upright one</summary>
+        float Level => Mathf.SmoothStep(0, 1, (float)State.Level);
+        /// <summary>how far it reaches up and down from its middle</summary>
+        float Reach => Mathf.Lerp(Along, Bow, Level);
+
+        void Paint(Painter2D g)
+        {
+            var s = State;
+            float mid = -90 * (1 - Level);
+            // the bent track's own middle stays over the element's, resting on its bottom edge upright or level
+            var c = new Vector2(Size / 2, Size - Pad - Reach) - GaugePaint.On(Vector2.zero, mid, R - Bow);
+            void Zone(float from, float to, Color color, float width) =>
+                GaugePaint.Arc(g, c, R, mid + from * Half, mid + to * Half, color, width);
+
+            GaugePaint.Arc(g, c, R, mid - Half, mid + Half, GaugePaint.Fan, Band, LineCap.Round);
+            float safe = (float)s.Safe;
+            Zone(-safe, safe, GaugePaint.Track, Stroke);
+            for (int end = -1; end <= 1; end += 2)
+            {
+                bool slams = end == s.Slams;
+                Zone(end < 0 ? -1 : safe, end < 0 ? -safe : 1, slams ? GaugePaint.Danger : GaugePaint.Caution, slams ? StrokeWide : Stroke);
+            }
+            GaugePaint.Tick(g, c, mid + (float)s.Marker * Half, s.Tipping ? 7 : 4, R - 11, R + 11);
+        }
+    }
+}

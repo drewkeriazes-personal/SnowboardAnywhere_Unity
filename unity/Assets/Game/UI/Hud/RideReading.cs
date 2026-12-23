@@ -27,10 +27,6 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>how far the nose is down in deep snow (0..1), and the speed (m/s) under which it sinks</summary>
         public double NoseSink, SinkSpeed;
 
-        /// <summary>on a rail or box whose balance shows: that (-1..1), how fast it runs, and the side that slams (0 none)</summary>
-        public bool OnRail;
-        public double Balance, Haste, LoadedSide;
-
         /// <summary>in the air and turning: how far, the board off a clean landing's middle, and how he would land now</summary>
         public bool InAir;
         public double Spin, Flip, Off, ToSnow;
@@ -45,12 +41,8 @@ namespace SnowboardAnywhere.Game.UI
                 Toe = r.Discipline == Discipline.Board ? (int)r.ToeSign : 0,
                 Turn = RiderMath.Wrap(r.BoardYaw - r.TravelYaw),
             };
-            if (r.Grinding)
-            {
-                s.OnRail = r.GrindTune.Cue > 0;
-                s.Balance = r.Rail.Balance; s.Haste = Grind.Haste(r); s.LoadedSide = Grind.LoadedSide(r);
-            }
-            else if (r.OnGround)
+            if (r.Grinding) return s; // its balance is over his head (BalanceMeter)
+            if (r.OnGround)
             {
                 s.Washout = r.Washout;
                 s.Grip = r.Washout > 0 ? r.GripUsed < 0 ? -1 : 1 : r.GripUsed;

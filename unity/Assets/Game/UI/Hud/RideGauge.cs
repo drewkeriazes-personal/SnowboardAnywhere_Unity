@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using static SnowboardAnywhere.Game.UI.GaugePaint;
 
 namespace SnowboardAnywhere.Game.UI
 {
@@ -18,8 +19,6 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the board in its own units: half its width, from its middle to where the round ends start, and to a binding</summary>
         const float HalfW = 14, HalfL = 40, Binding = 20.5f;
 
-        static readonly Color Fan = new Color32(20, 24, 34, 189), Edging = new Color32(20, 24, 34, 242), Track = new Color(1, 1, 1, 0.26f);
-        static readonly Color Good = Hex(0x22c55e), Caution = Hex(0xfbbf24), Danger = Hex(0xff6b6b);
         static readonly Color Deck = Hex(0xe8ebf2), Bindings = Hex(0x30384a);
         /// <summary>the word's class in Hud.uss by <see cref="Tone"/></summary>
         static readonly string[] ToneClass = { null, null, "good", "caution", "danger" };
@@ -74,11 +73,10 @@ namespace SnowboardAnywhere.Game.UI
             g.Fill();
 
             const float End = (float)RideGaugeState.End;
-            Arc(g, -End, End, Track, Stroke);
+            Arc(g, C, R, -End, End, Track, Stroke);
             Stretch(g, look.A);
-            Stretch(g, look.B);
-            if (look.Middle) Tick(g, 0, 3, 132, 152);
-            else Tick(g, (float)look.Marker, 6, 128, 157);
+            if (look.Middle) Tick(g, C, 0, 3, 132, 152);
+            else Tick(g, C, (float)look.Marker, 6, 128, 157);
             Board(g, look);
         }
 
@@ -87,41 +85,7 @@ namespace SnowboardAnywhere.Game.UI
         static void Stretch(Painter2D g, in Zone z)
         {
             if (z.Tone == Tone.None || z.To <= z.From) return;
-            Arc(g, (float)z.From, (float)z.To, Of(z.Tone), z.Tone == Tone.Danger ? StrokeWide : Stroke);
-        }
-
-        static void Arc(Painter2D g, float from, float to, Color color, float width)
-        {
-            g.lineCap = LineCap.Butt;
-            g.strokeColor = color;
-            g.lineWidth = width;
-            g.BeginPath();
-            g.Arc(C, R, from - 90, to - 90);
-            g.Stroke();
-        }
-
-        /// <summary>the point `deg` off the arc's top (+ right) at radius `r`</summary>
-        static Vector2 P(float deg, float r)
-        {
-            float a = deg * Mathf.Deg2Rad;
-            return C + new Vector2(r * Mathf.Sin(a), -r * Mathf.Cos(a));
-        }
-
-        static void Tick(Painter2D g, float at, float width, float from, float to)
-        {
-            Line(g, P(at, from), P(at, to), Edging, width + 4, LineCap.Butt);
-            Line(g, P(at, from + 1), P(at, to - 1), Color.white, width, LineCap.Butt);
-        }
-
-        static void Line(Painter2D g, Vector2 a, Vector2 b, Color color, float width, LineCap cap)
-        {
-            g.lineCap = cap;
-            g.strokeColor = color;
-            g.lineWidth = width;
-            g.BeginPath();
-            g.MoveTo(a);
-            g.LineTo(b);
-            g.Stroke();
+            Arc(g, C, R, (float)z.From, (float)z.To, Of(z.Tone), z.Tone == Tone.Danger ? StrokeWide : Stroke);
         }
 
         /// <summary>a point of the little board, `x` to its right and `y` toward its back, turned by `deg`</summary>
@@ -161,7 +125,5 @@ namespace SnowboardAnywhere.Game.UI
             g.ClosePath();
             g.Fill();
         }
-
-        static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
     }
 }

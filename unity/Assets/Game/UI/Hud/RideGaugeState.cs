@@ -3,7 +3,7 @@ using System;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>the moments the gauge round the speed shows, the one that matters most first; one at a time</summary>
-    public enum Moment { None, Rail, Air, Catch, Jump, Grip, Powder }
+    public enum Moment { None, Air, Catch, Jump, Grip, Powder }
 
     /// <summary>what a mark means; its length, place or word says the same without the colour</summary>
     public enum Tone { None, Plain, Good, Caution, Danger }
@@ -20,7 +20,7 @@ namespace SnowboardAnywhere.Game.UI
     /// <summary>all the gauge draws; equal looks draw the same, so only a new one is painted</summary>
     public struct GaugeLook : IEquatable<GaugeLook>
     {
-        public Zone A, B;
+        public Zone A;
         /// <summary>the pointer's place on the arc (deg), and the thin line at its top instead for a fill from the middle</summary>
         public double Marker;
         public bool Middle;
@@ -30,7 +30,7 @@ namespace SnowboardAnywhere.Game.UI
         public Tone EdgeTone;
         public bool Nose, Skis;
 
-        public bool Equals(GaugeLook o) => A.Equals(o.A) && B.Equals(o.B) && Marker == o.Marker && Middle == o.Middle && Board == o.Board
+        public bool Equals(GaugeLook o) => A.Equals(o.A) && Marker == o.Marker && Middle == o.Middle && Board == o.Board
             && Edge == o.Edge && EdgeTone == o.EdgeTone && Nose == o.Nose && Skis == o.Skis;
     }
 
@@ -60,8 +60,6 @@ namespace SnowboardAnywhere.Game.UI
         const double Turned = Math.PI / 6, NearSnow = 0.6;
         /// <summary>the arc's degrees for one of the board's in the air: square across is its end</summary>
         const double PerDegree = End / 90;
-        /// <summary>the balance where the rail's ends start, sooner the faster it runs</summary>
-        const double Tips = 0.6, TipsLeast = 0.3, TipsMost = 0.75;
         /// <summary>how fast the marks and the little board ease to their place (per second)</summary>
         const double Ease = 14;
         const double Deg = 180 / Math.PI;
@@ -86,7 +84,6 @@ namespace SnowboardAnywhere.Game.UI
 
         double _left, _gripFor, _fill, _turn;
         int _side = 1, _toe;
-        bool _tipping;
 
         /// <summary>only the speed, at once</summary>
         public void Clear() { Moment = Moment.None; _left = _gripFor = 0; Near = false; }
@@ -125,7 +122,6 @@ namespace SnowboardAnywhere.Game.UI
 
         Moment Due(in RideReading now, bool jump, double grip)
         {
-            if (now.OnRail) return Moment.Rail;
             if (now.InAir && (Math.Abs(now.Spin) >= Turned || Math.Abs(now.Flip) >= Turned)) return Moment.Air;
             double least = Moment == Moment.Catch ? 0.5 : 1;
             if (now.CatchRisk >= CatchFrom * least || now.Hang >= HangFrom * least) return Moment.Catch;
@@ -141,7 +137,6 @@ namespace SnowboardAnywhere.Game.UI
             var g = new GaugeLook { Skis = now.Toe == 0 };
             switch (Moment)
             {
-                case Moment.Rail: Rail(now, ref g, fresh); break;
                 case Moment.Air: Air(now, ref g); break;
                 case Moment.Catch: Catch(now, ref g); break;
                 case Moment.Jump:
@@ -163,22 +158,6 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         void Say(string word, Tone tone) { Word = word; WordTone = tone; }
-
-        void Rail(in RideReading now, ref GaugeLook g, bool fresh)
-        {
-            double from = Math.Max(TipsLeast, Math.Min(TipsMost, Tips / Math.Max(1e-3, now.Haste))), off = Math.Abs(now.Balance);
-            _tipping = off >= from - (_tipping && !fresh ? 0.05 : 0);
-            g.A = new Zone(-End, Round(-End * from), Costs(now.LoadedSide < 0));
-            g.B = new Zone(Round(End * from), End, Costs(now.LoadedSide > 0));
-            g.Marker = End * now.Balance;
-            // along the rail it tips over an edge; across it, over an end
-            double along = Math.Cos(now.Turn);
-            if (off > 0.1 && Math.Abs(along) > 0.5) Light(ref g, now.Balance * along, _tipping ? Tone.Caution : Tone.Plain);
-            Say(_tipping ? "TIPPING" : "BALANCE", _tipping ? Tone.Caution : Tone.Plain);
-        }
-
-        /// <summary>a rail's end, or the one he slams over</summary>
-        static Tone Costs(bool slams) => slams ? Tone.Danger : Tone.Caution;
 
         void Air(in RideReading now, ref GaugeLook g)
         {

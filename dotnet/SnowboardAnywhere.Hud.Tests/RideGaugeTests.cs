@@ -211,10 +211,9 @@ namespace SnowboardAnywhere.Hud.Tests
             jump.Update(Dt, 10, false, ahead);
             var now = Up();
             now.Grip = 0.7; now.NoseSink = 0.5; now.CatchRisk = 1; now.CatchSide = 1;
-            now.InAir = true; now.Spin = 1; now.OnRail = true; now.Haste = 1;
+            now.InAir = true; now.Spin = 1;
             var g = new RideGaugeState();
             Moment Next() { for (int i = 0; i < 120; i++) g.Update(Dt, now, jump); return g.Moment; }
-            Assert.That(Next(), Is.EqualTo(Moment.Rail)); now.OnRail = false;
             Assert.That(Next(), Is.EqualTo(Moment.Air)); now.InAir = false;
             Assert.That(Next(), Is.EqualTo(Moment.Catch)); now.CatchRisk = 0;
             Assert.That(Next(), Is.EqualTo(Moment.Jump)); jump.Update(Dt, 10, false, null);
@@ -370,27 +369,14 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
-        public void ARailShowsTheBalanceAndTheSideThatSlams()
-        {
-            var now = Up(); now.OnRail = true; now.Haste = 1; now.Balance = 0.3; now.LoadedSide = -1;
-            var g = After(now);
-            Assert.That((g.Word, g.Look.Marker, g.Look.A.Tone, g.Look.B.Tone), Is.EqualTo(("BALANCE", 18.0, Tone.Danger, Tone.Caution)));
-            now.Balance = -0.7; Frames(g, now, 0.1);
-            Assert.That((g.Word, g.Look.Edge), Is.EqualTo(("TIPPING", -1)));
-            double calm = g.Look.B.From;
-            now.Haste = 1.8; Frames(g, now, 0.1);
-            Assert.That(g.Look.B.From, Is.LessThan(calm), "a fast one tips sooner");
-        }
-
-        [Test]
         public void NoNumberBreaksNothing()
         {
             double nan = double.NaN;
             var now = new RideReading { Riding = true, Speed = nan, Turn = nan, Grip = nan, CatchRisk = nan, Hang = nan, NoseSink = nan, SinkSpeed = nan, Toe = 1 };
             Assert.That(After(now).Moment, Is.EqualTo(Moment.None));
-            now.OnRail = true; now.Balance = nan; now.Haste = nan;
+            now.InAir = true; now.Spin = 2; now.Off = nan; now.ToSnow = nan;
             var g = After(now);
-            foreach (double v in new[] { g.Look.Marker, g.Look.Board, g.Look.A.To, g.Look.B.From }) Assert.That(v, Is.Not.NaN);
+            foreach (double v in new[] { g.Look.Marker, g.Look.Board, g.Look.A.To }) Assert.That(v, Is.Not.NaN);
             now = Up(); now.Grip = 0.9;
             Frames(g, now, 1);
             Assert.That(g.Look.Board, Is.Not.NaN, "and it is over once the number is back");
@@ -426,7 +412,7 @@ namespace SnowboardAnywhere.Hud.Tests
             var h = new SwingHands(14, SnowTriggers.Dig);
             void Frame(int i)
             {
-                now.OnRail = i % 40 < 5; now.InAir = i % 40 > 30; now.Spin = 2; now.CatchRisk = i % 40 == 20 ? 1 : 0; now.Grip = Math.Sin(i * 0.1);
+                now.InAir = i % 40 > 30; now.Spin = 2; now.CatchRisk = i % 40 == 20 ? 1 : 0; now.Grip = Math.Sin(i * 0.1);
                 g.Update(Dt, now, _speed);
                 RideReading.Of(h.R, 0);
             }

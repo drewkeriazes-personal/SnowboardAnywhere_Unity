@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.App
 {
     /// <summary>
     /// The ride HUD's pieces that follow the rider and the camera (TS RideFrame.cameras' press meter and hudAndMap's key
-    /// hints and horizon labels): the press balance meter over the head, the corner key hints at 4 Hz with the
+    /// hints and horizon labels): the balance meter over the head, the corner key hints at 4 Hz with the
     /// once-a-session note about the new key layout, and the peak and town names.
     /// </summary>
     sealed class RideHud
@@ -67,7 +67,7 @@ namespace SnowboardAnywhere.Game.App
             // for the setting and never the moment, so the view stays put as the gauge comes and goes
             _scene.GaugeRoom = RideGaugeState.Room(_shows == RiderHud.Full || Pose != null, _hud.el.layout.height);
             Speed(dt, r, session.Ground, his, outrunRunning);
-            Meters(r, eating);
+            Balance(dt, Pose != null ? Pose.Balance : his ? BalanceReading.Of(r) : default);
             var state = new HintState
             {
                 OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
@@ -78,18 +78,6 @@ namespace SnowboardAnywhere.Game.App
             if (hints != null) _hud.Hints(hints);
             _hud.Signs(dt, _cam, _settings.on("showMarkers"), r.X, r.Y, lift != null && lift.canBoard ? lift.nearby : null);
             _hud.Labels(_cam, _settings.on("showLabels") && !_scene.Storm, _settings.metric);
-        }
-
-        /// <summary>
-        /// the press meter while a press is held and the rail's while grinding, which carries a press held there too; a press
-        /// that keeps its own balance on a rail (Grind.OneMeter false) stacks on top. The gauge round the speed stands in for the rail's
-        /// </summary>
-        void Meters(Sim.Rider r, bool eating)
-        {
-            bool shown = !_scene.Detached && !eating;
-            bool rail = shown && r.Grinding && r.GrindTune.Cue > 0 && _hud.speed.Moment != Moment.Rail;
-            Meter(_hud.railMeter, rail, r.Rail.Balance, Sim.Grind.LoadedSide(r), 0, Sim.Grind.Haste(r));
-            Meter(_hud.pressMeter, shown && r.Pressing && !Sim.Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
         }
 
         void ReadShows()
@@ -113,20 +101,20 @@ namespace SnowboardAnywhere.Game.App
             _hud.speed.Update(dt, r.Speed, _settings.metric, _ahead, gauge ? RideReading.Of(r, ground.groundHeight(r.X, r.Y)) : default);
         }
 
-        /// <summary>a balance meter over the head, `lift` px higher; it follows the head while it fades</summary>
-        void Meter(PressMeter meter, bool on, double balance, double dir, float lift, double haste = 1)
+        /// <summary>
+        /// the balance meter over his head while his own hands ride; where the head is out of the view, and in first person, low in
+        /// the middle, so there is never a balance to hold and no meter
+        /// </summary>
+        void Balance(double dt, in BalanceReading now)
         {
             var size = _hud.el.layout.size;
-            Vector2? at = null;
-            var rig = _scene.Rig;
-            if (on && rig != null && rig.FirstPerson) at = new Vector2(size.x * 0.5f, size.y * FirstPersonY);
-            else if ((on || meter.Visible) && _scene.Driver.Eye(out var eye))
+            var at = new Vector2(size.x * 0.5f, size.y * FirstPersonY);
+            if ((now.On || _hud.balance.State.Visible) && _scene.Rig?.FirstPerson != true && _scene.Driver.Eye(out var eye))
             {
                 var v = _cam.WorldToViewportPoint(eye + Vector3.up * OverHead);
-                if (v.z > 0 && v.z <= _cam.farClipPlane) at = new Vector2(v.x * size.x, (1 - v.y) * size.y);
+                if (v.z > 0) at = new Vector2(v.x * size.x, (1 - v.y) * size.y);
             }
-            if (at is Vector2 p) at = new Vector2(p.x, p.y - lift);
-            meter.Update(on && at != null, balance, dir, at, haste);
+            _hud.balance.Update(dt, now, at, size);
         }
     }
 }
