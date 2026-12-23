@@ -70,7 +70,7 @@ namespace SnowboardAnywhere.Game.App
         public void Drive(Sim.Input input)
         {
             input.Steer = input.Lean = input.Balance = 0;
-            input.Brake = input.JumpHeld = input.JumpReleased = input.Grab = input.Squat = input.Skate = false;
+            input.Brake = input.Across = input.JumpHeld = input.JumpReleased = input.Grab = input.Squat = input.Skate = false;
             input.Tuck = _tuck;
             input.TuckDepth = 1;
         }

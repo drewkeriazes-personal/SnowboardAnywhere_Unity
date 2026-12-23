@@ -275,11 +275,12 @@ namespace SnowboardAnywhere.Sim.Tests
             var j = Jib(length: 10);
             double top = j.TopAt(3, out _);
             j.Point(3, GrindTune.Real.Radius + j.HalfTop + 0.1, out double x, out double y);
-            var run = Start(j, x, y, 0, 0);
+            j.Point(3, GrindTune.Real.Radius + j.HalfTop + GrindTune.Real.Line + 0.1, out double wx, out double wy);
+            var run = Start(j, wx, wy, 0, 0);
             var r = run.R;
             r.Z = top + 0.04; r.OnGround = false; r.Vy = 6; r.Vz = -0.5;
             Ride(run, 0.3);
-            Assert.That(run.LockStep, Is.EqualTo(-1), "Realistic: no snap at 0.5 m");
+            Assert.That(run.LockStep, Is.EqualTo(-1), "Realistic: past the snap and the line's help");
             var arcade = Start(j, x, y, 0, 0);
             arcade.R.JumpMode = JumpMode.Arcade;
             arcade.R.Z = top + 0.04; arcade.R.OnGround = false; arcade.R.Vy = 6; arcade.R.Vz = -0.5;
