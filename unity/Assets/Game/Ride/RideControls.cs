@@ -22,7 +22,7 @@ namespace SnowboardAnywhere.Game.Ride
         public bool InvertSteer { get => _mapping.InvertSteer; set => _mapping.InvertSteer = value; }
         public Input Input => _mapping.Input;
         readonly InputActionMap _map;
-        readonly InputAction _left, _right, _tuck, _brake, _jump, _grab, _squat, _pressNose, _pressTail, _skate;
+        readonly InputAction _left, _right, _tuck, _brake, _jump, _grab, _squat, _pressNose, _pressTail, _skate, _acrossLeft, _acrossRight;
         readonly InputAction _restart, _trial, _boost, _lift, _board, _piste, _mapKey, _replay, _rewind, _stickX, _stickY;
         readonly PadMute<ButtonControl> _mute = new PadMute<ButtonControl>();
         /// <summary>the Input System update the mute was last let go on</summary>
@@ -34,7 +34,8 @@ namespace SnowboardAnywhere.Game.Ride
             InputAction A(string n) => m.FindAction(n, true);
             _left = A("Left"); _right = A("Right"); _tuck = A("Tuck"); _brake = A("Brake"); _jump = A("Jump"); _grab = A("Grab");
             _squat = A("Squat");
-            _pressNose = A("PressNose"); _pressTail = A("PressTail"); _skate = A("Skate"); _restart = A("Restart");
+            _pressNose = A("PressNose"); _pressTail = A("PressTail"); _skate = A("Skate");
+            _acrossLeft = A("AcrossLeft"); _acrossRight = A("AcrossRight"); _restart = A("Restart");
             _trial = A("Trial"); _boost = A("Boost"); _lift = A("Lift"); _replay = A("Replay"); _rewind = A("Rewind");
             _board = A("Board"); _piste = A("Piste"); _mapKey = A("Map");
             _stickX = A("StickX"); _stickY = A("StickY");
@@ -76,6 +77,8 @@ namespace SnowboardAnywhere.Game.Ride
                 if (c is AxisControl ax && !(c is ButtonControl b && _mute.Muted(b))) v = Math.Max(v, ax.ReadValue());
             return v;
         }
+
+        static bool OnKey(InputAction a) => a.activeControl?.device is Keyboard;
 
         bool Pressed(InputAction a)
         {
@@ -125,7 +128,8 @@ namespace SnowboardAnywhere.Game.Ride
             {
                 Left = Value(_left), Right = Value(_right), Tuck = Value(_tuck), Brake = Value(_brake), Jump = Value(_jump),
                 Grab = Value(_grab), Squat = Value(_squat), PressNose = Value(_pressNose), PressTail = Value(_pressTail),
-                Skate = Value(_skate),
+                Skate = Value(_skate), AcrossLeft = Value(_acrossLeft), AcrossRight = Value(_acrossRight),
+                AcrossKey = OnKey(_acrossLeft) || OnKey(_acrossRight),
                 // the sticks are axes: never muted
                 StickX = _stickX.ReadValue<float>(), StickY = _stickY.ReadValue<float>(),
             };

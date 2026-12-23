@@ -19,12 +19,13 @@ namespace SnowboardAnywhere.Hud.Tests
                 "left" => "A / ←", "right" => "D / →", "tuck" => "W / ↑", "brake" => "S / ↓", "jump" => "Space",
                     "grab" => "Shift / R Shift",
                 "pressNose" => "Q", "pressTail" => "Z", "skate" => "X", "lift" => "E", "glance" => "G", "look" => "Alt / Right mouse",
-                "camera" => "C", "map" => "M", "restart" => "R", "boost" => "F", _ => "",
+                "camera" => "C", "map" => "M", "restart" => "R", "boost" => "F", "acrossLeft" => "1", "acrossRight" => "3", _ => "",
             };
             static string Pd(string a) => a switch
             {
                 "tuck" => "R2", "brake" => "L2", "jump" => "✕", "grab" => "□", "lift" => "△", "glance" => "R3",
-                    "camera" => "D-pad ↑", "boost" => "L3", _ => "",
+                    "camera" => "D-pad ↑", "boost" => "L3", "acrossLeft" => "L2",
+                    "acrossRight" => "R2", _ => "",
             };
             public string PadKey(string a) => a == "board" ? (Pad && StrapBound ? "○" : "") : Pad ? Pd(a) : "";
             public string Keys(string a) => a == "board" ? (StrapBound ? "B" : "") : Kb(a);
@@ -59,13 +60,26 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
+        public void TheTriggersThatSwingAreNamedSo()
+        {
+            string pad = KeyHints.Text(new Defaults { Pad = true }, true, new HintState { OnGround = true, Swings = true });
+            StringAssert.StartsWith("[L stick] steer · [L2] + [R2] tuck · [L2] [R2] swing the board: check, stop · hold [✕] jump", pad);
+            StringAssert.Contains("[L stick] up / down press (+ swing: butter)", pad);
+            string keys = KeyHints.Text(new Defaults(), false, new HintState { OnGround = true, Swings = true });
+            StringAssert.Contains("[W / ↑] tuck · [1] [3] swing the board: check, stop · hold [Space]", keys);
+            StringAssert.Contains("[Q] [Z] press (+ swing: butter)", keys);
+            StringAssert.StartsWith("[L stick] spin · [L stick] up front flip · [L stick] down backflip",
+                KeyHints.Text(new Defaults { Pad = true }, true, new HintState { Swings = true }));
+        }
+
+        [Test]
         public void ARailSaysHowToRideIt()
         {
             var p = new Defaults { Pad = true };
-            Assert.AreEqual("[✕] hop on straight: 50-50 · then hold [L2]: boardslide ([L stick] picks the side)",
+            Assert.AreEqual("[✕] let go: 50-50 · then hold [L2] left or [R2] right: boardslide",
                 KeyHints.Text(p, true, new HintState { OnGround = true, RailAhead = true }));
             Assert.AreEqual(KeyHints.Text(p, true, new HintState { OnGround = true, RailAhead = true }), KeyHints.Text(p, true, new HintState { RailAhead = true }), "in the hop too");
-            Assert.AreEqual("[A / ←] [D / →] balance · hold [S / ↓] boardslide, let go: 50-50 · [Q] [Z] press · hold [Space] and let go: pop",
+            Assert.AreEqual("[A / ←] [D / →] balance · hold [1] [3] boardslide left / right, let go: 50-50 · [Q] [Z] press · hold [Space] and let go: pop",
                 KeyHints.Text(new Defaults(), false, new HintState { OnGround = true, OnRail = true }));
         }
 

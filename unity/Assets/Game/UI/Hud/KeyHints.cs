@@ -8,8 +8,10 @@ namespace SnowboardAnywhere.Game.UI
         public bool OutrunRunning, OnFoot, OnGround;
         /// <summary>a lift's zone or approach is near (LiftRide.nearby)</summary>
         public bool LiftNearby;
-        /// <summary>a rail or box is just ahead, or under the board, and the brake puts the board across it (RailAim)</summary>
+        /// <summary>a rail or box is just ahead, or under the board, and the triggers put the board across it (RailAim)</summary>
         public bool RailAhead, OnRail;
+        /// <summary>the triggers swing the board on the snow (Sim.Swing)</summary>
+        public bool Swings;
     }
 
     /// <summary>
@@ -35,6 +37,13 @@ namespace SnowboardAnywhere.Game.UI
             string popDir = usingPad ? $"{stick} up / down" : $"{up} / {down}";
             string balance = usingPad ? stick : $"{up} / {down}";
             string pause = usingPad ? keys.Pg(PadStart) + " pause" : $"hold {K("restart")} restart{Dot}Esc pause";
+            // the triggers swing: on a pad the tuck is both of them, and the stick does what they did in the air
+            string across = $"{K("acrossLeft")} {K("acrossRight")}";
+            string weight = usingPad ? $"{stick} up / down" : $"{K("pressNose")} {K("pressTail")}";
+            string tuck = s.Swings && usingPad ? $"{K("acrossLeft")} + {K("acrossRight")}" : K("tuck");
+            string front = s.Swings && usingPad ? $"{stick} up" : K("tuck"), back = s.Swings && usingPad ? $"{stick} down" : K("brake");
+            string stop = s.Swings ? $"{across} swing the board: check, stop" : $"{K("brake")} brake";
+            string press = s.Swings ? $"{weight} press (+ swing: butter)" : $"{K("pressNose")} {K("pressTail")} press ({balance} balance)";
             bool strapBound = keys.PadKey("board").Length > 0 || keys.Keys("board").Length > 0;
             string strap = strapBound ? $"{K("board")} unstrap{Dot}" : "";
 
@@ -44,16 +53,17 @@ namespace SnowboardAnywhere.Game.UI
                 return $"{walk} walk{Dot}{K("grab")} sprint{Dot}{K("jump")} jump / climb{Dot}{K("lift")} strap in{Dot}"
                     + $"{K("glance")} look behind";
             if (s.OnRail)
-                return $"{steer} balance{Dot}hold {K("brake")} boardslide, let go: 50-50{Dot}{K("pressNose")} {K("pressTail")} press{Dot}"
+                return $"{steer} balance{Dot}hold {K("acrossLeft")} {K("acrossRight")} boardslide left / right, let go: 50-50{Dot}"
+                    + $"{K("pressNose")} {K("pressTail")} press{Dot}"
                     + $"hold {K("jump")} and let go: pop";
             if (s.RailAhead)
-                return $"{K("jump")} hop on straight: 50-50{Dot}then hold {K("brake")}: boardslide ({steer} picks the side)";
+                return $"{K("jump")} let go: 50-50{Dot}then hold {K("acrossLeft")} left or {K("acrossRight")} right: boardslide";
             if (!s.OnGround)
-                return $"{steer} spin{Dot}{K("tuck")} front flip{Dot}{K("brake")} backflip{Dot}{K("grab")} grab (set up on the snow: the full trick)";
-            if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{K("brake")} brake";
-            return $"{steer} steer{Dot}{K("tuck")} tuck{Dot}{K("brake")} brake{Dot}hold {K("jump")} jump (+ {steer} winds up a spin; "
+                return $"{steer} spin{Dot}{front} front flip{Dot}{back} backflip{Dot}{K("grab")} grab (set up on the snow: the full trick)";
+            if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{stop}";
+            return $"{steer} steer{Dot}{tuck} tuck{Dot}{stop}{Dot}hold {K("jump")} jump (+ {steer} winds up a spin; "
                 + $"+ {popDir} nollie / ollie, loads a flip, then {balance} balance; + press: cancel){Dot}"
-                + $"{K("grab")} squat (+ steer: hard carve){Dot}{K("pressNose")} {K("pressTail")} press ({balance} balance){Dot}"
+                + $"{K("grab")} squat (+ steer: hard carve){Dot}{press}{Dot}"
                 + $"hold {K("skate")} skate (back foot out)\n"
                 + $"{K("lift")} interact{Dot}hold {K("glance")} look behind{Dot}{K("camera")} camera{Dot}{K("map")} map{Dot}{pause}";
         }

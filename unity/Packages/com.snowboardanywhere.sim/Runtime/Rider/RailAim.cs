@@ -29,8 +29,14 @@ namespace SnowboardAnywhere.Sim
         /// a jump held as he rode on and let go this soon after (s) is still his hop onto the jib, and how long that hop is (s)
         /// </summary>
         const double HopLate = 0.2, HopTime = 0.25;
-        /// <summary>a steer past this in the air picks the other side, and on the snow turns the help down</summary>
+        /// <summary>a steer past this turns the help down on the snow, and keeps a wound spin turning</summary>
         const double Firm = 0.5;
+        /// <summary>a line that comes in this far past the catch's reach is still headed for the jib (m)</summary>
+        const double Near = 1;
+        /// <summary>a trigger squeezed this soon before he lets go of jump is meant for the jib (s)</summary>
+        const double Early = 0.12;
+        /// <summary>the squeeze that brings the board all the way across: the last of a pad's trigger is hard to hold</summary>
+        const double Full = 0.6;
         /// <summary>the hint shows from this far before a jib and this far off its line (m)</summary>
         const double HintFrom = 30, HintWide = 3;
         /// <summary>the longest flight looked ahead, and the look's step (s)</summary>
@@ -58,12 +64,20 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         internal static void Step(Rider r, double dt, Input input)
         {
-            var tune = r.GrindTune;
             if (r.Jibs == null || r.Grinding || !Helps(r)) return;
             // held from the snow on: one pressed again in the air is for a jump off the jib
             r.Rail.Held = input.JumpHeld && (r.OnGround || r.Rail.Held);
             double h = Geom2D.Length(r.Vx, r.Vy);
-            if (!(h > 1)) return;
+            if (h > 1) Approach(r, dt, input, h);
+            Squeezed(r, dt, input);
+            // nor does what he wound up further back spin him onto it
+            if (r.OnGround && !input.JumpHeld && !Winds(r)) r.SpinCharge = 0;
+        }
+
+        /// <summary>finds the jib he is coming onto at `h` m/s over the map, and helps him with it</summary>
+        static void Approach(Rider r, double dt, Input input, double h)
+        {
+            var tune = r.GrindTune;
             foreach (var j in r.Jibs)
             {
                 if (j == r.Rail.Left && r.Rail.AgainT > 0) continue;
@@ -77,6 +91,7 @@ namespace SnowboardAnywhere.Sim
                 if (!r.OnGround && Math.Abs(t - across * u / v) <= reach + past) SetDown(r, j, u, v, dir, input);
                 double meet = r.OnGround ? -u / v : Meet(r, j, u, v, dir);
                 double off = t + across * meet;
+                if (r.OnGround && Math.Abs(off) <= reach + Near) r.Rail.HeadedAt = r.Steps;
                 if (!(Math.Abs(off) <= reach + past)) continue;
                 r.Rail.BoundAt = r.Steps;
                 double wide = Math.Abs(off) - Sloppy * reach, pull = -Math.Sign(off);
@@ -172,26 +187,48 @@ namespace SnowboardAnywhere.Sim
             r.Heading += turn; r.BoardYaw += turn; r.TravelYaw += turn;
         }
 
+        /// <summary>the stick winds up a spin, but on the way to a jib, where it only holds his line</summary>
+        internal static bool Winds(Rider r) => r.Rail.HeadedAt != r.Steps;
+
         /// <summary>
-        /// The side of the travel (+1 right, -1 left) the player asks the nose across to, 0 for a board left along it: the
-        /// stick picks it as it does for a stop on the snow. A board with a stick of its own answers here.
+        /// One step of the triggers. They ask the board across from the release of jump on, and on a jib; one already down
+        /// by then is his tuck or brake until it is let up, unless he had only just squeezed it.
         /// </summary>
-        static double Asked(Rider r, Input input)
+        static void Squeezed(Rider r, double dt, Input input)
         {
-            if (!input.Across) return 0;
-            if (r.BrakeSide == 0) return Brake.PickSide(r, input);
-            return !r.Grinding && Math.Abs(input.Steer) > Firm ? Math.Sign(input.Steer) : r.BrakeSide;
+            var g = r.Rail;
+            // a hop that comes down short, on the run-up, is still his hop onto the jib
+            g.Hopped = r.OnGround ? g.Hopped && !input.JumpHeld && g.HeadedAt >= r.Steps - 2 : !g.Held;
+            Hold(ref g.ToLeft, input.AcrossLeft, dt, r.Grinding || g.Hopped);
+            Hold(ref g.ToRight, input.AcrossRight, dt, r.Grinding || g.Hopped);
+        }
+
+        static void Hold(ref Squeeze q, double depth, double dt, bool counts)
+        {
+            if (!(depth > 0)) { q = default; return; }
+            q.Depth = depth;
+            q.Time += dt;
+            q.Live = counts && (q.Live || q.Time <= Early);
+        }
+
+        /// <summary>
+        /// the side of the travel (+1 right, -1 left) the nose is asked across to, and how far: the later of two triggers; 0 for none
+        /// </summary>
+        static double Asked(GrindState g, out double depth)
+        {
+            bool right = g.ToRight.Live && !(g.ToLeft.Live && g.ToLeft.Time < g.ToRight.Time);
+            depth = right ? g.ToRight.Depth : g.ToLeft.Depth;
+            return right ? 1 : g.ToLeft.Live ? -1 : 0;
         }
 
         /// <summary>one step in the air: the board turned across for a jib he is coming down on. False when nothing asks for it.</summary>
-        internal static bool AirTurn(Rider r, double dt, Input input)
+        internal static bool AirTurn(Rider r, double dt)
         {
             var g = r.Rail;
-            double side = Asked(r, input);
+            double side = Asked(g, out double depth);
             if (side == 0) g.Asked = false;
             if (side == 0 || !g.Bound(r)) return false;
-            g.SideSteer = Math.Abs(input.Steer) > 0.1 ? Math.Sign(input.Steer) : 0;
-            Turn(r, dt, side);
+            Turn(r, dt, side, depth);
             return true;
         }
 
@@ -199,10 +236,10 @@ namespace SnowboardAnywhere.Sim
         internal static void RailTurn(Rider r, double dt, Input input)
         {
             var g = r.Rail;
-            if (g.SideSteer != 0 && input.Steer * g.SideSteer < 0.1) g.SideSteer = 0;
             if (!Helps(r)) return;
-            double side = Asked(r, input);
-            if (side != 0) Turn(r, dt, side);
+            Squeezed(r, dt, input);
+            double side = Asked(g, out double depth);
+            if (side != 0) Turn(r, dt, side, depth);
             else if (g.Asked || r.BrakeAmt > 0 && r.BrakeAmt < 1)
             {
                 g.Asked = false;
@@ -215,14 +252,19 @@ namespace SnowboardAnywhere.Sim
             g.CameSwitch = r.Switch; g.Front = r.BrakeSide; g.KeySide = 1;
         }
 
-        static void Turn(Rider r, double dt, double side)
+        static void Turn(Rider r, double dt, double side, double depth)
         {
             double step = dt / r.GrindTune.Swing;
             r.Rail.Asked = true;
-            r.BrakeGamma = StopGamma; r.BrakeMod = 0;
+            r.BrakeGamma = StopGamma; r.BrakeMod = Math.Min(1, r.BrakeMod + step); // to a full 90 degrees
             if (r.BrakeSide != side) r.BrakeAmt = Math.Max(0, r.BrakeAmt - step); // the other side: back along the travel first
             if (r.BrakeAmt == 0) r.BrakeSide = side;
-            if (r.BrakeSide == side) r.BrakeAmt = Math.Min(1, r.BrakeAmt + step);
+            if (r.BrakeSide != side) return;
+            double to = Swing(Math.Min(1, depth / Full));
+            r.BrakeAmt += Math.Max(-step, Math.Min(step, to - r.BrakeAmt));
         }
+
+        /// <summary>the swing that poses the board `share` of the way across (<see cref="Brake.PoseBoard"/> eases it in and out)</summary>
+        internal static double Swing(double share) => 0.5 - Math.Sin(Math.Asin(1 - 2 * share) / 3);
     }
 }

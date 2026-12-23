@@ -74,26 +74,33 @@ namespace SnowboardAnywhere.InputTests
         }
 
         [Test]
-        public void TheBrakesOwnTravelAsksTheBoardAcrossARail()
+        public void TheTriggersAskTheBoardAcrossARailAsDeepAsTheyArePulled()
         {
             var m = new RideMapping();
             var r = OnSnow();
-            Assert.IsTrue(m.Map(new RideSnapshot { Brake = 1 }, r).Across, "a key");
-            Assert.IsFalse(m.Map(new RideSnapshot { Brake = 0.5f }, r).Across, "a light pull only checks the speed");
-            Assert.IsTrue(m.Map(new RideSnapshot { Brake = 0.7f }, r).Across);
-            Assert.IsFalse(m.Map(new RideSnapshot { StickY = -1 }, r).Across, "the stick is balancing");
-            Assert.IsTrue(m.Map(new RideSnapshot { Brake = 1, PressNose = 1 }, r).Across, "a press held with it keeps it");
-            Assert.AreEqual(-1, m.Map(new RideSnapshot { Brake = 1, Jump = 1 }, r).Lean, "on the snow it still loads an ollie");
+            var i = m.Map(new RideSnapshot { AcrossLeft = 0.65f, AcrossRight = 1 }, r);
+            Assert.AreEqual(0.5, i.AcrossLeft, 1e-6, "half way from the dead zone");
+            Assert.AreEqual(1, i.AcrossRight, "a key");
+            i = m.Map(new RideSnapshot { AcrossLeft = 0.3f, StickX = 1, StickY = -1 }, r);
+            Assert.AreEqual((0.0, 0.0), (i.AcrossLeft, i.AcrossRight), "at the dead zone; and never the stick");
+            i = m.Map(new RideSnapshot { Brake = 1, AcrossLeft = 1, Jump = 1 }, r);
+            Assert.AreEqual((1.0, -1.0), (i.AcrossLeft, i.Lean), "on the snow L2 still loads an ollie");
         }
 
-        [Test]
-        public void AJumpChargedInAHeldSlideLoadsNoTail()
+        [TestCase(JumpMode.Real, 0)]
+        [TestCase(JumpMode.Arcade, 1)]
+        public void OnARailATriggerWithTheJumpLoadsNoEnd(JumpMode mode, double lean)
         {
             var m = new RideMapping();
             var r = OnSnow();
-            r.Rail.Asked = true;
-            var i = m.Map(new RideSnapshot { Brake = 1, Jump = 1 }, r);
-            Assert.AreEqual((true, true, 0.0, false), (i.Across, i.JumpHeld, i.Lean, i.Brake));
+            r.JumpMode = mode;
+            r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 10, 0);
+            var i = m.Map(new RideSnapshot { Brake = 1, AcrossLeft = 1, Jump = 1 }, r);
+            Assert.AreEqual((true, -lean, false), (i.JumpHeld, i.Lean, i.Brake));
+            i = m.Map(new RideSnapshot { Tuck = 1, AcrossRight = 1, Jump = 1 }, r);
+            Assert.AreEqual((lean, false), (i.Lean, i.Tuck));
+            Assert.AreEqual(-1, m.Map(new RideSnapshot { Brake = 1, Jump = 1 }, r).Lean, "a key that is only the brake still does");
+            Assert.AreEqual(-1, m.Map(new RideSnapshot { Brake = 1, AcrossLeft = 1, StickY = -1, Jump = 1 }, r).Lean, "and so does the stick");
         }
 
         [Test]

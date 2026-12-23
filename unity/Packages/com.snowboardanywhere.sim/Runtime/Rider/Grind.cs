@@ -3,6 +3,16 @@ using static SnowboardAnywhere.Sim.Tuning;
 
 namespace SnowboardAnywhere.Sim
 {
+    /// <summary>
+    /// A trigger that asks the board across a jib: how deep it is now and for how long it has been down (s), and whether it is
+    /// meant for the jib and not for the tuck or brake he came in with
+    /// </summary>
+    public struct Squeeze
+    {
+        public double Depth, Time;
+        public bool Live;
+    }
+
     /// <summary>The rider's grind: the jib under the board (null: not grinding) and where along it, and the balance.</summary>
     public sealed class GrindState
     {
@@ -46,16 +56,17 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the player holds the board across (<see cref="RailAim"/>), and the time it has been across this jib (s)</summary>
         public bool Asked;
         public double AcrossT;
-        /// <summary>the steer (its sign) that picked the slide's side, still held: no balance until it is let go; 0 for none</summary>
-        public double SideSteer;
-        /// <summary>the rider's step on which he was last coming onto a jib</summary>
-        public int BoundAt = -1;
+        /// <summary>the two triggers that ask for it, and whether he has let go of jump on his way to the jib, so they do</summary>
+        public Squeeze ToLeft, ToRight;
+        public bool Hopped;
+        /// <summary>the rider's step on which he was last coming onto a jib, and riding at one on the snow</summary>
+        public int BoundAt = -1, HeadedAt = -1;
         public bool Bound(Rider r) => BoundAt == r.Steps;
 
         public void Clear()
         {
             Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = 0; KeySide = 1;
-            Asked = false; SideSteer = 0; BoundAt = -1; Held = Charged = false; Lift = 0; Drop = 0;
+            Asked = Hopped = false; ToLeft = ToRight = default; BoundAt = HeadedAt = -1; Held = Charged = false; Lift = 0; Drop = 0;
         }
     }
 
@@ -162,10 +173,11 @@ namespace SnowboardAnywhere.Sim
                 + tune.Across * across + (late ? tune.Late * Math.Sign(t) : 0));
             g.DriftSign = r.Rng.next() < 0.5 ? -1 : 1;
             if (Math.Abs(g.Balance) > DriftFrom) g.DriftSign = Math.Sign(g.Balance); // the same landing rides the same
-            // spun across, or swung across by the ask or a brake still held as he rode on
+            // spun across, or swung across by the ask or the brake as he rode on
             bool spun = Math.Abs(a) >= Math.PI / 4, swung = !spun && RailAim.Helps(r) && r.BrakeAmt > 0 && r.BrakeGamma > 0;
             bool slide = spun || swung && r.BrakeAmt >= 0.5;
             if (swung) { g.CameSwitch = r.Switch; g.Front = r.BrakeSide; }
+            g.Asked = swung; // nothing spun him there, so with no trigger held it comes back
             g.Style = slide ? GrindStyle.Boardslide : GrindStyle.FiftyFifty;
             g.From = fromAir ? Tricks.SpinName(r.Spin, toe, spun) : "";
             r.Heading = travel; r.TravelYaw = travel;
@@ -335,7 +347,7 @@ namespace SnowboardAnywhere.Sim
             double side = LoadedSide(r);
             double drift = beat * PbDrift * e * hold * (1 + PbSpeed * g.Speed) * (side != 0 ? side : g.DriftSign);
             double runaway = beat * PbUnstable * u * hold * g.Balance;
-            g.Corr += ((g.SideSteer != 0 ? 0 : Math.Max(-1, Math.Min(1, input.Steer))) - g.Corr) * Math.Min(1, dt / PbShiftT);
+            g.Corr += (Math.Max(-1, Math.Min(1, input.Steer)) - g.Corr) * Math.Min(1, dt / PbShiftT);
             double corr = g.Corr * Math.Max(PbCorrect, PbCorrectOver * (Math.Abs(drift) + Math.Abs(runaway)));
             g.Balance += (drift + runaway + corr) / PressRange * dt;
             return Math.Abs(g.Balance) >= 1;
