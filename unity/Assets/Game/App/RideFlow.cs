@@ -298,7 +298,7 @@ namespace SnowboardAnywhere.Game.App
             if (what == "init" || what == "keys" || what == "padKeys" || what == "reset") Bindings.Apply(_actions, _settings);
         }
 
-        /// <summary>the jump mode and line assist a trial's bests are kept under (none before the first trial)</summary>
+        /// <summary>the jump mode and line assist a trial's bests are kept under; the trial may not exist yet</summary>
         static void SetTrialMode(TimeTrial trial, RideSettings ride) =>
             trial?.setMode(ride.JumpMode, ride.Assist(RunOptions.Current, Debug.LogWarning).Label);
 
@@ -317,7 +317,6 @@ namespace SnowboardAnywhere.Game.App
             };
             var trialMode = _modes.EnsureTrial();
             var trial = trialMode.Trial;
-            SetTrialMode(trial, RideSettings.From(_settings));
             foreach (var c in trialMode.All)
                 info.courses.Add(new PauseCourse { id = c.id, name = c.name, length = c.length, best = trial.loadBest(c)?.time,
                     away = Geom2D.Length(c.start[0] - s.X, c.start[1] - s.Y) });
