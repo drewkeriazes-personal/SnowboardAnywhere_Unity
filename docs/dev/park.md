@@ -146,15 +146,16 @@ The ridden ground is the pipe itself, so a landing or a crash meets the wall. Th
 
 **How it looks** (`PipeMesh`, `Props/Resources/ParkPipe.shader`). One mesh of the flat, the walls, the decks and the end ramps, each point carrying its place on the unrolled pipe, so the shader draws in metres along the wall and nothing smears. From photos of Breckenridge's, the Dew Tour's and LAAX's pipes:
 
-- corduroy on the flat and the decks, the terrain's own (`TerrainGroomed.hlsl`), and a groomed lane in the terrain round it, 40 m up the way in;
-- a chopped strip where the wall starts; then the cutter's fine lines up the wall, a seam 1.2 m under the lip, faint scratches, and blue ice in patches with a little more gloss;
+- corduroy on the decks, the terrain's own (`TerrainGroomed.hlsl`), a wider and deeper one on the flat, and a groomed lane in the terrain round it, 40 m up the way in;
+- a strip of crumbs where the wall starts; then what the cutter and boards leave (`ParkPipeSnow.hlsl`): passes 1.9 m wide that bow down the hill, each its own tone, with the teeth's grooves and patches of chatter; a seam 1.2 m under the lip; glazed patches; and long arcs scraped to blue ice, in two directions. Each fades to its mean before a pixel reaches its size, so nothing shimmers and the broad ones still give the wall form far off;
+- in the shade, the light of the sunny wall across (`BOUNCE`), from the sun's own direction, colour and shadow, so it holds at any hour. It was set by measuring: at 11:00 the shaded wall is (79, 101, 127) on screen, against (82, 104, 133) in Breckenridge's own photo;
 - a ragged blue line sprayed on the lip, running down a little, and thin broken strokes down the wall every 15 m, to read your distance from it by. The paint is #792's (`ParkSpray`).
 
 A red net stands along both decks, 6 m back from the lips (`ParkEdge.AlongPipe`). It is not solid. There is no start ramp: the way in is the groomed hill above.
 
 **Tracks on the wall** (`TrackLayer`, `TrackLane`). The board's groove carries its own direction across in 3D and lies on the wall, half as deep as on a groomer. It leaves no dent in the snow's sag map (`SnowDeform`), which is a height map.
 
-**Not yet:** a replay of an ordinary hill air that crosses a pipe shows him in the wall's pose.
+**Not yet:** a replay of an ordinary hill air that crosses a pipe shows him in the wall's pose. The wall ends are a straight cut, where real ones roll round: that is the ridden shape's (`PipeSnow`), not the shader's.
 
 ![Before and after in the test pipe](../compare/unity/synth/pipe/before-after.jpg)
 

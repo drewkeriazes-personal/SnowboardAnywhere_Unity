@@ -36,7 +36,8 @@ namespace SnowboardAnywhere.Game.Props
             var material = new Material(shader) { name = "park pipe" };
             material.SetVector("_Pipe", new Vector4((float)pipe.LipU, (float)pipe.Spec.Flat / 2,
                 (float)pipe.Spec.Wall, (float)pipe.Length));
-            material.SetVector("_Down", WorldFrame.Dir(x - pipe.X, y - pipe.Y, z - pipe.Z));
+            var down = WorldFrame.Dir(x - pipe.X, y - pipe.Y, z - pipe.Z);
+            material.SetVector("_Down", new Vector4(down.x, down.y, down.z, (float)pipe.HalfWidth));
             var go = PropMaterial.Part(null, "park pipe", grid.ToMesh(), true, material);
             go.transform.localPosition = origin;
             return go;
