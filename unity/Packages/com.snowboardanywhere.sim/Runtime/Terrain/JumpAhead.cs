@@ -64,7 +64,8 @@ namespace SnowboardAnywhere.Sim
             if (at >= 0) v2 += r.Vz * r.Vz;
             AtLip = next.GlideFrom(at, v2, ground, r.Snow.drag0 + r.Snow.drag1 * r.Speed);
             double keepLow = Verdict == LipSpeed.Short ? Hold : 0, keepHigh = Verdict == LipSpeed.Long ? Hold : 0;
-            Verdict = AtLip < next.LeastSpeed + keepLow ? LipSpeed.Short : AtLip > next.MostSpeed - keepHigh ? LipSpeed.Long : LipSpeed.Good;
+            Verdict = AtLip < next.LeastSpeed + keepLow ? LipSpeed.Short
+                : AtLip > next.MostSpeed - keepHigh ? LipSpeed.Long : LipSpeed.Good;
         }
 
         /// <summary>how far off `j`'s lip he is, and infinity when he is not riding at it; `s`: where he is along its line</summary>

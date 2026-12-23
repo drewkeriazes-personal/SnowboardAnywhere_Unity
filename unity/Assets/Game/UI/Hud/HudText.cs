@@ -118,8 +118,9 @@ namespace SnowboardAnywhere.Game.UI
         public static string Raw(string s) => string.IsNullOrEmpty(s) ? "" : $"<noparse>{s}</noparse>";
 
         /// <summary>
-        /// TS hudLine without its speed, which <see cref="SpeedReadout"/> shows: height, slope and the snow (the conditions readout with its hold, `now` in seconds), the run
-        /// so far, then the frame rate and position, and with `st.debug` the tuning rows. `conditions` keeps the hold, one per HUD.
+        /// TS hudLine without its speed, which <see cref="SpeedReadout"/> shows: height, slope and the snow (the
+        /// conditions readout with its hold, `now` in seconds), the run so far, then the frame rate and
+        /// position, and with `st.debug` the tuning rows. `conditions` keeps the hold, one per HUD.
         /// </summary>
         public static string Line(Rider r, RunStats stats, bool metric, Conditions conditions, double now, HudStats st)
         {

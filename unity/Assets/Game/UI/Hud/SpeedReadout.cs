@@ -5,7 +5,8 @@ namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
     /// The rider's speed, big at the bottom middle of the screen under the snow he is looking at, each digit in a box of its own so
-    /// none moves when another changes (the two move over once, for a third at 100). On the way to a park jump a slim gauge stands over it: a green middle for the speeds that
+    /// none moves when another changes (the two move over once, for a third at 100). On the way to a park jump
+    /// a slim gauge stands over it: a green middle for the speeds that
     /// land, between their numbers, a marker at the speed he will have at the lip, and SHORT, GOOD or LONG. The word and the
     /// marker's side say it without the colour. What it shows is <see cref="SpeedReadoutState"/>; the looks are in Hud.uss.
     /// </summary>

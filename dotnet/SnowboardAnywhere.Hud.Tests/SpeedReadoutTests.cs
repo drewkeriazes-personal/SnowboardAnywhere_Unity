@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Hud.Tests
 
         static readonly Slope Snow = new Slope();
         static readonly JumpShape Jump = JumpShape.Build(JumpSize.Medium, 0, 0, 0, 15);
-        static readonly JumpShape[] Jumps = { Jump, JumpShape.Build(JumpSize.Medium, 25, 0, 0, 15) };
+        static readonly JumpShape[] Jumps = { Jump, JumpShape.Build(JumpSize.Medium, 12, 0, 0, 15) };
 
         static Rider At(double x, double y, double speed, double heading = 0)
         {
@@ -60,6 +60,8 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That((s.Speed, s.Unit), Is.EqualTo((36, "km/h")), "a change of units is at once");
             s.Update(Dt, double.NaN, true, null);
             Assert.That(s.Speed, Is.EqualTo(36), "no speed keeps the last");
+            s.Update(Dt, double.NaN, false, null);
+            Assert.That(s.Speed, Is.EqualTo(36), "in either unit");
             s.Update(Dt, 1e6, true, null);
             Assert.That(s.Speed, Is.EqualTo(999), "three digits at most");
         }
@@ -93,7 +95,7 @@ namespace SnowboardAnywhere.Hud.Tests
         public void OnlyAJumpHeRidesAtIsAhead()
         {
             Assert.That(Look(At(0, -20, 10)).Jump, Is.SameAs(Jumps[0]));
-            Assert.That(Look(At(25, -20, 10)).Jump, Is.SameAs(Jumps[1]), "his own line's of two side by side");
+            Assert.That(Look(At(12, -20, 10)).Jump, Is.SameAs(Jumps[1]), "his own line's of two side by side");
             Assert.That(Look(At(0, -20, 10, 0.8)).Jump, Is.Not.Null, "a setup carve across the line");
             Assert.That(Look(At(0, -20, 10, 1.6)).Jump, Is.Null, "riding across the hill");
             Assert.That(Look(At(0, -20, 0, Math.PI)).Jump, Is.Null, "standing turned up the hill");

@@ -34,7 +34,7 @@ namespace SnowboardAnywhere.Sim
             return UpFace(v * v, lipDeg, climb, length, snow);
         }
 
-        /// <summary>the speed over the map at the lip from `v2`, the squared speed along the kicker, with `climb` and `length` left</summary>
+        /// <summary>the speed over the map at the lip from `v2` (squared, along the kicker), with `climb` and `length` left</summary>
         public static double UpFace(double v2, double lipDeg, double climb, double length, double snow)
         {
             v2 = v2 * Math.Exp(-2 * Air * length) - 2 * (G * climb + snow * length);

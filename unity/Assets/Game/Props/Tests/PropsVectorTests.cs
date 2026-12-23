@@ -132,14 +132,16 @@ namespace SnowboardAnywhere.Game.Props.Tests
             made.Add(signs.root);
             var filters = signs.root.GetComponentsInChildren<MeshFilter>();
             Assert.AreEqual(signs.Rows.Count(r => r.At.First), filters.Length, "one mesh a set");
-            Assert.That(filters.Select(f => f.GetComponent<MeshRenderer>().sharedMaterial).Distinct().Count(), Is.LessThanOrEqualTo(1), "one material");
+            var materials = filters.Select(f => f.GetComponent<MeshRenderer>().sharedMaterial).Distinct();
+            Assert.That(materials.Count(), Is.LessThanOrEqualTo(1), "one material");
             foreach (var f in filters)
             {
                 Vector3[] n = f.sharedMesh.normals, p = f.sharedMesh.vertices;
                 Vector2[] uv = f.sharedMesh.uv;
                 for (int i = 0; i + 3 < p.Length; i++)
                 {
-                    if (uv[i].y != uv[i + 3].y || uv[i + 1].y != 1 || uv[i + 2].y != 1 || uv[i + 3].x <= uv[i].x) continue; // not a panel's piece
+                    // not a panel's piece
+                    if (uv[i].y != uv[i + 3].y || uv[i + 1].y != 1 || uv[i + 2].y != 1 || uv[i + 3].x <= uv[i].x) continue;
                     var right = Vector3.Cross(Vector3.up, -n[i]); // the reader's right as he looks at this face
                     Assert.That(Vector3.Dot(p[i + 3] - p[i], right), Is.GreaterThan(0), "the word runs left to right");
                 }

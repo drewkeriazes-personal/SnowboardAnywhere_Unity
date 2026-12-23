@@ -65,7 +65,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     foreach (int kmh in new[] { from, to })
                     {
                         var run = AtTheLip(j, kmh / 3.6);
-                        string what = $"{j.Size} at ({j.X:F0}, {j.Y:F0}), {kmh} of {from}-{to} km/h, lip {run.Lip * 3.6:F1}: down {run.Down - j.LandingS:F2} m " +
+                        string what = $"{j.Size} at ({j.X:F0}, {j.Y:F0}), {kmh} of {from}-{to} km/h, lip {run.Lip * 3.6:F1}: " +
+                            $"down {run.Down - j.LandingS:F2} m " +
                             $"into a {j.LandingLength:F1} m landing, {run.Quality}";
                         TestContext.Out.WriteLine(what);
                         Assert.That(run.Down, Is.InRange(j.LandingS - 0.5, j.RunOutS + 2), what);
@@ -125,7 +126,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                             TestContext.Out.WriteLine(what);
                             Assert.That(ahead.Jump, Is.SameAs(j), what);
                             Assert.That(ahead.AtLip, Is.EqualTo(run.Lip).Within(share * run.Lip + off), what);
-                            Assert.That(ahead.Verdict, Is.EqualTo(part < 0 ? LipSpeed.Short : part > 1 ? LipSpeed.Long : LipSpeed.Good), what);
+                            var word = part < 0 ? LipSpeed.Short : part > 1 ? LipSpeed.Long : LipSpeed.Good;
+                            Assert.That(ahead.Verdict, Is.EqualTo(word), what);
                         }
             });
         }

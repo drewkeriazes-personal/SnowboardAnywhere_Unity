@@ -53,7 +53,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             {
                 var banners = SlowSets.Banners(edge);
                 Assert.That(banners, Is.Not.Empty, $"{edge} m");
-                Assert.That(banners[0].from, Is.GreaterThanOrEqualTo(edge < 6 ? SlowSets.LeastWay : SlowSets.Way), $"{edge} m: the way through");
+                Assert.That(banners[0].from, Is.GreaterThanOrEqualTo(edge < 6 ? SlowSets.LeastWay : SlowSets.Way),
+                    $"{edge} m: the way through");
                 Assert.That(banners.Last().to, Is.LessThanOrEqualTo(edge + 1e-9), $"{edge} m: on the groomed snow");
                 for (int i = 1; i < banners.Count; i++)
                     Assert.That(banners[i].from - banners[i - 1].to, Is.EqualTo(SlowSets.Gap), $"{edge} m: a gap between them");

@@ -140,7 +140,7 @@ namespace SnowboardAnywhere.Sim.Tests
             near.JoinLane(above);
             far.JoinLane(above);
             Assert.That(near.DropMark, Is.NaN);
-            Assert.That(near.LaneLead, Is.EqualTo(Math.Max(near.Lead, drop - 5)).Within(1e-9), "no mark: up to the feature above, or its own in-run");
+            Assert.That(near.LaneLead, Is.EqualTo(Math.Max(near.Lead, drop - 5)).Within(1e-9), "no mark: up to the one above");
             Assert.That(Row(near, JumpShape.MarkRow)[2], Is.EqualTo(JumpShape.NoMark));
             Assert.That(far.DropMark, Is.EqualTo(drop).Within(1e-9));
         }

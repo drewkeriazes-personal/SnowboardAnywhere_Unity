@@ -28,7 +28,7 @@ namespace SnowboardAnywhere.Sim
         public const double DyeWidth = 0.3;
         /// <summary>the groomed lane: how far it reaches past a jump's sides and its run-out's end (m)</summary>
         public const double LaneSide = 4, LaneTail = 15;
-        /// <summary>the lane's soft edge (m), TerrainPark.hlsl's PARK_LANE_EDGE: it starts this far above a mark, which is then all in it</summary>
+        /// <summary>the lane's soft edge (m), TerrainPark.hlsl's PARK_LANE_EDGE; a mark lies inside it</summary>
         public const double LaneEdge = 1.5;
         /// <summary>the in-run lane's bounds (m along the line before the run-in): a rider needs room to reach the clear speed</summary>
         public const double MinLead = 15, MaxLead = 60;

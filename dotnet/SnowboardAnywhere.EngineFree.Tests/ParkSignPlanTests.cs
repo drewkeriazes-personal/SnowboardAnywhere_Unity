@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
     /// </summary>
     public sealed class ParkSignPlanTests
     {
-        /// <summary>the chase camera behind him (m), what a letter needs on screen (px), and 1080p's pixels a radian at 68 degrees</summary>
+        /// <summary>the chase camera behind him (m), the px a letter needs on screen, 1080p's px a radian at 68 degrees</summary>
         const double Camera = 6, Readable = 16, Px = 800;
         /// <summary>the speeds' digits on a sign (m)</summary>
         const double Digits = 0.62;
@@ -52,7 +52,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                     double read = Digits * Px / Readable - Camera, speed = j.FlowSpeed, before = read / speed, after = (j.LipS - s) / speed;
                     double toStart = s + JumpLine.DropIn(j.Size);
                     var (from, to) = j.Lands(false);
-                    TestContext.Out.WriteLine($"{j.Size} {sign.At + 1} of {sign.Line.Count} at ({sign.X:F1}, {sign.Y:F1}) facing {j.Heading * 180 / Math.PI:F0}: " +
+                    TestContext.Out.WriteLine($"{j.Size} {sign.At + 1} of {sign.Line.Count} at ({sign.X:F1}, {sign.Y:F1}) " +
+                        $"facing {j.Heading * 180 / Math.PI:F0}: " +
                         $"\"{from}-{to}\", {-s:F0} m above the run-in, {t:F1} m aside; " +
                         (sign.At == 0 ? $"{Digits * Px / (toStart + Camera):F0} px standing at the start, {toStart:F0} m off; " : "") +
                         $"moving at {speed * 2.237:F0} mph readable {read:F0} m off for {before:F1} s, " +
@@ -76,7 +77,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 foreach (var j in parks.Jumps)
                 {
                     j.Pack(row, 0);
-                    string what = $"{j.Size} at ({j.X:F0}, {j.Y:F0}): lane from {j.LaneLead:F1} m (in-run {j.Lead:F1}), mark {j.DropMark:F1}";
+                    string what = $"{j.Size} at ({j.X:F0}, {j.Y:F0}): lane from {j.LaneLead:F1} m (in-run {j.Lead:F1}), " +
+                        $"mark {j.DropMark:F1}";
                     TestContext.Out.WriteLine(what);
                     Assert.That(row[JumpShape.LaneRow + 2], Is.EqualTo(-j.LaneLead), what + ": the shader's lane");
                     if (!double.IsNaN(j.DropMark)) Assert.That(j.LaneLead, Is.GreaterThanOrEqualTo(j.DropMark), what);
@@ -84,7 +86,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                         foreach (double u in new[] { 0, 0.5, 1 })
                         {
                             j.Local(f.X0 + (f.X1 - f.X0) * u, f.Y0 + (f.Y1 - f.Y0) * u, out double s, out double t);
-                            Assert.That(s > -j.LaneLead && s < 0 && Math.Abs(t) < j.Spec.LandingWidth / 2, Is.False, what + ": a fence across it");
+                            bool across = s > -j.LaneLead && s < 0 && Math.Abs(t) < j.Spec.LandingWidth / 2;
+                            Assert.That(across, Is.False, what + ": a fence across it");
                         }
                 }
             });
@@ -109,16 +112,20 @@ namespace SnowboardAnywhere.EngineFree.Tests
                         {
                             Assert.That(j.Offset(x, y, out _, out _), Is.Zero, $"{what}: on a jump's snow");
                             j.Local(x, y, out double s, out double t);
-                            Assert.That(s > -j.LaneLead && s < j.EndS && Math.Abs(t) < ParkSignPlan.Beside - 0.1, Is.False, $"{what}: in a line");
+                            t = Math.Abs(t);
+                            Assert.That(s > -j.LaneLead && s < j.EndS && t < ParkSignPlan.Beside - 0.1, Is.False, $"{what}: in a line");
+                            Assert.That(s > j.LandingS && s < j.EndS + 7 && t < j.Spec.LandingWidth / 2, Is.False, $"{what}: on a run-out");
                         }
                         foreach (var j in parks.Jibs) Assert.That(j.Offset(x, y, out _, out _), Is.Zero, $"{what}: on a rail's snow");
                         foreach (var e in edges)
-                            Assert.That(Geom2D.Length(x - e.GateX, y - e.GateY), Is.GreaterThan(ParkEdge.GateHalf - 1), $"{what}: in the entrance");
+                            Assert.That(Geom2D.Length(x - e.GateX, y - e.GateY), Is.GreaterThan(ParkEdge.GateHalf - 1),
+                                $"{what}: in the entrance");
                     }
                     // the view from the line, 20 m above the sign, to the lip's corners
                     jump.Local(sign.X, sign.Y, out double down, out double off);
                     double near = Math.Abs(off) - ParkSignPlan.Width / 2;
-                    Assert.That(near, Is.GreaterThan(jump.Spec.Width / 2 * 20 / (20 + jump.LipS - down)), $"{what}: before the lip as he sees it");
+                    double lipAside = jump.Spec.Width / 2 * 20 / (20 + jump.LipS - down);
+                    Assert.That(near, Is.GreaterThan(lipAside), $"{what}: before the lip as he sees it");
                 }
             });
         }

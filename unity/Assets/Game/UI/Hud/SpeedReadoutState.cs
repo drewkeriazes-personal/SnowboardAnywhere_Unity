@@ -56,7 +56,8 @@ namespace SnowboardAnywhere.Game.UI
                 To = to.ToString(CultureInfo.InvariantCulture);
             }
             Verdict = ahead.Verdict;
-            double at = LandsFrom + (LandsTo - LandsFrom) * (ahead.AtLip - jump.LeastSpeed) / Math.Max(0.1, jump.MostSpeed - jump.LeastSpeed);
+            double band = Math.Max(0.1, jump.MostSpeed - jump.LeastSpeed);
+            double at = LandsFrom + (LandsTo - LandsFrom) * (ahead.AtLip - jump.LeastSpeed) / band;
             at = Math.Max(End, Math.Min(1 - End, at));
             Marker = was ? Marker + (at - Marker) * (1 - Math.Exp(-Ease * dt)) : at;
         }
