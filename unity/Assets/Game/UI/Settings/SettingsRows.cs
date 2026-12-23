@@ -293,7 +293,7 @@ namespace SnowboardAnywhere.Game.UI
             new Section { cat = "camera", title = "Motion", rows = new[] {
                 Toggle("camShake", "Camera shake", "Rumble at speed and a jolt on landings.").Flag().With(r => r.note = Motion),
                 Toggle("speedLines", "Speed lines", "Streaks at the edge of the screen at high speed.").Flag().With(r => r.note = Motion),
-                Toggle("grindCam", "Grind camera", "Drops low behind you as you come onto a rail or box, and slows time a little on the way in. In Realistic, in the chase cameras.")
+                Toggle("grindCam", "Grind camera", "Drops low behind you as you come onto a rail or box, and slows time by about a third on the way in. In Realistic, in the chase cameras.")
                     .Flag().With(r => { r.get = s => GrindCam(s); r.note = Motion; }),
                 Slider("fpShake", "First person shake", 0, 1, 0.05, Pct, "How much the first person and helmet cameras shake. 0 is smooth.").With(r => r.note = Motion),
             } },
