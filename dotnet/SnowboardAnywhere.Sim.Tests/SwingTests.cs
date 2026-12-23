@@ -72,16 +72,34 @@ namespace SnowboardAnywhere.Sim.Tests
         public void AFullSwingStopsHimAsTodaysBrakeDoesAndDugInShorter([Values(10, 20)] double v, [Values(0, 1, 2)] int on)
         {
             double brake = Metres(v, Classic, (On)on, 1);
-            Assert.That(Metres(v, Plain, (On)on, 1), Is.EqualTo(brake).Within(4).Percent);
-            Assert.That(Metres(v, Dig, (On)on, 0.81), Is.EqualTo(brake).Within(6).Percent);
-            Assert.That(Metres(v, Dig, (On)on, 1), Is.LessThan(0.8 * brake));
+            Assert.That(Metres(v, Plain, (On)on, 1), Is.EqualTo(brake).Within(8).Percent);
+            Assert.That(Metres(v, Dig, (On)on, 0.81), Is.EqualTo(brake).Within(8).Percent);
+            Assert.That(Metres(v, Dig, (On)on, 1), Is.LessThan(0.87 * brake));
         }
 
         [Test]
         public void ALightSqueezeSkimsOnlyWithTheDig()
         {
             Assert.That(Lost(Dig, 0.5), Is.LessThan(0.75 * Lost(Plain, 0.5)));
-            Assert.That(Lost(Dig, 1), Is.GreaterThan(1.25 * Lost(Plain, 1)));
+            Assert.That(Lost(Dig, 1), Is.GreaterThan(1.15 * Lost(Plain, 1)), "half a second; a stop shows all of it");
+        }
+
+        [Test]
+        public void ASlammedTriggerBuildsUpAndAHeldOneReachesAllOfIt([ValueSource(nameof(Both))] SnowTriggers how)
+        {
+            double Hardest(double from, double to, bool slammed)
+            {
+                double was = 0, most = 0;
+                new SwingHands(15, how) { Raw = true }.Ride(to, s =>
+                {
+                    if (s.T > from) most = Math.Max(most, (was - s.R.Speed) / DT);
+                    was = s.R.Speed; s.R2 = slammed ? 1 : Math.Min(1, s.T / 0.4);
+                });
+                return most;
+            }
+            double all = Hardest(0.5, 0.9, false);
+            Assert.That(Hardest(0, 0.15, true), Is.LessThan(0.55 * all), "slammed, it does not bite at once");
+            Assert.That(Hardest(0, 0.6, true), Is.GreaterThan(0.93 * all), "held, it gets there");
         }
 
         [Test]

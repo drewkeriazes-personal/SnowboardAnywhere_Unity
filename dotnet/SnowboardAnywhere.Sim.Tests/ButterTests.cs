@@ -59,6 +59,35 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
+        public void HisWeightGoesOnBeforeTheEndLiftsAndATapStaysSmall([Values(-1, 1)] int end)
+        {
+            var at = new double[2]; double was = 0, quickest = 0, when = 0;
+            new SwingHands(8, SnowTriggers.Dig).Ride(1.2, s =>
+            {
+                s.Press(end);
+                double lean = s.R.Lean * end;
+                if ((lean - was) > quickest) { quickest = lean - was; when = s.T; }
+                was = lean;
+                if (at[0] == 0 && lean >= 0.5) at[0] = s.T;
+                if (at[1] == 0 && lean >= 0.9) at[1] = s.T;
+            });
+            Assert.That(at[0], Is.InRange(0.25, 0.4), "half pressed (s)");
+            Assert.That(at[1], Is.InRange(0.6, 0.85), "pressed (s)");
+            Assert.That(when, Is.GreaterThan(0.1), "it starts gently");
+            double most = 0;
+            new SwingHands(8, SnowTriggers.Dig).Ride(1, s => { s.Press(s.T < 0.2 ? end : 0); most = Math.Max(most, s.R.Lean * end); });
+            Assert.That(most, Is.InRange(0.15, 0.45), "a tap is a small press");
+        }
+
+        [Test]
+        public void BothAtOnceTheTriggerWaitsForThePressRatherThanBrake([Values(-1, 1)] int end)
+        {
+            double brake = 0;
+            var h = new SwingHands(8, SnowTriggers.Dig).Ride(0.9, s => { s.Press(end); s.R2 = 1; brake = Math.Max(brake, s.R.BrakeAmt); });
+            Assert.That((brake, h.R.Triggers.Buttering), Is.EqualTo((0.0, true)));
+        }
+
+        [Test]
         public void RoundWithThePressStillHeldItLiesFlatUntilItIsLetGo()
         {
             var h = new SwingHands(8, SnowTriggers.Dig).Ride(2.5, s =>

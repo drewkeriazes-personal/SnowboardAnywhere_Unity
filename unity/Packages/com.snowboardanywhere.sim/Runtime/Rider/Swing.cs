@@ -43,14 +43,19 @@ namespace SnowboardAnywhere.Sim
         public bool Buttering;
         public double Turned, TurnRate, Hang;
 
+        /// <summary>how fast his weight is going onto a pressed end (of a full press, 1/s)</summary>
+        public double Shift;
+        /// <summary>the depth the edge has had time to take, behind the squeeze's (0..1)</summary>
+        public double Load;
+
         /// <summary>the board is back along his travel</summary>
-        public void Square() { Swung = Caught = Buttering = false; Turned = TurnRate = Hang = Stood = 0; }
+        public void Square() { Swung = Caught = Buttering = false; Turned = TurnRate = Hang = Stood = Load = 0; }
 
         public void Clear()
         {
             Square();
             Left = Right = default; Tucked = SpinsLeft = SpinsRight = false; Spin = Charging = Aloft = 0;
-            FirmLeft = FirmRight = AfterTuck = Steer = Pushed = FallX = FallY = Going = Side = Want = Depth = 0;
+            FirmLeft = FirmRight = AfterTuck = Steer = Pushed = FallX = FallY = Going = Side = Want = Depth = Shift = 0;
         }
     }
 
@@ -93,6 +98,10 @@ namespace SnowboardAnywhere.Sim
         const double Skim = 0.35;
         /// <summary>how fast the edge is pressed in or let up (s)</summary>
         const double DigIn = 0.08;
+        /// <summary>the snow takes this long (s) to load up under a squeeze to the end, however quick the finger</summary>
+        const double LoadIn = 0.33;
+        /// <summary>the bite of a slammed trigger before that, against a depth (0..1)</summary>
+        const double Slammed = 0.2;
         /// <summary>the share of the snow's force the stick bends the line with, and the speeds it comes in over (m/s)</summary>
         const double Bend = 0.5, BendFrom = 1, BendFull = 3;
         /// <summary>
@@ -155,7 +164,10 @@ namespace SnowboardAnywhere.Sim
             double firm = right ? s.FirmRight : s.FirmLeft;
             if (firm > 0 && firm <= Wait && rests) want = Math.Min(want, Math.Max(Answer, s.Want));
             if (q.Time <= Wait && !both) want = Math.Min(want, Answer);
-            bool counts = on && !s.Tucked && s.AfterTuck <= 0 && want > 0;
+            // R1 or L1 is down and the end not pressed yet: the trigger waits for its butter rather than brake
+            bool loads = r.OnGround && !r.Grinding && Math.Abs(raw.Lean) > 0.5 && !raw.JumpHeld && r.PressLock == 0
+                && Math.Abs(r.Lean) <= 0.5 && Straight(r);
+            bool counts = on && !loads && !s.Tucked && s.AfterTuck <= 0 && want > 0;
             s.Side = !counts ? 0 : right ? 1 : -1;
             s.Want = counts ? want : 0;
             s.Depth = counts ? q.Depth : 0;
@@ -240,6 +252,8 @@ namespace SnowboardAnywhere.Sim
             r.BrakeSide = r.Triggers.Side;
             r.BrakeGamma = r.Discipline == Discipline.Ski && r.Speed < PloughSpeed ? 0 : StopGamma;
             r.BrakeMod = 0;
+            // an edge he is already carving on has its load
+            r.Triggers.Load = Math.Min(1, Math.Max(0, r.Edge * r.BrakeSide) / EdgeFull);
         }
 
         /// <summary>the trigger let go: the board back along his travel</summary>
@@ -256,14 +270,17 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// One step of the edge pressed in; returns the share of the snow's bite it has. All that Dig adds to Swing is here: a
-        /// light squeeze skims, and past all the way across the rest of the pull digs in.
+        /// light squeeze skims, and past all the way across the rest of the pull digs in. In both a slammed trigger builds up.
         /// </summary>
         internal static double PressEdge(Rider r, double dt)
         {
             bool digs = r.SnowTriggers == SnowTriggers.Dig;
-            double dig = digs ? Math.Max(0, (r.Triggers.Depth - Full) / (1 - Full)) : 0;
+            var s = r.Triggers;
+            s.Load += Math.Max(-dt / DigIn, Math.Min(dt / LoadIn, s.Depth - s.Load));
+            double dig = digs ? Math.Max(0, (s.Load - Full) / (1 - Full)) : 0;
+            double loaded = Math.Min(1, (Slammed + s.Load) / (Slammed + s.Depth));
             r.BrakeMod += (dig - r.BrakeMod) * Math.Min(1, dt / DigIn);
-            return digs ? Skim + (1 - Skim) * Share(r) : 1;
+            return (digs ? Skim + (1 - Skim) * Share(r) : 1) * loaded;
         }
 
         /// <summary>

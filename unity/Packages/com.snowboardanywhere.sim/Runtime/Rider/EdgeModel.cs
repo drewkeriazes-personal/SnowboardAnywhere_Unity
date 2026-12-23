@@ -226,7 +226,7 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>BUG-056: where the press lean will be `lead` seconds from now if the input holds (visual only)</summary>
         public static double LeanIn(Rider r, double lead)
-            => lead <= 0 ? r.Lean : r.Lean + (r.LeanTarget - r.Lean) * Math.Min(1, lead / Tuning.LeanIn);
+            => lead <= 0 ? r.Lean : Butter.Eases(r) ? Butter.Ahead(r, lead) : r.Lean + (r.LeanTarget - r.Lean) * Math.Min(1, lead / Tuning.LeanIn);
 
         /// <summary>FEAT-127: the highest edge angle the rider can hold here (rad)</summary>
         public static double EdgeCap(Rider r, Input input, Feel F, double powder, double spd, double deepPow)

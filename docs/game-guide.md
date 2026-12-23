@@ -100,7 +100,7 @@ A resort whose pack has a halfpipe builds it in its park (Breckenridge's is in F
 
 In Realistic the left stick is your line and the triggers are the board under you. Settings > Feature flags > **L2 / R2 on snow** picks how they work, at once, mid-run:
 
-1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. The faintest touch turns it a degree or two, the first half of the pull is for fine checks, and a light squeeze skims and sheds little speed. It is fully across four fifths of the way down, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about 30% shorter. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
+1. **Swing + dig** (the default): L2 swings the board to the left, R2 to the right. The faintest touch turns it a degree or two, the first half of the pull is for fine checks, and a light squeeze skims and sheds little speed. It is fully across four fifths of the way down, which stops you as the old brake did. The last of the pull digs the edge in: more spray, a stop about a quarter shorter. A slammed trigger builds up over a third of a second, so a careless one costs less than a held one. Dug in and steered into the turn, it holds tighter than a carve, though not as tight as squat and steer.
 2. **Swing**: the same, but depth is only how far. Nothing more happens past fully across.
 3. **Classic**: L2 brakes and R2 tucks, and the stick's up and down tuck and brake too.
 
@@ -110,7 +110,7 @@ In both swing options:
 - **Check and stop:** squeeze and let go. The board comes back in line, and the stick still holds your line while it is across.
 - **Tuck:** squeeze both. Hold them lightly for as long as you like. Going from one to the other does not tuck.
 - **Catching an edge:** only if you swing against the edge you are standing on, at speed, with the stick still held into the turn. Let the stick go first and it never catches.
-- **Press:** R1 for the nose, L1 for the tail; the stick balances it.
+- **Press:** R1 for the nose, L1 for the tail; the stick balances it. Your weight goes on first, then the other end lifts; a tap stays small.
 - **Butter:** press, then squeeze a trigger. Let go past half way and the board comes round to a 180; before, it comes back. Hung across for long at high speed it catches.
 - **Spin:** in the air L2 turns you left and R2 right, deeper is faster, as fast as the stick and no faster with both. Let go and it stops, so you can land a 180 or a 360 on time. Both at once: no spin. For a full spin, hold jump first and then squeeze: he winds up while the board stays on its line, and turns once you pop. A trigger you were already checking your speed with does not spin you. One still held as you land waits until you let it up.
 - **Jumps and flips:** with jump held, the stick's up and down load a nollie or ollie, and in the air they flip you. A swing held off a lip comes straight in the air, and eases back in as you land.

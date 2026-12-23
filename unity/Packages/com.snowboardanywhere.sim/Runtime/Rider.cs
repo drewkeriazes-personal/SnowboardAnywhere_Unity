@@ -385,7 +385,7 @@ namespace SnowboardAnywhere.Sim
                 if (PressLock != 0 && Geom2D.Sign(want) != PressLock) PressLock = 0;
                 // jump held in the air leaves W / S to the flips, but a load rides its lean through a short hop
                 LeanTarget = (OnGround || !input.JumpHeld || Loading) && PressLock == 0 ? want : 0;
-                Lean += (LeanTarget - Lean) * Math.Min(1, Step / LeanIn);
+                Lean = Butter.Weigh(this, Step);
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);
                 Steps++;

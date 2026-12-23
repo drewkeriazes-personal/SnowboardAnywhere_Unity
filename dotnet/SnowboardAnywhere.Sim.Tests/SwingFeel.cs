@@ -79,5 +79,77 @@ namespace SnowboardAnywhere.Sim.Tests
                     return $"{t}:{f((v - h.R.Speed) / 0.1, 1)}";
                 })));
         }
+
+        /// <summary>a trigger thrown to the end, held `hold` s from the first touch and let go: the speed it costs, and a stop from 15 m/s</summary>
+        [Test]
+        public void Careless()
+        {
+            foreach (var how in Both)
+                foreach (double v in new[] { 8.0, 15, 25 })
+                {
+                    double coast = new SwingHands(v, how).Ride(1.2).R.Speed;
+                    TestContext.WriteLine($"{how,-6}{v,3} | " + string.Join(" | ", new[] { 0.15, 0.3, 0.5 }.Select(hold =>
+                    {
+                        double most = 0, was = v;
+                        var h = new SwingHands(v, how).Ride(1.2, s =>
+                        {
+                            s.R2 = s.T < hold ? 1 : 0; most = Math.Max(most, (was - s.R.Speed) / DT); was = s.R.Speed;
+                        });
+                        return $"{hold} s: lost {f(coast - h.R.Speed, 1)}, hardest {f(most, 1)}";
+                    })));
+                }
+            foreach (var how in Both)
+                foreach (bool eased in new[] { false, true })
+                {
+                    var h = new SwingHands(15, how) { Raw = eased }; double y = h.R.Y;
+                    while (h.R.Speed > 0.5 && h.T < 5) { h.R2 = eased ? Math.Min(1, h.T / 0.4) : 1; h.Step(); }
+                    TestContext.WriteLine($"stop from 15, {how,-6}{(eased ? "squeezed in 0.4 s" : "slammed"),-18} | {f(h.T)} s, {f(h.R.Y - y, 1)} m");
+                }
+        }
+
+        /// <summary>R1 or L1 pressed: when the lean is 10, 50 and 90% there, and how soon a butter begun with both turns 90 and 180</summary>
+        [Test]
+        public void Pressing()
+        {
+            foreach (double end in new[] { 1.0, -1 })
+            {
+                var at = new double[3];
+                new SwingHands(8, SnowTriggers.Dig).Ride(1.5, s =>
+                {
+                    s.Now.PressNose = end > 0 ? 1 : 0; s.Now.PressTail = end < 0 ? 1 : 0;
+                    for (int k = 0; k < 3; k++) if (at[k] == 0 && Math.Abs(s.R.Lean) >= new[] { 0.1, 0.5, 0.9 }[k]) at[k] = s.T;
+                });
+                double q = 0, h = 0, brake = 0;
+                new SwingHands(8, SnowTriggers.Dig).Ride(2.5, s =>
+                {
+                    s.Now.PressNose = end > 0 ? 1 : 0; s.Now.PressTail = end < 0 ? 1 : 0; s.R2 = 1;
+                    double t = Math.Abs(s.R.Triggers.Turned) / D;
+                    if (q == 0 && t > 90) q = s.T; if (h == 0 && t > 178) h = s.T;
+                    if (q == 0) brake = Math.Max(brake, s.R.BrakeAmt);
+                });
+                TestContext.WriteLine($"{(end > 0 ? "nose" : "tail")} | 10% {f(at[0] * 1000, 0)} ms, 50% {f(at[1] * 1000, 0)} ms, 90% {f(at[2] * 1000, 0)} ms | with a trigger at once: 90' at {f(q)} s, 180' at {f(h)} s, brake first {f(brake)}");
+            }
+        }
+
+        /// <summary>a full squeeze: when the sim's board and the drawn one are 10, 50 and 90% across</summary>
+        [Test]
+        public void Drawn()
+        {
+            foreach (var (name, lag, second) in new[] { ("two smoothings", 0.08, 30.0), ("held", 0.02, 0) })
+            {
+                double yaw = 0, drawn = 0; var sim = new double[3]; var seen = new double[3];
+                new SwingHands(15, SnowTriggers.Dig).Ride(1, s =>
+                {
+                    s.R2 = 1; double off = Math.Abs(s.Off);
+                    yaw += (off - yaw) * (1 - Math.Exp(-DT / lag)); drawn = second > 0 ? drawn + (yaw - drawn) * (1 - Math.Exp(-DT * second)) : yaw;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        double to = new[] { 9.0, 45, 81 }[k];
+                        if (sim[k] == 0 && off >= to) sim[k] = s.T; if (seen[k] == 0 && drawn >= to) seen[k] = s.T;
+                    }
+                });
+                TestContext.WriteLine($"{name} | sim {string.Join(" / ", sim.Select(t => f(t * 1000, 0)))} ms, drawn {string.Join(" / ", seen.Select(t => f(t * 1000, 0)))} ms at 10 / 50 / 90%");
+            }
+        }
     }
 }
