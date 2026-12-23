@@ -125,6 +125,24 @@ namespace SnowboardAnywhere.Trees.Tests
             Assert.That(_feed.Collider.cylinderCount, Is.GreaterThanOrEqualTo(trunks));
         }
 
+        /// <summary>half buried, its trunk is as wide at the snow to a rider in the air as to one on it, and thins out from there</summary>
+        [Test]
+        public void AHalfBuriedYoungConiferIsAsWideAtTheSnowInTheAir()
+        {
+            LoadGround();
+            double above = Shrubs.TrunkHeight + 0.1;
+            _shrubs.SetSnowpack(Depth(_h - above));
+            Settle(_x, _y);
+            var trunk = Trunk();
+            Assert.That(trunk, Is.Not.Null);
+            double gz = _ground.terrainHeight(_x, _y), edge = _x + trunk[2] + 0.3 - 0.005;
+            Assert.That(trunk[4], Is.EqualTo(gz + above).Within(1e-3));
+            Assert.That(_feed.Collider.resolve(edge, _y, gz + 0.02, 0.3), Is.Not.Null, "on the snow");
+            Assert.That(_feed.Collider.resolve(edge, _y, gz + 0.02, 0.3, Aloft.Flying), Is.Not.Null, "in the air");
+            Assert.That(_feed.Collider.resolve(edge, _y, gz + 0.8, 0.3, Aloft.Flying), Is.Null, "thinner higher up");
+            Assert.That(_feed.Collider.resolve(_x + 0.1, _y, gz + above - 0.1, 0.3, Aloft.Flying), Is.Null, "nothing at its top");
+        }
+
         [Test]
         public void TheOtherKindsAreBrushNeverTrunks()
         {

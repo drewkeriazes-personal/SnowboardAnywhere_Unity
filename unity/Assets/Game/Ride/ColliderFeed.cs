@@ -33,16 +33,18 @@ namespace SnowboardAnywhere.Game.Ride
         }
 
         /// <summary>a trunk, post or rock (TS Collider.add); kind 1 is a rideable rock with its snow height `ground`</summary>
-        public float[] Cylinder(object owner, double x, double y, double radius, double zBase, double zTop, int kind = 0, double ground = double.NaN)
+        public float[] Cylinder(object owner, double x, double y, double radius, double zBase, double zTop, int kind = 0,
+            double ground = double.NaN, bool tapers = false)
         {
-            var e = Collider.add(x, y, radius, zBase, zTop, kind, ground);
+            var e = Collider.add(x, y, radius, zBase, zTop, kind, ground, tapers);
             Of(_cylinders, owner).Add(e);
             return e;
         }
 
-        /// <summary>a tree's trunk from its record's base z and height h (TS Vegetation): radius max(0.15, 0.02 h), z - 1 to z + h</summary>
-        public float[] Trunk(object owner, double x, double y, double z, double h) =>
-            Cylinder(owner, x, y, System.Math.Max(0.15, h * 0.02), z - 1, z + h);
+        /// <summary>a tree's trunk from its record's base z and height h (TS Vegetation): radius max(0.15, 0.02 h), z - 1 to z + h,
+        /// tapering for a rider in the air</summary>
+        public float[] Trunk(object owner, double x, double y, double z, double h, double minRadius = 0.15) =>
+            Cylinder(owner, x, y, System.Math.Max(minRadius, h * 0.02), z - 1, z + h, tapers: true);
 
         /// <summary>brush the board slows through (TS Collider.addBrush)</summary>
         public float[] Brush(object owner, double x, double y, double radius, double zTop, double drag)

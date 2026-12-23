@@ -17,6 +17,8 @@ namespace SnowboardAnywhere.Sim
         public const int CYLINDER = 7;
         /// <summary>BUG-045: a rider this close above a wall's or building's top is standing on it, not in it (m)</summary>
         const double ON_TOP = 0.05;
+        /// <summary>a stem thinner than this radius bends out of the way of a rider in the air (m)</summary>
+        const double THIN_STEM = 0.05;
 
         /// <summary>Closed building footprint, counter-clockwise in x/y, for inside tests.</summary>
         sealed class Footprint
@@ -42,10 +44,14 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>Add a cylinder; returns its entry, which the caller may change in place (zBase [3], zTop [4]) or `remove`.
-        /// `ground`: BUG-141, a rideable rock's snow height at its centre, for its dome; NaN for none.</summary>
-        public float[] add(double x, double y, double radius, double zBase, double zTop, int kind = 0, double ground = double.NaN)
+        /// `ground`: BUG-141, a rock's snow height at its centre, for its dome; NaN for everything else. `tapers`: a tree's
+        /// trunk, marked by one more float past CYLINDER; it thins out over what stands above its foot (zBase + 1).</summary>
+        public float[] add(double x, double y, double radius, double zBase, double zTop, int kind = 0, double ground = double.NaN,
+            bool tapers = false)
         {
-            var e = new float[] { (float)x, (float)y, (float)radius, (float)zBase, (float)zTop, kind, (float)ground };
+            var e = tapers
+                ? new float[] { (float)x, (float)y, (float)radius, (float)zBase, (float)zTop, kind, (float)ground, 1 }
+                : new float[] { (float)x, (float)y, (float)radius, (float)zBase, (float)zTop, kind, (float)ground };
             // BUG-154: the cell comes from the stored (float) x and y, as remove finds it
             cell(cells, keyAt(e[0], e[1])).Add(e);
             return e;
@@ -272,9 +278,20 @@ namespace SnowboardAnywhere.Sim
             return best;
         }
 
-        /// <summary>Push a circle of radius r at (x, y, z) out of any cylinder or wall it overlaps. Returns the hit (one
-        /// object, reused by every call) or null. Its lengths are DetMath: ColliderQueryTests holds the hit to TS bit for bit.</summary>
-        public Hit resolve(double x, double y, double z, double r)
+        /// <summary>how thick cylinder c is at height z for a rider in the air (m, its radius; 0: not in his way): a trunk tapers
+        /// from its foot to nothing at its top, and a rock is ground a flying rider lands on, though a falling body stops on it</summary>
+        static double AirRadius(float[] c, double z, Aloft aloft)
+        {
+            if (aloft == Aloft.Flying && !float.IsNaN(c[6])) return 0;
+            if (c.Length <= CYLINDER) return c[2];
+            double stem = c[2] * Math.Min(1, (c[4] - z) / ((double)c[4] - c[3] - 1));
+            return stem < THIN_STEM ? 0 : stem;
+        }
+
+        /// <summary>Push a circle of radius r at (x, y, z) out of any cylinder or wall it overlaps; `aloft` for one off
+        /// the snow (AirRadius). Returns the hit (one object, reused by every call) or null. Its lengths are DetMath:
+        /// ColliderQueryTests holds the hit to TS bit for bit.</summary>
+        public Hit resolve(double x, double y, double z, double r, Aloft aloft = Aloft.No)
         {
             Hit found = null;
             hit.inside = false; hit.ledge = false;
@@ -308,9 +325,11 @@ namespace SnowboardAnywhere.Sim
                 foreach (var c in arr)
                 {
                     if (z > c[4] || z + 1.5 < c[3]) continue;
+                    double radius = aloft == Aloft.No ? c[2] : AirRadius(c, z, aloft);
+                    if (aloft != Aloft.No && radius <= 0) continue;
                     double dx = x - c[0], dy = y - c[1];
                     double d = DetMath.hypot(dx, dy);
-                    double min = c[2] + r;
+                    double min = radius + r;
                     if (d < min)
                     {
                         double nx = d > 1e-4 ? dx / d : 1, ny = d > 1e-4 ? dy / d : 0;
