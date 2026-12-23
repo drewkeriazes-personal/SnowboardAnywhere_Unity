@@ -94,7 +94,25 @@ namespace SnowboardAnywhere.Game.Ride
             return false;
         }
 
-        /// <summary>the drop-in above the first pipe, as <see cref="DropIn"/>; null without one</summary>
+        /// <summary>
+        /// The drop-in `at` above `f`; one in a pipe goes to the pipe's flat beside it, facing `f`. On a wall a rider down the line
+        /// stands across his fall line and stays there. The flat lies on the hill (<see cref="PipeLine.At"/>), so from it he has the
+        /// speed the line was built for.
+        /// </summary>
+        double[] OffWalls(ParkFeature f, double[] at)
+        {
+            foreach (var pipe in _pipes)
+            {
+                if (!pipe.SheetAt(at[0], at[1], out _, out _)) continue;
+                pipe.Plan(at[0], at[1], out double along, out _);
+                pipe.FromPlan(along, 0, out double dx, out double dy);
+                double x = pipe.X + dx, y = pipe.Y + dy;
+                return new[] { x, y, Math.Atan2(f.X - x, f.Y - y) };
+            }
+            return at;
+        }
+
+        /// <summary>the drop-in above the first pipe, as <see cref="DropIn(ParkFeature)"/>; null without one</summary>
         public double[] PipeDropIn() => _pipes.Count > 0 ? PipeTestLine.DropIn(_pipes[0]) : null;
     }
 }
