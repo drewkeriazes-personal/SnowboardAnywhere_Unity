@@ -182,6 +182,29 @@ namespace SnowboardAnywhere.Audio.Tests
             Assert.That(Gain(audio, Synth.SGAIN + Synth.SKID), Is.LessThan(0.02f), "off the box, the hiss lets go");
         }
 
+        /// <summary>the board creaks from the amber on, quicker the nearer he is to going, on a press and on a rail</summary>
+        [Test]
+        public void ItCreaksQuickerAsHisBalanceGoes([Values] bool rail)
+        {
+            int Voices(double balance, JumpMode mode = JumpMode.Real)
+            {
+                var r = new Rider(null, null) { JumpMode = mode, Speed = 8, OnGround = true };
+                if (rail) { r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0); r.Rail.Balance = balance; }
+                else { r.Pressing = true; r.PressDir = 1; r.PressBalance = balance; }
+                var audio = new RideAudio(SR, new Rng(1).next);
+                var heard = new RiderSounds(r);
+                for (int f = 0; f < 60; f++) audio.Update(heard, 1 / 60.0);
+                audio.log = new System.Collections.Generic.List<Voice>();
+                for (int f = 0; f < 180; f++) audio.Update(heard, 1 / 60.0);
+                return audio.log.Count;
+            }
+            int green = Voices(0.2), amber = Voices(0.45), red = Voices(0.9);
+            Assert.That(amber, Is.GreaterThan(green + 5));
+            Assert.That(red, Is.GreaterThan(1.3 * amber));
+            Assert.That(Voices(0.6, JumpMode.Arcade), Is.EqualTo(Voices(0, JumpMode.Arcade)), "Arcade: only a press, and later");
+            Assert.That(Voices(double.NaN), Is.EqualTo(green));
+        }
+
         [TestCase(JumpMode.Real, true)]
         [TestCase(JumpMode.Arcade, false)]
         public void TheScrapeComesInAsTheBoardComesRound(JumpMode mode, bool scrapes)
@@ -232,6 +255,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public Discipline discipline => Discipline.Board;
             public bool pressing => false;
             public double pressBalance => 0;
+            public double tipping { get; set; }
             public JibType? grind { get; set; }
         }
     }

@@ -310,7 +310,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             float phi = r.OnGround && !seated ? Mathf.Clamp(measured + (ahead - measured) * k, -leanMax, leanMax) : 0;
             // on a rail the weight shows over the side it is tipping to
             Grind.Weight(r, out double railAcross, out _);
-            if (live) phi += Facing * (float)railAcross * RailLean;
+            if (live) phi += Facing * (float)railAcross * RailLean + balance.Now.Lean;
             // a NaN in the sim (the prediction reads the velocity) stands the rider up rather than reaching the transforms
             leanF.Spring(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE);
             return live;

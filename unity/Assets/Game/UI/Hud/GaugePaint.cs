@@ -3,12 +3,11 @@ using UnityEngine.UIElements;
 
 namespace SnowboardAnywhere.Game.UI
 {
-    /// <summary>the look the gauge round the speed and the balance meter share: the dark panel, the track, the marks and their
-    /// tones: green is good, amber near the limit, red only what has failed</summary>
+    /// <summary>the look the gauge round the speed and the balance meter share: the dark edge, the marks and their tones:
+    /// green is good, amber near the limit, red what has failed or is about to</summary>
     static class GaugePaint
     {
-        public static readonly Color Fan = new Color32(20, 24, 34, 189), Edging = new Color32(20, 24, 34, 242);
-        public static readonly Color Track = new Color(1, 1, 1, 0.26f);
+        public static readonly Color Edging = new Color32(20, 24, 34, 242);
         public static readonly Color Good = Hex(0x22c55e), Caution = Hex(0xfbbf24), Failed = Hex(0xff4d4d);
 
         public static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
@@ -29,6 +28,14 @@ namespace SnowboardAnywhere.Game.UI
             Stroke(g, color, width, cap);
             g.Arc(c, r, from - 90, to - 90); // Painter2D's 0 is to the right, clockwise on screen
             g.Stroke();
+        }
+
+        public static void Disc(Painter2D g, Vector2 c, float r, Color color)
+        {
+            g.fillColor = color;
+            g.BeginPath();
+            g.Arc(c, r, 0, 360);
+            g.Fill();
         }
 
         public static void Line(Painter2D g, Vector2 a, Vector2 b, Color color, float width, LineCap cap)

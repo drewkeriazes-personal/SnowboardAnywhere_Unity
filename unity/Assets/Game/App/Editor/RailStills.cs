@@ -145,7 +145,7 @@ namespace SnowboardAnywhere.Game.App.EditorTools
                         var v = cam.WorldToViewportPoint(view.Rig[B.Head].position + Vector3.up * OverHead);
                         var over = new Vector2(v.x * w, (1 - v.y) * h);
                         meter.Hide(); // so it starts over this shot's head
-                        meter.Update(Dt, shot == "side" || shot == "behind" ? BalanceReading.Of(r) : default, over, new Vector2(w, h));
+                        meter.Update(Dt, shot == "side" || shot == "behind" ? Tipping.Of(r) : default, over, new Vector2(w, h));
                         for (int i = 0; i < 4; i++) yield return null; // the panel lays out, then draws
                         // a run's first frame can come out tinted
                         if (first) { Object.DestroyImmediate(StillCapture.Render(cam, rt)); first = false; }

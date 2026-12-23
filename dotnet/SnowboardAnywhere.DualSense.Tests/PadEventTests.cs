@@ -47,26 +47,60 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
             return n;
         }
 
-        /// <summary>the strong (left) and weak (right) motors for a rider tipped `balance` on a rail</summary>
-        (double strong, double weak) OnRail(double balance, JumpMode mode = JumpMode.Real)
+        /// <summary>the most and the least of the heavy (left) and light (right) motors over a second and a half of a balance
+        /// held</summary>
+        (double strong, double weak, double rest, int beats) Tipped(Action<Rider> set, bool riding = true)
         {
-            var r = new Rider(null, null) { JumpMode = mode };
-            r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
-            r.Rail.Balance = balance;
-            _fx.Update(1 / 60.0, new PadFxFrame { rider = r, riding = true, monsterDist = double.PositiveInfinity });
-            return (_pad.Strong, _pad.Weak);
+            var r = new Rider(null, null);
+            r.Speed = 8; r.OnGround = true; r.Surface.Groomed = 1;
+            set(r);
+            _fx.Stop();
+            double strong = 0, weak = 0, rest = 1, was = 0, rose = 0; int beats = 0;
+            for (int i = 0; i < 90; i++)
+            {
+                _fx.Update(1 / 60.0, new PadFxFrame { rider = r, riding = riding, monsterDist = double.PositiveInfinity });
+                double all = _pad.Strong + _pad.Weak;
+                if (i < 10) { was = all; continue; } // a press's own first pulse is over
+                (strong, weak, rest) = (Math.Max(strong, _pad.Strong), Math.Max(weak, _pad.Weak), Math.Min(rest, all));
+                if (all < was && rose > 0) beats++;
+                rose = all - was; was = all;
+            }
+            return (strong, weak, rest, beats);
+        }
+
+        static Action<Rider> Rail(double balance, JumpMode mode = JumpMode.Real) => r =>
+        {
+            r.JumpMode = mode; r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0); r.Rail.Balance = balance;
+        };
+        static Action<Rider> Press(double balance, double end) => r => { r.Pressing = true; r.PressDir = end; r.PressBalance = balance; };
+
+        [Test]
+        public void ItBeatsQuickerAndHarderAsTheBalanceGoesAndLeansToThatSide()
+        {
+            Assert.That(Tipped(Rail(0)).strong + Tipped(Rail(0.2)).weak, Is.EqualTo(0), "green: quiet");
+            var amber = Tipped(Rail(-0.42)); var red = Tipped(Rail(-0.9)); var right = Tipped(Rail(0.9));
+            Assert.That(amber.strong, Is.InRange(0.03, 0.2), "light");
+            Assert.That(red.strong, Is.GreaterThan(2 * amber.strong));
+            Assert.That(red.beats, Is.GreaterThan(2 * amber.beats));
+            Assert.That(red.rest, Is.GreaterThan(amber.strong), "it does not let go in the red");
+            Assert.That(red.weak, Is.InRange(0.05, 0.6 * red.strong), "left: the left hand leads");
+            Assert.That(right.strong, Is.InRange(0.05, 0.6 * right.weak), "right: the right hand");
+            Assert.That(Tipped(Rail(-0.9, JumpMode.Arcade)).strong, Is.EqualTo(0), "Arcade: as ever");
+            Assert.That(Tipped(Rail(-0.9), riding: false).strong, Is.EqualTo(0));
+            Assert.That(Tipped(Rail(double.NaN)).weak, Is.EqualTo(0));
         }
 
         [Test]
-        public void ARailBuzzesOnTheSideTheRiderTipsTo()
+        public void TheEndOfAPressThatCatchesIsTheHeavyOne([Values(-1, 1)] int end)
         {
-            Assert.That(OnRail(0), Is.EqualTo((0.0, 0.0)), "centred: quiet");
-            var (left, none) = OnRail(-0.8);
-            Assert.That((left > 0.2, none), Is.EqualTo((true, 0.0)), "tipping left: the left motor");
-            Assert.That(OnRail(-0.5).strong, Is.InRange(0.01, left - 0.05), "less, nearer the middle");
-            var (quiet, right) = OnRail(0.8);
-            Assert.That((quiet, right > 0.2), Is.EqualTo((0.0, true)), "tipping right: the right motor");
-            Assert.That(OnRail(0.8, JumpMode.Arcade), Is.EqualTo((0.0, 0.0)), "Arcade: as ever");
+            var catches = Tipped(Press(0.9 * end, end)); var drops = Tipped(Press(-0.9 * end, end));
+            Assert.That(catches.strong, Is.GreaterThan(0.5).And.GreaterThan(2 * catches.weak));
+            Assert.That(drops.weak, Is.GreaterThan(2 * drops.strong));
+            Assert.That(drops.weak, Is.LessThan(catches.strong - 0.1), "less to lose");
+            var held = Tipped(Press(0, end));
+            Assert.That((held.strong, held.weak > 0), Is.EqualTo((0.0, true)), "a hum, all well");
+            _fx.strength = 0;
+            Assert.That(Tipped(Press(0.9 * end, end)).strong, Is.EqualTo(0), "Vibration off");
         }
 
         [TestCase(JumpMode.Real, true, 1)]

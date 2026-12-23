@@ -17,7 +17,7 @@ namespace SnowboardAnywhere.Game.App
         public double Speed;
         public RideReading Now;
         public JumpAhead Ahead;
-        public BalanceReading Balance;
+        public Tipping Balance;
     }
 
     /// <summary>
@@ -105,13 +105,17 @@ namespace SnowboardAnywhere.Game.App
             var late = new RideReading { InAir = true, Spin = Deg(110), Off = Deg(-70), Turn = Deg(-70), Upright = true, ToSnow = 0.3 };
             yield return Pose("air", 31, late);
             yield return Pose("powder", 11, new RideReading { NoseSink = 0.5, SinkSpeed = 11 / Mph });
-            // the meter: held, near and lost on a nose press and on a rail, and a noseslide near its loaded side
+            // the meter: held, near, about to fall, the end that is no fall and lost, on a nose press and on a slide off its worse side
+            static Tipping Nose(double at) => new Tipping(false, at, TipEnd.Off, TipEnd.Fall);
+            static Tipping Slide(double at) => new Tipping(true, at, TipEnd.Fall, TipEnd.Off);
             foreach (var (name, balance) in new[]
             {
-                ("press-green", new BalanceReading(false, 0.25, 1)), ("press-yellow", new BalanceReading(false, 0.75, 1)),
-                ("press-red", new BalanceReading(false, 1, 0, lost: true)),
-                ("rail-green", new BalanceReading(true, -0.3, 0)), ("rail-yellow", new BalanceReading(true, -0.75, 0)),
-                ("rail-red", new BalanceReading(true, -1, 0, lost: true)), ("noseslide", new BalanceReading(true, 0.7, 1, 0.8)),
+                ("press-green", Nose(0.1)), ("press-yellow", Nose(0.47)), ("press-red", Nose(0.8)), ("press-drop", Nose(-0.75)),
+                ("press-lost", new Tipping(false, 1, TipEnd.Fall, TipEnd.Fall, lost: true)),
+                ("rail-green", Slide(-0.1)), ("rail-yellow", Slide(-0.47)), ("rail-red", Slide(-0.8)), ("rail-off", Slide(0.75)),
+                ("rail-lost", new Tipping(true, -1, TipEnd.Fall, TipEnd.Fall, lost: true)),
+                ("rail-tipped-off", new Tipping(true, 1, TipEnd.Off, TipEnd.Off, lost: true)),
+                ("noseslide", new Tipping(true, 0.7, TipEnd.Sketchy, TipEnd.Fall, 0.8)),
             })
             {
                 var pose = Pose(name, 17, default);
