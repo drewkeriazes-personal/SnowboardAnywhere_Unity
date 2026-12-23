@@ -1,10 +1,10 @@
 // The snow's hero views on Vail: one groomer beside open snow with a fresh track through both, and a groomer in the trees'
 // shade. Rides each spot on the sim, so the tracks are the game's own, then shoots each view as the snow was before
-// (every new term off, TS's midday, no glare) and as it is, at the same pose and hour. From the repo root, on the GPU (no
-// -quit, no -nographics):
+// (every new term off, TS's midday, the old low sun, no glare) and as it is, at the same pose and hour. From the repo
+// root, on the GPU (no -quit, no -nographics):
 //   "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe" -batchmode -projectPath unity
 //     -executeMethod SnowboardAnywhere.Game.Snow.EditorTools.SnowHero.Shoot -logFile - -out <dir>
-//     [-view noon,low,close,powder,shade] [-size 1920x1080] [-each] [-cost <renders>]
+//     [-view noon,low,dawn,close,powder,shade] [-size 1920x1080] [-each] [-cost <renders>]
 // Writes <view>-before.png and <view>-after.png; -each adds <view>-no-<term>.png for every new term; -cost times each of
 // those looks, a frame at a time, in turn. Logs "SnowHero:" lines: the snow over the sky it stands against (linear, before
 // tone mapping), and with -cost the milliseconds each term adds at that size.
@@ -54,12 +54,12 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             public double Hour, Along, Right, Up, ToAlong, ToRight;
         }
 
-        /// <summary>one way to draw a view: the terms left out, and whether the midday sky and the glare are on</summary>
+        /// <summary>one way to draw a view: the terms left out, and whether the midday sky, the low sun and the glare are on</summary>
         sealed class Look
         {
             public string Name;
             public TerrainTerm Off;
-            public bool Midday = true, Glare = true;
+            public bool Midday = true, LowSun = true, Glare = true;
         }
 
         /// <summary>a 36 m groomer with open powder on both sides: a carve each way on it, then off its left edge into the powder</summary>
@@ -78,6 +78,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         {
             new View { Name = "noon", Spot = Ridge, Hour = 12.5, Along = 5, Right = 1, Up = 2.4, ToAlong = 24, ToRight = -7 },
             new View { Name = "low", Spot = Ridge, Hour = 16.25, Along = 5, Right = 1, Up = 2.4, ToAlong = 24, ToRight = -7 },
+            new View { Name = "dawn", Spot = Ridge, Hour = 8.25, Along = 5, Right = 1, Up = 2.4, ToAlong = 24, ToRight = -7 },
             new View { Name = "close", Spot = Ridge, Hour = 14, Along = 9.5, Right = 0.5, Up = 1.1, ToAlong = 13, ToRight = -4 },
             new View { Name = "powder", Spot = Ridge, Hour = 14, Along = 31, Right = -13, Up = 1.7, ToAlong = 41, ToRight = -20 },
             new View { Name = "shade", Spot = Timber, Hour = 9, Along = 6, Right = 2, Up = 1.9, ToAlong = 16, ToRight = 0 },
@@ -110,13 +111,14 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         {
             var looks = new List<Look>
             {
-                new Look { Name = "before", Off = Added, Midday = false, Glare = false },
+                new Look { Name = "before", Off = Added, Midday = false, LowSun = false, Glare = false },
                 new Look { Name = "after" },
             };
             if (!each) return looks;
             foreach (TerrainTerm t in Enum.GetValues(typeof(TerrainTerm)))
                 if (t != TerrainTerm.None && (Added & t) != 0) looks.Add(new Look { Name = $"no-{t}", Off = t });
             looks.Add(new Look { Name = "no-Midday", Midday = false });
+            looks.Add(new Look { Name = "no-LowSun", LowSun = false });
             looks.Add(new Look { Name = "no-Glare", Glare = false });
             return looks;
         }
@@ -178,8 +180,9 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
         {
             TerrainTerms.Set(look.Off);
             sky.Glare = look.Glare;
-            if (sky.Light.Midday == look.Midday) return;
+            if (sky.Light.Midday == look.Midday && sky.Light.LowSun == look.LowSun) return;
             sky.Light.Midday = look.Midday;
+            sky.Light.LowSun = look.LowSun;
             sky.ApplyClock();
         }
 
