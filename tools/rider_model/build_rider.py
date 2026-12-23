@@ -216,20 +216,17 @@ def _group(ob, name, values):
         vg.add([int(i)], float(values[i]), "REPLACE")
 
 
-def outside(v, w, outer, turns):
-    """how many of the points `v` stand outside the garment `outer` (a Made) in a pose of `turns`"""
+def shown(inner, outer, k, turns):
+    """how many of the points `k` of a layer have none of the layer over it in front of them, in a pose of `turns`"""
     m = D.skins(turns)
-    ov, own = D.moved(outer.bind, outer.w, m), ~outer.lining
-    tree = T.tree(ov, outer.lf[own])
-    n = 0
-    for p in D.moved(v, w, m):
-        at, normal, _, dist = tree.find_nearest(p)
-        n += dist < 0.05 and (Vector(p) - at).dot(normal) > 0
-    return int(n)
+    tree = T.tree(D.moved(outer.bind, outer.w, m), outer.lf)
+    v = D.moved(inner.bind, inner.w, m)
+    n = T.vertex_normals(v, inner.lf)
+    return sum(tree.ray_cast(Vector(v[i]), Vector(n[i]), .12)[0] is None for i in np.nonzero(k)[0])
 
 
 def checks(mades):
-    """layers that show through each other, at rest and in the riding pose: (vertices outside, tested)"""
+    """layers that show through each other, at rest and in the riding pose: (points not covered, tested)"""
     by, out = {m.piece.name: m for m in mades}, {}
     for inner, outer, lo, hi in (("pants", "jacket", C.HEM + .03, .98), ("boots", "pants", C.LEG_HEM + .02, 9),
                                  ("gloves", "jacket", .972, 9),
@@ -237,7 +234,7 @@ def checks(mades):
         i, o = by[inner], by[outer]
         k = (i.lp[:, 2] > lo) & (i.lp[:, 2] < hi)
         k[np.unique(i.lf[i.lining])] = False
-        out[f"{inner}_in_{outer}"] = [outside(i.bind[k], i.w[k], o, t) for t in ({}, D.riding_pose())] + [int(k.sum())]
+        out[f"{inner}_in_{outer}"] = [shown(i, o, k, t) for t in ({}, D.riding_pose())] + [int(k.sum())]
     head = by["head"]
     q = K.head_space(head.lp)
     a, _, dz = K.goggle_space(q)
