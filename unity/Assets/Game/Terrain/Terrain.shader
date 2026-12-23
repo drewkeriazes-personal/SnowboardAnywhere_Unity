@@ -397,7 +397,7 @@ Shader "SnowboardAnywhere/Terrain"
                     [branch] if (pixM * 0.35 < 1.0) g += fbm2G(wp.xz * 0.35, pixM * 0.35) * 0.175 * (1.0 - smoothstep(0.5, 1.0, pixM * 0.35));
                     bump = normalize(float3(-g.x, 1.0, -g.y));
                 }
-                float3 t = normalize(cross(ngW, float3(0.0, 0.0, 1.0))), b = cross(ngW, t);
+                float3 t = normalize(cross(ngW, float3(0.0, 0.0, 1.0))), b = cross(t, ngW); // t about east, b about south
                 float3 nn = normalize(lerp(ngW, normalize(t * bump.x + ngW * bump.y + b * bump.z), 0.8 * wS));
                 if (wGroom > 0.001) // cd is zero off groomers (and its direction with it)
                 {
