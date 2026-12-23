@@ -36,6 +36,15 @@
 .sheet .rc { width: 32px; height: 32px; margin: 0 var(--sp-2) var(--sp-2) 0; border-width: 2px; border-color: var(--line-strong); border-radius: var(--r-sm); }
 .sheet .rc.nav-focus { border-width: 3px; border-color: var(--accent); }
 
+/* the whole outfit as bands, from the head down, where no rider can be counted on to show it */
+.sheet .outfit { flex-grow: 100; flex-shrink: 1; flex-basis: 0; min-height: 0; max-height: 300px; margin-top: var(--sp-3); overflow: hidden; }
+.sheet .band { flex-direction: row; flex-grow: 1; flex-shrink: 1; flex-basis: 0; align-items: center; }
+.sheet .band.big { flex-grow: 3; }
+.sheet .band .lbl { width: 84px; flex-shrink: 0; font-size: var(--fs-sm); color: var(--dim); }
+.sheet .band.on .lbl { color: var(--accent); }
+.sheet .band .fill { flex-grow: 1; height: 100%; }
+.short .sheet .outfit { display: none; }
+
 .sheet .note { flex-shrink: 0; min-height: 20px; margin: var(--sp-2) 0; font-size: var(--fs-sm); color: var(--dim); }
 .sheet .list { flex-grow: 0; flex-shrink: 1; }
 .sheet .own { flex-direction: row; align-items: center; min-height: 42px; padding: 0 var(--sp-3); border-radius: var(--r-md); border-width: 2px; border-color: rgba(0, 0, 0, 0); }
@@ -49,7 +58,9 @@
 
 .sheet .kbd { padding: 0 var(--sp-1); margin-right: var(--sp-1); border-radius: 4px; background-color: var(--fill-hi); border-width: 1px; border-color: var(--line-strong); -unity-font-definition: url("../../../Fonts/barlow-600.ttf"); font-size: var(--fs-xs); -unity-text-align: middle-center; }
 .sheet .kbd.pad { background-color: rgba(0, 0, 0, 0); border-width: 0; }
-.sheet .hintbar .hint { margin-right: var(--sp-3); }
+.sheet .hintbar { flex-direction: row; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
+.sheet .hint { flex-direction: row; flex-shrink: 0; align-items: center; margin: 2px var(--sp-3) 2px 0; }
+.sheet .hint-text { font-size: var(--fs-xs); color: var(--dim); }
 .short .sheet .panel { padding: var(--sp-2) var(--sp-4); }
 .short .sheet .title { margin-bottom: var(--sp-1); font-size: var(--fs-xl); }
 .short .sheet .wheelrow { margin-bottom: var(--sp-2); }

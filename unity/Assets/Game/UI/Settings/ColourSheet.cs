@@ -15,10 +15,16 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>the digits of a whole hex: a shorter one is still being typed</summary>
         const int WholeHex = 6;
         const float StickFree = 0.2f;
+        /// <summary>the outfit's colour rows from the head down</summary>
+        static readonly string[] Down =
+        {
+            "outfit.helmet", SettingsRows.FaceColour, "outfit.jacket", "outfit.gloves", "outfit.pants", "outfit.board",
+        };
 
         readonly ColourWheel _wheel;
         readonly BrightBar _bright;
-        readonly VisualElement _old, _new, _recent, _recentRow;
+        readonly VisualElement _old, _new, _recent, _recentRow, _outfit;
+        VisualElement _band;
         readonly TextField _hex;
         readonly Label _name;
 
@@ -51,6 +57,7 @@ namespace SnowboardAnywhere.Game.UI
             SettingsScreen.Text(_recentRow, "cap", "RECENT");
             _recent = SettingsScreen.Add(_recentRow, "recent");
 
+            _outfit = SettingsScreen.Add(panel, "outfit");
             SettingsScreen.Add(panel, "spacer");
             var acts = SettingsScreen.Add(panel, "acts");
             Act(acts, "colour-use", "USE", Keep).AddToClassList("primary");
@@ -77,6 +84,31 @@ namespace SnowboardAnywhere.Game.UI
             return swatch;
         }
 
+        /// <summary>
+        /// The outfit from the head down as bands of colour, the picked piece among them. Over a paused ride the rider may
+        /// be small, turned away or behind something, and over the menu he is not there at all.
+        /// </summary>
+        void Bands(bool show)
+        {
+            _outfit.Clear();
+            _band = null;
+            _outfit.style.display = show ? StyleKeyword.Null : DisplayStyle.None;
+            if (!show) return;
+            foreach (string id in Down)
+            {
+                var row = SettingsRows.ById(id);
+                if (row.off?.Invoke(_settings) != null) continue;
+                var band = SettingsScreen.Add(_outfit, "band");
+                band.name = "band-" + id;
+                band.EnableInClassList("big", id == "outfit.jacket" || id == "outfit.pants");
+                band.EnableInClassList("on", id == _row.id);
+                SettingsScreen.Text(band, "lbl", row.label);
+                var fill = SettingsScreen.Add(band, "fill");
+                fill.style.backgroundColor = Colour(SettingsRows.Str(row.get(_settings)));
+                if (id == _row.id) _band = fill;
+            }
+        }
+
         /// <param name="moved">the setting holds another colour, not saved: show it on the rider</param>
         /// <param name="closed">the sheet is shut; true when the colour was kept and wants saving</param>
         public void Open(VisualElement over, bool covers, Settings settings, Row row, string title, Action moved, Action<bool> closed)
@@ -96,6 +128,7 @@ namespace SnowboardAnywhere.Game.UI
             }
             _recentRow.style.display = recent.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _hex.SetValueWithoutNotify(_pick.Hex);
+            Bands(covers); // the gear room has the rider himself
             Show(over, covers, "Colour wheel", title);
             Draw();
         }
@@ -131,6 +164,7 @@ namespace SnowboardAnywhere.Game.UI
             _wheel.Mark(_pick);
             _bright.Mark(_pick);
             _new.style.backgroundColor = Colour(_pick.Hex);
+            if (_band != null) _band.style.backgroundColor = Colour(_pick.Hex);
             _name.text = ColourNames.Of(_pick.Hex);
             if (nav.focused != _hex) _hex.SetValueWithoutNotify(_pick.Hex);
         }
