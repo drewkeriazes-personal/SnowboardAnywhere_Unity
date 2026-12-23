@@ -258,6 +258,7 @@ namespace SnowboardAnywhere.Game.Sky
         void Enqueue(ScriptableRenderContext ctx, Camera cam)
         {
             if (pass == null || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+            if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return; // a camera indoors
             if (cam.CompareTag("MainCamera")) // the eye camera only: TS's storm draws nothing past its fog
             {
                 float far = Drawn == Cover.Storm ? (float)Weather.StormFar : EyeCamera.Far;
