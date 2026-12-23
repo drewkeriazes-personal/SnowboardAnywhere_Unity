@@ -110,7 +110,9 @@ namespace SnowboardAnywhere.Sim
                 r.Vz = Math.Max(r.Vz, spdNow * launch * RockRampArcadeKick + RockRampArcadeBase);
                 r.Vx *= 1 - RockRampArcadeLoss * headOn; r.Vy *= 1 - RockRampArcadeLoss * headOn;
                 r.Z = Math.Max(r.Z, hit.top - 0.3);
-                r.OnGround = false; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0;
+                double tuck = r.TuckDir; // a flip held into the rock carries on
+                r.LeaveSnow(LateOpen);
+                r.TuckDir = tuck;
                 r.LandingShock = 0.3;
             }
             else if (headOn < 0.5)

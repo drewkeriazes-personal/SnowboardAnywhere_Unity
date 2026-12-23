@@ -81,7 +81,7 @@ namespace SnowboardAnywhere.Game.Roads
     /// ground for a rider no more than 2.5 m below it, and on a deck the normal is the deck's own plane, so the gully
     /// beside it does not tilt the rider. Everything else is the inner ground's.
     /// </summary>
-    public sealed class DeckGround : IGround, IStandGround
+    public sealed class DeckGround : IGround, IStandGround, IBuiltGround
     {
         readonly IGround inner;
         readonly BridgeDecks decks;
@@ -108,6 +108,7 @@ namespace SnowboardAnywhere.Game.Roads
 
         public double mogulAmp(double x, double y, bool render, double[] line) => inner.mogulAmp(x, y, render, line);
         public double wornAt(double x, double y) => inner.wornAt(x, y);
+        public TerrainEdits Built => (inner as IBuiltGround)?.Built;
         public double StandAt(double x, double y) => inner is IStandGround s ? s.StandAt(x, y) : 0;
         public double[] maskSample(double x, double y, double[] o) => inner.maskSample(x, y, o);
         public double[] exposureAt(double x, double y, double[] o) => inner.exposureAt(x, y, o);

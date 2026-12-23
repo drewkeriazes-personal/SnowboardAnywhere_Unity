@@ -26,6 +26,16 @@ namespace SnowboardAnywhere.Sim
     }
 
     /// <summary>
+    /// A ground with shapes built into its snow (a park's jumps and pads). Its own interface, as <see cref="IStandGround"/>
+    /// is, so a ground without any needs nothing.
+    /// </summary>
+    public interface IBuiltGround
+    {
+        /// <summary>the shapes built into the snow, or null for none</summary>
+        TerrainEdits Built { get; }
+    }
+
+    /// <summary>
     /// A ground that knows the stand overhead: the pack's 10 m canopy grid (TS Pack.canopyAt), which the snowpack and the
     /// powder depth read for canopy interception. Its own interface, not an IGround member, so the test planes and other
     /// grounds need nothing and read as open ground.

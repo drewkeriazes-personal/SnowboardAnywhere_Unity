@@ -125,6 +125,7 @@ namespace SnowboardAnywhere.Sim
             r.Edge = 0; r.EdgeTarget = 0; r.LateralG = 0; r.TurnRate = 0; r.TurnRadius = double.PositiveInfinity; r.CarveAcc = 0;
             r.LandingShock = fromAir ? Math.Min(1, Math.Max(0, -r.Vz) / 12) : 0;
             r.OnGround = true; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
+            r.EndLatePop();
             Brake.PoseBoard(r);
             Place(r);
             if (flipOff > FlipCrash) { r.DropGrind(); r.Crash(1.3, CrashLoss, FallReason.Rail); } // mid-flip onto steel
@@ -227,7 +228,8 @@ namespace SnowboardAnywhere.Sim
             }
             if (how != GrindExit.Pop)
             {
-                r.OnGround = false; r.AirTime = 0; r.Spin = 0; r.Flip = 0; r.FlipRate = 0; r.TuckDir = 0;
+                // off a side the steer was still balancing: it does not spin the rider at once
+                r.LeaveSnow(how == GrindExit.Side ? LateOpen : LateAtOnce, Math.Abs(r.Lean) > 0.5);
                 r.Z += 0.02;
             }
             r.Edge = 0; r.EdgeTarget = 0; r.BrakePsi = 0;

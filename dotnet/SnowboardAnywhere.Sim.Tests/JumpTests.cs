@@ -11,7 +11,7 @@ namespace SnowboardAnywhere.Sim.Tests
     /// tilt, a rider clearing each size at its clear speed onto the landing, casing and knuckling landing harder, and the
     /// test line laid down a run.
     /// </summary>
-    public class JumpTests
+    public partial class JumpTests
     {
         static readonly JumpSize[] Sizes = { JumpSize.Small, JumpSize.Medium, JumpSize.Large };
         const double Hill = 15;
