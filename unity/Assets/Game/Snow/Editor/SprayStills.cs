@@ -84,7 +84,8 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             Directory.CreateDirectory(dir);
             ShaderUtil.allowAsyncCompilation = false;
             var (w, h) = Args.Size(1920, 1080);
-            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) 
+                { antiAliasing = 4, hideFlags = HideFlags.HideAndDontSave }; // each carve opens a new scene, which destroys what is not kept
             int shot = 0;
             bool ok = true;
             foreach (var scene in Scenes)
@@ -93,7 +94,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
                 ok &= Shoot(scene, dir, rt);
                 shot++;
             }
-            rt.Release();
+            Object.DestroyImmediate(rt);
             if (shot == 0) Debug.LogError($"SprayStills: no carve named {only}");
             return ok && shot > 0 ? 0 : 1;
         }
