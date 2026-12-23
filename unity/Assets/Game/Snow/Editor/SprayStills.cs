@@ -84,7 +84,7 @@ namespace SnowboardAnywhere.Game.Snow.EditorTools
             Directory.CreateDirectory(dir);
             ShaderUtil.allowAsyncCompilation = false;
             var (w, h) = Args.Size(1920, 1080);
-            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) 
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB)
                 { antiAliasing = 4, hideFlags = HideFlags.HideAndDontSave }; // each carve opens a new scene, which destroys what is not kept
             int shot = 0;
             bool ok = true;
