@@ -38,7 +38,8 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float RailLean = 22 * D2R;
         /// <summary>
         /// a nose or tail slide: how far out from the board's middle the rail sits, about under the loaded foot (m), and the
-        /// share of a press's tip the board keeps, held near level
+        /// share of a press's tip the board keeps on a rail, held near level. A box is too wide to dip past: the loaded end
+        /// lies flat across it, and only the bend lifts the free end
         /// </summary>
         const float SlideOut = 0.4f, SlideTip = 0.35f;
         /// <summary>FEAT-125: the fore-aft swing as a share of the up-down wave, the elbow's bend (deg) per rad of wave, the pop's length (s) and lift (rad)</summary>
@@ -91,11 +92,14 @@ namespace SnowboardAnywhere.Game.RiderBody
                 : r.Pressing && r.OnGround ? Mathf.Abs(L) * PRESS_TIP * deep
                 : !r.OnGround && r.Crashed <= 0 ? Mathf.Abs(L) * PRESS_TIP * 0.5f : 0;
             float slide = Mathf.Abs(slideF.x) / SlideOut; // 0 .. 1 out along the board in a nose or tail slide
-            tipF.To(tipTo * (1 - (1 - SlideTip) * slide), TIP_RESPONSE, dt);
+            float slideTip = r.Rail.Jib?.Type == JibType.Box ? 0 : SlideTip;
+            tipF.To(tipTo * Mathf.Lerp(1, slideTip, slide), TIP_RESPONSE, dt);
             if (tipF.x > 1e-3f)
             {
                 float sz = flexDir < 0 ? 1 : -1;
-                var end = V(0, 0, sz * Mathf.Lerp(TIP_HALF, SlideOut, slide)); // the loaded end (three.js +z the tail), or the rail under it
+                // snow gives under the last of the tip; steel and plastic do not, so there he stands on the very end
+                float half = r.Grinding ? RiderRig.BOARD_HALF : TIP_HALF;
+                var end = V(0, 0, sz * Mathf.Lerp(half, SlideOut, slide)); // the loaded end (three.js +z the tail), or the rail under it
                 var q = Euler(sz * tipF.x, 0, -ex); // + about x lifts the nose
                 Rig.board.localRotation = q;
                 Rig.board.localPosition += end - q * end;
