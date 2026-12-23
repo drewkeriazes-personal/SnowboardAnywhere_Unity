@@ -68,9 +68,10 @@ namespace SnowboardAnywhere.Game.Ride
 
         /// <summary>
         /// The finest height tiles under every park, now: they stream in round the rider, so without this the parks' snow,
-        /// rails and signs would be seated on the coarse set at load and float or sink once the fine one arrives.
+        /// rails and signs would be seated on the coarse set at load and float or sink once the fine one arrives. The
+        /// `moguls` come with them, since the jumps' speeds are worked out for the ground that is ridden.
         /// </summary>
-        public static void LoadGround(HeightSet fine, ParksBlock block)
+        public static void LoadGround(HeightSet fine, ParksBlock block, MaskSet moguls = null)
         {
             if (fine == null || block == null) return;
             var missing = new HashSet<(int x, int y)>();
@@ -85,12 +86,23 @@ namespace SnowboardAnywhere.Game.Ride
                 foreach (var p in park.Outline) Grow(p[0], p[1]);
                 foreach (var line in park.Lines)
                     foreach (var f in line.Features) Grow(f.X, f.Y);
-                var m = fine.Meta;
-                int Tile(double at, double min, int tiles) => (int)Math.Max(0, Math.Min(tiles - 1, Math.Floor((at - min) / fine.Size)));
-                if (!(x1 > m.MinX && x0 < m.MaxX && y1 > m.MinY && y0 < m.MaxY)) continue; // no outline and nothing in it, or off the set
-                for (int ty = Tile(y0, m.MinY, m.TilesY); ty <= Tile(y1, m.MinY, m.TilesY); ty++)
-                    for (int tx = Tile(x0, m.MinX, m.TilesX); tx <= Tile(x1, m.MinX, m.TilesX); tx++)
-                        if (!fine.IsLoaded(tx, ty) && File.Exists(fine.TilePath(tx, ty))) missing.Add((tx, ty));
+                IEnumerable<(int x, int y)> Under(GridMeta m, double size)
+                {
+                    int Tile(double at, double min, int tiles) => (int)Math.Max(0, Math.Min(tiles - 1, Math.Floor((at - min) / size)));
+                    if (!(x1 > m.MinX && x0 < m.MinX + m.TilesX * size && y1 > m.MinY && y0 < m.MinY + m.TilesY * size))
+                        yield break; // no outline and nothing in it, or off the set
+                    for (int ty = Tile(y0, m.MinY, m.TilesY); ty <= Tile(y1, m.MinY, m.TilesY); ty++)
+                        for (int tx = Tile(x0, m.MinX, m.TilesX); tx <= Tile(x1, m.MinX, m.TilesX); tx++)
+                            yield return (tx, ty);
+                }
+                foreach (var (tx, ty) in Under(fine.Meta, fine.Size))
+                    if (!fine.IsLoaded(tx, ty) && File.Exists(fine.TilePath(tx, ty))) missing.Add((tx, ty));
+                if (moguls == null) continue;
+                foreach (var (tx, ty) in Under(moguls.Meta, moguls.Size))
+                {
+                    double midX = moguls.Meta.MinX + (tx + 0.5) * moguls.Size, midY = moguls.Meta.MinY + (ty + 0.5) * moguls.Size;
+                    if (!moguls.Has(midX, midY)) moguls.LoadTile(tx, ty);
+                }
             }
             // a tile takes 15 ms to decode and a park covers a dozen: decoded together, put in here
             float[] Read((int x, int y) t) => HeightSet.Decode(File.ReadAllBytes(fine.TilePath(t.x, t.y)), fine.Meta.TileSize);
@@ -114,7 +126,8 @@ namespace SnowboardAnywhere.Game.Ride
                 return jump;
             }
             _problems.Add(string.Format(CultureInfo.InvariantCulture,
-                "{0}: the hill at {1:F0} m down the run ({2:F1} deg) is too flat or too steep for a {3} jump", where, f.At, hill, size));
+                "{0}: the hill at {1:F0} m down the run ({2:F1} deg) is too flat or too steep for a {3} jump, or too rough",
+                where, f.At, hill, size));
             return null;
         }
 

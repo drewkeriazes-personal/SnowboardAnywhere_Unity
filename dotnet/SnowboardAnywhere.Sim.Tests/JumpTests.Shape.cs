@@ -113,6 +113,65 @@ namespace SnowboardAnywhere.Sim.Tests
             }
         }
 
+        /// <summary>an even hill's sign stays what it was: the uneven ground's terms and the cap both come to nothing there</summary>
+        [Test]
+        public void AnEvenHillsSpeedIsTheSweetSpotOrWhatClearsTheRoll([ValueSource(nameof(Sizes))] JumpSize size)
+        {
+            foreach (double hill in Hills(size))
+            {
+                var j = Jump(size, hill);
+                double want = j.LipSpeedTo(j.LandingS + Math.Max(j.LandingLength / 3, 1.5));
+                for (int i = 0; i <= 20; i++)
+                    want = Math.Max(want, j.LipSpeedTo(j.KnuckleS + (j.LandingS - j.KnuckleS) * i / 20, 0.025 * (j.LandingS - j.LipS)));
+                Assert.That(j.ClearSpeed, Is.EqualTo(want).Within(1e-9), $"{hill} deg");
+                // at the very end of the range the grade read back off the ground can round past it
+                if (!(JumpLine.At(ParkPlane.Falling(hill), 3, 7, 0, size, out _) is JumpShape laid)) continue;
+                Assert.That(laid.ClearSpeed, Is.EqualTo(want).Within(1e-6), $"{hill} deg, on the ground");
+            }
+        }
+
+        /// <summary>the ground's bumps: how high and how far down the jump, both shares of its length, each a few metres wide</summary>
+        static readonly double[][] Bumps =
+        {
+            new[] { -0.03, 0.7 }, new[] { 0.015, 0.7 }, new[] { -0.01, 0.25, 0.003, 0.7 },
+            new[] { 0.02, 0.2 }, new[] { 0.02, 0.45, -0.02, 0.8 },
+        };
+
+        /// <summary>the sign gives the speed for the ground the jump stands on, not for an even hill</summary>
+        [Test]
+        public void TheClearSpeedLandsOnTheLandingOnUnevenGround([ValueSource(nameof(Sizes))] JumpSize size,
+            [ValueSource(nameof(Bumps))] double[] bumps, [Values(6, 10, 15)] double hill)
+        {
+            double length = Jump(size, hill).EndS, wide = length / 6, tan = Math.Tan(hill * D);
+            double Rise(double y, out double slope)
+            {
+                double z = slope = 0;
+                for (int i = 0; i < bumps.Length; i += 2)
+                {
+                    double u = (y - bumps[i + 1] * length) / wide, h = bumps[i] * length * Math.Exp(-u * u);
+                    z += h; slope -= 2 * u / wide * h;
+                }
+                return z;
+            }
+            var g = new ParkPlane((x, y) => Rise(y, out _) - tan * y, (x, y) => { Rise(y, out double s); return (0, s - tan); });
+            var j = JumpLine.At(g, 0, 0, 0, size, out _);
+            g.Edits = new TerrainEdits();
+            g.Edits.Add(j);
+            var run = RideAt(j, g, j.ClearSpeed, 0, 0.0002);
+            TestContext.WriteLine($"{size} on {j.HillDeg:F1} deg: {j.ClearSpeed:F2} m/s " +
+                $"({Jump(size, j.HillDeg).ClearSpeed:F2} on an even hill), down {run.LandS - j.LandingS:F2} m into a {j.LandingLength:F1} m landing, {run.Quality}");
+            Assert.That(run.LandS, Is.InRange(j.LandingS, j.RunOutS));
+            Assert.That(run.Quality, Is.EqualTo(LandingQuality.Clean));
+        }
+
+        [Test]
+        public void GroundNoSpeedClearsGetsNoJump()
+        {
+            // even from end to end, with a wall between the lip and the landing's foot
+            var g = new ParkPlane((x, y) => -Math.Tan(Hill * D) * y + (y > 15 && y < 25 ? 60 : 0), (x, y) => (0, -Math.Tan(Hill * D)));
+            Assert.That(JumpLine.At(g, 0, 0, 0, JumpSize.Medium, out _), Is.Null);
+        }
+
         [Test]
         public void ASlightlyCrookedLineStillLandsClean([ValueSource(nameof(Sizes))] JumpSize size, [Values(-5, 5)] double angle)
         {

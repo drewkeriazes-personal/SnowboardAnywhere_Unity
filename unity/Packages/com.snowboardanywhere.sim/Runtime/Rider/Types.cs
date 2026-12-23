@@ -99,8 +99,8 @@ namespace SnowboardAnywhere.Sim
         }
     }
 
-    /// <summary>Why the rider went down: a slam or hit, a hard carve washing out, or an edge catch</summary>
-    public enum FallReason { Crash, Washout, Catch, Rail }
+    /// <summary>Why the rider went down: a slam or hit, a carve washing out, an edge catch, a rail hit square, or a fall off one</summary>
+    public enum FallReason { Crash, Washout, Catch, Rail, TipOff }
 
     /// <summary>FEAT-555: a grind along the line (50-50) or with the board across it (boardslide)</summary>
     public enum GrindStyle { FiftyFifty, Boardslide }
