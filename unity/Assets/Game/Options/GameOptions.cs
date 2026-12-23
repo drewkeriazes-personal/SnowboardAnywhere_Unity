@@ -98,7 +98,7 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("valleyfog", OptionKind.Flag, true, "force valley fog on"),
             new OptionSpec("csm", OptionKind.Flag, false, "force cascaded shadows on"),
             new OptionSpec("nocsm", OptionKind.Flag, false, "force cascaded shadows off"),
-            new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059)"),
+            new OptionSpec("nomoguls", OptionKind.Flag, false, "flatten the mogul fields (FEAT-059) and keep the busy groomers smooth all day"),
             new OptionSpec("mogulShape", OptionKind.Text, false,
                 "the mogul shape knobs over the default shape, e.g. height=1.4,drop=0.7 (any subset), or ported for TS's field "
                 + "(ported,height=1.4 for it taller; Sim.MogulShape)"),

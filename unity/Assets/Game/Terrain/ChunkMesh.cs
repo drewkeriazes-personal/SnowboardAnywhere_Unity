@@ -182,6 +182,7 @@ namespace SnowboardAnywhere.Game.Terrain
                     double rock = m.R / 255.0;
                     var expo = exposure != null ? Exposed(exposure, sets, x, y, d, m, mask != null, new Cross(bare, (j + 1) * b + i + 1, b,
                         afar, x, y, d), out rock) : default;
+                    if (moguls != null) (expo.B, expo.A) = moguls.SoftSlope(x, y, res);
                     float line = 0;
                     var mog = moguls != null ? moguls.Vertex(x, y, res, rock, out line) : default;
                     var track = tracks != null ? Snorm8x4.From(tracks.Vertex(x, y, m.B / 255.0, mog)) : default;

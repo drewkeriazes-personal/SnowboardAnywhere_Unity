@@ -119,6 +119,16 @@ namespace SnowboardAnywhere.Pack.Tests
         }
 
         [Test]
+        public void MetaReadsTheAfternoonBumpsWhenThePackHasThem()
+        {
+            const string start = "{\"version\": 13, \"formatVersion\": 1, \"zRange\": [2400, 3600], \"terrain\": {}";
+            var g = PackMeta.Parse(start + ", \"afternoonBumps\": {\"res\": 4.0, \"tileSize\": 512, \"minX\": -5800, \"minY\": -5850, " +
+                "\"tilesX\": 6, \"tilesY\": 7}}").AfternoonBumps;
+            Assert.That((g.Res, g.TileSize, g.MinX, g.MinY, g.TilesX, g.TilesY), Is.EqualTo((4.0, 512, -5800.0, -5850.0, 6, 7)));
+            Assert.That(PackMeta.Parse(start + "}").AfternoonBumps, Is.Null, "an older pack");
+        }
+
+        [Test]
         public void TreeLinesOfAnUnknownVersionReadNull()
         {
             Assert.That(BakedTreeLines.Parse("{\"version\": 2, \"lines\": []}"), Is.Null);

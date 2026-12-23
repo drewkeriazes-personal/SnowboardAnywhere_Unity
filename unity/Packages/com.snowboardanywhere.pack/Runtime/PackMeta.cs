@@ -131,6 +131,8 @@ namespace SnowboardAnywhere.Pack
         [JsonProperty("dir")] public GridMeta Dir;
         [JsonProperty("moguls")] public GridMeta Moguls;
         [JsonProperty("traffic")] public GridMeta Traffic;
+        /// <summary>where groomed runs bump up through the day; null in packs before the layer</summary>
+        [JsonProperty("afternoonBumps")] public GridMeta AfternoonBumps;
         [JsonProperty("instances")] public InstancesMeta Instances;
         [JsonProperty("stands")] public StandsMeta Stands;
         [JsonProperty("cover")] public CoverMeta Cover;
