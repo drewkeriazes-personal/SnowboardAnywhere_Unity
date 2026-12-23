@@ -54,19 +54,21 @@ namespace SnowboardAnywhere.Game.Ride
         /// </summary>
         public static PackParks Lay(Features features, IGround ground, string pipeKnobs = null)
         {
-            var snow = new SmoothSnow(ground);
+            var hill = ground;
+            var snow = new SmoothSnow(hill);
             ground = snow;
             var parks = new PackParks(features.Parks, ground, pipeKnobs);
             foreach (var park in features.Parks?.Parks ?? new List<Park>())
                 foreach (var line in park.Lines)
                 {
                     IParkFeature above = null; // a line is groomed end to end, its jumps, rails and boxes in one lane
-                    JumpShape before = null; // the jump a rider brings his speed off
+                    JumpShape before = null, rough = null; // the jump a rider brings his speed off; the same on the hill as it is
                     int first = parks._jumps.Count;
                     foreach (var f in line.Features)
                     {
                         string where = park.Name + " / " + line.Name;
-                        IParkFeature built = f.Type == ParkFeatureType.Jump ? parks.LayJump(ground, f, where, before, Room(park, f))
+                        double room = Room(park, f), lip = LipOn(hill, f, ref rough, room);
+                        IParkFeature built = f.Type == ParkFeatureType.Jump ? parks.LayJump(ground, f, where, before, room, lip)
                             : f.Type == ParkFeatureType.Rail || f.Type == ParkFeatureType.Box ? parks.LayJib(ground, f, where)
                             : null;
                         if (built == null) continue;
@@ -160,15 +162,30 @@ namespace SnowboardAnywhere.Game.Ride
             return room;
         }
 
-        /// <summary>the jump of `f` for a rider off the jump `before` it, or null when it does not build</summary>
-        JumpShape LayJump(IGround ground, ParkFeature f, string where, JumpShape before, double room)
+        /// <summary>
+        /// How high (m) the lip of `f` stands fitted to the hill as it is, bumps and all; NaN where that builds none. Lips a metre
+        /// apart can take the same speeds, so without it a few centimetres of grooming would swap one for another.
+        /// </summary>
+        static double LipOn(IGround hill, ParkFeature f, ref JumpShape before, double room)
+        {
+            var jump = f.Type == ParkFeatureType.Jump && Size(f.Size) is JumpSize size
+                ? JumpLine.At(hill, f.X, f.Y, f.Heading * Math.PI / 180, size, out _, before, room) : null;
+            before = jump ?? before;
+            return jump?.LipHeight ?? double.NaN;
+        }
+
+        /// <summary>
+        /// the jump of `f` for a rider off the jump `before` it, its lip near `lipHeight` m where there is a choice, or null when it
+        /// does not build
+        /// </summary>
+        JumpShape LayJump(IGround ground, ParkFeature f, string where, JumpShape before, double room, double lipHeight)
         {
             if (!(Size(f.Size) is JumpSize size))
             {
                 _problems.Add(new ParkProblem(ParkProblemReason.UnknownSize, $"{where}: a jump of no size the game builds", f));
                 return null;
             }
-            var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill, before, room);
+            var jump = JumpLine.At(ground, f.X, f.Y, f.Heading * Math.PI / 180, size, out double hill, before, room, lipHeight);
             if (jump != null)
             {
                 double half = jump.Spec.LandingWidth / 2;

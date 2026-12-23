@@ -97,10 +97,11 @@ namespace SnowboardAnywhere.Sim
         /// steep for it (<see cref="JumpShape.Build"/>) or so rough that no speed clears it;
         /// `hillDeg` is the grade it was built on, or the last one tried. It is built for the speed a rider brings
         /// (<see cref="JumpFit"/>): off `above`, the jump before it in its line, or from a stand
-        /// <see cref="DropIn"/> m up the hill; and to end within `room` m.
+        /// <see cref="DropIn"/> m up the hill; and to end within `room` m, with its lip near `lipHeight` m
+        /// over the hill where the speed leaves a choice (NaN: any).
         /// </summary>
         public static JumpShape At(IGround ground, double x, double y, double heading, JumpSize size, out double hillDeg,
-            JumpShape above = null, double room = double.PositiveInfinity)
+            JumpShape above = null, double room = double.PositiveInfinity, double lipHeight = double.NaN)
         {
             var jump = Meant(ground, x, y, heading, size, out hillDeg);
             if (jump == null) return null;
@@ -109,7 +110,8 @@ namespace SnowboardAnywhere.Sim
             for (int pass = 0; pass < 3; pass++) // the grade over the last one's length
             {
                 double hill = hillDeg = Grade(ground, x, y, heading, jump.EndS), fall = Math.Tan(hill * Math.PI / 180);
-                var spec = JumpFit.For(size, hill, flow, room, s => ground.groundHeight(x + ux * s, y + uy * s) - top + fall * s);
+                var spec = JumpFit.For(size, hill, flow, room, s => ground.groundHeight(x + ux * s, y + uy * s) - top + fall * s,
+                    lipHeight);
                 jump = JumpShape.Build(size, spec, x, y, heading, hill);
                 if (jump == null) return null;
             }

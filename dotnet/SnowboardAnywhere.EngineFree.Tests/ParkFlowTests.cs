@@ -138,7 +138,9 @@ namespace SnowboardAnywhere.EngineFree.Tests
                         Assert.That(runs[Hard].Down, Is.LessThan(runs[Light].Down), $"{what}: {Hard.Name}");
                         Assert.That(runs[Above].Down, Is.GreaterThan(j.RunOutS), $"{what}: way too fast still overshoots");
                         Assert.That(runs[Above].Impact, Is.GreaterThan(1.5 * runs[Point].Impact), $"{what}: and the flat costs");
-                        // a Small's drop onto smooth flat snow is one that legs take
+                        Assert.That(runs[Above].Impact * runs[Above].Impact / (2 * 9.81), Is.GreaterThan(3),
+                            $"{what}: twice the drop legs take");
+                        // off a Small's low lip that is a drop of about 3.7 m, under the 4 m the landing calls sketchy
                         if (j.Size != JumpSize.Small)
                             Assert.That(runs[Above].Quality, Is.Not.EqualTo(LandingQuality.Clean), $"{what}: and is not clean");
                         Assert.That(runs[AboveChecked].Down, Is.LessThan(runs[Above].Down - 5), $"{what}: a check is the tool for it");

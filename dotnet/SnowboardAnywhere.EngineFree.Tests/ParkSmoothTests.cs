@@ -82,6 +82,34 @@ namespace SnowboardAnywhere.EngineFree.Tests
             return new[] { Rms(0, j.LipS), Rms(j.LandingS, j.RunOutS), Rms(-25, 0), worst, Rms(-25, j.EndS) };
         }
 
+        /// <summary>
+        /// Many lips take the same speeds, so grooming must not swap one for another: each is the one fitted to the hill as it is.
+        /// One a pack may move, where a bump at the lip itself was what let a taller one work.
+        /// </summary>
+        [Test]
+        public void GroomingKeepsTheLipsAJumpHas()
+        {
+            var moved = new List<string>();
+            _ground.edits = null;
+            try
+            {
+                foreach (var park in _pack.Features.Parks.Parks)
+                    foreach (var line in park.Lines)
+                    {
+                        JumpShape above = null;
+                        foreach (var f in line.Features)
+                        {
+                            if (!(_parks.Built(f) is JumpShape j)) continue;
+                            above = JumpLine.At(_ground, j.X, j.Y, j.Heading, j.Size, out _, above, PackParks.Room(park, f));
+                            if (Math.Abs(above.LipHeight - j.LipHeight) > 0.15)
+                                moved.Add($"{j.Size} at ({j.X:F0}, {j.Y:F0}): {above.LipHeight:F2} to {j.LipHeight:F2} m");
+                        }
+                    }
+            }
+            finally { _ground.edits = _edits; }
+            Assert.That(moved, Has.Count.LessThan(2), string.Join("; ", moved));
+        }
+
         [Test]
         public void TheSnowUnderTheJumpsIsSmooth()
         {

@@ -30,6 +30,7 @@ Across the line: a narrow kicker with walls cut at 55 deg and edges rolled over 
 1. The lip flattens as the speed rises, to climb as fast as the size does at its own speed (`JumpSpec.Climb`), never under 10 deg. The run-in curve grows to press at most 2 g. A flatter lip costs less speed, so it gives less back (`LipBoost`).
 2. The table (down to `MinTable`: 3, 8, 14 m), the landing's angle and its length (up to 40 m) are searched together. The pointed run lands with room below him, a light speed check still clears the knuckle, and nobody drops harder than about 2 m onto the flat.
 3. It ends 5 m before the next feature in its way (`PackParks.Room`). Where nothing fits it all, the nearest shape stands: a pack's jump is never left out for it.
+4. Lips a metre apart can take the same speeds, because the straight face under the lip can grow to stand a longer landing. So each lip is held near the height it gets on the hill as it is, bumps and all (`PackParks.LipOn`, `JumpFit.OffLip`): grooming the lane smooth takes the bumps out and leaves the jump.
 
 A hill that can't take the size as it is meant still gets none. `ParkFlowTests` rides every line of the three packs, with the snow groomed in the lanes and groomed all over, and prints the table: pointed, setup carves, a light check, two hard checks, and in from far above. Way too fast still overshoots, and the flat costs.
 
