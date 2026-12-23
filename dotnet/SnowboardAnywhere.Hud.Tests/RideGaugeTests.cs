@@ -436,6 +436,15 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
         }
 
+        [TestCase(true, 1080f, 200f / 1080)]
+        [TestCase(true, 720f, 200f / 720)] // 1080p at UI scale 1.5
+        [TestCase(true, 300f, 0.3f)]
+        [TestCase(true, 0f, 0f)]
+        [TestCase(true, float.NaN, 0f)]
+        [TestCase(false, 1080f, 0f)]
+        public void TheCameraLeavesRoomForTheGaugeInAnyWindow(bool gauge, float height, float share) =>
+            Assert.That(RideGaugeState.Room(gauge, height), Is.EqualTo(share).Within(1e-6f));
+
         // ---------------------------------------------------------------- falls
 
         [Test]

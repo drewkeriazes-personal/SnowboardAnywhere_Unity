@@ -63,6 +63,9 @@ namespace SnowboardAnywhere.Game.App
             var r = session.Rider;
             var lift = session.Lift;
             bool his = !(eating || replaying || _scene.Detached || lift != null && lift.riding);
+            ReadShows();
+            // for the setting and never the moment, so the view stays put as the gauge comes and goes
+            _scene.GaugeRoom = RideGaugeState.Room(_shows == RiderHud.Full || Pose != null, _hud.el.layout.height);
             Speed(dt, r, session.Ground, his, outrunRunning);
             Meters(r, eating);
             var state = new HintState
@@ -89,14 +92,20 @@ namespace SnowboardAnywhere.Game.App
             Meter(_hud.pressMeter, shown && r.Pressing && !Sim.Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
         }
 
+        void ReadShows()
+        {
+            string saved = _settings.str("riderHud");
+            if (ReferenceEquals(saved, _saved)) return;
+            _saved = saved;
+            _shows = Sim.WireText.ParseOr(saved, RiderHud.Full);
+        }
+
         /// <summary>
         /// the speed, and round it the gauge while `his` own hands ride; not for a park jump ahead in Outrun
         /// </summary>
         void Speed(double dt, Sim.Rider r, Sim.IGround ground, bool his, bool outrun)
         {
             if (Pose is GaugePose p) { _hud.speed.Update(dt, p.Speed, _settings.metric, p.Ahead, p.Now); return; }
-            string saved = _settings.str("riderHud");
-            if (!ReferenceEquals(saved, _saved)) { _saved = saved; _shows = Sim.WireText.ParseOr(saved, RiderHud.Full); }
             if (_shows == RiderHud.Off) { _hud.speed.Hide(); return; }
             bool gauge = his && _shows == RiderHud.Full;
             if (!gauge || outrun) _ahead.Clear();

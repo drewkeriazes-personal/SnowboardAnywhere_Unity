@@ -207,7 +207,7 @@ M (D-pad right or a touchpad click) opens the map while riding; "or drop in from
 
 ## The HUD and the run card
 
-1. Your speed stands big at the bottom middle, in mph or km/h (Settings > Units). When something needs you, an arc and a small board seen from above fade in round it, one thing at a time; easy riding is only the number. Settings > Map and world > Rider HUD: Full, Speed only or Off.
+1. Your speed stands big at the bottom middle, in mph or km/h (Settings > Units). When something needs you, an arc and a small board seen from above fade in round it, one thing at a time; easy riding is only the number. Settings > Map and world > Rider HUD: Full, Speed only or Off. On Full the chase cameras keep your board just above the arc.
    - **Carving hard:** the arc fills to the side of the edge you are on, HEEL or TOE, by how much of its grip you use. Amber is near the limit; LETTING GO means it is washing out.
    - **HEEL EDGE! or TOE EDGE!** in red: that edge is about to catch.
    - **Riding at a jump:** SHORT, GOOD or LONG, with the speeds that land it.

@@ -66,6 +66,15 @@ namespace SnowboardAnywhere.Game.UI
         const double Ease = 14;
         const double Deg = 180 / Math.PI;
 
+        /// <summary>
+        /// the gauge's top over the panel's bottom (panel px, Hud.uss's 14 and RideGauge's fan), what the camera leaves over it, and
+        /// the most of the picture it leaves, however small the window or big the UI scale
+        /// </summary>
+        public const float Top = 174, Gap = 26, RoomMost = 0.3f;
+
+        /// <summary>the share of a panel `height` px high that the rider's board stays over (0 for no gauge, or no layout yet)</summary>
+        public static float Room(bool gauge, float height) => gauge && height > 0 ? Math.Min(RoomMost, (Top + Gap) / height) : 0;
+
         /// <summary>the moment shown, None for only the speed</summary>
         public Moment Moment { get; private set; }
         /// <summary>as it is now; it stays as it was while the gauge fades out</summary>
