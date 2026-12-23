@@ -31,10 +31,12 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// The lean the inputs ask for this step: the press button once a jump is cancelled into a press, the loaded end
-        /// while a load is held (W / S balance it then), else the input's lean.
+        /// while a load is held (W / S balance it then), else the input's lean. In a slide the keys keep the ends he came on
+        /// with (<see cref="GrindState.KeySide"/>).
         /// </summary>
         public static double LeanWanted(Rider r, Input input) =>
-            r.JumpCancelled ? Geom2D.Sign(input.PressButton) : r.Loading && input.JumpHeld ? r.PressDir : input.Lean;
+            r.Loading && input.JumpHeld && !r.JumpCancelled ? r.PressDir
+            : r.Rail.KeySide * (r.JumpCancelled ? Geom2D.Sign(input.PressButton) : input.Lean);
 
         /// <summary>
         /// One step of jump held on the snow (not cancelled): the charge fills at 1.6 /s, and a charge that is not riding a
@@ -51,12 +53,12 @@ namespace SnowboardAnywhere.Sim
 
         /// <summary>
         /// The share of the ollie's flex a load's release keeps: all of it within <see cref="JumpHoldTune.Centre"/> of the
-        /// meter's middle, falling to none at the meter's ends. 1 for anything but a load.
+        /// meter's middle, falling to none at the meter's ends: the grind's one meter on a rail. 1 for anything but a load.
         /// </summary>
         public static double PopShare(Rider r)
         {
             if (!r.Loading) return 1;
-            double c = Math.Min(0.99, r.HoldTune.Centre), b = Math.Abs(r.PressBalance);
+            double c = Math.Min(0.99, r.HoldTune.Centre), b = Math.Abs(Grind.OneMeter(r) ? r.Rail.Balance : r.PressBalance);
             return b <= c ? 1 : Math.Max(0, (1 - b) / (1 - c));
         }
 
