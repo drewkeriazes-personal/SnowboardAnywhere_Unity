@@ -22,6 +22,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float SquareSlack = 0.02f;
         /// <summary>BUG-034: the pelvis's share of a skier's counter-rotation (the rest is the chest)</summary>
         const float SKI_HIP_TWIST = 0.35f;
+        /// <summary>
+        /// balancing on a jib his chest turns no further from his pelvis than he rides it, so his arms stay out over the board's two
+        /// ends to balance it; his neck takes the rest of the look down the line, as far as it goes (rad)
+        /// </summary>
+        const float SlideChest = 45 * D2R, NeckMost = 80 * D2R;
 
         /// <summary>The physical layer on top of the pose (turn load, balance arms, the slip twist, the shoulders' lead), eased into `pose`</summary>
         void BodyLayer(SimRider r, float dt, bool free, float yaw, float roll, PoseBranch branch)
@@ -66,12 +71,21 @@ namespace SnowboardAnywhere.Game.RiderBody
             float led = yawLeadF.x + spinLeadF.x + spinLeadF.v / PoseEase;
             if (free) t.head.y -= (float)r.BodyLead.Head;
             t.hipsRot.y += twist * hipShare - led * hipYaw;
-            t.torso.y += twist * (1 - hipShare) - led * (1 - hipYaw);
+            t.torso.y += twist * (1 - hipShare);
+            if (r.Grinding && balance.Now.Arms > 0) ChestOverBoard(t);
+            t.torso.y -= led * (1 - hipYaw);
             // the spin's wind-up shows as the shoulders coiled the other way, as the charge's crouch shows the pop's
             if (free && r.OnGround) t.torso.y += COIL_TWIST * (float)r.SpinCharge;
             FirstPersonArms(t);
             Blend.Step(t, branch, Facing, r.Crashed > 0 ? 6 : PoseEase, dt);
             pressRoll += (roll - pressRoll) * Ease(10, dt);
+        }
+
+        static void ChestOverBoard(Pose t)
+        {
+            float over = t.torso.y - Mathf.Clamp(t.torso.y, -SlideChest, SlideChest);
+            t.torso.y -= over;
+            t.head.y = Mathf.Clamp(t.head.y + over, -NeckMost, NeckMost);
         }
     }
 }
