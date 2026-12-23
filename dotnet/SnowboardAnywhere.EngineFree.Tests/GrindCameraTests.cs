@@ -240,18 +240,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         // ---- left, right and the middle
 
-        /// <summary>across the rail: the brake asks for it from the lock on, and `steer` picks the side as it starts</summary>
-        static Func<Ride, Input> Slide(double steer, Func<Ride, bool> ask = null) => q =>
-        {
-            bool now = q.Rider.Grinding && (ask == null || ask(q));
-            return new Input { Across = now, Steer = now && q.Rider.BrakeAmt < 0.1 ? steer : 0 };
-        };
+        /// <summary>the board asked across to `side` (-1 left, 1 right): the brake, with the steer picking the side as it starts</summary>
+        static Input Ask(Ride q, double side) => new Input { Across = true, Steer = q.Rider.BrakeAmt < 0.1 ? side : 0 };
 
-        static Ride Across(double steer, bool goofy = false, bool sw = false, bool back = false, CameraMode mode = CameraMode.chase)
+        /// <summary>the board across to `side` from the lock on</summary>
+        static Func<Ride, Input> Slide(double side) => q => q.Rider.Grinding && side != 0 ? Ask(q, side) : new Input();
+
+        static Ride Across(double side, bool goofy = false, bool sw = false, bool back = false, CameraMode mode = CameraMode.chase)
         {
             var q = back ? OnHill(20, v: 11, back: true, hill: 3, mode: mode) : OnHill(20, mode: mode);
             (q.Rider.Goofy, q.Rider.Switch) = (goofy, sw);
-            return q.Go(8, x => x.Rider.Grinding || !back ? Slide(steer)(x) : Hop0(x), x => x.Rider.Grinding && x.Rider.Rail.Time > 0.75);
+            return q.Go(8, x => x.Rider.Grinding || !back ? Slide(side)(x) : Hop0(x), x => x.Rider.Grinding && x.Rider.Rail.Time > 0.75);
         }
 
         [Test]
@@ -263,7 +262,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             var s0 = whole[^1];
             TestContext.Out.WriteLine($"{profile} {v} m/s: {s0.Off.Magnitude:F2} m off ({-s0.Off.Z:F2} back, {s0.Off.Y:F2} up), rail seen from {s0.RailFrom:F1} m, "
                 + $"meter {s0.MeterUp:F2}, board {s0.BoardDown:F2}, its tail {s0.TailDown:F2}");
-            Assert.That(s0.RailFrom, Is.LessThan(5.5), "the rail, from half a second ahead");
+            Assert.That(s0.RailFrom, Is.InRange(0, 5.5), "the rail, from half a second ahead");
             Assert.That(s0.TailDown, Is.LessThan(1), "his whole board");
             Assert.That(s0.Off.Magnitude, Is.LessThan(4.3), "and still in close");
         }
@@ -276,7 +275,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((q.Rider.Grinding, q.Rider.Switch, q.Rider.Rail.Dir), Is.EqualTo((true, sw, back ? -1.0 : 1.0)));
             Assert.That(s.Turned * side, Is.GreaterThan(0.9), "the board is across to it");
             Assert.That(s.Right * side, Is.InRange(0.6, 0.85), "the lens to his left or right, as the view has it");
-            Assert.That(s.RailFrom, Is.LessThan(3), "the rail past his side");
+            Assert.That(s.RailFrom, Is.InRange(0, 3), "the rail past his side");
         }
 
         [Test]
@@ -310,7 +309,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             int n = 0;
             var q = OnHill(20).Go(8, null, x => x.Rider.Grinding && x.Rider.Rail.Time > 0.2);
-            q.Go(0.9, x => { int k = n++ / 6; return new Input { Across = k % 2 == 0, Steer = k % 4 == 0 ? 1 : -1 }; });
+            q.Go(0.9, x => { int k = n++ / 6; return k % 2 == 0 ? Ask(x, k % 4 == 0 ? 1 : -1) : new Input(); });
             TestContext.Out.WriteLine($"the board to {q.Film.Max(s => Math.Abs(s.Turned)):F2}, the lens {q.Film.Max(s => Math.Abs(s.Right)):F2} m");
             Assert.That(q.Film.Max(s => Math.Abs(s.Turned)), Is.GreaterThan(0.2), "the board does wobble");
             Assert.That(q.Film.Max(s => Math.Abs(s.Right)), Is.LessThan(0.2));
@@ -354,8 +353,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
         [Test]
         public void ARestartStartsClean()
         {
-            var q = OnHill(20).Go(8, null, x => x.Rider.Grinding);
-            Assert.That(q.Cam.TimeScale, Is.LessThan(0.9));
+            var q = OnHill(20).Go(8, Slide(1), x => x.Rider.Grinding && x.Rider.Rail.Time > 0.4);
+            Assert.That(q.Film[^1].Right, Is.GreaterThan(0.3), "in, and off to a side");
             var fresh = OnHill(20);
             foreach (var x in new[] { q, fresh })
             {
@@ -367,6 +366,19 @@ namespace SnowboardAnywhere.EngineFree.Tests
             }
             Assert.That(q.Film.Select(s => s.Pose.Position), Is.EqualTo(fresh.Film.Select(s => s.Pose.Position)), "nothing left of the grind");
             Assert.That(q.Film.All(s => s.Scale == 1));
+        }
+
+        [Test]
+        public void ARestartInASlideForgetsTheSide()
+        {
+            var q = OnHill(20).Go(8, Slide(1), x => x.Rider.Grinding && x.Rider.Rail.Time > 0.6);
+            q.Rider.Reset(0, 37, 0);
+            (q.Rider.Z, q.Rider.Vy, q.Rider.Vz) = (q.Ground.groundHeight(0, 37), 9, -9 * Math.Tan(Hill * Deg));
+            q.Cam.Snap(68);
+            q.Film.Clear();
+            q.Go(3, null, x => x.Rider.Grinding && x.Rider.Rail.Time > 0.3);
+            Assert.That(q.Rider.Grinding);
+            Assert.That(q.Film.Max(s => Math.Abs(s.Right)), Is.LessThan(0.03), "the middle, from the first frame");
         }
 
         // ---- staying in

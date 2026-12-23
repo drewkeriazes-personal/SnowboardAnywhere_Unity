@@ -108,7 +108,7 @@ namespace SnowboardAnywhere.Game.Options
                 + "(any subset, metres; Cameras.Framing)"),
             new OptionSpec("grindCam", OptionKind.Text, true,
                 "the grind camera's framing knobs over its default, e.g. dist=2.3,height=1.4,side=0.8,clear=0.8,ahead=5,up=0.4 "
-                + "(any subset, metres; Cameras.Framing)"),
+                + "(any subset, metres; side is the most it goes to either side; Cameras.Framing)"),
             new OptionSpec("lead", OptionKind.Text, true,
                 "the body's lead and the board's lag over the defaults, seconds, e.g. upper=0.2,hips=0.12,lag=0.08 "
                 + "(any subset; upper to 0.4, hips and lag to 0.3; RiderBody.LeadTune)"),
