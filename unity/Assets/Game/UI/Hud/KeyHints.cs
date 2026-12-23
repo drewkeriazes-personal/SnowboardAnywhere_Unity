@@ -8,7 +8,7 @@ namespace SnowboardAnywhere.Game.UI
         public bool OutrunRunning, OnFoot, OnGround;
         /// <summary>a lift's zone or approach is near (LiftRide.nearby)</summary>
         public bool LiftNearby;
-        /// <summary>a rail or box is just ahead, or under the board, and the brake puts the board across it (RailAim)</summary>
+        /// <summary>a rail or box is just ahead, or under the board, and the triggers put the board across it (RailAim)</summary>
         public bool RailAhead, OnRail;
     }
 
@@ -44,10 +44,11 @@ namespace SnowboardAnywhere.Game.UI
                 return $"{walk} walk{Dot}{K("grab")} sprint{Dot}{K("jump")} jump / climb{Dot}{K("lift")} strap in{Dot}"
                     + $"{K("glance")} look behind";
             if (s.OnRail)
-                return $"{steer} balance{Dot}hold {K("brake")} boardslide, let go: 50-50{Dot}{K("pressNose")} {K("pressTail")} press{Dot}"
+                return $"{steer} balance{Dot}hold {K("acrossLeft")} {K("acrossRight")} boardslide left / right, let go: 50-50{Dot}"
+                    + $"{K("pressNose")} {K("pressTail")} press{Dot}"
                     + $"hold {K("jump")} and let go: pop";
             if (s.RailAhead)
-                return $"{K("jump")} hop on straight: 50-50{Dot}then hold {K("brake")}: boardslide ({steer} picks the side)";
+                return $"{K("jump")} let go: 50-50{Dot}then hold {K("acrossLeft")} left or {K("acrossRight")} right: boardslide";
             if (!s.OnGround)
                 return $"{steer} spin{Dot}{K("tuck")} front flip{Dot}{K("brake")} backflip{Dot}{K("grab")} grab (set up on the snow: the full trick)";
             if (s.LiftNearby) return $"{K("lift")} ride the lift{Dot}{strap}{K("brake")} brake";

@@ -38,7 +38,7 @@ namespace SnowboardAnywhere.Game.App
         public void Drive(Sim.Input input, Rider r)
         {
             input.Steer = input.Lean = input.Balance = 0;
-            input.Brake = input.Across = input.JumpHeld = input.JumpReleased = input.Grab = input.Squat = input.Skate = false;
+            input.Brake = input.JumpHeld = input.JumpReleased = input.Grab = input.Squat = input.Skate = false;
             input.Tuck = _driving && r.Pipe.Shape == null && r.Pipe.Air == null;
             input.TuckDepth = 1;
             if (_driving) input.Steer = _pilot.Steer(r);

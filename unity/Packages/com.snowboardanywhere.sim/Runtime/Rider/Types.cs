@@ -16,10 +16,10 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public double TuckDepth = 1, BrakeDepth = 1;
         /// <summary>
-        /// the board asked across a rail or box (<see cref="RailAim"/>): the brake's key or trigger alone, whatever else is held
-        /// with it, so a press or a jump held in a slide keeps the slide
+        /// how far the board is asked across a rail or box, its nose to the left or the right of his travel, 0..1
+        /// (<see cref="RailAim"/>): L2 and R2, which tuck and brake everywhere else
         /// </summary>
-        public bool Across;
+        public double AcrossLeft, AcrossRight;
         /// <summary>Left Ctrl held: deep squat (FEAT-111)</summary>
         public bool Squat;
         /// <summary>hold to skate on the flat with the back foot out (FEAT-085)</summary>
