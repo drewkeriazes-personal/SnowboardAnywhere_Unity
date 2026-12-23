@@ -13,7 +13,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         public double Lean, LeanAhead, LateralG;
         /// <summary>the change of speed (m/s^2)</summary>
         public double SpeedChange;
-        /// <summary>a landing's weight, the bumps under the board and the most of charge, squat and brake (each 0 to 1)</summary>
+        /// <summary>a landing's weight, the bumps under the board and the most of charge, squat, brake and balancing (each 0 to 1)</summary>
         public double Shock, Bump, Held;
         public bool OnGround, Pressing;
     }

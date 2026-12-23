@@ -108,7 +108,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
                                 line.Add(double.IsNaN(h.Down) ? h.Miss : $"{100 * share:F0}");
                                 // the first half, or a late release and its short hop
                                 double most = Math.Max(0.5 * j.PlanLength, (Math.Max(0, late) + 0.32) * v + 0.3);
-                                Assert.That(share * j.PlanLength, Is.LessThan(Math.Min(most, 0.7 * j.PlanLength)),
+                                // the 5 cm: a box on a hump stood low in its snow, and on groomed snow stands its full height
+                                Assert.That(share * j.PlanLength, Is.LessThan(Math.Min(most, 0.7 * j.PlanLength + 0.05)),
                                     $"{what}, {v} m/s, {late} s, wound {wound}");
                             }
                             TestContext.Out.WriteLine($"  {(wound > 0 ? "wound" : "     ")} {v,2} m/s: "
@@ -177,6 +178,33 @@ namespace SnowboardAnywhere.EngineFree.Tests
         static void Summary(string slug, List<double> all) =>
             TestContext.Out.WriteLine($"SUMMARY {slug}: {all.Count} hops, mean {100 * all.Average():F0}% along, "
                 + $"past 60% or missed {100.0 * all.Count(x => x > 0.6) / all.Count:F1}%");
+
+        /// <summary>
+        /// Every jump of the parks keeps its wind-up: ridden at down its line with jump held and the stick over, no rail or box is
+        /// near enough past the lip to take the stick for his line onto it.
+        /// </summary>
+        [TestCase("vail")]
+        [TestCase("breckenridge")]
+        public void AJumpStillWindsUpASpinWithRailsBelowIt(string slug)
+        {
+            Open(slug);
+            Assert.That(_parks.Jumps, Is.Not.Empty);
+            Assert.Multiple(() =>
+            {
+                foreach (var jump in _parks.Jumps)
+                    foreach (double v in new[] { 6.0, 10, 14, 18 })
+                        foreach (double back in new[] { 1.0, 5, 10 })
+                        {
+                            double ux = Math.Sin(jump.Heading), uy = Math.Cos(jump.Heading), at = jump.LipS - back;
+                            double x = jump.X + ux * at, y = jump.Y + uy * at;
+                            var r = new Rider(_ground, null) { Jibs = _parks.Jibs };
+                            r.Reset(x, y, jump.Heading);
+                            r.Z = _ground.groundHeight(x, y); r.Vx = ux * v; r.Vy = uy * v;
+                            r.Update(Tuning.Step, new Input { JumpHeld = true, Steer = 1 });
+                            Assert.That(r.SpinCharge, Is.GreaterThan(0), $"{jump.Size} at {v} m/s, {back} m before its lip");
+                        }
+            });
+        }
 
         /// <summary>
         /// The snow is built on the hill as it is, so a rail over a hump lies in it, and he rides off it onto

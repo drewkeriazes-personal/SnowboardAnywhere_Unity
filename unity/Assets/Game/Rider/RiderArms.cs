@@ -206,7 +206,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             SpeedChange = acc,
             Shock = ShockWeight(r.LandingShock),
             Bump = bump,
-            Held = System.Math.Max(r.JumpCharge, System.Math.Max(r.Squat, r.BrakeAmt)),
+            Held = System.Math.Max(r.JumpCharge, System.Math.Max(r.Squat, System.Math.Max(r.BrakeAmt, balance.Now.Arms))),
             OnGround = r.OnGround,
             Pressing = r.Pressing,
         };

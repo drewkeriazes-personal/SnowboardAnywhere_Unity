@@ -102,6 +102,8 @@ namespace SnowboardAnywhere.Game.Riding
         public float FovBoost { get; set; }
         /// <summary>the replay viewer's zoom (deg added to the field of view), 0 when it is closed</summary>
         public float PhotoFov { get; set; }
+        /// <summary>the share of the picture's height the HUD's gauge wants under the rider's board, 0 for none</summary>
+        public float GaugeRoom { get; set; }
         /// <summary>
         /// places the camera instead of the rig in <see cref="RideView.Replay"/> (the viewer's trackside camera), or null;
         /// first person and free fly win over it
@@ -151,7 +153,7 @@ namespace SnowboardAnywhere.Game.Riding
         ChaseSounds _chase;
         GoggleLens _lens;
         readonly TreeFade _fade = new TreeFade();
-        bool _seeThroughTrees = true, _speedFov, _camShake;
+        bool _seeThroughTrees = true, _speedFov, _camShake, _grindCam;
         float _fov = 68, _fpShake;
         double _elapsed;
         /// <summary>the frame <see cref="EndFrame"/> last stepped the sounds in (LateFrame steps them on frames without one)</summary>
@@ -376,14 +378,17 @@ namespace SnowboardAnywhere.Game.Riding
             Trial.SetEnabled(false);
         }
 
-        /// <summary>-closeCam over the close camera's framing, or the framing alone when it is absent or does not parse</summary>
-        Framing CloseCamOption()
+        Framing CloseCamOption() => FramingOption("closeCam", _options.CloseCam, ChaseCamera.Close);
+        Framing GrindCamOption() => FramingOption("grindCam", _options.GrindCam, ChaseCamera.OnRail);
+
+        /// <summary>a framing option over its camera's framing, or the framing alone when it is absent or does not parse</summary>
+        static Framing FramingOption(string name, string text, Framing over)
         {
-            try { return Framing.Parse(_options.CloseCam, ChaseCamera.Close); }
+            try { return Framing.Parse(text, over); }
             catch (FormatException e)
             {
-                Debug.LogWarning($"-closeCam ignored: {e.Message}");
-                return ChaseCamera.Close;
+                Debug.LogWarning($"-{name} ignored: {e.Message}");
+                return over;
             }
         }
 
@@ -397,6 +402,7 @@ namespace SnowboardAnywhere.Game.Riding
             RideCamera.Target = Driver;
             RideCamera.HostDriven = true;
             RideCamera.CloseView = CloseCamOption();
+            RideCamera.GrindView = GrindCamOption();
             _lens = _cam.gameObject.AddComponent<GoggleLens>();
             _lens.ThroughGoggles = false;
         }
@@ -519,6 +525,8 @@ namespace SnowboardAnywhere.Game.Riding
                 rig.speedFov = _speedFov;
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
+                rig.grindCam = _grindCam;
+                rig.gaugeRoom = GaugeRoom;
             }
             bool modeCamera = false;
             if (view == RideView.Riding)
