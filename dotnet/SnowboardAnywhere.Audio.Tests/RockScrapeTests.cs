@@ -182,6 +182,24 @@ namespace SnowboardAnywhere.Audio.Tests
             Assert.That(Gain(audio, Synth.SGAIN + Synth.SKID), Is.LessThan(0.02f), "off the box, the hiss lets go");
         }
 
+        [TestCase(JumpMode.Real, true)]
+        [TestCase(JumpMode.Arcade, false)]
+        public void TheScrapeComesInAsTheBoardComesRound(JumpMode mode, bool scrapes)
+        {
+            var r = new Rider(null, null) { JumpMode = mode, Speed = 8, OnGround = true };
+            r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);
+            var audio = new RideAudio(SR, new Rng(1).next);
+            float Skid(double brake)
+            {
+                r.BrakeAmt = brake;
+                for (int f = 0; f < 30; f++) audio.Update(new RiderSounds(r), 1 / 60.0);
+                return audio.synth.p[Synth.SGAIN + Synth.SKID];
+            }
+            float along = Skid(0), half = Skid(0.5), square = Skid(1);
+            Assert.That(along, Is.LessThan(0.01f), "a 50-50 only rings");
+            Assert.That((half > 0.05f, square > half * 1.5f), Is.EqualTo((scrapes, scrapes)));
+        }
+
         /// <summary>a rider on the ground at speed; the test sets the surface</summary>
         internal sealed class Riding : IRideSounds
         {
@@ -197,7 +215,7 @@ namespace SnowboardAnywhere.Audio.Tests
             public double hardCarve => 0;
             public double lateralG => 0;
             public double skid { get; set; }
-            public double scrape => 0;
+            public double scrape { get; set; }
             public double landingShock => 0;
             public double slopeDeg => 20;
             public double airTime => 0;

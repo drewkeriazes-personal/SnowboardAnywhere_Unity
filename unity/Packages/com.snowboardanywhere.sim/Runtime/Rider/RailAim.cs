@@ -37,6 +37,16 @@ namespace SnowboardAnywhere.Sim
         const double Early = 0.12;
         /// <summary>the squeeze that brings the board all the way across: the last of a pad's trigger is hard to hold</summary>
         const double Full = 0.6;
+        /// <summary>
+        /// the board sits still along the jib under this share of the way across, and all the way across over that one; a
+        /// finger let up by less than Play (of the squeeze) moves it nowhere
+        /// </summary>
+        const double Along = 0.15, Square = 0.85, Play = 0.06;
+        /// <summary>
+        /// how fast the board comes round, in shares of the way per <see cref="GrindTune.Swing"/>: as it arrives, so it stops
+        /// dead, and how much more by the way still to go, so it starts quickest
+        /// </summary>
+        const double Arrive = 0.8, Start = 0.7;
         /// <summary>the hint shows from this far before a jib and this far off its line (m)</summary>
         const double HintFrom = 30, HintWide = 3;
         /// <summary>the longest flight looked ahead, and the look's step (s)</summary>
@@ -206,7 +216,7 @@ namespace SnowboardAnywhere.Sim
         static void Hold(ref Squeeze q, double depth, double dt, bool counts)
         {
             if (!(depth > 0)) { q = default; return; }
-            q.Depth = depth;
+            q.Depth = Math.Max(depth, Math.Min(q.Depth, depth + Play));
             q.Time += dt;
             q.Live = counts && (q.Live || q.Time <= Early);
         }
@@ -243,7 +253,7 @@ namespace SnowboardAnywhere.Sim
             else if (g.Asked || r.BrakeAmt > 0 && r.BrakeAmt < 1)
             {
                 g.Asked = false;
-                r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / r.GrindTune.Swing);
+                Toward(r, dt, 0);
                 if (r.BrakeAmt == 0) r.BrakeSide = 0;
             }
             bool slide = r.BrakeAmt >= 0.5;
@@ -254,14 +264,22 @@ namespace SnowboardAnywhere.Sim
 
         static void Turn(Rider r, double dt, double side, double depth)
         {
-            double step = dt / r.GrindTune.Swing;
             r.Rail.Asked = true;
-            r.BrakeGamma = StopGamma; r.BrakeMod = Math.Min(1, r.BrakeMod + step); // to a full 90 degrees
-            if (r.BrakeSide != side) r.BrakeAmt = Math.Max(0, r.BrakeAmt - step); // the other side: back along the travel first
+            // to a full 90 degrees: from the start when it starts along the travel, eased in when a brake has it part way
+            r.BrakeGamma = StopGamma; r.BrakeMod = r.BrakeAmt == 0 ? 1 : Math.Min(1, r.BrakeMod + dt / r.GrindTune.Swing);
+            if (r.BrakeSide != side) Toward(r, dt, 0); // the other side: back along the travel first
             if (r.BrakeAmt == 0) r.BrakeSide = side;
             if (r.BrakeSide != side) return;
-            double to = Swing(Math.Min(1, depth / Full));
-            r.BrakeAmt += Math.Max(-step, Math.Min(step, to - r.BrakeAmt));
+            double to = depth / Full;
+            Toward(r, dt, to < Along ? 0 : to > Square ? 1 : to);
+        }
+
+        /// <summary>one step of the board toward `to` of the way across</summary>
+        static void Toward(Rider r, double dt, double to)
+        {
+            double now = Geom2D.SmoothStep(r.BrakeAmt, 0, 1), step = dt / r.GrindTune.Swing * (Arrive + Start * Math.Abs(to - now));
+            now += Math.Max(-step, Math.Min(step, to - now));
+            r.BrakeAmt = now <= 0 ? 0 : now >= 1 ? 1 : Swing(now);
         }
 
         /// <summary>the swing that poses the board `share` of the way across (<see cref="Brake.PoseBoard"/> eases it in and out)</summary>

@@ -280,21 +280,22 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         /// <summary>
         /// A board sliding a park jib (FEAT-555, not in TS), on the rock scrape's voices: a rail rings in the fine metallic
         /// band with the low body as the tube's hum; a box hisses in the coarse drag and the skid with only a trace of metal
-        /// (the coping). Louder and brighter with speed, stuttering a little as the base skips.
+        /// (the coping). Louder and brighter with speed, stuttering a little as the base skips. A board `across` it (0..1)
+        /// scrapes: the skid comes in over a louder, lower ring.
         /// </summary>
-        void Grind(JibType jib, double spd, double dt)
+        void Grind(JibType jib, double spd, double across, double dt)
         {
             double v = Math.Min(1, spd / 10), lift = 0.4 + 0.6 * v;
             bool rail = jib == JibType.Rail;
             skipT -= dt;
             if (skipT <= 0) { skipT = 1 / (10 + 20 * v) * (0.6 + 0.8 * random()); skipV = 0.7 + 0.3 * random(); }
-            Ease(Synth.SGAIN + Synth.GRIND, (rail ? 0.55 : 0.08) * lift * skipV, dt);
-            p[Synth.SRATE + Synth.GRIND] = (float)(0.8 + 0.6 * v);
+            Ease(Synth.SGAIN + Synth.GRIND, (rail ? 0.55 : 0.08) * (1 + 0.3 * across) * lift * skipV, dt);
+            p[Synth.SRATE + Synth.GRIND] = (float)((0.8 + 0.6 * v) * (1 - 0.2 * across));
             Ease(Synth.SGAIN + Synth.DRAG, (rail ? 0.08 : 0.35) * lift * skipV, dt);
             p[Synth.SRATE + Synth.DRAG] = (float)(0.6 + 0.9 * v);
             Ease(G(Synth.L.rockBody), rail ? 0.12 * lift : 0.04 * lift, dt);
             Freq(Synth.L.rockBody, rail ? 240 + 90 * v : 130 + 40 * v);
-            Ease(Synth.SGAIN + Synth.SKID, rail ? 0 : 0.28 * lift, dt);
+            Ease(Synth.SGAIN + Synth.SKID, ((rail ? 0 : 0.28) + 0.25 * across) * lift, dt);
             p[Synth.SRATE + Synth.SKID] = (float)(0.8 + 0.5 * v);
             var st = synth.stone.Params;
             st[StoneScrape.Gain] = Eased(st[StoneScrape.Gain], 0, dt);
@@ -370,7 +371,7 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
             double scrub = Math.Max(r.skid, r.scrape);
             Lerp(G(Synth.L.skidL), onSnow ? Math.Min(0.5, scrub * 0.5 * (0.6 + 0.4 * v) * (1 + hard)) * snowLeft : 0, k);
             Freq(Synth.L.skidL, 4500 + 2000 * scrub);
-            if (r.grind is JibType jib) Grind(jib, spd, dt); else RockScrape(r, onSnow, dt);
+            if (r.grind is JibType jib) Grind(jib, spd, r.scrape, dt); else RockScrape(r, onSnow, dt);
             // wind
             double windV = (riding ? 0.25 : 1) * (onSnow ? 1 - 0.45 * Math.Min(1, s.Rock + 0.5 * s.Scree) : 1);
             Lerp(G(Synth.L.windLo), Math.Min(0.5, Math.Max(0, spd - 6) * 0.018 * (r.tuck ? 1.4 : 1)) * windV, k);

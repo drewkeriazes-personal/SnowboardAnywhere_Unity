@@ -15,15 +15,15 @@ namespace SnowboardAnywhere.Sim
         static readonly string[] Names =
         {
             "offset", "across", "snap", "wide", "low", "late", "ease", "cue", "slide", "heel", "back", "switch", "slow",
-            "press", "end", "swing", "line", "set",
+            "press", "end", "swing", "line", "set", "bite",
         };
 
-        const double Swung = 0.22, Lined = 0.3, SetBy = 0.3;
+        const double Swung = 0.22, Lined = 0.3, SetBy = 0.3, Bites = 0.1;
 
         public static readonly GrindTune Real = new GrindTune(0.4, 35 * D2R,
-            new[] { 0.6, 0.2, 8, 0.1, 0.1, 0.06, 0.3, 1, 0.4, 0.2, 0.3, 0.2, 0, 1.5, 0.15, Swung, Lined, SetBy });
+            new[] { 0.6, 0.2, 8, 0.1, 0.1, 0.06, 0.3, 1, 0.4, 0.2, 0.3, 0.2, 0, 1.5, 0.15, Swung, Lined, SetBy, Bites });
         public static readonly GrindTune Arcade = Plain(0.6, 45 * D2R);
-        static readonly GrindTune RealOff = Plain(Real.Radius, Real.Angle, Swung, Lined, SetBy);
+        static readonly GrindTune RealOff = Plain(Real.Radius, Real.Angle, Swung, Lined, SetBy, Bites);
 
         /// <summary>
         /// the snap: the board catches within Radius m of the line (past half the jib's top), travelling within Angle of it.
@@ -34,10 +34,11 @@ namespace SnowboardAnywhere.Sim
 
         GrindTune(double radius, double angle, double[] knobs) { Radius = radius; Angle = angle; _v = knobs; }
 
-        static GrindTune Plain(double radius, double angle, double swing = 0, double line = 0, double set = 0)
+        static GrindTune Plain(double radius, double angle, double swing = 0, double line = 0, double set = 0,
+            double bite = 0)
         {
             var v = new double[Names.Length];
-            v[2] = 15; v[15] = swing; v[16] = line; v[17] = set;
+            v[2] = 15; v[15] = swing; v[16] = line; v[17] = set; v[18] = bite;
             return new GrindTune(radius, angle, v);
         }
 
@@ -78,6 +79,8 @@ namespace SnowboardAnywhere.Sim
         public double Line => _v[16];
         /// <summary>how far along the jib a hop is set down at the most (a share of its length); 0 leaves the hop alone</summary>
         public double Set => _v[17];
+        /// <summary>the friction a board square across a jib adds at speed (<see cref="Grind.Scrape"/>)</summary>
+        public double Bite => _v[18];
 
         public static GrindTune For(JumpMode mode) => mode == JumpMode.Arcade ? Arcade : Real;
 
