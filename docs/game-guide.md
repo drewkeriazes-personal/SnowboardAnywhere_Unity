@@ -142,7 +142,7 @@ Land a 180, or slide back down the hill tail first, and you ride switch until yo
 
 ### On foot
 
-B (L3 on a pad) straps out when you are nearly stopped and back in standing still, anywhere (by a lift too: it never boards). E does too, away from the lifts. On foot, W / A / S / D walk, Shift sprints and Space climbs, leaving bootprints. The rider carries the board at the side (up on the shoulder sprinting, low with a hand on the snow scrambling), or the skis on the shoulder with the poles. The HUD shows the snow and how deep the boots sink.
+B (L3 on a pad) straps out when you are nearly stopped and back in standing still, anywhere (by a lift too: it never boards). E does too, away from the lifts. On foot, W / A / S / D walk, Shift sprints for as long as you hold it (hills and deep snow still slow you) and Space climbs, leaving bootprints. The rider carries the board at the side (up on the shoulder sprinting, low with a hand on the snow scrambling), or the skis on the shoulder with the poles. The HUD shows the snow and how deep the boots sink.
 
 ### Snowboard or skis
 

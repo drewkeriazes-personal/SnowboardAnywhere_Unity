@@ -133,11 +133,7 @@ namespace SnowboardAnywhere.Game.UI
             else if (r.OnGround && !r.Unstrapped)
                 s.Append(Gap).Append(Dim(Raw(conditions.conditionsText(r, metric, now))));
             if (r.IsOnFoot)
-            {
-                int bars = (int)Math.Ceiling(r.Stamina / Tuning.Stamina * 5);
-                s.Append(Gap).Append(r.Crawling ? "SCRAMBLING" : "ON FOOT").Append(Gap).Append(Dim("sprint")).Append(' ')
-                    .Append(new string('▮', bars)).Append(new string('▯', 5 - bars));
-            }
+                s.Append(Gap).Append(r.Crawling ? "SCRAMBLING" : "ON FOOT");
             if (r.Switch && !r.Unstrapped) s.Append(Gap).Append("SWITCH"); // FEAT-139
             if (!(r.OnGround || r.IsOnFoot)) s.Append(Gap).Append($"AIR {Units.F(r.AirTime, 1)}s");
             if (r.Crashed > 0) s.Append(Gap).Append("CRASH");

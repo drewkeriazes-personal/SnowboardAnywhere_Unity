@@ -96,15 +96,22 @@ namespace SnowboardAnywhere.Sim.Tests
             return v; // bool, string
         }
 
-        /// <summary>one dotted trace field ("x", "surface.rock", "normal.2", "rng.s") as a getter and setter on a rider</summary>
+        /// <summary>
+        /// one dotted trace field ("x", "surface.rock", "normal.2", "rng.s") as a getter and setter on a rider; a
+        /// TraceNames.Retired one reads its one value and sets nothing
+        /// </summary>
         public sealed class Slot
         {
             readonly FieldInfo[] path;
             readonly int index;
+            readonly object retired;
 
-            public Slot(string name) { path = TraceNames.Path(name, out index); }
+            public Slot(string name)
+            {
+                if (!TraceNames.Retired.TryGetValue(name, out retired)) path = TraceNames.Path(name, out index);
+            }
 
-            public Type Type => index >= 0 ? typeof(double) : path[path.Length - 1].FieldType;
+            public Type Type => retired != null ? retired.GetType() : index >= 0 ? typeof(double) : path[path.Length - 1].FieldType;
 
             object Owner(Rider r)
             {
@@ -115,12 +122,14 @@ namespace SnowboardAnywhere.Sim.Tests
 
             public object Get(Rider r)
             {
+                if (retired != null) return retired;
                 var o = Owner(r);
                 return index >= 0 ? ((double[])o)[index] : path[path.Length - 1].GetValue(o);
             }
 
             public void Set(Rider r, object v)
             {
+                if (retired != null) return;
                 var o = Owner(r);
                 if (index >= 0) ((double[])o)[index] = (double)v;
                 else path[path.Length - 1].SetValue(o, v);
