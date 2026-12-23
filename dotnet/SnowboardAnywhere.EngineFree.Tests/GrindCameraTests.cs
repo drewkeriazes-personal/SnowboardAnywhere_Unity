@@ -190,15 +190,16 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var q = OnHill(length).Go(8, hop ? Hop(0.1) : null, x => x.S > x.Jib.PlanLength + 4);
             var f = q.Film;
-            double plain = Jerk(OnHill(length, on: false).Go(8, hop ? Hop(0.1) : null, x => x.S > x.Jib.PlanLength + 4).Film, 30);
+            // the biggest is his landing off the end, more or less of it by where in a frame he touches: so the worse of the two ways on
+            double plain = new[] { null, Hop(0.1) }.Max(way => Jerk(OnHill(length, on: false).Go(8, way, x => x.S > x.Jib.PlanLength + 4).Film, 30));
             int on = f.FindIndex(s => s.On), end = f.FindLastIndex(s => s.On);
             double far = f[60].Off.Magnitude, near = Near(f), slow = f.Min(s => s.Scale);
             TestContext.Out.WriteLine($"{length} m {(hop ? "hopped" : "ridden")}: {far:F1} m off, {f[on].Off.Magnitude:F1} at the lock, {near:F1} nearest, "
                 + $"{f[end].Off.Magnitude:F1} at the end; time {f[on].Scale:F2} at the lock, {slow:F2} least, {f[end].Scale:F3} at the end; "
                 + $"{(end - on) * Dt:F2} s on; jerk {Jerk(f, 30):F2} m/s, {plain:F2} without it");
             Assert.That(f[on].Off.Magnitude, Is.LessThan(far - 0.5 * (far - near)), "most of the way in as he locks");
-            Assert.That(f[on - 1].Scale, Is.LessThan(0.85), "time has eased on the way in");
-            Assert.That(slow, Is.InRange(0.79, 0.83), "to about 80%, on a short rail too");
+            Assert.That(f[on - 1].Scale, Is.LessThan(0.78), "time has eased on the way in");
+            Assert.That(slow, Is.InRange(0.69, 0.74), "to about 70%, on a short rail too");
             Assert.That(f[end].Scale, Is.GreaterThan(0.97), "and is back by the end");
             Assert.That(f[end].Off.Magnitude, Is.GreaterThan(near + 0.4 * (far - near)), "pulling out before the end");
             Assert.That(f[^1].Scale, Is.EqualTo(1).Within(0.01));
@@ -457,7 +458,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         {
             var q = OnHill(20, profile: JibProfile.Flat, hill: 3).Go(8, null, x => x.Rider.Grinding);
             q.Go(1, x => { x.Rider.Rail.Speed = Math.Min(x.Rider.Rail.Speed, 0.05); return new Input(); });
-            Assert.That(q.Film.All(s => s.Scale > 0.79 && s.Scale <= 1));
+            Assert.That(q.Film.All(s => s.Scale > 0.69 && s.Scale <= 1));
         }
 
         // ---- nothing
@@ -607,7 +608,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                             InFrame(q, what);
                             // with rail enough left to look at, and time for the camera to come round to the side
                             int on = q.Film.FindIndex(s => s.On);
-                            (side == 0 ? middle : sides).AddRange(q.Film.Skip(on + (side == 0 ? 6 : 30))
+                            (side == 0 ? middle : sides).AddRange(q.Film.Skip(on + (side == 0 ? 6 : 35))
                                 .Where(s => s.On && s.Room > 6 && s.Left > 0.5).Select(s => s.RailFrom < 6));
                             if (mode == CameraMode.chase)
                                 TestContext.Out.WriteLine($"{what}: {q.Film.Count(s => s.On) * Dt:F2} s on, nearest {Near(q.Film):F1} m, meter {q.Film.Where(s => s.On).Max(s => s.MeterUp):F2} up, "

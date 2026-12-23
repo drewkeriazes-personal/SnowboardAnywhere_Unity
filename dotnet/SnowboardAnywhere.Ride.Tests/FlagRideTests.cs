@@ -151,7 +151,7 @@ namespace SnowboardAnywhere.Ride.Tests
             return least;
         }
 
-        [TestCase("off", true, 0.8), TestCase("light", true, 0.8), TestCase("strong", true, 0.5)]
+        [TestCase("off", true, 0.7), TestCase("light", true, 0.7), TestCase("strong", true, 0.5)]
         [TestCase("off", false, 1), TestCase("light", false, 0.8), TestCase("strong", false, 0.5)]
         public void WithTheGrindCameraTheSlowerOfTheTwoHolds(string slowMotion, bool camera, double least)
         {

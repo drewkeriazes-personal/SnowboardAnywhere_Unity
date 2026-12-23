@@ -29,7 +29,7 @@ namespace SnowboardAnywhere.Game.Cameras
         /// <summary>the time on a rail that is worth the whole move (s); less is a share of it</summary>
         const double GrindWhole = 1;
         /// <summary>the slowing lets go this long after he is on, or this long before the end (s); and its depth (a share)</summary>
-        const double SlowOn = 0.15, SlowOut = 0.45, Slowing = 0.2;
+        const double SlowOn = 0.15, SlowOut = 0.45, Slowing = 0.3;
         /// <summary>the springs' rates, and how fast the camera follows its place there (1/s)</summary>
         const float GrindRate = 8, SlowRate = 10, GrindFollow = 10, SideRate = 6;
 
