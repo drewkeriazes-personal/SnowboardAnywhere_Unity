@@ -16,6 +16,7 @@ EXEMPT = {
     "unity/Assets/Game/Riding/RideScene.Forest.cs": "part of RideScene, whose other parts use UnityEngine",
     "unity/Assets/Game/Riding/RideScene.Streaming.cs": "part of RideScene, whose other parts use UnityEngine",
     "unity/Assets/Game/UI/Hud/KeyLabels.Unity.cs": "KeyLabels' pad from MenuNav, which reads the Input System",
+    "unity/Assets/Game/UI/Settings/SettingsScreen.Outfit.cs": "part of SettingsScreen, whose other parts use UnityEngine",
 }
 # Engine-free files that still hold a mutable static, each with the card that removes it.
 KNOWN_STATICS = {}
