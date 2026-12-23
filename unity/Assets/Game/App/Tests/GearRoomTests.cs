@@ -106,13 +106,14 @@ namespace SnowboardAnywhere.Game.App.Tests
             }
         }
 
-        static Color Swatch(string lens)
+        static Color32 Swatch(string lens)
         {
             int rgb = Lenses.Swatch(lens);
             return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
         }
 
-        static Color Goggles(Transform on) => on.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
+        /// <summary>the lens colour as drawn: a material rounds a colour's last digits</summary>
+        static Color32 Goggles(Transform on) => on.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
             .First(m => m.name == "goggles").GetColor("_BaseColor");
 
         static int Furs() => Resources.FindObjectsOfTypeAll<Material>().Count(m => m.name.StartsWith("yeti "));
@@ -154,7 +155,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Is.EqualTo(LayerMask.NameToLayer("GearRoom")), "and nothing of the room is on a layer the mountain's camera draws alone");
 
             string lens = Game.UI.Settings.OUTFIT_LENS[GearRows.Value(_app.Settings, "outfit.preset")];
-            Assert.AreEqual((Color32)Swatch(lens), (Color32)Goggles(GameObject.Find(RoomObject).transform), "the outfit's lens on him in the room"); // a material rounds the last digits
+            Assert.AreEqual(Swatch(lens), Goggles(GameObject.Find(RoomObject).transform), "the outfit's lens on him in the room");
 
             var mug = GameObject.Find("mug").transform;
             Assert.AreEqual("mug hand", mug.parent.name, "the yeti has his beer");
