@@ -154,7 +154,7 @@ namespace SnowboardAnywhere.Game.App.Tests
                 Is.EqualTo(LayerMask.NameToLayer("GearRoom")), "and nothing of the room is on a layer the mountain's camera draws alone");
 
             string lens = Game.UI.Settings.OUTFIT_LENS[GearRows.Value(_app.Settings, "outfit.preset")];
-            Assert.AreEqual(Swatch(lens), Goggles(GameObject.Find(RoomObject).transform), "the outfit's lens on him in the room");
+            Assert.AreEqual((Color32)Swatch(lens), (Color32)Goggles(GameObject.Find(RoomObject).transform), "the outfit's lens on him in the room"); // a material rounds the last digits
 
             var mug = GameObject.Find("mug").transform;
             Assert.AreEqual("mug hand", mug.parent.name, "the yeti has his beer");
