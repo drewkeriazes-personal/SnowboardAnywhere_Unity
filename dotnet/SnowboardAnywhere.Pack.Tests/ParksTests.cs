@@ -47,6 +47,18 @@ namespace SnowboardAnywhere.Pack.Tests
         }
 
         [Test]
+        public void ARailsMakeAndAWidthAreReadAndMayBeMissingOrOdd()
+        {
+            var f = Features.Parse("{\"parks\": {\"parks\": [{\"lines\": [{\"features\": ["
+                + "{\"type\": \"rail\", \"kind\": \"up-down\", \"shape\": \"flat-bar\", \"width\": 0.12},"
+                + "{\"type\": \"box\", \"kind\": \"up-flat-down\"},"
+                + "{\"type\": \"rail\", \"kind\": \"flat\", \"shape\": \"corkscrew\"}]}]}]}}").Parks.Parks[0].Lines[0].Features;
+            Assert.AreEqual((JibKind.UpDown, RailShape.FlatBar, (double?)0.12), (f[0].Kind, f[0].Shape, f[0].Width));
+            Assert.AreEqual((JibKind.UpFlatDown, RailShape.Unknown, (double?)null), (f[1].Kind, f[1].Shape, f[1].Width));
+            Assert.AreEqual(RailShape.Unknown, f[2].Shape);
+        }
+
+        [Test]
         public void UnknownKindsReadUnknown()
         {
             var f = Features.Parse(Fixture()).Parks.Parks[0].Lines[1].Features[3];

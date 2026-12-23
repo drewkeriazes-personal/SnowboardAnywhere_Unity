@@ -9,29 +9,33 @@ namespace SnowboardAnywhere.Game.Props
 {
     /// <summary>
     /// The park's rails and boxes as drawn (FEAT-555), one mesh each, built from their <see cref="JibShape"/> so the
-    /// drawn top is the one the board grinds. A rail is a round steel tube in park paint with the paint worn to bare steel
-    /// along its top where boards slide, its uphill end bent down into the snow ramp, on square posts in its paint sunk into the deck.
-    /// A box is a white plastic top with steel coping along both edges and a painted skirt down into the snow. Looks from
-    /// park photos: a painted flat-down rail and flat bar on short legs, ends in the snow (RIT Freeze Fest 2019 rail jam),
-    /// and a coping-edged box with a dark skirt and buried ends (Timberline S-rail, Wikimedia Commons).
+    /// drawn top is the one the board grinds. A rail is a round steel tube, a flat bar or two tubes side by side, in park paint
+    /// worn to bare steel along its top where boards slide, its uphill end bent down into the snow ramp, on square posts sunk
+    /// into the deck. A tube is one fat pipe lying in the snow. A box is a white plastic top on a black steel frame with
+    /// painted panels between its posts, down into the snow. Looks from park photos: a painted flat-down rail and flat bar on
+    /// short legs, ends in the snow (RIT Freeze Fest 2019 rail jam, Wikimedia Commons); boxes with blue and red panels in black
+    /// frames, and a weathered steel pipe half in the snow (rabbithill.com, terrain park).
     /// </summary>
     public sealed class ParkJibs
     {
-        const int RailSides = 12;
+        const int RailSides = 12, TubeSides = 28;
+        /// <summary>a double rail's pipes, and a flat bar's depth (m)</summary>
+        const float PipeR = 0.03f, BarDeep = 0.05f;
         /// <summary>post section (m), spacing along the feature (m), and how deep posts and skirts sink under the deck</summary>
         const float PostW = 0.06f, PostEvery = 2.5f, Sink = 0.35f;
-        /// <summary>the box's top plate thickness and its coping's angle section (m)</summary>
-        const float Plate = 0.03f, Coping = 0.035f;
+        /// <summary>the box's top plate thickness and the sections of its coping and its frame (m)</summary>
+        const float Plate = 0.03f, Coping = 0.035f, FrameW = 0.05f;
         /// <summary>the uphill end's bend into the ramp: back along the line and down from the top (m)</summary>
         const float NoseBack = 0.35f, NoseDown = 0.3f;
 
         /// <summary>
-        /// park paint as the photos show it: red, yellow, orange and blue rails; a box's skirt dark with its coping in a park
-        /// colour (the Timberline box's orange coping over a black skirt)
+        /// park paint as the photos show it: red, yellow, orange and blue rails; a box's panels blue or red in a black frame; a
+        /// tube bare weathered steel or red
         /// </summary>
         static readonly string[] RailPaint = { "#c8282c", "#f0b81c", "#e8641c", "#2f63c0" };
-        static readonly string[] SkirtPaint = { "#2a3d63", "#3a3b3e", "#a32b22" };
-        static readonly string[] CopingPaint = { "#e8641c", "#f0b81c", "#c8282c" };
+        static readonly string[] PanelPaint = { "#2467b0", "#b8322a", "#2f8fc8" };
+        static readonly string[] TubePaint = { "#6e5d50", "#a8302a" };
+        const string FramePaint = "#26272a";
 
         public readonly GameObject root = new GameObject("park jibs");
         static Material _worn, _plastic;
@@ -46,17 +50,16 @@ namespace SnowboardAnywhere.Game.Props
                 var b = new Builder(j, origin);
                 if (j.Type == JibType.Rail) b.Rail(); else b.Box();
                 var mesh = b.ToMesh($"{j.Type} {i}");
-                var mats = j.Type == JibType.Rail
-                    ? new[] { Paint(RailPaint[Pick(j, RailPaint.Length)]), Worn }
-                    : new[] { Paint(SkirtPaint[Pick(j, SkirtPaint.Length)]), Plastic, Paint(CopingPaint[Pick(j, CopingPaint.Length, 1)]) };
+                var paint = j.Type == JibType.Box ? PanelPaint : j.Top == RailTop.Tube ? TubePaint : RailPaint;
+                var coat = Paint(paint[Pick(j, paint.Length)]);
+                var mats = j.Type == JibType.Rail ? new[] { coat, Worn } : new[] { coat, Plastic, Paint(FramePaint) };
                 var go = PropMaterial.Part(root.transform, mesh.name, mesh, true, mats);
                 go.transform.localPosition = origin;
             }
         }
 
         /// <summary>a paint picked from the feature's place, so a park's colours stay put from run to run</summary>
-        static int Pick(JibShape j, int n, int salt = 0) =>
-            (int)((uint)(Math.Floor(j.X) * 73856093 + Math.Floor(j.Y) * 19349663 + salt * 83492791) % (uint)n);
+        static int Pick(JibShape j, int n) => (int)((uint)(long)(Math.Floor(j.X) * 73856093 + Math.Floor(j.Y) * 19349663) % (uint)n);
 
         /// <summary>enamel over steel: a dielectric coat, so not metallic, with a soft gloss</summary>
         static Material Paint(string hex) =>
@@ -65,7 +68,7 @@ namespace SnowboardAnywhere.Game.Props
         /// <summary>HDPE: off-white, a soft sheen, scuffed</summary>
         static Material Plastic => _plastic ??= PropMaterial.Lit("jib top", "#e4e3dc", 0.5f, 0);
 
-        /// <summary>one jib's mesh in Unity space about `origin` (its uphill end's top): paint, then the top (worn steel or plastic), then a box's coping</summary>
+        /// <summary>one jib's mesh in Unity space about `origin` (its uphill end's top): paint, then the top (worn steel or plastic), then a box's frame</summary>
         sealed class Builder
         {
             readonly JibShape _j;
@@ -98,27 +101,66 @@ namespace SnowboardAnywhere.Game.Props
 
             public void Rail()
             {
-                var line = new List<Vector3> { At(-NoseBack, 0, -NoseDown - RailR) };
-                foreach (double s in Samples()) line.Add(At(s, 0, -RailR));
-                line.Add(At(_j.PlanLength, 0, -RailR));
-                Tube(line);
-                for (double s = 0.5; s < _j.PlanLength - 0.2; s += PostEvery) RailPost(s);
-                RailPost(_j.PlanLength - 0.15);
+                float half = (float)_j.HalfTop, under = half;
+                switch (_j.Top)
+                {
+                    case RailTop.Tube: // it lies in the snow: no posts, and only a strip along the top is worn
+                        Tube(Line(0, half), half, TubeSides, 1);
+                        return;
+                    case RailTop.FlatBar:
+                        Bar(half);
+                        under = BarDeep / 2;
+                        break;
+                    case RailTop.Double:
+                        foreach (int side in new[] { -1, 1 }) Tube(Line(side * (half - PipeR), PipeR), PipeR, RailSides, 2);
+                        under = PipeR;
+                        break;
+                    default:
+                        Tube(Line(0, half), half, RailSides, 2);
+                        break;
+                }
+                for (double s = 0.5; s < _j.PlanLength - 0.2; s += PostEvery) RailPost(s, under);
+                RailPost(_j.PlanLength - 0.15, under);
             }
 
-            void RailPost(double s)
+            /// <summary>a tube's middle, `r` under the top and `t` to the right, its uphill end bent down into the ramp</summary>
+            List<Vector3> Line(double t, double r)
+            {
+                var line = new List<Vector3> { At(-NoseBack, t, -NoseDown - r) };
+                foreach (double s in Samples()) line.Add(At(s, t, -r));
+                line.Add(At(_j.PlanLength, t, -r));
+                return line;
+            }
+
+            void RailPost(double s, float under)
             {
                 float down = (float)_j.StandAt(s) + Sink;
-                var top = At(s, 0, -RailR);
+                var top = At(s, 0, -under);
                 Cuboid(0, top + Vector3.down * (down / 2), Right * PostW, Vector3.up * down, Fwd(s) * PostW);
+                if (_j.Top == RailTop.Double) Cuboid(0, top, Right * (float)(2 * (_j.HalfTop - PipeR)), Vector3.up * 0.03f, Fwd(s) * PostW);
             }
 
             Vector3 Fwd(double s) => (At(s + 0.05, 0, 0) - At(s - 0.05, 0, 0)).normalized;
 
-            float RailR => (float)_j.HalfTop;
+            /// <summary>a flat steel bar: worn on top, paint on its sides, its end closed</summary>
+            void Bar(float half)
+            {
+                List<Vector3> l = Line(-half, 0), r = Line(half, 0);
+                var deep = Vector3.down * BarDeep;
+                int n = l.Count - 1;
+                for (int i = 0; i < n; i++)
+                {
+                    if ((l[i + 1] - l[i]).sqrMagnitude < 1e-8f) continue;
+                    Quad(i == 0 ? 0 : 1, l[i], l[i + 1], r[i + 1], r[i], Vector3.up); // no board slides on the bent end
+                    Quad(0, l[i], l[i + 1], l[i + 1] + deep, l[i] + deep, -Right);
+                    Quad(0, r[i], r[i + 1], r[i + 1] + deep, r[i] + deep, Right);
+                    Quad(0, l[i] + deep, l[i + 1] + deep, r[i + 1] + deep, r[i] + deep, Vector3.down);
+                }
+                Quad(0, l[n], r[n], r[n] + deep, l[n] + deep, Fwd(_j.PlanLength));
+            }
 
-            /// <summary>a round tube through `line`: paint below, worn bare steel over the top third</summary>
-            void Tube(List<Vector3> line)
+            /// <summary>a round tube of radius `r` through `line`: paint, worn to bare steel `worn` faces either side of its top</summary>
+            void Tube(List<Vector3> line, float r, int sides, int worn)
             {
                 var right = Right;
                 int start = _pos.Count;
@@ -129,38 +171,37 @@ namespace SnowboardAnywhere.Game.Props
                     var t = (b - a).normalized;
                     var up = Vector3.Cross(t, right).normalized;
                     if (up.y < 0) up = -up;
-                    for (int k = 0; k <= RailSides; k++)
+                    for (int k = 0; k <= sides; k++)
                     {
-                        double ang = 2 * Math.PI * k / RailSides;
+                        double ang = 2 * Math.PI * k / sides;
                         var n = right * (float)Math.Sin(ang) + up * (float)Math.Cos(ang);
-                        _pos.Add(line[i] + n * RailR); _nrm.Add(n);
+                        _pos.Add(line[i] + n * r); _nrm.Add(n);
                     }
                 }
-                int ring = RailSides + 1;
+                int ring = sides + 1;
                 for (int i = 0; i < line.Count - 1; i++)
-                    for (int k = 0; k < RailSides; k++)
+                    for (int k = 0; k < sides; k++)
                     {
                         int a = start + i * ring + k, b = a + 1, c = a + ring, d = c + 1;
-                        // the top third (the faces either side of straight up) is worn to steel
-                        bool top = k < 2 || k >= RailSides - 2;
+                        bool top = k < worn || k >= sides - worn;
                         var tris = _tris[top ? 1 : 0];
                         Wind(tris, a, c, b, _pos[a] + _nrm[a]);
                         Wind(tris, b, c, d, _pos[b] + _nrm[b]);
                     }
-                Cap(line[line.Count - 1], (line[line.Count - 1] - line[line.Count - 2]).normalized, right);
+                Cap(line[line.Count - 1], Fwd(_j.PlanLength), right, r, sides);
             }
 
-            void Cap(Vector3 c, Vector3 n, Vector3 right)
+            void Cap(Vector3 c, Vector3 n, Vector3 right, float r, int sides)
             {
                 var up = Vector3.Cross(n, right).normalized;
                 int center = Vert(c, n);
                 int first = _pos.Count;
-                for (int k = 0; k <= RailSides; k++)
+                for (int k = 0; k <= sides; k++)
                 {
-                    double ang = 2 * Math.PI * k / RailSides;
-                    Vert(c + (right * (float)Math.Sin(ang) + up * (float)Math.Cos(ang)) * RailR, n);
+                    double ang = 2 * Math.PI * k / sides;
+                    Vert(c + (right * (float)Math.Sin(ang) + up * (float)Math.Cos(ang)) * r, n);
                 }
-                for (int k = 0; k < RailSides; k++) Wind(_tris[1], center, first + k, first + k + 1, c + n);
+                for (int k = 0; k < sides; k++) Wind(_tris[0], center, first + k, first + k + 1, c + n);
             }
 
             public void Box()
@@ -186,18 +227,23 @@ namespace SnowboardAnywhere.Game.Props
                         Quad(0, At(s0, tSk, -Coping), At(s1, tSk, -Coping), At(s1, tSk, b1), At(s0, tSk, b0), outward);
                     }
                 }
-                // the end faces: the buried nose and the open tail, painted
+                // the end faces: the buried nose and the open tail, a panel in its frame
                 foreach (double s in new[] { 0.0, _j.PlanLength })
                 {
                     var outward = (s == 0 ? -1 : 1) * Fwd(s);
-                    double tOut = half + Coping, bottom = -(_j.StandAt(s) + Sink);
-                    Quad(0, At(s, -tOut, 0.005), At(s, tOut, 0.005), At(s, tOut, bottom), At(s, -tOut, bottom), outward);
+                    double tOut = half + 0.005, bottom = -(_j.StandAt(s) + Sink);
+                    Quad(0, At(s, -tOut, 0), At(s, tOut, 0), At(s, tOut, bottom), At(s, -tOut, bottom), outward);
+                    Cuboid(2, At(s, 0, 0.005 - Coping / 2), Right * (2 * (half + Coping)), Vector3.up * Coping, Fwd(s) * Coping);
+                    foreach (int side in new[] { -1, 1 }) Post(s, side * half, FrameW);
                 }
-                for (double s = 0.6; s < _j.PlanLength - 0.2; s += PostEvery)
-                {
-                    float down = (float)_j.StandAt(s) + Sink;
-                    Cuboid(2, At(s, 0, -Plate) + Vector3.down * (down / 2), Right * (2 * half - 0.05f), Vector3.up * down, Fwd(s) * PostW);
-                }
+                for (double s = PostEvery; s < _j.PlanLength - PostEvery / 2; s += PostEvery) Post(s, 0, 2 * half + FrameW);
+            }
+
+            /// <summary>the box's frame at `s`, `wide` across: a post, or a hoop right under the top that shows as a post each side</summary>
+            void Post(double s, double t, float wide)
+            {
+                float down = (float)_j.StandAt(s) + Sink;
+                Cuboid(2, At(s, t, -Plate) + Vector3.down * (down / 2), Right * wide, Vector3.up * down, Fwd(s) * FrameW);
             }
 
             int Vert(Vector3 p, Vector3 n) { _pos.Add(p); _nrm.Add(n); return _pos.Count - 1; }
