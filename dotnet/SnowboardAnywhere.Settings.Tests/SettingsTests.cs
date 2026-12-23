@@ -27,7 +27,7 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.v1Look", "dayClock", "grindSlow", "lineAssist", "yeti", "treeSnow" };
+            "outfit.v1Look", "dayClock", "snowTriggers", "grindSlow", "lineAssist", "yeti", "treeSnow" };
         /// <summary>TS rows Unity grows on purpose: Time of day keeps every TS hour and adds the day's presets (FEAT-535)</summary>
         static readonly string[] Grown = { "timeOfDay" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
@@ -485,6 +485,21 @@ namespace SnowboardAnywhere.Settings.Tests
             string groups((string group, (string action, string label)[] list)[] g) => JsonOut.arr(g.Select(x => JsonOut.arr(new[] { JsonOut.str(x.group), JsonOut.arr(x.list.Select(a => JsonOut.arr(new[] { JsonOut.str(a.action), JsonOut.str(a.label) }))) })));
             Assert.AreEqual(fx.GetProperty("keyGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.KEY_GROUPS).Replace(" ", ""));
             Assert.AreEqual(fx.GetProperty("padGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.PAD_GROUPS).Replace(" ", ""));
+        }
+
+        [Test]
+        public void TheRailKeysAreUnitysOwnUntilRebound()
+        {
+            var s = FromJson(Game.UI.Settings.Defaults().json);
+            Assert.AreEqual(("Digit1", "Digit3"), (s.keys("acrossLeft").Single(), s.keys("acrossRight").Single()), "a saved map from before them");
+            Assert.AreEqual((Game.UI.Settings.PAD.LT, Game.UI.Settings.PAD.RT), (s.padKeys("acrossLeft").Single(), s.padKeys("acrossRight").Single()));
+            Assert.IsFalse(s.json.Contains("across"), "not in TS's keys");
+            s.obj("keys")["acrossLeft"] = new List<object> { "KeyV" };
+            s.obj("padKeys")["acrossRight"] = new List<object>();
+            s = FromJson(s.json);
+            Assert.AreEqual("KeyV", s.keys("acrossLeft").Single(), "rebound and saved");
+            Assert.IsEmpty(s.padKeys("acrossRight"), "cleared stays cleared");
+            Assert.IsEmpty(s.keys("noSuchAction"));
         }
 
         [Test]

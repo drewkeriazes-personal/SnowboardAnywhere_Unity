@@ -43,6 +43,13 @@ namespace SnowboardAnywhere.Sim
         /// <summary>FEAT-133: eased steer while braking, and the brake's snow-cut edge angle</summary>
         public double BrakeMod, BrakePsi;
         public double Spin;
+        /// <summary>how fast he spins in the air (rad/s), as of the last step; and how his body goes ahead of the board</summary>
+        public double SpinRate;
+        public BodyLead BodyLead;
+        /// <summary>where his balance and the stick take his weight, for the drawn body</summary>
+        public BodyWeight BodyWeight;
+        /// <summary>how fast his weight moves in a press or a grind (its own range, 1/s), see <see cref="BalanceWeight"/></summary>
+        public double LeanRate;
         /// <summary>
         /// the spin's wind-up, -1 to 1 signed as the steer that coiled it on the snow: how far the steer may spin the
         /// rider in the air
@@ -126,6 +133,9 @@ namespace SnowboardAnywhere.Sim
         /// <summary>brake stance: -1 heelside, +1 toeside, 0 not braking</summary>
         public double BrakeSide;
         public double BrakeAcc, Scrape, Slip;
+        /// <summary>what L2 and R2 do on the snow in Realistic (<see cref="Swing"/>); it may change mid-ride</summary>
+        public SnowTriggers SnowTriggers;
+        public readonly SwingState Triggers = new SwingState();
         // ---- on foot (FEAT-067)
         public bool IsOnFoot;
         public StrapState StrapState = StrapState.None;
@@ -237,6 +247,8 @@ namespace SnowboardAnywhere.Sim
             LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide;
             PressBalance = -PressBalance; PressDir = -PressDir; PbDrift = -PbDrift; PressLock = -PressLock;
             _turn.TurnRound();
+            // his weight stays over the end it was over, now the other one
+            if (JumpMode == JumpMode.Real) { PbCorr = -PbCorr; LeanRate = -LeanRate; }
             if (Discipline == Discipline.Board) Switch = !Switch;
         }
 
@@ -249,7 +261,7 @@ namespace SnowboardAnywhere.Sim
         /// </summary>
         public void LeaveSnow(double lateFrom, bool loaded = false)
         {
-            OnGround = false; AirTime = 0; Spin = 0; Flip = 0; FlipRate = 0; TuckDir = 0;
+            OnGround = false; AirTime = 0; Spin = 0; SpinRate = 0; Flip = 0; FlipRate = 0; TuckDir = 0;
             LateFrom = lateFrom; FlipLoaded = loaded; LatePop.Left = 0; OffKicker = false;
         }
 
@@ -276,6 +288,9 @@ namespace SnowboardAnywhere.Sim
             Chop = 0; NoseSink = 0; ChopT = 0;
             _turn.Drop();
             DropGrind();
+            BodyWeight = default;
+            LeanRate = 0;
+            Triggers.Clear();
             EndSkate();
             Rng.seed(seed);
             SquareBoard();
@@ -346,6 +361,7 @@ namespace SnowboardAnywhere.Sim
         public void SquareBoard()
         {
             BoardYaw = TravelYaw = Heading;
+            Triggers.Square();
             BrakeAmt = 0; BrakeSide = 0; BrakeAcc = 0; BrakePsi = 0; BrakeMod = 0; Scrape = 0; Slip = 0; RockOn = false;
         }
 
@@ -369,7 +385,8 @@ namespace SnowboardAnywhere.Sim
             while (_accum >= Step)
             {
                 // BUG-054: one-footed the riding inputs are off: a weak steer and the skate key only
-                var input = OneFooted ? SkateInput(raw) : raw;
+                var input = Swing.Read(this, raw, _riding, Step);
+                if (OneFooted) input = SkateInput(raw);
                 _prev[0] = X; _prev[1] = Y; _prev[2] = Z; _prev[3] = Heading; _prev[4] = BoardYaw;
                 int fb = Pack.coarseFallbacks;
                 EaseSquat(Step, input.Squat && OnGround && !IsOnFoot);
@@ -379,9 +396,11 @@ namespace SnowboardAnywhere.Sim
                 if (PressLock != 0 && Geom2D.Sign(want) != PressLock) PressLock = 0;
                 // jump held in the air leaves W / S to the flips, but a load rides its lean through a short hop
                 LeanTarget = (OnGround || !input.JumpHeld || Loading) && PressLock == 0 ? want : 0;
-                Lean += (LeanTarget - Lean) * Math.Min(1, Step / LeanIn);
+                Lean = Butter.Weigh(this, Step);
                 Press.PressStep(this, Step, input);
                 StepOnce(Step, input);
+                BodyLead = BodyLead.Of(this, OnGround ? 0 : SpinRate);
+                BodyWeight = BodyWeight.Of(this);
                 Steps++;
                 if (Pack.coarseFallbacks != fb) OnCoarse();
                 _accum -= Step;
@@ -390,7 +409,7 @@ namespace SnowboardAnywhere.Sim
             }
         }
 
-        readonly Input _skateIn = new Input();
+        readonly Input _skateIn = new Input(), _riding = new Input();
         Input SkateInput(Input raw)
         {
             var s = _skateIn;

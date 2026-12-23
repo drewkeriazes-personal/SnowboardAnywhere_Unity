@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Game.DualSense
     /// landingShock), a buzz on a crash, a texture on rock or scree, bumps at speed (the board's vertical jolt), a press
     /// being balanced (a hum that beats faster and harder toward either end), a tick at each time-trial checkpoint, the
     /// Outrun monster's footfalls. Lightbar: the goggle lens colour, pulsing red as the monster closes, flashing green on a
-    /// time-trial best. Triggers: L2 (brake) resists harder the more the edge digs, R2 (tuck) clicks near the top.
+    /// time-trial best. Triggers: L2 (brake) resists harder the more the edge digs, R2 (tuck) clicks near the top;
+    /// where they swing the board, both stiffen where the dig starts.
     /// The ride feeds it Update each frame (Idle in menus, Stop at the end); rumble goes to the DualSense when it is live,
     /// else to `fallbackRumble` (the Input System's motors for any other pad).
     /// </summary>
@@ -39,6 +40,8 @@ namespace SnowboardAnywhere.Game.DualSense
         const double RailFrom = 0.1, RailLeft = 0.6, RailRight = 0.8;
         static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
         static readonly byte[] RIGHT_CLICK = DualSenseReports.TriggerWeapon(2, 4, 3), OFF = DualSenseReports.TriggerOff();
+        /// <summary>the triggers swing the board and dig: free to where the dig starts, four fifths of the pull, then stiff</summary>
+        static readonly byte[] DigFrom = DualSenseReports.TriggerFeedback(8, 5);
         static readonly byte[][] LEFT_FX = BuildLeft();
         static byte[][] BuildLeft() { var a = new byte[8][]; for (int i = 0; i < 8; i++) a[i] = DualSenseReports.TriggerFeedback(1, 1 + i); return a; }
 
@@ -54,7 +57,7 @@ namespace SnowboardAnywhere.Game.DualSense
 
         readonly List<Effect> pulses = new List<Effect>();
         double jolt, prevShock, prevCrash, vzPrev = double.NaN, bumpEnv, prevChop, pressPhase, flashT, t;
-        bool prevPressing;
+        bool prevPressing, prevSquared;
         double lastStrong = -1, lastWeak = -1;
         readonly byte[] rgb = new byte[3];
 
@@ -143,6 +146,10 @@ namespace SnowboardAnywhere.Game.DualSense
             }
             else if (prevPressing && r.Crashed <= 0) Pulse(0.08, 0.1, 0.35); // the board settles back flat
             prevPressing = onSnow && r.Pressing;
+            // the board stopping square across a rail: one tick
+            bool squared = f.riding && Grind.Squared(r);
+            if (squared && !prevSquared) Pulse(0.05, 0.35, 0.6);
+            prevSquared = squared;
             // on a rail: a buzz in the hand on the side the rider is tipping to, growing with the tip
             if (f.riding && r.Grinding)
             {
@@ -171,7 +178,7 @@ namespace SnowboardAnywhere.Game.DualSense
         }
 
         /// <summary>Session over.</summary>
-        public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0; prevPressing = false; prevChop = 0; }
+        public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0; prevPressing = prevSquared = false; prevChop = 0; }
 
         /// <summary>the rumble sent last (0..1) and where it went: the `-debug pad` overlay</summary>
         public double StrongNow { get; private set; }
@@ -216,6 +223,7 @@ namespace SnowboardAnywhere.Game.DualSense
             }
             // adaptive triggers: quantised so a report goes out only when the feel changes
             if (!triggers || !f.riding || r.IsOnFoot) pad.SetTriggers(OFF, OFF);
+            else if (Swing.On(r)) { var fx = r.SnowTriggers == SnowTriggers.Dig && !r.Grinding ? DigFrom : OFF; pad.SetTriggers(fx, fx); }
             else
             {
                 double dig = r.OnGround ? Math.Min(1, Math.Max(r.Scrape * 1.4, r.BrakeAmt * 0.35)) : 0;
