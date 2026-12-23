@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.Terrain;
 
@@ -10,14 +11,13 @@ namespace SnowboardAnywhere.Terrain.Tests
         const double Res = 32, Degree = Math.PI / 180;
 
         /// <summary>the horizon over an N x N ground given in metres from its middle</summary>
-        static float[] Bake(Func<double, double, double> ground, double azimuth, int width = N, int height = N)
+        static float[] Bake(Func<double, double, double> ground, double azimuth)
         {
-            var z = new float[width * height];
-            for (int row = 0; row < height; row++)
-                for (int col = 0; col < width; col++)
-                    z[row * width + col] = (float)ground((col - width / 2) * Res, (row - height / 2) * Res);
+            var z = new float[N * N];
+            for (int row = 0; row < N; row++)
+                for (int col = 0; col < N; col++) z[row * N + col] = (float)ground((col - N / 2) * Res, (row - N / 2) * Res);
             var horizon = new float[z.Length];
-            HorizonSweep.Bake(z, width, height, Res, Math.Sin(azimuth * Degree), Math.Cos(azimuth * Degree), horizon);
+            HorizonSweep.Bake(z, N, N, Res, Math.Sin(azimuth * Degree), Math.Cos(azimuth * Degree), horizon);
             return horizon;
         }
 
@@ -39,31 +39,61 @@ namespace SnowboardAnywhere.Terrain.Tests
             Assert.AreEqual(0, Away(-10 * Res), 1e-6, "the side facing the light");
         }
 
-        [Test]
-        public void MatchesAMarchTowardTheLightOnRoughGround(
-            [Values(0, 30, 90, 160, 180, 236.2, 270, 315)] double azimuth, [Values(false, true)] bool wide)
+        /// <summary>
+        /// Each cell's distance in degrees, sorted, from a march toward the light over the ground's own formula, on rough ground
+        /// 120 x 240 cells of 32 m (or 240 x 120). <paramref name="split"/> cuts the cells finer; the cells within
+        /// <paramref name="rim"/> of the border are left out.
+        /// </summary>
+        static double[] ErrorsAgainstAMarch(double azimuth, bool wide, int split, double rim)
         {
-            int width = wide ? 240 : 120, height = wide ? 120 : 240;
+            int width = (wide ? 240 : 120) * split, height = (wide ? 120 : 240) * split, skip = (int)(rim / Res) * split;
+            double res = Res / split, east = Math.Sin(azimuth * Degree), north = Math.Cos(azimuth * Degree);
+            double step = res / Math.Max(Math.Abs(east), Math.Abs(north));
+            double halfX = (width - 1) * res / 2, halfY = (height - 1) * res / 2;
             double Ground(double x, double y) => 300 * Math.Sin(x / 400) * Math.Cos(y / 550) + 90 * Math.Sin(x / 130 + y / 170);
-            var horizon = Bake(Ground, azimuth, width, height);
-            double east = Math.Sin(azimuth * Degree), north = Math.Cos(azimuth * Degree), worst = 0;
-            // the outermost cells are left out: the march has no ground to cross there, and the map is eased to level
-            for (int row = 4; row < height - 4; row += 3)
-                for (int col = 4; col < width - 4; col += 3)
+            var z = new float[width * height];
+            for (int row = 0; row < height; row++)
+                for (int col = 0; col < width; col++) z[row * width + col] = (float)Ground(col * res - halfX, row * res - halfY);
+            var horizon = new float[z.Length];
+            HorizonSweep.Bake(z, width, height, res, east, north, horizon);
+
+            var errors = new List<double>();
+            for (int row = skip; row < height - skip; row += 3)
+                for (int col = skip; col < width - skip; col += 3)
                 {
-                    double x = (col - width / 2) * Res, y = (row - height / 2) * Res, z = Ground(x, y), most = 0;
-                    double step = Res / Math.Max(Math.Abs(east), Math.Abs(north));
-                    for (double d = step; ; d += step)
-                    {
-                        double px = x + d * east, py = y + d * north;
-                        if (Math.Abs(px + Res / 2) > (width - 1) * Res / 2 + 1e-6
-                            || Math.Abs(py + Res / 2) > (height - 1) * Res / 2 + 1e-6) break;
-                        most = Math.Max(most, Math.Atan((Ground(px, py) - z) / d));
-                    }
-                    worst = Math.Max(worst, Math.Abs(horizon[row * width + col] - most));
+                    double x = col * res - halfX, y = row * res - halfY, most = 0;
+                    for (double d = step; Math.Abs(x + d * east) <= halfX + 1e-6 && Math.Abs(y + d * north) <= halfY + 1e-6; d += step)
+                        most = Math.Max(most, Math.Atan((Ground(x + d * east, y + d * north) - Ground(x, y)) / d));
+                    errors.Add(Math.Abs(horizon[row * width + col] - most) / Degree);
                 }
-            // along the grid a line passes through the cells and nothing is read between them
-            Assert.Less(worst / Degree, azimuth % 90 == 0 ? 0.001 : 1.5, "degrees from the march");
+            errors.Sort();
+            return errors.ToArray();
+        }
+
+        [Test]
+        public void MatchesAMarchTowardTheLightAlongTheGrid([Values(0, 90, 180, 270)] double azimuth, [Values(false, true)] bool wide)
+            => Assert.Less(ErrorsAgainstAMarch(azimuth, wide, 1, rim: 4 * Res)[^1], 0.001, "degrees, the worst cell");
+
+        /// <summary>
+        /// Off the grid the sweep reads between cells, so a lone cell on rough ground can be degrees out. A true reading error
+        /// shrinks with the cells; a wrong direction or a lost skyline does not. The rim is what the map fades out: there a march
+        /// and a sweep that end one cell apart see different last ridges, at any cell size.
+        /// </summary>
+        [Test]
+        public void MatchesAMarchAcrossTheGridAndCloserWithSmallerCells(
+            [Values(30, 45, 160, 236.2, 315)] double azimuth, [Values(false, true)] bool wide)
+        {
+            double Percentile95(int split)
+            {
+                var errors = ErrorsAgainstAMarch(azimuth, wide, split, HorizonMap.EdgeM);
+                double p95 = errors[errors.Length * 95 / 100];
+                TestContext.Out.WriteLine($"{Res / split} m: 95% within {p95:F2}, worst {errors[^1]:F2} degrees");
+                return p95;
+            }
+
+            double coarse = Percentile95(1), fine = Percentile95(2);
+            Assert.Less(coarse, 0.8, "degrees");
+            Assert.LessOrEqual(fine, coarse * 0.65 + 0.001, "half the cell, about half the error");
         }
 
         [Test]
