@@ -79,6 +79,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             // the riding follows snap when strapping back in
             _ridingFollows ??= new[] { leanF, rollF, yawLeadF, spinLeadF, edgeUpperF, edgeHipsF, hipZF, balF, tipF };
             foreach (var fl in _ridingFollows) fl.Snap(0);
+            balance.Reset();
             twist = 0; visLive = false;
             Lean.localPosition = Vector3.zero; Lean.localRotation = Quaternion.identity;
 

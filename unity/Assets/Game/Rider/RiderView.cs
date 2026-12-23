@@ -59,7 +59,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the lead / lag chain from the -lead knobs</summary>
         public void SetLead(LeadTune t)
         {
-            LeadUpper = t.Upper; LeadHips = t.Hips; BoardLag = t.Lag;
+            LeadUpper = t.Upper; LeadHips = t.Hips; BoardLag = t.Lag; balance.Share = t.Balance;
         }
         const float LEAD_BLEND = 0.2f, YAW_LEAD_CAP = 0.5f, HIP_YAW_SHARE = 0.5f, BODY_RESPONSE = 0.09f;
         /// <summary>
@@ -208,6 +208,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         void Draw(SimRider r, float dt, bool tuck, bool grab, bool seated)
         {
+            waist = Quaternion.identity;
             SetGear(r.Goofy, r.Discipline);
             LandingKick(r, !visLive);
             ShowBoard();
@@ -260,6 +261,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                 // the bones ease back from the ragdoll in Recover; the pose eases on from where it was before the crash
                 Tumble.Stop(Rig);
                 Blend.Clear();
+                balance.Reset();
                 ResetLanding();
                 CalmClothes();
             }
@@ -403,7 +405,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             // pitch: positive bends toward the face, and three.js +x tips +y toward the back, so pitches are negated. The
             // waist bend spreads over three spine bones.
             Rig[B.Hips].localRotation = Euler(-p.hipsRot.x, p.hipsRot.y, p.hipsRot.z, true);
-            Rig[B.Spine].localRotation = Euler(-p.torso.x * 0.4f, p.torso.y * 0.4f, p.torso.z * 0.4f);
+            Rig[B.Spine].localRotation = waist * Euler(-p.torso.x * 0.4f, p.torso.y * 0.4f, p.torso.z * 0.4f);
             Rig[B.Spine1].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
             Rig[B.Spine2].localRotation = Euler(-p.torso.x * 0.3f, p.torso.y * 0.3f, p.torso.z * 0.3f);
             Rig[B.Neck].localRotation = Euler(-p.head.x * 0.4f, p.head.y * 0.4f, p.head.z * 0.4f);
@@ -495,13 +497,15 @@ namespace SnowboardAnywhere.Game.RiderBody
             Vector3 ls = p.lShoulder, rs = p.rShoulder;
             float le = p.lElbow, re = p.rElbow;
             p.hipsY += Mathf.Sin(now * 2.1f) * 0.004f + knee.Step(dt); p.torso.x += Mathf.Sin(now * 1.3f) * 0.015f;
-            float hipZ = 0, knees = 0;
+            float hipX = -pv, hipZ = 0, knees = 0;
+            if (Board) BalanceShift(p, r, dt, free);
             RestArms(p, r, dt, free, tuck, grab);
-            if (Board) BalanceArms(r, dt, free);
+            if (Board) { BalanceArms(r, dt, free); BalanceReach(p); }
             if (Board && !seated)
             {
                 // BUG-047: the hips sit over the loaded end and never below the deck under them
-                hipZ = HipsAlong(r, dt, free);
+                hipX += balance.Now.Across;
+                hipZ = HipsAlong(r, dt, free) - balance.Now.Along;
                 float floor = HipFloor(hipZ);
                 p.hipsY = Mathf.Max(p.hipsY, floor);
                 // the knees soak up the mogul bumps, never through the deck (TS gives the skier's knees neither)
@@ -510,7 +514,7 @@ namespace SnowboardAnywhere.Game.RiderBody
             // a deep crouch is a squat: the hips sit back toward the heel edge as they drop
             float squat = Board && free ? Smooth(SQUAT_FROM, SQUAT_FULL, p.hipsY) : 0;
             var back = Rig[B.Hips].parent.InverseTransformDirection(Lean.rotation * Vector3.left) * (SQUAT_BACK * squat);
-            ApplyFK(p, -pv, hipZ, knees);
+            ApplyFK(p, hipX, hipZ, knees);
             Rig[B.Hips].localPosition += back;
             bool nearSnow = free && r.OnGround && Mathf.Abs(LeanAngle) > DEEP_FROM;
             // knees point where the pelvis faces (the toe edge, or a skier's tips), a snowboarder's bowed a little toward each
@@ -532,7 +536,7 @@ namespace SnowboardAnywhere.Game.RiderBody
                     float lift = Mathf.Max(snow, deckCheck ? DeckDeficit() : 0);
                     if (lift < 0.003f) break;
                     p.hipsY += lift;
-                    ApplyFK(p, -pv, hipZ);
+                    ApplyFK(p, hipX, hipZ);
                     Rig[B.Hips].localPosition += back;
                     if (press) PressLegs(r);
                     FootGap = RiderIK.PinFeet(Rig, lp, rp);
