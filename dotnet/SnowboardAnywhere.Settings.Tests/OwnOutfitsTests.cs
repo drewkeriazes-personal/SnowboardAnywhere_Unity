@@ -47,7 +47,8 @@ namespace SnowboardAnywhere.Settings.Tests
             s = Saved(s);
             Assert.That(Preset.get(s), Is.EqualTo("Neon 90s"));
             Assert.That(OwnOutfits.Wear(s, "Teal and black"), Is.True);
-            Assert.That((s.obj("outfit")["jacket"], s.obj("outfit")["head"], s.str("goggleLens")), Is.EqualTo(("#0f766e", "beanie", "blue")));
+            Assert.That((s.obj("outfit")["jacket"], s.obj("outfit")["head"], s.str("goggleLens")),
+                Is.EqualTo(("#0f766e", "beanie", "blue")));
             Assert.That(SettingsRows.ById("outfit.hands").get(s), Is.EqualTo("gloves"), "a piece it never picked is the default");
             Assert.That(s.obj("outfit")["model"], Is.EqualTo("original"), "the body is not part of an outfit");
             Assert.That(SettingsRows.ValueText(Preset, s, Preset.get(s)), Is.EqualTo("Teal and black"));
@@ -109,7 +110,8 @@ namespace SnowboardAnywhere.Settings.Tests
             for (int i = 0; i < OwnOutfits.Max; i++) Assert.That(OwnOutfits.Keep(s), Is.Not.Null);
             Assert.That(OwnOutfits.Keep(s), Is.Null);
             Assert.That(OwnOutfits.All(Saved(s)).Select(o => o.Name).ToList(), Is.Unique.And.Count.EqualTo(OwnOutfits.Max));
-            Assert.That(OwnOutfits.All(With("[" + string.Join(",", Enumerable.Repeat(Colours("\"Mine\""), 40)) + "]")), Has.Count.EqualTo(OwnOutfits.Max));
+            string forty = string.Join(",", Enumerable.Repeat(Colours("\"Mine\""), 40));
+            Assert.That(OwnOutfits.All(With($"[{forty}]")), Has.Count.EqualTo(OwnOutfits.Max));
         }
 
         [TestCase("7")]
