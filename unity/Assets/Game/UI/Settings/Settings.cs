@@ -61,10 +61,21 @@ namespace SnowboardAnywhere.Game.UI
             ["All black"] = Outfit("#15171c", "#0f1114", "#0a0a0a", "#2a2a2a", "#111111"),
             ["Neon 90s"] = Outfit("#d6ff00", "#ff2d95", "#00e5ff", "#ff6a00", "#d6ff00"),
             ["Powder blue"] = Outfit("#7dd3fc", "#1e3a8a", "#f8fafc", "#0ea5e9", "#1e3a8a"),
-            ["Forest"] = Outfit("#2f6b3a", "#3b2f2f", "#d9b08c", "#8b5a2b", "#3b2f2f"),
+            ["Forest"] = Outfit("#2f6b3a", "#3b2f2f", "#20382a", "#8b5a2b", "#3b2f2f"),
             ["Safety orange"] = Outfit("#ff7a00", "#111827", "#ffffff", "#111827", "#ff7a00"),
             ["Snow day"] = Outfit("#eef1f4", "#b8a27a", "#1a1a1a", "#2b2b2b", "#1a1a1a"),
         };
+        /// <summary>the helmet Forest came with before, a tan that read as a bare head</summary>
+        const string OldForestHelmet = "#d9b08c";
+
+        /// <summary>a saved Forest gets Forest's helmet; any other outfit in that tan keeps it, as the player's own pick</summary>
+        static void MigrateForest(Dictionary<string, object> outfit)
+        {
+            var forest = OUTFIT_PRESETS["Forest"];
+            if (forest.All(kv => outfit.TryGetValue(kv.Key, out var v)
+                && v as string == (kv.Key == "helmet" ? OldForestHelmet : kv.Value))) outfit["helmet"] = forest["helmet"];
+        }
+
         /// <summary>
         /// the preset <paramref name="outfit"/> is, matched on the preset's own colours (an outfit carries more, its model
         /// among them), else Classic red: the name a saved menu take wears (TS devSaves.saveTake)
@@ -228,6 +239,7 @@ namespace SnowboardAnywhere.Game.UI
                 if (note != null) o["keysNote"] = note; else o.Remove("keysNote"); // undefined: JSON.stringify leaves it out
                 o["padKeys"] = padKeys;
                 o["outfit"] = Merge(Defaults().obj("outfit"), raw, "outfit");
+                MigrateForest(s.obj("outfit"));
                 o["outrun"] = Merge(Defaults().obj("outrun"), raw, "outrun");
                 return s;
             }

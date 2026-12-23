@@ -487,6 +487,31 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.AreEqual(fx.GetProperty("padGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.PAD_GROUPS).Replace(" ", ""));
         }
 
+        /// <summary>no preset's helmet reads as the rider's skin (RiderRig's skin material), and the crowd wears the same Forest</summary>
+        [Test]
+        public void NoHelmetLooksLikeSkin()
+        {
+            const string skin = "#d9b08c";
+            static int[] Rgb(string hex) => new[] { 1, 3, 5 }.Select(i => Convert.ToInt32(hex.Substring(i, 2), 16)).ToArray();
+            foreach (var p in Game.UI.Settings.OUTFIT_PRESETS)
+            {
+                double off = Math.Sqrt(Rgb(p.Value["helmet"]).Zip(Rgb(skin), (a, b) => (double)(a - b) * (a - b)).Sum());
+                Assert.That(off, Is.GreaterThan(80), p.Key);
+            }
+        }
+
+        [Test]
+        public void ASavedForestGetsItsNewHelmetAndStaysForest()
+        {
+            const string old = "\"jacket\":\"#2f6b3a\",\"pants\":\"#3b2f2f\",\"helmet\":\"#d9b08c\",\"board\":\"#8b5a2b\"";
+            var forest = FromJson($"{{\"v\":1,\"outfit\":{{{old},\"gloves\":\"#3b2f2f\",\"model\":\"v3\"}}}}");
+            Assert.AreEqual("Forest", SettingsRows.ById("outfit.preset").get(forest));
+            Assert.AreEqual(Game.UI.Settings.OUTFIT_PRESETS["Forest"]["helmet"], forest.obj("outfit")["helmet"]);
+            Assert.AreEqual("v3", forest.obj("outfit")["model"], "the rest of the outfit is kept");
+            var own = FromJson($"{{\"v\":1,\"outfit\":{{{old},\"gloves\":\"#ffffff\"}}}}");
+            Assert.AreEqual("#d9b08c", own.obj("outfit")["helmet"], "an outfit of your own keeps the tan you picked");
+        }
+
         [Test]
         public void ATakeWearsItsOutfitsPresetName()
         {

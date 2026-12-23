@@ -59,14 +59,14 @@ namespace SnowboardAnywhere.Game.People
         readonly ColliderFeed feed;
         readonly double[] maskTmp = new double[4];
 
-        /// <summary>TS ui/Settings.ts OUTFIT_PRESETS, in their order</summary>
+        /// <summary>Settings.OUTFIT_PRESETS as TS has them, in their order (no Snow day)</summary>
         public static readonly Outfit[] OUTFITS =
         {
             new Outfit { name = "Classic red", jacket = "#ef4444", pants = "#1f2937", helmet = "#111111", board = "#1d4ed8", gloves = "#111111" },
             new Outfit { name = "All black", jacket = "#15171c", pants = "#0f1114", helmet = "#0a0a0a", board = "#2a2a2a", gloves = "#111111" },
             new Outfit { name = "Neon 90s", jacket = "#d6ff00", pants = "#ff2d95", helmet = "#00e5ff", board = "#ff6a00", gloves = "#d6ff00" },
             new Outfit { name = "Powder blue", jacket = "#7dd3fc", pants = "#1e3a8a", helmet = "#f8fafc", board = "#0ea5e9", gloves = "#1e3a8a" },
-            new Outfit { name = "Forest", jacket = "#2f6b3a", pants = "#3b2f2f", helmet = "#d9b08c", board = "#8b5a2b", gloves = "#3b2f2f" },
+            new Outfit { name = "Forest", jacket = "#2f6b3a", pants = "#3b2f2f", helmet = "#20382a", board = "#8b5a2b", gloves = "#3b2f2f" },
             new Outfit { name = "Safety orange", jacket = "#ff7a00", pants = "#111827", helmet = "#ffffff", board = "#111827", gloves = "#ff7a00" },
         };
 
