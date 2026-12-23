@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Game.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -112,6 +113,7 @@ namespace SnowboardAnywhere.Game.App
             yield return Shot("settings-wheel-over-the-ride");
             app.SettingsScreen.Colours.Cancel();
             app.SettingsScreen.Close();
+            yield return Lenses(app);
             app.Pause.Hide();
             yield return new WaitForSecondsRealtime(1);
             yield return Shot("ride-after");
@@ -146,6 +148,30 @@ namespace SnowboardAnywhere.Game.App
             }
             app.Settings["uiScale"] = 1.0;
             screen.onChange("uiScale");
+        }
+
+        /// <summary>the rider's face on the snow, two bodies in two lenses each: paused, so the camera stays where it is put</summary>
+        IEnumerator Lenses(App app)
+        {
+            var cam = Camera.main.transform;
+            var (at, turn) = (cam.position, cam.rotation);
+            app.Pause.el.style.display = DisplayStyle.None;
+            foreach (string model in new[] { "original", "v4" })
+                foreach (string lens in new[] { "rose", "blue" })
+                {
+                    app.Settings.obj("outfit")["model"] = model;
+                    app.Settings["goggleLens"] = lens;
+                    app.SettingChanged("goggleLens");
+                    yield return null;
+                    var rider = app.Scene.PlayerView;
+                    var head = rider.Rig[RiderRig.B.Head];
+                    var eye = head.position + rider.Group.TransformDirection(new Vector3(0.45f, 0.12f, 1.1f));
+                    cam.SetPositionAndRotation(eye, Quaternion.LookRotation(head.position + Vector3.up * 0.08f - eye));
+                    yield return new WaitForSecondsRealtime(0.5f);
+                    yield return Shot($"snow-{model}-{lens}");
+                }
+            cam.SetPositionAndRotation(at, turn);
+            app.Pause.el.style.display = DisplayStyle.Flex;
         }
 
         /// <summary>the yeti's face and mug, the room's camera put before him for a frame</summary>

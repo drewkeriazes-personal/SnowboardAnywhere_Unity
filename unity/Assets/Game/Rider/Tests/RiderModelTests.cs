@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SnowboardAnywhere.Game.Lens;
 using SnowboardAnywhere.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -226,8 +227,8 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Assert.Greater(Worn(M.Pants, "_BaseColor").linear.r, RiderKit.Darkest * 0.95f, "black pants keep room for their folds");
             Assert.Less(Worn(M.Helmet, "_BaseColor").linear.r, RiderKit.Lightest * 1.05f, "a white helmet does not burn out");
             foreach (var slot in new[] { M.Jacket, M.Pants, M.Helmet }) Same("#4060a0", Worn(slot, "_SpecColor"), $"the gloves' colour as {slot}'s accent");
-            view.SetLens(0x2080c0);
-            Same("#2080c0", Worn(M.Goggles, "_BaseColor"), "the lens");
+            view.SetLens("blue");
+            Same("#2f7bff", Worn(M.Goggles, "_BaseColor"), "the lens");
             view.SetLook(RiderLook.Default);
             view.SetLook(RiderLook.Default.WithModel(RiderModel.V4));
             Same("#808000", Worn(M.Jacket, "_BaseColor"), "the outfit on a rebuilt rig");
@@ -238,10 +239,12 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
         public void TheLensStaysThroughEveryChangeOfGear()
         {
             var view = View(RiderLook.Default);
-            view.SetLens(0x2080c0);
-            var want = RiderKit.Worn(new Color32(0x20, 0x80, 0xc0, 255));
+            string worn = "blue";
+            view.SetLens(worn);
             void Lens(string after)
             {
+                int rgb = Lenses.Swatch(worn);
+                Color want = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
                 foreach (var r in view.Rig.body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 {
                     if (r.sharedMesh.subMeshCount <= (int)M.Goggles || r.sharedMesh.GetTriangles((int)M.Goggles).Length == 0) continue;
@@ -257,9 +260,30 @@ namespace SnowboardAnywhere.Game.RiderBody.Tests
             Lens("a beanie and a balaclava");
             view.SetLook(new RiderLook(HeadPiece.Beanie, HandPiece.Gloves, model: RiderModel.V4, face: FacePiece.Custom, faceColour: 0x112233));
             Lens("the balaclava's colour");
-            view.SetLens(0xd6457a);
-            want = RiderKit.Worn(new Color32(0xd6, 0x45, 0x7a, 255));
+            view.SetLens(worn = "yellow");
             Lens("another lens");
+        }
+
+        [Test]
+        public void EveryBodyWearsTheLens([Values] RiderModel model)
+        {
+            var v = View(RiderLook.Default);
+            var seen = new HashSet<Color>();
+            string slot = model == RiderModel.Original ? "goggles" : "goggles kit"; // the textured body's own material over it
+            foreach (string lens in Lenses.Specs.Keys.Where(l => l != "off"))
+            {
+                v.SetLens(lens);
+                v.SetLook(RiderLook.Default); // a new body keeps the lens worn
+                v.SetLook(RiderLook.Default.WithModel(model));
+                var goggles = v.Group.GetComponentsInChildren<SkinnedMeshRenderer>(true).SelectMany(r => r.sharedMaterials)
+                    .Where(m => m != null && m.name == slot).Distinct().Single();
+                int rgb = Lenses.Swatch(lens);
+                var want = (Color)new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+                Assert.AreEqual(want, goggles.GetColor("_BaseColor"), lens);
+                Assert.AreEqual(Lenses.Finish(lens), (goggles.GetFloat("_Metallic"), goggles.GetFloat("_Smoothness")), lens);
+                seen.Add(want);
+            }
+            Assert.AreEqual(Lenses.Specs.Count - 1, seen.Count, "each lens its own colour");
         }
 
         [Test]

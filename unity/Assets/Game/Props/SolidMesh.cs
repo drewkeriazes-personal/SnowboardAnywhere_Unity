@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -82,6 +83,26 @@ namespace SnowboardAnywhere.Game.Props
             int c = Vert(b, axis, uv);
             for (int i = 0; i <= sides; i++) Vert(_pos[o + 2 * i + 1], axis, uv);
             for (int i = 0; i < sides; i++) _tri.AddRange(new[] { c, c + 1 + i, c + 2 + i });
+        }
+
+        /// <summary>
+        /// a smooth curved sheet: `at` gives its points, u 0..1 to the right and v 0..1 up as seen from its face. It is read a
+        /// little past u's ends for the shading there, so a closed ring meets itself without a seam
+        /// </summary>
+        public void Patch(int across, int up, Func<float, float, Vector3> at, Vector2 uv)
+        {
+            const float Step = 0.004f;
+            int o = _pos.Count;
+            for (int j = 0; j <= up; j++)
+                for (int i = 0; i <= across; i++)
+                {
+                    float u = i / (float)across, v = j / (float)up, inner = Mathf.Clamp(v, 0.02f, 0.98f); // a pole has no slope across
+                    var n = Vector3.Cross(at(u, inner + Step) - at(u, inner - Step), at(u + Step, inner) - at(u - Step, inner));
+                    Vert(at(u, v), n.normalized, uv);
+                    if (i == across || j == up) continue;
+                    int k = o + j * (across + 1) + i;
+                    _tri.AddRange(new[] { k, k + across + 1, k + across + 2, k, k + across + 2, k + 1 });
+                }
         }
 
         int Vert(Vector3 p, Vector3 n, Vector2 uv) { _pos.Add(p); _nrm.Add(n); _uv.Add(uv); return _pos.Count - 1; }

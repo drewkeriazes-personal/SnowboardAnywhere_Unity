@@ -553,6 +553,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
             else TreeFade.Off();
             DayFrame(view, dt);
+            _view.SetLens(WornLens); // every frame: Auto changes with the weather and the hour, and -lens from the console
             // FEAT-330: the light under the canopy where the viewer is
             Sky.Light.SetCanopy(Trees.Canopy);
             Sky.Apply();

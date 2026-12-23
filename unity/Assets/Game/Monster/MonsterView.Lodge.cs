@@ -14,8 +14,8 @@ namespace SnowboardAnywhere.Game.Monster
     public sealed partial class MonsterView
     {
         /// <summary>
-        /// where the mug goes, in the palm of his right hand: its middle at the origin, its rim up +y, its handle on its -x
-        /// side. His fist closes round one about 0.17 m across and 0.24 m high
+        /// where the mug goes, beside his right fist: its middle at the origin, its rim up +y, and its handle, which he holds,
+        /// 0.245 m out on -x. It suits one about 0.3 m across and 0.34 m high to the rim
         /// </summary>
         public Transform MugHand { get; }
 
@@ -23,7 +23,7 @@ namespace SnowboardAnywhere.Game.Monster
         {
             var t = new GameObject("mug hand").transform;
             t.SetParent(this[MB.RHand], false);
-            t.localPosition = V(-0.135f, -0.29f, -0.045f);
+            t.localPosition = V(-0.325f, -0.20f, -0.045f);
             t.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.forward);
             return t;
         }
@@ -42,7 +42,7 @@ namespace SnowboardAnywhere.Game.Monster
             face.Set(YetiLook.Content, 0, Vector3.one, dt);
             if (pose == LodgePose.Seated) Sit(seatHeight, sip, breath, look);
             else Lean(sip, breath, look);
-            Curl(MB.RHand, 0.42f, 0.80f, 0.55f);
+            Curl(MB.RHand, 1.05f, 1.25f, 0.75f);
             Curl(MB.LHand, pose == LodgePose.Seated ? 0.35f : 0.5f, 0.45f, 0);
             Finish(dt, false);
         }
@@ -65,7 +65,7 @@ namespace SnowboardAnywhere.Game.Monster
                     0.05f * (1 - sip)));
             Foot(MB.LFoot, new Vector3(-0.50f, ANKLE, -0.98f), new Vector3(-0.64f, 2, -1), 0.25f);
             Foot(MB.RFoot, new Vector3(0.50f, ANKLE, -0.86f), new Vector3(0.64f, 2, -1), -0.25f);
-            var mug = Vector3.Lerp(new Vector3(0.44f, seat + 1.05f, -0.86f), new Vector3(0.30f, seat + 1.36f, -0.42f), sip);
+            var mug = Vector3.Lerp(new Vector3(0.46f, seat + 0.86f, -0.98f), new Vector3(0.24f, seat + 1.30f, -0.16f), sip);
             Mug(mug, new Vector3(2.2f, -1.6f, 0.6f), sip);
             lHand = Limb(MB.LArm, MB.LFore, MB.LHand, Local(-0.52f, seat + 0.42f, -0.62f), LocalDir(-2.2f, 0.2f, 1));
         }
@@ -78,7 +78,7 @@ namespace SnowboardAnywhere.Game.Monster
                     -0.05f * (1 - sip)));
             Foot(MB.LFoot, new Vector3(-0.30f, ANKLE, -0.42f), new Vector3(-0.42f, 0, -2), 0.2f);
             Foot(MB.RFoot, new Vector3(0.24f, ANKLE, -0.10f), new Vector3(0.34f, 0, -2), -0.2f);
-            var mug = Vector3.Lerp(new Vector3(0.52f, 2.10f, -0.74f), new Vector3(0.307f, 2.752f, -0.635f), sip);
+            var mug = Vector3.Lerp(new Vector3(0.54f, 1.95f, -0.80f), new Vector3(0.24f, 2.71f, -0.39f), sip);
             Mug(mug, new Vector3(2.4f, -1.6f, 0.5f), sip);
             lHand = Limb(MB.LArm, MB.LFore, MB.LHand, Local(-0.60f, 1.62f, -0.36f), LocalDir(-2.4f, 0.2f, 1.4f));
         }
@@ -92,12 +92,15 @@ namespace SnowboardAnywhere.Game.Monster
             if (left) lFoot = p; else rFoot = p;
         }
 
-        /// <summary>the right hand to `to`, its fingers across him and its thumb's side up, so the mug stands level</summary>
+        /// <summary>
+        /// the right hand to `to`, its thumb up so the mug stands level, and its fingers toward you, so the mug is beside the
+        /// fist and not behind it; a sip tips them up
+        /// </summary>
         void Mug(Vector3 to, Vector3 elbow, float sip)
         {
             rHand = Limb(MB.RArm, MB.RFore, MB.RHand, Local(to.x, to.y, to.z), LocalDir(elbow.x, elbow.y, elbow.z));
-            var back = -LocalDir(-0.62f, 0.05f, -0.78f);
-            this[MB.RHand].rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(LocalDir(0, 1, 0.15f + 0.65f * sip), back), back);
+            var back = -LocalDir(0.2f + 0.1f * sip, 0.05f + 0.5f * sip, -0.98f);
+            this[MB.RHand].rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(LocalDir(0, 1, 0), back), back);
         }
     }
 }

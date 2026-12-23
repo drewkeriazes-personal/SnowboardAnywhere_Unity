@@ -208,10 +208,10 @@ def seated(seat=.42, sip=0.0):
     for s, lat in (("L", -.40), ("R", .40)):
         limb(r, s, False, (lat * 1.25, ANKLE, -.86 - (.12 if s == "L" else 0)), (lat * 1.6, 2, -1))
         r.set_world(s + "Foot", ry(-.25 * np.sign(lat)))
-    limb(r, "R", True, np.array([.44, seat + 1.05, -.86]) * (1 - sip) + np.array([.30, seat + 1.36, -.42]) * sip, (2.2, -1.6, .6))
-    hold(r, "R", (-.62, .05, -.78), (0, 1, .15 + .65 * sip))
+    limb(r, "R", True, np.array([.46, seat + .86, -.98]) * (1 - sip) + np.array([0.24, seat + 1.3, -0.16]) * sip, (2.2, -1.6, .6))
+    hold(r, "R", GRIP + LIFT * sip, (0, 1, 0))
     limb(r, "L", True, (-.52, seat + .42, -.62), (-2.2, .2, 1.0))
-    fingers(r, "R", .42, .80, .55)
+    fingers(r, "R", *FIST)
     fingers(r, "L", .35, .45)
     face(r, "content", 0)
     return r.solve()
@@ -224,10 +224,10 @@ def leaning(sip=0.0):
     for s, lat, z in (("L", -.30, -.42), ("R", .24, -.10)):
         limb(r, s, False, (lat, ANKLE, z), (lat * 1.4, 0, -2))
         r.set_world(s + "Foot", ry(-.2 * np.sign(lat)))
-    limb(r, "R", True, np.array([.52, 2.10, -.74]) * (1 - sip) + np.array([.307, 2.752, -.635]) * sip, (2.4, -1.6, .5))
-    hold(r, "R", (-.62, .05, -.78), (0, 1, .15 + .65 * sip))
+    limb(r, "R", True, np.array([.54, 1.95, -.80]) * (1 - sip) + np.array([0.24, 2.71, -0.39]) * sip, (2.4, -1.6, .5))
+    hold(r, "R", GRIP + LIFT * sip, (0, 1, 0))
     limb(r, "L", True, (-.60, 1.62, -.36), (-2.4, .2, 1.4))
-    fingers(r, "R", .42, .80, .55)
+    fingers(r, "R", *FIST)
     fingers(r, "L", .5, .5)
     face(r, "content", 0)
     return r.solve()
@@ -240,7 +240,11 @@ def mug(r):
     return TO_BLENDER @ c[:3], TO_BLENDER @ -m[:3, 2]
 
 
-MUG = (.135, -.290, -.045)  # in the hand's frame: toward the palm, down the fingers, toward the thumb
+# round a mug's handle his fingers point at you and his palm in, so the mug is beside his fist, not behind it; a sip tips them up
+GRIP, LIFT = np.array([.2, .05, -.98]), np.array([.1, .5, 0])
+FIST = (1.05, 1.25, .75)
+# its middle, a handle away from the fist, in the hand's frame: toward the palm, down the fingers, toward the thumb
+MUG = (.325, -.200, -.045)
 POSES = {"chase": chase, "chase2": lambda: chase(.62), "stand": stand, "eat": eat, "eatwide": lambda: eat(.8), "seated": seated,
          "sip": lambda: seated(sip=1.0), "leaning": leaning,
          "roar": lambda: roar(.65), "roar_low": lambda: roar(.34),

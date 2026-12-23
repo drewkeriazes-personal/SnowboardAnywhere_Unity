@@ -21,7 +21,8 @@ half RiderKitSurface(float2 uv, inout SurfaceData s)
     half4 mask = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, uv);
     half4 tile = SAMPLE_TEXTURE2D(_DetailNormalMap, sampler_DetailNormalMap, uv * _DetailAlbedoMap_ST.x) * 2 - 1;
     s.albedo = cloth.rgb + cloth.a * lerp(_BaseColor.rgb, _SpecColor.rgb, mask.a);
-    s.smoothness = mask.g;
+    // the lens is the one slot with any metal: it shines as RiderView.SetLens says, everything else as its mask
+    s.smoothness = lerp(mask.g, _Smoothness, saturate(cloth.a) * step(0.01, _Metallic));
     s.metallic = _Metallic * cloth.a; // the lens; the goggles' frame is not
     half kind = mask.b * 2 - 1;
     half2 n = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv)).xy;
