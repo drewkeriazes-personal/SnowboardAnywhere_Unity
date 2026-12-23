@@ -71,8 +71,8 @@ def skull(q, muzzle):
     d = union(.045, d, capsule(q, (0, -.345, 3.262), (.095, -.335, 3.292), .046, .050),
               capsule(q, (.095, -.335, 3.292), (.200, -.215, 3.240), .050, .030))      # the brow's shelf
     # eye sockets: a hollow the lids fill, its opening a little narrower than they are
-    d = smax(d, -(np.linalg.norm(q - Y.EYE, axis=1) - .0445), .004)
-    d = smax(d, -capsule(q, Y.EYE, Y.EYE + (.003, -.09, 0), .031, .038), .010)
+    d = smax(d, -(np.linalg.norm(q - Y.EYE, axis=1) - .0434), .004)
+    d = smax(d, -capsule(q, Y.EYE, Y.EYE + (.003, -.09, 0), .030, .038), .018)
     d = union(.035, d, capsule(q, (0, -.335, 3.225), (0, -.425, 3.115), .030, .048),   # nose
               ellipsoid(q, (.050, -.425, 3.088), (.047, .048, .037)))
     d = smax(d, -ellipsoid(q, (.036, -.475, 3.078), (.021, .034, .016)), .012)

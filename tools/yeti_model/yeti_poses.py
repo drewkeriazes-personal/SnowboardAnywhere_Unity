@@ -115,8 +115,8 @@ class Rig:
 # brow (in, up, forward m), its tilt (inner end down), upper lid shut, lower lid shut (rad), upper lip (up, forward),
 # corners (out, up), lower lip down, jaw (rad, added)
 FACES = {
-    "rest": dict(brow=(0, 0, 0), tilt=.05, up=.22, low=.03, lip=(0, 0), corner=(0, 0), lower=0, jaw=-.07),
-    "snarl": dict(brow=(.010, -.016, .010), tilt=.30, up=.0, low=.18, lip=(.004, 0), corner=(0, 0), lower=0, jaw=0),
+    "rest": dict(brow=(0, 0, 0), tilt=.05, up=.20, low=.02, lip=(0, 0), corner=(0, 0), lower=0, jaw=-.07),
+    "snarl": dict(brow=(.018, -.031, .014), tilt=.52, up=.12, low=.30, lip=(.004, 0), corner=(0, 0), lower=0, jaw=0),
     "content": dict(brow=(-.004, .014, 0), tilt=-.20, up=.27, low=.20, lip=(.002, 0), corner=(.012, .026), lower=0, jaw=-.075),
 }
 

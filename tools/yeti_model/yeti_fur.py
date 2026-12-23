@@ -101,14 +101,14 @@ def head_hair(p, n, bare=None):
     length = .11 + .13 * top * smoothstep(.20, .02, ax) + .11 * cheek + .10 * beard + .07 * smoothstep(.0, .2, y)
     edge = smoothstep(.15, .75, grown)
     brow = smoothstep(3.40, 3.33, z) * smoothstep(3.27, 3.31, z) * smoothstep(-.18, -.26, y)
-    length = _mix(length, .07, brow) * (.40 + .60 * edge)
+    length = _mix(length, .085, brow) * (.40 + .60 * edge)
     lift = .26 + .30 * top * smoothstep(.16, .03, ax) + .12 * cheek
     grey = _mix(np.full(m, .47), RUFF, np.maximum(cheek, beard * .7))
     grey = _mix(grey, .30, top * smoothstep(.10, .03, ax) * .7)
-    grey = _mix(grey, .26, brow)
+    grey = _mix(grey, .38, brow)
     snow = np.maximum(smoothstep(3.32, 3.50, z), .6 * brow) + .35 * beard
     under = .030 * edge
-    length = np.where(grown < .25, 0, length)
+    length = np.where(grown < .45, 0, length)
     return Hair(length, comb, lift, grey, np.minimum(snow, 1), np.ones(m, int), under)
 
 
@@ -130,7 +130,7 @@ def foot_hair(q, n):
 
 
 def lock_width(length):
-    return np.clip(.31 * length, .034, .098)
+    return np.clip(.31 * length, .020, .098)
 
 
 # ---- placing the locks ----

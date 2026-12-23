@@ -3,7 +3,7 @@
 Blender's frame: metres, x to his left, -y to his front, z up. The 18 body bones and their offsets are MonsterView's
 (unity/Assets/Game/Monster/MonsterView.cs), so his size, reach and stride are the game's. The arms are modelled lifted
 ARMS_OUT from hanging: between the eat's low hands and the chase's raised ones, so neither tears the shoulder. The game
-rebinds every bone by name (YetiModel.cs), so only the joints' places matter here.
+rebinds every bone by name (YetiBody.cs), so only the joints' places matter here.
 """
 import numpy as np
 
@@ -95,7 +95,7 @@ def body_weights(p):
     trunk = {"Hips": 1 - a, "Spine": a * (1 - b), "Chest": b * (1 - c), "Neck": c}
     s, arm, legs = along_arm(p), arm_share(p), leg_share(p)
     out = {k: v * (1 - arm) * (1 - legs) for k, v in trunk.items()}
-    up = smoothstep(0.02, 0.40, s)  # the shoulder's helper bone takes half the turn (YetiFace.cs)
+    up = smoothstep(0.02, 0.40, s)  # the shoulder's helper bone takes half the turn (YetiBody.cs)
     fore, hand = smoothstep(0.86, 1.10, s), smoothstep(1.80, 1.94, s)
     shin, foot = smoothstep(1.04, 0.76, z), smoothstep(0.16, 0.02, z)
     for side, on in (("L", x >= 0), ("R", x < 0)):

@@ -20,6 +20,7 @@ import json
 import os
 import sys
 import time
+from types import SimpleNamespace
 
 import bpy
 import numpy as np
@@ -162,7 +163,7 @@ def hide(part, p, ao):
     gape = part.bag == "Open"
     muzzle = smoothstep(.16, .06, np.hypot(a, z - 3.05)) * front
     rgb = F._mix(rgb, np.array([.165, .168, .185]), muzzle * .7)
-    rgb = F._mix(rgb, SLATE_DARK, smoothstep(.075, .035, np.hypot(a - Y.EYE[0], (z - Y.EYE[2]) * 1.2)) * front * .8)
+    rgb = F._mix(rgb, SLATE_DARK, smoothstep(.085, .035, np.hypot(a - Y.EYE[0], (z - Y.EYE[2]) * 1.2)) * front * LID_DARK)
     lip = smoothstep(.030, .018, M.lips(p)) if gape else smoothstep(.040, .022, np.abs(z - Y.mouth_z(np.minimum(a, .18)))) * smoothstep(.19, .16, a) * front
     if gape:
         inside = smoothstep(.016, .004, M.cavity(p)) * smoothstep(.0, .012, M.lips(p) - .004)
@@ -435,6 +436,7 @@ def stick(a, b, r, sides, rings, blunt=.15):
 
 
 EYE_R = .0405
+LID_DARK = .35  # how far the hide round the eyes goes to the dark slate
 
 
 def plain(bag, mirror, v, n, rgb, smooth, relief, w, f, ao=None, region=1):
@@ -442,6 +444,12 @@ def plain(bag, mirror, v, n, rgb, smooth, relief, w, f, ao=None, region=1):
     rgb = np.broadcast_to(rgb, (k, 3))
     bag.both(mirror, "Skin", v, n, colour(rgb, np.ones(k) if ao is None else ao), v[:, [0, 2]] / .16,
              np.column_stack([np.broadcast_to(smooth, k), np.full(k, relief)]), np.column_stack([np.zeros(k), np.full(k, float(region))]), w, f)
+
+
+def lid_colour(p, e):
+    """a lid's hide at life size, `e` the way up it from its edge: the face's own round the eye, and a dark rim at the edge"""
+    rgb, _ = hide(SimpleNamespace(name="head", bag="Closed"), np.column_stack([p[:, 0], np.full(len(p), -.30), p[:, 2]]), None)
+    return F._mix(rgb, SLATE_DARK * .6, np.exp(-(e / .05) ** 2))
 
 
 def add_eyes(bag, lod):
@@ -475,16 +483,21 @@ def add_eyes(bag, lod):
         s = np.linspace(-1, 1, sides + 1)
         E_, S_ = np.meshgrid(e, s, indexing="ij")
         yaw = S_ * np.radians(80)
-        edge = np.radians(24 if up > 0 else 26) * (1 - .55 * S_ ** 2) - np.radians(5) * S_ * up
+        edge = np.radians(30 if up > 0 else 22) * np.maximum(1 - (S_ / .86) ** 2, -.12) - np.radians(4) * S_ * up  # an almond once turned
         pitch = edge + E_ * np.radians(95)
         thick = 1.060 + .035 * np.exp(-(E_ / .10) ** 2)
         d = np.stack([np.sin(yaw) * np.cos(pitch * .9), -np.cos(yaw) * np.cos(pitch), up * np.sin(pitch)], -1).reshape(-1, 3)
         d = F.unit(d)
+        # it swells into the hide round it, so the two meet at a slant instead of a step
+        off = np.degrees(np.arccos(np.clip(-d[:, 1], -1, 1)))
+        swell = .17 * smoothstep(22, 62, off)
+        # and is lit as the face is, not as a ball
+        lit = F.unit(F._mix(d, np.array([.15, -1, .25]), .7 * smoothstep(0, .25, E_.ravel()) * smoothstep(80, 55, off)))
         ff = np.array([(i * (sides + 1) + j, i * (sides + 1) + j + 1, (i + 1) * (sides + 1) + j + 1, (i + 1) * (sides + 1) + j)
                        for i in range(rings) for j in range(sides)])
         ff = ff if up > 0 else ff[:, ::-1]
-        crease = 1 - .5 * np.exp(-((E_.ravel() - .30) / .06) ** 2)
-        plain(bag, True, at + d * (r * thick.ravel())[:, None], d, SLATE * .62, .45, .6, Y.rigid(len(d), bone), ff[:, ::-1], ao=crease)
+        crease = 1 - .25 * np.exp(-((E_.ravel() - .30) / .06) ** 2)
+        plain(bag, True, at + d * (r * (thick.ravel() + swell))[:, None], lit, lid_colour(Y.EYE + d * EYE_R, E_.ravel()), .42, 1, Y.rigid(len(d), bone), ff[:, ::-1], ao=crease)
 
 
 def add_extras(sets, lod):

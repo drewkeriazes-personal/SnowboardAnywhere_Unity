@@ -68,11 +68,24 @@ def head(p):
     j = turn(q, -OPEN)
     jaw = smin(ellipsoid(j, (0, -.235, 2.895), (.188, .200, .108)), ellipsoid(j, (0, -.335, 2.865), (.110, .100, .070)), .055)
     d = smin(S.skull(q, ellipsoid(q, (0, -.295, 3.045), (.186, .185, .092))), jaw, .05)
+    d = _snarl(d, q)
     d = smin(d, capsule(q, (.150, -.190, 3.06), (.154, -.225, 2.94), .042, .040), .05)  # the cheek stretched between them
     d = smax(d, -cavity(q), .014)
     d = smin(d, gums(q), .010)
     d = smin(d, lips(q), .018)
     return S.with_neck(d, q, p)
+
+
+def _snarl(d, q):
+    """the face drawn up round the roar: the nose wrinkled, a fold from it down each cheek, the cheeks pushed up at the eyes"""
+    a, y, z = q.T
+    front = smoothstep(-.12, -.24, y)
+    d = smin(d, ellipsoid(q, (.112, -.325, 3.128), (.056, .034, .024)), .030)
+    for i in range(4):  # chevrons over the bridge
+        d = d + .0065 * np.exp(-((z - (3.142 + .027 * i) - .55 * a) / .0075) ** 2) * smoothstep(.066, .036, a) * front
+    fold = ((z - 3.100) + 1.05 * (a - .088)) / 1.45
+    d = d + .0075 * np.exp(-(fold / .017) ** 2) * smoothstep(.070, .092, a) * smoothstep(.185, .145, a) * front
+    return d - .009 * np.exp(-((fold - .028) / .020) ** 2) * smoothstep(.070, .092, a) * smoothstep(.175, .140, a) * front
 
 
 UPPER = ((6, .030, .0130), (19, .032, .0130), (38, .070, .0185), (54, .036, .0140), (68, .030, .0135))  # deg, length, radius
