@@ -33,6 +33,9 @@ namespace SnowboardAnywhere.Game.App
             Viewport.Track(Root);
         }
 
+        /// <summary>the camera the UI lies over: the one drawing the screen</summary>
+        public Camera Camera { get => _srgb.Camera; set => _srgb.Camera = value; }
+
         public void SetUiScale(float uiScale) => _settings.scale = _dpr * uiScale;
 
         public void Dispose()

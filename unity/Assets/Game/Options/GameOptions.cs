@@ -89,6 +89,10 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("pipeStills", OptionKind.Text, false,
                 "with -pipeTest: ride the pipe by script in the chase camera and in first person, save two whole hits and a "
                 + "row per frame into this folder, and quit"),
+            new OptionSpec("gaugeStills", OptionKind.Text, false,
+                "save the HUD with each moment of the gauge round the speed posed in turn into this folder, and quit"),
+            new OptionSpec("yetiStills", OptionKind.Text, false,
+                "save the yeti near and far, in the sun and in shade, and what he costs, into this folder, and quit"),
             new OptionSpec("noimpostors", OptionKind.Flag, false, "no tree impostors (LOD2 crossed quads to the far edge instead)"),
             new OptionSpec("nodeform", OptionKind.Flag, true, "no snow deformation (FEAT-044)"),
             new OptionSpec("noforestsound", OptionKind.Flag, true,
@@ -104,11 +108,14 @@ namespace SnowboardAnywhere.Game.Options
                 "the clothes' flutter knobs over the defaults, e.g. amp=0.08,rate=0.4 (any subset of amp, rate, from, full, baggy, top; "
                 + "RiderBody.WindTune)"),
             new OptionSpec("closeCam", OptionKind.Text, true,
-                "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
+                "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,side=0,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
                 + "(any subset, metres; Cameras.Framing)"),
+            new OptionSpec("grindCam", OptionKind.Text, true,
+                "the grind camera's framing knobs over its default, e.g. dist=2.3,height=1.4,side=0.8,clear=0.8,ahead=5,up=0.4 "
+                + "(any subset, metres; side is the most it goes to either side; Cameras.Framing)"),
             new OptionSpec("lead", OptionKind.Text, true,
-                "the body's lead and the board's lag over the defaults, seconds, e.g. upper=0.2,hips=0.12,lag=0.08 "
-                + "(any subset; upper to 0.4, hips and lag to 0.3; RiderBody.LeadTune)"),
+                "the body's lead and the board's lag over the defaults, seconds, and how much his balancing shows, e.g. "
+                + "upper=0.2,hips=0.12,lag=0.08,balance=1 (any subset; upper to 0.4, hips and lag to 0.3, balance to 2; RiderBody.LeadTune)"),
             new OptionSpec("notreelines", OptionKind.Flag, false, "no worn tree lines and no glade trim (FEAT-333, FEAT-303)"),
             new OptionSpec("notrim", OptionKind.Flag, false, "the glade trees keep their low branches (FEAT-303)"),
             new OptionSpec("noburial", OptionKind.Flag, false, "the trees stand on the bare ground, not sunk by the snowpack (FEAT-528)"),
@@ -141,8 +148,12 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("hudStillMode", OptionKind.Text, false, "the mode -hudStill rides; default free (U-73)",
                 new[] { "free", "trial", "outrun" }),
             new OptionSpec("inputView", OptionKind.Flag, true, "the input display on (U-73)"),
+            new OptionSpec("inputLog", OptionKind.Text, false,
+                "log the sticks, triggers and buttons and what the board does, every sim step, to a file in this folder on this machine "
+                + "(up to 64 MB a run; tools/input_log.py reads it)"),
             new OptionSpec("accounts", OptionKind.Flag, false, "open the menu's account panel once the menu is live"),
             new OptionSpec("uiStill", OptionKind.Text, false, "save the settings and pause stills into this folder (U-72)"),
+            new OptionSpec("gearStill", OptionKind.Text, false, "save the gear room at each camera stop, and its timings, into this folder, then quit"),
             new OptionSpec("loadFrames", OptionKind.Text, false, "save the screen every 10th frame from boot into this folder, until 3 s after the menu goes live, then quit"),
             new OptionSpec("lineAssist", OptionKind.Text, true,
                 "the line assist through the baked glade lines over the jump mode's (Arcade on, Realistic off): off, on, or knobs "
@@ -386,6 +397,8 @@ namespace SnowboardAnywhere.Game.Options
         /// <summary>the test pipe's knobs: "" when bare, null when absent</summary>
         public string PipeTest => Text("pipeTest");
         public string PipeStills => Text("pipeStills");
+        public string GaugeStills => Text("gaugeStills");
+        public string YetiStills => Text("yetiStills");
         public bool NoImpostors => Has("noimpostors");
         public bool NoDeform => Has("nodeform");
         public bool NoForestSound => Has("noforestsound");
@@ -399,6 +412,8 @@ namespace SnowboardAnywhere.Game.Options
         public string Wind => Text("wind");
         /// <summary>as given; Cameras.Framing.Parse reads it</summary>
         public string CloseCam => Text("closeCam");
+        /// <summary>as given; Cameras.Framing.Parse reads it</summary>
+        public string GrindCam => Text("grindCam");
         /// <summary>as given; RiderBody.LeadTune.Parse reads it</summary>
         public string Lead => Text("lead");
         public bool NoTreeLines => Has("notreelines");
@@ -442,8 +457,10 @@ namespace SnowboardAnywhere.Game.Options
         public double? HudStillAt => Num("hudStillAt");
         public string HudStillMode => Text("hudStillMode");
         public bool InputView => Has("inputView");
+        public string InputLog => Text("inputLog");
         public bool Accounts => Has("accounts");
         public string UiStill => Text("uiStill");
+        public string GearStill => Text("gearStill");
         public uint? OutrunSeed => Num("outrunSeed") is double seed ? (uint)seed : (uint?)null;
         public double? QuitAfter => Num("quitAfter");
         public string Get => Text("get");

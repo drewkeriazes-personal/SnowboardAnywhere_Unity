@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SnowboardAnywhere.Game.Options;
 
 namespace SnowboardAnywhere.Game.UI
 {
@@ -31,6 +32,8 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>a copy of the live settings the held graphics rows read and write</summary>
         public Settings Draft { get; private set; }
 
+        readonly Settings _defaults = Settings.Defaults();
+
         public SettingsEditor(Settings live)
         {
             Live = live;
@@ -53,6 +56,54 @@ namespace SnowboardAnywhere.Game.UI
             if (r.held) { r.set(Draft, v); return EditResult.Held; }
             r.set(Live, v);
             return EditResult.Saved;
+        }
+
+        // ---------------------------------------------------------------- the defaults
+
+        /// <summary>a row the player can change here and put back</summary>
+        public static bool HasDefault(Row r) => r.valued && r.set != null && !r.external;
+
+        public object Default(Row r) => r.get(_defaults);
+
+        /// <summary>the row reads other than its default (a held row by its draft, as it shows)</summary>
+        public bool IsChanged(Row r) => HasDefault(r) && SettingsRows.Str(r.get(Source(r))) != SettingsRows.Str(Default(r));
+
+        /// <summary>one row back to its default. The outfit preset keeps the goggle lens, which is Camera's setting.</summary>
+        public EditResult PutBack(Row r)
+        {
+            var lens = Live["goggleLens"];
+            var did = Change(r, Default(r));
+            if (r.id == "outfit.preset") Live["goggleLens"] = lens;
+            return did;
+        }
+
+        /// <summary>the line under a row's name</summary>
+        public string DefaultLine(Row r) => DefaultLine(IsChanged(r), SettingsRows.ValueText(r, Source(r), Default(r)));
+        public static string DefaultLine(bool changed, string dflt) => (changed ? "Changed, put back to " : "Default: ") + dflt;
+
+        public IReadOnlyList<string> DefaultKeys(string action) => _defaults.keys(action);
+        public IReadOnlyList<int> DefaultPadKeys(string action) => _defaults.padKeys(action);
+
+        /// <summary>an action's keys (or controller buttons) are not the default layout's</summary>
+        public bool IsSlotChanged(string action, bool pad) => pad ? !Live.padKeys(action).SequenceEqual(DefaultPadKeys(action))
+            : !Live.keys(action).SequenceEqual(DefaultKeys(action));
+
+        /// <summary>one action's keys or buttons back to the default layout; returns the `what` to pass on</summary>
+        public string PutBackSlot(string action, bool pad)
+        {
+            string map = pad ? "padKeys" : "keys";
+            // Unity's own actions are in the map only while rebound
+            if (_defaults.obj(map).TryGetValue(action, out var d)) Live.obj(map)[action] = new List<object>((List<object>)d);
+            else Live.obj(map).Remove(action);
+            return map;
+        }
+
+        /// <summary>why a row has no say right now: another setting, or the command line; null when it has</summary>
+        public string Overridden(Row r, GameOptions o)
+        {
+            if (r.off?.Invoke(Source(r)) is string off) return off;
+            if (r.note?.Invoke(Source(r)) is string note) return note;
+            return r.over?.Invoke(o) is string option ? $"-{option} on the command line wins over this." : null;
         }
 
         /// <summary>the held fields from the draft into the live settings; false with none waiting</summary>
@@ -94,6 +145,9 @@ namespace SnowboardAnywhere.Game.UI
                 var applied = SettingsRows.HELD_FIELDS.ToDictionary(f => f, f => Live[f]);
                 foreach (var kv in d.v) Live[kv.Key] = kv.Value;
                 foreach (var f in SettingsRows.HELD_FIELDS) { Draft[f] = Live[f]; Live[f] = applied[f]; }
+                // the values kept out of the defaults (ghostStyle, the flags), whose default is their row's
+                foreach (var r in SettingsRows.All) if (!r.held && IsChanged(r)) PutBack(r);
+                if (Live.on("keysNote")) Live["keysNote"] = false;
                 return new[] { "reset", "clouds" };
             }
             var whats = new List<string>();
@@ -121,7 +175,8 @@ namespace SnowboardAnywhere.Game.UI
 
         /// <summary>a category's reset button and hint: "Reset camera", or the second-press prompt while armed</summary>
         public static string ResetLabel(string cat, bool armed) =>
-            armed ? "Press again to reset" : $"Reset {SettingsRows.CatLabel(cat).ToLowerInvariant()}";
+            armed ? "Press again to reset" : cat == SettingsRows.Flags ? "All to default"
+                : $"Reset {SettingsRows.CatLabel(cat).ToLowerInvariant()}";
 
         /// <summary>Graphics > Apply's status: how many held changes wait</summary>
         public static string ApplyStatus(int pending) =>
@@ -142,7 +197,7 @@ namespace SnowboardAnywhere.Game.UI
         /// <summary>true when the text holds every word (no words: everything matches)</summary>
         public static bool Matches(string text, string[] words) => words.All(text.Contains);
 
-        /// <summary>what search reads of a row: its label and description, lower case</summary>
-        public static string SearchText(Row r, Settings s) => $"{r.label} {r.desc(s)}".ToLowerInvariant();
+        /// <summary>what search reads of a row: its label and description, and "feature flag" for one, lower case</summary>
+        public static string SearchText(Row r, Settings s) => $"{r.label} {r.desc(s)}{(r.flag ? " feature flag" : "")}".ToLowerInvariant();
     }
 }

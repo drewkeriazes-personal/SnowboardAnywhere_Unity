@@ -106,6 +106,20 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
         }
 
         [Test]
+        public void WhereTheTriggersSwingBothStiffenWhereTheBiteStartsAndNotOnARail(
+            [Values(SnowTriggers.Swing, SnowTriggers.Dig)] SnowTriggers how, [Values] bool rail)
+        {
+            var rec = new Recorder();
+            var r = new Rider(null, null) { SnowTriggers = how, JumpMode = JumpMode.Real, OnGround = true };
+            if (rail) r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Down, 10, 0, 0, 0, 0, 0);
+            new PadFeedback { pad = rec, triggers = true }.Update(1 / 60.0, new PadFxFrame { rider = r, riding = true, monsterDist = double.PositiveInfinity });
+            Assert.That(rec.left, Is.EqualTo(rec.right));
+            var free = Enumerable.Range(0, 11).Select(_ => (byte)0).ToArray(); free[0] = 0x05;
+            // zones 8 and 9 on, three bits of strength each, 4 then 7
+            Assert.That(rec.left, Is.EqualTo(rail ? free : new byte[] { 0x21, 0, 3, 0, 0, 0, 3 | 6 << 3, 0, 0, 0, 0 }));
+        }
+
+        [Test]
         public void PadFeedbackMatchesTs()
         {
             var pf = M(fx["padFeedback"]);

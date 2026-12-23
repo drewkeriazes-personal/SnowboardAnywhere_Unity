@@ -206,6 +206,20 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
+        public void AnEdgeLetGoUpTheWallIsFlatAtTheLipByHisWeightToo([Values(0.1, 0.2, 0.3)] double before)
+        {
+            double Out(SnowTriggers how)
+            {
+                var run = UnderTheLip(new PipeRun(), 60, 9, 4);
+                run.R.SnowTriggers = how;
+                var hit = Fly(run, r => new Input { Steer = run.Pipe.LipU - Math.Abs(r.Pipe.U) > Math.Abs(run.Across) * before ? 0.8 : 0 });
+                Say($"{how}, let go {before} s before the lip: {f(hit.Out)} m outside it");
+                return hit.Out;
+            }
+            Assert.That(Out(SnowTriggers.Dig), Is.LessThan(Out(SnowTriggers.Classic) + 0.4));
+        }
+
+        [Test]
         public void ABoardAcrossItsTravelAtTheLipGoesToTheDeckToo()
         {
             var run = UnderTheLip(new PipeRun(), 60, 9);

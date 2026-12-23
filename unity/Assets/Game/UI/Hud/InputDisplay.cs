@@ -7,7 +7,7 @@ using SimInput = SnowboardAnywhere.Sim.Input;
 namespace SnowboardAnywhere.Game.UI
 {
     /// <summary>
-    /// FEAT-049 (TS ui/InputView.ts): the on-screen input display, low in the middle of the view. The two sticks (the
+    /// FEAT-049 (TS ui/InputView.ts): the on-screen input display, in the top left corner. The two sticks (the
     /// dead zone as a dashed ring, the raw position as a dot), the triggers' travel with the trigger dead zone marked,
     /// the face buttons, bumpers and D-pad, then the rider's input: the steer (-1 .. 1) and the actions held. On the
     /// keyboard the left stick shows the steer and tuck / brake keys. One 300 x 108 element drawn with Painter2D; the
@@ -71,7 +71,7 @@ namespace SnowboardAnywhere.Game.UI
             {
                 // keyboard: the left stick shows what the keys ask for (steer across, tuck up, brake down)
                 lx = (float)i.Steer; ly = (i.Brake ? 1 : 0) - (i.Tuck ? 1 : 0); rx = ry = 0;
-                lt = i.Brake ? 1 : 0; rt = i.Tuck ? 1 : 0;
+                lt = i.Brake ? 1 : (float)i.AcrossLeft; rt = i.Tuck ? 1 : (float)i.AcrossRight;
             }
             steer = Mathf.Clamp((float)i.Steer, -1, 1);
             held[0] = i.Tuck; held[1] = i.Brake; held[2] = i.JumpHeld; held[3] = i.Grab;

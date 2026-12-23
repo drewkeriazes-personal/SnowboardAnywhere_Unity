@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.UI;
@@ -85,6 +86,27 @@ namespace SnowboardAnywhere.Settings.Tests
             CollectionAssert.AreEqual(new[] { "shadows" }, e.Pending());
         }
 
+        /// <summary>the rows whose value is kept out of Defaults(), so copying the defaults over the live settings misses them</summary>
+        [Test]
+        public void ResetAllResetsTheValuesKeptOutOfTheDefaults()
+        {
+            var e = Editor();
+            var picks = new (string id, object v)[]
+            {
+                ("ghostStyle", "fire"), ("ghostAbilities", true), ("otherRiders", true), ("riderDensity", "busy"), ("dayClock", 60.0),
+                ("outfit.model", "v3"), ("outfit.head", "beanie"),
+            };
+            foreach (var (id, v) in picks) R(id).set(e.Live, v);
+            e.Live["keysNote"] = true;
+            e.Reset("all");
+            var d = Game.UI.Settings.Defaults();
+            Assert.Multiple(() =>
+            {
+                foreach (var (id, _) in picks) Assert.AreEqual(R(id).get(d), R(id).get(e.Live), id);
+                Assert.False(e.Live.on("keysNote"), "the keys are the defaults, so their note is done");
+            });
+        }
+
         [Test]
         public void ResetGraphicsWaitsForApply()
         {
@@ -155,8 +177,9 @@ namespace SnowboardAnywhere.Settings.Tests
         [Test]
         public void NextCategorySkipsHiddenAndWraps()
         {
-            Assert.AreEqual("credits", SettingsEditor.NextCategory("access", 1), "Launcher is hidden");
-            Assert.AreEqual("access", SettingsEditor.NextCategory("credits", -1));
+            Assert.AreEqual("flags", SettingsEditor.NextCategory("access", 1), "Launcher is hidden");
+            Assert.AreEqual("access", SettingsEditor.NextCategory("flags", -1));
+            Assert.AreEqual("credits", SettingsEditor.NextCategory("flags", 1));
             Assert.AreEqual("gameplay", SettingsEditor.NextCategory("credits", 1));
             Assert.AreEqual("credits", SettingsEditor.NextCategory("gameplay", -1));
         }
@@ -170,6 +193,21 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.True(SettingsEditor.Matches(SettingsEditor.SearchText(R("fov"), s), words));
             Assert.False(SettingsEditor.Matches(SettingsEditor.SearchText(R("fov"), s), SettingsEditor.SearchWords("field snowstorm")));
             Assert.True(SettingsEditor.Matches("anything", SettingsEditor.SearchWords("   ")), "no words match everything");
+        }
+
+        [Test]
+        public void ARailActionIsPutBackToUnitysOwnDefault()
+        {
+            var e = Editor();
+            Assert.False(e.IsSlotChanged("acrossLeft", false));
+            e.Live.obj("keys")["acrossLeft"] = new List<object> { "KeyV" };
+            e.Live.obj("padKeys")["acrossRight"] = new List<object>();
+            Assert.True(e.IsSlotChanged("acrossLeft", false) && e.IsSlotChanged("acrossRight", true));
+            Assert.AreEqual("keys", e.PutBackSlot("acrossLeft", false));
+            Assert.AreEqual("padKeys", e.PutBackSlot("acrossRight", true));
+            Assert.AreEqual("Digit1", e.Live.keys("acrossLeft").Single());
+            Assert.AreEqual(Game.UI.Settings.PAD.RT, e.Live.padKeys("acrossRight").Single());
+            Assert.False(e.Live.json.Contains("across"), "at its default it is not saved");
         }
 
         [Test]

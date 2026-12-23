@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Game.Riding
         Paused,
         /// <summary>the replay viewer or the rewind: the recording on the rider, the camera without its keys (C is the viewer's)</summary>
         Replay,
+        /// <summary>the gear room: the mountain stands still behind it, drawn by nothing</summary>
+        Room,
     }
 
     /// <summary>
@@ -102,6 +104,8 @@ namespace SnowboardAnywhere.Game.Riding
         public float FovBoost { get; set; }
         /// <summary>the replay viewer's zoom (deg added to the field of view), 0 when it is closed</summary>
         public float PhotoFov { get; set; }
+        /// <summary>the share of the picture's height the HUD's gauge wants under the rider's board, 0 for none</summary>
+        public float GaugeRoom { get; set; }
         /// <summary>
         /// places the camera instead of the rig in <see cref="RideView.Replay"/> (the viewer's trackside camera), or null;
         /// first person and free fly win over it
@@ -151,7 +155,7 @@ namespace SnowboardAnywhere.Game.Riding
         ChaseSounds _chase;
         GoggleLens _lens;
         readonly TreeFade _fade = new TreeFade();
-        bool _seeThroughTrees = true, _speedFov, _camShake;
+        bool _seeThroughTrees = true, _speedFov, _camShake, _grindCam;
         float _fov = 68, _fpShake;
         double _elapsed;
         /// <summary>the frame <see cref="EndFrame"/> last stepped the sounds in (LateFrame steps them on frames without one)</summary>
@@ -376,14 +380,17 @@ namespace SnowboardAnywhere.Game.Riding
             Trial.SetEnabled(false);
         }
 
-        /// <summary>-closeCam over the close camera's framing, or the framing alone when it is absent or does not parse</summary>
-        Framing CloseCamOption()
+        Framing CloseCamOption() => FramingOption("closeCam", _options.CloseCam, ChaseCamera.Close);
+        Framing GrindCamOption() => FramingOption("grindCam", _options.GrindCam, ChaseCamera.OnRail);
+
+        /// <summary>a framing option over its camera's framing, or the framing alone when it is absent or does not parse</summary>
+        static Framing FramingOption(string name, string text, Framing over)
         {
-            try { return Framing.Parse(_options.CloseCam, ChaseCamera.Close); }
+            try { return Framing.Parse(text, over); }
             catch (FormatException e)
             {
-                Debug.LogWarning($"-closeCam ignored: {e.Message}");
-                return ChaseCamera.Close;
+                Debug.LogWarning($"-{name} ignored: {e.Message}");
+                return over;
             }
         }
 
@@ -397,6 +404,7 @@ namespace SnowboardAnywhere.Game.Riding
             RideCamera.Target = Driver;
             RideCamera.HostDriven = true;
             RideCamera.CloseView = CloseCamOption();
+            RideCamera.GrindView = GrindCamOption();
             _lens = _cam.gameObject.AddComponent<GoggleLens>();
             _lens.ThroughGoggles = false;
         }
@@ -506,6 +514,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         public void LateFrame(float dt, RideView view)
         {
+            if (view == RideView.Room) { RoomFrame(dt); return; }
             if (view == RideView.Menu) ShowRider(false);
             if (view != RideView.Paused) SeatRider(view);
             if (_soundsFrame != Time.frameCount) _sounds.Step(dt);
@@ -519,6 +528,8 @@ namespace SnowboardAnywhere.Game.Riding
                 rig.speedFov = _speedFov;
                 rig.camShake = _camShake;
                 rig.fpShake = _fpShake;
+                rig.grindCam = _grindCam;
+                rig.gaugeRoom = GaugeRoom;
             }
             bool modeCamera = false;
             if (view == RideView.Riding)
@@ -542,6 +553,7 @@ namespace SnowboardAnywhere.Game.Riding
             if (onRider) _fade.Update(_cam, r.X, r.Y, r.Z, r.Vx, r.Vy, Driver.GroundHeight, dt, _seeThroughTrees && !rig.Detached && !rig.FirstPerson);
             else TreeFade.Off();
             DayFrame(view, dt);
+            _view.SetLens(WornLens); // every frame: Auto changes with the weather and the hour, and -lens from the console
             // FEAT-330: the light under the canopy where the viewer is
             Sky.Light.SetCanopy(Trees.Canopy);
             Sky.Apply();
@@ -596,11 +608,8 @@ namespace SnowboardAnywhere.Game.Riding
         /// <summary>the outfit's colours and pieces on the rider (TS Session's settings outfit, applied as the settings change)</summary>
         public void ApplyOutfit(Settings s)
         {
-            var o = s.obj("outfit");
-            string C(string k) => o != null && o.TryGetValue(k, out var v) ? v as string : null;
-            _view.SetOutfit(C("jacket"), C("pants"), C("helmet"), C("board"), C("gloves"));
-            var look = RiderLook.FromOutfit(o);
-            _view.SetLook(look);
+            Dress(_view, s);
+            var look = RiderLook.FromOutfit(s.obj("outfit"));
             Trial?.Ghost?.View.SetLook(RiderLook.Default.WithModel(look.Model)); // the ghost wears its own outfit on the same body
         }
 

@@ -52,6 +52,9 @@ namespace SnowboardAnywhere.Game.App
             else Apply(what);
         }
 
+        /// <summary>the outfit alone, as a colour is dragged: the rest of <see cref="Apply"/> is too much for every frame</summary>
+        void Preview() => _scene.ApplyOutfit(_settings);
+
         /// <summary>"init" once, "ride" on each ride, then the name of each setting that changed</summary>
         public void Apply(string what)
         {
@@ -85,7 +88,7 @@ namespace SnowboardAnywhere.Game.App
             _menu.el.style.visibility = Visibility.Hidden;
             _screen.Open(new SettingsOpen
             {
-                overGame = false, onChange = Changed, cat = cat, credits = Credits,
+                overGame = false, onChange = Changed, onPreview = Preview, cat = cat, credits = Credits,
                 onClose = () => _menu.el.style.visibility = Visibility.Visible,
             });
         }
@@ -96,7 +99,7 @@ namespace SnowboardAnywhere.Game.App
             _pause.Behind(true);
             _screen.Open(new SettingsOpen
             {
-                overGame = true, onChange = Changed, fps = () => _rides.Fps, cat = cat, credits = Credits,
+                overGame = true, onChange = Changed, onPreview = Preview, fps = () => _rides.Fps, cat = cat, credits = Credits,
                 onClose = () => { _pause.Behind(false); _pause.Refresh(); },
             });
         }

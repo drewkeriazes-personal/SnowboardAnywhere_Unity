@@ -79,7 +79,7 @@ namespace SnowboardAnywhere.Game.Ride
         {
             Surround(Rider.X, Rider.Y);
             Rider.LastHit = ""; Rider.HitSpeed = 0; // TS RideFrame clears these before each frame
-            OnLift = Lift != null && Lift.update(Rider, dt, interact, input.Tuck);
+            OnLift = Lift != null && Lift.update(Rider, dt, interact, input.Tuck || input.TuckButton);
             if (!OnLift) Rider.Update(dt, input);
             UpdatePose();
         }

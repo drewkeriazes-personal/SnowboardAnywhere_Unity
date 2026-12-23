@@ -6,7 +6,8 @@
         "SnowboardAnywhere.Game.World",
         "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Game.Cameras",
-        "SnowboardAnywhere.Game.Snow"
+        "SnowboardAnywhere.Game.Snow",
+        "SnowboardAnywhere.Game.Lens.Model"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

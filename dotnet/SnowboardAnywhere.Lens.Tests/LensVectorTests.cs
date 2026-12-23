@@ -50,6 +50,13 @@ namespace SnowboardAnywhere.Game.Lens.Tests
          TestCase("blue", 0x2f7bff), TestCase("purple", 0x9b5cff), TestCase("clear", 0xdfe7ea), TestCase("off", 0xff8a00)]
         public void SwatchesMatchTs(string lens, int swatch) => Assert.That(Lenses.Swatch(lens), Is.EqualTo(swatch));
 
+        /// <summary>TS RiderView.setLens's metalness and 1 - roughness</summary>
+        [TestCase("rose", 0.3f, 0.82f), TestCase("orange", 0.3f, 0.82f), TestCase("yellow", 0.3f, 0.82f), TestCase("green", 0.6f, 0.88f),
+         TestCase("blue", 0.6f, 0.88f), TestCase("purple", 0.6f, 0.88f), TestCase("clear", 0.1f, 0.82f), TestCase("off", 0.4f, 0.8f),
+         TestCase(null, 0.4f, 0.8f)]
+        public void MirrorsShineAsInTs(string lens, float metallic, float smoothness) =>
+            Assert.That(Lenses.Finish(lens), Is.EqualTo((metallic, smoothness)));
+
         [Test]
         public void NoLensYetIsTheOrangeGoggles()
         {
