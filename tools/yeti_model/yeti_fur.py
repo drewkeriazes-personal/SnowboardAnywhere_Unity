@@ -56,7 +56,7 @@ def body_hair(p, n):
     length = .21 + .12 * smoothstep(2.35, 2.75, z)                               # the mane over the shoulders
     flank = smoothstep(2.35, 1.90, z)
     belly = smoothstep(-.25, -.42, y) * smoothstep(2.55, 2.35, z)
-    length = length + .32 * flank * (1 - .25 * belly) - .02 * belly
+    length = length + .27 * flank * (1 - .35 * belly) - .02 * belly
     chin = smoothstep(.34, .20, ax) * smoothstep(-.08, -.20, y) * smoothstep(2.66, 2.80, z)
     length = _mix(length, .10, chin)                                             # his jaw drops onto it
     lift = .20 + .12 * smoothstep(2.5, 2.8, z)
@@ -85,13 +85,12 @@ def body_hair(p, n):
     return Hair(length, flat(comb, n), lift, grey, snow, region, np.full(m, .055))
 
 
-def head_hair(p, n):
-    """p in the head's own drawing space (yeti_shape.head)"""
+def head_hair(p, n, bare=None):
+    """p in the head's own drawing space (yeti_shape.head), and how bare it is there if not as the closed head"""
     x, y, z = p.T
     ax, sx = np.abs(x), np.sign(x)
     m = len(p)
-    roomy = smoothstep(.045, .062, S.head(p + n * .07))                            # 0 inside the mouth
-    grown = (1 - S.bare_head(p)) * roomy
+    grown = 1 - (S.bare_head(p) if bare is None else bare)
     out = np.column_stack([x, y + .22, z - 3.14])                                # away from the face
     comb = flat(out + [0, .22, -.05], n)
     low = smoothstep(3.10, 2.92, z)
@@ -99,11 +98,11 @@ def head_hair(p, n):
     top = smoothstep(3.30, 3.46, z)
     beard = low * smoothstep(-.02, -.18, y)
     cheek = smoothstep(.13, .19, ax) * smoothstep(3.36, 3.22, z) * smoothstep(.10, -.05, y)
-    length = .11 + .06 * top * smoothstep(.20, .02, ax) + .12 * cheek + .10 * beard + .07 * smoothstep(.0, .2, y)
+    length = .11 + .13 * top * smoothstep(.20, .02, ax) + .11 * cheek + .10 * beard + .07 * smoothstep(.0, .2, y)
     edge = smoothstep(.15, .75, grown)
     brow = smoothstep(3.40, 3.33, z) * smoothstep(3.27, 3.31, z) * smoothstep(-.18, -.26, y)
     length = _mix(length, .07, brow) * (.40 + .60 * edge)
-    lift = .24 + .14 * top * smoothstep(.16, .03, ax) + .10 * cheek
+    lift = .26 + .30 * top * smoothstep(.16, .03, ax) + .12 * cheek
     grey = _mix(np.full(m, .47), RUFF, np.maximum(cheek, beard * .7))
     grey = _mix(grey, .30, top * smoothstep(.10, .03, ax) * .7)
     grey = _mix(grey, .26, brow)
@@ -173,14 +172,15 @@ def spread(points, radius, scales=(2.45, 1.55, 1.0)):
     return np.array(taken), np.array(level)
 
 
-def grow(root, n, hair, dist, segs, wide, rnd, columns):
+def grow(root, n, hair, dist, segs, wide, rnd, columns, width):
     """
     a card per root: verts (k, segs + 1, columns, 3), normals, uv, t. Each leaves the hide between its normal and the
-    comb, bends over to the comb and down, and is pushed out where it would sink into him (`dist`, his distance)
+    comb, bends over to the comb and down, and is pushed out where it would sink into him (`dist`, his distance). `width` is
+    each lock's own (m), so one cut short keeps it
     """
     k = len(root)
     L = hair.length * rnd.uniform(.80, 1.22, k)
-    w = lock_width(hair.length) * wide * rnd.uniform(.85, 1.2, k)
+    w = width * wide * rnd.uniform(.85, 1.2, k)
     comb = unit(hair.comb + rnd.normal(0, .17, (k, 3)))
     lift = np.clip(hair.lift + rnd.normal(0, .09, k), .10, .85)[:, None]
     out = unit(n * lift + comb * (1 - lift))

@@ -115,9 +115,9 @@ class Rig:
 # brow (in, up, forward m), its tilt (inner end down), upper lid shut, lower lid shut (rad), upper lip (up, forward),
 # corners (out, up), lower lip down, jaw (rad, added)
 FACES = {
-    "rest": dict(brow=(0, 0, 0), tilt=.05, up=.30, low=.06, lip=(0, 0), corner=(0, 0), lower=0, jaw=-.07),
-    "snarl": dict(brow=(.010, -.016, .010), tilt=.30, up=.10, low=.20, lip=(.034, .012), corner=(.012, .012), lower=.016, jaw=.16),
-    "content": dict(brow=(-.004, .014, 0), tilt=-.20, up=.40, low=.20, lip=(.002, 0), corner=(.012, .026), lower=0, jaw=-.075),
+    "rest": dict(brow=(0, 0, 0), tilt=.05, up=.22, low=.03, lip=(0, 0), corner=(0, 0), lower=0, jaw=-.07),
+    "snarl": dict(brow=(.010, -.016, .010), tilt=.30, up=.0, low=.18, lip=(.004, 0), corner=(0, 0), lower=0, jaw=0),
+    "content": dict(brow=(-.004, .014, 0), tilt=-.20, up=.27, low=.20, lip=(.002, 0), corner=(.012, .026), lower=0, jaw=-.075),
 }
 
 
@@ -196,7 +196,7 @@ def eat(jaw=.45):
         r.set_world(s + "Foot", np.eye(3))
         limb(r, s, True, (lat, 2.75, -1.2), (lat * 4.5, .5, .8))
         fingers(r, s, .6, .8, .4)
-    face(r, "snarl", .15 + .7 * min(1, jaw * 2))
+    face(r, "snarl", np.clip(.15 + .7 * min(1, jaw * 2), .34, .65))
     st = max(0, jaw * 2 - 1)
     r.scale["Jaw"] = np.array([1 + .4 * st, 1 + 3.2 * st, 1 + .5 * st])
     return r.solve()
@@ -241,4 +241,24 @@ def mug(r):
 
 MUG = (.135, -.290, -.045)  # in the hand's frame: toward the palm, down the fingers, toward the thumb
 POSES = {"chase": chase, "chase2": lambda: chase(.62), "stand": stand, "eat": eat, "eatwide": lambda: eat(.8), "seated": seated,
-         "sip": lambda: seated(sip=1.0), "leaning": leaning}
+         "sip": lambda: seated(sip=1.0), "leaning": leaning,
+         "roar": lambda: roar(.65), "roar_low": lambda: roar(.34),
+         "roar_mid": lambda: roar(.50)}
+
+
+def roar(jaw):
+    """standing with his jaw at a turn, for the checks: the least and the most the open head is shown at"""
+    r = stand()
+    face(r, "snarl", jaw)
+    return r.solve()
+
+
+def gapes(pose):
+    """whether the pose shows the open head"""
+    return pose in ("chase", "chase2", "eat", "eatwide", "roar", "roar_low", "roar_mid")
+
+
+def skin_of(pose, _kept={}):
+    if pose not in _kept:
+        _kept[pose] = POSES[pose]().skin()
+    return _kept[pose]

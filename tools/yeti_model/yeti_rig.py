@@ -125,15 +125,22 @@ def head_weights(p):
     line = np.where(y < -0.16, mouth_z(np.minimum(ax, 0.17)), 2.965 - 0.5 * (y + 0.16))
     jaw = smoothstep(soft, -soft, z - line) * smoothstep(0.12, -0.12, y) * (1 - neck)
 
-    def near(c, r):
-        return np.exp(-(((np.stack([ax, y, z], 1) - np.asarray(c)) / r) ** 2).sum(axis=1))
+    return face_weights(p, p, neck, jaw, .8)
+
+
+def face_weights(p, in_jaw, neck, jaw, corners):
+    """the head's weights with the face's small bones given their share; `in_jaw` is p where the shut jaw has it"""
+    x = p[:, 0]
+
+    def near(c, r, at=p):
+        return np.exp(-(((np.abs(at) * [1, 0, 0] + at * [0, 1, 1] - np.asarray(c)) / r) ** 2).sum(axis=1))
 
     head = (1 - neck) * (1 - jaw)
     left = smoothstep(-0.03, 0.03, x)
     brow = head * np.minimum(1, 1.15 * near((0.09, -0.34, 3.292), (0.095, 0.11, 0.045)))
-    corner = near((0.150, -0.33, 2.975), (0.045, 0.08, 0.045)) * 0.8
+    corner = near((0.150, -0.33, 2.975), (0.045, 0.08, 0.045)) * corners
     lipup = near((0, -0.46, 3.022), (0.085, 0.09, 0.034)) * 0.9 * head
-    liplow = near((0, -0.44, 2.945), (0.09, 0.09, 0.034)) * 0.9 * jaw
+    liplow = near((0, -0.44, 2.945), (0.09, 0.09, 0.034), in_jaw) * 0.9 * jaw
     return _blend(len(p), {
         "Neck": neck, "LBrow": brow * left, "RBrow": brow * (1 - left), "LCorner": corner * left, "RCorner": corner * (1 - left),
         "LipUp": lipup, "LipLow": liplow, "Jaw": np.maximum(jaw * (1 - corner) - liplow, 0),

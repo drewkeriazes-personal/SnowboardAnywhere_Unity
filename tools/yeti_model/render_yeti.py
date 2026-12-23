@@ -26,6 +26,23 @@ SHOTS = {  # pose, lod, camera, target, lens, (w, h), light
     "face": ("stand", 0, (.55, -2.3, 3.10), (0, -.3, 3.10), 75, (1, 1), "sun"),
     "face_front": ("stand", 0, (0, -2.6, 3.02), (0, -.3, 3.10), 80, (1, 1), "shade"),
     "face_snarl": ("chase", 0, (.7, -3.3, 2.7), (0, -.75, 2.95), 80, (1, 1), "sun"),
+    "mouth": ("roar_low", 0, (0, -2.7, 3.0), (0, -.4, 3.0), 110, (1, 1), "sun"),
+    "mouth_left": ("roar_low", 0, (2.1, -1.9, 3.0), (0, -.35, 3.0), 110, (1, 1), "sun"),
+    "mouth_right": ("roar_low", 0, (-2.1, -1.9, 3.0), (0, -.35, 3.0), 110, (1, 1), "sun"),
+    "mouth_below": ("roar_low", 0, (.3, -2.5, 2.3), (0, -.4, 2.95), 110, (1, 1), "sun"),
+    "half": ("roar_mid", 0, (0, -2.7, 3.0), (0, -.4, 3.0), 110, (1, 1), "sun"),
+    "half_left": ("roar_mid", 0, (2.1, -1.9, 3.0), (0, -.35, 3.0), 110, (1, 1), "sun"),
+    "half_right": ("roar_mid", 0, (-2.1, -1.9, 3.0), (0, -.35, 3.0), 110, (1, 1), "sun"),
+    "half_below": ("roar_mid", 0, (.3, -2.5, 2.3), (0, -.4, 2.95), 110, (1, 1), "sun"),
+    "wide": ("roar", 0, (0, -2.7, 3.0), (0, -.4, 2.95), 110, (1, 1), "sun"),
+    "wide_left": ("roar", 0, (2.1, -1.9, 3.0), (0, -.35, 2.95), 110, (1, 1), "sun"),
+    "wide_right": ("roar", 0, (-2.1, -1.9, 3.0), (0, -.35, 2.95), 110, (1, 1), "sun"),
+    "wide_below": ("roar", 0, (.3, -2.5, 2.3), (0, -.4, 2.9), 110, (1, 1), "sun"),
+    "shut": ("stand", 0, (0, -2.7, 3.0), (0, -.4, 3.05), 110, (1, 1), "sun"),
+    "shut_left": ("stand", 0, (2.1, -1.9, 3.0), (0, -.35, 3.05), 110, (1, 1), "sun"),
+    "shut_right": ("stand", 0, (-2.1, -1.9, 3.0), (0, -.35, 3.05), 110, (1, 1), "sun"),
+    "shut_below": ("stand", 0, (.3, -2.5, 2.3), (0, -.4, 3.0), 110, (1, 1), "sun"),
+    "eyes": ("stand", 0, (.55, -2.3, 3.25), (0, -.5, 3.23), 190, (1, .5), "sun"),
     "body": ("stand", 0, (3.2, -6.6, 2.0), (0, 0, 1.75), 62, (1, 1.15), "sun"),
     "body_shade": ("stand", 0, (-3.2, -6.6, 2.0), (0, 0, 1.75), 62, (1, 1.15), "shade"),
     "back": ("stand", 0, (-3.8, 6.2, 2.6), (0, 0, 1.75), 62, (1, 1.15), "sun"),
@@ -47,8 +64,10 @@ SHOTS = {  # pose, lod, camera, target, lens, (w, h), light
 
 
 def posed(lod, pose):
-    d = dict(np.load(os.path.join(OUT, f"lod{lod}.npz")))
-    mm = np.einsum("vb,bij->vij", d["w"], P.POSES[pose]().skin())
+    parts = [dict(np.load(os.path.join(OUT, f"Yeti_LOD{lod}{k}.npz"))) for k in ("", "_Open" if P.gapes(pose) else "_Closed")]
+    parts[1]["faces"] = parts[1]["faces"] + len(parts[0]["v"])
+    d = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+    mm = np.einsum("vb,bij->vij", d["w"], P.skin_of(pose))
     v = np.einsum("vij,vj->vi", mm[:, :3, :3], d["v"]) + mm[:, :3, 3]
     n = np.einsum("vij,vj->vi", mm[:, :3, :3], d["n"])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)

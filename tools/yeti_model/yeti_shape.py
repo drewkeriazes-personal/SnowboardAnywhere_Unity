@@ -62,21 +62,17 @@ def _gauss(v, s):
     return np.exp(-(v / s) ** 2)
 
 
-def head(p):
-    x, y, z = p.T
-    a = np.abs(x)
-    q = np.column_stack([a, y, z])
+def skull(q, muzzle):
+    """the head but for the mouth, |x| for x: the closed and the open one (yeti_mouth.py) are the same here"""
+    a, y, z = q.T
     d = union(.07, ellipsoid(q, (0, .0, 3.27), (.255, .300, .250)), ellipsoid(q, (0, .07, 3.45), (.095, .25, .135)),
               ellipsoid(q, (0, -.17, 3.10), (.205, .215, .190)))
-    d = union(.055, d, ellipsoid(q, (0, -.295, 3.010), (.188, .185, .118)),           # muzzle
-              ellipsoid(q, (0, -.235, 2.895), (.190, .200, .115)),                     # lower jaw
-              ellipsoid(q, (0, -.335, 2.865), (.110, .100, .070)),                     # chin
-              ellipsoid(q, (.150, -.245, 3.115), (.075, .085, .070)))                  # cheekbone
+    d = union(.055, d, muzzle, ellipsoid(q, (.150, -.245, 3.115), (.075, .085, .070)))                  # and the cheekbone
     d = union(.045, d, capsule(q, (0, -.345, 3.262), (.095, -.335, 3.292), .046, .050),
               capsule(q, (.095, -.335, 3.292), (.200, -.215, 3.240), .050, .030))      # the brow's shelf
-    # eye sockets: a hollow the lids just fill, opening out to the front
-    d = smax(d, -(np.linalg.norm(q - (Y.EYE + (.002, -.052, -.004)), axis=1) - .048), .020)
-    d = smax(d, -(np.linalg.norm(q - Y.EYE, axis=1) - .0455), .006)
+    # eye sockets: a hollow the lids fill, its opening a little narrower than they are
+    d = smax(d, -(np.linalg.norm(q - Y.EYE, axis=1) - .0445), .004)
+    d = smax(d, -capsule(q, Y.EYE, Y.EYE + (.003, -.09, 0), .031, .038), .010)
     d = union(.035, d, capsule(q, (0, -.335, 3.225), (0, -.425, 3.115), .030, .048),   # nose
               ellipsoid(q, (.050, -.425, 3.088), (.047, .048, .037)))
     d = smax(d, -ellipsoid(q, (.036, -.475, 3.078), (.021, .034, .016)), .012)
@@ -87,19 +83,32 @@ def head(p):
             (.008, a - .024, .010, smoothstep(.045, .015, np.abs(z - 3.285))),                                   # frown
             (.007, ((z - 3.075) + 1.25 * (a - .105)) / 1.6, .016, smoothstep(.09, .12, a) * smoothstep(.19, .15, a)),   # nose to mouth
             (.005, (z - 3.138) + .30 * (a - .10), .009, smoothstep(.05, .08, a) * smoothstep(.16, .12, a)),     # under the eye
-            (.004, (z - 3.118) + .45 * (a - .10), .009, smoothstep(.06, .09, a) * smoothstep(.17, .13, a)),
-            (.008, z - 2.905 + .5 * a * a, .013, smoothstep(.12, .08, a))):                                    # over the chin
+            (.004, (z - 3.118) + .45 * (a - .10), .009, smoothstep(.06, .09, a) * smoothstep(.17, .13, a))):
         d = d + depth * _gauss(dist, w) * m * front
+    return d
+
+
+def with_neck(d, q, p):
+    ear = smax(ellipsoid(q, (.285, .045, 3.175), (.030, .060, .080)), -ellipsoid(q, (.315, .028, 3.180), (.024, .034, .050)), .012)
+    return smin(smin(d, ear, .02), capsule(p, (0, .10, 2.72), (0, .03, 3.10), .20, .19), .08)
+
+
+def head(p):
+    """the head with its mouth shut: the lips meet on a crease, and there is no inside to see"""
+    x, y, z = p.T
+    a = np.abs(x)
+    q = np.column_stack([a, y, z])
+    muzzle = union(.055, ellipsoid(q, (0, -.295, 3.010), (.188, .185, .118)), ellipsoid(q, (0, -.235, 2.895), (.190, .200, .115)),
+                   ellipsoid(q, (0, -.335, 2.865), (.110, .100, .070)))                 # with the lower jaw and the chin
+    d = skull(q, muzzle)
+    front = smoothstep(-.10, -.22, y)
+    d = d + .008 * _gauss(z - 2.905 + .5 * a * a, .013) * smoothstep(.12, .08, a) * front
     m = (z - Y.mouth_z(np.minimum(a, .18)))
     lips = smoothstep(.185, .13, a) * front
     d = d - (.017 * _gauss(m - .028, .019) + .021 * _gauss(m + .031, .022)) * lips
-    # the mouth: a parted slit at the lips opening into a hollow, which the jaw bone closes or gapes
-    slit = np.maximum(np.maximum(np.abs(m) - .0105, a - .172 + .25 * np.maximum(y + .30, 0)), y + .20)
-    d = smax(d, -slit, .006)
-    d = smax(d, -np.maximum(ellipsoid(q, (0, -.245, 2.990), (.140, .165, .058)), -(y + .42)), .012)
-    ear = smax(ellipsoid(q, (.285, .045, 3.175), (.030, .060, .080)), -ellipsoid(q, (.315, .028, 3.180), (.024, .034, .050)), .012)
-    d = smin(d, ear, .02)
-    return smin(d, capsule(p, (0, .10, 2.72), (0, .03, 3.10), .20, .19), .08)
+    crease = np.maximum(np.maximum(np.abs(m) - .0105, a - .150 + .25 * np.maximum(y + .30, 0)), y + .24)
+    d = smax(d, -np.maximum(crease, -(d + .020 * smoothstep(.150, .110, a) + .004)), .006)
+    return with_neck(d, q, p)
 
 
 # ---- the left hand, in the hanging arm's frame at the wrist: palm to his right (-x), thumb to the front (-y) ----
@@ -145,35 +154,15 @@ def toenails():
     return [((x, y - r * .55, -.074), (x, y - r - .040, -.100), r * .62) for x, y, r in TOES]
 
 
-# ---- teeth: (root, tip, radius) ----
-
-def teeth():
-    """the upper row on the head, the lower on the jaw, both sides; canines longest"""
-    up, low = [], []
-    for i, (deg, n, r) in enumerate(((7, .030, .0135), (20, .032, .0130), (35, .078, .0190), (50, .036, .0150), (64, .032, .0150))):
-        for s in (-1, 1):
-            t = np.radians(deg) * s
-            at = np.array([.138 * np.sin(t), -.235 - .185 * np.cos(t), 0])
-            zm = Y.mouth_z(at[0])
-            up.append((at + (0, 0, zm + .030), at * (.98, .99, 1) + (0, 0, zm + .012 - n), r))
-    for i, (deg, n, r) in enumerate(((6, .026, .0120), (17, .028, .0120), (29, .080, .0190), (43, .030, .0145), (57, .028, .0145))):
-        for s in (-1, 1):
-            t = np.radians(deg) * s
-            tusk = i == 2  # they stand outside the upper lip, so he shows them with his mouth shut
-            at = np.array([(.158 if tusk else .128) * np.sin(t), -.225 - (.272 if tusk else .180) * np.cos(t), 0])
-            zm = Y.mouth_z(at[0])
-            low.append((at + (0, 0, zm - .032), at * ((1.04, 1.05, 1) if tusk else (.98, .99, 1)) + (0, 0, zm - .014 + n), r))
-    return up, low
-
-
 # ---- which skin is bare: 1 on the face, palms and soles, 0 under fur ----
 
 def bare_head(p):
     a, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
     face = smoothstep(1.06, .90, np.sqrt((a / .200) ** 2 + ((z - 3.135) / np.where(z > 3.135, .205, .235)) ** 2))
     chin = smoothstep(2.855, 2.900, z)
+    round_lips = smoothstep(.088, .064, np.abs(z - Y.mouth_z(np.minimum(a, .18)))) * smoothstep(.190, .168, a) * smoothstep(-.18, -.24, y)
     ear = smoothstep(.275, .290, a) * smoothstep(.10, .06, np.abs(z - 3.175))
-    return np.maximum(face * smoothstep(-.10, -.17, y) * chin, ear)
+    return np.maximum(np.maximum(face * smoothstep(-.10, -.17, y) * chin, ear), round_lips)
 
 
 def bare_hand(q):
