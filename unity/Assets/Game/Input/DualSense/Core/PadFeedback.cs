@@ -202,7 +202,8 @@ namespace SnowboardAnywhere.Game.DualSense
         }
 
         /// <summary>Session over.</summary>
-        public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0; prevPressing = prevSquared = false; prevChop = pressPhase = 0; }
+        public void Stop() { Idle(); prevShock = 0; prevCrash = 0; vzPrev = double.NaN; jolt = bumpEnv = 0;
+            prevPressing = prevSquared = false; prevChop = pressPhase = 0; }
 
         /// <summary>the rumble sent last (0..1) and where it went: the `-debug pad` overlay</summary>
         public double StrongNow { get; private set; }

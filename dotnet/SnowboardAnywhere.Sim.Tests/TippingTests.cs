@@ -21,7 +21,8 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             if (act == Act.Press)
             {
-                var g = on == On.Moguls ? new MogulPlane(SwingHands.Slope, 0.15, MogulShape.Default) : (IGround)new PlaneGround(SwingHands.Slope);
+                var g = on == On.Moguls ? new MogulPlane(SwingHands.Slope, 0.15, MogulShape.Default) :
+                    (IGround)new PlaneGround(SwingHands.Slope);
                 var p = new SwingHands(v, SnowTriggers.Dig, on, press, line, ground: g);
                 p.R.X = line * 1.7; p.R.Y = on == On.Moguls ? 0 : -line * 3.1; p.R.Z = g.groundHeight(p.R.X, p.R.Y); p.R.Switch = sw;
                 return p;
@@ -81,7 +82,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var on = moguls ? On.Moguls : On.Groomer;
             var left = Enumerable.Range(1, Lines).Select(l => Run(act, v, on, l, press, false).left).OrderBy(t => t).ToArray();
             int saved = Enumerable.Range(1, Lines).Count(l => Run(act, v, on, l, press, true).saved);
-            Console.WriteLine($"{act} {v} m/s {on} {press}: {left[0]:F2} to {left[^1]:F2} s, middle {left[Lines / 2]:F2}; saved {saved}/{Lines}");
+            Console.WriteLine($"{act} {v} m/s {on} {press}: {left[0]:F2} to {left[^1]:F2} s, middle {left[Lines / 2]:F2}; " +
+                $"saved {saved}/{Lines}");
             Assert.That(saved, Is.GreaterThanOrEqualTo(saves));
         }
 

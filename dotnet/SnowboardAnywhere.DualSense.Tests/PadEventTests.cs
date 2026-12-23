@@ -47,7 +47,8 @@ namespace SnowboardAnywhere.Game.DualSense.Tests
             return n;
         }
 
-        /// <summary>the most and the least of the heavy (left) and light (right) motors over a second and a half of a balance held</summary>
+        /// <summary>the most and the least of the heavy (left) and light (right) motors over a second and a half of a balance
+        /// held</summary>
         (double strong, double weak, double rest, int beats) Tipped(Action<Rider> set, bool riding = true)
         {
             var r = new Rider(null, null);

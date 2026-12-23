@@ -199,7 +199,8 @@ namespace SnowboardAnywhere.Sim
         public string LandTrick = "";
         public double LandStep = -1e9, PressLock;
         /// <summary>
-        /// the last balance that tipped all the way: the step (<see cref="LostAgo"/>), a rail's side or a press's end (its sign), what it cost, and
+        /// the last balance that tipped all the way: the step (<see cref="LostAgo"/>), a rail's side or a press's end (its sign), what
+        /// it cost, and
         /// whether it was a rail's. For what is shown; nothing in the sim reads it
         /// </summary>
         double _lostStep = -1e9;

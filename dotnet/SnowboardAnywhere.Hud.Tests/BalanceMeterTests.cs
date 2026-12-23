@@ -14,7 +14,8 @@ namespace SnowboardAnywhere.Hud.Tests
         /// <summary>from the amber to the hand's push (s)</summary>
         const double Reaction = 0.25;
         static Tipping Press(double at) => new Tipping(false, at, TipEnd.Off, TipEnd.Fall);
-        static Tipping Rail(double at, TipEnd left = TipEnd.Off, double hard = Tipping.Usual) => new Tipping(true, at, left, TipEnd.Off, hard);
+        static Tipping Rail(double at, TipEnd left = TipEnd.Off, double hard = Tipping.Usual) => new Tipping(true, at, left,
+            TipEnd.Off, hard);
 
         static BalanceMeterState After(params (double Seconds, Tipping Now)[] spells)
         {
@@ -154,7 +155,8 @@ namespace SnowboardAnywhere.Hud.Tests
         /// so the way back is the stick away from it, whichever way he stands
         /// </summary>
         [Test]
-        public void TheDotGoesTheWayOfTheStick([Values] bool rail, [Values(-1, 1)] int stick, [Values] bool goofy, [Values] bool sw, [Values(-1, 1)] int end)
+        public void TheDotGoesTheWayOfTheStick([Values] bool rail, [Values(-1, 1)] int stick, [Values] bool goofy, [Values] bool sw,
+            [Values(-1, 1)] int end)
         {
             var (h, m) = Held(rail, goofy, sw, end);
             double x = m.DotX, y = m.DotY;

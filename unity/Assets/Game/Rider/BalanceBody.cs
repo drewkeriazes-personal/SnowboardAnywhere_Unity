@@ -48,13 +48,15 @@ namespace SnowboardAnywhere.Game.RiderBody
         const float SaveFrom = 0.35f, SaveFull = 0.85f, SaveMore = 0.5f;
         /// <summary>going over: how near that is (<see cref="Tipping.Near"/>, 0.5 the red's start) as it begins and is all of it</summary>
         const float FallFrom = 0.35f, FallFull = 0.9f;
-        /// <summary>and what it is then: the hips on over the side (m), all of him, his chest that way over a side and an end (rad)</summary>
+        /// <summary>and what it is then: the hips on over the side (m), all of him, his chest that way over a side and an end
+        /// (rad)</summary>
         const float FallHip = 0.05f, FallLean = 10 * Rad, FallAcross = 0.35f, FallAlong = 0.2f;
         /// <summary>
         /// his arms going round: both up, the circle in the amber and in the red (rad), wider fore and aft than out, slow to quick
         /// (rad/s), the rear arm this far behind so it is never both at once, as a bird's
         /// </summary>
-        const float ArmsUp = 0.35f, CircleAmber = 0.1f, CircleRed = 0.5f, CircleFront = 1.4f, CircleSlow = 5, CircleQuick = 11, CircleApart = 2.4f;
+        const float ArmsUp = 0.35f, CircleAmber = 0.1f, CircleRed = 0.5f, CircleFront = 1.4f, CircleSlow = 5, CircleQuick = 11,
+            CircleApart = 2.4f;
         const float Rad = (float)(Math.PI / 180), NearLag = 0.06f;
         /// <summary>his arms out for the easiest act, against 1 for the hardest</summary>
         const float ArmsReady = 0.55f;
@@ -112,11 +114,14 @@ namespace SnowboardAnywhere.Game.RiderBody
             float Front(double at) => circle * CircleFront * (float)Math.Cos(_round + at);
             Now = new Pose
             {
-                Across = k * pushAcross * HipPush * more + Eased(0, across * HipAcross + goAcross * fall * FallHip + sway * SwayHips * Sway(0), Body),
+                Across = k * pushAcross * HipPush * more + Eased(0, across * HipAcross + goAcross * fall * FallHip +
+                    sway * SwayHips * Sway(0), Body),
                 Along = k * pushAlong * HipPush * more + Eased(1, along * HipAlong + sway * SwayHips * Sway(1), Body),
                 Drop = Eased(2, work * KneesReady + Grown(tip) * KneesTip + push * KneesPush + save * KneesSave, Body),
-                Pitch = k * pushAcross * ChestPush * more + Eased(3, -across * ChestAcross * counter + goAcross * fall * FallAcross + sway * SwayChest * Sway(2), Body),
-                Roll = k * pushAlong * ChestPush * more + Eased(4, -along * ChestAlong * counter + goAlong * fall * FallAlong + sway * SwayChest * Sway(3), Body),
+                Pitch = k * pushAcross * ChestPush * more + Eased(3, -across * ChestAcross * counter + goAcross * fall * FallAcross +
+                    sway * SwayChest * Sway(2), Body),
+                Roll = k * pushAlong * ChestPush * more + Eased(4, -along * ChestAlong * counter + goAlong * fall * FallAlong +
+                    sway * SwayChest * Sway(3), Body),
                 LeftArm = Eased(5, (off < 0 ? -off : -NearArm * off) * more + both + up + sway * SwayArms * Sway(4), Limb),
                 RightArm = Eased(6, (off > 0 ? off : NearArm * off) * more + both * RearArm + up + sway * SwayArms * Sway(5), Limb),
                 Swing = Eased(7, -(across * ArmSwing + pushAcross * ArmPush) * more + sway * SwayArms * Sway(6), Limb),

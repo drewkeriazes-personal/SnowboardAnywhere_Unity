@@ -40,7 +40,8 @@ namespace SnowboardAnywhere.Game.UI
         public double Red { get; private set; } = 1;
         /// <summary>what the end he is going to costs, or the one he went over did</summary>
         public TipEnd End { get; private set; }
-        /// <summary>how it is by the sim's own balance, 1 its tipping point; and how far its look has gone from good to amber (0..1)</summary>
+        /// <summary>how it is by the sim's own balance, 1 its tipping point; and how far its look has gone from good to amber
+        /// (0..1)</summary>
         public Hold Hold { get; private set; }
         public double Warm { get; private set; }
         /// <summary>its bottom middle in the panel (px)</summary>
@@ -81,7 +82,8 @@ namespace SnowboardAnywhere.Game.UI
                 Hold = Hold.Lost; _left = 0; // the red has been up long enough: it fades at once
                 return;
             }
-            for (int way = 0; way < Ways; way++) _falls[way] = Toward(_falls[way], Costs(now, way) == TipEnd.Fall ? 1 : 0, fresh ? 1 : dt / Blend);
+            for (int way = 0; way < Ways; way++)
+                _falls[way] = Toward(_falls[way], Costs(now, way) == TipEnd.Fall ? 1 : 0, fresh ? 1 : dt / Blend);
             if (Hold == Hold.Lost) Hold = Hold.Good;
             (Safe, Red) = (now.Safe, now.Red);
             double far = Math.Abs(now.At);

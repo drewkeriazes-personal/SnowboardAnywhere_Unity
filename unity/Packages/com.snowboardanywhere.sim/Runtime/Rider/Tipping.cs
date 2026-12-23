@@ -63,7 +63,8 @@ namespace SnowboardAnywhere.Sim
         /// <summary><see cref="Near"/> for the hand and the ear: less where all he can lose is the trick</summary>
         public double Alarm => Near * (End == TipEnd.Fall ? 1 : Mild);
 
-        /// <summary>the one just lost first, so the fail is always seen, else the one he holds. Arcade's grind gives no cues, so it shows no rail</summary>
+        /// <summary>the one just lost first, so the fail is always seen, else the one he holds. Arcade's grind gives no cues, so it
+        /// shows no rail</summary>
         public static Tipping Of(Rider r)
         {
             if (!(r.LostAgo < LostFor) || r.LostOnRail && !(r.GrindTune.Cue > 0)) return Held(r);
