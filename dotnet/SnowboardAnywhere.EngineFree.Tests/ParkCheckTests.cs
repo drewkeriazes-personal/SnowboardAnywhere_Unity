@@ -40,13 +40,17 @@ namespace SnowboardAnywhere.EngineFree.Tests
 
         static IEnumerable<JToken> Features(JObject report) => report.SelectTokens("$.parks[*].lines[*].features[*]");
 
-        /// <summary>the small, medium and large jump of synth's test line, with room to spare between them</summary>
-        static JumpShape[] TestLine()
+        /// <summary>
+        /// a small, medium and large jump down a synth run with room to spare between them: clear of its moguls down Blue Streak, or
+        /// where they would stand with none there
+        /// </summary>
+        static JumpShape[] TestLine(string run = "Blue Streak", bool onMoguls = false)
         {
             var pack = PackReader.Load(Repo.PackDir("synth"));
             var session = new RideSession(new PackStream(pack, new ConcurrentQueue<string>().Enqueue));
-            var line = ParkTestLine.Lay(pack.Features, pack.Meta.Bounds, session.Ground, "Fall Line", session.Surround).Jumps.ToArray();
-            Assume.That(line.Length, Is.EqualTo(3));
+            var line = ParkTestLine.Lay(pack.Features, pack.Meta.Bounds, session.Ground, run,
+                (x, y) => { if (!onMoguls) session.Surround(x, y); }).Jumps.ToArray();
+            Assert.That(line.Length, Is.EqualTo(3));
             return line;
         }
 
@@ -77,6 +81,15 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((bool)first["jump"]["sign"]["lands"] && (bool)first["jump"]["pointed"]["lands"]);
             Assert.That(first["fits"].Values<string>(), Does.Contain("small"));
             Assert.That(Features(report).Last()["jump"]["room"].Type, Is.EqualTo(JTokenType.Null), "nothing below it");
+        }
+
+        [Test]
+        public void AJumpAmongMogulsIsBuiltAndDoesNotLand()
+        {
+            var (code, report, _) = Run(Repo.PackDir("synth"), Parks(Jump("medium", TestLine("Fall Line", onMoguls: true)[1])));
+            var jump = Features(report).Single();
+            Assert.That(code, Is.EqualTo(1));
+            Assert.That(((bool)jump["built"], (bool)jump["ok"], (string)jump["reason"]), Is.EqualTo((true, false, "doesNotLand")), jump.ToString());
         }
 
         [Test]
@@ -203,7 +216,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         /// </summary>
         [TestCase("vail")]
         [TestCase("breckenridge")]
-        public void ThePacksOwnParksAreOkAndTheSameAsAList(string slug)
+        public void ThePacksOwnParksAreOkAndTheSameListed(string slug)
         {
             string dir = Repo.PackDir(slug);
             var own = PackReader.Load(dir).Features.Parks;

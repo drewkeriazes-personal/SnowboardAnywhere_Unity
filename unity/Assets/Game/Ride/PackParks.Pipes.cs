@@ -50,7 +50,10 @@ namespace SnowboardAnywhere.Game.Ride
                     continue;
                 }
                 try { spec = PipeSpec.Parse(knobs, spec); }
-                catch (FormatException e) { _problems.Add(new ParkProblem(ParkProblemReason.PipeKnobs, $"{where}: {e.Message}; the pack's own sizes instead", pipe: p)); }
+                catch (FormatException e)
+                {
+                    _problems.Add(new ParkProblem(ParkProblemReason.PipeKnobs, $"{where}: {e.Message}; the pack's own sizes instead", pipe: p));
+                }
                 var pipe = PipeLine.At(ground, p.Line[0][0], p.Line[0][1], p.Heading * Tuning.D2R, spec, out double hill);
                 var snow = pipe == null ? null : new PipeSnow(pipe, (x, y) => ground.groundHeight(x, y));
                 if (snow == null || !snow.Whole)
