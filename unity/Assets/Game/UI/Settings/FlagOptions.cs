@@ -14,6 +14,9 @@ namespace SnowboardAnywhere.Game.UI
         public FlagChoice(string word, string label, double value) { Word = word; Label = label; Value = value; }
     }
 
+    /// <summary>how much stands round the rider's speed: the gauge when a moment needs it, the digits alone, or nothing</summary>
+    public enum RiderHud { Full, Speed, Off }
+
     /// <summary>
     /// What the feature flags' saved words stand for, and how each one sits with the command-line option that turns the
     /// same knob: the option wins, but only on the knobs it gives. Plain C#, read by the rows, the ride and the scene.

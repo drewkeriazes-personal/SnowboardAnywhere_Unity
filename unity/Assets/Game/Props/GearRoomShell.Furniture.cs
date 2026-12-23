@@ -85,20 +85,30 @@ namespace SnowboardAnywhere.Game.Props
                 }
         }
 
-        /// <summary>a big sawn stump by the fire, somebody's seat: a wooden mug of beer waits on it, foam and all</summary>
+        /// <summary>a big sawn stump by the fire, the yeti's seat</summary>
         void BuildSeat()
         {
-            Vector3 foot = V(1.28f, 0, 2.3f), top = foot + V(0, 0.42f, 0), mug = top + V(-0.06f, 0, -0.08f);
-            Vector2 bark = GearRoomPaint.Timber(0, 0.5f, 0.1f).center, stave = GearRoomPaint.Floor(1, 0.4f, 0.1f).center;
-            _wood.Disc(foot + V(0, 0.21f, 0), Vector3.right, Vector3.forward, V(0, -0.42f, 0), 0.27f, 22,
-                GearRoomPaint.Wall(3, 0.8f, 0.3f), bark);
-            _wood.Rod(mug, mug + V(0, 0.15f, 0), 0.055f, 18, stave, true);
-            foreach (float y in new[] { 0.025f, 0.115f }) _iron.Rod(mug + V(0, y, 0), mug + V(0, y + 0.012f, 0), 0.058f, 18,
-                GearRoomPaint.Point(Tile.Iron));
-            _wood.Rod(mug + V(0, 0.15f, 0), mug + V(0, 0.172f, 0), 0.05f, 16, GearRoomPaint.Point(Tile.Snow), true);
-            Vector3 grip = mug + V(-0.095f, 0, 0);
-            _wood.Rod(grip + V(0, 0.03f, 0), grip + V(0, 0.12f, 0), 0.011f, 8, stave, true);
-            foreach (float y in new[] { 0.03f, 0.12f }) _wood.Rod(grip + V(0, y, 0), mug + V(-0.05f, y, 0), 0.011f, 8, stave);
+            Vector2 bark = GearRoomPaint.Timber(0, 0.5f, 0.1f).center;
+            _wood.Disc(Seat + V(0, SeatHeight / 2, 0), Vector3.right, Vector3.forward, V(0, -SeatHeight, 0), 0.3f, 26,
+                GearRoomPaint.Wall(3, 0.8f, 0.32f), bark);
+        }
+
+        /// <summary>his wooden mug of beer, foam and all, sized to his fist: its middle at the origin, its handle on -x</summary>
+        void BuildMug()
+        {
+            const float foot = -0.12f, rim = 0.12f, radius = 0.08f, grip = -0.14f;
+            Vector2 stave = GearRoomPaint.Floor(1, 0.4f, 0.1f).center, iron = GearRoomPaint.Point(Tile.Iron);
+            // a rod closes only its far end: two from the middle close both, and he turns the mug every way
+            void Pipe(Vector3 a, Vector3 b, float r, int sides, Vector2 paint)
+            {
+                _mug.Rod((a + b) / 2, a, r, sides, paint, true);
+                _mug.Rod((a + b) / 2, b, r, sides, paint, true);
+            }
+            Pipe(V(0, foot, 0), V(0, rim, 0), radius, 20, stave);
+            foreach (float y in new[] { -0.085f, 0.06f }) Pipe(V(0, y, 0), V(0, y + 0.018f, 0), radius + 0.004f, 20, iron);
+            Pipe(V(0, rim, 0), V(0, rim + 0.025f, 0), radius - 0.007f, 18, GearRoomPaint.Point(Tile.Snow));
+            Pipe(V(grip, -0.075f, 0), V(grip, 0.065f, 0), 0.015f, 10, stave);
+            foreach (float y in new[] { -0.075f, 0.065f }) Pipe(V(grip, y, 0), V(-radius + 0.01f, y, 0), 0.015f, 10, stave);
         }
 
         /// <summary>the boot bench under the window, a blanket folded on it and a pair of boots before it</summary>
@@ -202,12 +212,13 @@ namespace SnowboardAnywhere.Game.Props
             }
         }
 
-        /// <summary>one board on the back wall, tip up on its pegs, in the rider's board colour</summary>
+        /// <summary>one board up on the back wall over the sign, lying on its pegs, in the rider's board colour</summary>
         void BuildBoard()
         {
-            const float x = 1.02f, foot = 0.62f, len = 1.56f, z = Back - 0.13f;
+            const float left = 0.65f, y = 2.92f, len = 1.56f, z = Back - 0.13f;
             const int n = 40;
             var uv = new Rect(0, 0, 1, 1);
+            Vector3 On(float along, float across, float depth) => V(left + along, y - across, depth);
             // half the width at s (0..1 along): round tips, a waist between the feet
             float Half(float s)
             {
@@ -225,27 +236,25 @@ namespace SnowboardAnywhere.Game.Props
             var t = V(0, 0, 0.012f);
             for (int i = 0; i < n; i++)
             {
-                float a = Step(i), b = Step(i + 1), wa = Half(a), wb = Half(b), ya = foot + a * len, yb = foot + b * len, za =
-                    z - Lift(a), zb = z - Lift(b);
-                Vector3 al = V(x - wa, ya, za), ar = V(x + wa, ya, za), bl = V(x - wb, yb, zb), br = V(x + wb, yb, zb);
+                float a = Step(i), b = Step(i + 1), wa = Half(a), wb = Half(b), za = z - Lift(a), zb = z - Lift(b);
+                Vector3 al = On(a * len, -wa, za), ar = On(a * len, wa, za), bl = On(b * len, -wb, zb), br = On(b * len, wb, zb);
                 _board.Quad(al, bl, br, ar, uv);
                 _board.Quad(ar + t, br + t, bl + t, al + t, uv);
                 _board.Quad(al + t, bl + t, bl, al, uv);
                 _board.Quad(ar, br, br + t, ar + t, uv);
             }
             Vector2 iron = GearRoomPaint.Point(Tile.Iron);
-            foreach (float y in new[] { foot + 0.34f, foot + 1.2f })
-                foreach (int side in new[] { -1, 1 })
-                    _iron.Rod(V(x + side * 0.15f, y, Back - 0.05f), V(x + side * 0.15f, y + 0.012f, z - 0.05f), 0.011f, 8, iron, true);
+            foreach (float along in new[] { 0.34f, 1.2f })
+                _iron.Rod(On(along, 0.145f, Back - 0.05f), On(along, 0.135f, z - 0.05f), 0.011f, 8, iron, true);
             // its bindings: a base, a highback and two straps each
             Rect dark = GearRoomPaint.Of(Tile.Rubber);
-            void Block(float dx, float y, float out_, float w, float h, float d) =>
-                Box(_wood, V(x + dx, y, z - out_), V(w, 0, 0), V(0, h, 0), V(0, 0, d), dark);
-            foreach (float y in new[] { foot + 0.52f, foot + 1.04f })
+            void Block(float across, float along, float out_, float w, float h, float d) =>
+                Box(_wood, On(along, across, z - out_), V(0, -w, 0), V(h, 0, 0), V(0, 0, d), dark);
+            foreach (float along in new[] { 0.52f, 1.04f })
             {
-                Block(0, y, 0.02f, 0.23f, 0.11f, 0.03f);
-                Block(0.1f, y, 0.09f, 0.02f, 0.13f, 0.17f);
-                foreach (float dy in new[] { -0.05f, 0.05f }) Block(-0.01f, y + dy, 0.055f, 0.21f, 0.012f, 0.05f);
+                Block(0, along, 0.02f, 0.23f, 0.11f, 0.03f);
+                Block(0.1f, along, 0.09f, 0.02f, 0.13f, 0.17f);
+                foreach (float step in new[] { -0.05f, 0.05f }) Block(-0.01f, along + step, 0.055f, 0.21f, 0.012f, 0.05f);
             }
         }
     }

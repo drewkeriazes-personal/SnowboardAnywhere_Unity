@@ -27,13 +27,14 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "dayClock", "grindSlow", "lineAssist", "yeti", "treeSnow" };
+            "dayClock", "snowTriggers", "grindSlow", "grindCam", "lineAssist", "yeti", "treeSnow", "riderHud" };
         /// <summary>TS rows Unity grows on purpose: Time of day keeps every TS hour and adds the day's presets (FEAT-535)</summary>
         static readonly string[] Grown = { "timeOfDay" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
-        /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
-        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource" };
+        /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads, or
+        /// a setting of Unity's own</summary>
+        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource", "inputView", "reduceMotion" };
 
         [OneTimeSetUp]
         public void Load()
@@ -137,6 +138,23 @@ namespace SnowboardAnywhere.Settings.Tests
             s.Save(store);
             Assert.AreEqual("busy", row.get(Game.UI.Settings.Load(store)), "saved and loaded");
             Assert.False(Game.UI.Settings.Defaults().json.Contains("riderDensity"), "not in TS's defaults");
+        }
+
+        /// <summary>Camera > Motion > Grind camera: on until switched off, saved, and it says when Reduce motion has it off</summary>
+        [Test]
+        public void TheGrindCameraStartsOn()
+        {
+            var row = SettingsRows.SECTIONS.Single(x => x.cat == "camera" && x.title == "Motion").rows.Single(r => r.id == "grindCam");
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual((RowKind.toggle, true), (row.kind, row.get(s)));
+            Assert.False(s.json.Contains("grindCam"), "not in TS's defaults");
+            row.set(s, false);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual(false, row.get(Game.UI.Settings.Load(store)), "saved and loaded");
+            Assert.IsNull(row.note(s));
+            s["reduceMotion"] = true;
+            StringAssert.Contains("Reduce motion", row.note(s));
         }
 
         [Test]
@@ -474,6 +492,21 @@ namespace SnowboardAnywhere.Settings.Tests
             string groups((string group, (string action, string label)[] list)[] g) => JsonOut.arr(g.Select(x => JsonOut.arr(new[] { JsonOut.str(x.group), JsonOut.arr(x.list.Select(a => JsonOut.arr(new[] { JsonOut.str(a.action), JsonOut.str(a.label) }))) })));
             Assert.AreEqual(fx.GetProperty("keyGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.KEY_GROUPS).Replace(" ", ""));
             Assert.AreEqual(fx.GetProperty("padGroups").GetRawText().Replace("\n", "").Replace(" ", ""), groups(Game.UI.Settings.PAD_GROUPS).Replace(" ", ""));
+        }
+
+        [Test]
+        public void TheRailKeysAreUnitysOwnUntilRebound()
+        {
+            var s = FromJson(Game.UI.Settings.Defaults().json);
+            Assert.AreEqual(("Digit1", "Digit3"), (s.keys("acrossLeft").Single(), s.keys("acrossRight").Single()), "a saved map from before them");
+            Assert.AreEqual((Game.UI.Settings.PAD.LT, Game.UI.Settings.PAD.RT), (s.padKeys("acrossLeft").Single(), s.padKeys("acrossRight").Single()));
+            Assert.IsFalse(s.json.Contains("across"), "not in TS's keys");
+            s.obj("keys")["acrossLeft"] = new List<object> { "KeyV" };
+            s.obj("padKeys")["acrossRight"] = new List<object>();
+            s = FromJson(s.json);
+            Assert.AreEqual("KeyV", s.keys("acrossLeft").Single(), "rebound and saved");
+            Assert.IsEmpty(s.padKeys("acrossRight"), "cleared stays cleared");
+            Assert.IsEmpty(s.keys("noSuchAction"));
         }
 
         [Test]

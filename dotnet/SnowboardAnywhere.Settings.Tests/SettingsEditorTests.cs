@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SnowboardAnywhere.Game.UI;
@@ -192,6 +193,21 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.True(SettingsEditor.Matches(SettingsEditor.SearchText(R("fov"), s), words));
             Assert.False(SettingsEditor.Matches(SettingsEditor.SearchText(R("fov"), s), SettingsEditor.SearchWords("field snowstorm")));
             Assert.True(SettingsEditor.Matches("anything", SettingsEditor.SearchWords("   ")), "no words match everything");
+        }
+
+        [Test]
+        public void ARailActionIsPutBackToUnitysOwnDefault()
+        {
+            var e = Editor();
+            Assert.False(e.IsSlotChanged("acrossLeft", false));
+            e.Live.obj("keys")["acrossLeft"] = new List<object> { "KeyV" };
+            e.Live.obj("padKeys")["acrossRight"] = new List<object>();
+            Assert.True(e.IsSlotChanged("acrossLeft", false) && e.IsSlotChanged("acrossRight", true));
+            Assert.AreEqual("keys", e.PutBackSlot("acrossLeft", false));
+            Assert.AreEqual("padKeys", e.PutBackSlot("acrossRight", true));
+            Assert.AreEqual("Digit1", e.Live.keys("acrossLeft").Single());
+            Assert.AreEqual(Game.UI.Settings.PAD.RT, e.Live.padKeys("acrossRight").Single());
+            Assert.False(e.Live.json.Contains("across"), "at its default it is not saved");
         }
 
         [Test]

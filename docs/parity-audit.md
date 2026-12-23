@@ -242,7 +242,7 @@ The TS `README.md` > Controls and Controllers. Every "done" had its binding or h
 | Input display | done | `G/UI/Hud/InputDisplay.cs`; `-inputView` | #57 |
 | **Riding, as the README describes it** | | | |
 | Press toast with time, distance and best | done | `RideFlow.EnsureSession` to `HudText.PressToast` | #57 |
-| Press balance meter above the rider | done | `G/UI/Hud/PressMeter.cs` over `PressMeterState.cs`, placed by `G/App/RideHud.cs`; `PressMeterStateTests`, `HudRideTests.PressMeterOverTheHead`. Its look on the GPU is Drew's | #381 |
+| Press balance meter above the rider | done | `G/UI/Hud/BalanceMeter.cs` over `BalanceMeterState.cs`, placed by `G/App/RideHud.cs`; `BalanceMeterTests`, `HudRideTests.TheBalanceMeterIsOverTheHead`. Its look on the GPU is Drew's | #381 |
 | Switch riding, SWITCH on the HUD, spin names | done | `G/UI/Hud/HudText.cs`; `FakieCheckTests` | #57 |
 | Snow line on the HUD, units | done | `HudText.Line`; `dotnet/SnowboardAnywhere.Hud.Tests`; still `vail/hud/unity-free.jpg` | #57 |
 | Crash tumble and slide; the fall line setting | done | `Sim/Rider/Crash.cs`; `CrashSlideTests` | #25, #52 |

@@ -68,7 +68,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>
         /// FEAT-059: mogul amplitude (m) from the pack's moguls set; a worn tree line is a mogul line too, LINE_MOGUL at full,
         /// wherever the set is weaker, and `line[0]` gets how much of its irregular pattern applies (FEAT-268). `raw`: before
-        /// mogulScale.
+        /// mogulScale. None in a park's groomed lane.
         /// </summary>
         public double mogulAmp(double x, double y, bool raw, double[] line)
         {
@@ -80,6 +80,7 @@ namespace SnowboardAnywhere.Sim
                 double l = treeLines.wornAt(x, y) * TreeLines.LINE_MOGUL;
                 if (l > a) { line[0] = 1 - a / l; a = l; }
             }
+            if (a > 0 && edits?.Lanes != null) a *= 1 - edits.Lanes.Share(x, y); // a groomed lane has none
             return a * (raw ? 1 : mogulScale);
         }
 
@@ -112,9 +113,15 @@ namespace SnowboardAnywhere.Sim
         /// <summary>DEM plus the trench, the bumps, the tree wells and the edits, ignoring bridges; independent of render LOD</summary>
         public double terrainHeight(double x, double y) => edits != null ? naturalHeight(x, y) + edits.At(x, y) : naturalHeight(x, y);
 
-        /// <summary>the snow before anything is built on it: DEM, trench, bumps and tree wells</summary>
-        double naturalHeight(double x, double y) =>
-            pack.DemHeight(x, y) + trenchAt(x, y) + bumpAt(x, y) + (wells != null ? wells.at(x, y) : 0);
+        /// <summary>the snow the built shapes stand on: DEM, trench, bumps and tree wells, groomed smooth in the parks' lanes</summary>
+        double naturalHeight(double x, double y)
+        {
+            double h = pack.DemHeight(x, y) + trenchAt(x, y) + bumpAt(x, y) + (wells != null ? wells.at(x, y) : 0);
+            return edits != null ? h + edits.Lift(x, y) : h;
+        }
+
+        /// <summary>the DEM and the trench: what no season or storm changes</summary>
+        public double bareHeight(double x, double y) => pack.DemHeight(x, y) + trenchAt(x, y);
 
         /// <summary>the groomed share <see cref="maskSample"/> gives, 0 without a mask</summary>
         public double groomedAt(double x, double y) => maskSample(x, y, maskTmp)?[2] ?? 0;

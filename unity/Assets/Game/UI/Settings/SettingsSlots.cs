@@ -40,9 +40,9 @@ namespace SnowboardAnywhere.Game.UI
             var keysHost = el.Q("mount-keys");
             keysHost.Clear();
             var owner = new Dictionary<string, List<string>>();
-            foreach (var a in s.obj("keys").Keys)
+            foreach (var a in s.obj("keys").Keys.Union(Settings.OWN_ACTIONS.Select(o => o.action)))
                 foreach (var c in s.keys(a)) { if (!owner.TryGetValue(c, out var l)) owner[c] = l = new List<string>(); l.Add(a); }
-            foreach (var (g, list) in Settings.KEY_GROUPS)
+            foreach (var (g, list) in Settings.KEY_GROUPS.Concat(Settings.OWN_GROUPS))
             {
                 Text(keysHost, "sub", g.ToUpperInvariant());
                 foreach (var (act, label) in list)
@@ -58,22 +58,24 @@ namespace SnowboardAnywhere.Game.UI
                 }
             }
             el.Q("mount-pad-help").Clear();
-            Text(el.Q("mount-pad-help"), "txt", $"L stick steers and leans (up / down tuck and brake), R stick looks, {MenuNav.PadGlyph(kind, Settings.PAD.START)} or {MenuNav.PadGlyph(kind, Settings.PAD.HOME)} pauses. "
+            Text(el.Q("mount-pad-help"), "txt", $"L stick steers and leans (up / down: {(Swings ? "point downhill and sit back; in the air R1 flips you forward and L1 back" : "tuck and brake")}), R stick looks, {MenuNav.PadGlyph(kind, Settings.PAD.START)} or {MenuNav.PadGlyph(kind, Settings.PAD.HOME)} pauses. "
                 + $"In menus: the D-pad or L stick move, {MenuNav.PadGlyph(kind, 0)} picks, {MenuNav.PadGlyph(kind, 1)} goes back, {MenuNav.PadGlyph(kind, 4)} {MenuNav.PadGlyph(kind, 5)} switch category, hold {MenuNav.PadGlyph(kind, 3)} to peek, {MenuNav.PadGlyph(kind, 2)} resets.");
             var padHost = el.Q("mount-padkeys");
             padHost.Clear();
             var powner = new Dictionary<int, List<string>>();
-            foreach (var a in s.obj("padKeys").Keys)
+            // a rail action shares its trigger with the tuck or the brake on purpose, so it is no clash
+            foreach (var a in s.obj("padKeys").Keys.Except(Settings.OWN_ACTIONS.Select(o => o.action)))
                 foreach (var b in s.padKeys(a)) { if (!powner.TryGetValue(b, out var l)) powner[b] = l = new List<string>(); l.Add(a); }
-            foreach (var (g, list) in Settings.PAD_GROUPS)
+            foreach (var (g, list) in Settings.PAD_GROUPS.Concat(Settings.OWN_GROUPS))
             {
                 Text(padHost, "sub", g.ToUpperInvariant());
                 foreach (var (act, label) in list)
                 {
                     var ctl = KeyRow(padHost, label, act, true, string.Join(" / ", editor.DefaultPadKeys(act).Select(b => MenuNav.PadGlyph(kind, b))));
                     var bs = s.padKeys(act);
+                    bool Clash(int b) => powner.TryGetValue(b, out var own) && own.Contains(act) && own.Count > 1;
                     for (int i = 0; i < 2; i++)
-                        SlotBtn(ctl, i < bs.Count ? MenuNav.PadGlyph(kind, bs[i]) : "-", i < bs.Count && powner[bs[i]].Count > 1, new Slot { action = act, i = i, pad = true });
+                        SlotBtn(ctl, i < bs.Count ? MenuNav.PadGlyph(kind, bs[i]) : "-", i < bs.Count && Clash(bs[i]), new Slot { action = act, i = i, pad = true });
                 }
             }
             DrawCredits();
@@ -109,6 +111,9 @@ namespace SnowboardAnywhere.Game.UI
             Text(host, "sub", "FONTS");
             Text(host, "credit", "Barlow and Barlow Condensed by The Barlow Project Authors (SIL Open Font License)");
         }
+
+        /// <summary>the triggers swing the board on the snow (Settings > Feature flags)</summary>
+        bool Swings => s.str("snowTriggers") != "classic" && s.str("jumpMode") != "arcade";
 
         VisualElement KeyRow(VisualElement host, string label, string action, bool pad, string dflt)
         {
@@ -163,7 +168,7 @@ namespace SnowboardAnywhere.Game.UI
         void SetSlot(Slot slot, object v)
         {
             var map = s.obj(slot.pad ? "padKeys" : "keys");
-            var arr = map.TryGetValue(slot.action, out var l) && l is List<object> list ? new List<object>(list) : new List<object>();
+            var arr = (slot.pad ? s.padKeys(slot.action).Select(b => (object)(double)b) : s.keys(slot.action)).ToList();
             if (v == null) { if (slot.i < arr.Count) arr.RemoveAt(slot.i); }
             else { while (arr.Count <= slot.i) arr.Add(null); arr[slot.i] = v; }
             map[slot.action] = arr.Where(x => x != null && !(x is string str && str == "")).Take(2).ToList();

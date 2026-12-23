@@ -46,6 +46,8 @@ namespace SnowboardAnywhere.Game.Riding
             _speedFov = look.SpeedFov;
             _camShake = look.CamShake; // Reduce motion: no shakes (and no speed lines, RideOverlays)
             _fpShake = look.FpShake;
+            _grindCam = look.GrindCam;
+            _view.CalmBalance = look.CalmRider;
             (RideCamera.LookSpeed, RideCamera.InvertLookY) = (look.LookSpeed, look.InvertLookY);
             _seeThroughTrees = look.SeeThroughTrees;
             _lens.Setting = look.Lens;
@@ -122,6 +124,7 @@ namespace SnowboardAnywhere.Game.Riding
                 case "debug": TerrainLod.SetMogulDebug(_options.DebugMoguls); break;
                 case "cam": RideCamera.SetMode(Look().StartCamera); break;
                 case "closeCam": RideCamera.CloseView = CloseCamOption(); break;
+                case "grindCam": RideCamera.GrindView = GrindCamOption(); break;
                 case "lead": ApplyLead(); break;
             }
         }

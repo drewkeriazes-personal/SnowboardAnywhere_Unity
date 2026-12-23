@@ -276,7 +276,9 @@ namespace SnowboardAnywhere.Game.App
                 if (_args.HudStill is { } h) { m.Pick(h.mode); OnRide(h.mode); }
                 if (_args.Perf is { } perf) StartCoroutine(perf.Run(this));
                 if (_args.PipeStills is { } pipe) StartCoroutine(pipe.Run(this));
+                if (_args.GaugeStills is { } gauge) StartCoroutine(gauge.Run(this));
                 if (_args.GearStill is { } gear) StartCoroutine(gear.Run(this));
+                if (_args.YetiStills is { } yeti) StartCoroutine(yeti.Run(this));
                 HoldEyeOption();
             };
         }
@@ -452,9 +454,14 @@ namespace SnowboardAnywhere.Game.App
             // it takes effect from the next frame's Update
             Scene.Music.TrackKeyActive = view == RideView.Riding || view == RideView.Held
                 || view == RideView.Replay && !Rides.Replays.Rewinding;
+            _screens.Song.Update(Scene.Music.Showing, view == RideView.Riding || view == RideView.Replay, Rides.Replays.ViewerOpen,
+                Hud.Lines, _panel.Root.layout.width);
             Rides.AfterCamera();
             Scene.ListenFromCamera();
         }
+
+        /// <summary>the UI at another scale than the settings', for the stills</summary>
+        internal void PoseUiScale(float scale) => _panel.SetUiScale(scale);
 
         void OnDestroy()
         {

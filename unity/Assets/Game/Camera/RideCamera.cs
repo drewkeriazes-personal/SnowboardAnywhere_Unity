@@ -27,6 +27,8 @@ namespace SnowboardAnywhere.Game.Cameras
         public bool InvertLookY { get; set; }
         /// <summary>the close camera's framing, handed to the rig each frame (the dev console's -closeCam)</summary>
         public Framing CloseView { get; set; } = ChaseCamera.Close;
+        /// <summary>the grind camera's framing, handed over the same way (-grindCam)</summary>
+        public Framing GrindView { get; set; } = ChaseCamera.OnRail;
         /// <summary>the DualSense's tilt and swipe for the next <see cref="Frame"/> (the host sets it each ride frame; used once)</summary>
         public PadLook Pad { get; set; }
 
@@ -91,6 +93,7 @@ namespace SnowboardAnywhere.Game.Cameras
             if (!keys) { i.cycle = false; i.fly = false; }
             if (_controls.click.WasPressedThisFrame() && (Rig.mode == CameraMode.free || Rig.FirstPerson)) Cursor.lockState = CursorLockMode.Locked;
             Rig.closeView = CloseView;
+            Rig.grindView = GrindView;
             Rig.Frame(dt, i);
         }
     }
