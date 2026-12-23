@@ -102,8 +102,11 @@ namespace SnowboardAnywhere.Sim
     /// <summary>Why the rider went down: a slam or hit, a hard carve washing out, or an edge catch</summary>
     public enum FallReason { Crash, Washout, Catch, Rail }
 
-    /// <summary>FEAT-555: a grind along the line (50-50) or with the board across it (boardslide)</summary>
-    public enum GrindStyle { FiftyFifty, Boardslide }
+    /// <summary>
+    /// FEAT-555: a grind along the line (50-50) or with the board across it (boardslide), and the same two with the weight
+    /// held on one end
+    /// </summary>
+    public enum GrindStyle { FiftyFifty, Boardslide, NosePress, TailPress, Noseslide, Tailslide }
     /// <summary>how a grind ended: off the end, tipped off a side (or stalled), or popped</summary>
     public enum GrindExit { End, Side, Pop }
 
