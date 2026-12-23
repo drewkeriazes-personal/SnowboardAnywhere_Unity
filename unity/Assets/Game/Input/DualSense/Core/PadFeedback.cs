@@ -35,6 +35,8 @@ namespace SnowboardAnywhere.Game.DualSense
         public const double RIDE_RUMBLE = 0.35;
         /// <summary>press: the share of the balance range where the warning starts</summary>
         const double PRESS_WARN = 0.35;
+        /// <summary>a rail's balance: where the buzz starts, and its strength at the end on the heavy left and light right motor</summary>
+        const double RailFrom = 0.1, RailLeft = 0.6, RailRight = 0.8;
         static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
         static readonly byte[] RIGHT_CLICK = DualSenseReports.TriggerWeapon(2, 4, 3), OFF = DualSenseReports.TriggerOff();
         static readonly byte[][] LEFT_FX = BuildLeft();
@@ -141,6 +143,12 @@ namespace SnowboardAnywhere.Game.DualSense
             }
             else if (prevPressing && r.Crashed <= 0) Pulse(0.08, 0.1, 0.35); // the board settles back flat
             prevPressing = onSnow && r.Pressing;
+            // on a rail: a buzz in the hand on the side the rider is tipping to, growing with the tip
+            if (f.riding && r.Grinding)
+            {
+                double tip = r.Rail.Balance, k = Math.Min(1, r.GrindTune.Cue * Smooth(RailFrom, 1, Math.Abs(tip)));
+                if (tip < 0) ts += RailLeft * k; else tw += RailRight * k;
+            }
             // combine
             double sm = ts, wm = tw;
             for (int i = pulses.Count - 1; i >= 0; i--)

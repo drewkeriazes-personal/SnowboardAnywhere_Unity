@@ -60,13 +60,16 @@ namespace SnowboardAnywhere.Sim
             double spinOff = pipe.HasValue ? Math.PI : Math.Abs(((r.Spin % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             double flipOff = Math.Abs(((r.Flip % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
             int flipped = (int)Math.Floor(Math.Abs(r.Flip) / (Math.PI * 2) + 0.5);
-            bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash;
-            bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean;
-            bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash;
+            // tipped off a rail: what that costs is settled here, where the board meets the snow
+            double tipOff = r.Rail.TipOff;
+            r.Rail.TipOff = 0;
+            bool sketchy = flipOff > FlipClean && flipOff <= FlipCrash || tipOff >= Grind.SketchyAt;
+            bool clean = (align > 0.6 || spinOff < 0.6) && flipOff <= FlipClean && !sketchy;
+            bool slam = impact > 16 || (!clean && !sketchy && impact > 8 && !input.Grab) || flipOff > FlipCrash || tipOff >= Grind.FallAt;
             // neither clean nor a slam: a wobble or an off-line touchdown, both ridden away with a speed penalty
             var quality = slam ? LandingQuality.Crash : clean ? LandingQuality.Clean : LandingQuality.Sketchy;
             r.RaiseLanded(new Landing(r.AirTime, Math.Abs(r.Spin) / D2R, Math.Abs(r.Flip) / D2R, input.Grab, quality));
-            if (slam) r.Crash(1.3);
+            if (slam) r.Crash(1.3, CrashLoss, tipOff >= Grind.FallAt ? FallReason.Rail : FallReason.Crash);
             else
             {
                 double penalty = (clean ? 0.08 * (pipe?.Cost ?? 1) : sketchy ? 0.3 : 0.5) + impact * (clean ? 0.012 : 0.03);

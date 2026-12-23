@@ -9,13 +9,14 @@ namespace SnowboardAnywhere.Game.UI
     /// spot is green between two ticks, and the ends carry shapes as well as red: a cross at the loaded end (you slam)
     /// and a flat bar at the other (the board drops flat). It fades in and out with the press (Hud.uss); after a press
     /// ends the needle stays where it was lost while the meter fades. What it shows is <see cref="PressMeterState"/>; this
-    /// places and paints it. Port of game/src/ui/PressMeter.ts, drawn with Painter2D in the SVG's units times
-    /// <see cref="Scale"/>.
+    /// places and paints it. Lying flat it is a rail's balance: up is then right, and both ends are bars.
+    /// Port of game/src/ui/PressMeter.ts, drawn with Painter2D in the SVG's units times <see cref="Scale"/>.
     /// </summary>
     public sealed class PressMeter
     {
         /// <summary>the arc's centre and radius, and the needle's swing at full balance (deg), in the drawing's units</summary>
         const float CX = 8, CY = 50, R = 38, Swing = 50;
+        /// <summary>the drawing's width and height upright; lying flat they swap</summary>
         const float W = 60, H = 100;
         /// <summary>pixels per drawing unit</summary>
         const float Scale = 1.7f;
@@ -27,18 +28,24 @@ namespace SnowboardAnywhere.Game.UI
             (0.3f, 0.7f, Hex(0xf59e0b)), (0.7f, 1, Hex(0xef4444)),
         };
 
-        public readonly VisualElement el = new VisualElement { name = "press-meter", pickingMode = PickingMode.Ignore };
+        public readonly VisualElement el = new VisualElement { pickingMode = PickingMode.Ignore };
         readonly PressMeterState _state = new PressMeterState();
+        readonly bool _flat;
 
-        public PressMeter()
+        public PressMeter(string name = "press-meter", bool flat = false)
         {
-            el.style.width = W * Scale;
-            el.style.height = H * Scale;
+            el.name = name;
+            el.AddToClassList("balance-meter");
+            _flat = flat;
+            el.style.width = (flat ? H : W) * Scale;
+            el.style.height = Height;
             el.generateVisualContent += Draw;
         }
 
         /// <summary>shown, or still fading out (the HUD keeps placing it over the head until then)</summary>
         public bool Visible => _state.Visible;
+        /// <summary>the meter's height in the HUD (px)</summary>
+        public float Height => (_flat ? W : H) * Scale;
         /// <summary>an end's growth as the needle nears it, the top (0) or bottom (1)</summary>
         float Near(int end) => (float)_state.Near(end);
         /// <summary>the glyph at the top (0) or bottom (1): its scale, 0.8 to 1.3 as the needle nears it</summary>
@@ -58,8 +65,8 @@ namespace SnowboardAnywhere.Game.UI
             if (pressing) el.MarkDirtyRepaint();
             if ((pressing || wasVisible) && at is Vector2 p)
             {
-                el.style.left = Mathf.Round(p.x - (CX + 0.8f * R) * Scale);
-                el.style.top = Mathf.Round(p.y - H * Scale);
+                el.style.left = Mathf.Round(p.x - (_flat ? CY : CX + 0.8f * R) * Scale);
+                el.style.top = Mathf.Round(p.y - Height);
             }
             if (pressing != wasVisible) el.EnableInClassList("show", pressing);
         }
@@ -70,10 +77,10 @@ namespace SnowboardAnywhere.Game.UI
         // ---------------------------------------------------------------- drawing
 
         /// <summary>a point on the arc at balance b and radius r, in pixels</summary>
-        static Vector2 Pt(float b, float r)
+        Vector2 Pt(float b, float r)
         {
-            float a = b * Swing * Mathf.Deg2Rad;
-            return new Vector2(CX + r * Mathf.Cos(a), CY - r * Mathf.Sin(a)) * Scale;
+            float a = b * Swing * Mathf.Deg2Rad, out_ = CX + r * Mathf.Cos(a), up = r * Mathf.Sin(a);
+            return (_flat ? new Vector2(CY + up, W - out_) : new Vector2(out_, CY - up)) * Scale;
         }
 
         void Draw(MeshGenerationContext ctx)
@@ -105,7 +112,7 @@ namespace SnowboardAnywhere.Game.UI
             float s = EndScale(i), alpha = 0.55f + 0.45f * Near(i);
             Vector2 P(float x, float y) => c + new Vector2(x, y) * (s * Scale);
             float Wd(float w) => w * s;
-            if (_state.CrossAtTop == top)
+            if (_state.Cross(i))
             {
                 foreach (var (w, col) in new[] { (5f, new Color(0, 0, 0, 0.7f)), (2.6f, Hex(0xef4444)) })
                 {
@@ -121,7 +128,7 @@ namespace SnowboardAnywhere.Game.UI
         }
 
         /// <summary>the arc from balance b0 to b1 at radius R, as a polyline fine enough to read as a curve</summary>
-        static void Arc(Painter2D g, float b0, float b1, Color color, float width, LineCap cap)
+        void Arc(Painter2D g, float b0, float b1, Color color, float width, LineCap cap)
         {
             const int Steps = 24;
             Begin(g, color, width, cap);

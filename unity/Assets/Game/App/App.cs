@@ -367,7 +367,7 @@ namespace SnowboardAnywhere.Game.App
             if (name == "shadowtype" || name == "shadowsize") _settings?.ApplyGraphics();
             if (name == "x" || name == "y" || name == "h") Rides?.LoadSpawn(); // the next ride's start
             if (name == "lineAssist") Rides?.ApplySettings(name); // the rider and the trial take the new assist
-            if (name == "jumpHold" || name == "airTrick") Rides?.ApplySettings(name);
+            if (name == "jumpHold" || name == "airTrick" || name == "grind") Rides?.ApplySettings(name);
             if (State != AppState.Menu || !Menu.ready) return;
             switch (name)
             {

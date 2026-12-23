@@ -17,8 +17,11 @@ namespace SnowboardAnywhere.Sim.Tests
             public double StartE, MostE = double.NegativeInfinity;
             /// <summary>the launch's speed over the speed just before it; the highest built snow ridden</summary>
             public double Launch = double.NaN, Built;
-            /// <summary>the last spin before the landing and the most the rider pitched (rad), the peak's height, where it landed</summary>
-            public double Spin, Flip, TopZ = double.NegativeInfinity, LandS = double.NaN;
+            /// <summary>
+            /// the last spin before the landing and the most the rider pitched (rad), the peak's height, where it landed (and how
+            /// far off the line)
+            /// </summary>
+            public double Spin, Flip, TopZ = double.NegativeInfinity, LandS = double.NaN, LandT;
             public LandingQuality? Quality;
             public string Trick = "";
         }
@@ -61,7 +64,7 @@ namespace SnowboardAnywhere.Sim.Tests
                     flown = true;
                     f.Spin = r.Spin; f.Flip = Math.Max(f.Flip, Math.Abs(r.Flip)); f.TopZ = Math.Max(f.TopZ, r.Z);
                 }
-                else if (flown) { f.LandS = r.Y; break; }
+                else if (flown) { f.LandS = r.Y; f.LandT = r.X; break; }
                 else { f.MostE = Math.Max(f.MostE, Energy()); f.Built = Math.Max(f.Built, g.Edits.At(r.X, r.Y)); }
                 if (r.Y > j.EndS + 5) { if (flown) f.LandS = double.PositiveInfinity; break; } // over the whole jump
             }
@@ -210,7 +213,7 @@ namespace SnowboardAnywhere.Sim.Tests
             for (int i = 0; i < 1200 && double.IsNaN(big); i++)
             {
                 r.Update(DT, new Input { Steer = r.OnGround ? 0 : 1 });
-                if (!r.OnGround && r.AirTime <= Tuning.LateOpen) hop = r.Spin;
+                if (!r.OnGround && r.AirTime <= 0.6) hop = r.Spin;
                 if (!r.OnGround && r.AirTime >= 1.5) big = r.Spin;
             }
             Assert.That(hop, Is.EqualTo(0), "a hop's worth of air holds its line");

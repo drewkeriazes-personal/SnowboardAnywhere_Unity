@@ -154,6 +154,10 @@ namespace SnowboardAnywhere.Game.Options
                 "tricks in the air and park ramps, over the jump mode's: knobs spin (the share of a full spin with no wind-up), flip (how "
                 + "far W / S pitch with no nollie or ollie, degrees; 360 flips freely), pop (s a late pop still counts), ramp (1: a ramp "
                 + "adds no speed), lip (the share of a kicker's launch), e.g. spin=0.5,pop=0.15 (Sim.AirTune)"),
+            new OptionSpec("grind", OptionKind.Text, true,
+                "the balance on rails and boxes, over the jump mode's: knobs offset, across (what a landing costs), snap, wide, low, late "
+                + "(the late catch), ease (s before it tips in full), cue (meter, lean, rumble), slide, heel, back, switch (what tipping "
+                + "off costs), slow (share of speed lost just after the lock), e.g. offset=0.4,ease=0.5 (Sim.GrindTune)"),
             new OptionSpec("outrunSeed", OptionKind.Number, false, "fix every Outrun run's seed (tests); none: a fresh seed each run (U-63)", min: 0, max: uint.MaxValue),
             new OptionSpec("quitAfter", OptionKind.Number, false,
                 "quit this many seconds after the menu goes live, or with exit code 1 when it is not live 180 s after start (the player smoke test)", min: 0),
@@ -420,6 +424,8 @@ namespace SnowboardAnywhere.Game.Options
         public string JumpHold => Text("jumpHold");
         /// <summary>as given; Sim.AirTune.Parse reads it</summary>
         public string AirTrick => Text("airTrick");
+        /// <summary>as given; Sim.GrindTune.Parse reads it</summary>
+        public string Grind => Text("grind");
         public double? X => Num("x");
         public double? Y => Num("y");
         public double? H => Num("h");

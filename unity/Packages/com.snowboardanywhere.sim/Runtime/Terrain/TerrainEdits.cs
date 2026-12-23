@@ -21,6 +21,11 @@ namespace SnowboardAnywhere.Sim
     /// </summary>
     public interface IShadedEdit : ITerrainEdit
     {
+        /// <summary>whether its built snow lies over the box (pack metres), tighter than its own box: where the chunks go finer</summary>
+        bool Meets(double minX, double minY, double maxX, double maxY);
+
+        /// <summary>moves a vertex of a grid of `res` m onto the shape's crease beside it, so the mesh folds there; false: stays</summary>
+        bool Snap(double res, ref double x, ref double y);
     }
 
     /// <summary>
@@ -94,6 +99,25 @@ namespace SnowboardAnywhere.Sim
                     if (b > 1) return b;
                 }
             return 1;
+        }
+
+        /// <summary>whether an edit the shader shapes lies over the box (pack metres)</summary>
+        public bool Shaded(double minX, double minY, double maxX, double maxY)
+        {
+            if (!(minX < MaxX && maxX > MinX && minY < MaxY && maxY > MinY)) return false;
+            foreach (var e in _edits)
+                if (e is IShadedEdit s && s.Meets(minX, minY, maxX, maxY)) return true;
+            return false;
+        }
+
+        /// <summary>the first shaded edit's <see cref="IShadedEdit.Snap"/> that moves the vertex; false: it stays</summary>
+        public bool Snap(double res, ref double x, ref double y)
+        {
+            if (!(x >= MinX - res && x <= MaxX + res && y >= MinY - res && y <= MaxY + res)) return false;
+            foreach (var e in _edits)
+                if (e is IShadedEdit s && x >= e.MinX - res && x <= e.MaxX + res && y >= e.MinY - res && y <= e.MaxY + res
+                    && s.Snap(res, ref x, ref y)) return true;
+            return false;
         }
 
         /// <summary>the summed offset here (m) of the edits the shader does not shape (<see cref="IShadedEdit"/>)</summary>

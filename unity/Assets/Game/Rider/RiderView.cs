@@ -284,6 +284,9 @@ namespace SnowboardAnywhere.Game.RiderBody
             float measured = Mathf.Clamp(Mathf.Atan(latG), -leanMax, leanMax);
             float ahead = Facing * (float)r.PredictIncline(LeadHips);
             float phi = r.OnGround && !seated ? Mathf.Clamp(measured + (ahead - measured) * k, -leanMax, leanMax) : 0;
+            // on a rail the weight shows over the side it is tipping to
+            Grind.Weight(r, out double railAcross, out _);
+            if (live) phi += Facing * (float)railAcross * RailLean;
             // a NaN in the sim (the prediction reads the velocity) stands the rider up rather than reaching the transforms
             leanF.Spring(float.IsFinite(phi) ? phi : 0, BODY_RESPONSE, dt, LEAN_RATE);
             return live;
@@ -340,6 +343,10 @@ namespace SnowboardAnywhere.Game.RiderBody
                 else t.torso.x += 0.3f * pressLean;
                 t.hipsY -= 0.06f * Mathf.Abs(pressLean) * (1 - Mathf.Min(1, Mathf.Max((float)r.Squat, (float)r.JumpCharge)));
             }
+            // a slide's board is across the rail, so tipping off it rolls the pelvis over an end, as a press's balance does
+            Grind.Weight(r, out _, out double railAlong);
+            float railRoll = Board ? BAL_ROLL * Facing * (float)railAlong : 0;
+            t.hipsRot.z += railRoll; roll += railRoll;
             SkatePose(t, r);
             if (r.LandingShock > 0)
             {

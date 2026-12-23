@@ -22,6 +22,7 @@ namespace SnowboardAnywhere.Game.Riding
         /// </summary>
         void BuildParks(SnowboardAnywhere.Pack.PackReader pack)
         {
+            PackParks.LoadGround(pack.Fine, pack.Features.Parks);
             var ground = Terrain.Moguls.Ground;
             var parks = PackParks.Lay(pack.Features, ground);
             foreach (var p in parks.Problems) Debug.LogWarning("Parks: " + p);
@@ -30,11 +31,8 @@ namespace SnowboardAnywhere.Game.Riding
             {
                 SetEdits(parks.Jumps, parks.Jibs);
                 BuildJibs(parks.Jibs);
-                if (_options.ParkTest == null) return;
-                ParkDropIn = parks.DropIn(_options.ParkTest, out string name);
-                if (ParkDropIn == null) Debug.LogWarning($"-parkTest: no park or line named {_options.ParkTest} with a built feature");
-                else Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    "-parkTest: drop in above {0} with -x {1:F0} -y {2:F0} -h {3:F0}", name, ParkDropIn[0], ParkDropIn[1], ParkDropIn[2] * 180 / System.Math.PI));
+                if (_options.ParkTest != null) FindDropIn(parks);
+                Furnish(pack.Features, parks.Jumps, parks.Jibs);
                 return;
             }
             if (_options.ParkTest == null) return;
@@ -45,6 +43,20 @@ namespace SnowboardAnywhere.Game.Riding
             ParkDropIn = new[] { line.Line.X, line.Line.Y, line.Line.Heading };
             Debug.Log(line.DropInText()); // a line of its own, so it reads whole beside the other boot logs
             Debug.Log(line.JumpsText());
+            Furnish(pack.Features, line.Jumps, System.Array.Empty<JibShape>());
+        }
+
+        /// <summary>the signs, flags, fences and entrances, after everything the ride needs: without them the park still rides</summary>
+        void Furnish(SnowboardAnywhere.Pack.Features features, IReadOnlyList<JumpShape> jumps, IReadOnlyList<JibShape> jibs) =>
+            new ParkFurniture(features, jumps, jibs, (x, y) => Terrain.Moguls.Ground.groundHeight(x, y))
+                .Root.transform.SetParent(transform, false);
+
+        void FindDropIn(PackParks parks)
+        {
+            ParkDropIn = parks.DropIn(_options.ParkTest, out string name);
+            if (ParkDropIn == null) Debug.LogWarning($"-parkTest: no park or line named {_options.ParkTest} with a built feature");
+            else Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "-parkTest: drop in above {0} with -x {1:F0} -y {2:F0} -h {3:F0}", name, ParkDropIn[0], ParkDropIn[1], ParkDropIn[2] * 180 / System.Math.PI));
         }
 
         void SetEdits(IEnumerable<JumpShape> jumps, IEnumerable<JibShape> jibs)

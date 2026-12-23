@@ -18,6 +18,11 @@ namespace SnowboardAnywhere.Sim
         const double MaxTurn = 10 * Math.PI / 180;
         /// <summary>the most mogul amplitude under a built feature (m)</summary>
         internal const double MaxMoguls = 0.05;
+        /// <summary>
+        /// how far the ground may stray from an even grade under a jump, as a share of its length: the roughest spot in Vail's
+        /// and Breckenridge's parks is 3.8%
+        /// </summary>
+        const double MaxUneven = 0.04;
 
         /// <summary>the jumps of `sizes`, in order, down `line` on `ground`; fewer when the run runs out first</summary>
         public static List<JumpShape> Along(IGround ground, IReadOnlyList<double[]> line, params JumpSize[] sizes)
@@ -49,10 +54,12 @@ namespace SnowboardAnywhere.Sim
             path.At(d + jump.EndS, out _, out _, out double endHeading);
             if (Math.Abs(Math.IEEERemainder(endHeading - heading, 2 * Math.PI)) > MaxTurn) return null;
             var line = new double[1];
-            for (double s = 0; s <= jump.EndS; s += Step)
+            double top = ground.groundHeight(x, y), fall = Math.Tan(jump.HillDeg * Math.PI / 180);
+            for (double s = 0; s <= jump.EndS; s++)
             {
                 jump.PointAt(s, out double px, out double py);
                 if (ground.mogulAmp(px, py, false, line) > MaxMoguls) return null;
+                if (Math.Abs(ground.groundHeight(px, py) - top + fall * s) > MaxUneven * jump.EndS) return null;
             }
             return jump;
         }
