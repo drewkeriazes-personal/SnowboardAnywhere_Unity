@@ -68,7 +68,8 @@ namespace SnowboardAnywhere.Sim
             // W / S shift the weight, which takes PbShiftT to build or let go
             r.PbCorr = BalanceWeight.Lean(r, r.PbCorr, ask, dt);
             double corr = BalanceWeight.Pull(r, r.PbCorr, Math.Abs(drift) + Math.Abs(jitter) + Math.Abs(runaway));
-            r.PressBalance = b + (drift + runaway + jitter + push + corr) / PressRange * dt;
+            r.PressBalance = BalanceTask.On(r) && !r.Loading ? r.Task.Press(r, dt, hold, runaway, pull)
+                : b + (drift + runaway + jitter + push + corr) / PressRange * dt;
             double over = r.PressBalance * r.PressDir;
             if (Math.Abs(over) >= 1) r.LoseBalance(false, r.PressBalance);
             if (over >= 1)

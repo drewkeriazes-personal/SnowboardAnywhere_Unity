@@ -12,8 +12,8 @@ namespace SnowboardAnywhere.Sim
         const double Faint = 0.35;
         /// <summary>the edge catch's chance a second that is as good as down</summary>
         const double CatchFull = 3;
-        /// <summary>the least a balancing act asks of him, and a slide on the snow</summary>
-        const double Least = 0.3, Sliding = 0.12;
+        /// <summary>the least a balancing act asks of him, the same for the hardest there is, and a slide on the snow</summary>
+        const double Least = 0.3, Hard = 0.8, Sliding = 0.12;
 
         /// <summary>where the balance is, and where his own weight is, which pulls it (<see cref="BalanceWeight"/>)</summary>
         public readonly double Across, Along, PushAcross, PushAlong;
@@ -32,13 +32,13 @@ namespace SnowboardAnywhere.Sim
             if (r.Grinding)
             {
                 double cue = Math.Min(1, r.GrindTune.Cue), off = r.BoardYaw - r.TravelYaw, b = r.Rail.Balance * cue, push = r.Rail.Corr * cue;
-                return cue <= 0 ? default : new BodyWeight(b * Math.Cos(off), b * Math.Sin(off), push * Math.Cos(off), push * Math.Sin(off), Act(b));
+                return cue <= 0 ? default : new BodyWeight(b * Math.Cos(off), b * Math.Sin(off), push * Math.Cos(off), push * Math.Sin(off), Act(r, b));
             }
             // a hop rides a press through; any other air has nothing to balance on
             if (r.Pressing)
             {
                 double thrown = Faint * Math.Min(1, r.Triggers.Hang), off = r.Triggers.Turned;
-                return new BodyWeight(-Math.Sin(off) * thrown, Clamp(r.PressBalance + Math.Cos(off) * thrown), 0, r.PbCorr, Act(r.PressBalance));
+                return new BodyWeight(-Math.Sin(off) * thrown, Clamp(r.PressBalance + Math.Cos(off) * thrown), 0, r.PbCorr, Act(r, r.PressBalance));
             }
             return r.OnGround && r.Speed > 1 ? OnTheSnow(r) : default;
         }
@@ -57,7 +57,12 @@ namespace SnowboardAnywhere.Sim
             return new BodyWeight(Faint * Clamp(goes), 0, push * Math.Cos(off), push * Math.Sin(off), Math.Max(Sliding * slide, Faint * danger));
         }
 
-        static double Act(double balance) => Least + (1 - Least) * Geom2D.SmoothStep(Math.Abs(balance), 0.2, 1);
+        /// <summary>what he is trying sets how hard he works while all is well, the balance the rest of it</summary>
+        static double Act(Rider r, double balance)
+        {
+            double least = Least + (Hard - Least) * Clamp((r.Difficulty - 1) / (BalanceTask.Most - 1));
+            return least + (1 - least) * Geom2D.SmoothStep(Math.Abs(balance), 0.2, 1);
+        }
 
         static double Clamp(double v) => Math.Max(-1, Math.Min(1, v));
     }
