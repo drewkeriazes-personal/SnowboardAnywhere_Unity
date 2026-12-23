@@ -16,7 +16,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
         public const string Folder = "Assets/Game/Rider/Model";
         const string Asset = "Assets/Game/Rider/Resources/" + RiderModels.Resource + ".asset";
 
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         void OnPreprocessModel()
         {
@@ -47,6 +47,7 @@ namespace SnowboardAnywhere.Game.RiderBody.EditorTools
             var t = (TextureImporter)assetImporter;
             bool normal = assetPath.EndsWith("_Normal.png"), detail = assetPath.EndsWith("_Detail.png");
             t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            t.textureShape = TextureImporterShape.Texture2D; // a new .meta with no importer in it comes in as a cube map
             t.sRGBTexture = assetPath.EndsWith("_Color.png");
             t.alphaIsTransparency = false;
             t.mipmapEnabled = true;
