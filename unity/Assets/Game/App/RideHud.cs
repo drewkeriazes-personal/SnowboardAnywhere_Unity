@@ -68,14 +68,14 @@ namespace SnowboardAnywhere.Game.App
         }
 
         /// <summary>
-        /// the press meter while a press is held and the rail's while grinding, which is a press's too in Realistic; where a
-        /// press on a rail keeps its own (the rail's then shown by its knobs only), they stack, the press's on top
+        /// the press meter while a press is held and the rail's while grinding, which carries a press held there too; a press
+        /// that keeps its own balance on a rail (Grind.OneMeter false) stacks on top
         /// </summary>
         void Meters(Sim.Rider r, bool eating)
         {
             bool shown = !_scene.Detached && !eating, rail = shown && r.Grinding && r.GrindTune.Cue > 0;
-            Meter(_hud.railMeter, rail, r.Rail.Balance, Grind.LoadedSide(r), 0, Grind.Haste(r));
-            Meter(_hud.pressMeter, shown && r.Pressing && !Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
+            Meter(_hud.railMeter, rail, r.Rail.Balance, Sim.Grind.LoadedSide(r), 0, Sim.Grind.Haste(r));
+            Meter(_hud.pressMeter, shown && r.Pressing && !Sim.Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
         }
 
         /// <summary>a balance meter over the head, `lift` px higher; it follows the head while it fades</summary>
