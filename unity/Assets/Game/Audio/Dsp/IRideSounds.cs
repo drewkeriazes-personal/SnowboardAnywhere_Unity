@@ -70,7 +70,9 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public RiderSounds(Rider r) { this.r = r; }
 
         public double speed => r.Speed;
-        public bool onGround => r.OnGround;
+        /// <summary>a late hop along a jib (GrindState.Lift) sounds like the air it looks like, and lands with the clank</summary>
+        bool Hopping => r.Grinding && r.Rail.Lifted;
+        public bool onGround => r.OnGround && !Hopping;
         public double edgeAngle => r.EdgeAngle;
         public double toeSign => r.ToeSign;
         public double hardCarve => r.HardCarve;
@@ -93,6 +95,6 @@ namespace SnowboardAnywhere.Game.Audio.Dsp
         public Discipline discipline => r.Discipline;
         public bool pressing => r.Pressing;
         public double pressBalance => r.PressBalance;
-        public JibType? grind => r.Grinding ? r.Rail.Jib.Type : (JibType?)null;
+        public JibType? grind => r.Grinding && !Hopping ? r.Rail.Jib.Type : (JibType?)null;
     }
 }
