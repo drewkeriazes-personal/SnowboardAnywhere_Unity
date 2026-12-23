@@ -255,17 +255,20 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
-        public void WithBothTheLaterTriggerHasTheBoardAndLetGoTheOtherHasItBack()
+        public void WithBothTheLaterTriggerHasTheBoardAndLetGoTheOtherHasItBack([Values(-1.0, 1.0)] double first)
         {
             var run = Drop(FlatRail(30), 1, 0, v: 7);
             var r = run.R;
             var sides = new List<double>();
-            foreach (double right in new[] { 0.0, 1, 0 })
+            foreach (double later in new[] { 0.0, 1, 0 })
             {
-                Ride(run, 0.6, _ => new Input { AcrossLeft = 1, AcrossRight = right, Steer = Clamp1(-6 * r.Rail.Balance) });
+                Ride(run, 0.6, _ => new Input
+                {
+                    AcrossLeft = first < 0 ? 1 : later, AcrossRight = first < 0 ? later : 1, Steer = Clamp1(-6 * r.Rail.Balance),
+                });
                 sides.Add(r.BrakeAmt * r.BrakeSide);
             }
-            Assert.That(sides, Is.EqualTo(new[] { -1.0, 1, -1 }));
+            Assert.That(sides, Is.EqualTo(new[] { first, -first, first }));
         }
 
         [Test]
@@ -313,7 +316,10 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void ASpinWoundUpOnARailStillSpinsHimOffIt()
         {
-            var run = Hopped(Jib(length: 12), (r, t) => new Input { JumpHeld = r.Rail.Time < 0.5, JumpReleased = r.Rail.Time >= 0.5, Steer = r.Rail.Time > 0.1 ? 1 : 0 },
+            var run = Hopped(Jib(length: 12), (r, t) => new Input
+                {
+                    JumpHeld = r.Rail.Time < 0.5, JumpReleased = r.Rail.Time >= 0.5, Steer = r.Rail.Time > 0.1 ? 1 : 0,
+                },
                 until: r => !r.OnGround && r.Rail.Left != null && r.Spin > 0.5);
             Assert.That(run.R.Spin, Is.GreaterThan(0.5));
         }
@@ -328,7 +334,12 @@ namespace SnowboardAnywhere.Sim.Tests
             var r = run.R;
             r.JumpCharge = 1; r.Lean = loaded ? trigger : 0;
             bool go = true;
-            Ride(run, 1, _ => { var i = Across(new Input { JumpReleased = go }, trigger); go = false; most = Math.Max(most, Math.Abs(r.Flip)); return i; }, _ => r.Grinding);
+            Ride(run, 1, _ =>
+            {
+                var i = Across(new Input { JumpReleased = go }, trigger);
+                go = false; most = Math.Max(most, Math.Abs(r.Flip));
+                return i;
+            }, _ => r.Grinding);
             Assert.That(r.Grinding && run.Falls.Count == 0);
             Assert.That(most, Is.LessThan(loaded ? 0.5 : 1e-9), "a loaded pop tips him a little, as ever");
         }
@@ -352,6 +363,21 @@ namespace SnowboardAnywhere.Sim.Tests
             Run On(Input i) => Hopped(Jib(length: 10), (r, t) => i, mode: JumpMode.Arcade, until: r => r.Grinding && r.Rail.Time > 0.3 || r.Flip != 0);
             Assert.That(On(Across(new Input(), 1)).R.Flip, Is.GreaterThan(0));
             Assert.That(On(new Input { AcrossRight = 1 }).R.BrakeAmt, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AFullBrakeRiddenOntoARailComesBackStraight()
+        {
+            int rode = 0;
+            // braked hard on the run-up, at every speed, and still squeezing as he rides on
+            foreach (double v in new[] { 6.0, 8, 10, 12 }) foreach (double from in new[] { -0.9, -0.5, -0.3 })
+            {
+                var o = Go(new Try { Jib = PushJibs[1], Speed = v, Hop = false, Pulls = new[] { new Pull(-1, 1, from) } });
+                if (!o.On) continue;
+                rode++;
+                Assert.That((o.Slid, double.IsNaN(o.Across)), Is.EqualTo((false, true)), $"{v} m/s, braking from {from} s");
+            }
+            Assert.That(rode, Is.GreaterThan(3));
         }
     }
 }

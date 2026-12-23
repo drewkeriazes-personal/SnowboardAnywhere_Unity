@@ -211,7 +211,9 @@ namespace SnowboardAnywhere.Sim
             q.Live = counts && (q.Live || q.Time <= Early);
         }
 
-        /// <summary>the side of the travel (+1 right, -1 left) the nose is asked across to and how far: the later of two triggers; 0 for none</summary>
+        /// <summary>
+        /// the side of the travel (+1 right, -1 left) the nose is asked across to, and how far: the later of two triggers; 0 for none
+        /// </summary>
         static double Asked(GrindState g, out double depth)
         {
             bool right = g.ToRight.Live && !(g.ToLeft.Live && g.ToLeft.Time < g.ToRight.Time);

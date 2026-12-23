@@ -73,8 +73,9 @@ namespace SnowboardAnywhere.Game.UI
                 {
                     var ctl = KeyRow(padHost, label);
                     var bs = s.padKeys(act);
+                    bool Clash(int b) => powner.TryGetValue(b, out var own) && own.Contains(act) && own.Count > 1;
                     for (int i = 0; i < 2; i++)
-                        SlotBtn(ctl, i < bs.Count ? MenuNav.PadGlyph(kind, bs[i]) : "-", i < bs.Count && powner.TryGetValue(bs[i], out var own) && own.Contains(act) && own.Count > 1, new Slot { action = act, i = i, pad = true });
+                        SlotBtn(ctl, i < bs.Count ? MenuNav.PadGlyph(kind, bs[i]) : "-", i < bs.Count && Clash(bs[i]), new Slot { action = act, i = i, pad = true });
                 }
             }
             DrawCredits();
