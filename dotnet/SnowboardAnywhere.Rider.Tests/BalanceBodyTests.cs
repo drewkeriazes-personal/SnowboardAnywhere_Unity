@@ -214,10 +214,10 @@ namespace SnowboardAnywhere.Rider.Tests
         public void ASlideAndTheLimitShowFaintly()
         {
             var r = Standing();
-            r.BrakeAmt = r.BrakeSide = 1; r.BoardYaw = Math.PI / 2; r.Triggers.Steer = 1;
+            r.BrakeAmt = r.BrakeSide = 1; r.BoardYaw = Math.PI / 2; r.WeightAcross.At = 1;
             var slide = Held(r);
             Assert.That(slide.Along, Is.InRange(0.02, 0.045), "the stick to the right is over his nose, the board across to the right");
-            r.Triggers.Steer = 0; r.Washout = 0.9;
+            r.WeightAcross.At = 0; r.Washout = 0.9;
             Assert.That(Held(r).Across, Is.InRange(0.002, 0.03), "going down on the edge he stands on");
             r.Washout = 0; r.CatchRisk = 3;
             Assert.That(Held(r).Across, Is.InRange(-0.03, -0.002), "over the edge that leads");

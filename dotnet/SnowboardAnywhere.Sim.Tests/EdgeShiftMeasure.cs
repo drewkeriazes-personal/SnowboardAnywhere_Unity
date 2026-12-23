@@ -138,6 +138,25 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>linked turns, the thumb thrown across every `half` s: the catch's chance over 10 s of it, the falls, and how far he swings from side to side</summary>
+        /// <summary>dodges in moguls at one speed after another, since where the bumps are decides a single one: the middle time and the slowest</summary>
+        [Test]
+        public void Bumps()
+        {
+            foreach (var how in new[] { SnowTriggers.Classic, SnowTriggers.Dig })
+                foreach (var (lo, hi) in new[] { (5.0, 10.0), (10.0, 15.0) })
+                {
+                    var one = new List<double>(); var two = new List<double>(); int fell = 0;
+                    for (double v = lo; v < hi; v += 0.25)
+                        foreach (var side in new[] { 1, -1 })
+                        {
+                            var c = Over(v, how, On.Moguls, DT, 0.8, 0.8333, side);
+                            one.Add(double.IsNaN(c.OneMetre) ? 9 : c.OneMetre); two.Add(double.IsNaN(c.TwoMetres) ? 9 : c.TwoMetres); if (c.Fell) fell++;
+                        }
+                    one.Sort(); two.Sort();
+                    TestContext.WriteLine($"{how,-7} {lo} to {hi} m/s | 1 m {Ms(one[one.Count / 2])}, worst {Ms(one[one.Count - 1])} | 2 m {Ms(two[two.Count / 2])}, worst {Ms(two[two.Count - 1])} | {fell}/{one.Count} fell");
+                }
+        }
+
         [Test]
         public void Linked()
         {

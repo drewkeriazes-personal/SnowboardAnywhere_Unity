@@ -37,6 +37,8 @@ namespace SnowboardAnywhere.Sim
         const double Forget = 0.5;
         /// <summary>slower for each m/s up to `Fastest`, and in deep powder, which holds the board</summary>
         const double PerSpeed = 0.004, Fastest = 30, Deep = 0.1;
+        /// <summary>and quicker in moguls of `Big` (m): each bump has the board light for a moment, and he turns it there</summary>
+        const double Light = 0.4, Big = 0.4;
 
         internal static bool On(Rider r) => r.Discipline == Discipline.Board && Swing.On(r);
 
@@ -50,8 +52,15 @@ namespace SnowboardAnywhere.Sim
             Move(ref w, ref r.Edge, Pace(r, roll), dt);
         }
 
+        /// <summary>
+        /// how far his weight is behind the steer: the small turn a steer makes at speed comes from his weight, so the stick never turns
+        /// the board ahead of him. 0 where the steer makes it at once
+        /// </summary>
+        internal static double Behind(Rider r, double steer) => On(r) && r.WeightAcross.Full > 0 ? r.WeightAcross.At - steer : 0;
+
         static double Pace(Rider r, double roll) =>
-            roll / (1 + PerSpeed * Math.Min(Fastest, r.Speed)) * (1 - Deep * Math.Min(1, Math.Max(0, r.Snow.powder)));
+            roll / (1 + PerSpeed * Math.Min(Fastest, r.Speed)) * (1 - Deep * Math.Min(1, Math.Max(0, r.Snow.powder)))
+            * (1 + Light * Math.Min(1, Math.Max(0, r.Surface.Moguls) / Big));
 
         static void Move(ref WeightAcross w, ref double edge, double roll, double dt)
         {
