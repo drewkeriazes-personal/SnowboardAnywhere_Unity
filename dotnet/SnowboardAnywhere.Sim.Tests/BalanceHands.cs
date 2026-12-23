@@ -42,8 +42,9 @@ namespace SnowboardAnywhere.Sim.Tests
         public static double Median(IEnumerable<double> a) { var s = a.OrderBy(x => x).ToArray(); return s[s.Length / 2]; }
 
         /// <summary>
-        /// how long he keeps a nose press (s, `most` at the longest), short hops and all, until it slams, drops or a bump throws him off it, or a butter swung to and fro 40 degrees, held at `v` m/s down a
-        /// 15 degree slope; the median over nine lines down it
+        /// how long he keeps a nose press, or a butter swung to and fro 40 degrees (s, `most` at the longest), short hops and all, until it
+        /// slams, drops or a bump throws him off it: at `v` m/s down 15 degrees, the median over nine lines. Over bumps he is pressed
+        /// before the first one, and the time runs from there
         /// </summary>
         public double Holds(double v, On on, bool butter, double most = 20, PressMode press = PressMode.On, double end = 1, double bumps = 0.5) =>
             Median(Enumerable.Range(0, 9).Select(line => Hold(line, v, on, butter, most, press, end, bumps).t));
@@ -53,7 +54,7 @@ namespace SnowboardAnywhere.Sim.Tests
             var thumb = Fresh();
             var h = new SwingHands(v, SnowTriggers.Dig, on, press, seed: 1 + line * 7,
                 ground: on == On.Moguls ? new MogulPlane(SwingHands.Slope, bumps, MogulShape.Default) : null);
-            h.R.X = line * 1.7; h.R.Y = -20 * Math.Cos(h.Heading0 + Math.PI); h.R.Z = h.R.Pack.groundHeight(h.R.X, h.R.Y);
+            h.R.X = line * 1.7; h.R.Y = on == On.Moguls ? 1.1 * v - 10 : -20; h.R.Z = h.R.Pack.groundHeight(h.R.X, h.R.Y);
             h.Raw = true;
             double from = double.NaN, side = 1;
             bool lost = false;
@@ -64,7 +65,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 h.R.Vx *= k; h.R.Vy *= k;
                 h.Press(h.T > 0.3 ? end : 0);
                 bool pressing = h.R.Pressing;
-                if (pressing && double.IsNaN(from)) from = h.T;
+                if (pressing && double.IsNaN(from) && (on != On.Moguls || h.R.Y < -15)) from = h.T;
                 if (!double.IsNaN(from) && !pressing) lost = true;
                 if (lost || h.R.Crashed > 0 || h.R.PressLock != 0 || h.T - from >= most) return (h.T - from, h);
                 h.Y = pressing ? thumb.Push(h.R.PressBalance) : 0;
