@@ -66,7 +66,7 @@ namespace SnowboardAnywhere.Sim.Tests
                 }
                 else if (flown) { f.LandS = r.Y; f.LandT = r.X; break; }
                 else { f.MostE = Math.Max(f.MostE, Energy()); f.Built = Math.Max(f.Built, g.Edits.At(r.X, r.Y)); }
-                if (r.Y > j.EndS + 5) { if (flown) f.LandS = double.PositiveInfinity; break; } // over the whole jump
+                if (r.Y > j.EndS + 60) { if (flown) f.LandS = double.PositiveInfinity; break; } // over the whole jump
             }
             return f;
         }
@@ -271,7 +271,7 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.AreSame(AirTune.Real, AirTune.Parse(null, JumpMode.Real));
             Assert.AreSame(AirTune.Arcade, AirTune.Parse(" ", JumpMode.Arcade));
             var t = AirTune.Parse("spin=0.5, pop=0.15,flip=360", JumpMode.Real);
-            Assert.AreEqual("spin=0.5,flip=360,pop=0.15,ramp=1,lip=1", t.ToString());
+            Assert.AreEqual("spin=0.5,flip=360,pop=0.15,ramp=1,lip=1,soak=1.5,drop=8", t.ToString());
             foreach (string bad in new[] { "hold=1", "spin=-1", "spin=NaN", "spin" })
                 Assert.Throws<FormatException>(() => AirTune.Parse(bad, JumpMode.Real), bad);
             Assert.AreSame(t, new Rider(null, null) { AirKnobs = t }.AirTune, "the rider rides the knobs");
