@@ -4,6 +4,7 @@
     "references": [
         "SnowboardAnywhere.Game.Buildings",
         "SnowboardAnywhere.Game.World",
+        "SnowboardAnywhere.Game.Ride",
         "SnowboardAnywhere.Pack",
         "SnowboardAnywhere.Sim",
         "UnityEngine.TestRunner",

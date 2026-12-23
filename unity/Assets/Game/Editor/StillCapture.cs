@@ -266,6 +266,7 @@ namespace SnowboardAnywhere.Game.EditorTools
             terrain.Init(stream);
             var buildings = new GameObject("Buildings").AddComponent<Buildings.Buildings>(); // U-53
             buildings.material = AssetDatabase.LoadAssetAtPath<Material>(BuildingsMaterial);
+            buildings.heroes = RunOptions.Current.Heroes;
             buildings.Build(stream.Reader.Features);
             return terrain;
         }

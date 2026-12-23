@@ -325,6 +325,7 @@ namespace SnowboardAnywhere.Game.Riding
         {
             var buildings = Child<Buildings.Buildings>("Buildings");
             buildings.material = material;
+            buildings.heroes = _options.Heroes;
             buildings.GroundReady = Terrain.GroundReady;
             buildings.Build(pack.Features, Session.Colliders);
         }
