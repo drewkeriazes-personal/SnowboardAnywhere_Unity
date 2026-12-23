@@ -358,6 +358,18 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         [Test]
+        public void ATriggerHeldOffTheEndDoesNotSwingTheSnowUntilItIsLetUp([Values(-1.0, 1.0)] double side)
+        {
+            var run = Hopped(Jib(length: 6), (r, t) => { r.SnowTriggers = SnowTriggers.Dig; return Ask(side)(r, t); });
+            var r = run.R;
+            Ride(run, 1, _ => new Input { AcrossLeft = side < 0 ? 1 : 0, AcrossRight = side > 0 ? 1 : 0 });
+            Assert.That((r.OnGround, r.Grinding, r.BrakeAmt), Is.EqualTo((true, false, 0.0)));
+            Ride(run, 2 / 120.0);
+            Ride(run, 0.4, _ => new Input { AcrossLeft = side < 0 ? 1 : 0, AcrossRight = side > 0 ? 1 : 0 });
+            Assert.That(r.BrakeAmt * r.BrakeSide, Is.EqualTo(side).Within(0.01), "squeezed again it swings");
+        }
+
+        [Test]
         public void ArcadesTriggersAreTheTuckTheBrakeAndTheFlips()
         {
             Run On(Input i) => Hopped(Jib(length: 10), (r, t) => i, mode: JumpMode.Arcade, until: r => r.Grinding && r.Rail.Time > 0.3 || r.Flip != 0);

@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Sim
         public double Side, Depth;
         /// <summary>the board is across, or on its way back, from a trigger and not from the brake's own key</summary>
         public bool Swung;
-        /// <summary>how far he stood on the edge that would lead, as the swing began (rad), and that it dug in half way across</summary>
+        /// <summary>how far he stood on the edge that would lead, as the swing began (rad), and that it dug in</summary>
         public double Stood;
         public bool Caught;
         /// <summary>a butter: how far the board has turned off his travel (rad, + right), how fast, and 0..1 how near it is to catching</summary>
@@ -61,7 +61,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>a key has no depth: it starts here and is all the way in after this long (s)</summary>
         const double KeyFrom = 0.2, KeyIn = 0.5;
         /// <summary>the stick presses an end from `PressOn` for `PressWait` s, mostly fore-aft, until it is back inside `PressOff`</summary>
-        const double PressOn = 0.6, PressWait = 0.06, PressOff = 0.35, Mostly = 1.5, StillMostly = 0.5;
+        const double PressOn = 0.6, PressWait = 0.1, PressOff = 0.35, Mostly = 1.5, StillMostly = 0.5;
         /// <summary>the stick this far over holds a press up; eased back from there it takes the weight off</summary>
         const double Over = 0.85;
         /// <summary>the share of the snow's bite a light squeeze has: it skims (Dig)</summary>
@@ -71,10 +71,10 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the share of the snow's force the stick bends the line with, and the speeds it comes in over (m/s)</summary>
         const double Bend = 0.5, BendFrom = 1, BendFull = 3;
         /// <summary>
-        /// stood on the leading edge past `WrongEdge` as the swing began, and on it still past `StillOn` half way across (rad), at
-        /// this speed (m/s): it digs in
+        /// stood on the leading edge past `WrongEdge` (rad) as the swing began, the stick still holding it by `WrongSteer` this share
+        /// of the way across, at this speed (m/s): it digs in
         /// </summary>
-        const double WrongEdge = 25 * D2R, StillOn = 12 * D2R, WrongSpeed = 8;
+        const double WrongEdge = 25 * D2R, WrongSteer = 0.5, WrongAt = 0.7, WrongSpeed = 8;
 
         public static bool On(Rider r) => r.SnowTriggers != SnowTriggers.Classic && r.JumpMode == JumpMode.Real;
 
@@ -154,7 +154,7 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>one step of the board on its way across to the asked side: an even turn that starts and stops at once</summary>
-        internal static void Turn(Rider r, double dt)
+        internal static void Turn(Rider r, double dt, double steer)
         {
             var s = r.Triggers;
             s.Swung = true;
@@ -164,7 +164,7 @@ namespace SnowboardAnywhere.Sim
             Set(r, to);
             // through the middle and out to the other side
             if (to <= 0 && r.BrakeSide != s.Side) Begin(r);
-            s.Caught = now < 0.5 && to >= 0.5 && s.Stood > WrongEdge && -r.Edge * r.BrakeSide > StillOn && r.Speed > WrongSpeed;
+            s.Caught = now < WrongAt && to >= WrongAt && s.Stood > WrongEdge && -steer * r.BrakeSide > WrongSteer && r.Speed > WrongSpeed;
         }
 
         static void Begin(Rider r)
@@ -209,7 +209,7 @@ namespace SnowboardAnywhere.Sim
             double k = Geom2D.SmoothStep(c.Spd, BendFrom, BendFull);
             if (k <= 0) return;
             double into = Math.Max(0, steer * r.BrakeSide) * Math.Max(0, r.BrakeMod) * swing, force = Math.Abs(along);
-            double hold = HardG * G * Math.Min(1, c.GripBase / GroomedGrip);
+            double hold = HardG * G * Math.Min(1, c.GripBase / GroomedGrip) * c.Snow.turn;
             double turn = Math.Max(Math.Abs(steer) * Bend * force, into * hold);
             if (EdgeModel.WashesOut(r, dt, c.Spd, c.DeepPow, into * (1 - hold / (HardG * G)), r.BrakeSide)) { along = side = 0; return; }
             side += (Geom2D.Sign(steer) * turn - side) * k;
