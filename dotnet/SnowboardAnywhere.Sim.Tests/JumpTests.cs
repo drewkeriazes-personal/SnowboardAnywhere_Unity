@@ -40,13 +40,13 @@ namespace SnowboardAnywhere.Sim.Tests
             Assert.That(Math.Atan(lip - tanHill) / D, Is.EqualTo(spec.LipDeg).Within(1e-6), "the lip leaves at its angle");
             j.Profile((j.LandingS + j.RunOutS) / 2, out double landing);
             Assert.That(Math.Atan(tanHill - landing) / D, Is.EqualTo(spec.LandingDeg).Within(1e-6), "the landing's angle");
-            j.Profile((j.LipS + j.KnuckleS) / 2, out double table);
-            Assert.That(Math.Atan(tanHill - table) / D, Is.EqualTo(j.TableDeg).Within(1e-6), "the table's grade");
-            Assert.That(j.TableDeg, Is.InRange(0, Hill), "level to the hill's grade");
+            Assert.That(j.Profile(j.KnuckleS, out double crown), Is.GreaterThan(j.LipHeight / 2), "the landing stands up from the hill");
+            Assert.That(Math.Atan(tanHill - crown) / D, Is.EqualTo(0).Within(1e-6), "level at its crown");
             Assert.That(j.KnuckleS - j.LipS, Is.EqualTo(spec.Table).Within(1e-9), "the table");
-            Assert.That(j.LandingLength, Is.GreaterThanOrEqualTo(JumpShape.MinLandingShare * spec.Landing));
+            Assert.That(j.LandingLength, Is.InRange(spec.MinLanding - 1e-9, spec.Landing + 1e-9));
             Assert.That(j.LipSpeedTo(j.LandingS), Is.LessThan(j.ClearSpeed), "the sweet spot is past the knuckle");
-            TestContext.WriteLine($"{size}: lip {j.LipHeight:F2} m, table at {j.TableDeg:F1} deg, landing {j.LandingLength:F1} m, " +
+            TestContext.WriteLine($"{size}: lip {j.LipHeight:F2} m, deck {j.Profile(j.FloorS, out _):F2}, " +
+                $"crown {j.Profile(j.KnuckleS, out _):F2}, landing {j.LandingLength:F1} m, " +
                 $"{j.EndS:F0} m long, knuckle at {j.LipSpeedTo(j.LandingS):F1} m/s, sweet at {j.ClearSpeed:F1} m/s");
         }
 
@@ -60,7 +60,7 @@ namespace SnowboardAnywhere.Sim.Tests
             while (n < 400)
             {
                 double s = rng.NextDouble() * j.EndS, t = (rng.NextDouble() - 0.5) * (j.Spec.LandingWidth + 16);
-                if (new[] { j.LipS, j.KnuckleS, j.LandingS, j.RunOutS }.Any(k => Math.Abs(s - k) < 0.01)) continue; // creases
+                if (new[] { j.LipS, j.FloorS, j.KnuckleS, j.LandingS, j.RunOutS }.Any(k => Math.Abs(s - k) < 0.01)) continue; // creases
                 double ux = Math.Sin(j.Heading), uy = Math.Cos(j.Heading), x = j.X + ux * s + uy * t, y = j.Y + uy * s - ux * t;
                 double h = j.Offset(x, y, out double gx, out double gy);
                 if (h < 0.01) continue; // the foot of a side wall
@@ -77,7 +77,7 @@ namespace SnowboardAnywhere.Sim.Tests
         {
             var j = Jump(JumpSize.Medium);
             var spec = j.Spec;
-            double s = j.KnuckleS + 1, top = j.Profile(s, out _), r = spec.Shoulder;
+            double s = j.KnuckleS + 1, top = j.Profile(s, out _), r = JumpShape.DeckShoulder;
             double half = spec.LandingWidth / 2 + JumpShape.LandingFan * 1;
             double tan = Math.Tan(JumpShape.DeckSideDeg * D), roll = r * tan; // the shoulder's width across
             Assert.That(j.Offset(half - 0.5, s, out _, out _), Is.EqualTo(top).Within(1e-12), "the flat top, the deck's width");
@@ -114,8 +114,14 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void AHillTooFlatOrTooSteepGetsNoJump()
         {
-            Assert.That(Jump(JumpSize.Large, 3), Is.Null, "3 deg: no room for the landing");
-            Assert.That(Jump(JumpSize.Small, 30), Is.Null, "30 deg: steeper than the landing");
+            foreach (var size in Sizes)
+            {
+                double landing = JumpSpec.For(size).LandingDeg;
+                Assert.That(Jump(size, 2), Is.Null, "2 deg: no kicker tall enough to stand a landing on");
+                Assert.That(Jump(size, 8), Is.Not.Null, "8 deg: built up");
+                Assert.That(Jump(size, landing - JumpProfile.SteepMargin - 0.5), Is.Not.Null, "steep, and still something to build");
+                Assert.That(Jump(size, landing - 1), Is.Null, "as steep as the landing");
+            }
             Assert.That(Jump(JumpSize.Small, double.NaN), Is.Null);
         }
 
@@ -142,7 +148,8 @@ namespace SnowboardAnywhere.Sim.Tests
             var j = Jump(JumpSize.Medium);
             var g = On(j);
             double tanHill = Math.Tan(Hill * D);
-            foreach (double s in new[] { -2, 3, j.LipS - 0.2, j.KnuckleS + 1, (j.LandingS + j.RunOutS) / 2, j.EndS + 1 })
+            foreach (double s in new[] { -2, 3, j.LipS - 0.2, j.LipS + 0.2, j.FloorS + 1, j.KnuckleS + 1,
+                (j.LandingS + j.RunOutS) / 2, j.EndS + 1 })
             {
                 var n = g.groundNormal(0, s);
                 j.Profile(s, out double slope);
@@ -197,10 +204,10 @@ namespace SnowboardAnywhere.Sim.Tests
             public bool Crashed;
         }
 
-        /// <summary>ride from 10 m up the run-in at `v0` (m/s along the line, groomed, no input) until the run-out ends</summary>
-        static JumpRun Ride(JumpShape j, IGround g, double v0)
+        /// <summary>ride from `from` m along the line at `v0` (m/s along it, groomed, no input) until the run-out ends</summary>
+        static JumpRun Ride(JumpShape j, IGround g, double v0, double from = -10)
         {
-            j.PointAt(-10, out double x, out double y);
+            j.PointAt(from, out double x, out double y);
             var r = new Rider(g, null) { PressMode = PressMode.Off };
             r.Surface.Groomed = 1;
             r.Reset(x, y, j.Heading);
@@ -227,14 +234,14 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>the run-in speed that reaches the lip at `lip` m/s (friction and drag on the ramp found by riding it)</summary>
-        static JumpRun RideAt(JumpShape j, IGround g, double lip)
+        static JumpRun RideAt(JumpShape j, IGround g, double lip, double from = -10, double within = 0.02)
         {
             double v0 = Math.Sqrt(lip * lip + 2 * 9.81 * j.LipHeight);
             JumpRun run = null;
             for (int i = 0; i < 8; i++)
             {
-                run = Ride(j, g, v0);
-                if (Math.Abs(run.LipSpeed - lip) < 0.02 * lip) break;
+                run = Ride(j, g, v0, from);
+                if (Math.Abs(run.LipSpeed - lip) < within * lip) break;
                 v0 *= lip / run.LipSpeed;
             }
             return run;
@@ -255,26 +262,25 @@ namespace SnowboardAnywhere.Sim.Tests
         }
 
         /// <summary>
-        /// A little short comes down on the table's last quarter (casing) or the top tenth of the knuckle's roll, both
-        /// flatter than the landing, so more of the fall goes into the snow. Past the roll's middle it is already steep and
-        /// lands as soft as the sweet spot. On a small table the lip sends you up only about 3 m/s, so the difference is small.
+        /// Short of the crown a rider comes down on the landing's back, and shorter still on the deck: both face him or lie
+        /// flat, so far more of the fall goes into the snow than on the landing. A Small's lip sends him up only about 3 m/s
+        /// and its deck is half a metre down, so the difference is small.
         /// </summary>
         [Test]
-        public void CasingOrKnucklingLandsHarderThanTheSlope([ValueSource(nameof(Sizes))] JumpSize size)
+        public void ComingUpShortLandsHarderThanTheLanding([ValueSource(nameof(Sizes))] JumpSize size)
         {
             var j = Jump(size);
             var g = On(j);
-            double onTable = j.KnuckleS - j.Spec.Table / 4, onKnuckle = j.KnuckleS + (j.LandingS - j.KnuckleS) / 10;
-            JumpRun clean = RideAt(j, g, j.ClearSpeed), cased = RideAt(j, g, j.LipSpeedTo(onTable));
-            JumpRun knuckle = RideAt(j, g, j.LipSpeedTo(onKnuckle));
-            TestContext.WriteLine($"{size}: clean {clean.Shock:F2} at {clean.LandS:F1}, " +
-                $"knuckle {knuckle.Shock:F2} at {knuckle.LandS:F1}, " +
-                $"cased {cased.Shock:F2} at {cased.LandS:F1} (table {j.LipS:F1} to {j.KnuckleS:F1}, landing from {j.LandingS:F1})");
-            Assert.That(cased.LandS, Is.InRange(j.LipS, j.KnuckleS), "short comes down on the table");
-            Assert.That(knuckle.LandS, Is.InRange(j.KnuckleS, j.LandingS), "just short comes down on the knuckle");
-            double margin = size == JumpSize.Small ? 0 : 0.1;
-            Assert.That(cased.Shock, Is.GreaterThan(clean.Shock + margin), "casing the table is a harder landing");
-            Assert.That(knuckle.Shock, Is.GreaterThan(clean.Shock + margin), "the knuckle is a harder landing");
+            double deck = j.KnuckleS - j.FloorS, onBack = j.KnuckleS - deck / 8, onDeck = j.FloorS + deck / 2;
+            JumpRun clean = RideAt(j, g, j.ClearSpeed), back = RideAt(j, g, j.LipSpeedTo(onBack));
+            JumpRun flat = RideAt(j, g, j.LipSpeedTo(onDeck));
+            TestContext.WriteLine($"{size}: clean {clean.Shock:F2} at {clean.LandS:F1}, back {back.Shock:F2} at {back.LandS:F1}, " +
+                $"deck {flat.Shock:F2} at {flat.LandS:F1} (deck {j.FloorS:F1} to {j.KnuckleS:F1}, landing from {j.LandingS:F1})");
+            Assert.That(back.LandS, Is.InRange(j.FloorS, j.KnuckleS), "just short comes down on the landing's back");
+            Assert.That(flat.LandS, Is.InRange(j.FloorS, j.KnuckleS), "short comes down on the deck");
+            double margin = size == JumpSize.Small ? 0 : 0.2;
+            Assert.That(back.Shock, Is.GreaterThan(clean.Shock + margin), "the back of the landing is a hard landing");
+            Assert.That(flat.Shock, Is.GreaterThan(clean.Shock + margin), "the deck is a hard landing");
         }
 
         static readonly double[][] StraightRun = Enumerable.Range(0, 61).Select(i => new[] { 0.0, i * 10.0 }).ToArray();

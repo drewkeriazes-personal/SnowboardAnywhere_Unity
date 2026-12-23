@@ -7,13 +7,19 @@
 #define SBA_TERRAIN_PARK
 
 #define PARK_MAX 32 // TerrainLod.ParkMax
-#define PARK_ROWS 12 // JumpShape.PackedLength / 4
-#define PARK_PIECES 6
+#define PARK_ROWS 15 // JumpShape.PackedLength / 4
+#define PARK_PIECES 9 // JumpProfile.Pieces
 // the tilt fades in over the bottom of the built snow (m of height): the drawn foot is the 1 m mesh's, so a hard switch
 // to the exact slope along the exact foot would draw the mesh's triangles as a saw edge
 #define PARK_FOOT 0.25
-// the kicker's edge radius (m: JumpShape.KickerShoulder); the deck's is in the table
+// the edges' radii (m): the kicker's, and the deck's and the landing's (JumpShape.KickerShoulder, DeckShoulder)
 #define PARK_KICKER_SHOULDER 0.5
+#define PARK_DECK_SHOULDER 0.8
+// the sides and the takeoff's back are pushed snow, not groomed: how far their lumps lean the surface (slope) and how
+// wide they are (m)
+#define PARK_BACK 2 // the takeoff's back in JumpProfile's pieces
+#define PARK_LUMP 0.3
+#define PARK_LUMP_SIZE 1.1
 // how fast the landing widens past the knuckle (m of half width per m along: JumpShape.LandingFan)
 #define PARK_FAN 0.12
 // the groomed lane's soft edge (m)
@@ -103,6 +109,20 @@ float ParkSide(float d, float k, float r, out float dd, out float dk, out float 
     return d * k - 0.5 * r * k * k;
 }
 
+// the slope of the lumps a cat leaves on the sides it pushes up, -1..1 each way: two sizes of soft clods
+float2 ParkLumps(float2 p, float2 pix)
+{
+    float2 o = 0.0;
+    float cell = PARK_LUMP_SIZE;
+    for (int i = 0; i < 2; i++, cell *= 0.37)
+    {
+        float2 q = p / cell, f = pix / cell;
+        o += (float2(ParkNoise(q, f), ParkNoise(q + 31.5, f)) * 2.0 - 1.0) * (i == 0 ? 0.6 : 0.4);
+        p = float2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y); // off the first size's grid
+    }
+    return o;
+}
+
 // the marks sprayed on the run-in: strokes in line with a rail or box and a line across its uphill end, or a jump's speed
 // check ticks either side of the lane. mk: strokes from, to (m along), the ticks', the end line's half width
 float3 ParkMarks(float4 mk, float kickerHalf, float2 st, float2 pix)
@@ -144,7 +164,7 @@ void ParkAt(float2 p, float2 dpx, float2 dpy, out float2 slope, out float built,
         int r = j * PARK_ROWS;
         float4 o = _ParkJumps[r];      // start x, y; direction x, y
         float4 m = _ParkJumps[r + 1];  // hill's tan, kicker's half width, length, reach across
-        float4 ln = _ParkJumps[r + 10]; // flare length; the lane's half width, from, to (m along)
+        float4 ln = _ParkJumps[r + 13]; // flare length; the lane's half width, from, to (m along)
         float2 d = p - o.xy;
         float s = dot(d, o.zw), t = d.x * o.w - d.y * o.z;
         if (abs(t) >= max(ln.y, PARK_MARK_SIDE) || s >= ln.w) continue; // most pixels are off a feature's line: out first
@@ -152,7 +172,7 @@ void ParkAt(float2 p, float2 dpx, float2 dpy, out float2 slope, out float built,
         float2 sp = float2(abs(dot(dpx, o.zw)) + abs(dot(dpy, o.zw)), abs(dpx.x * o.w - dpx.y * o.z) + abs(dpy.x * o.w - dpy.y * o.z));
         [branch] if (s < 1.0 && abs(t) < PARK_MARK_SIDE)
         {
-            float4 mk = _ParkJumps[r + 11];
+            float4 mk = _ParkJumps[r + 14];
             [branch] if ((mk.w > 0.0 && s > mk.x - 1.0) || abs(s - mk.z) < 1.0) dye = min(dye, ParkMarks(mk, m.y, float2(s, t), sp));
         }
         if (s <= ln.z || s >= ln.w || abs(t) >= ln.y) continue;
@@ -166,19 +186,21 @@ void ParkAt(float2 p, float2 dpx, float2 dpy, out float2 slope, out float built,
         float u = s - pc.x;
         float along = tan(pc.z + pc.w * u) + m.x;
         float h = pc.y + ParkRise(pc.z, pc.w, u) + m.x * s;
-        float4 dl = _ParkJumps[r + 8]; // lip, knuckle (m along), half the band, the corners' length
-        float4 wd = _ParkJumps[r + 9]; // deck's half width, kicker's and deck's wall slopes, shoulder radius
-        float fu = saturate((s - dl.x) / ln.x);
+        float4 dl = _ParkJumps[r + 11]; // lip, knuckle (m along), half the band, the corners' length
+        float4 wd = _ParkJumps[r + 12]; // deck's half width, kicker's and deck's wall slopes
+        float fu = saturate((s - _ParkJumps[r + 5].x) / ln.x); // from the foot of the takeoff's back
         float b = fu * fu * (3.0 - 2.0 * fu), db = 6.0 * fu * (1.0 - fu) / ln.x;
         float fan = s > dl.y ? PARK_FAN : 0.0;
         float hw = lerp(m.y, wd.x, b) + fan * (s - dl.y), k = lerp(wd.y, wd.z, b);
-        float sr = lerp(PARK_KICKER_SHOULDER, wd.w, b), dd, dk, dr;
+        float sr = lerp(PARK_KICKER_SHOULDER, PARK_DECK_SHOULDER, b), dd, dk, dr;
         h -= ParkSide(abs(t) - hw, k, sr, dd, dk, dr);
         if (h <= 0.0) continue;
-        float hs = along + dd * ((wd.x - m.y) * db + fan) - (dk * (wd.z - wd.y) + dr * (wd.w - PARK_KICKER_SHOULDER)) * db;
+        float hs = along + dd * ((wd.x - m.y) * db + fan) - (dk * (wd.z - wd.y) + dr * (PARK_DECK_SHOULDER - PARK_KICKER_SHOULDER)) * db;
         float ht = -dd * sign(t);
         float2 g = float2(hs * o.z + ht * o.w, hs * o.w - ht * o.z);
         float fk = smoothstep(0.0, PARK_FOOT, h);
+        float pushed = i == PARK_BACK ? 1.0 : smoothstep(0.3, 1.0, dd);
+        [branch] if (pushed > 0.0) g += ParkLumps(float2(s, t), sp) * (PARK_LUMP * pushed);
         slope += g * fk;
         built = max(built, fk);
         // the dye: a line across the lip's top with a short leg up the hill at each corner, and one across the knuckle
