@@ -98,6 +98,14 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void AnOutlineTheLineNeverCrossesIsFencedAllRound()
+        {
+            var e = Plan(Pack(park: "{\"name\":\"Beside\",\"osmId\":7,\"size\":\"medium\",\"width\":40,\"line\":[[0,0,900],[0,400,800]]," +
+                "\"outline\":[[14,120],[34,120],[34,280],[14,280]],\"lines\":[]}"));
+            Assert.That(e.Spans.Count(s => Math.Min(s.Y0, s.Y1) > 100), Is.GreaterThan(2 * 160 / ParkEdge.PostEvery), "both long sides, and no throw");
+        }
+
+        [Test]
         public void TheEdgeBesideAJumpIsNettedAndTheRestIsRope()
         {
             var jump = JumpShape.Build(JumpSize.Medium, 0, 200, 0, 15);
