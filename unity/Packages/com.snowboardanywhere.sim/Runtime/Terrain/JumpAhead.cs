@@ -58,11 +58,17 @@ namespace SnowboardAnywhere.Sim
                 least = off; next = jumps[i]; at = s;
             }
             if (next == null) { Clear(); return; }
-            if (next != Jump) Verdict = LipSpeed.None;
-            Jump = next;
             double v2 = r.Vx * r.Vx + r.Vy * r.Vy;
             if (at >= 0) v2 += r.Vz * r.Vz;
-            AtLip = next.GlideFrom(at, v2, ground, r.Snow.drag0 + r.Snow.drag1 * r.Speed);
+            Judge(next, next.GlideFrom(at, v2, ground, r.Snow.drag0 + r.Snow.drag1 * r.Speed));
+        }
+
+        /// <summary>`next` is ahead, and he will have `atLip` (m/s) at its lip</summary>
+        public void Judge(JumpShape next, double atLip)
+        {
+            if (next != Jump) Verdict = LipSpeed.None;
+            Jump = next;
+            AtLip = atLip;
             double keepLow = Verdict == LipSpeed.Short ? Hold : 0, keepHigh = Verdict == LipSpeed.Long ? Hold : 0;
             Verdict = AtLip < next.LeastSpeed + keepLow ? LipSpeed.Short
                 : AtLip > next.MostSpeed - keepHigh ? LipSpeed.Long : LipSpeed.Good;

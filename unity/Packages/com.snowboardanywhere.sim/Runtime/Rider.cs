@@ -162,6 +162,15 @@ namespace SnowboardAnywhere.Sim
         public readonly PipeState Pipe = new PipeState();
         public bool InPipe => Pipe.Shape != null;
         public double CatchRisk;
+        /// <summary>the side of the board (+1 its right, -1 its left) that slides toward the snow ahead of it, so the edge that would catch</summary>
+        public double CatchSide;
+        /// <summary>
+        /// the share of the edge's hold in use, signed as <see cref="Edge"/>: the force it gives now over the most this snow gives
+        /// a fully set edge, and swung across, over the hardest brake. Written on the snow only, for the HUD
+        /// </summary>
+        public double GripUsed;
+        /// <summary>the speed (m/s) under which deep snow takes the nose down (<see cref="NoseSink"/>)</summary>
+        public double SinkSpeed = Tuning.SinkSpeed;
         /// <summary>
         /// Raised after every 1/120 s step, for samples evenly spaced at any frame rate (StepSampler). An event, so the
         /// time trial's ghost, Outrun's crumbs and a replay recorder each add and remove their own handler.
@@ -237,7 +246,7 @@ namespace SnowboardAnywhere.Sim
         {
             Heading += Math.PI; BoardYaw += Math.PI;
             Edge = -Edge; EdgeTarget = -EdgeTarget;
-            LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide;
+            LateralG = -LateralG; Lean = -Lean; CrashSide = -CrashSide; CatchSide = -CatchSide; GripUsed = -GripUsed;
             PressBalance = -PressBalance; PressDir = -PressDir; PbDrift = -PbDrift; PressLock = -PressLock;
             _turn.TurnRound();
             if (Discipline == Discipline.Board) Switch = !Switch;
@@ -272,7 +281,7 @@ namespace SnowboardAnywhere.Sim
             LateFrom = LateOpen; FlipLoaded = false; OffKicker = false;
             Crashed = 0; CrashT = 0; CrashAir = false; _crashing = false; CrashFall = 0; Spin = 0; SpinCharge = 0; Skid = 0; Distance = 0; MaxSpeed = 0;
             Edge = 0; EdgeTarget = 0; LeanTarget = 0; Lean = 0; Pressing = false; PressBalance = 0; PressDir = 0; PressLock = 0; TurnRadius = double.PositiveInfinity; TurnRate = 0; CarveAcc = 0; LateralG = 0; LandingShock = 0;
-            HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = 0; SettleTo = 0;
+            HardCarve = 0; HardDrive = 0; CarveShort = 0; Washout = 0; CrashSide = 0; CatchRisk = CatchSide = GripUsed = 0; SettleTo = 0;
             _accum = 0; _alpha = 1; Steps = 0; CoarseSteps = 0;
             IsOnFoot = false; StrapState = StrapState.None; StrapT = 0; Stamina = Tuning.Stamina; Tired = false; Mantle = 0; StepT = 0;
             Sprinting = false; Crawling = false; SlipT = 0; Exertion = 0; SlideVx = SlideVy = WalkVx = WalkVy = 0;

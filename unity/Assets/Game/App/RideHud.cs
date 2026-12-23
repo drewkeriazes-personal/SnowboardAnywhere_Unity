@@ -24,6 +24,12 @@ namespace SnowboardAnywhere.Game.App
         readonly Camera _cam;
         readonly RideHints _hints;
         readonly Sim.JumpAhead _ahead = new Sim.JumpAhead();
+        /// <summary>the Rider HUD setting, and the saved word it was read from</summary>
+        RiderHud _shows;
+        string _saved;
+
+        /// <summary>a made-up moment shown instead of the rider's own, for the stills (<see cref="GaugeStills"/>)</summary>
+        public GaugePose Pose { get; set; }
 
         /// <summary>the session's start cleared Settings' key layout note (it shows once): save the settings</summary>
         public event Action KeysNoteShown;
@@ -55,9 +61,10 @@ namespace SnowboardAnywhere.Game.App
             var session = _scene.Session;
             if (session == null) return;
             var r = session.Rider;
-            Meters(r, eating);
             var lift = session.Lift;
-            Speed(dt, r, session.Ground, outrunRunning || eating || replaying || _scene.Detached || lift != null && lift.riding);
+            bool his = !(eating || replaying || _scene.Detached || lift != null && lift.riding);
+            Speed(dt, r, session.Ground, his, outrunRunning);
+            Meters(r, eating);
             var state = new HintState
             {
                 OnLift = lift != null && lift.riding, OutrunRunning = outrunRunning, OnFoot = r.IsOnFoot, OnGround = r.OnGround,
@@ -72,21 +79,28 @@ namespace SnowboardAnywhere.Game.App
 
         /// <summary>
         /// the press meter while a press is held and the rail's while grinding, which carries a press held there too; a press
-        /// that keeps its own balance on a rail (Grind.OneMeter false) stacks on top
+        /// that keeps its own balance on a rail (Grind.OneMeter false) stacks on top. The gauge round the speed stands in for the rail's
         /// </summary>
         void Meters(Sim.Rider r, bool eating)
         {
-            bool shown = !_scene.Detached && !eating, rail = shown && r.Grinding && r.GrindTune.Cue > 0;
+            bool shown = !_scene.Detached && !eating, rail = shown && r.Grinding && r.GrindTune.Cue > 0 && _hud.speed.Moment != Moment.Rail;
             Meter(_hud.railMeter, rail, r.Rail.Balance, Sim.Grind.LoadedSide(r), 0, Sim.Grind.Haste(r));
             Meter(_hud.pressMeter, shown && r.Pressing && !Sim.Grind.OneMeter(r), r.PressBalance, r.PressDir, rail ? _hud.railMeter.Height : 0);
         }
 
-        /// <summary>the speed, and the gauge for a park jump ahead while he rides at one himself</summary>
-        void Speed(double dt, Sim.Rider r, Sim.IGround ground, bool noGauge)
+        /// <summary>
+        /// the speed, and round it the gauge while `his` own hands ride; not for a park jump ahead in Outrun
+        /// </summary>
+        void Speed(double dt, Sim.Rider r, Sim.IGround ground, bool his, bool outrun)
         {
-            if (noGauge) _ahead.Clear();
+            if (Pose is GaugePose p) { _hud.speed.Update(dt, p.Speed, _settings.metric, p.Ahead, p.Now); return; }
+            string saved = _settings.str("riderHud");
+            if (!ReferenceEquals(saved, _saved)) { _saved = saved; _shows = Sim.WireText.ParseOr(saved, RiderHud.Full); }
+            if (_shows == RiderHud.Off) { _hud.speed.Hide(); return; }
+            bool gauge = his && _shows == RiderHud.Full;
+            if (!gauge || outrun) _ahead.Clear();
             else _ahead.Look(r, _scene.ParkJumps, ground);
-            _hud.speed.Update(dt, r.Speed, _settings.metric, _ahead);
+            _hud.speed.Update(dt, r.Speed, _settings.metric, _ahead, gauge ? RideReading.Of(r, ground.groundHeight(r.X, r.Y)) : default);
         }
 
         /// <summary>a balance meter over the head, `lift` px higher; it follows the head while it fades</summary>
