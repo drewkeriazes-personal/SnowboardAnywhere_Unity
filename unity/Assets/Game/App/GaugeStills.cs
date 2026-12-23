@@ -69,11 +69,14 @@ namespace SnowboardAnywhere.Game.App
             var jump = new JumpAhead();
             jump.Judge(JumpShape.Build(JumpSize.Medium, 0, 0, 0, 15), 16);
 
-            yield return Pose("cruise", 24, new RideReading { Grip = 0.2 });
+            yield return Pose("flat", 24, default);
+            yield return Pose("easy", 26, new RideReading { Grip = 0.35, Turn = Deg(4) });
+            yield return Pose("straight-air", 31, new RideReading { InAir = true, Upright = true, Lined = true });
             yield return Pose("carve", 28, new RideReading { Grip = -0.65, Turn = Deg(-8) });
             yield return Pose("limit", 36, new RideReading { Grip = 0.92, Turn = Deg(12) });
             yield return Pose("washout", 36, new RideReading { Grip = 1, Washout = 0.7, Turn = Deg(20) });
             yield return Pose("catch", 19, new RideReading { CatchRisk = 3, CatchSide = -1, Turn = Deg(68) });
+            yield return Pose("let-go", 19, new RideReading { Lost = 1 });
             yield return Pose("jump", 32, default, jump);
             var late = new RideReading { InAir = true, Spin = Deg(110), Off = Deg(-70), Turn = Deg(-70), Upright = true, ToSnow = 0.3 };
             yield return Pose("air", 31, late);

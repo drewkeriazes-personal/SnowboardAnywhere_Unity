@@ -58,6 +58,7 @@ namespace SnowboardAnywhere.Hud.Tests
             {
                 h.Step(); h.Step();
                 g.Update(Dt, RideReading.Of(h.R, h.R.Z), _speed);
+                Assert.That(g.Shown, "up the whole ride");
                 if (h.T < 2) continue;
                 bool on_ = g.Moment != Moment.None;
                 frames++;
@@ -72,14 +73,14 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
-        public void ARelaxedRunIsOnlyTheSpeed([Values] bool powder, [Values] JumpMode mode, [Values] SnowTriggers how)
+        public void ARelaxedRunHasNoWords([Values] bool powder, [Values] JumpMode mode, [Values] SnowTriggers how)
         {
             Assert.That(Turns(powder ? On.Powder : On.Groomer, 8, 0.3, 2, how, mode).Share, Is.Zero);
             Assert.That(Turns(powder ? On.Powder : On.Groomer, 10, 0.5, 2, how, mode).Share, Is.Zero);
         }
 
         [Test]
-        public void AHardRunShowsItOnceAndNeverFlickers([Values] bool powder, [Values] JumpMode mode, [Values] SnowTriggers how)
+        public void AHardRunNamesTheEdgeAndNeverFlickers([Values] bool powder, [Values] JumpMode mode, [Values] SnowTriggers how)
         {
             var hard = Turns(powder ? On.Powder : On.Groomer, 14, 1, 1.4, how, mode);
             Assert.That(hard.Hands.T, Is.GreaterThan(6), "he rides long enough to tell");
@@ -109,6 +110,93 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(Shows(1), Is.True, "all the way in digs");
         }
 
+        // ---------------------------------------------------------------- at rest
+
+        [Test]
+        public void ItFillsFromTheFirstBitOfEdge([Values(-1, 1)] int side)
+        {
+            var g = After(Up());
+            Assert.That((g.Shown, g.Look.Arc.A.To - g.Look.Arc.A.From, g.Look.Edge, g.Look.Board, g.Word), Is.EqualTo((true, 0.0, 0, 0.0, "")), "flat");
+            double last = 0;
+            foreach (double grip in new[] { 0.08, 0.2, 0.4, 0.55, 0.7, 0.84 })
+            {
+                var now = Up(); now.Grip = side * grip;
+                Frames(g, now, 1);
+                double fill = side > 0 ? g.Look.Arc.A.To : -g.Look.Arc.A.From;
+                Assert.That(fill, Is.GreaterThan(last)); last = fill;
+                Assert.That((g.Look.Edge, g.Look.Arc.A.Tone, g.Word), Is.EqualTo((side, Tone.Good, grip < 0.6 ? "" : side > 0 ? "TOE" : "HEEL")));
+            }
+        }
+
+        [Test]
+        public void EveryMomentHandsTheArcOverWithAnEase()
+        {
+            var ahead = new JumpAhead();
+            ahead.Judge(JumpShape.Build(JumpSize.Medium, 0, 0, 0, 15), 16);
+            var jump = new SpeedReadoutState();
+            var g = new RideGaugeState();
+            var seen = new HashSet<Moment>();
+            GaugeLook was = default;
+            var said = Moment.None;
+            for (int i = 0; i < 60 * 14; i++)
+            {
+                double t = i * Dt;
+                var now = Up();
+                now.Grip = t < 2 ? 0.5 : t < 3 || t > 12 ? 0.8 : 0.2;
+                now.InAir = t > 4 && t < 5; now.Spin = 2; now.Off = 0.5;
+                if (now.InAir) now.Grip = 0;
+                now.NoseSink = t > 7 && t < 8 ? 0.5 : 0;
+                now.Lost = t > 10 && t < 11 ? 1 : 0;
+                jump.Update(Dt, 10, false, t > 5.5 && t < 6.5 ? ahead : null);
+                g.Update(Dt, now, jump);
+                var look = g.Look;
+                bool grips = (said == Moment.None || said == Moment.Grip) && (g.Moment == Moment.None || g.Moment == Moment.Grip);
+                if (i > 0 && (g.Moment == said || grips))
+                    Assert.That(Math.Abs(look.Arc.A.To - was.Arc.A.To), Is.LessThan(16), $"{t:F2} s {g.Moment}: the fill moves, it never cuts");
+                else if (g.Moment == Moment.Lost) Assert.That(look.Mix, Is.EqualTo(1), "a warning does not wait");
+                else if (i > 0) Assert.That((look.Mix < 0.2, look.Was), Is.EqualTo((true, was.Arc)), $"{said} to {g.Moment}");
+                seen.Add(g.Moment); was = look; said = g.Moment;
+            }
+            Assert.That(seen, Is.SupersetOf(new[] { Moment.None, Moment.Lost, Moment.Air, Moment.Jump, Moment.Grip, Moment.Powder }));
+            Assert.That(was.Mix, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AFallThatIsNoEdgesFaultKeepsItUpAndQuiet()
+        {
+            var h = new SwingHands(12, SnowTriggers.Dig).Ride(1);
+            h.R.Crash(2);
+            var now = RideReading.Of(h.R, h.R.Z);
+            var g = After(now);
+            Assert.That((now.Lost, g.Shown, g.Moment), Is.EqualTo((0.0, true, Moment.None)));
+        }
+
+        [TestCase(0.0, 0.05)]
+        [TestCase(0.4, 1.0)]
+        public void HowOftenItIsPaintedAndWhatAFrameCosts(double stick, double most)
+        {
+            var h = new SwingHands(10, SnowTriggers.Dig) { Each = s => s.X = stick * Math.Sin(Math.PI * s.T / 2) };
+            h.R.FallLine = 1;
+            var g = new RideGaugeState();
+            int frames = 0, paints = 0;
+            var clock = new System.Diagnostics.Stopwatch();
+            GaugeLook drawn = default;
+            while (h.T < 12)
+            {
+                h.Step(); h.Step();
+                if (h.T > 2) clock.Start();
+                g.Update(Dt, RideReading.Of(h.R, h.R.Z), _speed);
+                bool paint = !g.Look.Equals(drawn);
+                clock.Stop();
+                drawn = g.Look;
+                if (h.T <= 2) continue;
+                frames++;
+                if (paint) paints++;
+            }
+            TestContext.WriteLine($"stick {stick}: painted on {paints} of {frames} frames, {clock.Elapsed.TotalMilliseconds * 1000 / frames:F2} us a frame");
+            Assert.That(paints / (double)frames, Is.LessThanOrEqualTo(most));
+        }
+
         // ---------------------------------------------------------------- sides
 
         [Test]
@@ -119,7 +207,7 @@ namespace SnowboardAnywhere.Hud.Tests
             var g = new RideGaugeState();
             for (int i = 0; i < 60; i++) { h.Step(); h.Step(); g.Update(Dt, RideReading.Of(h.R, h.R.Z), _speed); }
             Assert.That(g.Moment, Is.EqualTo(Moment.Grip));
-            var z = g.Look.A;
+            var z = g.Look.Arc.A;
             Assert.That(turn > 0 ? (z.From == 0 && z.To > 30) : (z.To == 0 && z.From < -30), Is.True, $"{z.From} to {z.To}");
             Assert.That(g.Look.Edge, Is.EqualTo(turn), "the lit edge");
             Assert.That(g.Word, Is.EqualTo((turn > 0) != goofy ? "TOE" : "HEEL"));
@@ -130,7 +218,7 @@ namespace SnowboardAnywhere.Hud.Tests
             string word = g.Word;
             h.R.TurnRound();
             g.Update(Dt, RideReading.Of(h.R, h.R.Z), _speed);
-            TestContext.WriteLine($"{before} {word} -> {g.Look.Edge} {g.Look.Board} {g.Look.A.From}..{g.Look.A.To} {g.Word}");
+            TestContext.WriteLine($"{before} {word} -> {g.Look.Edge} {g.Look.Board} {g.Look.Arc.A.From}..{g.Look.Arc.A.To} {g.Word}");
             Assert.That(g.Look.Board, Is.EqualTo(before.Board).Within(5), "the picture does not spin");
             Assert.That((g.Look.Edge, g.Word), Is.EqualTo((before.Edge, word)), "and the same edge is lit, toes or heels");
         }
@@ -174,12 +262,12 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
-        public void ACatchIsRedAndWideOnItsSide()
+        public void ACatchIsAmberAndWideOnItsSide()
         {
             var now = Up(); now.CatchRisk = 0.6; now.CatchSide = -1;
             var g = After(now, Dt);
             Assert.That((g.Moment, g.Word, g.WordTone, g.Look.Edge), Is.EqualTo((Moment.Catch, "HEEL EDGE!", Tone.Alarm, -1)));
-            Assert.That((g.Look.A.From, g.Look.A.Tone), Is.EqualTo((-60.0, Tone.Alarm)));
+            Assert.That((g.Look.Arc.A.From, g.Look.Arc.A.Tone), Is.EqualTo((-60.0, Tone.Alarm)));
             now.CatchRisk = 0.3; Frames(g, now, 2);
             Assert.That(g.Moment, Is.EqualTo(Moment.Catch), "it goes at half of where it came");
             now.CatchRisk = 0.2; Frames(g, now, 1);
@@ -225,14 +313,15 @@ namespace SnowboardAnywhere.Hud.Tests
             now.CatchRisk = 1; g.Update(Dt, now, jump);
             Assert.That(g.Moment, Is.EqualTo(Moment.Catch), "and at once when it comes");
             now.Riding = false; g.Update(Dt, now, jump);
-            Assert.That(g.Moment, Is.EqualTo(Moment.None), "down, on a lift or in a replay it is gone at once");
+            Assert.That((g.Moment, g.Shown), Is.EqualTo((Moment.None, false)), "on foot, on a lift or in a replay it is gone at once");
         }
 
         [Test]
-        public void ABumpsKnockShowsNothingAndNeitherDoesABoardStoodOnItsBrake()
+        public void ABumpsKnockSaysNothingAndNeitherDoesABoardStoodOnItsBrake()
         {
             var now = Up(); now.Grip = 1;
-            Assert.That(After(now, 0.1).Moment, Is.EqualTo(Moment.None));
+            var knock = After(now, 0.1);
+            Assert.That((knock.Moment, knock.Word, knock.Look.Arc.A.Tone), Is.EqualTo((Moment.None, "", Tone.Good)));
             Assert.That(After(now, 0.3).Moment, Is.EqualTo(Moment.Grip));
             now.Speed = 1;
             Assert.That(After(now, 2).Moment, Is.EqualTo(Moment.None));
@@ -243,10 +332,10 @@ namespace SnowboardAnywhere.Hud.Tests
         {
             var now = Up(); now.Grip = 0.7;
             var g = After(now);
-            Assert.That((g.Look.A.Tone, g.Word), Is.EqualTo((Tone.Good, "TOE")));
-            Assert.That(g.Look.Middle, "a bar from the middle, not the landing's band and marker");
+            Assert.That((g.Look.Arc.A.Tone, g.Word), Is.EqualTo((Tone.Good, "TOE")));
+            Assert.That(g.Look.Arc.Middle, "a bar from the middle, not the landing's band and marker");
             now.Grip = 0.86; Frames(g, now, 0.5);
-            Assert.That((g.Look.A.Tone, g.Look.EdgeTone, g.Word), Is.EqualTo((Tone.Caution, Tone.Caution, "TOE")));
+            Assert.That((g.Look.Arc.A.Tone, g.Look.EdgeTone, g.Word), Is.EqualTo((Tone.Caution, Tone.Caution, "TOE")));
             now.Grip = 0.8; Frames(g, now, 0.5);
             Assert.That(g.Near, Is.True, "held on the edge of it");
             now.Grip = 0.7; Frames(g, now, 0.5);
@@ -267,6 +356,13 @@ namespace SnowboardAnywhere.Hud.Tests
             TestContext.WriteLine($"{string.Join(",", h.Falls)} at {h.T:F2} s: {string.Join(" ", words.Distinct())}");
             Assert.That(h.Falls, Is.EqualTo(new[] { FallReason.Washout }));
             Assert.That(words.Last(), Is.EqualTo("LETTING GO"));
+            var last = g.Look.Edge;
+            g.Update(Plane.DT, RideReading.Of(h.R, h.R.Z), _speed);
+            Assert.That((g.Moment, g.Word, g.WordTone), Is.EqualTo((Moment.Lost, "TOE EDGE", Tone.Failed)), "gone: red, at once");
+            Assert.That((g.Look.Edge, g.Look.Arc.A.Tone, g.Look.Mix), Is.EqualTo((last, Tone.Failed, 1.0)), "the edge he was on");
+            var down = RideReading.Of(h.R, h.R.Z);
+            Frames(g, down, 2);
+            Assert.That((g.Shown, g.Moment, g.Look.Arc.A.To, g.Look.Board), Is.EqualTo((true, Moment.None, 0.0, 0.0)), "then quiet, still there");
         }
 
         // ---------------------------------------------------------------- the air
@@ -321,25 +417,26 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That((g.Moment, g.Word), Is.EqualTo((Moment.Air, word)));
             Assert.That(At(12).Word, Is.Empty, "high up there is time");
             double off = Math.IEEERemainder(spin, 180);
-            Assert.That(g.Look.Marker, Is.EqualTo(off * 60 / 90).Within(0.3));
-            Assert.That(Math.Abs(g.Look.Marker) < g.Look.A.To, Is.EqualTo(word == ""), "the marker is in the green when it lands");
+            Assert.That(g.Look.Arc.Marker, Is.EqualTo(off * 60 / 90).Within(0.3));
+            Assert.That(Math.Abs(g.Look.Arc.Marker) < g.Look.Arc.A.To, Is.EqualTo(word == ""), "the marker is in the green when it lands");
         }
 
         [Test]
         public void AFlipOutIsNeverGreen()
         {
             RideGaugeState At(double flip) { var r = Flying(0, flip, 0.5); return After(RideReading.Of(r, r.Pack.groundHeight(r.X, r.Y)), 0.2); }
-            Assert.That((At(200).Word, At(200).Look.A.Tone), Is.EqualTo(("FINISH THE FLIP", Tone.None)));
+            Assert.That((At(200).Word, At(200).Look.Arc.A.Tone), Is.EqualTo(("FINISH THE FLIP", Tone.None)));
             Assert.That(At(-90).Word, Is.EqualTo("LEVEL OUT"));
-            Assert.That((At(350).Word, At(350).Look.A.Tone), Is.EqualTo(("", Tone.Good)));
+            Assert.That((At(350).Word, At(350).Look.Arc.A.Tone), Is.EqualTo(("", Tone.Good)));
         }
 
         [Test]
-        public void AStraightAirAndOneOntoARailShowNothing()
+        public void AStraightAirAndOneOntoARailAreQuiet()
         {
             var r = Flying(0);
             r.GripUsed = 1; r.CatchRisk = 5; r.NoseSink = 1; // what the snow left behind
-            Assert.That(After(RideReading.Of(r, 0)).Moment, Is.EqualTo(Moment.None));
+            var g = After(RideReading.Of(r, 0));
+            Assert.That((g.Shown, g.Moment, g.Word, g.Look.Arc.A.To, g.Look.Edge), Is.EqualTo((true, Moment.None, "", 0.0, 0)));
             r = Flying(90);
             r.Rail.Asked = true;
             Assert.That(After(RideReading.Of(r, 0)).Moment, Is.EqualTo(Moment.None));
@@ -365,8 +462,8 @@ namespace SnowboardAnywhere.Hud.Tests
                 slowest = Math.Min(slowest, h.R.Speed);
             }
             Assert.That(shown, Is.True);
-            Assert.That((g.Word, g.Look.Nose, g.Look.A.Tone), Is.EqualTo(("NOSE SINKING", true, Tone.Caution)));
-            Assert.That(g.Look.Marker, Is.LessThan(g.Look.A.To), "his speed is under the one that sinks");
+            Assert.That((g.Word, g.Look.Nose, g.Look.Arc.A.Tone), Is.EqualTo(("NOSE SINKING", true, Tone.Caution)));
+            Assert.That(g.Look.Arc.Marker, Is.LessThan(g.Look.Arc.A.To), "his speed is under the one that sinks");
             Assert.That(h.R.SinkSpeed, Is.InRange(3, 12));
         }
 
@@ -378,7 +475,7 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(After(now).Moment, Is.EqualTo(Moment.None));
             now.InAir = true; now.Spin = 2; now.Off = nan; now.ToSnow = nan;
             var g = After(now);
-            foreach (double v in new[] { g.Look.Marker, g.Look.Board, g.Look.A.To }) Assert.That(v, Is.Not.NaN);
+            foreach (double v in new[] { g.Look.Arc.Marker, g.Look.Board, g.Look.Arc.A.To }) Assert.That(v, Is.Not.NaN);
             now = Up(); now.Grip = 0.9;
             Frames(g, now, 1);
             Assert.That(g.Look.Board, Is.Not.NaN, "and it is over once the number is back");
@@ -424,8 +521,8 @@ namespace SnowboardAnywhere.Hud.Tests
             Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.Zero);
         }
 
-        [TestCase(true, 1080f, 200f / 1080)]
-        [TestCase(true, 720f, 200f / 720)] // 1080p at UI scale 1.5
+        [TestCase(true, 1080f, 142f / 1080)]
+        [TestCase(true, 720f, 142f / 720)] // 1080p at UI scale 1.5
         [TestCase(true, 300f, 0.3f)]
         [TestCase(true, 0f, 0f)]
         [TestCase(true, float.NaN, 0f)]

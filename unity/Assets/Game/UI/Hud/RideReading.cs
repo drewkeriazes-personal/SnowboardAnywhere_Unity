@@ -9,8 +9,9 @@ namespace SnowboardAnywhere.Game.UI
     /// </summary>
     public struct RideReading
     {
-        /// <summary>he is up and riding, so there is something to show</summary>
+        /// <summary>he is on his board, in a fall too; and the side whose edge let go or caught, and put him down (0 none)</summary>
         public bool Riding;
+        public double Lost;
         public double Speed;
         /// <summary>the board off his travel</summary>
         public double Turn;
@@ -37,10 +38,11 @@ namespace SnowboardAnywhere.Game.UI
         {
             var s = new RideReading
             {
-                Riding = !r.Unstrapped && r.Crashed <= 0, Speed = r.Speed, SinkSpeed = r.SinkSpeed,
+                Riding = !r.Unstrapped, Speed = r.Speed, SinkSpeed = r.SinkSpeed,
                 Toe = r.Discipline == Discipline.Board ? (int)r.ToeSign : 0,
-                Turn = RiderMath.Wrap(r.BoardYaw - r.TravelYaw),
             };
+            if (r.Crashed > 0) { s.Lost = r.CrashSide; return s; } // down: nothing of the ride to read, the board straight
+            s.Turn = RiderMath.Wrap(r.BoardYaw - r.TravelYaw);
             if (r.Grinding) return s; // its balance is over his head (BalanceMeter)
             if (r.OnGround)
             {
