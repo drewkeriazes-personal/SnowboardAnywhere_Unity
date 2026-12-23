@@ -169,7 +169,7 @@ namespace SnowboardAnywhere.Sim
             g.CameSwitch = r.Switch; g.Front = Math.Sign(a);
             if (Math.Abs(a) > Math.PI / 2 && r.Discipline == Discipline.Board) { r.TurnRound(); a = RiderMath.Wrap(a + Math.PI); }
             g.Jib = j; g.S = s; g.T = t; g.Dir = dir; g.Speed = speed; g.Time = 0; g.Distance = 0; g.AcrossT = 0;
-            g.Corr = 0; g.TipOff = 0; g.Drop = late ? r.Z - j.TopAt(s, out _) : 0;
+            g.Corr = r.LeanRate = 0; g.TipOff = 0; g.Drop = late ? r.Z - j.TopAt(s, out _) : 0;
             g.Lift = 0; g.Charged = g.Held; g.Held = false;
             var tune = r.GrindTune;
             double across = r.Vx * uy - r.Vy * ux;
@@ -361,8 +361,8 @@ namespace SnowboardAnywhere.Sim
             double side = LoadedSide(r);
             double drift = beat * PbDrift * e * hold * (1 + PbSpeed * g.Speed) * (side != 0 ? side : g.DriftSign);
             double runaway = beat * PbUnstable * u * hold * g.Balance;
-            g.Corr += (Math.Max(-1, Math.Min(1, input.Steer)) - g.Corr) * Math.Min(1, dt / PbShiftT);
-            double corr = g.Corr * Math.Max(PbCorrect, PbCorrectOver * (Math.Abs(drift) + Math.Abs(runaway)));
+            g.Corr = BalanceWeight.Lean(r, g.Corr, input.Steer, dt);
+            double corr = BalanceWeight.Pull(r, g.Corr, Math.Abs(drift) + Math.Abs(runaway));
             g.Balance += (drift + runaway + corr) / PressRange * dt;
             return Math.Abs(g.Balance) >= 1;
         }

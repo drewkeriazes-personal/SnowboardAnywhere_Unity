@@ -93,8 +93,10 @@ namespace SnowboardAnywhere.Rider.Tests
         [Test]
         public void TheStickPullsHimBeforeTheBalanceMoves([Values(-1, 1)] int way)
         {
-            Assert.That(Held(OnRail(0, way)).Across * way, Is.InRange(0.03, 0.06), "a lean moves his hips");
-            Assert.That(Held(Pressed(1, 0, way)).Along * way, Is.InRange(0.03, 0.06));
+            var rail = Held(OnRail(0, way)); var press = Held(Pressed(1, 0, way));
+            Assert.That(rail.Across * way, Is.InRange(0.08, 0.12), "a lean moves his hips");
+            Assert.That(rail.Pitch * way, Is.InRange(0.15, 0.25), "and his chest with them");
+            Assert.That((press.Along * way, press.Roll * way), Is.EqualTo((rail.Across * way, rail.Pitch * way)).Within(1e-3));
         }
 
         [Test]
@@ -115,7 +117,7 @@ namespace SnowboardAnywhere.Rider.Tests
             Assert.That(save.Drop, Is.GreaterThan(lost.Drop + 0.03), "he drops into it");
             Assert.That(save.Across, Is.LessThan(lost.Across - 0.04), "and drives his hips back");
             var all = new[] { save, lost, Held(OnRail(1, 1)), Held(Pressed(1, 1, 1)), Held(Pressed(-1, -1, 1)) };
-            Assert.That(all.Max(p => Math.Abs(p.Across) + Math.Abs(p.Along)), Is.LessThan(0.13), "within reach of his feet (m)");
+            Assert.That(all.Max(p => Math.Abs(p.Across) + Math.Abs(p.Along)), Is.LessThan(0.2), "within reach of his feet (m)");
             Assert.That(all.Max(p => p.Drop), Is.LessThan(0.12));
         }
 
@@ -166,7 +168,7 @@ namespace SnowboardAnywhere.Rider.Tests
             foreach (var r in new[] { OnRail(0.7, 0.5, 80), Pressed(1, 0.7, 0.5) })
             {
                 var before = Held(r);
-                r.TurnRound(); r.PbCorr = -r.PbCorr;
+                r.TurnRound();
                 var after = Held(r);
                 Assert.That((after.Across, after.Along, after.Roll), Is.EqualTo((before.Across, before.Along, before.Roll)).Within(1e-4));
             }
@@ -214,7 +216,7 @@ namespace SnowboardAnywhere.Rider.Tests
             var r = Standing();
             r.BrakeAmt = r.BrakeSide = 1; r.BoardYaw = Math.PI / 2; r.Triggers.Steer = 1;
             var slide = Held(r);
-            Assert.That(slide.Along, Is.InRange(0.008, 0.025), "the stick to the right is over his nose, the board across to the right");
+            Assert.That(slide.Along, Is.InRange(0.02, 0.045), "the stick to the right is over his nose, the board across to the right");
             r.Triggers.Steer = 0; r.Washout = 0.9;
             Assert.That(Held(r).Across, Is.InRange(0.002, 0.03), "going down on the edge he stands on");
             r.Washout = 0; r.CatchRisk = 3;

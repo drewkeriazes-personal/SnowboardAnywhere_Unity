@@ -4,8 +4,8 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.Game.RiderBody
 {
     /// <summary>
-    /// How the snowboarder's body answers his balance, as offsets on the drawn pose: his hips go with his weight, a little ahead of
-    /// it, and where the stick pushes them; his chest counters, the arm on the far side rises, his knees give. Small while all is
+    /// How the snowboarder's body answers his balance, as offsets on the drawn pose: his hips and chest go where he puts his weight, as
+    /// the sim moves it; once he tips his chest counters, the arm on the far side rises, his knees give. Small while all is
     /// well and larger toward the end, and quiet when it is easy. Lengths in m, angles in rad, in the rig's frame, whose left arm is
     /// over the drawn board's nose. On springs solved over the frame, so it moves the same at any frame rate.
     /// Plain C#, so the dotnet tests read it.
@@ -30,9 +30,11 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>the lag of the hips and chest, and of the arms, which are lighter but swing further (s)</summary>
         const float Body = 0.09f, Limb = 0.11f;
         /// <summary>the hips' move at the end of the balance, and for a full stick (m); along the board a press moves them already</summary>
-        const float HipAcross = 0.06f, HipAlong = 0.03f, HipPush = 0.045f;
-        /// <summary>the chest's counter at the end of the balance and for a full stick (rad)</summary>
-        const float ChestAcross = 0.24f, ChestAlong = 0.27f, ChestPush = 0.09f;
+        const float HipAcross = 0.06f, HipAlong = 0.03f, HipPush = 0.1f;
+        /// <summary>the chest's counter at the end of the balance, and its lean with his weight all the way over (rad)</summary>
+        const float ChestAcross = 0.24f, ChestAlong = 0.27f, ChestPush = 0.2f;
+        /// <summary>his weight has its own inertia in the sim, so here it only loses its edges (s)</summary>
+        const float Weight = 0.02f;
         /// <summary>the far arm's rise and how much the near one drops of it; over the toes or heels both rise, the rear one less, and swing</summary>
         const float ArmRise = 0.6f, NearArm = 0.35f, ArmsAcross = 0.4f, RearArm = 0.55f, ArmSwing = 0.45f, ArmPush = 0.2f;
         /// <summary>the knees' give: standing ready, at the end of the balance, for a full stick, and in a save (m)</summary>
@@ -46,7 +48,7 @@ namespace SnowboardAnywhere.Game.RiderBody
         /// <summary>two rates apiece (rad/s) with no common beat, so it does not come round again</summary>
         static readonly double[] SwayA = { 4.1, 3.3, 5.3, 4.7, 3.7, 5.9, 2.9 }, SwayB = { 7.13, 6.37, 8.71, 8.23, 6.83, 9.41, 5.57 };
 
-        readonly Follow _across = new Follow(), _along = new Follow();
+        readonly Follow _across = new Follow(), _along = new Follow(), _pushAcross = new Follow(), _pushAlong = new Follow();
         readonly Follow[] _out = Array.ConvertAll(new int[8], _ => new Follow());
         double _clock;
 
@@ -59,7 +61,7 @@ namespace SnowboardAnywhere.Game.RiderBody
 
         public void Reset()
         {
-            _across.Snap(0); _along.Snap(0);
+            _across.Snap(0); _along.Snap(0); _pushAcross.Snap(0); _pushAlong.Snap(0);
             foreach (var f in _out) f.Snap(0);
             Now = default;
         }
@@ -71,7 +73,8 @@ namespace SnowboardAnywhere.Game.RiderBody
             _clock += dt;
             float work = live ? In(w.Work) : 0, face = live ? facing : 0;
             float across = Led(_across, face * In(w.Across), dt), along = Led(_along, face * In(w.Along), dt);
-            float pushAcross = face * In(w.PushAcross), pushAlong = face * In(w.PushAlong);
+            _pushAcross.Spring(face * In(w.PushAcross), Weight, dt); _pushAlong.Spring(face * In(w.PushAlong), Weight, dt);
+            float pushAcross = _pushAcross.x, pushAlong = _pushAlong.x;
             float tip = (float)Math.Sqrt(across * across + along * along), save = 0;
             if (tip > 1e-4f)
             {
@@ -80,16 +83,16 @@ namespace SnowboardAnywhere.Game.RiderBody
                 across *= grown; along *= grown;
             }
             float more = 1 + SaveMore * save, sway = Calm ? 0 : work, push = Math.Min(1, Math.Abs(pushAcross) + Math.Abs(pushAlong));
-            // he raises the arm away from the tip, and from where he pushes
+            // he raises the arm away from the tip, and from where his weight goes
             float off = along * ArmRise + pushAlong * ArmPush, both = (Math.Abs(across) * ArmsAcross + Math.Abs(pushAcross) * ArmPush / 2) * more;
             float k = Share * (Calm ? 0.5f : 1);
             Now = new Pose
             {
-                Across = Eased(0, across * HipAcross + pushAcross * HipPush * more + sway * SwayHips * Sway(0), Body),
-                Along = Eased(1, along * HipAlong + pushAlong * HipPush * more + sway * SwayHips * Sway(1), Body),
+                Across = k * pushAcross * HipPush * more + Eased(0, across * HipAcross + sway * SwayHips * Sway(0), Body),
+                Along = k * pushAlong * HipPush * more + Eased(1, along * HipAlong + sway * SwayHips * Sway(1), Body),
                 Drop = Eased(2, work * KneesReady + Grown(tip) * KneesTip + push * KneesPush + save * KneesSave, Body),
-                Pitch = Eased(3, -across * ChestAcross - pushAcross * ChestPush + sway * SwayChest * Sway(2), Body),
-                Roll = Eased(4, -along * ChestAlong - pushAlong * ChestPush + sway * SwayChest * Sway(3), Body),
+                Pitch = k * pushAcross * ChestPush * more + Eased(3, -across * ChestAcross + sway * SwayChest * Sway(2), Body),
+                Roll = k * pushAlong * ChestPush * more + Eased(4, -along * ChestAlong + sway * SwayChest * Sway(3), Body),
                 LeftArm = Eased(5, (off < 0 ? -off : -NearArm * off) * more + both + sway * SwayArms * Sway(4), Limb),
                 RightArm = Eased(6, (off > 0 ? off : NearArm * off) * more + both * RearArm + sway * SwayArms * Sway(5), Limb),
                 Swing = Eased(7, -(across * ArmSwing + pushAcross * ArmPush) * more + sway * SwayArms * Sway(6), Limb),

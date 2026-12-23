@@ -15,6 +15,7 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the least a balancing act asks of him, and a slide on the snow</summary>
         const double Least = 0.3, Sliding = 0.12;
 
+        /// <summary>where the balance is, and where his own weight is, which pulls it (<see cref="BalanceWeight"/>)</summary>
         public readonly double Across, Along, PushAcross, PushAlong;
         /// <summary>how hard he works at it: 0 just riding, <see cref="Least"/> an easy press or rail, 1 all he has</summary>
         public readonly double Work;

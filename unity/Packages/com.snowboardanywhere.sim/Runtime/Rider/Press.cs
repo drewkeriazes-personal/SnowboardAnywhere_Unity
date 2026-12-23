@@ -24,7 +24,7 @@ namespace SnowboardAnywhere.Sim
                 r.PressFrom = r.Steps - r.LandStep < PbLandWindow / Step ? r.LandTrick : "";
                 r.PbDrift = (r.Rng.next() + r.Steps * 0.618034) % 1 < 0.5 ? -1 : 1;
                 r.PbPushT = PbGap(r); r.PbPushLeft = 0;
-                r.PbNoise = r.PbNoiseTo = 0; r.PbNoiseT = 0; r.PbBump = 0; r.PbVz = r.Vz; r.PbCorr = 0;
+                r.PbNoise = r.PbNoiseTo = 0; r.PbNoiseT = 0; r.PbBump = 0; r.PbVz = r.Vz; r.PbCorr = r.LeanRate = 0;
                 return;
             }
             if (r.Crashed > 0) { EndPress(r, null); return; } // crashed into something else
@@ -65,8 +65,8 @@ namespace SnowboardAnywhere.Sim
             double b = r.PressBalance;
             double runaway = PbUnstable * u * hold * b * (r.PressDir < 0 ? 1 - PbPowderCalm * pd : 1);
             // W / S shift the weight, which takes PbShiftT to build or let go
-            r.PbCorr += (Math.Max(-1, Math.Min(1, ask)) - r.PbCorr) * Math.Min(1, dt / PbShiftT);
-            double corr = r.PbCorr * Math.Max(PbCorrect, PbCorrectOver * (Math.Abs(drift) + Math.Abs(jitter) + Math.Abs(runaway)));
+            r.PbCorr = BalanceWeight.Lean(r, r.PbCorr, ask, dt);
+            double corr = BalanceWeight.Pull(r, r.PbCorr, Math.Abs(drift) + Math.Abs(jitter) + Math.Abs(runaway));
             r.PressBalance = b + (drift + runaway + jitter + push + corr) / PressRange * dt;
             double over = r.PressBalance * r.PressDir;
             if (over >= 1)
