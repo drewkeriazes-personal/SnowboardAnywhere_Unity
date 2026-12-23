@@ -17,7 +17,10 @@ namespace SnowboardAnywhere.Sim.Tests
             public double StartE, MostE = double.NegativeInfinity;
             /// <summary>the launch's speed over the speed just before it; the highest built snow ridden</summary>
             public double Launch = double.NaN, Built;
-            /// <summary>the last spin before the landing and the most the rider pitched (rad), the peak's height, where it landed (and how far off the line)</summary>
+            /// <summary>
+            /// the last spin before the landing and the most the rider pitched (rad), the peak's height, where it landed (and how
+            /// far off the line)
+            /// </summary>
             public double Spin, Flip, TopZ = double.NegativeInfinity, LandS = double.NaN, LandT;
             public LandingQuality? Quality;
             public string Trick = "";

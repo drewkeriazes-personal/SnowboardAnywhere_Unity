@@ -204,7 +204,7 @@ namespace SnowboardAnywhere.Sim.Tests
             public bool Crashed;
         }
 
-        /// <summary>ride from `from` m along the line (10 m up the run-in) at `v0` (m/s along the line, groomed, no input) until the run-out ends</summary>
+        /// <summary>ride from `from` m along the line at `v0` (m/s along it, groomed, no input) until the run-out ends</summary>
         static JumpRun Ride(JumpShape j, IGround g, double v0, double from = -10)
         {
             j.PointAt(from, out double x, out double y);

@@ -356,9 +356,9 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// The horizontal speed on the snow at the lip that passes `over` m above the snow at `s` along the line, 0 to come down there (projectile physics from the lip
-        /// at its angle, the launch leaving with <see cref="JumpSpec.LipBoost"/> times it; NaN when no speed reaches it): what
-        /// speed check marks on the run-in read
+        /// The horizontal speed on the snow at the lip that passes `over` m above the snow at `s` along the line, 0 to come down
+        /// there (projectile physics from the lip at its angle, the launch leaving with <see cref="JumpSpec.LipBoost"/> times
+        /// it; NaN when no speed reaches it): what speed check marks on the run-in read
         /// </summary>
         public double LipSpeedTo(double s, double over = 0)
         {
