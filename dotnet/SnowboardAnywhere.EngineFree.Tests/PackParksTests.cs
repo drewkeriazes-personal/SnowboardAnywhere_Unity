@@ -81,6 +81,20 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         [Test]
+        public void TheFinestGroundUnderAParkIsInBeforeItIsLaid()
+        {
+            var features = Features.Parse("{\"parks\":" + Block(out var line) + "}");
+            var fine = _pack.Fine;
+            var j = line[2];
+            Assume.That(fine.Contains(j.X, j.Y), "the block's park is on the finest set");
+            Assume.That(double.IsNaN(fine.SampleNearest(j.X, j.Y)), "and its tile is not in at load");
+            PackParks.LoadGround(fine, features.Parks);
+            Assert.That(fine.SampleNearest(j.X, j.Y), Is.Not.NaN);
+            Assert.DoesNotThrow(() => PackParks.LoadGround(null, features.Parks), "a pack with no finest set");
+            Assert.DoesNotThrow(() => PackParks.LoadGround(fine, null), "a pack with no parks");
+        }
+
+        [Test]
         public void TheDropInIsAboveTheNamedParksFirstJump()
         {
             var parks = PackParks.Lay(Features.Parse("{\"parks\":" + Block(out var line) + "}"), _ground);
