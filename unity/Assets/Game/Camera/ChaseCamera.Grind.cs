@@ -7,7 +7,7 @@ namespace SnowboardAnywhere.Game.Cameras
     /// <summary>
     /// The chase cameras on a rail or box, in Realistic: low and tight behind him, looking down it. With the board along the
     /// rail it is straight behind; with the board across, it is off to the side the board is turned to. The game runs slower
-    /// as they come in. It all goes by one weight, a spring that starts <see cref="GrindIn"/> before he is on and lets go
+    /// as they come in. The view goes by one weight, a spring that starts <see cref="GrindIn"/> before he is on and lets go
     /// <see cref="GrindOut"/> before the end; off a rail nothing changes.
     /// </summary>
     public sealed partial class ChaseCamera
