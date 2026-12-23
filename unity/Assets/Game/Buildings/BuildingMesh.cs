@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SnowboardAnywhere.Game.World.Built;
 using SnowboardAnywhere.Pack;
 using SnowboardAnywhere.Sim;
 using SimBuildings = SnowboardAnywhere.Sim.Buildings;
@@ -27,6 +28,15 @@ namespace SnowboardAnywhere.Game.Buildings
             foreach (var p in q) Vert(p[0], p[1], p[2], nx, ny, nz, c);
             idx.Add(v0); idx.Add(v0 + 1); idx.Add(v0 + 2); idx.Add(v0); idx.Add(v0 + 2); idx.Add(v0 + 3);
         }
+    }
+
+    /// <summary>a building in real materials, its mesh about `Origin` (pack metres)</summary>
+    public readonly struct DressedBuilding
+    {
+        public readonly BuiltMesh Mesh;
+        public readonly (double x, double y, double z) Origin;
+
+        public DressedBuilding(BuiltMesh mesh, (double x, double y, double z) origin) { Mesh = mesh; Origin = origin; }
     }
 
     /// <summary>where a building stops the rider: a post (TS Collider.add) or a footprint, counter-clockwise (addFootprint)</summary>
@@ -82,9 +92,14 @@ namespace SnowboardAnywhere.Game.Buildings
         readonly IBuildingColliders colliders;
         /// <summary>BUG-024: the contract's big lodge, for packs with no zMax</summary>
         readonly BigLodgeRule bigLodge;
+        /// <summary>where buildings drawn in real materials go instead of the cell (null: every building is drawn plain)</summary>
+        readonly List<DressedBuilding> dressed;
+
+        /// <summary>the one building -heroes draws in real materials, for its look to be judged before the rest get it</summary>
+        public const string Hero = "Wall Street Building";
 
         public BuildingMesh(IReadOnlyList<BuildingFeature> all, Dictionary<BuildingFeature, Shelter> shelters, IBuildingColliders colliders,
-            BigLodgeRule bigLodge)
+            BigLodgeRule bigLodge, List<DressedBuilding> dressed = null)
         {
             double vf = double.PositiveInfinity;
             foreach (var b in all) if (!double.IsNaN(b.ZBase) && !double.IsInfinity(b.ZBase)) vf = Math.Min(vf, b.ZBase);
@@ -92,13 +107,14 @@ namespace SnowboardAnywhere.Game.Buildings
             this.shelters = shelters;
             this.colliders = colliders;
             this.bigLodge = bigLodge;
+            this.dressed = dressed;
         }
 
         /// <summary>every building into its 1 km cell's buffers (binned by its first point), in the order TS makes its meshes</summary>
         public static List<((int x, int y) key, MeshBuf mesh)> Cells(Features f, Dictionary<BuildingFeature, Shelter> shelters,
-            IBuildingColliders colliders, BigLodgeRule bigLodge)
+            IBuildingColliders colliders, BigLodgeRule bigLodge, List<DressedBuilding> dressed = null)
         {
-            var extrude = new BuildingMesh(f.Buildings, shelters, colliders, bigLodge);
+            var extrude = new BuildingMesh(f.Buildings, shelters, colliders, bigLodge, dressed);
             var cells = new List<((int, int), MeshBuf)>();
             var at = new Dictionary<(int, int), MeshBuf>();
             foreach (var b in f.Buildings)
@@ -183,6 +199,11 @@ namespace SnowboardAnywhere.Game.Buildings
                 }
             }
             else colliders?.Footprint(pts.ConvertAll(p => new[] { p[0], p[1] }).ToArray(), bse, top);
+            if (dressed != null && !canopy && b.Name == Hero)
+            {
+                dressed.Add(new DressedBuilding(VillageKit.Build(pts, area, bse, hi, top, Pitch[(int)style], out var origin), origin));
+                return;
+            }
             Walls(pts, m, canopy, roofZ, bse, top, hi, style, P);
             Roof(b, pts, m, canopy, shelter, lean ? new[] { lnx, lny, lg } : null, roofZ, top, area, style, P);
         }
@@ -234,38 +255,20 @@ namespace SnowboardAnywhere.Game.Buildings
         {
             int n = pts.Count;
             float[] wall = P[0], under = { wall[0] * 0.6f, wall[1] * 0.6f, wall[2] * 0.6f };
-            double best = 0, ax = 1, ay = 0;
-            for (int i = 0; i < n; i++)
-            {
-                double[] a = pts[i], c = pts[(i + 1) % n];
-                double l = Geom2D.Length(c[0] - a[0], c[1] - a[1]);
-                if (l > best) { best = l; ax = (c[0] - a[0]) / l; ay = (c[1] - a[1]) / l; }
-            }
-            double px = -ay, py = ax;
-            double a0 = double.PositiveInfinity, a1 = double.NegativeInfinity, p0 = double.PositiveInfinity, p1 = double.NegativeInfinity;
-            foreach (var p in pts)
-            {
-                double u = p[0] * ax + p[1] * ay, v = p[0] * px + p[1] * py;
-                a0 = Math.Min(a0, u); a1 = Math.Max(a1, u); p0 = Math.Min(p0, v); p1 = Math.Max(p1, v);
-            }
-            double fill = area / Math.Max(1e-6, (a1 - a0) * (p1 - p0));
+            var box = new RoofBox(pts, area);
             bool pavilion = shelter != null && !shelter.LeanTo;
-            bool flat = canopy && !pavilion || fill < MIN_FILL || style == Style.Village && area > FLAT_BLOCK_M2 && string.IsNullOrEmpty(b.Name) || style == Style.Utility;
+            bool flat = canopy && !pavilion || box.Fill < MIN_FILL || style == Style.Village && area > FLAT_BLOCK_M2 && string.IsNullOrEmpty(b.Name) || style == Style.Utility;
             var tris = Earcut.Triangulate(pts);
             if (!flat)
             {
-                // ridge along the rectangle's long side, or the perpendicular with the frame kept right-handed (q = -a)
-                double ua = a0, ub = a1, va = p0, vb = p1, dx = ax, dy = ay, qx = px, qy = py;
-                if (a1 - a0 < p1 - p0) { ua = p0; ub = p1; va = -a1; vb = -a0; dx = px; dy = py; qx = -ax; qy = -ay; }
-                double pitch = Pitch[(int)style];
-                double half = (vb - va) / 2, mid = (va + vb) / 2, rise = Math.Min(9, half * pitch);
-                double[] At(double u, double v) => new[] { dx * u + qx * v, dy * u + qy * v };
+                double pitch = Pitch[(int)style], ua = box.U0, ub = box.U1, va = box.V0, vb = box.V1, half = box.Half, mid = box.Mid, rise = box.Rise(pitch);
+                var ((dx, dy), (qx, qy)) = (box.Along, box.Across);
                 double peak = top + rise, e = OVERHANG, drop = e * pitch;
                 // the two snow slopes from eave (overhang, a little lower) to the ridge, the snow's edge and a fascia under it
                 foreach (int side in new[] { -1, 1 })
                 {
                     double vE = side < 0 ? va - e : vb + e;
-                    double[] q0 = At(ua - e, vE), q1 = At(ub + e, vE), q2 = At(ub + e, mid), q3 = At(ua - e, mid);
+                    double[] q0 = box.At(ua - e, vE), q1 = box.At(ub + e, vE), q2 = box.At(ub + e, mid), q3 = box.At(ua - e, mid);
                     double nh = Geom2D.Length(rise, half);
                     double sx = qx * side * rise / nh, sy = qy * side * rise / nh, sz = half / nh, ez = top - drop;
                     m.Quad(side < 0
@@ -279,7 +282,7 @@ namespace SnowboardAnywhere.Game.Buildings
                 foreach (int end in new[] { -1, 1 })
                 {
                     double u = end < 0 ? ua : ub;
-                    double[] l = At(u, va), r = At(u, vb), mm = At(u, mid);
+                    double[] l = box.At(u, va), r = box.At(u, vb), mm = box.At(u, mid);
                     int v0 = m.Count;
                     double[][] tri = end < 0
                         ? new[] { new[] { r[0], r[1], top }, new[] { l[0], l[1], top }, new[] { mm[0], mm[1], peak } }

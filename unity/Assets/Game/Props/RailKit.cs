@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using SnowboardAnywhere.Game.World;
+using SnowboardAnywhere.Game.World.Built;
+using SnowboardAnywhere.Sim;
+
+namespace SnowboardAnywhere.Game.Props
+{
+    /// <summary>
+    /// A flat-bar park rail as parks weld them: a deep box beam in chipped yellow enamel, its top edge ground to bare steel by
+    /// boards, on splayed legs standing in packed snow. From photos of the RIT Freeze Fest 2019 rail jam
+    /// (docs/research/real-structures.md), so the beam's depth and the legs are estimated. The top is the
+    /// <see cref="JibShape"/>'s own line and width, the one the board grinds.
+    /// </summary>
+    public static class RailKit
+    {
+        /// <summary>the beam's depth, the rubbed strip down its sides and the bevel at its top edges (m)</summary>
+        const double Deep = 0.17, Rubbed = 0.022, Edge = 0.006;
+        const double LegEvery = 3.2, LegSplay = 0.24, Sink = 0.35;
+        /// <summary>the uphill end's bend into the ramp: back along the line and down from the top (m)</summary>
+        const double NoseBack = 0.45, NoseDown = 0.32;
+
+        static readonly Coat Yellow = Coat.Of(Surface.WornPaint, "#d2a12a", true), Steel = Coat.Of(Surface.Galvanized, "#c3c6c8", true),
+            Weld = Coat.Of(Surface.Galvanized, "#8b8f92", true), Slot = Coat.Of(Surface.Rubber, "#1b1b1c", true),
+            Packed = Coat.Of(Surface.Snow, "#f1f4f8");
+
+        /// <summary>the rail about its uphill end's top, `origin` in pack metres</summary>
+        public static BuiltMesh FlatBar(JibShape j, (double x, double y, double z) origin)
+        {
+            var m = new BuiltMesh();
+            Float3 At(double s, double t, double dz)
+            {
+                j.Point(s, t, out double x, out double y);
+                double top = j.TopAt(Math.Max(0, Math.Min(j.PlanLength, s)), out _);
+                return new Float3((float)(x - origin.x), (float)(top + dz - origin.z), (float)(y - origin.y));
+            }
+            double half = j.HalfTop;
+            var right = (At(0, 1, 0) - At(0, 0, 0)).Normalized;
+            var up = new Float3(0, 1, 0);
+            var line = new List<(double s, double dz)> { (-NoseBack, -NoseDown) };
+            foreach (double s in Samples(j)) line.Add((s, 0));
+            // across the beam from the left foot up over the top: where, how far down, and which way that strip faces
+            var ring = new (double t, double z)[]
+            {
+                (-half, -Deep), (-half, -Rubbed), (-half, -Edge), (-half + Edge, 0), (half - Edge, 0), (half, -Edge), (half, -Rubbed), (half, -Deep), (-half, -Deep),
+            };
+            double along = 0;
+            for (int i = 0; i + 1 < line.Count; i++)
+            {
+                var (s0, z0) = line[i];
+                var (s1, z1) = line[i + 1];
+                double l = (At(s1, 0, z1) - At(s0, 0, z0)).Magnitude;
+                for (int k = 0; k + 1 < ring.Length; k++)
+                {
+                    var (t0, d0) = ring[k];
+                    var (t1, d1) = ring[k + 1];
+                    // no board slides on the bent end, so it keeps its paint
+                    bool bare = i > 0 && k >= 1 && k <= 5;
+                    var front = up * (float)(t1 - t0) - right * (float)(d1 - d0);
+                    m.Quad(At(s0, t0, z0 + d0), At(s1, t0, z1 + d0), At(s1, t1, z1 + d1), At(s0, t1, z0 + d1), front, At(s1, 0, z1) - At(s0, 0, z0),
+                        bare ? Steel : Yellow, along, 0.11 * k);
+                }
+                along += l;
+            }
+            double end = j.PlanLength;
+            Float3 Fwd(double s) => (At(Math.Min(end, s + 0.05), 0, 0) - At(Math.Max(0, s - 0.05), 0, 0)).Normalized;
+            m.Box(At(end, 0, -Deep / 2) + Fwd(end) * 0.004f, right * (float)(2 * half), up * (float)Deep, Fwd(end) * 0.012f, Yellow, 0.003);
+            for (double s = 3; s < end - 1; s += 3) Seam(m, At, Fwd, s, half, right);
+            Slots(m, At, Fwd, half, right, end);
+            int legs = Math.Max(2, (int)Math.Round((end - 1.2) / LegEvery) + 1);
+            for (int i = 0; i < legs; i++) Legs(m, j, At, Fwd, 0.6 + i * (end - 1.2) / (legs - 1), right);
+            return m;
+        }
+
+        /// <summary>the plan distances to sweep at: every kink, and every 25 cm between for the stand's rise</summary>
+        static List<double> Samples(JibShape j)
+        {
+            var s = new List<double>();
+            for (double d = 0; d < j.PlanLength; d += 0.25) s.Add(d);
+            foreach (double b in j.Breaks) s.Add(b);
+            s.Sort();
+            for (int i = s.Count - 1; i > 0; i--) if (s[i] - s[i - 1] < 1e-3) s.RemoveAt(i);
+            return s;
+        }
+
+        /// <summary>where two lengths of beam are welded: a bead down each side, ground flat on top</summary>
+        static void Seam(BuiltMesh m, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double s, double half, Float3 right)
+        {
+            foreach (int side in new[] { -1, 1 })
+                m.Box(at(s, side * half, -Deep / 2 - 0.01), right * 0.008f, new Float3(0, (float)(Deep - 0.03), 0), fwd(s) * 0.014f, Weld);
+        }
+
+        /// <summary>the slots a crew's forks lift it by, two near each end</summary>
+        static void Slots(BuiltMesh m, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double half, Float3 right, double end)
+        {
+            foreach (double s in new[] { 0.95, 1.4, end - 1.4, end - 0.95 })
+                foreach (int side in new[] { -1, 1 })
+                    m.Box(at(s, side * half, -Deep * 0.52), right * 0.004f, new Float3(0, 0.03f, 0), fwd(s) * 0.16f, Slot);
+        }
+
+        /// <summary>a pair of splayed legs off a cross plate, down into the snow, a foot of packed snow round each</summary>
+        static void Legs(BuiltMesh m, JibShape j, Func<double, double, double, Float3> at, Func<double, Float3> fwd, double s, Float3 right)
+        {
+            double down = j.StandAt(s);
+            if (down < Deep + 0.05) return; // the beam still lies in its ramp here
+            m.Box(at(s, 0, -Deep - 0.006), right * (float)(2 * j.HalfTop + 0.05), new Float3(0, 0.012f, 0), fwd(s) * 0.16f, Yellow);
+            foreach (int side in new[] { -1, 1 })
+            {
+                double t = side * (j.HalfTop - 0.012), slope = LegSplay / (down - Deep);
+                m.Beam(at(s, t, -Deep), at(s, t + side * slope * (down + Sink - Deep), -down - Sink), 0.06, 0.06, fwd(s), Yellow, 0.006);
+                var foot = at(s, t + side * LegSplay, -down - 0.05);
+                m.Turned(foot, new Float3(0, 1, 0), new[] { (0.34, 0.0), (0.24, 0.07), (0.12, 0.115), (0.0, 0.125) }, 12, Packed);
+            }
+        }
+    }
+}
