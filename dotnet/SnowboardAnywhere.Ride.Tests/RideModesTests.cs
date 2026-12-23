@@ -372,11 +372,15 @@ namespace SnowboardAnywhere.Ride.Tests
             CollectionAssert.AreEqual(new[] { "Replay", "Rewound" }, _host.Cancels);
         }
 
-        [TestCase("slow=0.4", 0.06), TestCase("", 0.1)]
-        public void TheSlowStartSlowsTheRideAndTheTrialsClockTogether(string knobs, double ran)
+        [TestCase("slow=0.4", 1, 0.06), TestCase("", 1, 0.1)]
+        [TestCase("", 0.8, 0.08, TestName = "the grind camera's own slowing")]
+        [TestCase("slow=0.2", 0.8, 0.08, TestName = "Light with the camera's: a fifth, not a third")]
+        [TestCase("slow=0.5", 0.8, 0.05, TestName = "Strong with the camera's: half, no slower")]
+        public void AGrindSlowsTheRideAndTheTrialsClockTogetherByTheSlowerOfTheTwo(string knobs, double camera, double ran)
         {
             Ride(Mode.trial);
             Running();
+            _host.CameraTimeScale = camera;
             var r = _host.FakeRide.Rider;
             r.GrindKnobs = GrindTune.Parse(knobs, JumpMode.Real);
             r.Rail.Jib = JibShape.Build(JibType.Rail, JibProfile.Flat, 8, 0, 0, 0, 5, 0);

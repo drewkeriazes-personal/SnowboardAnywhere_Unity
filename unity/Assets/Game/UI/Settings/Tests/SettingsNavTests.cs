@@ -228,6 +228,72 @@ namespace SnowboardAnywhere.Game.UI.Tests
             Assert.AreEqual("metric", s.str("units"), "a second click on it keeps it");
         }
 
+        static string Default(VisualElement row) => row.Q<Button>(className: "dflt").text;
+
+        /// <summary>a flag is one value on two pages: changed on Feature flags, its own category's row shows it, and back</summary>
+        [UnityTest]
+        public IEnumerator AFlagIsOneValueShownTwice()
+        {
+            var s = Settings.Defaults();
+            var screen = new SettingsScreen(s);
+            root.Add(screen.el);
+            screen.Open(new SettingsOpen { overGame = false, onChange = _ => { }, cat = SettingsRows.Flags });
+            MenuNav.Frame(0.016f);
+            yield return null;
+            yield return null;
+            VisualElement flag = screen.el.Q("flag-speedFov"), home = screen.el.Q("row-speedFov");
+            Assert.AreEqual("Default: Off", Default(flag));
+            screen.screen.Focus(flag);
+            yield return Tap(pad.dpad.right);
+            Assert.True(s.on("speedFov"));
+            foreach (var e in new[] { flag, home })
+            {
+                Assert.AreEqual("On", e.Q<Label>(className: "tv").text, e.name);
+                Assert.AreEqual("Changed, put back to Off", Default(e), e.name);
+            }
+            yield return Tap(pad.rightStickButton);
+            Assert.False(s.on("speedFov"), "R3 puts the focused row back");
+            Assert.AreEqual("Default: Off", Default(home));
+            yield return Tap(pad.rightStickButton);
+            Assert.False(s.on("speedFov"), "nothing to put back");
+        }
+
+        /// <summary>Changed lists what differs, once each, keeps an edited row under the focus and drops one put back</summary>
+        [UnityTest]
+        public IEnumerator ChangedListsOnlyWhatDiffers()
+        {
+            var s = Settings.Defaults();
+            s["speedFov"] = true;
+            s["fov"] = 70.0;
+            s.obj("keys")["jump"] = new List<object> { "KeyJ" };
+            var screen = new SettingsScreen(s);
+            root.Add(screen.el);
+            screen.Open(new SettingsOpen { overGame = false, onChange = _ => { } });
+            MenuNav.Frame(0.016f);
+            yield return null;
+            var changed = screen.el.Q<Button>("changed");
+            NavScreen.Press(changed);
+            yield return null;
+            string[] Rows() => screen.el.Query(className: "srow").Where(NavScreen.Shown).ToList().Select(e => e.name).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "row-speedFov", "row-fov", "row-keys" }, Rows(), "each once, the flag in its own category");
+            Assert.AreEqual(1, screen.el.Query(className: "keyrow").Where(NavScreen.Shown).ToList().Count, "only the key that moved");
+
+            var fov = screen.el.Q("row-fov");
+            screen.screen.Focus(fov);
+            yield return Tap(pad.dpad.left);
+            yield return Tap(pad.dpad.left);
+            Assert.AreEqual(68.0, s.num("fov"));
+            Assert.AreSame(fov, screen.screen.focused, "stepped onto its default, it stays under the focus");
+            screen.screen.Focus(screen.el.Q("row-speedFov"));
+            yield return Tap(pad.rightStickButton);
+            CollectionAssert.AreEquivalent(new[] { "row-keys" }, Rows(), "a put back relists");
+            Assert.True(NavScreen.Shown(screen.screen.focused), "the focus moves to something shown");
+
+            yield return Tap(pad.buttonEast);
+            Assert.True(screen.isOpen, "Circle leaves the list first");
+            Assert.False(changed.ClassListContains("on"));
+        }
+
         /// <summary>the pause menu's time trials: nearest start first, each saying how far away its start is</summary>
         [UnityTest]
         public IEnumerator PauseListsTheNearestCourseFirst()

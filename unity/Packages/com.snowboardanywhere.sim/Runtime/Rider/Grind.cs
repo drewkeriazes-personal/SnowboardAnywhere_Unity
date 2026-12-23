@@ -51,11 +51,16 @@ namespace SnowboardAnywhere.Sim
         /// <summary>the rider's step on which he was last coming onto a jib</summary>
         public int BoundAt = -1;
         public bool Bound(Rider r) => BoundAt == r.Steps;
+        /// <summary>the jib he was coming onto then, the time until he is on it and the time he will have on it (s)</summary>
+        public JibShape Next;
+        public double NextIn, NextFor;
+        /// <summary>as <see cref="Bound"/> between frames, when the last step is already counted</summary>
+        public bool Coming(Rider r) => Next != null && BoundAt == r.Steps - 1;
 
         public void Clear()
         {
             Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = 0; KeySide = 1;
-            Asked = false; SideSteer = 0; BoundAt = -1; Held = Charged = false; Lift = 0; Drop = 0;
+            Asked = false; SideSteer = 0; BoundAt = -1; Next = null; Held = Charged = false; Lift = 0; Drop = 0;
         }
     }
 

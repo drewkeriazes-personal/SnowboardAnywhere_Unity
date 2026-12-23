@@ -27,13 +27,14 @@ namespace SnowboardAnywhere.Settings.Tests
         /// </summary>
         static readonly string[] Dropped = { "hid-none", "hid" };
         static readonly string[] Added = { "saves-import", "music-download", "ghostStyle", "ghostAbilities", "otherRiders", "riderDensity", "outfit.head", "outfit.hands", "outfit.top", "outfit.bottom", "outfit.onePiece", "outfit.model",
-            "outfit.v1Look", "dayClock" };
+            "outfit.v1Look", "dayClock", "grindSlow", "grindCam", "lineAssist", "yeti", "treeSnow" };
         /// <summary>TS rows Unity grows on purpose: Time of day keeps every TS hour and adds the day's presets (FEAT-535)</summary>
         static readonly string[] Grown = { "timeOfDay" };
         /// <summary>sections Unity adds; TS's rows in them are checked against TS where TS has them</summary>
         static readonly string[] OwnSections = { "Time trial" };
-        /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads</summary>
-        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource" };
+        /// <summary>descriptions that name the browser where Unity has none, or the music the web game shipped and this one downloads, or
+        /// a setting of Unity's own</summary>
+        static readonly string[] OwnDesc = { "saves-export", "rumble-test", "musicSource", "reduceMotion" };
 
         [OneTimeSetUp]
         public void Load()
@@ -111,7 +112,7 @@ namespace SnowboardAnywhere.Settings.Tests
         {
             var section = SettingsRows.SECTIONS.Single(x => x.title == "On the mountain");
             Assert.AreEqual("world", section.cat);
-            Assert.AreEqual(new[] { "roadsOnSnow", "liftLines", "otherRiders", "riderDensity" }, section.rows.Select(r => r.id).ToArray());
+            Assert.AreEqual(new[] { "roadsOnSnow", "liftLines", "otherRiders", "riderDensity", "yeti" }, section.rows.Select(r => r.id).ToArray());
             var row = section.rows.Single(r => r.id == "otherRiders");
             Assert.AreEqual(RowKind.toggle, row.kind);
             var s = Game.UI.Settings.Defaults();
@@ -139,11 +140,28 @@ namespace SnowboardAnywhere.Settings.Tests
             Assert.False(Game.UI.Settings.Defaults().json.Contains("riderDensity"), "not in TS's defaults");
         }
 
+        /// <summary>Camera > Motion > Grind camera: on until switched off, saved, and it says when Reduce motion has it off</summary>
+        [Test]
+        public void TheGrindCameraStartsOn()
+        {
+            var row = SettingsRows.SECTIONS.Single(x => x.cat == "camera" && x.title == "Motion").rows.Single(r => r.id == "grindCam");
+            var s = Game.UI.Settings.Defaults();
+            Assert.AreEqual((RowKind.toggle, true), (row.kind, row.get(s)));
+            Assert.False(s.json.Contains("grindCam"), "not in TS's defaults");
+            row.set(s, false);
+            var store = new MemorySaveStore();
+            s.Save(store);
+            Assert.AreEqual(false, row.get(Game.UI.Settings.Load(store)), "saved and loaded");
+            Assert.IsNull(row.note(s));
+            s["reduceMotion"] = true;
+            StringAssert.Contains("Reduce motion", row.note(s));
+        }
+
         [Test]
         public void CategoriesAreTs()
         {
             var ts = fx.GetProperty("categories").EnumerateArray().Select(c => (c.GetProperty("id").GetString(), c.GetProperty("label").GetString(), c.GetProperty("hidden").GetBoolean())).ToArray();
-            Assert.AreEqual(ts, SettingsRows.CATEGORIES.Select(c => (c.id, c.label, SettingsRows.CatHidden(c.id))).ToArray());
+            Assert.AreEqual(ts, SettingsRows.CATEGORIES.Where(c => c.id != SettingsRows.Flags).Select(c => (c.id, c.label, SettingsRows.CatHidden(c.id))).ToArray());
         }
 
         /// <summary>every TS row, in its section and order, with the same control, words, options, ranges and preset lines</summary>

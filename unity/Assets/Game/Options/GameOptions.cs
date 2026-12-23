@@ -104,7 +104,10 @@ namespace SnowboardAnywhere.Game.Options
                 "the clothes' flutter knobs over the defaults, e.g. amp=0.08,rate=0.4 (any subset of amp, rate, from, full, baggy, top; "
                 + "RiderBody.WindTune)"),
             new OptionSpec("closeCam", OptionKind.Text, true,
-                "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
+                "the close camera's framing knobs over its default, e.g. dist=3.2,height=2.8,side=0,clear=1.6,ahead=2.5,up=0.15,sight=2.4 "
+                + "(any subset, metres; Cameras.Framing)"),
+            new OptionSpec("grindCam", OptionKind.Text, true,
+                "the grind camera's framing knobs over its default, e.g. dist=2.3,height=1.4,side=0.8,clear=0.8,ahead=5,up=0.4 "
                 + "(any subset, metres; Cameras.Framing)"),
             new OptionSpec("lead", OptionKind.Text, true,
                 "the body's lead and the board's lag over the defaults, seconds, e.g. upper=0.2,hips=0.12,lag=0.08 "
@@ -399,6 +402,8 @@ namespace SnowboardAnywhere.Game.Options
         public string Wind => Text("wind");
         /// <summary>as given; Cameras.Framing.Parse reads it</summary>
         public string CloseCam => Text("closeCam");
+        /// <summary>as given; Cameras.Framing.Parse reads it</summary>
+        public string GrindCam => Text("grindCam");
         /// <summary>as given; RiderBody.LeadTune.Parse reads it</summary>
         public string Lead => Text("lead");
         public bool NoTreeLines => Has("notreelines");

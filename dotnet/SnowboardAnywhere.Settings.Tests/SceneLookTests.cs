@@ -59,10 +59,12 @@ namespace SnowboardAnywhere.Settings.Tests
             s["fpShake"] = 0.5;
             var l = SceneLook.Of(s, None, null);
             Assert.True(l.CamShake);
+            Assert.True(l.GrindCam, "on unless saved off");
             Assert.AreEqual(0.5f, l.FpShake);
             s["reduceMotion"] = true;
             l = SceneLook.Of(s, None, null);
             Assert.False(l.CamShake);
+            Assert.False(l.GrindCam);
             Assert.AreEqual(0f, l.FpShake);
         }
 

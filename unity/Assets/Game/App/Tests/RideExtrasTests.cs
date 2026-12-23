@@ -80,9 +80,11 @@ namespace SnowboardAnywhere.Game.App.Tests
             Set("fpShake", 0.5);
             Set("speedLines", true);
             Frame();
+            Check(Rig.grindCam, "the grind camera on by default");
             Check(Rig.camShake && Mathf.Approximately(Rig.fpShake, 0.5f), "shake as set without Reduce motion");
             Set("reduceMotion", true);
             Frame(30);
+            Check(!Rig.grindCam, "Reduce motion: no grind camera");
             Check(!Rig.camShake, "Reduce motion: no camera shake");
             Check(Rig.fpShake == 0, "Reduce motion: no first person shake");
             Check(_app.Hud.speedLines.lines.Strength == 0, "Reduce motion: no speed lines");

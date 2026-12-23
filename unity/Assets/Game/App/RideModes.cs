@@ -310,7 +310,8 @@ namespace SnowboardAnywhere.Game.App
         {
             var ride = Ride;
             var rider = ride.Rider;
-            dt *= Grind.TimeScale(rider); // the ride, the trial's clock and its ghost, the chase and the stats slow together
+            // the ride, the trial's clock and its ghost, the chase and the stats slow together, by the slower of the two
+            dt *= Math.Min(Grind.TimeScale(rider), _host.CameraTimeScale);
             rider.Boost = OutrunRunning && Outrun.boosting; // TS RideFrame.simulate: before the rider's steps
             _host.FovBoost(rider.Boost ? 12 : 0); // TS Modes.fovBoost
             bool held = _mode.HoldsRider;

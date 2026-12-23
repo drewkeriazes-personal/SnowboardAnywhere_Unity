@@ -11,7 +11,7 @@ RIDE plays in the full resort: the production terrain with its moguls and tree w
 1. **People.** Skier pairs stand chatting on the runs (sometimes right in the middle) and snowboarders sit taking in the view, the same people in the same places as in the browser game. Ride into one and you crash, as into a tree.
 2. **Other riders.** With Settings > Map and world > Other riders on (off by default), skiers and snowboarders ride the runs around you, few on the blacks and crowds on the greens at the base. They turn and brake like real riders (no sharper than a 40 degree lean, at cruising speeds), leave ski lines or a board's trench near you, and ease aside to give way to you; touching one brushes you past without a crash. They ride the lifts too: a share of the chairs and gondola cabins going up carry riders, more on the lifts at the base, never on your own chair. Settings > Map and world > Rider density picks Few, Normal or Busy (twice Normal, up to 80 around you). With the crowd on, the HUD adds a row under the stats: `riders <live>/<target> drawn <n>`.
 3. **SLOW banners**, yellow mesh strung between poles in staggered rows, stand across green and blue runs where they merge into another run or come into the base area (never on blacks, never up high). Slow down and weave between them: the poles are solid, the mesh is not.
-4. **The boundary rope.** An orange rope on posts marks the resort's outer edge. You can duck it, but about one time in 30 the yeti wakes behind you.
+4. **The boundary rope.** An orange rope on posts marks the resort's outer edge. You can duck it, but about one time in 30 the yeti wakes behind you (Settings > Map and world > Yeti makes it more often).
 5. **Lift signs.** Each lift's name sign floats over its loading point, seen through the mountain from up to 1.5 km; the one you can board pulses (Settings > Lift markers).
 6. **Peak names.** The names of peaks and towns stand on the horizon where nothing hides them (Settings > Peak names; hidden in a storm).
 7. **Landmarks** (Vail's Back Bowls gateway) show as gold diamonds with their names on the full map and the minimap.
@@ -107,6 +107,7 @@ A park's rails and boxes stand on snow built round them: a ramp up to the uphill
 5. Land on a rail square, across it with the board edge first, or ride into its side and you hang up and crash ("Hung up on the rail").
 6. Realistic snaps you on within 0.4 m of the rail and 35 degrees of its line, and catches a slightly late or wide landing, further off balance; Arcade within 0.6 m and 45 degrees. Realistic also rides like someone who has done it before: a hop sets down on the first third of the rail, and a line up to 0.3 m past the snap is finished for you, once you charge the jump, but you land off the middle and start tipped. Wider than that you miss. Steering away turns the help down.
 7. A toast names the grind and its length ("Backside 180 to switch 50-50 8 m", "Tailslide 6 m"). A press counts once held half the way or half a second. Rails ring and boxes hiss.
+8. In Realistic the chase cameras drop low behind you as you come onto one, a little to the right, and time eases to about 80% on the way in. It pulls back out before the end so you see the landing. Short rails get a smaller move. Settings > Camera > Grind camera turns it off, and so does Reduce motion.
 
 ### Skating
 
@@ -219,24 +220,27 @@ Menus work with the keyboard, a gamepad or the mouse: arrows or the D-pad move, 
 
 ## Settings
 
-Settings opens full screen: categories on the left (Gameplay, Controls, Camera, Graphics, Conditions, Map and world, Audio, Rider, Accessibility, Credits), the settings in the middle, and what the focused one does on the right. Every setting the browser game has is there and saved (in the save folder, under the same `settings` JSON). The ones whose part of the game is not ported yet are kept, and the detail panel says so.
+Settings opens full screen: categories on the left (Gameplay, Controls, Camera, Graphics, Conditions, Map and world, Audio, Rider, Accessibility, Feature flags, Credits), the settings in the middle, and what the focused one does on the right. Every setting the browser game has is there and saved (in the save folder, under the same `settings` JSON). The ones whose part of the game is not ported yet are kept, and the detail panel says so.
 
 | Settings key (pad) | Action |
 | --- | --- |
 | Q / E (L1 / R1) | previous / next category |
 | left / right | change the focused setting |
 | Enter / Space (Cross / A) | toggle it, or step to the next choice |
+| Delete (R3) | put the focused setting back to its default |
 | R (Square / X), twice | reset the category (Reset all is under the categories) |
 | V (Triangle / Y), hold | peek at the game (from the pause menu) |
-| Esc (Circle / B) | clear the search, then close (with graphics changes waiting, it asks Apply or Discard first) |
+| Esc (Circle / B) | clear the search or the Changed list, then close (with graphics changes waiting, it asks Apply or Discard first) |
 
 1. The search box finds a setting in any category.
-2. **Graphics** has presets (Low, Medium (the default), High, and Ultra: High plus cascaded shadows at full resolution; the detailed trees reach 800 m on High, 400 m on Medium and 200 m on Low, simple cones beyond) over its advanced options, and a Frame cap (30, 60 or Uncapped). The game draws the settings you pick and never lowers them on its own. The preset and the advanced options (Detail, Shadows, Cascaded shadows, Trees, Forest, Resolution, Snow dents) wait, marked Pending, until you press **Apply** at the bottom of Graphics; a short loading screen covers the rebuild. Leaving Settings with changes waiting asks Apply or Discard. Everything else, the Frame cap included, applies at once.
-3. **Gameplay** has Feel presets (Arcade, Realistic), Jump height, Press balance, Stance, Ride, invert steer, Time trials and Outrun options, and Saves > Import, which reads a browser save export (the Windows file dialog, or a path typed in the row).
-4. **Rider:** the model (Original, the built-in rider and the default, with a v1 look tick that draws it as the first modelled snowboarder; or Model v3, the modelled snowboarder; they switch live, and the ghost and the people take it too), outfit colours, pieces (Head: helmet, beanie, hood or bare; Hands: gloves or mitts) and fit (Top: shell, puffy, hoodie or tall tee; Bottom: baggy by default, shell or slim; One-piece puts the pants in the jacket's colour). Each row lists only what the picked model can wear (the modelled riders: a helmet, and a beanie and mitts on v3, in one fit).
-5. **Controls:** two slots per action (click a slot, press a key, a button or the right mouse button; Delete clears it). Pause and the free fly movement keys are fixed. The squat-only slot squats without grabbing. The controller part has vibration on / off and its strength, the stick and trigger dead zones, the look speed and invert look Y.
-6. **Accessibility** has UI scale and Reduce motion (camera shake, first person shake and speed lines off together).
-7. Opened from the pause menu, changes show at once behind the screen, with the frame rate in the corner.
+2. **Feature flags** lists the features you can switch on and off in one place: grind slow motion, line assist, the grind camera, time trials, the yeti, snow falling off trees, other riders and more. Each also stays in its own category; it is the same setting, so a change in one shows in both. **All to default** puts the whole page back.
+3. Every setting says its default under its name, and turns gold when you have changed it: click that line, or press Delete (R3), to put it back. **Changed**, beside the search, lists only what you have changed.
+4. **Graphics** has presets (Low, Medium (the default), High, and Ultra: High plus cascaded shadows at full resolution; the detailed trees reach 800 m on High, 400 m on Medium and 200 m on Low, simple cones beyond) over its advanced options, and a Frame cap (30, 60 or Uncapped). The game draws the settings you pick and never lowers them on its own. The preset and the advanced options (Detail, Shadows, Cascaded shadows, Trees, Forest, Resolution, Snow dents) wait, marked Pending, until you press **Apply** at the bottom of Graphics; a short loading screen covers the rebuild. Leaving Settings with changes waiting asks Apply or Discard. Everything else, the Frame cap included, applies at once.
+5. **Gameplay** has Feel presets (Arcade, Realistic), Jump height, Press balance, Stance, Ride, Grind slow motion (the first half second on a rail or box, Realistic only), Line assist (Arcade's pull along the glade lines, in Realistic), invert steer, Time trials and Outrun options, and Saves > Import, which reads a browser save export (the Windows file dialog, or a path typed in the row).
+6. **Rider:** the model (Original, the built-in rider and the default, with a v1 look tick that draws it as the first modelled snowboarder; or Model v3, the modelled snowboarder; they switch live, and the ghost and the people take it too), outfit colours, pieces (Head: helmet, beanie, hood or bare; Hands: gloves or mitts) and fit (Top: shell, puffy, hoodie or tall tee; Bottom: baggy by default, shell or slim; One-piece puts the pants in the jacket's colour). Each row lists only what the picked model can wear (the modelled riders: a helmet, and a beanie and mitts on v3, in one fit).
+7. **Controls:** two slots per action (click a slot, press a key, a button or the right mouse button; Delete clears it). Pause and the free fly movement keys are fixed. The squat-only slot squats without grabbing. The controller part has vibration on / off and its strength, the stick and trigger dead zones, the look speed and invert look Y.
+8. **Accessibility** has UI scale and Reduce motion (camera shake, first person shake, speed lines and the grind camera off together).
+9. Opened from the pause menu, changes show at once behind the screen, with the frame rate in the corner.
 
 ## Controllers
 

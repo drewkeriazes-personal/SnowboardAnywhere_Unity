@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SnowboardAnywhere.Game.Options;
 using SnowboardAnywhere.Game.RiderBody;
 using SnowboardAnywhere.Sim;
 
@@ -34,6 +35,10 @@ namespace SnowboardAnywhere.Game.UI
         public Func<Settings, Opt[]> opts;
         public double min, max, step;
         public Func<double, string> fmt;
+        /// <summary>also listed on the Feature flags page (<see cref="SettingsRows.Flag"/>)</summary>
+        public bool flag;
+        /// <summary>the command-line option that wins over this row right now, or null</summary>
+        public Func<GameOptions, string> over;
 
         /// <summary>the `what` passed to onChange</summary>
         public string What => what ?? id;
@@ -58,8 +63,13 @@ namespace SnowboardAnywhere.Game.UI
         public static readonly (string id, string label)[] CATEGORIES =
         {
             ("gameplay", "Gameplay"), ("controls", "Controls"), ("camera", "Camera"), ("graphics", "Graphics"), ("conditions", "Conditions"), ("world", "Map and world"),
-            ("audio", "Audio"), ("rider", "Rider"), ("access", "Accessibility"), ("launcher", "Launcher"), ("credits", "Credits"),
+            ("audio", "Audio"), ("rider", "Rider"), ("access", "Accessibility"), ("launcher", "Launcher"), (Flags, "Feature flags"), ("credits", "Credits"),
         };
+        /// <summary>
+        /// the category with no rows of its own: it lists the rows marked <see cref="Flag"/>, each still in its own section, so
+        /// a flag is one stored value shown twice
+        /// </summary>
+        public const string Flags = "flags";
         /// <summary>categories without a button or page (TS FEAT-318: Launcher only from the exe, which Unity has none of)</summary>
         public static bool CatHidden(string c) => c == "launcher";
         public static string CatLabel(string c) => CATEGORIES.First(x => x.id == c).label;
@@ -98,11 +108,24 @@ namespace SnowboardAnywhere.Game.UI
         static Row Action(string id, string label, string button, string action, string desc) => new Row { kind = RowKind.action, id = id, label = label, button = button, action = action, desc = D(desc) };
         static Row With(this Row r, Action<Row> f) { f(r); return r; }
         static Row Held(this Row r) { r.held = true; return r; }
+        /// <summary>
+        /// Lists the row on the Feature flags page too. A new flag is one row in its natural section with this on the end; the
+        /// page, its default line, the search and the resets follow.
+        /// </summary>
+        static Row Flag(this Row r) { r.flag = true; return r; }
+        static Row Over(this Row r, Func<GameOptions, string> over) { r.over = over; return r; }
+        /// <summary>a seg of named numbers; a saved word this build does not know shows as the default, the first</summary>
+        static Row Choice(string k, string label, FlagChoice[] choices, string desc) =>
+            Seg(k, label, choices.Select(c => new Opt(c.Word, c.Label)).ToArray(), desc)
+                .With(r => r.get = s => FlagOptions.Pick(choices, s.str(k)).Word);
 
         /// <summary>JS Math.round(v * 100) + "%"</summary>
         static string Pct(double v) => Math.Floor(v * 100 + 0.5) + "%";
         static string Times(double v) => Units.F(v, 2) + "x";
         static string Motion(Settings s) => s.on("reduceMotion") ? "Off while Reduce motion is on (Accessibility)." : null;
+        /// <summary>Unity's own setting, so it is not in TS's defaults: on unless saved off</summary>
+        public static bool GrindCam(Settings s) => !(s["grindCam"] is false);
+        static bool Arcade(Settings s) => WireText.ParseOr(s.str("jumpMode"), JumpMode.Real) == JumpMode.Arcade;
         /// <summary>a sentence naming an action's keys, when it has any</summary>
         static string KeysLine(Settings s, string action, string before, string after) { var k = s.KeysOf(action); return k.Length > 0 ? before + k + after : ""; }
 
@@ -206,18 +229,23 @@ namespace SnowboardAnywhere.Game.UI
                 Pick("pressBalance", "Press balance", O(("easy", "Easy"), ("on", "Normal"), ("hard", "Hard"), ("off", "Off")), "Holding a nose or tail press is a balancing act: steer to keep the balance point centred. Easy drifts slowly, Hard fast, Off holds the press as long as the key."),
                 Seg("fallLine", "Fall line", O(("real", "Realistic"), ("assist", "Assisted"), ("off", "Off")), "How hard the hill works on a flat board. Realistic: it drifts down and comes round toward the fall line unless you hold the uphill edge, a board let go across the hill side-slips, and sliding sideways onto the edge you are sliding toward catches it. Assisted: half the pull and no edge catches. Off: a flat board holds a traverse on rails."),
                 Seg("jumpMode", "Jump height", O(("real", "Realistic"), ("arcade", "Arcade")), "How high a jump pops you off flat snow. Realistic: a full charge clears about knee height, a tap is a small hop. Arcade: big air, a full charge about 2.5 m. Kickers, lips and rollers launch you from your speed either way. Rocks: on Realistic, with the speed and a line not too steep, you ride up and over them scraping, never launched; Arcade launches you off them."),
+                Choice("grindSlow", "Grind slow motion", FlagOptions.GrindSlow, "The game slows for the first half second on a rail or box, so you can find your balance. Light takes a fifth off the speed, Strong half. Realistic only.")
+                    .Flag().Over(FlagOptions.GrindOver).With(r => r.note = s => Arcade(s) ? "Realistic only: Arcade rides its own way."
+                        : s.str("pressBalance") == "off" ? "Off while Press balance is Off: nothing tips on a rail then." : null),
+                Toggle("lineAssist", "Line assist", "Arcade's help in the glades, in Realistic: a light pull along the good line through the trees, and a check on your speed before a tight turn. Steer against it and it lets go. Changing it ends a running time trial, and bests ridden with it are kept apart.")
+                    .Flag().Over(FlagOptions.LineAssistOver).With(r => { r.get = s => s.on("lineAssist"); r.note = s => Arcade(s) ? "Arcade always has it." : null; }),
             } },
             new Section { cat = "gameplay", title = "Rider", rows = new[] {
-                Seg("discipline", "Ride", O(("board", "Snowboard"), ("ski", "Skis")), _ => $"Snowboard or skis. {Settings.KeyName("KeyB")} on the main menu switches too."),
+                Seg("discipline", "Ride", O(("board", "Snowboard"), ("ski", "Skis")), _ => $"Snowboard or skis. {Settings.KeyName("KeyB")} on the main menu switches too.").Flag(),
                 Seg("stance", "Stance", O(("regular", "Regular"), ("goofy", "Goofy")), "Your normal stance on the board: regular rides left foot forward, goofy right foot forward."),
                 Toggle("invertSteer", "Invert steer", "Swaps left and right steering."),
             } },
             new Section { cat = "gameplay", title = "Time trial", rows = new[] {
-                Toggle("timeTrials", "Time trials", s => $"Start and finish gates on real runs, a timer, and a ghost of your best run. Off by default{KeysLine(s, "trial", "; ", " takes you to the nearest course")}."),
+                Toggle("timeTrials", "Time trials", s => $"Start and finish gates on real runs, a timer, and a ghost of your best run. Off by default{KeysLine(s, "trial", "; ", " takes you to the nearest course")}.").Flag(),
                 Pick("ghostStyle", "Ghost style", GHOST_STYLES, "The look of your best run's ghost and the trail it leaves, fanning out behind it. Ice glazes an icy path, Heavenly leaves a gold line under a pillar of light, Fire burns a path to bare ground, Shadow trails darkness and smoke.")
                     .With(r => r.get = s => s.str("ghostStyle") ?? "ice"),
                 Toggle("ghostAbilities", "Ghost abilities", "The ghost's trail changes your ride: Ice's path is fast and slippery between banks of snow you can ride like a luge run, Heavenly's gold line pushes you along, Fire burns its path to bare ground that slows you. Off: the trails are looks only (Fire's path lies on unmelted snow) and your bests race the plain mountain.")
-                    .With(r => r.get = s => s.on("ghostAbilities")),
+                    .Flag().With(r => r.get = s => s.on("ghostAbilities")),
             } },
             new Section { cat = "gameplay", title = "Modes", rows = new[] {
                 Outrun(RowKind.pick, "difficulty", "Outrun difficulty", O(("chill", "Chill"), ("normal", "Normal"), ("skifree", "SkiFree")), "A snow monster chases you down the mountain. Chill gives a 10 s head start, Normal 7 s, SkiFree 5 s and only the boost saves you."),
@@ -247,24 +275,26 @@ namespace SnowboardAnywhere.Game.UI
                 Action("pad-reset", "Reset buttons", "Reset controller buttons", "pad-reset", "Puts every controller button back to the default layout."),
             } },
             new Section { cat = "controls", title = "Input display", rows = new[] {
-                Toggle("inputView", "Input display", "Shows your input low in the middle of the view while riding: the sticks (the dashed ring is the dead zone), the triggers (the tick is the trigger dead zone), the buttons, and the steer the rider gets. On the keyboard the left stick shows the steer and W / S keys, so you can compare the two."),
+                Toggle("inputView", "Input display", "Shows your input low in the middle of the view while riding: the sticks (the dashed ring is the dead zone), the triggers (the tick is the trigger dead zone), the buttons, and the steer the rider gets. On the keyboard the left stick shows the steer and W / S keys, so you can compare the two.").Flag().Over(o => o.InputView ? "inputView" : null),
             } },
             new Section { cat = "controls", title = "DualSense extras", rows = new[] {
-                Toggle("padTriggers", "Adaptive triggers", "The triggers push back as you tuck and brake."),
+                Toggle("padTriggers", "Adaptive triggers", "The triggers push back as you tuck and brake.").Flag(),
                 Toggle("padLightbar", "Lightbar", "The lightbar shows speed and Outrun danger."),
-                Toggle("padGyro", "Gyro look", "Tilt the controller to look around."),
+                Toggle("padGyro", "Gyro look", "Tilt the controller to look around.").Flag(),
                 Slider("gyroSens", "Gyro speed", 0.25, 3, 0.05, Times, "How fast tilting turns the camera."),
             } },
 
             new Section { cat = "camera", title = "View", rows = new[] {
                 Pick("camera", "Default camera", O(("chase", "Chase"), ("close", "Close"), ("far", "Far (angled)"), ("cine", "Cinematic"), ("fp", "First person"), ("helmet", "Helmet cam")), s => $"The camera you start with.{KeysLine(s, "camera", " ", " cycles them while riding.")}"),
                 Slider("fov", "Field of view", 50, 100, 1, v => JsonOut.num(v) + "°", "How wide the chase camera sees. Wider shows more of the slope and feels faster."),
-                Toggle("speedFov", "Widen view with speed", "The view widens as you go faster."),
+                Toggle("speedFov", "Widen view with speed", "The view widens as you go faster.").Flag(),
                 Toggle("seeThroughTrees", "See-through trees", "A tree that hides you or your line ahead turns see-through, so you can see where you are going in the glades. Trees off to the side stay solid, and so does a tree you are about to hit. Not in first person or the helmet cam."),
             } },
             new Section { cat = "camera", title = "Motion", rows = new[] {
-                Toggle("camShake", "Camera shake", "Rumble at speed and a jolt on landings.").With(r => r.note = Motion),
-                Toggle("speedLines", "Speed lines", "Streaks at the edge of the screen at high speed.").With(r => r.note = Motion),
+                Toggle("camShake", "Camera shake", "Rumble at speed and a jolt on landings.").Flag().With(r => r.note = Motion),
+                Toggle("speedLines", "Speed lines", "Streaks at the edge of the screen at high speed.").Flag().With(r => r.note = Motion),
+                Toggle("grindCam", "Grind camera", "Drops low behind you as you come onto a rail or box, and slows time a little on the way in. In Realistic, in the chase cameras.")
+                    .Flag().With(r => { r.get = s => GrindCam(s); r.note = Motion; }),
                 Slider("fpShake", "First person shake", 0, 1, 0.05, Pct, "How much the first person and helmet cameras shake. 0 is smooth.").With(r => r.note = Motion),
             } },
             new Section { cat = "camera", title = "Goggles", rows = new[] {
@@ -302,11 +332,14 @@ namespace SnowboardAnywhere.Game.UI
             new Section { cat = "conditions", title = "Weather", rows = new[] {
                 Pick("clouds", "Weather", O(("off", "Bluebird"), ("cirrus", "Thin high cloud"), ("few", "Few clouds"), ("scattered", "Scattered clouds"), ("broken", "Broken clouds"), ("overcast", "Overcast"), ("flurries", "Light snow"), ("storm", "Snowstorm")),
                     "The sky. Overcast flattens the light on the snow; a snowstorm cuts the view and fills old tracks."),
-                Toggle("valleyFog", "Valley fog", "Low morning fog in the valleys that burns off as the sun climbs."),
+                Toggle("valleyFog", "Valley fog", "Low morning fog in the valleys that burns off as the sun climbs.").Flag().Over(o => o.ValleyFog ? "valleyfog" : null),
             } },
             new Section { cat = "conditions", title = "Snow", rows = new[] {
                 Seg("snowDay", "Snow conditions", O(("fresh", "Fresh"), ("mid", "Mid-season"), ("spring", "Spring")), "Fresh morning corduroy, mid-season snow that skis out as the day goes on, or spring snow."),
                 Pick("newSnow", "New snow", O(("none", "None"), ("dusting", "Dusting"), ("6in", "6 in"), ("powder", "Powder day")), "How much new snow covers the rock at the start. A storm adds more as it falls."),
+                Choice("treeSnow", "Snow falling off trees", FlagOptions.TreeSnow, "How often a loaded tree near you lets go of its snow. It happens in the trees, on a gust or in the midday sun, while they hold new snow. Often is 3 times as much, Very often 10 times.")
+                    .Flag().Over(o => o.Unload != null ? "unload" : null).With(r => r.note = s =>
+                        s.str("newSnow") == "none" && s.str("clouds") != "storm" && s.str("clouds") != "flurries" ? "Needs new snow on the trees: pick New snow, or a Weather that snows." : null),
             } },
             new Section { cat = "conditions", title = "Time", rows = new[] {
                 Pick("timeOfDay", "Time of day", O(("pack", "Resort default"), ("now", "Now (real time)"), (7.0, "7 am"), (8.5, "First chair, 8:30 am"), (9.0, "9 am"),
@@ -314,7 +347,7 @@ namespace SnowboardAnywhere.Game.UI
                     "Where the sun is, or where the day starts when the clock runs. Golden hour and Night follow the resort's sunset in the month. Now uses the real clock at the resort.").With(r => r.what = "timeOfDay"),
                 Pick("dayClock", "Clock", O((0.0, "Stopped"), (1.0, "Real time"), (12.0, "1 hour per 5 min"), (60.0, "1 hour per minute")),
                     "How fast the day passes while you ride: the sun, the shadows, the sky and the snow move with it. Stopped holds the sun where Time of day puts it. Now (real time) always follows the real clock.")
-                    .With(r => r.get = s => s["dayClock"] is double v ? v : 0.0), // not in TS's defaults: a save without it is Stopped
+                    .Flag().With(r => r.get = s => s["dayClock"] is double v ? v : 0.0), // not in TS's defaults: a save without it is Stopped
                 Pick("month", "Month", O((12.0, "December"), (1.0, "January"), (2.0, "February"), (3.0, "March"), (4.0, "April"), (7.0, "July")), "The season, for the height of the sun at a fixed hour."),
             } },
 
@@ -324,12 +357,14 @@ namespace SnowboardAnywhere.Game.UI
                 Toggle("showLabels", "Peak names", "Peak and town names on the mountain. Hidden in a storm."),
             } },
             new Section { cat = "world", title = "On the mountain", rows = new[] {
-                Toggle("roadsOnSnow", "Roads and trails on snow", "Catwalks and roads drawn on the mountain. Off shows plain snow."),
+                Toggle("roadsOnSnow", "Roads and trails on snow", "Catwalks and roads drawn on the mountain. Off shows plain snow.").Flag().Over(o => o.RoadsOnSnow ? "roadsOnSnow" : null),
                 Toggle("liftLines", "Lift-line mazes", "Lift-line mazes at the chairlift bases; you board only from inside them."),
                 Toggle("otherRiders", "Other riders", "Skiers and snowboarders riding the runs around you: few on the blacks, more on the blues, and crowds on the greens at the base. They give way to you, and if you touch one you brush past without falling. They ride the lifts too.")
-                    .With(r => r.get = s => s.on("otherRiders")),
+                    .Flag().With(r => r.get = s => s.on("otherRiders")),
                 Seg("riderDensity", "Rider density", O(("few", "Few"), ("normal", "Normal"), ("busy", "Busy")), "How many other riders there are, when they are on. Few is half as many, Busy twice as many, up to 80 around you.")
                     .With(r => { r.get = s => s.str("riderDensity") ?? "normal"; r.cost = "Busy draws up to twice the riders: more instanced meshes and shadows near you."; }),
+                Choice("yeti", "Yeti", FlagOptions.Yeti, "How often something notices when you duck the boundary rope. Rare is 1 time in 30, Often 1 in 5. After it wakes it leaves you alone for 2 minutes.")
+                    .Flag().Over(o => o.YetiOdds != null ? "yetiodds" : null),
             } },
 
             new Section { cat = "audio", title = "Volume", rows = new[] {
@@ -390,7 +425,7 @@ namespace SnowboardAnywhere.Game.UI
                 Slider("uiScale", "UI scale", 0.8, 1.5, 0.05, Pct, "Scales the menus, the HUD, prompts and the touch controls."),
             } },
             new Section { cat = "access", title = "Motion", rows = new[] {
-                Toggle("reduceMotion", "Reduce motion", "Turns camera shake, first person shake and speed lines off together, and the menus stop animating."),
+                Toggle("reduceMotion", "Reduce motion", "Turns camera shake, first person shake, speed lines and the grind camera off together, and the menus stop animating."),
             } },
 
             new Section { cat = "launcher", title = "Browser", rows = new[] {
@@ -407,12 +442,31 @@ namespace SnowboardAnywhere.Game.UI
         public static IEnumerable<Row> All => SECTIONS.SelectMany(s => s.rows);
         /// <summary>one row by its id (the pause menu's quick toggles and Outrun options reuse them)</summary>
         public static Row ById(string id) => All.FirstOrDefault(r => r.id == id);
-        public static string CatOf(Row r) => SECTIONS.First(s => s.rows.Contains(r)).cat;
-        public static IEnumerable<Row> RowsOf(string cat) => SECTIONS.Where(s => s.cat == cat).SelectMany(s => s.rows);
+        static Section SectionOf(Row r) => SECTIONS.First(s => s.rows.Contains(r));
+        /// <summary>the category a row lives in, never Feature flags</summary>
+        public static string CatOf(Row r) => SectionOf(r).cat;
+        /// <summary>where a row lives, as its category and section: "Gameplay > Feel"</summary>
+        public static string HomeOf(Row r) { var s = SectionOf(r); return $"{CatLabel(s.cat)} > {s.title}"; }
+        /// <summary>a page's sections; Feature flags has one per category that has a flag</summary>
+        public static IEnumerable<Section> SectionsOf(string cat) => cat != Flags ? SECTIONS.Where(s => s.cat == cat)
+            : CATEGORIES.Where(c => c.id != Flags)
+                .Select(c => new Section { cat = Flags, title = c.label, rows = RowsOf(c.id).Where(r => r.flag).ToArray() })
+                .Where(s => s.rows.Length > 0);
+        public static IEnumerable<Row> RowsOf(string cat) => SectionsOf(cat).SelectMany(s => s.rows);
 
         /// <summary>String(v) in JS: how values compare and show</summary>
         public static string Str(object v) => v is bool b ? (b ? "true" : "false") : v is double d ? JsonOut.num(d) : v as string ?? "";
         public static int IndexOf(Opt[] opts, object v) { string s = Str(v); return Array.FindIndex(opts, o => Str(o.v) == s); }
+
+        /// <summary>a row's value as the row words it: "On", "68°", "Snow day"</summary>
+        public static string ValueText(Row r, Settings s, object v)
+        {
+            if (r.kind == RowKind.toggle) return v is bool b && b ? "On" : "Off";
+            if (r.kind == RowKind.slider) return r.fmt(v is double d ? d : 0);
+            var opts = r.opts?.Invoke(s) ?? new Opt[0];
+            int i = IndexOf(opts, v);
+            return i >= 0 ? opts[i].label : Str(v);
+        }
 
         /// <summary>"Low: off · Medium: on · ..." for a Graphics advanced row or a feel row, by applying each preset to a copy</summary>
         public static string PresetLine(Row r, Settings s)
@@ -420,19 +474,11 @@ namespace SnowboardAnywhere.Game.UI
             if (!r.valued || r.id == "gfx" || r.id == "feel") return null;
             bool gfx = GFX_FIELDS.Contains(r.id), feel = FEEL.Values.Any(p => p.Any(f => f.k == r.id));
             if (!gfx && !feel) return null;
-            string show(object v)
-            {
-                if (r.kind == RowKind.toggle) return v is bool b && b ? "on" : "off";
-                if (r.kind == RowKind.slider) return r.fmt(v is double d ? d : 0).ToLowerInvariant();
-                var opts = r.opts?.Invoke(s) ?? new Opt[0];
-                int i = IndexOf(opts, v);
-                return (i >= 0 ? opts[i].label : Str(v)).ToLowerInvariant();
-            }
             return string.Join(" · ", (gfx ? GFX_OPTS : FEEL_OPTS).Select(p =>
             {
                 var t = s.Copy();
                 if (gfx) ApplyGfxPreset(t, (string)p.v); else ApplyFeelPreset(t, (string)p.v);
-                return $"{p.label}: {show(r.get(t))}";
+                return $"{p.label}: {ValueText(r, s, r.get(t)).ToLowerInvariant()}";
             }));
         }
     }
