@@ -11,9 +11,9 @@ using SnowboardAnywhere.Sim;
 namespace SnowboardAnywhere.EngineFree.Tests
 {
     /// <summary>
-    /// Every line of the real park layouts, ridden from its natural drop-in jump after jump on the pack's own snow: pointed, with
-    /// setup carves, and with a speed check before the jump asked about. The table it prints is the one to read after a change to
-    /// the shapes. Skipped for a pack with no parks block.
+    /// Every line of the real park layouts, ridden from its drop-in jump after jump on the pack's own snow with everything built:
+    /// pointed, with setup carves, and with a speed check before the jump asked about. The table it prints is the one to
+    /// read after a change to the shapes. Skipped for a pack with no parks block.
     /// </summary>
     public sealed class ParkFlowTests
     {
@@ -70,6 +70,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         }
 
         PackParks _parks;
+        List<ParkFeature> _features;
         DemGround _ground;
         IGround _snow;
         readonly List<(string Name, List<JumpShape> Jumps)> _lines = new List<(string, List<JumpShape>)>();
@@ -83,10 +84,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             _ground = session.Ground;
             _parks = PackParks.Lay(pack.Features, _ground);
             foreach (var j in _parks.Jumps) session.Surround(j.X, j.Y);
-            // not the pipe (BUG-297): Breckenridge's lies across the drop-in of the line beside it, which the lines' speeds do not know of
-            var edits = new TerrainEdits();
-            foreach (var e in _parks.Jumps.Concat<ITerrainEdit>(_parks.Jibs)) edits.Add(e);
-            _ground.edits = edits;
+            _features = pack.Features.Parks.Parks.SelectMany(p => p.Lines).SelectMany(l => l.Features).ToList();
+            _ground.edits = _parks.Ridden();
             _snow = groomed ? new Groomed(_ground) : (IGround)_ground;
             _lines.Clear();
             foreach (var park in pack.Features.Parks.Parks)
@@ -177,19 +176,58 @@ namespace SnowboardAnywhere.EngineFree.Tests
             });
         }
 
+        /// <summary>from the pipe onto the run-in the snow, and the speed on it, go on with no step, off the flat and off a wall</summary>
+        [Test]
+        public void ThePipesFootRunsOutOntoTheHillWithNoStep([Values(3, 8, 15)] double speed, [Values(-7, 0, 7)] double across)
+        {
+            Open("breckenridge", true);
+            var p = _parks.Pipes.Single();
+            p.FromPlan(p.Length * p.CosPitch - 10, across, out double dx, out double dy);
+            var r = Rider(p.X + dx, p.Y + dy, p.Heading, speed);
+            var idle = new Input();
+            r.Update(Tuning.Step, idle);
+            Assert.That(r.InPipe, Is.True);
+            bool left = false;
+            for (double along = 0; along < p.Length * p.CosPitch + 20;)
+            {
+                double z = r.Z, v = r.Speed;
+                bool was = r.InPipe;
+                r.Update(Tuning.Step, idle);
+                p.Plan(r.X, r.Y, out along, out _);
+                Assert.That(r.OnGround && r.Crashed <= 0, Is.True, $"on the snow at {along:F1}");
+                if (!was || r.InPipe) continue;
+                left = true;
+                Assert.That(r.Speed, Is.EqualTo(v).Within(0.05), "the speed as he leaves it");
+                Assert.That(z - r.Z, Is.InRange(0, 0.5 * v * Tuning.Step), "the height as he leaves it");
+            }
+            Assert.That(left, Is.True);
+        }
+
+        double[] DropIn(JumpShape j) => _parks.DropIn(_features.Single(f => _parks.Built(f) == j));
+
+        /// <summary>a rider on the snow among everything built, `speed` m/s down `heading`</summary>
+        Rider Rider(double x, double y, double heading, double speed)
+        {
+            var r = new Rider(_snow, null) { PressMode = PressMode.Off, Pipes = _parks.Pipes };
+            r.Reset(x, y, heading);
+            var n = _ground.groundNormal(x, y);
+            r.Vx = Math.Sin(heading) * speed; r.Vy = Math.Cos(heading) * speed;
+            r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
+            return r;
+        }
+
         /// <summary>
         /// Rides `jumps` in turn from the drop-in and gives the takeoff and landing on the one numbered `to`. He steers down the line,
         /// and carves only where there is room between two jumps.
         /// </summary>
         Run Ride(List<JumpShape> jumps, int to, Style style)
         {
-            var path = new LinePath(jumps, to, style.Carve);
-            var r = new Rider(_snow, null) { PressMode = PressMode.Off };
-            path.At(0, out double x, out double y);
-            r.Reset(x, y, jumps[0].Heading);
-            var n = _ground.groundNormal(x, y);
-            r.Vx = Math.Sin(r.Heading) * style.Start; r.Vy = Math.Cos(r.Heading) * style.Start;
-            r.Vz = -(r.Vx * n[0] + r.Vy * n[1]) / n[2];
+            var at = DropIn(jumps[0]);
+            var way = new List<(double X, double Y)> { (at[0], at[1]) };
+            foreach (var snow in _parks.PipeSnows)
+                if (snow.Covers(at[0], at[1])) { snow.LaneEnd(out double ex, out double ey); way.Add((ex, ey)); }
+            var path = new LinePath(way, jumps, to, style.Carve);
+            var r = Rider(at[0], at[1], at[2], style.Start);
             var run = new Run();
             r.Landed += l => run.Quality = l.Quality;
             double along = 0, braking = 0, wait = 0;
@@ -221,17 +259,20 @@ namespace SnowboardAnywhere.EngineFree.Tests
             return run;
         }
 
-        /// <summary>the way a rider goes down a line: straight over each jump, between them straight or in turns 3 m to a side</summary>
+        /// <summary>
+        /// the way a rider goes down a line from the last of `way`, the places he comes by first: straight over each jump, between them
+        /// straight or in turns 3 m to a side. Out of a pipe he goes straight: its flat is 4 m wide, no room for a setup carve.
+        /// </summary>
         sealed class LinePath
         {
-            readonly List<(double X, double Y)> _p = new List<(double, double)>();
+            readonly List<(double X, double Y)> _p;
+            readonly int _way;
             readonly double[] _at;
             readonly bool _carve;
 
-            public LinePath(List<JumpShape> jumps, int to, bool carve)
+            public LinePath(List<(double X, double Y)> way, List<JumpShape> jumps, int to, bool carve)
             {
-                _carve = carve;
-                Add(jumps[0], -JumpLine.DropIn(jumps[0].Size));
+                _carve = carve; _p = way; _way = way.Count;
                 for (int i = 0; i <= to; i++) { Add(jumps[i], i == 0 ? -10 : -6); Add(jumps[i], jumps[i].EndS); }
                 Add(jumps[to], jumps[to].EndS + 60);
                 _at = new double[_p.Count];
@@ -246,7 +287,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
                 while (i < _at.Length - 1 && _at[i] < d) i++;
                 double length = _at[i] - _at[i - 1], u = (d - _at[i - 1]) / length, side = 0;
                 double ux = (_p[i].X - _p[i - 1].X) / length, uy = (_p[i].Y - _p[i - 1].Y) / length;
-                bool between = i % 2 == 1 && i < _at.Length - 1;
+                bool between = i >= _way && (i - _way) % 2 == 0 && i < _at.Length - 1;
                 if (_carve && between && length > 16) side = 3 * Math.Sin(Math.PI * u * Math.Max(1, Math.Round(length / 20)));
                 x = _p[i - 1].X + ux * length * u + uy * side; y = _p[i - 1].Y + uy * length * u - ux * side;
             }

@@ -15,7 +15,10 @@ namespace SnowboardAnywhere.Sim
         public double Rock;
         public SnowState Snow = new SnowState();
         public double Powder, DeepPow, GripBase, H, HardHold, Bite, Fall, GLat, DHeading, Swing, Plough, VAlong, LatAcc;
-        /// <summary>the weight on the board, 0..1 of what it is on the snow (<see cref="PipeRide"/>): an edge digs in no harder</summary>
+        /// <summary>
+        /// the weight on the board an edge can catch with, 0..1 of what it is on the snow: less up a pipe's wall (<see cref="PipeRide"/>),
+        /// none while a landing settles (<see cref="EdgeModel.Settling"/>)
+        /// </summary>
         public double Weight = 1;
         /// <summary>the sideways grip let go this step</summary>
         public bool Skidding;
@@ -43,6 +46,7 @@ namespace SnowboardAnywhere.Sim
             var c = RS;
             c.N = n; c.Ax = ax; c.Ay = ay; c.Hx = hx; c.Hy = hy; c.Lx = lx; c.Ly = ly; c.Spd = spd;
             ReadSnow(r, c);
+            c.Weight = EdgeModel.Settling(r, c) && r.JumpMode == JumpMode.Real ? 0 : 1;
             LineAssist.Step(r, c, input);
             if (EdgeModel.Carve(r, c, dt, input)) return;
             Brake.BrakeStep(r, c, dt, input);

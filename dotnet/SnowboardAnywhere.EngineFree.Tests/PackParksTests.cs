@@ -220,6 +220,26 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That(clear.Jibs.Count, Is.EqualTo(1), string.Join("\n", clear.Problems));
         }
 
+        /// <summary>a wall is no place to stand: the drop-in of a line below a pipe is on its flat, facing what it is for</summary>
+        [Test]
+        public void ADropInOnAPipesWallGoesToItsFlat([Values(-6, 6)] double across)
+        {
+            string pipe = PipeEntry(out var at);
+            double foot = at.Length * at.CosPitch;
+            at.FromPlan(foot + 12.5, across, out double dx, out double dy);
+            double x = at.X + dx, y = at.Y + dy;
+            var parks = PackParks.Lay(Pipes(pipe, string.Format(CultureInfo.InvariantCulture,
+                "{{\"name\":\"Synth Park\",\"width\":40,\"line\":[],\"outline\":[],\"lines\":[{{\"name\":\"Main\","
+                + "\"features\":[{{\"type\":\"rail\",\"kind\":\"flat\",\"length\":6,\"at\":10,\"offset\":0,\"x\":{0},\"y\":{1},\"heading\":{2}}}]}}]}}",
+                x, y, (at.Heading * 180 / Math.PI + 360) % 360)), _ground);
+            Assert.That(parks.Jibs.Count, Is.EqualTo(1), string.Join("\n", parks.Problems));
+            var d = parks.DropIn("", out _);
+            parks.Pipes.Single().Plan(d[0], d[1], out double along, out double off);
+            Assert.That(off, Is.EqualTo(0).Within(1e-6), "the middle of the flat");
+            Assert.That(along, Is.EqualTo(foot + 12.5 - PackParks.JibDropInAbove).Within(0.01), "as far up as before");
+            Assert.That(Math.Cos(d[2] - Math.Atan2(x - d[0], y - d[1])), Is.EqualTo(1).Within(1e-9), "facing the rail");
+        }
+
         [Test]
         public void TheGroundUnderAPipeIsInBeforeItIsLaid()
         {
