@@ -241,7 +241,7 @@ namespace SnowboardAnywhere.EngineFree.Tests
         // ---- left, right and the middle
 
         /// <summary>the board asked across to `side` (-1 left, 1 right): the brake, with the steer picking the side as it starts</summary>
-        static Input Ask(Ride q, double side) => new Input { Across = true, Steer = q.Rider.BrakeAmt < 0.1 ? side : 0 };
+        static Input Ask(Ride q, double side) => new Input { AcrossLeft = side < 0 ? 1 : 0, AcrossRight = side > 0 ? 1 : 0 };
 
         /// <summary>the board across to `side` from the lock on</summary>
         static Func<Ride, Input> Slide(double side) => q => q.Rider.Grinding && side != 0 ? Ask(q, side) : new Input();

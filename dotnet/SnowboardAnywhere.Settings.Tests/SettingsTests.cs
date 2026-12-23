@@ -506,6 +506,21 @@ namespace SnowboardAnywhere.Settings.Tests
         }
 
         [Test]
+        public void TheRailKeysAreUnitysOwnUntilRebound()
+        {
+            var s = FromJson(Game.UI.Settings.Defaults().json);
+            Assert.AreEqual(("Digit1", "Digit3"), (s.keys("acrossLeft").Single(), s.keys("acrossRight").Single()), "a saved map from before them");
+            Assert.AreEqual((Game.UI.Settings.PAD.LT, Game.UI.Settings.PAD.RT), (s.padKeys("acrossLeft").Single(), s.padKeys("acrossRight").Single()));
+            Assert.IsFalse(s.json.Contains("across"), "not in TS's keys");
+            s.obj("keys")["acrossLeft"] = new List<object> { "KeyV" };
+            s.obj("padKeys")["acrossRight"] = new List<object>();
+            s = FromJson(s.json);
+            Assert.AreEqual("KeyV", s.keys("acrossLeft").Single(), "rebound and saved");
+            Assert.IsEmpty(s.padKeys("acrossRight"), "cleared stays cleared");
+            Assert.IsEmpty(s.keys("noSuchAction"));
+        }
+
+        [Test]
         public void ATakeWearsItsOutfitsPresetName()
         {
             var neon = Game.UI.Settings.OUTFIT_PRESETS["Neon 90s"].ToDictionary(kv => kv.Key, kv => (object)kv.Value);
