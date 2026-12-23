@@ -51,6 +51,7 @@ namespace SnowboardAnywhere.Game.Packs
         readonly BuildItClient _client;
         readonly BuildWatch _watch;
         readonly Func<DateTimeOffset> _now;
+        readonly Action<Exception> _log;
         readonly List<Start> _starts = new List<Start>();
         List<SearchMatch> _found;
         string _foundFor = "";
@@ -66,12 +67,14 @@ namespace SnowboardAnywhere.Game.Packs
         /// <summary>The rows or the note changed: draw again.</summary>
         public event Action Changed;
 
-        public ResortBuilds(IAccount account, BuildItClient client, BuildWatch watch, Func<DateTimeOffset> now = null)
+        public ResortBuilds(IAccount account, BuildItClient client, BuildWatch watch, Func<DateTimeOffset> now = null,
+            Action<Exception> log = null)
         {
             _account = account;
             _client = client;
             _watch = watch;
             _now = now ?? (() => DateTimeOffset.UtcNow);
+            _log = log;
         }
 
         /// <summary>The picker opened or closed: drop the search and any answer still on its way.</summary>
@@ -116,7 +119,7 @@ namespace SnowboardAnywhere.Game.Packs
         {
             string q = query.Trim();
             int mine = ++_seq;
-            string token = await _account.IdToken();
+            string token = await Token();
             if (mine != _seq) return;
             if (token == null || !CanSearch)
             {
@@ -124,7 +127,7 @@ namespace SnowboardAnywhere.Game.Packs
                 return;
             }
             Say("Searching OpenSkiData...");
-            var reply = await _client.Search(token, q);
+            var reply = await Answer(() => _client.Search(token, q));
             if (mine != _seq) return;
             var matches = reply.Body?.Matches;
             if (!reply.Ok || matches == null)
@@ -149,6 +152,28 @@ namespace SnowboardAnywhere.Game.Packs
             Changed?.Invoke();
         }
 
+        /// <summary>The account's token; a throw is logged and reads as none.</summary>
+        async Task<string> Token()
+        {
+            try { return await _account.IdToken(); }
+            catch (Exception e)
+            {
+                _log?.Invoke(e);
+                return null;
+            }
+        }
+
+        /// <summary>The service's answer; a throw is logged and reads as no answer, so no row or note waits for good.</summary>
+        async Task<RestReply<T>> Answer<T>(Func<Task<RestReply<T>>> ask) where T : class
+        {
+            try { return await ask(); }
+            catch (Exception e)
+            {
+                _log?.Invoke(e);
+                return new RestReply<T>(0, null, e.Message);
+            }
+        }
+
         void Say(string note)
         {
             Note = note;
@@ -167,13 +192,13 @@ namespace SnowboardAnywhere.Game.Packs
             start.Why = null;
             start.At = _now();
             Changed?.Invoke();
-            string token = await _account.IdToken();
+            string token = await Token();
             if (token == null || !CanSearch)
             {
                 Ended(start, StartState.Failed, "Sign in as a maintainer first.");
                 return;
             }
-            var reply = await _client.Build(token, match);
+            var reply = await Answer(() => _client.Build(token, match));
             // 409: the service started that build a moment ago
             if (reply.Status == 202 || reply.Status == 409)
             {
