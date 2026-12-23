@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.Serialization;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Serialization;
 
 namespace SnowboardAnywhere.Pack
 {
@@ -91,6 +92,9 @@ namespace SnowboardAnywhere.Pack
     /// <summary>an enum read from its name or EnumMember value; a string it does not know, or a number, reads as 0 (Unknown)</summary>
     sealed class KnownOrUnknown : StringEnumConverter
     {
+        /// <summary>written, a value is the pack's own word</summary>
+        public KnownOrUnknown() : base(new CamelCaseNamingStrategy()) { }
+
         public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
         {
             if (reader.TokenType != JsonToken.String)

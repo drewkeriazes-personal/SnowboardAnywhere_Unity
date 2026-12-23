@@ -37,6 +37,7 @@
     <Compile Include="../../unity/Assets/Game/Ride/RideSession.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/PackParks.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/PackParks.Pipes.cs" />
+    <Compile Include="../../unity/Assets/Game/Ride/ParkProblem.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/ParkTestLine.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/PipeTestLine.cs" />
     <Compile Include="../../unity/Assets/Game/Ride/RunStart.cs" />
@@ -74,6 +75,10 @@
     <Compile Include="../../unity/Assets/Game/World/TileCost.cs" />
     <Compile Include="../../unity/Assets/Game/World/RecordCells.cs" />
     <Compile Include="../../unity/Assets/Game/World/Workers.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the park check, and the ride over a jump it shares with ParkSignSpeedTests -->
+    <Compile Include="../SnowboardAnywhere.ParkCheck/*.cs" Exclude="../SnowboardAnywhere.ParkCheck/Program.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- the camera and spray cores, and the scripted rides their golden tests replay -->

@@ -107,8 +107,8 @@ namespace SnowboardAnywhere.EngineFree.Tests
             Assert.That((s.X, s.Y, s.Z), Is.EqualTo((_r.X, _r.Y, _r.Z)), "on the pipe, not on the hill's height there");
             Assert.That(s.AcrossX * f.Nx + s.AcrossY * f.Ny + s.AcrossZ * f.Nz, Is.EqualTo(0).Within(1e-6), "along the snow");
             Assert.That(s.AcrossX * _r.Vx + s.AcrossY * _r.Vy + s.AcrossZ * _r.Vz, Is.EqualTo(0).Within(1e-5), "square to the travel");
-            Assert.That(f.Down(s.AcrossX, s.AcrossY, s.AcrossZ) * 8, Is.GreaterThan(0),
-                "to the right: riding right, that is down the pipe");
+            Assert.That(f.Down(s.AcrossX, s.AcrossY, s.AcrossZ), Is.LessThan(0),
+                "to his right: riding at the right wall, that is back up the pipe");
             Assert.That(s.Depth, Is.LessThan(TrackLayer.Depth), "hard snow");
         }
 

@@ -154,7 +154,8 @@ namespace SnowboardAnywhere.Game.Options
             new OptionSpec("airTrick", OptionKind.Text, true,
                 "tricks in the air and park ramps, over the jump mode's: knobs spin (the share of a full spin with no wind-up), flip (how "
                 + "far W / S pitch with no nollie or ollie, degrees; 360 flips freely), pop (s a late pop still counts), ramp (1: a ramp "
-                + "adds no speed), lip (the share of a kicker's launch), e.g. spin=0.5,pop=0.15 (Sim.AirTune)"),
+                + "adds no speed), lip (the share of a kicker's launch), soak (what soft knees take off its climb, m/s), "
+                + "drop (a landing off it that is a fall, m of drop onto the flat; 0 off), e.g. spin=0.5,pop=0.15 (Sim.AirTune)"),
             new OptionSpec("grind", OptionKind.Text, true,
                 "the balance on rails and boxes, over the jump mode's: knobs offset, across (what a landing costs), snap, wide, low, late "
                 + "(the late catch), ease (s before it tips in full), cue (meter, lean, rumble), slide, heel, back, switch, end (what "
