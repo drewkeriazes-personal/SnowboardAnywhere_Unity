@@ -49,6 +49,7 @@ namespace SnowboardAnywhere.Sim
         bool sOnGround, sOnFoot, sSwitch, sGoofy, sPressing;
         readonly double[] savedN = new double[3];
         JibShape savedJib;
+        readonly PipeState savedPipe = new PipeState();
 
         /// <summary>One fixed sim step of recording (hook to Rider.OnStep).</summary>
         public void step(Rider r, bool tuck)
@@ -116,6 +117,7 @@ namespace SnowboardAnywhere.Sim
                 sPressing = r.Pressing; sHardCarve = r.HardCarve; sCrashFall = r.CrashFall; sCrashSide = r.CrashSide;
                 Array.Copy(r.Normal, savedN, 3);
                 savedJib = r.Rail.Jib;
+                savedPipe.Take(r.Pipe);
                 overlaid = true;
             }
             r.X = s.x; r.Y = s.y; r.Z = s.z; r.Vx = s.vx; r.Vy = s.vy; r.Vz = s.vz; r.Heading = s.hd; r.BoardYaw = s.h;
@@ -127,6 +129,7 @@ namespace SnowboardAnywhere.Sim
             r.Crashed = (s.f & 4) != 0 ? 0.5 : 0; r.CrashFall = s.cf; r.CrashSide = s.cs; // FEAT-148
             r.Speed = Geom2D.Length(s.vx, s.vy); r.IsOnFoot = s.on != 0;
             pack.groundNormal(s.x, s.y, r.Normal);
+            PipeRide.Replayed(r);
         }
 
         public void restore(Rider r)
@@ -138,6 +141,7 @@ namespace SnowboardAnywhere.Sim
             r.Pressing = sPressing; r.HardCarve = sHardCarve; r.CrashFall = sCrashFall; r.CrashSide = sCrashSide;
             Array.Copy(savedN, r.Normal, 3);
             r.Rail.Jib = savedJib; savedJib = null;
+            r.Pipe.Take(savedPipe);
             overlaid = false;
         }
     }

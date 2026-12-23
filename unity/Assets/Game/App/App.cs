@@ -122,7 +122,7 @@ namespace SnowboardAnywhere.Game.App
             _options = RunOptions.Current;
             _args = new AppArgs(_options, cfg.MenuStillAt);
             // a measured run rides the default settings and saves nothing, as a test does
-            _profile = new UserProfile(TestProfile || _args.Perf != null, cfg.PacksDir, Http);
+            _profile = new UserProfile(TestProfile || _args.Scripted, cfg.PacksDir, Http);
             string asked = RunOptions.Current.Pack; // "" when the command line names none
             string slug = _profile.PickResort(NextPack ?? (asked.Length > 0 ? asked : null), cfg.DefaultPack);
             if (!Resort.TryOpen(_profile.Packs, slug, out _resort, out string error))
@@ -146,7 +146,7 @@ namespace SnowboardAnywhere.Game.App
                 var local = _profile.Packs.Local();
                 var status = local.TryGetValue(slug, out var mine) ? mine.status : null;
                 // a test, a still or a perf run keeps no menu still, so what it shows never depends on an earlier run
-                string keepDir = TestProfile || _args.AnyStill || _args.Perf != null ? null : _profile.Dir;
+                string keepDir = TestProfile || _args.AnyStill || _args.Scripted ? null : _profile.Dir;
                 _menu = new MenuFlow(_resort, local.Count, status, Settings.metric, cam, Scene, _args.MenuStill, _load, keepDir,
                     () => Settings.str("quality"));
                 _screens = new AppScreens(Settings, _profile, what => _settings.Changed(what));
@@ -270,6 +270,7 @@ namespace SnowboardAnywhere.Game.App
                 if (_options.Accounts) OpenAccount();
                 if (_args.HudStill is { } h) { m.Pick(h.mode); OnRide(h.mode); }
                 if (_args.Perf is { } perf) StartCoroutine(perf.Run(this));
+                if (_args.PipeStills is { } pipe) StartCoroutine(pipe.Run(this));
                 HoldEyeOption();
             };
         }

@@ -61,6 +61,10 @@ namespace SnowboardAnywhere.Game.Ride
             bool stickTuck = padY > 0.5, stickBrake = padY < -0.5;
             if (stickTuck) tk = true;
             if (stickBrake) br = true;
+            // the board across a rail: the brake's own key or trigger pulled half way, since the stick is balancing. Held
+            // across it is only that, so a jump charged in a slide pops flat instead of loading the tail
+            i.Across = Held(s.Brake) && Depth(s.Brake, false) >= 0.5;
+            if (i.Across && r.Rail.Asked) br = false;
             if (!jp && _jumpPrev) i.JumpReleased = true;
             _jumpPrev = jp;
             double lean = (Held(s.PressNose) ? 1 : 0) - (Held(s.PressTail) ? 1 : 0);

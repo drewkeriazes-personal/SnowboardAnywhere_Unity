@@ -43,32 +43,58 @@ namespace SnowboardAnywhere.Sim
         }
 
         /// <summary>
-        /// The profile of `spec` on a hill of `hillDeg`, or null where it cannot stand. The landing is as long as the spec asks
-        /// while its crown keeps <see cref="JumpSpec.Step"/> under the lip; on a gentler hill it shortens to
-        /// <see cref="JumpSpec.MinLanding"/>, then the crown rises to the lip's level, then the takeoff's face grows; a hill too
-        /// flat for <see cref="JumpSpec.MaxFace"/>, or as steep as the landing, gets none.
+        /// The profile of `spec` on a hill of `hillDeg`, or null where it cannot stand (<see cref="Outline"/>).
         /// </summary>
         public static JumpProfile Build(JumpSpec spec, double hillDeg)
         {
-            if (!(hillDeg >= 0 && hillDeg <= spec.LandingDeg - SteepMargin)) return null;
-            double hill = Math.Tan(hillDeg * D2R), perMetre = Math.Tan(spec.LandingDeg * D2R) - hill;
-            double runIn = Bend(spec.Transition, -hillDeg, spec.LipDeg), roll = Bend(spec.Knuckle, 0, -spec.LandingDeg);
-            double runOut = Bend(spec.RunOut, -spec.LandingDeg, -hillDeg);
-            double Over(double from, double to, double length) => RiseDeg(from, to, length) + hill * length;
-            // the crown's height over the hill for a straight of no length: what the roll and the run-out take
-            double curves = -Over(0, -spec.LandingDeg, roll) - Over(-spec.LandingDeg, -hillDeg, runOut);
-            double least = curves + perMetre * spec.MinLanding, fall = hill * spec.Table, climb = Math.Tan(spec.LipDeg * D2R) + hill;
-            double foot = Over(-hillDeg, spec.LipDeg, runIn), face = Math.Max(spec.Face, (least - fall - foot) / climb);
-            if (face > spec.MaxFace) return null;
-            double lip = foot + climb * face;
-            double crown = Math.Max(least, Math.Min(curves + perMetre * spec.Landing, lip + fall - spec.Step));
-            var deck = Deck.Between(spec, hillDeg, lip, crown);
+            if (!(Outline.Of(spec, hillDeg) is Outline o)) return null;
+            var deck = Deck.Between(spec, hillDeg, o.Lip, o.Crown);
             return new JumpProfile(hillDeg,
                 new[] { -hillDeg, spec.LipDeg, -spec.CutDeg, deck.FloorDeg, deck.FloorDeg, deck.BackDeg, 0,
                     -spec.LandingDeg, -spec.LandingDeg },
                 new[] { spec.LipDeg, spec.LipDeg, deck.FloorDeg, deck.FloorDeg, deck.BackDeg, 0,
                     -spec.LandingDeg, -spec.LandingDeg, -hillDeg },
-                new[] { runIn, face, deck.Cut, deck.Floor, deck.Curve, deck.Curve, roll, (crown - curves) / perMetre, runOut });
+                new[] { o.RunIn, o.Face, deck.Cut, deck.Floor, deck.Curve, deck.Curve, o.Roll, o.Landing, o.RunOut });
+        }
+
+        /// <summary>A jump's lengths along the line and its heights over the hill, all but the deck's.</summary>
+        public readonly struct Outline
+        {
+            /// <summary>the run-in curve, the face, the knuckle's roll, the straight landing and the run-out: lengths</summary>
+            public readonly double RunIn, Face, Roll, Landing, RunOut;
+            /// <summary>heights over the hill: the lip, the crown, the straight landing's top and foot</summary>
+            public readonly double Lip, Crown, Top, Foot;
+
+            /// <summary>
+            /// The landing is as long as the spec asks while its crown keeps <see cref="JumpSpec.Step"/> under the lip; on a
+            /// gentler hill it shortens to <see cref="JumpSpec.MinLanding"/>, then the crown rises to the lip's level, then the
+            /// takeoff's face grows; a hill too flat for <see cref="JumpSpec.MaxFace"/>, or as steep as the landing, gets none.
+            /// </summary>
+            public static Outline? Of(JumpSpec spec, double hillDeg)
+            {
+                if (!(hillDeg >= 0 && hillDeg <= spec.LandingDeg - SteepMargin)) return null;
+                var o = new Outline(spec, hillDeg);
+                return o.Face > spec.MaxFace ? (Outline?)null : o;
+            }
+
+            Outline(JumpSpec spec, double hillDeg)
+            {
+                double hill = Math.Tan(hillDeg * D2R), perMetre = Math.Tan(spec.LandingDeg * D2R) - hill;
+                RunIn = Bend(spec.Transition, -hillDeg, spec.LipDeg); Roll = Bend(spec.Knuckle, 0, -spec.LandingDeg);
+                RunOut = Bend(spec.RunOut, -spec.LandingDeg, -hillDeg);
+                double Over(double from, double to, double length) => RiseDeg(from, to, length) + hill * length;
+                // the crown's height over the hill for a straight of no length: what the roll and the run-out take
+                double roll = -Over(0, -spec.LandingDeg, Roll);
+                Foot = -Over(-spec.LandingDeg, -hillDeg, RunOut);
+                double curves = roll + Foot;
+                double least = curves + perMetre * spec.MinLanding, fall = hill * spec.Table, climb = Math.Tan(spec.LipDeg * D2R) + hill;
+                double foot = Over(-hillDeg, spec.LipDeg, RunIn);
+                Face = Math.Max(spec.Face, (least - fall - foot) / climb);
+                Lip = foot + climb * Face;
+                Crown = Math.Max(least, Math.Min(curves + perMetre * spec.Landing, Lip + fall - spec.Step));
+                Top = Crown - roll;
+                Landing = (Crown - curves) / perMetre;
+            }
         }
 
         /// <summary>

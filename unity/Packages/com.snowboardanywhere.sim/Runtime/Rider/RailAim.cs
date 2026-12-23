@@ -1,0 +1,228 @@
+using System;
+using static SnowboardAnywhere.Sim.Tuning;
+
+namespace SnowboardAnywhere.Sim
+{
+    /// <summary>
+    /// What an experienced rider does for the player on the way onto a rail or box, in Realistic (<see cref="GrindTune"/>):
+    /// finishes a nearly right line, sets a hop down early on the jib instead of far along it, and puts the board across it
+    /// while the player asks. A wide line is left to miss. Unity-only (no TS twin).
+    /// </summary>
+    public static class RailAim
+    {
+        /// <summary>how long before the uphill end the line is helped (s), and the most his travel is bent (m/s^2)</summary>
+        const double LineFor = 0.8, Bend = 8;
+        /// <summary>the share of the catch's reach a helped line still lands off the middle, so a sloppy one starts tipped</summary>
+        const double Sloppy = 0.5;
+        /// <summary>
+        /// a hop is set down when it leaves within this of the end (m, the longest run-up), over its first moments (s), a late
+        /// pop's too
+        /// </summary>
+        const double SetFrom = 10, SetTime = 0.12;
+        /// <summary>the least way along a hop is set down (m)</summary>
+        const double SetLeast = 2;
+        /// <summary>the fastest a hop may still be climbing as it clears the end (m/s)</summary>
+        const double MostOver = 1;
+        /// <summary>a spin wound up this far and still steered keeps its air, up to this share of the jib</summary>
+        const double Wound = 0.5, SpinShare = 0.6;
+        /// <summary>
+        /// a jump held as he rode on and let go this soon after (s) is still his hop onto the jib, and how long that hop is (s)
+        /// </summary>
+        const double HopLate = 0.2, HopTime = 0.25;
+        /// <summary>a steer past this in the air picks the other side, and on the snow turns the help down</summary>
+        const double Firm = 0.5;
+        /// <summary>the hint shows from this far before a jib and this far off its line (m)</summary>
+        const double HintFrom = 30, HintWide = 3;
+        /// <summary>the longest flight looked ahead, and the look's step (s)</summary>
+        const double LookFor = 1.5, LookStep = 1 / 60.0;
+
+        /// <summary>the jump mode helps a board onto and across a jib</summary>
+        public static bool Helps(Rider r) => r.GrindTune.Swing > 0;
+
+        /// <summary>he is riding down on a jib in reach of his line, for the hint that says what to press</summary>
+        public static bool Ahead(Rider r)
+        {
+            if (r.Jibs == null || r.Grinding || r.Unstrapped || r.Crashed > 0 || !Helps(r)) return false;
+            foreach (var j in r.Jibs)
+            {
+                From(r, j, out double u, out double t, out double along, out double across);
+                bool near = u < 0 && u > -HintFrom && Math.Abs(t) < HintWide;
+                if (near && Math.Abs(across) < Math.Abs(along) / 2) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// One step on the snow or in the air, before the move: whether he is coming onto a jib (<see cref="GrindState.Bound"/>),
+        /// and the help with it.
+        /// </summary>
+        internal static void Step(Rider r, double dt, Input input)
+        {
+            var tune = r.GrindTune;
+            if (r.Jibs == null || r.Grinding || !Helps(r)) return;
+            // held from the snow on: one pressed again in the air is for a jump off the jib
+            r.Rail.Held = input.JumpHeld && (r.OnGround || r.Rail.Held);
+            double h = Geom2D.Length(r.Vx, r.Vy);
+            if (!(h > 1)) return;
+            foreach (var j in r.Jibs)
+            {
+                if (j == r.Rail.Left && r.Rail.AgainT > 0) continue;
+                From(r, j, out double u, out double t, out double along, out double across);
+                double dir = along < 0 ? -1 : 1, v = Math.Abs(along);
+                if (u > j.PlanLength || u < -h * (r.OnGround ? LineFor : LookFor)) continue;
+                if (Math.Abs(t) > h || v < h * Math.Cos(tune.Angle)) continue;
+                if (r.OnGround && u >= 0) continue; // beside it: the catch or its side has him
+                // with no jump in it he may be riding past beside the jib
+                double reach = j.HalfTop + tune.Radius, past = r.OnGround && !input.JumpHeld ? 0 : tune.Line;
+                if (!r.OnGround && Math.Abs(t - across * u / v) <= reach + past) SetDown(r, j, u, v, dir, input);
+                double meet = r.OnGround ? -u / v : Meet(r, j, u, v, dir);
+                double off = t + across * meet;
+                if (!(Math.Abs(off) <= reach + past)) continue;
+                r.Rail.BoundAt = r.Steps;
+                double wide = Math.Abs(off) - Sloppy * reach, pull = -Math.Sign(off);
+                if (tune.Line > 0 && wide > 0 && !(r.OnGround && input.Steer * pull * dir < -Firm))
+                    BendTravel(r, along, across, pull * Math.Min(Bend * dt, wide / Math.Max(dt, meet)));
+                return;
+            }
+        }
+
+        /// <summary>
+        /// where he is by `j` the way he travels: `u` m past the end he comes to and `t` to the right of its line, and his speed
+        /// down the line (`along`, negative up it) and to its right
+        /// </summary>
+        static void From(Rider r, JibShape j, out double u, out double t, out double along, out double across)
+        {
+            j.Local(r.X, r.Y, out double s, out t);
+            double ux = Math.Sin(j.Heading), uy = Math.Cos(j.Heading);
+            along = r.Vx * ux + r.Vy * uy; across = r.Vx * uy - r.Vy * ux;
+            u = along < 0 ? j.PlanLength - s : s;
+        }
+
+        /// <summary>the time (s) until his flight comes down on `j`, `u` m along it at `v` m/s; NaN when it passes over or below it</summary>
+        static double Meet(Rider r, JibShape j, double u, double v, double dir)
+        {
+            for (double T = 0; T < LookFor; T += LookStep)
+            {
+                double at = u + v * T;
+                if (at < 0) continue;
+                if (at > j.PlanLength) break;
+                double over = r.Z + r.Vz * T - G * T * T / 2 - Top(j, at, dir);
+                // low over the uphill end he lands on its run-up and rides on; low beside the jib he is past it
+                if (over <= 0 && r.Vz - G * T < 0.5) return u < 0 || over > -Grind.CatchBelow ? T : double.NaN;
+            }
+            return double.NaN;
+        }
+
+        static double Top(JibShape j, double along, double dir) => j.TopAt(dir > 0 ? along : j.PlanLength - along, out _);
+
+        /// <summary>
+        /// Just off the run-up's snow, his legs take the climb a hop does not need: down within the first
+        /// <see cref="GrindTune.Set"/> of the jib, but over its end; one let go past the end is down a short hop on. A down rail
+        /// falls away from a hop as fast as he comes down.
+        /// </summary>
+        static void SetDown(Rider r, JibShape j, double u, double v, double dir, Input input)
+        {
+            double set = r.GrindTune.Set * j.PlanLength;
+            if (!(set > 0) || u < -SetFrom || r.AirTime > SetTime) return;
+            double Climb(double at) { double T = (at - u) / v; return (Top(j, at, dir) - r.Z) / T + G * T / 2; }
+            double to = Spinning(r, input) ? SpinShare * j.PlanLength : Math.Max(SetLeast, set);
+            to = Math.Min(j.PlanLength, u < 0 ? to : Math.Max(to, u + Math.Max(SetLeast, HopTime * v)));
+            if (to - u < v * Tuning.Step) return;
+            double climb = Climb(to), clear = u < 0 ? Climb(0) : climb;
+            // still climbing hard over the end he would fly on down the jib: off a steep run-up he comes down on it and rides on
+            if (clear + G * u / v < MostOver) climb = Math.Max(climb, clear);
+            r.Vz = Math.Min(r.Vz, climb);
+        }
+
+        /// <summary>a wind-up he is turning into a spin, not one left from correcting his line</summary>
+        static bool Spinning(Rider r, Input input) =>
+            Math.Abs(r.SpinCharge) >= Wound && input.Steer * Math.Sign(r.SpinCharge) > Firm;
+
+        /// <summary>
+        /// A jump let go just after he rode onto the jib with it held is his hop onto it, a little late: a short lift along the
+        /// jib (<see cref="GrindState.Lift"/>), where a full pop would carry him most of the way down it. True when it was one.
+        /// With a spin in it he leaves the jib for the air, as any pop does, and may come back onto it (<see cref="LateSpin"/>).
+        /// </summary>
+        internal static bool LateHop(Rider r, Input input)
+        {
+            var g = r.Rail;
+            if (!Late(r, input) || Spinning(r, input)) return false;
+            double left = (g.Dir > 0 ? g.Jib.PlanLength - g.S : g.S) / Math.Max(1, r.Speed);
+            r.SpendJump();
+            if (r.Pressing) Press.EndPress(r, PressEnd.Clean);
+            g.Charged = false;
+            g.Lift = G * Math.Min(HopTime, left / 2) / 2;
+            return true;
+        }
+
+        /// <summary>a pop off the jib that is a late hop onto it, spinning: the jib takes him back at once</summary>
+        internal static bool LateSpin(Rider r, Input input) => Late(r, input) && Spinning(r, input);
+
+        static bool Late(Rider r, Input input) =>
+            r.Rail.Charged && r.Rail.Time <= HopLate && input.JumpReleased && r.JumpCharge > 0.1 && r.GrindTune.Set > 0;
+
+        /// <summary>his travel bent by `dv` m/s to the right of the jib's line, his speed kept and the board turned with it</summary>
+        static void BendTravel(Rider r, double along, double across, double dv)
+        {
+            double h = Geom2D.Length(along, across), to = Math.Max(-h, Math.Min(h, across + dv));
+            double turn = Math.Asin(to / h) - Math.Asin(across / h);
+            if (along < 0) turn = -turn;
+            double sin = Math.Sin(turn), cos = Math.Cos(turn), vx = r.Vx;
+            r.Vx = vx * cos + r.Vy * sin; r.Vy = r.Vy * cos - vx * sin;
+            r.Heading += turn; r.BoardYaw += turn; r.TravelYaw += turn;
+        }
+
+        /// <summary>
+        /// The side of the travel (+1 right, -1 left) the player asks the nose across to, 0 for a board left along it: the
+        /// stick picks it as it does for a stop on the snow. A board with a stick of its own answers here.
+        /// </summary>
+        static double Asked(Rider r, Input input)
+        {
+            if (!input.Across) return 0;
+            if (r.BrakeSide == 0) return Brake.PickSide(r, input);
+            return !r.Grinding && Math.Abs(input.Steer) > Firm ? Math.Sign(input.Steer) : r.BrakeSide;
+        }
+
+        /// <summary>one step in the air: the board turned across for a jib he is coming down on. False when nothing asks for it.</summary>
+        internal static bool AirTurn(Rider r, double dt, Input input)
+        {
+            var g = r.Rail;
+            double side = Asked(r, input);
+            if (side == 0) g.Asked = false;
+            if (side == 0 || !g.Bound(r)) return false;
+            g.SideSteer = Math.Abs(input.Steer) > 0.1 ? Math.Sign(input.Steer) : 0;
+            Turn(r, dt, side);
+            return true;
+        }
+
+        /// <summary>one step on the jib: across while asked, back along it once let go; a slide spun on stays until he asks</summary>
+        internal static void RailTurn(Rider r, double dt, Input input)
+        {
+            var g = r.Rail;
+            if (g.SideSteer != 0 && input.Steer * g.SideSteer < 0.1) g.SideSteer = 0;
+            if (!Helps(r)) return;
+            double side = Asked(r, input);
+            if (side != 0) Turn(r, dt, side);
+            else if (g.Asked || r.BrakeAmt > 0 && r.BrakeAmt < 1)
+            {
+                g.Asked = false;
+                r.BrakeAmt = Math.Max(0, r.BrakeAmt - dt / r.GrindTune.Swing);
+                if (r.BrakeAmt == 0) r.BrakeSide = 0;
+            }
+            bool slide = r.BrakeAmt >= 0.5;
+            if (slide == (g.Style == GrindStyle.Boardslide)) return;
+            g.Style = slide ? GrindStyle.Boardslide : GrindStyle.FiftyFifty;
+            g.CameSwitch = r.Switch; g.Front = r.BrakeSide; g.KeySide = 1;
+        }
+
+        static void Turn(Rider r, double dt, double side)
+        {
+            double step = dt / r.GrindTune.Swing;
+            r.Rail.Asked = true;
+            r.BrakeGamma = StopGamma; r.BrakeMod = 0;
+            if (r.BrakeSide != side) r.BrakeAmt = Math.Max(0, r.BrakeAmt - step); // the other side: back along the travel first
+            if (r.BrakeAmt == 0) r.BrakeSide = side;
+            if (r.BrakeSide == side) r.BrakeAmt = Math.Min(1, r.BrakeAmt + step);
+        }
+    }
+}

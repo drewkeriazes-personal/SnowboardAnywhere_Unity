@@ -15,12 +15,15 @@ namespace SnowboardAnywhere.Sim
         static readonly string[] Names =
         {
             "offset", "across", "snap", "wide", "low", "late", "ease", "cue", "slide", "heel", "back", "switch", "slow",
+            "press", "end", "swing", "line", "set",
         };
 
+        const double Swung = 0.22, Lined = 0.3, SetBy = 0.3;
+
         public static readonly GrindTune Real = new GrindTune(0.4, 35 * D2R,
-            new[] { 0.6, 0.2, 8, 0.1, 0.1, 0.06, 0.3, 1, 0.4, 0.2, 0.3, 0.2, 0 });
+            new[] { 0.6, 0.2, 8, 0.1, 0.1, 0.06, 0.3, 1, 0.4, 0.2, 0.3, 0.2, 0, 1.5, 0.15, Swung, Lined, SetBy });
         public static readonly GrindTune Arcade = Plain(0.6, 45 * D2R);
-        static readonly GrindTune RealOff = Plain(Real.Radius, Real.Angle);
+        static readonly GrindTune RealOff = Plain(Real.Radius, Real.Angle, Swung, Lined, SetBy);
 
         /// <summary>
         /// the snap: the board catches within Radius m of the line (past half the jib's top), travelling within Angle of it.
@@ -31,10 +34,10 @@ namespace SnowboardAnywhere.Sim
 
         GrindTune(double radius, double angle, double[] knobs) { Radius = radius; Angle = angle; _v = knobs; }
 
-        static GrindTune Plain(double radius, double angle)
+        static GrindTune Plain(double radius, double angle, double swing = 0, double line = 0, double set = 0)
         {
             var v = new double[Names.Length];
-            v[2] = 15;
+            v[2] = 15; v[15] = swing; v[16] = line; v[17] = set;
             return new GrindTune(radius, angle, v);
         }
 
@@ -60,10 +63,25 @@ namespace SnowboardAnywhere.Sim
         public double Switch => _v[11];
         /// <summary>the share of its speed the game loses for the first half second on (<see cref="Grind.TimeScale"/>); 0: none</summary>
         public double Slow => _v[12];
+        /// <summary>
+        /// how many times as fast the balance runs in a full nose or tail press, on the grind's one meter; 0: the press keeps
+        /// its own balance, as on the snow
+        /// </summary>
+        public double Press => _v[13];
+        /// <summary>what a press adds to its <see cref="Grind.Severity"/>: lost over the loaded end of a slide, or in line</summary>
+        public double End => _v[14];
+        /// <summary>
+        /// how long the board takes to come across a jib when asked (s); 0: no ask, and no help onto one (<see cref="RailAim"/>)
+        /// </summary>
+        public double Swing => _v[15];
+        /// <summary>how far past the catch a hop's line is still finished for him (m)</summary>
+        public double Line => _v[16];
+        /// <summary>how far along the jib a hop is set down at the most (a share of its length); 0 leaves the hop alone</summary>
+        public double Set => _v[17];
 
         public static GrindTune For(JumpMode mode) => mode == JumpMode.Arcade ? Arcade : Real;
 
-        /// <summary>the jump mode's grind with Press balance Off: nothing tips, so nothing else differs from the plain grind</summary>
+        /// <summary>the jump mode's grind with Press balance Off: nothing tips; Realistic keeps the help onto a jib and the ask</summary>
         public static GrindTune Off(JumpMode mode) => mode == JumpMode.Arcade ? Arcade : RealOff;
 
         /// <summary>

@@ -22,6 +22,14 @@ namespace SnowboardAnywhere.Sim
         /// <summary>how far under the top a late catch still is (m, negative), eased out with the snap</summary>
         public double Drop;
         /// <summary>
+        /// a jump held since the snow, and that he came on with it, so letting it go at once is his hop onto the jib
+        /// (<see cref="RailAim.LateHop"/>)
+        /// </summary>
+        public bool Held, Charged;
+        /// <summary>the climb left of a late hop (m/s), and whether it has him over the top</summary>
+        public double Lift;
+        public bool Lifted => Drop > 0;
+        /// <summary>
         /// a slide's stance, and the side of the travel (+1 right) its leading end points to, both as he came on: the lock's
         /// turn round flips them past 90 degrees, for the same landing
         /// </summary>
@@ -29,8 +37,26 @@ namespace SnowboardAnywhere.Sim
         public double Front;
         /// <summary>the <see cref="Grind.Severity"/> of a tip-off, waiting for its landing; 0 for none</summary>
         public double TipOff;
+        /// <summary>how long the nose and the tail have been pressed on it (s)</summary>
+        public double NoseT, TailT;
+        /// <summary>
+        /// -1 where the lock turned a slide round: the press keys keep the ends he came on with, until he lands; else 1
+        /// </summary>
+        public double KeySide = 1;
+        /// <summary>the player holds the board across (<see cref="RailAim"/>), and the time it has been across this jib (s)</summary>
+        public bool Asked;
+        public double AcrossT;
+        /// <summary>the steer (its sign) that picked the slide's side, still held: no balance until it is let go; 0 for none</summary>
+        public double SideSteer;
+        /// <summary>the rider's step on which he was last coming onto a jib</summary>
+        public int BoundAt = -1;
+        public bool Bound(Rider r) => BoundAt == r.Steps;
 
-        public void Clear() { Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; }
+        public void Clear()
+        {
+            Jib = null; Left = null; AgainT = 0; Balance = 0; TipOff = 0; NoseT = TailT = AcrossT = 0; KeySide = 1;
+            Asked = false; SideSteer = 0; BoundAt = -1; Held = Charged = false; Lift = 0; Drop = 0;
+        }
     }
 
     /// <summary>
@@ -83,8 +109,9 @@ namespace SnowboardAnywhere.Sim
                 double top = j.TopAt(s, out double k), dz = r.Z - top;
                 double along = (r.Vx * Math.Sin(j.Heading) + r.Vy * Math.Cos(j.Heading)) / h;
                 double angle = Math.Acos(Math.Min(1, Math.Abs(along)));
-                bool meets = dz >= -CatchBelow && dz <= CatchAbove && r.Vz < 0.5;
-                double reach = j.HalfTop + tune.Radius;
+                // climbing in the air he is still on his way over it; on a steep run-up he rides on climbing
+                bool meets = dz >= -CatchBelow && dz <= CatchAbove && (r.Vz < 0.5 || r.OnGround && RailAim.Helps(r));
+                double reach = j.HalfTop + tune.Radius, flat = Flat(r, j);
                 // past the snap's window: caught late if he fell from over the top, not if he hopped beside it
                 double fall = r.Vz - k * along * h;
                 bool late = !r.OnGround && dz < -CatchBelow && dz >= -CatchBelow - tune.Low && fall < 0 && fall * fall >= -2 * G * dz;
@@ -95,7 +122,9 @@ namespace SnowboardAnywhere.Sim
                 }
                 bool square = meets && !r.OnGround && r.Vz < 0 && Math.Abs(t) <= j.HalfTop + HangUp;
                 j.Local(px, py, out double s0, out double t0);
-                bool crossed = r.OnGround && s > JibShape.StandIn / 2 && Math.Sign(t0) != Math.Sign(t) && top - r.Z > CrossOver;
+                bool side = flat > 0 && Math.Abs(t0) >= j.HalfTop && Math.Abs(t) < j.HalfTop; // into a wide box's side
+                bool crossed = r.OnGround && s > JibShape.StandIn / 2 && top - r.Z > CrossOver
+                    && (side || Math.Sign(t0) != Math.Sign(t));
                 if (square || crossed)
                 {
                     r.Crash(1.3, CrashLoss, FallReason.Rail);
@@ -118,22 +147,30 @@ namespace SnowboardAnywhere.Sim
             double speed = Math.Abs((r.Vx * ux + r.Vy * uy) * c + r.Vz * k * c);
             bool fromAir = !r.OnGround;
             double flipOff = Math.Abs(((r.Flip % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
-            g.From = fromAir ? Tricks.SpinName(r.Spin, r.ToeSign) : "";
+            double toe = r.ToeSign;
             double travel = Math.Atan2(ux * dir, uy * dir);
             double a = RiderMath.Wrap(r.Heading - travel);
             g.CameSwitch = r.Switch; g.Front = Math.Sign(a);
             if (Math.Abs(a) > Math.PI / 2 && r.Discipline == Discipline.Board) { r.TurnRound(); a = RiderMath.Wrap(a + Math.PI); }
-            g.Jib = j; g.S = s; g.T = t; g.Dir = dir; g.Speed = speed; g.Time = 0; g.Distance = 0;
+            g.Jib = j; g.S = s; g.T = t; g.Dir = dir; g.Speed = speed; g.Time = 0; g.Distance = 0; g.AcrossT = 0;
             g.Corr = 0; g.TipOff = 0; g.Drop = late ? r.Z - j.TopAt(s, out _) : 0;
+            g.Lift = 0; g.Charged = g.Held; g.Held = false;
             var tune = r.GrindTune;
             double across = r.Vx * uy - r.Vy * ux;
-            g.Balance = dir * (tune.Offset * t / (j.HalfTop + tune.Radius) + tune.Across * across + (late ? tune.Late * Math.Sign(t) : 0));
+            double flat = Flat(r, j), past = t - Math.Max(-flat, Math.Min(flat, t));
+            g.Balance = dir * (tune.Offset * past / (j.HalfTop - flat + tune.Radius)
+                + tune.Across * across + (late ? tune.Late * Math.Sign(t) : 0));
             g.DriftSign = r.Rng.next() < 0.5 ? -1 : 1;
             if (Math.Abs(g.Balance) > DriftFrom) g.DriftSign = Math.Sign(g.Balance); // the same landing rides the same
-            g.Style = Math.Abs(a) < Math.PI / 4 ? GrindStyle.FiftyFifty : GrindStyle.Boardslide;
+            // spun across, or swung across by the ask or a brake still held as he rode on
+            bool spun = Math.Abs(a) >= Math.PI / 4, swung = !spun && RailAim.Helps(r) && r.BrakeAmt > 0 && r.BrakeGamma > 0;
+            bool slide = spun || swung && r.BrakeAmt >= 0.5;
+            if (swung) { g.CameSwitch = r.Switch; g.Front = r.BrakeSide; }
+            g.Style = slide ? GrindStyle.Boardslide : GrindStyle.FiftyFifty;
+            g.From = fromAir ? Tricks.SpinName(r.Spin, toe, spun) : "";
             r.Heading = travel; r.TravelYaw = travel;
-            r.BrakeAmt = g.Style == GrindStyle.Boardslide ? 1 : 0;
-            r.BrakeSide = g.Style == GrindStyle.Boardslide ? Math.Sign(a) : 0;
+            if (!swung) { r.BrakeAmt = spun ? 1 : 0; r.BrakeSide = spun ? Math.Sign(a) : 0; } // else the swing goes on
+            StartPress(r, slide);
             r.BrakeGamma = StopGamma; r.BrakeMod = 0; r.BrakePsi = 0; r.BrakeAcc = 0; r.Scrape = 0; r.Slip = 0; r.Skid = 0;
             r.Edge = 0; r.EdgeTarget = 0; r.LateralG = 0; r.TurnRate = 0; r.TurnRadius = double.PositiveInfinity; r.CarveAcc = 0;
             r.LandingShock = fromAir ? Math.Min(1, Math.Max(0, -r.Vz) / 12) : 0;
@@ -144,12 +181,59 @@ namespace SnowboardAnywhere.Sim
             if (flipOff > FlipCrash) { r.DropGrind(); r.Crash(1.3, CrashLoss, FallReason.Rail); } // mid-flip onto steel
         }
 
+        /// <summary>
+        /// a press or load ridden onto the jib gives its balance to the grind's one meter; a press off the snow ends here and,
+        /// still held, starts again on the jib
+        /// </summary>
+        static void StartPress(Rider r, bool slide)
+        {
+            var g = r.Rail;
+            g.NoseT = g.TailT = 0;
+            g.KeySide = OneMeter(r) && slide && g.CameSwitch != r.Switch ? -1 : 1;
+            if (!OneMeter(r) || !r.Pressing) return;
+            if (r.Loading) r.PressBalance = 0;
+            else Press.EndPress(r, PressEnd.Clean);
+        }
+
+        /// <summary>on a jib whose balance is also a press's (GrindTune.Press)</summary>
+        public static bool OneMeter(Rider r) => r.Grinding && r.GrindTune.Press > 0;
+
+        /// <summary>one step of a press held on the jib: how long, by the end he came on with</summary>
+        internal static void HoldPress(Rider r, double dt)
+        {
+            var g = r.Rail;
+            if (r.PressDir * g.KeySide > 0) g.NoseT += dt; else g.TailT += dt;
+        }
+
+        /// <summary>how many times as fast the balance runs for the press held now and the top under him; 1 with neither</summary>
+        public static double Haste(Rider r) => Calm(r) *
+            (OneMeter(r) && r.Pressing ? 1 + (r.GrindTune.Press - 1) * Math.Min(1, Math.Abs(r.Lean)) : 1);
+
+        /// <summary>the side of the travel (+1 right, -1 left) a pressed slide's loaded end is on; 0 for anything else</summary>
+        public static double LoadedSide(Rider r) =>
+            OneMeter(r) && r.Pressing && r.Rail.Style == GrindStyle.Boardslide ? r.BrakeSide * r.PressDir : 0;
+
+        /// <summary>
+        /// the grind by what he did on it: a press or a nose or tail slide once an end was held half the way or
+        /// <see cref="PressMinReport"/>, the longer held of the two
+        /// </summary>
+        static GrindStyle Ridden(GrindState g)
+        {
+            double least = Math.Min(PressMinReport, g.Time / 2), held = Math.Max(g.NoseT, g.TailT);
+            bool slide = g.AcrossT > 0 && g.AcrossT >= least, nose = g.NoseT >= g.TailT;
+            if (!(held > 0) || held < least) return slide ? GrindStyle.Boardslide : GrindStyle.FiftyFifty;
+            if (slide) return nose ? GrindStyle.Noseslide : GrindStyle.Tailslide;
+            return nose ? GrindStyle.NosePress : GrindStyle.TailPress;
+        }
+
         /// <summary>One step on the jib: balance, a pop, then the slide along it and off an end.</summary>
         public static void Step(Rider r, double dt, Input input)
         {
             var g = r.Rail;
             var j = g.Jib;
             g.Time += dt;
+            RailAim.RailTurn(r, dt, input);
+            if (g.Style == GrindStyle.Boardslide) g.AcrossT += dt;
             if (Balance(r, g, dt, input))
             {
                 Leave(r, GrindExit.Side, Math.Sign(g.Balance));
@@ -157,14 +241,15 @@ namespace SnowboardAnywhere.Sim
             }
             double top = j.TopAt(Math.Max(0, Math.Min(j.PlanLength, g.S)), out double k0);
             RailNormal(r, j, k0); // the pop leaves off the rail, not the snow under it
-            if (Jumps.Jump(r, dt, input, r.Normal, top, keepCoil: true))
+            bool again = RailAim.LateSpin(r, input);
+            if (!RailAim.LateHop(r, input) && Jumps.Jump(r, dt, input, r.Normal, top, keepCoil: true))
             {
-                Leave(r, GrindExit.Pop, 0);
+                Leave(r, GrindExit.Pop, 0, again);
                 return;
             }
             j.TopAt(g.S, out double k);
             double c = 1 / Math.Sqrt(1 + k * k), tz = k * g.Dir * c;
-            double mu = j.Type == JibType.Rail ? RailMu : BoxMu;
+            double mu = g.Lifted ? 0 : j.Type == JibType.Rail ? RailMu : BoxMu;
             double aero = FeelFor(r.Discipline).Aero;
             g.Speed += (-G * tz - mu * G * c - aero * g.Speed * g.Speed) * dt;
             if (g.Speed <= 0)
@@ -177,10 +262,33 @@ namespace SnowboardAnywhere.Sim
             g.S += ds * g.Dir;
             g.Distance += g.Speed * dt;
             double snap = Math.Exp(-dt * r.GrindTune.Snap);
-            g.T *= snap; g.Drop *= snap;
+            double flat = Flat(r, j), rest = Math.Max(-flat, Math.Min(flat, g.T));
+            g.T = rest + (g.T - rest) * snap;
+            if (g.Lift != 0)
+            {
+                g.Drop += (g.Lift - G * dt / 2) * dt;
+                g.Lift -= G * dt;
+                if (g.Drop <= 0) { g.Drop = 0; g.Lift = 0; }
+            }
+            else g.Drop *= snap;
             Place(r);
             r.Distance += ds;
             if (g.S < 0 || g.S > j.PlanLength) Leave(r, GrindExit.End, 0);
+        }
+
+        /// <summary>
+        /// what a wide top gives him: room off the middle (<see cref="JibShape.FlatHalf"/>) and a slower balance
+        /// (<see cref="JibShape.Calm"/>). Arcade keeps one feel for every jib.
+        /// </summary>
+        static double Flat(Rider r, JibShape j) => RailAim.Helps(r) ? j.FlatHalf : 0;
+        static double Calm(Rider r) => r.Grinding && RailAim.Helps(r) ? r.Rail.Jib.Calm : 1;
+
+        /// <summary>how far right of the middle he is (m): on a wide top the last of the balance takes him to its edge</summary>
+        static double Across(Rider r, GrindState g)
+        {
+            if (Flat(r, g.Jib) == 0) return g.T;
+            double u = Math.Max(0, 2 * Math.Abs(g.Balance) - 1), go = Math.Min(1, u * u * (3 - 2 * u));
+            return g.T + (Math.Sign(g.Balance) * g.Dir * g.Jib.HalfTop - g.T) * go;
         }
 
         /// <summary>the rider on the line at the grind's place, moving along it; the board tipped with the balance</summary>
@@ -191,7 +299,7 @@ namespace SnowboardAnywhere.Sim
             double sc = Math.Max(0, Math.Min(j.PlanLength, g.S));
             double top = j.TopAt(sc, out double k);
             double c = 1 / Math.Sqrt(1 + k * k), ux = Math.Sin(j.Heading), uy = Math.Cos(j.Heading);
-            j.Point(g.S, g.T, out double x, out double y);
+            j.Point(g.S, Across(r, g), out double x, out double y);
             r.X = x; r.Y = y; r.Z = top + g.Drop;
             double v = g.Speed * g.Dir * c;
             r.Vx = ux * v; r.Vy = uy * v; r.Vz = k * v;
@@ -199,9 +307,9 @@ namespace SnowboardAnywhere.Sim
             r.MaxSpeed = Math.Max(r.MaxSpeed, r.Speed);
             RailNormal(r, j, k);
             r.SlopeDeg = Math.Atan(Math.Abs(k)) / D2R;
-            double tip = g.Balance * BalanceTip;
-            if (g.Style == GrindStyle.FiftyFifty) { r.Edge = tip; r.EdgeTarget = tip; }
-            else r.BrakePsi = tip * r.BrakeSide;
+            double tip = g.Balance * BalanceTip * Calm(r); // flat on a wide box
+            r.Edge = r.EdgeTarget = tip * (1 - r.BrakeAmt);
+            r.BrakePsi = tip * r.BrakeSide;
             Brake.PoseBoard(r);
         }
 
@@ -215,24 +323,29 @@ namespace SnowboardAnywhere.Sim
         /// <summary>
         /// The balance across the jib on the press meter's numbers (Settings > Press balance; Off never tips): a drift to
         /// one side growing the longer the grind and the faster, a runaway off centre, the steer pushing back. Both ease in
-        /// after the lock (GrindTune.Ease). True when it has tipped past a side.
+        /// after the lock (GrindTune.Ease). A press quickens both, and in a slide its weight sets the side while it is held.
+        /// True when it has tipped past a side.
         /// </summary>
         static bool Balance(Rider r, GrindState g, double dt, Input input)
         {
             if (r.PressMode == PressMode.Off) { g.Balance = 0; return false; }
             var (e, u) = PbLevel(r.PressMode);
             double hold = 1 + PbHoldMax * (1 - Math.Exp(-g.Time / PbHoldT));
-            double ease = r.GrindTune.Ease, beat = ease > 0 ? Math.Min(1, g.Time / ease) : 1;
-            double drift = beat * PbDrift * e * hold * (1 + PbSpeed * g.Speed) * g.DriftSign;
+            double ease = r.GrindTune.Ease, beat = (ease > 0 ? Math.Min(1, g.Time / ease) : 1) * Haste(r);
+            double side = LoadedSide(r);
+            double drift = beat * PbDrift * e * hold * (1 + PbSpeed * g.Speed) * (side != 0 ? side : g.DriftSign);
             double runaway = beat * PbUnstable * u * hold * g.Balance;
-            g.Corr += (Math.Max(-1, Math.Min(1, input.Steer)) - g.Corr) * Math.Min(1, dt / PbShiftT);
+            g.Corr += ((g.SideSteer != 0 ? 0 : Math.Max(-1, Math.Min(1, input.Steer))) - g.Corr) * Math.Min(1, dt / PbShiftT);
             double corr = g.Corr * Math.Max(PbCorrect, PbCorrectOver * (Math.Abs(drift) + Math.Abs(runaway)));
             g.Balance += (drift + runaway + corr) / PressRange * dt;
             return Math.Abs(g.Balance) >= 1;
         }
 
-        /// <summary>off the jib into the air with its speed along it; `side` (+1 right of travel, -1 left) tips off sideways</summary>
-        static void Leave(Rider r, GrindExit how, double side)
+        /// <summary>
+        /// off the jib into the air with its speed along it; `side` (+1 right of travel, -1 left) tips off sideways. `again`: a
+        /// late hop onto it, so this was no grind yet and the jib may catch him at once
+        /// </summary>
+        static void Leave(Rider r, GrindExit how, double side, bool again = false)
         {
             var g = r.Rail;
             var j = g.Jib;
@@ -251,8 +364,13 @@ namespace SnowboardAnywhere.Sim
                 if (how == GrindExit.End && r.PressMode != PressMode.Off) r.LatePop.Open(r.AirTune.Pop, r.Normal);
             }
             r.Edge = 0; r.EdgeTarget = 0; r.BrakePsi = 0;
-            r.RaiseGrindEnded(new GrindEnded(g.Style, how, r.Switch, g.Distance, g.Time, g.From, j.Type));
-            g.Jib = null; g.Left = j; g.AgainT = Again; g.Balance = 0;
+            // a load popped late off the end is worth what it was here; the light end's sign, so back on the snow it cannot slam
+            if (how == GrindExit.End && r.Loading && OneMeter(r)) r.PressBalance = -Math.Abs(g.Balance) * r.PressDir;
+            var ridden = Ridden(g);
+            bool slid = ridden == GrindStyle.Boardslide || ridden == GrindStyle.Noseslide || ridden == GrindStyle.Tailslide;
+            bool sw = slid ? g.CameSwitch : r.Switch;
+            if (!again) r.RaiseGrindEnded(new GrindEnded(ridden, how, sw, g.Distance, g.Time, g.From, j.Type));
+            g.Jib = null; g.Left = j; g.AgainT = again ? 0 : Again; g.Balance = 0;
         }
 
         /// <summary>
@@ -264,8 +382,8 @@ namespace SnowboardAnywhere.Sim
             var g = r.Rail;
             var t = r.GrindTune;
             bool slide = g.Style == GrindStyle.Boardslide;
-            // a nose or tail slide's own weight goes here
-            double cost = g.Style switch { GrindStyle.Boardslide => t.Slide, _ => 0 };
+            double cost = slide ? t.Slide : 0;
+            if (OneMeter(r) && r.Pressing && (!slide || side == LoadedSide(r))) cost += t.End;
             if (r.Discipline == Discipline.Board)
             {
                 // the blind side: a 50-50 lost over the heel edge, or a slide with the heel edge leading
@@ -298,10 +416,18 @@ namespace SnowboardAnywhere.Sim
             return 1 - slow * Math.Max(0, Math.Min(1, Math.Min(t, SlowFor - t) / SlowEase));
         }
 
-        /// <summary>"Backside 180 to switch 50-50", "Boardslide"</summary>
+        /// <summary>"Backside 180 to switch 50-50", "Boardslide", "Switch tailslide"</summary>
         public static string Name(in GrindEnded e)
         {
-            string style = e.Style == GrindStyle.FiftyFifty ? "50-50" : "boardslide";
+            string style = e.Style switch
+            {
+                GrindStyle.Boardslide => "boardslide",
+                GrindStyle.NosePress => "nose press",
+                GrindStyle.TailPress => "tail press",
+                GrindStyle.Noseslide => "noseslide",
+                GrindStyle.Tailslide => "tailslide",
+                _ => "50-50",
+            };
             string name = (e.Switch ? "switch " : "") + style;
             name = e.From.Length > 0 ? e.From + " to " + name : name;
             return char.ToUpperInvariant(name[0]) + name.Substring(1);

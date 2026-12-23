@@ -73,6 +73,22 @@ namespace SnowboardAnywhere.Hud.Tests
         }
 
         [Test]
+        public void AQuickerBalanceNarrowsTheGreen()
+        {
+            var m = new PressMeterState();
+            m.Update(true, 0, 0);
+            Assert.AreEqual(PressMeterState.GreenHalf, m.Green);
+            m.Update(true, 0, 1, 1.5);
+            Assert.AreEqual(0.2, m.Green, 1e-12, "a press on a rail");
+            Assert.True(m.CrossAtTop, "a slide's loaded end");
+            m.Update(true, 0, 0);
+            Assert.AreEqual(PressMeterState.GreenHalf, m.Green, "let go");
+            Assert.False(m.CrossAtTop);
+            m.Update(true, 0, 0, 0);
+            Assert.AreEqual(PressMeterState.AmberTo, m.Green, "never past the amber");
+        }
+
+        [Test]
         public void LostPressHoldsTheNeedle()
         {
             var m = new PressMeterState();

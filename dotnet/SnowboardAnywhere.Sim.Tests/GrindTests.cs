@@ -275,11 +275,12 @@ namespace SnowboardAnywhere.Sim.Tests
             var j = Jib(length: 10);
             double top = j.TopAt(3, out _);
             j.Point(3, GrindTune.Real.Radius + j.HalfTop + 0.1, out double x, out double y);
-            var run = Start(j, x, y, 0, 0);
+            j.Point(3, GrindTune.Real.Radius + j.HalfTop + GrindTune.Real.Line + 0.1, out double wx, out double wy);
+            var run = Start(j, wx, wy, 0, 0);
             var r = run.R;
             r.Z = top + 0.04; r.OnGround = false; r.Vy = 6; r.Vz = -0.5;
             Ride(run, 0.3);
-            Assert.That(run.LockStep, Is.EqualTo(-1), "Realistic: no snap at 0.5 m");
+            Assert.That(run.LockStep, Is.EqualTo(-1), "Realistic: past the snap and the line's help");
             var arcade = Start(j, x, y, 0, 0);
             arcade.R.JumpMode = JumpMode.Arcade;
             arcade.R.Z = top + 0.04; arcade.R.OnGround = false; arcade.R.Vy = 6; arcade.R.Vz = -0.5;
@@ -405,8 +406,10 @@ namespace SnowboardAnywhere.Sim.Tests
         [Test]
         public void APopOffTheRailLeavesUpward([Values(JibProfile.Down, JibProfile.Flat)] JibProfile profile)
         {
-            // charged on the way in and let go on the rail's first metre, where the deck under it still rises from the buried end
-            var run = Start(Jib(profile: profile, length: 12), 0, 8, 0, 7);
+            // charged on the way in and let go on the rail's first metre, where the deck under it still rises from the buried end;
+            // with the help onto it off, or that would be his hop onto the rail
+            var run = Start(Jib(profile: profile, length: 12), 0, 8, 0, 7, PressMode.On);
+            run.R.GrindKnobs = GrindTune.Parse("set=0", JumpMode.Real);
             var held = new Input { JumpHeld = true };
             Ride(run, 3, _ => held, r => r.Grinding);
             Assert.That(run.R.Rail.S, Is.LessThan(1));

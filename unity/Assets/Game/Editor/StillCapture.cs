@@ -136,7 +136,7 @@ namespace SnowboardAnywhere.Game.EditorTools
                 Settle(terrain, cam);
                 foreach (var step in steps) step.Settle(scene, pose);
                 foreach (var step in steps) step.BeforeRender(scene, pose);
-                var tex = Render(cam, rt);
+                var tex = Still(cam, rt);
                 foreach (var step in steps) step.AfterRender(scene, pose);
                 string png = Path.Combine(outDir, $"eye-{pose.id}{conditions?.Suffix}.png");
                 File.WriteAllBytes(png, tex.EncodeToPNG());
@@ -316,6 +316,17 @@ namespace SnowboardAnywhere.Game.EditorTools
                 if ((DateTime.UtcNow - t0).TotalSeconds > 600) throw new TimeoutException("terrain not settled after 600 s");
                 if (terrain.Tiles.Pending > 0 || terrain.Busy) Thread.Sleep(1);
             }
+        }
+
+        /// <summary>
+        /// The view drawn twice, the second kept. The first frame drawn of a scene has glowing materials wrong (their glow
+        /// missing, or a stray blue: the park signs came out yellow or violet), and the trees' occlusion reads the frame
+        /// before, which was another view's.
+        /// </summary>
+        public static Texture2D Still(Camera cam, RenderTexture rt)
+        {
+            Object.DestroyImmediate(Render(cam, rt));
+            return Render(cam, rt);
         }
 
         public static Texture2D Render(Camera cam, RenderTexture rt)
